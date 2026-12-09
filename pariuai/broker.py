@@ -1,0 +1,375 @@
+"""Execuția: simulare (bani virtuali, prețuri reale) sau Kraken (bani reali). Contabilitate în Decimal."""
+import json
+import time
+from decimal import Decimal, ROUND_HALF_UP
+
+from .config import DATA_DIR
+from .contabilitate import Registru
+
+FEE_RATE = Decimal("0.0005")     # comision taker Kraken Futures (aprox.)
+SLIPPAGE = Decimal("0.0003")
+
+
+def D(x) -> Decimal:
+    return Decimal(str(x))
+
+
+def money(x: Decimal) -> float:
+    return float(x.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+class PaperBroker:
+    """Simulare: execută la prețul real de pe Kraken, cu comision și alunecare."""
+
+    mode = "simulare"
+
+    def __init__(self, store, capital: float):
+        self.store = store
+        self.file = DATA_DIR / "simulare.json"
+        self.cash = D(capital)
+        self.positions = {}
+        self.hedges = {}  # acoperirea pe BTC: simbol -> {"units": +long/-short, "entry": preț mediu}
+        if self.file.exists():
+            st = json.loads(self.file.read_text(encoding="utf-8"))
+            self.cash = D(st["cash"])
+            self.positions = st["positions"]
+            self.hedges = st.get("acoperire", {})
+        store.execute("CREATE TABLE IF NOT EXISTS acoperire (ts INTEGER, symbol TEXT, delta REAL, price REAL, pnl REAL, fee REAL, mode TEXT)")
+        # registrul contabil: fiecare mișcare de numerar are un rând (contabilitate.py); la prima pornire cu registrul,
+        # istoricul se reface din trades/acoperire/funding, apoi se verifică imediat față de numerar
+        try:
+            self._reg().reconstituie(self.mode, self.cash, capital, FEE_RATE)
+            self.reconciliaza(salveaza=False)
+        except Exception as e:
+            try:
+                store.log(f"Registrul contabil nu a putut fi reconstituit: {e}", "warn")
+            except Exception:
+                pass
+
+    # ---------- registrul contabil ----------
+    def _reg(self):
+        r = getattr(self, "registru", None)
+        if r is None:  # LiveBroker nu trece prin __init__-ul simulării: registrul se creează la prima scriere
+            r = self.registru = Registru(self.store)
+        return r
+
+    def _jurnal(self, tip, suma, symbol=None, trade_id=None, nota=None):
+        if suma:
+            self._reg().inregistreaza(self.mode, tip, suma, symbol, trade_id, nota)
+
+    def _executie(self, faza, symbol, sens, qty, ref, px, spread, trade_id=None):
+        """[CONT] P0.2: execuția cu mijlocul cotației de acum (motorul dă `mijloc_fn`); fără el, mijlocul = referința."""
+        mid = None
+        fn = getattr(self, "mijloc_fn", None)
+        if fn is not None:
+            try:
+                mid = fn(symbol)
+            except Exception:
+                mid = None
+        try:
+            self._reg().inregistreaza_executie(self.mode, symbol, trade_id, faza, sens, qty, ref, mid, px, spread)
+        except Exception:
+            pass
+
+    def reconciliaza(self, ts=None, salveaza=True) -> dict:
+        """Σ registru = numerarul simulării (abatere ≤ 0,01 USD), o dată pe bară. Nu ridică excepții.
+        [CONT] P0.4: după reconcilierea de pe bară se testează și controalele (contabilitate_controale.py)."""
+        try:
+            rez = self._reg().reconciliaza(self.mode, self.cash, ts, salveaza)
+        except Exception as e:
+            rez = {"ok": None, "eroare": str(e)}
+        if salveaza:
+            self.testeaza_controale()
+        return rez
+
+    def testeaza_controale(self) -> dict:
+        """[CONT] P0.4: stop pe poziție, stop zilnic și total, levier, buget de risc, poarta pentru bani reali, acoperirea,
+        pe datele salvate. Doar citește: nu schimbă limite, poziții sau decizii. Nu ridică excepții."""
+        try:
+            from .contabilitate_controale import TesterControale, setari_controale, stare_controale
+            t = getattr(self, "controale", None)
+            if t is None:
+                t = self.controale = TesterControale(self.store)
+            return t.testeaza(self.mode, setari_controale(), stare_controale(), self.positions,
+                              getattr(self, "hedges", {}) or {})
+        except Exception as e:
+            return {"eroare": str(e)}
+
+    def situatie_contabila(self) -> dict:
+        try:
+            v = dict(self._reg().status(self.mode))
+            t = getattr(self, "controale", None)
+            if t is not None and t.ultimul:
+                v["controale"] = t.ultimul
+            return v
+        except Exception as e:
+            return {"eroare": str(e)}
+
+    def _persist(self):
+        tmp = self.file.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"cash": str(self.cash), "positions": self.positions, "acoperire": self.hedges},
+                                  ensure_ascii=False), encoding="utf-8")
+        tmp.replace(self.file)
+
+    def reset(self, capital: float):
+        before = self.cash
+        self.cash = D(capital); self.positions = {}; self.hedges = {}; self._persist()
+        self._jurnal("resetare", D(capital) - before, nota="simularea repornită de la zero")
+
+    def equity(self, prices: dict) -> float:
+        eq = self.cash
+        for s, p in self.positions.items():
+            px = D(prices.get(s, p["entry"]))
+            eq += D(p["side"]) * D(p["size"]) * (px - D(p["entry"]))
+        for s, h in self.hedges.items():
+            eq += D(h["units"]) * (D(prices.get(s, h["entry"])) - D(h["entry"]))
+        return money(eq)
+
+    @staticmethod
+    def _fill(price, side, spread) -> Decimal:
+        """Prețul real de execuție la piață: cumperi la ask, vinzi la bid (jumătate de spread) + alunecare."""
+        return D(price) * (1 + (SLIPPAGE + D(spread or 0) / 2) * D(side))
+
+    def set_hedge(self, symbol, target_units, price, spread=0.0) -> float:
+        """Aduce acoperirea pe `symbol` la `target_units` (+ long / - short). Întoarce profitul realizat."""
+        cur = self.hedges.get(symbol, {"units": 0.0, "entry": float(price)})
+        u0, d = D(cur["units"]), D(target_units) - D(cur["units"])
+        if abs(d) * D(price) < 1:
+            return 0.0
+        side = 1 if d > 0 else -1
+        px = self._fill(price, side, spread)
+        fee = abs(d) * px * FEE_RATE
+        self.cash -= fee
+        realized = D(0)
+        new = u0 + d
+        if u0 != 0 and (d > 0) != (u0 > 0):  # reducere sau inversare: se realizează profitul pe partea închisă
+            closed = min(abs(d), abs(u0)) * (1 if u0 > 0 else -1)
+            realized = closed * (px - D(cur["entry"]))
+            self.cash += realized
+            entry = D(cur["entry"]) if abs(d) <= abs(u0) else px
+        else:
+            entry = (u0 * D(cur["entry"]) + d * px) / new if new != 0 else px
+        if new == 0:
+            self.hedges.pop(symbol, None)
+        else:
+            self.hedges[symbol] = {"units": float(new), "entry": float(entry)}
+        self.store.execute("INSERT INTO acoperire VALUES (?,?,?,?,?,?,?)",
+                           (int(time.time() * 1000), symbol, float(d), float(px), money(realized), money(fee), self.mode))
+        self._persist()
+        self._jurnal("acoperire_comision", -fee, symbol)
+        self._jurnal("acoperire_pnl", realized, symbol)
+        self._executie("acoperire", symbol, side, abs(d), price, px, spread)
+        return money(realized - fee)
+
+    def open(self, symbol, side, size, price, stop, leverage, why, risk_usd, extra=None, spread=0.0) -> bool:
+        px = self._fill(price, side, spread)
+        notional = px * D(size)
+        self.cash -= notional * FEE_RATE
+        self.positions[symbol] = {"side": side, "size": float(size), "entry": float(px), "stop": float(stop),
+                                  "leverage": leverage, "entry_ts": int(time.time() * 1000), "why": why,
+                                  "notional": float(notional), "risk_usd": float(risk_usd), "best": float(px),
+                                  **(extra or {})}
+        tid = self.store.execute(
+            "INSERT INTO trades (symbol, side, size, leverage, entry_ts, entry, stop, mode, why) VALUES (?,?,?,?,?,?,?,?,?)",
+            (symbol, "long" if side > 0 else "short", float(size), leverage, int(time.time() * 1000), float(px),
+             float(stop), self.mode, why)).lastrowid
+        self.positions[symbol]["trade_id"] = tid
+        self._persist()
+        self._jurnal("comision_intrare", -notional * FEE_RATE, symbol, tid)
+        self._executie("intrare", symbol, 1 if side > 0 else -1, size, price, px, spread, tid)
+        return True
+
+    def add(self, symbol, size, price, risk_add, spread=0.0) -> bool:
+        """Piramidare (Turtles, Livermore): o singură adăugare, doar la o poziție deja protejată pe zero pierdere."""
+        p = self.positions.get(symbol)
+        if not p or size <= 0:
+            return False
+        px = self._fill(price, p["side"], spread)
+        self.cash -= px * D(size) * FEE_RATE
+        new = D(p["size"]) + D(size)
+        p["entry"] = float((D(p["entry"]) * D(p["size"]) + px * D(size)) / new)
+        p["size"] = float(new)
+        p["notional"] = float(D(p["notional"]) + px * D(size))
+        p["risk_usd"] = float(p["risk_usd"]) + float(risk_add)
+        p["adaugari"] = int(p.get("adaugari", 0)) + 1
+        self.store.execute("UPDATE trades SET size=?, entry=? WHERE id=?", (p["size"], p["entry"], p.get("trade_id")))
+        self._persist()
+        self._jurnal("comision_intrare", -px * D(size) * FEE_RATE, symbol, p.get("trade_id"), "adăugare")
+        self._executie("adaugare", symbol, 1 if p["side"] > 0 else -1, size, price, px, spread, p.get("trade_id"))
+        return True
+
+    def close(self, symbol, price, reason, spread=0.0):
+        p = self.positions.pop(symbol, None)
+        if not p:
+            return 0.0
+        px = self._fill(price, -p["side"], spread)
+        gross = D(p["side"]) * D(p["size"]) * (px - D(p["entry"]))
+        fee = px * D(p["size"]) * FEE_RATE
+        pnl = gross - fee
+        self.cash += pnl
+        self.store.execute("UPDATE trades SET exit_ts=?, exit=?, pnl=?, reason=? WHERE id=?",
+                           (int(time.time() * 1000), float(px), money(pnl), reason, p.get("trade_id")))
+        self._persist()
+        self._jurnal("pnl_realizat", gross, symbol, p.get("trade_id"), reason)
+        self._jurnal("comision_iesire", -fee, symbol, p.get("trade_id"))
+        self._executie("iesire", symbol, -1 if p["side"] > 0 else 1, p["size"], price, px, spread, p.get("trade_id"))
+        return money(pnl)
+
+    def apply_funding(self, symbol, rate, price):
+        p = self.positions.get(symbol)
+        if p and rate:
+            f = D(p["side"]) * D(p["size"]) * D(price) * D(rate)
+            self.cash -= f
+            self._jurnal("finantare", -f, symbol, p.get("trade_id"))
+        h = self.hedges.get(symbol)
+        if h and rate:
+            f = D(h["units"]) * D(price) * D(rate)
+            self.cash -= f
+            self._jurnal("acoperire_finantare", -f, symbol)
+        if (p or h) and rate:
+            self._persist()  # altfel, la o repornire, fundingul plătit de la ultima scriere s-ar pierde din numerar
+
+    def update_stop(self, symbol, new_stop):
+        p = self.positions.get(symbol)
+        if p:
+            p["stop"] = float(new_stop)
+            # riscul deschis real = cât se pierde dacă se atinge stopul; o poziție blocată pe zero pierdere nu mai
+            # consumă din bugetul de risc al zilei (eliberează loc pentru alte oportunități)
+            p["risk_usd"] = max(0.0, p["side"] * (p["entry"] - p["stop"]) * p["size"])
+            self._persist()
+
+
+class LiveBroker(PaperBroker):
+    """Bani reali pe Kraken: intrare la piață + stop-loss pe bursă (protejează poziția chiar dacă aplicația cade)."""
+
+    mode = "real"
+    STOP_REFRESH_S = 60  # stopul de pe bursă se mută cel mult o dată pe minut (fiecare mutare costă din bugetul API)
+
+    def __init__(self, store, exchange):
+        self.store = store
+        self.ex = exchange
+        self.file = DATA_DIR / "real.json"
+        self.cash = D(0)
+        self.positions = {}
+        self.hedges = {}  # acoperirea cu BTC funcționează deocamdată doar în simulare
+        self._eq_cache = (0.0, None)
+        if self.file.exists():
+            self.positions = json.loads(self.file.read_text(encoding="utf-8")).get("positions", {})
+
+    def equity(self, prices: dict) -> float:
+        t, v = self._eq_cache
+        if v is not None and time.time() - t < 10:
+            return v
+        try:
+            v = float(self.ex.balance_usd())
+            self._eq_cache = (time.time(), v)
+            return v
+        except Exception:
+            return v if v is not None else super().equity(prices)
+
+    def set_hedge(self, symbol, target_units, price, spread=0.0) -> float:
+        return 0.0  # pe bani reali, o acoperire are nevoie de stop pe bursă și de reconciliere separată: nu e activă încă
+
+    def open(self, symbol, side, size, price, stop, leverage, why, risk_usd, extra=None, spread=0.0) -> bool:
+        import uuid
+        amt = self.ex.amount(symbol, size)
+        if amt <= 0:
+            return False  # sub cantitatea minimă tranzacționabilă
+        self.ex.set_leverage(symbol, leverage)
+        s = "buy" if side > 0 else "sell"
+        entry_id, stop_id = str(uuid.uuid4()), str(uuid.uuid4())
+        before = self.ex.position_size(symbol)
+        res = self.ex.place_orders([
+            {"symbol": symbol, "side": s, "amount": amt, "type": "market", "id": entry_id},
+            {"symbol": symbol, "side": "sell" if side > 0 else "buy", "amount": amt, "type": "stop",
+             "price": float(stop), "id": stop_id},
+        ])
+        time.sleep(0.5)
+        filled = abs(self.ex.position_size(symbol) - before)
+        if filled <= 0:
+            raise RuntimeError("ordinul de intrare nu s-a executat (" + str((res[0] or {}).get("status")) + ")")
+        stop_ok = self._stop_exists(symbol, stop_id)
+        if not stop_ok:  # fără stop confirmat pe bursă nu ținem poziția deschisă
+            self.ex.place_orders([{"symbol": symbol, "side": "sell" if side > 0 else "buy", "amount": filled,
+                                   "type": "market", "reduce_only": True}])
+            raise RuntimeError("stopul de protecție nu a fost confirmat; poziția a fost închisă imediat")
+        ok = super().open(symbol, side, filled, price, stop, leverage, why, risk_usd,
+                          {**(extra or {}), "stop_id": stop_id, "stop_moved_at": time.time()})
+        return ok
+
+    def _stop_exists(self, symbol, cli_id) -> bool:
+        """Verificăm pe bursă că stopul chiar există (nu ne bazăm doar pe răspunsul la trimitere)."""
+        for _ in range(3):
+            try:
+                for o in self.ex.ccxt.fetch_open_orders(symbol):
+                    if o.get("clientOrderId") == cli_id or (o.get("info") or {}).get("cliOrdId") == cli_id:
+                        return True
+            except Exception:
+                pass
+            time.sleep(0.4)
+        return False
+
+    def close(self, symbol, price, reason, spread=0.0):
+        p = self.positions.get(symbol)
+        if p:
+            try:
+                self.ex.ccxt.cancel_all_orders(symbol)
+            except Exception:
+                pass
+            qty = abs(self.ex.position_size(symbol))
+            if qty > 0:
+                self.ex.place_orders([{"symbol": symbol, "side": "sell" if p["side"] > 0 else "buy",
+                                       "amount": qty, "type": "market", "reduce_only": True}])
+        return super().close(symbol, price, reason)
+
+    def add(self, symbol, size, price, risk_add, spread=0.0) -> bool:
+        p = self.positions.get(symbol)
+        if not p:
+            return False
+        amt = self.ex.amount(symbol, size)
+        if amt <= 0:
+            return False
+        before = abs(self.ex.position_size(symbol))
+        self.ex.place_orders([{"symbol": symbol, "side": "buy" if p["side"] > 0 else "sell", "amount": amt, "type": "market"}])
+        time.sleep(0.5)
+        filled = abs(self.ex.position_size(symbol)) - before
+        if filled <= 0:
+            return False
+        before_add, old_stop_id = dict(p), p.get("stop_id")
+        super().add(symbol, filled, price, risk_add)
+        self.update_stop(symbol, p["stop"], force=True)  # stopul de pe bursă trebuie să acopere noua cantitate totală
+        if p.get("stop_id") == old_stop_id:
+            # stopul pentru cantitatea nouă nu s-a confirmat: anulăm adăugarea, ca nimic să nu rămână neprotejat
+            try:
+                self.ex.place_orders([{"symbol": symbol, "side": "sell" if p["side"] > 0 else "buy",
+                                       "amount": self.ex.amount(symbol, filled), "type": "market", "reduce_only": True}])
+            except Exception:
+                pass
+            p.clear(); p.update(before_add)
+            self.store.execute("UPDATE trades SET size=?, entry=? WHERE id=?", (p["size"], p["entry"], p.get("trade_id")))
+            self._persist()
+            return False
+        return True
+
+    def update_stop(self, symbol, new_stop, force=False):
+        p = self.positions.get(symbol)
+        if not p or (not force and time.time() - p.get("stop_moved_at", 0) < self.STOP_REFRESH_S):
+            return
+        try:
+            import uuid
+            sid = str(uuid.uuid4())
+            # întâi stopul nou, apoi anulăm vechiul: poziția nu rămâne nicio clipă fără protecție
+            self.ex.place_orders([{"symbol": symbol, "side": "sell" if p["side"] > 0 else "buy", "amount": p["size"],
+                                   "type": "stop", "price": float(new_stop), "id": sid}])
+            if not self._stop_exists(symbol, sid):
+                return  # stopul nou nu a fost confirmat: îl păstrăm pe cel vechi
+            if p.get("stop_id"):
+                try:
+                    self.ex.ccxt.cancel_orders([], symbol, {"clientOrderIds": [p["stop_id"]]})
+                except Exception:
+                    pass
+            p["stop_id"] = sid
+            p["stop_moved_at"] = time.time()
+        except Exception:
+            return
+        super().update_stop(symbol, new_stop)

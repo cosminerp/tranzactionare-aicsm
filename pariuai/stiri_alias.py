@@ -1,0 +1,379 @@
+"""Știri: legarea unui titlu de piețele Kraken prin alias-uri (nume de proiect, de companie, de marfă, de monedă).
+
+Reguli (culoarul Știri, 8.12.2026):
+- fiecare piață are numele ei; potrivirea e pe CUVINTE ÎNTREGI, cea mai lungă formă câștigă
+  („bitcoin cash” -> BCH, nu și BTC; „Tether Gold” -> XAUT, nu și USDT);
+- numele care sunt și cuvinte obișnuite se caută doar cu majuscula lor („=Jupiter”, „=NEAR”) sau doar în
+  context crypto („~OP”); câteva tickere crypto sunt și simboluri bursiere (CAKE, PUMP, STX, CVX, W) și cer și ele
+  context crypto sau „$”;
+- omonimele se exclud înainte de potrivire: firmele miniere („Gold Fields”, „TRX Gold”, „gold project”),
+  bursa Nasdaq ca loc de listare („delisting from Nasdaq”, „(NASDAQ: OPHI)”), indicele australian „S&P/ASX”,
+  agenția de rating „S&P downgrades”, sumele în valută („CHF 500 million”), „silver lining”;
+- (rularea 08) Nasdaq ca gazdă de conferință, comunicatele de finanțare/explorare ale firmelor mici (mărfurile nu se
+  leagă), firmele „<Nume> Gold (CVE: TSG)”, magazinul de aplicații ca loc de distribuție („to the Apple App Store”),
+  comparațiile („Looks Like Apple”, „the Next Nvidia”), stablecoin-urile în euro, „supply/bakery chain” (nu e context
+  crypto).
+Fără informații din viitor: legarea folosește doar textul știrii.
+"""
+import re
+from functools import lru_cache
+
+# baza Kraken -> alias-uri. Litere mici = fără majuscule obligatorii; „=X” = exact cum e scris;
+# „~X” = exact cum e scris și numai dacă titlul e despre crypto (sau are „$X”).
+ALIAS = {
+    # ---- crypto ----
+    "AAVE": ["aave"], "ADA": ["cardano"], "ALGO": ["algorand"], "ALICE": ["my neighbor alice"],
+    "APE": ["apecoin", "ape coin"], "APT": ["aptos"], "ARB": ["arbitrum"], "ARC": ["ai rig complex"],
+    "ASTER": ["aster dex", "=Aster"], "ATOM": ["cosmos hub", "=Cosmos"], "AVAX": ["avalanche", "ava labs"],
+    "AXS": ["axie infinity"], "BAT": ["basic attention token"], "BCH": ["bitcoin cash"], "BICO": ["biconomy"],
+    "BIO": ["bio protocol"], "BNB": ["bnb chain", "binance coin"], "BOME": ["book of meme"], "BONK": ["bonk"],
+    "BRETT": ["based brett"], "BTC": ["bitcoin", "btc", "xbt"], "C98": ["coin98"],
+    "CAKE": ["pancakeswap"], "CATI": ["catizen"], "CFG": ["centrifuge"], "CFX": ["conflux"],
+    "CHILLGUY": ["chill guy"], "CHZ": ["chiliz", "socios"], "COMP": ["compound finance", "compound protocol", "compound dao"],
+    "COOKIE": ["cookie dao"], "CRO": ["cronos", "crypto.com"], "CRV": ["curve finance", "curve dao"],
+    "CSPR": ["casper network", "casper labs"], "CTSI": ["cartesi"], "CVX": ["convex finance"], "DEXE": ["dexe"],
+    "DOGE": ["dogecoin"], "DOT": ["polkadot"], "DYDX": ["dydx"], "EGLD": ["multiversx", "elrond"],
+    "EIGEN": ["eigenlayer", "eigencloud"], "ENA": ["ethena", "usde"], "ENS": ["ethereum name service"],
+    "ETC": ["ethereum classic"], "ETH": ["ethereum", "ether", "vitalik buterin", "vitalik"],
+    "ETHFI": ["ether.fi", "etherfi"], "FARTCOIN": ["fartcoin"], "FET": ["fetch.ai", "asi alliance"],
+    "FIL": ["filecoin"], "FLOKI": ["floki"], "FLOW": ["flow blockchain", "dapper labs"], "GALA": ["gala games"],
+    "GOAT": ["goatseus maximus"], "GPS": ["goplus"], "GRT": ["~The Graph"], "HBAR": ["hedera", "hashgraph"],
+    "HYPE": ["hyperliquid"], "ICP": ["internet computer", "dfinity"], "IMX": ["immutable x", "immutable zkevm"],
+    "INJ": ["injective"], "IOTX": ["iotex"], "JASMY": ["jasmycoin", "jasmy"], "JTO": ["jito"],
+    "JUP": ["=Jupiter"], "KAIA": ["kaia"], "KAITO": ["kaito"], "KAS": ["kaspa"], "LDO": ["lido"],
+    "LINK": ["chainlink"], "LPT": ["livepeer"], "LTC": ["litecoin"],
+    "LUNA2": ["terra luna", "terraform labs", "=LUNA"], "MANA": ["decentraland"],
+    "MELANIA": ["melania coin", "melania memecoin"], "MEW": ["cat in a dogs world"], "MNT": ["~Mantle"],
+    "MOG": ["mog coin"], "MON": ["monad"], "MOODENG": ["moo deng", "moodeng"], "MORPHO": ["morpho"],
+    "MOVR": ["moonriver"], "NEAR": ["near protocol", "near foundation", "=NEAR"], "NEIRO": ["neiro"],
+    "NIGHT": ["midnight network", "~NIGHT"], "NOT": ["notcoin"], "ONDO": ["ondo"], "OPEN": ["openledger"],
+    "OP": ["optimism network", "optimism foundation", "op mainnet", "superchain", "~OP"],
+    "PAXG": ["pax gold", "paxos gold"], "PENDLE": ["pendle"], "PENGU": ["pudgy penguins", "pengu"], "PEPE": ["pepe"],
+    "POL": ["polygon", "matic"], "POPCAT": ["popcat"], "PORTAL": ["~PORTAL"], "PUMP": ["pump.fun", "pumpfun"],
+    "PYTH": ["pyth network", "pyth"], "QNT": ["quant network", "overledger"], "QTUM": ["qtum"],
+    "RAY": ["raydium"], "RENDER": ["render network", "=Render", "rndr"], "RIVER": ["~RIVER"],
+    "ROSE": ["oasis network", "oasis protocol"], "RSR": ["reserve rights", "reserve protocol"], "RUNE": ["thorchain"],
+    "SAGA": ["~SAGA"], "SAND": ["=The Sandbox"], "SEI": ["sei network", "=Sei"], "SHIB": ["shiba inu"],
+    "SNX": ["synthetix"], "SOL": ["solana"], "SOON": ["soon network", "~SOON"], "SPK": ["spark protocol"],
+    "SPX": ["spx6900"], "STRK": ["starknet", "starkware"], "STX": ["stacks network", "stacks blockchain"],
+    "SUI": ["=Sui"], "SUPER": ["superverse"], "SUSHI": ["sushiswap"], "SYN": ["synapse protocol"],
+    "SYRUP": ["maple finance"], "TAO": ["bittensor"], "TIA": ["celestia"], "TLM": ["alien worlds"], "TRB": ["tellor"],
+    "TRUMP": ["official trump", "trump memecoin", "trump coin"], "TRX": ["tron", "justin sun"],
+    "UNI": ["uniswap"], "USDT": ["tether"], "VIRTUAL": ["virtuals protocol", "virtuals"], "W": ["wormhole"],
+    "WIF": ["dogwifhat"], "WLD": ["worldcoin", "tools for humanity"], "WLFI": ["world liberty financial", "world liberty"],
+    "XLM": ["stellar lumens", "stellar network", "stellar development foundation"], "XMR": ["monero"],
+    "XPL": ["plasma chain", "plasma network"], "XRP": ["xrp", "ripple"], "XTZ": ["tezos"], "YFI": ["yearn finance", "yearn"],
+    "ZEC": ["zcash"], "ZEN": ["horizen"], "ZIG": ["zigchain"], "ZK": ["zksync"], "ZRO": ["layerzero"],
+    "XAUT": ["tether gold"], "TON": ["toncoin"],
+    # ---- acțiuni (xStocks) ----
+    "AAPLX": ["apple", "iphone"], "AMZNX": ["amazon", "=AWS"], "COINX": ["coinbase"],
+    "CRCLX": ["=Circle", "circle internet"], "GOOGLX": ["google", "alphabet", "waymo", "youtube", "deepmind"],
+    "HOODX": ["robinhood"], "METAX": ["meta platforms", "=Meta", "facebook", "instagram", "whatsapp", "zuckerberg"],
+    "MSTRX": ["microstrategy", "strategy inc", "saylor", "michael saylor"], "NVDAX": ["nvidia", "jensen huang"],
+    "TSLAX": ["tesla"], "OPENAIX": ["openai", "chatgpt", "sam altman"], "SPCXX": ["spacex", "starlink"],
+    "MSFTX": ["microsoft"],
+    # (rularea 09) acțiunile listate pe Kraken fără „X” (perpetue pe acțiuni). Pe 8.12: SNDK 3,0 mil. USD volum în 24 h,
+    # SKHY 1,0, SAMSUNG 0,7, NBIS/MRVL 0,4, INTC/MU 0,35 — niciuna nu avea alias-uri, deci nicio știre legată.
+    # „AMD” numai cu majuscule (nu „wet AMD” = degenerescența maculară; vezi EXCLUDERI).
+    "AMD": ["=AMD", "advanced micro devices", "lisa su"], "SNDK": ["sandisk"],
+    "SKHY": ["sk hynix", "hynix"], "SAMSUNG": ["samsung electronics", "=Samsung"], "MRVL": ["marvell"],
+    "INTC": ["=Intel", "intel corp", "intel corporation"], "MU": ["=Micron", "micron technology"],
+    "PLTR": ["palantir"], "NBIS": ["nebius"],
+    "EWY": ["kospi", "msci korea"], "EWZ": ["bovespa", "ibovespa", "msci brazil"],
+    # Anthropic e listată (ANT) din 2026; pe Kraken ANTX. În 72 h: 16 titluri cu „Anthropic”, 1 legat (prin „(ANT)”).
+    "ANTX": ["anthropic", "dario amodei"], "OURAX": ["oura ring", "=Oura"],
+    # ---- indici, mărfuri, valute ----
+    "SPYX": ["s&p 500", "s&p500", "s&p", "=SPX"], "QQQX": ["nasdaq 100", "nasdaq-100", "nasdaq composite", "nasdaq"],
+    "US100": ["nasdaq 100", "nasdaq-100", "nasdaq composite", "nasdaq"],
+    "GLDX": ["gold", "bullion", "spdr gold"], "XAU": ["gold", "bullion"],
+    "XAG": ["silver"], "XCU": ["copper"],
+    "BRENTOIL": ["brent", "crude", "oil", "opec", "opec+"], "WTIOIL": ["wti", "west texas", "crude", "oil", "opec", "opec+"],
+    "NATGAS": ["natural gas", "natgas", "nat gas", "lng", "henry hub"],
+    "EUR": ["euro", "eurozone", "euro zone", "ecb", "lagarde"],
+    "GBP": ["sterling", "british pound", "bank of england", "=BoE", "=BOE"],
+    "CHF": ["swiss franc", "swiss national bank", "=SNB"],
+}
+# „gold” se leagă de toate piețele cu același aur: XAU, XAUT, PAXG, GLDX.
+for _b in ("XAUT", "PAXG"):
+    ALIAS[_b] = ALIAS[_b] + ["gold", "bullion"]
+
+# Firma Strategy (MSTR) apare în titluri ca „Strategy buys …” / „Strategy Buys the Dip” (verbul și cu majusculă) sau ca
+# „Strategy” cu majusculă într-un titlu despre bitcoin („BlackRock, Coinbase and Strategy back …”, „Strategy’s STRC”);
+# cuvântul „strategy” singur e obișnuit („trading strategy”, „split on strategy”), deci nu se leagă.
+STRATEGY_RE = re.compile(r"(?<![A-Za-z])Strategy(?:’s|'s)?(?=\s+(?i:buys|bought|adds|acquires|purchases|sells|sold|reports|"
+                         r"stock|shares|holds|now holds|raises|files|MSTR)\b)")
+STRATEGY_MAJ = re.compile(r"(?<![A-Za-z])(?:(\w+)[\s-]+)?Strategy(?:’s|'s)?(?![A-Za-z])")
+STRATEGY_CTX = re.compile(r"(?<![a-z0-9])(?:bitcoin|btc|saylor|mstr|strc|strk|strf|strd|stretch|treasury)(?![a-z0-9])",
+                          re.I)
+STRATEGY_GENERIC = {  # „Trading Strategy”, „A Bitcoin Strategy”, „on Strategy”: nu e firma
+    "a", "an", "the", "this", "that", "my", "our", "your", "his", "her", "its", "their", "same", "new", "best", "simple",
+    "trading", "investment", "investing", "bitcoin", "btc", "crypto", "exit", "entry", "dca", "hedging", "treasury",
+    "winning", "long", "short", "term", "portfolio", "accumulation", "growth", "reserve", "on", "for", "of", "in",
+    "with", "different", "smart", "key", "core", "ai", "national", "digital", "asset", "allocation", "income"}
+
+
+def e_strategy(text: str, context: str = None) -> bool:
+    """Firma Strategy (MSTRX) e numită în text; contextul bitcoin se poate lua din `context` (titlu + rezumat)."""
+    if STRATEGY_RE.search(text):
+        return True
+    if not STRATEGY_CTX.search(text if context is None else context):
+        return False
+    for m in STRATEGY_MAJ.finditer(text):
+        if (m.group(1) or "").lower() not in STRATEGY_GENERIC:
+            return True
+    return False
+
+
+# „Nasdaq” singur e de obicei indicele („Nasdaq falls 1.5%”, „Where Will the Nasdaq Be in 2036?”), dar uneori firma sau
+# bursa („Nasdaq, Morgan Stanley Back Blockchain Plan to Cut Settlement Costs”): în titlurile cu vocabular de firmă/bursă
+# și fără niciun cuvânt de piață, „Nasdaq” nu se leagă de indice. „Nasdaq 100”/„Nasdaq Composite” se leagă oricum.
+NASDAQ_FIRMA = re.compile(
+    r"(?<![a-z0-9])(?:backs?|blockchain|tokeni[sz]\w*|settlement|clearing|ceo|president|operator|partner\w*|launch\w*|"
+    r"files?|filing|seeks?|propos\w*|acquir\w*|unveil\w*|overnight|trading hours|23/5|24/5|rules?|"
+    r"surveillance|venture\w*|private market|exchange)(?![a-z0-9])", re.I)
+NASDAQ_INDICE = re.compile(
+    r"(?<![a-z0-9])(?:falls?|fell|rises?|rose|gains?|gained|drops?|dropped|slides?|slid|slumps?|tumbles?|rall(?:y|ies|ied)|"
+    r"surges?|jumps?|sinks?|lower|higher|record|futures|index(?:es)?|indices|bear(?:ish)?|bull(?:ish)?|correction|"
+    r"sell-?off|rout|loss(?:es)?|clos(?:e|es|ed)|ends?|ended|points?|stocks?|tech|wall street|dow|djia|s\s?&\s?p|"
+    r"rebounds?|nears|leads?|outperform\w*|underperform\w*|beat(?:s|ing)?|climbs?|plunges?|slips?|edges?|advances?|"
+    r"declines?|retreat\w*|recover\w*|down|up|highs?|lows?|test)(?![a-z0-9])", re.I)
+
+# Monede crypto al căror simbol se termină în X (nu sunt xStocks: AVAX nu e acțiunea „AVA”).
+CRYPTO_CU_X = {"AVAX", "DYDX", "IOTX", "FLUX", "ZRX", "IMX", "SNX", "CFX", "CVX", "STX", "TRX", "SPX", "MINX", "ORDX",
+               "BLUX", "SAFEX"}
+
+
+def e_xstock(base: str) -> bool:
+    """AAPLX, NVDAX, QQQX… (acțiunea + „X” pe Kraken); nu AVAX, DYDX, IOTX."""
+    b = (base or "").upper()
+    return len(b) > 3 and b.endswith("X") and b not in CRYPTO_CU_X
+
+# Tickere crypto care sunt și simboluri bursiere sau cuvinte în majuscule: cer context crypto sau „$”.
+TICKER_CU_CONTEXT = {"CAKE", "PUMP", "STX", "CVX", "OP", "NIGHT", "SOON", "RIVER", "PORTAL", "SAGA", "COMP", "OPEN",
+                     "SUPER", "GRASS", "FLOW", "BIO", "ARC", "MON", "GPS", "GALA", "COOKIE", "TURBO", "ENS", "APE",
+                     "DASH", "CRO", "MNT", "TRUMP", "MELANIA", "SYRUP", "SPK", "ZIG", "OPN", "NOT"}
+
+CONTEXT_CRYPTO = re.compile(
+    r"(?<![a-z0-9])(crypto\w*|token\w*|coin\w*|blockchain\w*|defi|web3|airdrop\w*|memecoin\w*|staking|stablecoin\w*|"
+    r"bitcoin|ethereum|solana|altcoin\w*|nfts?|dex|onchain|on-chain|mainnet|testnet|protocol|wallets?|binance|kraken|"
+    r"bybit|okx|upbit|bithumb|hyperliquid|layer[- ]?2|dao|tvl|perps?|whales?|exchanges?|listing|delisting|chain|"
+    r"liquidations?|longs?|shorts?|rally|price)(?![a-z0-9])", re.I)
+
+# Omonime: zonele de text care NU sunt despre piață. O potrivire care cade într-o astfel de zonă se ignoră.
+EXCLUDERI = [re.compile(p, re.I) for p in (
+    # firme și proiecte miniere (nu prețul aurului/argintului/cuprului)
+    r"(?<![a-z0-9])(?:gold|silver|copper)[\s-]+(?:mines?|miners?|mining|projects?|fields|deposits?|drilling|resources|"
+    r"corp(?:oration)?|inc|ltd|limited|exploration|royalt(?:y|ies)|producers?|medals?|standard|cards?|coast|"
+    r"stream(?:ing)?|reserves? estimate|bars? found|rush)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:trx|western|vista|kinross|barrick|newmont|agnico|iamgold|sibanye|harmony|anglogold|eldorado|"
+    r"endeavour|centerra|kirkland|osisko|wheaton|royal|b2|equinox|first majestic|pan american|hecla|"
+    r"northern star|evolution|perseus|ramelius)\s+(?:gold|silver|copper|mining|resources)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:silver\s+(?:lining|bullet|lake|screen|spoon|medal|surfer|tsunami)|silvergate)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:olive|palm|essential|cooking|crude palm|fish|motor)\s+oil(?![a-z0-9])",
+    r"(?<![a-z0-9])oil\s+(?:painting|change|spill cleanup)(?![a-z0-9])",
+    # Nasdaq/NYSE ca bursă de listare, nu indicele
+    r"(?:NYSE(?:\s+American|\s+Arca)?|NASDAQ|Nasdaq|AMEX|TSXV?|ASX|OTC(?:QB|QX)?|LSE|AIM|CSE|NYSEAMERICAN|NEO)\s*:\s*\$?[A-Za-z.]{1,8}",
+    r"(?<![a-z0-9])(?:on|from|to|onto|joins)\s+(?:the\s+)?nasdaq(?!\s*(?:-|\s)?(?:100|composite|index))(?![a-z0-9])",
+    r"(?<![a-z0-9])nasdaq[\s-]+(?:listed|listing|listings|notice|notices|compliance|ventures|inc|stockholm|nordic|"
+    r"copenhagen|helsinki|exchange|rules?|delisting|deficiency|private market|ticker|global select|capital market|"
+    r"and nyse|hearing|panel|minimum)(?![a-z0-9])",
+    r"(?<![a-z0-9])nyse\s+and\s+nasdaq(?![a-z0-9])",
+    r"(?<![a-z0-9])nasdaq\s+and\s+(?:the\s+)?nyse(?:\s+arca)?(?![a-z0-9])",
+    r"\(\s*[A-Z.]{1,6}\s*:\s*NASDAQ\s*\)",  # „( NVDA : NASDAQ )”: bursa de listare
+    # S&P: indicele australian/canadian/indian și agenția de rating
+    r"s&p\s*/\s*(?:asx|tsx|bse|nzx|jse)[\w\s]{0,6}",
+    r"(?<![a-z0-9])s&p\s+(?:global|ratings?|downgrades?|upgrades?|cuts|raises|affirms|assigns|revises|lowers|"
+    r"places|puts|bse|asx|tsx)(?![a-z0-9])",
+    r"(?<![a-z0-9])standard\s*(?:&|and)\s*poor",
+    # sume în valută („CHF 500 million”, „EUR 2bn”) nu sunt știri despre valută
+    r"(?<![A-Za-z0-9])(?:CHF|EUR|GBP|USD|SFr)\s?\$?\d",
+    # alte omonime frecvente
+    r"(?<![a-z0-9])(?:big apple|apple watch(?:es)?\s+for\s+kids|amazon\s+(?:rainforest|basin|river|forest)|"
+    r"full circle|inner circle|circle k|white circle|meta-\w+|euro\s+stoxx|euro\s+\d{4}|eurovision|brent\s+(?:council|cross)|"
+    r"tron:\s*ares|tether(?:ed|ing))(?![a-z0-9])",
+    # rezultate de foraj: „196 g/t gold”, „visible gold”
+    r"g\s*/\s*t\s+(?:gold|silver|au|ag)|visible\s+gold|gold\s+intercepts?|gold\s+equivalent",
+    # (rularea 08) proiecte și acțiuni miniere: „Copper - Gold Development Projects”, „copper stocks tumble”,
+    # producția unei mine: „delivers 70,131 ounces of gold”
+    r"(?<![a-z0-9])(?:copper|gold|silver)(?:\s*-\s*(?:gold|copper|silver))?[\s-]+(?:development|exploration)[\s-]+"
+    r"(?:projects?|assets?|properties|property|stage)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:copper|gold|silver)\s*-\s*(?:gold|copper|silver)[\s-]+(?:projects?|deposits?|porphyry|mines?|"
+    r"properties|property|system|discovery|prospects?)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:gold|silver|copper|uranium|oil)[\s-]+(?:stocks|equities|juniors?|explorers?|developers?|"
+    r"properties|property|claims?|prospects?|porphyry)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:delivers?|delivered|produced?|produces|production of|pours?|poured|sold)\s+[\d\s,.]*"
+    r"(?:k?oz|moz|ounces)\s+(?:of\s+)?(?:gold|silver)(?![a-z0-9])",
+    # (rularea 08) Nasdaq ca gazdă a unei conferințe: „at 55th annual Nasdaq London investor conference”
+    r"(?<![a-z0-9])nasdaq(?:\s+[\w'’-]+){0,4}?\s+(?:investor\s+|investment\s+|healthcare\s+)?conference(?![a-z0-9])",
+    # (rularea 08) magazinul de aplicații ca loc de distribuție: „Takes … to the Apple App Store”, „on Google Play”
+    r"(?<![a-z0-9])(?:on|to|in|via|from|through|onto|and)\s+(?:the\s+)?(?:apple\s+)?app\s+store(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:on|to|in|via|from|through|onto|and)\s+(?:the\s+)?google\s+play(?:\s+store)?(?![a-z0-9])",
+    # (rularea 08) comparații: „Micron Looks ‘Eerily’ Like Apple”, „the Next Nvidia”, „behave more like gold”
+    r"(?<![a-z0-9])(?:looks?|looking|behaves?|behaving|acts?|acting|trades?|trading|more|eerily|just|much|feels?)"
+    r"[\s'’‘\"]+like\s+(?:an?\s+|the\s+)?(?:apple|nvidia|tesla|amazon|google|meta|microsoft|coinbase|gold|bitcoin|"
+    r"ethereum|palantir|micron|intel|amd|samsung|sandisk)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:the|another|a)\s+next\s+(?:apple|nvidia|tesla|amazon|google|meta|microsoft|coinbase|"
+    r"bitcoin|ethereum|solana|xrp|palantir|micron|intel|amd|sandisk)(?![a-z0-9])",
+    # (rularea 09) „wet AMD” / „AMD drug” = degenerescența maculară legată de vârstă, nu firma AMD
+    r"(?<![a-z0-9])(?:wet|dry|neovascular|exudative|nonexudative|non-exudative)[\s-]+amd(?![a-z0-9])",
+    r"(?<![a-z0-9])amd\s+(?:drugs?|therapy|therapies|treatments?|patients?|trial)(?![a-z0-9])",
+    # (rularea 09) „Forget NVIDIA. 3 Reasons This Storage Giant …”: titlul e despre altă acțiune
+    r"(?<![a-z0-9])forget\s+(?:about\s+)?(?:apple|nvidia|tesla|amazon|google|alphabet|meta|microsoft|coinbase|"
+    r"palantir|amd|intel|micron|bitcoin|ethereum|solana|xrp|gold)(?![a-z0-9])",
+    # „Not Nvidia. Not Micron. This AI Chip Stock …”: numele urmat de punct e exclus, nu subiectul
+    r"(?<![a-z0-9])not\s+(?:apple|nvidia|tesla|amazon|google|alphabet|meta|microsoft|coinbase|palantir|amd|intel|"
+    r"micron|bitcoin|ethereum|solana|xrp|gold)\s*[.,;:!]",
+    # (rularea 09) firmele-soră Samsung (alte acțiuni decât Samsung Electronics)
+    r"(?<![a-z0-9])samsung[\s-]+(?:electro[\s-]*mechanics|sdi|biologics|c\s*&\s*t|heavy|life|fire|securities|"
+    r"engineering|sds|card)(?![a-z0-9])",
+    # (rularea 09) comunicatele partenerilor: „Vaisala Xweather Collaborates with NVIDIA”, „Integration for NVIDIA
+    # OpenShell”, „Built on NVIDIA cuDF”, „Powered by NVIDIA Physical AI”, „access to NVIDIA B200”, „at NVIDIA GTC”.
+    # Firma care anunță e alta; numele mare e partenerul sau platforma. (Titlurile care încep cu numele rămân legate:
+    # „Nvidia partners with …”.)
+    r"(?<![a-z0-9])(?:collaborat(?:es|ed|ing|ion)|partnership|partners|partnering|teams?|teamed|teaming|integrat(?:es|ed|ing|ion)|"
+    r"alliance|works|working|engineering\s+collaboration)(?:\s+[\w-]+){0,3}?\s+(?:with|for|into)\s+(?:the\s+)?"
+    r"(?:nvidia|microsoft|google(?:\s+cloud)?|amazon(?:\s+web\s+services)?|aws|openai|anthropic|meta|intel|amd|"
+    r"palantir|samsung)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:built|runs?|running|available|deployed|based)\s+on\s+(?:the\s+)?"
+    r"(?:nvidia|google\s+cloud|aws|microsoft\s+azure|amd)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:powered|accelerated)\s+by\s+(?:nvidia|amd|intel)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:nvidia|amd|intel)[\s-]+(?:powered|accelerated|certified|based)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:support|integration|access)\s+(?:for|to)\s+(?:the\s+)?(?:nvidia|google(?:'s|’s)?|amd|intel)(?![a-z0-9])",
+    r"(?<![a-z0-9])at\s+(?:nvidia\s+gtc|aws\s+re:?invent|google\s+(?:i/o|cloud\s+next)|microsoft\s+(?:build|ignite))",
+    r"(?<![a-z0-9])nvidia\s+inception(?![a-z0-9])",
+    # (rularea 09) rapoartele de piață („… Market Forecast to Grow … Profiling Arista, Cisco, NVIDIA”): lista de firme
+    r"(?<![a-z0-9])(?:profiling|key\s+(?:players|companies|vendors)|companies\s+profiled|major\s+players)\b.*$",
+    # (rularea 08) stablecoin-urile în euro nu sunt știri despre cursul EUR/USD: „euro stablecoin EURqi”
+    r"(?<![a-z0-9])euro[\s-]+(?:backed\s+|pegged\s+|denominated\s+|based\s+)?stablecoins?(?![a-z0-9])",
+    r"(?<![a-z0-9])euro[\s-]+(?:backed|pegged|denominated)(?![a-z0-9])",
+    r"(?<![a-z0-9])stablecoins?\s+(?:pegged|tied|linked)\s+to\s+(?:the\s+)?euro(?![a-z0-9])",
+    r"(?<![a-z0-9])digital\s+euro(?![a-z0-9])",
+)] + [re.compile(p) for p in (
+    # (rularea 08) firmă cu simbol bursier după nume: „TriStar Gold ( CVE : TSG )”, „Tourmaline Oil ( OTCMKTS : TRMLF )”
+    r"(?:[A-Z][A-Za-z&.'’-]+\s+){1,3}(?:Gold|Silver|Copper|Oil|Gas|Petroleum)\s*\(\s*(?:[A-Z][A-Z-]*\s*:\s*\$?[A-Z.]{1,8}|"
+    r"[A-Z.]{1,8}\s*:\s*[A-Z][A-Z-]*)\s*\)",
+    # (rularea 08) firmă numită „Gold <Nume>” urmată de un verb de comunicat: „Gold Runner launches …”
+    r"(?<![A-Za-z])(?:Gold|Silver|Copper)\s+[A-Z][a-z]{2,}(?:\s+[A-Z][a-z]+)?(?=\s+(?i:launches|announces|reports|closes|"
+    r"completes|files|receives|appoints|signs|secures|acquires|commences|intersects|drills|grants|enters|begins|"
+    r"provides|expands|extends|upsizes|ups)\b)",
+    # companii miniere numite „<Nume> Gold …” („Banyan Gold Announces …”, „Southern Cross Gold Consolidated Ltd.”)
+    r"(?:[A-Z][A-Za-z&.'’-]+\s+){1,3}(?:Gold|Silver|Copper)(?:\s+(?:Corp(?:oration)?\.?|Consolidated|Ltd\.?|Limited|Inc\.?|"
+    r"Mining|Mines|Resources|Royalty|Fields|Exploration|Group|Holdings|Company|Co\.))?(?=\s+(?:Announces|Corp|Corporation|"
+    r"Consolidated|Ltd|Limited|Inc|Reports|Files|Mining|Mines|Resources|Intersects|Drills|Closes|Completes|Provides|"
+    r"Receives|Commences|Grants|Appoints|Enters|Signs|Secures|Acquires|Updates|Begins|Ups|Agrees|Discovers|Identifies|"
+    r"Outlines|Releases)\b)",
+)]
+
+
+def _forma(a: str):
+    """Alias -> (text, fără majuscule obligatorii, cere context crypto)."""
+    if a.startswith("~"):
+        return a[1:], False, True
+    if a.startswith("="):
+        return a[1:], False, False
+    return a, True, False
+
+
+@lru_cache(maxsize=16)
+def _compileaza(baze: frozenset):
+    ci, cs = {}, {}
+    for base, lst in ALIAS.items():
+        if base not in baze:
+            continue
+        for a in lst:
+            t, insens, ctx = _forma(a)
+            d = ci if insens else cs
+            key = t.lower() if insens else t
+            d.setdefault(key, [set(), ctx])
+            d[key][0].add(base)
+            d[key][1] = d[key][1] or ctx
+
+    def rx(d, flags):
+        if not d:
+            return None
+        alts = sorted(d, key=len, reverse=True)  # cea mai lungă formă câștigă
+        return re.compile(r"(?<![A-Za-z0-9])(" + "|".join(re.escape(a) for a in alts) + r")(?![A-Za-z0-9])", flags)
+
+    return rx(ci, re.I), ci, rx(cs, 0), cs
+
+
+def zone_excluse(text: str) -> list:
+    z = []
+    for rx in EXCLUDERI:
+        z.extend(m.span() for m in rx.finditer(text))
+    return z
+
+
+def _in_zona(span, zone) -> bool:
+    a, b = span
+    return any(x <= a and b <= y for x, y in zone)
+
+
+# (rularea 08) „chain” e context crypto, dar nu în „supply chain”, „bakery chain”, „chain stores”.
+LANT_NECRYPTO = re.compile(
+    r"(?<![a-z0-9])(?:(?:supply|value|cold|food|restaurant|bakery|hotel|retail|grocery|coffee|pharmacy|drugstore|"
+    r"fast[\s-]?food|store|supermarket|burger|pizza|fitness|gym|department[\s-]store|discount|convenience)[\s-]+chains?|"
+    r"chain\s+(?:stores?|restaurants?|of\s+(?:stores|restaurants|hotels|command|events|custody)))(?![a-z0-9])", re.I)
+
+# (rularea 08) Comunicatele de finanțare ale firmelor mici („Gold Runner launches $1M private placement at $0.35 per
+# unit”, „Western Gold ups private placement … for drilling”) nu sunt știri despre prețul mărfii: în titlurile cu
+# vocabular de finanțare/explorare, numele mărfurilor nu se leagă (celelalte piețe, da).
+FINANTARE_RE = re.compile(
+    r"(?<![a-z0-9])(?:private\s+placements?|flow[\s-]+through|non[\s-]?brokered|brokered|bought\s+deal|per\s+unit|"
+    r"units?\s+at\s+\$|warrants?|drill(?:ing)?\s+(?:program(?:me)?|results?|holes?)|assays?|ni\s*43[\s-]*101|"
+    r"mineral\s+resources?\s+estimate|feasibility\s+study|preliminary\s+economic\s+assessment)(?![a-z0-9])", re.I)
+ALIAS_MARFURI = {"gold", "bullion", "silver", "copper", "oil", "crude", "brent", "wti", "west texas", "natural gas",
+                 "natgas", "nat gas", "lng", "henry hub"}
+
+
+def are_context_crypto(text: str) -> bool:
+    return CONTEXT_CRYPTO.search(LANT_NECRYPTO.sub(" ", text or "")) is not None
+
+
+def baze_din_text(text: str, baze, zone=None, context: str = None) -> set:
+    """Bazele Kraken (din `baze`) numite în text prin alias-uri. `baze`: mulțimea bazelor disponibile.
+    `context` (titlu + rezumat): doar pentru confirmarea contextului crypto/bitcoin; piețele se caută numai în `text`."""
+    baze = frozenset(baze)
+    if not text or not baze:
+        return set()
+    rci, dci, rcs, dcs = _compileaza(baze)
+    zone = zone_excluse(text) if zone is None else zone
+    ctx = None
+    finantare = FINANTARE_RE.search(text) is not None
+    gasite = set()
+    for rx, d, low in ((rci, dci, True), (rcs, dcs, False)):
+        if rx is None:
+            continue
+        for m in rx.finditer(text):
+            if _in_zona(m.span(), zone):
+                continue
+            key = m.group(1).lower() if low else m.group(1)
+            ent = d.get(key)
+            if ent is None:
+                continue
+            if finantare and low and key in ALIAS_MARFURI:
+                continue  # comunicat de finanțare/explorare al unei firme, nu prețul mărfii
+            if ent[1]:
+                if ctx is None:
+                    ctx = are_context_crypto(text if context is None else context)
+                if not ctx:
+                    continue
+            if key == "nasdaq" and NASDAQ_FIRMA.search(text) and not NASDAQ_INDICE.search(text):
+                continue  # firma sau bursa Nasdaq, nu indicele
+            gasite |= ent[0]
+    if "MSTRX" in baze and e_strategy(text, context):
+        gasite.add("MSTRX")
+    return gasite
+
+
+_CASHTAG = re.compile(r"(?<![A-Za-z0-9])\$([A-Za-z][A-Za-z0-9]{0,9})(?![A-Za-z0-9])")
+
+
+def cashtaguri(text: str, keys: dict) -> set:
+    """„$SOL”, „$TRUMP”, „$GOAT”: cu „$” în față, tickerul e sigur (și pentru cele de pe lista de excepții)."""
+    out = set()
+    for m in _CASHTAG.finditer(text or ""):
+        k = m.group(1).upper()
+        if k in keys:
+            out.add(keys[k])
+    return out

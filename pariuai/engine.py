@@ -1,0 +1,1387 @@
+"""Motorul: ține prețurile la zi, decide la fiecare bară, gestionează pozițiile, învață din rezultate."""
+import json
+import threading
+import time
+import traceback
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+
+import numpy as np
+import pandas as pd
+
+from . import config, cost, features
+from .brain import Brain, VOCI
+from .broker import LiveBroker, PaperBroker
+from .istoric15 import LongMemory
+from .meta import MetaModel
+from .regime import RegimeModel
+from .kronos_voice import KronosVoice
+from .laborator import Laborator
+from .universe import StudyUniverse
+from .news import NewsBrain
+from .risk import COST_MAX, RiskGate, correlations, market_leverage
+from .store import Store
+
+TF_MS = {"15m": 900_000, "30m": 1_800_000, "1h": 3_600_000, "4h": 14_400_000}
+HISTORY_BARS = 4400      # istoric descărcat la prima pornire (≈ 6 luni pe 1h)
+FEATURE_BARS = 800       # bare recente la decizie (harta relațiilor are nevoie de 30 de zile)
+
+# [AI] U1 (P-URGENT, Cosmin 8.12): tranzacții zilnice în contul principal, DOAR în simulare. Când nimic nu trece pragul,
+# intră cea mai bună candidată după E_net (pb, măsurat de la mijlocul cotației: comision + alunecare + jumătate de spread
+# la intrare și la ieșire + funding), pe piețe lichide, alternând LONG și SHORT. Marcate „[învățare]” în `why`.
+# Pe 6.12 19:00 → 8.12 12:00 (42 de bare): 0 intrări din 7.12 08:00; regula, reluată pe aceleași bare: 8 intrări/zi,
+# jumătate LONG, jumătate SHORT. Limitele lui Cosmin rămân neschimbate (RiskGate.size: stop zilnic, levier, grupuri).
+ETICHETA_INVATARE = "[învățare]"
+INVATARE_TINTA_ZI = 24          # intrări pe 24 h: una pe bară (Cosmin, 8.12 seara: capital demo, să învețe mai repede; înainte 8)
+INVATARE_PAS_ORE = 1            # cel mult una pe oră (înainte: una la 3 ore)
+INVATARE_RISC = 0.25            # din riscul pe tranzacție (1% → 0,25%); într-o zi proastă oprește stopul zilnic de 3% al lui Cosmin
+INVATARE_SPREAD_MAX = 0.01      # spread < 1%
+INVATARE_VOLUM_MIN = 250_000.0  # volum 24 h (USD, Kraken quoteVolume): ~84 din ~225 de piețe pe bară, pe 6–8.12
+
+
+class Engine:
+    def __init__(self, exchange=None, store: Store = None, fast_test: bool = False):
+        self.store = store or Store()
+        self.s = config.load()
+        self.fast_test = fast_test
+        self.ex = exchange or self._make_exchange()
+        self.news = NewsBrain(self.store, config.load)
+        self.brain = Brain(self.store, config.load)
+        self.kronos = KronosVoice(self.store)
+        self.longmem = LongMemory(self.store)
+        self.meta = MetaModel(self.store)
+        self.regime_model = RegimeModel()
+        self.regime_model.load(config.DATA_DIR / "regim.pkl")
+        self.regime_now = None
+        self.harta = []
+        self.catalog = {}
+        self.stress = {}
+        self.feed = None               # flux WebSocket de prețuri (REST rămâne rezervă)
+        self._rest_tickers, self._rest_at = {}, 0.0
+        self.price_source = "REST"
+        self._cache = None             # ultima analiză completă, pentru reacția rapidă la știri
+        self._news_seen = int(time.time() * 1000)
+        self.fast_ms = None
+        if hasattr(self.ex, "store"):
+            self.ex.store = self.store  # jurnalul ordinelor (scris înainte de trimitere)
+        self.paper = PaperBroker(self.store, self.s["capital_simulare"])
+        self.paper.mijloc_fn = lambda s: (self.tickers.get(s) or {}).get("mid")  # [CONT] P0.2: mijlocul la execuție
+        self.live = None
+        self.markets = []
+        self.prices = {}
+        self.tickers = {}
+        self.decisions = pd.DataFrame()
+        self.last_bar_ts = None
+        self.progress = {"etapa": "pornire", "pct": 0}
+        self.messages = []
+        self.state_file = config.DATA_DIR / "stare.json"
+        self._state_lock = threading.RLock()
+        self.state = self._load_state()
+        self._bar_attempt = 0.0
+        self._funded_bar = None
+        self._kronos_cache = {}
+        self._kronos_busy = False
+        self._live_ok = False          # în modul real: intrări blocate până la verificarea pozițiilor de pe Kraken
+        self.external = {}             # poziții de pe Kraken deschise în afara aplicației (contează la risc)
+        self.funnel = {}               # de ce s-a tranzacționat sau nu la ultima decizie
+        self._gate_cache = (0.0, None)
+        self._stop = threading.Event()
+        self._train_lock = threading.Lock()
+        self._force_decide = threading.Event()
+        self.betas = {}                # legătura fiecărei monede cu BTC (pentru acoperire)
+        self.lab = Laborator(self.store)          # poziții de studiu + strategii studiate permanent
+        self.universe = StudyUniverse(self.store)  # piețele de studiu (una nouă pe zi)
+        self._daily_busy = False
+        self._spread_out, self._spread_out_bar = {}, None  # spreadul estimat la ieșire (mediana trecută a pieței)
+        # [AI] B01: ieșirile la timp amânate pentru că spreadul de acum era anormal (vezi `_amana_iesirea`)
+        self.amanari_iesire = {"amanate": 0, "economie_estimata_pb": 0.0, "regula": "spread ≥ 3 × mediana pe 14 zile "
+                               "și ≥ 10 pb peste ea; cel mult 2 bare; stopurile nu se amână", "ultimele": []}
+        self._amanat_bar = {}
+        self.profil_spread = None      # [AI] P0.3: profilul Kraken oră × weekend, verificat pe cotațiile live
+        self._spread_ist_busy = False
+        self._spread_ist_incercare = 0.0
+
+    # ---------- utilitare ----------
+    def _make_exchange(self):
+        from .exchange import KrakenExchange
+        return KrakenExchange(self.s.get("kraken_api_key", ""), self.s.get("kraken_api_secret", ""),
+                              self.s.get("kraken_demo", False))
+
+    def _load_state(self):
+        if self.state_file.exists():
+            try:
+                return json.loads(self.state_file.read_text(encoding="utf-8"))
+            except Exception:
+                pass
+        return {"zi": None, "capital_inceput_zi": None, "pauza_pana_la": None, "oprit_total": False}
+
+    def _save_state(self):
+        """Scriere atomică: la o pană de curent nu se pierde maximul contului (de el depinde stopul total)."""
+        with self._state_lock:
+            tmp = self.state_file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.state, ensure_ascii=False), encoding="utf-8")
+            tmp.replace(self.state_file)
+
+    def say(self, msg, level="info", phone=False):
+        self.messages = ([{"ts": int(time.time()), "msg": msg, "nivel": level}] + self.messages)[:80]
+        self.store.log(msg, level)
+        if (phone or level in ("warn", "error")) and not self.fast_test:
+            self.notify(msg, level)
+
+    def notify(self, msg, level="info"):
+        """Notificare pe telefon prin ntfy (aplicație gratuită): te abonezi o dată la subiectul din Setări."""
+        s = self.s
+        if not s.get("notificari") or not s.get("ntfy_subiect"):
+            return
+        def send():
+            try:
+                import requests
+                requests.post(f"https://ntfy.sh/{s['ntfy_subiect']}", data=msg.encode("utf-8"), timeout=10,
+                              headers={"Title": "Pariu AI", "Priority": "high" if level == "error" else "default",
+                                       "Tags": "warning" if level != "info" else "chart_with_upwards_trend"})
+            except Exception:
+                pass
+        threading.Thread(target=send, daemon=True).start()
+
+    @property
+    def broker(self):
+        if self.s["mod"] == "real":
+            if self.live is None:
+                self.live = LiveBroker(self.store, self.ex)
+            return self.live
+        return self.paper
+
+    @property
+    def bar_ms(self):
+        return TF_MS.get(self.s["interval"], 3_600_000)
+
+    def classes(self):
+        return {m["symbol"]: m["clasa"] for m in self.markets}
+
+    def leaders(self):
+        syms = [m["symbol"] for m in self.markets]
+        btc = next((s for s in syms if s.startswith(("BTC/", "XBT/"))), syms[0] if syms else None)
+        spy = next((s for s in syms if s.startswith(("SPYX/", "SPY/"))), btc)
+        return {"crypto": btc, "actiuni": spy, "traditional": spy}
+
+    # ---------- date ----------
+    def load_markets(self):
+        allm = self.ex.markets()
+        f = self.s.get("piete", "toate")
+        self.markets = [m for m in allm if f == "toate" or m["clasa"] == f or (f == "actiuni" and m["clasa"] == "traditional")]
+        self.news.set_markets(self.markets)
+        from .exchange import KrakenExchange
+        if isinstance(self.ex, KrakenExchange) and not self.fast_test:
+            from .wsfeed import TickerFeed, WS_URL, WS_URL_DEMO
+            if self.feed is None:
+                self.feed = TickerFeed(WS_URL_DEMO if self.s.get("kraken_demo") else WS_URL)
+            self.feed.set_markets(self.markets)
+            self.feed.start()
+        self.say(f"{len(self.markets)} piețe urmărite ({sum(m['clasa']=='crypto' for m in self.markets)} crypto, "
+                 f"{sum(m['clasa']!='crypto' for m in self.markets)} acțiuni/tradiționale)")
+
+    def _update_one(self, m):
+        sym = m["symbol"]
+        last = self.store.last_candle_ts(sym)
+        since = (last - self.bar_ms) if last else int(time.time() * 1000) - HISTORY_BARS * self.bar_ms
+        rows, guard = [], 0
+        while guard < 8:
+            guard += 1
+            chunk = self.ex.ohlcv(sym, self.s["interval"], since, 2000)
+            if not chunk:
+                break
+            rows += chunk
+            if len(chunk) < 1900:
+                break
+            since = chunk[-1][0] + self.bar_ms
+        # păstrăm doar barele ÎNCHISE
+        now_ms = int(time.time() * 1000) if not self.fast_test else 10 ** 15
+        rows = [r for r in rows if r[0] + self.bar_ms <= now_ms]
+        self.store.save_candles(sym, rows)
+        return len(rows)
+
+    def update_candles(self):
+        n = len(self.markets)
+        done = 0
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            for _ in pool.map(lambda m: self._safe(self._update_one, m), self.markets):
+                done += 1
+                if self.progress["etapa"] == "descarc istoric":
+                    self.progress["pct"] = int(100 * done / max(n, 1))
+
+    def _safe(self, fn, *a):
+        try:
+            return fn(*a)
+        except Exception as e:
+            return str(e)
+
+    def recent_candles(self, bars=FEATURE_BARS) -> pd.DataFrame:
+        since = None
+        r = self.store.query("SELECT MAX(ts) FROM candles")
+        if r and r[0][0]:
+            since = r[0][0] - bars * self.bar_ms
+        df = self.store.candles(since_ts=since)
+        syms = {m["symbol"] for m in self.markets}
+        return df[df["symbol"].isin(syms)]
+
+    def build_features(self, candles: pd.DataFrame, with_target: bool):
+        grid = candles[["symbol", "ts"]]
+        live_now = None if with_target else int(time.time() * 1000)  # la decizia de acum: și știrile de după închiderea barei
+        nf = self.news.features(grid, self.classes(), self.bar_ms, live_now)
+        fund = self.store.df("SELECT symbol, ts, rate FROM funding WHERE ts >= ?", (int(candles["ts"].min()) - 8 * 86400_000,))
+        harta = []
+        macro = None
+        if self.store.query("SELECT name FROM sqlite_master WHERE name='macro'"):
+            d0 = pd.Timestamp(int(candles["ts"].min()), unit="ms") - pd.Timedelta(days=60)
+            macro = self.store.df("SELECT serie, d, val FROM macro WHERE serie IN ('VIXCLS','BAMLH0A0HYM2','DTWEXBGS','DGS10') "
+                                  "AND d >= ?", (d0.strftime("%Y-%m-%d"),))
+        extra = None
+        try:
+            extra = self.universe.returns(pd.Index(np.sort(candles["ts"].unique())))
+        except Exception:
+            extra = None
+        df = features.build(candles, self.classes(), self.s["orizont_bare"], nf, with_target, fund, harta, macro, extra)
+        if not with_target:
+            self.harta = harta
+        return df
+
+    # ---------- antrenare ----------
+    def train(self, reason=""):
+        if not self._train_lock.acquire(blocking=False):
+            return
+        try:
+            self.say(f"Antrenez creierul pe tot istoricul {reason}".strip())
+            candles = self.store.candles()
+            candles = candles[candles["symbol"].isin({m["symbol"] for m in self.markets})]
+            df = self.build_features(candles, True)
+            was_valid = self.brain.validated
+            res = self.brain.train(df, self.s["orizont_bare"])
+            try:
+                self.regime_model.fit(df)
+                self.regime_model.save(config.DATA_DIR / "regim.pkl")
+            except Exception as e:
+                self.say(f"Regimurile pieței nu au putut fi învățate: {e}", "warn")
+            try:
+                self.meta.train(self.s["orizont_bare"])
+            except Exception as e:
+                self.say(f"Al doilea creier (meta) amânat: {e}", "warn")
+            if res.get("ok"):
+                best = res["cel_mai_bun"]
+                self.say(f"Creier v{res['versiune']} ({res['status']}): cel mai bun expert „{best}”, "
+                         f"Sharpe {res['sharpe'][best]:.3f}, încredere că nu e noroc {res['dsr'][best]*100:.0f}%")
+                if res["validat"] and not was_valid:
+                    self.say("AI-ul a trecut testul „nu e noroc” pe date nevăzute.", phone=True)
+            else:
+                self.say(f"Antrenare amânată: {res.get('motiv')}", "warn")
+        except Exception as e:
+            self.say(f"Eroare la antrenare: {e}", "error")
+            traceback.print_exc()
+        finally:
+            self._train_lock.release()
+
+    # ---------- memoria lungă: 15 ani ----------
+    def study_15y(self, force_train: bool = False):
+        lm = self.longmem
+        try:
+            tickers = lm.tickers_for(self.markets)
+            first = not self.store.query("SELECT COUNT(*) FROM daily")[0][0]
+            if first:
+                self.say(f"Încep studiul pe 15 ani: {len(tickers)} piețe zilnic din 2011 + 8 serii macro (Fed, VIX, dolar, credit)")
+            self.longmem_progress = "descarc"
+            lm.download_yahoo(tickers, progress=lambda d, n: setattr(self, "longmem_progress", f"descarc {d}/{n}"))
+            failed = lm.download_fred()
+            if failed:
+                have = {r[0] for r in self.store.query("SELECT DISTINCT serie FROM macro")}
+                self.say(f"Seriile macro de la Fed nu au putut fi descărcate ({len(failed)}/8, ex. {next(iter(failed.values()))}). "
+                         f"Folosesc VIX, dobânda la 10 ani și dolarul din Yahoo; disponibile acum: {', '.join(sorted(have)) or 'niciuna'}.")
+            last_tr = self.state.get("istoric15_antrenat", 0)
+            if force_train or lm.model is None or time.time() - last_tr > 7 * 86400 or first:
+                self.longmem_progress = "învăț"
+                rep = lm.train()
+                if rep.get("ok"):
+                    self.state["istoric15_antrenat"] = time.time(); self._save_state()
+                    self.say(f"Studiul pe 15 ani ({rep['ani']}, {rep['piete']} piețe): direcție corectă pe date nevăzute "
+                             f"AUC {rep['auc']}, încredere că nu e noroc {rep['ne_noroc_pct']:.0f}%")
+                else:
+                    self.say(f"Studiul pe 15 ani amânat: {rep.get('motiv')}", "warn")
+            lm.refresh_signals(self.markets)
+            self.longmem_progress = "gata"
+        except Exception as e:
+            self.longmem_progress = f"eroare: {e}"
+            self.say(f"Studiul pe 15 ani: {e}", "warn")
+
+    # ---------- risc pe zi ----------
+    def _risk_gate(self):
+        eq = self.broker.equity(self.prices)
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        if self.state.get("zi") != today:
+            self.state.update({"zi": today, "capital_inceput_zi": eq})
+            if self.state.get("pauza_pana_la") and self.state["pauza_pana_la"] <= today:
+                self.state["pauza_pana_la"] = None
+                self.say("Zi nouă: pauza după stopul zilnic s-a încheiat.")
+            self._save_state()
+        key = f"maxim_{self.s['mod']}"
+        start = self.s["capital_simulare"] if self.s["mod"] == "simulare" else eq
+        peak = max(self.state.get(key) or start, eq)
+        if peak != self.state.get(key):
+            self.state[key] = peak; self._save_state()
+        return RiskGate(self.s, eq, self.state["capital_inceput_zi"] or eq, peak)
+
+    def _spread(self, sym) -> float:
+        return float(self.tickers.get(sym, {}).get("spread", 0.0005) or 0.0005)
+
+    def _cost_executie(self, r, sym) -> float:
+        """[AI] 8.12 (controlul C3): costul execuției dus-întors, ca fracție din noțional, pentru mărimea pozițiilor noi:
+        comision și alunecare pe ambele sensuri + jumătate de spread la intrare și jumătate la ieșire (`cost_pb` din scorul
+        economic, același model ca brokerul). Fără scor: 16 pb + spreadul de acum. Mărimea se face pe stop + acest cost,
+        ca pierderea reală la stop să fie riscul declarat (înainte: 1,44 × la NATGAS). Numărul intrărilor nu se schimbă."""
+        try:
+            c = float(r.get("cost_pb")) / 1e4 if r is not None and r.get("cost_pb") is not None else float("nan")
+        except (TypeError, ValueError):
+            c = float("nan")
+        if not (c == c and c > 0):
+            c = 2 * (cost.FEE_PB + cost.SLIP_PB) / 1e4 + self._spread(sym)
+        return float(min(c, COST_MAX))  # același plafon ca în RiskGate.size, ca `risk_usd` să fie exact pierderea la stop
+
+    def close_all(self, reason):
+        for sym in list(self.broker.positions.keys()):
+            px = self.prices.get(sym, self.broker.positions[sym]["entry"])
+            pnl = self.broker.close(sym, px, reason, spread=self._spread(sym))
+            self.say(f"Închis {sym.split('/')[0]} ({reason}): {pnl:+.2f} USD")
+        self._close_hedges()
+
+    # ---------- acoperirea cu BTC ----------
+    # Testul pe 4,5 luni de date nevăzute: câștigul AI-ului vine din alegerea monedelor față de BTC (alfa),
+    # nu din direcția pieței (în medie zero sau negativă). Acoperirea scoate direcția pieței și păstrează alfa:
+    # iul–sep -8,6% -> -9,0% (la fel), sep–dec +12% -> +30%, scăderea maximă 9,4% -> 3,4%, cu mai multe tranzacții.
+    HEDGE_BAND = 0.25   # reechilibrare doar când acoperirea s-a abătut cu peste 25% (mai puține comisioane)
+
+    def _btc(self):
+        return self.leaders().get("crypto")
+
+    def _compute_betas(self, candles):
+        btc = self._btc()
+        if not btc or candles.empty:
+            return
+        piv = np.log(candles.pivot_table(index="ts", columns="symbol", values="c").tail(600)).diff()
+        if btc not in piv:
+            return
+        b = piv[btc]
+        out = {}
+        for sym in piv.columns:
+            a = piv[sym]; ok = a.notna() & b.notna()
+            var = float(b[ok].var()) if ok.sum() > 100 else 0.0
+            out[sym] = float(np.clip(a[ok].cov(b[ok]) / var, 0.3, 2.0)) if var > 0 else 1.0
+        self.betas = out
+
+    def hedge_target(self) -> float:
+        """Câte unități BTC (+ long / - short) anulează expunerea pozițiilor crypto la mișcarea pieței."""
+        btc = self._btc()
+        cls = self.classes()
+        n = 0.0
+        for sym, p in self.broker.positions.items():
+            if sym == btc or cls.get(sym, "crypto") != "crypto":
+                continue  # BTC însuși nu se acoperă; acțiunile tokenizate nu au un lider lichid pe Kraken
+            n -= p["side"] * p["size"] * self.prices.get(sym, p["entry"]) * self.betas.get(sym, 1.0)
+        px = self.prices.get(btc)
+        return n / px if px else 0.0
+
+    def _hedge(self):
+        b = self.broker
+        btc = self._btc()
+        if not btc or not hasattr(b, "hedges"):
+            return
+        if b.mode != "simulare" or not self.s.get("acoperire_btc", True):
+            self._close_hedges()
+            return
+        px = self.prices.get(btc)
+        if not px:
+            return
+        tgt = self.hedge_target()
+        cur = float(b.hedges.get(btc, {}).get("units", 0.0))
+        if abs(tgt) * px < 10:
+            tgt = 0.0
+        if (tgt == 0.0 and cur != 0.0) or abs(tgt - cur) > self.HEDGE_BAND * max(abs(tgt), abs(cur), 1e-12):
+            b.set_hedge(btc, tgt, px, self._spread(btc))
+
+    def _close_hedges(self):
+        b = self.broker
+        for sym in list(getattr(b, "hedges", {}) or {}):
+            b.set_hedge(sym, 0.0, self.prices.get(sym, b.hedges[sym]["entry"]), self._spread(sym))
+
+    def _hedge_book(self) -> dict:
+        """Acoperirea ocupă marjă (contează la levierul total), dar nu e o poziție a AI-ului și nu are risc propriu."""
+        return {f"acoperire:{s}": {"side": 1 if h["units"] > 0 else -1, "notional": abs(h["units"]) * self.prices.get(s, h["entry"]),
+                                   "risk_usd": 0.0} for s, h in (getattr(self.broker, "hedges", {}) or {}).items()}
+
+    # ---------- la fiecare secundă ----------
+    def _get_tickers(self) -> dict:
+        """Prețuri din fluxul WebSocket când e sănătos (actualizare continuă); altfel REST la fiecare ciclu.
+        REST se citește oricum o dată pe minut, ca rezervă și pentru piețele fără mesaje recente."""
+        now = time.time()
+        if self.feed is not None and self.feed.healthy():
+            if now - self._rest_at > 60:
+                try:
+                    self._rest_tickers, self._rest_at = self.ex.tickers(), now
+                except Exception:
+                    pass
+            self.price_source = "WebSocket (flux continuu)"
+            return {**self._rest_tickers, **self.feed.snapshot()}
+        self.price_source = "REST (rezervă)" if self.feed is not None else "REST"
+        self._rest_tickers, self._rest_at = self.ex.tickers(), now
+        return self._rest_tickers
+
+    def tick(self):
+        self.tickers = self._get_tickers()
+        self.prices = {s: t["last"] for s, t in self.tickers.items()}
+        b = self.broker
+        closed_any = False
+        if b.mode == "simulare":
+            for sym, p in list(b.positions.items()):
+                px = self.prices.get(sym)
+                if px is None:
+                    continue
+                side = p["side"]
+                if (side > 0 and px <= p["stop"]) or (side < 0 and px >= p["stop"]):
+                    in_profit = side * (p["stop"] - p["entry"]) > 0
+                    fill = min(px, p["stop"]) if side > 0 else max(px, p["stop"])  # la un salt de preț, stopul se execută mai prost
+                    pnl = b.close(sym, fill, "stop de protecție a profitului" if in_profit else "stop-loss", spread=self._spread(sym))
+                    closed_any = True
+                    self.say(f"{'Profit securizat' if in_profit else 'Stop atins'} la {sym.split('/')[0]}: {pnl:+.2f} USD")
+                    continue
+                self._trail(sym, p, px)
+        else:
+            self._reconcile_live()
+            for sym, p in list(b.positions.items()):
+                px = self.prices.get(sym)
+                if px is not None:
+                    self._trail(sym, p, px)
+        if closed_any:
+            self._hedge()  # o poziție închisă de stop: acoperirea ei se scoate imediat, nu la bara următoare
+        gate = self._risk_gate()
+        if gate.total_breached() and not self.state.get("oprit_total"):
+            self.close_all("pierdere totală maximă atinsă")
+            self.state["oprit_total"] = True; self._save_state()
+            config.save({"pornit": False}); self.s = config.load()
+            self.say(f"STOP TOTAL: contul a scăzut cu {self.s['stop_total_pct']}% față de maximul atins. "
+                     "Robotul s-a oprit și așteaptă rearmarea ta.", "error", phone=True)
+        elif gate.daily_breached() and not self.state.get("pauza_pana_la"):
+            self.close_all("stop zilnic")
+            self.state["pauza_pana_la"] = (datetime.now(timezone.utc) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+            self._save_state()
+            self.say(f"Stop zilnic de {self.s['stop_zilnic_pct']}% atins: pauză până mâine.", "warn")
+        now = int(time.time())
+        if now % 60 < 3:
+            self.store.execute("INSERT OR REPLACE INTO equity VALUES (?,?,?)", (now // 60 * 60, self.s["mod"], gate.equity))
+
+    def _trail(self, sym, p, px):
+        side = p["side"]
+        sd = abs(p["entry"] - p.get("stop0", p["stop"])) / p["entry"] if p.get("stop0") else None
+        if sd is None:
+            p["stop0"] = p["stop"]
+            sd = abs(p["entry"] - p["stop"]) / p["entry"]
+        best = max(p["best"], px) if side > 0 else min(p["best"], px)
+        p["best"] = best
+        gain = side * (best - p["entry"]) / p["entry"]
+        new_stop = p["stop"]
+        if gain >= sd:  # după un câștig egal cu riscul: stopul trece pe zero pierdere, apoi urmărește prețul
+            trail = best * (1 - side * float(self.s.get("urmarire_k", 1.5)) * sd)
+            be = p["entry"]
+            new_stop = max(p["stop"], be, trail) if side > 0 else min(p["stop"], be, trail)
+        if new_stop != p["stop"]:
+            self.broker.update_stop(sym, new_stop)
+
+    def _reconcile_live(self, force=False):
+        """Compară pozițiile de pe Kraken cu cele din aplicație. Până la prima reușită, intrările sunt blocate."""
+        if not force and self._live_ok and int(time.time()) % 30 >= 3:
+            return
+        try:
+            on_ex = {p["symbol"]: p for p in self.ex.positions() if float(p.get("contracts") or 0) != 0}
+        except Exception as e:
+            if not self._live_ok:
+                self.funnel = {"blocat": f"aștept verificarea pozițiilor de pe Kraken ({e})"}
+            return
+        for sym in list(self.live.positions.keys()) if self.live else []:
+            if sym not in on_ex:
+                pnl = PaperBroker.close(self.live, sym, self.prices.get(sym, self.live.positions[sym]["stop"]), "stop pe bursă")
+                self.say(f"Poziția {sym.split('/')[0]} închisă de stopul de pe bursă ({pnl:+.2f} USD)")
+        ext = {}
+        for sym, p in on_ex.items():
+            if not self.live or sym not in self.live.positions:
+                px = float(p.get("markPrice") or self.prices.get(sym) or 0)
+                ext[sym] = {"side": 1 if p.get("side") == "long" else -1, "notional": abs(float(p.get("contracts") or 0)) * px,
+                            "risk_usd": abs(float(p.get("contracts") or 0)) * px * 0.03}
+        if set(ext) != set(self.external):
+            if ext:
+                self.say(f"Pe Kraken există {len(ext)} poziții deschise în afara aplicației: le număr la risc, nu le modific.", "warn")
+        self.external = ext
+        if not self._live_ok:
+            self._live_ok = True
+            self.say("Poziții verificate cu Kraken: intrările sunt deblocate.")
+
+    # ---------- la fiecare bară nouă ----------
+    def on_bar(self):
+        self.s = config.load()
+        self.update_candles()
+        candles = self.recent_candles()
+        if candles.empty:
+            return
+        # rata de funding cunoscută la închiderea barei se scrie ÎNAINTE de decizie, cu aceeași etichetă (bară + 1 h) pe
+        # care o vede antrenarea. Înainte se scria după decizie: decizia vedea rata de acum o oră, antrenarea pe cea
+        # nouă (testul de reluare, 8.12: 79 din 100 de momente identice; revenire/maeștri/ml diferă până la 0,24)
+        try:
+            self._record_funding(int(candles["ts"].max()))
+        except Exception as e:
+            self.store.log(f"Rata de funding a barei nu a putut fi înregistrată: {e}", "warn")
+        df = self.build_features(candles, with_target=False)
+        rows = features.latest_rows(df).dropna(subset=["vol24"])
+        newest = rows["ts"].max()
+        rows = rows[rows["ts"] >= newest - self.bar_ms]  # doar piețe cu date la zi
+        top = rows.assign(liq=rows["symbol"].map(lambda s: self.tickers.get(s, {}).get("vol24", 0))) \
+                  .sort_values("liq", ascending=False)["symbol"].head(30).tolist()
+        ks = self._kronos_async(candles, top)
+        # după o repornire, semnalele studiului pe 15 ani (umbra „15 ani” și stresul pieței) veneau abia la sfârșitul
+        # descărcării Yahoo/Fed (~6 min); o bară închisă între timp se decidea fără ele (8.12 06:00 UTC, repornire la
+        # 06:57: 0 din 178 de predicții „istoric”, stresul necontat în mărimea pozițiilor). Modelul e deja încărcat din
+        # memorie_lunga.pkl, iar zilele sunt în `daily`: semnalele se refac din baza de date înainte de decizie (~1 s).
+        if not self.longmem.signals and self.longmem.model is not None:
+            self._safe(self.longmem.refresh_signals, self.markets)
+        if self.longmem.signals and time.time() - self.longmem.last_update > 6 * 3600:
+            threading.Thread(target=self._safe, args=(self.longmem.refresh_signals, self.markets), daemon=True).start()
+        try:
+            rg = self.regime_model.predict(df[df["ts"] >= newest - 3 * self.bar_ms])
+            self.regime_now = int(rg.iloc[-1]) if len(rg) else None
+        except Exception:
+            self.regime_now = None
+        voices = self.brain.voices(rows, ks, self.longmem.signals)
+        reluat = self._funded_bar is None
+        if reluat:  # după o repornire: bara deja procesată de procesul anterior nu mai e „nouă” (fără funding plătit a doua
+            try:     # oară și fără predicții dublate); laboratorul are propria evidență a barelor, deci tot se apelează
+                self._funded_bar = self.brain.ultima_bara_salvata()
+            except Exception:
+                self._funded_bar = None
+        new_bar = self._funded_bar != int(newest)
+        self._compute_betas(candles)
+        if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding), plătit o dată pe oră
+            for sym in list(self.paper.hedges):
+                if sym not in self.paper.positions:
+                    t = self.tickers.get(sym, {})
+                    self.paper.apply_funding(sym, t.get("funding", 0.0), t.get("last", self.paper.hedges[sym]["entry"]))
+            for sym in list(self.paper.positions):
+                t = self.tickers.get(sym, {})
+                self.paper.apply_funding(sym, t.get("funding", 0.0), t.get("last", self.paper.positions[sym]["entry"]))
+        if self.s["mod"] == "simulare" and new_bar:  # [CONT] registrul contabil = numerarul simulării (≤ 0,01 USD)
+            self.paper.reconciliaza(int(newest))
+        self._funded_bar = int(newest)
+        decided = self._economic(self.brain.decide(voices, self.s["orizont_bare"], self.regime_now), int(newest))
+        spreads = {k: v.get("spread", 0.0005) for k, v in self.tickers.items()}
+        if new_bar:  # o decizie forțată de o știre nu se mai înregistrează a doua oară pentru aceeași bară
+            self.brain.log_predictions(voices, decided, self.s["orizont_bare"], self.regime_now)
+            self.meta.log(decided, self.regime_now, spreads, self.s["orizont_bare"])
+            self._record(int(newest))
+        closes = {s: (int(g["ts"].max()), dict(zip(g["ts"].astype(int), g["c"]))) for s, g in candles.groupby("symbol")}
+        self.brain.learn_from_outcomes(closes, self.bar_ms)
+        self.meta.evaluate(closes, self.bar_ms)
+        self._catalog(rows, newest)
+        if self.brain.struggling and not self.state.get("anuntat_dificultate"):
+            self.state["anuntat_dificultate"] = True; self._save_state()
+            self.say("Detectorul a observat că predicțiile au început să greșească mai des: risc redus, reînvăț.", "warn")
+        elif not self.brain.struggling and self.state.get("anuntat_dificultate"):
+            self.state["anuntat_dificultate"] = False; self._save_state()
+        self.decisions = decided
+        self.last_bar_ts = int(newest)
+        self._cache = {"rows": rows, "candles": candles, "ks": ks}
+        if new_bar:  # beculețele panoului: salvate pe fiecare bară, verificate după 6 ore (cât de des au nimerit)
+            try:
+                from .panou import record_lights
+                record_lights(self, int(newest))
+            except Exception as e:
+                self.store.log(f"Beculețele nu au putut fi calculate: {e}", "warn")
+        if int(newest // self.bar_ms) % 24 == 0:  # o dată pe zi: curățăm predicțiile vechi
+            self.store.execute("DELETE FROM predictions WHERE ts < ?", (int(newest) - 60 * 86400_000,))
+            # predicțiile care nu mai pot fi evaluate (aplicația a fost oprită prea mult) expiră
+            self.store.execute("UPDATE predictions SET evaluated=2 WHERE evaluated=0 AND ts < ?",
+                               (int(newest) - (FEATURE_BARS - 10) * self.bar_ms,))
+        self.trade(decided, candles)
+        self._stress(candles)
+        if new_bar or reluat:  # lab.step sare singur peste o bară deja procesată (ultima_bara în laborator.json)
+            try:
+                bar = candles[candles["ts"] == newest][["symbol", "ts", "o", "h", "l", "c"]]
+                # pozițiile de studiu și laboratorul nu mai deschid pe piețe fără volum / cu cotație veche (GBP, CHF,
+                # USDT): acolo spreadul e 8–10% și s-ar pierde numai din cost; producția nu le putea oricum tranzacționa
+                inactive = features.piete_inactive(candles, self.tickers, int(newest), bar_ms=self.bar_ms)
+                self.catalog["inactive_excluse_studiu"] = len(inactive)
+                dec_lab = decided[~decided["symbol"].isin(inactive)] if inactive else decided
+                self.lab.step(bar, dec_lab, self.s, {k: v.get("spread", 0.0005) for k, v in self.tickers.items()},
+                              self.betas, self._btc(), {k: v.get("funding") or 0.0 for k, v in self.tickers.items()},
+                              self.regime_now, tickers=self._rest_tickers or self.tickers)  # [LAB] D4: baza perp–index (REST)
+            except Exception as e:
+                self.say(f"Laboratorul a sărit bara: {e}", "warn")
+
+    def fast_news(self, symbols: list):
+        """Știre importantă: recalculează DOAR piețele afectate, fără să descarce iar lumânările.
+        Durează sub o secundă; decizia folosește știrea imediat, nu la închiderea barei."""
+        if self._cache is None:
+            self._force_decide.set()
+            return
+        t0 = time.time()
+        rows_all, candles, ks = self._cache["rows"], self._cache["candles"], self._cache["ks"]
+        rows = rows_all[rows_all["symbol"].isin(symbols)].copy() if symbols != "toate" else rows_all.copy()
+        if rows.empty:
+            return
+        syms = rows["symbol"].unique()
+        grid = candles[candles["symbol"].isin(syms)].groupby("symbol").tail(60)[["symbol", "ts"]]
+        nf = self.news.features(grid, self.classes(), self.bar_ms, int(time.time() * 1000))
+        last = nf.sort_values("ts").groupby("symbol").tail(1).set_index("symbol")
+        for col in ("news_score", "news_expected", "news_count"):
+            rows[col] = rows["symbol"].map(last[col]).astype(np.float32).values
+        voices = self.brain.voices(rows, ks, self.longmem.signals)
+        decided = self._economic(self.brain.decide(voices, self.s["orizont_bare"], self.regime_now))
+        if not self.decisions.empty:
+            keep = self.decisions[~self.decisions["symbol"].isin(syms)]
+            self.decisions = pd.concat([decided, keep]).sort_values("semnal", key=lambda x: -x.abs()).reset_index(drop=True)
+        self.trade(decided, candles)
+        self.fast_ms = int((time.time() - t0) * 1000)
+        self.say(f"Reacție rapidă la știri: {len(syms)} piețe recalculate în {self.fast_ms} ms")
+
+    def check_important_news(self):
+        """Știrile importante apărute de la ultima verificare -> calea rapidă pe piețele afectate."""
+        rows = self.store.query("SELECT symbols, avail_ts FROM news WHERE avail_ts > ? AND importance >= 0.8",
+                                (self._news_seen,))
+        if not rows:
+            return
+        self._news_seen = max(r[1] for r in rows)
+        syms = set()
+        for r in rows:
+            syms.update(x for x in r[0].split(",") if x)
+        self.fast_news("toate" if "MACRO" in syms else sorted(syms))
+
+    def _amana_iesirea(self, sym: str, held_bare: float, tinere_max: int) -> bool:
+        """[AI] B01 (execuție și cost condiționat de lichiditate): o ieșire LA TIMP nu se face la o cotație cu spread
+        anormal (≥ 3 × mediana pieței pe 14 zile și ≥ 10 pb peste ea, ca la citirea de la ~22:00 UTC); așteaptă cel mult
+        `cost.AMANARE_MAX_BARE` bare. Stopurile și schimbarea de direcție nu trec pe aici. Nu taie nicio tranzacție."""
+        try:
+            if held_bare >= int(tinere_max) + cost.AMANARE_MAX_BARE:
+                return False
+            acum = (self.tickers.get(sym) or {}).get("spread")
+            normal = (self._spread_out or {}).get(sym)
+            if not cost.spread_anormal(acum, normal):
+                return False
+            bara = int(time.time() * 1000) // self.bar_ms
+            if self._amanat_bar.get(sym) != bara:  # o singură numărare pe piață și bară (și calea rapidă cheamă trade)
+                self._amanat_bar[sym] = bara
+                a = self.amanari_iesire
+                econ = (float(acum) - float(normal)) / 2 * 1e4
+                a["amanate"] += 1
+                a["economie_estimata_pb"] = round(a["economie_estimata_pb"] + econ, 1)
+                a["ultimele"] = ([{"ts": int(time.time()), "simbol": sym, "spread_acum_pb": round(float(acum) * 1e4, 1),
+                                   "spread_normal_pb": round(float(normal) * 1e4, 1), "economie_pb": round(econ, 1)}]
+                                 + a["ultimele"])[:20]
+                self.say(f"{sym.split('/')[0]}: timpul a expirat, dar spreadul de acum e {float(acum) * 1e4:.0f} pb "
+                         f"(normal {float(normal) * 1e4:.0f} pb). Ies la bara următoare (cel mult "
+                         f"{cost.AMANARE_MAX_BARE} bare); economie estimată {econ:.0f} pb.")
+            return True
+        except Exception:  # amânarea nu are voie să blocheze o ieșire
+            return False
+
+    def _economic(self, decided: pd.DataFrame, newest: int | None = None) -> pd.DataFrame:
+        """Scorul economic (protocol): câștigul net așteptat în pb pentru LONG și SHORT, după comision, alunecare,
+        spread la intrare + spread estimat la ieșire și funding pe orizont. O măsură, nu un filtru: nu elimină nimic."""
+        try:
+            if newest is not None and self._spread_out_bar != newest:
+                ist = self.store.df("SELECT ts, symbol, spread FROM inregistrari WHERE ts >= ? AND ts <= ?",
+                                    (int(newest) - cost.ZILE_PROFIL * 86_400_000, int(newest)))
+                self._spread_out = cost.spread_iesire(ist, int(newest))
+                self._spread_out_bar = newest
+            return cost.scor_economic(decided, self.tickers, self._spread_out, int(self.s.get("orizont_bare", 6)))
+        except Exception as e:  # scorul economic nu are voie să oprească decizia
+            self.store.log(f"Scorul economic nu a putut fi calculat: {e}", "warn")
+            return decided
+
+    def _spread_istoric(self, descarca: bool = True):
+        """[AI] P0.3 (B01, B12): cotațiile bid/ask din oră în oră de la Kraken (analytics „spreads”, public), pentru
+        profilul spreadului pe oră × weekend. Incremental, de la ultima oră salvată a fiecărei piețe; prima dată 60 de
+        zile. Apoi profilul se verifică pe cotațiile live (`self.profil_spread`). Nu schimbă nicio decizie."""
+        if self._spread_ist_busy:
+            return
+        self._spread_ist_busy = True
+        try:
+            if descarca and hasattr(self.ex, "spread_history"):
+                self.store.execute(cost.SCHEMA_SPREAD)
+                ultim = dict(self.store.query("SELECT symbol, MAX(ts) FROM spread_istoric GROUP BY symbol"))
+                now_s = int(time.time())
+                n = ok = err = 0
+                for m in list(self.markets):
+                    if self._stop.is_set():
+                        break
+                    sym, mid = m.get("symbol"), m.get("id")
+                    if not sym or not mid:
+                        continue
+                    last = ultim.get(sym)
+                    since = int(last // 1000) + 3600 if last else now_s - cost.ZILE_ISTORIC_SPREAD * 86400
+                    if since > now_s - 3600:
+                        ok += 1
+                        continue
+                    try:
+                        n += cost.salveaza_spread_istoric(self.store, sym, self.ex.spread_history(mid, since))
+                        ok += 1
+                    except Exception:
+                        err += 1
+                    if not self.fast_test:
+                        time.sleep(0.25)
+                self.state["spread_istoric_ts"] = now_s
+                self._save_state()
+                self.say(f"Istoricul de spread Kraken (P0.3): {n} cotații noi, {ok} piețe la zi, {err} fără istoric.")
+            self._evalueaza_profil_spread()
+        except Exception as e:  # istoricul de spread nu are voie să oprească aplicația
+            self.store.log(f"Istoricul de spread nu a putut fi actualizat: {e}", "warn")
+        finally:
+            self._spread_ist_busy = False
+
+    def _evalueaza_profil_spread(self):
+        """Profilul Kraken față de mediana de acum, pe cotațiile live din `inregistrari` (eroarea în pb)."""
+        acum = int(time.time() * 1000)
+        try:
+            kr = self.store.df("SELECT symbol, ts, spread FROM spread_istoric WHERE ts >= ?",
+                               (acum - (cost.ZILE_PROFIL_KRAKEN + 7) * 86_400_000,))
+        except Exception:
+            kr = pd.DataFrame(columns=["symbol", "ts", "spread"])
+        iv = self.store.df("SELECT ts, symbol, spread FROM inregistrari WHERE ts >= ?", (acum - 30 * 86_400_000,))
+        rez = cost.evalueaza_profil(kr, iv, int(self.s.get("orizont_bare", 6)) * self.bar_ms)
+        rez["actualizat"] = int(time.time())
+        self.profil_spread = rez
+        return rez
+
+    def _record_funding(self, ts):
+        """Rata de funding de acum, cu eticheta `ts + 1 bară` (rata cunoscută la închiderea barei `ts`), exact ca în
+        istoricul pe care învață modelul. INSERT OR IGNORE: prima scriere a barei rămâne (repornire, decizie repetată)."""
+        frows = [(sym, ts + self.bar_ms, float(t["funding"])) for sym, t in self.tickers.items()
+                 if t.get("funding") is not None]
+        if frows:
+            self.store.executemany("INSERT OR IGNORE INTO funding VALUES (?,?,?)", frows)
+
+    def _record(self, ts):
+        """Înregistrează piața în fiecare oră (spread, funding, interes deschis), ca AI-ul să învețe și din ele."""
+        rows = []
+        for sym, t in self.tickers.items():
+            rows.append((ts, sym, t.get("last"), t.get("mark"), t.get("spread"), t.get("funding"), t.get("oi"), t.get("vol24")))
+        self.store.executemany("INSERT OR IGNORE INTO inregistrari VALUES (?,?,?,?,?,?,?,?)", rows)
+        self._record_funding(ts)  # de obicei deja scrisă înainte de decizie (on_bar); aici nu mai schimbă nimic
+        self.store.execute("DELETE FROM inregistrari WHERE ts < ?", (ts - 120 * 86400_000,))
+
+    def _catalog(self, rows, newest):
+        listed = len(self.markets)
+        fresh = rows[rows["ts"] >= newest - self.bar_ms]
+        sp = {k: v.get("spread", 1) for k, v in self.tickers.items()}
+        elig = [s for s in fresh["symbol"] if sp.get(s, 1) < 0.01]
+        self.catalog = {"urmarite": listed, "date_proaspete": int(len(fresh)), "eligibile": len(elig),
+                        "blocate_spread_mare": int(len(fresh) - len(elig)), "fara_date_recente": int(listed - len(fresh))}
+
+    def _stress(self, candles):
+        """Ce s-ar pierde acum dacă BTC scade brusc cu 15% și Nasdaq cu 7% (prin legătura istorică cu fiecare poziție)."""
+        b = self.broker
+        if not b.positions and not getattr(b, "hedges", None):
+            self.stress = {}
+            return
+        L = self.leaders()
+        piv = np.log(candles.pivot_table(index="ts", columns="symbol", values="c").tail(300)).diff()
+        out = {}
+        for name, lead, shock in (("BTC -15%", L.get("crypto"), -0.15), ("Nasdaq/S&P -7%", L.get("actiuni"), -0.07)):
+            if lead not in piv:
+                continue
+            loss = 0.0
+            for sym, p in b.positions.items():
+                if sym not in piv:
+                    continue
+                if sym == lead:
+                    beta = 1.0
+                else:
+                    a, bb = piv[sym], piv[lead]
+                    ok = a.notna() & bb.notna()
+                    var = float(bb[ok].var()) if ok.sum() > 50 else 0.0
+                    beta = float(a[ok].cov(bb[ok]) / var) if var > 0 else 1.0
+                notional = p["size"] * self.prices.get(sym, p["entry"])
+                loss += p["side"] * notional * beta * shock
+            for sym, h in (getattr(b, "hedges", {}) or {}).items():  # acoperirea pe BTC (beta 1 față de BTC)
+                if sym in piv:
+                    beta_h = 1.0 if sym == lead else float(piv[sym].cov(piv[lead]) / piv[lead].var()) if piv[lead].var() > 0 else 1.0
+                    loss += h["units"] * self.prices.get(sym, h["entry"]) * beta_h * shock
+            out[name] = round(loss, 2)
+        self.stress = out
+
+    def _kronos_async(self, candles, top) -> dict:
+        """Kronos rulează în fundal (poate dura minute pe procesor); decizia folosește ultimul rezultat gata."""
+        if self.fast_test:
+            return {}
+        from .kronos_voice import KRONOS_DIR
+        if not self._kronos_busy and (KRONOS_DIR / "model").exists():
+            self._kronos_busy = True
+
+            def job(c=candles.copy(), t=list(top)):
+                try:
+                    if self.kronos.available():  # prima dată încarcă modelul (durează), tot în fundal
+                        self._kronos_cache = self.kronos.signals(c, t, self.s["orizont_bare"], self.bar_ms)
+                finally:
+                    self._kronos_busy = False
+            threading.Thread(target=job, daemon=True).start()
+        return dict(self._kronos_cache)
+
+    def trade(self, decided: pd.DataFrame, candles: pd.DataFrame):
+        s = self.s
+        b = self.broker
+        thr = float(s["prag_semnal"])
+        sig = dict(zip(decided["symbol"], decided["semnal"]))
+        # ieșiri: AI-ul a schimbat direcția sau a trecut timpul
+        for sym, p in list(b.positions.items()):
+            held = (int(time.time() * 1000) - p["entry_ts"]) / self.bar_ms
+            cur = sig.get(sym, 0.0)
+            px = self.prices.get(sym, p["entry"])
+            # [AI] U1: o intrare de învățare verifică predicția pe orizontul ei (6 bare): iese la stop sau la 6 h, nu la
+            # „schimbare direcție” (a intrat tocmai fiindcă semnalul era sub prag, deci ieșirea ar măsura zgomotul)
+            invatare = str(p.get("why") or "").startswith(ETICHETA_INVATARE)
+            tinere = int(s.get("tinere_max_bare", 24))
+            if invatare:
+                tinere = min(tinere, int(s.get("orizont_bare", 6)))
+            if not invatare and cur * p["side"] < -thr * 0.6:
+                self.say(f"Închis {sym.split('/')[0]}: AI-ul a schimbat direcția "
+                         f"({b.close(sym, px, 'schimbare direcție', spread=self._spread(sym)):+.2f} USD)")
+            elif held >= tinere and not self.fast_test:
+                if self._amana_iesirea(sym, held, tinere):
+                    continue  # [AI] B01: spreadul de acum e anormal; ieșirea la timp așteaptă cel mult 2 bare
+                self.say(f"Închis {sym.split('/')[0]}: timpul maxim a expirat "
+                         f"({b.close(sym, px, 'timp expirat', spread=self._spread(sym)):+.2f} USD)")
+        f = {"analizate": len(decided)}
+        self.funnel = f
+        try:
+            self._hedge()  # după ieșiri: acoperirea urmează cartea de poziții
+        except Exception as e:
+            self.say(f"Acoperirea cu BTC nu a putut fi ajustată: {e}", "warn")
+        if b.mode == "simulare" and s.get("acoperire_btc", True):
+            f["acoperire"] = True
+        if self.state.get("oprit_total"):
+            f["blocat"] = "stop total atins: aștept rearmarea ta"; return
+        if self.state.get("pauza_pana_la"):
+            f["blocat"] = "pauză după stopul zilnic"; return
+        if not s.get("pornit"):
+            f["blocat"] = "robot oprit de tine (doar analizează)"; return
+        if s["mod"] == "real" and not self.ex.has_keys:
+            f["blocat"] = "mod real fără chei API Kraken"; return
+        if s["mod"] == "real" and not self.brain.validated:
+            # promisiunea din CITESTE-MA: un model intră în funcțiune pe bani reali doar dacă a trecut testul „nu e noroc”
+            f["blocat"] = ("bani reali: AI-ul nu a trecut încă testul „nu e noroc” pe date nevăzute — nu deschide poziții "
+                           "noi (în simulare continuă să învețe și să tranzacționeze)"); return
+        if s["mod"] == "real" and not self._live_ok:
+            self._reconcile_live(force=True)
+            if not self._live_ok:
+                f["blocat"] = "aștept verificarea pozițiilor de pe Kraken"; return
+        gate = self._risk_gate()
+        if gate.drawdown_pct() >= 0.9 * s["stop_total_pct"]:
+            f["blocat"] = f"aproape de stopul total ({gate.drawdown_pct():.1f}% sub maxim): doar ieșiri, fără poziții noi"
+            if not self.state.get("anuntat_inghet"):  # altfel robotul stă blocat în tăcere până îl rearmezi
+                self.state["anuntat_inghet"] = True; self._save_state()
+                self.say(f"Contul e la {gate.drawdown_pct():.1f}% sub maxim (pierderea acceptată: {s['stop_total_pct']}%). "
+                         "Nu mai deschid poziții noi până nu rearmezi robotul din panou.", "warn", phone=True)
+            return
+        if self.state.get("anuntat_inghet"):
+            self.state["anuntat_inghet"] = False; self._save_state()
+        cands = decided[decided["semnal"].abs() >= thr]
+        f["peste_prag"] = len(cands)
+        cands = cands[cands["consens"] >= int(s.get("consens_min", 2))]
+        f["cu_consens"] = len(cands)
+        cands = cands[~cands["symbol"].isin(b.positions.keys())]
+        # câștigul așteptat trebuie să acopere de 2 ori costurile reale: comision dus-întors + spread
+        # (numeric explicit: cu pandas 3 + pyarrow, o listă goală de simboluri ar rămâne de tip text și comparația ar cădea)
+        cost = np.array([0.0010 + self.tickers.get(x, {}).get("spread", 0.0005) for x in cands["symbol"]], dtype=float)
+        cands = cands[cands["miscare_asteptata"].values >= float(s.get("cost_x", 2.0)) * cost]
+        f["acopera_costurile"] = len(cands)
+        corr = correlations(candles, list(cands["symbol"].head(60)) + list(b.positions.keys()))
+        maxlev = {m["symbol"]: m["max_levier"] for m in self.markets}
+        if cands.empty and not (s.get("piramidare", True) and b.positions):
+            self._intrare_invatare(decided, candles, gate, maxlev, f)  # [AI] U1: nimic peste prag
+            return
+
+        scale = self.brain.risk_scale() * gate.preventive_scale() * self.longmem.risk_scale()
+        if s["mod"] == "real":  # pilot: primele 30 de zile pe bani reali, risc de cel mult 0,25% pe tranzacție
+            start = self.state.setdefault("real_start", time.time())
+            if time.time() - start < 30 * 86400:
+                scale *= min(1.0, 0.25 / s["risc_pe_tranzactie_pct"])
+                f["pilot"] = True
+        # al doilea creier: pe ce semnale să intre și cât de mare
+        cands = cands.assign(spread=cands["symbol"].map(lambda x: self.tickers.get(x, {}).get("spread", 0.0005)),
+                             clasa_cod=cands["clasa"].map({"crypto": 0, "actiuni": 1}).fillna(2),
+                             regim=self.regime_now if self.regime_now is not None else -1,
+                             ora=pd.to_datetime(cands["ts"], unit="ms").dt.hour)
+        cands = cands.assign(meta=self.meta.size_multiplier(cands) if len(cands) else [])
+        f["respinse_de_meta"] = int((cands["meta"] == 0).sum())
+        cands = cands[cands["meta"] > 0]
+        # ordinea intrărilor = câștigul net așteptat (E_net, pb), nu tăria brută: când bugetul de risc nu ajunge pentru
+        # toate, primele finanțate sunt cele care rămân cu cel mai mult după costuri (pe 7.12: top 10/bară după E_net
+        # +21 pb net/poziție față de -46 pb după tărie, același număr de poziții). Nu elimină niciun candidat.
+        if "e_net_pb" in cands and len(cands):
+            cands = cands.sort_values("e_net_pb", ascending=False, kind="stable")
+            f["ordine"] = "câștig net așteptat (E_net)"
+            f["e_net_mediu_pb"] = round(float(cands["e_net_pb"].mean()), 1)
+        opened = 0
+        refused = {}
+        book = {**self.external, **self._hedge_book(), **b.positions}  # și pozițiile din afara aplicației contează la risc
+        # piramidare (Turtles, Livermore): adaugă O DATĂ la o poziție câștigătoare deja protejată pe zero pierdere,
+        # dacă AI-ul o susține în continuare. Niciodată la o poziție pe pierdere (Paul Tudor Jones: „nu medii pierderile”).
+        f["adaugari"] = 0
+        if s.get("piramidare", True):
+            dmap = decided.set_index("symbol")
+            for sym, p in list(b.positions.items()):
+                if p.get("adaugari", 0) >= 1 or sym not in dmap.index:
+                    continue
+                r = dmap.loc[sym]
+                px = self.prices.get(sym, p["entry"])
+                protected = p["side"] * (p["stop"] - p["entry"]) >= 0
+                if not protected or p["side"] * r["semnal"] < thr or r["consens"] < int(s.get("consens_min", 2)):
+                    continue
+                row = r.to_frame().T.reset_index().rename(columns={"index": "symbol"}).infer_objects()
+                row = row.assign(spread=self.tickers.get(sym, {}).get("spread", 0.0005),
+                                 clasa_cod={"crypto": 0, "actiuni": 1}.get(r["clasa"], 2),
+                                 regim=self.regime_now if self.regime_now is not None else -1,
+                                 ora=pd.Timestamp(int(r["ts"]), unit="ms").hour)
+                mult = float(self.meta.size_multiplier(row)[0])
+                dist = abs(px - p["stop"])
+                if mult <= 0 or dist <= 0:
+                    continue
+                res = gate.size(sym, px, r["atr_pct"], maxlev.get(sym, 50), {k: v for k, v in book.items() if k != sym},
+                                corr, p["side"], scale * mult, r["vol24"], s["orizont_bare"])
+                if res[0] == 0:
+                    continue
+                risk_target = gate.equity * s["risc_pe_tranzactie_pct"] / 100 * scale * mult
+                units = min(res[0], p["size"], risk_target / dist)
+                if b.add(sym, units, px, units * dist, spread=self._spread(sym)):
+                    f["adaugari"] += 1
+                    book = {**self.external, **self._hedge_book(), **b.positions}
+                    self.say(f"Adăugat la {sym.split('/')[0]} (câștigătoare, protejată; AI-ul o susține în continuare)")
+        # multe oportunități bune: împărțim bugetul de risc al zilei între ele, în loc să refuzăm după primele 3
+        budget = gate.room_left(book)
+        full = gate.equity * s["risc_pe_tranzactie_pct"] / 100 * scale
+        if full > 0 and len(cands) * full > budget > 0:
+            scale *= max(budget / (len(cands) * full), 0.1 / s["risc_pe_tranzactie_pct"])
+        f["risc_pe_pozitie_pct"] = round(s["risc_pe_tranzactie_pct"] * scale, 3)
+        for _, r in cands.iterrows():
+            sym, side = r["symbol"], int(np.sign(r["semnal"]))
+            px = self.prices.get(sym) or r["c"]
+            cf = self._cost_executie(r, sym)
+            res = gate.size(sym, px, r["atr_pct"], maxlev.get(sym, 50), book, corr, side, scale * float(r["meta"]),
+                            r["vol24"], s["orizont_bare"], cost_frac=cf)
+            if res[0] == 0:
+                refused[res[1]] = refused.get(res[1], 0) + 1
+                continue
+            units, lev, sd = res
+            stop = px * (1 - side * sd)
+            parts = [f"{v} {r[v]:+.2f}" for v in VOCI if abs(r[v]) > 0.1]
+            why = (f"{'LONG (crește)' if side > 0 else 'SHORT (scade)'}: " + ", ".join(parts) +
+                   f" | {int(r['consens'])} voci de acord | mișcare așteptată {r['miscare_asteptata']*100:.2f}%")
+            try:
+                risk_usd = units * px * (sd + cf)  # pierderea reală la stop (cu costul execuției), după plafoane
+                if b.open(sym, side, units, px, stop, lev, why, risk_usd, spread=self._spread(sym)):
+                    opened += 1
+                    book = {**self.external, **self._hedge_book(), **b.positions}
+                    self.say(f"Deschis {sym.split('/')[0]} {why} | levier {lev}x | risc {risk_usd:.2f} USD")
+                else:
+                    refused["sub cantitatea minimă Kraken"] = refused.get("sub cantitatea minimă Kraken", 0) + 1
+            except Exception as e:
+                self.say(f"Ordin respins la {sym}: {e}", "error")
+        f["deschise"] = opened
+        f["refuzate_de_risc"] = refused
+        invatare = 0
+        if cands.empty:  # [AI] U1: nicio candidată peste prag (după consens, cost și al doilea creier) -> învățare
+            invatare = self._intrare_invatare(decided, candles, gate, maxlev, f, hedge=False)
+        if opened or f.get("adaugari") or invatare:
+            try:
+                self._hedge()  # pozițiile noi se acoperă în aceeași bară
+            except Exception as e:
+                self.say(f"Acoperirea cu BTC nu a putut fi ajustată: {e}", "warn")
+        if opened:
+            self.say(f"{opened} poziții noi deschise în această bară.", phone=True)
+
+    def _intrare_invatare(self, decided: pd.DataFrame, candles: pd.DataFrame, gate, maxlev: dict, f: dict,
+                          hedge: bool = True, acum_ms: int | None = None) -> int:
+        """[AI] U1: cel mult o intrare de învățare pe bară, doar în simulare, când nicio candidată nu trece pragul.
+        Ritmul: sub INVATARE_TINTA_ZI intrări în ultimele 24 h (toate, inclusiv cele peste prag) și cel puțin
+        INVATARE_PAS_ORE de la ultima intrare. Latura: cea cu mai puține intrări de învățare în ultimele 24 h (la egalitate,
+        cea cu E_net maxim), ca să se învețe pe LONG și pe SHORT, nu doar pe direcția în care e înclinat modelul (pe 7–8.12
+        ansamblul a spus SHORT pe 96% din piețe). Piața: E_net maxim pe latura aleasă, spread < 1%, volum ≥ 250k USD,
+        piață activă, fără poziție deschisă. Mărimea: RiskGate.size cu 25% din riscul normal (limitele neschimbate).
+        Întoarce 1 dacă a deschis, altfel 0; motivul apare în `funnel["invatare"]`."""
+        s, b = self.s, self.broker
+        try:
+            if s.get("mod") != "simulare" or getattr(b, "mode", None) != "simulare":
+                return 0  # în mod real nu se schimbă nimic
+            if decided is None or decided.empty or "e_long_pb" not in decided or "e_short_pb" not in decided:
+                f["invatare"] = "fără scorul economic (E_net)"
+                return 0
+            acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
+            ora = 3_600_000
+            rows = self.store.query("SELECT entry_ts, side, why FROM trades WHERE mode = ? AND entry_ts >= ?",
+                                    ("simulare", acum - 24 * ora))
+            inv = [r for r in rows if str(r[2] or "").startswith(ETICHETA_INVATARE)]
+            f["intrari_24h"], f["invatare_24h"] = len(rows), len(inv)
+            if len(rows) >= INVATARE_TINTA_ZI:
+                f["invatare"] = f"ținta zilei atinsă ({len(rows)} intrări în 24 h)"
+                return 0
+            ultima = max((int(r[0]) for r in rows), default=None)
+            if ultima is not None and acum - ultima < INVATARE_PAS_ORE * ora - 10 * 60_000:
+                f["invatare"] = f"următoarea la {INVATARE_PAS_ORE} h după ultima intrare"
+                return 0
+            newest = int(pd.to_numeric(decided["ts"], errors="coerce").max()) if "ts" in decided else None
+            inactive = features.piete_inactive(candles, self.tickers, newest, bar_ms=self.bar_ms)
+            ocupate = set(b.positions) | set(getattr(b, "hedges", {}) or {}) | set(inactive)
+            d = decided[~decided["symbol"].isin(ocupate)].copy()
+            tk = {x: (self.tickers.get(x) or {}) for x in d["symbol"]}
+            sp = np.array([float(tk[x].get("spread") if tk[x].get("spread") is not None else np.nan) for x in d["symbol"]],
+                          dtype=float)
+            vol = np.array([float(tk[x].get("vol24") or 0.0) for x in d["symbol"]], dtype=float)
+            el = pd.to_numeric(d["e_long_pb"], errors="coerce").to_numpy(dtype=float)
+            es = pd.to_numeric(d["e_short_pb"], errors="coerce").to_numpy(dtype=float)
+            ok = np.isfinite(sp) & (sp < INVATARE_SPREAD_MAX) & (vol >= INVATARE_VOLUM_MIN) & np.isfinite(el) & np.isfinite(es)
+            d = d[ok]
+            f["invatare_eligibile"] = int(len(d))
+            if d.empty:
+                f["invatare"] = "nicio piață lichidă liberă (spread < 1%, volum ≥ 250k USD)"
+                return 0
+            n_long = sum(1 for r in inv if str(r[1]) == "long")
+            n_short = len(inv) - n_long
+            if n_long != n_short:
+                side = 1 if n_long < n_short else -1
+            else:
+                side = 1 if float(d["e_long_pb"].max()) >= float(d["e_short_pb"].max()) else -1
+            col = "e_long_pb" if side > 0 else "e_short_pb"
+            d = d.sort_values(col, ascending=False, kind="stable")
+            # 25% din riscul normal, fix: înmulțit și cu prudența AI-ului (0,5 cât nu e validat, 0,5 la piață nevăzută, 0,6 la
+            # stres) ar coborî sub pragul RiskGate de 0,1% și nicio intrare n-ar mai trece. Prudența la -7% rămâne.
+            scale = INVATARE_RISC * gate.preventive_scale()
+            book = {**self.external, **self._hedge_book(), **b.positions}
+            thr = float(s["prag_semnal"])
+            refuzate = {}
+            for _, r in d.head(5).iterrows():  # dacă riscul o refuză (grup corelat), următoarea pe aceeași latură
+                sym = r["symbol"]
+                px = self.prices.get(sym) or r["c"]
+                corr = correlations(candles, [sym] + list(b.positions.keys()))
+                cf = self._cost_executie(r, sym)
+                res = gate.size(sym, px, r["atr_pct"], maxlev.get(sym, 50), book, corr, side, scale, r["vol24"],
+                                s["orizont_bare"], cost_frac=cf)
+                if res[0] == 0:
+                    refuzate[res[1]] = refuzate.get(res[1], 0) + 1
+                    continue
+                units, lev, sd = res
+                stop = px * (1 - side * sd)
+                cons = r.get("consens", 0)
+                cons = int(cons) if cons == cons and cons is not None else 0
+                parts = [f"{v} {r[v]:+.2f}" for v in VOCI if v in r and r[v] == r[v] and abs(r[v]) > 0.1]
+                why = (f"{ETICHETA_INVATARE} {'LONG (crește)' if side > 0 else 'SHORT (scade)'}: E_net {float(r[col]):+.1f} pb, "
+                       f"cel mai bun {'LONG' if side > 0 else 'SHORT'} din {len(d)} piețe lichide | semnal AI "
+                       f"{float(r['semnal']):+.2f} (pragul {thr:.2f}), {cons} voci de acord"
+                       + (f" ({', '.join(parts)})" if parts else "") +
+                       f" | ieșire la stop sau după {int(s.get('orizont_bare', 6))} h | risc {INVATARE_RISC * 100:.0f}% din normal")
+                risk_usd = units * px * (sd + cf)  # pierderea reală la stop: 25% din risc, cu costul execuției
+                if b.open(sym, side, units, px, stop, lev, why, risk_usd, spread=self._spread(sym)):
+                    f["invatare"] = f"deschisă: {sym.split('/')[0]} {'LONG' if side > 0 else 'SHORT'}"
+                    self.say(f"Deschis {sym.split('/')[0]} {why} | levier {lev}x | risc {risk_usd:.2f} USD")
+                    if hedge:
+                        try:
+                            self._hedge()
+                        except Exception as e:
+                            self.say(f"Acoperirea cu BTC nu a putut fi ajustată: {e}", "warn")
+                    return 1
+                refuzate["sub cantitatea minimă Kraken"] = refuzate.get("sub cantitatea minimă Kraken", 0) + 1
+            f["invatare"] = "refuzată de risc: " + ", ".join(f"{k} ({v})" for k, v in refuzate.items())
+            return 0
+        except Exception as e:  # învățarea nu are voie să oprească tranzacționarea normală
+            self.store.log(f"Intrarea de învățare nu a putut fi evaluată: {e}", "warn")
+            return 0
+
+    # ---------- bucla principală ----------
+    def bootstrap(self):
+        self.progress = {"etapa": "încarc piețele", "pct": 0}
+        self.load_markets()
+        self.progress = {"etapa": "descarc istoric", "pct": 0}
+        self.update_candles()
+        self.progress = {"etapa": "citesc știrile", "pct": 100}
+        try:
+            n = self.news.collect(backfill=True)
+            self.say(f"{n} știri noi în memorie")
+            self.news.update_reactions(self.store.candles(), self.classes(), self.leaders())
+        except Exception as e:
+            self.say(f"Știri indisponibile momentan: {e}", "warn")
+        if not self.state.get("arhiva_gdelt") and not self.fast_test:
+            def _arhiva():
+                n = self.news.backfill_gdelt(days=90, stop_event=self._stop)
+                self.state["arhiva_gdelt"] = True; self._save_state()
+                self.news.update_reactions(self.store.candles(), self.classes(), self.leaders())
+                self.say(f"Arhiva de știri GDELT (90 de zile): {n} știri adăugate în memoria evenimentelor")
+            threading.Thread(target=_arhiva, daemon=True).start()
+        if not self.fast_test:
+            threading.Thread(target=self.study_15y, daemon=True).start()
+        if not self.state.get("funding_istoric") and hasattr(self.ex, "funding_history") and not self.fast_test:
+            def _funding():
+                since = int(time.time() * 1000) - 200 * 86400_000
+                n = 0
+                for m in self.markets:
+                    try:
+                        rows = self.ex.funding_history(m["symbol"], since)
+                        self.store.executemany("INSERT OR REPLACE INTO funding VALUES (?,?,?)",
+                                               [(m["symbol"], t, r) for t, r in rows])
+                        n += len(rows)
+                    except Exception:
+                        pass
+                    time.sleep(0.2)
+                self.state["funding_istoric"] = True; self._save_state()
+                self.say(f"Istoricul ratelor de finanțare descărcat ({n} valori): intră în învățare la următoarea antrenare.")
+            threading.Thread(target=_funding, daemon=True).start()
+        if not self.brain.models or time.time() - self.brain.last_train > self.s["reantrenare_ore"] * 3600:
+            self.progress = {"etapa": "antrenez creierul", "pct": 100}
+            self.train("(prima pornire)" if not self.brain.models else "")
+        self.progress = {"etapa": "activ", "pct": 100}
+
+    def run(self):
+        while not self._stop.is_set():
+            try:
+                self.bootstrap()
+                break
+            except Exception as e:
+                self.progress = {"etapa": "aștept conexiunea la Kraken", "pct": 0}
+                self.say(f"Nu mă pot conecta la Kraken: {e}. Reîncerc în 30 s.", "error")
+                self._stop.wait(30)
+        last_news = 0; last_react = 0; last_long = time.time()
+        while not self._stop.is_set():
+            try:
+                self.s = config.load()
+                self.tick()
+                cur_bar = int(time.time() * 1000) // self.bar_ms * self.bar_ms - self.bar_ms
+                behind = self.last_bar_ts is None or cur_bar > self.last_bar_ts
+                if self._force_decide.is_set() or (behind and time.time() - self._bar_attempt > 30):
+                    self._force_decide.clear()
+                    self._bar_attempt = time.time()  # dacă Kraken n-a publicat încă bara, reîncerc peste 30 s, nu la 2 s
+                    self.on_bar()
+                if time.time() - last_news > 120:
+                    last_news = time.time()
+                    n = self.news.collect()
+                    if n:
+                        self.say(f"{n} știri noi")
+                        self.check_important_news()  # știre importantă: decizie imediată pe piețele afectate
+                if time.time() - getattr(self, "_last_1m", 0) > 300 and not self.fast_test:  # prețurile la minut
+                    self._last_1m = time.time()
+                    threading.Thread(target=self._neuronal_minut, daemon=True).start()
+                if time.time() - last_react > 3600:
+                    last_react = time.time()
+                    threading.Thread(target=self._safe, args=(self.universe.update_all,), daemon=True).start()
+                    threading.Thread(target=self._neuronal, daemon=True).start()  # rețeaua care crește singură (umbră)
+                    self.news.update_reactions(self.store.candles(since_ts=int(time.time() * 1000) - 400 * 86400_000),
+                                               self.classes(), self.leaders())
+                if time.time() - last_long > 24 * 3600:  # o dată pe zi: zilele noi din cei 15 ani + semnalele de azi
+                    last_long = time.time()
+                    threading.Thread(target=self.study_15y, daemon=True).start()
+                today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                if self.state.get("rutina_zi") != today and not self._daily_busy:
+                    self._daily_busy = True
+                    threading.Thread(target=self.daily, args=(today,), daemon=True).start()
+                if not self.fast_test and not self._spread_ist_busy and time.time() - self._spread_ist_incercare > 6 * 3600:
+                    self._spread_ist_incercare = time.time()  # [AI] P0.3: o încercare la 6 ore (și la pornire)
+                    descarca = time.time() - float(self.state.get("spread_istoric_ts") or 0) > 6 * 3600
+                    threading.Thread(target=self._safe, args=(self._spread_istoric, descarca), daemon=True).start()
+                retrain = time.time() - self.brain.last_train > self.s["reantrenare_ore"] * 3600
+                if not self._train_lock.locked() and (retrain or (self.brain.struggling and time.time() - self.brain.last_train > 6 * 3600)):
+                    threading.Thread(target=self.train, args=("(programat)" if retrain else "(AI-ul greșește, reînvăț)",),
+                                     daemon=True).start()
+            except Exception as e:
+                self.say(f"Eroare temporară: {e}", "warn")
+                traceback.print_exc()
+                time.sleep(5)
+            self._stop.wait(2)
+
+    def start(self):
+        threading.Thread(target=self.run, daemon=True).start()
+
+    # ---------- creșterea zilnică ----------
+    def _neuronal(self):
+        """Un pas pe oră al rețelei care crește singură (pariuai/neuronal.py). În umbră: nu schimbă nicio decizie."""
+        try:
+            from . import neuronal
+            neuronal.pas(self.store.path, config.DATA_DIR, self.say)
+        except Exception as e:
+            self.store.log(f"Rețeaua care crește singură: {e}", "warn")
+
+    def _neuronal_minut(self):
+        """La 5 minute: lumânările de 1 minut pentru piețele lichide; la 10 minute: un pas al rețelei la minut (în umbră)."""
+        try:
+            from . import neuronal
+            r = neuronal.colecteaza_1m(self.ex, self.store.path, self.tickers)
+            self._n1m = getattr(self, "_n1m", 0) + 1
+            if self._n1m == 1:
+                self.say(f"Prețuri la minut: {r['lumanari_noi']} lumânări pentru {r['piete']} piețe lichide ({r['erori']} erori).")
+            if self._n1m % 2 == 0:
+                neuronal.pas(self.store.path, config.DATA_DIR, self.say if self._n1m % 12 == 0 else None, cfg=neuronal.MINUT)
+        except Exception as e:
+            self.store.log(f"Rețeaua la minut: {e}", "warn")
+
+    def daily(self, today: str):
+        """O dată pe zi (UTC): +1 loc de poziție, o piață nouă de studiu, o strategie nouă în laborator,
+        promovarea unei strategii care bate clar producția, piețele noi listate pe Kraken."""
+        try:
+            s = config.load()
+            done = []
+            if s.get("pozitie_in_plus_zilnic", True):
+                n = min(int(s["max_pozitii"]) + 1, int(s.get("plafon_pozitii", 200)))
+                if n != int(s["max_pozitii"]):
+                    config.save({"max_pozitii": n}); done.append(f"poziții maxime {n}")
+            if s.get("piata_noua_zilnic", True):
+                try:
+                    name = self.universe.add_next({m["base"].upper() for m in self.markets})
+                    if name:
+                        done.append(f"piață nouă de studiu: {name}")
+                except Exception as e:
+                    self.say(f"Piața nouă de studiu nu a putut fi adăugată azi: {e}", "warn")
+            if s.get("strategie_noua_zilnic", True):
+                done.append(f"strategie nouă în laborator: {self.lab.add_daily_strategy(s)}")
+            if s.get("promovare_automata", True):
+                cand = self.lab.promotion_candidate()
+                if cand:
+                    changes = self.lab.promote(cand, s)
+                    config.save(changes)
+                    self.say(f"Laboratorul a promovat strategia „{cand['nume']}”: a bătut producția {cand['zile']} zile "
+                             f"(t = {cand['t']}, {cand['fata_de_productie_pct']:+.2f}% în plus). Setări noi: {changes}", phone=True)
+            from .exchange import KrakenExchange
+            if isinstance(self.ex, KrakenExchange):
+                before = {m["symbol"] for m in self.markets}
+                self.ex._markets = None
+                self.load_markets()
+                new = [m["symbol"].split("/")[0] for m in self.markets if m["symbol"] not in before]
+                if new:
+                    done.append(f"piețe noi pe Kraken: {', '.join(new)}")
+            self.s = config.load()
+            self.state["rutina_zi"] = today; self._save_state()
+            self.say("Creșterea de azi: " + "; ".join(done) if done else "Creșterea de azi: nimic nou.")
+        except Exception as e:
+            self.say(f"Creșterea zilnică a eșuat: {e}", "warn")
+        finally:
+            self._daily_busy = False
+
+    # ---------- poarta pentru bani reali ----------
+    def gate_real(self) -> dict:
+        t, v = self._gate_cache
+        if v is not None and time.time() - t < 60:
+            return v
+        v = self._gate_real()
+        self._gate_cache = (time.time(), v)
+        return v
+
+    def _gate_real(self) -> dict:
+        """Dovezile cerute înainte de primul euro real. Calculate pe rezultatele simulării."""
+        tr = self.store.df("SELECT exit_ts, pnl FROM trades WHERE exit_ts IS NOT NULL AND mode='simulare'")
+        eqd = self.store.df("SELECT ts, equity FROM equity WHERE mode='simulare' ORDER BY ts")
+        zile = 0 if eqd.empty else int((eqd["ts"].iloc[-1] - eqd["ts"].iloc[0]) / 86400)
+        daily = pd.Series(dtype=float)
+        if not eqd.empty:
+            e = eqd.assign(d=pd.to_datetime(eqd["ts"], unit="s").dt.date).groupby("d")["equity"].last()
+            daily = e.pct_change().dropna()
+        lb = None
+        if len(daily) >= 20:  # bootstrap pe blocuri de 7 zile: limita de jos 95% a profitului zilnic mediu
+            rng = np.random.default_rng(1)
+            x = daily.values; n = len(x); means = []
+            for _ in range(1000):
+                idx = np.concatenate([np.arange(st, st + 7) % n for st in rng.integers(0, n, n // 7 + 1)])[:n]
+                means.append(x[idx].mean())
+            lb = float(np.percentile(means, 5))
+        from .brain import deflated_sharpe, sharpe
+        dsr = deflated_sharpe(sharpe(daily.values), daily.values, max(self.brain.version, 2), 0.0) if len(daily) >= 30 else 0.0
+        peak = eqd["equity"].cummax() if not eqd.empty else pd.Series([1.0])
+        dd = float(((peak - eqd["equity"]) / peak).max() * 100) if not eqd.empty else 0.0
+        checks = [
+            {"cerinta": "Minimum 90 de zile de simulare", "valoare": f"{zile} zile", "ok": zile >= 90},
+            {"cerinta": "Minimum 620 de tranzacții închise", "valoare": str(len(tr)), "ok": len(tr) >= 620},
+            {"cerinta": "Profit zilnic peste zero și cu 95% încredere", "valoare": "—" if lb is None else f"{lb*100:+.3f}%/zi",
+             "ok": lb is not None and lb > 0},
+            {"cerinta": "Încredere că nu e noroc ≥ 95% (Deflated Sharpe)", "valoare": f"{dsr*100:.0f}%", "ok": dsr >= 0.95},
+            {"cerinta": "Scăderea maximă sub 7%", "valoare": f"{dd:.1f}%", "ok": dd < 7 and zile > 0},
+        ]
+        return {"trecut": all(c["ok"] for c in checks), "verificari": checks}
+
+    def rearm(self):
+        eq = self.broker.equity(self.prices)
+        self.state.update({"oprit_total": False, "pauza_pana_la": None, f"maxim_{self.s['mod']}": eq})
+        self._save_state()
+        config.save({"pornit": True}); self.s = config.load()
+        self.say(f"Robot rearmat de tine. Noul maxim de referință: {eq:,.2f} USD.")
+
+    # ---------- pentru interfață ----------
+    def snapshot(self) -> dict:
+        b = self.broker
+        eq = b.equity(self.prices) if self.prices else None
+        pos = []
+        for sym, p in b.positions.items():
+            px = self.prices.get(sym, p["entry"])
+            pnl = p["side"] * p["size"] * (px - p["entry"])
+            pos.append({"simbol": sym, "nume": sym.split("/")[0], "directie": "LONG" if p["side"] > 0 else "SHORT",
+                        "intrare": p["entry"], "pret": px, "stop": p["stop"], "levier": p["leverage"],
+                        "pnl": round(pnl, 2), "pnl_pct": round(100 * p["side"] * (px / p["entry"] - 1), 2),
+                        "motiv": p["why"]})
+        opp = []
+        if not self.decisions.empty:
+            for _, r in self.decisions.head(30).iterrows():
+                opp.append({"simbol": r["symbol"], "nume": r["symbol"].split("/")[0], "clasa": r["clasa"],
+                            "semnal": round(float(r["semnal"]), 3), "consens": int(r["consens"]),
+                            "miscare_pct": round(float(r["miscare_asteptata"]) * 100 * np.sign(r["semnal"]), 2),
+                            "e_net_pb": round(float(r["e_net_pb"]), 1) if "e_net_pb" in r and r["e_net_pb"] == r["e_net_pb"] else None,
+                            "cost_pb": round(float(r["cost_pb"]), 1) if "cost_pb" in r and r["cost_pb"] == r["cost_pb"] else None,
+                            "semnal_rang": round(float(r["semnal_rang"]), 3) if "semnal_rang" in r and r["semnal_rang"] == r["semnal_rang"] else None,
+                            "voci": {v: round(float(r[v]), 2) for v in VOCI},
+                            "levier": market_leverage(self.s, r["symbol"],
+                                                      next((m["max_levier"] for m in self.markets if m["symbol"] == r["symbol"]), 50))})
+        trades = self.store.df("SELECT symbol, side, entry, exit, pnl, reason, leverage, exit_ts FROM trades "
+                               "WHERE exit_ts IS NOT NULL AND mode=? ORDER BY exit_ts DESC LIMIT 30", (b.mode,))
+        stats = self.store.query("SELECT COUNT(*), SUM(pnl>0), SUM(pnl) FROM trades WHERE exit_ts IS NOT NULL AND mode=?", (b.mode,))[0]
+        curve = self.store.df("SELECT ts, equity FROM equity WHERE mode=? ORDER BY ts DESC LIMIT 1500", (b.mode,)).iloc[::-1]
+        cap = self.state.get(f"maxim_{self.s['mod']}") or self.s["capital_simulare"]
+        notional = sum(abs(p["size"] * self.prices.get(sym, p["entry"])) for sym, p in b.positions.items())
+        hedges = []
+        for sym, h in (getattr(b, "hedges", {}) or {}).items():
+            px_h = self.prices.get(sym, h["entry"])
+            notional += abs(h["units"]) * px_h
+            hedges.append({"simbol": sym, "nume": sym.split("/")[0], "directie": "LONG" if h["units"] > 0 else "SHORT",
+                           "intrare": h["entry"], "pret": px_h, "notional": round(abs(h["units"]) * px_h, 2),
+                           "pnl": round(h["units"] * (px_h - h["entry"]), 2)})
+        acop_pnl = self.store.query("SELECT SUM(pnl) - SUM(fee) FROM acoperire WHERE mode=?", (b.mode,)) \
+            if self.store.query("SELECT name FROM sqlite_master WHERE name='acoperire'") else [[0]]
+        return {
+            "setari": config.public_view(self.s), "progres": self.progress, "capital": eq, "maxim": cap,
+            "levier_efectiv": round(notional / eq, 2) if eq else 0.0,
+            "prag_stop_total": round(cap * (1 - self.s["stop_total_pct"] / 100), 2),
+            "prag_stop_zi": round((self.state.get("capital_inceput_zi") or cap) * (1 - self.s["stop_zilnic_pct"] / 100), 2),
+            "inceput_zi": self.state.get("capital_inceput_zi"), "pauza": self.state.get("pauza_pana_la"),
+            "oprit_total": self.state.get("oprit_total"), "pozitii": pos, "oportunitati": opp,
+            "acoperire": hedges, "acoperire_realizat": round(acop_pnl[0][0] or 0.0, 2),
+            "tranzactii": trades.to_dict("records"),
+            "statistici": {"nr": stats[0] or 0, "castigatoare": stats[1] or 0, "pnl_total": round(stats[2] or 0, 2)},
+            "curba": curve.to_dict("records"), "stiri": self.news.recent(20), "creier": self.brain.status(self.regime_now),
+            "kronos": "activ" if self.kronos.predictor else (self.kronos.error or "neinstalat"),
+            "istoric15": {**self.longmem.status(), "progres": getattr(self, "longmem_progress", "în așteptare")},
+            "mesaje": self.messages[:40], "piete": len(self.markets), "ultima_bara": self.last_bar_ts,
+            "palnie": self.funnel, "externe": len(self.external),
+            "regim": self.regime_model.name(self.regime_now) if self.regime_now is not None else "se învață",
+            "harta": [{**h, "urmator": h["urmator"].split("/")[0], "lider": h["lider"].split("/")[0]} for h in self.harta[:15]],
+            "meta": self.meta.report, "catalog": self.catalog, "stres": self.stress,
+            "ntfy": self.s.get("ntfy_subiect"),
+            "sursa_preturi": self.price_source, "flux": self.feed.status() if self.feed else None,
+            "reactie_stiri_ms": self.fast_ms,
+            "laborator": self._lab_view(), "piete_studiu": self.universe.listing()[:60],
+            "contabilitate": self.paper.situatie_contabila(),
+            "profil_spread": self.profil_spread,
+            "amanari_iesire": self.amanari_iesire,
+        }
+
+    def _lab_view(self) -> dict:
+        t, v = getattr(self, "_lab_cache", (0.0, None))
+        if v is not None and time.time() - t < 60:
+            return v
+        try:
+            v = {"validare": self.lab.validare_raport(), "strategii": self.lab.ranking(self.s)[:40],
+                 "studiu": self.lab.study_report(7)}
+        except Exception as e:
+            v = {"eroare": str(e)[:200]}
+        self._lab_cache = (time.time(), v)
+        return v

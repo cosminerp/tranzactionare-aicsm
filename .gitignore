@@ -1,0 +1,7 @@
+date/
+.venv/
+.versiuni/
+__pycache__/
+*.pyc
+*.pkl
+*.db*

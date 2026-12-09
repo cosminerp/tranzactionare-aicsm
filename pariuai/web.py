@@ -1,0 +1,239 @@
+"""Interfața locală: http://127.0.0.1:8765"""
+import threading
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse
+
+from . import config
+
+STATIC = Path(__file__).parent / "static"
+
+
+def clean(x):
+    """JSON valid: NaN/infinit devin null (altfel browserul nu poate citi răspunsul)."""
+    import math
+    if isinstance(x, float):
+        return None if (math.isnan(x) or math.isinf(x)) else x
+    if isinstance(x, dict):
+        return {k: clean(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [clean(v) for v in x]
+    if hasattr(x, "item"):
+        try:
+            return clean(x.item())
+        except Exception:
+            return str(x)
+    return x
+
+
+def create_app(engine) -> FastAPI:
+    app = FastAPI(title="Pariu AI")
+
+    @app.get("/")
+    def index():
+        return FileResponse(STATIC / "index.html")
+
+    @app.get("/api/stare")
+    def stare():
+        snap = engine.snapshot()
+        snap["poarta_real"] = engine.gate_real()
+        return JSONResponse(clean(snap))
+
+    # ---------- panoul nou (ca la Radar BVB) ----------
+    from . import panou
+    from . import radar_familii
+
+    def _safe(fn, *a):
+        try:
+            return JSONResponse(clean(fn(*a)))
+        except Exception as e:  # o eroare într-o secțiune nu blochează restul panoului
+            return JSONResponse({"eroare": str(e)[:300]}, 500)
+
+    @app.get("/api/radar")
+    def radar():
+        return _safe(radar_familii.radar_complet, engine)  # radarul + cele 7 familii din protocol, în pb
+
+    @app.get("/api/capital")
+    def capital():
+        return _safe(panou.capital, engine)
+
+    @app.get("/api/pnl")
+    def pnl():  # [CONT] P0.2: situația P&L pe zi/săptămână din registrul contabil (cache 60 s)
+        from . import contabilitate_pnl
+        return _safe(contabilitate_pnl.situatie, engine.store, engine.paper.mode, engine.s.get("capital_simulare", 10000.0))
+
+    @app.get("/api/piata")
+    def piata(s: str):
+        return _safe(radar_familii.piata_completa, engine, s)
+
+    @app.get("/api/stiri")
+    def stiri(q: str = "", s: str = "", n: int = 120):
+        return _safe(panou.stiri, engine, q, s, max(1, min(int(n), 500)))
+
+    from . import radar_probabilitate
+    _prob_cache = {}
+
+    def _probabilitate():
+        """Tabelul vechi (beculețe numărate, informativ) + probabilitatea măsurată după costuri pe beculețele radarului.
+        Măsura se recalculează cel mult o dată la 5 minute (cazurile noi apar o dată pe oră, la verificarea de după 6 h)."""
+        Q = panou.confluence(engine)
+        t, M = _prob_cache.get("m", (0.0, None))
+        if M is None or time.time() - t > 300:
+            try:
+                M = radar_probabilitate.masura(engine.store)
+            except Exception as e:  # tabelul vechi rămâne vizibil chiar dacă măsura nu se poate calcula
+                M = {"eroare": str(e)[:200], "n": 0}
+            _prob_cache["m"] = (time.time(), M)
+        Q["masura"] = M
+        return Q
+
+    @app.get("/api/probabilitate")
+    def probabilitate():
+        return _safe(_probabilitate)
+
+    from . import radar_tranzactii
+    _trz_cache = {}
+
+    def _tranzactii():
+        """[RADAR] U4: tranzacțiile din ultimele 24 h (inclusiv „învățare”), cu motivul și verdictul fiecărei voci,
+        plus direcția corectă pe 24 h a fiecărei voci (recalculată cel mult o dată pe minut; se schimbă o dată pe oră)."""
+        b = getattr(engine, "broker", None)
+        mod = getattr(b, "mode", None) or (getattr(engine, "s", None) or {}).get("mod", "simulare")
+        T = radar_tranzactii.tranzactii_azi(engine.store, mod, preturi=dict(getattr(engine, "prices", None) or {}))
+        t, D = _trz_cache.get("d", (0.0, None))
+        if D is None or time.time() - t > 60:
+            try:
+                D = radar_tranzactii.directie_voci(engine.store)
+            except Exception as e:  # tranzacțiile rămân vizibile chiar dacă direcția nu se poate calcula
+                D = {"eroare": str(e)[:200], "n": 0, "voci": []}
+            _trz_cache["d"] = (time.time(), D)
+        T["directie"] = D
+        return T
+
+    @app.get("/api/tranzactii")
+    def tranzactii():
+        return _safe(_tranzactii)
+
+    from . import radar_laborator
+    _lab_cache = {}
+
+    def _laborator():
+        """[RADAR] clasamentul laboratorului după costuri: pb pe tranzacție închisă (pe mijloc), față de controlul grupului,
+        plus contul principal (peste prag / „învățare”) din registrul contabil. Recalculat cel mult o dată pe minut."""
+        t, v = _lab_cache.get("v", (0.0, None))
+        if v is not None and time.time() - t < 60:
+            return v
+        lab = getattr(engine, "lab", None)
+        try:
+            strat = (engine._lab_view() or {}).get("strategii") or []
+        except Exception:
+            strat = []
+        b = getattr(engine, "broker", None)
+        mod = getattr(b, "mode", None) or (getattr(engine, "s", None) or {}).get("mod", "simulare")
+        cap = float((getattr(engine, "s", None) or {}).get("capital_simulare", 10000.0))
+        v = radar_laborator.clasament(engine.store, strat, getattr(lab, "state", None) or {}, mod, cap)
+        _lab_cache["v"] = (time.time(), v)
+        return v
+
+    @app.get("/api/laborator")
+    def laborator():
+        return _safe(_laborator)
+
+    @app.get("/static/{nume}")
+    def static_file(nume: str):
+        f = (STATIC / nume).resolve()
+        if f.parent != STATIC.resolve() or not f.is_file() or f.suffix not in (".js", ".css", ".svg", ".png"):
+            return JSONResponse({"eroare": "nu există"}, 404)
+        return FileResponse(f)
+
+    @app.post("/api/setari")
+    async def setari(req: Request):
+        body = await req.json()
+        s = config.load()
+        ch = {}
+        if "levier_global" in body:
+            lv = int(body["levier_global"])
+            if lv not in config.LEVIER_PERMIS:
+                return JSONResponse({"eroare": "levier nepermis"}, 400)
+            ch["levier_global"] = lv
+            # plafonul global coboară automat plafoanele pe piețe care îl depășesc
+            ch["levier_piete"] = {k: min(v, lv) for k, v in s.get("levier_piete", {}).items()}
+        if "levier_piata" in body:
+            sym, lv = body["levier_piata"].get("simbol"), body["levier_piata"].get("levier")
+            lp = dict(ch.get("levier_piete", s.get("levier_piete", {})))
+            if lv in (None, "", 0):
+                lp.pop(sym, None)
+            else:
+                lp[sym] = min(int(lv), int(ch.get("levier_global", s["levier_global"])))
+            ch["levier_piete"] = lp
+        for k, typ in (("risc_pe_tranzactie_pct", float), ("max_pozitii", int), ("prag_semnal", float),
+                       ("capital_simulare", float), ("piete", str), ("kraken_demo", bool), ("notificari", bool),
+                       ("kraken_api_key", str), ("kraken_api_secret", str), ("alphavantage_key", str),
+                       ("anthropic_key", str), ("stop_zilnic_pct", float), ("piramidare", bool),
+                       ("acoperire_btc", bool), ("tinere_max_bare", int), ("consens_min", int), ("cost_x", float),
+                       ("stop_mult", float), ("urmarire_k", float), ("pozitie_in_plus_zilnic", bool),
+                       ("plafon_pozitii", int), ("piata_noua_zilnic", bool), ("strategie_noua_zilnic", bool),
+                       ("promovare_automata", bool)):
+            if k in body:
+                ch[k] = typ(body[k])
+        for k, lo, hi in (("consens_min", 1, 8), ("cost_x", 1.0, 5.0), ("stop_mult", 0.5, 3.0), ("urmarire_k", 0.5, 4.0),
+                          ("plafon_pozitii", 1, 200)):
+            if k in ch:
+                ch[k] = max(lo, min(ch[k], hi))
+        if "tinere_max_bare" in ch:
+            ch["tinere_max_bare"] = max(6, min(ch["tinere_max_bare"], 72))
+        if "max_pozitii" in ch:
+            ch["max_pozitii"] = max(1, min(ch["max_pozitii"], 200))
+        if "prag_semnal" in ch:
+            ch["prag_semnal"] = max(0.05, min(ch["prag_semnal"], 0.95))
+        if "risc_pe_tranzactie_pct" in ch:
+            ch["risc_pe_tranzactie_pct"] = max(0.05, min(ch["risc_pe_tranzactie_pct"], 1.0))  # plafonul tău: 1%
+        if "stop_zilnic_pct" in ch:
+            ch["stop_zilnic_pct"] = max(0.5, min(ch["stop_zilnic_pct"], 3.0))
+        if "mod" in body:
+            if body["mod"] == "real":
+                if not (s.get("kraken_api_key") and s.get("kraken_api_secret")):
+                    return JSONResponse({"eroare": "Adaugă întâi cheile API Kraken."}, 400)
+                if not engine.gate_real()["trecut"] and body.get("confirmare") != "ACCEPT RISCUL":
+                    return JSONResponse({"eroare": "Dovezile din simulare nu sunt încă îndeplinite. "
+                                                   "Scrie ACCEPT RISCUL ca să treci oricum pe bani reali."}, 400)
+            ch["mod"] = "real" if body["mod"] == "real" else "simulare"
+        new = config.save(ch)
+        engine.s = new
+        if any(k in ch for k in ("kraken_api_key", "kraken_api_secret", "kraken_demo")):
+            engine.ex = engine._make_exchange(); engine.live = None
+            threading.Thread(target=engine.load_markets, daemon=True).start()
+        if "piete" in ch:
+            threading.Thread(target=engine.load_markets, daemon=True).start()
+        if "mod" in ch:
+            engine._live_ok = False  # la trecerea pe bani reali, întâi se verifică pozițiile de pe Kraken
+            engine.say(f"Mod schimbat: {'BANI REALI' if ch['mod'] == 'real' else 'SIMULARE'}", "warn")
+        return JSONResponse(config.public_view(new))
+
+    @app.post("/api/actiune")
+    async def actiune(req: Request):
+        tip = (await req.json()).get("tip")
+        if tip == "porneste":
+            if engine.state.get("oprit_total"):
+                return JSONResponse({"eroare": "Robotul e oprit de stopul total. Folosește Rearmează."}, 400)
+            engine.s = config.save({"pornit": True}); engine.say("Pornit de tine.")
+        elif tip == "opreste":
+            engine.s = config.save({"pornit": False}); engine.say("Oprit de tine: nu mai deschide poziții noi.")
+        elif tip == "inchide_tot":
+            engine.close_all("închis manual")
+        elif tip == "rearmeaza":
+            engine.rearm()
+        elif tip == "antreneaza":
+            threading.Thread(target=engine.train, args=("(cerut de tine)",), daemon=True).start()
+        elif tip == "reset_simulare":
+            engine.paper.reset(engine.s["capital_simulare"])
+            engine.state.update({"maxim_simulare": engine.s["capital_simulare"], "oprit_total": False,
+                                 "pauza_pana_la": None, "capital_inceput_zi": engine.s["capital_simulare"]})
+            engine._save_state(); engine.say("Simulare repornită de la zero.")
+        else:
+            return JSONResponse({"eroare": "acțiune necunoscută"}, 400)
+        return JSONResponse({"ok": True})
+
+    return app

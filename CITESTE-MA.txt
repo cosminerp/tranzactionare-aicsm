@@ -1,0 +1,88 @@
+PARIU AI — tranzacționare automată cu AI pe Kraken (crypto + acțiuni), fără să cumperi activul
+=============================================================================================
+
+PORNIRE
+1. Dublu-click pe Porneste.bat. La prima pornire instalează tot (câteva minute) și descarcă
+   istoricul tuturor piețelor de pe Kraken. Interfața se deschide singură: http://127.0.0.1:8765
+2. Pornește în SIMULARE: bani virtuali (10.000 USD), prețuri reale de pe Kraken. Nu trebuie nicio cheie.
+3. Opțional: Porneste_cu_Windows.bat — robotul pornește singur la fiecare pornire a calculatorului.
+4. Opțional: Instaleaza_Kronos.bat — adaugă modelul open-source Kronos ca o voce în plus a AI-ului.
+
+CE FACE (AI, NU REGULI)
+- Urmărește toate piețele perpetue de pe Kraken (crypto + acțiuni xStocks) și ia singur deciziile:
+  LONG (pariază că crește), SHORT (pariază că scade) sau nimic.
+- 8 voci, toate învățate din date: 6 experți (trend, revenire, relații între piețe, știri,
+  maeștrii traderi, model complet), Kronos și studiul pe 15 ani. Niciun prag de cumpărare/vânzare
+  nu e scris de mână.
+- Maeștrii traderi: metodele Turtles, AQR, Paul Tudor Jones, Druckenmiller și BIS (carry) devin
+  informații pe care AI-ul învață singur când să le folosească (detalii: MAESTRI.md).
+- Adaugă o singură dată la pozițiile câștigătoare deja protejate; niciodată la pierderi.
+- Harta relațiilor: descoperă singur ce piață se mișcă înaintea alteia.
+- Regimul pieței: îl descoperă singur; ponderile vocilor se învață separat pe fiecare regim.
+- Învață din rezultate: fiecare predicție are o așteptare; la scadență o compară cu ce s-a întâmplat
+  și mută încet ponderile spre vocile care au avut dreptate.
+- Al doilea creier învață din propriile decizii când să intre și cât de mare să fie poziția.
+- Detectorul de schimbare: când predicțiile încep să greșească, reduce riscul și reînvață.
+- Un model nou intră în funcțiune doar dacă trece testul „nu e noroc” (Deflated Sharpe, validare
+  purjată pe date nevăzute, test cu costuri duble). Până atunci tranzacționează doar în simulare,
+  ca să strângă dovezi; pe bani reali nu deschide poziții noi.
+- Expertul știri vorbește doar când există o știre care încă contează pentru piața respectivă.
+
+REGULI PE CARE AI-UL NU LE POATE SCHIMBA
+- Levier: butoanele 1x/2x/3x/5x/10x sunt plafonul; pe fiecare piață poți pune unul mai mic.
+- Risc maxim 1% din cont pe tranzacție; stop-loss la fiecare poziție (pe bursă, în modul real).
+- Stop zilnic: -3% față de începutul zilei => închide tot, pauză până a doua zi.
+- Stop total: -10% față de maximul atins de cont => închide tot și se oprește până îl rearmezi tu.
+  De la -7% riscul pe tranzacție se înjumătățește automat.
+- Riscul tuturor pozițiilor deschise nu poate depăși ce a mai rămas până la -3% în ziua respectivă.
+  Când sunt multe oportunități bune, bugetul se împarte: mai multe poziții, fiecare mai mică.
+- Pozițiile care se mișcă împreună (ex. altcoins legate de BTC) sunt tratate ca un singur pariu:
+  un astfel de grup poate folosi cel mult jumătate din bugetul zilei.
+- Intră doar dacă mișcarea așteptată acoperă de 2 ori comisioanele și spreadul.
+- Acoperire cu BTC (simulare): pozițiile crypto au o poziție opusă pe BTC, ca să rămână doar avantajul
+  AI-ului față de piață, nu și direcția pieței. Se poate opri din Setări.
+- O poziție ține cel mult 24 de ore (setarea tinere_max_bare). Simularea plătește spreadul real.
+
+BANI REALI
+- Setări -> cheie API Kraken FĂRĂ drept de retragere. Cheile stau în seiful Windows.
+- Lista „Trecerea pe bani reali” arată dovezile cerute: 90 de zile de simulare, 620 de tranzacții,
+  profit zilnic pozitiv cu 95% încredere, încredere „nu e noroc” >= 95%, scădere maximă sub 7%.
+  Fără ele, trecerea cere să scrii ACCEPT RISCUL.
+
+ȘTIRI
+- Automat: fluxuri RSS (CoinDesk, Cointelegraph, Decrypt, CNBC, MarketWatch, Yahoo etc.)
+  și arhiva GDELT pe ultimele 90 de zile (la prima pornire, în fundal).
+- Opțional: cheie Alpha Vantage (știri istorice cu scor de ton), cheie Anthropic (Claude citește titlurile).
+- Arhive mari (ex. CryptoVision, 188.000 de știri crypto 2017-2025): pune fișierul CSV în
+  date\import_stiri\ și e preluat automat.
+
+ÎNVAȚĂ CONTINUU ȘI CREȘTE ZILNIC (Laborator)
+- Poziții de studiu: pe fiecare piață unde AI-ul are o părere, o poziție virtuală (fără bani) urmărită cu regulile reale.
+- În fiecare zi: o strategie nouă în laborator, o piață nouă de studiu (aur, indici, dolar, monede spot...),
+  +1 loc de poziție (până la 200) și piețele nou listate pe Kraken.
+- O strategie care bate clar producția (minim 30 de zile, sigur statistic) devine noile setări. Riscul, stopurile
+  și levierul tău nu se schimbă niciodată singure. Fiecare opțiune se poate opri din setari.json.
+
+ACTUALIZĂRI AUTOMATE
+- Porneste.bat pornește un supraveghetor: repornește aplicația dacă se oprește și aplică singur actualizările.
+  Înainte de orice actualizare rulează toate testele; dacă ceva nu merge, revine la versiunea bună și te anunță.
+- Lasă fereastra deschisă. Ca să pornească singur și după o repornire a calculatorului: Porneste_cu_Windows.bat.
+
+CE VEZI ÎN PANOU
+- „Ultima decizie”: câte piețe au fost analizate și câte au trecut de fiecare filtru (prag, consens,
+  costuri, risc). Dacă robotul nu deschide nimic, aici scrie de ce.
+- „Test pe date nevăzute”: cum ar fi mers fiecare voce pe perioade pe care nu le-a văzut la antrenare.
+- AUDIT.md: lista completă a verificărilor și reparațiilor.
+
+NOTIFICĂRI PE TELEFON
+- Instalează aplicația gratuită ntfy (Android/iOS) și abonează-te la subiectul din Setări.
+  Primești: poziții deschise, stopuri, avertizări, când AI-ul trece testul „nu e noroc”.
+
+DATELE TALE
+- Toată memoria (prețuri, știri, predicții, tranzacții) e în folderul date\. Nu șterge folderul.STUDIUL PE 15 ANI
+- La prima pornire descarcă în fundal 2011-azi zilnic (acțiuni, indici, crypto mari, aur, petrol, dolar)
+  și 8 serii macro de la Fed (dobânzi, VIX, dolar, stres de credit). Durează 10-20 de minute.
+- Testează an cu an pe ani nevăzuți la antrenare și dă AI-ului a șasea voce („15 ani”).
+- Când tensiunea pieței e în top 10% din ultimii 15 ani, riscul scade automat.
+
+

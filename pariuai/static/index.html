@@ -1,0 +1,793 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tranzacționare AI</title>
+<style>
+:root{
+  --bg:#080b12; --bg2:#0d121c; --panel:#111723; --panel2:#151c2a; --line:#1e2635; --line2:#273042;
+  --tx:#e6e9ef; --mut:#8a94a7; --mut2:#5d677a; --acc:#4f8cff; --acc2:#2563eb;
+  --up:#1fc77e; --dn:#f2545b; --warn:#f0b429; --off:#2a3242;
+  --mono:"Cascadia Mono","JetBrains Mono",Consolas,ui-monospace,monospace;
+  --sans:"Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:13px/1.45 var(--sans)}
+a{color:var(--tx);text-decoration:none} a:hover{color:var(--acc)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--up)} .dn{color:var(--dn)} .warn{color:var(--warn)} .mut{color:var(--mut)} .mut2{color:var(--mut2)}
+header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:6px 14px;
+  background:rgba(8,11,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;letter-spacing:.2px}
+.logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#4f8cff,#1fc77e);display:grid;place-items:center;font-size:13px;font-weight:800;color:#06101f}
+.pill{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;border:1px solid var(--line2);color:var(--mut)}
+.pill.sim{color:#9cc2ff;border-color:#24406e;background:#0f1d33}
+.pill.real{color:#ffb4b8;border-color:#6e2429;background:#2a1013}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--mut2)}
+.dot.on{background:var(--up);box-shadow:0 0 8px var(--up)} .dot.off{background:var(--warn)} .dot.stop{background:var(--dn);box-shadow:0 0 8px var(--dn)}
+.hstat{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px}
+.sp{flex:1}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);color:var(--tx);padding:7px 14px}
+button:hover{border-color:#3a4660}
+button.go{background:var(--up);border-color:var(--up);color:#04140c;font-weight:700}
+button.halt{background:#2a1316;border-color:#6e2429;color:#ffb4b8;font-weight:700}
+button.red{border-color:#6e2429;color:#ffb4b8}
+button.icon{padding:7px 10px}
+main{padding:8px 12px 20px;max-width:100%;margin:0 auto;display:grid;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:6px 10px}
+.kpi small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+.kpi b{display:block;font:600 17px/1.25 var(--mono);margin:2px 0 0;font-variant-numeric:tabular-nums}
+.kpi i{font-style:normal;color:var(--mut);font-size:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
+.card h2{margin:0 0 6px;font-size:12px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:#c5ccd9;display:flex;align-items:center;gap:8px}
+.card h2 .mut{text-transform:none;letter-spacing:0;font-weight:400}
+.g84{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:8px}
+.g66{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.chart{width:100%;position:relative}
+.hover{min-height:36px;margin-top:6px;padding:5px 8px;border:1px dashed var(--line2);border-radius:8px;color:var(--mut);font-size:12px}
+.hover b{color:var(--tx)}
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;color:var(--mut);font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
+td{padding:3px 6px;border-bottom:1px solid #161d2a;white-space:nowrap}
+tr.click{cursor:pointer} tr.click:hover td{background:#141b28} tr.sel td{background:#13213a}
+.scroll{overflow:auto}
+.lights{display:flex;gap:3px;align-items:center}
+.lt{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:18px;padding:0 5px;border-radius:5px;flex:none;
+  font:700 9.5px/1 var(--sans);letter-spacing:.3px;color:#5d677a;background:#1a2130;border:1px solid #232c3d;cursor:default;user-select:none}
+.lt.g{background:rgba(31,199,126,.16);border-color:rgba(31,199,126,.55);color:#43e09a;box-shadow:0 0 7px rgba(31,199,126,.35)}
+.lt.r{background:rgba(242,84,91,.16);border-color:rgba(242,84,91,.55);color:#ff7a80;box-shadow:0 0 7px rgba(242,84,91,.35)}
+.lt.sep{min-width:1px;width:1px;padding:0;height:14px;border:0;background:var(--line2);box-shadow:none;margin:0 3px}
+.lt.big{min-width:44px;height:22px;font-size:10.5px}
+.fl{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:18px;padding:0 4px;border-radius:5px;flex:none;
+  font:600 10.5px/1 var(--mono);color:#4a5366;background:#121823;border:1px dashed #273042;cursor:default;user-select:none}
+.fl.n{background:#1a2130;border:1px solid #2a3344;color:#8a94a7}
+.fl.g{background:rgba(31,199,126,.16);border:1px solid rgba(31,199,126,.55);color:#43e09a;box-shadow:0 0 7px rgba(31,199,126,.3)}
+.fl.r{background:rgba(242,84,91,.16);border:1px solid rgba(242,84,91,.55);color:#ff7a80;box-shadow:0 0 7px rgba(242,84,91,.3)}
+.fl.ex{background:rgba(79,140,255,.15);border:1px solid rgba(79,140,255,.6);color:#9cc2ff}
+.fl.lim{background:rgba(240,180,41,.13);border:1px solid rgba(240,180,41,.55);color:#f0c75e}
+.fl.big{min-width:50px;height:22px;font-size:11px}
+th.fh{text-align:center;font-weight:650;letter-spacing:.3px;cursor:help} td.fc{text-align:center;padding:3px 2px}
+.eq{margin:6px 0;padding:6px 8px;border-left:3px solid var(--acc);background:#0f1522;border-radius:4px;font:12px/1.5 var(--mono);color:#c5ccd9;white-space:normal}
+details summary{cursor:pointer;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 2px}
+.sm{font-size:10.5px}
+.sigbar{position:relative;width:72px;height:6px;background:#1a2231;border-radius:3px;display:inline-block;vertical-align:middle}
+.sigbar i{position:absolute;top:0;height:6px;border-radius:3px}
+.sigbar:after{content:"";position:absolute;left:50%;top:-2px;width:1px;height:10px;background:#3a4660}
+.vd{font-size:11px;font-weight:700;letter-spacing:.4px;padding:2px 7px;border-radius:5px;background:#1a2231;color:var(--mut)}
+.vd.buy{background:rgba(31,199,126,.14);color:var(--up)} .vd.sell{background:rgba(242,84,91,.14);color:var(--dn)}
+.vd.lb{color:#7fe0b4} .vd.ls{color:#f7a0a4}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;background:#1a2231;color:var(--mut);margin:2px 4px 0 0}
+.chip.m{background:#13213a;color:#9cc2ff;cursor:pointer} .chip.m:hover{background:#1b2f52}
+.chip.g{background:rgba(31,199,126,.13);color:var(--up)} .chip.r{background:rgba(242,84,91,.13);color:var(--dn)}
+input[type=text],input[type=number],input[type=password],select{font:inherit;background:#0b1019;color:var(--tx);border:1px solid var(--line2);border-radius:8px;padding:7px 10px}
+input[type=text]:focus,input[type=number]:focus,input[type=password]:focus{outline:none;border-color:var(--acc)}
+.why{font-size:14px;line-height:1.5;margin-bottom:10px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.mini div{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.mini small{display:block;color:var(--mut);font-size:11px} .mini b{font:600 16px var(--mono)}
+.tree{display:grid;gap:4px}
+.tree .row{display:grid;grid-template-columns:52px 120px 1fr;gap:6px;align-items:start;padding:3px 4px;border-radius:6px}
+.tree .row:hover{background:#141b28}
+.tree h4{margin:8px 0 2px;font-size:11px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.news{display:grid;gap:2px;max-height:560px;overflow:auto}
+.news .n{padding:8px 6px;border-bottom:1px solid #161d2a}
+.news .n .t{font-size:13px} .news .n small{color:var(--mut);font-size:11.5px}
+.mhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:16px;margin-bottom:10px}
+.mhead .big{font:700 22px var(--sans)} .mhead .px{font:600 20px var(--mono)}
+.log{max-height:260px;overflow:auto;font:12px/1.6 var(--mono);color:var(--mut)}
+.log .warn{color:var(--warn)}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line2);border-radius:14px;padding:20px 22px;width:min(520px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:8px 0}
+dialog label input,dialog label select{width:200px}
+dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.6px}
+.chk{display:grid;grid-template-columns:18px 1fr auto;gap:8px;font-size:12px;padding:2px 0}
+.empty{color:var(--mut);padding:14px 4px}
+.tabs-hint{font-size:11px;color:var(--mut2);text-transform:none;letter-spacing:0;font-weight:400;margin-left:auto}
+.pt th,.pt td{padding:2px 5px;font-size:11.5px} .pt td.num{text-align:right} .pt th:not(:first-child){text-align:right}
+.pt th:first-child,.pt td:first-child{white-space:normal} .pt td:first-child .fl{min-width:34px}
+#tLab td:first-child{white-space:normal;min-width:120px}
+#tLab tr.gh td{padding:6px 5px 2px;font-size:10.5px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:#8fa0bd;border-bottom:1px solid var(--line)}
+#tLab tr.ctl td{opacity:.78} #tLab tr.ctl td:first-child{font-style:italic}
+.pt2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 10px;margin-top:6px}
+.tz td{vertical-align:top} .tz td.mot{white-space:normal;color:var(--mut);font-size:11.5px;line-height:1.35;min-width:140px}
+.tz tr.sub td{border-bottom:1px solid var(--line);padding:1px 6px 5px;white-space:normal}
+.tz tr.old td{opacity:.62} .tz .lights{flex-wrap:wrap;margin-right:8px}
+.tz .ccl{font-size:11.5px;color:#c5ccd9;line-height:1.4}
+.lt.p{border-style:dashed;box-shadow:none}
+.tag{display:inline-block;font-size:10px;font-weight:650;letter-spacing:.3px;padding:1px 5px;border-radius:4px;margin-left:4px;background:#1a2231;color:var(--mut)}
+.tag.inv{background:rgba(240,180,41,.13);color:#f0c75e} .tag.pp{background:rgba(79,140,255,.15);color:#9cc2ff}
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.g84,.g66{grid-template-columns:1fr}}
+@media (max-width:640px){header{flex-wrap:wrap;padding:10px 16px}main{padding:12px 16px}.kpis{grid-template-columns:repeat(2,1fr)}.tree .row{grid-template-columns:46px 1fr}.tree .row span:last-child{grid-column:2}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">AI</div>Tranzacționare AI</div>
+  <span id="mod" class="pill sim">simulare</span>
+  <span class="hstat"><span id="dot" class="dot"></span><span id="status">—</span></span>
+  <span class="hstat" id="etapa"></span>
+  <span class="sp"></span>
+  <button id="btnRearm" class="red" style="display:none" onclick="act('rearmeaza',true)">Rearmează</button>
+  <button id="btnRun" class="go">Pornește</button>
+  <button class="icon" title="Setări" onclick="openSettings()">⚙ Setări</button>
+</header>
+
+<main>
+  <section class="kpis">
+    <div class="kpi"><small>Capital</small><b id="kCap">—</b><i id="kCap2"></i></div>
+    <div class="kpi"><small>Azi</small><b id="kZi">—</b><i id="kZi2"></i></div>
+    <div class="kpi"><small>De la start</small><b id="kTot">—</b><i id="kTot2"></i></div>
+    <div class="kpi"><small>Poziții deschise</small><b id="kPoz">—</b><i id="kPoz2"></i></div>
+    <div class="kpi"><small>Tranzacții închise</small><b id="kTr">—</b><i id="kTr2"></i></div>
+    <div class="kpi"><small>AI-ul</small><b id="kAI">—</b><i id="kAI2"></i></div>
+  </section>
+
+  <section class="g84">
+    <div class="card">
+      <h2>Evoluția capitalului, oră cu oră <span class="tabs-hint">rotița mouse-ului = zoom · trage = mută · treci cu mouse-ul peste o oră = ce s-a întâmplat</span></h2>
+      <div id="chCap" class="chart" style="height:340px"></div>
+      <div id="capHover" class="hover">Treci cu mouse-ul peste grafic: vezi capitalul din ora aceea, pozițiile deschise/închise, știrile importante și ce a decis AI-ul.</div>
+      <h2 style="margin-top:14px">Câștig / pierdere pe zile</h2>
+      <div id="chZile" class="chart" style="height:130px"></div>
+      <div class="scroll" style="max-height:200px;margin-top:8px"><table>
+        <thead><tr><th>Ziua</th><th>Început</th><th>Sfârșit</th><th>Rezultat</th><th>Maxim</th><th>Minim</th><th>Tranzacții</th></tr></thead>
+        <tbody id="tZile"></tbody></table></div>
+    </div>
+    <div style="display:grid;gap:14px;align-content:start">
+      <div class="card">
+        <h2>De ce tranzacționează sau nu, acum</h2>
+        <div id="why" class="why">—</div>
+        <div class="scroll"><table><thead><tr><th>Cele mai puternice semnale</th><th>Semnal</th><th>De ce nu (încă)</th></tr></thead><tbody id="tWhy"></tbody></table></div>
+        <div class="mini">
+          <div><small>Poziții de studiu deschise</small><b id="mS1">—</b></div>
+          <div><small>Studiu închise în 24 h</small><b id="mS2">—</b></div>
+          <div><small>Predicții verificate 24 h</small><b id="mS3">—</b></div>
+        </div>
+        <div class="mut" style="font-size:12px">Pozițiile de studiu sunt virtuale (fără bani): AI-ul urmărește fiecare părere a lui cu regulile reale, ca să învețe și când nu riscă.</div>
+      </div>
+      <div class="card">
+        <h2>Poziții deschise <span id="nPoz" class="mut"></span></h2>
+        <div class="scroll"><table><thead><tr><th>Piață</th><th>Direcție</th><th>Intrare</th><th>Acum</th><th>Stop</th><th>Profit</th></tr></thead><tbody id="tPoz"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h2>Situația P&amp;L <span id="pnlSub" class="mut"></span></h2>
+        <div class="scroll"><table style="font-size:11.5px"><thead><tr><th>USD</th><th id="pnlH0">Azi</th><th id="pnlH1">Ieri</th><th>Săpt.</th><th>Total</th></tr></thead><tbody id="tPnl"></tbody></table></div>
+        <div class="scroll"><table style="font-size:11.5px;margin-top:4px"><thead><tr><th title="Net realizat pe tip de tranzacție; în paranteză, câte s-au închis în perioadă">Pe tip</th><th id="pnlT0">Azi</th><th id="pnlT1">Ieri</th><th>Săpt.</th><th>Total</th></tr></thead><tbody id="tPnlTip"></tbody></table></div>
+        <div id="pnlTxt" class="mut" style="font-size:12px;white-space:normal;margin-top:4px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="g84" id="secTrz">
+    <div class="card">
+      <h2>Tranzacțiile din 24 h, voce cu voce <span id="trzN" class="mut"></span></h2>
+      <div class="scroll" style="max-height:330px"><table class="tz"><thead><tr><th>Intrare</th><th>Piață</th><th>Sens</th><th>Motivul</th><th>Rezultat</th><th>Ieșire</th></tr></thead><tbody id="tTrz"></tbody></table></div>
+      <div id="trzFoot" class="mut sm" style="margin-top:4px"></div>
+    </div>
+    <div class="card">
+      <h2>Direcția corectă, pe voce <span id="dvInfo" class="mut"></span></h2>
+      <table class="pt"><thead><tr><th>Voce</th><th title="Ponderea vocii în decizia AI de acum">Pondere</th><th title="Ultimele 24 de bare verificate: semnul semnalului = semnul mișcării după 6 h, pe prețul mark">Corect 24 h</th><th title="Cele 24 de bare de dinainte">Ziua dinainte</th><th title="Cât de des a spus LONG (crește)">Spune LONG</th><th>Cazuri</th></tr></thead><tbody id="tDV"></tbody></table>
+      <div id="dvFoot" class="mut sm" style="margin-top:4px"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Radarul piețelor <span id="radarN" class="mut"></span>
+      <span class="tabs-hint"><select id="ord" title="Ordinea piețelor"><option value="e">după E_net (cel mai bun sens)</option><option value="s">după tăria semnalului</option></select> <input id="flt" type="text" placeholder="caută o piață (ex. BTC, NVDA)…" style="width:200px;text-transform:none"></span></h2>
+    <div class="mut" style="font-size:12px;margin:-2px 0 6px;white-space:normal">Radarul din protocol: 7 familii pe fiecare piață. Beculețul arată cât adaugă familia la randamentul LONG pe 6 h, în pb (1 pb = 0,01%): <span class="fl g">verde &gt; +2 pb</span> <span class="fl r">roșu &lt; −2 pb</span> <span class="fl n">neutru</span> <span class="fl">gri = lipsă / fără model</span>. Culorile nu sunt voturi: PREȚ + COM + ȘTIRI = mișcarea așteptată; minus costul (EXEC) plus fundingul (POZ) = câștigul net E_net (DEC, cel mai bun sens). EXEC are legenda ei: <span class="fl ex">executabil</span> <span class="fl lim">limitat</span> <span class="fl">date insuficiente</span>. Treci cu mouse-ul peste un beculeț pentru detalii; click pe o piață pentru decizia explicată.</div>
+    <div class="scroll" style="max-height:470px"><table>
+      <thead><tr><th>Piață</th><th>Preț</th><th>24 h</th><th>Semnal AI</th><th class="fh" title="Preț relativ: trend, revenire, maeștri, model complet, Kronos (contribuția în pb)">PREȚ</th><th class="fh" title="Poziționare: fundingul încasat/plătit de LONG pe 6 h (pb), interesul deschis">POZ</th><th class="fh" title="Flux observat: lichidări, agresori spot/perp (încă fără model: gri)">FLUX</th><th class="fh" title="Piață comună: piețele-lider (BTC/ETH, QQQ), beta, lărgimea pieței, stresul">COM</th><th class="fh" title="Știri: contribuția vocii știri în pb; gri = nicio știre">ȘTIRI</th><th class="fh" title="Execuție: costul dus-întors în pb (albastru executabil, galben limitat, gri date insuficiente)">EXEC</th><th class="fh" title="Decizie și risc: E_net, câștigul net așteptat pe cel mai bun sens (pb), după costuri și funding">DEC</th><th>Verdict</th></tr></thead>
+      <tbody id="tRadar"></tbody></table></div>
+  </section>
+
+  <section class="card" id="detaliu">
+    <div class="mhead"><span class="big" id="dNume">—</span><span class="px" id="dPret"></span><span id="dVar"></span><span id="dVerdict"></span><span class="mut" id="dInfo"></span></div>
+    <div class="g84">
+      <div>
+        <h2>Lumânări orare, 21 de zile <span class="tabs-hint">▲▼ știri (verde = ton pozitiv, roșu = negativ) · ■ tranzacții AI (galben = învățare) · ● studiu · linii: suport și rezistență</span></h2>
+        <div id="chPiata" class="chart" style="height:380px"></div>
+        <div id="piHover" class="hover">Treci cu mouse-ul peste o lumânare: prețul, știrile din ora aceea, E_net la decizie și ce a rămas net după 6 ore.</div>
+        <h2 style="margin-top:10px">Semnalul AI (dreapta) și E_net la decizie, în pb (stânga) <span class="mut">· <span class="up">E_net LONG</span> / <span class="dn">E_net SHORT</span> peste 0 = acoperă costul</span></h2>
+        <div id="chSemnal" class="chart" style="height:130px"></div>
+      </div>
+      <div>
+        <h2>Decizia AI, explicată în pb <span id="dCount" class="mut"></span></h2>
+        <div id="tree" class="tree"></div>
+      </div>
+    </div>
+    <div class="g66" style="margin-top:14px">
+      <div>
+        <h2>Știrile acestei piețe: ce a citit AI-ul și ce a făcut prețul după</h2>
+        <div id="dNews" class="news" style="max-height:420px"></div>
+      </div>
+      <div>
+        <h2>Cât de des a nimerit fiecare voce pe această piață <span class="mut">(după 6 h, pe mark, prima copie a barei)</span></h2>
+        <div class="scroll"><table class="tprec"><thead><tr><th>Voce</th><th title="Ultimele 24 de bare verificate ale pieței">Ultimele 24 h</th><th title="Cele 24 de bare de dinainte">Ziua dinainte</th><th title="Toate barele verificate din perioadă">Toate</th><th title="Cât de des a ales vocea LONG în ultimele 24 h">Spune LONG</th></tr></thead><tbody id="dPrec"></tbody></table></div>
+        <div id="dDec" class="mut" style="font-size:12px;margin-top:4px;white-space:normal"></div>
+        <h2 style="margin-top:12px">Poziții de studiu pe această piață <span id="dStudOpen" class="mut"></span></h2>
+        <div class="scroll" style="max-height:170px"><table><thead><tr><th>Deschisă</th><th>Direcție</th><th>Semnal</th><th>Rezultat</th><th>Ieșire</th></tr></thead><tbody id="dStud"></tbody></table></div>
+        <h2 style="margin-top:12px">Tranzacții reale/simulate pe această piață</h2>
+        <div class="scroll" style="max-height:150px"><table><thead><tr><th>Intrare</th><th>Direcție</th><th>Profit</th><th>Ieșire</th></tr></thead><tbody id="dTr"></tbody></table></div>
+        <div id="dLid" class="mut" style="margin-top:8px;font-size:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="g66">
+    <div class="card">
+      <h2>Probabilitatea măsurată, după costuri <span class="mut">(ce a urmat în bani după fiecare beculeț · 30 de zile)</span></h2>
+      <div id="probInfo" class="mut sm" style="margin-bottom:6px"></div>
+      <table class="pt"><thead><tr><th title="Câștigul net așteptat la decizie pe sensul mai bun (beculețul DEC)">Decizia: E_net la decizie (pb)</th><th>Cazuri</th><th>Nimerit</th><th title="Media E_net așteptat la decizie, pe sensul ales">Așteptat</th><th title="Rezultatul realizat după 6 h: mișcarea prețului mark pe sens − costul real (comision, alunecare, spread la intrare și la ieșire) + funding">Net realizat</th><th title="Intervalul de încredere 95%, grupat pe blocuri de 6 ore">±95%</th></tr></thead><tbody id="tProbE"></tbody></table>
+      <div class="pt2">
+        <div><table class="pt"><thead><tr><th title="Fiecare beculeț tranzacționat singur: verde = LONG, roșu = SHORT">Beculețul familiei</th><th>Cazuri</th><th>Nimerit</th><th>Net</th><th>±95%</th></tr></thead><tbody id="tProbF"></tbody></table></div>
+        <div><table class="pt"><thead><tr><th>Tăria semnalului |s|</th><th>Cazuri</th><th>Nimerit</th><th>Net</th><th>±95%</th></tr></thead><tbody id="tProbS2"></tbody></table></div>
+      </div>
+      <div id="probFoot" class="mut sm" style="margin-top:4px"></div>
+      <details><summary>Beculețele vechi, numărate (informativ: culorile nu sunt voturi; cost fără alunecare, preț de închidere, fără interval)</summary>
+      <div class="pt2">
+        <div><table class="pt"><thead><tr><th>Beculețe AI în aceeași direcție</th><th>Cazuri</th><th>A nimerit</th><th>Câștig net</th></tr></thead><tbody id="tProbV"></tbody></table></div>
+        <div><table class="pt"><thead><tr><th>Tăria semnalului AI</th><th>Cazuri</th><th>A nimerit</th><th>Câștig net</th></tr></thead><tbody id="tProbS"></tbody></table></div>
+      </div>
+      <table class="pt"><thead><tr><th>Toate beculețele în aceeași direcție</th><th>Cazuri</th><th>A nimerit</th><th>Câștig net</th></tr></thead><tbody id="tProbT"></tbody></table>
+      </details>
+    </div>
+    <div class="card">
+      <h2>Știri, citite și indexate de AI <span id="newsN" class="mut"></span>
+        <span class="tabs-hint"><input id="q" type="text" placeholder="caută în toate știrile…" style="width:220px;text-transform:none"></span></h2>
+      <div id="news" class="news"></div>
+    </div>
+  </section>
+
+  <section class="g66">
+    <div class="card">
+      <h2>Cum învață AI-ul</h2>
+      <div id="brainInfo" class="mut" style="font-size:12px;margin-bottom:8px"></div>
+      <table><thead><tr><th>Expert (voce)</th><th>Pondere</th><th>Precizie (AUC)</th><th>Câștig după costuri</th><th>„Nu e noroc”</th></tr></thead><tbody id="tExp"></tbody></table>
+      <h2 style="margin-top:14px">Laboratorul: clasamentul după costuri <span id="labSum" class="mut"></span></h2>
+      <div id="labInfo" class="mut sm" style="margin-bottom:4px"></div>
+      <div class="scroll" style="max-height:320px"><table class="pt"><thead><tr><th>Braț</th><th title="tranzacții închise (în paranteză: în ultimele 24 h)">Închise</th><th title="câștigul net pe tranzacție, în pb, după toate costurile (comision, alunecare, spread, funding); pe mijlocul cotației când există">pb / tr.</th><th title="intervalul 95%, grupat pe blocuri de 6 h după ora ieșirii; apare de la 3 blocuri">±95%</th><th title="diferența de pb pe tranzacție față de controlul grupului, cu intervalul 95% combinat">față de control</th><th title="tranzacții închise LONG / SHORT">L / S</th><th title="poziții deschise acum">Desch.</th><th title="rezultatul contului de 10.000 $ al brațului, cu pozițiile deschise">Rez. %</th></tr></thead><tbody id="tLab"></tbody></table></div>
+      <div id="lmInfo" class="mut" style="font-size:12px;margin-top:10px"></div>
+      <div id="labPiete" class="mut" style="font-size:12px;margin-top:6px"></div>
+    </div>
+    <div class="card">
+      <h2>Jurnal</h2>
+      <div id="log" class="log"></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg">
+  <h3>Setări</h3>
+  <div class="mut" style="font-size:12px">Restul îl decide AI-ul singur și îl îmbunătățește laboratorul.</div>
+  <h4>Risc</h4>
+  <label>Risc pe tranzacție (% din cont) <input id="sRisc" type="number" step="0.05" min="0.05" max="1"></label>
+  <label>Poziții maxime <input id="sMax" type="number" min="1" max="200"></label>
+  <label>Stop zilnic (% pierdere pe zi) <input id="sZi" type="number" step="0.5" min="0.5" max="3"></label>
+  <h4>Kraken</h4>
+  <label>Cheie API Kraken <input id="sKey" type="password" placeholder="neschimbată" autocomplete="off"></label>
+  <label>Secret API Kraken <input id="sSec" type="password" placeholder="neschimbat" autocomplete="off"></label>
+  <label>Cont demo Kraken <select id="sDemo"><option value="0">nu</option><option value="1">da</option></select></label>
+  <label>Levier maxim <select id="sLev"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
+  <label>Cheie Claude (citește știrile în profunzime, opțional) <input id="sAN" type="password" placeholder="opțional" autocomplete="off"></label>
+  <h4>Bani reali — dovezile cerute din simulare</h4>
+  <div id="gate"></div>
+  <div class="mut" style="font-size:12px;margin-top:8px">Notificări pe telefon (aplicația ntfy), subiectul: <b id="sNtfy" style="user-select:all;color:var(--tx)"></b></div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap">
+    <button class="red" onclick="act('inchide_tot',true)">Închide toate pozițiile</button>
+    <button id="btnMod" class="red" onclick="toggleMod()">Treci pe bani reali</button>
+    <button class="go" onclick="saveSettings()">Salvează</button>
+    <button onclick="$('dlg').close()">Închide</button>
+  </div>
+</dialog>
+
+<script src="/static/grafice.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const fmt = (x, d=2) => x==null||isNaN(x) ? '—' : Number(x).toLocaleString('ro-RO',{minimumFractionDigits:d,maximumFractionDigits:d});
+const px = x => x==null||isNaN(x) ? '—' : (Math.abs(x)>=100 ? fmt(x,2) : Math.abs(x)>=1 ? fmt(x,4) : fmt(x,6));
+const sg = (x,d=2,suf='') => x==null||isNaN(x) ? '—' : (x>0?'+':'')+fmt(x,d)+suf;
+const cls = x => x>0 ? 'up' : x<0 ? 'dn' : '';
+const esc = s => String(s??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ = -new Date().getTimezoneOffset()*60;           // graficele arată ora României
+const loc = sec => sec + TZ;
+const hh = ms => new Date(ms).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const LW = window.LightweightCharts;
+let S=null, R=null, CAP=null, P=null, SEL=null, NEWSQ='', charts={};
+
+async function get(u){ const r = await fetch(u); if(!r.ok) throw new Error(u+': '+r.status); return r.json(); }
+async function post(url, body){
+  const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j = await r.json().catch(()=>({})); if(!r.ok && j.eroare) alert(j.eroare); return j;
+}
+async function act(tip, ask){ if(ask && !confirm('Sigur? Acțiunea se execută imediat.')) return; await post('/api/actiune',{tip}); loadState(); }
+
+// ---------- grafice ----------
+function mkChart(el, h, opt={}){
+  if(!LW){ el.innerHTML='<div class="empty">Graficele nu s-au putut încărca.</div>'; return null; }
+  return LW.createChart(el, Object.assign({
+    autoSize:true, height:h,
+    layout:{background:{type:'solid',color:'transparent'}, textColor:'#8a94a7', fontFamily:getComputedStyle(document.body).fontFamily, fontSize:11},
+    grid:{vertLines:{color:'#141b27'}, horzLines:{color:'#141b27'}},
+    rightPriceScale:{borderColor:'#1e2635'}, timeScale:{borderColor:'#1e2635', timeVisible:true, secondsVisible:false, rightOffset:4},
+    crosshair:{mode:0, vertLine:{color:'#3a4660',labelBackgroundColor:'#273042'}, horzLine:{color:'#3a4660',labelBackgroundColor:'#273042'}},
+    localization:{locale:'ro-RO'}
+  }, opt));
+}
+function initCharts(){
+  const c = mkChart($('chCap'), 340); if(!c) return;
+  charts.cap = c;
+  charts.capS = c.addCandlestickSeries({upColor:'#1fc77e',downColor:'#f2545b',wickUpColor:'#1fc77e',wickDownColor:'#f2545b',borderVisible:false,
+    priceFormat:{type:'price',precision:2,minMove:0.01}});
+  charts.capL = c.addLineSeries({color:'#4f8cff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  c.subscribeCrosshairMove(capHover);
+  const z = mkChart($('chZile'), 130, {timeScale:{borderColor:'#1e2635',timeVisible:false}});
+  charts.zile = z; charts.zileS = z.addHistogramSeries({priceFormat:{type:'price',precision:2,minMove:0.01}});
+  const p = mkChart($('chPiata'), 380); charts.pi = p;
+  p.timeScale().applyOptions({rightOffset:28});   // loc pentru eticheta ultimei intrări (ex. „învățare LONG”)
+  charts.piS = p.addCandlestickSeries({upColor:'#1fc77e',downColor:'#f2545b',wickUpColor:'#1fc77e',wickDownColor:'#f2545b',borderVisible:false});
+  charts.piV = p.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},color:'#273042',lastValueVisible:false,priceLineVisible:false});
+  p.priceScale('vol').applyOptions({scaleMargins:{top:0.82,bottom:0}});
+  p.subscribeCrosshairMove(piHover);
+  const s = mkChart($('chSemnal'), 130, {leftPriceScale:{visible:true,borderColor:'#1e2635'}}); charts.sem = s;
+  charts.semS = s.addBaselineSeries({baseValue:{type:'price',price:0},topLineColor:'#1fc77e',bottomLineColor:'#f2545b',
+    topFillColor1:'rgba(31,199,126,.25)',topFillColor2:'rgba(31,199,126,.02)',bottomFillColor1:'rgba(242,84,91,.02)',bottomFillColor2:'rgba(242,84,91,.25)',
+    priceFormat:{type:'price',precision:2,minMove:0.01}});
+  // [RADAR] E_net LONG / SHORT la decizie (pb, scala din stânga): peste 0 = tranzacția ar fi acoperit costul așteptat
+  const eOpt = c => ({priceScaleId:'left',color:c,lineWidth:1,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false,priceFormat:{type:'price',precision:0,minMove:1}});
+  charts.semEL = s.addLineSeries(eOpt('rgba(31,199,126,.9)')); charts.semES = s.addLineSeries(eOpt('rgba(242,84,91,.9)'));
+  charts.semEL.createPriceLine({price:0,color:'#8a94a7',lineStyle:1,lineWidth:1,axisLabelVisible:false,title:'E_net 0'});
+  let sync=false;
+  const link=(a,b)=>a.timeScale().subscribeVisibleTimeRangeChange(r=>{ if(sync||!r) return; sync=true; try{b.timeScale().setVisibleRange(r);}catch(e){} sync=false; });
+  link(p,s); link(s,p);
+}
+
+// ---------- starea (la 3 secunde) ----------
+function renderState(){
+  const s = S.setari;
+  $('mod').textContent = s.mod==='real' ? 'bani reali' : 'simulare'; $('mod').className = 'pill '+(s.mod==='real'?'real':'sim');
+  let st='activ: analizează și tranzacționează', dc='on';
+  if(S.oprit_total){ st='OPRIT de stopul total'; dc='stop'; }
+  else if(S.pauza){ st='pauză până la '+S.pauza+' (stop zilnic)'; dc='off'; }
+  else if(!s.pornit){ st='oprit: doar analizează și învață'; dc='off'; }
+  $('status').textContent = st; $('dot').className = 'dot '+dc;
+  const b = $('btnRun');
+  if(s.pornit){ b.textContent='Oprește'; b.className='halt'; b.onclick=()=>act('opreste'); }
+  else { b.textContent='Pornește'; b.className='go'; b.onclick=()=>act('porneste'); }
+  $('btnRearm').style.display = S.oprit_total ? '' : 'none';
+  const p = S.progres||{}; const busy = p.etapa && p.etapa!=='activ';
+  $('etapa').textContent = busy ? (p.etapa+(p.pct?' '+p.pct+'%':'')) :
+    ((S.ultima_bara ? 'ultima analiză '+new Date(S.ultima_bara+3600e3).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'}) : '') + (S.piete? ' · '+S.piete+' piețe' : ''));
+  const cap=S.capital, zi=S.inceput_zi, start=s.capital_simulare;
+  $('kCap').textContent = fmt(cap)+' $'; $('kCap2').textContent = 'maxim atins '+fmt(S.maxim)+' $';
+  const dz = cap!=null&&zi ? cap-zi : null;
+  $('kZi').innerHTML = `<span class="${cls(dz)}">${sg(dz)} $</span>`;
+  $('kZi2').textContent = zi ? sg(100*dz/zi)+'% · pauză automată sub '+fmt(S.prag_stop_zi,0)+' $' : '';
+  const dt = cap!=null&&start&&s.mod!=='real' ? cap-start : null;
+  $('kTot').innerHTML = `<span class="${cls(dt)}">${sg(dt)} $</span>`; $('kTot2').textContent = dt!=null ? sg(100*dt/start)+'% față de '+fmt(start,0)+' $' : '';
+  $('kPoz').textContent = S.pozitii.length+' / '+s.max_pozitii; $('kPoz2').textContent = 'risc '+fmt(s.risc_pe_tranzactie_pct,2)+'% pe tranzacție';
+  const t=S.statistici; $('kTr').textContent = t.nr;
+  if(PNLK && PNLK.n===t.nr) $('kTr2').innerHTML = PNLK.html;  // netul din registrul contabil (numerarul)
+  else $('kTr2').innerHTML = t.nr ? `${Math.round(100*t.castigatoare/t.nr)}% pe plus · <span class="${cls(t.pnl_total)}">${sg(t.pnl_total)} $</span>` : 'încă niciuna';
+  const B=S.creier||{};
+  $('kAI').innerHTML = B.validat ? '<span class="up">validat</span>' : '<span class="warn">învață</span>';
+  $('kAI2').textContent = 'creier v'+(B.versiune??'—')+(B.rata_reusita!=null?' · direcție corectă '+Math.round(B.rata_reusita*100)+'%':'')+(B.in_dificultate?' · reînvață':'');
+  $('nPoz').textContent = S.pozitii.length+' / '+s.max_pozitii;
+  $('tPoz').innerHTML = S.pozitii.map(p=>`<tr class="click" onclick="pick('${esc(p.simbol)}')" title="${esc(p.motiv)}"><td><b>${esc(p.nume)}</b></td><td class="${p.directie==='LONG'?'up':'dn'}">${p.directie==='LONG'?'▲ LONG':'▼ SHORT'}</td>
+    <td class="num">${px(p.intrare)}</td><td class="num">${px(p.pret)}</td><td class="num">${px(p.stop)}</td><td class="num ${cls(p.pnl)}">${sg(p.pnl)} $</td></tr>`).join('')
+    || '<tr><td colspan="6" class="empty">Nicio poziție deschisă acum.</td></tr>';
+  // creierul
+  const names={trend:'Trend',revenire:'Revenire',relatii:'Relații',stiri:'Știri',maestri:'Maeștri',ml:'Model complet',kronos:'Kronos',istoric:'15 ani'};
+  const E=B.experti||{}, W=B.ponderi||{}; const tot=Object.values(W).reduce((a,v)=>a+v,0)||1;
+  $('tExp').innerHTML = Object.keys(W).map(k=>{ const e=E[k]||{}; return `<tr><td>${names[k]||k}${e.motiv?` <span class="mut">(tace)</span>`:''}</td><td class="num">${Math.round(100*W[k]/tot)}%</td>
+    <td class="num">${e.auc!=null?fmt(e.auc,3):'—'}</td><td class="num ${cls(e.sr)}">${e.sr!=null?sg(e.sr,3):'—'}</td><td class="num">${e.ne_noroc_pct!=null?e.ne_noroc_pct+'%':'—'}</td></tr>`; }).join('');
+  $('brainInfo').innerHTML = `Creierul v${B.versiune??'—'} ${B.validat?'a trecut':'nu a trecut încă'} testul „nu e noroc” (trebuie ≥ 95%). Până atunci tranzacționează doar în simulare, cu risc la jumătate, și învață din fiecare oră. Regimul pieței acum: <b style="color:var(--tx)">${esc(S.regim||'—')}</b>.`;
+  const LB=S.laborator||{};
+  const LV=LB.validare||{};
+  $('labSum').textContent = `· ${(LB.strategii||[]).length} brațe${LV.n_incercari!=null?' · '+LV.n_incercari+' încercări în registru':''}`;
+  $('labSum').title = 'Un braț devine noile setări numai cu Holm/SPA, câștig zilnic peste zero (95%) și DSR ≥ 0,95.';
+  if(!LAB) $('tLab').innerHTML = '<tr><td colspan="8" class="empty">Se calculează clasamentul…</td></tr>';
+  const L=S.istoric15||{}, RR=L.raport||{};
+  $('lmInfo').innerHTML = RR.ok ? `Studiul pe 15 ani: ${RR.piete} piețe, ${esc(RR.ani)} · direcție corectă pe ani nevăzuți AUC ${fmt(RR.auc,3)} · stresul pieței acum ${L.stres_piata_pct}% din maximul istoric` : 'Studiul pe 15 ani: '+esc(L.progres||'în lucru');
+  const PS=S.piete_studiu||[];
+  $('labPiete').textContent = PS.length ? `Piețe de studiu (posibili lideri): ${PS.map(p=>p.nume).join(', ')}` : 'Piețe de studiu: prima se adaugă azi';
+  $('log').innerHTML = (S.mesaje||[]).map(m=>`<div class="${m.nivel}">${new Date(m.ts*1000).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}  ${esc(m.msg)}</div>`).join('');
+  if(!$('dlg').open) fillSettings();
+}
+async function loadState(){
+  try{ S = await get('/api/stare'); renderState(); if(TRZ) renderDV(TRZ.directie||{}); }
+  catch(e){ $('etapa').innerHTML='<span class="warn">aplicația nu răspunde (pornește Porneste.bat)</span>'; console.error(e); }
+}
+
+// ---------- capitalul ----------
+function renderCapital(){
+  if(!charts.cap || !CAP) return;
+  const ore = CAP.ore||[];
+  charts.capS.setData(ore.map(r=>({time:loc(r[0]),open:r[1],high:r[2],low:r[3],close:r[4]})));
+  charts.capL.setData(ore.map(r=>({time:loc(r[0]),value:r[4]})));
+  if(charts.startLine) charts.capS.removePriceLine(charts.startLine);
+  if(CAP.start) charts.startLine = charts.capS.createPriceLine({price:CAP.start,color:'#5d677a',lineStyle:2,lineWidth:1,axisLabelVisible:true,title:'start'});
+  const t0 = ore.length ? ore[0][0] : 0, bar = s => Math.max(t0, Math.floor(s/3600)*3600);
+  const mk=[];
+  (CAP.tranzactii||[]).forEach(t=>{
+    mk.push({time:loc(bar(t.intrare_ts/1000)),position:t.directie==='LONG'?'belowBar':'aboveBar',color:'#4f8cff',shape:t.directie==='LONG'?'arrowUp':'arrowDown',text:t.nume});
+    if(t.iesire_ts) mk.push({time:loc(bar(t.iesire_ts/1000)),position:'aboveBar',color:t.pnl>=0?'#1fc77e':'#f2545b',shape:'circle',text:(t.pnl>=0?'+':'')+fmt(t.pnl,0)});
+  });
+  mk.sort((a,b)=>a.time-b.time); charts.capS.setMarkers(mk);
+  const Z = CAP.zile||[];
+  charts.zileS.setData(Z.map(z=>({time:z.zi,value:z.pnl,color:z.pnl>=0?'#1fc77e':'#f2545b'})));
+  if(!charts.fitted && ore.length){ charts.cap.timeScale().fitContent(); charts.zile.timeScale().fitContent(); charts.fitted=true; }
+  $('tZile').innerHTML = Z.slice().reverse().map(z=>`<tr><td>${z.zi}</td><td class="num">${fmt(z.inceput)}</td><td class="num">${fmt(z.sfarsit)}</td>
+    <td class="num ${cls(z.pnl)}">${sg(z.pnl)} $ (${sg(z.pnl_pct)}%)</td><td class="num">${fmt(z.maxim)}</td><td class="num">${fmt(z.minim)}</td>
+    <td class="num">${z.tranzactii}${z.tranzactii?` (${z.castigatoare} pe plus)`:''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Se adună date…</td></tr>';
+}
+function capHover(param){
+  if(!param || !param.time || !CAP) return;
+  const s = param.time - TZ, e = s+3600;
+  const r = (CAP.ore||[]).find(x=>x[0]===s);
+  const tr = (CAP.tranzactii||[]).filter(t=>(t.intrare_ts/1000>=s&&t.intrare_ts/1000<e)||(t.iesire_ts&&t.iesire_ts/1000>=s&&t.iesire_ts/1000<e));
+  const nw = (CAP.stiri||[]).filter(n=>n.ts/1000>=s&&n.ts/1000<e);
+  const ev = (CAP.evenimente||[]).filter(n=>n.ts>=s&&n.ts<e);
+  let h = `<b>${new Date(s*1000).toLocaleString('ro-RO',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</b>`;
+  if(r) h += ` · capital <b class="num">${fmt(r[4])} $</b> (în ora aceea între ${fmt(r[3])} și ${fmt(r[2])}) · <span class="${cls(r[4]-r[1])}">${sg(r[4]-r[1])} $</span>`;
+  tr.forEach(t=>{ const op=t.intrare_ts/1000>=s&&t.intrare_ts/1000<e;
+    h += `<br>${op?'Deschis':'Închis'} <b>${esc(t.nume)}</b> ${t.directie} ${op?'la '+px(t.intrare)+(t.de_ce?' — <span class="mut">'+esc(t.de_ce).slice(0,220)+'</span>':''):`(${esc(t.motiv_iesire)}) <span class="${cls(t.pnl)}">${sg(t.pnl)} $</span>`}`; });
+  ev.forEach(x=>{ if(!/^Deschis|^Închis|^Stop atins/.test(x.text)) h += `<br><span class="${x.nivel==='warn'?'warn':'mut'}">${esc(x.text).slice(0,200)}</span>`; });
+  nw.slice(0,4).forEach(n=>h += `<br>📰 <span class="${cls(n.ton)}">${esc(n.titlu)}</span> <span class="mut">${n.piete.join(', ')}</span>`);
+  if(!tr.length && !nw.length && !ev.length) h += '<br><span class="mut">Nicio tranzacție sau știre importantă în ora aceasta.</span>';
+  $('capHover').innerHTML = h;
+}
+async function loadCapital(){ try{ CAP = await get('/api/capital'); renderCapital(); }catch(e){ console.error(e); } }
+// [CONT] situația P&L din registrul contabil: brut la mijloc (factor β×BTC + selecție), costuri, funding, acoperire
+// [RADAR] clasamentul laboratorului după costuri: pb pe tranzacție închisă, pe mijloc, față de controlul grupului
+let LAB=null;
+const labScurt = n => { let x=String(n||'').replace(/^(U3|D\d+)\s*:?\s*/,''); const i=x.indexOf(' ('); if(i>12) x=x.slice(0,i);
+  if(x.length>52){ const j=x.lastIndexOf(', ',52); x = j>20 ? x.slice(0,j) : x.slice(0,50)+'…'; } return x; };
+const pbC = (v,s) => v==null ? '<span class="mut">—</span>' : `<span class="${s>0?'up':s<0?'dn':'mut'}">${sg(v,1)}</span>`;
+function renderLab(L){
+  if(!L || !L.randuri) return; LAB=L;
+  const G=L.grupuri||{}; let g0=null, h='';
+  L.randuri.forEach(r=>{
+    if(r.grup!==g0){ g0=r.grup; h+=`<tr class="gh"><td colspan="8">${esc(G[r.grup]||r.grup)}</td></tr>`; }
+    const x=r[r.cifra]||{}, unde=r.grup==='Cont'?'net din registrul contabil':r.cifra==='mijloc'?'pe mijlocul cotației':'pe închidere (fără umbra la mijloc)';
+    const tt=`${r.nume}\n${unde}: ${x.pb==null?'—':sg(x.pb,1)+' pb'} · mediana ${x.mediana==null?'—':sg(x.mediana,1)} · pe plus ${x.plus_pct==null?'—':fmt(x.plus_pct,0)+'%'} · ${x.blocuri||0} blocuri de 6 h`+
+      (r.cifra==='mijloc'&&r.grup!=='Cont'&&r.inchidere.pb!=null?`\npe închidere: ${sg(r.inchidere.pb,1)} pb (${r.inchidere.n})`:'')+(r.stop_pct!=null?`\nieșite pe stop: ${fmt(r.stop_pct,0)}%`:'');
+    const vs = r.este_control ? '<span class="tag">control</span>' : r.fata_de_control_pb==null ? '<span class="mut">—</span>' :
+      `${pbC(r.fata_de_control_pb, r.fata_de_control_semn)}${r.fata_de_control_ic95!=null?` <span class="mut">±${fmt(r.fata_de_control_ic95,0)}</span>`:''}`;
+    h+=`<tr class="${r.este_control?'ctl':''}" title="${esc(tt)}"><td>${esc(labScurt(r.nume))}${r.id==='productie'?' <span class="tag pp">producție</span>':''}</td>
+      <td class="num">${r.inchise}${r.inchise_24h?` <span class="mut">(${r.inchise_24h})</span>`:''}</td><td class="num">${pbC(r.pb, r.semn)}</td>
+      <td class="num mut">${r.ic95!=null?'±'+fmt(r.ic95,0):(r.inchise?`<span title="${x.blocuri||0} blocuri de 6 h; trebuie ≥ ${L.min_blocuri}">…</span>`:'—')}</td>
+      <td class="num">${vs}</td><td class="num" title="LONG ${r.long_pb==null?'—':sg(r.long_pb,1)+' pb'} · SHORT ${r.short_pb==null?'—':sg(r.short_pb,1)+' pb'}">${r.inchise?r.long_n+' / '+r.short_n:'—'}</td>
+      <td class="num">${r.deschise==null?'—':r.deschise}</td><td class="num ${cls(r.rezultat_pct)}">${r.rezultat_pct==null?'—':sg(r.rezultat_pct)+'%'}</td></tr>`;
+  });
+  $('tLab').innerHTML = h || '<tr><td colspan="8" class="empty">Pornește la prima bară nouă</td></tr>';
+  $('labInfo').textContent = `${L.cu_tranzactii} din ${L.n_brate} brațe au tranzacții închise · ${L.inchise} închise (${L.inchise_24h} în 24 h) · ${L.deschise} poziții deschise · `+
+    `pb = câștig net pe tranzacție după costuri · verde / roșu numai când intervalul 95% nu atinge 0`;
+}
+async function loadLab(){ try{ renderLab(await get('/api/laborator')); }catch(e){ console.error(e); } }
+async function loadPnl(){ try{ renderPnl(await get('/api/pnl')); }catch(e){ console.error(e); } }
+let PNLK=null;
+function renderPnl(P){
+  if(!P || !P.zile || !P.zile.length) return;
+  { const TT=P.total_tranzactii||{}, L=P.tranzactii||[], n=P.n_tranzactii||0;
+    const plus = L.length===n && n ? `${Math.round(100*L.filter(x=>x.net>0).length/n)}% pe plus · ` : '';
+    PNLK = {n, html: n ? `${plus}<span class="${cls(TT.net)}" title="netul din registrul contabil: fill, comisioane la intrare și la ieșire, funding">${sg(TT.net)} $ net</span>` : 'încă niciuna'};
+    if(S && S.statistici && S.statistici.nr===n) $('kTr2').innerHTML = PNLK.html; }
+  const z=P.zile, a=z[z.length-1], b=z[z.length-2]||{linii:{}}, w=(P.saptamani||[]).slice(-1)[0]||{linii:{}}, T=P.total_tranzactii||{};
+  const st={brut_mijloc:T.brut_mijloc,factor:T.factor,selectie:T.selectie,spread_alunecare:T.spread_alunecare,comisioane:T.comisioane,finantare:T.finantare,net_realizat:T.net};
+  const K=['brut_mijloc','factor','selectie','spread_alunecare','comisioane','finantare','acoperire','ajustari','net_realizat','nerealizat','variatie_capital']
+    .filter(k=>k!=='ajustari'||[a,b,w].some(p=>(p.linii||{})[k]));
+  const c=v=>`<td class="num ${cls(v)}">${v==null?'—':sg(v)}</td>`;
+  const SC={brut_mijloc:'Brut la mijloc',factor:'· factor β×BTC',selectie:'· selecție',spread_alunecare:'Spread+alunecare',comisioane:'Comisioane',finantare:'Funding',acoperire:'Acoperire BTC',ajustari:'Ajustări',net_realizat:'Net realizat',nerealizat:'Nerealizat',variatie_capital:'Δ capital'};
+  $('tPnl').innerHTML = K.map(k=>`<tr${k==='net_realizat'||k==='variatie_capital'?' style="font-weight:600"':''}><td title="${esc((P.nume_linii||{})[k]||k)}">${SC[k]||esc(k)}</td>${c(a.linii[k])}${c(b.linii[k])}${c(w.linii[k])}${c(st[k])}</tr>`).join('');
+  $('pnlH0').textContent = a.perioada.slice(5); $('pnlH1').textContent = (b.perioada||'').slice(5);
+  $('pnlT0').textContent = $('pnlH0').textContent; $('pnlT1').textContent = $('pnlH1').textContent;
+  const ls=p=>`LONG ${sg(p.pe_sens.LONG.net)} (${p.pe_sens.LONG.inchise}) · SHORT ${sg(p.pe_sens.SHORT.net)} (${p.pe_sens.SHORT.inchise})`;
+  const v=a.variatie||{}, N={factor:'factorul BTC',selectie:'selecția',cost:'costurile',finantare:'fundingul',acoperire:'acoperirea',ajustari:'ajustările',nerealizat:'nerealizatul'};
+  $('pnlSub').textContent = `${P.n_tranzactii} tranzacții închise · control ${P.control_ok?'✓':'✗'}`;
+  // [CONT] U5: același P&L pe „învățare” (intrările sub prag) și „peste prag”
+  const TT=P.pe_tip_total||{}, NT=P.nume_tip||{invatare:'Învățare',peste_prag:'Peste prag'}, DT=P.deschise_pe_tip||{}, TK=['invatare','peste_prag'];
+  const ct=q=>q?`<td class="num ${cls(q.net)}" title="intrări ${q.intrari} · închise ${q.inchise} · câștigătoare ${q.castigatoare} · direcția nimerită la mijloc ${q.directie_nimerita} · brut la mijloc ${sg(q.brut_mijloc)} (factor ${sg(q.factor)}, selecție ${sg(q.selectie)}) · spread+alunecare ${sg(q.spread_alunecare)} · comisioane ${sg(q.comisioane)} · funding ${sg(q.finantare)}">${sg(q.net)} <span class="mut">(${q.inchise})</span></td>`:'<td class="num">—</td>';
+  const ci=q=>`<td class="num">${q&&q.invatare?q.invatare.intrari+' + '+q.peste_prag.intrari:'—'}</td>`;
+  $('tPnlTip').innerHTML = TK.map(k=>`<tr><td>${esc(NT[k]||k)}</td>${ct((a.pe_tip||{})[k])}${ct((b.pe_tip||{})[k])}${ct((w.pe_tip||{})[k])}${ct(TT[k])}</tr>`).join('')
+    + `<tr><td title="Intrări noi: învățare + peste prag (P-URGENT: cel puțin 5 pe zi)">Intrări</td>${ci(a.pe_tip)}${ci(b.pe_tip)}${ci(w.pe_tip)}${ci(TT)}</tr>`;
+  const dt=TK.filter(k=>DT[k]&&DT[k].n).map(k=>`${(NT[k]||k).toLowerCase()} ${DT[k].n} (${esc(DT[k].piete.join(', '))}, <span class="${cls(DT[k].nerealizat)}">${sg(DT[k].nerealizat)} $</span>)`);
+  const mt=TK.filter(k=>TT[k]&&TT[k].inchise).map(k=>`${(NT[k]||k).toLowerCase()} ${sg(TT[k].net_pe_tranzactie)} $ (${TT[k].castigatoare}/${TT[k].inchise} pe plus)`);
+  $('pnlTxt').innerHTML = `Azi: ${ls(a)}.` + (v.cauza_principala?` Față de ieri <b class="${cls(v.total)}">${sg(v.total)} $</b>, mai ales ${N[v.cauza_principala]||v.cauza_principala} (${sg(v.cauze[v.cauza_principala])}).`:'')
+    + (P.estimate?` <span title="Pentru tranzacțiile de dinainte de 8.12 mijlocul cotației e estimat din spreadul orar Kraken.">${P.estimate} cu mijloc estimat.</span>`:'')
+    + (dt.length?` Deschise acum: ${dt.join('; ')}.`:'') + (mt.length?` Pe tranzacție închisă: ${mt.join('; ')}.`:'')
+    + ` Factor = β × randamentul BTC pe durata poziției; selecția = restul.`;
+}
+
+// ---------- radarul ----------
+const VK = ['trend','revenire','relatii','stiri','maestri','ml','kronos','istoric'];
+const SCURT = {trend:'TRD',revenire:'REV',relatii:'REL',stiri:'ȘTI',maestri:'MAE',ml:'ML',kronos:'KRO',istoric:'15A',
+               sr:'S/R',volum:'VOL',funding:'FIN',oi:'OI',lideri:'LID',opinii:'OPI',stiri24:'Ș24'};
+const lamp = (b, big) => `<span class="lt ${b.v>0?'g':b.v<0?'r':''}${big?' big':''}" title="${esc(b.nume)}: ${esc(b.text)}">${SCURT[b.k]||esc(b.k).slice(0,3).toUpperCase()}</span>`;
+function lightsHtml(L){
+  const a = L.filter(b=>VK.includes(b.k)), m = L.filter(b=>!VK.includes(b.k));
+  return `<span class="lights">${a.map(b=>lamp(b)).join('')}<span class="lt sep"></span>${m.map(b=>lamp(b)).join('')}</span>`;
+}
+// familiile din protocol: valoarea în pb, culoarea = contribuția (nu vot); execuția are legenda ei
+const FK = ['pret','pozitionare','flux','comun','stiri','executie','decizie'];
+const fmtPb = x => x==null||isNaN(x) ? '—' : (Math.abs(x)<0.05 ? '0' : (x>0?'+':'−')+fmt(Math.abs(x), Math.abs(x)>=10?0:1));
+function famLamp(f, big){
+  const c = f.k==='executie' ? (f.stare==='executabil'?'ex':f.stare==='limitat'?'lim':'') : (f.v==null ? '' : f.v>0?'g':f.v<0?'r':'n');
+  const val = f.k==='executie' ? (f.pb==null?'—':fmt(f.pb,0)) : fmtPb(f.pb);
+  return `<span class="fl ${c}${big?' big':''}" title="${esc(f.nume)}: ${esc(f.text)}">${val}</span>`;
+}
+function famHtml(F){ const m={}; (F||[]).forEach(f=>m[f.k]=f); return FK.map(k=>`<td class="fc">${m[k]?famLamp(m[k]):'<span class="fl">—</span>'}</td>`).join(''); }
+const vdCls = v => v==='CUMPĂRARE'?'buy':v==='VÂNZARE'?'sell':v==='înclină în sus'?'lb':v==='înclină în jos'?'ls':'';
+function sigBar(x){ const w=Math.min(Math.abs(x),1)*46; return `<span class="sigbar"><i style="${x>=0?`left:46px;width:${w}px;background:var(--up)`:`left:${46-w}px;width:${w}px;background:var(--dn)`}"></i></span> <span class="num ${cls(x)}">${sg(x,2)}</span>`; }
+function renderRadar(){
+  if(!R) return;
+  const D = R.de_ce||{};
+  $('why').innerHTML = esc(D.rezumat||'—');
+  $('tWhy').innerHTML = (D.motive||[]).slice(0,6).map(m=>`<tr class="click" onclick="pick('${esc(m.simbol)}')"><td><b>${esc(m.nume)}</b></td><td class="num ${cls(m.semnal)}">${sg(m.semnal,2)}</td><td class="mut" style="white-space:normal">${esc(m.motiv)}</td></tr>`).join('');
+  const I = D.invatare||{}; $('mS1').textContent=I.studiu_deschise??'—'; $('mS2').textContent=I.studiu_inchise_24h??'—'; $('mS3').textContent=I.predictii_verificate_24h!=null?fmt(I.predictii_verificate_24h,0):'—';
+  const f = $('flt').value.trim().toUpperCase();
+  const rows = (R.piete||[]).filter(r=>!f || r.nume.toUpperCase().includes(f) || (r.clasa||'').toUpperCase().includes(f)).slice();
+  const eb = r => r.e_best_pb==null ? -1e9 : r.e_best_pb;
+  if($('ord').value==='e') rows.sort((a,b)=>eb(b)-eb(a) || Math.abs(b.semnal)-Math.abs(a.semnal));
+  $('radarN').textContent = `· ${(R.piete||[]).length} piețe · prag de intrare ${fmt(R.prag,2)}`;
+  $('tRadar').innerHTML = rows.map(r=>`<tr class="click ${r.simbol===SEL?'sel':''}" onclick="pick('${esc(r.simbol)}')">
+    <td><b>${esc(r.nume)}</b> <span class="mut2 sm">${esc(r.clasa)}</span></td><td class="num">${px(r.pret)}</td><td class="num ${cls(r.var24_pct)}">${sg(r.var24_pct)}%</td>
+    <td>${sigBar(r.semnal)}</td>${famHtml(r.familii)}<td><span class="vd ${vdCls(r.verdict)}">${esc(r.verdict)}</span></td></tr>`).join('')
+    || '<tr><td colspan="12" class="empty">Se calculează la prima analiză…</td></tr>';
+  if(!SEL && R.piete && R.piete.length){
+    const first = R.piete.find(r=>r.lichiditate!=='slabă') || R.piete[0]; pick(first.simbol);
+  }
+}
+async function loadRadar(){ try{ R = await get('/api/radar'); renderRadar(); }catch(e){ console.error(e); } }
+
+// ---------- o piață ----------
+async function pick(sym){
+  SEL = sym; document.querySelectorAll('#tRadar tr').forEach(tr=>tr.classList.remove('sel'));
+  try{ P = await get('/api/piata?s='+encodeURIComponent(sym)); renderPiata(); renderRadar(); }catch(e){ console.error(e); }
+}
+function renderPiata(){
+  if(!P) return;
+  const r = P.radar || {}, t = P.ticker || {};
+  $('dNume').textContent = P.nume; $('dPret').textContent = px(r.pret ?? t.last);
+  $('dVar').innerHTML = r.var24_pct!=null ? `<span class="num ${cls(r.var24_pct)}">${sg(r.var24_pct)}% în 24 h</span>` : '';
+  $('dVerdict').innerHTML = r.verdict ? `<span class="vd ${vdCls(r.verdict)}">${esc(r.verdict)}</span> <span class="num ${cls(r.semnal)}">semnal ${sg(r.semnal,2)}</span>` : '';
+  $('dInfo').textContent = r.simbol ? `${r.clasa} · lichiditate ${r.lichiditate} · volum 24 h ${fmt((r.vol24||0)/1e6,2)} mil. $ · spread ${fmt(r.spread_pct,3)}% · finanțare ${sg(r.funding_pct_h,4)}%/h` : '';
+  if(charts.pi){
+    const K = P.lumanari||[];
+    charts.piS.setData(K.map(k=>({time:loc(k[0]/1000),open:k[1],high:k[2],low:k[3],close:k[4]})));
+    charts.piV.setData(K.map(k=>({time:loc(k[0]/1000),value:k[5],color:k[4]>=k[1]?'rgba(31,199,126,.35)':'rgba(242,84,91,.35)'})));
+    const t0 = K.length ? K[0][0]/1000 : 0, tl = K.length ? K[K.length-1][0]/1000 : 0;
+    const bar = s => Math.min(tl, Math.max(t0, Math.floor(s/3600)*3600 - 3600));
+    const mk=[];
+    (P.stiri||[]).forEach(n=>{ if(n.ts/1000 < t0) return;
+      mk.push({time:loc(bar(n.ts/1000)),position:n.ton<0?'aboveBar':'belowBar',color:n.ton>0.1?'#1fc77e':n.ton<-0.1?'#f2545b':'#8a94a7',
+               shape:n.ton>0.1?'arrowUp':n.ton<-0.1?'arrowDown':'circle',text:n.opinie?(n.opinie.directie>0?'opinie ↑':'opinie ↓'):''}); });
+    // [RADAR] tranzacțiile contului (galben = învățare, albastru = peste prag) și pozițiile de studiu (gri), intrare și ieșire
+    const G = P.grafic || (P.tranzactii||[]).map(x=>({sursa:'cont',tip:String(x.de_ce||'').startsWith('[învățare]')?'învățare':'peste prag',
+      directie:x.directie,t0:x.intrare_ts,t1:x.iesire_ts,pnl:x.pnl}));
+    G.forEach(x=>{ const inv = x.tip==='învățare', st = x.sursa==='studiu', c0 = st?'#8a94a7':inv?'#f0b429':'#4f8cff';
+      if(x.t0 && x.t0/1000>=t0) mk.push({time:loc(bar(x.t0/1000+3600)),position:x.directie==='LONG'?'belowBar':'aboveBar',color:c0,shape:st?'circle':'square',
+        text:st?'studiu '+String(x.directie||'').slice(0,1):(inv?'învățare ':'AI ')+x.directie});
+      if(x.t1 && x.t1/1000>=t0){ const v = st ? x.ret_pct : x.pnl;
+        mk.push({time:loc(bar(x.t1/1000+3600)),position:'aboveBar',color:v==null?'#8a94a7':v>=0?'#1fc77e':'#f2545b',shape:st?'circle':'square',
+          text:v==null?'':st?sg(v,1)+'%':sg(v,0)+'$'}); } });
+    mk.sort((a,b)=>a.time-b.time); charts.piS.setMarkers(mk);
+    (charts.piLines||[]).forEach(l=>charts.piS.removePriceLine(l)); charts.piLines=[];
+    const sr = (r.beculete||[]).find(b=>b.k==='sr');
+    if(sr && sr.suport) { charts.piLines.push(charts.piS.createPriceLine({price:sr.suport,color:'#1fc77e',lineStyle:2,lineWidth:1,title:'suport 7z'}));
+                          charts.piLines.push(charts.piS.createPriceLine({price:sr.rezistenta,color:'#f2545b',lineStyle:2,lineWidth:1,title:'rezistență 7z'})); }
+    const sem = (P.semnale||[]).filter(x=>x[0]/1000>=t0);
+    charts.semS.setData(sem.map(x=>({time:loc(x[0]/1000),value:x[1]})));
+    (charts.semLines||[]).forEach(l=>charts.semS.removePriceLine(l)); charts.semLines=[];
+    const pr = R ? R.prag : 0.35;
+    charts.semLines.push(charts.semS.createPriceLine({price:pr,color:'#5d677a',lineStyle:2,lineWidth:1,title:'LONG'}));
+    charts.semLines.push(charts.semS.createPriceLine({price:-pr,color:'#5d677a',lineStyle:2,lineWidth:1,title:'SHORT'}));
+    const IB = ((P.istoric||{}).bare||[]).filter(x=>x[0]/1000>=t0);   // [ts, E_long, E_short, sens, mișcare, net] (pb)
+    if(charts.semEL){ charts.semEL.setData(IB.filter(x=>x[1]!=null).map(x=>({time:loc(x[0]/1000),value:x[1]})));
+                      charts.semES.setData(IB.filter(x=>x[2]!=null).map(x=>({time:loc(x[0]/1000),value:x[2]}))); }
+    charts.pi.timeScale().fitContent();
+  }
+  const L = r.beculete||[]; const A = L.filter(b=>VK.includes(b.k)), M = L.filter(b=>!VK.includes(b.k));
+  const row = b => `<div class="row">${lamp(b,true)}<span><b>${esc(b.nume)}</b></span><span class="mut">${esc(b.text)}</span></div>`;
+  const F = r.familii||[];
+  const frow = f => `<div class="row">${famLamp(f,true)}<span><b>${esc(f.nume)}</b></span><span class="mut">${esc(f.text)}</span></div>`;
+  $('dCount').textContent = r.mu_pb!=null ? `· mișcare așteptată ${fmtPb(r.mu_pb)} pb · E_net LONG ${fmtPb(r.e_long_pb)} / SHORT ${fmtPb(r.e_short_pb)} pb` : '';
+  $('tree').innerHTML = (F.length ? `<h4>Cele 7 familii: cât adaugă fiecare la LONG pe 6 h (pb)</h4>${F.map(frow).join('')}<div class="eq">${esc(r.explicatie||'')}</div>` : '')
+    + (L.length ? `<details><summary>Indicatorii detaliați (informativ, nu votează) · ${L.length}</summary><h4>Vocile AI-ului (învățate din istoric)</h4>${A.map(row).join('')}<h4>Piața acum</h4>${M.map(row).join('')}</details>` : '')
+    + (F.length||L.length ? `<div class="mut" style="font-size:12px;margin-top:6px">Concluzia AI-ului: <span class="vd ${vdCls(r.verdict)}">${esc(r.verdict)}</span> — semnal ${sg(r.semnal,2)}, mișcare așteptată în 6 h ${sg(r.miscare_pct)}%. Intră doar peste pragul ${fmt(R?R.prag:0.35,2)}, cu destule voci de acord și dacă mișcarea acoperă de 2× costurile; candidații se finanțează în ordinea E_net.</div>`
+    : '<div class="empty">Se calculează…</div>');
+  $('dNews').innerHTML = (P.stiri||[]).map(n=>`<div class="n"><div class="t"><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.titlu)}</a></div>
+    <small>${hh(n.ts)} · ${esc(n.sursa)} · ${esc(n.categorie)} · ton <span class="${cls(n.ton)}">${sg(n.ton,2)}</span> · importanță ${fmt(n.importanta,1)}
+    ${n.opinie?` · <span class="chip ${n.opinie.directie>0?'g':'r'}">opinie ${n.opinie.directie>0?'↑ urcă':'↓ scade'}${n.opinie.cine?': '+esc(n.opinie.cine):''}</span>`:''}</small><br>
+    <small>după 1 h: <b class="num ${cls(n.dupa_1h_pct)}">${n.dupa_1h_pct==null?'—':sg(n.dupa_1h_pct)+'%'}</b> · după 24 h: <b class="num ${cls(n.dupa_24h_pct)}">${n.dupa_24h_pct==null?'—':sg(n.dupa_24h_pct)+'%'}</b>
+    ${n.asemanatoare?` · știri asemănătoare (${esc(n.categorie)}, același ton) au mișcat în medie <span class="${cls(n.asemanatoare.medie_24h_pct)}">${sg(n.asemanatoare.medie_24h_pct)}%</span> în 24 h (${n.asemanatoare.cazuri} cazuri)`:''}</small></div>`).join('')
+    || '<div class="empty">Nicio știre legată direct de această piață. AI-ul ține cont și de știrile generale (macro) și de piețele-lider.</div>';
+  // [RADAR] precizia vocilor pe piață, acum (radar_piata.py): ultimele 24 de bare verificate, ziua dinainte, toate; referința „toate LONG”
+  const I = P.istoric || {}, D = I.dec;
+  const cel = a => !a||!a.n ? '<td class="num mut">—</td>' : `<td class="num ${a.nimerit_pct>=55?'up':a.nimerit_pct<45?'dn':''}">${fmt(a.nimerit_pct,0)}% <span class="mut">${a.n}</span></td>`;
+  const rf = a => `<td class="num">${a&&a.n?fmt(a.nimerit_pct,0)+'% <span class="mut">'+a.n+'</span>':'—'}</td>`;
+  $('dPrec').innerHTML = (I.voci||[]).length
+    ? I.voci.map(v=>`<tr${v.voce==='ansamblu'?' style="font-weight:650"':''}><td>${esc(v.nume)}</td>${cel(v.ultimele)}${cel(v.dinainte)}${cel(v.toate)}<td class="num mut">${v.ultimele&&v.ultimele.long_pct!=null?fmt(v.ultimele.long_pct,0)+'%':'—'}</td></tr>`).join('')
+      + (I.referinta?`<tr class="mut" title="Cât de des a urcat piața pe aceleași bare: o voce sub acest procent ar fi nimerit mai rar decât „toate LONG”"><td>Piața a urcat (toate LONG)</td>${rf(I.referinta.ultimele)}${rf(I.referinta.dinainte)}${rf(I.referinta.toate)}<td class="num">100%</td></tr>`:'')
+    : '<tr><td colspan="5" class="empty">Se adună rezultate (o predicție se verifică după 6 ore).</td></tr>';
+  $('dDec').innerHTML = D ? `AI-ul pe sensul cu E_net mai mare: nimerit ${fmt(D.nimerit_pct,0)}%, net realizat <b class="${cls(D.net_pb)}">${sg(D.net_pb,1)} pb</b> pe bară (așteptat ${sg(D.asteptat_pb,1)} pb, ${D.n} bare verificate)`
+    + (D.verde_n ? `; când DEC era verde (&gt; +2 pb): ${D.verde_n} bare, nimerit ${fmt(D.verde_nimerit_pct,0)}%, net <b class="${cls(D.verde_net_pb)}">${sg(D.verde_net_pb,1)} pb</b>.` : '; DEC n-a fost verde pe nicio bară verificată.')
+    + ` Cost real: comision, alunecare și spreadul la intrare și la ieșire; mișcarea pe prețul mark.` : '';
+  const so = P.studiu_deschisa;
+  $('dStudOpen').textContent = so ? `· acum: ${so.directie} de la ${px(so.intrare)}, stop ${px(so.stop)}` : '';
+  $('dStud').innerHTML = (P.studiu||[]).map(x=>`<tr><td>${hh(x.t0)}</td><td class="${x.directie==='LONG'?'up':'dn'}">${x.directie}</td><td class="num">${sg(x.semnal,2)}</td><td class="num ${cls(x.ret_pct)}">${sg(x.ret_pct)}%</td><td class="mut">${esc(x.motiv)}</td></tr>`).join('')
+    || '<tr><td colspan="5" class="empty">Încă nicio poziție de studiu închisă.</td></tr>';
+  $('dTr').innerHTML = (P.tranzactii||[]).map(x=>`<tr title="${esc(x.de_ce)}"><td>${hh(x.intrare_ts)}</td><td class="${x.directie==='LONG'?'up':'dn'}">${x.directie}${String(x.de_ce||'').startsWith('[învățare]')?' <span class="mut">învățare</span>':''}</td><td class="num ${cls(x.pnl)}">${x.pnl==null?'deschisă':sg(x.pnl)+' $'}</td><td class="mut">${esc(x.motiv_iesire||'')}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="empty">Nicio tranzacție pe această piață.</td></tr>';
+  $('dLid').innerHTML = (P.lideri||[]).length ? 'Se mișcă după (descoperit de AI): '+P.lideri.map(l=>`<b style="color:var(--tx)">${esc(l.lider)}</b> (${l.corelatie>0?'aceeași direcție':'invers'}, ${fmt(l.corelatie,2)})`).join(', ') : '';
+}
+function piHover(param){
+  if(!param || !param.time || !P) return;
+  const s = param.time - TZ, e = s+3600;
+  const k = (P.lumanari||[]).find(x=>x[0]/1000===s);
+  const nw = (P.stiri||[]).filter(n=>n.ts/1000>=e && n.ts/1000<e+3600);
+  const sg1 = (P.semnale||[]).find(x=>x[0]/1000===s);
+  let h = `<b>${new Date(s*1000).toLocaleString('ro-RO',{weekday:'short',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</b>`;
+  if(k) h += ` · deschidere ${px(k[1])} · maxim ${px(k[2])} · minim ${px(k[3])} · închidere <b class="num">${px(k[4])}</b> <span class="${cls(k[4]-k[1])}">${sg(100*(k[4]/k[1]-1))}%</span>`;
+  if(sg1) h += `<br>Semnalul AI la închiderea orei: <b class="${cls(sg1[1])}">${sg(sg1[1],2)}</b>${sg1[2]!=null?` · după 6 h prețul a mers <span class="${cls(sg1[2])}">${sg(sg1[2])}%</span> (${Math.sign(sg1[1])===Math.sign(sg1[2])?'<span class="up">a nimerit</span>':'<span class="dn">nu a nimerit</span>'})`:''}`;
+  const ib = ((P.istoric||{}).bare||[]).find(x=>x[0]/1000===s);
+  if(ib) h += `<br>E_net la decizie: LONG <b class="${cls(ib[1])}">${sg(ib[1],1)}</b> / SHORT <b class="${cls(ib[2])}">${sg(ib[2],1)}</b> pb → sensul ${ib[3]>0?'LONG':'SHORT'}`
+    + (ib[5]!=null ? ` · după 6 h (mark): mișcare ${sg(ib[4],0)} pb, net realizat pe sens <b class="${cls(ib[5])}">${sg(ib[5],1)} pb</b>` : ' · rezultatul apare după 6 h');
+  nw.forEach(n=>h += `<br>📰 <span class="${cls(n.ton)}">${esc(n.titlu)}</span>`);
+  $('piHover').innerHTML = h;
+}
+
+// ---------- probabilitatea ----------
+async function loadProb(){
+  try{
+    const Q = await get('/api/probabilitate');
+    const tr = (a,k) => (a||[]).map(x=>`<tr><td>${esc(x[k])}</td><td class="num">${x.n}</td><td class="num ${x.nimerit_pct>=(Q.prag_profit_pct||55)?'up':x.nimerit_pct<50?'dn':''}">${fmt(x.nimerit_pct,1)}%</td><td class="num ${cls(x.castig_net_pct)}">${sg(x.castig_net_pct,3)}%</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Se adună (fiecare caz se verifică după 6 ore).</td></tr>';
+    $('tProbV').innerHTML = tr(Q.dupa_voci,'beculete'); $('tProbS').innerHTML = tr(Q.dupa_semnal,'semnal'); $('tProbT').innerHTML = tr(Q.dupa_toate,'beculete');
+    probMasura(Q.masura || {});
+  }catch(e){ console.error(e); }
+}
+// probabilitatea măsurată după costuri (radar_probabilitate.py): netul e colorat doar când intervalul 95% nu atinge zero
+function probMasura(M){
+  const sure = x => x.net_pb==null||x.ic95_pb==null ? 'mut' : x.net_pb-x.ic95_pb>0 ? 'up' : x.net_pb+x.ic95_pb<0 ? 'dn' : 'mut';
+  const hit = x => x.nimerit_pct==null ? '' : x.nimerit_pct>=(M.prag_nimerit_pct||60) ? 'up' : x.nimerit_pct<50 ? 'dn' : '';
+  const gol = c => `<tr><td colspan="${c}" class="empty">Se umple: fiecare caz se verifică după 6 ore.</td></tr>`;
+  const net = x => `<td class="num ${sure(x)}" title="${x.net_pb==null?'':'brut pe sens '+sg(x.brut_pb,1)+' pb · LONG '+x.long+' · SHORT '+x.short}">${x.n?sg(x.net_pb,1):'—'}</td><td class="num mut">${x.ic95_pb==null?'—':fmt(x.ic95_pb,0)}</td>`;
+  const row = (x,lab,asteptat) => `<tr><td>${lab}</td><td class="num">${fmt(x.n,0)}</td><td class="num ${hit(x)}">${x.n?fmt(x.nimerit_pct,1)+'%':'—'}</td>`+
+    (asteptat?`<td class="num ${cls(x.asteptat_pb)}">${sg(x.asteptat_pb,1)}</td>`:'')+net(x)+'</tr>';
+  const E = M.dupa_enet||[];
+  $('tProbE').innerHTML = E.length ? E.map(x=>row(x,esc(x.treapta),true)).join('') + (M.toate?row(M.toate,'<b>toate</b>',true):'') : gol(6);
+  const F = (M.dupa_familie||[]).map(x=>row(x,`<span class="fl ${x.culoare==='verde'?'g':'r'}">${esc(x.scurt)}</span> ${x.culoare==='verde'?'LONG':'SHORT'}`,false));
+  $('tProbF').innerHTML = F.join('') || gol(5);
+  $('tProbS2').innerHTML = (M.dupa_semnal||[]).map(x=>row(x,esc(x.treapta),false)).join('') || gol(5);
+  $('probInfo').innerHTML = M.n ? `${fmt(M.n,0)} cazuri piață × bară verificate (${fmt(M.bare,0)} bare, ${hh(M.de_la)} → ${hh(M.pana_la)}), rezultat pe prețul mark în ${fmt(M.pe_mark_pct,0)}%. `+
+    `Cost real mediu ${fmt(M.cost_real_pb,1)} pb dus-întors, mișcarea medie ${fmt(M.miscare_pb,0)} pb în ${M.orizont_h||6} h: `+
+    `<b style="color:var(--tx)">ca să rămână ceva, direcția trebuie nimerită în cel puțin ${fmt(M.prag_nimerit_pct,1)}%</b>.` : 'Se adună primele cazuri verificate (după 6 ore).';
+  $('probFoot').innerHTML = `Net verde/roșu doar când intervalul 95% (grupat pe blocuri de 6 h) nu atinge zero; gri = nu se poate deosebi de zero. `+
+    `PREȚ, COM și ȘTIRI se refac exact doar pe barele cu ponderile salvate la decizie: ${fmt(M.bare_cu_ponderi||0,0)} bare până acum (crește cu fiecare oră). POZ = fundingul pe 6 h. Culorile nu sunt voturi.`;
+}
+
+// ---------- [RADAR] U4: tranzacțiile de azi, voce cu voce, și direcția corectă pe 24 h (radar_tranzactii.py) ----------
+const VCL = {corect:'g', gresit:'r'};
+const VTX = {corect:'a nimerit', gresit:'a greșit', neutru:'neutră (sub ±0,05)', fara:'nejudecată (mișcare sub 10 pb sau preț lipsă)'};
+function trzVoci(r){
+  return `<span class="lights">${(r.voci||[]).map(v=>`<span class="lt ${VCL[v.verdict]||''}${r.deschisa?' p':''}" title="${esc(v.nume)}: ${sg(v.semnal,2)} (${v.semnal>0?'LONG':'SHORT'}) · ${r.deschisa?'provizoriu: ':''}${VTX[v.verdict]||''}">${esc(v.scurt)}</span>`).join('')}</span>`;
+}
+function renderTrz(T){
+  const R = T.randuri||[], Z = T.rezumat||{};
+  $('trzN').textContent = `· ${Z.n||0} (${Z.invatare||0} învățare, ${Z.peste_prag||0} peste prag) · ${Z.deschise||0} deschise · ${Z.inchise||0} închise`+
+    (Z.inchise?`, ${Z.castigatoare} pe plus, ${sg(Z.pnl_inchise)} $`:'');
+  $('tTrz').innerHTML = R.map(r=>{
+    const res = r.pnl==null ? '—' : `<span class="${cls(r.pnl)}">${sg(r.pnl)} $</span>`+(r.rezultat_pct!=null?` <span class="mut">${sg(r.rezultat_pct,2)}%</span>`:'');
+    const ies = r.deschisa ? '<span class="warn">deschisă</span>' : `${hh(r.iesire_ts)}<br><span class="mut">${esc(r.iesire_motiv)}</span>`;
+    const st = r.stiri_n ? ` · ${r.stiri_n} știri: <i>${esc((r.stiri[0]||{}).titlu||'')}</i>` : '';
+    return `<tr class="click${r.vechi?' old':''}" onclick="pick('${esc(r.simbol)}')"><td class="num">${hh(r.intrare_ts)}${r.vechi?'<br><span class="mut sm">mai veche</span>':''}</td>`+
+      `<td><b>${esc(r.nume)}</b></td><td class="${r.sens==='LONG'?'up':'dn'}">${r.sens==='LONG'?'▲ LONG':'▼ SHORT'}<br><span class="tag ${r.invatare?'inv':'pp'}">${esc(r.tip)}</span></td>`+
+      `<td class="mot" title="${esc(r.motiv)}">${esc(r.motiv.length>150?r.motiv.slice(0,150)+'…':r.motiv)}</td><td class="num">${res}</td><td>${ies}</td></tr>`+
+      `<tr class="sub${r.vechi?' old':''}"><td colspan="6">${trzVoci(r)}<span class="ccl">${esc(r.concluzie)}${st}</span></td></tr>`;
+  }).join('') || '<tr><td colspan="6" class="empty">Nicio tranzacție încă.</td></tr>';
+  const V = Z.voci||{}, ks = Object.keys(V);
+  $('trzFoot').innerHTML = 'Beculețele vocilor: verde = a nimerit direcția pieței între intrare și ieșire · roșu = a greșit · gri = neutră · contur punctat = poziție încă deschisă. '+(ks.length ? 'Pe tranzacțiile din 24 h, direcția nimerită: '+ks.map(k=>`${esc(V[k].nume)} ${V[k].corect}/${V[k].judecate}${V[k].provizoriu?'*':''}`).join(' · ')+
+    (ks.some(k=>V[k].provizoriu)?' <span class="mut2">(* include poziții încă deschise)</span>':'') : '');
+}
+function renderDV(D){
+  const W=(S&&S.creier&&S.creier.ponderi)||{}; const tot=Object.values(W).reduce((a,v)=>a+v,0)||1;
+  const c = x => x==null ? '' : x>=55 ? 'up' : x<45 ? 'dn' : '';
+  const L = D.voci||[];
+  $('tDV').innerHTML = L.length ? L.map(v=>`<tr${v.k==='ansamblu'?' style="font-weight:650"':''}><td>${esc(v.nume)}</td><td class="num">${W[v.k]!=null?Math.round(100*W[v.k]/tot)+'%':'—'}</td>`+
+      `<td class="num ${c(v.corect_pct)}">${v.corect_pct!=null?fmt(v.corect_pct,1)+'%':'—'}</td><td class="num ${c(v.corect_inainte_pct)}">${v.corect_inainte_pct!=null?fmt(v.corect_inainte_pct,1)+'%':'—'}</td>`+
+      `<td class="num">${v.long_pct!=null?fmt(v.long_pct,0)+'%':'—'}</td><td class="num mut">${fmt(v.n,0)}</td></tr>`).join('')+
+      `<tr><td class="mut">referința: toate LONG</td><td></td><td class="num mut">${fmt(D.toate_long_pct,1)}%</td><td class="num mut">${D.toate_long_inainte_pct!=null?fmt(D.toate_long_inainte_pct,1)+'%':'—'}</td><td class="num mut">100%</td><td></td></tr>`
+    : '<tr><td colspan="6" class="empty">Se umple: fiecare predicție se verifică după 6 ore.</td></tr>';
+  $('dvInfo').textContent = D.n ? `· ultimele ${D.bare} bare verificate` : '';
+  $('dvFoot').innerHTML = D.n ? `Decizii ${hh(D.de_la)} → ${hh(D.pana_la)}: fiecare predicție orară a fiecărei voci, pe fiecare piață (${fmt(D.n,0)} cazuri), verificată după 6 h pe prețul mark (${fmt(D.pe_mark_pct,0)}%; fără mark, închiderea). `+
+    `Piața a urcat în ${fmt(D.toate_long_pct,1)}% din cazuri: o voce care spune mereu SHORT ar nimeri ${fmt(100-D.toate_long_pct,1)}%. Verde ≥ 55%, roșu < 45%. Se actualizează la fiecare bară verificată.` : '';
+}
+let TRZ=null;
+async function loadTrz(){ try{ TRZ = await get('/api/tranzactii'); renderTrz(TRZ); renderDV(TRZ.directie||{}); }catch(e){ console.error(e); } }
+
+// ---------- știrile ----------
+async function loadNews(){
+  try{
+    const N = await get('/api/stiri?n=150&q='+encodeURIComponent(NEWSQ));
+    $('newsN').textContent = `· ${fmt(N.total,0)} citite, ${fmt(N.legate_de_piete,0)} legate de piețe`;
+    $('news').innerHTML = (N.stiri||[]).map(n=>`<div class="n"><div class="t"><a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.titlu)}</a></div>
+      <small>${hh(n.ts)} · ${esc(n.sursa)} · ${esc(n.categorie)} · ton <span class="${cls(n.ton)}">${sg(n.ton,2)}</span>
+      ${n.impact_istoric_24h_pct!=null?` · istoric, știri ca ea: <span class="${cls(n.impact_istoric_24h_pct)}">${sg(n.impact_istoric_24h_pct)}%</span> în 24 h`:''}</small><br>
+      ${(n.piete||[]).map(m=>m.simbol==='MACRO'?'<span class="chip">macro: toate piețele</span>':`<span class="chip m" onclick="pick('${esc(m.simbol)}');location.hash='detaliu'">${esc(m.nume)}</span>`).join('')}
+      ${n.opinie?`<span class="chip ${n.opinie.directie>0?'g':'r'}">opinie ${n.opinie.directie>0?'↑':'↓'}${n.opinie.cine?' '+esc(n.opinie.cine):''}</span>`:''}
+      ${(n.reactii||[]).filter(x=>x.dupa_24h_pct!=null).map(x=>`<span class="chip">${esc(x.piata)} după 24 h: <span class="${cls(x.dupa_24h_pct)}">${sg(x.dupa_24h_pct)}%</span></span>`).join('')}</div>`).join('')
+      || '<div class="empty">Nicio știre găsită.</div>';
+  }catch(e){ console.error(e); }
+}
+
+// ---------- setări ----------
+function fillSettings(){
+  const s=S.setari;
+  $('sRisc').value=s.risc_pe_tranzactie_pct; $('sMax').value=s.max_pozitii; $('sZi').value=s.stop_zilnic_pct;
+  $('sDemo').value=s.kraken_demo?'1':'0'; $('sLev').value=String(s.levier_global);
+  $('sKey').placeholder = s.are_chei_kraken ? 'salvată (neschimbată)' : 'lipsește'; $('sSec').placeholder = s.are_chei_kraken ? 'salvat (neschimbat)' : 'lipsește';
+  $('sAN').placeholder = s.are_cheie_anthropic ? 'salvată' : 'opțional';
+  $('sNtfy').textContent = S.ntfy||'';
+  const g=S.poarta_real||{verificari:[]};
+  $('gate').innerHTML = g.verificari.map(c=>`<div class="chk"><span class="${c.ok?'up':'dn'}">${c.ok?'✔':'✘'}</span><span>${esc(c.cerinta)}</span><span class="mut num">${esc(c.valoare)}</span></div>`).join('');
+  $('btnMod').textContent = s.mod==='real' ? 'Înapoi la simulare' : 'Treci pe bani reali';
+}
+function openSettings(){ if(S) fillSettings(); $('dlg').showModal(); }
+async function saveSettings(){
+  const s=S.setari, b={};
+  const num=(id,k,f)=>{ const v=f($(id).value); if(!isNaN(v) && v!==s[k]) b[k]=v; };
+  num('sRisc','risc_pe_tranzactie_pct',parseFloat); num('sMax','max_pozitii',x=>parseInt(x)); num('sZi','stop_zilnic_pct',parseFloat);
+  const lev=parseInt($('sLev').value); if(lev!==s.levier_global) b.levier_global=lev;
+  const demo=$('sDemo').value==='1'; if(demo!==!!s.kraken_demo) b.kraken_demo=demo;
+  if($('sKey').value) b.kraken_api_key=$('sKey').value; if($('sSec').value) b.kraken_api_secret=$('sSec').value;
+  if($('sAN').value) b.anthropic_key=$('sAN').value;
+  if(Object.keys(b).length) await post('/api/setari', b);
+  ['sKey','sSec','sAN'].forEach(i=>$(i).value=''); $('dlg').close(); loadState();
+}
+async function toggleMod(){
+  if(S.setari.mod==='real'){ await post('/api/setari',{mod:'simulare'}); return loadState(); }
+  let body={mod:'real'};
+  if(!S.poarta_real.trecut){ const t=prompt('Dovezile din simulare NU sunt îndeplinite. Pentru a risca bani reali oricum, scrie: ACCEPT RISCUL'); if(t===null) return; body.confirmare=t.trim(); }
+  else if(!confirm('Treci pe bani reali?')) return;
+  await post('/api/setari', body); loadState();
+}
+
+$('flt').addEventListener('input', renderRadar);
+$('ord').addEventListener('change', renderRadar);
+let qT=null; $('q').addEventListener('input', e=>{ clearTimeout(qT); qT=setTimeout(()=>{ NEWSQ=e.target.value.trim(); loadNews(); }, 350); });
+initCharts();
+loadState(); loadRadar(); loadCapital(); loadNews(); loadProb(); loadPnl(); loadTrz(); loadLab();
+setInterval(loadState, 3000);
+setInterval(loadRadar, 30000);
+setInterval(loadCapital, 60000);
+setInterval(loadPnl, 60000);
+setInterval(loadTrz, 60000);
+setInterval(loadLab, 60000);
+setInterval(()=>{ if(!NEWSQ) loadNews(); }, 60000);
+setInterval(loadProb, 300000);
+setInterval(()=>{ if(SEL) pick(SEL); }, 60000);
+</script>
+</body>
+</html>
