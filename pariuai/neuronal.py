@@ -37,9 +37,10 @@ _lacat_1m = threading.Lock()
 # Două rețele, același cod: „ora” (bare de 1 h, prezice 6 h) și „minut” (bare de 5 minute făcute din lumânări de
 # 1 minut, prezice 60 de minute, pas la 10 minute) — de 12 ori mai multe exemple noi pe oră și verificare după 1 h.
 ORA = {"nume": "ora", "tabel": "candles", "bar_ms": H, "grup_ms": H, "ferestre": FERESTRE, "orizont": ORIZONT,
-       "zile": ZILE_ISTORIC, "min_bare": 24 * 20, "fisier": "neuronal.pkl", "sufix": "", "live_ms": 30 * H}
+       "zile": ZILE_ISTORIC, "min_bare": 24 * 20, "fisier": "neuronal.pkl", "sufix": "", "live_ms": 30 * H, "intarziere": 0}
 MINUT = {"nume": "minut", "tabel": "candles_1m", "bar_ms": 60_000, "grup_ms": 300_000, "ferestre": (1, 3, 12, 48, 144),
-         "orizont": 12, "zile": 30, "min_bare": 300, "fisier": "neuronal_1m.pkl", "sufix": "_1m", "live_ms": 24 * H}
+         "orizont": 12, "zile": 30, "min_bare": 300, "fisier": "neuronal_1m.pkl", "sufix": "_1m", "live_ms": 24 * H,
+         "intarziere": 1}   # intrare la bara următoare: prețul barei t nu apare și în intrări, și în țintă (bid/ask bounce)
 PIETE_1M = 60
 
 SCHEMA_1M = "CREATE TABLE IF NOT EXISTS candles_1m (symbol TEXT, ts INTEGER, o REAL, h REAL, l REAL, c REAL, v REAL, PRIMARY KEY (symbol, ts));"
@@ -99,7 +100,8 @@ def trasaturi(c: pd.DataFrame, v: pd.DataFrame, cfg: dict = None) -> tuple[np.nd
     lv = np.log1p(v.clip(lower=0))
     col.append(lv - lv.rolling(168, min_periods=24).mean())  # volumul față de obișnuit
     col.append((r1 == 0).rolling(24, min_periods=12).mean())  # cât de „moartă” e piața
-    y = (lc.shift(-OR_) - lc)
+    D_ = int(cfg.get("intarziere", 0))
+    y = (lc.shift(-(OR_ + D_)) - lc.shift(-D_))   # cu întârziere: de la închiderea barei următoare
     y = y.sub(y.mean(axis=1), axis=0)
     y = y.div(y.std(axis=1).replace(0, np.nan), axis=0).clip(-3, 3)
     T, S = lc.shape
@@ -194,7 +196,7 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
     """Un pas: reînvață, încearcă un neuron, prezice ora curentă, verifică prezicerile vechi. Nu aruncă erori în afară."""
     cfg = cfg or ORA
     _lacat = _lacat_1m if cfg["sufix"] else globals()["_lacat"]
-    BAR, OR_, SUF = int(cfg["grup_ms"]), int(cfg["orizont"]), cfg["sufix"]
+    BAR, OR_, SUF = int(cfg["grup_ms"]), int(cfg["orizont"]) + int(cfg.get("intarziere", 0)), cfg["sufix"]
     val_ms = 0
     if not _lacat.acquire(blocking=False):
         return {"sarit": "pasul anterior încă rulează"}
@@ -232,14 +234,22 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
         ic0 = ic(net.prezice(X[val]), y[val], ts[val])
         acceptat = 0
         if net.neuroni < NEURONI_MAX:
+            # Comparație corectă (mandatul din 9.12, punctul 6): candidatul cu un neuron în plus concurează cu ACEEAȘI
+            # rețea antrenată la fel de mult, nu cu rețea neantrenată în plus. Altfel „neuronul a ajutat” poate însemna
+            # doar „a mai învățat 4 epoci”.
+            martor = net.copie()
+            martor.invata(X[antr], y[antr], EPOCI_NEURON)
+            ic_m = ic(martor.prezice(X[val]), y[val], ts[val])
             cand = net.copie()
             cand.adauga_neuron()
             cand.invata(X[antr], y[antr], EPOCI_NEURON)
             ic1 = ic(cand.prezice(X[val]), y[val], ts[val])
-            net.incercari += 1
+            incercari = net.incercari + 1
+            if np.isfinite(ic_m) and (not np.isfinite(ic0) or ic_m >= ic0):
+                net, ic0 = martor, ic_m          # antrenamentul în plus a ajutat: îl păstrăm, fără neuron
             if np.isfinite(ic1) and (not np.isfinite(ic0) or ic1 > ic0 + CASTIG_MIN):
-                cand.incercari = net.incercari
                 net, ic0, acceptat = cand, ic1, 1
+            net.incercari = incercari
         net._adam = None
         tmp = fisier.with_suffix(".tmp")
         tmp.write_bytes(pickle.dumps(net))
