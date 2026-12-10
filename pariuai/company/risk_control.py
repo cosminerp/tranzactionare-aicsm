@@ -23,20 +23,32 @@ LIMITE = {"pozitie": 0.10, "brut": 1.00, "birou": 0.35, "clasa_sens": 0.60, "spr
           "stop_zilnic_pct": 3.0, "stop_total_pct": 10.0}
 
 
-def versiune_limite() -> str:
-    return hashlib.sha1(json.dumps(LIMITE, sort_keys=True).encode()).hexdigest()[:10]
+def versiune_limite(efective: dict | None = None) -> str:
+    """Amprenta setului de limite EFECTIV aplicat unui verdict: plafoanele + stopurile (cele certificate sau ale
+    proprietarului, dacă sunt mai stricte). Două seturi diferite de stopuri dau versiuni diferite (mandatul 04, §3)."""
+    baza = dict(LIMITE)
+    if efective:
+        baza["stop_zilnic_pct"], baza["stop_total_pct"] = efective.get("stop_zilnic_pct"), efective.get("stop_total_pct")
+    return hashlib.sha1(json.dumps(baza, sort_keys=True).encode()).hexdigest()[:10]
 
 
 def evalueaza(intent: PortfolioIntent, spreaduri: dict, acum_ms: int, pierdere_zi_pct: float = 0.0,
-              pierdere_totala_pct: float = 0.0, limite: dict | None = None) -> RiskVerdict:
+              pierdere_totala_pct: float = 0.0, limite: dict | None = None, stare_necunoscuta: bool = False) -> RiskVerdict:
+    """`stare_necunoscuta=True`: pierderile contului nu au putut fi citite. Necunoscut NU înseamnă zero: nicio creștere
+    de expunere nu se aprobă (fiecare intenție e expunere nouă; pozițiile deja deschise ies la maturitatea lor, deci
+    riscul existent scade singur, fără ordine noi)."""
     motive, aprobat = [], {}
     lim = limite_efective(limite)
+    ver = versiune_limite(lim)
     if acum_ms - intent.decision_ts > LIMITE["varsta_max_ms"]:
-        return RiskVerdict(intent.decision_ts, "veto", {}, ["decizie mai veche de 2 h: date vechi, nicio intrare"], versiune_limite())
+        return RiskVerdict(intent.decision_ts, "veto", {}, ["decizie mai veche de 2 h: date vechi, nicio intrare"], ver)
+    if stare_necunoscuta:
+        return RiskVerdict(intent.decision_ts, "veto", {}, ["starea de risc a contului e necunoscută (registrul nu a putut fi citit): "
+                                                            "nicio creștere de expunere; pozițiile existente ies la termenul lor"], ver)
     if pierdere_zi_pct <= -lim["stop_zilnic_pct"] or pierdere_totala_pct <= -lim["stop_total_pct"]:
         return RiskVerdict(intent.decision_ts, "veto", {}, [f"stopul companiei e atins: ziua {pierdere_zi_pct:+.2f}% "
                                                             f"(limita -{lim['stop_zilnic_pct']:g}%), total {pierdere_totala_pct:+.2f}% "
-                                                            f"(limita -{lim['stop_total_pct']:g}%)"], versiune_limite())
+                                                            f"(limita -{lim['stop_total_pct']:g}%)"], ver)
     brut, pe_birou, pe_clasa = 0.0, {}, {}
     for k, w in sorted(intent.weights.items(), key=lambda kv: -kv[1]):
         sym, sens = k
@@ -63,7 +75,7 @@ def evalueaza(intent: PortfolioIntent, spreaduri: dict, acum_ms: int, pierdere_z
         stare = "veto"
     else:
         stare = "reduced" if motive else "approved"
-    return RiskVerdict(intent.decision_ts, stare, aprobat, motive, versiune_limite())
+    return RiskVerdict(intent.decision_ts, stare, aprobat, motive, ver)
 
 
 # ---------------------------------------------------------------------------------------------------------------------

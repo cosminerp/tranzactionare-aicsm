@@ -4,6 +4,34 @@ Sursa: `PROTOCOL_CERCETARE.md` (fișele B01–B20, arhitectura C, experimentele 
 Sesiunea orară ia PRIMUL punct nebifat, îl duce la capăt (cod + test + toate suitele), îl bifează aici cu data și cifra.
 Producția se schimbă doar prin laborator. Frecvența tranzacțiilor nu se taie.
 
+## MANDATUL 04 (Cosmin, 10.12 18:05) — continuă mandatul 03; PRIORITATE. Textul complet: `MANDAT_04.md`
+
+Ținta: o decizie de portofoliu repetabilă, explicabilă până la bani și comparată prospectiv cu cea mai bună regulă simplă.
+Un experiment care respinge candidatul și lasă firma pe CASH e un rezultat valid. Totul în umbră și simulare.
+
+FĂCUT de sesiunea principală (10.12 18:30): §3 „integritatea riscului” pentru v1 — `risk_control.evalueaza(stare_necunoscuta=…)`,
+`orchestration._stare_risc`: o eroare la citirea stării contului NU mai înseamnă pierderi zero (veto pe orice creștere de
+expunere, cu motivul scris); `versiune_limite(efective)` — amprenta include stopurile efectiv aplicate (1% și 3% dau versiuni
+diferite). Test: `tests/test_comp_04.py` (10 verificări).
+
+- [ ] **P1 [CONT]** Restul din §3 „integritatea riscului”: (a) portofoliul v2 (`orchestration`, apelul `evalueaza(intent, …, acum_ms=T)`
+  fără pierderi) — dă-i registrul lui virtual și starea lui; necunoscut = fără creștere; (b) salvează pentru FIECARE verdict setul
+  efectiv de limite (valori, sursa: certificate / proprietar, momentul), nu doar amprenta; (c) reconstituirea după repornire.
+- [ ] **P2 [CONT]** §3 „poziția țintă” (`company/positions.py`, K6): pe instrument, în contracte — propuneri, contribuții acceptate /
+  respinse, poziția efectivă, cantitatea din ordine active, cererea CIO, aprobarea CRO; delta = ținta aprobată − poziția efectivă −
+  ordinele active compatibile; lot minim și rest de rotunjire; idempotent la replay / restart. Acceptare: +40 actual, țintă +60,
+  +5 în curs → +15; țintă egală cu poziția → zero contracte, zero cost; două birouri pe același activ = o singură diferență netă;
+  LONG → SHORT separă închiderea de deschidere, comision o singură dată. Cont virtual pe fiecare politică, marcat la piață.
+- [ ] **P3 [CONT]** §4 costul execuției pe fiecare ordin simulat: cost de întârziere și cost de execuție în pb (formulele din mandat),
+  comision / finanțare / cantitate rămasă separat; mediană și p95 pe sesiune și instrument; compensarea intențiilor față de politica actuală.
+- [ ] **P4 [LAB]** §5 atribuția: aceleași oportunități, cotații, capital, limite; schimbă întâi selecția, apoi separat execuția; g1 față
+  de regula cost/finanțare (+25,0 pb pe poziție în E1), CASH, regula simplă, martorii aleatori (1.000 de traiectorii, nu 200);
+  E07/E01/E03 în sesiune și în afara ei (extinde N3; refolosește candidatul „sesiune” din A2 dacă există); contribuția marginală cu /
+  fără birou, afișată separat de contribuțiile contabile. Metrica: diferența de P&L net zilnic la capital inițial identic.
+- [ ] **P5 [RADAR]** §6 pagina CEO: „cât avem acum, ce risc avem, ce a adăugat AI față de regula simplă, cât ne-a costat execuția”;
+  contul primar, contul virtual al firmei și experimentele pe cohorte separate vizual; clic pe instrument / birou / limita de risc
+  (valorile efectiv aplicate — vezi `versiune_limite(efective)`); lipsurile de date și starea workerului. Tema TEMA-2, fără derulare orizontală.
+
 ## MANDATUL 03 (Cosmin, 10.12 17:07) — PRIORITATE peste tot ce urmează. Textul complet: `MANDAT_03.md`
 
 FĂCUT de sesiunea principală (10.12 17:30): §1 navigarea de la carduri la bani — `pariuai/istoric.py`, `static/istoric.js`,
@@ -83,6 +111,10 @@ Reguli pentru toate culoarele, pe lângă cele din prompt:
   2 pb/bară), motivul cu cifre în `acad_trials.motiv`. Pe registrul real: 6 din 87 de retrași de selecție → «sesiune», 0 → «cost».
   Reluare (60 de bare, 20 de roluri pe acțiuni): sesiune − g1 = +0,51 [−1,16; +2,06] (birou), −0,32 [−0,86; +2,67] (comun) pb/bară.
   Test `test_ai_32.py`. Rămân: BTC ca factor separat (M4), orizontul ales pe idee.
+  **Încărcat 10.12 17:47 [AI] (rularea 34):** la 48 s după „merge bine” 8fb35083d90a; instalat în 00ac8daa543e la 18:02:40 (ora
+  României), cu toate testele trecute pe Windows. Statut: IMPLEMENTAT ✔, TESTAT SINTETIC ✔, REPLAY REAL ✔, VERIFICAT PE STAȚIE: instalat,
+  aplicația pornită; prima ipoteză A2 apare la următoarea retragere pe E01–E07; VALIDAT STATISTIC ✘. M4 măsurat pe ansamblu (79 de bare):
+  nivelul comun „scade” în 100% din bare, IC relativ −0,052 (t −0,98); la învățare factorul BTC +13,3 pb, alegerea pieței −46,5 pb (t −1,81).
 - [x] **A3 [LAB]** Examenul complet din mandat §5: (a) martori separați pentru selecție (instrument aleator în universul biroului
   înghețat la T, fără înlocuire, aceleași sensuri/ponderi), direcție (sens aleator) și intrare (cash + regulă simplă de
   participare), cu traiectorii întregi și seed-uri fixate; (b) interval final sigilat, consultat o singură dată; (c) costuri adverse

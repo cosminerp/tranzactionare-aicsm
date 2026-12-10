@@ -137,3 +137,19 @@ examenul final (N5).
 
 Nefăcut din mandatul 03 (împărțit pe culoare în PLAN, N1–N7): experimentele E07/E01/E03 și C01, examenul cu 1.000 de traiectorii
 aleatoare și blocuri temporale, registrul cu capital comun, workerul separat, panoul „ce a învățat fiecare birou”.
+
+
+**Mandatul 03 §1 — verificat pe stație, 10.12 18:05 (ora României):** versiunea `00ac8daa543e`, instalată la 18:02 de supraveghetor cu toate testele trecute pe Windows.
+Clicuri automate în aplicația instalată: „Azi” 22 de poziții, punte 9.703,10 → 9.731,61 USD (realizat −11,73, comisioane −15,51,
+finanțare +20,75, acoperiri −7,17, variația evaluării +41,84, neatribuit +0,33 — motorul nu scrie ora și evaluarea acoperirii la
+reper, N2); „De la start” 48 de poziții, punte 10.000,00 → 9.731,60 USD reconciliată la cent (neatribuit −0,00); „Poziții
+deschise” 3 = 3 la broker, cu graficul poziției #48 (20 de lumânări, intrare, stop, ieșire planificată); „Tranzacții închise” 45,
+fișa #44 cu ieșirea reală pe grafic. Tema nouă activă; fără derulare orizontală. Captură salvată: nu (verificarea e din DOM-ul aplicației).
+
+## 10.12, 18:30 — Mandatul 04, §3 (prima felie): integritatea riscului la CRO
+
+`risk_control.evalueaza(stare_necunoscuta)`, `orchestration._stare_risc`, `versiune_limite(efective)`; `tests/test_comp_04.py`
+(10 verificări): starea necunoscută blochează orice creștere de expunere; pierdere zilnică de 2% → pragul de 1% blochează, cel de
+3% aprobă, cu VERSIUNI DIFERITE ale limitelor (înainte: aceeași versiune 1603007b5c); stopurile largi ale contului demo nu lărgesc
+limitele companiei. Restul mandatului 04 (poziția țintă, contul virtual marcat la piață, costul execuției, atribuția, pagina CEO)
+e împărțit pe culoare în PLAN (P1–P5); nu e făcut.

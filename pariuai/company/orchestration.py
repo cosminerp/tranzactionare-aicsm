@@ -108,6 +108,17 @@ def _istoric(con, ts: int) -> pd.DataFrame:
     return h[h["desk"].notna()]
 
 
+def _stare_risc(con, ts, lim):
+    """(starea contului, necunoscută?) — orice eroare sau răspuns fără cele două pierderi = stare necunoscută."""
+    try:
+        st = _cro.stare_cont(con, ts, lim)
+        if not st or st.get("pierdere_zi_pct") is None or st.get("pierdere_totala_pct") is None:
+            return None, True
+        return st, False
+    except Exception:                          # noqa: BLE001
+        return None, True
+
+
 def _bara(con, ts: int, acum_ms: int):
     d = _decizii(con, ts)
     if d.empty:
@@ -124,15 +135,14 @@ def _bara(con, ts: int, acum_ms: int):
     intent = aloca(ops, ts)
     # CRO judecă la momentul deciziei (la reluarea istoricului, „acum” al deciziei e chiar bara ei)
     # K2 [CONT]: stopul zilnic / total din equity-ul companiei (registrul CFO, doar realizat la T); limitele certificate
-    # sau ale proprietarului, dacă sunt mai stricte. O eroare aici lasă verdictul ca înainte (pierderi 0).
+    # sau ale proprietarului, dacă sunt mai stricte. Mandatul 04 §3: o eroare la citirea stării NU mai înseamnă „pierderi
+    # zero” — starea e explicit necunoscută și CRO refuză orice creștere de expunere, cu motivul vizibil.
     lim = _cro.limite_proprietar()
-    try:
-        st_cro = _cro.stare_cont(con, ts, lim)
-    except Exception:                          # noqa: BLE001
-        st_cro = None
+    st_cro, necunoscuta = _stare_risc(con, ts, lim)
     verdict = evalueaza(intent, dict(zip(d["symbol"], d["sp0"])), acum_ms=int(ts),
                         pierdere_zi_pct=st_cro["pierdere_zi_pct"] if st_cro else 0.0,
-                        pierdere_totala_pct=st_cro["pierdere_totala_pct"] if st_cro else 0.0, limite=lim)
+                        pierdere_totala_pct=st_cro["pierdere_totala_pct"] if st_cro else 0.0, limite=lim,
+                        stare_necunoscuta=necunoscuta)
     con.executemany("INSERT OR IGNORE INTO comp_instrumente VALUES (?,?,?,?)",
                     [(s, k, registry.clasa(k), int(ts)) for s, k in zip(d["symbol"], d["desk"])])
     # [LAB] K3: manifestul barei, la T — universul văzut de companie (pozițiile și ponderile sunt în comp_portofoliu)
