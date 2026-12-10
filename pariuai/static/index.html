@@ -52,6 +52,22 @@ main{padding:8px 12px 20px;max-width:100%;margin:0 auto;display:grid;gap:8px}
 .ct.w{border-color:rgba(240,180,41,.45)} .ct.r{border-color:rgba(242,84,91,.5)}
 .ceosis{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:5px;font-size:11px}
 .ceosis .chip{margin:0;display:inline-flex;align-items:center;gap:4px}
+/* [RADAR] prima vedere CEO (MANDAT_04 §6): 3 conturi × 4 întrebări, cu contul, modul, perioada și ora fiecărei valori */
+.cvh{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:11px;color:var(--mut);margin:0 0 4px}
+.cvh .chip{margin:0;cursor:pointer} .cvh .dot{width:7px;height:7px;margin-right:3px;vertical-align:middle}
+.cv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.cvc{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:3px 7px;min-width:0}
+.cvc>h3{margin:0 0 1px;font-size:11.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvc>h3 span{font-weight:400;color:var(--mut)}
+.cvr{border-top:1px solid var(--line);padding:2px 0 1px;min-width:0}
+.cvr .q{display:flex;justify-content:space-between;gap:6px;align-items:baseline;min-width:0}
+.cvr .q small{color:var(--mut);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvr .q b{font:600 12.5px/1.3 var(--mono);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cvr i,.cvr em{display:block;font-style:normal;font-size:10.5px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvr i{color:var(--tx)} .cvr em{color:var(--mut2)}
+.cvr.ls b{color:var(--warn)} .cvr.clic{cursor:pointer}
+#cvLim{display:none;margin:0 0 6px} #cvLim table td,#cvLim table th{font-size:10.5px;padding:1px 4px;text-align:left;white-space:nowrap}
+#cvLim table td.l{white-space:normal}
 .g84{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:8px}
 .g66{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .chart{width:100%;position:relative}
@@ -213,6 +229,29 @@ section.card{scroll-margin-top:50px}
 .pgv.tine{color:var(--up);background:rgba(31,199,126,.10)} .pgv.iese{color:var(--warn);background:rgba(240,180,41,.14)}
 #pgD{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11.5px;white-space:normal;margin:2px 0 6px}
 #pgD td,#pgD th{font-size:11px;padding:1px 5px;white-space:normal}
+#trzD{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11.5px;white-space:normal;margin:2px 0 6px}
+#trzD td,#trzD th{font-size:11px;padding:1px 5px;white-space:normal}
+/* [RADAR] pagina CRO / CFO / Audit (MANDAT_COMPANIE §11) */
+.cr3{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1fr);gap:8px}
+.crb{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-width:0;font-size:11px;line-height:1.35}
+.crb h3{margin:0 0 3px;font-size:10.5px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:var(--mut);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.crb h3 .mut{text-transform:none;letter-spacing:0;font-weight:400}
+.crk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-bottom:3px}
+.crk div{min-width:0} .crk small{display:block;color:var(--mut);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crk b{display:block;font:600 12.5px/1.25 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.crl{display:block;overflow-wrap:anywhere} .crl .dot{margin-right:4px;vertical-align:middle;width:7px;height:7px}
+.crl.u{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crc{display:inline-block;margin:0 6px 0 0;white-space:nowrap}
+.cr2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:8px;margin-top:6px}
+#tCrC,#tCrA{table-layout:fixed;width:100%} #tCrC th,#tCrA th{font-size:10.5px;padding:1px 4px;white-space:normal}
+#tCrC td,#tCrA td{font-size:11px;padding:1px 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:top;line-height:1.3;border-bottom:1px solid var(--line)}
+.crz{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:2px;background:var(--off)}
+.crz.ok{background:var(--up)} .crz.def{background:var(--dn)} .crz.proiect{background:var(--dn);opacity:.55} .crz.oprit{background:var(--mut2)}
+.crr{display:inline-block;font:650 10px var(--mono);padding:0 4px;border-radius:4px;white-space:nowrap}
+.crr.ok{color:var(--up);background:rgba(31,199,126,.10)} .crr.def,.crr.proiect{color:var(--dn);background:rgba(242,84,91,.12)} .crr.oprit,.crr.alt{color:var(--mut);background:var(--off)}
+#crD{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11.5px;white-space:normal;margin:2px 0 6px}
+#crD td,#crD th{font-size:11px;padding:1px 5px;white-space:normal}
+@media (max-width:1100px){.cr3,.cr2{grid-template-columns:1fr}}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.g84,.g66,.cp2{grid-template-columns:1fr}}
 @media (max-width:640px){header{flex-wrap:wrap;padding:10px 16px}main{padding:12px 16px}.kpis{grid-template-columns:repeat(2,1fr)}.tree .row{grid-template-columns:46px 1fr}.tree .row span:last-child{grid-column:2}}
 button.kpi{text-align:left;color:inherit;font:inherit;cursor:pointer}
@@ -267,6 +306,9 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
 
   <section class="card" id="secCeo">
     <h2>Pagina CEO <span class="mut" title="MANDAT_COMPANIE §11: dovada operațională, nu decor. Fiecare cifră vine dintr-un registru; treci cu mouse-ul peste o căsuță: tabelul sursă și ora.">(numai din registre · treci cu mouse-ul: sursa și ora)</span> <span id="ceoInfo" class="mut"></span></h2>
+    <div id="cvH" class="cvh"></div>
+    <div id="cvLim"></div>
+    <div id="ceoV" class="cv"></div>
     <div id="ceoK" class="ceo"></div>
     <div id="ceoSis" class="ceosis"></div>
   </section>
@@ -277,6 +319,8 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="acK" class="rtk"></div>
     <h2 class="cph">Ultima decizie a biroului <span id="acDcH" class="mut"></span></h2>
     <div id="acDc" class="acdc mut">—</div>
+    <h2 class="cph">Contul virtual al firmei <span id="fmH" class="mut"></span></h2>
+    <div id="fmBox" class="acdc mut">—</div>
     <h2 class="cph">Lanțul unei decizii <span class="mut" title="Orice bară a oricărui birou: ce a spus fiecare analist și cum a ieșit votul lui, candidații coordonatorului cu netul realizat, ce a propus CIO, ce a aprobat CRO și rezultatul. Numai citire, din registrele acad_* și lab_scenarii.">(analiști → coordonator → CIO → CRO → rezultat · orice bară)</span> <span id="lnVer" class="acver" title="Controlul lanțului: decizia de control refăcută din prognozele scrise înainte de emiterea ei, cu aceeași regulă; rezultatul refăcut din etichetele lab_scenarii; cifrele din pagină citite înapoi și comparate cu API. Clic = detalii." onclick="lnVerT()"></span></h2>
     <div class="lnbar"><span class="mut">Biroul</span><select id="lnDesk" onchange="lnLoad(this.value,null)"></select><span class="mut">bara</span><button title="bara mai veche" onclick="lnPas('mai_veche')">‹</button><select id="lnBar" onchange="lnLoad(LN_DESK,+this.value)"></select><button title="bara mai nouă" onclick="lnPas('mai_noua')">›</button><label class="mut"><input type="checkbox" id="lnIntr" onchange="lnLoad(LN_DESK,null)">numai barele cu intrare</label><span id="lnH" class="mut"></span></div>
     <div id="lnVerD" style="display:none"></div>
@@ -361,11 +405,32 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
       <tbody id="tPgB"><tr><td colspan="7" class="empty">Se încarcă…</td></tr></tbody></table>
   </section>
 
+  <section class="card" id="secCtl">
+    <h2>CRO · CFO · Audit <span class="mut" title="MANDAT_COMPANIE §11, pagina CRO/CFO/Audit: controale, alerte, veto, reconciliere, blocaje, incidente, status validare. Fiecare bloc are sursa (registrul) și ora lui; treci cu mouse-ul peste titlul blocului. Numai citire.">(controale, alerte, veto, reconciliere, blocaje, incidente, validare · numai din registre)</span> <span id="crInfo" class="mut"></span> <span id="crVer" class="acver" title="Controlul paginii: fiecare total, renumărat direct în SQL pe alt drum (DB), comparat cu răspunsul API; cifrele din pagină citite înapoi și comparate cu API (UI). Clic = detalii." onclick="crVerT()"></span></h2>
+    <div id="crD" style="display:none"></div>
+    <div class="cr3">
+      <div class="crb" id="crCfo"><div class="empty">Se încarcă…</div></div>
+      <div class="crb" id="crCro"></div>
+      <div class="crb" id="crVal"></div>
+    </div>
+    <div class="cr2">
+      <div><div id="crAudH" class="mut" style="font-size:11px;margin-bottom:2px"></div>
+        <table id="tCrC"><colgroup><col style="width:27%"><col style="width:10%"><col style="width:9%"><col style="width:8%"><col style="width:46%"></colgroup>
+          <thead><tr><th>Controlul</th><th>Rezultat</th><th title="Populația testată / excepțiile găsite">Pop. / exc.</th><th title="Rezultatul pe ultimele zile (cel mai vechi în stânga): verde = eficient, roșu = deficiență, roz = deficiență de proiectare, gri = dezactivat de Cosmin pe demo">Pe zile</th><th>Ce a găsit</th></tr></thead>
+          <tbody id="tCrCB"></tbody></table></div>
+      <div><div id="crAlH" class="mut" style="font-size:11px;margin-bottom:2px"></div>
+        <table id="tCrA"><colgroup><col style="width:8%"><col style="width:25%"><col style="width:67%"></colgroup>
+          <thead><tr><th>×</th><th title="Prima și ultima apariție în 24 h">Când</th><th>Alerta (cifrele variază)</th></tr></thead>
+          <tbody id="tCrAB"></tbody></table></div>
+    </div>
+  </section>
+
   <section class="g84" id="secTrz">
     <div class="card">
       <h2>Tranzacțiile din 24 h, voce cu voce <span id="trzN" class="mut"></span></h2>
       <div class="scroll" style="max-height:330px"><table class="tz"><thead><tr><th>Intrare</th><th>Piață</th><th>Sens</th><th title="Levierul efectiv = noțional ÷ capitalul de la intrare (nu levierul maxim al pieței). Treci cu mouse-ul peste celulă: de ce atât.">Mărimea</th><th>Motivul</th><th title="În $ și în R: 1 R = pierderea dacă prețul atinge stopul inițial (fără costuri)">Rezultat</th><th>Ieșire</th></tr></thead><tbody id="tTrz"></tbody></table></div>
-      <div id="trzFoot" class="mut sm" style="margin-top:4px"></div>
+      <div class="mut sm" style="margin-top:4px"><span id="trzVer" class="acver" title="Controlul vocilor la intrare: bara deciziei = ultimul rând jurnal_ai cu ora ≤ intrare − 1 bară (rândul barei intrării se scrie după intrare, deci nu se folosește). Pe toate tranzacțiile contului, vocile și semnalul AI din bara aleasă = cele scrise de motor în motiv la intrare (x/y). „Ulterioare excluse” = tranzacțiile la care exista un rând scris după intrare, pe care nu-l folosim. Clic = abaterile." onclick="trzVerT()"></span> <span id="trzFoot"></span></div>
+      <div id="trzD" style="display:none"></div>
     </div>
     <div class="card">
       <h2>Direcția corectă, pe voce <span id="dvInfo" class="mut"></span></h2>
@@ -982,7 +1047,28 @@ function probMasura(M){
 const VCL = {corect:'g', gresit:'r'};
 const VTX = {corect:'a nimerit', gresit:'a greșit', neutru:'neutră (sub ±0,05)', fara:'nejudecată (mișcare sub 10 pb sau preț lipsă)'};
 function trzVoci(r){
-  return `<span class="lights">${(r.voci||[]).map(v=>`<span class="lt ${VCL[v.verdict]||''}${r.deschisa?' p':''}" title="${esc(v.nume)}: ${sg(v.semnal,2)} (${v.semnal>0?'LONG':'SHORT'}) · ${r.deschisa?'provizoriu: ':''}${VTX[v.verdict]||''}">${esc(v.scurt)}</span>`).join('')}</span>`;
+  const src = r.voci_sursa==='jurnal_ai' ? `bara deciziei ${hh(r.bara_decizie)}` : 'numerele scrise în motiv (fără rândul barei)';
+  return `<span class="lights">${(r.voci||[]).map(v=>`<span class="lt ${VCL[v.verdict]||''}${r.deschisa?' p':''}" title="${esc(v.nume)}: ${sg(v.semnal,2)} (${v.semnal>0?'LONG':'SHORT'}) · ${r.deschisa?'provizoriu: ':''}${VTX[v.verdict]||''} · ${esc(src)}">${esc(v.scurt)}</span>`).join('')}</span>`;
+}
+// [RADAR] r20: controlul vocilor la intrare (radar_tranzactii.control_intrari): bara deciziei = intrare − 1 bară
+function trzVer(T){
+  const C=T.control||{}, el=$('trzVer');
+  if(!C.tranzactii){ el.textContent=''; return; }
+  const ve=C.voci_egale||0, vn=C.voci_n||0, se=C.semnal_egal||0, sn=C.semnal_n||0;
+  el.className='acver '+(ve===vn&&se===sn?'ok':'av');
+  el.textContent=`${ve===vn&&se===sn?'✓':'≈'} voci ${fmt(ve,0)}/${fmt(vn,0)} · AI ${fmt(se,0)}/${fmt(sn,0)} · ${fmt(C.dupa_intrare_excluse,0)} ulterioare excluse`;
+  if($('trzD').style.display!=='none') trzVerT(true);
+}
+function trzVerT(refresh){
+  const d=$('trzD');
+  if(!refresh && d.style.display!=='none'){ d.style.display='none'; return; }
+  const C=(TRZ&&TRZ.control)||{}, A=C.abateri||[];
+  d.innerHTML = `<b>Vocile la intrare, refăcute pe toate cele ${fmt(C.tranzactii,0)} tranzacții ale contului</b>: ${esc(C.regula||'')}. `+
+    `Cu rândul barei: ${fmt(C.cu_rand,0)} · din motiv (fără rând): ${fmt(C.din_motiv,0)} · rânduri scrise după intrare, excluse: ${fmt(C.dupa_intrare_excluse,0)}. `+
+    `Diferențele rămase: intrările din mijlocul barei (calea rapidă a știrilor recalculează semnalul fără rând nou) și vocile sub 0,05, pe care jurnalul nu le scrie.`+
+    (A.length?`<table><thead><tr><th>#</th><th>Piața</th><th>Intrarea</th><th>Bara</th><th>Scris în motiv → bara aleasă</th></tr></thead><tbody>`+
+      A.map(x=>`<tr><td>${x.id}</td><td>${esc(x.simbol.split('/')[0])}</td><td>${hh(x.intrare_ts)}${x.mijlocul_barei?' <span class="mut">(mijlocul barei)</span>':''}</td><td>${x.bara?hh(x.bara):'—'}</td><td>${esc((x.dif||[]).join(' · '))}</td></tr>`).join('')+'</tbody></table>':' Nicio abatere.');
+  d.style.display='';
 }
 // [RADAR] M12: mărimea fiecărei tranzacții — levierul efectiv și de ce (radar_marime.py); rezultatul în R
 const fmtR = (r, prov) => r==null ? '' : `<span class="${cls(r)}">${sg(r,2)} R</span>${prov?'<span class="mut">*</span>':''}`;
@@ -1013,6 +1099,7 @@ function marimeRez(M){
 }
 function renderTrz(T){
   const R = T.randuri||[], Z = T.rezumat||{};
+  try{ trzVer(T); }catch(e){ console.error(e); }
   $('trzN').textContent = `· ${Z.n||0} (${Z.invatare||0} învățare, ${Z.peste_prag||0} peste prag) · ${Z.deschise||0} deschise · ${Z.inchise||0} închise`+
     (Z.inchise?`, ${Z.castigatoare} pe plus, ${sg(Z.pnl_inchise)} $`:'');
   $('tTrz').innerHTML = R.map(r=>{
@@ -1643,12 +1730,42 @@ function renderCeo(C){
   $('ceoK').innerHTML=T.join('');
   const dot = s => s==='proaspăt'?'on':(s==='întârziat'?'off':'stop');
   $('ceoSis').innerHTML = S.map(s=>`<span class="chip" title="${esc(`${s.sursa}: ${s.nota}; ultimul rând ${ceoT(s.ts)}, complet la ${ceoT(s.complet_la)}; ritmul așteptat ≤ ${s.prag_min} min; stare: ${s.stare}`)}"><span class="dot ${dot(s.stare)}"></span>${esc(s.eticheta)} ${ceoVarsta(s.varsta_min)}</span>`).join('')
+    + (C.cfo?`<span class="chip" title="${esc('Sursa: comp_registru (company.finance.situatie) · '+ceoT(C.cfo.ts)+' · detaliile: secțiunea CRO · CFO · Audit')}"><span class="dot on"></span>contul companiei (CFO): ${fmt(C.cfo.equity,2)} $ · <span class="${cls(C.cfo.net_pct)}">${sg(C.cfo.net_pct,2)}%</span> · scădere max. ${fmt(C.cfo.dd_max_pct,2)}%</span>`:'')
     + (C.lipsa||[]).map(l=>`<span class="chip" title="${esc(l.de_ce)}"><span class="dot"></span>lipsă: ${esc(l.ce)}</span>`).join('');
   const sv=C.supraveghetor||{};
   $('ceoInfo').textContent = `· la ${ceoT(C.as_of)}` + (sv.ultimul?` · supraveghetorul: ${sv.ultimul.mesaj.slice(0,70)} (${ceoT(sv.ultimul.ts)})`:'');
 }
 async function loadCeo(){ try{ renderCeo(await get('/api/ceo')); }catch(e){ console.error(e); } }
 loadCeo(); setInterval(loadCeo, 60000);
+// ---------- [RADAR] prima vedere CEO (MANDAT_04 §6): cât avem, ce risc, ce a adăugat AI față de regula simplă, cât a costat execuția ----------
+const cvT = ms => ms ? hh(ms) : '—';
+let CV_LIM = false;
+function cvLimT(){ CV_LIM = !CV_LIM; $('cvLim').style.display = CV_LIM ? 'block' : 'none'; }
+function renderCv(V){
+  if(!V || !V.exista){ $('ceoV').innerHTML='<div class="empty">Prima vedere: registrele nu sunt încă disponibile.</div>'; $('cvH').innerHTML=''; return; }
+  const W=V.worker||{}, Ct=V.control||{}, A=V.acoperire||{};
+  const dW = W.stare==='merge'?'on':(W.stare==='întârziat'?'off':'stop');
+  const col = c => `<div class="cvc" data-cont="${esc(c.cheie)}"><h3 title="${esc(c.natura)}">${esc(c.nume)} <span>· ${esc(c.mod)} · ${esc(c.natura)}</span></h3>` + (c.celule||[]).map(x=>{
+      const per = x.perioada||{}, prov = x.lipsa ? `lipsă · ${x.sursa||''}` : `${cvT(per.de_la)} → ${cvT(per.pana_la)} · ora ${cvT(x.ts)} · ${x.sursa}`;
+      const t = `${c.nume} · mod ${c.mod} · ${x.eticheta}\nperioada: ${cvT(per.de_la)} → ${cvT(per.pana_la)} · ora: ${cvT(x.ts)}\nsursa: ${x.sursa}\n${x.lipsa?('lipsă: '+x.lipsa):x.detaliu}` + (x.intrebare==='ce_risc'?'\nclic: limitele aplicate':'');
+      return `<div class="cvr${x.lipsa?' ls':''}${x.intrebare==='ce_risc'?' clic':''}" title="${esc(t)}"${x.intrebare==='ce_risc'?' onclick="cvLimT()"':''}><div class="q"><small>${esc(x.eticheta)}</small><b class="${x.lipsa?'':cls(x.semn)}" data-cv="${esc(c.cheie+'.'+x.intrebare)}">${esc(x.text)}</b></div><i>${esc(x.lipsa?('lipsă: '+x.lipsa):x.detaliu)}</i><em>${esc(prov)}</em></div>`;
+    }).join('') + '</div>';
+  $('ceoV').innerHTML = (V.conturi||[]).map(col).join('');
+  // UI = API: ce scrie în pagină, citit înapoi, față de răspunsul API
+  let ui=0, uit=0;
+  (V.conturi||[]).forEach(c=>(c.celule||[]).forEach(x=>{ uit++; const el=document.querySelector(`[data-cv="${c.cheie}.${x.intrebare}"]`); if(el && el.textContent===x.text) ui++; }));
+  V._ui = {ok:ui, total:uit};
+  const er = W.eroare ? ` · <span class="warn" title="${esc(W.eroare.mesaj)}">ultima eroare ${cvT(W.eroare.ts)}</span>` : '';
+  $('cvH').innerHTML = `<b style="color:var(--tx)">Prima vedere</b><span>${fmt(A.cu_valoare,0)}/${fmt(A.celule,0)} cu valoare · ${fmt(A.cu_provenienta,0)}/${fmt(A.celule,0)} cu cont, mod, perioadă și oră</span>`
+    + `<span class="chip" title="${esc((Ct.verificari||[]).map(v=>`${v.ok?'✓':'✗'} ${v.cifra}: DB ${v.db} · API ${v.api}`).join('\n'))}">DB = API ${fmt(Ct.ok,0)}/${fmt(Ct.total,0)} · UI = API ${ui}/${uit}</span>`
+    + `<span title="${esc(`workerul academiei: ultimul pas ${cvT(W.ultimul_pas)} (${W.durata_ms??'—'} ms), ultimul pas complet ${cvT(W.ultimul_pas_complet)}, ultima bară ${cvT(W.ultima_bara)}, următoarea ${cvT(W.urmatoarea_bara)}, ${W.versiune||''}, rezervare: ${W.rezervare||'—'}`)}"><span class="dot ${dW}"></span>workerul academiei: ${esc(W.stare||'lipsă')}${W.varsta_min!=null?' · pas acum '+fmt(W.varsta_min,0)+' min':''}${er}</span>`
+    + `<span class="chip" onclick="cvLimT()" title="valorile efectiv aplicate, pe cont">limitele aplicate ▾</span>`;
+  const L = V.limite||[];
+  $('cvLim').innerHTML = `<table><thead><tr><th>Cont</th><th>Limita</th><th>Valoarea aplicată</th><th>Sursa</th><th>Momentul</th><th>Notă</th></tr></thead><tbody>`
+    + L.map(l=>`<tr><td>${l.cont==='primar'?'primar':'firmă (CRO)'}</td><td>${esc(l.limita)}</td><td class="num">${esc(l.valoare)}</td><td class="l">${esc(l.sursa)}</td><td>${typeof l.moment==='number'?cvT(l.moment):esc(l.moment||'—')}</td><td class="l">${esc(l.nota||'')}</td></tr>`).join('') + '</tbody></table>';
+}
+async function loadCv(){ try{ const v = await get('/api/ceo/vedere'); renderCv(v); window.CV_ULTIM = v; }catch(e){ console.error(e); } }
+loadCv(); setInterval(loadCv, 60000);
 
 /* ---------- [RADAR] §11 pagina pozițiilor (numai citire din /api/pozitii) ---------- */
 let PG=null;
@@ -1714,6 +1831,116 @@ function pgVerT(refresh){
 }
 async function loadPg(){ try{ renderPg(await get('/api/pozitii')); }catch(e){ console.error(e); } }
 loadPg(); setInterval(loadPg, 60000);
+// [RADAR] pagina CRO / CFO / Audit (MANDAT_COMPANIE §11): numai din registre, cu sursa și ora fiecărui bloc
+let CR=null;
+const crT = ms => ms==null ? '—' : hh(ms);
+const crS = ms => { if(ms==null) return '—'; const d=new Date(ms), z=n=>String(n).padStart(2,'0'); return `${z(d.getDate())}.${z(d.getMonth()+1)} ${z(d.getHours())}:${z(d.getMinutes())}`; };
+const CR_ET = {ok:'eficient', def:'deficiență', proiect:'proiectare', oprit:'dezactivat', alt:'altul'};
+const crH = (titlu, sursa, ts, extra) => `<h3 title="${esc('Sursa: '+sursa+(ts?' · '+crT(ts):''))}">${titlu} <span class="mut">${extra||''}</span></h3>`;
+const crU = x => x==null ? '—' : `<span class="${cls(x)}">${sg(x,2)}</span>`;
+function crCfo(F, R){
+  if(!F || !F.exista) return crH('CFO · contul companiei','comp_registru',null,'')+`<div class="mut">${esc((F&&F.de_ce)||'lipsă')}</div>`;
+  const P=F.pe_tip||{}, B=F.birouri||[], L=F.pe_latura||{}, Z=(F.pe_zi||[]).slice(-4);
+  const idOk=F.identitati_ok===F.identitati_total;
+  return crH('CFO · contul companiei', F.sursa, F.ts, `(virtual, în umbră · ${fmt(F.pozitii,0)} poziții)`)+
+    `<div class="crk"><div><small>Equity</small><b data-cr="equity">${fmt(F.equity,2)}</b></div><div><small>Net</small><b class="${cls(F.net_pct)}">${sg(F.net_pct,2)}%</b></div>`+
+    `<div><small>Scădere max.</small><b class="dn">${fmt(F.dd_max_pct,2)}%</b></div><div><small>Identități</small><b class="${idOk?'up':'dn'}" data-cr="ident">${F.identitati_ok}/${F.identitati_total}</b></div></div>`+
+    `<span class="crl" title="Σ celor patru = netul">brut ${crU(P.brut)} · comision ${crU(P.comision)} · spread ${crU(P.spread)} · funding ${crU(P.funding)} $</span>`+
+    `<span class="crl">LONG ${crU((L.LONG||{}).net_usd)} $ (${fmt((L.LONG||{}).pozitii,0)}) · SHORT ${crU((L.SHORT||{}).net_usd)} $ (${fmt((L.SHORT||{}).pozitii,0)})</span>`+
+    `<span class="crl" title="${esc(B.map(b=>`${b.desk}: ${sg(b.net_usd,2)} $ pe ${b.pozitii} poziții, ${b.castigatoare} câștigătoare`).join('\n'))}">birouri: ${B.slice(0,2).map(b=>`${esc(b.desk)} ${crU(b.net_usd)}`).join(' · ')} … ${B.slice(-2).reverse().map(b=>`${esc(b.desk)} ${crU(b.net_usd)}`).join(' · ')} $</span>`+
+    `<span class="crl">pe zile: ${Z.map(z=>`${esc(z.zi.slice(8,10)+'.'+z.zi.slice(5,7))} ${crU(z.net_usd)}`).join(' · ')||'—'}</span>`+
+    `<span class="crl" title="${esc((F.identitati||[]).map(i=>(i.ok?'✓ ':'✗ ')+i.nume+': '+i.detalii).join('\n'))}">${(F.identitati||[]).filter(i=>!i.ok).map(i=>`<span class="dn">✗ ${esc(i.nume)}</span>`).join(' · ')||'<span class="up">✓</span> toate identitățile contabile (treci cu mouse-ul)'}</span>`+
+    (R&&R.exista ? `<span class="crl" title="${esc('Sursa: '+R.sursa+' · '+crT(R.ts))}"><b>Reconcilierea demo</b>: <span class="${R.ok_24h===R.n_24h?'up':'dn'}" data-cr="rec">${R.ok_24h}/${R.n_24h}</span> ok în 24 h · abatere max ${fmt(R.abatere_max_24h,4)} $ · ultima ${crT(R.ts)} (${fmt(R.inregistrari,0)} înregistrări)</span>` : '<span class="crl mut">reconcilierea demo: lipsă</span>');
+}
+function crCro(C, BL){
+  let h='';
+  if(!C || !C.exista) h=crH('CRO · veto','comp_cicluri',null,'')+`<div class="mut">${esc((C&&C.de_ce)||'lipsă')}</div>`;
+  else{
+    const V=C.verdicte||{}, P=C.pozitii||{}, Rs=C.risc||{}, M=Object.entries(C.motive||{});
+    h=crH('CRO · veto', C.sursa, C.ts, `(${fmt(C.cicluri,0)} cicluri)`)+
+      `<span class="crl">aprobate <b class="up" data-cr="ap">${fmt(V.approved||0,0)}</b> · reduse <b class="${V.reduced?'warn':''}">${fmt(V.reduced||0,0)}</b> · blocate <b class="${V.blocked?'dn':''}">${fmt(V.blocked||0,0)}</b> · conflicte ${fmt(C.conflicte,0)}</span>`+
+      `<span class="crl">poziții: ${fmt(P.total,0)} propuse de CIO · reduse ${fmt(P.reduse,0)} · blocate ${fmt(P.blocate,0)}</span>`+
+      (M.length?`<span class="crl">motive: ${M.slice(0,3).map(([k,n])=>`${esc(k)} ×${n}`).join(' · ')}</span>`:'')+
+      (Rs.ts?`<span class="crl" title="${esc('Sursa: comp_risc · '+crT(Rs.ts)+' · limite '+(Rs.limite||''))}">risc la ${crT(Rs.ts)}: zi ${sg(Rs.pierdere_zi_pct,2)}% / ${fmt(Rs.stop_zilnic_pct,0)}% · total ${sg(Rs.pierdere_totala_pct,2)}% / ${fmt(Rs.stop_total_pct,0)}% · β net ${fmt(Rs.beta_net,2)} · stres BTC ±: ${sg(Rs.stres_btc_jos_pct,2)}% / ${sg(Rs.stres_btc_sus_pct,2)}%</span>`:'');
+  }
+  const act=(BL||[]).filter(b=>b.activ).length;
+  h+=`<h3 style="margin-top:4px">Blocaje <span class="mut">(${act} active din ${(BL||[]).length})</span></h3>`+
+    (BL||[]).filter(b=>!b.informativ).map(b=>`<span class="crl u" title="${esc('Sursa: '+b.sursa+(b.ts?' · '+crT(b.ts):'')+'\n'+(b.detaliu||''))}"><span class="dot ${b.activ?'stop':'on'}"></span>${esc(b.ce)}: <span class="${b.activ?'dn':'mut'}">${esc(b.detaliu||'')}</span></span>`).join('')+
+    ((BL||[]).some(b=>b.informativ)?`<span class="crl u mut" title="${esc((BL||[]).filter(b=>b.informativ).map(b=>b.ce+': '+(b.detaliu||'')).join('\n'))}"><span class="dot"></span>${(BL||[]).filter(b=>b.informativ).map(b=>esc(b.ce)).join(', ')}: dezactivate de Cosmin pe demo (informativ)</span>`:'');
+  return h;
+}
+function crVal(V, I){
+  const P=(V||{}).poarta, S=(V||{}).sigilii, sv=(I||{}).supraveghetor||{}, g=(I||{}).goluri_aplicatie;
+  let h='';
+  if(P){
+    h+=crH('Status validare', P.sursa, null, `(poarta pentru bani reali: ${P.ok}/${P.total})`)+
+      `<div>`+P.verificari.map(c=>`<span class="crc" title="${esc(c.cerinta+': '+c.valoare)}"><span class="${c.ok?'up':'dn'}">${c.ok?'✔':'✘'}</span> ${esc(String(c.cerinta).replace(/\s*\(.*?\)/g,'').replace(/^Minimum /,'').slice(0,26))}: <span class="mut">${esc(String(c.valoare).split(/[;(]/)[0].trim().slice(0,16))}</span></span>`).join('')+`</div>`;
+  } else h+=crH('Status validare','Engine.gate_real',null,'')+'<div class="mut">poarta: lipsă</div>';
+  if(S) h+=`<span class="crl mut">testul final (sigilii): ${fmt(S.n,0)}${S.n?' · '+Object.entries(S.verdicte||{}).map(([k,n])=>esc(k)+' '+n).join(' · '):' folosite'}</span>`;
+  const T=sv.pe_tip||{};
+  h+=crH('Incidente', 'date/supraveghetor.json · controale_test C10 · log', sv.ts, sv.exista?`(${fmt(sv.n,0)} evenimente de la ${crT(sv.de_la)})`:'')+
+    (sv.exista?`<span class="crl">actualizări: ${fmt(T.instalata||0,0)} instalate · ${fmt(T.buna||0,0)} confirmate · <b class="${T.respinsa?'dn':'up'}" data-cr="resp">${fmt(T.respinsa||0,0)}</b> respinse · căderi ${fmt((T.cadere||0)+(T.cadere_repetata||0),0)} · porniri ${fmt(T.pornire||0,0)}</span>`+
+      (sv.incidente||[]).slice(0,3).map(x=>`<span class="crl u dn" title="${esc(x.mesaj)}">${crT(x.ts)} ${esc(x.mesaj.slice(0,70))}</span>`).join('')+
+      (sv.in_proba_pana_la&&sv.in_proba_pana_la>Date.now()?`<span class="crl warn">o actualizare e în probă până la ${crT(sv.in_proba_pana_la)}</span>`:''):'<span class="crl mut">supraveghetorul: lipsă</span>')+
+    (g?`<span class="crl u ${g.exceptii?'dn':'mut'}" title="${esc((g.detalii||[]).join('\n'))}">C10 goluri ale aplicației: ${esc(g.rezultat)}${g.exceptii?' · '+esc(((g.detalii||[])[0]||'').slice(0,90)):''}</span>`:'')+
+    `<span class="crl ${(I||{}).erori_24h?'dn':'mut'}">erori în log, 24 h: ${fmt((I||{}).erori_24h||0,0)}</span>`;
+  return h;
+}
+function crAudit(A){
+  const C=A.controale||[], R=A.raport;
+  $('crAudH').innerHTML = A.exista ? `<b>Audit · controalele zilei ${esc(A.zi||'')}</b> <span title="${esc('Sursa: '+A.sursa+' · '+crT(A.ts))}">(${fmt((A.rezumat||{}).ok||0,0)}/${C.length} eficiente · ${fmt(A.zile,0)} zile · ${crS(A.ts)})</span>`+
+    (R?` · <span title="${esc(`Sursa: ${R.sursa} · ${crT(R.ts)}\nreguli ${R.reguli} · cod ${R.cod_sha} · date ${R.date_sha} · raport ${R.raport_sha}\ncampionul: ${JSON.stringify(R.campion)}`)}">raportul semnat: ${fmt(R.incercari,0)} încercări · ${Object.entries(R.verdicte||{}).map(([k,n])=>esc(k)+' '+n).join(' · ')} · cod ${esc(String(R.cod_sha||'').slice(0,8))}</span>`:'') : 'Audit: controalele lipsesc';
+  $('tCrCB').innerHTML = C.length ? C.map(c=>`<tr data-crc="${esc(c.control)}"><td title="${esc(c.control+' '+c.nume)}"><b>${esc(c.control)}</b> ${esc(c.nume)}</td><td title="${esc(c.rezultat)}"><span class="crr ${c.clasa}" data-crr>${CR_ET[c.clasa]||esc(c.rezultat)}</span></td>`+
+    `<td class="num">${fmt(c.populatie,0)} / <span class="${c.exceptii?'dn':''}" data-cre>${fmt(c.exceptii,0)}</span></td>`+
+    `<td title="${esc((c.istoric||[]).map(z=>z.zi+': '+z.rezultat).join('\n'))}">${(c.istoric||[]).map(z=>`<span class="crz ${z.clasa}"></span>`).join('')}</td>`+
+    `<td title="${esc((c.detalii||[]).join('\n')+(c.cifra?'\n'+JSON.stringify(c.cifra):''))}">${c.n_detalii>1?`<span class="mut">(${c.n_detalii})</span> `:''}${(c.detalii||[]).length?esc(c.detalii[0].slice(0,150)):'<span class="mut">nicio excepție</span>'}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">Nicio testare a controalelor încă.</td></tr>';
+}
+function crAlerte(L){
+  const G=L.grupuri||[];
+  $('crAlH').innerHTML = `<b>Alerte, 24 h</b> <span title="${esc('Sursa: '+L.sursa+(L.ts?' · ultima '+crT(L.ts):''))}">(${fmt(L.avertismente,0)} avertismente · <span class="${L.erori?'dn':''}">${fmt(L.erori,0)} ${L.erori===1?'eroare':'erori'}</span> · ${G.length} feluri)</span>`;
+  $('tCrAB').innerHTML = G.length ? G.slice(0,10).map(g=>`<tr data-cra><td class="num"><b class="${g.nivel==='error'?'dn':'warn'}" data-cran>${fmt(g.n,0)}</b></td><td title="${esc('prima '+crT(g.prima)+' · ultima '+crT(g.ultima))}">${crS(g.ultima)}${g.n>1?' <span class="mut">← '+crS(g.prima).slice(6)+'</span>':''}</td><td title="${esc(g.mesaj)}">${esc(g.mesaj.slice(0,140))}</td></tr>`).join('')+
+    (G.length>10?`<tr><td colspan="3" class="mut">+ încă ${G.length-10} feluri (${G.slice(10).reduce((s,g)=>s+g.n,0)} mesaje)</td></tr>`:'')
+    : '<tr><td colspan="3" class="empty">Nicio alertă în 24 h.</td></tr>';
+}
+function renderCr(X){
+  CR=X;
+  if(!X || X.eroare || !X.exista){ $('crCfo').innerHTML=`<div class="empty">${esc((X&&X.eroare)||'Registrele nu sunt încă disponibile.')}</div>`; return; }
+  $('crCfo').innerHTML = crCfo(X.cfo, (X.cfo_demo||{}).reconciliere);
+  $('crCro').innerHTML = crCro(X.cro, X.blocaje);
+  $('crVal').innerHTML = crVal(X.validare, X.incidente);
+  crAudit(X.audit||{}); crAlerte(X.alerte||{});
+  const Z=X.rezumat||{}, E=Z.elemente||{}, ne=Object.values(E).filter(Boolean).length;
+  $('crInfo').innerHTML = `· ${ne}/${Object.keys(E).length} elemente · controale ${fmt(Z.controale_ok,0)}/${fmt(Z.controale_total,0)} eficiente · blocaje active ${fmt(Z.blocaje_active,0)} · incidente ${fmt(Z.incidente,0)} · la ${crT(X.as_of)}`;
+  // citirea înapoi: ce scrie în pagină = ce a dat API-ul
+  const q=s=>(document.querySelector(s)||{}).textContent, F=X.cfo||{}, R=(X.cfo_demo||{}).reconciliere||{}, C=X.cro||{}, A=(X.audit||{}).controale||[], G=(X.alerte||{}).grupuri||[];
+  const chk=[];
+  if(F.exista){ chk.push(q('[data-cr="equity"]')===fmt(F.equity,2)); chk.push(q('[data-cr="ident"]')===`${F.identitati_ok}/${F.identitati_total}`); }
+  if(R.exista) chk.push(q('[data-cr="rec"]')===`${R.ok_24h}/${R.n_24h}`);
+  if(C.exista) chk.push(q('[data-cr="ap"]')===fmt((C.verdicte||{}).approved||0,0));
+  const tr=[...document.querySelectorAll('#tCrCB tr[data-crc]')];
+  chk.push(tr.length===A.length && tr.every((t,i)=>t.dataset.crc===A[i].control && (t.querySelector('[data-crr]')||{}).textContent===(CR_ET[A[i].clasa]||A[i].rezultat) && (t.querySelector('[data-crr]')||{className:''}).className.split(' ').includes(A[i].clasa) && (t.querySelector('[data-cre]')||{}).textContent===fmt(A[i].exceptii,0)));
+  const ta=[...document.querySelectorAll('#tCrAB tr[data-cra]')];
+  chk.push(ta.length===Math.min(10,G.length) && ta.every((t,i)=>(t.querySelector('[data-cran]')||{}).textContent===fmt(G[i].n,0)));
+  const ok=chk.filter(Boolean).length, K=X.control||{}, toate=(K.ok===K.n)&&(ok===chk.length);
+  X.ui={ok, n:chk.length};
+  $('crVer').className='acver '+(toate?'ok':'av');
+  $('crVer').textContent=`${toate?'✓':'!'} DB = API ${fmt(K.ok,0)}/${fmt(K.n,0)} · UI = API ${ok}/${chk.length}`;
+  if($('crD').style.display!=='none') crVerT(true);
+}
+function crVerT(refresh){
+  const d=$('crD');
+  if(!refresh && d.style.display!=='none'){ d.style.display='none'; return; }
+  const V=((CR||{}).control||{}).verificari||[];
+  d.innerHTML=`<b>Controlul paginii</b>: fiecare total renumărat direct în SQL (DB), pe alt drum decât funcțiile care l-au produs (API).`+
+    `<table><thead><tr><th>Ce</th><th>API</th><th>DB</th><th></th></tr></thead><tbody>`+
+    V.map(v=>`<tr><td>${esc(v.ce)}</td><td class="num">${esc(v.api)}</td><td class="num">${esc(v.db)}</td><td class="${v.ok?'up':'dn'}">${v.ok?'✓':'✗'}</td></tr>`).join('')+
+    `</tbody></table><div class="mut">Citirea înapoi (UI = API): equity, identitățile, reconcilierea, verdictele CRO, rândurile controalelor (rezultat, excepții) și ale alertelor (${(CR&&CR.ui)?CR.ui.ok+'/'+CR.ui.n:'—'}). Durata calculului: ${fmt((CR||{}).durata_s,2)} s.</div>`;
+  d.style.display='';
+}
+async function loadCr(){ try{ renderCr(await get('/api/control')); }catch(e){ console.error(e); } }
+loadCr(); setInterval(loadCr, 60000);
+
 
 /* ---------- Ultima decizie a biroului (coordonatorul; numai citire din /api/academie/decizie/<birou>) ---------- */
 const acProv = {shadow_prospectiv:['prospectivă (scrisă înaintea prețului de intrare)','ok'], tardiv:['tardivă (scrisă după deschiderea barei, înaintea rezultatului)','av'], replay:['reluare a istoricului','']
@@ -1755,6 +1982,28 @@ async function loadAcDec(){
   }catch(e){ console.error(e); $('acDc').textContent='Decizia biroului nu poate fi citită acum.'; }
 }
 loadAcDec(); setInterval(loadAcDec, 60000);
+/* ---------- Contul virtual al firmei (company/positions.py; numai citire din /api/firma) ---------- */
+async function loadFirma(){
+  try{ const F = await get('/api/firma'); const box=$('fmBox');
+    if(!F.pornit){ box.textContent = F.mesaj||'Încă fără date.'; return; }
+    $('fmH').innerHTML = `· toate birourile într-un singur cont pe politică · capital de pornire ${fmt(10000,0)} USD · umbră, execuție simulată la cotația orei · la ${acT(F.as_of)}`;
+    const nume = {'coord-ctl-1':'Regula simplă', 'coord-g1':'Candidatul care învață'};
+    const rows = F.conturi.map(c=>{ const d = c.capital!=null ? c.capital-c.capital_initial : null; const pr=c.propuneri||{};
+      return `<tr><td><b>${esc(nume[c.politica]||c.politica)}</b><br><span class="mut sm">${acT(c.de_la)} → ${acT(c.la)} · ${c.zile} zile</span></td>`+
+        `<td class="num">${c.capital!=null?fmt(c.capital,2):'<span class="warn">necunoscut</span>'}<br><span class="${cls(d)}">${d!=null?sg(d,2)+' USD ('+sg(100*d/c.capital_initial,2)+'%)':'lipsește marcajul unei poziții'}</span></td>`+
+        `<td class="num">${c.expunere_bruta!=null?fmt(c.expunere_bruta,0):'—'}<br><span class="mut sm">net ${c.expunere_neta!=null?sg(c.expunere_neta,0):'—'} · ${c.pozitii.length} poziții</span></td>`+
+        `<td class="num dn">${sg(c.drawdown_max_usd,2)}</td>`+
+        `<td class="num">${sg(c.pnl_realizat,2)}</td>`+
+        `<td class="num">−${fmt(c.comisioane,2)}<br><span class="mut sm">spread ${fmt(c.cost_spread,2)} · finanțare ${sg(c.finantare,2)}</span></td>`+
+        `<td class="num">${c.executii}<br><span class="mut sm">rotație ${fmt(c.rotatie_usd,0)}</span></td>`+
+        `<td>${pr.acceptata||0} acceptate · ${pr.redusa||0} reduse · ${pr.compensata||0} compensate · ${pr.respinsa||0} respinse</td>`+
+        `<td>${c.stare_marcaj==='ok'?'<span class="up">la zi</span>':c.stare_marcaj==='pret_vechi'?'<span class="warn">preț vechi</span>':'<span class="warn">necunoscut</span>'}${c.blocate_stare_necunoscuta?'<br><span class="mut sm">'+c.blocate_stare_necunoscuta+' decizii fără creștere</span>':''}</td></tr>`; }).join('');
+    box.innerHTML = `<table><tr><th>Politica</th><th>Capital acum, USD</th><th>Expunere brută, USD</th><th>Cea mai mare scădere</th><th>Câștig realizat</th><th>Costuri</th><th>Execuții</th><th>Ideile birourilor</th><th>Marcaj</th></tr>${rows}</table>`+
+      `<span class="mut sm">O singură poziție pe instrument: ideile identice ale birourilor se adună, cele opuse se compensează, plafon ${fmt(F.limite.pozitie*100,0)}% pe poziție și ${fmt(F.limite.brut*100,0)}% brut; fiecare idee iese după 6 ore. Capitalul e marcat la piață la fiecare oră. Cea mai mare parte a perioadei e reluarea istoricului: nu e dovadă.</span>`;
+  }catch(e){ console.error(e); $('fmBox').textContent='Contul firmei nu poate fi citit acum.'; }
+}
+loadFirma(); setInterval(loadFirma, 120000);
+
 
 /* ---------- [RADAR] A7 partea a doua: lanțul unei decizii de birou (analiști → coordonator → CIO → CRO → rezultat), pe orice bară ----------
    Numai citire din /api/academie/lant/<birou>?ts=…; după randare, cifrele din pagină sunt citite înapoi și comparate cu API (UI = API). */

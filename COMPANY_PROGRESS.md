@@ -153,3 +153,29 @@ fișa #44 cu ieșirea reală pe grafic. Tema nouă activă; fără derulare oriz
 3% aprobă, cu VERSIUNI DIFERITE ale limitelor (înainte: aceeași versiune 1603007b5c); stopurile largi ale contului demo nu lărgesc
 limitele companiei. Restul mandatului 04 (poziția țintă, contul virtual marcat la piață, costul execuției, atribuția, pagina CEO)
 e împărțit pe culoare în PLAN (P1–P5); nu e făcut.
+
+
+## 10.12, 18:50 — Mandatul 04, §3: o singură poziție economică pe instrument, pe un cont virtual marcat la piață
+
+Cod: `pariuai/company/positions.py` (administratorul de poziții al firmei), tabelele `pm_*`, ruta `/api/firma`, blocul „Contul virtual
+al firmei” în panou, `tests/test_comp_05.py` (27 de verificări). Legat în pasul coordonatorilor (umbră; nu trimite ordine).
+
+Criteriile de recepție din mandat, toate în test: +40 / țintă +60 / +5 în curs → +15; țintă atinsă → zero contracte și zero cost;
+două birouri cu idei identice (ambele scrise, un singur ordin net) și opuse (compensate, zero ordine); LONG → SHORT despărțit în
+închidere + deschidere, comision o dată; ordin executat pe jumătate + repornire; lipsă marcaj pentru o poziție vie (capital
+«necunoscut», fără creștere de expunere; reducerea trece când revine cotația); scădere mare a poziției; aceeași decizie de două
+ori; termenul ideii (6 h) separat de viața poziției; numerar = capital inițial + Σ realizat − Σ comisioane.
+
+Pe copia bazei reale de la 17:17 (92 de bare, 6.12 21:00 → 10.12 16:00, aproape toată perioada e RELUARE — nu e dovadă):
+
+| Cont virtual (10.000 USD) | Capital | Cea mai mare scădere | Realizat | Comisioane | Spread traversat | Finanțare | Execuții |
+|---|---|---|---|---|---|---|---|
+| Regula simplă | 9.771,78 (−2,28%) | −352,28 | −194,70 | 50,15 | 61,44 | +20,22 | 316 |
+| Candidatul care învață | 10.726,46 (+7,26%) | −157,63 | +497,71 | 34,58 | 139,61 | +258,77 | 263 |
+
+ATENȚIE la citire: (1) +258,77 USD din rezultatul candidatului e FINANȚARE încasată pe câteva piețe cu rate orare foarte mari —
+de verificat dacă ratele din tabelul `funding` sunt reale și încasabile (P2b); fără ea, candidatul e la ~+4,7%. (2) Aceeași reluare
+a dat pentru candidat 10.241 cu altă regulă de alocare a ideilor reduse: diferența dintre politici pe 5 zile e în marja zgomotului.
+(3) E reluare, nu examen prospectiv. Ambele registre se reconciliază (numerar = capital inițial + realizat − comisioane + finanțare).
+Rămas din §3: P2b în plan (loturi reale, verificarea ratelor de funding, stopul contului, contul politicii instalate și divergența,
+expunerea pe familie).

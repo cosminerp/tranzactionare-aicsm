@@ -319,4 +319,11 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
                 con.execute("UPDATE acad_decizii_fara SET net_pb = ? WHERE ts = ? AND desk = ? AND model = ? AND rol = ?",
                             (_rezultat(json.loads(pvj or "[]"), e6, cheie="w_cio")[0], ts, desk, model, rol))
     con.commit()
+    try:                                            # contul virtual al firmei (mandatul 04 §3): o eroare aici nu oprește coordonatorii
+        from . import positions
+        positions.pas(con, acum, emis)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_pozitii', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
     return n_dec

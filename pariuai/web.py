@@ -291,6 +291,29 @@ def create_app(engine) -> FastAPI:
     def ceo():
         return _safe(_ceo)
 
+    _cv_cache = {}
+
+    def _ceo_vedere():
+        """[RADAR] prima vedere a paginii CEO (MANDAT_04 §6): contul primar, contul virtual al firmei și experimentele pe
+        cohorte × cât avem / ce risc / ce a adăugat AI față de regula simplă / cât a costat execuția, cu contul, modul,
+        perioada și ora fiecărei valori; limitele efective, workerul, controlul DB = API. Numai citire (read-only); comparația
+        generațiilor e cea deja calculată de panou (nu se recalculează aici). Din setări: numai limitele (nicio cheie). Cache 60 s."""
+        from . import radar_ceo_vedere
+        t, v = _cv_cache.get("v", (0.0, None))
+        if v is not None and time.time() - t < 60:
+            return v
+        s = getattr(engine, "s", None) or {}
+        b = getattr(engine, "broker", None)
+        gen = _gen_cache.get("v", (0.0, None))[1]
+        v = radar_ceo_vedere.vedere(engine.store.path, getattr(b, "mode", None) or s.get("mod", "simulare"), _ceo(),
+                                    gen, {k: s.get(k) for k in radar_ceo_vedere.CAMPURI_LIMITE})
+        _cv_cache["v"] = (time.time() - (50 if gen is None else 0), v)   # fără generații încă: se reface după 10 s
+        return v
+
+    @app.get("/api/ceo/vedere")
+    def ceo_vedere():
+        return _safe(_ceo_vedere)
+
     @app.get("/api/pozitii")
     def pozitii():
         """[RADAR] pagina pozițiilor (MANDAT_COMPANIE §11): pe fiecare poziție deschisă, teza la intrare și acum, ce s-a
@@ -303,6 +326,31 @@ def create_app(engine) -> FastAPI:
         setari = {k: s.get(k) for k in ("prag_semnal", "tinere_max_bare", "orizont_bare", "urmarire_k")}
         return _safe(radar_pozitii.pagina, engine.store.path, getattr(b, "mode", None) or s.get("mod", "simulare"), poz,
                      dict(getattr(engine, "prices", None) or {}), setari, None, int(getattr(engine, "bar_ms", 3_600_000)))
+
+    _ctl_cache = {}
+
+    def _control():
+        """[RADAR] pagina CRO / CFO / Audit (MANDAT_COMPANIE §11): controale, alerte, veto, reconciliere, blocaje,
+        incidente, status validare, numai din registre (conexiune read-only). Poarta vine din `Engine.gate_real` (cache
+        60 s); din starea motorului citește doar pauza și oprirea. Nicio cheie. Cache 30 s."""
+        from . import radar_control
+        t, v = _ctl_cache.get("v", (0.0, None))
+        if v is not None and time.time() - t < 30:
+            return v
+        s = getattr(engine, "s", None) or {}
+        b = getattr(engine, "broker", None)
+        try:
+            poarta = engine.gate_real()
+        except Exception:  # fără poartă: pagina o arată lipsă, restul rămâne
+            poarta = None
+        v = radar_control.pagina(engine.store.path, getattr(b, "mode", None) or s.get("mod", "simulare"), poarta,
+                                 dict(getattr(engine, "state", None) or {}), Path(engine.store.path).parent / "supraveghetor.json")
+        _ctl_cache["v"] = (time.time(), v)
+        return v
+
+    @app.get("/api/control")
+    def control_pagina():
+        return _safe(_control)
 
     # Academia companiei: numai citire (conexiune read-only, fără creare de tabele); același as_of în toate răspunsurile
     from .company import academy_read
@@ -322,6 +370,11 @@ def create_app(engine) -> FastAPI:
     @app.get("/api/academie/decizie/{desk}")
     def academie_decizie(desk: str):
         return _safe(lambda: academy_read.decizie(engine.store.path, desk))
+
+    @app.get("/api/firma")
+    def firma():  # conturile virtuale ale firmei (company/positions.py), numai citire
+        from .company import positions
+        return _safe(lambda: positions.sumar(engine.store.path))
 
     @app.get("/api/academie/evenimente")
     def academie_evenimente(pagina: int = 0, pe_pagina: int = 50):
