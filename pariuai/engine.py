@@ -1217,6 +1217,7 @@ class Engine:
                     last_react = time.time()
                     threading.Thread(target=self._safe, args=(self.universe.update_all,), daemon=True).start()
                     threading.Thread(target=self._neuronal, daemon=True).start()  # rețeaua care crește singură (umbră)
+                    threading.Thread(target=self._companie, daemon=True).start()  # compania (birouri -> CIO -> CRO), în umbră
                     self.news.update_reactions(self.store.candles(since_ts=int(time.time() * 1000) - 400 * 86400_000),
                                                self.classes(), self.leaders())
                 if time.time() - last_long > 24 * 3600:  # o dată pe zi: zilele noi din cei 15 ani + semnalele de azi
@@ -1244,6 +1245,21 @@ class Engine:
         threading.Thread(target=self.run, daemon=True).start()
 
     # ---------- creșterea zilnică ----------
+    def _companie(self):
+        """Un ciclu pe oră al companiei (pariuai/company): birouri -> CIO -> CRO -> evidență -> evaluare. În umbră: nu
+        trimite ordine și nu atinge contul. O eroare aici nu oprește aplicația."""
+        try:
+            from .company import orchestration
+            r = orchestration.ciclu(self.store.path)
+            if r.get("evaluate"):
+                t = orchestration.raport(self.store.path)["total"]
+                if t.get("bare_evaluate"):
+                    self.say(f"Compania (în umbră): {t['bare_evaluate']} bare evaluate, net {t['net_companie_pb_pe_bara']:+.1f} pb pe bară "
+                             f"(generația existentă {t['net_generatie_pb_pe_bara']:+.1f}, aleator {t['net_aleator_pb_pe_bara']:+.1f}), "
+                             f"expunere medie {t['expunere_medie'] * 100:.0f}%.")
+        except Exception as e:
+            self.store.log(f"Compania: {e}", "warn")
+
     def _neuronal(self):
         """Un pas pe oră al rețelei care crește singură (pariuai/neuronal.py). În umbră: nu schimbă nicio decizie."""
         try:

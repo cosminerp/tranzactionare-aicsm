@@ -1,0 +1,29 @@
+# Compania Pariu AI — progres (cifre, nu intenții)
+
+## 10.12.2026 — generația 1 a companiei (specialist-ridge-v1), reluare pe istoricul real
+
+Date: 78 de bare orare de decizie (6.12 19:00 – 10.12 00:00 UTC), ~193 de piețe, orizont 6 h, rezultat net după costuri pe
+mijlocul cotației (motorul de scenarii M3). Walk-forward: la fiecare bară, specialiștii au văzut doar scenarii deja maturizate.
+65 de bare evaluate, 39 cu poziții, expunere medie 44% din capital.
+
+| Net pe bară (pb din capital) | Rezultat |
+|---|---|
+| Compania (birouri → CIO → CRO) | **−25,9** (t = −2,8) |
+| Generația existentă (top 2 LONG + 2 SHORT după ansamblu, aceeași expunere) | −14,1 |
+| Aleator (aceeași expunere) | −16,3 |
+| Poziția companiei între tragerile aleatoare | percentila 51 |
+
+**Verdict: generația 1 a companiei NU are avantaj și e mai slabă decât generația existentă și decât aleatorul.** Ideile pe care
+specialiștii le-au socotit „cu avantaj” au pierdut mai mult decât media ideilor (ex. C01: −124 pb față de −30 pb), adică
+tiparul învățat pe primele zile s-a inversat în următoarele (piața s-a întors pe 7–8.12), iar 3 zile de date sunt prea puține.
+Costul dus-întors (≈ 20–50 pb) depășește orice semnal măsurat. Nicio ajustare nu a fost făcută după vederea acestor cifre.
+
+Pe birou (toate ideile, net mediu în pb / idee): C01 −30, C02 +1, C03 −54, C04 −38, E01 −21, E02 −33, E03 −30, R01 −17, R03 −41, I01 −20.
+SHORT pe C02 +55 și LONG pe E03 +28 sunt singurele celule pozitive; eșantioane mici, nevalidate.
+
+Ce înseamnă pentru pașii următori (Academia): (1) baseline-ul de bătut e „aleator” și „generația existentă”, pe aceleași bare;
+(2) specialistul trebuie să prezică și CÂND să nu intre (cash a bătut tot: 0 pb); (3) trebuie context/regim în intrări (M5) și
+factorul comun separat de selecție (M4); (4) mai mult istoric înainte de orice concluzie.
+
+Statut: IMPLEMENTAT ÎN COD ✔ · TESTAT SINTETIC ✔ (tests/test_comp_01.py, 6 verificări) · TESTAT PE REPLAY REAL ✔ (cifrele de mai sus) ·
+VERIFICAT PE STAȚIE ✘ (în curs) · VALIDAT STATISTIC ✘ (negativ deocamdată).
