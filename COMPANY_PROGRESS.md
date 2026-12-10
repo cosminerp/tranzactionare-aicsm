@@ -187,3 +187,57 @@ al firmei”): 94 de decizii pe fiecare cont, marcaj la zi; regula simplă 9.714
 −208,08; comisioane 51,14; finanțare +20,07; 322 de execuții; 13 poziții); candidatul 10.757,71 USD (scădere −157,63; realizat
 +497,65; comisioane 34,61; finanțare +277,50; 267 de execuții; 8 poziții). Finanțarea candidatului vine aproape toată din IOTX,
 NATGAS și ZIG, cu rate orare de zeci de pb — de verificat (P2b). Perioada e aproape toată reluare: nu e dovadă.
+
+**Mandatul 04 §6, pagina CEO (P5 [RADAR]) — verificat pe stație, 10.12 22:21 (ora României):**
+- Cele trei părți sunt instalate.
+  - Prima vedere: 8d6d15a9c592, rularea 21.
+  - Clic pe instrument și pe birou: 42687cf0e2fd, instalat la 22:11:03 cu toate cele 132 de suite trecute pe Windows; „merge bine” la 22:21:07.
+- Pe copia stației de la 22:16:
+  - 191 de instrumente cu clic. Fiecare fișă arată cine a propus, soarta fiecărei idei (redusă de CIO / CRO, compensată etc.), poziția înainte și după, și costul așteptat față de cel obținut, desfăcut pe cauze.
+  - Costul explicat: firmă 332/332 poziții (198,37 → 201,75 USD), primar 42/42 tranzacții (98,63 → 94,14 USD). DB = API 746/746.
+  - 20 de birouri cu clic, 200 de roluri. Pe fiecare rol: martorul, varianta care conduce, zilele mature, ultima ipoteză și decizia, ce lipsește. DB = API 366/366.
+  - Cel mult 4 zile mature din 14, 0 campioni promovați.
+- Firma e pe CASH din 10.12 10:00 („nicio idee cu avantaj net estimat pozitiv”). E un rezultat valid, nu o eroare.
+- Verdict: pagina de citire e completă și verificată. Nu e dovadă de avantaj (nedovedit).
+
+
+## Mandatele 05 și 06 — livrate și verificate pe stație, 10–11.12 (ora României)
+
+**Build:** Git `5da6f6d`; supraveghetorul a instalat `e23338626c8c` la 23:21:49 cu toate testele trecute pe Windows (o încercare
+anterioară, `9e05e6ba2982`, a fost respinsă la 22:44: firul de măsurare ținea deschisă baza temporară a unui test — corectat:
+firul pornește acum din motor, cu conexiuni scurte). Teste noi: `test_comp_06.py` (30 de verificări), `test_comp_07.py` (14).
+
+**05 „Cine urmează?” (`company/urmeaza.py`, reguli `urmeaza-1`).** Verificat în cod și pe adevăr cunoscut (sintetic): A precedă
+scăderea lui B cu două ore (relație activă la 3 h și 6 h, respinsă la 1 h; sensul invers nu anunță nimic), factorul comun simultan
+nu e declanșator, feedul înghețat dă „indisponibil”, zece preluări = o poveste, corecția de după T nu intră în prognoza de la T,
+două ținte în aceeași oră = egalitate declarată, „nimeni cu probabilitate suficientă”, repornire fără dubluri, prognozele de până
+la T identice bit cu bit când lumea de după T e alta.
+Reluare datată pe copia reală (cloud, 14 zile, 151 de piețe crypto): 1.302 mișcări, 866 de abțineri, 472 de relații active și
+26.911 respinse; 764 de ținte anunțate cu rezultat: 42% în sens, 43% INVERS, 16% nemișcate (obișnuit 32%); scor Brier pe
+prognozele cu relație 0,6577 față de 0,6735 al frecvențelor. Citire: relațiile prevăd că ținta se mișcă, nu încotro. Fără avantaj
+direcțional; nicio afirmație de profit.
+Pe stație (11.12 00:02–00:04): primul pas automat — 48 de bare de reluare, 91 de mișcări, 28.323 de prognoze și 28.323 de
+rezultate scrise, 92,9 s, 269 de relații active / 21.829 respinse. Reluarea avansează 48 de bare pe oră; prima prognoză în timp
+real apare după ce ajunge la zi (~7 ore). Acoperire: 151 de piețe (birourile C01–C04); acțiunile tokenizate sunt afară până la
+calendarul de sesiune verificat. Examen în timp real: 0 zile — tot ce e mai sus e reluare.
+Prima eroare explicată (reluare, emisă 27.11 03:00 UTC): BCH urcă 2,52% (1,27% propriu). Anunțat: PENDLE sus în 1 h cu 44%
+(obișnuit 27%) și NIGHT sus în 1 h cu 43% (obișnuit 26%). La termen: PENDLE a atins pragul de JOS în prima oră (−0,81%), NIGHT nu
+s-a mișcat. Primele care au urcat de fapt în ora următoare — WLD, ONDO, ADA, SOL, DOGE — nu aveau relație cu BCH: a fost o mișcare
+a întregii piețe pe care factorul comun (mediana) a prins-o doar pe jumătate. Nedeschis încă: reperele `leadlag` / dinamică
+proprie / numai știri, placebo, conturile-umbră cu și fără informație (U1–U3 în plan), știrea ca declanșator (U2).
+
+**06 „Stația de învățare”, prima livrare — numai măsurare (`company/statie.py`).** Verificat pe stația Windows:
+- Procesor Intel Xeon E5-1650 v4, 3,6 GHz, 6 nuclee / 12 fire; 63,9 GB RAM (46–50 GB liberi); Windows 11; Python 3.12.10 din `.venv`.
+- Placa video: Quadro M4000, 8 GB, driver 462.96; folosită 1–10% (numai de Windows), ~1 GB VRAM. PyTorch NU e instalat în
+  interpretorul aplicației → Kronos nu rulează; aplicația nu folosește placa deloc.
+- Biblioteci numerice: două OpenBLAS și două OpenMP, fiecare cu 12 fire (risc de supraîncărcare când rulează în paralel).
+- Primele 40 de minute: procesor total mediu 16%, p95 54%, maxim 84%; aplicația 2,4% (maxim 7%); memoria aplicației ≤ 653 MB.
+  Motorul NU e cel care ține procesorul la 89–97%; de confirmat pe 24 h (S1) dacă vârfurile vin din rulările de teste ale
+  supraveghetorului (≈ 20 de minute fiecare, aproape continuu azi) și din sesiunile orare.
+- Latențe din `contabilitate_performanta` (24 h): bucla p50 1,9 s / p95 2,2 s / p99 2,7 s; de la bară la decizie p50 10,6 s /
+  p95 35,7 s (5 bare); știri p50 12,6 s / p95 15,0 s.
+- **DISC: 4,2–4,7 GB liberi** — sub rezerva de 20 GB. Acesta e blocajul real pentru descărcări de modele și arhive.
+- Finanțare, din sursa oficială Kraken (publică): IOTX are și oficial 24 de ore peste 0,50%/h (maxim 1,05%/h); aplicația 26 de
+  ore (maxim 1,16%/h); abatere medie 0,0004%/h. NATGAS și ZIG ating exact ±0,50%/h, GBP ±0,10%/h, ETH coincide. Contracte liniare,
+  mărime 1. Concluzie: ratele mari sunt reale, nu o eroare de unitate; dacă se pot încasa la mărimea noastră rămâne nedovedit.
+Neverificat încă: tabelul înainte / după (cere 24 h), PyTorch / CUDA pe placă (cere spațiu pe disc), Kronos, restul §2–§5.
