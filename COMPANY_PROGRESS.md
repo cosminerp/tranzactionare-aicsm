@@ -179,3 +179,11 @@ a dat pentru candidat 10.241 cu altă regulă de alocare a ideilor reduse: difer
 (3) E reluare, nu examen prospectiv. Ambele registre se reconciliază (numerar = capital inițial + realizat − comisioane + finanțare).
 Rămas din §3: P2b în plan (loturi reale, verificarea ratelor de funding, stopul contului, contul politicii instalate și divergența,
 expunerea pe familie).
+
+
+**Mandatul 04 §3 (poziția țintă) — verificat pe stație, 10.12 20:07 (ora României):** instalat de supraveghetor cu toate testele
+trecute pe Windows; primul pas al contului firmei a rulat la 20:03. Din aplicația instalată (`/api/firma` și blocul „Contul virtual
+al firmei”): 94 de decizii pe fiecare cont, marcaj la zi; regula simplă 9.714,48 USD (cea mai mare scădere −352,28; realizat
+−208,08; comisioane 51,14; finanțare +20,07; 322 de execuții; 13 poziții); candidatul 10.757,71 USD (scădere −157,63; realizat
++497,65; comisioane 34,61; finanțare +277,50; 267 de execuții; 8 poziții). Finanțarea candidatului vine aproape toată din IOTX,
+NATGAS și ZIG, cu rate orare de zeci de pb — de verificat (P2b). Perioada e aproape toată reluare: nu e dovadă.
