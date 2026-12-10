@@ -69,3 +69,9 @@ coordonatorul de birou și contribuția cu/fără analist; registrul financiar a
 manifestul de maturizare pentru compania v1 (K3, `orchestration._evalueaza`); martorii separați selecție / direcție / intrare cu
 traiectorii întregi; intervalul final sigilat; costuri adverse 1,5× / 2×; managerul de poziții (K6) și OMS (K7); numărătorul din
 `Engine._gate_real`; worker separat de motor pentru antrenări grele (acum: fir al motorului, modele ușoare).
+
+**Verificat pe stație, 10.12 11:44 (ora României):** actualizarea `c80cccfd5758` instalată de supraveghetor la 11:41 cu toate testele
+trecute pe Windows. În aplicația reală (`/api/academie` și pagina „Compania AI”): 86 de bare, 130 din 200 de analiști au emis la
+ultima bară (10:00), 191.271 de prognoze din care 2.842 scrise înainte de rezultat (mediul shadow), 94 de modele învățate,
+154 de încercări retrase, 0 promovate, 0 cu influență; primul pas complet a durat 69 s; fără derulare orizontală.
+Rămâne de confirmat singur, la termen: scorul barelor shadow la maturizare și reluarea după repornire.
