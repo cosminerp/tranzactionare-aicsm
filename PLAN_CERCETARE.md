@@ -4,6 +4,48 @@ Sursa: `PROTOCOL_CERCETARE.md` (fișele B01–B20, arhitectura C, experimentele 
 Sesiunea orară ia PRIMUL punct nebifat, îl duce la capăt (cod + test + toate suitele), îl bifează aici cu data și cifra.
 Producția se schimbă doar prin laborator. Frecvența tranzacțiilor nu se taie.
 
+## MANDATELE 05 și 06 (Cosmin, 10.12 20:56 și 21:04) — PRIORITATE. Continuă 03 și 04; totul în umbră și simulare
+
+**05 „Cine urmează?”** — FĂCUT de sesiunea principală (10.12 ~22:00): `company/urmeaza.py` (reguli `urmeaza-1`, tabelele `uf_*`),
+rutele `/api/urmeaza`, `/api/urmeaza/eveniment`, `/api/urmeaza/relatie`, blocul „Cine urmează?” din „Compania AI”,
+`tests/test_comp_06.py` (30 de verificări pe adevăr cunoscut). Pornește singur la fiecare bară nouă (din `coordinator.pas`, în tranșe
+de 48 de bare). NU schimba `REGULI` fără versiune nouă; prognoza scrisă nu se rescrie (rezultatul e în `uf_rezultate`).
+Reluarea pe copia reală (14 zile, 151 de piețe): țintele anunțate au mers în sens 42%, INVERS 43%, nemișcate 16% (obișnuit 32%) —
+relațiile de acum prevăd CĂ ținta se mișcă, nu ÎNCOTRO. Nu e avantaj direcțional; nu promova nimic din ele.
+
+- [ ] **U1 [LAB]** Examenul complet din mandatul 05 §3: reperele lipsă (dinamica proprie a țintei + factorii comuni; `leadlag.py`; numai
+  știri), placebo (momente mutate, ținte permutate în aceeași familie), zile întregi blocate la reeșantionare, corecție pentru
+  comparații multiple pe versiune. Citește din `uf_prognoze` / `uf_rezultate` / `uf_baze`; nu rescrie nimic.
+- [ ] **U2 [ȘTIRI]** Știrea ca declanșator (acum doar atașată mișcării de preț): poveste nouă (`stiri_poveste`, prima recepție) →
+  eveniment `uf_evenimente` cu sursa „știre”, aceleași ținte și etichete; reper „numai știri”.
+- [ ] **U3 [CONT]** Conturile-umbră „cu informația” / „fără informație” (mandatul 05 §3): același capital, aceleași costuri și
+  limite ca `positions.py`; arată cât din avantajul brut rămâne după cost și întârziere (intrare la T + o bară).
+- [ ] **U4 [RADAR]** Pagina legăturii dintre două piețe (`/api/urmeaza/relatie` există: versiuni, episoade favorabile lângă
+  contraexemple) și controlul DB = API = UI pentru blocul „Cine urmează?”. Fără derulare orizontală la 1024 px.
+- [ ] **U5 [AI]** Familia de acțiuni tokenizate în pilot NUMAI după calendarul de sesiune verificat (deschis / închis pe bară);
+  până atunci rămân afară. Verifică de ce `SPCXX` e încadrat într-un birou crypto (C01–C04) în `registry.birou`.
+
+**06 „Stația de învățare”** — prima livrare FĂCUTĂ de sesiunea principală: `company/statie.py` (numai măsurare: procesor total /
+aplicație, memorie, disc, placa video prin `nvidia-smi`, PyTorch / CUDA în interpretorul aplicației, primele procese, finanțarea
+OFICIALĂ Kraken alături de tabela `funding`), ruta `/api/statie`, blocul „Stația de învățare”, `tests/test_comp_07.py` (14).
+NU instala și NU actualiza drivere / PyTorch pe stație fără o măsurătoare care o cere; păstrează varianta pe procesor.
+
+- [ ] **S1 [CONT]** După 24 h de măsurători (`st_masuratori`, `/api/statie`): tabelul „înainte” din mandatul 06 §6 în
+  COMPANY_PROGRESS.md (procesor total și al aplicației, p95, vârf RAM / VRAM, latența deciziei p50 / p95 / p99 din
+  `contabilitate_performanta.raport`). Abia apoi intervenții.
+- [ ] **S2 [CONT]** P0 din mandatul 06 §3: din `st_funding_oficial` (rata relativă oficială) recalculează în USD finanțarea IOTX /
+  NATGAS / ZIG din conturile firmei (`pm_*`) și spune dacă ratele aplicației peste ±0,50%/h (limita publicată de Kraken) există
+  și în sursa oficială. Ține cont de eticheta orei (studiul r20).
+- [ ] **S3 [LAB]** Kronos: din jurnal — instalat?, pe ce dispozitiv, câte simboluri primește / termină; apoi procesor vs placă pe
+  același lot (cu preprocesare), loturi 1 / 2 / 4 / 8. Verdict separat pentru viteză și pentru calitatea prognozelor.
+- [ ] **S4 [AI]** `neuronal.py`: profil; backend candidat PyTorch numai pe calculele dominante, aceleași intrări / ponderi /
+  pierdere, toleranțe declarate; activează ce e mai rapid pe fiecare sarcină (poate câștiga procesorul).
+- [ ] **S5 [ȘTIRI]** P3 din §3: ora publicării / recepției / reviziei pe fiecare sursă autorizată din `stiri_surse.py`.
+  ProsusAI/finbert are licență necomercială: NU se introduce. Fără servicii cu plată.
+- [ ] **S6 [RADAR]** „Ce învață acum” (§6) și fișa poziției dominante cu motivul și riscul în USD (§5: traseul recomandare →
+  țintă CIO → reducere CRO → execuție → poziție; ponderea în noționalul brut; pierderea la stop cu costuri; fără a schimba mărimea).
+- [ ] **S7 [CONT]** §5 cardul „Azi”: contul, modul, ora și instantaneul; referința și numitorul procentului (leagă de N2).
+
 ## MANDATUL 04 (Cosmin, 10.12 18:05) — continuă mandatul 03; PRIORITATE. Textul complet: `MANDAT_04.md`
 
 Ținta: o decizie de portofoliu repetabilă, explicabilă până la bani și comparată prospectiv cu cea mai bună regulă simplă.
@@ -14,15 +56,16 @@ FĂCUT de sesiunea principală (10.12 18:30): §3 „integritatea riscului” pe
 expunere, cu motivul scris); `versiune_limite(efective)` — amprenta include stopurile efectiv aplicate (1% și 3% dau versiuni
 diferite). Test: `tests/test_comp_04.py` (10 verificări).
 
-- [ ] **P1 [CONT]** Restul din §3 „integritatea riscului”: (a) portofoliul v2 (`orchestration`, apelul `evalueaza(intent, …, acum_ms=T)`
+- [x] **P1 [CONT]** Restul din §3 „integritatea riscului”: (a) portofoliul v2 (`orchestration`, apelul `evalueaza(intent, …, acum_ms=T)`
   fără pierderi) — dă-i registrul lui virtual și starea lui; necunoscut = fără creștere; (b) salvează pentru FIECARE verdict setul
   efectiv de limite (valori, sursa: certificate / proprietar, momentul), nu doar amprenta; (c) reconstituirea după repornire.
+  **Progres 10.12 17:25 UTC [CONT] (rularea 19), (a) + (b) + (c):** `finance.inregistreaza_candidat` (contul virtual independent al fiecărei politici v2, `comp_registru_candidati`, append-only, tranșe 10.000 / h) + `risk_control.stare_cont(model=…)`, `citeste_limite`, `limite_aplicate`, `scrie_verdict` → `comp_verdicte_risc` (append-only: valorile tuturor limitelor, sursa certificat / proprietar, ce ceruse proprietarul, setari.json + mtime + ora citirii, starea contului, intrările verdictului), `reconstituie_verdict`; `setari.json` necitit → ultimul set salvat (nu cel certificat). Test `test_cont_18.py` (19 verificări). Copia reală, reluarea v2: verdicte judecate din contul lor 0 → 279/279, cu setul complet de limite 0 → 279/279, reconstituite identic 279/279, verdicte schimbate 0/279 (7 = 7 poziții v2). Sintetic: v2-h6 cu −4% azi aprobat → veto; registrul necitit → veto „necunoscută”; repornire fără setari.json: 3% → 2% (ultimul set). Statut: IMPLEMENTAT ÎN COD, TESTAT SINTETIC, TESTAT PE REPLAY REAL (128/128 de suite pe codul unit cu 8d6d15a9c592); VERIFICAT PE STAȚIE: după încărcare (r20); VALIDAT STATISTIC: nu se aplică. Notă pentru P2b (c): `stare_cont(model=…)` + `citeste_limite` sunt reutilizabile pentru stopul contului firmei. **Bifat 10.12 18:45 UTC [CONT] (r20):** încărcat la 18:12, instalat în d0ceca6f2c91 (18:35:00), „merge bine” la 18:45:06. Copia de la 17:53 (94 de bare, reluare v2 de la zero, vechi → nou): judecate din contul lor 0 → 282/282, cu setul complet de limite 0 → 282/282, reconstituite identic 282/282, verdicte schimbate 0/282, 8 = 8 poziții v2. Pe stație (18:43): `comp_registru_candidati` 8 rânduri (v2-h6: 2 poziții, equity 10.003,46, abatere 8,9e-16); `comp_verdicte_risc` se umple de la prima bară de decizie nouă. 129/129 de suite.
 - [x] **P2** §3 „poziția țintă” — FĂCUT de sesiunea principală (10.12 18:50): `company/positions.py` (`decide`, `marcheaza`, `reconciliaza`,
   `pas`, `sumar`), tabelele `pm_*`, ruta `/api/firma`, blocul „Contul virtual al firmei”, `tests/test_comp_05.py` (27 de verificări cu
   toate criteriile de recepție). Două conturi virtuale (10.000 USD fiecare): `firma:regula-simpla` (coord-ctl-1) și `firma:candidat`
   (coord-g1), alimentate din `acad_decizii`, marcate la piață la fiecare bară. NU schimba `LIMITE` / `COMISION` fără versiune nouă.
 - [ ] **P2b [CONT]** Ce a rămas din §3: (a) loturile minime și multiplicatorii reali ai contractelor Kraken (acum lot implicit 1e-6,
-  contracte liniare în USD); (b) VERIFICĂ ratele din `funding`: contul candidatului încasează +259 USD finanțare în 4 zile pe 10.000 USD, pe câteva piețe cu rate orare foarte mari — sunt reale și încasabile, sau o eroare de unitate?; (c) pierderea zilnică /
+  contracte liniare în USD); (b) VERIFICĂ ratele din `funding`: contul candidatului încasează +259 USD finanțare în 4 zile pe 10.000 USD, pe câteva piețe cu rate orare foarte mari — sunt reale și încasabile, sau o eroare de unitate?; **Studiu 10.12 r20 [CONT]:** NU e o eroare de unitate: intervalele de 1 h sunt 99,3%, BTC are ≈ +2,1%/an, tickerul și istoricul dau mediana 0,99, iar semnul e corect. Ratele mari sunt reale (IOTX −0,5…−0,9%/h, GBP −0,1%/h plafonat, ZIG, NATGAS). GBP (822 USD interes deschis, 221 volum), ZIG (1,9k) și CSPR (7,1k) nu se pot încasa la 1.000 USD. Pe stație, v2-h6: funding +17,17 față de brut −10,49 USD. Urmează: capacitatea (noțional / interes deschis, volum 24 h) în raport, fără să taie tranzacții, și eticheta orei (rata din fotografia barei T = rata pe care istoricul o etichetează T + 1 h); (c) pierderea zilnică /
   totală a contului firmei ca stop la CRO-ul lui (acum doar plafoanele și starea necunoscută); (d) contul pentru politica instalată
   (v1 / v2) și rularea în paralel cu explicarea primei divergențe; (e) expunerea pe familie și riscul comun BTC în `sumar`.
 - [ ] **P3 [CONT]** §4 costul execuției pe fiecare ordin simulat: cost de întârziere și cost de execuție în pb (formulele din mandat),
@@ -31,9 +74,25 @@ diferite). Test: `tests/test_comp_04.py` (10 verificări).
   de regula cost/finanțare (+25,0 pb pe poziție în E1), CASH, regula simplă, martorii aleatori (1.000 de traiectorii, nu 200);
   E07/E01/E03 în sesiune și în afara ei (extinde N3; refolosește candidatul „sesiune” din A2 dacă există); contribuția marginală cu /
   fără birou, afișată separat de contribuțiile contabile. Metrica: diferența de P&L net zilnic la capital inițial identic.
+  **Progres 10.12 20:45 [LAB] (rularea 26–27), părțile 1 și 2:** `pariuai/validare_atributie.py` (p4-1 → p4-2), rulat din `laborator._p4_pas` o dată pe bară; fotografia în `lab_atributie` (append-only); teste `test_lab_24.py` și `test_lab_25.py`. Ce acoperă: martorul, g1, regula cost/funding, CASH și 3 × 1.000 de traiectorii (activ, direcție și politica întreagă, cu abținerea); execuția separat de selecție (cost 1×, 1,5×, 2×); E07/E01/E03 în sesiune și în afara ei; birourile; scăderea marcată orar la mijloc. Cifra (reluare, 4 zile): g1 − martor +272,97 USD/zi [47,11; 498,84]; g1 − cost/funding −26,82 [−106,26; 52,62]; față de politica aleatoare, g1 e la percentila 97,1 (LCB −9,45) și martorul la 2,0; scăderea g1 2,67% realizat → 7,53% orar. Statut: IMPLEMENTAT ✔, TESTAT SINTETIC ✔, REPLAY REAL ✔, VERIFICAT PE STAȚIE după instalare (p4-1 instalat în d0ceca6f2c91), VALIDAT STATISTIC ✘ (4 din 14 zile, toate din reluare). Rămâne: realocarea CRO în contrafactualul fără birou.
 - [ ] **P5 [RADAR]** §6 pagina CEO: „cât avem acum, ce risc avem, ce a adăugat AI față de regula simplă, cât ne-a costat execuția”;
   contul primar, contul virtual al firmei și experimentele pe cohorte separate vizual; clic pe instrument / birou / limita de risc
   (valorile efectiv aplicate — vezi `versiune_limite(efective)`); lipsurile de date și starea workerului. Tema TEMA-2, fără derulare orizontală.
+  **Progres 10.12 19:08 [RADAR] (rularea 21), partea întâi — prima vedere:** `radar_ceo_vedere.py` + `/api/ceo/vedere` + 3 coloane în „Pagina CEO”
+  (contul primar · contul virtual al firmei · cohortele coord-g1 / coord-ctl-1) × cele 4 întrebări, fiecare cu contul, modul, perioada, ora și
+  sursa; „lipsă” cu motivul; clic pe „Ce risc avem” = limitele efective (proprietar / CRO, versiunea = cea de la ultimul verdict); workerul
+  academiei; DB = API 8/8, UI = API 12/12. Cifra (copia de la 16:37 UTC): celule cu valoare 4/12 → 12/12, cu cont / mod / perioadă / oră
+  0/12 → 12/12, „AI față de regula simplă” 0/3 → 3/3. Arată: ansamblul −81,4 pb/tranz. față de „Impuls 6 h”; compania − „top 2 + 2”
+  −971,5 pb (nedovedit); coord-g1 − coord-ctl-1 +1.037 pb pe 1.118 perechi (nedovedit), dar regula cost/funding din E1 bate coord-g1.
+  Test `test_radar_19.py`. Rămân: clic pe instrument și pe birou (rularea 22).
+  **Progres 10.12 20:30 [RADAR] (rularea 22), partea a doua — clic pe instrument (GATA, neîncărcat: garda; `radar_gata\rularea22`):**
+  `radar_ceo_instrument.py` + `/api/ceo/instrumente` + `/api/ceo/instrument` + rândul „Instrumente (clic)” și fișa în 3 coloane. Firma: soarta
+  fiecărei idei (pe margine / compensată / dublură / neales / aleasă / redusă de CIO cu plafonul care a legat / redusă sau blocată de CRO),
+  CIO refăcut = registrul 81/81 bare; poziția înainte / după (6 tranșe), rotația v1 față de netă; costul așteptat (16 pb + spreadul cotat)
+  față de obținut, pe cauze. Primar: același cost pe execuții + abaterea de la formula brokerului. Cohortele: ultima decizie g1 / ctl.
+  Cifra (copia de la 17:38 UTC): instrumente cu clic 0 → 191; idei cu soartă 0 → 3.078; cost explicat firmă 0 → 332/332 (198,37 → 201,75 USD,
+  +3,38 = spreadul la ieșire +3,75, încrucișat −0,24, comision −0,13), primar 0 → 40/40 (94,17 → 90,52 USD; 23/80 execuții abătute de la
+  formulă); rotația v1 102.836,94 față de netă 94.636,48 USD (−8,0%); DB = API 1.807/1.807. Test `test_radar_20.py`. Rămâne: clic pe birou.
 
 ## MANDATUL 03 (Cosmin, 10.12 17:07) — PRIORITATE peste tot ce urmează. Textul complet: `MANDAT_03.md`
 
@@ -282,6 +341,7 @@ Rezultatul: 94% din poziții au ieșit pe stop, cu o medie de -3,3%. E o singur�
   - minimum 30 de zile.
   Cu un avantaj mare, poarta se poate deschide mai repede; cu unul mic, durează mai mult. Raportul arată zilnic cât mai lipsește. **Bifat 9.12 20:05 [LAB]:** `validare_poarta.py`, apelat din `engine._gate_real` și din raportul orar pe braț. Condițiile: P1 30 de zile; P2 LCB 95% (bootstrap staționar pe blocuri de 5 zile); P3 aceeași limită, valabilă la verificarea zilnică (secvență de încredere); P4 DSR ≥ 0,95 cu toate încercările din registru; P5 o creștere și o scădere a pieței (7 zile, BTC ±2%) trecute cu profit; limitele 3% / 10% active. Rândurile protocolului (90 de zile, 620 de tranzacții, MDD < 7%) rămân. „Cât mai lipsește” se arată zilnic (în setări, în `poarta_real` și pe fiecare braț). Simulare pe 3.000 de conturi, verificate zilnic un an: deschideri din noroc 5,5% → 0,2%; un avantaj de 0,3%/zi (Sharpe ~5,7) se deschide într-un an în 94,1% → 87,7% din cazuri. Pe copia live: verificări 5 → 9; LCB „—” → −0,858%/zi; DSR cu N 2 → 79; „la avantajul de acum (−0,513%/zi) nu se deschide”. Instalat în b17379ad2473 (17:55 UTC), „merge bine” la 18:05. Test `test_lab_10.py`.
 - [ ] **U8 [AI] Tranzacții „în minte”, la scară.** Fiecare predicție orară, pe fiecare piață (~4.000 pe zi), se evaluează după 6 h ca tranzacție virtuală, pe mijloc și după costuri, și intră în învățarea rapidă de la U2. Pozițiile de studiu și laboratorul rămân. Tranzacțiile reale ale simulării măsoară în plus execuția (spread, umplere, funding).
+  **Progres 10.12 19:11 [AI] (rularea 36), gata în `ai_gata\rularea36\`, NEÎNCĂRCAT (garda):** `pariuai/tranzactii_minte.py` + 10 rânduri în `brain.py`; test `test_ai_34.py`. Fiecare predicție (|s| > 0,05) a fiecărei voci, pe fiecare piață = tranzacție virtuală cu netul scenariului `lab_scenarii` (h 6: mijloc, comision, alunecare, spread, funding realizat); scorul pe bară (72 h, jumătate 24 de bare) → ponderi U8, care intră în decizie numai prin poartă (7 zile walk-forward, t ≥ 2, fără mai puține piețe de studiu). Cifra pe copia reală: tranzacții virtuale în învățare 0 → 26.076 în 24 h; ponderile U8 față de ansamblul care a decis: −43,1 = −43,1 pb pe bară (+0,04, t 0,06, 62 de bare) → poarta închisă, decizia neschimbată. Toate vocile pierd ~costul cu aceeași înclinare „scade”: ponderile nu pot repara alegerea.
 
 ## P0 — fundația (întâi astea, în ordine)
 

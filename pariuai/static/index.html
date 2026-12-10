@@ -321,6 +321,11 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="acDc" class="acdc mut">—</div>
     <h2 class="cph">Contul virtual al firmei <span id="fmH" class="mut"></span></h2>
     <div id="fmBox" class="acdc mut">—</div>
+    <h2 class="cph">Cine urmează? <span id="ufH" class="mut"></span></h2>
+    <div id="ufBox" class="acdc mut">—</div>
+    <div id="ufDet" class="acdc" style="display:none"></div>
+    <h2 class="cph">Stația de învățare <span id="stH" class="mut"></span></h2>
+    <div id="stBox" class="acdc mut">—</div>
     <h2 class="cph">Lanțul unei decizii <span class="mut" title="Orice bară a oricărui birou: ce a spus fiecare analist și cum a ieșit votul lui, candidații coordonatorului cu netul realizat, ce a propus CIO, ce a aprobat CRO și rezultatul. Numai citire, din registrele acad_* și lab_scenarii.">(analiști → coordonator → CIO → CRO → rezultat · orice bară)</span> <span id="lnVer" class="acver" title="Controlul lanțului: decizia de control refăcută din prognozele scrise înainte de emiterea ei, cu aceeași regulă; rezultatul refăcut din etichetele lab_scenarii; cifrele din pagină citite înapoi și comparate cu API. Clic = detalii." onclick="lnVerT()"></span></h2>
     <div class="lnbar"><span class="mut">Biroul</span><select id="lnDesk" onchange="lnLoad(this.value,null)"></select><span class="mut">bara</span><button title="bara mai veche" onclick="lnPas('mai_veche')">‹</button><select id="lnBar" onchange="lnLoad(LN_DESK,+this.value)"></select><button title="bara mai nouă" onclick="lnPas('mai_noua')">›</button><label class="mut"><input type="checkbox" id="lnIntr" onchange="lnLoad(LN_DESK,null)">numai barele cu intrare</label><span id="lnH" class="mut"></span></div>
     <div id="lnVerD" style="display:none"></div>
@@ -2003,6 +2008,71 @@ async function loadFirma(){
   }catch(e){ console.error(e); $('fmBox').textContent='Contul firmei nu poate fi citit acum.'; }
 }
 loadFirma(); setInterval(loadFirma, 120000);
+/* ---------- Cine urmează? (company/urmeaza.py; numai citire din /api/urmeaza) ---------- */
+const ufS = s=>esc(String(s).split('/')[0]);
+const ufD = d=>d===1?'<span class="up">sus</span>':'<span class="dn">jos</span>';
+function ufRez(a){ const r=a.rezultat; if(!r) return `<span class="mut">scadență ${acT(a.scadenta)}</span>`;
+  if(r.clasa===9) return '<span class="warn">rezultat indisponibil</span>'; if(r.clasa===3) return '<span class="warn">ambele praguri în aceeași oră</span>';
+  if(r.clasa===0) return '<span class="warn">nu s-a mișcat</span>';
+  return r.clasa===a.directie?`<span class="up">a urmat, în ora ${r.prima_ora}</span>`:`<span class="dn">a mers invers, în ora ${r.prima_ora}</span>`; }
+async function loadUrm(){
+  try{ const F = await get('/api/urmeaza?n=14'); const box=$('ufBox');
+    if(!F.pornit){ box.textContent = F.mesaj||'Încă fără date.'; return; }
+    const v=F.versiune_relatii||{}, X=F.examen_prospectiv, T=F.examen_tot, pc=(a,b)=>b?fmt(100*a/b,0)+'%':'—';
+    $('ufH').innerHTML = `· ${F.puls.piete||'—'} piețe crypto · ${v.active||0} relații active, ${v.respinse||0} respinse · ultima prognoză ${F.ultima_prognoza?acT(F.ultima_prognoza):'—'} · următoarea maturizare ${F.urmatoarea_maturizare?acT(F.urmatoarea_maturizare):'—'}`;
+    const ex = (E,nume)=>{ const a=E.afisate; return `<tr><td><b>${nume}</b><br><span class="mut sm">${E.zile_declansatoare||0} zile · ${E.declansatoare||0} mișcări · ${E.abtineri||0} abțineri</span></td>`+
+      `<td class="num">${a.afisate}</td><td class="num">${pc(a.in_sens,a.afisate)}<br><span class="mut sm">obișnuit ${pc(a.obisnuit_asteptat,a.afisate)}</span></td>`+
+      `<td class="num">${pc(a.invers,a.afisate)}</td><td class="num">${pc(a.fara_miscare,a.afisate)}</td>`+
+      `<td class="num">${E.pe_relatii.brier_relatii!=null?fmt(E.pe_relatii.brier_relatii,4)+' / '+fmt(E.pe_relatii.brier_frecvente,4):'—'}</td></tr>`; };
+    const rows = F.evenimente.map(e=>{ const cine = e.abtinere ? '<span class="mut">nimeni cu probabilitate suficientă</span>' :
+        e.afisate.map(a=>`<b>${ufS(a.tinta)}</b> ${ufD(a.directie)} în ${a.h} h · ${fmt(100*a.p,0)}% <span class="mut sm">(obișnuit ${fmt(100*a.obisnuit,0)}%)</span> → ${ufRez(a)}`).join('<br>');
+      return `<tr style="cursor:pointer" onclick="ufEv('${esc(e.event_id)}')"><td>${acT(e.t_emitere)}<br><span class="mut sm">${e.provenienta==='shadow_prospectiv'?'în timp real':'reluare'}</span></td>`+
+        `<td><b>${ufS(e.sursa)}</b> <span class="${e.sens>0?'up':'dn'}">${sg(e.rezidual_pb/100,2)}%</span><br><span class="mut sm">${e.stiri.length?esc(e.stiri[0].titlu.slice(0,60)):'cauză necunoscută'}</span></td><td>${cine}</td></tr>`; }).join('');
+    box.innerHTML = `<table><tr><th>Examen</th><th>Ținte anunțate cu rezultat</th><th>Au mers în sens</th><th>Au mers invers</th><th>Nu s-au mișcat</th><th>Scor Brier: relații / frecvențe</th></tr>${ex(X,'În timp real')}${ex(T,'Cu tot cu reluare')}</table>`+
+      `<table><tr><th>Emisă la</th><th>Cine s-a mișcat</th><th>Cine urmează, în ce sens, în cât timp → ce s-a întâmplat</th></tr>${rows}</table>`+
+      `<span class="mut sm">${esc(F.nota)} O mișcare = abatere proprie de cel puțin ${fmt(F.reguli.prag_soc_z,1)} volatilități față de restul pieței. Scor Brier: mai mic = mai bine. Clic pe un rând = toate relațiile folosite și cine s-a mișcat de fapt primul.</span>`;
+  }catch(e){ console.error(e); $('ufBox').textContent='„Cine urmează?” nu poate fi citit acum.'; }
+}
+async function ufEv(id){ const box=$('ufDet'); box.style.display='block'; box.textContent='…';
+  try{ const D = await get('/api/urmeaza/eveniment?id='+encodeURIComponent(id)); const e=D.eveniment; const cl={0:'nu s-a mișcat',1:'sus',2:'jos',3:'ambele praguri',9:'indisponibil'};
+    const rel = D.relatii_folosite.map(r=>`<tr><td><b>${ufS(r.tinta)}</b></td><td class="num">${r.h} h</td><td class="num">${fmt(100*r.p_sus,0)}% <span class="mut sm">(${fmt(100*r.b_sus,0)}%)</span></td><td class="num">${fmt(100*r.p_jos,0)}% <span class="mut sm">(${fmt(100*r.b_jos,0)}%)</span></td><td class="num">±${fmt(r.prag_pb/100,2)}%</td><td>${r.clasa==null?'<span class="mut">în așteptare</span>':cl[r.clasa]+(r.prima_ora?' · ora '+r.prima_ora:'')}</td></tr>`).join('');
+    const mis = D.primele_miscate_6h.map(m=>`<b>${ufS(m.tinta)}</b> ${cl[m.clasa]} în ora ${m.prima_ora}${m.cu_relatie?'':' <span class="mut sm">(neanunțat)</span>'}`).join(' · ');
+    box.innerHTML = `<b>${ufS(e.sursa)}</b> ${e.sens>0?'a urcat':'a scăzut'} ${fmt(Math.abs(e.r_pb)/100,2)}% în ora încheiată la ${acT(e.t_emitere)} (din care piața: ${sg(e.factor_pb/100,2)}%, propriu: ${sg(e.rezidual_pb/100,2)}%). ${esc(e.explicatie)}. `+
+      `Ținte posibile: ${e.n_tinte}; scoase pentru că se mișcaseră deja: ${e.n_deja}; fără date: ${e.n_fara_date}. ${e.abtinere?esc(e.motiv||''):''}`+
+      (rel?`<table><tr><th>Ținta</th><th>Termen</th><th>Șansă sus (obișnuit)</th><th>Șansă jos (obișnuit)</th><th>Prag</th><th>Rezultat</th></tr>${rel}</table>`:'')+
+      `<div>${D.maturizat_6h?('Primele care s-au mișcat în 6 h: '+(mis||'nimeni')+(D.egalitate_la_prima_ora?' — <span class="warn">egalitate la prima oră</span>':'')):'Rezultatul la 6 h vine la '+acT(D.scadenta_6h)+'.'}</div>`+
+      `<button onclick="$('ufDet').style.display='none'">închide</button>`;
+  }catch(err){ box.textContent='Detaliile nu pot fi citite acum.'; }
+}
+loadUrm(); setInterval(loadUrm, 120000);
+/* ---------- Stația de învățare (company/statie.py; numai citire din /api/statie) ---------- */
+async function loadStatie(){
+  try{ const S = await get('/api/statie'); const box=$('stBox');
+    if(!S.pornit){ box.textContent = S.mesaj||'Încă fără date.'; return; }
+    const h=(S.hardware||{}).valoare||{}, g=h.gpu||{}, t=h.torch||{}, o=S.ultima_ora||{}, z=S.ultimele_24h||{}, a=S.acum||{}, n1=(x,d=0)=>x==null?'—':fmt(x,d);
+    const cpu = Array.isArray(h.cpu)?h.cpu[0]:h.cpu;
+    $('stH').innerHTML = `· ${cpu?esc(cpu.Name)+' · '+cpu.NumberOfCores+' nuclee / '+cpu.NumberOfLogicalProcessors+' fire':esc(h.procesor||'procesor necunoscut')} · măsurat la ${a.ts?acT(a.ts):'—'}`;
+    const gpu = !g.exista ? `<span class="warn">placa video nu răspunde (${esc(g.motiv||'')})</span>` :
+      `<b>${esc(g.model)}</b>, driver ${esc(g.driver)}, ${n1(g.vram_total_mb)} MB · PyTorch: `+(t.torch==null?'<span class="warn">neinstalat în interpretorul aplicației</span>':
+        `${esc(t.torch)} · CUDA ${t.cuda?'<span class="up">disponibilă</span>':'<span class="warn">indisponibilă</span>'}`+
+        (t.eroare_kernel_gpu?` · <span class="dn">calculul pe placă eșuează: ${esc(t.eroare_kernel_gpu.slice(0,90))}</span>`:'')+
+        (t.gpu_matmul_ms!=null?` · probă: placă ${fmt(t.gpu_matmul_ms,1)} ms față de procesor ${n1(t.cpu_matmul_ms,1)} ms`:''));
+    const rnd=(nume,d)=>`<tr><td><b>${nume}</b><br><span class="mut sm">${d.minute||0} minute măsurate</span></td><td class="num">${n1(d.cpu_total_mediu)}%<br><span class="mut sm">p95 ${n1(d.cpu_total_p95)}% · max ${n1(d.cpu_total_max)}%</span></td>`+
+      `<td class="num">${n1(d.cpu_app_mediu)}%<br><span class="mut sm">max ${n1(d.cpu_app_max)}%</span></td><td class="num">${n1(d.ram_liber_min_gb,1)} GB<br><span class="mut sm">aplicația max ${n1(d.ram_app_max_mb)} MB</span></td>`+
+      `<td class="num">${n1(d.gpu_util_mediu)}%<br><span class="mut sm">max ${n1(d.gpu_util_max)}% · VRAM max ${n1(d.vram_max_mb)} MB</span></td><td class="num">${n1(d.disc_liber_min_gb,0)} GB</td></tr>`;
+    const P=(S.procese||{}).valoare, top = P?P.top.slice(0,6).map(x=>`${x.pid===P.pid_aplicatie?'<b>':''}${esc(x.nume)}${x.pid===P.pid_aplicatie?' (aplicația)</b>':''} ${fmt(x.cpu_pct,1)}%`).join(' · '):'se măsoară (prima citire după 10 minute)';
+    const F=(S.funding_oficial||{}).valoare; let fund='Finanțarea oficială Kraken: prima comparație vine în prima oră de la pornire.';
+    if(F){ fund = '<table><tr><th>Instrument</th><th>Ore comparate</th><th>Media: aplicație / Kraken oficial</th><th>Maxim: aplicație / oficial</th><th>Ore peste limita Kraken de 0,50%/h</th><th>Abatere medie</th></tr>'+
+      Object.entries(F.instrumente).map(([s,d])=>d.eroare?`<tr><td><b>${ufS(s)}</b></td><td colspan="5" class="warn">${esc(d.eroare)}</td></tr>`:
+        `<tr><td><b>${ufS(s)}</b></td><td class="num">${d.ore_comparate}</td><td class="num">${sg(d.media_aplicatie_pb/100,4)}% / ${sg(d.media_oficial_pb/100,4)}%</td><td class="num">${n1(d.max_aplicatie_pb/100,3)}% / ${n1(d.max_oficial_pb/100,3)}%</td>`+
+        `<td class="num ${d.ore_aplicatie_peste_plafon?'dn':''}">${d.ore_aplicatie_peste_plafon} aplicație · ${d.ore_oficial_peste_plafon} oficial</td><td class="num">${n1(d.abatere_medie_pb/100,4)}%</td></tr>`).join('')+'</table>'; }
+    box.innerHTML = `<div>Placa video: ${gpu}</div>`+
+      `<table><tr><th>Perioada</th><th>Procesor, tot calculatorul</th><th>Procesor, aplicația</th><th>Memorie liberă (minim)</th><th>Placa video</th><th>Disc liber</th></tr>${rnd('Ultima oră',o)}${rnd('Ultimele 24 h',z)}</table>`+
+      `<div>Cine consumă procesorul (ultimele 10 minute, din tot calculatorul): ${top}</div>${fund}`+
+      `<span class="mut sm">Numai măsurare: nu instalează nimic și nu schimbă drivere. ${S.disc&&S.disc.sub_prag?'<span class="dn">Disc sub rezerva de '+S.disc.rezerva_minima_gb+' GB.</span>':''}</span>`;
+  }catch(e){ console.error(e); $('stBox').textContent='Stația nu poate fi citită acum.'; }
+}
+loadStatie(); setInterval(loadStatie, 120000);
 
 
 /* ---------- [RADAR] A7 partea a doua: lanțul unei decizii de birou (analiști → coordonator → CIO → CRO → rezultat), pe orice bară ----------

@@ -376,6 +376,35 @@ def create_app(engine) -> FastAPI:
         from .company import positions
         return _safe(lambda: positions.sumar(engine.store.path))
 
+    @app.get("/api/statie")
+    def statie_sumar():  # măsurătorile stației (company/statie.py), numai citire
+        from .company import statie
+
+        def f():
+            d = statie.sumar(engine.store.path)
+            try:
+                from . import contabilitate_performanta as cp
+                d["performanta_24h"] = cp.raport(engine.store, ore=24)
+            except Exception as e:  # noqa: BLE001
+                d["performanta_24h"] = {"eroare": repr(e)[:200]}
+            return d
+        return _safe(f)
+
+    @app.get("/api/urmeaza")
+    def urmeaza_sumar(n: int = 40):  # „Cine urmează?” (company/urmeaza.py), numai citire
+        from .company import urmeaza
+        return _safe(lambda: urmeaza.sumar(engine.store.path, n=max(1, min(int(n), 200))))
+
+    @app.get("/api/urmeaza/eveniment")
+    def urmeaza_eveniment(id: str):
+        from .company import urmeaza
+        return _safe(lambda: urmeaza.eveniment(engine.store.path, id))
+
+    @app.get("/api/urmeaza/relatie")
+    def urmeaza_relatie(sursa: str, sens: int, tinta: str, h: int):
+        from .company import urmeaza
+        return _safe(lambda: urmeaza.relatie(engine.store.path, sursa, sens, tinta, h))
+
     @app.get("/api/academie/evenimente")
     def academie_evenimente(pagina: int = 0, pe_pagina: int = 50):
         return _safe(lambda: academy_read.evenimente(engine.store.path, pagina, pe_pagina))
