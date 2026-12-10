@@ -12,6 +12,7 @@ import requests
 
 from .stiri_surse import SURSE, Cititor, surse_yahoo
 from .stiri_gdelt import Rotatie
+from .stiri_bing import Rotatie as RotatieBing
 
 RSS_FEEDS = [(nume, url) for nume, url, _, _ in SURSE]  # lista completă (cu intervale și filtre): stiri_surse.SURSE
 
@@ -196,6 +197,7 @@ class NewsBrain:
         self._ton_cache = {}
         self.cititor = Cititor()
         self.gdelt = Rotatie()  # (rularea 15) căutarea GDELT după numele monedelor fără acoperire în fluxuri
+        self.bing = RotatieBing()  # (rularea 17) aceeași căutare în Bing News (GDELT răspunde 429 din 10.12)
         try:
             self._repara_ora_rss()
         except Exception:
@@ -250,10 +252,15 @@ class NewsBrain:
     # ---------- colectare ----------
     def fetch_rss(self) -> list:
         """Toate fluxurile (stiri_surse.SURSE + Yahoo pe simbolurile xStocks), în paralel, cu limită de timp,
-        plus un grup GDELT pe rând (stiri_gdelt), niciodată două cereri GDELT deodată."""
+        plus un grup GDELT pe rând (stiri_gdelt), niciodată două cereri GDELT deodată, și un grup Bing News pe rând
+        (stiri_bing, rularea 17)."""
         surse = SURSE + surse_yahoo(self.base_to_symbol.keys())
         try:
             surse = surse + self.gdelt.surse(self.base_to_symbol.keys(), ocupat=self.cititor.in_curs("GDELT"))
+        except Exception:
+            pass
+        try:  # (rularea 17) un grup Bing News pe rând, niciodată două cereri Bing deodată
+            surse = surse + self.bing.surse(self.base_to_symbol.keys(), ocupat=self.cititor.in_curs("Bing"))
         except Exception:
             pass
         items, chei = self.cititor.citeste(surse)

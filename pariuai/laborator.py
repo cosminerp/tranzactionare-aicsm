@@ -25,6 +25,7 @@ import pandas as pd
 
 from . import experiment_scenarii
 from . import validare
+from . import validare_oportunitati
 from .config import DATA_DIR
 from .risk import stop_distance
 
@@ -366,10 +367,15 @@ class Laborator:
         self._triere = []  # ultima triere de promovare: strategiile triate și verdictul validării
         self._scen = {}  # M3: ultimul pas al motorului de scenarii virtuale și raportul lui
         self._m8 = {}  # M8: raportul brațelor conduse de rețele (recalculat o dată pe bară)
+        self._opp = {}  # prima măsurătoare a protocolului: oportunitățile pereche (recalculată o dată pe bară)
         try:
             validare.asigura_registru(store)
         except Exception as e:
             store.log(f"Laboratorul nu a putut crea registrul încercărilor: {e}", "warn")
+        try:
+            validare_oportunitati.asigura(store)
+        except Exception as e:
+            store.log(f"Laboratorul nu a putut crea tabelul universurilor (lab_univers): {e}", "warn")
         self._load()
         if not self.store.query("SELECT 1 FROM lab_strategii WHERE id='productie'"):
             self._insert("productie", "Producție (setările de acum)", {}, "productie")
@@ -485,7 +491,8 @@ class Laborator:
                 self.ensure_experiments(settings)
             except Exception as e:
                 self.store.log(f"Laboratorul nu a putut înregistra experimentele: {e}", "warn")
-        for strat in self.strategies(settings):
+        strats = self.strategies(settings)
+        for strat in strats:
             acc = self.state.setdefault(strat["id"], {"cash": START_EQ, "pos": {}, "h_units": 0.0, "h_entry": 0.0,
                                                      "peak": START_EQ, "zi": None, "zi_start": START_EQ, "pauza": None,
                                                      "stop_total": 0})
@@ -497,7 +504,8 @@ class Laborator:
                     self.store.log(f"Laboratorul: strategia „{strat['nume']}” a sărit bara: {e}", "warn")
                 continue
         self._step_study(B, D, ts, settings, spreads, regime)
-        self._scenarii_pas()
+        self._scenarii_pas(ts)
+        self._oportunitati_pas(ts, D, spreads, btc, strats)
         try:
             self._m8 = self.m8_raport()
         except Exception as e:
@@ -507,11 +515,38 @@ class Laborator:
         self.last_bar = ts
         self._save()
 
-    def _scenarii_pas(self):
-        """[LAB] M3: motorul de scenarii virtuale (`experiment_scenarii`), o dată pe bară: LONG și SHORT pe fiecare piață
-        și bară, 1/6/24 h, după costuri pe mijloc, executate sau nu; apoi raportul. Nu decide nimic."""
+    def _oportunitati_pas(self, ts, D, spreads, btc, strats):
+        """[LAB] rularea 16: prima măsurătoare a protocolului (D, „Citirea rezultatului”), o dată pe bară. Scrie
+        universurile din care brațele puteau alege la bara aceasta (`lab_univers`), apoi compară fiecare intrare cu
+        aleatorul de pe aceeași bară, pe scenariile M3 (`validare_oportunitati`). Nu decide nimic."""
         try:
-            pas = experiment_scenarii.actualizeaza(self.store)
+            u = {"lichid": [s for s in self._u3_lichide({"pos": {}}, D, spreads, btc).index if s != btc]}
+            R = self._rank_cache[1] if (self._rank_cache is not None and self._rank_cache[0] == ts) else None
+            if R is None and not D.empty and btc:
+                R = self.clasament(ts, D, btc)
+            if R is not None and not R.empty:
+                u["d2"] = list(R.index)
+                if "in_1m" in R.columns:
+                    u["1m"] = list(R.index[pd.to_numeric(R["in_1m"], errors="coerce").fillna(0.0).to_numpy(float) > 0])
+            validare_oportunitati.salveaza_univers(self.store, int(ts), u)
+        except Exception as e:
+            if "_univ" not in self._erori:
+                self._erori.add("_univ")
+                self.store.log(f"Laboratorul: universurile barei (lab_univers) lipsesc: {e}", "warn")
+        try:
+            self._opp = validare_oportunitati.raport(self.store, self.state, {s["id"]: s["p"] for s in strats},
+                                                     int(ts) + H)
+        except Exception as e:
+            if "_opp" not in self._erori:
+                self._erori.add("_opp")
+                self.store.log(f"Laboratorul: raportul oportunităților pereche lipsește la bara aceasta: {e}", "warn")
+
+    def _scenarii_pas(self, ts: int = None):
+        """[LAB] M3: motorul de scenarii virtuale (`experiment_scenarii`), o dată pe bară: LONG și SHORT pe fiecare piață
+        și bară, 1/6/24 h, după costuri pe mijloc, executate sau nu; apoi raportul. Nu decide nimic.
+        K0 (rularea 17): întâi fotografia deciziei barei `ts`, chiar acum (compania și rețeaua de levier pornesc de la ea)."""
+        try:
+            pas = experiment_scenarii.actualizeaza(self.store, ts_bara=ts)
             self._scen = {"pas": pas, "raport": experiment_scenarii.raport(self.store)}
         except Exception as e:
             if "_scenarii" not in self._erori:
@@ -1507,6 +1542,8 @@ class Laborator:
             x["mijloc"] = mij.get(r.id)  # umbra la mijloc: același set de tranzacții, umplerea la (bid+ask)/2
             if r.id in self._m8:
                 x["m8"] = self._m8[r.id]  # M8: rețeaua față de controlul aleator și comparatorul simplu
+            # prima măsurătoare: intrările brațului față de aleatorul de pe aceeași bară (scenariile M3)
+            x["oportunitati"] = (self._opp.get("brate") or {}).get(r.id)
             pr = {}
             try:
                 pr = json.loads(r.params) if r.params else {}
@@ -1538,8 +1575,9 @@ class Laborator:
                 self._valid = (self.last_bar, validare.raport(self.store))
             except Exception as e:
                 return {"eroare": str(e)[:200], "triere": self._triere, "scenarii": self._scen.get("raport"),
-                        "m8": self._m8}
-        return {**self._valid[1], "triere": self._triere, "scenarii": self._scen.get("raport"), "m8": self._m8}
+                        "m8": self._m8, "oportunitati": self._opp}
+        return {**self._valid[1], "triere": self._triere, "scenarii": self._scen.get("raport"), "m8": self._m8,
+                "oportunitati": self._opp}
 
     def _raport_brat(self, sid, e, n, ls, tot, ctl, n_ref) -> dict:
         """Raportul cerut de protocol pentru fiecare braț: număr natural de tranzacții, LONG și SHORT separat, cost,

@@ -15,6 +15,7 @@ import pandas as pd
 
 from . import SCHEMA_VERSION, registry
 from .desks import Specialisti, propune, SPREAD_MAX
+from . import desks as _desks
 from .portfolio import aloca
 from .risk_control import evalueaza, versiune_limite
 
@@ -36,9 +37,23 @@ CREATE TABLE IF NOT EXISTS comp_cicluri (ts INTEGER PRIMARY KEY, brut_cio REAL, 
 """
 
 
+SCHEMA_V2 = """
+CREATE TABLE IF NOT EXISTS comp_candidati (ts INTEGER, model TEXT, desk TEXT, symbol TEXT, sens INTEGER, h INTEGER, mu_pb REAL,
+  selectie_pb REAL, cost_pb REAL, funding_pb REAL, incertitudine_pb REAL, evidenta INTEGER, experiment INTEGER, spread REAL,
+  realizat_pb REAL, schema INTEGER, PRIMARY KEY (ts, model, desk, symbol, sens));
+CREATE TABLE IF NOT EXISTS comp_candidati_portofoliu (ts INTEGER, model TEXT, symbol TEXT, sens INTEGER, desk TEXT, mu_pb REAL,
+  w_cio REAL, w_cro REAL, realizat_pb REAL, PRIMARY KEY (ts, model, symbol, sens));
+CREATE TABLE IF NOT EXISTS comp_candidati_cicluri (ts INTEGER, model TEXT, h INTEGER, prag_pb REAL, prag_detalii TEXT,
+  n_idei INTEGER, n_peste_prag INTEGER, bare_antrenare INTEGER, brut_cio REAL, brut_cro REAL, verdict TEXT, motiv_cio TEXT,
+  scris_la INTEGER, net_pb REAL, net_generatie_pb REAL, net_aleator_pb REAL, aleator_p REAL, evaluat_la INTEGER,
+  PRIMARY KEY (ts, model));
+"""
+
+
 def _con(db) -> sqlite3.Connection:
     con = sqlite3.connect(Path(db), timeout=30)
     con.executescript(SCHEMA)
+    con.executescript(SCHEMA_V2)
     return con
 
 
@@ -51,6 +66,15 @@ def _decizii(con, ts: int) -> pd.DataFrame:
     else:
         q = pd.DataFrame(columns=["symbol", "sp0"])
     d = d.merge(q[["symbol", "sp0"]], on="symbol", how="left")   # fără cotație la T -> sp0 lipsă -> neeligibil
+    if d["sp0"].isna().any():
+        # [LAB] K0: fotografia deciziei se scrie acum chiar la bară, înainte ca descărcarea Kraken (la ~6 h) să aducă
+        # cotația barei; atunci spreadul e cel înregistrat la decizie (`inregistrari`, aceeași bară; cunoscut la T)
+        try:
+            r = pd.read_sql("SELECT symbol, spread FROM inregistrari WHERE ts = ?", con, params=(int(ts),))
+            r = r[pd.to_numeric(r["spread"], errors="coerce") > 0]
+            d["sp0"] = d["sp0"].fillna(d["symbol"].map(dict(zip(r["symbol"], r["spread"].astype(float)))))
+        except Exception:
+            pass
     d["desk"] = d["symbol"].map(registry.birou)
     return d[d["desk"].notna()]
 
@@ -166,7 +190,12 @@ def ciclu(db, acum_ms: int | None = None, max_bare: int = 400) -> dict:
         for t in noi:
             _bara(con, t, acum)
         ev = _evalueaza(con, acum)
-        return {"bare_noi": len(noi), "evaluate": ev}
+        rez = {"bare_noi": len(noi), "evaluate": ev}
+        try:                                   # K1: candidatul generația 2, separat; o eroare a lui nu oprește v1
+            rez["candidat_v2"] = ciclu_v2(con, toate, acum, max_bare)
+        except Exception as e:                 # noqa: BLE001
+            rez["candidat_v2"] = {"eroare": repr(e)[:300]}
+        return rez
     finally:
         con.close()
 
@@ -209,3 +238,211 @@ def raport(db) -> dict:
         return {"total": tot, "birouri": birouri, "limite": versiune_limite(), "schema": SCHEMA_VERSION}
     finally:
         con.close()
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# K1 — candidatul generația 2 (specialist-v2-h1 / h6 / h24), în același flux: birouri → CIO → CRO → evidență → evaluare.
+# Nu înlocuiește v1: are tabelele lui (comp_candidati*, cu coloana `model`), aceeași regulă de evaluare și același
+# comparator aleator; față de v1 se compară bară cu bară (h = 6).
+# ---------------------------------------------------------------------------------------------------------------------
+def _panel_v2(con, ts_max: int) -> pd.DataFrame:
+    """Toate barele de decizie până la ts_max: vocile, spreadul cotat la bară, ultima rată de funding de DINAINTEA barei,
+    biroul și rangul vocilor pe bară (printre piețele eligibile la acea bară). Nimic de după bară."""
+    d = pd.read_sql("SELECT ts, symbol, " + ", ".join(_desks.VOCI_V2) + " FROM lab_scenarii_decizie WHERE ts <= ?",
+                    con, params=(int(ts_max),))
+    if d.empty:
+        return d
+    t0 = int(d["ts"].min())
+    q = pd.read_sql("SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ? AND ts <= ?", con, params=(t0, int(ts_max)))
+    if not q.empty:
+        mid = (q["bid"] + q["ask"]) / 2
+        q["sp0"] = np.where((q["bid"] > 0) & (q["ask"] >= q["bid"]), (q["ask"] - q["bid"]) / mid, np.nan)
+        d = d.merge(q[["symbol", "ts", "sp0"]].drop_duplicates(["symbol", "ts"]), on=["symbol", "ts"], how="left")
+    else:
+        d["sp0"] = np.nan
+    if d["sp0"].isna().any():
+        # ca la v1 ([LAB] K0): bara proaspătă n-are încă cotația Kraken; spreadul e cel înregistrat la decizie (aceeași bară)
+        try:
+            r = pd.read_sql("SELECT symbol, ts, spread FROM inregistrari WHERE ts >= ? AND ts <= ?", con, params=(t0, int(ts_max)))
+            r = r[pd.to_numeric(r["spread"], errors="coerce") > 0].drop_duplicates(["symbol", "ts"], keep="last")
+            r = r.rename(columns={"spread": "_sp_inreg"})
+            d = d.merge(r, on=["symbol", "ts"], how="left")
+            d["sp0"] = d["sp0"].fillna(pd.to_numeric(d["_sp_inreg"], errors="coerce"))
+            d = d.drop(columns=["_sp_inreg"])
+        except Exception:                      # noqa: BLE001
+            pass
+    try:
+        f = pd.read_sql("SELECT symbol, ts AS tf, rate FROM funding WHERE ts >= ? AND ts <= ?", con,
+                        params=(t0 - 12 * H, int(ts_max)))
+    except Exception:                          # noqa: BLE001
+        f = pd.DataFrame(columns=["symbol", "tf", "rate"])
+    d = d.sort_values("ts").reset_index(drop=True)
+    if not f.empty:
+        f = f.dropna().sort_values("tf")
+        f["tf"] = f["tf"].astype("int64")
+        d["ts"] = d["ts"].astype("int64")
+        d = pd.merge_asof(d, f, left_on="ts", right_on="tf", by="symbol", direction="backward",
+                          allow_exact_matches=False, tolerance=12 * H)
+    d["rata"] = d["rata"] if "rata" in d else d.get("rate", np.nan)
+    d["rata"] = pd.to_numeric(d["rata"], errors="coerce").fillna(0.0)
+    d["desk"] = d["symbol"].map(registry.birou)
+    d = d[d["desk"].notna()].copy()
+    d["eligibil"] = (d["sp0"] < SPREAD_MAX) & d["ansamblu"].notna()
+    el = d[d["eligibil"]]
+    r = _desks.ranguri_bara(el)
+    d = d.join(r)
+    for c in r.columns:
+        d[c] = d[c].fillna(0.0)
+    return d.reset_index(drop=True)
+
+
+def _rezultate_v2(con, h: int, ts_max: int) -> pd.DataFrame:
+    return pd.read_sql("SELECT ts, symbol, brut_pb, net_long_pb, net_short_pb FROM lab_scenarii WHERE h = ? AND ts <= ? "
+                       "AND net_long_pb IS NOT NULL", con, params=(int(h), int(ts_max)))
+
+
+def _bara_v2(con, panel: pd.DataFrame, rez: pd.DataFrame, ts: int, h: int, acum_ms: int) -> None:
+    model = _desks.MODEL_V2.format(h=h)
+    T = int(ts)
+    tr = panel[(panel["ts"] <= T - h * H) & panel["eligibil"]].merge(
+        rez[rez["ts"] <= T - h * H][["ts", "symbol", "brut_pb"]], on=["ts", "symbol"], how="inner")
+    sp = _desks.SpecialistV2(tr, h)
+    # pragul: din ideile proprii cu rezultat CUNOSCUT la T
+    trecut = pd.read_sql("SELECT c.ts, c.mu_pb, CASE WHEN c.sens > 0 THEN s.net_long_pb ELSE s.net_short_pb END AS realizat_pb "
+                         "FROM comp_candidati c JOIN lab_scenarii s ON s.ts = c.ts AND s.symbol = c.symbol AND s.h = c.h "
+                         "WHERE c.model = ? AND c.ts <= ?", con, params=(model, T - h * H))
+    prag, det = _desks.prag_invatat(trecut)
+    d = panel[panel["ts"] == T]
+    rg = d[[c for c in d.columns if c.startswith("r_")]]
+    ops = []
+    for desk in registry.BIROURI:
+        r = d[d["desk"] == desk]
+        if registry.stare(desk, len(r)) != "shadow":
+            continue
+        ops += _desks.propune_v2(desk, r, rg, sp, T, prag)
+    intent = aloca(ops, T)
+    verdict = evalueaza(intent, dict(zip(d["symbol"], d["sp0"])), acum_ms=T)
+    con.executemany("INSERT OR IGNORE INTO comp_candidati VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?)",
+                    [(T, model, o.desk_id, o.instrument_id, o.direction, h, o.expected_net_bps, *getattr(o, "componente", (None,) * 3),
+                      o.uncertainty_bps, o.evidence_n, int(o.experiment), o.spread, SCHEMA_VERSION) for o in ops])
+    con.executemany("INSERT OR IGNORE INTO comp_candidati_portofoliu VALUES (?,?,?,?,?,?,?,?,NULL)",
+                    [(T, model, k[0], k[1], intent.desks[k], intent.mu_bps[k], w, verdict.approved.get(k, 0.0))
+                     for k, w in intent.weights.items()])
+    con.execute("INSERT OR IGNORE INTO comp_candidati_cicluri (ts, model, h, prag_pb, prag_detalii, n_idei, n_peste_prag, "
+                "bare_antrenare, brut_cio, brut_cro, verdict, motiv_cio, scris_la) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (T, model, h, prag, json.dumps({str(k): v for k, v in det.items()}), len(ops), sum(not o.experiment for o in ops),
+                 sp.bare, intent.gross, float(sum(verdict.approved.values())), verdict.status, intent.reason, int(acum_ms)))
+
+
+def _evalueaza_v2(con, acum_ms: int) -> int:
+    gata = 0
+    for ts, model, h in con.execute("SELECT ts, model, h FROM comp_candidati_cicluri WHERE evaluat_la IS NULL ORDER BY ts").fetchall():
+        if ts > acum_ms - (h + 1) * H:
+            continue
+        s = pd.read_sql("SELECT s.symbol, s.net_long_pb, s.net_short_pb, s.sp0, d.ansamblu FROM lab_scenarii s "
+                        "JOIN lab_scenarii_decizie d ON d.ts = s.ts AND d.symbol = s.symbol WHERE s.ts = ? AND s.h = ?",
+                        con, params=(int(ts), int(h)))
+        if s.empty:
+            if acum_ms - ts > (h + 48) * H:
+                con.execute("UPDATE comp_candidati_cicluri SET evaluat_la = ? WHERE ts = ? AND model = ?", (acum_ms, int(ts), model))
+            continue
+        nl, ns = dict(zip(s["symbol"], s["net_long_pb"])), dict(zip(s["symbol"], s["net_short_pb"]))
+        rez = lambda sym, sens: (nl if sens > 0 else ns).get(sym)
+        for desk, sym, sens in con.execute("SELECT desk, symbol, sens FROM comp_candidati WHERE ts = ? AND model = ? "
+                                           "AND realizat_pb IS NULL", (int(ts), model)).fetchall():
+            v = rez(sym, sens)
+            if v is not None and v == v:
+                con.execute("UPDATE comp_candidati SET realizat_pb = ? WHERE ts = ? AND model = ? AND desk = ? AND symbol = ? "
+                            "AND sens = ?", (float(v), int(ts), model, desk, sym, sens))
+        net_c, brut, n_poz = 0.0, 0.0, 0
+        for sym, sens, w in con.execute("SELECT symbol, sens, w_cro FROM comp_candidati_portofoliu WHERE ts = ? AND model = ?",
+                                        (int(ts), model)).fetchall():
+            v = rez(sym, sens)
+            if v is not None and v == v:
+                con.execute("UPDATE comp_candidati_portofoliu SET realizat_pb = ? WHERE ts = ? AND model = ? AND symbol = ? AND sens = ?",
+                            (float(v), int(ts), model, sym, sens))
+                net_c += w * float(v); brut += w
+                n_poz += int(w > 0)
+        el = s[(s["sp0"] < SPREAD_MAX) & s["ansamblu"].notna() & s["net_long_pb"].notna()]
+        el = el[el["symbol"].map(registry.birou).notna()]
+        net_g = net_a = p = None
+        if len(el) >= 8:
+            o = el.sort_values("ansamblu")
+            g = list(o["net_long_pb"].iloc[-2:]) + list(o["net_short_pb"].iloc[:2])
+            net_g = float(np.mean(g)) * brut
+            rng = np.random.default_rng((int(ts) + int(h)) % (2 ** 32))
+            L, S = el["net_long_pb"].to_numpy(), el["net_short_pb"].to_numpy()
+            trageri = []
+            for _ in range(N_ALEATOR):
+                i = rng.integers(0, len(el), max(1, n_poz))
+                sens = rng.integers(0, 2, max(1, n_poz))
+                trageri.append(float(np.mean(np.where(sens == 1, L[i], S[i]))) * brut)
+            net_a = float(np.mean(trageri))
+            p = float(np.mean(np.array(trageri) < net_c)) if brut > 0 else None
+        con.execute("UPDATE comp_candidati_cicluri SET net_pb = ?, net_generatie_pb = ?, net_aleator_pb = ?, aleator_p = ?, "
+                    "evaluat_la = ? WHERE ts = ? AND model = ?", (net_c, net_g, net_a, p, acum_ms, int(ts), model))
+        gata += 1
+    con.commit()
+    return gata
+
+
+def ciclu_v2(con, toate: list, acum_ms: int, max_bare: int = 400) -> dict:
+    """Barele neprocesate ale candidatului (pe fiecare orizont), în ordine, apoi evaluarea celor maturizate."""
+    facute = {}
+    for model, ts in con.execute("SELECT model, ts FROM comp_candidati_cicluri").fetchall():
+        facute.setdefault(model, set()).add(ts)
+    de_facut = {h: [t for t in toate if t not in facute.get(_desks.MODEL_V2.format(h=h), set())][:max_bare]
+                for h in _desks.ORIZONTURI_V2}
+    noi = 0
+    if any(de_facut.values()):
+        ts_max = max(max(v) for v in de_facut.values() if v)
+        panel = _panel_v2(con, ts_max)
+        for h, bare in de_facut.items():
+            rez = _rezultate_v2(con, h, ts_max)
+            for t in bare:
+                _bara_v2(con, panel, rez, t, h, acum_ms)
+                noi += 1
+            con.commit()
+    return {"bare_noi": noi, "evaluate": _evalueaza_v2(con, acum_ms)}
+
+
+def raport_v2(db) -> dict:
+    """Candidatul față de v1 (h = 6, bară cu bară), de generația existentă și de aleator (aceeași expunere), pe fiecare
+    orizont; plus cash (0). Numai bare evaluate."""
+    con = _con(db)
+    try:
+        c = pd.read_sql("SELECT * FROM comp_candidati_cicluri WHERE evaluat_la IS NOT NULL AND net_generatie_pb IS NOT NULL", con)
+        v1 = pd.read_sql("SELECT ts, net_companie_pb AS net_v1_pb, brut_cro AS brut_v1 FROM comp_cicluri "
+                         "WHERE evaluat_la IS NOT NULL AND net_generatie_pb IS NOT NULL", con)
+        idei = pd.read_sql("SELECT model, sens, mu_pb, experiment, realizat_pb FROM comp_candidati WHERE realizat_pb IS NOT NULL", con)
+    finally:
+        con.close()
+
+    def _t(x):
+        x = np.asarray(x, dtype=float)
+        x = x[np.isfinite(x)]
+        return float(x.mean() / (x.std(ddof=1) / np.sqrt(len(x)))) if len(x) > 5 and x.std(ddof=1) > 0 else None
+
+    out = {}
+    for model, g in c.groupby("model"):
+        g = g.sort_values("ts")
+        h = int(g["h"].iloc[0])
+        r = {"h": h, "bare_evaluate": int(len(g)), "bare_cu_pozitii": int((g["brut_cro"] > 0).sum()),
+             "expunere_medie": float(g["brut_cro"].mean()), "net_pb_pe_bara": float(g["net_pb"].mean()),
+             "t": _t(g["net_pb"]), "net_generatie_pb_pe_bara": float(g["net_generatie_pb"].mean()),
+             "net_aleator_pb_pe_bara": float(g["net_aleator_pb"].mean()), "cash_pb_pe_bara": 0.0,
+             "dif_aleator_t": _t(g["net_pb"] - g["net_aleator_pb"]), "dif_generatie_t": _t(g["net_pb"] - g["net_generatie_pb"]),
+             "prag_ultim": None if pd.isna(g["prag_pb"].iloc[-1]) else float(g["prag_pb"].iloc[-1])}
+        if h == 6 and len(v1):
+            m = g.merge(v1, on="ts", how="inner")
+            r.update({"bare_comune_v1": int(len(m)), "net_v1_pb_pe_bara": float(m["net_v1_pb"].mean()) if len(m) else None,
+                      "net_v2_pb_pe_aceleasi_bare": float(m["net_pb"].mean()) if len(m) else None,
+                      "dif_v1_t": _t(m["net_pb"] - m["net_v1_pb"]) if len(m) else None})
+        k = idei[idei["model"] == model]
+        b = k[k["experiment"] == 0]
+        r.update({"idei_evaluate": int(len(k)), "net_idei_pb": float(k["realizat_pb"].mean()) if len(k) else None,
+                  "idei_peste_prag": int(len(b)), "net_peste_prag_pb": float(b["realizat_pb"].mean()) if len(b) else None,
+                  "long_pb": float(k[k["sens"] > 0]["realizat_pb"].mean()) if (k["sens"] > 0).any() else None,
+                  "short_pb": float(k[k["sens"] < 0]["realizat_pb"].mean()) if (k["sens"] < 0).any() else None})
+        out[model] = r
+    return out

@@ -184,10 +184,11 @@ def test_brokerul_si_tabelul_au_11_controale():
     st = _store("tab")
     _rec(st, [T0, T0 + H])
     rez = cc.TesterControale(st).testeaza("simulare", SETARI, {}, {}, {}, acum_ms=T0 + H + 10_000)
-    assert [r["control"] for r in rez["controale"]][-1] == "C10" and len(rez["controale"]) == 11
-    assert st.query("SELECT COUNT(*) FROM controale_test")[0][0] == 11
+    # [CONT] P0.6 (10.12): C11 (schema datelor) vine după C10
+    assert [r["control"] for r in rez["controale"]][-2:] == ["C10", "C11"] and len(rez["controale"]) == 12
+    assert st.query("SELECT COUNT(*) FROM controale_test")[0][0] == 12
     assert "C10" in cc.NUME and "C10" in cc.tabel_text(rez)
-    ok("11 controale (C0–C10) în `controale_test` și în rezumatul pentru log")
+    ok("12 controale (C0–C11) în `controale_test` și în rezumatul pentru log")
 
 
 if __name__ == "__main__":

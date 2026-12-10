@@ -18,6 +18,9 @@ lui Cosmin chiar a funcționat. Nu schimbă nimic: nici limite, nici poziții, n
   C10 continuitate    fiecare bară are reconcilierea ei; o fereastră fără bare (aplicația oprită) e marcată lipsă,
                       fără fill retrospectiv (protocolul, „Cazuri de regresie”); pozițiile rămase deschise în ea, stopurile
                       depășite și ieșirile întârziate se atribuie ferestrei (C10), nu lui C2/C3
+  C11 schema_datelor  fiecare tabel și coloană din memorie.db e descris în contabilitate_schema (SCHEMA_DATE.md), nicio
+                      coloană documentată n-a dispărut, timpul e în unitatea documentată (ms / s / AAAA-LL-ZZ) pe ultimele
+                      50 de valori, interogările standard ale studiului orar se compilează (P0.6, 10.12)
 
 Concluzii: „eficient” (0 excepții), „deficiență” (excepții de funcționare), „deficiență de proiectare” (controlul
 funcționează cum e scris, dar nu acoperă riscul pe care îl promite), „fără populație” (nimic de testat încă),
@@ -62,6 +65,7 @@ NUME = {
     "C8": "Poarta pentru bani reali",
     "C9": "Acoperirea BTC",
     "C10": "Continuitatea (bare fără aplicație)",
+    "C11": "Schema datelor documentată",
 }
 DEZACTIVAT = "dezactivat de Cosmin (demo)"
 
@@ -165,7 +169,7 @@ class TesterControale:
         self._lipsa = self._ferestre_lipsa(mod, acum)
         rez = []
         for fn in (self._c0, self._c1, self._c2, self._c3, self._c4, self._c5, self._c6, self._c7, self._c8, self._c9,
-                   self._c10):
+                   self._c10, self._c11):
             try:
                 rez.append(fn(mod, setari or {}, stare or {}, pozitii or {}, acoperire or {}, trades, acum))
             except Exception as e:
@@ -589,6 +593,17 @@ class TesterControale:
                  "ferestre": ferestre[-5:], "tranzactii_afectate": sorted(set(afectate_tot)),
                  "net_afectate_usd": round(net_tot, 2), "pierdere_peste_risc_usd": round(peste_tot, 2)}
         return _rez("C10", int(asteptate), len(exc), exc, cifra=cifra)
+
+    # ---------- C11 schema datelor (P0.6) ----------
+    def _c11(self, mod, s, st, poz, acop, trades, acum):
+        """Baza reală față de documentația din `contabilitate_schema`: populația = tabelele din bază + coloanele de timp
+        verificate + interogările standard; excepțiile = ce nu e documentat, ce a dispărut, unitățile greșite."""
+        from . import contabilitate_schema as cs
+        r = cs.verifica(self.store)
+        cifra = {k: r[k] for k in ("tabele", "tabele_documentate", "coloane", "coloane_documentate",
+                                   "coloane_timp_verificate", "interogari", "interogari_verificate", "interogari_ok")}
+        return _rez("C11", r["tabele"] + r["coloane_timp_verificate"] + r["interogari_verificate"], len(r["exceptii"]),
+                    r["exceptii"], cifra=cifra)
 
 
 CHEI_SETARI = ("mod", "capital_simulare", "levier_global", "risc_pe_tranzactie_pct", "stop_zilnic_pct", "stop_total_pct",

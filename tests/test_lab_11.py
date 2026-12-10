@@ -126,9 +126,13 @@ def test_decizie_si_raport():
     d = st.query("SELECT ansamblu, trend, retea, exec_latura, exec_invatare FROM lab_scenarii_decizie "
                  "WHERE ts=? AND symbol=?", (T0 + 5 * H, SYMS[6]))[0]
     assert abs(d[0] - 0.025) < 1e-12 and abs(d[1] + 0.12) < 1e-12 and abs(d[2] - 0.006) < 1e-12, d
-    assert d[3] == 1 and d[4] == 1, d
+    # [LAB] K0 (rularea 17): tranzacția din T0 + 5 h + 10 min e decizia barei T0 + 4 h (lumânarea ei s-a închis la
+    # T0 + 5 h); până la rularea 17 era pusă pe bara T0 + 5 h, o bară mai târziu
+    e = st.query("SELECT exec_latura, exec_invatare FROM lab_scenarii_decizie WHERE ts=? AND symbol=?",
+                 (T0 + 4 * H, SYMS[6]))[0]
+    assert e[0] == 1 and e[1] == 1, e
     assert st.query("SELECT COUNT(*) FROM lab_scenarii_decizie WHERE exec_latura != 0")[0][0] == 1
-    ok("contextul deciziei: vocile, ansamblul, rețeaua și execuția contului principal în ora barei")
+    ok("contextul deciziei: vocile, ansamblul, rețeaua și execuția contului principal pe bara deciziei")
     rap = S.raport(st, T0 + NB * H)
     n = st.query("SELECT COUNT(*) FROM lab_scenarii")[0][0]
     assert rap["scenarii"] == 2 * n and set(rap["pe_orizont"]) == {1, 6, 24}, rap.keys()

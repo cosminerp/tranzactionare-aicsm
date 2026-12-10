@@ -132,6 +132,9 @@ def parseaza(continut, content_type: str, sursa: str, filtru=None, now_ms: int =
     if sursa == "GDELT":  # (rularea 15) căutarea GDELT întoarce JSON, nu RSS
         from .stiri_gdelt import parseaza_gdelt
         return parseaza_gdelt(continut, now_ms)
+    if sursa == "Bing":  # (rularea 17) căutarea Bing News: RSS cu filtrul grupului și fără paginile de cotație
+        from .stiri_bing import parseaza_bing
+        return parseaza_bing(continut, filtru, now_ms)
     import feedparser
     now_ms = int(now_ms or time.time() * 1000)
     hdr = {"content-type": content_type} if content_type else None
@@ -164,6 +167,9 @@ class Cititor:
         if sursa == "GDELT":  # câte o cheie pe grupul de nume căutat (stiri_gdelt)
             from .stiri_gdelt import cheie
             return cheie(url)
+        if sursa == "Bing":  # (rularea 17) câte o cheie pe grupul de nume căutat (stiri_bing)
+            from .stiri_bing import cheie as cheie_bing
+            return cheie_bing(url)
         return sursa if sursa != "Yahoo Finance" else f"{sursa} ({url.split('s=')[1].split('&')[0]})"
 
     def in_curs(self, prefix: str) -> bool:

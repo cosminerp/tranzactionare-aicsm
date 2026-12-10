@@ -1213,6 +1213,9 @@ class Engine:
                 if time.time() - getattr(self, "_last_1m", 0) > 300 and not self.fast_test:  # prețurile la minut
                     self._last_1m = time.time()
                     threading.Thread(target=self._neuronal_minut, daemon=True).start()
+                if time.time() - getattr(self, "_last_acad", 0) > 300 and not self.fast_test:  # academia companiei (umbră)
+                    self._last_acad = time.time()
+                    threading.Thread(target=self._academie, daemon=True).start()
                 if time.time() - last_react > 3600:
                     last_react = time.time()
                     threading.Thread(target=self._safe, args=(self.universe.update_all,), daemon=True).start()
@@ -1269,6 +1272,26 @@ class Engine:
             orchestration.ciclu(self.store.path)
         except Exception as e:
             self.store.log(f"Compania (umbră): {e}", "warn")
+
+    def _academie(self):
+        """Academia companiei (pariuai/company/academy, mandatul din 10.12): cei 200 de analiști scriu prognozele barei noi
+        înainte de rezultat, se scorează barele maturizate, se examinează candidații. În UMBRĂ: nu trimite ordine și nu
+        schimbă nicio decizie a contului. La 5 minute; când nu e nimic nou, pasul durează câteva milisecunde."""
+        try:
+            from .company import academy, baseline
+            try:                                    # o singură dată: copia verificată a bazei și manifestul stării inițiale
+                m = baseline.asigura(self.store.path, config.DATA_DIR)
+                if m:
+                    self.say(f"Compania: starea inițială salvată ({m['copie_bytes'] / 1e6:.0f} MB, restaurare verificată: "
+                             f"{'da' if m['restaurare_verificata'] else 'NU'}).")
+            except Exception as e:
+                self.store.log(f"Starea inițială a companiei: {e}", "warn")
+            r = academy.pas(self.store.path)
+            if r.get("bare_noi", 0) > 1 or r.get("schimbari"):
+                self.say(f"Academia: {r.get('bare_noi', 0)} bare noi, {r.get('prognoze', 0)} prognoze, "
+                         f"{r.get('schimbari', 0)} schimbări la examen ({r.get('durata_ms', 0) / 1000:.1f} s).")
+        except Exception as e:
+            self.store.log(f"Academia (umbră): {e}", "warn")
 
     def _neuronal_minut(self):
         """La 5 minute: lumânările de 1 minut pentru piețele lichide; la 10 minute: un pas al rețelei la minut (în umbră)."""

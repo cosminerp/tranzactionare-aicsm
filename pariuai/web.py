@@ -190,6 +190,63 @@ def create_app(engine) -> FastAPI:
     def generatii():
         return _safe(_generatii)
 
+    from . import radar_companie
+    _comp_cache = {}
+
+    def _companie():
+        """[RADAR] K5: panoul companiei, numai din registrele ei (comp_*), numai citite: total față de generația existentă
+        și aleator, organigrama cu starea și rezultatul fiecărui birou, ideile ultimei bare cu ce au făcut CIO și CRO.
+        Recalculat cel mult o dată pe minut (compania face un ciclu pe oră)."""
+        t, v = _comp_cache.get("v", (0.0, None))
+        if v is not None and time.time() - t < 60:
+            return v
+        v = radar_companie.raport(engine.store)
+        _comp_cache["v"] = (time.time(), v)
+        return v
+
+    @app.get("/api/companie")
+    def companie():
+        return _safe(_companie)
+
+    from . import radar_birou
+    _bir_cache = {}
+
+    def _birou(d: str = ""):
+        """[RADAR] pagina biroului (MANDAT_COMPANIE §11): pe fiecare birou, cât din net e direcție (brut), cât e cost și
+        cât e selecție față de piețele lui; piețele biroului, pozițiile lui. Doar citește; cel mult o dată pe minut."""
+        k = "".join(ch for ch in str(d or "").upper() if ch.isalnum())[:4]
+        t, v = _bir_cache.get(k, (0.0, None))
+        if v is not None and time.time() - t < 60:
+            return v
+        v = radar_birou.pagina(engine.store, k or None)
+        if len(_bir_cache) > 40:
+            _bir_cache.clear()
+        _bir_cache[k] = (time.time(), v)
+        return v
+
+    @app.get("/api/birou")
+    def birou(d: str = ""):
+        return _safe(_birou, d)
+
+    # Academia companiei: numai citire (conexiune read-only, fără creare de tabele); același as_of în toate răspunsurile
+    from .company import academy_read
+
+    @app.get("/api/academie")
+    def academie():
+        return _safe(lambda: academy_read.sumar(engine.store.path))
+
+    @app.get("/api/academie/birou/{desk}")
+    def academie_birou(desk: str):
+        return _safe(lambda: academy_read.birou(engine.store.path, desk))
+
+    @app.get("/api/academie/analist/{analyst_id}")
+    def academie_analist(analyst_id: str):
+        return _safe(lambda: academy_read.analist(engine.store.path, analyst_id))
+
+    @app.get("/api/academie/evenimente")
+    def academie_evenimente(pagina: int = 0, pe_pagina: int = 50):
+        return _safe(lambda: academy_read.evenimente(engine.store.path, pagina, pe_pagina))
+
     @app.get("/static/{nume}")
     def static_file(nume: str):
         f = (STATIC / nume).resolve()
