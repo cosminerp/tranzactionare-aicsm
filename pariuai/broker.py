@@ -213,7 +213,8 @@ class PaperBroker:
         p["entry"] = float((D(p["entry"]) * D(p["size"]) + px * D(size)) / new)
         p["size"] = float(new)
         p["notional"] = float(D(p["notional"]) + px * D(size))
-        p["risk_usd"] = float(p["risk_usd"]) + float(risk_add)
+        # [CONT] V6: riscul nu scade sub pierderea reală la stop a poziției mărite (cu costul execuției)
+        p["risk_usd"] = max(float(p["risk_usd"]) + float(risk_add), self.risc_la_stop(symbol, p))
         p["adaugari"] = int(p.get("adaugari", 0)) + 1
         self.store.execute("UPDATE trades SET size=?, entry=? WHERE id=?", (p["size"], p["entry"], p.get("trade_id")))
         self._persist()
@@ -254,13 +255,42 @@ class PaperBroker:
         if (p or h) and rate:
             self._persist()  # altfel, la o repornire, fundingul plătit de la ultima scriere s-ar pierde din numerar
 
+    def _spread_ultim(self, symbol) -> float:
+        """Spreadul relativ al pieței la ultima bară înregistrată (`inregistrari`, aceeași sursă ca în controlul C3);
+        0,0005 (ca `engine._spread`) fără date."""
+        try:
+            r = self.store.query("SELECT spread FROM inregistrari WHERE symbol=? AND spread IS NOT NULL "
+                                 "ORDER BY ts DESC LIMIT 1", (symbol,))
+            if r and r[0][0] is not None and 0 <= float(r[0][0]) < 1:
+                return float(r[0][0])
+        except Exception:
+            pass
+        return 0.0005
+
+    def risc_la_stop(self, symbol, p=None, spread=None) -> float:
+        """[CONT] V6: pierderea reală dacă poziția se închide la stop, cu aceeași definiție ca la deschidere (C3:
+        `risk_usd` = unități × preț × (distanța stopului + costul execuției)) și ca proiecția din controlul C3:
+        intrare − execuția la stop (bid/ask − alunecare) + comisioanele de intrare plătite + comisionul de ieșire.
+        0 dacă stopul păstrează un câștig și după costuri. Doar calcul: nu schimbă poziția."""
+        p = p if p is not None else self.positions.get(symbol)
+        if not p or p.get("stop") is None:
+            return 0.0
+        spr = self._spread_ultim(symbol) if spread is None else spread
+        side, size, entry = int(p["side"]), D(p["size"]), D(p["entry"])
+        iesire = self._fill(p["stop"], -side, spr)
+        comision_intrare = D(p.get("notional") or entry * size) * FEE_RATE
+        pierdere = D(side) * size * (entry - iesire) + comision_intrare + iesire * size * FEE_RATE
+        return max(0.0, float(pierdere))
+
     def update_stop(self, symbol, new_stop):
         p = self.positions.get(symbol)
         if p:
             p["stop"] = float(new_stop)
-            # riscul deschis real = cât se pierde dacă se atinge stopul; o poziție blocată pe zero pierdere nu mai
-            # consumă din bugetul de risc al zilei (eliberează loc pentru alte oportunități)
-            p["risk_usd"] = max(0.0, p["side"] * (p["entry"] - p["stop"]) * p["size"])
+            # riscul deschis real = cât se pierde dacă se atinge stopul; o poziție blocată pe zero pierdere consumă din
+            # bugetul zilei doar costul ieșirii și comisioanele (eliberează restul pentru alte oportunități).
+            # [CONT] V6 (10.12): înainte, `side × (intrare − stop) × unități`, fără costul execuției: la zero pierdere
+            # riscul devenea 0, iar C3 nu mai vedea poziția, deși la stop se pierd comisioanele, alunecarea și spreadul.
+            p["risk_usd"] = self.risc_la_stop(symbol, p)
             self._persist()
 
 

@@ -93,7 +93,7 @@ def propune(desk: str, rows: pd.DataFrame, sp: Specialisti, ts: int, h: int) -> 
 #  * M4: selecția e separată de factorul comun. Modelul învață mișcarea RELATIVĂ a pieței (mișcarea pe mijloc minus
 #    media pieței pe acea bară), din rangul vocilor pe bară; factorul comun nu intră în direcție.
 #  * Câștigul net așteptat = selecția − costul cunoscut la decizie (comision + alunecare + spreadul cotat) − fundingul
-#    cunoscut (ultima rată de dinaintea barei × orizontul). Fundingul e partea care se poate prevedea (corelație 0,74).
+#    cunoscut (rata văzută la decizie × orizontul × transmisia învățată pe trepte de |rată|, rularea 28).
 #  * „Nu intra” e o opțiune: pragul se învață din ideile proprii maturizate (fără viitor); fără avantaj dovedit pe
 #    trecut, ideile rămân EXPERIMENT (cash).
 #  * Orizonturi 1 / 6 / 24 h: câte un model pe orizont, fiecare cu identitatea lui în registru.
@@ -130,9 +130,59 @@ def cost_estimat_pb(sp0) -> np.ndarray:
     return COST_FIX_PB + np.asarray(sp0, dtype=float) * 1e4
 
 
-def funding_estimat_pb(rata, h: int) -> np.ndarray:
-    """Fundingul plătit de LONG pe orizont, din ultima rată orară cunoscută (pozitiv = LONG plătește)."""
-    return np.nan_to_num(np.asarray(rata, dtype=float)) * h * 1e4 * FUNDING_TRANSMIS
+# K1, rularea 28 ([AI] 10.12): cât din rata văzută la decizie ajunge în fundingul plătit pe orizont NU e o constantă.
+# Pe 62 de zile (9.10 → 10.12, 195 de piețe, perechi orare), panta e ~0,7–0,78 la ratele obișnuite și scade la ratele
+# extreme (|rată| > 10 pb/h: ~0,34 la 6 h, ~0,3 la 24 h), care se întorc repede. 0,72 era panta pe 3,5 zile (6–10.12),
+# cu cea mai bună săptămână din cele 10 (0,71; restul 0,25–0,53). De acum transmisia se învață pe trepte de |rată|, din
+# ultimele 30 de zile de funding cunoscute la decizie (fără viitor), separat pe fiecare orizont.
+TREPTE_RATA_PB = (1.0, 3.0, 10.0)   # pb pe oră: < 1 | 1–3 | 3–10 | > 10
+ZILE_TRANSMISIE = 30
+MIN_PERECHI_TREAPTA = 200            # sub atât, treapta folosește FUNDING_TRANSMIS (ca până acum)
+
+
+def treapta_rata(rata) -> np.ndarray:
+    """Treapta (0…3) a fiecărei rate orare, după |rată| în pb/h."""
+    return np.digitize(np.abs(np.nan_to_num(np.asarray(rata, dtype=float))) * 1e4, TREPTE_RATA_PB)
+
+
+def transmisie_invatata(F: pd.DataFrame, h: int, T: int, zile: int = ZILE_TRANSMISIE) -> dict:
+    """{treaptă: pantă} = cât din rata văzută la decizie (eticheta t + 1 = rata din ticker la decizia barei t) ajunge în
+    fundingul plătit pe orizont (etichetele t + 1 … t + h), regresie prin origine pe fiecare treaptă de |rată|, tăiată la
+    [0; 1]. F: rate orare pivotate (index = eticheta în ms, coloane = piețe). Folosește NUMAI etichetele ≤ T − 1 h (fără
+    viitor) din ultimele `zile` zile. O treaptă cu prea puține perechi primește None (se folosește FUNDING_TRANSMIS)."""
+    H = 3_600_000
+    out = {j: None for j in range(len(TREPTE_RATA_PB) + 1)}
+    if F is None or len(F) == 0:
+        return out
+    G = F[(F.index >= int(T) - int(zile) * 24 * H) & (F.index <= int(T) - H)]
+    if len(G) <= h + 1:
+        return out
+    G = G.reindex(np.arange(int(G.index.min()), int(G.index.max()) + H, H))
+    k = G.ffill(limit=12).shift(-1).to_numpy(dtype=float)
+    y = G.fillna(0.0).rolling(int(h)).sum().shift(-int(h)).to_numpy(dtype=float)
+    k, y = k.ravel(), y.ravel()
+    ok = np.isfinite(k) & np.isfinite(y) & (k != 0)
+    k, y = k[ok], y[ok]
+    tr = treapta_rata(k)
+    for j in out:
+        m = tr == j
+        if int(m.sum()) < MIN_PERECHI_TREAPTA:
+            continue
+        x = k[m] * h
+        out[j] = float(np.clip((x * y[m]).sum() / ((x * x).sum() + 1e-30), 0.0, 1.0))
+    return out
+
+
+def funding_estimat_pb(rata, h: int, transmisie: dict | None = None) -> np.ndarray:
+    """Fundingul plătit de LONG pe orizont, din rata orară văzută la decizie (pozitiv = LONG plătește). Cu `transmisie`
+    ({treaptă: pantă}, din `transmisie_invatata`), panta depinde de |rată|; fără ea (sau pe o treaptă fără date):
+    FUNDING_TRANSMIS."""
+    r = np.nan_to_num(np.asarray(rata, dtype=float))
+    if not transmisie:
+        return r * h * 1e4 * FUNDING_TRANSMIS
+    coef = np.array([transmisie.get(int(j)) if transmisie.get(int(j)) is not None else FUNDING_TRANSMIS
+                     for j in np.atleast_1d(treapta_rata(r))], dtype=float).reshape(r.shape)
+    return r * h * 1e4 * coef
 
 
 class SpecialistV2:
@@ -141,10 +191,11 @@ class SpecialistV2:
     `istoric`: ts, symbol, desk, voci, sp0, rata, brut_pb (mișcarea pe mijloc, pb) — doar piețe eligibile.
     Ținta: brut_pb − media barei (selecția). Coeficienții sunt comuni companiei, cu contracție spre birou ca la v1."""
 
-    def __init__(self, istoric: pd.DataFrame, h: int):
+    def __init__(self, istoric: pd.DataFrame, h: int, transmisie: dict | None = None):
         self.h = int(h)
         self.b, self.n, self.sd = {}, {}, 0.0
         self.bare = 0
+        self.transmisie = transmisie        # K1 r28: panta fundingului pe trepte de |rată| (None = FUNDING_TRANSMIS)
         if istoric is None or istoric.empty:
             return
         x = istoric.copy()
@@ -180,7 +231,7 @@ class SpecialistV2:
         """Câștigul net așteptat (pb) pentru LONG și SHORT + componentele lui."""
         sel = self.selectie(desk, rows, ranguri)
         cost = cost_estimat_pb(rows["sp0"])
-        fund = funding_estimat_pb(rows["rata"] if "rata" in rows else np.zeros(len(rows)), self.h)
+        fund = funding_estimat_pb(rows["rata"] if "rata" in rows else np.zeros(len(rows)), self.h, self.transmisie)
         return sel - cost - fund, -sel - cost + fund, sel, cost, fund
 
 

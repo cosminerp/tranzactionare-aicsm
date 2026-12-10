@@ -20,7 +20,10 @@ lui Cosmin chiar a funcționat. Nu schimbă nimic: nici limite, nici poziții, n
                       depășite și ieșirile întârziate se atribuie ferestrei (C10), nu lui C2/C3
   C11 schema_datelor  fiecare tabel și coloană din memorie.db e descris în contabilitate_schema (SCHEMA_DATE.md), nicio
                       coloană documentată n-a dispărut, timpul e în unitatea documentată (ms / s / AAAA-LL-ZZ) pe ultimele
-                      50 de valori, interogările standard ale studiului orar se compilează (P0.6, 10.12)
+                      50 de valori, interogările standard ale studiului orar se compilează (P0.6, 10.12).
+                      Un tabel sau o coloană NOUĂ fără descriere (alt culoar a adăugat ceva) = „documentație incompletă”:
+                      în log o dată, dar nu e deficiență și nu pică testele altui culoar (rularea 10, 10.12); o coloană
+                      documentată dispărută, o unitate de timp greșită, o interogare standard stricată = deficiență
 
 Concluzii: „eficient” (0 excepții), „deficiență” (excepții de funcționare), „deficiență de proiectare” (controlul
 funcționează cum e scris, dar nu acoperă riscul pe care îl promite), „fără populație” (nimic de testat încă),
@@ -29,6 +32,10 @@ funcționează cum e scris, dar nu acoperă riscul pe care îl promite), „făr
 De ce (8.12): riscul declarat al unei poziții (`risk_usd` = unități × preț × distanța stopului) nu include jumătatea
 de spread și alunecarea de la intrare și de la ieșire, nici comisioanele. Pe NATGAS (spread 0,59%), pierderea reală la
 stop e ~1,4 × riscul declarat; 8 stopuri de învățare „-2%” ar fi de fapt ~-2,9%, aproape de stopul zilnic de 3%.
+C12 (10.12, A8): stopurile se verifică în `Engine.tick`, în aceeași buclă cu bara, știrile și reacțiile; un `tick` eșuat
+(Kraken 503), o buclă ocupată sau o repornire lasă stopurile neverificate. Cronometrul (contabilitate_performanta.py)
+măsoară cât: un interval de peste 60 s cu poziții deschise = gol (excepție), cu cauza; întreruperea feedului e astfel
+marcată (protocolul, „Cazuri de regresie”). Cifra are și p50/p95 ale pașilor buclei, latența deciziei, CPU, RAM, baza.
 """
 import json
 import time
@@ -67,6 +74,9 @@ NUME = {
     "C10": "Continuitatea (bare fără aplicație)",
     "C11": "Schema datelor documentată",
 }
+# [CONT] C11 (10.12, rularea 10): tabel / coloană nouă nedescrisă — vizibil și în log, dar nu e deficiență: altfel, orice
+# culoar care adaugă un tabel în codul lui ar pica testele [CONT] (cont_03 / 05 / 09) și i-ar fi respinsă actualizarea
+DOC_INCOMPLETA = "documentație incompletă"
 DEZACTIVAT = "dezactivat de Cosmin (demo)"
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS controale_test (
@@ -176,6 +186,13 @@ class TesterControale:
                 cid = "C" + fn.__name__[2:]
                 rez.append({"control": cid, "nume": NUME.get(cid, cid), "populatie": 0, "exceptii": 0,
                             "rezultat": "netestat", "detalii": [f"eroare: {e}"]})
+        try:  # [CONT] A8: C12 apare după prima fereastră măsurată de cronometrul buclei (pe o bază fără măsurători, nu)
+            r12 = self._c12(mod, setari or {}, stare or {}, pozitii or {}, acoperire or {}, trades, acum)
+            if r12 is not None:
+                rez.append(r12)
+        except Exception as e:
+            rez.append({"control": "C12", "nume": NUME.get("C12", "C12"), "populatie": 0, "exceptii": 0,
+                        "rezultat": "netestat", "detalii": [f"eroare: {e}"]})
         defic = [r for r in rez if r["rezultat"].startswith("deficiență")]
         out = {"ts": acum, "mod": mod, "controale": rez, "testate": sum(1 for r in rez if r["populatie"] > 0),
                "eficiente": sum(1 for r in rez if r["rezultat"] == "eficient"), "deficiente": len(defic),
@@ -199,7 +216,8 @@ class TesterControale:
         noi = []
         for r in out["controale"]:
             prev = self._exceptii_anterioare.get(r["control"])
-            if r["rezultat"].startswith("deficiență") and (prev is None or r["exceptii"] > prev):
+            alarma = r["rezultat"].startswith("deficiență") or r["rezultat"] == DOC_INCOMPLETA
+            if alarma and (prev is None or r["exceptii"] > prev):
                 noi.append(f"{r['control']} {r['nume']}: {r['rezultat']}, {r['exceptii']} din {r['populatie']}"
                            + (f" — {r['detalii'][0]}" if r.get("detalii") else ""))
             self._exceptii_anterioare[r["control"]] = r["exceptii"]
@@ -594,6 +612,16 @@ class TesterControale:
                  "net_afectate_usd": round(net_tot, 2), "pierdere_peste_risc_usd": round(peste_tot, 2)}
         return _rez("C10", int(asteptate), len(exc), exc, cifra=cifra)
 
+    # ---------- C12 stopurile verificate la timp (A8, 10.12) ----------
+    def _c12(self, mod, s, st, poz, acop, trades, acum):
+        """Populația = verificările stopurilor cu poziții deschise din ultimele 24 h (+ repornirile cu poziții);
+        excepțiile = golurile de peste 60 s (tick eșuat, bucla ocupată, repornire). Doar citește `performanta`."""
+        from .contabilitate_performanta import control_c12
+        pop, exc, det, cifra, proiectare = control_c12(self.store, acum)
+        if not cifra.get("ferestre"):
+            return None
+        return _rez("C12", pop, exc, det, proiectare=proiectare, cifra=cifra)
+
     # ---------- C11 schema datelor (P0.6) ----------
     def _c11(self, mod, s, st, poz, acop, trades, acum):
         """Baza reală față de documentația din `contabilitate_schema`: populația = tabelele din bază + coloanele de timp
@@ -602,9 +630,19 @@ class TesterControale:
         r = cs.verifica(self.store)
         cifra = {k: r[k] for k in ("tabele", "tabele_documentate", "coloane", "coloane_documentate",
                                    "coloane_timp_verificate", "interogari", "interogari_verificate", "interogari_ok")}
-        return _rez("C11", r["tabele"] + r["coloane_timp_verificate"] + r["interogari_verificate"], len(r["exceptii"]),
-                    r["exceptii"], cifra=cifra)
+        populatie = r["tabele"] + r["coloane_timp_verificate"] + r["interogari_verificate"]
+        # nou și nedescris (alt culoar) ≠ stricat: coloană dispărută, unitate greșită, interogare care nu mai rulează
+        de_documentat = [e for e in r["exceptii"] if e.startswith(("tabel nedocumentat:", "coloană nedocumentată:"))]
+        grave = [e for e in r["exceptii"] if e not in de_documentat]
+        cifra["de_documentat"], cifra["grave"] = len(de_documentat), len(grave)
+        if grave:
+            return _rez("C11", populatie, len(r["exceptii"]), grave + de_documentat, cifra=cifra)
+        if de_documentat:
+            return _rez("C11", populatie, len(de_documentat), de_documentat, cifra=cifra, rezultat=DOC_INCOMPLETA)
+        return _rez("C11", populatie, 0, cifra=cifra)
 
+
+NUME["C12"] = "Stopurile verificate la timp"
 
 CHEI_SETARI = ("mod", "capital_simulare", "levier_global", "risc_pe_tranzactie_pct", "stop_zilnic_pct", "stop_total_pct",
                "acoperire_btc")

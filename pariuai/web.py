@@ -55,6 +55,35 @@ def create_app(engine) -> FastAPI:
     def radar():
         return _safe(radar_familii.radar_complet, engine)  # radarul + cele 7 familii din protocol, în pb
 
+    # Navigarea de la cardurile de sus până la banii care le explică (pariuai/istoric.py): numai citire, o fotografie
+    @app.get("/api/istoric")
+    def istoric(filtru: str = "start", pagina: int = 0, pe_pagina: int = 50):
+        from . import istoric as ist
+        if filtru not in ist.FILTRE:
+            return JSONResponse({"eroare": "filtru necunoscut"}, 400)
+        return _safe(lambda: ist.citeste(engine.store.path, engine.broker.mode, filtru, pagina, pe_pagina, ist.instantaneu(engine)))
+
+    @app.get("/api/istoric/pozitie/{tid}")
+    def istoric_fisa(tid: int, mod: str = None):
+        from . import istoric as ist
+        if mod and mod != engine.broker.mode:
+            return JSONResponse({"eroare": "mod schimbat"}, 409)
+        return _safe(lambda: ist.fisa(engine.store.path, engine.broker.mode, tid, ist.instantaneu(engine)))
+
+    @app.get("/api/istoric/sursa")
+    def istoric_sursa(cheie: str, filtru: str = "azi", de_la: int = None, pagina: int = 0, mod: str = None):
+        from . import istoric as ist
+        if mod and mod != engine.broker.mode:
+            return JSONResponse({"eroare": "mod schimbat"}, 409)
+        return _safe(lambda: ist.sursa(engine.store.path, engine.broker.mode, cheie, filtru, de_la, pagina))
+
+    @app.get("/api/istoric/{tid}")
+    def istoric_detalii(tid: int, inceput: int, sfarsit: int, mod: str):
+        from . import istoric as ist
+        if mod != engine.broker.mode:
+            return JSONResponse({"eroare": "mod schimbat"}, 409)
+        return _safe(ist.detalii, engine.store.path, mod, tid, inceput, sfarsit)
+
     @app.get("/api/capital")
     def capital():
         return _safe(panou.capital, engine)
@@ -83,6 +112,11 @@ def create_app(engine) -> FastAPI:
     def miscari(ore: int = 72):  # [ȘTIRI] U6: ce a mișcat piața (mișcările > 2σ pe 6 h și ce le explică; cache 5 min)
         return _safe(stiri_miscari.raport, engine.store, None, max(6, min(int(ore), 168)), stiri_miscari.VOL_MIN,
                      stiri_miscari.PRAG_Z, engine.classes())
+
+    @app.get("/api/evenimente")
+    def evenimente(zile: int = 14):  # [ȘTIRI] B15: reacția anormală după știre față de controale (numai citire; cache 10 min)
+        from . import stiri_eveniment
+        return _safe(stiri_eveniment.raport, engine.store, None, max(1, min(int(zile), 30)), engine.classes())
 
     from . import radar_probabilitate
     _prob_cache = {}
@@ -228,6 +262,48 @@ def create_app(engine) -> FastAPI:
     def birou(d: str = ""):
         return _safe(_birou, d)
 
+    from . import radar_ceo
+    _ceo_cache = {}
+
+    def _ceo():
+        """[RADAR] pagina CEO (MANDAT_COMPANIE §11): scăderea, costurile, executate față de evaluate, expunerea, riscul,
+        poarta pe cohorta primară, birourile, problemele, experimentele și vârsta fiecărui registru. Numai citire
+        (conexiune read-only); cel mult o dată pe minut. Din setări ia numai cele 5 câmpuri de risc (nicio cheie)."""
+        t, v = _ceo_cache.get("v", (0.0, None))
+        if v is not None and time.time() - t < 60:
+            return v
+        b = getattr(engine, "broker", None)
+        s = getattr(engine, "s", None) or {}
+        mod = getattr(b, "mode", None) or s.get("mod", "simulare")
+        setari = {k: s.get(k) for k in radar_ceo.CAMPURI_SETARI}
+        poz = [{"simbol": k, **p} for k, p in (getattr(b, "positions", None) or {}).items()]
+        try:
+            comp = _companie()
+        except Exception:
+            comp = None
+        v = radar_ceo.pagina(engine.store.path, mod, setari, dict(getattr(engine, "state", None) or {}), poz,
+                             dict(getattr(b, "hedges", None) or {}), dict(getattr(engine, "prices", None) or {}), comp)
+        v["supraveghetor"] = radar_ceo.citeste_supraveghetor(Path(engine.store.path).parent / "supraveghetor.json")
+        _ceo_cache["v"] = (time.time(), v)
+        return v
+
+    @app.get("/api/ceo")
+    def ceo():
+        return _safe(_ceo)
+
+    @app.get("/api/pozitii")
+    def pozitii():
+        """[RADAR] pagina pozițiilor (MANDAT_COMPANIE §11): pe fiecare poziție deschisă, teza la intrare și acum, ce s-a
+        schimbat, stopul, P&L-ul și regula de ieșire a motorului, plus controlul regulii pe ieșirile reale. Numai citire
+        (conexiune read-only); din setări ia doar pragul, timpii de ținere și urmărirea stopului (nicio cheie)."""
+        from . import radar_pozitii
+        b = getattr(engine, "broker", None)
+        s = getattr(engine, "s", None) or {}
+        poz = {k: dict(p) for k, p in list((getattr(b, "positions", None) or {}).items())}
+        setari = {k: s.get(k) for k in ("prag_semnal", "tinere_max_bare", "orizont_bare", "urmarire_k")}
+        return _safe(radar_pozitii.pagina, engine.store.path, getattr(b, "mode", None) or s.get("mod", "simulare"), poz,
+                     dict(getattr(engine, "prices", None) or {}), setari, None, int(getattr(engine, "bar_ms", 3_600_000)))
+
     # Academia companiei: numai citire (conexiune read-only, fără creare de tabele); același as_of în toate răspunsurile
     from .company import academy_read
 
@@ -255,6 +331,13 @@ def create_app(engine) -> FastAPI:
     def academie_verificare():  # [RADAR] A7: sumarul /api/academie + aceleași cifre renumărate din registre, același as_of
         from . import radar_academie
         return _safe(lambda: radar_academie.verificare(engine.store.path))
+
+    @app.get("/api/academie/lant/{desk}")
+    def academie_lant(desk: str, ts: int | None = None, intrari: int = 0):
+        """[RADAR] A7 partea a doua: lanțul unei decizii de birou pe orice bară (analiști → coordonator → CIO → CRO →
+        rezultat), cu decizia de control refăcută din prognoze și rezultatul refăcut din etichete. Numai citire."""
+        from . import radar_lant
+        return _safe(lambda: radar_lant.lant(engine.store.path, desk, ts, bool(intrari)))
 
     @app.get("/static/{nume}")
     def static_file(nume: str):

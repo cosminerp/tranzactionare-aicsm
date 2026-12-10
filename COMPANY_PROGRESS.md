@@ -112,8 +112,28 @@ capital unic (equity); martorii aleatori de selecție / direcție și costurile 
 pe blocuri; reancorarea intrării pentru deciziile tardive; worker separat de motor; salvarea completă a modelului (scalări,
 coeficienți locali); experimentul E1; latența p50 / p95 pe stație.
 
-**Verificat pe stație, 10.12 13:10 (ora României):** instalat de supraveghetor la 13:04 (`5fc31708e900`), toate testele trecute pe
-Windows. Din aplicația reală: `academie-2`, 89 de bare, 130 din 200 de analiști la ultima bară; proveniență: 3.025 prognoze
-prospective (bara 13:00, emisă la 13:05), 8.524 cu proveniență neconfirmată (rândurile vechi „shadow”), 188.429 reluare.
-Prima decizie prospectivă a biroului C01 (bara 13:00): regula simplă LONG ADA (2 voturi, șansă 53%, cost estimat 22 pb), CRO
-aprobat, în maturizare până după 20:00; candidatul învățat CASH (net așteptat −24 / −19 pb); v1 și v2 CASH pe același snapshot.
+
+## 10.12, 17:30 — Mandatul 03, §1: de la fiecare cifră de sus la banii care o explică; graficul poziției; tema nouă
+
+Cod: `pariuai/istoric.py`, `pariuai/static/istoric.js`, rutele `/api/istoric`, `/api/istoric/pozitie/<id>`, `/api/istoric/sursa`,
+`tests/test_nav_01.py` (24 de verificări), tema `TEMA-2` în `index.html`. Patch-ul `navigare.patch` nu se mai aplica pe HEAD
+(`index.html` s-a schimbat între timp); comportamentul lui a fost implementat direct și extins. Proba de browser a auditorului
+(`proba_navigare.py`: Azi 2, De la start 230, Deschise 1, Închise 229, Enter pe carduri, extras pe ID, paginare) trece.
+
+Ce face: cele patru carduri sunt butoane; „De la start” = toate pozițiile, cele mai noi primele; „Poziții deschise” = preț de intrare,
+marcaj, mărime, P&L latent, reconciliere cu brokerul; „Tranzacții închise” = tot istoricul, cu rezultat, costuri, motiv; „Azi” =
+ziua contabilă UTC (cu ora României), puntea în USD de la referința RiskGuard la capitalul de acum, pe componente, cu clic până la
+rândurile din registru (inclusiv cele fără poziție). Clic pe ID = fișa poziției: extras contabil, execuții, motivul deciziei și
+GRAFICUL (lumânări de o oră, intrarea, stopul, ieșirea planificată la 6 ore sau ieșirea reală). Filtrare și paginare în SQL.
+
+Pe copia bazei reale (10.12 17:17): „De la start” — 48 de poziții, punte închisă la cent (10.000,00 → P&L realizat −208,81, comisioane
+−55,00, finanțare +53,62, acoperiri −96,81, variația evaluării −11,65). „Azi” — 22 de poziții atinse; rămâne o diferență
+neatribuită de ~0,3 USD, pentru că motorul nu scrie ora exactă a referinței zilei și nici evaluarea acoperirii la reper (N2 în plan).
+
+Reproducerea cifrelor din reluarea publicată (−856 / +113 pb; C01 +5 / −198; E07/E01/E03 −516 / −228 / −122): NEREFĂCUTĂ în acest
+pas. Starea curentă pe stație la 17:17, din registre: regula simplă pe C01 85 de decizii, 15 intrări, Σ −48,7 pb; candidatul 15
+intrări, Σ −197,6 pb; 0 decizii prospective maturizate încă (prima se închide în seara de 10.12). Barele reluării se exclud din
+examenul final (N5).
+
+Nefăcut din mandatul 03 (împărțit pe culoare în PLAN, N1–N7): experimentele E07/E01/E03 și C01, examenul cu 1.000 de traiectorii
+aleatoare și blocuri temporale, registrul cu capital comun, workerul separat, panoul „ce a învățat fiecare birou”.

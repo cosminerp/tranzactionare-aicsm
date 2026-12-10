@@ -189,6 +189,9 @@ EXCLUDERI = [re.compile(p, re.I) for p in (
     r"(?<![a-z0-9])s&p\s+(?:global|ratings?|downgrades?|upgrades?|cuts|raises|affirms|assigns|revises|lowers|"
     r"places|puts|bse|asx|tsx)(?![a-z0-9])",
     r"(?<![a-z0-9])standard\s*(?:&|and)\s*poor",
+    # (rularea 21) zăcământul „Tesla” al Eldorado Gold: „… Inaugural Inferred Mineral Resource at Tesla” (10.12)
+    r"(?<![a-z0-9])(?:mineral\s+resources?|mineral\s+reserves?|deposits?|projects?|property|prospects?|mines?|claims?|"
+    r"drill(?:ing)?|exploration)\s+(?:at|on)\s+(?:the\s+)?tesla(?:\s+(?:project|property|deposit|zone))?(?![a-z0-9])",
     # sume în valută („CHF 500 million”, „EUR 2bn”) nu sunt știri despre valută
     r"(?<![A-Za-z0-9])(?:CHF|EUR|GBP|USD|SFr)\s?\$?\d",
     # alte omonime frecvente

@@ -384,7 +384,9 @@ def test_piramidare():
     b.close(sym, px, "test")
     b.open(sym, side, 1.0, px * 0.97, px * 0.95, 2, "test", 0.02 * px)
     b.update_stop(sym, b.positions[sym]["entry"])
-    assert b.positions[sym]["risk_usd"] == 0.0  # blocată pe zero pierdere -> nu mai consumă din bugetul zilei
+    # blocată pe zero pierdere -> din bugetul zilei rămân doar costurile ieșirii și comisioanele ([CONT] V6, 10.12)
+    p0 = b.positions[sym]
+    assert 0 < p0["risk_usd"] < 0.005 * p0["entry"] * p0["size"], p0["risk_usd"]
     eng.trade(d.assign(semnal=0.9, consens=4), eng.store.candles())
     p = b.positions[sym]
     assert p["size"] > 1.0 and p.get("adaugari") == 1 and eng.funnel.get("adaugari") == 1

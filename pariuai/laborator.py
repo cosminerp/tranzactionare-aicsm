@@ -27,6 +27,9 @@ from . import experiment_levier
 from . import experiment_scenarii
 from . import validare
 from . import validare_oportunitati
+from . import validare_examen
+from . import validare_cotatii
+from . import validare_companie
 from .config import DATA_DIR
 from .risk import stop_distance
 
@@ -383,6 +386,9 @@ class Laborator:
         self._inchise = {}  # M12 (b): ieșirile fiecărui braț la bara curentă {braț: {piață: (t0, preț, motiv)}}
         self._m12_bara = (None, {})  # M12 (b): (bara, {(piață, latură): m}) — multiplicatorii rețelei de levier
         self._m12 = {}  # M12 (b): raportul brațelor oglindă (recalculat o dată pe bară)
+        self._cot = {}  # rularea 21: cotațiile Kraken orare (prospețime, ore salvate incomplet, scenarii atinse)
+        self._ex2 = {}  # A3: examenul 2 al academiei (martori separați, sigiliu, costuri adverse), o dată pe bară
+        self._k3 = {}   # K3: registrul încercărilor companiei, campion / candidat pe birou cu martori, raport semnat
         try:
             validare.asigura_registru(store)
         except Exception as e:
@@ -395,6 +401,14 @@ class Laborator:
             experiment_levier.asigura(store)
         except Exception as e:
             store.log(f"Laboratorul nu a putut crea tabelul brațelor de levier (lab_levier): {e}", "warn")
+        try:
+            validare_examen.asigura(store)
+        except Exception as e:
+            store.log(f"Laboratorul nu a putut crea tabelele examenului 2 (lab_examen2): {e}", "warn")
+        try:
+            validare_companie.asigura(store)
+        except Exception as e:
+            store.log(f"Laboratorul nu a putut crea registrul încercărilor companiei (comp_trials): {e}", "warn")
         self._load()
         if not self.store.query("SELECT 1 FROM lab_strategii WHERE id='productie'"):
             self._insert("productie", "Producție (setările de acum)", {}, "productie")
@@ -530,6 +544,14 @@ class Laborator:
         self._step_study(B, D, ts, settings, spreads, regime)
         self._scenarii_pas(ts)
         self._oportunitati_pas(ts, D, spreads, btc, strats)
+        self._examen_pas(ts)
+        self._k3_pas(ts)
+        try:
+            self._cot = validare_cotatii.raport(self.store)
+        except Exception as e:
+            if "_cot" not in self._erori:
+                self._erori.add("_cot")
+                self.store.log(f"Laboratorul: raportul cotațiilor Kraken orare lipsește la bara aceasta: {e}", "warn")
         try:
             self._m8 = self.m8_raport()
         except Exception as e:
@@ -570,6 +592,28 @@ class Laborator:
             if "_opp" not in self._erori:
                 self._erori.add("_opp")
                 self.store.log(f"Laboratorul: raportul oportunităților pereche lipsește la bara aceasta: {e}", "warn")
+
+    def _examen_pas(self, ts: int):
+        """[LAB] A3 (rularea 20): examenul 2 al academiei, o dată pe bară și numai când scorurile ei s-au schimbat.
+        Citește registrul academiei, scrie doar `lab_examen2` și, o singură dată pe încercare, `lab_examen2_sigiliu`.
+        Nu schimbă nicio încercare, nicio influență și nicio decizie."""
+        try:
+            self._ex2 = validare_examen.pas(self.store, int(ts) + H)
+        except Exception as e:
+            if "_ex2" not in self._erori:
+                self._erori.add("_ex2")
+                self.store.log(f"Laboratorul: examenul 2 al academiei a sărit bara: {e}", "warn")
+
+    def _k3_pas(self, ts: int):
+        """[LAB] K3 (rularea 22): registrul încercărilor companiei și campion / candidat pe fiecare birou, cu martor
+        aleator, martor simplu și cash; o dată pe bară (numai când s-au schimbat ideile sau etichetele). Scrie doar
+        `comp_trials`, `comp_trial_evaluari` și `comp_audit` (append-only). Nu schimbă nicio decizie a companiei."""
+        try:
+            self._k3 = validare_companie.pas(self.store, int(ts) + H)
+        except Exception as e:
+            if "_k3" not in self._erori:
+                self._erori.add("_k3")
+                self.store.log(f"Laboratorul: registrul încercărilor companiei (K3) a sărit bara: {e}", "warn")
 
     def _scenarii_pas(self, ts: int = None):
         """[LAB] M3: motorul de scenarii virtuale (`experiment_scenarii`), o dată pe bară: LONG și SHORT pe fiecare piață
@@ -1718,9 +1762,10 @@ class Laborator:
                 self._valid = (self.last_bar, validare.raport(self.store))
             except Exception as e:
                 return {"eroare": str(e)[:200], "triere": self._triere, "scenarii": self._scen.get("raport"),
-                        "m8": self._m8, "oportunitati": self._opp, "m12": self._m12}
+                        "m8": self._m8, "oportunitati": self._opp, "m12": self._m12, "examen2": self._ex2,
+                        "cotatii": self._cot, "k3": self._k3}
         return {**self._valid[1], "triere": self._triere, "scenarii": self._scen.get("raport"), "m8": self._m8,
-                "oportunitati": self._opp, "m12": self._m12}
+                "oportunitati": self._opp, "m12": self._m12, "examen2": self._ex2, "cotatii": self._cot, "k3": self._k3}
 
     def _raport_brat(self, sid, e, n, ls, tot, ctl, n_ref) -> dict:
         """Raportul cerut de protocol pentru fiecare braț: număr natural de tranzacții, LONG și SHORT separat, cost,

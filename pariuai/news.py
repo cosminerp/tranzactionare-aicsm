@@ -13,6 +13,7 @@ import requests
 from .stiri_surse import SURSE, Cititor, surse_yahoo
 from .stiri_gdelt import Rotatie
 from .stiri_bing import Rotatie as RotatieBing
+from .stiri_burse import SURSE_BURSE, baze_anunt, NU_DIN_ANUNT
 
 RSS_FEEDS = [(nume, url) for nume, url, _, _ in SURSE]  # lista completă (cu intervale și filtre): stiri_surse.SURSE
 
@@ -206,6 +207,60 @@ class NewsBrain:
             self._tabele_surse()
         except Exception:
             pass
+        try:  # (rularea 23) citirile instanței de dinainte: prima citire după o repornire e continuare, nu arhivă
+            self.cititor.inainte = self._citiri_inainte()
+        except Exception:
+            pass
+        try:
+            self._repara_ora_bing()
+        except Exception:
+            pass
+
+    def _citiri_inainte(self) -> dict:
+        """(rularea 23) cheie -> ultima citire reușită (ms) din `surse_stiri`, cum a lăsat-o instanța de dinainte."""
+        return {str(k): int(t) for k, t in self.store.query(
+            "SELECT cheie, ultima_reusita FROM surse_stiri WHERE ultima_reusita IS NOT NULL") if t}
+
+    def _vazut_inainte(self, nid: str, sursa: str) -> bool:
+        """(rularea 23) Titlul a mai fost dat de aceeași sursă înainte (e în `stiri_vazute`)."""
+        try:
+            return bool(self.store.query("SELECT 1 FROM stiri_vazute WHERE id=? AND sursa=? LIMIT 1", (nid, sursa)))
+        except Exception:
+            return False
+
+    def _repara_ora_bing(self):
+        """(rularea 19) O singură dată: știrile Bing salvate înainte de 10.12 (rularea 19) au ora Pacificului citită ca
+        UTC (cu 7–8 h prea devreme), iar cele din prima citire a unui grup aveau și disponibilitatea (ora + 15 min)
+        înainte de publicare. Le mutăm la ora reală; disponibilitatea nu ajunge niciodată înainte de ora corectată
+        + 15 min. Reacțiile lor (r168 încă necalculat) se recalculează singure din noua oră."""
+        from .stiri_bing import decalaj_pacific_h
+        st = self.store
+        st.execute("CREATE TABLE IF NOT EXISTS migrari (nume TEXT PRIMARY KEY, ts INTEGER)")
+        if st.query("SELECT 1 FROM migrari WHERE nume='bing_pacific'"):
+            return
+        rows = st.query("SELECT id, ts, avail_ts, received_ts, title FROM news WHERE source LIKE 'Bing %'")
+        for nid, ts, av, rc, titlu in rows:
+            ts_nou = min(int(ts) + decalaj_pacific_h(time.gmtime(int(ts) / 1000)) * 3_600_000, int(rc or ts))
+            av_nou = av if av == rc else max(int(av), ts_nou + HIST_DELAY_MS)
+            id_nou = _id(titlu or "", ts_nou)
+            try:
+                st.execute("UPDATE news SET id=?, ts=?, avail_ts=? WHERE id=?", (id_nou, ts_nou, av_nou, nid))
+                if id_nou != nid:
+                    st.execute("UPDATE OR IGNORE reactions SET news_id=? WHERE news_id=?", (id_nou, nid))
+            except Exception:  # id nou deja folosit: păstrăm id-ul vechi, corectăm doar orele
+                st.execute("UPDATE news SET ts=?, avail_ts=? WHERE id=?", (ts_nou, av_nou, nid))
+        try:
+            for vid, sursa, ts, titlu in st.query("SELECT id, sursa, ts, titlu FROM stiri_vazute WHERE sursa LIKE 'Bing %'"):
+                ts_nou = min(int(ts) + decalaj_pacific_h(time.gmtime(int(ts) / 1000)) * 3_600_000,
+                             int(st.query("SELECT first_seen FROM stiri_vazute WHERE id=? AND sursa=?", (vid, sursa))[0][0]))
+                try:
+                    st.execute("UPDATE stiri_vazute SET id=?, ts=? WHERE id=? AND sursa=?",
+                               (_id(titlu or "", ts_nou), ts_nou, vid, sursa))
+                except Exception:
+                    st.execute("UPDATE stiri_vazute SET ts=? WHERE id=? AND sursa=?", (ts_nou, vid, sursa))
+        except Exception:
+            pass
+        st.execute("INSERT OR REPLACE INTO migrari VALUES ('bing_pacific', ?)", (int(time.time() * 1000),))
 
     def _tabele_surse(self):
         """`surse_stiri`: starea fiecărei surse (ce merge pe calculatorul lui Cosmin). `stiri_vazute`: fiecare titlu
@@ -255,12 +310,15 @@ class NewsBrain:
         plus un grup GDELT pe rând (stiri_gdelt), niciodată două cereri GDELT deodată, și un grup Bing News pe rând
         (stiri_bing, rularea 17)."""
         surse = SURSE + surse_yahoo(self.base_to_symbol.keys())
+        surse = surse + SURSE_BURSE  # (rularea 22) anunțurile oficiale ale burselor (stiri_burse, B16)
         try:
             surse = surse + self.gdelt.surse(self.base_to_symbol.keys(), ocupat=self.cititor.in_curs("GDELT"))
         except Exception:
             pass
         try:  # (rularea 17) un grup Bing News pe rând, niciodată două cereri Bing deodată
-            surse = surse + self.bing.surse(self.base_to_symbol.keys(), ocupat=self.cititor.in_curs("Bing"))
+            # (rularea 21) alternativ, o căutare pe o singură monedă cu volum și fără nicio știre în 24 h
+            surse = surse + self.bing.surse(self.base_to_symbol.keys(), ocupat=self.cititor.in_curs("Bing"),
+                                            lipsa=self.piete_fara_stiri())
         except Exception:
             pass
         items, chei = self.cititor.citeste(surse)
@@ -269,6 +327,50 @@ class NewsBrain:
         except Exception:
             pass
         return items
+
+    def _piete_anunt(self, syms, tickere) -> list:
+        """(rularea 22) Piețele unui anunț de bursă (stiri_burse): cele din titlu (alias-uri, tickere) plus tickerele
+        scrise ca la burse („Monero (XMR)”, „MOVRUSDT”, „ACE/USDT”), fără MACRO, stablecoin-uri, valute și BTC/ETH
+        (oprirea depunerilor pe o rețea nu le mișcă prețul)."""
+        from .stiri_alias import e_xstock
+        tick = {str(t).upper() for t in (tickere or ())}
+        out = set()
+        for s in syms:
+            b = str(s).split("/")[0].upper()
+            if s == "MACRO" or b in NU_DIN_ANUNT:
+                continue
+            if e_xstock(b) and b not in tick:
+                continue  # „MORI COIN (MORI)” nu e acțiunea Coinbase: o acțiune se leagă numai după tickerul ei (GOOGLX)
+            out.add(s)
+        out |= {self.base_to_symbol[b] for b in baze_anunt(tickere, self.base_to_symbol.keys())}
+        return sorted(out)
+
+    LIPSA_VOLUM_MIN = 100_000.0  # USD în 24 h (Σ v·c din lumânări), ca în măsurătoarea culoarului
+    LIPSA_CACHE_S = 600.0
+
+    def piete_fara_stiri(self, now_ms: int = None) -> list:
+        """(rularea 21) Bazele piețelor cu volum ≥ LIPSA_VOLUM_MIN în ultimele 24 h și fără nicio știre disponibilă în
+        24 h, după volum (descrescător). Numai citire; recalculat cel mult o dată la 10 minute. Pentru Bing: o căutare
+        pe o singură monedă din această listă alternează cu grupurile obișnuite (stiri_bing.Rotatie)."""
+        now_ms = int(now_ms or time.time() * 1000)
+        c = getattr(self, "_lipsa_cache", None)
+        if c is not None and now_ms - c[0] < self.LIPSA_CACHE_S * 1000:
+            return c[1]
+        t0 = now_ms - 24 * 3_600_000
+        cu_stire = set()
+        for (s,) in self.store.query("SELECT symbols FROM news WHERE avail_ts > ? AND avail_ts <= ?", (t0, now_ms)):
+            cu_stire |= {x for x in (s or "").split(",") if x}
+        vol = []
+        for base, sym in list(self.base_to_symbol.items()):
+            if sym in cu_stire or base == "XBT":
+                continue
+            r = self.store.query("SELECT SUM(v * c) FROM candles WHERE symbol=? AND ts > ? AND ts <= ?", (sym, t0, now_ms))
+            v = float(r[0][0] or 0.0) if r else 0.0
+            if v >= self.LIPSA_VOLUM_MIN:
+                vol.append((-v, base))
+        out = [b for _, b in sorted(vol)]
+        self._lipsa_cache = (now_ms, out)
+        return out
 
     def _salveaza_stare_surse(self, chei):
         rows = []
@@ -336,6 +438,8 @@ class NewsBrain:
             # piețele numai din titlu; rezumatul doar confirmă contextul (rularea 05, 8.12: legăturile numai din
             # rezumat erau corecte în 24% din cazuri)
             syms = tag_symbols(it["title"], self.base_to_symbol, self._tick_rx, self._tick_keys, context=text)
+            if it.get("tickere") is not None:  # (rularea 22) anunț de bursă: și tickerele scrise ca la burse
+                syms = self._piete_anunt(syms, it["tickere"])
             pub = min(int(it["ts"]), now)  # ora publicării nu poate fi în viitor (ex. mentenanță programată)
             if jurnal:
                 vazute.append((_id(it["title"], pub), str(it.get("source", ""))[:80], pub, now, it["title"][:300],
@@ -348,7 +452,21 @@ class NewsBrain:
             imp = it.get("importance") or IMPORTANTA.get(cat, 0.3)
             # prima citire a unei surse după pornire = arhivă (ca la pornire): o sursă care răspunde după termenul
             # primului ciclu nu mai aduce știri vechi de zile cu ora de acum (rularea 04, 8.12)
-            avail = max(pub, now) if live and not it.get("prima_citire") else pub + HIST_DELAY_MS
+            # (rularea 23) excepția: repornirea. Dacă instanța de dinainte citea aceeași sursă (stiri_surse.CONTINUARE_MS)
+            # și titlul nu e în `stiri_vazute`, a apărut în flux după ultima citire: e live (ora = acum), nu
+            # „publicare + 15 min”, oră la care aplicația citise sursa și știrea nu era acolo.
+            # Arhiva nu primește niciodată o oră din viitor: o știre publicată acum 2 min e disponibilă acum, nu peste
+            # 13 min (ora din viitor muta pragul căii rapide și sărea știrile importante live din acel interval).
+            # (rularea 24) continuarea se aplică și la citirea din pornire (engine.bootstrap -> collect(backfill=True),
+            # live=False): la o repornire, ACEEA e prima citire a surselor. Steagul `continuare` îl pune numai Cititor,
+            # pe fluxurile citite acum, deci arhiva AlphaVantage / GDELT / CSV rămâne neatinsă.
+            if live and not it.get("prima_citire"):
+                avail = max(pub, now)
+            elif it.get("continuare") and not self._vazut_inainte(_id(it["title"], pub),
+                                                                 str(it.get("source", ""))[:80]):
+                avail = now
+            else:
+                avail = min(pub + HIST_DELAY_MS, now)
             rows.append((_id(it["title"], pub), pub, it["title"][:300], it["source"], it.get("url", ""),
                          ",".join(syms), float(max(-1, min(1, sent))), cat, float(imp), avail, now))
         if vazute:

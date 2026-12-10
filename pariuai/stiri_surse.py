@@ -135,6 +135,10 @@ def parseaza(continut, content_type: str, sursa: str, filtru=None, now_ms: int =
     if sursa == "Bing":  # (rularea 17) căutarea Bing News: RSS cu filtrul grupului și fără paginile de cotație
         from .stiri_bing import parseaza_bing
         return parseaza_bing(continut, filtru, now_ms)
+    if sursa.startswith("Anunț "):  # (rularea 22) anunțurile burselor: JSON (stiri_burse)
+        from .stiri_burse import NUME_SURSE, parseaza_anunturi
+        if sursa in NUME_SURSE:
+            return parseaza_anunturi(continut, sursa, now_ms)
     import feedparser
     now_ms = int(now_ms or time.time() * 1000)
     hdr = {"content-type": content_type} if content_type else None
@@ -152,6 +156,19 @@ def parseaza(continut, content_type: str, sursa: str, filtru=None, now_ms: int =
     return items
 
 
+# (rularea 23, 10.12.2026) Repornirea nu e o pornire la rece. Aplicația repornește la fiecare actualizare (34 de ori în
+# 24 h pe 9–10.12). Până acum, prima citire a fiecărei surse după repornire intra ca arhivă (ora = publicare + 15 min),
+# deși aplicația citise aceeași sursă cu 1–3 minute înainte: în 24 h, 124 de știri (12%) au primit astfel o oră de
+# disponibilitate dinaintea momentului în care aplicația le-a văzut (la acea oră sursa fusese citită și știrea nu era
+# în flux: informație din viitor pentru trăsături), iar 53 au primit o oră din viitor (+15 min față de citire), care
+# muta și pragul căii rapide în viitor (18 știri importante live sărite în 24 h).
+# Regula: dacă instanța de dinainte a citit cu succes aceeași sursă (cheie) cu cel mult CONTINUARE_MS în urmă (din
+# `surse_stiri`, scris la fiecare ciclu), prima citire de acum e o continuare: titlurile pe care sursa nu le-a mai dat
+# (nu sunt în `stiri_vazute`) au apărut în flux după ultima citire, deci sunt live (ora = acum), ca în mersul obișnuit.
+# 3 h: acoperă rotația Bing (~99 min pe grup) plus repornirea. Pornirea la rece rămâne arhivă.
+CONTINUARE_MS = 3 * 3_600_000
+
+
 class Cititor:
     """Citește sursele în paralel. `citeste()` întoarce știrile gata în cel mult `termen_s` secunde;
     o sursă lentă continuă în fundal, iar rezultatul ei se preia la apelul următor."""
@@ -161,6 +178,17 @@ class Cititor:
         self._gata = []  # (cheie, items) terminate, încă nepreluate
         self._in_curs = {}  # cheie -> thread
         self._lock = threading.Lock()
+        # (rularea 23) cheie -> ultima citire reușită a instanței de dinainte (ms), încărcată de NewsBrain din
+        # `surse_stiri`; folosită numai la prima citire după pornire (continuare vs. pornire la rece)
+        self.inainte = {}
+
+    def continuare(self, cheie, acum_ms: int) -> bool:
+        """Prima citire după pornire continuă citirile instanței de dinainte (repornire), nu o pornire la rece."""
+        try:
+            prev = int(self.inainte.get(cheie) or 0)
+        except (TypeError, ValueError):
+            return False
+        return prev > 0 and 0 <= int(acum_ms) - prev <= CONTINUARE_MS
 
     @staticmethod
     def cheie(sursa, url):
@@ -201,8 +229,11 @@ class Cititor:
                     rec["ultima_reusita"] = int(time.time() * 1000)
                     rec["itemi"] = len(items)
                     if prima:
+                        cont = self.continuare(cheie, int(t0 * 1000))  # (rularea 23) repornire, nu pornire la rece
                         for it in items:
                             it["prima_citire"] = True
+                            if cont:
+                                it["continuare"] = True
                     if items:
                         rec["cea_mai_noua_pub"] = max(i["ts"] for i in items)
         except Exception as e:  # rețea, certificat, flux stricat: sursa se sare, celelalte merg mai departe

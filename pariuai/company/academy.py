@@ -759,6 +759,12 @@ class Academie:
                              + (f", jumătăți {jm[0]:+.2f} / {jm[1]:+.2f}" if jm else ""))
                     self._trial(desk, rol, f"{baza}-g{gen}-{urm[0]}", ult["trial_id"], gen, urm[2], motiv, T + H)
                     schimbari += 1
+                elif not self.con.execute("SELECT 1 FROM acad_evenimente WHERE tip = 'variante_epuizate' AND analyst_id = ?", (a,)).fetchone():
+                    # [AI] A1b: toate ipotezele din VARIANTE au fost încercate și retrase → semnal pentru o ipoteză nouă (A2), o singură dată
+                    self._ev(T, "variante_epuizate", a, f"{ROLURI[rol][0]} · {registry.BIROURI[desk]}: toate cele {len(VARIANTE)} variante "
+                                                        f"au fost încercate ({', '.join(sorted(incercate & {v[0] for v in VARIANTE}))}); "
+                                                        f"ultima: {ult['model']} — e nevoie de o ipoteză nouă dintr-o eroare măsurată")
+                    schimbari += 1
         return schimbari
 
 
@@ -817,6 +823,11 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
     real = int(emis_ms if emis_ms is not None else time.time() * 1000)
     t_start = time.time()
     con = sqlite3.connect(Path(db), timeout=60)
+    # [AI] rularea 31: fiecare tranzacție începe cu scrierea rezervată (BEGIN IMMEDIATE, cu așteptare). Cu BEGIN amânat, o
+    # tranzacție deschisă de un executemany gol (ex. `_semnaturi` fără etichete noi) fixa instantaneul la prima citire, iar
+    # prima scriere de după îl ridica la scriere: dacă motorul scrisese între timp -> „database is locked” imediat, fără
+    # așteptare (SQLITE_BUSY_SNAPSHOT). Pe calculator: 0 pași compleți ai academiei între 11:05 și 12:13 UTC.
+    con.isolation_level = "IMMEDIATE"
     rz = None
     try:
         migreaza(con)
@@ -849,6 +860,7 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
             E = _etichete(con, e0, acum)
             ac.cu_eticheta = set(zip(E["ts"].astype("int64"), E["h"].astype(int)))
             schimbate = _semnaturi(con, E)
+            con.commit()                            # [AI] r31: scrierea etichetelor se încheie aici; panoul se citește fără blocare
             if not noi and not schimbate and facute:
                 p0 = con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'puls'").fetchone()
                 if p0:                              # nimic nou: doar pulsul (programul e pornit)
@@ -886,6 +898,13 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
             except Exception as e:                  # noqa: BLE001
                 con.rollback()
                 con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_coordonator', ?, ?)", (repr(e)[:500], real))
+            try:                                    # [AI] A1b: experimentul E1 „cost sau selecție?” pe deciziile maturizate
+                from . import experiment_e1
+                e1 = experiment_e1.pas(con, acum)
+                rez["e1"] = bool(e1)
+            except Exception as e:                  # noqa: BLE001
+                con.rollback()
+                con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_e1', ?, ?)", (repr(e)[:500], real))
         rez["durata_ms"] = int((time.time() - t_start) * 1000)
         ult = toate[-1] if toate else None
         puls = {"ultimul_pas": real, "ultimul_pas_complet": real, "durata_ms": rez["durata_ms"], "ultima_bara": ult, "bare_noi": rez["bare_noi"],

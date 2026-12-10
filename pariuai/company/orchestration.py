@@ -18,6 +18,8 @@ from .desks import Specialisti, propune, SPREAD_MAX
 from . import desks as _desks
 from .portfolio import aloca
 from .risk_control import evalueaza, versiune_limite
+from . import finance as _cfo                       # K2 [CONT]: CFO (registrul contului companiei)
+from . import risk_control as _cro                  # K2 [CONT]: starea CRO din equity-ul companiei
 
 H = 3_600_000
 ORIZONT = 6
@@ -68,6 +70,8 @@ def _con(db) -> sqlite3.Connection:
     con.executescript(SCHEMA)
     con.executescript(SCHEMA_V2)
     con.executescript(SCHEMA_K3)
+    con.executescript(_cfo.SCHEMA)
+    con.executescript(_cro.SCHEMA_RISC)
     return con
 
 
@@ -119,7 +123,16 @@ def _bara(con, ts: int, acum_ms: int):
         puls.append((int(ts), desk, st, len(r), el, len(idei), sum(o.experiment for o in idei), int(sp.n.get(desk, 0)), acum_ms))
     intent = aloca(ops, ts)
     # CRO judecă la momentul deciziei (la reluarea istoricului, „acum” al deciziei e chiar bara ei)
-    verdict = evalueaza(intent, dict(zip(d["symbol"], d["sp0"])), acum_ms=int(ts))
+    # K2 [CONT]: stopul zilnic / total din equity-ul companiei (registrul CFO, doar realizat la T); limitele certificate
+    # sau ale proprietarului, dacă sunt mai stricte. O eroare aici lasă verdictul ca înainte (pierderi 0).
+    lim = _cro.limite_proprietar()
+    try:
+        st_cro = _cro.stare_cont(con, ts, lim)
+    except Exception:                          # noqa: BLE001
+        st_cro = None
+    verdict = evalueaza(intent, dict(zip(d["symbol"], d["sp0"])), acum_ms=int(ts),
+                        pierdere_zi_pct=st_cro["pierdere_zi_pct"] if st_cro else 0.0,
+                        pierdere_totala_pct=st_cro["pierdere_totala_pct"] if st_cro else 0.0, limite=lim)
     con.executemany("INSERT OR IGNORE INTO comp_instrumente VALUES (?,?,?,?)",
                     [(s, k, registry.clasa(k), int(ts)) for s, k in zip(d["symbol"], d["desk"])])
     # [LAB] K3: manifestul barei, la T — universul văzut de companie (pozițiile și ponderile sunt în comp_portofoliu)
@@ -141,6 +154,11 @@ def _bara(con, ts: int, acum_ms: int):
                 (int(ts), intent.gross, float(sum(verdict.approved.values())), verdict.status,
                  json.dumps(verdict.reasons, ensure_ascii=False), json.dumps(intent.conflicts, ensure_ascii=False), intent.reason,
                  verdict.risk_limits_version, el_tot, acum_ms))
+    if st_cro is not None:
+        try:
+            _cro.scrie_risc(con, ts, st_cro, verdict.approved, acum_ms)
+        except Exception:                      # noqa: BLE001
+            pass
     con.commit()
 
 
@@ -275,6 +293,10 @@ def ciclu(db, acum_ms: int | None = None, max_bare: int = 400) -> dict:
             _bara(con, t, acum)
         ev = _evalueaza(con, acum)
         rez = {"bare_noi": len(noi), "evaluate": ev}
+        try:                                   # K2 [CONT]: CFO înregistrează pozițiile maturizate în registrul companiei
+            rez["cfo"] = _cfo.inregistreaza(con, acum)
+        except Exception as e:                 # noqa: BLE001
+            rez["cfo"] = {"eroare": repr(e)[:300]}
         try:                                   # K1: candidatul generația 2, separat; o eroare a lui nu oprește v1
             rez["candidat_v2"] = ciclu_v2(con, toate, acum, max_bare)
         except Exception as e:                 # noqa: BLE001
@@ -383,6 +405,20 @@ def _panel_v2(con, ts_max: int) -> pd.DataFrame:
                           allow_exact_matches=False, tolerance=12 * H)
     d["rata"] = d["rata"] if "rata" in d else d.get("rate", np.nan)
     d["rata"] = pd.to_numeric(d["rata"], errors="coerce").fillna(0.0)
+    # K1 r28: rata VĂZUTĂ LA DECIZIE (tickerul Kraken, `inregistrari` la bara ts; egală cu eticheta ts + 1 din `funding` în
+    # 99,1% din 15.315 perechi), ca în E_net-ul producției; eticheta < ts rămâne doar când bara n-are înregistrare.
+    try:
+        fi = pd.read_sql("SELECT symbol, ts, funding AS _f_dec FROM inregistrari WHERE ts >= ? AND ts <= ?", con,
+                         params=(t0, int(ts_max)))
+        fi["_f_dec"] = pd.to_numeric(fi["_f_dec"], errors="coerce")
+        fi = fi[fi["_f_dec"].notna() & (fi["_f_dec"] != 0)].drop_duplicates(["symbol", "ts"], keep="last")
+        if not fi.empty:
+            fi["ts"] = fi["ts"].astype("int64")
+            d = d.merge(fi, on=["symbol", "ts"], how="left")
+            d["rata"] = d["_f_dec"].fillna(d["rata"])
+            d = d.drop(columns=["_f_dec"])
+    except Exception:                          # noqa: BLE001  (fără `inregistrari`: ca până acum)
+        pass
     d["desk"] = d["symbol"].map(registry.birou)
     d = d[d["desk"].notna()].copy()
     d["eligibil"] = (d["sp0"] < SPREAD_MAX) & d["ansamblu"].notna()
@@ -399,17 +435,33 @@ def _rezultate_v2(con, h: int, ts_max: int) -> pd.DataFrame:
                        "AND net_long_pb IS NOT NULL", con, params=(int(h), int(ts_max)))
 
 
-def _bara_v2(con, panel: pd.DataFrame, rez: pd.DataFrame, ts: int, h: int, acum_ms: int) -> None:
+def _funding_pivot(con, t0: int, t1: int) -> pd.DataFrame | None:
+    """Ratele orare din `funding`, pivotate (index = eticheta, coloane = piețe), pentru transmisia învățată (K1 r28)."""
+    try:
+        f = pd.read_sql("SELECT symbol, ts, rate FROM funding WHERE ts >= ? AND ts <= ?", con, params=(int(t0), int(t1)))
+    except Exception:                          # noqa: BLE001
+        return None
+    f = f.dropna()
+    if f.empty:
+        return None
+    f["ts"] = f["ts"].astype("int64")
+    return f.pivot_table(index="ts", columns="symbol", values="rate", aggfunc="last").sort_index()
+
+
+def _bara_v2(con, panel: pd.DataFrame, rez: pd.DataFrame, ts: int, h: int, acum_ms: int, F: pd.DataFrame | None = None) -> None:
     model = _desks.MODEL_V2.format(h=h)
     T = int(ts)
     tr = panel[(panel["ts"] <= T - h * H) & panel["eligibil"]].merge(
         rez[rez["ts"] <= T - h * H][["ts", "symbol", "brut_pb"]], on=["ts", "symbol"], how="inner")
-    sp = _desks.SpecialistV2(tr, h)
+    transmisie = _desks.transmisie_invatata(F, h, T) if F is not None else None
+    sp = _desks.SpecialistV2(tr, h, transmisie=transmisie)
     # pragul: din ideile proprii cu rezultat CUNOSCUT la T
     trecut = pd.read_sql("SELECT c.ts, c.mu_pb, CASE WHEN c.sens > 0 THEN s.net_long_pb ELSE s.net_short_pb END AS realizat_pb "
                          "FROM comp_candidati c JOIN lab_scenarii s ON s.ts = c.ts AND s.symbol = c.symbol AND s.h = c.h "
                          "WHERE c.model = ? AND c.ts <= ?", con, params=(model, T - h * H))
     prag, det = _desks.prag_invatat(trecut)
+    if transmisie is not None:
+        det = {**det, "transmisie": {str(k): (None if v is None else round(v, 3)) for k, v in transmisie.items()}}
     d = panel[panel["ts"] == T]
     rg = d[[c for c in d.columns if c.startswith("r_")]]
     ops = []
@@ -494,11 +546,13 @@ def ciclu_v2(con, toate: list, acum_ms: int, max_bare: int = 400) -> dict:
     noi = 0
     if any(de_facut.values()):
         ts_max = max(max(v) for v in de_facut.values() if v)
+        ts_min = min(min(v) for v in de_facut.values() if v)
         panel = _panel_v2(con, ts_max)
+        F = _funding_pivot(con, ts_min - (_desks.ZILE_TRANSMISIE + 1) * 24 * H, ts_max)
         for h, bare in de_facut.items():
             rez = _rezultate_v2(con, h, ts_max)
             for t in bare:
-                _bara_v2(con, panel, rez, t, h, acum_ms)
+                _bara_v2(con, panel, rez, t, h, acum_ms, F)
                 noi += 1
             con.commit()
     return {"bare_noi": noi, "evaluate": _evalueaza_v2(con, acum_ms)}

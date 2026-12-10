@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tranzacționare AI</title>
 <style>
-:root{
-  --bg:#080b12; --bg2:#0d121c; --panel:#111723; --panel2:#151c2a; --line:#1e2635; --line2:#273042;
-  --tx:#e6e9ef; --mut:#8a94a7; --mut2:#5d677a; --acc:#4f8cff; --acc2:#2563eb;
-  --up:#1fc77e; --dn:#f2545b; --warn:#f0b429; --off:#2a3242;
+:root{ /* TEMA-2: luminoasă; folosește NUMAI aceste variabile pentru culori noi */
+  --bg:#f2f4f7; --bg2:#f8f9fb; --panel:#ffffff; --panel2:#f5f7fa; --line:#dde2ea; --line2:#c5ccd8;
+  --tx:#131a26; --mut:#566275; --mut2:#8792a4; --acc:#1d5fd1; --acc2:#174cab;
+  --up:#0a7d48; --dn:#c62f2b; --warn:#9a6200; --off:#d3d9e2;
   --mono:"Cascadia Mono","JetBrains Mono",Consolas,ui-monospace,monospace;
   --sans:"Inter","Segoe UI Variable","Segoe UI",system-ui,-apple-system,sans-serif;
 }
@@ -18,21 +18,21 @@ a{color:var(--tx);text-decoration:none} a:hover{color:var(--acc)}
 .num{font-family:var(--mono);font-variant-numeric:tabular-nums}
 .up{color:var(--up)} .dn{color:var(--dn)} .warn{color:var(--warn)} .mut{color:var(--mut)} .mut2{color:var(--mut2)}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:6px 14px;
-  background:rgba(8,11,18,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;letter-spacing:.2px}
-.logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#4f8cff,#1fc77e);display:grid;place-items:center;font-size:13px;font-weight:800;color:#06101f}
+.logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#1d5fd1,#0a7d48);display:grid;place-items:center;font-size:13px;font-weight:800;color:#ffffff}
 .pill{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;border:1px solid var(--line2);color:var(--mut)}
-.pill.sim{color:#9cc2ff;border-color:#24406e;background:#0f1d33}
-.pill.real{color:#ffb4b8;border-color:#6e2429;background:#2a1013}
+.pill.sim{color:#1d5fd1;border-color:#b5cbf3;background:#e6effd}
+.pill.real{color:#a3211e;border-color:#e6b3b1;background:#fdecea}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--mut2)}
 .dot.on{background:var(--up);box-shadow:0 0 8px var(--up)} .dot.off{background:var(--warn)} .dot.stop{background:var(--dn);box-shadow:0 0 8px var(--dn)}
 .hstat{display:flex;align-items:center;gap:8px;color:var(--mut);font-size:12px}
 .sp{flex:1}
 button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);color:var(--tx);padding:7px 14px}
-button:hover{border-color:#3a4660}
-button.go{background:var(--up);border-color:var(--up);color:#04140c;font-weight:700}
-button.halt{background:#2a1316;border-color:#6e2429;color:#ffb4b8;font-weight:700}
-button.red{border-color:#6e2429;color:#ffb4b8}
+button:hover{border-color:#9aa5b8}
+button.go{background:var(--up);border-color:var(--up);color:#edf9f3;font-weight:700}
+button.halt{background:#fdecea;border-color:#e6b3b1;color:#a3211e;font-weight:700}
+button.red{border-color:#e6b3b1;color:#a3211e}
 button.icon{padding:7px 10px}
 main{padding:8px 12px 20px;max-width:100%;margin:0 auto;display:grid;gap:8px}
 .kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
@@ -41,8 +41,17 @@ main{padding:8px 12px 20px;max-width:100%;margin:0 auto;display:grid;gap:8px}
 .kpi b{display:block;font:600 17px/1.25 var(--mono);margin:2px 0 0;font-variant-numeric:tabular-nums}
 .kpi i{font-style:normal;color:var(--mut);font-size:12px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
-.card h2{margin:0 0 6px;font-size:12px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:#c5ccd9;display:flex;align-items:center;gap:8px}
+.card h2{margin:0 0 6px;font-size:12px;font-weight:650;letter-spacing:.6px;text-transform:uppercase;color:#2a3342;display:flex;align-items:center;gap:8px}
 .card h2 .mut{text-transform:none;letter-spacing:0;font-weight:400}
+/* [RADAR] pagina CEO (MANDAT_COMPANIE §11) */
+.ceo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ct{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-width:0}
+.ct small{display:block;color:var(--mut);font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ct b{display:block;font:600 14px/1.3 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.ct i{display:block;font-style:normal;color:var(--mut);font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+.ct.w{border-color:rgba(240,180,41,.45)} .ct.r{border-color:rgba(242,84,91,.5)}
+.ceosis{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:5px;font-size:11px}
+.ceosis .chip{margin:0;display:inline-flex;align-items:center;gap:4px}
 .g84{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:8px}
 .g66{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .chart{width:100%;position:relative}
@@ -50,38 +59,38 @@ main{padding:8px 12px 20px;max-width:100%;margin:0 auto;display:grid;gap:8px}
 .hover b{color:var(--tx)}
 table{width:100%;border-collapse:collapse}
 th{font-size:11px;color:var(--mut);font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;position:sticky;top:0;background:var(--panel)}
-td{padding:3px 6px;border-bottom:1px solid #161d2a;white-space:nowrap}
-tr.click{cursor:pointer} tr.click:hover td{background:#141b28} tr.sel td{background:#13213a}
+td{padding:3px 6px;border-bottom:1px solid #f0f2f6;white-space:nowrap}
+tr.click{cursor:pointer} tr.click:hover td{background:#f0f2f6} tr.sel td{background:#e6effd}
 .scroll{overflow:auto}
 .lights{display:flex;gap:3px;align-items:center}
 .lt{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:18px;padding:0 5px;border-radius:5px;flex:none;
-  font:700 9.5px/1 var(--sans);letter-spacing:.3px;color:#5d677a;background:#1a2130;border:1px solid #232c3d;cursor:default;user-select:none}
-.lt.g{background:rgba(31,199,126,.16);border-color:rgba(31,199,126,.55);color:#43e09a;box-shadow:0 0 7px rgba(31,199,126,.35)}
-.lt.r{background:rgba(242,84,91,.16);border-color:rgba(242,84,91,.55);color:#ff7a80;box-shadow:0 0 7px rgba(242,84,91,.35)}
+  font:700 9.5px/1 var(--sans);letter-spacing:.3px;color:#8792a4;background:#f0f2f6;border:1px solid #c6ccd8;cursor:default;user-select:none}
+.lt.g{background:rgba(31,199,126,.16);border-color:rgba(31,199,126,.55);color:#0a7d48;box-shadow:0 0 7px rgba(31,199,126,.35)}
+.lt.r{background:rgba(242,84,91,.16);border-color:rgba(242,84,91,.55);color:#b3261e;box-shadow:0 0 7px rgba(242,84,91,.35)}
 .lt.sep{min-width:1px;width:1px;padding:0;height:14px;border:0;background:var(--line2);box-shadow:none;margin:0 3px}
 .lt.big{min-width:44px;height:22px;font-size:10.5px}
 .fl{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:18px;padding:0 4px;border-radius:5px;flex:none;
-  font:600 10.5px/1 var(--mono);color:#4a5366;background:#121823;border:1px dashed #273042;cursor:default;user-select:none}
-.fl.n{background:#1a2130;border:1px solid #2a3344;color:#8a94a7}
-.fl.g{background:rgba(31,199,126,.16);border:1px solid rgba(31,199,126,.55);color:#43e09a;box-shadow:0 0 7px rgba(31,199,126,.3)}
-.fl.r{background:rgba(242,84,91,.16);border:1px solid rgba(242,84,91,.55);color:#ff7a80;box-shadow:0 0 7px rgba(242,84,91,.3)}
-.fl.ex{background:rgba(79,140,255,.15);border:1px solid rgba(79,140,255,.6);color:#9cc2ff}
-.fl.lim{background:rgba(240,180,41,.13);border:1px solid rgba(240,180,41,.55);color:#f0c75e}
+  font:600 10.5px/1 var(--mono);color:#8792a4;background:#f0f2f6;border:1px dashed #c5ccd8;cursor:default;user-select:none}
+.fl.n{background:#f0f2f6;border:1px solid #d3d9e2;color:#566275}
+.fl.g{background:rgba(31,199,126,.16);border:1px solid rgba(31,199,126,.55);color:#0a7d48;box-shadow:0 0 7px rgba(31,199,126,.3)}
+.fl.r{background:rgba(242,84,91,.16);border:1px solid rgba(242,84,91,.55);color:#b3261e;box-shadow:0 0 7px rgba(242,84,91,.3)}
+.fl.ex{background:rgba(79,140,255,.15);border:1px solid rgba(79,140,255,.6);color:#1d5fd1}
+.fl.lim{background:rgba(240,180,41,.13);border:1px solid rgba(240,180,41,.55);color:#8a5a00}
 .fl.big{min-width:50px;height:22px;font-size:11px}
 th.fh{text-align:center;font-weight:650;letter-spacing:.3px;cursor:help} td.fc{text-align:center;padding:3px 2px}
-.eq{margin:6px 0;padding:6px 8px;border-left:3px solid var(--acc);background:#0f1522;border-radius:4px;font:12px/1.5 var(--mono);color:#c5ccd9;white-space:normal}
+.eq{margin:6px 0;padding:6px 8px;border-left:3px solid var(--acc);background:#e0e4ed;border-radius:4px;font:12px/1.5 var(--mono);color:#2a3342;white-space:normal}
 details summary{cursor:pointer;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 2px}
 .sm{font-size:10.5px}
-.sigbar{position:relative;width:72px;height:6px;background:#1a2231;border-radius:3px;display:inline-block;vertical-align:middle}
+.sigbar{position:relative;width:72px;height:6px;background:#eceff4;border-radius:3px;display:inline-block;vertical-align:middle}
 .sigbar i{position:absolute;top:0;height:6px;border-radius:3px}
-.sigbar:after{content:"";position:absolute;left:50%;top:-2px;width:1px;height:10px;background:#3a4660}
-.vd{font-size:11px;font-weight:700;letter-spacing:.4px;padding:2px 7px;border-radius:5px;background:#1a2231;color:var(--mut)}
+.sigbar:after{content:"";position:absolute;left:50%;top:-2px;width:1px;height:10px;background:#9aa5b8}
+.vd{font-size:11px;font-weight:700;letter-spacing:.4px;padding:2px 7px;border-radius:5px;background:#eceff4;color:var(--mut)}
 .vd.buy{background:rgba(31,199,126,.14);color:var(--up)} .vd.sell{background:rgba(242,84,91,.14);color:var(--dn)}
-.vd.lb{color:#7fe0b4} .vd.ls{color:#f7a0a4}
-.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;background:#1a2231;color:var(--mut);margin:2px 4px 0 0}
-.chip.m{background:#13213a;color:#9cc2ff;cursor:pointer} .chip.m:hover{background:#1b2f52}
+.vd.lb{color:#0a7d48} .vd.ls{color:#a3211e}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:5px;background:#eceff4;color:var(--mut);margin:2px 4px 0 0}
+.chip.m{background:#e6effd;color:#1d5fd1;cursor:pointer} .chip.m:hover{background:#b5c3dc}
 .chip.g{background:rgba(31,199,126,.13);color:var(--up)} .chip.r{background:rgba(242,84,91,.13);color:var(--dn)}
-input[type=text],input[type=number],input[type=password],select{font:inherit;background:#0b1019;color:var(--tx);border:1px solid var(--line2);border-radius:8px;padding:7px 10px}
+input[type=text],input[type=number],input[type=password],select{font:inherit;background:#e8ecf2;color:var(--tx);border:1px solid var(--line2);border-radius:8px;padding:7px 10px}
 input[type=text]:focus,input[type=number]:focus,input[type=password]:focus{outline:none;border-color:var(--acc)}
 .why{font-size:14px;line-height:1.5;margin-bottom:10px}
 .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
@@ -89,10 +98,10 @@ input[type=text]:focus,input[type=number]:focus,input[type=password]:focus{outli
 .mini small{display:block;color:var(--mut);font-size:11px} .mini b{font:600 16px var(--mono)}
 .tree{display:grid;gap:4px}
 .tree .row{display:grid;grid-template-columns:52px 120px 1fr;gap:6px;align-items:start;padding:3px 4px;border-radius:6px}
-.tree .row:hover{background:#141b28}
+.tree .row:hover{background:#f0f2f6}
 .tree h4{margin:8px 0 2px;font-size:11px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
 .news{display:grid;gap:2px;max-height:560px;overflow:auto}
-.news .n{padding:8px 6px;border-bottom:1px solid #161d2a}
+.news .n{padding:8px 6px;border-bottom:1px solid #f0f2f6}
 .news .n .t{font-size:13px} .news .n small{color:var(--mut);font-size:11.5px}
 .mhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:16px;margin-bottom:10px}
 .mhead .big{font:700 22px var(--sans)} .mhead .px{font:600 20px var(--mono)}
@@ -109,17 +118,17 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
 .pt th,.pt td{padding:2px 5px;font-size:11.5px} .pt td.num{text-align:right} .pt th:not(:first-child){text-align:right}
 .pt th:first-child,.pt td:first-child{white-space:normal} .pt td:first-child .fl{min-width:34px}
 #tLab td:first-child{white-space:normal;min-width:120px}
-#tLab tr.gh td{padding:6px 5px 2px;font-size:10.5px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:#8fa0bd;border-bottom:1px solid var(--line)}
+#tLab tr.gh td{padding:6px 5px 2px;font-size:10.5px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:#566275;border-bottom:1px solid var(--line)}
 #tLab tr.ctl td{opacity:.78} #tLab tr.ctl td:first-child{font-style:italic}
 .pt2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 10px;margin-top:6px}
 .tz td{vertical-align:top} .tz td.mot{white-space:normal;color:var(--mut);font-size:11.5px;line-height:1.35;min-width:140px}
 .tz tr.sub td{border-bottom:1px solid var(--line);padding:1px 6px 5px;white-space:normal}
 .tz tr.old td{opacity:.62} .tz .lights{flex-wrap:wrap;margin-right:8px}
-.tz .ccl{font-size:11.5px;color:#c5ccd9;line-height:1.4}
-.tz td.mr{white-space:nowrap;cursor:help} .tz .mrx{display:block;font-size:11px;color:#9fb0cc;line-height:1.35;margin-top:2px}
+.tz .ccl{font-size:11.5px;color:#2a3342;line-height:1.4}
+.tz td.mr{white-space:nowrap;cursor:help} .tz .mrx{display:block;font-size:11px;color:#566275;line-height:1.35;margin-top:2px}
 .lt.p{border-style:dashed;box-shadow:none}
-.tag{display:inline-block;font-size:10px;font-weight:650;letter-spacing:.3px;padding:1px 5px;border-radius:4px;margin-left:4px;background:#1a2231;color:var(--mut)}
-.tag.inv{background:rgba(240,180,41,.13);color:#f0c75e} .tag.pp{background:rgba(79,140,255,.15);color:#9cc2ff}
+.tag{display:inline-block;font-size:10px;font-weight:650;letter-spacing:.3px;padding:1px 5px;border-radius:4px;margin-left:4px;background:#eceff4;color:var(--mut)}
+.tag.inv{background:rgba(240,180,41,.13);color:#8a5a00} .tag.pp{background:rgba(79,140,255,.15);color:#1d5fd1}
 .rtk{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px;margin-bottom:6px}
 .rtk div{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:3px 7px;min-width:0}
 .rtk small{display:block;color:var(--mut);font-size:10.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -127,63 +136,102 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
 .rtk i{display:block;font-style:normal;color:var(--mut);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rt2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .rth{min-height:16px;margin:2px 0 4px;white-space:normal}
-.pt tr.ghr td{padding:4px 5px 1px;font-size:10.5px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:#8fa0bd;border-bottom:1px solid var(--line)}
+.pt tr.ghr td{padding:4px 5px 1px;font-size:10.5px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:#566275;border-bottom:1px solid var(--line)}
 #tPnl td,#tPnlTip td{padding:3px 4px} #tPnlTip td .mut{font-size:10px} #tPnlTip td:first-child{white-space:normal}
-#rtCh svg{display:block} #rtCh text{font:10px var(--sans);fill:#8a94a7}
+#rtCh svg{display:block} #rtCh text{font:10px var(--sans);fill:#566275}
 #tGen th:not(:first-child),#tGen td:not(:first-child){text-align:right} #tGen td:first-child{min-width:150px} #tGen td.nt{text-align:left;white-space:normal}
-#tGen td .mut{font-size:10px} #tGen tr.ex td{background:#101a2b} .vdt{display:inline-block;font-size:10px;font-weight:650;padding:1px 6px;border-radius:4px;background:#1a2231;color:var(--mut)}
+#tGen td .mut{font-size:10px} #tGen tr.ex td{background:#e6effd} .vdt{display:inline-block;font-size:10px;font-weight:650;padding:1px 6px;border-radius:4px;background:#eceff4;color:var(--mut)}
 .vdt.up{background:rgba(31,199,126,.14);color:var(--up)} .vdt.dn{background:rgba(242,84,91,.14);color:var(--dn)}
 #tPozT th,#tPozT td{padding:3px 4px} #tPozT td:first-child{white-space:normal}
 #tGenT th:not(:first-child),#tGenT td:not(:first-child){text-align:center;padding:2px 1px} #tGenT td:first-child{min-width:150px}
 #tGenT th.wh{font-size:10px;line-height:1.15;white-space:normal;cursor:help} #tGenT .fl{min-width:36px;height:17px;font-size:10px;cursor:help}
-#tGenT .fl.ld{outline:1px solid var(--warn);outline-offset:1px} #tGenT tr.ex td{background:#101a2b} #tGenT td.st{font-size:10.5px;padding:2px 4px}
+#tGenT .fl.ld{outline:1px solid var(--warn);outline-offset:1px} #tGenT tr.ex td{background:#e6effd} #tGenT td.st{font-size:10.5px;padding:2px 4px}
 /* [RADAR] K5: compania */
 .cp2{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:10px}
 .bp2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;margin-bottom:4px}
 #bpBody .pt td,#bpBody .pt th{white-space:nowrap} #bpBody .pt td:first-child{white-space:normal}
-#bpBody tr.bpr{cursor:pointer} #bpBody tr.bpr:hover td{background:#10192b} #bpBody tr.uni td{color:#9aa6bb}
-#bpCh svg text{font:10px var(--mono);fill:#8a94a7}
+#bpBody tr.bpr{cursor:pointer} #bpBody tr.bpr:hover td{background:#e6effd} #bpBody tr.uni td{color:#566275}
+#bpCh svg text{font:10px var(--mono);fill:#566275}
 #secComp h2.cph{font-size:11px;margin:2px 0 4px}
 .org{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:4px}
 .dk{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:3px 6px;min-width:0;cursor:pointer;line-height:1.3}
-.dk:hover{border-color:#3a4660} .dk.sel{border-color:var(--acc);background:#10192b} .dk.ro{opacity:.5}
+.dk:hover{border-color:#9aa5b8} .dk.sel{border-color:var(--acc);background:#e6effd} .dk.ro{opacity:.5}
 .dk .h{display:flex;align-items:center;gap:5px;min-width:0} .dk .h b{font:650 11px var(--mono)}
-.dk .h .nm{font-size:10.5px;color:#c5ccd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.dk .h .nm{font-size:10.5px;color:#2a3342;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
 .dk .l{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10px;color:var(--mut);white-space:nowrap;overflow:hidden;min-width:0}
 .dk .fl{min-width:34px;height:16px;font-size:10px} .dk .tag{margin-left:0;font-size:9px;padding:0 4px}
 #tCp td:last-child{white-space:normal;color:var(--mut);font-size:11px;min-width:160px}
 #tCp th:nth-child(n+4):not(:last-child),#tCp td:nth-child(n+4):not(:last-child){text-align:right}
 #tCp th:nth-child(-n+3),#tCp th:last-child{text-align:left}
-#tCp tr.cpe td{opacity:.6} #tCp tr.cpd td{background:#10192b}
-#cpCh svg{display:block} #cpCh text{font:10px var(--sans);fill:#8a94a7}
+#tCp tr.cpe td{opacity:.6} #tCp tr.cpd td{background:#e6effd}
+#cpCh svg{display:block} #cpCh text{font:10px var(--sans);fill:#566275}
 #tCpCal td{padding:2px 5px;font-size:11px} #tCpCal td:not(:first-child){text-align:right}
-.trp{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;margin:2px 4px 0 0;background:#1a2231;color:var(--mut)}
-.trp.ok{background:rgba(31,199,126,.13);color:var(--up)} .trp.nu{background:rgba(242,84,91,.12);color:#ff8a90}
+.trp{display:inline-block;font-size:10px;padding:1px 6px;border-radius:4px;margin:2px 4px 0 0;background:#eceff4;color:var(--mut)}
+.trp.ok{background:rgba(31,199,126,.13);color:var(--up)} .trp.nu{background:rgba(242,84,91,.12);color:#b3261e}
 /* Academia companiei: 20 de birouri × 10 roluri */
 #secAcad h2.cph{font-size:11px;margin:6px 0 4px}
 .ac2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px}
-.acst{display:inline-block;font-size:10px;font-weight:650;padding:1px 6px;border-radius:4px;background:#1a2231;color:var(--mut);white-space:nowrap}
-.acst.ok{background:rgba(31,199,126,.13);color:var(--up)} .acst.nu{background:rgba(242,84,91,.12);color:#ff8a90} .acst.av{background:rgba(240,180,41,.13);color:var(--warn)}
+.acst{display:inline-block;font-size:10px;font-weight:650;padding:1px 6px;border-radius:4px;background:#eceff4;color:var(--mut);white-space:nowrap}
+.acst.ok{background:rgba(31,199,126,.13);color:var(--up)} .acst.nu{background:rgba(242,84,91,.12);color:#b3261e} .acst.av{background:rgba(240,180,41,.13);color:var(--warn)}
 .acd{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:3px 6px;min-width:0;cursor:pointer;line-height:1.3}
-.acd:hover{border-color:#3a4660} .acd.sel{border-color:var(--acc);background:#10192b} .acd.ro{opacity:.55}
+.acd:hover{border-color:#9aa5b8} .acd.sel{border-color:var(--acc);background:#e6effd} .acd.ro{opacity:.55}
 section.card{scroll-margin-top:50px}
-.acver{cursor:pointer;font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:#1a2231;white-space:nowrap}
+.acver{cursor:pointer;font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:#eceff4;white-space:nowrap}
 .acver.ok{color:var(--up);background:rgba(31,199,126,.10)} .acver.av{color:var(--warn);background:rgba(240,180,41,.12)}
 #acVerD{margin:2px 0 6px} #acVerD td{white-space:normal}
-.acd b{font:650 11px var(--mono)} .acd .nm{font-size:10.5px;color:#c5ccd9;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acd b{font:650 11px var(--mono)} .acd .nm{font-size:10.5px;color:#2a3342;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acd .l{font-size:10px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acInv{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:12px;line-height:1.45;white-space:normal}
 #tAcR td,#tAcR th,#tAcA td,#tAcA th,#tAcT td,#tAcT th,#tAcE td,#tAcE th{padding:2px 5px;font-size:11.5px;white-space:normal;vertical-align:top}
 #tAcR td.num,#tAcA td.num,#tAcT td.num,#tAcE td.num{text-align:right;white-space:nowrap}
-#tAcA tr{cursor:pointer} #tAcA tr:hover td{background:#10192b} #tAcA tr.sel td{background:#10192b}
+#tAcA tr{cursor:pointer} #tAcA tr:hover td{background:#e6effd} #tAcA tr.sel td{background:#e6effd}
 #acEv div{font-size:11.5px;padding:2px 0;border-bottom:1px solid var(--line);white-space:normal} #acEv small{color:var(--mut)}
-#acCh svg{display:block;width:100%} #acCh text{font:10px var(--sans);fill:#8a94a7}
+#acCh svg{display:block;width:100%} #acCh text{font:10px var(--sans);fill:#566275}
 .acdc{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:12px;line-height:1.45;white-space:normal;margin-bottom:6px}
 .acdc .g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px} .acdc b.big{font:650 15px var(--mono);color:var(--tx)}
 .acdc table td,.acdc table th{padding:1px 5px;font-size:11.5px;white-space:normal;vertical-align:top} .acdc table td.num{text-align:right;white-space:nowrap}
 @media (max-width:1100px){.ac2,.acdc .g{grid-template-columns:1fr}}
+/* [RADAR] A7 partea a doua: lanțul unei decizii de birou, pe orice bară */
+.lnbar{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin:0 0 4px;font-size:11.5px}
+.lnbar select{font-size:11.5px;padding:1px 4px;border-radius:5px;background:var(--bg2);max-width:360px;min-width:0}
+.lnbar button{padding:0 7px;font-size:12px;line-height:18px;border-radius:5px}
+.lnbar label{display:inline-flex;align-items:center;gap:3px;cursor:pointer}
+.lant{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,.75fr) minmax(0,1fr);gap:9px;margin-bottom:4px}
+.lant>div{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:3px 6px;min-width:0;font-size:11px;line-height:1.35;position:relative;white-space:normal}
+.lant>div+div::before{content:"\2192";position:absolute;left:-9px;top:1px;color:var(--acc);font-size:11px;font-weight:700}
+.lant h4{margin:0 0 2px;font-size:10px;font-weight:650;text-transform:uppercase;letter-spacing:.4px;color:#2a3342;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lant table{width:100%} .lant th{position:static;background:none;font-size:10px;padding:0 3px}
+.lant td{padding:0 3px;font-size:10.5px;white-space:normal;vertical-align:top;border-bottom:1px solid #f0f2f6} .lant td.num{text-align:right;white-space:nowrap;font-family:var(--mono)}
+.lant .m{margin-top:3px;padding-top:2px;border-top:1px dashed var(--line2)} .lant h4+.m{margin-top:0;padding-top:0;border-top:0}
+#lnVerD table td,#lnVerD table th{font-size:11px;padding:1px 5px;white-space:normal}
+@media (max-width:1100px){.lant{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+/* [RADAR] §11 pagina pozițiilor: teza la intrare → acum, regula de ieșire a motorului */
+#tPg{table-layout:fixed;width:100%} #tPg th{font-size:10.5px;padding:2px 5px;white-space:normal}
+#tPg td{font-size:11px;padding:2px 5px;white-space:normal;vertical-align:top;overflow-wrap:anywhere;line-height:1.3;border-bottom:1px solid #f0f2f6}
+#tPg td b{font-family:var(--mono)} #tPg .l{display:block;color:var(--mut);font-size:10.5px}
+.pgv{display:inline-block;font:650 10.5px var(--mono);padding:0 5px;border-radius:4px}
+.pgv.tine{color:var(--up);background:rgba(31,199,126,.10)} .pgv.iese{color:var(--warn);background:rgba(240,180,41,.14)}
+#pgD{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11.5px;white-space:normal;margin:2px 0 6px}
+#pgD td,#pgD th{font-size:11px;padding:1px 5px;white-space:normal}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.g84,.g66,.cp2{grid-template-columns:1fr}}
 @media (max-width:640px){header{flex-wrap:wrap;padding:10px 16px}main{padding:12px 16px}.kpis{grid-template-columns:repeat(2,1fr)}.tree .row{grid-template-columns:46px 1fr}.tree .row span:last-child{grid-column:2}}
+button.kpi{text-align:left;color:inherit;font:inherit;cursor:pointer}
+button.kpi:hover{border-color:#9aa5b8}
+[data-istoric][aria-pressed=true],#jDet:focus,#jExtras:focus,#jRows tr.sel td{outline:2px solid #1d5fd1;outline-offset:2px}
+#jRows tr.sel td{outline:none;background:#e6effd}
+#jDet{scroll-margin-top:60px}#jDet[hidden]{display:none}
+#jDet p{margin:3px 0;font-size:12px;white-space:normal;line-height:1.45}
+#jTab td,#jTab th,#jPunte td,#jPunte th,#jExtras td,#jExtras th{padding:2px 6px;font-size:11.5px;white-space:normal;vertical-align:top}
+#jTab td.num,#jPunte td.num,#jExtras td.num{text-align:right;white-space:nowrap}
+#jRows button,#jPunte button,#jSurse button{background:none;border:0;color:#1d5fd1;cursor:pointer;font:inherit;padding:0;text-decoration:underline}
+#jExtras{margin-top:6px;font-size:12px;white-space:normal;line-height:1.45}
+#jPunte table{margin:4px 0;max-width:760px} #jPunte tr.tot td{border-top:1px solid var(--line);font-weight:650}
+/* TEMA-2: lizibilitate */
+html,body{font-size:13.5px} .card,.kpi{box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.kpi small,.rtk small{color:var(--mut);font-weight:600} th{color:var(--mut)}
+button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#174cab}
+.jgraf{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;max-width:940px}
+.jgraf svg{display:block;width:100%;height:auto} .jgraf text{font:11px var(--sans)} .jgraf p{margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -202,11 +250,25 @@ section.card{scroll-margin-top:50px}
 <main>
   <section class="kpis">
     <div class="kpi"><small>Capital</small><b id="kCap">—</b><i id="kCap2"></i></div>
-    <div class="kpi"><small>Azi</small><b id="kZi">—</b><i id="kZi2"></i></div>
-    <div class="kpi"><small>De la start</small><b id="kTot">—</b><i id="kTot2"></i></div>
-    <div class="kpi"><small>Poziții deschise</small><b id="kPoz">—</b><i id="kPoz2"></i></div>
-    <div class="kpi"><small>Tranzacții închise</small><b id="kTr">—</b><i id="kTr2"></i></div>
+    <button type="button" class="kpi" data-istoric="azi" aria-controls="jDet" aria-pressed="false" title="Clic: din ce e făcută suma de azi, până la fiecare înregistrare"><small>Azi</small><b id="kZi">—</b><i id="kZi2"></i></button>
+    <button type="button" class="kpi" data-istoric="start" aria-controls="jDet" aria-pressed="false" title="Clic: toate pozițiile de la start și puntea până la capitalul de acum"><small>De la start</small><b id="kTot">—</b><i id="kTot2"></i></button>
+    <button type="button" class="kpi" data-istoric="deschise" aria-controls="jDet" aria-pressed="false" title="Clic: pozițiile deschise, cu preț de intrare, marcaj și P&amp;L latent"><small>Poziții deschise</small><b id="kPoz">—</b><i id="kPoz2"></i></button>
+    <button type="button" class="kpi" data-istoric="inchise" aria-controls="jDet" aria-pressed="false" title="Clic: tot istoricul închis, cu rezultat, costuri și motiv"><small>Tranzacții închise</small><b id="kTr">—</b><i id="kTr2"></i></button>
     <div class="kpi"><small>AI-ul</small><b id="kAI">—</b><i id="kAI2"></i></div>
+  </section>
+
+  <section id="jDet" class="card" tabindex="-1" hidden>
+    <h2><span id="jTitlu"></span> <span id="jSub" class="mut"></span> <button id="jInapoi" type="button" class="icon" style="float:right">↑ Înapoi la card</button></h2>
+    <p id="jReper"></p><div id="jPunte"></div><p id="jSurse"></p><p id="jRec"></p><p id="jStatus" role="status"></p>
+    <table class="pt" id="jTab"><thead><tr><th>ID</th><th>Piață · birou</th><th>Sens</th><th>Mărime</th><th>Intrare</th><th>Ieșire / marcaj</th><th>P&amp;L, USD</th><th>Flux contabil în interval</th><th>Motiv ieșire</th></tr></thead><tbody id="jRows"></tbody></table>
+    <button id="jPrev" type="button">Înapoi</button> <button id="jNext" type="button">Înainte</button>
+    <div id="jExtras" tabindex="-1" role="status"></div>
+  </section>
+
+  <section class="card" id="secCeo">
+    <h2>Pagina CEO <span class="mut" title="MANDAT_COMPANIE §11: dovada operațională, nu decor. Fiecare cifră vine dintr-un registru; treci cu mouse-ul peste o căsuță: tabelul sursă și ora.">(numai din registre · treci cu mouse-ul: sursa și ora)</span> <span id="ceoInfo" class="mut"></span></h2>
+    <div id="ceoK" class="ceo"></div>
+    <div id="ceoSis" class="ceosis"></div>
   </section>
 
   <section class="card" id="secAcad">
@@ -215,6 +277,11 @@ section.card{scroll-margin-top:50px}
     <div id="acK" class="rtk"></div>
     <h2 class="cph">Ultima decizie a biroului <span id="acDcH" class="mut"></span></h2>
     <div id="acDc" class="acdc mut">—</div>
+    <h2 class="cph">Lanțul unei decizii <span class="mut" title="Orice bară a oricărui birou: ce a spus fiecare analist și cum a ieșit votul lui, candidații coordonatorului cu netul realizat, ce a propus CIO, ce a aprobat CRO și rezultatul. Numai citire, din registrele acad_* și lab_scenarii.">(analiști → coordonator → CIO → CRO → rezultat · orice bară)</span> <span id="lnVer" class="acver" title="Controlul lanțului: decizia de control refăcută din prognozele scrise înainte de emiterea ei, cu aceeași regulă; rezultatul refăcut din etichetele lab_scenarii; cifrele din pagină citite înapoi și comparate cu API. Clic = detalii." onclick="lnVerT()"></span></h2>
+    <div class="lnbar"><span class="mut">Biroul</span><select id="lnDesk" onchange="lnLoad(this.value,null)"></select><span class="mut">bara</span><button title="bara mai veche" onclick="lnPas('mai_veche')">‹</button><select id="lnBar" onchange="lnLoad(LN_DESK,+this.value)"></select><button title="bara mai nouă" onclick="lnPas('mai_noua')">›</button><label class="mut"><input type="checkbox" id="lnIntr" onchange="lnLoad(LN_DESK,null)">numai barele cu intrare</label><span id="lnH" class="mut"></span></div>
+    <div id="lnVerD" style="display:none"></div>
+    <div id="lnG" class="lant"><div class="mut">—</div></div>
+    <div id="lnFoot" class="mut sm" style="white-space:normal;margin-bottom:6px"></div>
     <div class="ac2">
       <div>
         <h2 class="cph">Ce a învățat compania <span class="mut">(ultima ipoteză evaluată)</span></h2>
@@ -284,6 +351,14 @@ section.card{scroll-margin-top:50px}
         <div id="pnlLabTxt" class="mut" style="font-size:12px;white-space:normal;margin-top:4px"></div>
       </div>
     </div>
+  </section>
+
+  <section class="card" id="secPoz">
+    <h2>Pozițiile deschise: de ce, ce credea atunci, ce crede acum <span class="mut" title="MANDAT_COMPANIE §11, pagina pozițiilor. Atunci = rândul jurnal_ai al barei pe care s-a decis intrarea; acum = ultimul rând al pieței. E_net = câștigul net așteptat pe sensul poziției, după cost și funding, cu aceeași formulă ca detaliul pieței. Verdictul = regula motorului (stop, schimbarea direcției, timpul), doar citită: motorul nu reduce parțial.">(numai din registre · verdictul = regula motorului)</span> <span id="pgInfo" class="mut"></span> <span id="pgVer" class="acver" title="Controlul paginii: aceeași regulă, aplicată pe fiecare ieșire reală a contului, trebuie să explice motivul scris de motor; cifrele din pagină citite înapoi și comparate cu API. Clic = detalii." onclick="pgVerT()"></span></h2>
+    <div id="pgD" style="display:none"></div>
+    <table id="tPg"><colgroup><col style="width:11%"><col style="width:19%"><col style="width:15%"><col style="width:18%"><col style="width:13%"><col style="width:7%"><col style="width:17%"></colgroup>
+      <thead><tr><th>Poziția</th><th>De ce a intrat</th><th title="Semnalul AI și E_net pe sensul poziției: la bara intrării → pe ultima bară">Atunci → acum</th><th title="Vocile care și-au întors semnul, știrile apărute după intrare, mișcarea pieței și a BTC de la intrare">Ce s-a schimbat</th><th title="Stopul, distanța de prețul de acum, cât se pierde la stop (fără costuri) și pragul de la care stopul trece pe zero pierdere">Stop / protecție</th><th title="Pe prețul de acum, fără costul ieșirii; R = față de riscul inițial (intrare − stopul inițial)">P&amp;L</th><th title="Regula motorului, în ordinea în care o aplică: stopul, schimbarea direcției (numai peste prag), timpul (cu amânarea B01)">Următoarea evaluare → verdict</th></tr></thead>
+      <tbody id="tPgB"><tr><td colspan="7" class="empty">Se încarcă…</td></tr></tbody></table>
   </section>
 
   <section class="g84" id="secTrz">
@@ -381,7 +456,7 @@ section.card{scroll-margin-top:50px}
       <h2>Rețeaua care crește singură <span class="mut">(în umbră: nu deschide tranzacții)</span> <span id="rtInfo" class="mut"></span></h2>
       <div id="rtK" class="rtk"></div>
       <div id="rtCh" class="chart" style="height:150px"></div>
-      <div id="rtHover" class="mut sm rth"><span style="color:#4f8cff">━ neuroni</span> (stânga) · <span style="color:#a78bfa">━ IC pe 14 zile nevăzute</span> · <span style="color:#f0b429">━ IC live 24 h</span> (dreapta) · <span class="up">●</span> neuron nou păstrat · <span class="mut2">●</span> încercat și aruncat · treci cu mouse-ul peste grafic</div>
+      <div id="rtHover" class="mut sm rth"><span style="color:#1d5fd1">━ neuroni</span> (stânga) · <span style="color:#6d4fd6">━ IC pe 14 zile nevăzute</span> · <span style="color:#9a6200">━ IC live 24 h</span> (dreapta) · <span class="up">●</span> neuron nou păstrat · <span class="mut2">●</span> încercat și aruncat · treci cu mouse-ul peste grafic</div>
       <div class="pt2">
         <div><table class="pt"><thead><tr><th title="Pe fiecare bară verificată: primele K piețe după scor = LONG, ultimele K = SHORT, numai tranzacționabile">În bani, pe fiecare bară</th><th>Tr.</th><th title="sensul tranzacției = sensul mișcării pieței după 6 h">Nimerit</th><th title="mișcarea pe sens față de mediana tuturor piețelor (ce prezice rețeaua), pb">Față de piață</th><th title="mișcarea pe sens − costul real (comision, alunecare, spread la intrare și la ieșire) + funding, pb pe tranzacție">Net pb/tr.</th><th title="intervalul 95%, grupat pe blocuri de 6 h; apare de la 3 blocuri">±95%</th></tr></thead><tbody id="tRtB"></tbody></table></div>
         <div><table class="pt"><thead><tr><th title="Piețele tranzacționabile ale fiecărei bare, împărțite în cinci după scorul rețelei">Treapta scorului (pe bară)</th><th>Cazuri</th><th title="scorul mediu al treptei">Scor</th><th title="cât de des a urcat piața mai mult decât mediana tuturor piețelor">Peste piață</th><th title="mișcarea după 6 h față de mediana tuturor piețelor, pb (pe mark; fără mark, închiderea)">Față de piață</th><th>±95%</th></tr></thead><tbody id="tRtT"></tbody></table></div>
@@ -527,36 +602,36 @@ function mkChart(el, h, opt={}){
   if(!LW){ el.innerHTML='<div class="empty">Graficele nu s-au putut încărca.</div>'; return null; }
   return LW.createChart(el, Object.assign({
     autoSize:true, height:h,
-    layout:{background:{type:'solid',color:'transparent'}, textColor:'#8a94a7', fontFamily:getComputedStyle(document.body).fontFamily, fontSize:11},
-    grid:{vertLines:{color:'#141b27'}, horzLines:{color:'#141b27'}},
-    rightPriceScale:{borderColor:'#1e2635'}, timeScale:{borderColor:'#1e2635', timeVisible:true, secondsVisible:false, rightOffset:4},
-    crosshair:{mode:0, vertLine:{color:'#3a4660',labelBackgroundColor:'#273042'}, horzLine:{color:'#3a4660',labelBackgroundColor:'#273042'}},
+    layout:{background:{type:'solid',color:'transparent'}, textColor:'#566275', fontFamily:getComputedStyle(document.body).fontFamily, fontSize:11},
+    grid:{vertLines:{color:'#f3f5f8'}, horzLines:{color:'#f3f5f8'}},
+    rightPriceScale:{borderColor:'#dde2ea'}, timeScale:{borderColor:'#dde2ea', timeVisible:true, secondsVisible:false, rightOffset:4},
+    crosshair:{mode:0, vertLine:{color:'#9aa5b8',labelBackgroundColor:'#c5ccd8'}, horzLine:{color:'#9aa5b8',labelBackgroundColor:'#c5ccd8'}},
     localization:{locale:'ro-RO'}
   }, opt));
 }
 function initCharts(){
   const c = mkChart($('chCap'), 340); if(!c) return;
   charts.cap = c;
-  charts.capS = c.addCandlestickSeries({upColor:'#1fc77e',downColor:'#f2545b',wickUpColor:'#1fc77e',wickDownColor:'#f2545b',borderVisible:false,
+  charts.capS = c.addCandlestickSeries({upColor:'#0a7d48',downColor:'#c62f2b',wickUpColor:'#0a7d48',wickDownColor:'#c62f2b',borderVisible:false,
     priceFormat:{type:'price',precision:2,minMove:0.01}});
-  charts.capL = c.addLineSeries({color:'#4f8cff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  charts.capL = c.addLineSeries({color:'#1d5fd1',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
   c.subscribeCrosshairMove(capHover);
-  const z = mkChart($('chZile'), 130, {timeScale:{borderColor:'#1e2635',timeVisible:false}});
+  const z = mkChart($('chZile'), 130, {timeScale:{borderColor:'#dde2ea',timeVisible:false}});
   charts.zile = z; charts.zileS = z.addHistogramSeries({priceFormat:{type:'price',precision:2,minMove:0.01}});
   const p = mkChart($('chPiata'), 380); charts.pi = p;
   p.timeScale().applyOptions({rightOffset:28});   // loc pentru eticheta ultimei intrări (ex. „învățare LONG”)
-  charts.piS = p.addCandlestickSeries({upColor:'#1fc77e',downColor:'#f2545b',wickUpColor:'#1fc77e',wickDownColor:'#f2545b',borderVisible:false});
-  charts.piV = p.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},color:'#273042',lastValueVisible:false,priceLineVisible:false});
+  charts.piS = p.addCandlestickSeries({upColor:'#0a7d48',downColor:'#c62f2b',wickUpColor:'#0a7d48',wickDownColor:'#c62f2b',borderVisible:false});
+  charts.piV = p.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},color:'#c5ccd8',lastValueVisible:false,priceLineVisible:false});
   p.priceScale('vol').applyOptions({scaleMargins:{top:0.82,bottom:0}});
   p.subscribeCrosshairMove(piHover);
-  const s = mkChart($('chSemnal'), 130, {leftPriceScale:{visible:true,borderColor:'#1e2635'}}); charts.sem = s;
-  charts.semS = s.addBaselineSeries({baseValue:{type:'price',price:0},topLineColor:'#1fc77e',bottomLineColor:'#f2545b',
+  const s = mkChart($('chSemnal'), 130, {leftPriceScale:{visible:true,borderColor:'#dde2ea'}}); charts.sem = s;
+  charts.semS = s.addBaselineSeries({baseValue:{type:'price',price:0},topLineColor:'#0a7d48',bottomLineColor:'#c62f2b',
     topFillColor1:'rgba(31,199,126,.25)',topFillColor2:'rgba(31,199,126,.02)',bottomFillColor1:'rgba(242,84,91,.02)',bottomFillColor2:'rgba(242,84,91,.25)',
     priceFormat:{type:'price',precision:2,minMove:0.01}});
   // [RADAR] E_net LONG / SHORT la decizie (pb, scala din stânga): peste 0 = tranzacția ar fi acoperit costul așteptat
   const eOpt = c => ({priceScaleId:'left',color:c,lineWidth:1,priceLineVisible:false,lastValueVisible:true,crosshairMarkerVisible:false,priceFormat:{type:'price',precision:0,minMove:1}});
   charts.semEL = s.addLineSeries(eOpt('rgba(31,199,126,.9)')); charts.semES = s.addLineSeries(eOpt('rgba(242,84,91,.9)'));
-  charts.semEL.createPriceLine({price:0,color:'#8a94a7',lineStyle:1,lineWidth:1,axisLabelVisible:false,title:'E_net 0'});
+  charts.semEL.createPriceLine({price:0,color:'#566275',lineStyle:1,lineWidth:1,axisLabelVisible:false,title:'E_net 0'});
   let sync=false;
   const link=(a,b)=>a.timeScale().subscribeVisibleTimeRangeChange(r=>{ if(sync||!r) return; sync=true; try{b.timeScale().setVisibleRange(r);}catch(e){} sync=false; });
   link(p,s); link(s,p);
@@ -626,16 +701,16 @@ function renderCapital(){
   charts.capS.setData(ore.map(r=>({time:loc(r[0]),open:r[1],high:r[2],low:r[3],close:r[4]})));
   charts.capL.setData(ore.map(r=>({time:loc(r[0]),value:r[4]})));
   if(charts.startLine) charts.capS.removePriceLine(charts.startLine);
-  if(CAP.start) charts.startLine = charts.capS.createPriceLine({price:CAP.start,color:'#5d677a',lineStyle:2,lineWidth:1,axisLabelVisible:true,title:'start'});
+  if(CAP.start) charts.startLine = charts.capS.createPriceLine({price:CAP.start,color:'#8792a4',lineStyle:2,lineWidth:1,axisLabelVisible:true,title:'start'});
   const t0 = ore.length ? ore[0][0] : 0, bar = s => Math.max(t0, Math.floor(s/3600)*3600);
   const mk=[];
   (CAP.tranzactii||[]).forEach(t=>{
-    mk.push({time:loc(bar(t.intrare_ts/1000)),position:t.directie==='LONG'?'belowBar':'aboveBar',color:'#4f8cff',shape:t.directie==='LONG'?'arrowUp':'arrowDown',text:t.nume});
-    if(t.iesire_ts) mk.push({time:loc(bar(t.iesire_ts/1000)),position:'aboveBar',color:t.pnl>=0?'#1fc77e':'#f2545b',shape:'circle',text:(t.pnl>=0?'+':'')+fmt(t.pnl,0)});
+    mk.push({time:loc(bar(t.intrare_ts/1000)),position:t.directie==='LONG'?'belowBar':'aboveBar',color:'#1d5fd1',shape:t.directie==='LONG'?'arrowUp':'arrowDown',text:t.nume});
+    if(t.iesire_ts) mk.push({time:loc(bar(t.iesire_ts/1000)),position:'aboveBar',color:t.pnl>=0?'#0a7d48':'#c62f2b',shape:'circle',text:(t.pnl>=0?'+':'')+fmt(t.pnl,0)});
   });
   mk.sort((a,b)=>a.time-b.time); charts.capS.setMarkers(mk);
   const Z = CAP.zile||[];
-  charts.zileS.setData(Z.map(z=>({time:z.zi,value:z.pnl,color:z.pnl>=0?'#1fc77e':'#f2545b'})));
+  charts.zileS.setData(Z.map(z=>({time:z.zi,value:z.pnl,color:z.pnl>=0?'#0a7d48':'#c62f2b'})));
   if(!charts.fitted && ore.length){ charts.cap.timeScale().fitContent(); charts.zile.timeScale().fitContent(); charts.fitted=true; }
   $('tZile').innerHTML = Z.slice().reverse().map(z=>`<tr><td>${z.zi}</td><td class="num">${fmt(z.inceput)}</td><td class="num">${fmt(z.sfarsit)}</td>
     <td class="num ${cls(z.pnl)}">${sg(z.pnl)} $ (${sg(z.pnl_pct)}%)</td><td class="num">${fmt(z.maxim)}</td><td class="num">${fmt(z.minim)}</td>
@@ -797,28 +872,28 @@ function renderPiata(){
     const bar = s => Math.min(tl, Math.max(t0, Math.floor(s/3600)*3600 - 3600));
     const mk=[];
     (P.stiri||[]).forEach(n=>{ if(n.ts/1000 < t0) return;
-      mk.push({time:loc(bar(n.ts/1000)),position:n.ton<0?'aboveBar':'belowBar',color:n.ton>0.1?'#1fc77e':n.ton<-0.1?'#f2545b':'#8a94a7',
+      mk.push({time:loc(bar(n.ts/1000)),position:n.ton<0?'aboveBar':'belowBar',color:n.ton>0.1?'#0a7d48':n.ton<-0.1?'#c62f2b':'#566275',
                shape:n.ton>0.1?'arrowUp':n.ton<-0.1?'arrowDown':'circle',text:n.opinie?(n.opinie.directie>0?'opinie ↑':'opinie ↓'):''}); });
     // [RADAR] tranzacțiile contului (galben = învățare, albastru = peste prag) și pozițiile de studiu (gri), intrare și ieșire
     const G = P.grafic || (P.tranzactii||[]).map(x=>({sursa:'cont',tip:String(x.de_ce||'').startsWith('[învățare]')?'învățare':'peste prag',
       directie:x.directie,t0:x.intrare_ts,t1:x.iesire_ts,pnl:x.pnl}));
-    G.forEach(x=>{ const inv = x.tip==='învățare', st = x.sursa==='studiu', c0 = st?'#8a94a7':inv?'#f0b429':'#4f8cff';
+    G.forEach(x=>{ const inv = x.tip==='învățare', st = x.sursa==='studiu', c0 = st?'#566275':inv?'#9a6200':'#1d5fd1';
       if(x.t0 && x.t0/1000>=t0) mk.push({time:loc(bar(x.t0/1000+3600)),position:x.directie==='LONG'?'belowBar':'aboveBar',color:c0,shape:st?'circle':'square',
         text:st?'studiu '+String(x.directie||'').slice(0,1):(inv?'învățare ':'AI ')+x.directie});
       if(x.t1 && x.t1/1000>=t0){ const v = st ? x.ret_pct : x.pnl;
-        mk.push({time:loc(bar(x.t1/1000+3600)),position:'aboveBar',color:v==null?'#8a94a7':v>=0?'#1fc77e':'#f2545b',shape:st?'circle':'square',
+        mk.push({time:loc(bar(x.t1/1000+3600)),position:'aboveBar',color:v==null?'#566275':v>=0?'#0a7d48':'#c62f2b',shape:st?'circle':'square',
           text:v==null?'':st?sg(v,1)+'%':sg(v,0)+'$'}); } });
     mk.sort((a,b)=>a.time-b.time); charts.piS.setMarkers(mk);
     (charts.piLines||[]).forEach(l=>charts.piS.removePriceLine(l)); charts.piLines=[];
     const sr = (r.beculete||[]).find(b=>b.k==='sr');
-    if(sr && sr.suport) { charts.piLines.push(charts.piS.createPriceLine({price:sr.suport,color:'#1fc77e',lineStyle:2,lineWidth:1,title:'suport 7z'}));
-                          charts.piLines.push(charts.piS.createPriceLine({price:sr.rezistenta,color:'#f2545b',lineStyle:2,lineWidth:1,title:'rezistență 7z'})); }
+    if(sr && sr.suport) { charts.piLines.push(charts.piS.createPriceLine({price:sr.suport,color:'#0a7d48',lineStyle:2,lineWidth:1,title:'suport 7z'}));
+                          charts.piLines.push(charts.piS.createPriceLine({price:sr.rezistenta,color:'#c62f2b',lineStyle:2,lineWidth:1,title:'rezistență 7z'})); }
     const sem = (P.semnale||[]).filter(x=>x[0]/1000>=t0);
     charts.semS.setData(sem.map(x=>({time:loc(x[0]/1000),value:x[1]})));
     (charts.semLines||[]).forEach(l=>charts.semS.removePriceLine(l)); charts.semLines=[];
     const pr = R ? R.prag : 0.35;
-    charts.semLines.push(charts.semS.createPriceLine({price:pr,color:'#5d677a',lineStyle:2,lineWidth:1,title:'LONG'}));
-    charts.semLines.push(charts.semS.createPriceLine({price:-pr,color:'#5d677a',lineStyle:2,lineWidth:1,title:'SHORT'}));
+    charts.semLines.push(charts.semS.createPriceLine({price:pr,color:'#8792a4',lineStyle:2,lineWidth:1,title:'LONG'}));
+    charts.semLines.push(charts.semS.createPriceLine({price:-pr,color:'#8792a4',lineStyle:2,lineWidth:1,title:'SHORT'}));
     const IB = ((P.istoric||{}).bare||[]).filter(x=>x[0]/1000>=t0);   // [ts, E_long, E_short, sens, mișcare, net] (pb)
     if(charts.semEL){ charts.semEL.setData(IB.filter(x=>x[1]!=null).map(x=>({time:loc(x[0]/1000),value:x[1]})));
                       charts.semES.setData(IB.filter(x=>x[2]!=null).map(x=>({time:loc(x[0]/1000),value:x[2]}))); }
@@ -985,17 +1060,17 @@ function reteaGrafic(){
     const x=X(r.ts), y=Y(v); d += pr && r.ts-pr.ts<=GAP ? (trepte?`H${f(x)}V${f(y)}`:`L${f(x)},${f(y)}`) : `M${f(x)},${f(y)}`; pr=r; }); return d; };
   let s='';
   for(let i=1;i<I.length;i++) if(I[i].ts-I[i-1].ts>GAP){ const a=X(I[i-1].ts), b=X(I[i].ts);
-    s+=`<rect x="${f(a)}" y="${m.t}" width="${f(b-a)}" height="${gh}" fill="#121823"/>`+(b-a>60?`<text x="${f((a+b)/2)}" y="${m.t+11}" text-anchor="middle">fără pași (aplicația oprită)</text>`:''); }
-  for(let n=0;n<=nMax;n+=Math.max(1,Math.ceil(nMax/4))) s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${f(Yn(n))}" y2="${f(Yn(n))}" stroke="#141b27"/><text x="${m.l-4}" y="${f(Yn(n)+3)}" text-anchor="end">${n}</text>`;
+    s+=`<rect x="${f(a)}" y="${m.t}" width="${f(b-a)}" height="${gh}" fill="#f0f2f6"/>`+(b-a>60?`<text x="${f((a+b)/2)}" y="${m.t+11}" text-anchor="middle">fără pași (aplicația oprită)</text>`:''); }
+  for(let n=0;n<=nMax;n+=Math.max(1,Math.ceil(nMax/4))) s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${f(Yn(n))}" y2="${f(Yn(n))}" stroke="#f3f5f8"/><text x="${m.l-4}" y="${f(Yn(n)+3)}" text-anchor="end">${n}</text>`;
   [lo, 0, hi].forEach(v=>{ s+=`<text x="${W-m.r+4}" y="${f(Yi(v)+3)}">${sg(v,2)}</text>`; });
-  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${f(Yi(0))}" y2="${f(Yi(0))}" stroke="#3a4660" stroke-dasharray="3 3"/>`;
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${f(Yi(0))}" y2="${f(Yi(0))}" stroke="#9aa5b8" stroke-dasharray="3 3"/>`;
   const nt=Math.max(2, Math.min(6, Math.floor(gw/120)));
   for(let i=0;i<=nt;i++){ const t=t0+(t1-t0)*i/nt; s+=`<text x="${f(X(t))}" y="${Hh-5}" text-anchor="${i===0?'start':i===nt?'end':'middle'}">${hh(t)}</text>`; }
-  s+=`<path d="${linie('neuroni',Yn,true)}" fill="none" stroke="#4f8cff" stroke-width="2"/>`;
-  s+=`<path d="${linie('ic_validare',Yi)}" fill="none" stroke="#a78bfa" stroke-width="1.5"/>`;
-  s+=`<path d="${linie('ic_live',Yi)}" fill="none" stroke="#f0b429" stroke-width="1.5"/>`;
-  I.forEach(r=>{ s+= r.acceptat ? `<circle cx="${f(X(r.ts))}" cy="${f(Yn(r.neuroni))}" r="3.6" fill="#1fc77e"/>` : `<circle cx="${f(X(r.ts))}" cy="${f(Yn(r.neuroni))}" r="2.2" fill="#5d677a"/>`; });
-  s+=`<line id="rtCur" x1="-9" x2="-9" y1="${m.t}" y2="${m.t+gh}" stroke="#3a4660"/>`;
+  s+=`<path d="${linie('neuroni',Yn,true)}" fill="none" stroke="#1d5fd1" stroke-width="2"/>`;
+  s+=`<path d="${linie('ic_validare',Yi)}" fill="none" stroke="#6d4fd6" stroke-width="1.5"/>`;
+  s+=`<path d="${linie('ic_live',Yi)}" fill="none" stroke="#9a6200" stroke-width="1.5"/>`;
+  I.forEach(r=>{ s+= r.acceptat ? `<circle cx="${f(X(r.ts))}" cy="${f(Yn(r.neuroni))}" r="3.6" fill="#0a7d48"/>` : `<circle cx="${f(X(r.ts))}" cy="${f(Yn(r.neuroni))}" r="2.2" fill="#8792a4"/>`; });
+  s+=`<line id="rtCur" x1="-9" x2="-9" y1="${m.t}" y2="${m.t+gh}" stroke="#9aa5b8"/>`;
   el.innerHTML=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}">${s}</svg>`;
   el.onmousemove = e => {
     const x=e.clientX-el.getBoundingClientRect().left; let j=0, best=1e9;
@@ -1154,8 +1229,8 @@ function cpGrafic(){
   const W=Math.max(160, el.clientWidth||300), Hh=112, l=4, r=86, t=6, b=14;
   const v=P.flatMap(p=>[p[1],p[2],p[3]]).filter(x=>x!=null), lo=Math.min(0,...v), hi=Math.max(0,...v), sp=(hi-lo)||1;
   const t0=P[0][0], t1=P[P.length-1][0], X_=ts=>l+(W-l-r)*(t1>t0?(ts-t0)/(t1-t0):0), Y_=y=>t+(Hh-t-b)*(1-(y-lo)/sp);
-  const ser=[[1,'var(--acc)','compania'],[2,'var(--warn)','generația'],[3,'#8a94a7','aleator']];
-  let h=`<svg width="${W}" height="${Hh}"><line x1="${l}" x2="${W-r}" y1="${Y_(0)}" y2="${Y_(0)}" stroke="#2a3242" stroke-dasharray="3 3"/>`;
+  const ser=[[1,'var(--acc)','compania'],[2,'var(--warn)','generația'],[3,'#566275','aleator']];
+  let h=`<svg width="${W}" height="${Hh}"><line x1="${l}" x2="${W-r}" y1="${Y_(0)}" y2="${Y_(0)}" stroke="#d3d9e2" stroke-dasharray="3 3"/>`;
   const et=[];
   ser.forEach(([i,c,n])=>{ const pts=P.filter(p=>p[i]!=null).map(p=>`${X_(p[0]).toFixed(1)},${Y_(p[i]).toFixed(1)}`).join(' ');
     const u=P[P.length-1][i]; h+=`<polyline fill="none" stroke="${c}" stroke-width="${i===1?1.8:1.2}"${i===3?' stroke-dasharray="4 3"':''} points="${pts}"/>`;
@@ -1240,9 +1315,9 @@ function bpGrafic(){
   const W=Math.max(160, el.clientWidth||300), Hh=96, l=4, r=108, t=6, b=14;
   const v=P.flatMap(p=>[p[1],p[2]]).filter(x=>x!=null), lo=Math.min(0,...v), hi=Math.max(0,...v), sp=(hi-lo)||1;
   const t0=P[0][0], t1=P[P.length-1][0], X_=ts=>l+(W-l-r)*(t1>t0?(ts-t0)/(t1-t0):0), Y_=y=>t+(Hh-t-b)*(1-(y-lo)/sp);
-  let h=`<svg width="${W}" height="${Hh}"><line x1="${l}" x2="${W-r}" y1="${Y_(0)}" y2="${Y_(0)}" stroke="#2a3242" stroke-dasharray="3 3"/>`;
+  let h=`<svg width="${W}" height="${Hh}"><line x1="${l}" x2="${W-r}" y1="${Y_(0)}" y2="${Y_(0)}" stroke="#d3d9e2" stroke-dasharray="3 3"/>`;
   const et=[];
-  [[1,'var(--acc)','biroul'],[2,'#8a94a7','universul']].forEach(([i,c,n])=>{
+  [[1,'var(--acc)','biroul'],[2,'#566275','universul']].forEach(([i,c,n])=>{
     const pts=P.filter(p=>p[i]!=null).map(p=>`${X_(p[0]).toFixed(1)},${Y_(p[i]).toFixed(1)}`).join(' ');
     h+=`<polyline fill="none" stroke="${c}" stroke-width="${i===1?1.8:1.2}"${i===2?' stroke-dasharray="4 3"':''} points="${pts}"/>`;
     const u=P[P.length-1][i]; if(u!=null) et.push({y:Y_(u)+3, c, s:`${n} ${fmtPb(u)}`}); });
@@ -1302,7 +1377,7 @@ function renderBirou(X){
   const C=B.comparatii||[], Pz=B.pozitii||[], Pr=B.pozitii_rezumat||{}, M=B.piete||[];
   $('bpBody').innerHTML = `<div class="bp2"><div><table class="pt"><thead><tr><th>Ideile biroului față de universul lui</th><th>Idei</th><th title="pb/idee, înainte de cost">Brut</th><th title="brut − net">Cost</th><th>Net ±95%</th><th title="față de media piețelor biroului, aceeași latură și bară">Selecția ±95%</th><th title="brut > 0">Dir.</th><th title="net > 0">Câștig.</th></tr></thead><tbody>`+
     C.map(r=>`<tr class="${r.univers?'uni':''}"><td>${esc(r.eticheta)}</td><td class="num mut">${fmt(r.n,0)}</td><td class="num">${bpPb(r.brut_pb)}</td><td class="num">${bpCost(r.cost_pb)}</td><td class="num">${pbI(r.net)}</td><td class="num">${r.univers?'<span class="mut">—</span>':pbI(r.selectie)}</td><td class="num">${bpPct(r.directie_pct)}</td><td class="num">${bpPct(r.castig_pct)}</td></tr>`).join('')+
-    `</tbody></table></div><div><div class="mut sm">Σ net mediu pe idee, bară cu bară: <span style="color:var(--acc)">━ biroul</span> · <span style="color:#8a94a7">┅ universul aceleiași laturi</span></div><div id="bpCh"></div>`+
+    `</tbody></table></div><div><div class="mut sm">Σ net mediu pe idee, bară cu bară: <span style="color:var(--acc)">━ biroul</span> · <span style="color:#566275">┅ universul aceleiași laturi</span></div><div id="bpCh"></div>`+
     `<div class="mut sm" style="margin-top:2px">Pozițiile biroului în portofoliul companiei: ${fmt(Pr.aprobate||0,0)} aprobate din ${fmt(Pr.n||0,0)}, ${fmt(Pr.evaluate||0,0)} evaluate, net ${pbI(Pr.net)} pb/poziție, contribuția la companie ${Pr.contributie_pb==null?'—':sg(Pr.contributie_pb,1)+' pb din capital'}</div>`+
     (Pz.length?`<div class="scroll" style="max-height:132px"><table class="pt"><thead><tr><th>Bara</th><th>Piața</th><th>Sens</th><th title="câștigul net estimat de specialist, pb">Est.</th><th title="pondere CIO → CRO, % din capital">CIO → CRO</th><th>Brut</th><th>Cost</th><th>Net</th></tr></thead><tbody>`+
       Pz.map(p=>`<tr><td class="mut">${hh(p.ts)}</td><td><a href="#" onclick="pick('${esc(p.symbol)}');return false">${esc(String(p.symbol).split('/')[0])}</a></td><td>${sensT(p.sens)}</td><td class="num">${bpPb(p.mu_pb)}</td><td class="num">${pctW(p.w_cio)} → ${pctW(p.w_cro)}</td><td class="num">${bpPb(p.brut_pb)}</td><td class="num">${bpCost(p.cost_pb)}</td><td class="num">${bpPb(p.realizat_pb)}</td></tr>`).join('')+`</tbody></table></div>`
@@ -1474,7 +1549,7 @@ async function loadAcEv(){ try{ const E=await get('/api/academie/evenimente?pagi
 function acEvPag(d){ AC_EVP=Math.max(0,AC_EVP+d); loadAcEv(); }
 async function acDesk(desk, tacut){
   if(!tacut && AC_DESK===desk){ AC_DESK=null; $('acDesk').style.display='none'; $('acFisa').style.display='none'; if(AC) renderAcad(AC); return; }
-  AC_DESK=desk; if(AC&&!tacut){ renderAcad(AC); loadAcDec(); }
+  AC_DESK=desk; if(AC&&!tacut){ renderAcad(AC); loadAcDec(); lnLoad(desk,null); }
   try{ const B=await get('/api/academie/birou/'+desk); $('acDesk').style.display='';
     $('acDeskH').innerHTML = `${desk} · ${esc(B.nume)} <span class="mut">· ultima bară ${acT(B.ultima_bara)} · piețe eligibile: ${(B.instrumente_eligibile||[]).map(x=>esc(x.split('/')[0])).join(', ')||'niciuna'} · clic pe un analist = fișa lui</span>`;
     $('tAcAB').innerHTML = B.analisti.map(a=>{ const act=(a.active||[]).filter(x=>x.rezultat);
@@ -1486,12 +1561,12 @@ async function acDesk(desk, tacut){
 }
 function acCurba(C, tip){
   const ks=Object.keys(C||{}); if(!ks.length||!C.ctl) return '<span class="mut sm">Nicio bară cu rezultat încă.</span>';
-  const W=560,Hh=120,pl=38,pb=14; const ctl=new Map(C.ctl.map(p=>[p[0],p[1]])); const col={ctl:'#8a94a7'}; const pal=['#4f8cff','#1fc77e','#f0b429','#c084fc','#f2545b']; let pi=0;
+  const W=560,Hh=120,pl=38,pb=14; const ctl=new Map(C.ctl.map(p=>[p[0],p[1]])); const col={ctl:'#566275'}; const pal=['#1d5fd1','#0a7d48','#9a6200','#7c3aed','#c62f2b']; let pi=0;
   const ser=ks.map(m=>{ let c=0; const pts=C[m].filter(p=>p[1]!=null&&(m==='ctl'||ctl.has(p[0]))).map(p=>[p[0],(c+=p[1])]); return {m,pts,c:col[m]||pal[pi++%pal.length]}; }).filter(s=>s.pts.length);
   const xs=ser.flatMap(s=>s.pts.map(p=>p[0])), ys=ser.flatMap(s=>s.pts.map(p=>p[1])).concat([0]);
   const x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys);
   const X=t=>pl+(W-pl-6)*(x1>x0?(t-x0)/(x1-x0):.5), Y=v=>4+(Hh-pb-8)*(y1>y0?(y1-v)/(y1-y0):.5);
-  return `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" style="height:${Hh}px"><line x1="${pl}" x2="${W-6}" y1="${Y(0)}" y2="${Y(0)}" stroke="#273042"/>`+
+  return `<svg viewBox="0 0 ${W} ${Hh}" preserveAspectRatio="none" style="height:${Hh}px"><line x1="${pl}" x2="${W-6}" y1="${Y(0)}" y2="${Y(0)}" stroke="#c5ccd8"/>`+
     ser.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="${s.m==='ctl'?1.2:1.6}" points="${s.pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ')}"/>`).join('')+
     `<text x="2" y="12">${fmt(y1,tip==='selectie'?0:2)}</text><text x="2" y="${Hh-pb}">${fmt(y0,tip==='selectie'?0:2)}</text><text x="${pl}" y="${Hh-2}">${hh(x0)}</text><text x="${W-6}" y="${Hh-2}" text-anchor="end">${hh(x1)}</text></svg>`+
     `<div class="mut sm" style="white-space:normal">Σ valoare pe bare (${tip==='selectie'?'pb pe idee, după costuri':'scorul rolului'}), pe barele comune cu martorul: `+ser.map(s=>`<span style="color:${s.c}">■ ${esc(s.m==='ctl'?'martor':s.m)}</span>`).join(' ')+`</div>`;
@@ -1517,6 +1592,129 @@ async function acFisa(id){
   }catch(e){ console.error(e); }
 }
 loadAcad(); loadAcEv(); setInterval(loadAcad, 60000); setInterval(loadAcEv, 120000);
+// ---------- [RADAR] pagina CEO (MANDAT_COMPANIE §11): numai din registre, cu sursa și ora fiecărei cifre ----------
+const ceoT = ms => ms ? hh(ms) : '—';
+const ceoVarsta = min => min==null ? '—' : (min<90 ? fmt(min,0)+' min' : min<2880 ? fmt(min/60,1)+' h' : fmt(min/1440,1)+' zile');
+function ceoTile(et, val, det, sursa, ts, st){
+  const t = `Sursa: ${sursa}` + (ts ? ` · ${ceoT(ts)}` : '');
+  return `<div class="ct ${st||''}" title="${esc(t)}"><small>${et}</small><b>${val}</b><i>${det}</i></div>`;
+}
+function renderCeo(C){
+  if(!C || !C.exista){ $('ceoK').innerHTML='<div class="empty">Registrele nu sunt încă disponibile.</div>'; $('ceoSis').innerHTML=''; return; }
+  const K=C.capital||{}, Co=C.costuri||{}, X=C.executie||{}, E=C.expunere||{}, Ri=C.risc||{}, B=C.birouri||{}, Pr=C.probleme||{}, Ex=C.experimente||{};
+  const ex=X.executate||{}, ev=X.evaluate||{}, po=X.poarta||{}, ac=Ex.academie||{}, lb=Ex.laborator||{};
+  const T=[];
+  T.push(ceoTile('Scăderea de la vârf', K.exista?`<span class="${K.scadere_acum_pct>0?'dn':''}">${fmt(K.scadere_acum_pct,2)}%</span> acum`:'—',
+    K.exista?`maximă ${fmt(K.scadere_max_pct,2)}% · vârf ${fmt(K.varf,2)} (${ceoT(K.varf_ts)}) · capital ${fmt(K.capital,2)}`:'fără registrul equity',
+    'equity (capitalul la minut, marcat la piață)', K.ts, K.scadere_acum_pct>=5?'r':(K.scadere_acum_pct>=2?'w':'')));
+  T.push(ceoTile('Costuri de la start, USD', Co.exista?`<span class="${cls(Co.net_realizat)}">${sg(Co.net_realizat,2)}</span> net`:'—',
+    Co.exista?`brut ${sg(Co.brut_realizat,2)} · comisioane ${sg(Co.comisioane,2)} · funding ${sg(Co.finantare,2)} · spread + alunecare ${fmt(Co.spread_alunecare,2)} (deja în brut, ${fmt(Co.executii,0)} execuții)`:'—',
+    'jurnal_contabil (pe tip) + executii.cost_usd', Co.ts, ''));
+  T.push(ceoTile('Executate / evaluate', `${fmt(X.tranzactii_total,0)} / ${fmt(X.evaluate_total,0)}`,
+    `primare ${fmt(ex.primare+(ex.primare_deschise||0),0)} · învățare ${fmt(ex.invatare+(ex.invatare_deschise||0),0)} · acoperire ${fmt(ex.acoperire,0)} · studiu ${fmt(ex.studiu,0)} · evaluate: ${fmt(ev.scenarii,0)} scenarii, ${fmt(ev.prognoze_scorate,0)} prognoze scorate, ${fmt(ev.idei_companie,0)} idei ale companiei`,
+    'trades (contabilitate_poarta.cohorta), acoperire, studiu_pozitii, lab_scenarii, acad_scor, comp_oportunitati', C.as_of, ''));
+  const zp = po.ultima_primara_ts ? (C.as_of-po.ultima_primara_ts)/60000 : null;
+  T.push(ceoTile('Poarta: tranzacții primare', `${fmt(po.primare,0)} / ${fmt(po.minim,0)}`,
+    `LONG ${fmt(po.long,0)} (${sg(po.pnl_long,2)}) · SHORT ${fmt(po.short,0)} (${sg(po.pnl_short,2)}) · ultima intrare primară: ${po.ultima_primara_ts?('acum '+ceoVarsta(zp)):'niciuna'}`,
+    'trades fără „[învățare]” (aceeași funcție ca poarta)', po.ultima_primara_ts, zp!=null&&zp>1440?'w':''));
+  T.push(ceoTile('Expunerea', `${fmt(E.bruta_pct,0)}% brută · ${sg(E.neta_pct,0)}% netă`,
+    `LONG ${fmt(E.long_usd,0)} · SHORT ${fmt(E.short_usd,0)} · acoperire BTC ${sg((E.acoperire_long_usd||0)-(E.acoperire_short_usd||0),0)} USD · ${fmt(E.pozitii,0)} poziții`,
+    'pozițiile brokerului virtual × prețul curent', C.as_of, ''));
+  T.push(ceoTile('Riscul, USD', `${fmt(Ri.risc_deschis_usd,2)} deschis`,
+    `până la stopuri · o tranzacție = ${fmt(Ri.risc_pe_tranzactie_usd,2)} · stop zilnic ${fmt(Ri.stop_zilnic_pct,0)}% / total ${fmt(Ri.stop_total_pct,0)}%${Ri.limite_active?'':' (scoase pe demo)'} · rămas azi ${fmt(Ri.ramas_zi_usd,2)}`,
+    'setările lui Cosmin (doar citite) + starea zilei + stopurile pozițiilor', C.as_of, Ri.limite_active?'':'w'));
+  const bl = a => (a||[]).map(b=>`${esc(b.desk)} <span class="${cls(b.contributie_pb)}">${sg(b.contributie_pb,1)}</span>`).join(' · ');
+  T.push(ceoTile('Birourile companiei, pb', B.exista?`Σ <span class="${cls(B.suma_pb)}">${sg(B.suma_pb,1)}</span>`:'—',
+    B.exista?`sus: ${bl(B.sus)}<br>jos: ${bl(B.jos)}`:'compania n-a scris încă',
+    'comp_portofoliu × comp_oportunitati (radar_companie, contribuția = pondere CRO × net)', B.ultimul_ciclu, ''));
+  const dc=(Pr.controale||[]), rc=Pr.reconciliere;
+  const u0=(Pr.ultimele||[]).slice().sort((a,b)=>b.n-a.n)[0];
+  T.push(ceoTile('Probleme', `${fmt(dc.length,0)} ${dc.length===1?'control':'controale'}` + (Pr.erori_24h?` · <span class="dn">${fmt(Pr.erori_24h,0)} ${Pr.erori_24h===1?'eroare':'erori'}</span>`:` · ${fmt(Pr.avertismente_24h,0)} avert.`),
+    `${dc.map(d=>`<span title="${esc(d.nume+': '+d.rezultat)}">${esc(d.control)} ${esc(d.nume)} (${d.exceptii})</span>`).join(' · ')||'niciun control cu deficiență'} · reconcilierea ${rc?(rc.ok?'<span class="up">✓</span>':'<span class="dn">✗ '+fmt(rc.abatere,4)+'</span>'):'—'} · ${fmt(Pr.avertismente_24h,0)} avertismente în 24 h${u0?` <span title="${esc(u0.mesaj)}">(cel mai des: ${esc(u0.mesaj.slice(0,42))}… ×${u0.n})</span>`:''}`,
+    `controale_test (ziua ${Pr.controale_zi||'—'}), log (24 h), reconciliere`, rc&&rc.ts, (Pr.erori_24h||(rc&&!rc.ok))?'r':(dc.length?'w':'')));
+  const st=ac.stari||{};
+  T.push(ceoTile('Experimente', `${fmt(ac.total||0,0)} academie · ${fmt(lb.total||0,0)} laborator`,
+    `academie: ${fmt(st.in_examinare||0,0)} în examen, ${fmt((st.retras||0)+(st.respins||0),0)} retrase / respinse, ${fmt(st.promovat_cercetare||0,0)} promovate · laborator: ${fmt((lb.verdicte||{}).activ||0,0)} active`,
+    'acad_trials, lab_incercari', ac.ultima_ts||lb.ultima_ts, ''));
+  const S=C.sistem||[], rz=C.sistem_rezumat||{}, rau=S.filter(s=>s.stare!=='proaspăt');
+  T.push(ceoTile('Starea sistemului', `${fmt(rz['proaspăt']||0,0)} / ${fmt(S.length,0)} proaspete`,
+    rau.length?rau.map(s=>`<span class="${s.stare==='întârziat'?'warn':'dn'}">${esc(s.eticheta)} ${ceoVarsta(s.varsta_min)}</span>`).join(' · '):'toate registrele în ritmul lor',
+    'MAX(ts) din fiecare registru față de ritmul lui', C.as_of, rau.some(s=>s.stare==='oprit'||s.stare==='lipsă')?'r':(rau.length?'w':'')));
+  $('ceoK').innerHTML=T.join('');
+  const dot = s => s==='proaspăt'?'on':(s==='întârziat'?'off':'stop');
+  $('ceoSis').innerHTML = S.map(s=>`<span class="chip" title="${esc(`${s.sursa}: ${s.nota}; ultimul rând ${ceoT(s.ts)}, complet la ${ceoT(s.complet_la)}; ritmul așteptat ≤ ${s.prag_min} min; stare: ${s.stare}`)}"><span class="dot ${dot(s.stare)}"></span>${esc(s.eticheta)} ${ceoVarsta(s.varsta_min)}</span>`).join('')
+    + (C.lipsa||[]).map(l=>`<span class="chip" title="${esc(l.de_ce)}"><span class="dot"></span>lipsă: ${esc(l.ce)}</span>`).join('');
+  const sv=C.supraveghetor||{};
+  $('ceoInfo').textContent = `· la ${ceoT(C.as_of)}` + (sv.ultimul?` · supraveghetorul: ${sv.ultimul.mesaj.slice(0,70)} (${ceoT(sv.ultimul.ts)})`:'');
+}
+async function loadCeo(){ try{ renderCeo(await get('/api/ceo')); }catch(e){ console.error(e); } }
+loadCeo(); setInterval(loadCeo, 60000);
+
+/* ---------- [RADAR] §11 pagina pozițiilor (numai citire din /api/pozitii) ---------- */
+let PG=null;
+const pgS = x => x==null ? '—' : `<span class="${cls(x)}">${sg(x,2)}</span>`;
+const pgE = x => x==null ? '—' : `<span class="${cls(x)}">${sg(x,1)}</span>`;
+const pgT = ms => ms ? new Date(ms).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'}) : '—';
+const pgRam = m => m==null ? '—' : (m<90 ? fmt(Math.max(0,m),0)+' min' : fmt(m/60,1)+' h');
+function pgRand(r){
+  const a=r.atunci||{}, n=r.acum||{}, c=r.schimbat||{}, st=r.stop||{}, p=r.pnl||{}, e=r.evaluare||{};
+  const sus = r.sens==='LONG';
+  const motiv = String(r.motiv||'').split('|')[0];
+  const ac = a.bara!=null && a.bara===n.bara ? ' <span class="mut">(aceeași bară)</span>' : '';
+  const sch = [];
+  if((c.intoarse||[]).length) sch.push('întoarse: '+c.intoarse.map(v=>`${esc(v.nume)} ${sg(v.atunci,2)}→${sg(v.acum,2)}`).join(', '));
+  if((c.aparute||[]).length) sch.push('apărute: '+c.aparute.map(v=>esc(v.nume)).join(', '));
+  if((c.tacute||[]).length) sch.push('tăcute: '+c.tacute.map(v=>esc(v.nume)).join(', '));
+  if(!sch.length) sch.push('<span class="mut">nicio voce întoarsă</span>');
+  const sti = c.stiri_n ? `<span title="${esc((c.stiri||[]).map(x=>pgT(x.ts)+' '+x.titlu).join('\n'))}">știri noi: ${fmt(c.stiri_n,0)} · ${esc(((c.stiri||[])[0]||{}).titlu||'').slice(0,60)}</span>` : '<span class="mut">nicio știre nouă</span>';
+  const mis = `piața ${c.miscare_pct==null?'—':sg(c.miscare_pct,2)+'%'} · BTC ${c.btc_pct==null?'—':sg(c.btc_pct,2)+'%'}`;
+  const zp = st.prag_zero_pierdere!=null ? `<span class="l">zero pierdere de la ${px(st.prag_zero_pierdere)}</span>` : (st.mutat?'<span class="l up">stopul urmărește prețul</span>':'');
+  const vd = e.verdict==='IESE' ? 'iese' : 'tine';
+  const lip = (r.lipsa||[]).length ? `<span class="l dn">lipsă: ${esc(r.lipsa.join(', '))}</span>` : '';
+  return `<tr class="click" data-pg="${esc(r.simbol)}" onclick="pick('${esc(r.simbol)}')">`+
+    `<td><b class="${sus?'up':'dn'}">${sus?'▲':'▼'} ${esc(r.nume)}</b> <span class="tag">${esc(r.tip)}</span><span class="l">#${esc(r.trade_id)} · ${pgT(r.intrare_ts)} · ${fmt(e.varsta_bare,1)} / ${fmt(e.tinere_bare,0)} bare</span></td>`+
+    `<td title="${esc(r.motiv)}">${esc(motiv.slice(0,110))}${a.e_net_motiv!=null&&!/E_net/.test(motiv)?`<span class="l">E_net scris la intrare ${sg(a.e_net_motiv,1)} pb</span>`:''}</td>`+
+    `<td>semnal ${pgS(a.semnal_la_sens)} → ${pgS(n.semnal_la_sens)}${ac}<span class="l">E_net ${pgE(a.e_net)} → ${pgE(n.e_net)} pb${c.teza?` · teza <b class="${c.teza==='mai bună'?'up':c.teza==='mai slabă'?'dn':''}">${esc(c.teza)}</b>`:''}</span></td>`+
+    `<td>${sch.join('<br>')}<span class="l">${sti}</span><span class="l">${mis}</span></td>`+
+    `<td>${px(st.stop)} · ${st.distanta_pct==null?'—':fmt(st.distanta_pct,2)+'%'}<span class="l">la stop ${pgS(st.la_stop_usd)} $</span>${zp}</td>`+
+    `<td class="num"><b class="${cls(p.usd)}" data-pgp>${sg(p.usd,2)} $</b><span class="l">${p.r==null?'—':sg(p.r,2)+' R'}${p.sursa_pret==='lumânare'?' · pe lumânare':''}</span></td>`+
+    `<td title="${esc((e.motive||[]).join('\n')+'\n'+(e.reduce||''))}"><span class="pgv ${vd}" data-pgv>${esc(e.verdict||'—')}</span> `+
+      (e.verdict==='IESE' ? esc((e.motive||[])[0]||'') : `iese la ${pgT(e.iesire_timp_ts)} <span class="mut">(rămân ${pgRam(e.ramas_min)}${e.amanare_max_bare?` · ≤ +${e.amanare_max_bare} bare la spread anormal`:''})</span>`)+
+      `<span class="l">${e.prag_iesire_semnal==null ? 'învățare: nu iese la schimbarea semnalului' : `iese și dacă semnalul pe sens < ${sg(e.prag_iesire_semnal,2)} (acum ${sg(e.semnal_la_sens,2)})`} · sau la stop</span>${lip}</td></tr>`;
+}
+function renderPg(X){
+  PG=X;
+  if(!X || X.eroare){ $('tPgB').innerHTML=`<tr><td colspan="7" class="empty">${esc((X&&X.eroare)||'Pagina pozițiilor nu e disponibilă.')}</td></tr>`; return; }
+  const R=X.pozitii||[], Z=X.rezumat||{}, C=X.control||{};
+  $('tPgB').innerHTML = R.length ? R.map(pgRand).join('') : '<tr><td colspan="7" class="empty">Nicio poziție deschisă acum.</td></tr>';
+  $('pgInfo').innerHTML = `· ${fmt(Z.n,0)} poziții (${fmt(Z.invatare,0)} de învățare) · ȚINE ${fmt(Z.tin,0)} · IESE ${fmt(Z.ies,0)} · P&L ${pgS(Z.pnl_usd)} $ · la stop ${pgS(Z.la_stop_usd)} $ · teza slăbită ${fmt(Z.teza_slabita,0)} · voci întoarse ${fmt(Z.voci_intoarse,0)} · cu știri noi ${fmt(Z.cu_stiri_noi,0)}`+(Z.cu_lipsa?` · <span class="dn">cu date lipsă ${fmt(Z.cu_lipsa,0)}</span>`:'');
+  // citirea înapoi: ce scrie în pagină = ce a dat API-ul (piața, verdictul, P&L-ul), rând cu rând
+  const tr=[...document.querySelectorAll('#tPgB tr[data-pg]')];
+  let ok=0;
+  tr.forEach((t,i)=>{ const r=R[i]; if(!r) return;
+    const v=(t.querySelector('[data-pgv]')||{}).textContent, pp=(t.querySelector('[data-pgp]')||{}).textContent;
+    if(t.dataset.pg===r.simbol && v===r.evaluare.verdict && pp===`${sg(r.pnl.usd,2)} $`) ok++; });
+  X.ui={ok, n:R.length};
+  const tot=C.n||0, ex=C.explicate||0, toate=(tot===ex)&&(ok===R.length);
+  $('pgVer').className='acver '+(toate?'ok':'av');
+  $('pgVer').textContent=`${toate?'✓':'!'} regula motorului explică ${fmt(ex,0)}/${fmt(tot,0)} ieșiri reale · UI = API ${ok}/${R.length}`;
+  if($('pgD').style.display!=='none') pgVerT(true);
+}
+function pgVerT(refresh){
+  const d=$('pgD');
+  if(!refresh && d.style.display!=='none'){ d.style.display='none'; return; }
+  const C=(PG&&PG.control)||{}, M=C.pe_motiv||{}, O=C.prin_oprire||{};
+  d.innerHTML = `<b>Regula motorului, refăcută pe ieșirile reale ale contului</b> (trades; ${fmt(C.n,0)} închise): `+
+    Object.keys(M).map(k=>`${esc(k)} ${fmt(M[k].explicate,0)}/${fmt(M[k].n,0)}`).join(' · ')+
+    (O.n?` · ${fmt(O.n,0)} ieșiri la timp întârziate de oprirea aplicației (${(O.intervale||[]).map(v=>hh(v[0])+' → '+hh(v[1])).join(', ')}; fără capital la minut)`:'')+
+    ((C.exceptii||[]).length?`<table><thead><tr><th>#</th><th>Piața</th><th>Motivul scris</th><th>De ce nu se potrivește cu regula de acum</th><th>Ieșirea</th></tr></thead><tbody>`+
+      C.exceptii.map(x=>`<tr><td>${x.id}</td><td>${esc(x.simbol.split('/')[0])}</td><td>${esc(x.motiv)}</td><td>${esc(x.de_ce)}</td><td>${hh(x.iesire_ts)}</td></tr>`).join('')+'</tbody></table>':' · nicio excepție')+
+    `<div class="mut">Citirea înapoi: pe fiecare rând, piața, verdictul și P&L-ul din pagină sunt comparate cu răspunsul API (${(PG&&PG.ui)?PG.ui.ok+'/'+PG.ui.n:'—'}). Durata calculului: ${fmt((PG||{}).durata_s,2)} s.</div>`;
+  d.style.display='';
+}
+async function loadPg(){ try{ renderPg(await get('/api/pozitii')); }catch(e){ console.error(e); } }
+loadPg(); setInterval(loadPg, 60000);
+
 /* ---------- Ultima decizie a biroului (coordonatorul; numai citire din /api/academie/decizie/<birou>) ---------- */
 const acProv = {shadow_prospectiv:['prospectivă (scrisă înaintea prețului de intrare)','ok'], tardiv:['tardivă (scrisă după deschiderea barei, înaintea rezultatului)','av'], replay:['reluare a istoricului','']
   , provenienta_neconfirmata:['proveniență neconfirmată','av']};
@@ -1558,6 +1756,101 @@ async function loadAcDec(){
 }
 loadAcDec(); setInterval(loadAcDec, 60000);
 
+/* ---------- [RADAR] A7 partea a doua: lanțul unei decizii de birou (analiști → coordonator → CIO → CRO → rezultat), pe orice bară ----------
+   Numai citire din /api/academie/lant/<birou>?ts=…; după randare, cifrele din pagină sunt citite înapoi și comparate cu API (UI = API). */
+let LN=null, LN_DESK=null, LN_UI=[], LN_REQ=0;
+const lnS = s => s>0?'<span class="up">LONG</span>':'<span class="dn">SHORT</span>';
+const lnB = sy => esc(String(sy||'').split('/')[0]);
+const lnN = (x,d=1) => x==null?'<span class="mut">—</span>':`<b class="${cls(x)}">${sg(x,d)}</b>`;
+const lnOk = x => x==null?''
+  :`<span class="${x>0?'up':'dn'}" title="net după cost și funding, pe 6 h: ${sg(x,1)} pb">${x>0?'✓':'✗'}</span>`;
+const lnPct = x => x==null?'—':fmt(x,0)+'%';
+const lnModel = m => m==='coord-ctl-1'?'Control':'Învățat';
+function lnPrec(a){ const p=a.precizie||{};
+  if(p.tip==='selectie') return p.n?`<span title="${p.n} voturi cu rezultat pe acest birou · direcția nimerită înainte de cost: ${lnPct(p.directie_pct)} · netul mediu pe vot: ${sg(p.net_mediu_pb,1)} pb">${lnPct(p.pe_plus_pct)} <span class="mut">pe plus</span> · ${lnN(p.net_mediu_pb,0)}</span>`:'<span class="mut">fără rezultat</span>';
+  if(p.tip==='prob') return p.n?`<span title="${p.n} candidați cu rezultat: șansa medie dată de specialist față de frecvența realizată a netului pozitiv">dă ${lnPct(p.sansa_medie_pct)} · real ${lnPct(p.realizat_pct)}</span>`:'<span class="mut">fără rezultat</span>';
+  if(p.tip==='cost') return p.n?`<span title="${p.n} estimări cu rezultat: eroarea medie absolută față de costul / fundingul realizat">±${fmt(p.eroare_medie_pb,1)} pb</span>`:'<span class="mut">fără rezultat</span>';
+  return '<span class="mut">—</span>'; }
+function lnCe(a){
+  if(a.lipseste) return '<span class="warn">lipsește la această bară</span>';
+  if(a.tip==='selectie') return (a.voturi||[]).length ? a.voturi.map(v=>`<span data-lnv="1">${lnS(v.sens)} ${lnB(v.symbol)}</span> ${lnOk(v.net_pb)}`).join(', ') : '<span class="mut">se abține</span>';
+  if(a.tip==='prob') return (a.sanse||[]).slice(0,3).map(x=>`${lnB(x.symbol)} ${x.p==null?'—':fmt(x.p*100,0)+'%'} ${lnOk(x.net_pb)}`).join(', ')+(a.n_instrumente>3?` <span class="mut">+${a.n_instrumente-3}</span>`:'')||'—';
+  if(a.tip==='cost'){ const d=a.rol==='R04'?0:1; return (a.estimari||[]).slice(0,3).map(x=>`${lnB(x.symbol)} ${fmt(x.pb,d)}`+(x.realizat_pb!=null?`<span class="mut" title="realizat">→${fmt(x.realizat_pb,d)}</span>`:'')).join(', ')||'—'; }
+  return a.p_stres!=null?`p(stres) <b class="${a.p_stres>=a.prag?'warn':''}">${fmt(a.p_stres*100,0)}%</b> <span class="mut">${a.p_stres>=a.prag?'≥':'<'} ${fmt(a.prag*100,0)}%${a.p_stres>=a.prag?' → mărimea /2':''}</span>`:'—';
+}
+function lnPoz(p, w){ return `${lnS(p.sens)} <b>${lnB(p.symbol)}</b>`+(p.voturi!=null?` <span class="mut">${p.voturi>0?'+':''}${p.voturi} v.</span>`:'')+(p.p!=null?` <span class="mut">${fmt(p.p*100,0)}%</span>`:'')+(p.asteptat!=null?` <span class="mut">aștept. ${sg(p.asteptat,0)}</span>`:'')+(w!=null?` · ${fmt(w*100,0)}%`:''); }
+function lnBarOpt(b){ const n=x=>x==null?'':' '+sg(x,1); return `${hh(b.ts)} · control ${b.ctl||'—'}${n(b.ctl_net)} · învățat ${b.g1||'—'}${n(b.g1_net)}`+(b.stare==='complete'?'':' · în maturizare'); }
+function renderLant(X){
+  LN=X; LN_DESK=X.desk;
+  $('lnDesk').innerHTML=(X.birouri||[]).map(b=>`<option value="${b.desk}"${b.desk===X.desk?' selected':''}>${b.desk} · ${esc(b.nume)} (control: ${b.intrari||0} intrări în ${b.decizii} bare)</option>`).join('');
+  if(!X.pornita||!X.ts){ $('lnG').innerHTML=`<div class="mut">${esc(X.mesaj||'Încă nicio decizie.')}</div>`; $('lnBar').innerHTML=''; $('lnVer').textContent=''; $('lnFoot').textContent=''; return; }
+  $('lnBar').innerHTML=(X.bare||[]).map(b=>`<option value="${b.ts}"${b.ts===X.ts?' selected':''}>${esc(lnBarOpt(b))}</option>`).join('');
+  $('lnIntr').checked=!!X.intrari;
+  $('lnH').innerHTML=`· ${X.intrari?`${(X.bare||[]).length} bare cu intrare din ${X.n_bare}`:`${X.n_bare} bare, ${X.n_intrari} cu intrare`} · la ${acT(X.as_of)} · ${fmt(X.durata_s,2)} s`;
+  const A=X.analisti||[], M=X.modele||[];
+  const c1=`<div><h4>1 · Analiștii (${A.length})</h4><table><tr><th>Rol</th><th>Ce a spus</th><th title="Precizia rolului pe tot istoricul biroului, pe 6 h după costuri">Pe birou</th></tr>`+
+    A.map(a=>`<tr title="${esc(a.rol+' · '+a.ce_produce+' · versiunea folosită: '+(a.versiune||'—'))}"><td>${esc(a.nume)}</td><td>${lnCe(a)}</td><td class="num">${lnPrec(a)}</td></tr>`).join('')+`</table></div>`;
+  const C=X.candidati||[];
+  const c2=`<div><h4>2 · Coordonatorul <span class="mut">(${X.n_candidati} candidați)</span></h4><table><tr><th>Piața</th><th title="voturile însumate ale celor 5 roluri de selecție (+ LONG, − SHORT)">Vot.</th><th title="R09: șansa de net pozitiv pe LONG / R10: pe SHORT">L% · S%</th><th title="costul dus-întors estimat (R04), pb">Cost</th><th title="netul realizat pe 6 h, LONG / SHORT, după cost și funding">Real L / S</th></tr>`+
+    C.map(c=>`<tr data-lnc="1"><td><b>${lnB(c.symbol)}</b></td><td class="num ${cls(c.voturi)}">${c.voturi>0?'+':''}${fmt(c.voturi,0)}</td><td class="num">${c.pl==null?'—':fmt(c.pl*100,0)} · ${c.ps==null?'—':fmt(c.ps*100,0)}</td><td class="num">${fmt(c.cost,0)}</td><td class="num">${c.net_long_pb==null?'<span class="mut">—</span>':lnN(c.net_long_pb,0)+' / '+lnN(c.net_short_pb,0)}</td></tr>`).join('')+
+    `</table>${X.pstres!=null?`<span class="mut">p(stres) ${fmt(X.pstres*100,0)}%</span>`:''}</div>`;
+  const c3=`<div><h4>3 · CIO <span class="mut">(propune, mărime)</span></h4>`+M.map(m=>`<div class="m"><span class="mut">${lnModel(m.model)}:</span> <b data-ln="dec:${m.model}">${esc(m.decizie)}</b><br>`+
+    ((m.cio.propuse||[]).map(p=>lnPoz(p,p.w_cio)).join('<br>')||'<span class="mut">nimic propus</span>')+
+    ((m.cio.refuzate||[]).length?`<br><span class="mut">refuzat:</span> `+m.cio.refuzate.map(p=>lnPoz(p,null)).join('; '):'')+
+    ((m.cio.motive||[]).length?`<br><span class="mut sm">${m.cio.motive.map(esc).join(' · ')}</span>`:'')+`</div>`).join('')+`</div>`;
+  const ver={approved:['aprobat','up'],reduced:['redus','warn'],veto:['blocat','dn']};
+  const c4=`<div><h4>4 · CRO <span class="mut">(risc)</span></h4>`+M.map(m=>{ const v=ver[m.cro.verdict]||[m.cro.verdict||'—','']; return `<div class="m"><span class="mut">${lnModel(m.model)}:</span> <b class="${v[1]}">${esc(v[0])}</b><br>`+
+    ((m.cro.aprobate||[]).map(p=>`${lnS(p.sens)} ${lnB(p.symbol)} ${fmt((p.w_cio||0)*100,0)}% → <b>${fmt((p.w_cro||0)*100,0)}%</b>`).join('<br>')||'<span class="mut">expunere zero</span>')+
+    ((m.cro.motive||[]).length?`<br><span class="mut sm">${m.cro.motive.map(esc).join('; ')}</span>`:'')+`</div>`; }).join('')+`</div>`;
+  const fara=(X.fara||[]).filter(f=>f.schimbat);
+  const c5=`<div><h4>5 · Rezultatul <span class="mut">(pb, 6 h)</span></h4>`+M.map(m=>{ const r=m.rezultat;
+    const tot = r.stare==='complete' ? `<b data-ln="net:${m.model}" class="${cls(r.net_pb)}">${sg(r.net_pb,1)}</b>` : `<span class="warn" data-ln="net:${m.model}">în maturizare</span> <span class="mut">până la ${acT(r.maturizat_la+3600e3)}</span>`;
+    return `<div class="m"><span class="mut">${lnModel(m.model)}:</span> ${tot}`+(r.refacut_ok===false?' <span class="warn" title="rezultatul refăcut din etichete diferă de registru">≠ refăcut '+sg(r.refacut_pb,2)+'</span>':'')+
+      (r.pozitii||[]).map(p=>`<br>${lnS(p.sens)} ${lnB(p.symbol)} ${fmt(p.pondere*100,0)}%`+(p.net_pb==null?'':` × ${sg(p.net_pb,0)} = ${lnN(p.contributie_pb,1)}`)).join('')+
+      (r.contrafactual_pb!=null?`<br><span class="mut">refuzatele ar fi adus</span> ${lnN(r.contrafactual_pb,1)}`:'')+`</div>`; }).join('')+
+    `<div class="m"><span class="mut">Echipa fără un rol:</span> `+(fara.length?fara.map(f=>`<span title="${esc(f.nume)}">fără ${esc(f.rol)} → ${esc(f.decizie)}${f.net_pb!=null?' ('+sg(f.net_pb,1)+')':''}</span>`).join(', '):'<span class="mut">niciun rol singur nu schimbă decizia</span>')+`</div></div>`;
+  $('lnG').innerHTML=c1+c2+c3+c4+c5;
+  const K=X.control||{}, B=K.birou||{}, b=K.bara||{};
+  $('lnFoot').innerHTML=`${esc(X.unitate)}. ✓ / ✗ = votul a ieșit pe plus / minus după cost și funding pe 6 h (fără semn = încă în maturizare). „Pe birou” = precizia rolului pe toate barele biroului cu rezultat. `+
+    `Bara ${acT(X.ts)}: ${b.prognoze_citite} prognoze ale biroului, ${b.prognoze_dupa_emitere} scrise după decizie. Exploratoriu, în umbră: nu schimbă nicio decizie a contului.`;
+  // UI = API: cifrele din pagină, citite înapoi
+  const ui=[], add=(ce,a,u)=>ui.push({ce, api:a, ui:u, ok:String(a)===String(u)});
+  add('bara selectată', X.ts, +$('lnBar').value);
+  add('voturi afișate', A.reduce((s,a)=>s+((a.tip==='selectie'&&!a.lipseste)?(a.voturi||[]).length:0),0), $('lnG').querySelectorAll('[data-lnv]').length);
+  add('candidați afișați', C.length, $('lnG').querySelectorAll('[data-lnc]').length);
+  M.forEach(m=>{ const d=$('lnG').querySelector(`[data-ln="dec:${m.model}"]`), n=$('lnG').querySelector(`[data-ln="net:${m.model}"]`);
+    add(lnModel(m.model)+': decizia', m.decizie, d?d.textContent:null);
+    add(lnModel(m.model)+': rezultatul', m.rezultat.stare==='complete'?sg(m.rezultat.net_pb,1):'în maturizare', n?n.textContent:null); });
+  LN_UI=ui;
+  const nUi=ui.filter(x=>x.ok).length, okDb=B.decizii_refacute===B.decizii_ctl&&B.voturi_identice===B.decizii_ctl&&B.rezultate_refacute===B.rezultate_maturizate&&!B.prognoze_dupa_emitere&&b.decizie_refacuta&&b.candidati_identici;
+  $('lnVer').className='acver '+(okDb&&nUi===ui.length?'ok':'av');
+  $('lnVer').textContent=`${okDb&&nUi===ui.length?'✓':'⚠'} refăcut din registre: decizii ${B.decizii_refacute}/${B.decizii_ctl} · rezultate ${B.rezultate_refacute}/${B.rezultate_maturizate} · UI = API ${nUi}/${ui.length}`;
+  if($('lnVerD').style.display!=='none') lnVerT(true);
+}
+function lnVerT(ramane){
+  const el=$('lnVerD'); if(!ramane && el.style.display!=='none'){ el.style.display='none'; return; }
+  if(!LN||!LN.control){ return; } const B=LN.control.birou||{}, b=LN.control.bara||{}, da=x=>x?'<span class="up">da</span>':'<span class="warn">nu</span>';
+  el.style.display='';
+  el.innerHTML=`<table class="pt" style="margin-bottom:6px"><tr><th>Control (biroul ${esc(LN.desk)})</th><th>Pe registru</th><th>Cum e verificat</th></tr>`+
+    `<tr><td>Decizia de control refăcută</td><td class="num">${B.decizii_refacute} / ${B.decizii_ctl}</td><td>aceeași regulă înghețată (coord-ctl-1), numai pe prognozele scrise în registru înainte de emiterea deciziei</td></tr>`+
+    `<tr><td>Voturile și versiunile folosite</td><td class="num">${B.voturi_identice} / ${B.decizii_ctl}</td><td>ce scrie decizia că a primit = ce scriu analiștii în acad_prognoze la bara aceea</td></tr>`+
+    `<tr><td>Prognoze scrise după decizie</td><td class="num">${B.prognoze_dupa_emitere}</td><td>scris_la &gt; emis_la; ar fi informație pe care coordonatorul n-o avea</td></tr>`+
+    `<tr><td>Rezultate refăcute din etichete</td><td class="num">${B.rezultate_refacute} / ${B.rezultate_maturizate}</td><td>Σ pondere CRO × netul pe sens din lab_scenarii (6 h), ambele versiuni</td></tr>`+
+    `<tr><td>Bara afișată: decizie · candidați · voturi</td><td class="num">${da(b.decizie_refacuta)} · ${da(b.candidati_identici)} · ${da(b.voturi_identice)}</td><td>acad_coord_x = voturile refăcute din prognoze</td></tr>`+
+    LN_UI.map(x=>`<tr><td>UI = API: ${esc(x.ce)}</td><td class="num">${x.ok?'<span class="up">egal</span>':'<span class="warn">diferit</span>'}</td><td>API ${esc(x.api)} · pagina ${esc(x.ui)}</td></tr>`).join('')+
+    ((B.abateri||[]).length?`<tr><td colspan="3" class="warn">Abateri: ${B.abateri.map(a=>esc(hh(a.ts)+': '+a.ce)).join(' · ')}</td></tr>`:'')+`</table>`;
+}
+async function lnLoad(desk, ts, tacut){
+  const q=++LN_REQ, d=desk||LN_DESK||AC_DESK||'C01';
+  try{ const X=await get(`/api/academie/lant/${encodeURIComponent(d)}?intrari=${$('lnIntr').checked?1:0}`+(ts?`&ts=${ts}`:''));
+    if(q!==LN_REQ) return;                               // a venit între timp o cerere mai nouă
+    if(X.eroare){ $('lnG').innerHTML=`<div class="mut">${esc(X.eroare)}</div>`; return; }
+    renderLant(X); }
+  catch(e){ console.error(e); if(!tacut) $('lnG').innerHTML='<div class="mut">Lanțul deciziei nu poate fi citit acum.</div>'; }
+}
+function lnPas(k){ if(LN&&LN[k]) lnLoad(LN_DESK, LN[k]); }
+lnLoad(null,null); setInterval(()=>lnLoad(LN_DESK, LN&&LN.ts, true), 120000);
+
 
 setInterval(loadState, 3000);
 setInterval(loadRadar, 30000);
@@ -1570,5 +1863,6 @@ setInterval(loadProb, 300000);
 setInterval(loadMv, 300000);
 setInterval(()=>{ if(SEL) pick(SEL); }, 60000);
 </script>
+<script src="/static/istoric.js"></script>
 </body>
 </html>

@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import numpy as np
 import pandas as pd
 
-from . import config, cost, features
+from . import config, cost, features, validare_cotatii
 from .brain import Brain, VOCI
 from .broker import LiveBroker, PaperBroker
 from .istoric15 import LongMemory
@@ -471,7 +471,8 @@ class Engine:
             self._save_state()
             self.say(f"Stop zilnic de {self.s['stop_zilnic_pct']}% atins: pauză până mâine.", "warn")
         now = int(time.time())
-        if now % 60 < 3:
+        if now // 60 != getattr(self, "_equity_minut", None):  # [CONT] A8: un rând în fiecare minut (înainte: doar dacă
+            self._equity_minut = now // 60                       # bucla nimerea primele 3 s; 59 din 1.180 de minute lipseau)
             self.store.execute("INSERT OR REPLACE INTO equity VALUES (?,?,?)", (now // 60 * 60, self.s["mod"], gate.equity))
 
     def _trail(self, sym, p, px):
@@ -727,7 +728,9 @@ class Engine:
                         ok += 1
                         continue
                     try:
-                        n += cost.salveaza_spread_istoric(self.store, sym, self.ex.spread_history(mid, since))
+                        # [LAB] rularea 21: numai orele încheiate (ora în curs ar rămâne cu cotația din minutul cererii)
+                        n += cost.salveaza_spread_istoric(self.store, sym, validare_cotatii.doar_complete(
+                            self.ex.spread_history(mid, since), time.time()))
                         ok += 1
                     except Exception:
                         err += 1
@@ -735,7 +738,8 @@ class Engine:
                         time.sleep(0.25)
                 self.state["spread_istoric_ts"] = now_s
                 self._save_state()
-                self.say(f"Istoricul de spread Kraken (P0.3): {n} cotații noi, {ok} piețe la zi, {err} fără istoric.")
+                self.say(f"Istoricul de spread Kraken (P0.3, numai ore încheiate): {n} cotații noi, {ok} piețe la zi, "
+                         f"{err} fără istoric.")
             self._evalueaza_profil_spread()
         except Exception as e:  # istoricul de spread nu are voie să oprească aplicația
             self.store.log(f"Istoricul de spread nu a putut fi actualizat: {e}", "warn")
@@ -1194,6 +1198,17 @@ class Engine:
                 self.say(f"Nu mă pot conecta la Kraken: {e}. Reîncerc în 30 s.", "error")
                 self._stop.wait(30)
         last_news = 0; last_react = 0; last_long = time.time()
+        try:  # [CONT] A8: cronometrul buclei (stopuri neverificate, p50/p95 pe pași, CPU/RAM); doar măsoară
+            from .contabilitate_performanta import instaleaza
+            instaleaza(self)
+        except Exception as e:
+            self.store.log(f"Cronometrul buclei nu a pornit: {e}", "warn")
+        try:  # [CONT] A8 pasul 2: știrile (12 s / citire) în firul lor; stopurile nu mai așteaptă după ele
+            from .contabilitate_fir import FirSecundar
+            self._fir_stiri = FirSecundar("stiri", lambda: self.news.collect(), 120.0)
+        except Exception as e:
+            self._fir_stiri = None
+            self.store.log(f"Firul știrilor nu a pornit (citesc în buclă, ca înainte): {e}", "warn")
         while not self._stop.is_set():
             try:
                 self.s = config.load()
@@ -1204,7 +1219,14 @@ class Engine:
                     self._force_decide.clear()
                     self._bar_attempt = time.time()  # dacă Kraken n-a publicat încă bara, reîncerc peste 30 s, nu la 2 s
                     self.on_bar()
-                if time.time() - last_news > 120:
+                if self._fir_stiri is not None:  # [CONT] A8: rezultatul citirii, efectele rămân în firul buclei
+                    for reusit, n, _durata, _la in self._fir_stiri.pas():
+                        if not reusit:
+                            self.say(f"Eroare temporară (știri): {n}", "warn")
+                        elif n:
+                            self.say(f"{n} știri noi")
+                            self.check_important_news()  # știre importantă: decizie imediată pe piețele afectate
+                elif time.time() - last_news > 120:
                     last_news = time.time()
                     n = self.news.collect()
                     if n:
@@ -1230,9 +1252,11 @@ class Engine:
                 if self.state.get("rutina_zi") != today and not self._daily_busy:
                     self._daily_busy = True
                     threading.Thread(target=self.daily, args=(today,), daemon=True).start()
-                if not self.fast_test and not self._spread_ist_busy and time.time() - self._spread_ist_incercare > 6 * 3600:
-                    self._spread_ist_incercare = time.time()  # [AI] P0.3: o încercare la 6 ore (și la pornire)
-                    descarca = time.time() - float(self.state.get("spread_istoric_ts") or 0) > 6 * 3600
+                # [AI] P0.3 + [LAB] rularea 21: o încercare în fiecare oră, la ≥ 2 min după oră (înainte: la 6 ore)
+                incearca, descarca = validare_cotatii.planifica(time.time(), self._spread_ist_incercare,
+                                                                self.state.get("spread_istoric_ts"))
+                if not self.fast_test and not self._spread_ist_busy and incearca:
+                    self._spread_ist_incercare = time.time()
                     threading.Thread(target=self._safe, args=(self._spread_istoric, descarca), daemon=True).start()
                 retrain = time.time() - self.brain.last_train > self.s["reantrenare_ore"] * 3600
                 if not self._train_lock.locked() and (retrain or (self.brain.struggling and time.time() - self.brain.last_train > 6 * 3600)):

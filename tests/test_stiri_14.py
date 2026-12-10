@@ -39,7 +39,14 @@ def ok(nume):
 
 
 def _pub(ms):
-    return formatdate(ms / 1000, usegmt=True)
+    """(rularea 19) Bing scrie în pubDate ora Pacificului (SUA) cu eticheta „GMT”: o reproducem aici."""
+    dec = getattr(sb, "decalaj_pacific_h", None)
+    t = ms / 1000
+    if dec is not None:
+        t = ms / 1000 - 8 * 3600
+        if dec(time.gmtime(t)) != 8:
+            t = ms / 1000 - 7 * 3600
+    return formatdate(t, usegmt=True)
 
 
 def _item(titlu, real, ms, sursa="Exemplu"):

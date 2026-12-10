@@ -26,6 +26,7 @@ UNITATI = {
     "USD": "dolari (numerarul simulării sau al laboratorului)",
     "fracție": "0,01 = 1% (randament, spread relativ la mijloc, rată)",
     "pb": "puncte de bază: 1 pb = 0,01% = 0,0001",
+    "%": "procente: −1,5 = −1,5% (pierderile și stresul contului companiei)",
     "preț": "prețul pieței, în moneda de cotare (USD)",
     "unități": "cantitate din activul de bază (contracte de 1 unitate pe Kraken Futures)",
     "-1..1": "semnal sau ton, negativ = scădere / rău",
@@ -96,6 +97,23 @@ TABELE = {
          ("rezultat", "text", "eficient / deficiență / deficiență de proiectare / fără populație / dezactivat de Cosmin "
                               "(demo) / netestat"),
          ("detalii", "json", "{detalii: [...], cifra: {...}}")]),
+    "performanta": _t(
+        "CONT", "contabilitate_performanta.Cronometru (bucla principală, din `Engine.run`)",
+        "upsert (INSERT OR IGNORE; o fereastră nu se rescrie)", "fereastra, pas",
+        "A8: măsurătorile pe stație, la 10 minute: cât stau stopurile neverificate, durata pașilor buclei, "
+        "latența deciziei după închiderea barei, CPU/RAM, mărimea bazei. Citit de C12.",
+        [("fereastra", "ms", "începutul ferestrei de 10 minute (UTC)"),
+         ("pas", "text", "bucla / stopuri / tick / bara / bara_pana_la_decizie / decizie_dupa_inchidere / tranzactionare / "
+                         "stiri / stiri_rapide / reactii / proces"),
+         ("n", "nr", "măsurători în fereastră"), ("erori", "nr", "pași încheiați cu excepție (ex. tick eșuat: Kraken 503)"),
+         ("p50_ms", "nr", "mediana duratei, milisecunde (exactă pe fereastră)"),
+         ("p95_ms", "nr", "percentila 95, milisecunde"), ("p99_ms", "nr", "percentila 99, milisecunde"),
+         ("max_ms", "nr", "maximul, milisecunde"), ("total_ms", "nr", "suma duratelor, milisecunde"),
+         ("hist", "json", "histogramă logaritmică {treaptă: număr}, 4 trepte pe dublare (±9%), de unit pe zile"),
+         ("detalii", "json", "„stopuri”: {goluri: [{de_la, pana_la (s), s, pozitii, cauza, pasi_s, tick_esuate, "
+                             "neexplicat_s}], prag_s}; „proces”: {cpu_pct, nuclee, ram_mb, fire, db_mb, wal_mb}"),
+         ("scris_la", "ms", "momentul scrierii")],
+        "Timpul ferestrei e în ms, dar `de_la` / `pana_la` din golurile din `detalii` sunt în SECUNDE (ceasul procesului)."),
     # ---------------- tranzacționare (motor și broker) ----------------
     "trades": _t(
         "AI", "broker.PaperBroker (open / close / update_stop); store.SCHEMA", "adaugă + actualizează (închidere, stop)",
@@ -347,6 +365,51 @@ TABELE = {
         "LAB", "validare_oportunitati.salveaza_univers", "adaugă (OR IGNORE)", "ts, univ",
         "Universul din care un braț putea alege la fiecare bară (comparația cu aleatorul de pe aceeași bară).",
         [("ts", "ms", "bara"), ("univ", "text", "lichid / d2 / 1m"), ("simboluri", "json", "lista piețelor")]),
+    "lab_examen2": _t(
+        "LAB", "validare_examen.pas (din laborator._examen_pas, o dată pe bară)", "upsert (INSERT OR REPLACE)", "trial_id",
+        "A3: examenul 2 al academiei pe fiecare încercare activă: martorul rolului cu interval pereche pe blocuri de zile și "
+        "Holm, martorii separați (selecție, direcție, intrare), costurile adverse 1,5× / 2×, starea ferestrei sigilate.",
+        [("trial_id", "text", "încercarea (acad_trials)"), ("analyst_id", "text", "analistul"), ("model", "text", "modelul candidat"),
+         ("rol", "text", "rolul"), ("versiune", "text", "examen-2"), ("amprenta", "text", "amprenta regulilor înghețate"),
+         ("calculat_la", "ms", "momentul calculului"), ("pana_la", "ms", "datele citite până la"),
+         ("zile_dezvoltare", "nr", "zile cu bare complete în dezvoltare (din 14)"), ("verdict", "text", "verdictul examenului 2"),
+         ("rezultat", "json", "cifrele examenului")]),
+    "lab_examen2_sigiliu": _t(
+        "LAB", "validare_examen.pas", "append-only (INSERT OR IGNORE)", "trial_id",
+        "A3: singura consultare a ferestrei finale sigilate a unei încercări (după ce dezvoltarea a trecut); nu se recalculează.",
+        [("trial_id", "text", "încercarea"), ("analyst_id", "text", "analistul"), ("model", "text", "modelul"),
+         ("versiune", "text", "examen-2"), ("amprenta", "text", "amprenta regulilor"), ("consultat_la", "ms", "momentul consultării"),
+         ("de_la", "ms", "începutul ferestrei sigilate"), ("pana_la", "ms", "sfârșitul ferestrei sigilate"),
+         ("verdict", "text", "promovabil_examen2 / respins_la_sigiliu"), ("rezultat", "json", "cifrele ferestrei sigilate")]),
+    "comp_trials": _t(
+        "LAB", "validare_companie.pas (din laborator._k3_pas, o dată pe bară)", "append-only (INSERT OR IGNORE)", "trial_id",
+        "K3: registrul încercărilor companiei (ResearchTrial): fiecare model × birou × orizont × codul modelului × "
+        "configurația, cu ipoteza, hiperparametrii, amprentele și părintele (versiunea anterioară).",
+        [("trial_id", "text", "identitatea încercării (amprentă)"), ("parent_trial", "text", "încercarea anterioară a aceluiași model × birou × orizont"),
+         ("model", "text", "modelul (specialist-ridge-v1, specialist-v2-h…)"), ("desk", "text", "biroul"),
+         ("h", "nr", "orizontul în ore"), ("rol", "text", "campion / candidat"), ("ipoteza", "text", "ipoteza încercării"),
+         ("hiperparametri", "json", "hiperparametrii și intervalele (antrenare, validare, test)"),
+         ("cod_sha", "text", "amprenta codului modelului"), ("config_sha", "text", "amprenta configurației"),
+         ("date_def", "text", "definiția etichetelor"), ("reguli", "text", "amprenta regulilor k3 la înregistrare"),
+         ("seed", "nr", "seed-ul încercării"), ("de_la", "ms", "prima bară cu idei evaluate"),
+         ("inregistrat_la", "ms", "momentul înregistrării")]),
+    "comp_trial_evaluari": _t(
+        "LAB", "validare_companie.pas", "append-only (INSERT OR IGNORE)", "trial_id, zi",
+        "K3: fotografia zilnică a fiecărei încercări: cifrele pe birou față de martorul aleator, martorul simplu, cash și "
+        "campion, cu p Holm pe tot registrul, și verdictul (nu se rescrie).",
+        [("trial_id", "text", "încercarea"), ("zi", "text", "ziua UTC a fotografiei"), ("calculat_la", "ms", "momentul calculului"),
+         ("de_la", "ms", "prima bară"), ("pana_la", "ms", "ultima bară"), ("zile", "nr", "zile cu bare evaluate"),
+         ("bare", "nr", "bare evaluate"), ("idei", "nr", "idei cu etichetă"), ("date_sha", "text", "amprenta datelor"),
+         ("metrici", "json", "cifrele încercării"), ("verdict", "text", "insuficient / campion_cu_avantaj / campion_fara_avantaj / promovabil_pe_birou / respins"),
+         ("motiv", "text", "motivul verdictului")]),
+    "comp_audit": _t(
+        "LAB", "validare_companie.pas", "append-only (INSERT OR IGNORE)", "zi",
+        "K3: semnătura zilnică a raportului companiei (amprentele codului, datelor și regulilor + amprenta raportului); "
+        "un rezultat slab nu se mai poate rescrie, iar `verifica_semnatura` arată orice modificare.",
+        [("zi", "text", "ziua UTC"), ("calculat_la", "ms", "momentul semnării"), ("reguli", "text", "amprenta regulilor k3"),
+         ("cod_sha", "text", "amprenta codului (modelele + evaluarea)"), ("date_sha", "text", "amprenta datelor"),
+         ("raport_sha", "text", "amprenta raportului semnat"), ("n_incercari", "nr", "încercări în registru"),
+         ("rezumat", "json", "raportul semnat")]),
     "lab_levier": _t(
         "LAB", "laborator._step_oglinda (experiment_levier.inregistreaza)", "append-only", "strategie, ts, symbol, latura",
         "M12 (b): fiecare intrare a brațelor oglindă (rețeaua de levier, fix, aleator) pe intrările producției din "
@@ -454,6 +517,138 @@ TABELE = {
          ("motiv_cio", "text", "motivul CIO"), ("scris_la", "ms", "momentul scrierii"), ("net_pb", "pb", "netul candidatului"),
          ("net_generatie_pb", "pb", "generația existentă, aceeași expunere"), ("net_aleator_pb", "pb", "aleatorul, aceeași expunere"),
          ("aleator_p", "fracție", "p față de aleator"), ("evaluat_la", "ms", "evaluarea (NULL = nematurizat)")]),
+    "comp_registru": _t(
+        "CONT (K2, CFO al companiei)", "company.finance.inregistreaza (din company.orchestration.ciclu)",
+        "append-only (declanșatoare SQLite)", "ts, model, symbol, sens, tip",
+        "Registrul contului virtual al companiei (10.000 USD, capitalul alocat o dată: fiecare ciclu primește o tranșă de "
+        "10.000 / 6). La maturizarea unei poziții, patru rânduri: brut, comision, spread, funding; Σ = noțional × realizat. "
+        "Σ pe birouri = total; equity = 10.000 + Σ suma_usd.",
+        [("ts", "ms", "bara deciziei (ciclul)"), ("ts_realizare", "ms", "ts + 6 h: momentul în care P&L-ul devine realizat"),
+         ("model", "text", "companie-v1"), ("desk", "text", "biroul"), ("symbol", "simbol", "piața"), ("sens", "±1", "latura"),
+         ("tip", "text", "brut (mijloc→mijloc în sensul laturii) / comision (intrare + ieșire) / spread (spread/2 + alunecare, "
+                         "la intrare și la ieșire) / funding (+ = încasat)"),
+         ("pb", "pb", "componenta, pe valoarea intrării"), ("w", "fracție", "ponderea aprobată de CRO (din tranșă)"),
+         ("notional_usd", "USD", "tranșa × w"), ("suma_usd", "USD", "noțional × pb / 10.000"),
+         ("scris_la", "ms", "momentul scrierii")],
+        "Nerealizatul nu intră: o poziție vie are doar noționalul (scenariile au doar orizonturile 1/6/24 h)."),
+    "comp_risc": _t(
+        "CONT (K2, CRO al companiei)", "company.risk_control.scrie_risc (din company.orchestration._bara)",
+        "adaugă (OR IGNORE)", "ts",
+        "Starea CRO la fiecare bară de decizie: equity-ul companiei realizat până la bară, pierderea zilei și cea totală "
+        "(stopurile certificate 3% / 10% sau ale proprietarului, dacă sunt mai stricte), expunerea deschisă, stresul comun BTC ±10%.",
+        [("ts", "ms", "bara deciziei"), ("equity", "USD", "10.000 + Σ registru realizat până la ts"),
+         ("varf", "USD", "vârful equity-ului"), ("pierdere_zi_pct", "%", "față de equity-ul de la 00:00 UTC"),
+         ("pierdere_totala_pct", "%", "față de vârf"), ("expunere_deschisa", "fracție", "ciclurile vii, din capital (Σ brut_cro / 6)"),
+         ("expunere_noua", "fracție", "ciclul acestei bare, din capital (brut_cro / 6)"),
+         ("beta_net", "fracție", "Σ noțional × latură × β față de BTC / equity (β din 336 h de randamente la mijloc)"),
+         ("stres_btc_jos_pct", "%", "din equity, la BTC −10% (negativ = pierdere)"),
+         ("stres_btc_sus_pct", "%", "din equity, la BTC +10%"), ("stop_zi", "0/1", "stopul zilnic atins"),
+         ("stop_total", "0/1", "stopul total atins"), ("stop_zilnic_pct", "%", "limita zilnică folosită"),
+         ("stop_total_pct", "%", "limita totală folosită"), ("pozitii_vii", "nr", "poziții vii + cele aprobate acum"),
+         ("cicluri_maturizate", "nr", "cicluri cu poziții maturizate la ts"), ("cicluri_inregistrate", "nr", "din ele, în registru"),
+         ("limite", "text", "versiunea limitelor CRO"), ("scris_la", "ms", "momentul scrierii")],
+        "Coloanele *_pct sunt procente (unitatea %), nu pb."),
+    # ---------------- Academia companiei [LAB] K3 (descrise de [CONT] din definițiile din company/academy.py, pentru C11) ----
+    "acad_roluri": _t(
+        "LAB (K3, Academia)", "company.academy.migreaza", "adaugă (OR IGNORE)", "analyst_id",
+        "Cele 200 de posturi ale academiei: 20 de birouri × 10 roluri.",
+        [("analyst_id", "text", "biroul-rolul (ex. C01-R09)"), ("desk", "text", "biroul"), ("rol", "text", "rolul R01…R10"),
+         ("nume", "text", "numele postului"), ("tip", "text", "selectie / cost / regim / prob"), ("creat_la", "ms", "crearea")]),
+    "acad_bare": _t(
+        "LAB (K3, Academia)", "company.academy.Academie (pasul barei)", "adaugă (OR IGNORE)", "ts",
+        "O bară procesată de academie: universul, prognozele, durata.",
+        [("ts", "ms", "bara deciziei"), ("mediu", "text", "mediul (reluare / în timp real)"), ("scris_la", "ms", "momentul scrierii"),
+         ("intarziere_ms", "nr", "întârzierea față de bară, în milisecunde (durată)"), ("n_univers", "nr", "piețe în univers"),
+         ("n_eligibile", "nr", "piețe eligibile"), ("n_prognoze", "nr", "prognoze scrise"), ("n_analisti", "nr", "analiști activi"),
+         ("durata_ms", "nr", "durata pasului, în milisecunde (durată)"), ("antrenat", "nr", "modele reantrenate la bară")]),
+    "acad_prognoze": _t(
+        "LAB (K3, Academia)", "company.academy.Academie", "adaugă (OR IGNORE)", "ts, analyst_id, model, h, symbol, sens, mediu",
+        "Prognozele fiecărui analist, scrise ÎNAINTE de rezultat.",
+        [("mediu", "text", "mediul"), ("ts", "ms", "bara"), ("analyst_id", "text", "analistul"), ("model", "text", "versiunea modelului"),
+         ("symbol", "simbol", "piața"), ("sens", "±1", "latura"), ("h", "bare", "orizontul"), ("desk", "text", "biroul"),
+         ("rol", "text", "rolul"), ("tip", "text", "tipul prognozei"), ("valoare", "nr", "prognoza (pb, probabilitate sau scor, după tip)"),
+         ("aux", "nr", "valoare auxiliară"), ("ales", "0/1", "1 = aleasă de analist"), ("scris_la", "ms", "momentul scrierii")]),
+    "acad_scor": _t(
+        "LAB (K3, Academia)", "company.academy.Academie (scorul la maturizare)", "upsert (INSERT OR REPLACE, rev + 1)", "analyst_id, model, h, ts",
+        "Scorul pe bară al fiecărui analist și model, din prognoze ⋈ etichete (lab_scenarii).",
+        [("analyst_id", "text", "analistul"), ("model", "text", "modelul"), ("h", "bare", "orizontul"), ("ts", "ms", "bara"),
+         ("valoare", "nr", "valoarea rolului pe bară (mai mare = mai bine)"), ("aux", "nr", "valoare auxiliară"),
+         ("n_prognoze", "nr", "prognoze"), ("n_etichete", "nr", "etichete cunoscute"),
+         ("stare", "text", "pending / partial / complete / expired_missing"), ("rev", "nr", "revizia"), ("actualizat_la", "ms", "actualizarea")]),
+    "acad_modele": _t(
+        "LAB (K3, Academia)", "company.academy.Academie (reantrenarea)", "adaugă (OR IGNORE)", "analyst_id, model, h, antrenat_ts",
+        "Modelele antrenate (coeficienții), cu bara de antrenare.",
+        [("analyst_id", "text", "*-rolul (comun) sau analistul"), ("model", "text", "modelul"), ("h", "bare", "orizontul"),
+         ("antrenat_ts", "ms", "bara de antrenare T0"), ("n", "nr", "rânduri de antrenare"), ("bare", "nr", "bare de antrenare"),
+         ("coef", "json", "coeficienții"), ("scris_la", "ms", "momentul scrierii")]),
+    "acad_trials": _t(
+        "LAB (K3, Academia)", "company.academy.Academie (încercările)", "adaugă (OR IGNORE) + actualizează (decizia)", "trial_id",
+        "Registrul încercărilor academiei: ipoteza, versiunile, examenul și decizia; toate rămân scrise.",
+        [("trial_id", "text", "sha1(analist|model)[:12]"), ("analyst_id", "text", "analistul"), ("desk", "text", "biroul"),
+         ("rol", "text", "rolul"), ("model", "text", "modelul"), ("parinte", "text", "modelul de la care pornește"),
+         ("generatie", "nr", "generația"), ("ipoteza", "text", "ipoteza"), ("motiv", "text", "eroarea măsurată pe care o atacă"),
+         ("spec", "json", "specificația modelului"), ("versiuni", "json", "cod, trăsături, etichete, examen"), ("seed", "nr", "sămânța"),
+         ("creat_ts", "ms", "bara creării"), ("creat_la", "ms", "momentul creării"), ("stare", "text", "in_examinare / …"),
+         ("decizie", "text", "decizia examenului"), ("decizie_ts", "ms", "momentul deciziei"), ("rezultat", "json", "rezultatul")]),
+    "acad_stare": _t(
+        "LAB (K3, Academia)", "company.academy.Academie", "upsert (ON CONFLICT) + actualizează", "analyst_id",
+        "Starea fiecărui analist: lucrează / așteaptă date, blocajul și ultimele momente.",
+        [("analyst_id", "text", "analistul"), ("stare", "text", "lucreaza / asteapta_date / …"), ("blocaj", "text", "de ce nu lucrează"),
+         ("reincercare", "ms", "următoarea încercare"), ("prima_prognoza", "ms", "bara primei prognoze"),
+         ("ultima_prognoza", "ms", "bara ultimei prognoze"), ("ultimul_antrenament", "ms", "bara ultimei reantrenări"),
+         ("ultimul_rezultat", "ms", "ultima bară cu scor complet"), ("ultima_eroare", "text", "ultima eroare"),
+         ("n_prognoze", "nr", "prognoze scrise"), ("influenta", "text", "influența asupra portofoliului (niciuna)"),
+         ("actualizat_la", "ms", "actualizarea")]),
+    "acad_evenimente": _t(
+        "LAB (K3, Academia)", "company.academy.Academie", "adaugă", "id", "Jurnalul academiei: ipoteze noi, retrageri, promovări.",
+        [("id", "nr", "numărul rândului"), ("ts", "ms", "bara"), ("scris_la", "ms", "momentul scrierii"), ("tip", "text", "tipul"),
+         ("analyst_id", "text", "analistul"), ("text", "text", "descrierea")]),
+    "acad_puls": _t(
+        "LAB (K3, Academia)", "company.academy", "upsert (INSERT OR REPLACE)", "cheie", "Starea pasului academiei (rezervare, puls, de unde reia scorul).",
+        [("cheie", "text", "rezervare / puls / scor_de_la / etichete_vazute"), ("valoare", "text", "valoarea (text sau JSON)"),
+         ("scris_la", "ms", "momentul scrierii")]),
+    "acad_etichete": _t(
+        "LAB (K3, Academia)", "company.academy.migreaza / scorul", "upsert", "ts, h", "Câte etichete (scenarii maturizate) are fiecare bară și orizont.",
+        [("ts", "ms", "bara"), ("h", "bare", "orizontul"), ("n", "nr", "etichete"), ("suma", "nr", "suma etichetelor (control)")]),
+    "acad_emiteri": _t(
+        "LAB (K3, Academia)", "company.academy (emiterea prognozelor)", "adaugă (OR IGNORE)", "ts, h",
+        "Proveniența fiecărei emiteri (bară × orizont): momentul și dacă a fost scrisă înainte de rezultat (shadow) sau la reluare.",
+        [("ts", "ms", "bara"), ("h", "bare", "orizontul"), ("emis_la", "ms", "momentul emiterii"),
+         ("provenienta", "text", "shadow / replay / provenienta_neconfirmata")]),
+    "acad_scor_0": _t(
+        "LAB (K3, Academia)", "company.academy (prima închidere a barei)", "adaugă (OR IGNORE)", "analyst_id, model, h, ts",
+        "Scorul cunoscut la PRIMA închidere a barei (nu se rescrie la revizii) și proveniența lui.",
+        [("analyst_id", "text", "analistul"), ("model", "text", "modelul"), ("h", "bare", "orizontul"), ("ts", "ms", "bara"),
+         ("valoare_0", "nr", "scorul la prima închidere"), ("prov", "text", "proveniența"), ("inchis_la", "ms", "momentul închiderii")]),
+    "acad_decizii": _t(
+        "LAB (K3, Academia)", "company.coordinator (coordonatorul de birou)", "adaugă (OR IGNORE) + actualizează (rezultatul)", "ts, desk, model, h",
+        "Decizia LONG / SHORT / CASH a fiecărui birou și model de coordonator, trecută prin CRO, apoi rezultatul la maturizare (în umbră).",
+        [("ts", "ms", "bara"), ("desk", "text", "biroul"), ("model", "text", "coord-ctl-1 / coord-g1"), ("h", "bare", "orizontul"),
+         ("decizie", "text", "LONG / SHORT / CASH"), ("pozitii", "json", "pozițiile"), ("motive", "json", "motivele"),
+         ("surse", "json", "prognozele folosite"), ("refuzat", "json", "candidații refuzați"), ("cro", "text", "verdictul CRO"),
+         ("cro_motive", "json", "motivele CRO"), ("comparatie", "json", "comparația cu controlul"), ("emis_la", "ms", "emiterea"),
+         ("provenienta", "text", "proveniența"), ("snapshot_id", "text", "fotografia folosită"), ("net_pb", "pb", "netul realizat"),
+         ("net_pb_0", "pb", "netul la prima închidere"), ("contrafactual_pb", "pb", "netul contrafactual"),
+         ("n_etichete", "nr", "etichete"), ("stare", "text", "pending / partial / complete / expired_missing"), ("rev", "nr", "revizia"),
+         ("actualizat_la", "ms", "actualizarea")]),
+    "acad_decizii_fara": _t(
+        "LAB (K3, Academia)", "company.coordinator (controlul fără rol)", "adaugă (OR IGNORE) + actualizează (net_pb)", "ts, desk, model, rol",
+        "Decizia biroului FĂRĂ fiecare rol, pe același snapshot: contribuția rolului = echipa completă − echipa fără el.",
+        [("ts", "ms", "bara"), ("desk", "text", "biroul"), ("model", "text", "modelul"), ("rol", "text", "rolul scos (sau duplicat)"),
+         ("schimbat", "0/1", "1 = decizia se schimbă fără rol"), ("decizie", "text", "decizia fără rol"), ("pozitii", "json", "pozițiile"),
+         ("net_pb", "pb", "netul realizat")]),
+    "acad_coord_x": _t(
+        "LAB (K3, Academia)", "company.coordinator", "adaugă (OR IGNORE)", "ts, desk, symbol",
+        "Intrările coordonatorului pe piață: voturile de selecție și estimările de sens, cost, funding, stres.",
+        [("ts", "ms", "bara"), ("desk", "text", "biroul"), ("symbol", "simbol", "piața"), ("voturi", "nr", "voturile de selecție"),
+         ("pl", "fracție", "șansa de net pozitiv LONG"), ("ps", "fracție", "șansa de net pozitiv SHORT"), ("cost", "nr", "costul estimat"),
+         ("fund", "nr", "fundingul estimat"), ("pstres", "fracție", "probabilitatea de stres")]),
+    "acad_experimente": _t(
+        "LAB (K3, Academia)", "company.coordinator", "adaugă (OR IGNORE) + actualizează (rezultatul)", "id",
+        "Experimentele declarate înainte de rezultat: ipoteza, factorul, comparația și criteriul de abandon.",
+        [("id", "text", "experimentul"), ("ipoteza", "text", "ipoteza"), ("factor", "text", "factorul testat"),
+         ("comparatie", "text", "comparatorii"), ("criteriu_abandon", "text", "criteriul de abandon"), ("creat_la", "ms", "crearea"),
+         ("stare", "text", "in_desfasurare / …"), ("rezultat", "json", "rezultatul")]),
 }
 
 # Interogările standard ale studiului orar: (nume, ce răspunde, SQL, parametri de exemplu).
@@ -651,8 +846,9 @@ def genereaza_md(rezultat: dict = None) -> str:
     """Textul pentru SCHEMA_DATE.md, din aceeași sursă cu verificarea C11."""
     L = ["# SCHEMA_DATE — baza de date a aplicației (`date\\memorie.db`)", "",
          "Generat din `pariuai/contabilitate_schema.py` [CONT] P0.6. Aceeași descriere e verificată de controlul **C11** "
-         "la fiecare bară: un tabel sau o coloană nouă fără descriere, o coloană dispărută, o unitate de timp greșită "
-         "sau o interogare standard care nu mai rulează apar ca deficiență în log și în `controale_test`. "
+         "la fiecare bară, în log (o dată) și în `controale_test`: un tabel sau o coloană nouă fără descriere apare ca "
+         "„documentație incompletă” (nu e deficiență și nu pică testele altui culoar); o coloană documentată dispărută, "
+         "o unitate de timp greșită sau o interogare standard care nu mai rulează apar ca deficiență. "
          "Cine adaugă un tabel îl descrie în `TABELE` și regenerează fișierul: "
          "`python -c \"from pariuai import contabilitate_schema as s; open('SCHEMA_DATE.md','w',encoding='utf-8')"
          ".write(s.genereaza_md())\"`.", ""]
