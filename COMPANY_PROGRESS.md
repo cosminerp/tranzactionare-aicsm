@@ -26,4 +26,7 @@ Ce înseamnă pentru pașii următori (Academia): (1) baseline-ul de bătut e �
 factorul comun separat de selecție (M4); (4) mai mult istoric înainte de orice concluzie.
 
 Statut: IMPLEMENTAT ÎN COD ✔ · TESTAT SINTETIC ✔ (tests/test_comp_01.py, 6 verificări) · TESTAT PE REPLAY REAL ✔ (cifrele de mai sus) ·
-VERIFICAT PE STAȚIE ✘ (în curs) · VALIDAT STATISTIC ✘ (negativ deocamdată).
+VERIFICAT PE STAȚIE ✔ (10.12 09:39: instalat cu toate testele trecute pe calculatorul lui Cosmin; primul ciclu a reluat singur istoricul: 78 de bare, 73 evaluate, 2.470 de idei, 1.560 de bătăi de inimă pe birouri) · VALIDAT STATISTIC ✘ (negativ deocamdată).
+
+
+Problemă găsită la verificarea pe stație (10.12 09:50): `lab_scenarii_decizie` are ultima bară la 10.12 00:00 UTC, deși e 07:50 UTC — fotografia deciziei din motorul de scenarii (M3) a rămas în urmă cu ~8 ore, deci compania lucrează pe bare vechi (CRO le-ar bloca în timp real: decizie mai veche de 2 h). De reparat de [LAB] înainte de orice altceva la K3.

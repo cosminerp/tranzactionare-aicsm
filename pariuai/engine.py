@@ -1217,7 +1217,7 @@ class Engine:
                     last_react = time.time()
                     threading.Thread(target=self._safe, args=(self.universe.update_all,), daemon=True).start()
                     threading.Thread(target=self._neuronal, daemon=True).start()  # rețeaua care crește singură (umbră)
-                    threading.Thread(target=self._companie, daemon=True).start()  # compania (birouri -> CIO -> CRO), în umbră
+                    threading.Thread(target=self._companie, daemon=True).start()  # compania, în umbră (MANDAT_COMPANIE)
                     self.news.update_reactions(self.store.candles(since_ts=int(time.time() * 1000) - 400 * 86400_000),
                                                self.classes(), self.leaders())
                 if time.time() - last_long > 24 * 3600:  # o dată pe zi: zilele noi din cei 15 ani + semnalele de azi
@@ -1245,21 +1245,6 @@ class Engine:
         threading.Thread(target=self.run, daemon=True).start()
 
     # ---------- creșterea zilnică ----------
-    def _companie(self):
-        """Un ciclu pe oră al companiei (pariuai/company): birouri -> CIO -> CRO -> evidență -> evaluare. În umbră: nu
-        trimite ordine și nu atinge contul. O eroare aici nu oprește aplicația."""
-        try:
-            from .company import orchestration
-            r = orchestration.ciclu(self.store.path)
-            if r.get("evaluate"):
-                t = orchestration.raport(self.store.path)["total"]
-                if t.get("bare_evaluate"):
-                    self.say(f"Compania (în umbră): {t['bare_evaluate']} bare evaluate, net {t['net_companie_pb_pe_bara']:+.1f} pb pe bară "
-                             f"(generația existentă {t['net_generatie_pb_pe_bara']:+.1f}, aleator {t['net_aleator_pb_pe_bara']:+.1f}), "
-                             f"expunere medie {t['expunere_medie'] * 100:.0f}%.")
-        except Exception as e:
-            self.store.log(f"Compania: {e}", "warn")
-
     def _neuronal(self):
         """Un pas pe oră al rețelei care crește singură (pariuai/neuronal.py). În umbră: nu schimbă nicio decizie."""
         try:
@@ -1267,6 +1252,23 @@ class Engine:
             neuronal.pas(self.store.path, config.DATA_DIR, self.say)
         except Exception as e:
             self.store.log(f"Rețeaua care crește singură: {e}", "warn")
+        # [AI] M12 (Cosmin, 10.12 08:28), pasul (a): rețeaua de levier, în umbră. Pe scenariile virtuale ale laboratorului
+        # (M3) învață CÂT să se intre (multiplicatorul riscului, 0–3); îl scrie în `levier_umbra` și îl verifică după 6 h.
+        # Nu schimbă nicio mărime sau tranzacție; intră în decizii doar după brațul [LAB] (b) și cifrele lui.
+        try:
+            from . import levier
+            levier.pas(self.store.path, config.DATA_DIR, self.say)
+        except Exception as e:
+            self.store.log(f"Rețeaua de levier: {e}", "warn")
+
+    def _companie(self):
+        """Un ciclu orar al companiei (pariuai/company, mandatul din 10.12), în UMBRĂ: birouri -> CIO -> CRO -> evidență,
+        evaluare după maturizare. Nu trimite ordine și nu schimbă nicio decizie a contului principal."""
+        try:
+            from .company import orchestration
+            orchestration.ciclu(self.store.path)
+        except Exception as e:
+            self.store.log(f"Compania (umbră): {e}", "warn")
 
     def _neuronal_minut(self):
         """La 5 minute: lumânările de 1 minut pentru piețele lichide; la 10 minute: un pas al rețelei la minut (în umbră)."""
