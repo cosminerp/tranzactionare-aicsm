@@ -72,10 +72,10 @@ def test_toate_controalele_eficiente_pe_un_cont_curat():
     assert rez["deficiente"] == 0, rez["rezumat"]
     for cid in ("C1", "C2", "C4", "C5", "C6", "C7", "C8"):
         assert stari[cid] == "eficient", (cid, stari)
-    assert len(rez["controale"]) == 10
+    assert len(rez["controale"]) == 11  # [CONT] R6 (9.12): + C10 continuitatea
     n = st.query("SELECT COUNT(*) FROM controale_test")[0][0]
-    assert n == 10, n
-    ok(f"cont curat: {rez['eficiente']} controale eficiente, 0 deficiențe; 10 rânduri în controale_test ({stari['C9']} la C9)")
+    assert n == 11, n
+    ok(f"cont curat: {rez['eficiente']} controale eficiente, 0 deficiențe; 11 rânduri în controale_test ({stari['C9']} la C9)")
 
 
 def test_stop_depasit_fara_inchidere_e_deficienta():
@@ -185,7 +185,7 @@ def test_brokerul_testeaza_la_fiecare_bara_fara_seif():
         rez = b.reconciliaza(ts=T0)
         assert rez["ok"] is True, rez
         sit = b.situatie_contabila()
-        assert "controale" in sit and len(sit["controale"]["controale"]) == 10, sit.keys()
+        assert "controale" in sit and len(sit["controale"]["controale"]) == 11, sit.keys()
         assert sit["controale"]["deficiente"] >= 1 and "C3" in sit["controale"]["rezumat"], sit["controale"]["rezumat"]
         loguri = [m for (m,) in st.query("SELECT msg FROM log WHERE level='warn'")]
         assert any("Testarea controalelor" in m for m in loguri), loguri

@@ -139,9 +139,10 @@ def _concluzie(r: dict) -> str:
 
 
 def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: dict = None,
-                   ore: int = 24, minim: int = MIN_RANDURI) -> dict:
+                   ore: int = 24, minim: int = MIN_RANDURI, setari: dict = None) -> dict:
     """Tranzacțiile din ultimele `ore` (intrate, ieșite sau deschise) + cele mai recente de dinainte până la `minim`
-    rânduri (marcate „vechi”). Fiecare cu motivul, rezultatul și verdictul vocilor."""
+    rânduri (marcate „vechi”). Fiecare cu motivul, rezultatul, verdictul vocilor și mărimea (levierul efectiv și de ce,
+    rezultatul în R; radar_marime, M12). `setari`: riscul pe tranzacție și levierul global ale lui Cosmin (doar citite)."""
     now_ms = int(now_ms if now_ms is not None else time.time() * 1000)
     t0 = now_ms - int(ore) * H
     preturi = preturi or {}
@@ -207,7 +208,30 @@ def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: di
               "stiri_n": n_st, "stiri": st}
         rr["concluzie"] = _concluzie({**rr, "miscare_pct": rr["miscare_pct"]})
         randuri.append(rr)
-    return {"acum": now_ms, "ore": ore, "randuri": randuri, "rezumat": _rezumat(randuri, ore)}
+    out = {"acum": now_ms, "ore": ore, "randuri": randuri, "rezumat": _rezumat(randuri, ore)}
+    _marime(store, mod, now_ms, setari, out)
+    return out
+
+
+def _marime(store, mod: str, now_ms: int, setari: dict, out: dict):
+    """[RADAR] M12: pe fiecare rând, levierul efectiv și de ce (bugetul de risc, stopul, costul), rezultatul în R
+    (provizoriu pe prețul de acum cât e deschisă); plus rezumatul pe toate tranzacțiile închise ale contului.
+    O eroare aici nu strică tabelul tranzacțiilor."""
+    try:
+        from . import radar_marime
+        T = radar_marime.toate(store, mod, setari, now_ms)
+        pe_id = {x["id"]: x["marime"] for x in T}
+        for rr in out["randuri"]:
+            m = pe_id.get(rr["id"])
+            if m is not None and rr["deschisa"]:
+                m = dict(m)
+                risc = m.get("risc_stop_usd")
+                m["r"] = _f(rr["pnl"] / risc, 2) if (rr.get("pnl") is not None and risc) else None
+                m["provizoriu"] = True
+            rr["marime"] = m
+        out["marime"] = radar_marime.rezumat(T, setari)
+    except Exception as e:
+        out["marime"] = {"eroare": str(e)[:200], "n": 0}
 
 
 def _rezumat(randuri: list, ore: int) -> dict:

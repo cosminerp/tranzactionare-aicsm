@@ -116,9 +116,27 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
 .tz tr.sub td{border-bottom:1px solid var(--line);padding:1px 6px 5px;white-space:normal}
 .tz tr.old td{opacity:.62} .tz .lights{flex-wrap:wrap;margin-right:8px}
 .tz .ccl{font-size:11.5px;color:#c5ccd9;line-height:1.4}
+.tz td.mr{white-space:nowrap;cursor:help} .tz .mrx{display:block;font-size:11px;color:#9fb0cc;line-height:1.35;margin-top:2px}
 .lt.p{border-style:dashed;box-shadow:none}
 .tag{display:inline-block;font-size:10px;font-weight:650;letter-spacing:.3px;padding:1px 5px;border-radius:4px;margin-left:4px;background:#1a2231;color:var(--mut)}
 .tag.inv{background:rgba(240,180,41,.13);color:#f0c75e} .tag.pp{background:rgba(79,140,255,.15);color:#9cc2ff}
+.rtk{display:grid;grid-template-columns:repeat(auto-fit,minmax(108px,1fr));gap:6px;margin-bottom:6px}
+.rtk div{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:3px 7px;min-width:0}
+.rtk small{display:block;color:var(--mut);font-size:10.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtk b{display:block;font:600 15px/1.3 var(--mono);font-variant-numeric:tabular-nums}
+.rtk i{display:block;font-style:normal;color:var(--mut);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.rth{min-height:16px;margin:2px 0 4px;white-space:normal}
+.pt tr.ghr td{padding:4px 5px 1px;font-size:10.5px;font-weight:650;letter-spacing:.4px;text-transform:uppercase;color:#8fa0bd;border-bottom:1px solid var(--line)}
+#tPnl td,#tPnlTip td{padding:3px 4px} #tPnlTip td .mut{font-size:10px} #tPnlTip td:first-child{white-space:normal}
+#rtCh svg{display:block} #rtCh text{font:10px var(--sans);fill:#8a94a7}
+#tGen th:not(:first-child),#tGen td:not(:first-child){text-align:right} #tGen td:first-child{min-width:150px} #tGen td.nt{text-align:left;white-space:normal}
+#tGen td .mut{font-size:10px} #tGen tr.ex td{background:#101a2b} .vdt{display:inline-block;font-size:10px;font-weight:650;padding:1px 6px;border-radius:4px;background:#1a2231;color:var(--mut)}
+.vdt.up{background:rgba(31,199,126,.14);color:var(--up)} .vdt.dn{background:rgba(242,84,91,.14);color:var(--dn)}
+#tPozT th,#tPozT td{padding:3px 4px} #tPozT td:first-child{white-space:normal}
+#tGenT th:not(:first-child),#tGenT td:not(:first-child){text-align:center;padding:2px 1px} #tGenT td:first-child{min-width:150px}
+#tGenT th.wh{font-size:10px;line-height:1.15;white-space:normal;cursor:help} #tGenT .fl{min-width:36px;height:17px;font-size:10px;cursor:help}
+#tGenT .fl.ld{outline:1px solid var(--warn);outline-offset:1px} #tGenT tr.ex td{background:#101a2b} #tGenT td.st{font-size:10.5px;padding:2px 4px}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.g84,.g66{grid-template-columns:1fr}}
 @media (max-width:640px){header{flex-wrap:wrap;padding:10px 16px}main{padding:12px 16px}.kpis{grid-template-columns:repeat(2,1fr)}.tree .row{grid-template-columns:46px 1fr}.tree .row span:last-child{grid-column:2}}
 </style>
@@ -170,13 +188,15 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
       </div>
       <div class="card">
         <h2>Poziții deschise <span id="nPoz" class="mut"></span></h2>
-        <div class="scroll"><table><thead><tr><th>Piață</th><th>Direcție</th><th>Intrare</th><th>Acum</th><th>Stop</th><th>Profit</th></tr></thead><tbody id="tPoz"></tbody></table></div>
+        <div class="scroll"><table id="tPozT"><thead><tr><th>Piață</th><th>Direcție</th><th>Intrare</th><th>Acum</th><th>Stop</th><th>Profit</th></tr></thead><tbody id="tPoz"></tbody></table></div>
       </div>
       <div class="card">
         <h2>Situația P&amp;L <span id="pnlSub" class="mut"></span></h2>
         <div class="scroll"><table style="font-size:11.5px"><thead><tr><th>USD</th><th id="pnlH0">Azi</th><th id="pnlH1">Ieri</th><th>Săpt.</th><th>Total</th></tr></thead><tbody id="tPnl"></tbody></table></div>
         <div class="scroll"><table style="font-size:11.5px;margin-top:4px"><thead><tr><th title="Net realizat pe tip de tranzacție; în paranteză, câte s-au închis în perioadă">Pe tip</th><th id="pnlT0">Azi</th><th id="pnlT1">Ieri</th><th>Săpt.</th><th>Total</th></tr></thead><tbody id="tPnlTip"></tbody></table></div>
         <div id="pnlTxt" class="mut" style="font-size:12px;white-space:normal;margin-top:4px"></div>
+        <div class="scroll"><table style="font-size:11px;margin-top:6px"><thead><tr><th style="white-space:normal" title="Producția și brațele laboratorului cu cel puțin 5 tranzacții închise (30 de zile), pe aceeași bază: netul cu comisionul de intrare, în pb din noționalul de intrare; brutul împărțit în factor (β × BTC) și selecție">Pe aceeași bază</th><th>n</th><th title="pb din noționalul de intrare">Net</th><th>Factor</th><th>Selecție</th><th title="Selecția brațului minus selecția controlului aleator; p = percentila față de aleator la același număr de tranzacții">vs aleator</th></tr></thead><tbody id="tPnlLab"></tbody></table></div>
+        <div id="pnlLabTxt" class="mut" style="font-size:12px;white-space:normal;margin-top:4px"></div>
       </div>
     </div>
   </section>
@@ -184,7 +204,7 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
   <section class="g84" id="secTrz">
     <div class="card">
       <h2>Tranzacțiile din 24 h, voce cu voce <span id="trzN" class="mut"></span></h2>
-      <div class="scroll" style="max-height:330px"><table class="tz"><thead><tr><th>Intrare</th><th>Piață</th><th>Sens</th><th>Motivul</th><th>Rezultat</th><th>Ieșire</th></tr></thead><tbody id="tTrz"></tbody></table></div>
+      <div class="scroll" style="max-height:330px"><table class="tz"><thead><tr><th>Intrare</th><th>Piață</th><th>Sens</th><th title="Levierul efectiv = noțional ÷ capitalul de la intrare (nu levierul maxim al pieței). Treci cu mouse-ul peste celulă: de ce atât.">Mărimea</th><th>Motivul</th><th title="În $ și în R: 1 R = pierderea dacă prețul atinge stopul inițial (fără costuri)">Rezultat</th><th>Ieșire</th></tr></thead><tbody id="tTrz"></tbody></table></div>
       <div id="trzFoot" class="mut sm" style="margin-top:4px"></div>
     </div>
     <div class="card">
@@ -236,6 +256,58 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
     </div>
   </section>
 
+  <section class="g84" id="secRetea">
+    <div class="card">
+      <h2>Rețeaua care crește singură <span class="mut">(în umbră: nu deschide tranzacții)</span> <span id="rtInfo" class="mut"></span></h2>
+      <div id="rtK" class="rtk"></div>
+      <div id="rtCh" class="chart" style="height:150px"></div>
+      <div id="rtHover" class="mut sm rth"><span style="color:#4f8cff">━ neuroni</span> (stânga) · <span style="color:#a78bfa">━ IC pe 14 zile nevăzute</span> · <span style="color:#f0b429">━ IC live 24 h</span> (dreapta) · <span class="up">●</span> neuron nou păstrat · <span class="mut2">●</span> încercat și aruncat · treci cu mouse-ul peste grafic</div>
+      <div class="pt2">
+        <div><table class="pt"><thead><tr><th title="Pe fiecare bară verificată: primele K piețe după scor = LONG, ultimele K = SHORT, numai tranzacționabile">În bani, pe fiecare bară</th><th>Tr.</th><th title="sensul tranzacției = sensul mișcării pieței după 6 h">Nimerit</th><th title="mișcarea pe sens față de mediana tuturor piețelor (ce prezice rețeaua), pb">Față de piață</th><th title="mișcarea pe sens − costul real (comision, alunecare, spread la intrare și la ieșire) + funding, pb pe tranzacție">Net pb/tr.</th><th title="intervalul 95%, grupat pe blocuri de 6 h; apare de la 3 blocuri">±95%</th></tr></thead><tbody id="tRtB"></tbody></table></div>
+        <div><table class="pt"><thead><tr><th title="Piețele tranzacționabile ale fiecărei bare, împărțite în cinci după scorul rețelei">Treapta scorului (pe bară)</th><th>Cazuri</th><th title="scorul mediu al treptei">Scor</th><th title="cât de des a urcat piața mai mult decât mediana tuturor piețelor">Peste piață</th><th title="mișcarea după 6 h față de mediana tuturor piețelor, pb (pe mark; fără mark, închiderea)">Față de piață</th><th>±95%</th></tr></thead><tbody id="tRtT"></tbody></table></div>
+      </div>
+      <div id="rtFoot" class="mut sm" style="margin-top:4px;white-space:normal"></div>
+    </div>
+    <div class="card">
+      <h2>Prezicerile rețelei, acum <span id="rtAcumH" class="mut"></span></h2>
+      <div class="rt2">
+        <table class="pt"><thead><tr><th class="up">▲ LONG</th><th>Scor</th><th title="costul dus-întors estimat la decizie: comision 2×5 pb, alunecare 2×3 pb, spreadul de acum">Cost pb</th></tr></thead><tbody id="tRtAL"></tbody></table>
+        <table class="pt"><thead><tr><th class="dn">▼ SHORT</th><th>Scor</th><th title="costul dus-întors estimat la decizie: comision 2×5 pb, alunecare 2×3 pb, spreadul de acum">Cost pb</th></tr></thead><tbody id="tRtAS"></tbody></table>
+      </div>
+      <div id="rtAcumF" class="mut sm" style="margin-top:3px;white-space:normal"></div>
+      <h2 style="margin-top:8px">Acum 6 h → ce s-a întâmplat <span id="rt6H" class="mut"></span></h2>
+      <table class="pt"><thead><tr><th>Piață</th><th>Scor</th><th title="mișcarea prețului în cele 6 h (mark; fără mark, închiderea), pb">Mișcare</th><th title="mișcarea față de mediana tuturor piețelor, pb">Față de piață</th><th title="pe sensul tranzacției: mișcarea − costul real + funding, pb">Net</th><th title="a nimerit sensul mișcării?">✓</th></tr></thead><tbody id="tRt6"></tbody></table>
+      <div id="rt6F" class="mut sm" style="margin-top:4px;white-space:normal"></div>
+    </div>
+  </section>
+
+  <section class="card" id="secGen">
+    <h2>Generațiile care concurează <span class="mut">(aceleași bare, aceleași costuri: fiecare candidat față de generația existentă și față de aleator)</span> <span id="genInfo" class="mut"></span></h2>
+    <div id="genK" class="rtk"></div>
+    <table class="pt" id="tGen"><thead><tr>
+      <th title="Cine prezice. Regula e aceeași pentru toți: pe fiecare bară verificată, dintre piețele tranzacționabile, LONG pe primele K după scor (numai peste mediana scorului) și SHORT pe ultimele K (numai sub mediană)">Sursa</th>
+      <th title="tranzacții virtuale verificate (bare)">Tr.</th>
+      <th title="frecvența: tranzacții pe zi (o voce care tace nu alege, deci are mai puține)">Pe zi</th>
+      <th title="profitul net pe tranzacție: mișcarea pe sens − costul real (comision 2×5 pb, alunecare 2×3 pb, jumătate din spreadul la intrare și la ieșire) + funding; ±95% grupat pe blocuri de 6 h. Verde / roșu numai când intervalul nu atinge 0">Net pb/tr.</th>
+      <th title="diferența față de generația existentă, bară cu bară, pe barele comune (pb pe tranzacție, ±95%). Verde = mai bun dovedit, roșu = mai slab dovedit">Față de existentă</th>
+      <th title="ce ar fi dat tranzacții alese la întâmplare pe aceleași bare, cu același număr pe latură: intervalul 2,5–97,5% din extragerile aleatoare (pb pe tranzacție)">Aleator</th>
+      <th title="câte extrageri aleatoare au ieșit mai slab decât sursa: ≥ 97,5% = peste noroc, ≤ 2,5% = sub noroc">Percentila</th>
+      <th title="IC: corelația de rang pe bară între scor și mișcarea pe 6 h față de restul pieței (piețele tranzacționabile); în paranteză, % din bare cu IC peste 0">IC</th>
+      <th title="cât de des a urcat piața după un LONG (6 h, pe mark)">LONG ✓</th>
+      <th title="cât de des a scăzut piața după un SHORT (6 h, pe mark)">SHORT ✓</th>
+      <th title="costul real mediu dus-întors al tranzacțiilor alese, pb">Cost</th>
+      <th title="câștigul cumulat, % din capital: capitalul împărțit pe 6 cohorte care se suprapun (o bară nouă pe oră, ținută 6 h), fiecare egal pe tranzacțiile ei">Cumulat</th>
+      <th title="scăderea maximă de la vârf a aceluiași capital, % din capital">Scădere max</th>
+      <th title="robustețea: media / eroarea standard grupată pe blocuri de 6 h; |t| ≥ 2 ≈ nu e noroc">t</th>
+      <th title="timpul ultimei antrenări (creierul: toate vocile și ansamblul, o dată; rețeaua: ultimul pas orar) și rândurile de învățare">Antrenare</th>
+      <th title="mai bun = peste generația existentă cu interval care nu atinge 0 ȘI peste 97,5% din extragerile aleatoare; mai slab = sub generația existentă cu interval; altfel nedovedit">Verdict</th>
+    </tr></thead><tbody id="tGenB"><tr><td colspan="16" class="empty">Se calculează…</td></tr></tbody></table>
+    <div id="genFoot" class="mut sm" style="margin-top:4px;white-space:normal"></div>
+    <h2 style="margin-top:8px">În timp <span class="mut" title="Aceeași regulă și aceleași costuri, pe ferestre de 24 h mutate cu 6 h. Verde = peste 97,5% din aleator pe aceleași bare, roșu = sub 2,5%, gri = în banda norocului. Chenar galben = liderul ferestrei (cel mai mare net, cu ≥ 20 de tranzacții pe cel puțin jumătate din bare).">(net pb/tr. pe 24 h, pas 6 h · verde / roșu = peste 97,5% / sub 2,5% din aleator · chenar galben = liderul)</span> <span id="genTInfo" class="mut"></span></h2>
+    <table class="pt" id="tGenT"><thead><tr id="tGenTH"><th>Sursa</th></tr></thead><tbody id="tGenTB"><tr><td class="empty">Se calculează…</td></tr></tbody></table>
+    <div id="genTFoot" class="mut sm" style="margin-top:4px;white-space:normal"></div>
+  </section>
+
   <section class="g66">
     <div class="card">
       <h2>Probabilitatea măsurată, după costuri <span class="mut">(ce a urmat în bani după fiecare beculeț · 30 de zile)</span></h2>
@@ -261,6 +333,12 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
     </div>
   </section>
 
+  <section class="card" id="secMiscari">
+    <h2>Ce a mișcat piața <span id="mvSum" class="mut"></span></h2>
+    <div id="mvInfo" class="mut sm" style="margin-bottom:6px"></div>
+    <div class="scroll" style="max-height:340px"><table class="pt"><thead><tr><th>Piață</th><th title="Fereastra de 6 ore (ora României)">Când</th><th title="Mișcarea pe 6 h și de câte ori abaterea obișnuită (σ, din cele 30 de zile dinainte)">Mișcare</th><th title="Cât vine din liderul clasei (BTC pentru crypto, SPYX pentru acțiuni) × β, și cât e propriu pieței">Din lider / proprie</th><th>Explicația</th><th style="text-align:left">Știrile (înainte · în timpul · după)</th></tr></thead><tbody id="tMv"></tbody></table></div>
+  </section>
+
   <section class="g66">
     <div class="card">
       <h2>Cum învață AI-ul</h2>
@@ -268,7 +346,7 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
       <table><thead><tr><th>Expert (voce)</th><th>Pondere</th><th>Precizie (AUC)</th><th>Câștig după costuri</th><th>„Nu e noroc”</th></tr></thead><tbody id="tExp"></tbody></table>
       <h2 style="margin-top:14px">Laboratorul: clasamentul după costuri <span id="labSum" class="mut"></span></h2>
       <div id="labInfo" class="mut sm" style="margin-bottom:4px"></div>
-      <div class="scroll" style="max-height:320px"><table class="pt"><thead><tr><th>Braț</th><th title="tranzacții închise (în paranteză: în ultimele 24 h)">Închise</th><th title="câștigul net pe tranzacție, în pb, după toate costurile (comision, alunecare, spread, funding); pe mijlocul cotației când există">pb / tr.</th><th title="intervalul 95%, grupat pe blocuri de 6 h după ora ieșirii; apare de la 3 blocuri">±95%</th><th title="diferența de pb pe tranzacție față de controlul grupului, cu intervalul 95% combinat">față de control</th><th title="tranzacții închise LONG / SHORT">L / S</th><th title="poziții deschise acum">Desch.</th><th title="rezultatul contului de 10.000 $ al brațului, cu pozițiile deschise">Rez. %</th></tr></thead><tbody id="tLab"></tbody></table></div>
+      <div class="scroll" style="max-height:320px"><table class="pt"><thead><tr><th>Braț</th><th title="tranzacții închise (în paranteză: în ultimele 24 h)">Închise</th><th title="câștigul net pe tranzacție, în pb, după toate costurile (comision, alunecare, spread, funding); pe mijlocul cotației când există">pb / tr.</th><th title="intervalul 95%, grupat pe blocuri de 6 h după ora ieșirii; apare de la 3 blocuri">±95%</th><th title="diferența de pb pe tranzacție față de controlul grupului, cu intervalul 95% combinat; la M8 față de controlul aleator al brațului și (rândul mic) față de comparatorul simplu, pe aceeași perioadă">față de control</th><th title="tranzacții închise LONG / SHORT">L / S</th><th title="poziții deschise acum">Desch.</th><th title="rezultatul contului de 10.000 $ al brațului, cu pozițiile deschise">Rez. %</th></tr></thead><tbody id="tLab"></tbody></table></div>
       <div id="lmInfo" class="mut" style="font-size:12px;margin-top:10px"></div>
       <div id="labPiete" class="mut" style="font-size:12px;margin-top:6px"></div>
     </div>
@@ -463,7 +541,7 @@ async function loadCapital(){ try{ CAP = await get('/api/capital'); renderCapita
 // [CONT] situația P&L din registrul contabil: brut la mijloc (factor β×BTC + selecție), costuri, funding, acoperire
 // [RADAR] clasamentul laboratorului după costuri: pb pe tranzacție închisă, pe mijloc, față de controlul grupului
 let LAB=null;
-const labScurt = n => { let x=String(n||'').replace(/^(U3|D\d+)\s*:?\s*/,''); const i=x.indexOf(' ('); if(i>12) x=x.slice(0,i);
+const labScurt = n => { let x=String(n||'').replace(/^(U3|D\d+|M8)\s*:?\s*/,''); const i=x.indexOf(' ('); if(i>12) x=x.slice(0,i);
   if(x.length>52){ const j=x.lastIndexOf(', ',52); x = j>20 ? x.slice(0,j) : x.slice(0,50)+'…'; } return x; };
 const pbC = (v,s) => v==null ? '<span class="mut">—</span>' : `<span class="${s>0?'up':s<0?'dn':'mut'}">${sg(v,1)}</span>`;
 function renderLab(L){
@@ -473,13 +551,16 @@ function renderLab(L){
     if(r.grup!==g0){ g0=r.grup; h+=`<tr class="gh"><td colspan="8">${esc(G[r.grup]||r.grup)}</td></tr>`; }
     const x=r[r.cifra]||{}, unde=r.grup==='Cont'?'net din registrul contabil':r.cifra==='mijloc'?'pe mijlocul cotației':'pe închidere (fără umbra la mijloc)';
     const tt=`${r.nume}\n${unde}: ${x.pb==null?'—':sg(x.pb,1)+' pb'} · mediana ${x.mediana==null?'—':sg(x.mediana,1)} · pe plus ${x.plus_pct==null?'—':fmt(x.plus_pct,0)+'%'} · ${x.blocuri||0} blocuri de 6 h`+
-      (r.cifra==='mijloc'&&r.grup!=='Cont'&&r.inchidere.pb!=null?`\npe închidere: ${sg(r.inchidere.pb,1)} pb (${r.inchidere.n})`:'')+(r.stop_pct!=null?`\nieșite pe stop: ${fmt(r.stop_pct,0)}%`:'');
+      (r.cifra==='mijloc'&&r.grup!=='Cont'&&r.inchidere.pb!=null?`\npe închidere: ${sg(r.inchidere.pb,1)} pb (${r.inchidere.n})`:'')+(r.stop_pct!=null?`\nieșite pe stop: ${fmt(r.stop_pct,0)}%`:'')+
+      (r.de_la!=null?`\nM8: comparat de la ${hh(r.de_la)} (prima rebalansare), numai cu tranzacțiile controlului (${esc(r.control||'—')}) și ale comparatorului (${esc(r.comparator||'—')}) deschise de atunci`:(r.grup==='M8'&&!r.este_control?'\nM8: încă fără rebalansare, deci fără comparație':''));
     const vs = r.este_control ? '<span class="tag">control</span>' : r.fata_de_control_pb==null ? '<span class="mut">—</span>' :
       `${pbC(r.fata_de_control_pb, r.fata_de_control_semn)}${r.fata_de_control_ic95!=null?` <span class="mut">±${fmt(r.fata_de_control_ic95,0)}</span>`:''}`;
+    // [RADAR] M8: și față de comparatorul simplu (B04 rezidual), pe aceeași perioadă
+    const vc = r.comparator ? `<div class="sm mut" title="față de comparatorul simplu (${esc(r.comparator)}), aceeași perioadă">cmp ${r.fata_de_comparator_pb==null?'—':pbC(r.fata_de_comparator_pb, r.fata_de_comparator_semn)+(r.fata_de_comparator_ic95!=null?' ±'+fmt(r.fata_de_comparator_ic95,0):'')}</div>` : '';
     h+=`<tr class="${r.este_control?'ctl':''}" title="${esc(tt)}"><td>${esc(labScurt(r.nume))}${r.id==='productie'?' <span class="tag pp">producție</span>':''}</td>
       <td class="num">${r.inchise}${r.inchise_24h?` <span class="mut">(${r.inchise_24h})</span>`:''}</td><td class="num">${pbC(r.pb, r.semn)}</td>
       <td class="num mut">${r.ic95!=null?'±'+fmt(r.ic95,0):(r.inchise?`<span title="${x.blocuri||0} blocuri de 6 h; trebuie ≥ ${L.min_blocuri}">…</span>`:'—')}</td>
-      <td class="num">${vs}</td><td class="num" title="LONG ${r.long_pb==null?'—':sg(r.long_pb,1)+' pb'} · SHORT ${r.short_pb==null?'—':sg(r.short_pb,1)+' pb'}">${r.inchise?r.long_n+' / '+r.short_n:'—'}</td>
+      <td class="num">${vs}${vc}</td><td class="num" title="LONG ${r.long_pb==null?'—':sg(r.long_pb,1)+' pb'} · SHORT ${r.short_pb==null?'—':sg(r.short_pb,1)+' pb'}">${r.inchise?r.long_n+' / '+r.short_n:'—'}</td>
       <td class="num">${r.deschise==null?'—':r.deschise}</td><td class="num ${cls(r.rezultat_pct)}">${r.rezultat_pct==null?'—':sg(r.rezultat_pct)+'%'}</td></tr>`;
   });
   $('tLab').innerHTML = h || '<tr><td colspan="8" class="empty">Pornește la prima bară nouă</td></tr>';
@@ -487,7 +568,21 @@ function renderLab(L){
     `pb = câștig net pe tranzacție după costuri · verde / roșu numai când intervalul 95% nu atinge 0`;
 }
 async function loadLab(){ try{ renderLab(await get('/api/laborator')); }catch(e){ console.error(e); } }
-async function loadPnl(){ try{ renderPnl(await get('/api/pnl')); }catch(e){ console.error(e); } }
+async function loadPnl(){ try{ renderPnl(await get('/api/pnl')); }catch(e){ console.error(e); }
+  try{ renderPnlLab(await get('/api/pnl_lab')); }catch(e){ console.error(e); } }
+// [CONT] M10: laboratorul pe aceeași bază ca producția (netul cu comisionul de intrare; selecția fără factorul BTC)
+function renderPnlLab(V){
+  if(!V || !V.brate) return;
+  const R=V.brate.filter(r=>r.productie ? r.n>0 : r.n>=5), C=V.calitate||{}, f0=x=>x==null?'—':sg(x,0), ascunse=V.brate.filter(r=>!r.productie&&r.n<5).length;
+  $('tPnlLab').innerHTML = R.map(r=>{ const f=r.fata_de_aleator;
+    const tt=`${r.nume} · ${r.long} LONG / ${r.short} SHORT · brut ${f0(r.brut_pb)} = factor ${f0(r.factor_pb)} + selecție ${f0(r.selectie_pb)} · execuție ${f0(r.executie_pb)} · comisioane ${f0(r.comisioane_pb)} · funding ${f0(r.finantare_pb)} pb`+(r.productie?'':` · raportat de laborator ${f0(r.net_raportat_pb)} (fără comisionul de intrare)`)+(r.estimate?` · ${r.estimate} ieșiri la stop refăcute din spreadul orar`:'');
+    const va = r.control_aleator ? '<span class="mut">control</span>' : f ? `<span class="${cls(f.dif_selectie_pb)}" title="t ${f.t_selectie??'—'} · pe net: ${f0(f.dif_net_pb)} pb, percentila ${f.percentila_net??'—'}">${f0(f.dif_selectie_pb)}</span> <span class="mut">p${f.percentila_selectie==null?'—':Math.round(f.percentila_selectie)}</span>` : '—';
+    const p3='padding:3px 4px';
+    return `<tr><td title="${esc(tt)}" style="${p3};white-space:normal;line-height:1.2${r.productie?';font-weight:600':''}">${esc(r.scurt)}</td><td class="num" style="${p3}" title="${r.long} LONG / ${r.short} SHORT">${r.n}</td><td class="num ${cls(r.net_pb)}" style="${p3}">${f0(r.net_pb)}</td><td class="num ${cls(r.factor_pb)}" style="${p3}">${f0(r.factor_pb)}</td><td class="num ${cls(r.selectie_pb)}" style="${p3}" title="t ${r.t_selectie==null?'—':fmt(r.t_selectie,1)}">${f0(r.selectie_pb)}</td><td class="num" style="${p3}">${va}</td></tr>`; }).join('')
+    || '<tr><td colspan="6" class="empty">Încă nicio tranzacție închisă în laborator</td></tr>';
+  $('pnlLabTxt').innerHTML = esc(V.concluzie||'') + (C.corectie_comision_intrare_pb?` Laboratorul raporta fiecare tranzacție cu ${fmt(C.corectie_comision_intrare_pb,1)} pb mai bună (fără comisionul de intrare).`:'')
+    + (ascunse?` ${ascunse} brațe cu sub 5 tranzacții nu sunt în tabel.`:'');
+}
 let PNLK=null;
 function renderPnl(P){
   if(!P || !P.zile || !P.zile.length) return;
@@ -694,22 +789,51 @@ const VTX = {corect:'a nimerit', gresit:'a greșit', neutru:'neutră (sub ±0,05
 function trzVoci(r){
   return `<span class="lights">${(r.voci||[]).map(v=>`<span class="lt ${VCL[v.verdict]||''}${r.deschisa?' p':''}" title="${esc(v.nume)}: ${sg(v.semnal,2)} (${v.semnal>0?'LONG':'SHORT'}) · ${r.deschisa?'provizoriu: ':''}${VTX[v.verdict]||''}">${esc(v.scurt)}</span>`).join('')}</span>`;
 }
+// [RADAR] M12: mărimea fiecărei tranzacții — levierul efectiv și de ce (radar_marime.py); rezultatul în R
+const fmtR = (r, prov) => r==null ? '' : `<span class="${cls(r)}">${sg(r,2)} R</span>${prov?'<span class="mut">*</span>':''}`;
+function marimeCel(m){
+  if(!m || m.levier_efectiv==null) return '<td class="num mut">—</td>';
+  const t = [`Levierul efectiv ${fmt(m.levier_efectiv,2)}× capital: ${fmt(m.notional,0)} $ din ${fmt(m.capital,0)} $ `+
+    `(levierul maxim al pieței: ${m.levier_max!=null?fmt(m.levier_max,0)+'×':'—'}).`, 'De ce atât:'].concat((m.de_ce||[]).map((x,i)=>`${i+1}. ${x}`));
+  t.push(`Ce a limitat mărimea: ${m.legat_de||'—'}`+(m.plafon_pct!=null?` (plafoanele de marjă folosite ${fmt(m.plafon_pct,0)}%).`:'.'));
+  if(m.retea) t.push('Rețeaua de levier: '+m.retea);
+  return `<td class="num mr" title="${esc(t.join('\n'))}"><b>${fmt(m.levier_efectiv,2)}×</b><br><span class="mut">risc ${fmt(m.risc_stop_usd,0)} $</span></td>`;
+}
+function marimeTxt(m){
+  if(!m || m.levier_efectiv==null || m.stop_pct==null) return '';
+  const rs = m.buget_usd!=null ? `riscul ${fmt(m.buget_usd/m.capital*100,2)}% (${fmt(m.buget_usd,1)} $)` : `riscul ${fmt(m.risc_pct,2)}% (${fmt(m.risc_stop_usd,1)} $ până la stop)`;
+  const nu = m.cost_pct!=null ? `(stop ${fmt(m.stop_pct,2)}% + cost ${fmt(m.cost_pct,2)}%)` : `stop ${fmt(m.stop_pct,2)}%`;
+  return `<span class="mrx">Mărimea: ${rs} ÷ ${nu} = ${fmt(m.notional,0)} $ = <b>${fmt(m.levier_efectiv,2)}× capital</b> · legată de ${esc(m.legat_de||'—')}`+
+    (m.retea?` · ${esc(m.retea)}`:' · rețeaua de levier (M12) încă nu decide')+`</span>`;
+}
+function marimeRez(M){
+  if(!M || M.eroare || !M.n_toate) return '';
+  const r = M.r||{}, L = M.long||{}, S = M.short||{}, ic = x => x&&x.ic95!=null ? ` ± ${fmt(x.ic95,2)}` : '';
+  const w = M.cea_mai_mare_pierdere;
+  return `<div style="margin-top:3px"><b style="color:var(--tx)">Mărimea (baza pentru rețeaua de levier, M12):</b> levierul efectiv median ${fmt(M.levier_median,2)}× (max ${fmt(M.levier_max,2)}×; plafonul lui Cosmin ${fmt(M.levier_global,0)}×), `+
+    `riscul median ${fmt(M.risc_median_pct,2)}% din capital pe ${M.n_toate} tranzacții`+(M.n ? `; pe ${M.n} închise, rezultatul mediu <span class="${cls(r.medie)}">${sg(r.medie,2)}${ic(r)} R</span> `+
+    `(LONG ${sg(L.medie,2)}${ic(L)} R pe ${L.n||0} · SHORT ${sg(S.medie,2)}${ic(S)} R pe ${S.n||0})`+
+    (w?`; cea mai mare pierdere ${esc(w.nume)} #${w.id} ${sg(w.r,2)} R`:'')+(M.peste_stop?`; ${M.peste_stop} pierderi peste 1,2 R (prețul a sărit peste stop)`:'') : '')+
+    `. 1 R = pierderea la stopul inițial; ±95% pe blocuri de 6 h. <span class="mut2">* = provizoriu, poziție deschisă.</span></div>`;
+}
 function renderTrz(T){
   const R = T.randuri||[], Z = T.rezumat||{};
   $('trzN').textContent = `· ${Z.n||0} (${Z.invatare||0} învățare, ${Z.peste_prag||0} peste prag) · ${Z.deschise||0} deschise · ${Z.inchise||0} închise`+
     (Z.inchise?`, ${Z.castigatoare} pe plus, ${sg(Z.pnl_inchise)} $`:'');
   $('tTrz').innerHTML = R.map(r=>{
-    const res = r.pnl==null ? '—' : `<span class="${cls(r.pnl)}">${sg(r.pnl)} $</span>`+(r.rezultat_pct!=null?` <span class="mut">${sg(r.rezultat_pct,2)}%</span>`:'');
+    const m = r.marime||null;
+    const res = r.pnl==null ? '—' : `<span class="${cls(r.pnl)}">${sg(r.pnl)} $</span>`+(r.rezultat_pct!=null?` <span class="mut">${sg(r.rezultat_pct,2)}%</span>`:'')+
+      (m&&m.r!=null?`<br>${fmtR(m.r, m.provizoriu)}`:'');
     const ies = r.deschisa ? '<span class="warn">deschisă</span>' : `${hh(r.iesire_ts)}<br><span class="mut">${esc(r.iesire_motiv)}</span>`;
     const st = r.stiri_n ? ` · ${r.stiri_n} știri: <i>${esc((r.stiri[0]||{}).titlu||'')}</i>` : '';
     return `<tr class="click${r.vechi?' old':''}" onclick="pick('${esc(r.simbol)}')"><td class="num">${hh(r.intrare_ts)}${r.vechi?'<br><span class="mut sm">mai veche</span>':''}</td>`+
       `<td><b>${esc(r.nume)}</b></td><td class="${r.sens==='LONG'?'up':'dn'}">${r.sens==='LONG'?'▲ LONG':'▼ SHORT'}<br><span class="tag ${r.invatare?'inv':'pp'}">${esc(r.tip)}</span></td>`+
-      `<td class="mot" title="${esc(r.motiv)}">${esc(r.motiv.length>150?r.motiv.slice(0,150)+'…':r.motiv)}</td><td class="num">${res}</td><td>${ies}</td></tr>`+
-      `<tr class="sub${r.vechi?' old':''}"><td colspan="6">${trzVoci(r)}<span class="ccl">${esc(r.concluzie)}${st}</span></td></tr>`;
-  }).join('') || '<tr><td colspan="6" class="empty">Nicio tranzacție încă.</td></tr>';
+      marimeCel(m)+`<td class="mot" title="${esc(r.motiv)}">${esc(r.motiv.length>150?r.motiv.slice(0,150)+'…':r.motiv)}</td><td class="num">${res}</td><td>${ies}</td></tr>`+
+      `<tr class="sub${r.vechi?' old':''}"><td colspan="7">${trzVoci(r)}<span class="ccl">${esc(r.concluzie)}${st}</span>${marimeTxt(m)}</td></tr>`;
+  }).join('') || '<tr><td colspan="7" class="empty">Nicio tranzacție încă.</td></tr>';
   const V = Z.voci||{}, ks = Object.keys(V);
   $('trzFoot').innerHTML = 'Beculețele vocilor: verde = a nimerit direcția pieței între intrare și ieșire · roșu = a greșit · gri = neutră · contur punctat = poziție încă deschisă. '+(ks.length ? 'Pe tranzacțiile din 24 h, direcția nimerită: '+ks.map(k=>`${esc(V[k].nume)} ${V[k].corect}/${V[k].judecate}${V[k].provizoriu?'*':''}`).join(' · ')+
-    (ks.some(k=>V[k].provizoriu)?' <span class="mut2">(* include poziții încă deschise)</span>':'') : '');
+    (ks.some(k=>V[k].provizoriu)?' <span class="mut2">(* include poziții încă deschise)</span>':'') : '')+marimeRez(T.marime);
 }
 function renderDV(D){
   const W=(S&&S.creier&&S.creier.ponderi)||{}; const tot=Object.values(W).reduce((a,v)=>a+v,0)||1;
@@ -724,6 +848,183 @@ function renderDV(D){
   $('dvFoot').innerHTML = D.n ? `Decizii ${hh(D.de_la)} → ${hh(D.pana_la)}: fiecare predicție orară a fiecărei voci, pe fiecare piață (${fmt(D.n,0)} cazuri), verificată după 6 h pe prețul mark (${fmt(D.pe_mark_pct,0)}%; fără mark, închiderea). `+
     `Piața a urcat în ${fmt(D.toate_long_pct,1)}% din cazuri: o voce care spune mereu SHORT ar nimeri ${fmt(100-D.toate_long_pct,1)}%. Verde ≥ 55%, roșu < 45%. Se actualizează la fiecare bară verificată.` : '';
 }
+// ---------- [RADAR] R4: rețeaua care crește singură (radar_retea.py, /api/retea) ----------
+let RT=null;
+const rtKpi = (t, v, s, tt) => `<div title="${esc(tt||'')}"><small>${t}</small><b>${v}</b><i>${s||'&nbsp;'}</i></div>`;
+const icS = (x, d=3) => x==null ? '—' : `<span class="${x>0.02?'up':x<-0.02?'dn':''}">${sg(x,d)}</span>`;
+function reteaGrafic(){
+  const el=$('rtCh'), I=(RT&&RT.istoric)||[];
+  if(!I.length){ el.innerHTML='<div class="empty">Graficul apare după primul pas al rețelei.</div>'; el.onmousemove=null; return; }
+  const W=Math.max(el.clientWidth,240), Hh=150, m={l:26,r:38,t:8,b:20}, gw=W-m.l-m.r, gh=Hh-m.t-m.b;
+  const t0=I[0].ts, t1=Math.max(I[I.length-1].ts, t0+3600000), X=t=>m.l+(t-t0)/(t1-t0)*gw;
+  const nMax=Math.max(2, ...I.map(r=>r.neuroni))+1, Yn=n=>m.t+(1-n/nMax)*gh;
+  const ics=I.flatMap(r=>[r.ic_validare,r.ic_live]).filter(v=>v!=null);
+  const lo=Math.min(-0.05, ...ics), hi=Math.max(0.15, ...ics), Yi=v=>m.t+(hi-v)/(hi-lo)*gh;
+  const GAP=5400000, f=v=>v.toFixed(1);
+  const linie=(k,Y,trepte)=>{ let d='', pr=null; I.forEach(r=>{ const v=r[k]; if(v==null){ pr=null; return; }
+    const x=X(r.ts), y=Y(v); d += pr && r.ts-pr.ts<=GAP ? (trepte?`H${f(x)}V${f(y)}`:`L${f(x)},${f(y)}`) : `M${f(x)},${f(y)}`; pr=r; }); return d; };
+  let s='';
+  for(let i=1;i<I.length;i++) if(I[i].ts-I[i-1].ts>GAP){ const a=X(I[i-1].ts), b=X(I[i].ts);
+    s+=`<rect x="${f(a)}" y="${m.t}" width="${f(b-a)}" height="${gh}" fill="#121823"/>`+(b-a>60?`<text x="${f((a+b)/2)}" y="${m.t+11}" text-anchor="middle">fără pași (aplicația oprită)</text>`:''); }
+  for(let n=0;n<=nMax;n+=Math.max(1,Math.ceil(nMax/4))) s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${f(Yn(n))}" y2="${f(Yn(n))}" stroke="#141b27"/><text x="${m.l-4}" y="${f(Yn(n)+3)}" text-anchor="end">${n}</text>`;
+  [lo, 0, hi].forEach(v=>{ s+=`<text x="${W-m.r+4}" y="${f(Yi(v)+3)}">${sg(v,2)}</text>`; });
+  s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${f(Yi(0))}" y2="${f(Yi(0))}" stroke="#3a4660" stroke-dasharray="3 3"/>`;
+  const nt=Math.max(2, Math.min(6, Math.floor(gw/120)));
+  for(let i=0;i<=nt;i++){ const t=t0+(t1-t0)*i/nt; s+=`<text x="${f(X(t))}" y="${Hh-5}" text-anchor="${i===0?'start':i===nt?'end':'middle'}">${hh(t)}</text>`; }
+  s+=`<path d="${linie('neuroni',Yn,true)}" fill="none" stroke="#4f8cff" stroke-width="2"/>`;
+  s+=`<path d="${linie('ic_validare',Yi)}" fill="none" stroke="#a78bfa" stroke-width="1.5"/>`;
+  s+=`<path d="${linie('ic_live',Yi)}" fill="none" stroke="#f0b429" stroke-width="1.5"/>`;
+  I.forEach(r=>{ s+= r.acceptat ? `<circle cx="${f(X(r.ts))}" cy="${f(Yn(r.neuroni))}" r="3.6" fill="#1fc77e"/>` : `<circle cx="${f(X(r.ts))}" cy="${f(Yn(r.neuroni))}" r="2.2" fill="#5d677a"/>`; });
+  s+=`<line id="rtCur" x1="-9" x2="-9" y1="${m.t}" y2="${m.t+gh}" stroke="#3a4660"/>`;
+  el.innerHTML=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}">${s}</svg>`;
+  el.onmousemove = e => {
+    const x=e.clientX-el.getBoundingClientRect().left; let j=0, best=1e9;
+    I.forEach((r,i)=>{ const dx=Math.abs(X(r.ts)-x); if(dx<best){ best=dx; j=i; } });
+    const r=I[j], c=$('rtCur'); if(c){ c.setAttribute('x1',X(r.ts)); c.setAttribute('x2',X(r.ts)); }
+    $('rtHover').innerHTML = `<b>${hh(r.ts)}</b> · ${r.neuroni} neuroni · încercarea ${r.incercari}: ${r.acceptat?'<span class="up">neuron nou păstrat</span>':'neuronul încercat n-a ajutat, aruncat'} · IC pe 14 zile nevăzute ${icS(r.ic_validare)} · IC live 24 h ${icS(r.ic_live)}`+
+      (r.n_live?` (${fmt(r.n_live,0)} verificate) · direcție la cele mai sigure 20%: ${fmt(r.directie,1)}%`:' · încă fără verificări live');
+  };
+}
+function renderRetea(X){
+  if(!X || X.eroare) return; RT=X;
+  const p=X.pas, B=X.bani, A=X.acum, Z=X.acum6h;
+  if(!p){ $('rtK').innerHTML='<div class="empty">Rețeaua nu a făcut încă niciun pas (un pas pe oră).</div>'; reteaGrafic(); return; }
+  $('rtInfo').textContent = `· ${p.pasi} pași · ultimul ${hh(p.ts)} (${fmt(p.secunde,1)} s, ${fmt(p.randuri,0)} rânduri de învățare)`;
+  const T=(B||{}).total||{};
+  $('rtK').innerHTML =
+    rtKpi('Neuroni', p.neuroni, `${p.pastrate} păstrați din ${p.incercari}`, 'Rețeaua pornește cu un neuron; la fiecare pas încearcă unul nou și îl păstrează numai dacă IC-ul pe 14 zile nevăzute crește') +
+    rtKpi('Aruncate', p.aruncate, `${p.incercari?Math.round(100*p.aruncate/p.incercari):0}% din încercări`, 'Neuronii încercați care n-au îmbunătățit prezicerea pe date nevăzute') +
+    rtKpi('IC 14 zile nevăzute', icS(p.ic_validare), 'la ultimul pas', 'Corelația de rang medie pe oră între scor și randamentul pe 6 h față de piață, pe ultimele 14 zile, nefolosite la antrenare') +
+    rtKpi('IC live 24 h', icS(p.ic_live_24h), `toate piețele · ${fmt(p.n_live_24h,0)}`, 'Cum o raportează rețeaua: eticheta ei (randament pe 6 h față de piață, pe închidere), pe toate piețele, inclusiv cele nelichide') +
+    rtKpi('Direcție, top 20%', p.directie_live_24h==null?'—':`<span class="${p.directie_live_24h>=55?'up':p.directie_live_24h<45?'dn':''}">${fmt(p.directie_live_24h,1)}%</span>`, 'live 24 h', 'Semnul scorului = semnul mișcării față de piață, la cele mai mari 20% scoruri, live 24 h') +
+    rtKpi('IC tranzacționabile', icS(B&&B.ic_lichide), B&&B.ic_lichide_pozitiv_pct!=null?`peste 0 pe ${fmt(B.ic_lichide_pozitiv_pct,0)}% din bare`:'', `Același IC, doar pe piețele cu spread < ${fmt(X.spread_max_pct,0)}% și volum ≥ 250k USD, pe mark (fără mark, închiderea)`) +
+    rtKpi(`Top ${X.k} L+S, net`, T.pb==null?'—':`${pbC(T.pb,T.semn)}`, T.n?`pb/tr. ${T.ic95!=null?'±'+fmt(T.ic95,0)+' · ':''}${T.n}`:'', 'Media pe tranzacție virtuală, după costul real și funding');
+  reteaGrafic();
+  if(B){
+    const rb=(nm,s,b)=>`<tr${b?' style="font-weight:650"':''}><td>${nm}</td><td class="num">${s.n}</td><td class="num">${s.nimerit_pct==null?'—':fmt(s.nimerit_pct,0)+'%'}</td><td class="num ${cls(s.fata_de_piata_pb)}">${sg(s.fata_de_piata_pb,0)}</td><td class="num">${pbC(s.pb,s.semn)}</td><td class="num mut">${s.ic95!=null?'±'+fmt(s.ic95,0):(s.n?'…':'—')}</td></tr>`;
+    $('tRtB').innerHTML = rb(`primele ${X.k} → LONG`, B.long) + rb(`ultimele ${X.k} → SHORT`, B.short) + rb('toate', B.total, true);
+    $('tRtT').innerHTML = (B.trepte||[]).map(q=>`<tr><td>${esc(q.treapta)}</td><td class="num">${q.n}</td><td class="num">${sg(q.scor,3)}</td><td class="num">${q.sus_pct==null?'—':fmt(q.sus_pct,0)+'%'}</td><td class="num">${pbC(q.rel_pb,q.semn)}</td><td class="num mut">${q.ic95!=null?'±'+fmt(q.ic95,0):'…'}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="empty">Se umple: fiecare prezicere se verifică după 6 h.</td></tr>';
+    const ic=B.ic_lichide, ir=p.ic_live_24h;
+    $('rtFoot').innerHTML = `${B.bare} bare verificate (${hh(B.de_la)} → ${hh(B.pana_la)}, ${fmt(B.pe_mark_pct,0)}% pe mark), numai piețele tranzacționabile (spread < ${fmt(X.spread_max_pct,0)}%, volum 24 h ≥ 250k USD). `+
+      (ic!=null && ir!=null ? `IC acolo: <b class="${ic>0.02?'up':ic<-0.02?'dn':''}">${sg(ic,3)}</b>, față de ${sg(ir,3)} raportat de rețea pe toate piețele${ic<0&&ir>0?': ordinea bună raportată nu ține pe piețele unde se poate tranzacționa':''}. ` : '')+
+      `Net = mișcarea pe sens − costul real (comision, alunecare, spread la intrare și la ieșire) + funding. Verde / roșu numai când intervalul 95% (blocuri de 6 h) nu atinge 0.`+
+      (X.minut?` · Rețeaua la minut (R1, în umbră): ${X.minut.neuroni} ${X.minut.neuroni===1?'neuron':'neuroni'}, ${X.minut.incercari} ${X.minut.incercari===1?'încercare':'încercări'}, IC validare ${sg(X.minut.ic_validare,3)}, live ${X.minut.n_live_24h?sg(X.minut.ic_live_24h,3)+' ('+fmt(X.minut.n_live_24h,0)+')':'încă fără verificări'}${X.minut.piete?' pe '+X.minut.piete+' piețe':''}, ultimul pas ${hh(X.minut.ts)}.`:'');
+  } else { $('tRtB').innerHTML=''; $('tRtT').innerHTML='<tr><td colspan="6" class="empty">Se umple: fiecare prezicere se verifică după 6 h.</td></tr>'; $('rtFoot').textContent=''; }
+  if(A){
+    const ra=r=>`<tr class="click" onclick="pick('${esc(r.simbol)}')" title="${esc(r.simbol)} · spread ${fmt(r.spread_pb,1)} pb"><td><b>${esc(r.nume)}</b></td><td class="num ${r.scor>0?'up':'dn'}">${sg(r.scor,3)}</td><td class="num mut">${fmt(r.cost_pb,0)}</td></tr>`;
+    $('tRtAL').innerHTML = A.long.map(ra).join('') || '<tr><td colspan="3" class="empty">—</td></tr>';
+    $('tRtAS').innerHTML = A.short.map(ra).join('') || '<tr><td colspan="3" class="empty">—</td></tr>';
+    $('rtAcumH').textContent = `· bara ${hh(A.ts)}`;
+    $('rtAcumF').textContent = `Scorul = cât crede rețeaua că piața va face mai bine (+) sau mai rău (−) decât restul pieței în 6 h, în abateri standard. Doar cele ${A.lichide} piețe tranzacționabile din ${A.piete}`+
+      (A.nelichide_peste?`; rețeaua a pus mai sus încă ${A.nelichide_peste} piețe nelichide, sărite.`:'.');
+  }
+  if(Z){
+    const r6=r=>`<tr class="click" onclick="pick('${esc(r.simbol)}')" title="${r.pe_mark?'pe mark':'pe închidere (fără mark la una din ore)'} · cost real ${fmt(r.cost_pb,0)} pb"><td><b>${esc(r.nume)}</b></td><td class="num">${sg(r.scor,2)}</td><td class="num ${cls(r.brut_pb)}">${sg(r.brut_pb,0)}</td><td class="num ${cls(r.rel_pb)}">${sg(r.rel_pb,0)}</td><td class="num ${cls(r.net_pb)}">${sg(r.net_pb,0)}</td><td>${r.verdict==='corect'?'<span class="up">✓</span>':'<span class="dn">✗</span>'}</td></tr>`;
+    $('tRt6').innerHTML = `<tr class="ghr"><td colspan="6">▲ LONG: scorul cel mai mare</td></tr>`+Z.long.map(r6).join('')+`<tr class="ghr"><td colspan="6">▼ SHORT: scorul cel mai mic</td></tr>`+Z.short.map(r6).join('');
+    $('rt6H').textContent = `· ${hh(Z.ts)} → ${new Date(Z.ts_out).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})}`;
+    $('rt6F').innerHTML = `Piața (mediana) ${sg(Z.piata_pb,0)} pb · sensul nimerit ${Z.nimerit}/${Z.n} · net mediu <b class="${cls(Z.net_pb)}">${sg(Z.net_pb,0)} pb</b> pe tranzacție · ${fmt(Z.pe_mark_pct,0)}% pe mark (restul pe închidere). Click pe o piață = detaliul ei.`;
+  } else { $('tRt6').innerHTML='<tr><td colspan="6" class="empty">Primele rezultate apar la 6 h după prima prezicere.</td></tr>'; }
+}
+async function loadRetea(){ try{ renderRetea(await get('/api/retea')); }catch(e){ console.error(e); } }
+
+// ---------- [RADAR] M11: generațiile care concurează ----------
+const durS = x => x==null ? '—' : x>=90 ? fmt(x/60, x>=600?0:1)+' min' : fmt(x, x>=10?0:1)+' s';
+function renderGen(X){
+  if(!X || X.eroare){ if(X&&X.eroare) $('tGenB').innerHTML=`<tr><td colspan="16" class="empty">${esc(X.eroare)}</td></tr>`; return; }
+  const rows=X.randuri||[];
+  if(!X.exista){ $('tGenB').innerHTML='<tr><td colspan="16" class="empty">Încă fără bare verificate (fiecare prezicere se verifică după 6 h).</td></tr>'; return; }
+  $('genInfo').textContent = `· ${X.bare} bare verificate (${hh(X.de_la)} → ${hh(X.pana_la)}) · ~${fmt(X.piete_pe_bara,0)} piețe tranzacționabile pe bară · K = ${X.k}`;
+  const E=rows.find(r=>r.rol==='existenta')||{}, A=rows.find(r=>r.rol==='aleator')||{}, B=X.cel_mai_bun;
+  const simpl=rows.filter(r=>r.rol==='simplu'&&r.pb!=null&&r.cheie!=='toate_long').sort((a,b)=>b.pb-a.pb)[0];
+  const ant=X.antrenare||{};
+  const pct = p => p==null ? '—' : `<span class="${p>=97.5?'up':p<=2.5?'dn':''}">${fmt(p,0)}%</span>`;
+  $('genK').innerHTML =
+    rtKpi('Generația existentă', E.pb==null?'—':pbC(E.pb,E.semn), E.n?`pb/tr. ±${fmt(E.ic95,0)} · percentila ${E.percentila==null?'—':fmt(E.percentila,0)+'%'}`:'', 'Ansamblul care decide azi, pus în aceeași regulă: primele K / ultimele K piețe tranzacționabile după semnal, net după costul real') +
+    rtKpi('Aleator', A.pb==null?'—':`<span class="mut">${sg(A.pb,1)}</span>`, A.n?`${sg(A.aleator_lo,0)} … ${sg(A.aleator_hi,0)} pb/tr. (95%)`:'', 'Aceleași bare, K LONG + K SHORT alese la întâmplare, de '+X.repetari+' ori') +
+    rtKpi('Cel mai bun candidat / expert', B?pbC(B.pb,0):'—', B?`${esc(B.nume)} · ${esc(B.verdict||'')}`:'cel puțin 30 de tranzacții', 'Cel mai mare net pe tranzacție dintre candidați și experți (cu ≥ 30 de tranzacții); culoarea apare numai în tabel, cu intervalul') +
+    rtKpi('Comparator simplu', simpl?pbC(simpl.pb,simpl.semn):'—', simpl?`${esc(simpl.nume)} · ${esc(simpl.verdict||'')}`:'', 'Cel mai bun comparator fără AI (impuls / întoarcere 6 h), în aceeași regulă') +
+    rtKpi('Antrenarea creierului', durS(ant.creier_s), ant.creier_randuri?`${fmt(ant.creier_randuri,0)} rânduri · ${hh(ant.creier_ts)}`:'', 'Ultima antrenare a tuturor vocilor și a ansamblului (de la „Antrenez creierul” până la modelul salvat)') +
+    rtKpi('Date independente', `${fmt(X.pe_mark_pct,0)}%`, 'pe mark · preziceri live', 'Toate prezicerile sunt salvate înainte de rezultat, deci sunt pe date nevăzute; rezultatul e luat pe mark (fără mark, pe închiderea de la +6 h)');
+  const grup={existenta:'Generația existentă',candidat:'Candidații (umbre: nu deschid tranzacții)',expert:'Experții (vocile), fiecare singur',simplu:'Comparatori simpli și aleatori'};
+  let h='', last='';
+  const m1=X.minut;
+  const minutRand = () => !m1 ? '' : `<tr><td><b>Rețeaua la minut (R1, umbră)</b></td><td colspan="15" class="nt mut">alt orizont (60 min, bare de 5 min), deci nu intră în comparația pe 6 h: ${fmt(m1.preziceri_24h,0)} preziceri în 24 h, IC pe date nevăzute ${sg(m1.ic_validare,3)}, live ${m1.n_live_24h?sg(m1.ic_live_24h,3)+' ('+fmt(m1.n_live_24h,0)+')':'încă fără verificări'}, ${m1.neuroni} ${m1.neuroni===1?'neuron':'neuroni'}, antrenare ${durS(m1.secunde)} pe ${fmt(m1.randuri,0)} rânduri.</td></tr>`;
+  const rand = r => {
+    const f=r.fata_de_existenta||null, vd=r.verdict;
+    const tt=`${r.bare_cu_tranzactii||0} din ${r.bare||0} bare cu tranzacții`+(r.long_n!=null?` · LONG ${r.long_n} (${sg(r.long_pb,0)} pb) · SHORT ${r.short_n} (${sg(r.short_pb,0)} pb)`:'')+(r.ic_validare!=null?` · IC pe 14 zile nevăzute (la antrenare) ${sg(r.ic_validare,3)}`:'')+(r.neuroni?` · ${r.neuroni} neuroni`:'');
+    if(!r.n) return `<tr${r.rol==='existenta'?' class="ex"':''}><td><b>${esc(r.nume)}</b></td><td colspan="15" class="nt mut">${esc(r.stare||'încă fără tranzacții verificate')}${r.cheie==='ansamblu_context'?' — umbra a pornit odată cu R8 [AI]; primele rezultate apar la 6 h după primele preziceri.':''}</td></tr>`;
+    const al = r.aleator_lo!=null ? `<span class="mut">${sg(r.aleator_lo,0)} … ${sg(r.aleator_hi,0)}</span>` : '—';
+    return `<tr${r.rol==='existenta'?' class="ex"':''} title="${esc(tt)}"><td><b>${esc(r.nume)}</b></td>`+
+      `<td class="num">${fmt(r.n,0)}</td><td class="num mut">${fmt(r.pe_zi,0)}</td>`+
+      `<td class="num">${r.rol==='aleator'?`<span class="mut">${sg(r.pb,1)}</span>`:pbC(r.pb,r.semn)}${r.ic95!=null?` <span class="mut">±${fmt(r.ic95,0)}</span>`:''}</td>`+
+      `<td class="num">${f&&f.pb!=null?pbC(f.pb,f.semn)+(f.ic95!=null?` <span class="mut">±${fmt(f.ic95,0)}</span>`:''):'<span class="mut">—</span>'}</td>`+
+      `<td class="num">${al}</td><td class="num">${pct(r.percentila)}</td>`+
+      `<td class="num">${icS(r.ic)}${r.ic_plus_pct!=null?` <span class="mut">(${fmt(r.ic_plus_pct,0)}%)</span>`:''}</td>`+
+      `<td class="num">${r.long_nimerit_pct==null?'—':fmt(r.long_nimerit_pct,0)+'%'}</td><td class="num">${r.short_nimerit_pct==null?'—':fmt(r.short_nimerit_pct,0)+'%'}</td>`+
+      `<td class="num mut">${fmt(r.cost_pb,0)}</td>`+
+      `<td class="num ${cls(r.cumulat_pct)}">${r.cumulat_pct==null?'—':sg(r.cumulat_pct,1)+'%'}</td><td class="num">${r.scadere_max_pct==null?'—':fmt(r.scadere_max_pct,1)+'%'}</td>`+
+      `<td class="num ${r.t>=2?'up':r.t<=-2?'dn':'mut'}">${r.t==null?'—':sg(r.t,1)}</td>`+
+      `<td class="num mut">${r.antrenare_s!=null?durS(r.antrenare_s):'—'}</td>`+
+      `<td>${vd?`<span class="vdt ${vd==='mai bun'?'up':vd==='mai slab'?'dn':''}">${esc(vd)}</span>`:(r.rol==='existenta'?'<span class="vdt">referința</span>':'')}</td></tr>`;
+  };
+  for(const r of rows){
+    const g = r.rol==='aleator' ? 'simplu' : r.rol;
+    if(g!==last){
+      if(last==='candidat') h+=minutRand();
+      h+=`<tr class="ghr"><td colspan="16">${grup[g]||g}</td></tr>`; last=g;
+    }
+    h+=rand(r);
+  }
+  $('tGenB').innerHTML = h;
+  const best=rows.filter(r=>r.verdict==='mai bun').map(r=>esc(r.nume));
+  $('genFoot').innerHTML = `Regula, aceeași pentru toți: pe fiecare bară verificată, dintre piețele tranzacționabile (spread < ${fmt(X.spread_max_pct,0)}%, volum 24 h ≥ 250k USD), LONG pe primele ${X.k} după scor (numai peste mediana scorului pe bară) și SHORT pe ultimele ${X.k} (numai sub mediană); intrare pe mark-ul de la decizie, ieșire pe mark-ul de la +6 h. Prezicerile sunt salvate înainte de rezultat (date nevăzute). `+
+    (best.length?`<b class="up">Peste generația existentă și peste noroc: ${best.join(', ')}.</b> `:'<b>Niciun candidat nu e încă dovedit mai bun decât generația existentă și decât norocul.</b> ')+
+    (E.percentila!=null&&E.percentila<=2.5?`<b class="dn">Generația existentă e sub ${E.percentila<0.5?'toate cele '+X.repetari:fmt(100-E.percentila,0)+'% din cele '+X.repetari} de extrageri aleatoare</b>: ordinea ei pe piețe e inversată (IC ${sg(E.ic,3)}). `:'')+
+    `Exploratoriu: o singură perioadă de piață; verdictul se reface la fiecare bară. Nu schimbă nicio decizie.`;
+}
+// generațiile în timp: aceeași regulă pe ferestre glisante de 24 h, ca să se vadă când se schimbă clasamentul
+function renderGenT(X){
+  const T=(X&&X.in_timp)||{}, F=T.ferestre||[];
+  if(!F.length){
+    $('tGenTH').innerHTML='<th>Sursa</th>';
+    $('tGenTB').innerHTML=`<tr><td class="empty">${T.eroare?esc(T.eroare):'Se umple: prima fereastră apare după '+(T.fereastra_ore||24)+' h de bare verificate.'}</td></tr>`;
+    $('genTFoot').textContent=''; $('genTInfo').textContent=''; return;
+  }
+  const zi = ms => new Date(ms).toLocaleDateString('ro-RO',{day:'2-digit',month:'2-digit'});
+  const ora = ms => String(new Date(ms).getHours()).padStart(2,'0');
+  $('genTInfo').textContent = `· ${F.length} ferestre (${hh(F[0].de_la)} → ${hh(F[F.length-1].pana_la)})`;
+  $('tGenTH').innerHTML = '<th>Sursa</th>' + F.map(f=>`<th class="wh" title="${esc(`decizii ${hh(f.de_la)} → ${hh(f.pana_la)}, ${f.bare} bare verificate · aleator (95%): ${sg(f.aleator_lo,0)} … ${sg(f.aleator_hi,0)} pb/tr. · lider: ${f.lider_nume||'—'}${f.lider_pb!=null?' ('+sg(f.lider_pb,1)+')':''}`)}">${zi(f.pana_la)}<br>${ora(f.pana_la)}h</th>`).join('') +
+    '<th title="în câte ferestre sursa a fost peste 97,5% din aleator (verde) / sub 2,5% (roșu), din câte a avut tranzacții; în paranteză, în câte a câștigat mai mult decât generația existentă pe aceleași bare">Peste / sub noroc</th>';
+  const rows=(X.randuri||[]).filter(r=>r.rol!=='aleator' && Array.isArray(r.in_timp) && r.in_timp.some(c=>c));
+  const cel = (r,c,i) => {
+    if(!c) return '<td><span class="mut2">·</span></td>';
+    const p=c.percentila, k = p==null ? 'n' : p>=97.5 ? 'g' : p<=2.5 ? 'r' : 'n', f=F[i]||{};
+    const tt=`${r.nume} · decizii ${hh(f.de_la)} → ${hh(f.pana_la)}: ${sg(c.pb,1)} pb/tr. pe ${c.n} tranzacții`+(p!=null?` · percentila față de aleator ${fmt(p,0)}%`:'')+(c.fata_de_existenta!=null?` · față de existentă ${sg(c.fata_de_existenta,1)} pb/tr.`:'')+(f.lider===r.cheie?' · LIDERUL ferestrei':'');
+    return `<td><span class="fl ${k}${f.lider===r.cheie?' ld':''}" title="${esc(tt)}">${fmtPb(c.pb)}</span></td>`;
+  };
+  $('tGenTB').innerHTML = rows.map(r=>{
+    const s=r.stabilitate||{};
+    return `<tr${r.rol==='existenta'?' class="ex"':''}><td><b>${esc(r.nume)}</b></td>${r.in_timp.map((c,i)=>cel(r,c,i)).join('')}`+
+      `<td class="st num"><span class="up">${s.peste_aleator||0}</span> / <span class="dn">${s.sub_aleator||0}</span> <span class="mut">din ${s.ferestre||0}</span>${r.rol!=='existenta'&&s.cu_existenta?` <span class="mut">(${s.bate_existenta}/${s.cu_existenta})</span>`:''}</td></tr>`;
+  }).join('');
+  const E=rows.find(r=>r.rol==='existenta'), es=(E&&E.stabilitate)||{};
+  const ult=F[F.length-1];
+  const buni=rows.filter(r=>r.verdict==='mai bun').map(r=>{
+    const s=r.stabilitate||{}, p=s.ultima_percentila;
+    return `${esc(r.nume)}: peste noroc în ${s.peste_aleator} din ${s.ferestre} ferestre; în ultima ${sg(s.ultima_pb,1)} pb/tr.`+(p!=null?` (percentila ${fmt(p,0)}%)`:'')+
+      (p!=null&&p<97.5?` — <b class="warn">avantajul din tabelul de sus nu se mai vede în ultimele 24 h</b>`:'');
+  });
+  $('genTFoot').innerHTML =
+    (ult.lider_nume?`Liderul ultimei ferestre: <b>${esc(ult.lider_nume)}</b> (${sg(ult.lider_pb,1)} pb/tr.). `:'')+
+    `Liderul s-a schimbat de <b>${T.schimbari_lider}</b> ${T.schimbari_lider===1?'dată':'ori'} în ${F.length} ferestre. `+
+    (E?`Generația existentă: sub noroc în <b class="${es.sub_aleator?'dn':''}">${es.sub_aleator} din ${es.ferestre}</b> ferestre, pe plus în ${es.plus}. `:'')+
+    (buni.length?buni.join(' · ')+'. ':'')+
+    `Ferestrele se suprapun (${T.fereastra_ore-T.pas_ore} h comune), deci nu sunt independente: arată când se schimbă clasamentul, nu dovedesc singure nimic. Fereastra cu sub ${T.bare_min||12} bare verificate (aplicația oprită) nu apare.`;
+}
+async function loadGen(){ try{ const X=await get('/api/generatii'); renderGen(X); renderGenT(X); }catch(e){ console.error(e); } }
+let rtRes=null; window.addEventListener('resize', ()=>{ clearTimeout(rtRes); rtRes=setTimeout(()=>{ if(RT) reteaGrafic(); }, 200); });
+
 let TRZ=null;
 async function loadTrz(){ try{ TRZ = await get('/api/tranzactii'); renderTrz(TRZ); renderDV(TRZ.directie||{}); }catch(e){ console.error(e); } }
 
@@ -740,6 +1041,30 @@ async function loadNews(){
       ${(n.reactii||[]).filter(x=>x.dupa_24h_pct!=null).map(x=>`<span class="chip">${esc(x.piata)} după 24 h: <span class="${cls(x.dupa_24h_pct)}">${sg(x.dupa_24h_pct)}%</span></span>`).join('')}</div>`).join('')
       || '<div class="empty">Nicio știre găsită.</div>';
   }catch(e){ console.error(e); }
+}
+
+// ---------- [ȘTIRI] U6: ce a mișcat piața ----------
+async function loadMv(){ try{ renderMv(await get('/api/miscari')); }catch(e){ console.error(e); } }
+function renderMv(M){
+  const R = M.rezumat||{}, P = R.pe_explicatie||{}, nm = s => String(s||'').split('/')[0];
+  const pc = k => P[k] ? `${fmt(P[k].pct,0)}% ${k}` : null;
+  const C = (R.control||{}).cu_stire_pct;
+  $('mvSum').textContent = R.miscari ? `· ${R.miscari} mișcări peste 2σ în ${M.ore} h (${R.sus} sus, ${R.jos} jos), ${M.piete} piețe cu volum` : '';
+  $('mvInfo').innerHTML = !R.miscari ? 'Nicio mișcare peste 2σ în fereastră.' :
+    `Explicația: ${['piața comună','știre','doar comentarii','fără știre'].map(pc).filter(Boolean).join(' · ')}. `+
+    `Cu o știre a pieței înainte sau în timpul mișcării: ${fmt(R.cu_stire_pct,1)}% (orele liniștite ale acelorași piețe, ±12 h: ${C==null?'—':fmt(C,1)+'%'}). `+
+    (R.ton_acord_n ? `Tonul știrilor a avut semnul mișcării în ${fmt(R.ton_acord_pct,0)}% din ${R.ton_acord_n} cazuri (numai știrile de dinainte: ${R.ton_acord_inainte_n?fmt(R.ton_acord_inainte_pct,0)+'% din '+R.ton_acord_inainte_n:'—'}). ` : '')+
+    ((R.fara_stire_pe_piata||[]).length ? `Mișcări fără nicio știre (surse de găsit): ${R.fara_stire_pe_piata.slice(0,8).map(x=>esc(nm(x.simbol))+(x.n>1?' ×'+x.n:'')).join(', ')}.` : '');
+  const st = (x) => `<span class="chip${x.tip==='comentariu'?'':' m'}" title="${esc(x.cand+' · '+x.tip+' · '+(x.sursa||''))}">${esc(x.cand)}: <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(String(x.titlu).slice(0,110))}</a></span>`;
+  const ex = {'piața comună':'', 'știre':'up', 'doar comentarii':'warn', 'fără știre':'mut'};
+  $('tMv').innerHTML = (M.miscari||[]).slice(0,80).map(m=>`<tr>
+    <td><span class="chip m" onclick="pick('${esc(m.simbol)}');location.hash='detaliu'">${esc(nm(m.simbol))}</span></td>
+    <td class="num">${hh(m.start)} → ${new Date(m.sfarsit).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'})}</td>
+    <td class="num"><span class="${cls(m.miscare_pct)}">${sg(m.miscare_pct,1,'%')}</span> <span class="mut">${fmt(Math.abs(m.z),1)}σ</span></td>
+    <td class="num">${m.lider&&m.lider!==m.simbol?`<span class="${cls(m.comuna_pct)}">${sg(m.comuna_pct,1,'%')}</span> ${esc(nm(m.lider))}×${fmt(m.beta,1)} / <span class="${cls(m.proprie_pct)}">${sg(m.proprie_pct,1,'%')}</span>`:'<span class="mut">e liderul</span>'}</td>
+    <td class="num ${ex[m.explicatie]||''}">${esc(m.explicatie)}${m.explicatie==='piața comună'&&m.stiri_lider_n?` <span class="mut">(${m.stiri_lider_n} știri ${esc(nm(m.lider))})</span>`:''}</td>
+    <td style="text-align:left;white-space:normal">${[...(m.stiri||[]).slice(0,2),...(m.dupa||[]).slice(0,1)].map(st).join('')||'<span class="mut">—</span>'}${m.stiri_n>2?` <span class="mut">+${m.stiri_n-2}</span>`:''}</td></tr>`).join('')
+    || '<tr><td colspan="6" class="empty">—</td></tr>';
 }
 
 // ---------- setări ----------
@@ -778,7 +1103,9 @@ $('flt').addEventListener('input', renderRadar);
 $('ord').addEventListener('change', renderRadar);
 let qT=null; $('q').addEventListener('input', e=>{ clearTimeout(qT); qT=setTimeout(()=>{ NEWSQ=e.target.value.trim(); loadNews(); }, 350); });
 initCharts();
-loadState(); loadRadar(); loadCapital(); loadNews(); loadProb(); loadPnl(); loadTrz(); loadLab();
+loadState(); loadRadar(); loadCapital(); loadNews(); loadProb(); loadPnl(); loadTrz(); loadLab(); loadRetea(); loadMv();
+setInterval(loadRetea, 60000);
+loadGen(); setInterval(loadGen, 300000);
 setInterval(loadState, 3000);
 setInterval(loadRadar, 30000);
 setInterval(loadCapital, 60000);
@@ -787,6 +1114,7 @@ setInterval(loadTrz, 60000);
 setInterval(loadLab, 60000);
 setInterval(()=>{ if(!NEWSQ) loadNews(); }, 60000);
 setInterval(loadProb, 300000);
+setInterval(loadMv, 300000);
 setInterval(()=>{ if(SEL) pick(SEL); }, 60000);
 </script>
 </body>

@@ -14,7 +14,10 @@ Aici, pe fiecare braț, numai tranzacțiile ÎNCHISE, în pb pe tranzacție (ind
                    D3/D4/D5: B04 rezidual; D10: mărimea după stop; D1: controlul înghețat), cu intervalul combinat.
 Plus contul principal al simulării (tranzacțiile reale ale simulării, „peste prag” și „învățare” separat), cu netul din
 registrul contabil [CONT] (numerarul: fill, comisioane, funding), ca să se vadă lângă brațele care îl copiază.
-Ordinea: U3 și contul principal întâi (P-URGENT), apoi D1…D10, apoi variantele de parametri; în grup, întâi brațele cu
+M8 (conturi conduse de rețele, rularea 10): fiecare braț are perechea lui din `laborator.M8_PERECHI` (control aleator și
+comparator simplu), iar diferența se ia pe ACEEAȘI perioadă: numai tranzacțiile controlului deschise de la prima rebalansare
+a brațului (`m8_de_la`); D2 aleator are tranzacții din 8.12, care altfel ar intra în comparație.
+Ordinea: U3 și contul principal întâi (P-URGENT), apoi M8, apoi D1…D10, apoi variantele de parametri; în grup, întâi brațele cu
 interval (≥ 3 blocuri), după pb pe mijloc (altfel pe închidere), apoi cele cu prea puține date; controlul la sfârșit. Doar citește memoria: nu schimbă nicio strategie, tranzacție sau limită."""
 import math
 import time
@@ -25,13 +28,26 @@ import pandas as pd
 H = 3_600_000
 BLOC_H = 6
 MIN_BLOCURI = 3
-ORDINE_GRUP = ("U3", "Cont", "Producție", "D1", "D2", "D3", "D4", "D5", "D10", "Parametri")
+ORDINE_GRUP = ("U3", "Cont", "M8", "Producție", "D1", "D2", "D3", "D4", "D5", "D10", "Parametri")
 NUME_GRUP = {"U3": "U3 · regula de intrare, pe fluxul producției", "Cont": "Contul principal al simulării",
              "Producție": "Producția în laborator", "D1": "D1 · acoperire BTC × ieșire", "D2": "D2 · selecție relativă",
              "D3": "D3 · înclinare pe regim", "D4": "D4 · funding și bază", "D5": "D5 · SHORT după salt eșuat",
-             "D10": "D10 · dimensionare", "Parametri": "Variante de parametri"}
+             "D10": "D10 · dimensionare", "Parametri": "Variante de parametri",
+             "M8": "M8 · conturi conduse de rețele (față de aleator și comparatorul simplu, aceeași perioadă)"}
 CONTROL = {"U3": "exp_u3_aleator2", "D1": "exp_d1_control", "D2": "exp_d2_aleator", "D3": "exp_d2_b04_rez",
            "D4": "exp_d2_b04_rez", "D5": "exp_d2_b04_rez", "D10": "exp_d10_stop"}
+# M8: brațul → (control aleator, comparator simplu); sursa e `laborator.M8_PERECHI`, copia rămâne pentru un laborator vechi
+M8_PERECHI = {"exp_m8_retea_ora": ("exp_d2_aleator", "exp_d2_b04_rez"),
+              "exp_m8_retea_minut": ("exp_m8_aleator_1h", "exp_m8_b04_1h"),
+              "exp_m8_b04_1h": ("exp_m8_aleator_1h", None)}
+
+
+def _m8_perechi() -> dict:
+    try:
+        from .laborator import M8_PERECHI as P
+        return {str(k): (v[0], v[1] if len(v) > 1 else None) for k, v in dict(P).items()}
+    except Exception:
+        return dict(M8_PERECHI)
 
 
 def _r(x, n=1):
@@ -104,20 +120,73 @@ def _cont_principal(store, mod: str, capital: float) -> list:
     return out
 
 
+def _de_la(df, sid: str, de_la: int):
+    """Tranzacțiile brațului deschise de la `de_la` (fără t0, după ora ieșirii)."""
+    g = df.get(sid)
+    if g is None or not len(g):
+        return None
+    col = "t0" if "t0" in g.columns else "t1"
+    return g[pd.to_numeric(g[col], errors="coerce") >= int(de_la)]
+
+
+def _pb_inchidere(g):
+    if g is None or not len(g):
+        return np.array([]), np.array([], dtype="int64")
+    return g["ret"].astype(float).to_numpy() * 1e4, g["t1"].astype("int64").to_numpy()
+
+
+def _pb_mijloc(g):
+    if g is None or not len(g):
+        return np.array([]), np.array([], dtype="int64")
+    nt = g["notional"].astype(float).clip(lower=1e-9)
+    return (g["pnl_mijloc"].astype(float) / nt * 1e4).to_numpy(), g["t1"].astype("int64").to_numpy()
+
+
+def _fata_perioada(G: dict, M: dict, sid: str, cid: str, de_la: int):
+    """M8: brațul față de control / comparator pe aceeași perioadă (tranzacțiile deschise de la `de_la`); pe mijloc dacă
+    ambele au umbra la mijloc, altfel pe închidere; intervalul combinat numai când ambele au ≥ 3 blocuri de 6 h."""
+    am, cm = _de_la(M, sid, de_la), _de_la(M, cid, de_la)
+    if am is not None and len(am) and cm is not None and len(cm):
+        a, c, cifra = statistica(*_pb_mijloc(am)), statistica(*_pb_mijloc(cm)), "mijloc"
+    else:
+        a, c, cifra = statistica(*_pb_inchidere(_de_la(G, sid, de_la))), statistica(*_pb_inchidere(_de_la(G, cid, de_la))), \
+            "inchidere"
+    if a["pb"] is None or c["pb"] is None:
+        return None
+    d = a["pb"] - c["pb"]
+    out = {"pb": _r(d), "ic95": None, "semn": 0, "n": [a["n"], c["n"]], "cifra": cifra}
+    if a["_se"] is not None and c["_se"] is not None:
+        ic = 1.96 * math.sqrt(a["_se"] ** 2 + c["_se"] ** 2)
+        out["ic95"] = _r(ic)
+        out["semn"] = 1 if d - ic > 0 else -1 if d + ic < 0 else 0
+    return out
+
+
 def clasament(store, strategii: list = None, stari: dict = None, mod: str = "simulare", capital: float = 10000.0,
               now_ms: int = None) -> dict:
     """/api/laborator: un rând pe braț, ordonat pe grupuri; cifrele numai din tranzacțiile închise."""
     now_ms = int(now_ms if now_ms is not None else time.time() * 1000)
     strategii = list(strategii or [])
     stari = stari or {}
-    try:
-        tr = store.df("SELECT strategie, side, t1, ret, pnl, motiv FROM lab_tranzactii")
-    except Exception:
-        tr = pd.DataFrame(columns=["strategie", "side", "t1", "ret", "pnl", "motiv"])
-    try:
-        mj = store.df("SELECT strategie, t1, notional, pnl_mijloc FROM lab_mijloc")
-    except Exception:
-        mj = pd.DataFrame(columns=["strategie", "t1", "notional", "pnl_mijloc"])
+    tr = mj = None
+    for sql in ("SELECT strategie, side, t0, t1, ret, pnl, motiv FROM lab_tranzactii",
+                "SELECT strategie, side, t1, ret, pnl, motiv FROM lab_tranzactii"):
+        try:
+            tr = store.df(sql)
+            break
+        except Exception:
+            pass
+    if tr is None:
+        tr = pd.DataFrame(columns=["strategie", "side", "t0", "t1", "ret", "pnl", "motiv"])
+    for sql in ("SELECT strategie, t0, t1, notional, pnl_mijloc FROM lab_mijloc",
+                "SELECT strategie, t1, notional, pnl_mijloc FROM lab_mijloc"):
+        try:
+            mj = store.df(sql)
+            break
+        except Exception:
+            pass
+    if mj is None:
+        mj = pd.DataFrame(columns=["strategie", "t0", "t1", "notional", "pnl_mijloc"])
     G = {k: g for k, g in tr.groupby("strategie")} if len(tr) else {}
     M = {k: g for k, g in mj.groupby("strategie")} if len(mj) else {}
     info = {str(s.get("id")): s for s in strategii}
@@ -174,16 +243,33 @@ def clasament(store, strategii: list = None, stari: dict = None, mod: str = "sim
                      "mijloc": dict(st), "din_registru": all(t["din_registru"] for t in x) if x else None,
                      "validare": None})
     byid = {r["id"]: r for r in rows}
+    perechi = _m8_perechi()
+    controale_m8 = {c for c, _ in perechi.values() if c}
     for r in rows:
         r["control"] = CONTROL.get(r["grup"])
         if r["grup"] == "Cont":
             r["control"] = CONTROL["U3"]  # contul principal se compară cu aleatorul U3 (aceleași piețe lichide, 6 h)
-        r["este_control"] = r["id"] in CONTROL.values() and r["control"] == r["id"]
+        r["comparator"] = r["de_la"] = None
+        if r["id"] in perechi:   # M8: perechea brațului, nu a grupului
+            r["control"], r["comparator"] = perechi[r["id"]]
+            r["de_la"] = (stari.get(r["id"]) or {}).get("m8_de_la")
+        elif r["grup"] == "M8" and r["id"] in controale_m8:
+            r["control"] = r["id"]
+        r["este_control"] = (r["id"] in CONTROL.values() or r["id"] in controale_m8) and r["control"] == r["id"]
         r["cifra"] = "mijloc" if r["mijloc"]["n"] else "inchidere"
         x = r[r["cifra"]]
         r["pb"], r["ic95"], r["semn"] = x["pb"], x["ic95"], _semn(x)
         r["fata_de_control_pb"] = r["fata_de_control_ic95"] = None
         r["fata_de_control_semn"] = 0
+        r["fata_de_comparator_pb"] = r["fata_de_comparator_ic95"] = None
+        r["fata_de_comparator_semn"] = 0
+        if r["id"] in perechi:   # M8: aceeași perioadă (de la prima rebalansare a brațului), aceeași cifră
+            for rol, cid in (("control", r["control"]), ("comparator", r["comparator"])):
+                f = _fata_perioada(G, M, r["id"], cid, r["de_la"]) if cid and r["de_la"] is not None else None
+                if f:
+                    r[f"fata_de_{rol}_pb"], r[f"fata_de_{rol}_ic95"], r[f"fata_de_{rol}_semn"] = f["pb"], f["ic95"], f["semn"]
+                    r[f"fata_de_{rol}_n"] = f["n"]
+            continue
         c = byid.get(r["control"]) if r["control"] and not r["este_control"] else None
         if c is not None:
             cx = c[r["cifra"]] if c[r["cifra"]]["n"] else c["inchidere"]

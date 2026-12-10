@@ -37,7 +37,16 @@ _lacat_1m = threading.Lock()
 # Două rețele, același cod: „ora” (bare de 1 h, prezice 6 h) și „minut” (bare de 5 minute făcute din lumânări de
 # 1 minut, prezice 60 de minute, pas la 10 minute) — de 12 ori mai multe exemple noi pe oră și verificare după 1 h.
 ORA = {"nume": "ora", "tabel": "candles", "bar_ms": H, "grup_ms": H, "ferestre": FERESTRE, "orizont": ORIZONT,
-       "zile": ZILE_ISTORIC, "min_bare": 24 * 20, "fisier": "neuronal.pkl", "sufix": "", "live_ms": 30 * H, "intarziere": 0}
+       "zile": ZILE_ISTORIC, "min_bare": 24 * 20, "fisier": "neuronal.pkl", "sufix": "", "live_ms": 30 * H, "intarziere": 1,
+       "doar_tranzactionabile": True}
+# [AI] rularea 22 (mandatul din 9.12, M1 „fără avantaj artificial”): rețeaua orară învăța ținta de la închiderea barei t,
+# care e și în intrări (randamentul pe 1 h). Ultima tranzacție sare între bid și ask, deci o parte din „prezicere” era
+# saltul înapoi în spread, care nu se poate câștiga. Acum: ținta de la închiderea barei următoare (ca rețeaua la minut)
+# și antrenarea/validarea doar pe piețele pe care se tranzacționează (volum ≥ 250k USD în 24 h, spread < 1% unde se
+# cunoaște). Pe copie (14 zile nevăzute, 330 de bare, 2 inițializări): IC pe mijlocul cotației, piețe tranzacționabile,
+# −0,000 → +0,035; IC pe toate piețele, pe închidere (cel care includea saltul) +0,089 → +0,048.
+TRANZ_VOLUM_MIN = 250_000.0
+TRANZ_SPREAD_MAX = 0.01
 MINUT = {"nume": "minut", "tabel": "candles_1m", "bar_ms": 60_000, "grup_ms": 300_000, "ferestre": (1, 3, 12, 48, 144),
          "orizont": 12, "zile": 30, "min_bare": 300, "fisier": "neuronal_1m.pkl", "sufix": "_1m", "live_ms": 24 * H,
          "intarziere": 1}   # intrare la bara următoare: prețul barei t nu apare și în intrări, și în țintă (bid/ask bounce)
@@ -81,6 +90,32 @@ def _pret(db: Path, acum_ms: int, cfg: dict = None) -> tuple[pd.DataFrame, pd.Da
     c = c.reindex(idx).ffill(limit=3)
     v = v.reindex(idx).fillna(0.0)
     return c, v
+
+
+def tranzactionabile(db: Path, c: pd.DataFrame, v: pd.DataFrame, ts: np.ndarray, sym: np.ndarray) -> np.ndarray:
+    """Rândurile (bară × piață) pe care se poate tranzacționa la momentul barei, doar din trecut: volumul în USD pe
+    ultimele 24 de bare ≥ 250k și spreadul Kraken (`spread_istoric`, cotația de la închiderea barei) < 1% unde există.
+    Fără cotație cunoscută decide doar volumul (istoricul de spread începe mai târziu decât lumânările)."""
+    usdv = (c * v).rolling(24, min_periods=12).sum()
+    k = pd.MultiIndex.from_arrays([np.asarray(ts, dtype="int64"), np.asarray(sym, dtype=object)])
+    vol = usdv.stack(future_stack=True).reindex(k).to_numpy(dtype=float)
+    ok = np.isfinite(vol) & (vol >= TRANZ_VOLUM_MIN)
+    try:
+        con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True, timeout=30)
+        try:
+            mq = pd.read_sql("SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ? AND ts <= ?", con,
+                             params=(int(np.min(ts)), int(np.max(ts))))
+        finally:
+            con.close()
+    except Exception:
+        mq = pd.DataFrame()
+    if len(mq):
+        b, a = mq["bid"].astype(float), mq["ask"].astype(float)
+        mq = mq.assign(sp=(a - b) / ((a + b) / 2)).replace([np.inf, -np.inf], np.nan)
+        sp = mq.pivot_table(index="ts", columns="symbol", values="sp", aggfunc="last").stack(future_stack=True)
+        spv = sp.reindex(k).to_numpy(dtype=float)
+        ok &= ~(np.isfinite(spv) & (spv >= TRANZ_SPREAD_MAX))
+    return ok
 
 
 def trasaturi(c: pd.DataFrame, v: pd.DataFrame, cfg: dict = None) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
@@ -215,6 +250,11 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
         prag_val = ultim - val_ms
         antr = cunoscut & (ts < prag_val - OR_ * BAR)   # embargo de o etichetă
         val = cunoscut & (ts >= prag_val)
+        filtru = "toate piețele"
+        if cfg.get("doar_tranzactionabile"):   # [AI] M1: învață și se judecă doar pe piețele pe care se tranzacționează
+            tz = tranzactionabile(db, c, v, ts, sym)
+            if (antr & tz).sum() >= 3000 and (val & tz).sum() >= 500:
+                antr, val, filtru = antr & tz, val & tz, "piețe tranzacționabile"
         if antr.sum() < 3000 or val.sum() < 500:
             return {"sarit": "prea puține rânduri"}
         fisier = Path(data_dir) / cfg["fisier"]
@@ -275,7 +315,8 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
             directie = float((np.sign(tare["pred"]) == np.sign(tare["realizat"])).mean()) if len(tare) else float("nan")
             rez = {"neuroni": net.neuroni, "incercari": net.incercari, "acceptat": acceptat, "ic_validare": ic0,
                    "ic_live_24h": ic_live, "n_live_24h": int(len(live)), "directie_live_24h": directie,
-                   "randuri": int(antr.sum()), "secunde": round(time.time() - t0, 1)}
+                   "randuri": int(antr.sum()), "secunde": round(time.time() - t0, 1), "filtru": filtru,
+                   "intarziere": int(cfg.get("intarziere", 0))}
             con.execute(f"INSERT OR REPLACE INTO neuronal_istoric{SUF} VALUES (?,?,?,?,?,?,?,?,?,?)",
                         (ultim, rez["neuroni"], rez["incercari"], acceptat, _f(ic0), _f(ic_live), rez["n_live_24h"],
                          _f(directie), rez["randuri"], rez["secunde"]))

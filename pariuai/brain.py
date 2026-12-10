@@ -12,7 +12,7 @@ from scipy.stats import norm
 
 from . import cost
 from .config import DATA_DIR
-from .features import FEATURES, MAESTRI
+from .features import FEATURES, INTARZIERE_ETICHETA, MAESTRI
 
 # Știrile au acoperire inegală în timp (arhiva are goluri, fluxul RSS acoperă doar ultimele zile). O trăsătură care
 # spune doar „există știri” devine un ceas („suntem în ultimele zile”), iar modelul învață direcția acelor zile, nu
@@ -598,7 +598,7 @@ def _pe_mijloc(d: pd.DataFrame, e: pd.DataFrame, voci: list, S: np.ndarray, fwd_
 
 
 def studiu_oof(data: pd.DataFrame, y, w, oos_all: dict, test_folds: list, horizon: int, bar: int,
-               spreads: dict | None = None, mids: pd.DataFrame | None = None) -> dict:
+               spreads: dict | None = None, mids: pd.DataFrame | None = None, intarziere: int = 0) -> dict:
     """Frontiera frecvență–avantaj și calitatea calibrării pe predicțiile nevăzute ale experților de preț.
     data: rândurile antrenării (ts, symbol, fwd; opțional fund); oos_all: expert -> predicții brute nevăzute (NaN în rest);
     test_folds: măștile pliurilor de test, în ordine cronologică. Nimic din pliul j nu intră în calibrarea pliului j."""
@@ -678,10 +678,19 @@ def studiu_oof(data: pd.DataFrame, y, w, oos_all: dict, test_folds: list, horizo
            "nota": "calibrare onestă (pliul j calibrat pe pliurile anterioare), 5 voci de preț cu ponderi egale; măsură, nu filtru"}
     if mids is not None and len(mids):
         try:
-            fm = _fwd_mijloc(d["ts"].to_numpy(), d["symbol"].to_numpy(), mids, horizon, bar)
+            # aceeași fereastră ca eticheta (`fwd` pornește de la bara ts + `intarziere`; M1: antrenarea dă 1), ca să
+            # difere doar sursa prețului
+            d0 = int(intarziere) * int(bar)
+            fm = _fwd_mijloc(d["ts"].to_numpy() + d0, d["symbol"].to_numpy(), mids, horizon, bar)
             e["fwd_mid"] = pd.Series(fm, index=d.index).reindex(e.index).to_numpy(float)
             pm = _pe_mijloc(d, e, voci, S, fm, bar)
             if pm:
+                # și de la mijlocul barei deciziei (execuția simulării pornește de la mijlocul de atunci)
+                f0 = _fwd_mijloc(d["ts"].to_numpy(), d["symbol"].to_numpy(), mids, horizon, bar)
+                k0 = np.isfinite(f0)
+                pm["ic_bara_ansamblu_mijloc_de_la_t"] = _rn(_ic_bara(d["ts"].to_numpy()[k0], d["s"].to_numpy(float)[k0],
+                                                                     f0[k0]), 4) if k0.sum() >= 100 else None
+                pm["fereastra"] = f"t+{int(intarziere)} → t+{int(intarziere) + int(horizon)} (ca eticheta)"
                 out["pe_mijloc"] = pm
         except Exception as ex:  # o măsură: nu oprește antrenarea
             out["pe_mijloc"] = {"eroare": str(ex)}
@@ -695,6 +704,12 @@ PH_DELTA, PH_LAMBDA = 0.005, 2.5  # detectorul Page-Hinkley pentru „piața s-a
 
 
 # ---------------- statistici de validare ----------------
+def purjare_ms(horizon: int, bar: int = 3_600_000) -> int:
+    """Cât se scoate din antrenare înaintea fiecărei perioade de test: eticheta unui rând de la ts se termină la
+    ts + (orizont + întârzierea etichetei) bare (M1, rularea 25), deci nimic din test nu ajunge în antrenare."""
+    return (int(horizon) + int(INTARZIERE_ETICHETA)) * int(bar)
+
+
 def sharpe(x: np.ndarray) -> float:
     x = np.asarray(x, float)
     x = x[~np.isnan(x)]
@@ -763,6 +778,348 @@ def _combina(voices: pd.DataFrame, w: dict):
     return wv, tot, comb, agree
 
 
+# [AI] R8 (Cosmin, 9.12 10:35): „Greșești o zi, două, trei, dar poate strategia nu s-a putut aplica în zilele acelea.”
+# Precizia fiecărei voci se ține pe CONTEXT (regimul, BTC pe 24 h urcă/scade/lateral, volatilitatea pieței în bară, cu/fără
+# știre, clasa, ora), cu contracție spre media vocii (n / (n + 30)), și se reverifică la fiecare bară. Ce se măsoară e
+# precizia RELATIVĂ: abaterea vocii de la media ei pe bară față de abaterea pieței de la mediana barei, pe mijloc/mark.
+# Direcția comună (toate vocile de preț spun „scade”) nu se poate corecta prin ponderi (rularea 18; 9.12: ansamblul spune
+# „sus” în 0% din cazuri cu orice ponderi) — de aceea nivelul ansamblului rămâne exact cel de acum, iar contextul mută doar
+# partea care ALEGE piețele (cine urcă mai mult / scade mai mult decât restul): valorile semnalului de acum (nivel, tărie,
+# câte piețe trec orice prag — deci și pozițiile de studiu) rămân aceleași, doar se dau piețelor în ordinea din context.
+# Walk-forward pe 44 de bare live (6–9.12, fiecare bară cu precizia doar din rezultatele cunoscute atunci): IC -0,042 →
+# -0,033, direcția 51,4% = 51,4%, net virtual -64,0 → -63,5 pb; DAR cea mai bună piață lichidă pe fiecare latură (ce aleg
+# tranzacțiile de învățare) iese mai slab: LONG -13 → -35 pb, SHORT -2 → -39 pb. Nedovedit → „combinația se alege pe date
+# nevăzute” (R8): ordinea din context se salvează ca umbră („ansamblu_context”), se verifică după 6 h ca orice predicție,
+# iar poarta o trece în decizie numai când bate decizia de acum pe ultimele 7 zile verificate (IC, t ajustat pentru
+# suprapunerea de 6 h ≥ 2, cel puțin 48 de bare, net virtual cel puțin egal). Poarta se reverifică la fiecare bară.
+CTX_DIMS = ("regim", "btc", "vol", "stiri", "clasa", "ora")
+CTX_K = 30.0          # contracție: cu puține exemple, contextul spune ce spune vocea în general
+CTX_ETA = 20.0        # cât mută precizia relativă ponderea abaterii: 0,45 → ×0,37; 0,55 → ×2,7
+CTX_ZILE = 14         # fereastra de precizie
+CTX_MIN_BARE = 12     # sub atâtea bare verificate, contextul nu schimbă nimic
+CTX_BTC = "BTC/USD:USD"
+CTX_BAR = 3_600_000
+VOCE_CONTEXT = "ansamblu_context"   # umbra R8 în `predictions`
+VOCE_SIMPLU = "ansamblu_simplu"     # decizia fără context, salvată doar cât timp poarta e deschisă (comparația continuă)
+POARTA_BARE = 48
+POARTA_T = 2.0
+POARTA_ZILE = 7
+
+
+def _ctx_btc(r24) -> str:
+    try:
+        r = float(r24)
+    except Exception:
+        return "lateral"
+    if not np.isfinite(r):
+        return "lateral"
+    return "urca" if r > 0.01 else ("scade" if r < -0.01 else "lateral")
+
+
+def _ctx_ora(ts_ms) -> str:
+    h = (int(ts_ms) // 3_600_000) % 24
+    return "asia" if h < 8 else ("europa" if h < 16 else "america")
+
+
+def _ctx_vol(vol: pd.Series) -> pd.Series:
+    """Terțila volatilității pe 24 h în bară (rang între piețele aceleiași bare)."""
+    v = pd.to_numeric(vol, errors="coerce").fillna(0.0)
+    if len(v) == 0:
+        return pd.Series(dtype=object)
+    q = (v.rank(method="first") - 0.5) / len(v)
+    return pd.Series(np.where(q < 1 / 3, "mica", np.where(q < 2 / 3, "medie", "mare")), index=v.index)
+
+
+def _ctx_df(ts_ms, regim, btc_r24, vol: pd.Series, stiri: pd.Series, clasa: pd.Series) -> pd.DataFrame:
+    idx = vol.index
+    rg = str(int(regim)) if regim is not None and regim == regim else "-1"
+    return pd.DataFrame({"regim": rg, "btc": _ctx_btc(btc_r24), "vol": _ctx_vol(vol).values,
+                         "stiri": np.where(pd.to_numeric(stiri, errors="coerce").fillna(0.0).values != 0, "cu", "fara"),
+                         "clasa": pd.Series(clasa, index=idx).fillna("crypto").astype(str).values,
+                         "ora": _ctx_ora(ts_ms)}, index=idx)
+
+
+def precizie_context(store, t_ms: int, clase: dict = None, horizon: int = 6, bar: int = CTX_BAR,
+                     zile: int = CTX_ZILE) -> dict:
+    """Precizia relativă a fiecărei voci cu vot, pe context, din predicțiile al căror rezultat se știa la `t_ms`
+    (ts + orizont ≤ t). Doar trecutul. Întoarce {"bare", "voci": {voce: {"g", "n", "dims": {dim: {categorie: p}}}}}."""
+    t_ms, bar = int(t_ms), int(bar)
+    voci_vot = [v for v in VOCI if v not in FARA_VOT_ORAR]
+    p = store.df("SELECT ts, symbol, voice, signal, horizon, realized, regime FROM predictions WHERE evaluated=1 "
+                 "AND realized IS NOT NULL AND horizon=? AND ts >= ? AND ts + horizon * ? <= ? ORDER BY id",
+                 (int(horizon), t_ms - int(zile) * 86_400_000, bar, t_ms))
+    if p is None or not len(p):
+        return {"bare": 0, "voci": {}}
+    p = p.drop_duplicates(["ts", "symbol", "voice"], keep="first")
+    p = p[p["voice"].isin(voci_vot)]
+    if not len(p):
+        return {"bare": 0, "voci": {}}
+    P = p.pivot_table(index=["ts", "symbol"], columns="voice", values="signal", aggfunc="first").reset_index()
+    u = p.drop_duplicates(["ts", "symbol"])[["ts", "symbol", "realized", "regime"]]
+    mid, mark, _ = _preturi_fara_salt(store, int(u["ts"].min()), t_ms)
+    y, _ = _fwd_fara_salt(u["ts"].to_numpy(dtype="int64"), u["symbol"].to_numpy(), u["realized"].to_numpy(float),
+                          mid, mark, int(horizon), bar)
+    u = u.assign(y=y)
+    P = P.merge(u[["ts", "symbol", "y", "regime"]], on=["ts", "symbol"], how="left")
+    for v in voci_vot:
+        P[v] = pd.to_numeric(P[v], errors="coerce").fillna(0.0) if v in P else 0.0
+    P = P[np.isfinite(P["y"]) & (P["y"] != 0)]
+    if not len(P):
+        return {"bare": 0, "voci": {}}
+    # contextul fiecărei (bare, piețe), calculat ca la decizie: BTC pe 24 h și volatilitatea pe 24 h din lumânări
+    c = store.df("SELECT symbol, ts, c FROM candles WHERE ts BETWEEN ? AND ?",
+                 (int(P["ts"].min()) - 30 * bar, int(P["ts"].max())))
+    W = c.pivot_table(index="ts", columns="symbol", values="c", aggfunc="last") if c is not None and len(c) else pd.DataFrame()
+    if len(W):
+        W = W.reindex(np.arange(int(W.index.min()), int(W.index.max()) + 1, bar))
+        lc = np.log(W.astype(float))
+        vol24 = lc.diff().rolling(24, min_periods=12).std()
+        btc = lc[CTX_BTC].diff(24) if CTX_BTC in lc else pd.Series(np.nan, index=lc.index)
+        vv = vol24.stack(future_stack=True)
+        P["vol24"] = vv.reindex(pd.MultiIndex.from_arrays([P["ts"].to_numpy(dtype="int64"), P["symbol"].to_numpy()])).to_numpy()
+        P["btc_r24"] = P["ts"].map(btc)
+    else:
+        P["vol24"], P["btc_r24"] = np.nan, np.nan
+    clase = clase or {}
+    parti = []
+    for t, g in P.groupby("ts"):
+        cx = _ctx_df(t, g["regime"].iloc[0], g["btc_r24"].iloc[0], g["vol24"], g["stiri"],
+                     g["symbol"].map(clase))
+        parti.append(cx)
+    P = P.join(pd.concat(parti).add_prefix("cx_"))
+    out = {"bare": int(P["ts"].nunique()), "voci": {}}
+    for v in voci_vot:
+        x = P if v not in TAC_LA_ZERO else P[P[v] != 0]
+        if not len(x):
+            continue
+        dv = x[v] - x.groupby("ts")[v].transform("mean")
+        dy = x["y"] - x.groupby("ts")["y"].transform("median")
+        m = (dv.abs() > 1e-9) & (dy != 0)
+        if not m.any():
+            continue
+        h = (np.sign(dv[m]) == np.sign(dy[m])).astype(float)
+        n = int(m.sum())
+        g0 = float((h.sum() + CTX_K * 0.5) / (n + CTX_K))
+        sub = x[m].assign(h=h)
+        dims = {}
+        for d in CTX_DIMS:
+            a = sub.groupby("cx_" + d)["h"].agg(["sum", "count"])
+            dims[d] = {str(k): float((r["sum"] + CTX_K * g0) / (r["count"] + CTX_K)) for k, r in a.iterrows()}
+        out["voci"][v] = {"g": g0, "n": n, "dims": dims}
+    return out
+
+
+def _combina_context(voices: pd.DataFrame, w: dict, tab: dict, ctx: pd.DataFrame, eta: float = CTX_ETA, syms=None):
+    """Ca `_combina`, dar partea care alege piețele (abaterea fiecărei voci de la media ei pe bară) e ponderată și cu
+    precizia relativă a vocii în contextul fiecărei piețe; rezultatul dă doar ORDINEA piețelor, valorile sunt cele din
+    `_combina`. Folosită la decizie și la reluarea barei (aceleași operații)."""
+    wv, tot, comb, agree = _combina(voices, w)
+    if not tab or ctx is None or not len(voices):
+        return wv, tot, comb, agree
+    nivel = pd.Series(0.0, index=voices.index)
+    num = pd.Series(0.0, index=voices.index)
+    den = pd.Series(0.0, index=voices.index)
+    for v in VOCI:
+        s = pd.to_numeric(voices[v], errors="coerce").fillna(0.0)
+        act = wv[v] > 0
+        mv = float(s[act].mean()) if act.any() else 0.0
+        nivel = nivel + wv[v] * mv
+        t = tab.get(v)
+        if t:
+            g0 = float(t["g"])
+            dev = pd.Series(0.0, index=voices.index)
+            for d in CTX_DIMS:
+                dev = dev + (ctx[d].map(t["dims"].get(d, {})).astype(float).fillna(g0) - g0)
+            a = g0 + dev / len(CTX_DIMS)
+        else:
+            a = pd.Series(0.5, index=voices.index)
+        w2 = wv[v] * np.exp(float(eta) * (a - 0.5))
+        num = num + w2 * (s - mv)
+        den = den + w2
+    comb2 = nivel / tot + num / den.replace(0.0, 1.0)
+    # ordinea din context, valorile de acum: aceleași valori ale semnalului, date piețelor în ordinea din context
+    # (egalitățile se rup după simbol, ca reluarea să iasă identic indiferent de ordinea rândurilor)
+    chei = np.asarray(syms if syms is not None else voices.index).astype(str)
+    o = np.lexsort((chei, comb2.to_numpy(float)))
+    val = np.empty(len(o))
+    val[o] = np.sort(comb.to_numpy(float))
+    comb3 = pd.Series(val, index=voices.index)
+    agree3 = sum((np.sign(voices[v]) == np.sign(comb3)) & (voices[v].abs() > 0.1) & (wv[v] > 0) for v in VOCI)
+    return wv, tot, comb3, agree3
+
+
+def poarta_context(store, now_ms: int, bar: int = CTX_BAR, horizon: int = 6, zile: int = POARTA_ZILE) -> dict:
+    """R8: ordinea din context (umbra) față de decizia fără context, pe aceleași bare verificate (ts + orizont ≤ acum),
+    pe mijloc/mark. Deschisă = cel puțin 48 de bare, IC mai mare cu t ajustat ≥ 2 și net virtual cel puțin egal."""
+    now_ms, bar = int(now_ms), int(bar)
+    out = {"deschisa": False, "bare": 0, "regula": f"≥ {POARTA_BARE} bare verificate în {zile} zile, IC context > IC "
+           f"decizie cu t ajustat (suprapunere {horizon} h) ≥ {POARTA_T:g}, net virtual context ≥ decizie"}
+    p = store.df("SELECT ts, symbol, voice, signal, realized FROM predictions WHERE evaluated=1 AND realized IS NOT NULL "
+                 "AND voice IN ('ansamblu', ?, ?) AND horizon=? AND ts >= ? AND ts + horizon * ? <= ? ORDER BY id",
+                 (VOCE_CONTEXT, VOCE_SIMPLU, int(horizon), now_ms - int(zile) * 86_400_000, bar, now_ms))
+    if p is None or not len(p) or VOCE_CONTEXT not in set(p["voice"]):
+        return out
+    p = p.drop_duplicates(["ts", "symbol", "voice"], keep="first")
+    P = p.pivot_table(index=["ts", "symbol"], columns="voice", values="signal", aggfunc="first")
+    simplu = P[VOCE_SIMPLU] if VOCE_SIMPLU in P else pd.Series(np.nan, index=P.index)
+    P = P.assign(simplu=simplu.fillna(P["ansamblu"]) if "ansamblu" in P else simplu, ctx=P[VOCE_CONTEXT])
+    P = P.dropna(subset=["simplu", "ctx"]).reset_index()
+    if not len(P):
+        return out
+    u = p.drop_duplicates(["ts", "symbol"]).set_index(["ts", "symbol"])["realized"]
+    P["realized"] = u.reindex(pd.MultiIndex.from_frame(P[["ts", "symbol"]])).to_numpy(float)
+    mid, mark, sp = _preturi_fara_salt(store, int(P["ts"].min()), now_ms)
+    y, _ = _fwd_fara_salt(P["ts"].to_numpy(dtype="int64"), P["symbol"].to_numpy(), P["realized"].to_numpy(float),
+                          mid, mark, int(horizon), bar)
+    spv = np.full(len(P), np.nan)
+    if len(sp):
+        spv = sp.stack(future_stack=True).reindex(pd.MultiIndex.from_frame(P[["ts", "symbol"]])).to_numpy(float)
+    P = P.assign(y=y, sp=np.where(np.isfinite(spv) & (spv >= 0) & (spv < 0.2), spv, SPREAD_VIRTUAL))
+    P = P[np.isfinite(P["y"]) & (P["y"] != 0)]
+    ic_s, ic_c = [], []
+    for _, g in P.groupby("ts"):
+        if len(g) < MIN_RANG or g["y"].nunique() < 2:
+            continue
+        a, b = g["simplu"].rank().corr(g["y"].rank()), g["ctx"].rank().corr(g["y"].rank())
+        if a == a and b == b:
+            ic_s.append(a)
+            ic_c.append(b)
+
+    def _net(col):
+        x = P[P[col].abs() > PRAG_DIRECTIE]
+        if not len(x):
+            return None
+        return float(np.mean(np.sign(x[col]) * np.expm1(x["y"]) * 1e4 - COST_VIRTUAL_PB - x["sp"] * 1e4))
+    n = len(ic_s)
+    out["bare"] = n
+    if n == 0:
+        return out
+    d = np.asarray(ic_c) - np.asarray(ic_s)
+    sd = float(np.std(d, ddof=1)) if n > 1 else float("nan")
+    t_adj = float(np.mean(d) / (sd / math.sqrt(max(n / float(horizon), 1.0)))) if sd and sd == sd and sd > 0 else 0.0
+    ns, nc = _net("simplu"), _net("ctx")
+    out.update({"ic_decizie": _rn(float(np.mean(ic_s)), 4), "ic_context": _rn(float(np.mean(ic_c)), 4),
+                "t_ajustat": _rn(t_adj, 2), "net_decizie_pb": _rn(ns, 1), "net_context_pb": _rn(nc, 1)})
+    out["deschisa"] = bool(n >= POARTA_BARE and t_adj >= POARTA_T and ns is not None and nc is not None and nc >= ns)
+    return out
+
+
+# ---------- [AI] R2: rețeaua concurează cu E_net la alegerea intrărilor de învățare ----------
+# Rețeaua care crește singură (`neuronal.py`) prezice randamentul pe 6 h față de restul pieței. Pe cele 14 zile nevăzute
+# la antrenare (25.11 → 9.12), IC-ul ei pe toate piețele e +0,106 pe închidere și +0,012 pe mijloc (89% salt bid/ask);
+# pe piețele tranzacționabile, +0,024 pe mijloc (t 0,78), iar cincimea cea mai LONG rămâne cu 14,8 pb sub cea mai SHORT.
+# Pe cele 61 de bare live (6.12 19:00 → 9.12 07:00), aceleași piețe eligibile ca la învățare, pe mijloc, după cost:
+# alegerea E_net LONG +16,8 / SHORT +81,1 pb; alegerea rețelei LONG −39,2 / SHORT −212,9 pb (alege monedele cele mai
+# volatile: RIVER, MUBARAK). Cifrele NU o arată încă, deci rețeaua nu alege. Ca să poată intra când o arată: la fiecare
+# bară, pe aceleași piețe eligibile, se salvează alegerea E_net și alegerea rețelei pe fiecare latură (`retea_invatare`),
+# se verifică după 6 h pe mijloc, iar poarta lasă rețeaua să aleagă piața intrărilor de învățare numai cu ≥ 48 de bare
+# verificate în 7 zile și diferența (rețea − E_net) cu t ajustat pentru suprapunerea de 6 h ≥ 2. Latura rămâne cea din U1.
+RETEA_TABEL = "retea_invatare"
+RETEA_SCHEMA = ("CREATE TABLE IF NOT EXISTS retea_invatare (ts INTEGER, latura INTEGER, sursa TEXT, symbol TEXT, "
+                "scor REAL, spread REAL, eligibile INTEGER, PRIMARY KEY (ts, latura, sursa))")
+RETEA_VARSTA_BARE = 2      # prezicerea rețelei e folosită cel mult 2 bare după ce a fost făcută
+RETEA_MIN_PIETE = 10       # sub atâtea piețe eligibile cu prezicere, rețeaua nu alege și nu se compară
+RETEA_POARTA_BARE = 48
+RETEA_POARTA_T = 2.0
+RETEA_POARTA_ZILE = 7
+
+
+def retea_predictii(store, newest_ts: int, bar: int = 3_600_000) -> tuple[dict, int | None]:
+    """Ultima prezicere a rețelei făcută pentru bara `newest_ts` sau cel mult RETEA_VARSTA_BARE bare înainte (fără
+    viitor: ts ≤ bara de acum). Întoarce ({piață: prezicere}, ts) sau ({}, None)."""
+    if newest_ts is None or not _tabel_exista(store, "neuronal_pred"):
+        return {}, None
+    newest_ts, bar = int(newest_ts), int(bar)
+    r = store.query("SELECT MAX(ts) FROM neuronal_pred WHERE ts <= ? AND ts >= ?",
+                    (newest_ts, newest_ts - RETEA_VARSTA_BARE * bar))
+    t = r[0][0] if r and r[0] else None
+    if t is None:
+        return {}, None
+    out = {}
+    for sym, p in store.query("SELECT symbol, pred FROM neuronal_pred WHERE ts = ?", (int(t),)):
+        try:
+            p = float(p)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(p):
+            out[str(sym)] = p
+    return out, int(t)
+
+
+def ordine_retea(d: pd.DataFrame, preds: dict, side: int) -> pd.DataFrame:
+    """Piețele eligibile care au prezicere, în ordinea rețelei pe latura `side` (LONG: prezicerea cea mai mare întâi)."""
+    if d is None or not len(d) or not preds:
+        return d.iloc[0:0] if d is not None else pd.DataFrame()
+    x = d.assign(_retea=d["symbol"].map(preds).astype(float))
+    x = x[np.isfinite(x["_retea"].to_numpy(dtype=float))]
+    return x.sort_values("_retea", ascending=(int(side) < 0), kind="stable")
+
+
+def inregistreaza_umbra_retea(store, ts: int, d: pd.DataFrame, preds: dict) -> int:
+    """O dată pe bară (INSERT OR IGNORE): pe fiecare latură, piața aleasă de E_net și cea aleasă de rețea, din ACELEAȘI
+    piețe eligibile pentru învățare (coloanele symbol, e_long_pb, e_short_pb, _sp). Întoarce câte rânduri a scris."""
+    if d is None or not len(d) or "e_long_pb" not in d or "e_short_pb" not in d:
+        return 0
+    cu = ordine_retea(d, preds, 1)
+    if len(cu) < RETEA_MIN_PIETE:
+        return 0
+    store.execute(RETEA_SCHEMA)
+    rows = []
+    for side, col in ((1, "e_long_pb"), (-1, "e_short_pb")):
+        e = d.sort_values(col, ascending=False, kind="stable").iloc[0]
+        r = ordine_retea(d, preds, side).iloc[0]
+        for sursa, x, scor in (("e_net", e, float(e[col])), ("retea", r, float(r["_retea"]))):
+            sp = float(x["_sp"]) if "_sp" in x and x["_sp"] == x["_sp"] else None
+            rows.append((int(ts), int(side), sursa, str(x["symbol"]), scor, sp, int(len(d))))
+    store.executemany("INSERT OR IGNORE INTO retea_invatare (ts, latura, sursa, symbol, scor, spread, eligibile) "
+                      "VALUES (?,?,?,?,?,?,?)", rows)
+    return len(rows)
+
+
+def poarta_retea(store, now_ms: int, bar: int = 3_600_000, horizon: int = 6, zile: int = RETEA_POARTA_ZILE) -> dict:
+    """R2: alegerea rețelei față de alegerea E_net, pe aceleași bare și laturi verificate (ts + orizont ≤ acum), pe
+    mijloc (altfel mark), după cost (16 pb + spreadul de la intrare). Deschisă = ≥ 48 de bare și diferența medie pe bară
+    (rețea − E_net) cu t ajustat pentru suprapunerea de `horizon` ore ≥ 2."""
+    now_ms, bar = int(now_ms), int(bar)
+    out = {"deschisa": False, "bare": 0,
+           "regula": f"≥ {RETEA_POARTA_BARE} bare verificate în {zile} zile, alegerea rețelei − alegerea E_net (pe mijloc, "
+                     f"după cost) cu t ajustat (suprapunere {horizon} h) ≥ {RETEA_POARTA_T:g}"}
+    if not _tabel_exista(store, RETEA_TABEL):
+        return out
+    q = store.df("SELECT ts, latura, sursa, symbol, scor, spread FROM retea_invatare WHERE ts >= ? AND ts + ? <= ?",
+                 (now_ms - int(zile) * 86_400_000, int(horizon) * bar, now_ms))
+    if q is None or not len(q):
+        return out
+    mid, mark, _ = _preturi_fara_salt(store, int(q["ts"].min()), now_ms)
+    y, _ = _fwd_fara_salt(q["ts"].to_numpy(dtype="int64"), q["symbol"].to_numpy(), np.full(len(q), np.nan),
+                          mid, mark, int(horizon), bar)
+    sp = pd.to_numeric(q["spread"], errors="coerce").to_numpy(dtype=float)
+    sp = np.where(np.isfinite(sp) & (sp >= 0) & (sp < 0.2), sp, SPREAD_VIRTUAL)
+    q = q.assign(net=q["latura"].to_numpy(dtype=float) * np.expm1(y) * 1e4 - COST_VIRTUAL_PB - sp * 1e4)
+    q = q[np.isfinite(q["net"])]
+    w = q.pivot_table(index=["ts", "latura"], columns="sursa", values="net", aggfunc="first")
+    if "e_net" not in w or "retea" not in w:
+        return out
+    w = w.dropna(subset=["e_net", "retea"])
+    if not len(w):
+        return out
+    pe_bara = (w["retea"] - w["e_net"]).groupby(level="ts").mean()
+    n = int(len(pe_bara))
+    sd = float(pe_bara.std(ddof=1)) if n > 1 else float("nan")
+    t_adj = float(pe_bara.mean() / (sd / math.sqrt(max(n / float(horizon), 1.0)))) if sd == sd and sd > 0 else 0.0
+    lat = {}
+    for side, nume in ((1, "long"), (-1, "short")):
+        x = w.xs(side, level="latura") if side in set(w.index.get_level_values("latura")) else None
+        if x is not None and len(x):
+            lat[nume] = {"n": int(len(x)), "e_net_pb": _rn(float(x["e_net"].mean()), 1),
+                         "retea_pb": _rn(float(x["retea"].mean()), 1),
+                         "retea_mai_buna_pct": _rn(100.0 * float((x["retea"] > x["e_net"]).mean()), 1)}
+    out.update({"bare": n, "net_e_net_pb": _rn(float(w["e_net"].mean()), 1), "net_retea_pb": _rn(float(w["retea"].mean()), 1),
+                "dif_pb": _rn(float(pe_bara.mean()), 1), "t_ajustat": _rn(t_adj, 2), "pe_latura": lat})
+    out["deschisa"] = bool(n >= RETEA_POARTA_BARE and t_adj >= RETEA_POARTA_T)
+    return out
+
+
 class Brain:
     _save_lock = threading.Lock()
 
@@ -800,6 +1157,14 @@ class Brain:
         self.stare_pastrata = False  # True: trăsăturile s-au schimbat, modelele se reantrenează, învățarea vocilor a rămas
         self._ponderi_bara = None   # ponderile ultimei decizii complete (se salvează odată cu predicțiile barei)
         self.reluare = {}           # reluarea deciziei pe ultimele bare salvate: câte piețe ies identic
+        self.context_voci = {}      # [AI] R8: precizia relativă a vocilor pe context (o dată pe bară, la decizie)
+        self._ctx_ts = None
+        self._ctx_tab = None
+        self._clase = {}
+        self.context_poarta = {}    # R8: ordinea din context intră în decizie doar cu poarta deschisă (date nevăzute)
+        self._poarta_bara = None
+        self.retea_poarta = {}      # [AI] R2: rețeaua alege piața intrărilor de învățare doar cu poarta deschisă
+        self._retea_bara = None
         self._reluare_bara = None
         try:
             self.store.execute(TABEL_PONDERI)
@@ -879,7 +1244,7 @@ class Brain:
         times = np.sort(data["ts"].unique())
         k = 4
         edges = np.linspace(0, len(times), k + 1).astype(int)
-        embargo = horizon * bar
+        embargo = purjare_ms(horizon, bar)   # M1: eticheta ține până la ts + (orizont + 1) bare
         folds = []
         for f in range(1, k):
             t_start, t_end = times[edges[f]], times[min(edges[f + 1], len(times)) - 1]
@@ -935,7 +1300,7 @@ class Brain:
             sp = self.store.df("SELECT symbol, spread FROM inregistrari WHERE spread >= 0")
             sp = sp.groupby("symbol")["spread"].median().astype(float).to_dict() if len(sp) else {}
             self.studiu_oof = studiu_oof(data, y.values, w.values, oos_all, [te for _, te in folds], horizon, bar, sp,
-                                         self._mijloace(int(data["ts"].min())))
+                                         self._mijloace(int(data["ts"].min())), INTARZIERE_ETICHETA)
         except Exception as e:
             self.studiu_oof = {"eroare": str(e)}
         prev = self.store.query("SELECT COUNT(*) FROM models")[0][0]
@@ -1001,7 +1366,8 @@ class Brain:
         self._save()
         return {"ok": True, "versiune": new_version, "status": status, "auc": res["ml"]["auc"],
                 "sharpe": {n: r["sr"] for n, r in res.items()}, "dsr": {n: r["dsr"] for n, r in res.items()},
-                "validat": self.validated, "randuri": len(data), "cel_mai_bun": best, "tac": sarite}
+                "validat": self.validated, "randuri": len(data), "cel_mai_bun": best, "tac": sarite,
+                "eticheta": f"ln(c[t+{INTARZIERE_ETICHETA + horizon}] / c[t+{INTARZIERE_ETICHETA}])"}
 
     # ---------- predicțiile experților pe barele de acum ----------
     def voices(self, rows: pd.DataFrame, kronos_signals: dict = None, long_signals: dict = None) -> pd.DataFrame:
@@ -1075,7 +1441,20 @@ class Brain:
 
     def decide(self, voices: pd.DataFrame, horizon: int, regime=None) -> pd.DataFrame:
         w = self.current_weights(regime)
+        cx = None
+        if len(voices) >= MIN_RANG:  # R8: contextul se aplică doar pe decizia completă a barei (media pe bară are sens)
+            try:
+                cx = self._context_decizie(voices, regime, horizon)
+            except Exception as e:
+                self.context_voci = {**(self.context_voci or {}), "eroare": str(e)}
+                cx = None
         wv, tot, comb, agree = _combina(voices, w)
+        comb_simplu, comb_ctx = comb, None
+        aplicat = False
+        if cx is not None:
+            _, _, comb_ctx, agree_ctx = _combina_context(voices, w, cx[0], cx[1], CTX_ETA, voices["symbol"].to_numpy())
+            if (self.context_poarta or {}).get("deschisa"):  # dovedit pe date nevăzute: ordinea din context decide
+                comb, agree, aplicat = comb_ctx, agree_ctx, True
         if len(voices) >= MIN_RANG:  # decizia completă a barei: ponderile ei se salvează cu predicțiile (reluare exactă)
             try:
                 ts_bara = int(pd.to_numeric(voices["ts"], errors="coerce").max())
@@ -1083,19 +1462,61 @@ class Brain:
                 ts_bara = None
             self._ponderi_bara = {"ts": ts_bara, "regim": regime, "ponderi": {v: float(w.get(v, 0.0)) for v in VOCI},
                                   "jumatate": bool(self.struggling), "versiune": int(self.version)}
+            if aplicat:  # tot ce trebuie ca reluarea să refacă exact aceeași medie
+                self._ponderi_bara["context"] = {
+                    "eta": CTX_ETA, "tab": cx[0],
+                    "piete": {str(sym): [str(cx[1].at[i, d]) for d in CTX_DIMS if d != "stiri"]
+                              for i, sym in zip(voices.index, voices["symbol"])}}
         # umbra „rang”: aceleași ponderi, vocile de preț cu ordinea dintre piețe păstrată (nu decide nimic încă)
         comb_r = sum(voices[v + "_rang"] * wv[v] if (v + "_rang") in voices else voices[v] * wv[v] for v in VOCI) / tot
         d = voices.copy()
         d["semnal"] = comb.clip(-1, 1)
         d["semnal_rang"] = comb_r.clip(-1, 1)
         d["consens"] = agree
+        # R8: umbra (ordinea din context) și, cu poarta deschisă, decizia fără context — ambele verificate după 6 h
+        d["semnal_context"] = comb_ctx.clip(-1, 1) if comb_ctx is not None else np.nan
+        d["semnal_simplu"] = comb_simplu.clip(-1, 1) if aplicat else np.nan
         vol_h = d["vol24"].fillna(0.01) * math.sqrt(horizon)
         d["miscare_asteptata"] = d["semnal"].abs() * d["mag"] * vol_h * 0.5 * self.calib
         d["miscare_rang"] = d["semnal_rang"].abs() * d["mag"] * vol_h * 0.5 * self.calib
+        for col in ("semnal_context", "semnal_simplu"):
+            d["miscare_" + col[7:]] = d[col].abs() * d["mag"] * vol_h * 0.5 * self.calib
         if self.struggling:
             d["semnal"] *= 0.5
             d["semnal_rang"] *= 0.5
+            d["semnal_context"] *= 0.5
+            d["semnal_simplu"] *= 0.5
         return d.sort_values("semnal", key=lambda s: -s.abs()).reset_index(drop=True)
+
+    def _context_decizie(self, voices: pd.DataFrame, regime, horizon: int):
+        """(tabelul de precizie pe context, contextul fiecărei piețe acum) sau None când nu sunt destule bare verificate.
+        Tabelul se reface o dată pe bară, doar din rezultatele cunoscute la închiderea barei."""
+        ts_bara = int(pd.to_numeric(voices["ts"], errors="coerce").max())
+        if "clasa" in voices:
+            self._clase.update({str(a): str(b) for a, b in zip(voices["symbol"], voices["clasa"]) if b == b})
+        if self._ctx_ts != ts_bara:
+            self._ctx_tab = precizie_context(self.store, ts_bara, self._clase, int(horizon))
+            self._ctx_ts = ts_bara
+            self.context_voci = {"bara": ts_bara, "bare_verificate": int(self._ctx_tab.get("bare", 0)),
+                                 "calculat": int(self._ctx_tab.get("bare", 0)) >= CTX_MIN_BARE, "eta": CTX_ETA,
+                                 "k": CTX_K, "zile": CTX_ZILE,
+                                 "voci": {v: {"precizie_relativa_pct": round(100 * t["g"], 1), "n": t["n"],
+                                              "context": {d: {k: round(100 * x, 1) for k, x in dd.items()}
+                                                          for d, dd in t["dims"].items()}}
+                                          for v, t in self._ctx_tab.get("voci", {}).items()}}
+        tab = self._ctx_tab or {}
+        if int(tab.get("bare", 0)) < CTX_MIN_BARE or not tab.get("voci"):
+            return None
+        r = self.store.query("SELECT ts, c FROM candles WHERE symbol=? AND ts IN (?, ?)",
+                             (CTX_BTC, ts_bara, ts_bara - 24 * CTX_BAR))
+        px = {int(a): float(b) for a, b in r} if r else {}
+        btc = math.log(px[ts_bara] / px[ts_bara - 24 * CTX_BAR]) if len(px) == 2 and all(px.values()) else float("nan")
+        cl = voices["clasa"] if "clasa" in voices else voices["symbol"].map(self._clase)
+        ctx = _ctx_df(ts_bara, regime, btc, voices["vol24"] if "vol24" in voices else pd.Series(0.0, index=voices.index),
+                      voices["stiri"] if "stiri" in voices else pd.Series(0.0, index=voices.index), cl)
+        self.context_voci["acum"] = {"regim": str(ctx["regim"].iloc[0]), "btc": str(ctx["btc"].iloc[0]),
+                                     "ora": str(ctx["ora"].iloc[0])}
+        return tab["voci"], ctx
 
     def risk_scale(self) -> float:
         s = 1.0
@@ -1121,6 +1542,11 @@ class Brain:
             if sr is not None and sr == sr and sr != 0:  # umbra, evaluată la fel după 6 ore (nu intră în ponderi)
                 rows.append((int(r.ts), r.symbol, VOCE_RANG, horizon, float(sr),
                              float(np.sign(sr) * getattr(r, "miscare_rang", 0.0)), float(r.c), rg))
+            for col, voce in (("semnal_context", VOCE_CONTEXT), ("semnal_simplu", VOCE_SIMPLU)):  # R8
+                sx = getattr(r, col, None)
+                if sx is not None and sx == sx:
+                    rows.append((int(r.ts), r.symbol, voce, horizon, float(sx),
+                                 float(np.sign(sx) * getattr(r, "miscare_" + col[7:], 0.0)), float(r.c), rg))
         if rows:
             # o bară deja salvată nu se scrie a doua oară (repornirea aplicației la aceeași bară o dubla: 7.12, 8.722 de
             # rânduri în plus, bara de 20:00 de 5 ori); prima copie e cea pe care s-a decis la închiderea barei
@@ -1143,8 +1569,11 @@ class Brain:
             return
         rg = pb.get("regim")
         rg = int(rg) if rg is not None and rg == rg else -1
+        ponderi = dict(pb["ponderi"])
+        if pb.get("context"):  # R8: tabelul de context și contextul fiecărei piețe (reluarea refăcută exact)
+            ponderi["_context"] = pb["context"]
         self.store.execute("INSERT OR IGNORE INTO ponderi_decizie VALUES (?,?,?,?,?)",
-                           (int(pb["ts"]), rg, json.dumps(pb["ponderi"]), int(pb["jumatate"]), int(pb["versiune"])))
+                           (int(pb["ts"]), rg, json.dumps(ponderi), int(pb["jumatate"]), int(pb["versiune"])))
         self.store.execute("DELETE FROM ponderi_decizie WHERE ts < ?", (int(pb["ts"]) - ZILE_PONDERI * 86_400_000,))
 
     def reia_ansamblu(self, ts: int) -> dict:
@@ -1154,6 +1583,7 @@ class Brain:
         if not r:
             return {"ts": int(ts), "ponderi_salvate": False}
         w = json.loads(r[0][0])
+        cx = w.pop("_context", None) if isinstance(w, dict) else None
         jumatate = bool(r[0][1])
         p = self.store.df("SELECT symbol, voice, signal FROM predictions WHERE ts=? ORDER BY id", (int(ts),))
         p = p.drop_duplicates(["symbol", "voice"], keep="first")  # prima copie = cea pe care s-a decis
@@ -1162,7 +1592,15 @@ class Brain:
         V = p.pivot(index="symbol", columns="voice", values="signal")
         salvat = pd.to_numeric(V["ansamblu"], errors="coerce").dropna()
         voci = V.reindex(index=salvat.index, columns=VOCI).apply(pd.to_numeric, errors="coerce").fillna(0.0)
-        _, _, comb, _ = _combina(voci, w)
+        if cx:
+            dims = [d for d in CTX_DIMS if d != "stiri"]
+            ctx = pd.DataFrame([cx["piete"].get(str(sym), ["-1", "lateral", "medie", "crypto", "asia"])
+                                for sym in voci.index], index=voci.index, columns=dims)
+            ctx["stiri"] = np.where(voci["stiri"] != 0, "cu", "fara")
+            _, _, comb, _ = _combina_context(voci, w, cx["tab"], ctx, float(cx.get("eta", CTX_ETA)),
+                                             voci.index.to_numpy())
+        else:
+            _, _, comb, _ = _combina(voci, w)
         refacut = comb.clip(-1, 1)
         if jumatate:
             refacut = refacut * 0.5
@@ -1218,6 +1656,18 @@ class Brain:
                                  "ultimele_explicatii": ultimele_explicatii(self.store, 5)}
             except Exception as e:
                 self.directie = {"eroare": str(e)}
+        if self._poarta_bara != now:  # R8, o dată pe bară: ordinea din context bate decizia pe date nevăzute?
+            self._poarta_bara = now
+            try:
+                self.context_poarta = poarta_context(self.store, int(now), int(bar_ms))
+            except Exception as e:
+                self.context_poarta = {"deschisa": False, "eroare": str(e)}
+        if self._retea_bara != now:  # R2, o dată pe bară: alegerea rețelei bate alegerea E_net pe mijloc, după cost?
+            self._retea_bara = now
+            try:
+                self.retea_poarta = poarta_retea(self.store, int(now), int(bar_ms))
+            except Exception as e:
+                self.retea_poarta = {"deschisa": False, "eroare": str(e)}
         new = self.store.df("SELECT id, ts, symbol, voice, signal, expected, realized, regime FROM predictions "
                             "WHERE evaluated=1 AND id > ? ORDER BY ts, id", (self._last_eval_id,))
         if new.empty:
@@ -1328,6 +1778,8 @@ class Brain:
                 "reluare_decizie": self.reluare,
                 "pe_mijloc_live": self.mijloc_live,
                 "directie_voci": self.directie,
+                "context_voci": {**(self.context_voci or {}), "poarta": self.context_poarta},
+                "retea_invatare": self.retea_poarta,
                 "fara_vot_orar": {v: {"pondere_invatata": round(float(self.weights.get(v, 0.0)), 3),
                                       "motiv": "orizont 5 zile, AUC 0,505 pe ani nevăzuți; rămâne în umbră și pentru stres"}
                                   for v in FARA_VOT_ORAR},

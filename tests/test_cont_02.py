@@ -121,12 +121,16 @@ def test_executii_append_only_si_mijloc_absurd():
 
 
 def test_funding_acoperire_identitate():
-    st, b = broker_nou("fa", mijloc=lambda s: {"BTC/USD:USD": 50000.0}.get(s, 2.0))
+    # [CONT] M10/V4: mijlocul urmează cotația (ca în motor, din același ticker); execuția pornește de la el
+    cot = {"BTC/USD:USD": 50000.0, "XRP/USD:USD": 2.0}
+    st, b = broker_nou("fa", mijloc=lambda s: cot.get(s))
     b.open("XRP/USD:USD", 1, 1000, 2.0, 1.8, 2, "test", 50, spread=0.001)
     b.set_hedge("BTC/USD:USD", -0.04, 50000.0, 0.0002)
     b.apply_funding("XRP/USD:USD", 0.0001, 2.0)
     b.apply_funding("BTC/USD:USD", 0.0001, 50000.0)
+    cot["BTC/USD:USD"] = 49000.0
     b.set_hedge("BTC/USD:USD", 0.0, 49000.0, 0.0002)
+    cot["XRP/USD:USD"] = 2.1
     b.close("XRP/USD:USD", 2.1, "test", spread=0.001)
     s, z = azi(st)
     L = z["linii"]
@@ -135,7 +139,7 @@ def test_funding_acoperire_identitate():
     assert abs(suma - L["net_realizat"]) < 0.011 and z["control"]["ok"], (suma, L)
     assert L["finantare"] < 0 and L["acoperire"] > 0, L          # long plătește fundingul; shortul BTC câștigă la scădere
     assert st.query("SELECT COUNT(*) FROM executii WHERE faza='acoperire'")[0][0] == 2
-    assert abs(L["brut_mijloc"] - 1000 * (2.0 - 2.0)) < 0.005, L   # mijlocul fix la 2,0 → brut la mijloc 0
+    assert abs(L["brut_mijloc"] - 1000 * (2.1 - 2.0)) < 0.005, L   # mijlocul 2,0 → 2,1: brut la mijloc 100 USD
     ok("funding + acoperire + execuții: liniile situației însumează exact netul realizat = numerarul")
 
 

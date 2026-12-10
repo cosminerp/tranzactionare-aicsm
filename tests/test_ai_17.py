@@ -92,7 +92,7 @@ def test_intrare_si_ritm():
     # a doua bară, la o oră: nu încă (cel mult una la 3 ore)
     n0 = len(eng.broker.positions)
     eng.trade(dec, eng._cache["candles"])
-    assert len(eng.broker.positions) == n0 and f"{engine_mod.INVATARE_PAS_ORE} h" in str(eng.funnel.get("invatare")), eng.funnel
+    assert len(eng.broker.positions) == n0 and "3 h" in str(eng.funnel.get("invatare")), eng.funnel
     # după 3 ore: a doua intrare, pe cealaltă latură (LONG și SHORT, nu doar direcția modelului)
     _muta_inapoi(eng, 3)
     eng.trade(dec, eng._cache["candles"])
@@ -105,9 +105,9 @@ def test_intrare_si_ritm():
     # ținta pe 24 h: cu 8 intrări în ultimele 24 h nu mai intră nimic
     _muta_inapoi(eng, 3)
     now = int(time.time() * 1000)
-    for i in range(engine_mod.INVATARE_TINTA_ZI - 2):
+    for i in range(6):
         eng.store.execute("INSERT INTO trades (symbol, side, size, leverage, entry_ts, entry, stop, mode, why) "
-                          "VALUES (?,?,?,?,?,?,?,?,?)", ("X/USD:USD", "long", 1, 1, now - 5 * H - i * 60_000, 1, 0.9, "simulare",
+                          "VALUES (?,?,?,?,?,?,?,?,?)", ("X/USD:USD", "long", 1, 1, now - (5 + i) * H, 1, 0.9, "simulare",
                                                           "LONG (crește): test"))
     n0 = len(eng.broker.positions)
     eng.trade(dec, eng._cache["candles"])

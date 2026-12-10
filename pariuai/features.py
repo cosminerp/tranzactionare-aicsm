@@ -16,6 +16,13 @@ MAESTRI = ["tsm_24", "tsm_72", "tsm_168", "tsm_720", "brk20", "brk55", "range_po
            "ema200_d", "fund", "fund_z", "vol_ratio", "mac_vix", "mac_credit_ch", "mac_dolar_ch", "mac_y10_ch",
            "clasa_cod"]
 CLASA_COD = {"crypto": 0, "actiuni": 1, "traditional": 2}
+# M1 (mandatul, punctul 1; [AI] rularea 25): eticheta experților pornește de la închiderea barei URMĂTOARE,
+# fwd = ln(c[t+1+h] / c[t+1]), ca la rețeaua orară (rularea 24). Închiderea barei t e prețul ultimei tranzacții (la bid
+# sau la ask) și apare și în intrări (r1, r3, rsi, ema...); cu eticheta de la c[t], experții învățau „saltul revine”
+# (avantaj care nu există la mijlocul cotației, unde se execută). Pe 30 de zile nevăzute (piețe tranzacționabile, ținta
+# pe mijloc): IC pe mijloc egal (+0,002 → +0,003, media celor 5 experți), Q5 − Q1 pe mijloc −18,9 → −11,0 pb (5/5 mai
+# bine), iar partea din salt dispare din etichetă. Purjarea la antrenare ține cont de bara în plus (brain.purjare_ms).
+INTARZIERE_ETICHETA = 1
 
 
 def _wide_features(W: dict) -> dict:
@@ -130,7 +137,8 @@ def build(candles: pd.DataFrame, classes: dict, horizon: int, news_feat: pd.Data
         for k in mac_cols:
             F[k] = pd.DataFrame(np.nan, index=idx, columns=W["c"].columns)
     if with_target:
-        fwd = np.log(W["c"].shift(-horizon) / W["c"])
+        d = int(INTARZIERE_ETICHETA)
+        fwd = np.log(W["c"].shift(-(horizon + d)) / (W["c"].shift(-d) if d else W["c"]))
         F["fwd"] = fwd
         F["fwd_norm"] = fwd / (F["vol24"] * np.sqrt(horizon)).replace(0, np.nan)
     F["c"] = W["c"]

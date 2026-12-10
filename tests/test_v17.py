@@ -1,6 +1,12 @@
 """Teste pentru îmbunătățirile din 7 decembrie 2026 (v1.7): acoperirea cu BTC, spread real în simulare,
 ținerea pozițiilor până la 24 de bare, anunțul când robotul se oprește aproape de pierderea maximă.
 Rulează: python tests/test_v17.py"""
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")  # Windows: ieșirea prin pipe e cp1252
+    except Exception:
+        pass
 import os
 import shutil
 import sys

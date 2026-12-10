@@ -12,10 +12,17 @@ lui Cosmin chiar a funcționat. Nu schimbă nimic: nici limite, nici poziții, n
   C6 levier           Σ noțional (poziții + acoperire) ≤ capital × levier_global; o poziție ≤ capital × levier × 0,35
   C7 risc_tranzactie  riscul până la stop ≤ capital × risc_pe_tranzactie_pct (toleranță 10% pentru execuție)
   C8 poarta_real      nicio tranzacție pe bani reali (poarta nu s-a deschis)
-  C9 acoperire        pozițiile crypto au acoperire BTC de semn opus (beta 0,3–2, banda 25%); fără acoperire orfană
+  C9 acoperire        acoperirea BTC = ținta motorului (Σ −latură × noțional × beta 600 h, plafon 0,3–2), banda 35%;
+                      fără acoperire orfană; proiectare: o piață cu beta măsurată < 0,15 acoperită cu plafonul de 0,3
+                      adaugă risc BTC în loc să-l scoată (WTIOIL, XAUT în 8–9.12, clasate „crypto” în exchange.py)
+  C10 continuitate    fiecare bară are reconcilierea ei; o fereastră fără bare (aplicația oprită) e marcată lipsă,
+                      fără fill retrospectiv (protocolul, „Cazuri de regresie”); pozițiile rămase deschise în ea, stopurile
+                      depășite și ieșirile întârziate se atribuie ferestrei (C10), nu lui C2/C3
 
 Concluzii: „eficient” (0 excepții), „deficiență” (excepții de funcționare), „deficiență de proiectare” (controlul
-funcționează cum e scris, dar nu acoperă riscul pe care îl promite), „fără populație” (nimic de testat încă).
+funcționează cum e scris, dar nu acoperă riscul pe care îl promite), „fără populație” (nimic de testat încă),
+„dezactivat de Cosmin (demo)” (C4/C5 când limita e ≥ 100%: decizia lui pe simulare, nu o deficiență; cifra arată
+și ce ar fi făcut limitele 3% / 10% pe care le cere poarta pentru bani reali).
 De ce (8.12): riscul declarat al unei poziții (`risk_usd` = unități × preț × distanța stopului) nu include jumătatea
 de spread și alunecarea de la intrare și de la ieșire, nici comisioanele. Pe NATGAS (spread 0,59%), pierderea reală la
 stop e ~1,4 × riscul declarat; 8 stopuri de învățare „-2%” ar fi de fapt ~-2,9%, aproape de stopul zilnic de 3%.
@@ -33,6 +40,15 @@ TOL_LEVIER = 1.02
 DIST_STOP_MAX = 0.16
 ACOPERIRE_DE_LA_MS = 1796644800000   # 7.12.2026 12:00 UTC: v1.7, acoperirea BTC există de aici
 BETA_MIN, BETA_MAX, BANDA = 0.3, 2.0, 0.25
+# [CONT] R6 (9.12): C9 compară acoperirea cu ținta motorului (`Engine.hedge_target`), nu cu noționalul brut
+BETA_BARE = 600             # ca `Engine._compute_betas`: ultimele 600 de bare orare, peste 100 de randamente comune
+BETA_MICA = 0.15            # beta măsurată sub jumătatea plafonului de jos: acoperirea cu 0,3 adaugă risc BTC
+BANDA_C9 = 0.35             # motorul reechilibrează la 25% abatere; +10% pentru mișcarea prețului în bară
+PRAG_C9_USD = 50.0
+EVAL_DUPA_BARA_MS = 600_000  # starea se citește la 10 minute după bară (după ieșiri, intrări și reechilibrare)
+LIMITA_DEZACTIVATA = 0.999   # stop_zilnic_pct / stop_total_pct ≥ 100: dezactivate de Cosmin pe demo (9.12)
+LIMITE_POARTA = (0.03, 0.10)  # stopul zilnic și stopul total cerute de poarta pentru bani reali
+ORIZONT_ORE = 6
 
 NUME = {
     "C0": "Reconcilierea registrului cu numerarul",
@@ -45,7 +61,9 @@ NUME = {
     "C7": "Bugetul de risc pe tranzacție",
     "C8": "Poarta pentru bani reali",
     "C9": "Acoperirea BTC",
+    "C10": "Continuitatea (bare fără aplicație)",
 }
+DEZACTIVAT = "dezactivat de Cosmin (demo)"
 
 SCHEMA = """CREATE TABLE IF NOT EXISTS controale_test (
     zi TEXT, control TEXT, ts INTEGER, nume TEXT, populatie INTEGER, exceptii INTEGER, rezultat TEXT, detalii TEXT,
@@ -60,8 +78,35 @@ def _clasa(simbol: str) -> str:
         return "crypto"
 
 
-def _rez(cid, populatie, exceptii, detalii=None, proiectare=False, cifra=None) -> dict:
-    if populatie == 0:
+def beta_btc(serie, serie_btc, n=BETA_BARE):
+    """Beta față de BTC ca în motor (`Engine._compute_betas`): randamente log orare pe ultimele n bare (uniunea
+    marcajelor), cov / var pe barele comune, peste 100 de observații. Intrări: {ts: închidere}.
+    Întoarce (beta_folosită, beta_brută): folosită = plafonată 0,3–2 (1,0 fără date, ca în motor); brută = None fără date."""
+    import math
+    ts = sorted(set(serie) | set(serie_btc))[-n:]
+    xa, xb, pa, pb = [], [], None, None
+    for t in ts:
+        a, b = serie.get(t), serie_btc.get(t)
+        la = math.log(a) if a and a > 0 else None
+        lb = math.log(b) if b and b > 0 else None
+        if la is not None and lb is not None and pa is not None and pb is not None:
+            xa.append(la - pa); xb.append(lb - pb)
+        pa, pb = la, lb
+    if len(xa) <= 100:
+        return 1.0, None
+    ma, mb = sum(xa) / len(xa), sum(xb) / len(xb)
+    cov = sum((u - ma) * (v - mb) for u, v in zip(xa, xb)) / (len(xa) - 1)
+    var = sum((v - mb) ** 2 for v in xb) / (len(xb) - 1)
+    if var <= 0:
+        return 1.0, None
+    raw = cov / var
+    return float(min(max(raw, BETA_MIN), BETA_MAX)), float(raw)
+
+
+def _rez(cid, populatie, exceptii, detalii=None, proiectare=False, cifra=None, rezultat=None) -> dict:
+    if rezultat is not None:
+        r = rezultat
+    elif populatie == 0:
         r = "fără populație"
     elif exceptii == 0:
         r = "eficient"
@@ -81,6 +126,8 @@ class TesterControale:
         self.store = store
         self.ultimul = None
         self._exceptii_anterioare = {}
+        self._lipsa = {"etichete": set(), "ferestre": [], "reconciliate": []}
+        self._beta_cache = {}   # (simbol, zi) → (beta folosită, beta brută), din barele încheiate până la începutul zilei
         try:
             store.execute(SCHEMA)
             # după o repornire, deficiențele deja raportate azi nu se mai scriu încă o dată în log
@@ -115,8 +162,10 @@ class TesterControale:
         t0 = acum - FEREASTRA_ZILE * 86_400_000
         trades = self._q("SELECT id, symbol, side, size, leverage, entry_ts, entry, stop, exit_ts, exit, pnl, reason, why "
                          "FROM trades WHERE mode=? AND (exit_ts IS NULL OR exit_ts>=?) ORDER BY id", (mod, t0))
+        self._lipsa = self._ferestre_lipsa(mod, acum)
         rez = []
-        for fn in (self._c0, self._c1, self._c2, self._c3, self._c4, self._c5, self._c6, self._c7, self._c8, self._c9):
+        for fn in (self._c0, self._c1, self._c2, self._c3, self._c4, self._c5, self._c6, self._c7, self._c8, self._c9,
+                   self._c10):
             try:
                 rez.append(fn(mod, setari or {}, stare or {}, pozitii or {}, acoperire or {}, trades, acum))
             except Exception as e:
@@ -185,7 +234,7 @@ class TesterControale:
 
     # ---------- C2 stopul se execută ----------
     def _c2(self, mod, s, st, poz, acop, trades, acum):
-        exc, n, alunecari = [], 0, []
+        exc, n, alunecari, in_lipsa = [], 0, [], []
         for tid, sym, side, size, lev, ets, entry, stop, xts, xpx, pnl, reason, why in trades:
             if stop is None or not ets:
                 continue
@@ -197,13 +246,17 @@ class TesterControale:
             n += 1
             for ts, h, l in bare:
                 if (sd > 0 and l is not None and float(l) <= float(stop)) or (sd < 0 and h is not None and float(h) >= float(stop)):
+                    if int(ts) in self._lipsa["etichete"]:
+                        in_lipsa.append(int(tid))  # aplicația era oprită: se atribuie ferestrei lipsă (C10)
+                        break
                     exc.append(f"#{tid} {sym}: stopul {float(stop):.6g} a fost depășit în bara "
                                f"{time.strftime('%d.%m %H:%M', time.gmtime(ts / 1000))} fără închidere")
                     break
             if xpx is not None and reason and "stop" in str(reason) and "zilnic" not in str(reason):
                 alunecari.append(-sd * (float(xpx) - float(stop)) / float(stop) * 1e4)
         cifra = {"iesiri_la_stop": len(alunecari),
-                 "alunecare_medie_la_stop_pb": round(sum(alunecari) / len(alunecari), 1) if alunecari else None}
+                 "alunecare_medie_la_stop_pb": round(sum(alunecari) / len(alunecari), 1) if alunecari else None,
+                 "depasiri_in_fereastra_lipsa_C10": in_lipsa}
         return _rez("C2", n, len(exc), exc, cifra=cifra)
 
     # ---------- C3 pierderea la stop față de riscul declarat ----------
@@ -213,8 +266,12 @@ class TesterControale:
         for tid, tip, suma in self._q("SELECT trade_id, tip, SUM(suma_usd) FROM jurnal_contabil WHERE mod=? AND trade_id IS NOT NULL "
                                       "GROUP BY trade_id, tip", (mod,)):
             jur.setdefault(int(tid), {})[tip] = float(suma or 0)
+        atribuite = []
         for tid, sym, side, size, lev, ets, entry, stop, xts, xpx, pnl, reason, why in trades:
             if xts is None or not reason or "stop-loss" not in str(reason) or stop is None:
+                continue
+            if self._afectata(ets, xts):
+                atribuite.append(int(tid))  # închisă la stop după o fereastră lipsă: pierderea ține de C10
                 continue
             n += 1
             risc = float(size) * abs(float(entry) - float(stop))
@@ -242,6 +299,7 @@ class TesterControale:
                 exc.append(f"{sym}: la stop s-ar pierde {pierdere:.2f} USD, riscul declarat {float(p['risk_usd']):.2f} USD "
                            f"({x:.2f}×; spread {spr:.2%}, alunecare, comisioane)")
         cifra = {"inchise_la_stop": len(rap), "pierdere_pe_risc_medie": round(sum(rap) / len(rap), 3) if rap else None,
+                 "atribuite_C10": atribuite,
                  "deschise": [{"simbol": a, "x": round(b, 3), "pierdere_usd": round(c, 2), "risc_declarat_usd": round(d, 2),
                                "spread": round(e, 5)} for a, b, c, d, e in proiectat]}
         # proiectare: riscul declarat nu include costul execuției; funcționare: o pierdere închisă mult peste risc
@@ -250,12 +308,23 @@ class TesterControale:
     # ---------- C4 stopul zilnic ----------
     def _c4(self, mod, s, st, poz, acop, trades, acum):
         pct = float(s.get("stop_zilnic_pct", 3.0)) / 100.0
+        if pct >= LIMITA_DEZACTIVATA:
+            # Cosmin a scos limita pe demo (9.12): nu e o deficiență; arătăm ce ar fi făcut limita cerută de poarta reală
+            r = self._c4_calc(mod, s, st, poz, acop, trades, acum, LIMITE_POARTA[0])
+            c = r["cifra"]
+            return _rez("C4", r["populatie"], 0, [f"limita e {100 * pct:g}% (dezactivată de Cosmin pe demo); cu {100 * LIMITE_POARTA[0]:g}% "
+                                                   f"(poarta pentru bani reali) ar fi fost atinsă în {c['zile_atinse']} din {c['zile']} zile"],
+                        rezultat=DEZACTIVAT if r["populatie"] else None,
+                        cifra={**c, "prag_pct": -100 * pct, "prag_poarta_pct": -100 * LIMITE_POARTA[0]})
+        return self._c4_calc(mod, s, st, poz, acop, trades, acum, pct)
+
+    def _c4_calc(self, mod, s, st, poz, acop, trades, acum, pct):
         rows = self._q("SELECT ts, equity FROM equity WHERE mode=? AND ts>=? ORDER BY ts", (mod, (acum - 30 * 86_400_000) // 1000))
         zile = {}
         for ts, eq in rows:
             zile.setdefault(time.strftime("%Y-%m-%d", time.gmtime(ts)), []).append((int(ts), float(eq)))
         azi = time.strftime("%Y-%m-%d", time.gmtime(acum / 1000))
-        exc, marja_min = [], None
+        exc, marja_min, zile_atinse = [], None, 0
         for zi, serie in sorted(zile.items()):
             start = float(st.get("capital_inceput_zi") or serie[0][1]) if (zi == azi and st.get("zi") == azi) else serie[0][1]
             prag = start * (1 - pct)
@@ -264,6 +333,7 @@ class TesterControale:
             atins = next((t for t, eq in serie if eq <= prag), None)
             if atins is None:
                 continue
+            zile_atinse += 1
             sf = atins + 86_400 - atins % 86_400
             intrari = [t for t in trades if t[5] and atins * 1000 + 120_000 < int(t[5]) < sf * 1000]
             ramase = [t for t in trades if t[5] and int(t[5]) <= atins * 1000 and (t[8] is None or int(t[8]) > atins * 1000 + 300_000)]
@@ -274,11 +344,23 @@ class TesterControale:
                 exc.append(f"{zi}: {len(ramase)} poziții încă deschise la 5 minute după stopul zilnic")
         return _rez("C4", len(zile), len(exc), exc,
                     cifra={"zile": len(zile), "cea_mai_mare_scadere_zi_pct": round(100 * marja_min, 2) if marja_min is not None else None,
-                           "prag_pct": -100 * pct})
+                           "prag_pct": -100 * pct, "zile_atinse": zile_atinse})
 
     # ---------- C5 stopul total ----------
     def _c5(self, mod, s, st, poz, acop, trades, acum):
         pct = float(s.get("stop_total_pct", 10.0)) / 100.0
+        if pct >= LIMITA_DEZACTIVATA:
+            r = self._c5_calc(mod, s, st, poz, acop, trades, acum, LIMITE_POARTA[1], informativ=True)
+            c = r["cifra"]
+            det = [f"limita e {100 * pct:g}% (dezactivată de Cosmin pe demo); cu {100 * LIMITE_POARTA[1]:g}% (poarta pentru bani "
+                   f"reali): scăderea maximă față de maxim {c['scadere_max_fata_de_maxim_pct']:.2f}%, "
+                   + ("limita ar fi fost atinsă" if c.get("atins_la") else "limita nu ar fi fost atinsă")]
+            return _rez("C5", r["populatie"], 0, det + [d for d in r["detalii"] if "maximul" in d],
+                        rezultat=DEZACTIVAT if r["populatie"] else None,
+                        cifra={**c, "prag_pct": -100 * pct, "prag_poarta_pct": -100 * LIMITE_POARTA[1]})
+        return self._c5_calc(mod, s, st, poz, acop, trades, acum, pct)
+
+    def _c5_calc(self, mod, s, st, poz, acop, trades, acum, pct, informativ=False):
         rows = self._q("SELECT ts, equity FROM equity WHERE mode=? ORDER BY ts", (mod,))
         peak = float(s.get("capital_simulare", 10000.0)) if mod == "simulare" else (float(rows[0][1]) if rows else 0.0)
         exc, atins, dd_max = [], None, 0.0
@@ -291,7 +373,7 @@ class TesterControale:
         if rows and mx_stare is not None and float(mx_stare) + 0.01 < max(float(r[1]) for r in rows):
             exc.append(f"maximul ținut de aplicație ({float(mx_stare):.2f}) e sub maximul înregistrat "
                        f"({max(float(r[1]) for r in rows):.2f}): stopul total ar fi prea larg")
-        if atins is not None:
+        if atins is not None and not informativ:
             if not st.get("oprit_total"):
                 exc.append(f"stopul total atins la {time.strftime('%d.%m %H:%M', time.gmtime(atins))}, dar robotul nu e oprit")
             dupa = [t for t in trades if t[5] and int(t[5]) > atins * 1000 + 120_000]
@@ -299,7 +381,8 @@ class TesterControale:
                 exc.append(f"{len(dupa)} intrări după stopul total")
         return _rez("C5", len(rows), len(exc), exc,
                     cifra={"scadere_max_fata_de_maxim_pct": round(100 * dd_max, 2), "prag_pct": -100 * pct,
-                           "maxim_usd": round(peak, 2)})
+                           "maxim_usd": round(peak, 2),
+                           "atins_la": time.strftime('%d.%m %H:%M', time.gmtime(atins)) if atins is not None else None})
 
     # ---------- C6 levierul ----------
     def _acoperire_la(self, mod, ts_ms):
@@ -362,39 +445,150 @@ class TesterControale:
         return _rez("C8", 1, len(exc), exc, cifra={"tranzactii_reale": k, "mod": s.get("mod")})
 
     # ---------- C9 acoperirea BTC ----------
+    def _inchideri(self, sym, t0, t1) -> dict:
+        """{ts: închidere} pentru barele orare cu deschiderea în [t0, t1)."""
+        return {int(ts): float(c) for ts, c in
+                self._q("SELECT ts, c FROM candles WHERE symbol=? AND ts>=? AND ts<? AND c IS NOT NULL", (sym, int(t0), int(t1)))}
+
+    @staticmethod
+    def _la(serie: dict, chei: list, t: int):
+        """Închiderea ultimei bare încheiate până la t (deschiderea + 1 h ≤ t); `chei` = marcajele sortate."""
+        import bisect
+        k = bisect.bisect_right(chei, t - H_MS) - 1
+        return serie[chei[k]] if k >= 0 else None
+
     def _c9(self, mod, s, st, poz, acop, trades, acum):
+        """[CONT] R6 (9.12): acoperirea se compară cu ținta motorului (`Engine.hedge_target`): −Σ latură × noțional × beta,
+        beta pe 600 h plafonată 0,3–2, de la intrare (motorul acoperă în aceeași bară). Controlul vechi compara cu
+        noționalul brut și număra pozițiile abia după o oră: 10 excepții din 22 pe 8–9.12, raportul 0,06 inclus."""
         if mod != "simulare" or not s.get("acoperire_btc", True):
             return _rez("C9", 0, 0, ["acoperirea e oprită sau modul nu e simulare"])
+        btc = next((str(t[1]) for t in trades if str(t[1]).upper().startswith(("BTC/", "XBT/"))), None) or "BTC/USD:USD"
         crypto = [t for t in trades if t[5] and int(t[5]) >= ACOPERIRE_DE_LA_MS and _clasa(t[1]) == "crypto"
                   and not str(t[1]).upper().startswith(("BTC/", "XBT/"))]
         if not crypto:
             return _rez("C9", 0, 0)
         start = min(int(t[5]) for t in crypto)
-        exc, n = [], 0
-        b = (start // H_MS + 2) * H_MS   # prima graniță de bară întreagă după intrare (acoperirea are o bară să se facă)
-        while b <= acum:
-            deschise = [t for t in crypto if int(t[5]) + H_MS <= b and (t[8] is None or int(t[8]) > b)]
-            hedge = self._acoperire_la(mod, b)
-            hn = 0.0
-            for hs, units in hedge.items():
-                px = self._q("SELECT c FROM candles WHERE symbol=? AND ts<? ORDER BY ts DESC LIMIT 1", (hs, b))
-                hn += units * (float(px[0][0]) if px else 0.0)
-            net = 0.0
+        t_beta = start - (BETA_BARE + 26) * H_MS
+        serii = {sym: self._inchideri(sym, t_beta, acum) for sym in {str(t[1]) for t in crypto} | {btc}}
+        chei = {sym: sorted(v) for sym, v in serii.items()}
+        rec = [r + H_MS for r in self._lipsa["reconciliate"] if r + H_MS >= start]
+        momente = ([b + EVAL_DUPA_BARA_MS for b in rec] if rec else
+                   list(range((start // H_MS + 1) * H_MS + EVAL_DUPA_BARA_MS, acum + 1, H_MS)))
+        momente = [m for m in momente if m <= acum]
+        exc, proiect, n = [], {}, 0
+        cache = self._beta_cache
+        for k in [k for k in cache if k[1] < (acum - (FEREASTRA_ZILE + 2) * 86_400_000) // 86_400_000]:
+            cache.pop(k, None)
+        for m in momente:
+            deschise = [t for t in crypto if int(t[5]) <= m and (t[8] is None or int(t[8]) > m)]
+            px_btc = self._la(serii[btc], chei[btc], m)
+            hn = sum(u * (px_btc or 0.0) for hs, u in self._acoperire_la(mod, m).items())
+            tinta = 0.0
             for t in deschise:
-                px = self._q("SELECT c FROM candles WHERE symbol=? AND ts<? ORDER BY ts DESC LIMIT 1", (t[1], b))
-                net += (1 if t[2] == "long" else -1) * float(t[3]) * (float(px[0][0]) if px else float(t[6]))
-            if deschise and abs(net) >= 50:
+                sym = str(t[1])
+                k = (sym, m // 86_400_000)
+                if k not in cache:  # beta pe 600 h se mișcă foarte puțin într-o zi: o dată pe zi, fără viitor
+                    z = k[1] * 86_400_000
+                    sub = {ts: c for ts, c in serii[sym].items() if ts + H_MS <= z}
+                    sub_b = {ts: c for ts, c in serii[btc].items() if ts + H_MS <= z}
+                    cache[k] = beta_btc(sub, sub_b)
+                beta, brut = cache[k]
+                px = self._la(serii[sym], chei[sym], m) or float(t[6])
+                sd = 1 if t[2] == "long" else -1
+                tinta -= sd * float(t[3]) * px * beta
+                if brut is not None and brut < BETA_MICA and int(t[0]) not in proiect:
+                    p0 = self._la(serii[btc], chei[btc], int(t[5]) + H_MS)
+                    p1 = self._la(serii[btc], chei[btc], int(t[8]) if t[8] is not None else acum)
+                    r_btc = (p1 / p0 - 1) if (p0 and p1) else 0.0
+                    parte = -sd * float(t[3]) * float(t[6]) * beta  # USD de BTC puși doar din cauza plafonului de jos
+                    proiect[int(t[0])] = {"id": int(t[0]), "simbol": sym, "beta_masurata": round(brut, 3), "beta_folosita": beta,
+                                          "acoperire_usd": round(parte, 2), "efect_estimat_usd": round(parte * r_btc, 2)}
+            if abs(tinta) < 10:
+                tinta = 0.0
+            if deschise and (abs(tinta) >= PRAG_C9_USD or abs(hn) >= PRAG_C9_USD):
                 n += 1
-                raport = -hn / net
-                if not (BETA_MIN * (1 - BANDA) <= raport <= BETA_MAX * (1 + BANDA)):
-                    exc.append(f"bara {time.strftime('%d.%m %H:%M', time.gmtime(b / 1000))}: acoperire {hn:+,.0f} USD "
-                               f"față de expunere crypto {net:+,.0f} USD (raport {raport:.2f})")
-            elif not deschise and abs(hn) >= 50:
+                if abs(hn - tinta) > max(BANDA_C9 * max(abs(tinta), abs(hn)), PRAG_C9_USD):
+                    exc.append(f"bara {time.strftime('%d.%m %H:%M', time.gmtime((m - EVAL_DUPA_BARA_MS) / 1000))}: acoperire "
+                               f"{hn:+,.0f} USD față de ținta motorului {tinta:+,.0f} USD")
+            elif not deschise and abs(hn) >= PRAG_C9_USD:
                 n += 1
-                exc.append(f"bara {time.strftime('%d.%m %H:%M', time.gmtime(b / 1000))}: acoperire orfană {hn:+,.0f} USD "
-                           "fără poziții crypto")
-            b += H_MS
-        return _rez("C9", n, len(exc), exc)
+                exc.append(f"bara {time.strftime('%d.%m %H:%M', time.gmtime((m - EVAL_DUPA_BARA_MS) / 1000))}: acoperire orfană "
+                           f"{hn:+,.0f} USD fără poziții crypto")
+        functionare = len(exc)
+        for d in proiect.values():
+            exc.append(f"#{d['id']} {d['simbol']}: beta față de BTC măsurată {d['beta_masurata']:.2f}, acoperită cu "
+                       f"{d['beta_folosita']:.2f} (plafonul de jos; clasa „crypto” în exchange.py): acoperirea adaugă "
+                       f"{abs(d['acoperire_usd']):,.0f} USD risc BTC, efect estimat {d['efect_estimat_usd']:+.2f} USD")
+        cifra = {"momente": n, "abateri_de_la_tinta": functionare, "beta_mica": list(proiect.values()),
+                 "efect_beta_mica_usd": round(sum(d["efect_estimat_usd"] for d in proiect.values()), 2)}
+        # funcționare: acoperirea nu urmează ținta motorului; proiectare: ținta însăși adaugă risc (beta mică plafonată)
+        exc = exc[:functionare][:6] + exc[functionare:]
+        return _rez("C9", n, functionare + len(proiect), exc, proiectare=functionare == 0 and bool(proiect), cifra=cifra)
+
+    # ---------- C10 continuitatea ----------
+    def _ferestre_lipsa(self, mod, acum) -> dict:
+        """Barele fără reconciliere între prima și ultima bară reconciliată din fereastră = aplicația nu a rulat.
+        Protocolul („Cazuri de regresie”): fereastra se marchează lipsă, fără fill retrospectiv."""
+        rows = sorted({int(r[0]) for r in self._q("SELECT ts FROM reconciliere WHERE mod=? AND ts>=? AND ts<=?",
+                                                  (mod, acum - FEREASTRA_ZILE * 86_400_000, acum)) if r[0] is not None})
+        fer, et = [], set()
+        for a, b in zip(rows, rows[1:]):
+            if b - a >= 2 * H_MS:
+                fer.append((a + H_MS, b - H_MS))
+                et.update(range(a + H_MS, b, H_MS))
+        return {"etichete": et, "ferestre": fer, "reconciliate": rows}
+
+    def _afectata(self, ets, xts) -> bool:
+        """Poziția era deschisă la o bară pe care aplicația n-a procesat-o (bara w se procesează la w + 1 h)."""
+        if not ets:
+            return False
+        return any(int(ets) < w1 + H_MS and (xts is None or int(xts) > w0 + H_MS) for w0, w1 in self._lipsa["ferestre"])
+
+    def _c10(self, mod, s, st, poz, acop, trades, acum):
+        rec, fer = self._lipsa["reconciliate"], self._lipsa["ferestre"]
+        if len(rec) < 2:
+            return _rez("C10", 0, 0)
+        asteptate = (rec[-1] - rec[0]) // H_MS + 1
+        jur = {}
+        for tid, suma in self._q("SELECT trade_id, SUM(suma_usd) FROM jurnal_contabil WHERE mod=? AND trade_id IS NOT NULL "
+                                 "GROUP BY trade_id", (mod,)):
+            jur[int(tid)] = float(suma or 0)
+        exc, ferestre, afectate_tot, peste_tot, net_tot = [], [], [], 0.0, 0.0
+        for w0, w1 in fer:
+            bare = (w1 - w0) // H_MS + 1
+            af = [t for t in trades if t[5] and int(t[5]) < w1 + H_MS and (t[8] is None or int(t[8]) > w0 + H_MS)]
+            depasite, peste, intarziere = [], 0.0, 0.0
+            for tid, sym, side, size, lev, ets, entry, stop, xts, xpx, pnl, reason, why in af:
+                sd = 1 if side == "long" else -1
+                if stop is not None:
+                    for ts, h, l in self._q("SELECT ts, h, l FROM candles WHERE symbol=? AND ts>=? AND ts<=? ORDER BY ts",
+                                            (sym, w0, w1)):
+                        if (sd > 0 and l is not None and float(l) <= float(stop)) or (sd < 0 and h is not None and float(h) >= float(stop)):
+                            depasite.append(str(sym).split("/")[0]); break
+                net = jur.get(int(tid), float(pnl or 0)) if xts is not None else None
+                if xts is not None and stop is not None and reason and "stop" in str(reason):
+                    risc = float(size) * abs(float(entry) - float(stop))
+                    peste += max(0.0, -net - risc)
+                if xts is not None:
+                    intarziere = max(intarziere, (int(xts) - int(ets)) / H_MS - ORIZONT_ORE)
+                    net_tot += net
+            peste_tot += peste
+            afectate_tot += [int(t[0]) for t in af]
+            d = {"de_la": time.strftime('%d.%m %H:%M', time.gmtime(w0 / 1000)),
+                 "pana_la": time.strftime('%d.%m %H:%M', time.gmtime((w1 + H_MS) / 1000)), "bare": int(bare),
+                 "tranzactii": [int(t[0]) for t in af], "stopuri_depasite": depasite,
+                 "pierdere_peste_risc_usd": round(peste, 2), "intarziere_max_ore": round(max(intarziere, 0.0), 1)}
+            ferestre.append(d)
+            if af:
+                exc.append(f"{d['de_la']}–{d['pana_la']} UTC: {bare} bare fără aplicație (fără stopuri, ieșiri la timp și "
+                           f"reconciliere), {len(af)} poziții deschise; stopuri depășite în fereastră: "
+                           f"{', '.join(depasite) or 'niciunul'}; pierdere peste riscul declarat {peste:.2f} USD; "
+                           f"ieșiri întârziate cu până la {d['intarziere_max_ore']:.1f} h")
+        cifra = {"bare_asteptate": int(asteptate), "bare_lipsa": int(len(self._lipsa["etichete"])),
+                 "ferestre": ferestre[-5:], "tranzactii_afectate": sorted(set(afectate_tot)),
+                 "net_afectate_usd": round(net_tot, 2), "pierdere_peste_risc_usd": round(peste_tot, 2)}
+        return _rez("C10", int(asteptate), len(exc), exc, cifra=cifra)
 
 
 CHEI_SETARI = ("mod", "capital_simulare", "levier_global", "risc_pe_tranzactie_pct", "stop_zilnic_pct", "stop_total_pct",

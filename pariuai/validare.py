@@ -465,6 +465,15 @@ def _raport_rest(store, M, n, reps, t0):
                     "lcb95_hac_zi_pct": round(lcb_hac(v, 5) * 100, 4),
                     "sr_zi": round(d["sr_zi"], 4) if np.isfinite(d["sr_zi"]) else None,
                     "dsr": round(d["dsr"], 4) if np.isfinite(d["dsr"]) else None, "sr_prag": round(d["sr_prag"], 4)}
+    try:  # U7: pe fiecare braț cu destule zile, ce condiții ale porții statistice lipsesc și în câte zile s-ar deschide
+        from . import validare_poarta
+        btc = validare_poarta.btc_din_store(store)
+        for c, b in brate.items():
+            if "nota" not in b:
+                b["poarta"] = validare_poarta.pe_brat(M[c].dropna(), btc, n)
+    except Exception as e:
+        for b in brate.values():
+            b.setdefault("poarta", {"eroare": str(e)[:120]})
     live = M.drop(columns=["productie"], errors="ignore")
     return {"n_incercari": n, "pe_culoar": pe_culoar, "n_efectiv_live": round(n_efectiv(live), 2),
             "zile_observate": int(len(M)), "pbo": pbo_cscv(live), "brate": brate,

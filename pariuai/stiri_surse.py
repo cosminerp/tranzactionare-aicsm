@@ -129,6 +129,9 @@ def descarca(url: str, timeout=TIMEOUT):
 
 
 def parseaza(continut, content_type: str, sursa: str, filtru=None, now_ms: int = None) -> list:
+    if sursa == "GDELT":  # (rularea 15) căutarea GDELT întoarce JSON, nu RSS
+        from .stiri_gdelt import parseaza_gdelt
+        return parseaza_gdelt(continut, now_ms)
     import feedparser
     now_ms = int(now_ms or time.time() * 1000)
     hdr = {"content-type": content_type} if content_type else None
@@ -158,7 +161,15 @@ class Cititor:
 
     @staticmethod
     def cheie(sursa, url):
+        if sursa == "GDELT":  # câte o cheie pe grupul de nume căutat (stiri_gdelt)
+            from .stiri_gdelt import cheie
+            return cheie(url)
         return sursa if sursa != "Yahoo Finance" else f"{sursa} ({url.split('s=')[1].split('&')[0]})"
+
+    def in_curs(self, prefix: str) -> bool:
+        """O cerere a unei surse cu acest început de cheie încă așteaptă răspunsul."""
+        with self._lock:
+            return any(k.startswith(prefix) for k in self._in_curs)
 
     def _o_sursa(self, cheie, sursa, url, filtru):
         t0 = time.time()
@@ -167,7 +178,11 @@ class Cititor:
         with self._lock:  # nicio citire reușită de la pornire: ce aduce acum e arhivă, nu știre proaspătă
             prima = not self.stare.get(cheie, {}).get("ultima_reusita")
         try:
-            cod, continut, ctype = descarca(url)
+            if sursa == "GDELT":  # (rularea 15) căutarea GDELT răspunde în 5–30 s: altă limită de timp
+                from .stiri_gdelt import TIMEOUT as T_GDELT
+                cod, continut, ctype = descarca(url, timeout=T_GDELT)
+            else:
+                cod, continut, ctype = descarca(url)
             rec["http"] = int(cod)
             if cod >= 400:
                 rec["eroare"] = f"HTTP {cod}"

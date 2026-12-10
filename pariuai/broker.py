@@ -57,15 +57,38 @@ class PaperBroker:
         if suma:
             self._reg().inregistreaza(self.mode, tip, suma, symbol, trade_id, nota)
 
-    def _executie(self, faza, symbol, sens, qty, ref, px, spread, trade_id=None):
-        """[CONT] P0.2: execuția cu mijlocul cotației de acum (motorul dă `mijloc_fn`); fără el, mijlocul = referința."""
-        mid = None
+    def _mijloc(self, symbol):
+        """Mijlocul cotației de acum, (bid + ask) / 2, de la motor (`mijloc_fn`); None dacă lipsește."""
         fn = getattr(self, "mijloc_fn", None)
-        if fn is not None:
+        if fn is None:
+            return None
+        try:
+            m = fn(symbol)
+            return float(m) if m is not None else None
+        except Exception:
+            return None
+
+    def _pret_executie(self, symbol, price, side, spread):
+        """[CONT] M10/V4 (protocolul: „la long plătești ask la intrare și primești bid la ieșire”): în simulare, execuția
+        pornește de la mijlocul cotației, nu de la ultima tranzacție: cumperi la ask, vinzi la bid, plus alunecarea.
+        Ultima tranzacție sare între bid și ask (bid/ask bounce): pe 35 de execuții reale din 9–10.12 a dat 7 execuții
+        mai bune decât mijlocul (imposibil pentru un ordin la piață) și un cost de 8,63 USD în loc de 15,65.
+        Fără mijloc valid (lipsă sau > 5% de referință, ca la înregistrare) și pe bani reali: formula de până acum.
+        Întoarce (prețul de execuție, mijlocul folosit sau None)."""
+        if self.mode == "simulare":
+            m = self._mijloc(symbol)
             try:
-                mid = fn(symbol)
-            except Exception:
-                mid = None
+                if m is not None and m > 0 and abs(m / float(price) - 1) <= 0.05:
+                    return self._fill(m, side, spread), m
+            except (TypeError, ValueError, ZeroDivisionError):
+                pass
+        return self._fill(price, side, spread), None
+
+    def _executie(self, faza, symbol, sens, qty, ref, px, spread, trade_id=None, mid=None):
+        """[CONT] P0.2: execuția cu mijlocul cotației de acum (motorul dă `mijloc_fn`); fără el, mijlocul = referința.
+        `mid`: mijlocul cu care s-a calculat deja execuția (același, nu unul citit o clipă mai târziu)."""
+        if mid is None:
+            mid = self._mijloc(symbol)
         try:
             self._reg().inregistreaza_executie(self.mode, symbol, trade_id, faza, sens, qty, ref, mid, px, spread)
         except Exception:
@@ -137,7 +160,7 @@ class PaperBroker:
         if abs(d) * D(price) < 1:
             return 0.0
         side = 1 if d > 0 else -1
-        px = self._fill(price, side, spread)
+        px, mid = self._pret_executie(symbol, price, side, spread)
         fee = abs(d) * px * FEE_RATE
         self.cash -= fee
         realized = D(0)
@@ -158,11 +181,11 @@ class PaperBroker:
         self._persist()
         self._jurnal("acoperire_comision", -fee, symbol)
         self._jurnal("acoperire_pnl", realized, symbol)
-        self._executie("acoperire", symbol, side, abs(d), price, px, spread)
+        self._executie("acoperire", symbol, side, abs(d), price, px, spread, mid=mid)
         return money(realized - fee)
 
     def open(self, symbol, side, size, price, stop, leverage, why, risk_usd, extra=None, spread=0.0) -> bool:
-        px = self._fill(price, side, spread)
+        px, mid = self._pret_executie(symbol, price, side, spread)
         notional = px * D(size)
         self.cash -= notional * FEE_RATE
         self.positions[symbol] = {"side": side, "size": float(size), "entry": float(px), "stop": float(stop),
@@ -176,7 +199,7 @@ class PaperBroker:
         self.positions[symbol]["trade_id"] = tid
         self._persist()
         self._jurnal("comision_intrare", -notional * FEE_RATE, symbol, tid)
-        self._executie("intrare", symbol, 1 if side > 0 else -1, size, price, px, spread, tid)
+        self._executie("intrare", symbol, 1 if side > 0 else -1, size, price, px, spread, tid, mid=mid)
         return True
 
     def add(self, symbol, size, price, risk_add, spread=0.0) -> bool:
@@ -184,7 +207,7 @@ class PaperBroker:
         p = self.positions.get(symbol)
         if not p or size <= 0:
             return False
-        px = self._fill(price, p["side"], spread)
+        px, mid = self._pret_executie(symbol, price, p["side"], spread)
         self.cash -= px * D(size) * FEE_RATE
         new = D(p["size"]) + D(size)
         p["entry"] = float((D(p["entry"]) * D(p["size"]) + px * D(size)) / new)
@@ -195,14 +218,15 @@ class PaperBroker:
         self.store.execute("UPDATE trades SET size=?, entry=? WHERE id=?", (p["size"], p["entry"], p.get("trade_id")))
         self._persist()
         self._jurnal("comision_intrare", -px * D(size) * FEE_RATE, symbol, p.get("trade_id"), "adăugare")
-        self._executie("adaugare", symbol, 1 if p["side"] > 0 else -1, size, price, px, spread, p.get("trade_id"))
+        self._executie("adaugare", symbol, 1 if p["side"] > 0 else -1, size, price, px, spread, p.get("trade_id"),
+                       mid=mid)
         return True
 
     def close(self, symbol, price, reason, spread=0.0):
         p = self.positions.pop(symbol, None)
         if not p:
             return 0.0
-        px = self._fill(price, -p["side"], spread)
+        px, mid = self._pret_executie(symbol, price, -p["side"], spread)
         gross = D(p["side"]) * D(p["size"]) * (px - D(p["entry"]))
         fee = px * D(p["size"]) * FEE_RATE
         pnl = gross - fee
@@ -212,7 +236,8 @@ class PaperBroker:
         self._persist()
         self._jurnal("pnl_realizat", gross, symbol, p.get("trade_id"), reason)
         self._jurnal("comision_iesire", -fee, symbol, p.get("trade_id"))
-        self._executie("iesire", symbol, -1 if p["side"] > 0 else 1, p["size"], price, px, spread, p.get("trade_id"))
+        self._executie("iesire", symbol, -1 if p["side"] > 0 else 1, p["size"], price, px, spread, p.get("trade_id"),
+                       mid=mid)
         return money(pnl)
 
     def apply_funding(self, symbol, rate, price):

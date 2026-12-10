@@ -64,6 +64,11 @@ def create_app(engine) -> FastAPI:
         from . import contabilitate_pnl
         return _safe(contabilitate_pnl.situatie, engine.store, engine.paper.mode, engine.s.get("capital_simulare", 10000.0))
 
+    @app.get("/api/pnl_lab")
+    def pnl_lab():  # [CONT] M10: laboratorul pe aceeași bază (net cu comisionul de intrare, selecția fără factorul BTC)
+        from . import contabilitate_lab
+        return _safe(contabilitate_lab.situatie_lab, engine.store, engine.paper.mode)
+
     @app.get("/api/piata")
     def piata(s: str):
         return _safe(radar_familii.piata_completa, engine, s)
@@ -71,6 +76,13 @@ def create_app(engine) -> FastAPI:
     @app.get("/api/stiri")
     def stiri(q: str = "", s: str = "", n: int = 120):
         return _safe(panou.stiri, engine, q, s, max(1, min(int(n), 500)))
+
+    from . import stiri_miscari
+
+    @app.get("/api/miscari")
+    def miscari(ore: int = 72):  # [ȘTIRI] U6: ce a mișcat piața (mișcările > 2σ pe 6 h și ce le explică; cache 5 min)
+        return _safe(stiri_miscari.raport, engine.store, None, max(6, min(int(ore), 168)), stiri_miscari.VOL_MIN,
+                     stiri_miscari.PRAG_Z, engine.classes())
 
     from . import radar_probabilitate
     _prob_cache = {}
@@ -101,7 +113,8 @@ def create_app(engine) -> FastAPI:
         plus direcția corectă pe 24 h a fiecărei voci (recalculată cel mult o dată pe minut; se schimbă o dată pe oră)."""
         b = getattr(engine, "broker", None)
         mod = getattr(b, "mode", None) or (getattr(engine, "s", None) or {}).get("mod", "simulare")
-        T = radar_tranzactii.tranzactii_azi(engine.store, mod, preturi=dict(getattr(engine, "prices", None) or {}))
+        T = radar_tranzactii.tranzactii_azi(engine.store, mod, preturi=dict(getattr(engine, "prices", None) or {}),
+                                            setari=dict(getattr(engine, "s", None) or {}))  # M12: mărimea, doar citită
         t, D = _trz_cache.get("d", (0.0, None))
         if D is None or time.time() - t > 60:
             try:
@@ -140,6 +153,42 @@ def create_app(engine) -> FastAPI:
     @app.get("/api/laborator")
     def laborator():
         return _safe(_laborator)
+
+    from . import radar_retea
+    _ret_cache = {}
+
+    def _retea():
+        """[RADAR] R4: rețeaua care crește singură — neuronii în timp, încercările păstrate/aruncate, IC-urile, prezicerile de
+        acum, ce s-a întâmplat cu cele de acum 6 h și verificarea lor în bani pe piețele tranzacționabile. Doar citește
+        memoria; recalculat cel mult o dată pe minut (rețeaua face un pas pe oră)."""
+        t, v = _ret_cache.get("v", (0.0, None))
+        if v is not None and time.time() - t < 60:
+            return v
+        v = radar_retea.raport(engine.store)
+        _ret_cache["v"] = (time.time(), v)
+        return v
+
+    @app.get("/api/retea")
+    def retea():
+        return _safe(_retea)
+
+    from . import radar_generatii
+    _gen_cache = {}
+
+    def _generatii():
+        """[RADAR] M11: generațiile care concurează — generația existentă, candidații (umbre), experții și comparatorii
+        simpli și aleatori, pe aceleași bare și cu aceleași costuri. Doar citește memoria; recalculat cel mult o dată la
+        5 minute (barele noi se verifică o dată pe oră)."""
+        t, v = _gen_cache.get("v", (0.0, None))
+        if v is not None and time.time() - t < 300:
+            return v
+        v = radar_generatii.raport(engine.store)
+        _gen_cache["v"] = (time.time(), v)
+        return v
+
+    @app.get("/api/generatii")
+    def generatii():
+        return _safe(_generatii)
 
     @app.get("/static/{nume}")
     def static_file(nume: str):

@@ -93,6 +93,9 @@ class TickerFeed:
         self.data[sym] = {
             "last": float(last), "mark": mark,
             "spread": max((float(ask) - float(bid)) / float(last), 0.0) if (bid and ask) else 0.0005,
+            # [CONT] R6: mijlocul cotației, ca la REST (exchange.tickers): fără el, cele 61 de execuții din 8–9.12 au
+            # avut mijlocul = referința (sursa „ref”), iar spreadul plătit față de mijloc nu s-a măsurat niciodată
+            "mid": (float(bid) + float(ask)) / 2 if (bid and ask) else None,
             "funding": (float(fr) / mark) if (fr not in (None, "") and mark) else 0.0,
             "oi": float(d.get("openInterest") or 0),
             "vol24": float(d.get("volumeQuote") or 0),

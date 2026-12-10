@@ -1122,3 +1122,430 @@ Reluare pe cele 6 tranzacții ale contului (spreadul din `inregistrari` la intra
 **De urmărit la rularea următoare:**
 - instalată sau respinsă; prima intrare de învățare de după instalare: C3 ≤ 1,02×;
 - apoi U8 (fiecare predicție ca tranzacție virtuală pe mijloc, la scară), cu întrebarea de mai sus: tăria semnalului ordonează piețele sau doar înclinarea comună?
+
+## 2026-12-09 18:11 — [AI] rularea 20: R8 — precizia vocilor pe context (regim, BTC, volatilitate, știre, clasă, oră), reverificată la fiecare bară; ordinea din context intră în decizie doar prin poarta pe date nevăzute
+
+**Pauză și reluare:** sarcina [AI] n-a mai rulat de la 8.12 17:11. Între timp: aplicația a fost oprită pe 9.12 de la 08:42 la 15:59 UTC (7,3 h fără bare: în `predictions` lipsesc barele 08:00–14:00). Sesiunea principală a făcut R1. Supraveghetorul a fost pornit de două ori (15:59:38 și 16:01:41 UTC). Al doilea a căzut în buclă cu codul 3 (portul ocupat) și a respins R1 la 16:30:04, chiar dacă testele trecuseră. Am anunțat pe telefon la ~16:22 UTC. După 16:31 nu mai apare niciun eveniment al lui. Sesiunea principală a pus în `run.py` verificarea „aplicația rulează deja”.
+
+**Rularea 19, verificată (mărimea include costul execuției):** instalată (c5234ed8b843, 8.12 16:26 UTC). Efectul, controlul C3 al [CONT]:
+- poziții deschise cât aplicația a mers: pierdere la stop / risc declarat 1,001–1,029× pe 8.12 (7 poziții) și 0,987× pe 9.12 (METAX). Înainte: 1,10–1,44×;
+- stopuri executate cu aplicația pornită: BTC #7 −24,33 USD, XAU #18 −24,45, ETH #22 −24,15, la riscuri declarate de ~24,2–24,8 USD, deci ≤ 1,0×;
+- excepțiile din C3 pe 9.12 nu vin din mărime: CRCLX #20 (3,41×, −78,11 USD) și XRP #24 (1,40×) au trecut de stop cât aplicația era oprită și s-au închis la repornire (16:11 UTC). Propun pentru [CONT]: C3 să le numere separat, „închis după întrerupere”.
+
+**Studiul orar (copie memorie.db, 16:22 UTC)**
+- Capital 9.689,82 USD (7 zile −3,1%). Contul principal:
+  - 18 intrări în 24 h, toate de învățare (9 LONG / 9 SHORT); 1 în ultima oră (RAY LONG [învățare], 16:11 UTC); 25 în 7 zile;
+  - închise în 24 h: 19, 8 pe plus, −107,10 USD. LONG 9: +77,27 (5/9). SHORT 10: −184,37 (3/10), din care −109,57 din cele două stopuri de după oprire.
+- Reantrenare: v4 „campion”, 9.12 16:09 UTC (AUC 0,526).
+- Direcția pe 24 h (21 de bare verificate, piața a urcat în 39,8% din perechi):
+  - ansamblu 60,0% (net virtual −39,9 pb); ml 70,3% (−8,2 pb); maeștri 60,4%; revenire 60,2%; trend 59,9%; relații 56,7%;
+  - istoric 39,8% (spune „sus” în 100% din cazuri);
+  - vocile de preț spun tot „scade” (sus în 0–9% din cazuri). Azi piața a scăzut, deci au nimerit: aceeași înclinare, altă zi.
+- Pozițiile de studiu, 24 h: 240 închise, toate SHORT, medie −1,77%, 21,7% pe plus; latura corectă 45,4%, net −177 pb.
+
+**Încercarea 1, respinsă: ponderi pe context pentru DIRECȚIA vocilor (R8 cum era scris, față de U2 simplu)**
+- Cum am testat: walk-forward pe 44 de bare live (6.12 19:00 → 9.12 07:00, toate perechile cu rezultat pe mijloc/mark). La bara t intră doar rezultatele cu ts + 6 h ≤ t.
+- Contextele: regimul (GMM), BTC pe 24 h (> +1% urcă, < −1% scade, altfel lateral), terțila volatilității pe 24 h în bară, cu sau fără știre, clasa, ora (Asia / Europa / America). Contracția: (nimerite + 30 × media vocii) / (n + 30).
+- Ponderea = ponderea de acum × exp(η × (precizie − 0,5)).
+
+| Varianta | Piețe cu \|s\| > 0,05 | Direcție corectă | Net virtual |
+|---|---|---|---|
+| Decizia de acum | 7.210 | 51,5% | −63,6 pb |
+| U2 simplu (direcția pe 72 h), η 4 / 8 / 16 | 7.140 / 5.839 / 309 | 50,9 / 47,8 / 36,2% | −64,8 / −79,2 / −149,2 |
+| Context, η 4 / 8 / 16 | 7.140 / 5.531 / 320 | 50,9 / 46,9 / 42,2% | −64,9 / −87,2 / −85,6 |
+| 50% context + 50% U2, η 8 | 5.682 | 47,3% | −84,2 |
+
+- Ansamblul spune „sus” în 0,0% din cazuri în TOATE variantele. Toate vocile cu vot spun „scade” (același nivel comun), deci reponderarea mută doar între voci care spun același lucru. La η mare, ponderea fuge spre vocile rare (știri, Kronos), semnalul scade sub 0,05 și pozițiile de studiu se taie cu până la 96%. Nu intră.
+
+**Încercarea 2: contextul pe partea care ALEGE piețele (precizia relativă)**
+- Precizia relativă: abaterea vocii de la media ei pe bară, față de abaterea pieței de la mediana barei. Nivelul comun iese din ambele.
+- Precizia relativă pe 61 de bare (tabelul live de acum), pe 10.584 de cazuri: trend 49,2%, revenire 47,3%, relații 49,8%, știri 49,3% (pe acțiuni 38,2%), maeștri 48,9%, ml 49,8%. Nicio voce nu ordonează piețele mai bine decât o monedă; revenire și știrile pe acțiuni le ordonează invers.
+- Walk-forward, aceleași 44 de bare (nivelul ansamblului neschimbat, contextul ponderează doar abaterile):
+
+| Varianta | IC (Spearman pe bară) | Ordine corectă | Top 3 LONG − top 3 SHORT, 6 h | Piețe cu \|s\| > 0,05 |
+|---|---|---|---|---|
+| Decizia de acum | −0,046 | 48,5% | −67 pb | 7.210 |
+| Precizie relativă globală, fără context, η 20 | −0,035 | 48,9% | −49 pb | 7.351 |
+| Context, media pe dimensiuni, η 20 | −0,030 | 49,0% | −37 pb | 7.360 |
+| Context, suma pe dimensiuni, η 20 | −0,033 | 49,9% | −7 pb | 7.407 |
+
+- Diferența de IC (context, media, η 20): +0,016 pe bară, mai bună în 34 din 44 de bare, ambele jumătăți pozitive (+0,027 / +0,005). Cu suma, a doua jumătate e negativă (−0,007), deci rămâne media. η 40: +0,021, la fel de instabil.
+- Cu funcțiile din aplicație (volatilitatea și BTC din lumânări, iar contextul dă doar ORDINEA, cu valorile semnalului de acum):
+  - IC −0,042 → −0,033; direcția 51,4% → 51,4%; net virtual −64,0 → −63,5 pb; aceleași 7.342 de piețe peste 0,05 (aceleași valori);
+  - DAR cea mai bună piață lichidă pe fiecare latură, adică ce aleg tranzacțiile de învățare: LONG −13 → −35 pb, SHORT −2 → −39 pb (44 de bare, câte o piață).
+- Verdictul: ordonare puțin mai bună în ansamblu, extremele mai slabe, tot sub zero. Nedovedit. Cum cere R8 („combinația se alege pe date nevăzute”), alegerea o face o poartă pe rezultate live, nu eu.
+
+**Schimbarea (o singură): R8 — precizia pe context la fiecare bară, ordinea din context ca umbră verificată și poarta spre decizie (`brain.py`)**
+- `precizie_context()`: la fiecare bară completă (o dată, în `decide`), din predicțiile cu rezultat cunoscut (ts + 6 h ≤ bara), pe 14 zile, pe mijloc/mark. Pentru fiecare voce cu vot: precizia relativă globală și pe fiecare context (regim, BTC 24 h, volatilitate, știre, clasă, oră), cu contracția n/(n + 30). În `status()["context_voci"]`: tabelul, contextul de acum (azi: regim 3, BTC „urcă”, Europa) și poarta. Durează 0,5 s pe copie.
+- `_combina_context()`: aceeași medie ca acum, plus abaterea fiecărei voci ponderată cu exp(20 × (precizia ei în contextul pieței − 0,5)). Rezultatul dă doar ORDINEA piețelor. Valorile semnalului de acum (nivelul, tăria, câte piețe trec 0,05 / 0,35, deci și pozițiile de studiu) se dau piețelor în ordinea din context.
+- Umbra `ansamblu_context` intră în `predictions` la fiecare bară și se verifică după 6 h ca orice predicție.
+- `poarta_context()`: o dată pe bară, pe ultimele 7 zile verificate. Ordinea din context intră în decizie numai cu:
+  - cel puțin 48 de bare;
+  - IC mai mare, cu t ≥ 2 ajustat pentru suprapunerea de 6 h (n/6 bare independente);
+  - net virtual cel puțin egal.
+  Se reverifică la fiecare bară și se poate închide la loc. Cu poarta deschisă, decizia fără context se salvează ca `ansamblu_simplu`, ca acea comparație să continue.
+- Reluarea deciziei rămâne exactă: cu poarta deschisă, tabelul și contextul fiecărei piețe se salvează în `ponderi_decizie` (~14 KB pe bară).
+- Ce se schimbă acum în decizie: nimic până la poartă. Pe copie, semnalul e identic pe 178 din 178 de piețe, cu aceleași 96 de piețe peste 0,05; poarta e închisă (0 bare de umbră). Cel mai devreme se poate deschide după 48 de bare de umbră verificate (~11.12, dacă aplicația merge neîntrerupt).
+- Nu schimbă: limitele lui Cosmin, numărul intrărilor sau al pozițiilor de studiu (aceleași valori ale semnalului și cu poarta deschisă), U1, U2, ponderile învățate, rețeaua.
+- Test: `tests/test_ai_22.py` (4 verificări). Pică pe codul vechi („lipsește R8…”). Toate cele 56 de suite trec cu cp1252. Verifică:
+  - tabelul: trend > 85% pe crypto și < 15% pe acțiuni, ml invers; o piață cu o singură bară rămâne la media vocii (contracție); fără rezultate din viitor; istoric nu intră;
+  - umbra: pe crypto ordinea urmează trend, pe acțiuni ml; aceleași valori (câte piețe peste 0,05 / 0,1 / 0,35: identic); decizia neschimbată cu poarta închisă și egală cu umbra cu poarta deschisă; sub 12 bare, nimic;
+  - reluarea: 41 din 41 de piețe identice, cu poarta închisă și cu ea deschisă;
+  - poarta: se deschide cu 60 de bare și o umbră mai bună; rămâne închisă cu 30 de bare, cu umbra mai slabă sau cu bare încă neverificate.
+
+**Pentru alte culoare:**
+- Radar: `creier.context_voci` are, pe fiecare voce, precizia relativă pe context (procente), contextul de acum și poarta (bare, IC decizie / context, t, net). Bun pentru „ce voce merită crezută pe piața asta, acum”. Umbra `ansamblu_context` apare în `predictions` lângă `ansamblu_rang`.
+- Contabilitate: C3 pe 9.12 are două excepții din oprirea aplicației (#20 3,41×, #24 1,40×), nu din mărime.
+- Laborator: nimic nou; poarta folosește aceeași regulă de 6 h pentru suprapunere ca registrul.
+
+**De urmărit la rularea următoare:**
+- instalată sau respinsă; câte bare de umbră `ansamblu_context` sunt verificate; poarta (IC decizie / context, t, net);
+- R2 (rețeaua în decizii): R1 e bifat de sesiunea principală, deci `neuronal.py` e liber.
+
+**Verificat după instalare (19:11 local):**
+- b6ad4fa45218 instalat la 17:07:46 UTC, cu toate testele trecute pe Windows; proba se termină la 17:17:46.
+- Aplicația merge după repornire: 195 de piețe, știri, rețeaua (8 neuroni), prețuri la minut, nicio eroare în jurnal. COINX SHORT [învățare] a intrat la 17:07:01, cu codul vechi.
+- Prima bară cu umbra `ansamblu_context` e cea de 17:00 UTC, decisă la ~18:00 UTC. Bara de 16:00 fusese decisă înainte de instalare.
+- După 16:31 nu mai apare niciun eveniment al celui de-al doilea supraveghetor.
+
+## 2026-12-09 19:11 — [AI] rularea 21: R2 — rețeaua pierde la alegerea intrărilor de învățare (−126 față de +49 pb pe 61 de bare); comparația live și poarta sunt gata, NEÎNCĂRCATE (garda)
+
+**Rularea 20, verificată:** instalată (b6ad4fa45218, împreună cu [RADAR] R4, la 17:07:46 UTC, „merge bine” la 17:17:49). Umbra `ansamblu_context`: 0 bare încă. Prima bară de după instalare e cea de 17:00, decisă la ~18:00 UTC. Poarta R8 e închisă, deci decizia e aceeași. Efectul se măsoară la rularea următoare.
+
+**Studiul orar (copie memorie.db, 17:13 UTC)**
+- Capital 9.682,45 USD. Contul principal:
+  - 1 intrare în ultima oră (SHORT, de învățare); 19 în 24 h, toate de învățare (9 LONG / 10 SHORT); 26 în 7 zile;
+  - închise în 24 h: 19, 8 pe plus, −107,10 USD. LONG +77,27 (5/9), SHORT −184,37 (3/10).
+- Acoperire: 23 de rânduri. Reantrenare: v4, 9.12 16:09 UTC (AUC 0,526).
+- Direcția pe 24 h (21 de bare, piața a urcat în 39,8%): ml 70,3% (net −8,1 pb), maeștri 60,4%, revenire 60,3%, ansamblu 60,1% (−39,9 pb), trend 59,9%, relații 56,7%, istoric 39,8%. Cifrele sunt aceleași ca la 16:22: după oprirea 08:42–15:59 nu s-a verificat nicio bară nouă.
+- Pozițiile de studiu, 24 h: 256 închise, toate SHORT, latura corectă 46,5%, net −167 pb.
+
+**Studiul R2: poate rețeaua să aleagă intrările de învățare?**
+
+1. Rețeaua salvată (8 neuroni, 20 de încercări), pe cele 14 zile nevăzute la antrenare (25.11 → 9.12, 331 de bare):
+
+| Piețe | IC pe închidere | IC pe mijloc |
+|---|---|---|
+| toate (178) | +0,106 (t 4,6) | +0,012 (t 0,5) |
+| tranzacționabile (spread < 1%, volum ≥ 250k USD) | +0,044 | +0,024 (t 0,8) |
+| netranzacționabile | +0,137 | +0,005 |
+
+- 89% din IC-ul ei e saltul bid/ask, ca la experți (rularea 15).
+- Pe piețele tranzacționabile, cincimea cea mai LONG face cu 14,8 pb mai puțin decât cea mai SHORT (pe mijloc, față de mediana barei).
+
+2. Alegerea intrării de învățare, pe aceleași 61 de bare live (6.12 19:00 → 9.12 07:00):
+- aceleași piețe eligibile (spread < 1%, volum ≥ 250k USD);
+- pe mijloc, după cost (16 pb + jumătate de spread la intrare și jumătate la ieșire);
+- E_net refăcut din predicțiile salvate, cu formula din `cost.scor_economic` (spreadul de ieșire = cel de intrare).
+
+| Latura | E_net | Rețeaua | Media piețelor eligibile | Rețeaua mai bună |
+|---|---|---|---|---|
+| LONG | +16,8 pb | −39,2 pb | −29,8 pb | în 45,9% din bare |
+| SHORT | +81,1 pb | −212,9 pb | −23,6 pb | în 44,3% din bare |
+| ambele | +49,0 pb | −126,1 pb | | diferența −175 pb, t ajustat −1,1 |
+
+- Rețeaua alege monedele cele mai volatile (RIVER de 15 ori, MUBARAK de 11 ori). E_net alege piețele ieftine (BTC de 29 de ori, WTIOIL 20, STRK 19) și bate media piețelor cu +47 / +105 pb.
+
+3. Rețeaua reantrenată pe copie, pe aceleași 14 zile nevăzute, aceleași trăsături (1 / 8 neuroni):
+
+| Antrenată pe | IC pe mijloc, tranzacționabile | Q5 − Q1 pe mijloc | Perechea top 1 LONG + SHORT, net |
+|---|---|---|---|
+| închidere, toate piețele (ca acum) | +0,008 / +0,004 | −29,6 / −25,9 pb | −60,1 / −72,8 pb |
+| închidere, doar tranzacționabile | +0,040 / +0,036 | −8,6 / −3,0 pb | −76,8 / −25,2 pb |
+| mijloc, doar tranzacționabile | +0,041 / +0,042 (t 1,2–1,3) | −5,6 / −7,7 pb | −23,2 / −51,4 pb |
+
+- Antrenată pe piețele pe care se tranzacționează, ordinea pe mijloc crește de 5–10 ori. Extremele rămân însă sub mijloc, iar perechea nu acoperă costul. Nedovedit; e pasul următor pentru rețea.
+
+**Verdict:** cifrele nu o arată încă. Pentru „intră când cifrele o arată” e nevoie de o comparație live, pe aceleași ore, și de o poartă.
+
+**Schimbarea (o singură, gata și testată, NEÎNCĂRCATĂ): R2 — rețeaua concurează live cu E_net la alegerea intrărilor de învățare și alege numai prin poartă (`brain.py`, `engine.py`)**
+- De ce n-am încărcat: garda. La 17:29 UTC (testele trecute), aeef1ed8ab56 ([CONT] R6) era în probă, iar eb94a2fde4d5 (`neuronal.py`, „martor”) fusese detectat la 17:27. eb94a2fde4d5 a fost instalat la 17:35:59, cu proba până la 17:45:59. La 17:44:20, după 15 minute de așteptare, era tot în probă.
+- Pachetul e în `ai_gata\rularea21\` (`brain.py`, `engine.py`, `test_ai_23.py`). Rularea următoare îl încarcă după gardă, dacă `brain.py` și `engine.py` sunt neschimbate pe calculator; altfel reface schimbarea peste versiunea nouă.
+- `Engine._eligibile_invatare`: filtrul piețelor de învățare, scos într-o funcție, neschimbat (fără poziție sau acoperire, active, spread < 1%, volum ≥ 250k USD, E_net pe ambele laturi). Îl folosesc intrarea și umbra.
+- `Engine._umbra_retea`, o dată pe bară nouă, înaintea tranzacționării:
+  - pe aceleași piețe eligibile, pentru LONG și pentru SHORT: piața aleasă de E_net și piața aleasă de rețea;
+  - rețeaua dă ultima prezicere din `neuronal_pred`, veche de cel mult 2 bare, niciodată din viitor;
+  - rândurile intră în tabelul nou `retea_invatare`, o dată pe bară. Sub 10 piețe cu prezicere nu se scrie nimic.
+- `brain.poarta_retea`, o dată pe bară:
+  - pe ultimele 7 zile verificate (ts + 6 h ≤ acum): netul fiecărei alegeri, pe mijloc (altfel mark), după 16 pb + spread;
+  - diferența pe bară, rețea − E_net. Poarta se deschide cu ≥ 48 de bare și t ajustat (n/6) ≥ 2;
+  - în `status()["retea_invatare"]`: bare, net E_net / rețea, diferența, t, plus detaliul pe latură.
+- `_intrare_invatare`, cu poarta deschisă: pe latura din U1, piața cu prezicerea rețelei cea mai mare (LONG) sau cea mai mică (SHORT). `why` spune „aleasă de rețea (poarta R2: +x pb față de E_net pe n bare, t …)”. Cu poarta închisă, totul rămâne ca înainte.
+- Nu schimbă:
+  - numărul intrărilor: aceeași regulă U1 (pas 3 h, ținta 8 în 24 h, latura alternată);
+  - mărimea (25%, cu costul), limitele lui Cosmin, pozițiile de studiu, decizia ansamblului.
+- Cifra:
+  - înainte, rețeaua se judeca doar pe toate piețele și pe închidere (IC live +0,051); nu exista nicio comparație cu E_net;
+  - acum: la fiecare bară, pe piețele intrărilor, pe mijloc, după cost;
+  - retro, pe 61 de bare: E_net +49,0 pb, rețeaua −126,1 pb, deci poarta ar sta închisă (t −1,1);
+  - azi: 0 bare live, poarta închisă, decizia neschimbată. Cel mai devreme se poate deschide după 48 de bare verificate (~12.12, dacă aplicația merge neîntrerupt).
+- Test `tests/test_ai_23.py` (8 verificări). Pică pe codul vechi („lipsește R2…”). Toate cele 59 de suite trec cu cp1252, pe codul unit cu `neuronal.py` (eb94a2fde4d5) și R6 [CONT] (`contabilitate_controale.py`, `test_cont_03/05`). Verifică:
+  - poarta: cu o rețea informativă pe 60 de bare se deschide (t 6,7); netul pe mijloc e exact (16 pb + spread; `last` greșit cu 1% nu intră); fără viitor (la 40 de bare intră 35, închisă); cu o rețea inversată sau la întâmplare rămâne închisă; sub 10 piețe nu se scrie nimic;
+  - motorul: umbra pe aceleași piețe eligibile, iar prezicerea din viitor e ignorată; cu poarta închisă, intrarea rămâne pe E_net maxim; cu poarta deschisă, aceeași latură U1, piața rețelei, o singură intrare, marcată în `why`; `status()` are `retea_invatare`.
+
+**Pentru alte culoare:**
+- Radar: `creier.retea_invatare` arată rețeaua față de E_net la intrările de învățare (pe mijloc, după cost) și poarta. Cardul „Prezicerile rețelei” poate arăta și ce ar fi ales pentru învățare (`retea_invatare`).
+- Laborator: concluzia [RADAR] („rețeaua inversată pe piețele tranzacționabile”) se confirmă și la alegerea intrărilor: −126 pb față de +49 pb.
+
+**De urmărit la rularea următoare:**
+- întâi încărcarea pachetului din `ai_gata\rularea21\` (garda, apoi re-stage `brain.py` / `engine.py`); apoi primele rânduri în `retea_invatare` (2 laturi × 2 surse pe bară) și prima verificare după 6 h;
+- umbra R8 `ansamblu_context`: câte bare sunt verificate;
+- pasul următor pentru rețea (`neuronal.py`): antrenare doar pe piețele tranzacționabile, cu eticheta pe mijloc, iar neuronii se acceptă după aceeași măsură. Pe 14 zile nevăzute, IC-ul pe mijloc a crescut de la +0,004–0,008 la +0,036–0,042.
+
+## 2026-12-09 20:11 — [AI] rularea 22: R2 încărcat (rețeaua concurează cu E_net la intrările de învățare, prin poartă); M1 pentru rețeaua orară gata: IC pe mijloc, pe piețele tranzacționabile, −0,000 → +0,035
+
+**Rularea 21, încărcată acum:** pachetul din `ai_gata\rularea21\` așteptase din cauza gărzii. `brain.py` era neschimbat pe calculator. În `engine.py`, [LAB] schimbase între timp doar `_gate_real` (U7), peste aceeași bază. Am luat pachetul și am pus în el `_gate_real` de pe calculator; restul fișierului e identic. Încărcat la 18:59 UTC, după „merge bine” 651d5cdbdfdd ([CONT], 18:58:37). Am așteptat de la 18:45 (cod nou detectat la 18:39:56, probă până la 18:58:35).
+- Teste: toate cele 61 de suite trec cu cp1252 pe codul unit. Peste `contabilitate_lab.py` și `web.py` ale [CONT] trec și `test_cont_07`, `test_ai_23`, `test_radar_06`.
+
+**Studiul orar (copie memorie.db, 18:25 UTC, ultima bară 17:00)**
+- Capital 9.678,00 USD (7 zile: 9.994,24 → −3,2%). Contul principal:
+  - 3 intrări de la 16:00 UTC, toate de învățare: RAY LONG, COINX SHORT, IOTX LONG. În 24 h: 20 de intrări, toate de învățare (10 LONG / 10 SHORT); în 7 zile: 27 (22 de învățare);
+  - închise în 24 h: 19, 8 pe plus, −107,10 USD. LONG +77,27, SHORT −184,37.
+- IOTX LONG [învățare] (17:57 UTC) are E_net +590 pb, deși semnalul e −0,07. Explicația e fundingul: −0,98%/h. IOTX a urcat cu ~120% la 11:00 UTC, iar volumul pe 24 h a crescut de 70 de ori. E_net presupune că fundingul rămâne același 6 h. De urmărit dacă fundingul extrem se ține sau se întoarce, împreună cu prețul (B06).
+- COINX SHORT (17:07 UTC, imediat după repornire): „cel mai bun din 2 piețe lichide”. După repornire, tickerele erau încă incomplete, deci U1 a ales din 2 piețe în loc de ~65.
+- Reantrenare: v4, 9.12 16:09 UTC (AUC 0,526), neschimbat.
+- Direcția pe 24 h (21 de bare, pe mark; piața a urcat în 20,8% din cazuri): ansamblu, maeștri, ml și revenire ~71%, trend 70,0%, relații 66,1%, știri 49,7%, istoric 29,1% (spune „sus” în 100% din cazuri). E aceeași înclinare spre „scade”, de data asta pe o zi în care piața a scăzut.
+- Pozițiile de studiu, 24 h: 262 închise, toate SHORT, medie −1,63%, 24,4% pe plus.
+- Umbra R8 `ansamblu_context`: 1 bară salvată (17:00), 0 verificate. Rețeaua: 9 neuroni, 23 de încercări.
+
+**Studiul M1 („fără avantaj artificial”, primul punct [AI] din mandatul din 9.12)**
+
+1. Ponderile vocilor învață pe închidere (scorul Brier din `realized`). Le-am comparat cu aceleași ponderi învățate pe mijloc/mark: 61 de bare (6.12 19:00 → 9.12 07:00), 10.464 de perechi.
+   - Eticheta sus/jos diferă între închidere și mijloc în 9,8% din cazuri. Pe spread: < 10 pb 5,4%; 10–30 pb 9,2%; 30–100 pb 13,9%; > 100 pb 17,2%.
+   - Dar scorul Brier al fiecărei voci se schimbă cu cel mult 0,0007, iar ponderile-țintă rămân aceleași la a treia zecimală (0,124–0,127). Semnalele sunt aproape de 0,5.
+   - Concluzie: mutarea ponderilor pe mijloc e corectă, dar acum nu schimbă nimic. Nu e prioritatea.
+2. Rețeaua orară. Ținta pornea de la închiderea barei t, care e și în intrări (randamentul pe 1 h). Antrenare pe copie: 8 neuroni, 6 epoci, 2 inițializări, aceleași 14 zile nevăzute (330 de bare):
+
+| Varianta | IC toate / închidere | IC tranz. / închidere | IC tranz. / MIJLOC | Q5 − Q1 pe mijloc |
+|---|---|---|---|---|
+| ca acum (închiderea t, toate piețele) | +0,089 | +0,017 | −0,000 | −23,6 pb |
+| ținta de la bara următoare | +0,073 | +0,032 | +0,021 | −14,0 pb |
+| doar piețe tranzacționabile | +0,064 | +0,032 | +0,019 | −17,3 pb |
+| ambele | +0,048 | +0,039 | **+0,035** (t 1,0) | −11,8 pb |
+
+   - IC-ul „frumos” (toate piețele, pe închidere) scade de la 0,089 la 0,048, pentru că acolo era saltul bid/ask. IC-ul care se poate câștiga (piețe tranzacționabile, pe mijloc) crește de la 0 la +0,035.
+   - Extremele rămân sub mijloc (Q5 − Q1 negativ). Încă nu acoperă costul; e un pas, nu un câștig dovedit.
+
+**Pregătit pentru rularea următoare (NEÎNCĂRCAT, ca să rămână o singură schimbare pe rulare): M1 pentru rețeaua orară**
+- Pachetul e în `ai_gata\rularea22\`: `neuronal.py` și `test_ai_24.py`. Baza e `neuronal.py` de acum, mtime 1796836743180.
+- Ce schimbă:
+  - `ORA["intarziere"] = 1`: ținta e ln(c[t+7] / c[t+1]), ca la rețeaua la minut; embargoul și verificarea se fac după 7 bare;
+  - `tranzactionabile()`: volum în USD pe ultimele 24 de bare ≥ 250k și spread Kraken (`spread_istoric`, la închiderea barei) < 1% unde se cunoaște. Folosește doar trecutul;
+  - antrenarea și validarea (deci și acceptarea neuronilor) se fac doar pe aceste rânduri. Fără destule rânduri tranzacționabile, rețeaua învață mai departe pe toate piețele;
+  - prezicerile se fac în continuare pentru toate piețele (umbra, radarul și R2 le folosesc).
+- `test_ai_24` (3 verificări) pică pe codul vechi („lipsește M1…”). Verifică:
+  - un salt al ultimei tranzacții din bara t nu mai schimbă ținta;
+  - pe prețuri care doar sar în spread, „IC-ul prezis” e +0,239 cu ținta veche pe toate piețele și +0,010 acum;
+  - filtrul nu folosește viitorul; fără piețe tranzacționabile, rețeaua nu se oprește.
+- Trec și `test_ai_20`, `test_ai_21`, `test_radar_06`. Toată suita se rulează la încărcare.
+
+**Pentru alte culoare:**
+- Radar: `creier.retea_invatare` (R2) apare de la prima bară după instalare: alegerea E_net și alegerea rețelei, pe fiecare latură, verificate după 6 h pe mijloc.
+- Contabilitate: IOTX #27 încasează funding de ~1%/h (LONG la funding −0,98%/h). E bun pentru a verifica dacă fundingul simulat se înregistrează corect la o rată extremă.
+- Laborator: fundingul extrem ca eveniment (|funding| > 0,5%/h după un salt de preț). Încasezi fundingul și riști întoarcerea prețului; merită un braț cu control, B06.
+
+**De urmărit la rularea următoare:**
+- R2 instalat sau respins; primele rânduri în `retea_invatare` (2 laturi × 2 surse pe bară);
+- încărcarea M1 din `ai_gata\rularea22\` (garda, apoi re-stage `neuronal.py`); după instalare, `filtru` și `intarziere` în rezultatul pasului orar și IC-ul live pe mijloc al rețelei;
+- U1 după repornire: să aștepte tickerele complete (COINX din 2 piețe).
+
+**Verificat după încărcare (21:11 local):**
+- Codul unit [LAB] + [RADAR] + [AI] (6b2003b27f6d) a fost detectat la 18:59:38 și instalat la 19:08:50 UTC, cu toate testele trecute pe Windows. Proba ține până la 19:18:50.
+- Aplicația a repornit la 19:08:48 și merge: 195 de piețe, știri, prețuri la minut (360 de lumânări, 0 erori), pasul rețelei (9 neuroni, 25 de încercări). Nicio eroare în jurnal.
+- Contul principal, în ultimele 24 h: 19 intrări, toate de învățare (10 LONG / 9 SHORT). Ultima: WTIOIL LONG la 18:48:56. Închise: 18, 8 pe plus, −82,77 USD.
+- Primele rânduri în `retea_invatare` apar la bara de 19:00, decisă la ~20:00 UTC.
+
+## 2026-12-10 06:11 — [AI] rularea 23: U1 pe calea rapidă la știri — intrarea de învățare se alegea dintr-o singură piață (5 din 33 de intrări); acum din toată lista (58–70 de piețe)
+
+**Pauză:** sarcina [AI] n-a rulat de la 9.12 21:11 până la 10.12 06:11 local (9 h). În acest timp n-a venit cod nou: ultimul eveniment al supraveghetorului e „6b2003b27f6d merge bine”, la 19:18:53 UTC. Aplicația a mers fără întrerupere: barele 19:00 → 03:00 UTC sunt în `predictions` și în `retea_invatare`.
+
+**Rularea 22 (R2), verificată:** instalată în 6b2003b27f6d (19:08:50 UTC, „merge bine” la 19:18:53).
+- `retea_invatare`: 36 de rânduri pe 9 bare (19:00 → 03:00 UTC), câte 4 pe bară (2 laturi × E_net / rețea), cu 58–70 de piețe eligibile.
+- Primele 3 bare verificate (pe mijloc, după cost): E_net −21,5 pb, rețeaua +5,8 pb. Diferența e +27,3 pb, cu t 0,52. LONG: −126,4 / −8,7 pb; SHORT: +83,3 / +20,3 pb.
+- Poarta e închisă (3 din cele 48 de bare). E prea puțin pentru o concluzie; retro, diferența era −175 pb.
+- Umbra R8 `ansamblu_context`: 11 bare salvate, 5 verificate. IC 0,205 (decizia) / 0,194 (contextul), t −0,77; net −107,5 / −107,8 pb. Poarta e închisă.
+- M1 pentru rețeaua orară (`ai_gata\rularea22\`) n-a fost încărcat: rularea asta a găsit o eroare în deciziile live, care are prioritate. `neuronal.py` e încă neschimbat pe calculator (mtime 1796836743180).
+
+**Studiul orar (copie memorie.db, 04:12 UTC, ultima bară 03:00)**
+- Capital: 9.743,44 USD (24 h: 9.814,91 → −0,73%). Contul principal:
+  - 1 intrare în ultima oră (XAU SHORT [învățare], 03:45 UTC); 19 în 24 h, toate de învățare (9 LONG / 10 SHORT); 38 în 7 zile (33 de învățare);
+  - închise în 24 h: 18, din care 9 pe plus, −18,79 USD. LONG: +89,13 (5/10). SHORT: −107,92 (4/8);
+  - deschise: NVDAX S, XRP S, RAY L, COINX L, ETH S, XAU S.
+- Acoperire: 37 de rânduri. Reantrenare: v4, 9.12 16:09 UTC (AUC 0,526); următoarea e pe la 10.12 16:09.
+- Direcția pe 24 h (16 bare, pe mijloc; piața a urcat în 51,3% din cazuri):
+  - ml 52,4% (−68,2 pb), istoric 51,3% (spune „sus” în 100% din cazuri), știri 50,3%, maeștri 49,5%, revenire 48,6%, ansamblu 47,9% (−81,6 pb), relații 45,6%, trend 45,1%;
+  - ansamblul spune „sus” în 0,1% din cazuri. Înclinarea spre „scade” rămâne, deși piața a fost laterală.
+- Pozițiile de studiu, 24 h: 291 închise, toate SHORT; latura corectă 49,5%, net mediu −208 pb.
+- Tranzacțiile din 24 h, voce cu voce (17): ml 8 nimerite / 5 greșite, revenire 8/8, maeștri 7/7, istoric 8/8, trend 4/8, relații 4/11.
+
+**Găsit: intrări de învățare alese „din 1 piață lichidă”**
+- La o știre importantă, `fast_news` recalculează doar piețele cu știre și apela `trade` numai cu ele. Când nimic nu trece pragul, intrarea de învățare (U1) se alegea din această listă, adesea dintr-o singură piață.
+- În registru (8.12 → 10.12), 5 din 33 de intrări de învățare au fost alese „din 1–2 piețe lichide”:
+  - NVDAX L (8.12 20:22), CRCLX S (9.12 04:53), COINX S (9.12 17:07), NVDAX S (9.12 22:15), COINX L (10.12 00:52);
+  - toate sunt acțiuni xStocks cu știri și toate au intrat în afara orelor bursei americane.
+- E_net la intrare: mediana −20,7 pb, față de −14,2 pb la cele 28 alese din 58–70 de piețe.
+- Rezultat: cele 3 închise au dat −5,48, −78,11 (CRCLX, ieșită după oprire) și −4,15 USD. Celelalte 24 închise au în medie +0,36 USD.
+- Exemplu: la 22:15 UTC a intrat NVDAX SHORT (E_net −20,7 pb, „din 1 piață”). La bara 21:00, alegerea E_net pe lista completă era XAUT SHORT (−13,9 pb, din 58 de piețe).
+
+**Schimbarea (o singură): pe calea rapidă, intrarea de învățare alege din toată lista (`engine.py`)**
+- `trade(decided, candles, toate=None)`:
+  - ieșirile și intrările peste prag folosesc `decided`, ca înainte;
+  - intrarea de învățare folosește `toate`, când e dată.
+- `fast_news` trimite `toate=self.decisions`: piețele recalculate acum plus restul, de la ultima bară completă.
+- Nu se schimbă:
+  - bara normală (aceeași intrare);
+  - numărul intrărilor: aceeași regulă U1, 24 pe zi și cel mult una pe oră;
+  - mărimea, limitele lui Cosmin, pozițiile de studiu, decizia ansamblului, R2.
+- Cifra: pe calea rapidă, U1 alege acum din toată lista (azi 58–70 de piețe), nu dintr-o singură piață. Calea rapidă a dat 5 din 33 de intrări (15%).
+- Test `tests/test_ai_25.py` (2 verificări). Pică pe codul vechi („…aleasă din 1 piață(e) (eligibile în total: 12)”). Verifică:
+  - o știre pe piața cea mai slabă duce la intrarea cu E_net maxim din 12 piețe, pe latura din U1; pragul se aplică tot doar piețelor recalculate (`analizate` = 1);
+  - bara normală dă aceeași intrare, iar o listă completă goală înseamnă „ca înainte”.
+- Toate cele 65 de suite trec cu cp1252. Încărcat la 04:55 UTC; în acel moment nu era nicio actualizare în probă.
+
+**Pentru alte culoare:**
+- Contabilitate: intrările de învățare din calea rapidă se recunosc în `why` după „din 1 piețe lichide” (#11, #20, #26, #32, #35). E util pentru C3 și pentru „învățare” pe sursă.
+- Radar: `funnel["analizate"]` rămâne numărul piețelor recalculate pe calea rapidă (1 la o știre pe o singură piață). Nu e o eroare a pâlniei.
+- Știri: știrile de noapte pe xStocks declanșează calea rapidă. Intrarea nu mai e legată de piața cu știre.
+
+**De urmărit la rularea următoare:**
+- instalată sau respinsă; prima intrare de învățare din calea rapidă (`Reacție rapidă …` în jurnal, în același minut cu „Deschis … [învățare]”) trebuie să arate „din 5x–7x piețe”;
+- încărcarea M1 (rețeaua orară) din `ai_gata\rularea22\`: garda, apoi re-stage pentru `neuronal.py`;
+- R2: barele verificate în `retea_invatare` (acum 3) și diferența rețea − E_net.
+
+**Verificat după încărcare (07:13 local):**
+- Codul a fost unit cu [RADAR] rularea 9 (`radar_generatii.py`, `index.html`, `test_radar_08`), încărcat de acel culoar la 04:53 UTC, cu un minut înaintea mea. Pe codul unit trec `test_radar_07/08` și `test_ai_17/25`.
+- Supraveghetorul a detectat 51d0caf18334 la 04:54:29, după ce `engine.py` ajunsese pe calculator (04:54:06). A fost instalat la 05:02:51, cu toate testele trecute pe Windows, și a primit „merge bine” la 05:12:54.
+- Aplicația merge după repornire: 195 de piețe, știri, prețuri la minut (60 de piețe, 0 erori), rețeaua (10 neuroni, 35 de încercări). Nicio eroare în jurnal; seriile Fed n-au putut fi descărcate (rețea), iar aplicația folosește ultimele valori.
+- IOTX LONG [învățare] a intrat la 05:00:13, cu codul vechi, pe calea normală („din 71 de piețe”). Prima intrare pe calea rapidă cu codul nou se verifică la rularea următoare.
+
+## 2026-12-10 07:11 — [AI] rularea 24: M1 pentru rețeaua orară, încărcat — ținta de la bara următoare, învățare doar pe piețele tranzacționabile (IC pe mijloc +0,001 → +0,037)
+
+**Rularea 23:** instalată în 51d0caf18334 („merge bine” la 05:12:54 UTC; detaliile sunt în secțiunea „Verificat după încărcare” de mai sus).
+- Efectul nu se poate măsura încă: de la instalare (05:02) până la copie (05:12) n-a fost nicio intrare pe calea rapidă.
+- Cât contează: în ultimele 2 ore, calea rapidă a recalculat de 13 ori toate cele 178 de piețe și de 2 ori doar 1–2 piețe (03:33, 04:22). Doar acest al doilea caz e cel reparat.
+
+**Studiul orar (copie memorie.db, 05:12 UTC, ultima bară 04:00)**
+- Capital: 9.733,74 USD (24 h: 9.800,83 → −0,68%). Contul principal:
+  - 1 intrare în ultima oră: IOTX LONG [învățare] la 05:00 UTC, E_net +370 pb, din fundingul de −0,77%/h;
+  - 24 h: 19 intrări, toate de învățare (10 LONG / 9 SHORT); 7 zile: 39 (34 de învățare);
+  - închise în 24 h: 18, din care 9 pe plus, −21,14 USD. LONG: +89,13. SHORT: −110,27;
+  - deschise: XRP S, RAY L, COINX L, ETH S, XAU S, IOTX L.
+- Acoperire: 38 de rânduri. Reantrenare: v4, 9.12 16:09 UTC (AUC 0,526); următoarea pe la 16:09 UTC.
+- Direcția pe 24 h (16 bare, pe mijloc; piața a urcat în 53,5% din cazuri):
+  - istoric 53,5% (spune „sus” în 100% din cazuri), știri 51,9%, ml 49,8%, maeștri 47,4%, revenire 46,4%, ansamblu 46,1% (net −88 pb), relații 43,2%, trend 42,3%;
+  - ansamblul spune „sus” în 0,1% din cazuri.
+- Pozițiile de studiu, 24 h: 294 închise, toate SHORT; latura corectă 48,6%, net mediu −220 pb.
+- Tranzacțiile din 24 h, voce cu voce: istoric 10 nimerite / 8 greșite, ml 8/7, maeștri 7/8, revenire 8/10, trend 4/10, relații 4/13.
+- R2 (`retea_invatare`): 10 bare salvate, 4 verificate. E_net +36,3 pb, rețeaua −39,3 pb (t −0,36). Poarta e închisă.
+- R8 (`ansamblu_context`): 6 bare verificate, IC 0,233 / 0,224, net −94,0 / −94,2 pb. Poarta e închisă.
+- Rețeaua orară, live (jurnal, 05:03): IC +0,122 pe 3.204 preziceri, direcție 58%. Cifra e pe închidere și pe toate piețele, deci conține saltul bid/ask (rularea 22). Schimbarea de azi o corectează.
+
+**Reverificat pe datele de acum, înainte de încărcare (M1 pentru rețeaua orară)**
+- Același set pentru toate variantele: 14 zile nevăzute (327 de bare), doar piețele tranzacționabile (23.384 de rânduri). Ținta e pe mijlocul cotației Kraken (`spread_istoric`), pe 6 h. Rețea nouă de 8 neuroni, 6 epoci, 2 inițializări (media):
+
+| Varianta | IC pe mijloc, intrare la t | IC pe mijloc, intrare la t+1 (t) | Q5 − Q1 pe mijloc |
+|---|---|---|---|
+| ca acum (ținta de la închiderea t, toate piețele) | +0,001 | −0,002 (−0,08) | −26,4 pb |
+| ținta de la bara următoare | +0,020 | +0,014 (0,44) | −21,5 pb |
+| doar piețele tranzacționabile | +0,024 | +0,016 (0,49) | −14,3 pb |
+| **ambele (M1, încărcat)** | **+0,037** | **+0,032 (1,01)** | **−10,0 pb** |
+
+- Cifra din rularea 22 (+0,035) se confirmă cu 14 ore în plus.
+- Extremele sunt încă sub mijloc (Q5 − Q1 negativ), deci nu acoperă costul. Rețeaua rămâne în umbră. R2 și M8 [LAB] o folosesc doar prin porți.
+
+**Schimbarea (o singură): pachetul din `ai_gata\rularea22\`, peste `neuronal.py` neschimbat de pe calculator (mtime 1796836743180)**
+- `ORA["intarziere"] = 1`: ținta e ln(c[t+7] / c[t+1]). Embargoul și verificarea live se fac după 7 bare.
+- `tranzactionabile()`: volum ≥ 250k USD pe 24 de bare și spread < 1% (doar trecutul). Antrenarea, validarea și acceptarea neuronilor se fac pe aceste rânduri. Sub 3.000 / 500 de rânduri, rețeaua învață mai departe pe toate piețele.
+- Prezicerile se fac în continuare pentru toate piețele: radarul, R2 și M8 [LAB] le citesc la fel.
+- În rezultatul pasului orar (dicționarul întors de `pas`) apar `filtru` și `intarziere`.
+- Nu se schimbă: decizia, tranzacțiile, numărul intrărilor, limitele, pozițiile de studiu.
+- Test `tests/test_ai_24.py` (3 verificări). Pică pe codul vechi („lipsește M1: ținta rețelei orare pornește încă de la închiderea barei t”). Pe prețuri care doar sar în spread, „IC-ul prezis” e +0,239 cu ținta veche și +0,010 acum.
+- Toate cele 69 de suite trec cu cp1252 (cu `OMP_WAIT_POLICY=PASSIVE`). Am verificat și peste `laborator.py` + `test_lab_01/03/04/05/06/12`, venite de la [LAB] la 05:14 UTC (M8 citește `neuronal_pred`).
+- De așteptat după instalare: IC-ul live al rețelei scade de la ~+0,12, pentru că saltul bid/ask iese din țintă. Nu e o stricăciune. Cifra care contează e IC-ul pe mijloc, pe piețele tranzacționabile (radarul R4, `/api/retea`).
+
+**Pentru alte culoare:**
+- Radar (R4): după instalare, `ic_live_24h` din `neuronal_istoric` amestecă 30 h de etichete vechi (închiderea t) cu etichete noi (t+1). Se curăță singur în ~30 h.
+- Laborator (M8): brațele `exp_m8_ora` primesc de acum preziceri antrenate pe piețele tranzacționabile, cu ținta de la bara următoare. Rândurile de dinainte de instalare sunt pe vechea țintă.
+- Contabilitate: IOTX LONG [învățare] a intrat de 3 ori din funding (−0,7…−1,1%/h din 9.12 16:00). E un caz bun pentru verificarea fundingului încasat în registru, la o rată extremă.
+
+**De urmărit la rularea următoare:**
+- instalată sau respinsă; în jurnal, „Rețeaua care crește singură” fără eroare. Semnul că filtrul lucrează: `randuri` în `neuronal_istoric` scade de la ~438.000 la ~174.000;
+- prima intrare de învățare pe calea rapidă după rularea 23 („din 5x–7x piețe”);
+- R2: barele verificate și diferența rețea − E_net, acum cu rețeaua M1.
+
+**Verificat după încărcare (07:54 local):**
+- b304543abb26 (M1 pentru rețeaua orară) a fost detectat la 05:34:27 UTC. A fost instalat la 05:43:15, cu toate testele trecute pe Windows, și a primit „merge bine” la 05:53:18.
+- Aplicația merge după repornire: 195 de piețe, știri, prețuri la minut (60 de piețe, 0 erori). Nicio eroare în jurnal.
+- Primul pas al rețelei pe codul nou (05:43:49): 11 neuroni (neuronul nou a fost păstrat, 37 de încercări). Rânduri de antrenare: 437.983 → 173.704, deci filtrul „piețe tranzacționabile” lucrează.
+- IC pe 14 zile nevăzute: +0,111 → +0,031. E așteptat: cel vechi era pe închidere și pe toate piețele, cu saltul bid/ask; cel nou e pe piețele tranzacționabile, cu ținta de la bara următoare.
+- IC live (+0,122) încă amestecă etichetele vechi. Se curăță în ~30 h.
+
+## 2026-12-10 08:11 — [AI] rularea 25: M1 pentru experți — eticheta de la bara următoare (ansamblul pe mijloc: IC +0,005 → +0,007, top 3 + ultimele 3 net −47,3 → −16,7 pb)
+
+**Rularea 24 (M1 rețeaua orară), verificată pe datele de acum:** instalată în b304543abb26 („merge bine” la 05:53:18 UTC).
+- Pașii rețelei pe codul nou: 04:00 și 05:00 UTC, fără eroare; rânduri de antrenare 437.983 → 173.716 (filtrul lucrează); 11 neuroni, 38 de încercări.
+- IC pe 14 zile nevăzute (piețe tranzacționabile, ținta de la t+1): +0,031 → +0,039 la pasul următor. IC live (+0,128) încă amestecă etichetele vechi; se curăță în ~30 h.
+- R2 (`retea_invatare`): 5 bare verificate; E_net +29,1 pb, rețeaua −8,2 pb (t −0,19). Poarta e închisă.
+- Rularea 23 (calea rapidă): de la instalare (05:02), o intrare de învățare pe calea rapidă: XRP SHORT la 05:53 UTC, „din 71 de piețe” (cu recalculare completă, 178 de piețe). Cazul reparat (știre pe 1–2 piețe) n-a mai apărut.
+- Între timp, [CONT] a mutat execuția simulării pe mijlocul cotației (instalat 06:03 UTC); [ȘTIRI] GDELT (06:13 UTC, în probă la copie).
+
+**Studiul orar (copie memorie.db, 06:12 UTC, ultima bară 05:00)**
+- Capital: 9.741,49 USD (24 h: 9.789,42 → −0,49%). Contul principal:
+  - 1 intrare în ultima oră: XRP SHORT [învățare] la 05:53 UTC (E_net −14,3 pb, din 71 de piețe);
+  - 24 h: 19 intrări, toate de învățare (9 LONG / 10 SHORT); 7 zile: 40 (35 de învățare);
+  - închise în 24 h: 19, din care 9 pe plus, −8,11 USD. LONG: +103,34. SHORT: −111,45;
+  - deschise: COINX L, ETH S, XAU S, IOTX L, XRP S.
+- Acoperire: 41 de rânduri. Reantrenare: v4, 9.12 16:09 UTC (AUC 0,526, nevalidat: DSR max 0,05); următoarea pe la 16:09 UTC.
+- Direcția pe 24 h (16 bare, pe mijloc; piața a urcat în 54,7% din cazuri):
+  - istoric 54,7% (spune „sus” în 100%), știri 51,0%, ml 50,3%, maeștri 45,9%, revenire 45,2%, ansamblu 44,0% (net −95,8 pb), relații 40,5%, trend 38,4%;
+  - ansamblul spune „sus” în 0,1% din cazuri.
+- Pozițiile de studiu, 24 h: 298 închise, toate SHORT; latura corectă 48,0%, net mediu −225,8 pb.
+- Tranzacțiile din 24 h, voce cu voce (18): istoric 10 nimerite / 7 greșite, ml 7/7, revenire 7/10, maeștri 6/8, relații 3/13, trend 2/10.
+- R8 (`ansamblu_context`): 7 bare verificate, IC 0,231 / 0,225, net −85,6 / −85,5 pb. Poarta e închisă.
+- Pe mijloc, live, 7 zile (66 de bare, până la 9.12 19:00, cât acoperă `spread_istoric`): ansamblu −0,062, revenire −0,069, ml −0,004, istoric +0,020.
+
+**Studiul: eticheta experților de la închiderea t sau de la bara următoare (ultima parte din M1)**
+- Metoda: ultimele 30 de zile cu mijloc Kraken (9.11 18:00 → 9.12 18:00, 721 de bare) sunt nevăzute; antrenarea pe tot ce e înainte, purjare 7 bare, parametrii din producție, o bară din două. Verificarea numai pe piețele tranzacționabile (volum ≥ 250k USD pe 24 de bare, spread < 1%): 49.911 rânduri. Ținta verificării: mijlocul Kraken de la t la t+6.
+- A = eticheta de acum, ln(c[t+6]/c[t]); B = ln(c[t+7]/c[t+1]).
+
+| Expert | IC pe mijloc A → B | IC pe închidere A → B | Q5 − Q1 pe mijloc A → B |
+|---|---|---|---|
+| trend | +0,013 → +0,016 | +0,022 → +0,022 | −20,1 → −5,9 pb |
+| revenire | +0,007 → +0,002 | +0,023 → +0,014 | −15,3 → −10,3 pb |
+| relații | +0,003 → −0,002 | +0,021 → +0,009 | −27,1 → −19,3 pb |
+| maeștri | +0,000 → +0,015 | +0,003 → +0,017 | −13,3 → −6,8 pb |
+| ml | −0,011 → −0,016 | +0,002 → −0,009 | −18,9 → −12,9 pb |
+| **ansamblu (media rangurilor)** | **+0,005 → +0,007** (t 0,22 → 0,35) | +0,021 → +0,019 | top 3 + ultimele 3, net pe mijloc: **−47,3 → −16,7 pb** (120 de episoade) |
+
+- Cu intrarea la t+1, IC-ul ansamblului pe mijloc: +0,001 → +0,005.
+- Rata de bază („sus”, ponderată): 48,80% → 48,92%. Nivelul comun rămâne același, deci numărul pozițiilor de studiu (|s| ≥ 0,05) nu scade.
+- Ce înseamnă: pe închidere, partea din salt scade (revenire +0,023 → +0,014, relații +0,021 → +0,009). Pe mijloc, IC-ul rămâne mic (t < 1), dar extremele greșesc mai puțin: Q5 − Q1 e mai bun la 5 din 5 experți (media −18,9 → −11,0 pb). Nu acoperă încă costul.
+- Încercarea C (B + antrenare doar pe piețele tranzacționabile) n-a fost comparabilă: filtrul de spread are istoric doar din 9.10, deci antrenarea a avut 26.832 de rânduri în loc de 319.197. Notată, nu folosită.
+
+**Schimbarea (o singură): eticheta experților pornește de la bara următoare (`features.py`, `brain.py`)**
+- `features.INTARZIERE_ETICHETA = 1`: `fwd = ln(c[t+1+h] / c[t+1])`, iar `fwd_norm` la fel, pe noua etichetă. Ultimele h + 1 bare n-au etichetă.
+- `brain.purjare_ms(h, bar)` = (h + 1) bare. Antrenarea scoate de acum și bara în plus dinaintea fiecărei perioade de test: nicio etichetă din antrenare nu se termină în test (înainte, ultima se termina exact la începutul testului).
+- Rezultatul antrenării spune ce etichetă s-a folosit (`eticheta`).
+- `studiu_oof` (măsura de la reantrenare) citește mijlocul pe aceeași fereastră ca eticheta (t+1 → t+7), ca să difere doar sursa prețului. În plus, `ic_bara_ansamblu_mijloc_de_la_t` măsoară de la mijlocul barei deciziei, de unde pornește execuția simulării.
+- Intră la reantrenarea de azi (~16:09 UTC). Modelul n-a fost validat niciodată (DSR ≤ 0,07), deci noua versiune devine campion ca până acum.
+- Nu se schimbă: trăsăturile, decizia până la reantrenare, pragurile, limitele lui Cosmin, U1 (numărul intrărilor de învățare), pozițiile de studiu (aceeași rată de bază), rețeaua, laboratorul.
+- Test `tests/test_ai_26.py` (3 verificări). Pică pe codul vechi („lipsește M1: eticheta experților pornește încă de la închiderea barei t”). Verifică:
+  - pe prețuri care doar sar între bid și ask, corelația falsă dintre r1 și etichetă: −0,335 → +0,014;
+  - purjarea de 7 bare: ultima etichetă din antrenare se termină cu o bară înaintea testului;
+  - cele 48 de trăsături sunt identice cu și fără etichetă și cu lumânările tăiate la bara deciziei (fără viitor).
+- Toate cele 74 de suite trec cu cp1252, pe codul unit cu [LAB] `laborator.py` + `test_lab_09/13` (venite la 06:24 UTC). Încărcat la 06:44 UTC, după „merge bine” 100bf560c1e9 (06:44:12).
+
+**Pentru alte culoare:**
+- Radar / Laborator: după reantrenarea de la ~16:09 UTC, `frontiera_oof` și Sharpe-ul experților din `models` sunt pe eticheta de la t+1 (fără salt). Comparația cu v1–v4 nu e directă: acelea aveau saltul în etichetă.
+- Laborator: brațele care folosesc `semnal`/`semnal_rang` primesc din seara asta experți fără „saltul revine”. Comparația corectă e pe mijloc.
+
+**De urmărit la rularea următoare:**
+- instalată sau respinsă;
+- reantrenarea v5 (~16:09 UTC): `eticheta` în rezultat, IC pe mijloc din `frontiera_oof["pe_mijloc"]` față de v4, numărul pozițiilor de studiu pe bară înainte/după;
+- M1 rămas: un test pe toată decizia (știri, funding, relații, regim) că nicio intrare nu folosește informație de după bară.
+
+**Verificat după încărcare (08:57 local):**
+- 4007f65949b5 (eticheta experților de la t+1) a fost detectat la 06:44:58 UTC și instalat la 06:55:03, cu toate testele trecute pe Windows. Proba ține până la 07:05:03; „merge bine” se verifică la rularea următoare.
+- Aplicația merge după repornire (06:55:00): 195 de piețe, știri, prețuri la minut (60 de piețe, 0 erori), rețeaua (12 neuroni, 41 de încercări, IC pe 14 zile nevăzute +0,030). Nicio eroare în jurnal.
+- Rularea 23, confirmată live: la 06:44:53 UTC, o știre a recalculat doar 3 piețe pe calea rapidă, iar intrarea de învățare AAPLX LONG a fost aleasă „din 70 de piețe lichide” (înainte: din cele 3).
+- Contul principal: 20 de intrări în ultimele 24 h, toate de învățare.

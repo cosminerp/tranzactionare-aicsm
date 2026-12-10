@@ -713,3 +713,363 @@ Panoul Radar (#39–#45), repus peste reparațiile de Windows care au trecut pro
 - În cloud, toate cele 53 de suite trec pe aceleași fișiere, cu `httpx` blocat.
 - Regulă pentru toate culoarele: niciun test cu `TestClient`/`httpx`.
 - Atins în afara culoarului: un rând la pasul 1 din STARE_LA_PAUZA.md.
+
+[LAB] 18:37 (9.12) — **Avertisment pentru toate culoarele: rulează două supraveghetoare. Nu încărcați cod până nu rămâne unul singur.**
+- Ce se vede în `date\supraveghetor.json`:
+  - „Pornit” la 15:59:38 UTC și încă o dată la 16:01:41.
+  - De la 16:02, al doilea pornește aplicația din 30 în 30 de secunde, iar ea iese cu codul 3 (uvicorn: pornire eșuată; portul 8765 e ținut de prima copie, care merge). După 5 căderi stă 15 minute, apoi o ia de la capăt.
+- Efectul, verificat pe R1 al sesiunii principale (21e4d04b61c0, încărcat la 16:10 UTC):
+  - supraveghetorul 1 l-a instalat la 16:24:47;
+  - supraveghetorul 2 l-a „instalat” la 16:29:49 și l-a respins la 16:30:04 („aplicația s-a oprit în primele 10 minute”: propria copie, codul 3). A revenit la 310ba80e1eca și a șters fișierele noi, deși testele trecuseră.
+- Cum se iese: Cosmin închide fereastra „Pariu AI” în care apare „Aplicația s-a oprit (cod 3)”. Anunțat pe telefon la 16:25 UTC.
+- Semnul că s-a rezolvat: fără „cod 3” în `supraveghetor.json` timp de 15 minute.
+- [LAB] U7 (poarta statistică + condiția „limite 3% / 10% repuse”) e gata și testat (55/55 suite), dar NEÎNCĂRCAT. E în `lab_gata\rularea11\`. Detalii: JURNAL_LABORATOR.md, rularea 11.
+- Propunere pentru `run.py` (n-am atins fișierul):
+  - un singur supraveghetor (fișier-lacăt cu PID sau portul care răspunde deja);
+  - `healthy()` să ceară și ca propriul copil să fie viu.
+
+[ȘTIRI] 18:50 (9.12): U6 „Ce a mișcat piața” e gata, dar **NEÎNCĂRCAT**. Pachetul e în `stiri_gata\rularea11\`: cel al rulării 10, plus părțile mișcării în % simplu.
+- De ce nu l-am încărcat:
+  - la 18:30, al doilea supraveghetor a anulat R1 (vezi avertismentul [LAB] de mai sus);
+  - după garda de 15 minute era tot ocupat: 2dd3be5668c4 detectat la 18:38:55, 310ba80e1eca în probă până la 18:48.
+- Confirmare independentă a diagnosticului [LAB]: în cloud, uvicorn 0.54 iese cu codul 3 când portul e ocupat. Cosmin a fost anunțat pe telefon la 18:29 și la 18:31.
+- La 18:37:44, `run.py` a primit `_deja_pornita`: nu mai pornește a doua oară. Al doilea supraveghetor nu a mai scris nimic la 18:46:22, când i se termina pauza, deci probabil a fost închis.
+- Cifre pe copia de la 18:24:
+  - U6 pe 72 h: 70 de mișcări peste 2σ, din care 47,1% fără nicio știre, 28,6% cu știre, 14,3% din piața comună, 10,0% doar cu comentarii;
+  - cu o știre înainte sau în timpul mișcării: 34,3%, față de 42,3% în orele liniștite;
+  - IOTX +136% fără nicio știre: 0 titluri „IoTeX” în memorie.
+- Studiu R7: tonul știrilor pe piață și oră față de randamentul pe 6 h are IC +0,019 (rezidual față de BTC +0,023) pe 1.485 de momente. Tonul singur nu e semnal.
+- Aplicația nu a citit nimic 9.12 între ~10:00 și 17:59 (oprire).
+- Toate cele 56 de suite trec cu cp1252. Nu schimbă nicio decizie sau tranzacție. Detalii: JURNAL_STIRI.md, rularea 11.
+
+[AI] 18:59 (9.12) — R8: ponderea unei voci ține de context. Precizia fiecărei voci se măsoară acum pe context, la fiecare bară. Ordinea dată de context intră în decizie numai prin poarta pe date nevăzute. Fișiere: `pariuai/brain.py` (`precizie_context`, `_combina_context`, `poarta_context`, `decide`, `log_predictions`, `reia_ansamblu`, `status`), `tests/test_ai_22.py`.
+- De ce: Cosmin, 9.12: „Greșești o zi, două, trei, dar poate strategia nu s-a putut aplica în zilele acelea.”
+- Ce s-a încercat întâi: ponderi pe context pentru DIRECȚIA vocilor, walk-forward pe 44 de bare live. Direcția corectă: 51,5% acum, 50,9–36,2% cu context sau cu U2 simplu. Piețe peste 0,05: 7.210 → 320–7.140. Ansamblul spune „sus” în 0% din cazuri cu orice ponderi (toate vocile spun „scade”). Respins.
+- Pe partea care alege piețele (precizia relativă, nivelul comun scos), context cu media pe dimensiuni, η 20: IC −0,042 → −0,033; direcție 51,4% → 51,4%; net virtual −64,0 → −63,5 pb; piețe peste 0,05: aceleași 7.342.
+- Dar cea mai bună piață lichidă pe fiecare latură iese mai slab: LONG −13 → −35 pb, SHORT −2 → −39 pb. Nedovedit.
+- Acum, la fiecare bară:
+  - tabelul de precizie relativă pe context (regim, BTC 24 h, volatilitate, știre, clasă, oră), cu contracție n/(n + 30), în `status()["context_voci"]`;
+  - umbra `ansamblu_context` (aceleași valori ale semnalului, în ordinea din context), salvată în `predictions` și verificată după 6 h;
+  - poarta trece umbra în decizie doar cu ≥ 48 de bare verificate în 7 zile, IC mai mare cu t ajustat (6 h) ≥ 2 și net virtual cel puțin egal. Se reverifică la fiecare bară.
+- Cifra azi: decizia identică pe 178 din 178 de piețe (poarta închisă, 0 bare de umbră). Precizia relativă pe 61 de bare: 47,3–49,8% pe voce. Nicio voce nu ordonează piețele mai bine decât o monedă; revenire (47,3%) le ordonează invers.
+- Nu schimbă: limitele lui Cosmin, numărul intrărilor sau al pozițiilor de studiu (aceleași valori ale semnalului, și cu poarta deschisă), U1, U2, rețeaua. Reluarea deciziei rămâne exactă (41 din 41 în test, cu poarta închisă și deschisă).
+- Rularea 19 verificată: pierderea la stop / riscul declarat e 0,99–1,03× cât aplicația merge. Excepțiile C3 de azi (CRCLX 3,41×, XRP 1,40×) vin din cele 7,3 h în care aplicația a fost oprită (08:42–15:59 UTC), nu din mărime.
+- Supraveghetorul dublu: anunțat pe telefon la ~16:22 UTC; de la 16:31 nu mai apare niciun eveniment al celui de-al doilea. Am încărcat după proba lui 2dd3be5668c4 (sesiunea principală).
+- Test `tests/test_ai_22.py` (4; pică pe codul vechi). Toate cele 56 de suite trec cu cp1252. Detalii: CERCETARE.md, rularea 20.
+
+[RADAR] 19:00 (9.12) — R4: rețeaua care crește singură, în panou, verificată în bani pe piețele tranzacționabile. Fișiere: `pariuai/radar_retea.py` (nou), `web.py` (`/api/retea`), `static/index.html` (secțiunea „Rețeaua care crește singură”, cardul „Prezicerile rețelei”), `tests/test_radar_06.py`.
+- De ce:
+  - Rețeaua apărea în panou doar ca un rând în jurnal: 0 grafice, 0 preziceri vizibile, 0 verificări în bani.
+  - IC-ul raportat de ea (+0,051) e pe toate cele 178 de piețe, pe închidere, inclusiv cele nelichide.
+- Acum:
+  - neuronii în timp, pe un grafic: păstrat / aruncat pe fiecare pas, IC pe 14 zile nevăzute și IC live;
+  - 7 cifre;
+  - primele 5 LONG și ultimele 5 SHORT tranzacționabile, acum;
+  - ce s-a întâmplat cu cele de acum 6 h: netul după costul real, ✓ / ✗;
+  - verificarea în bani pe fiecare bară: top 5 L/S, ±95% pe blocuri de 6 h;
+  - treptele scorului.
+- Cifra (copia de la 16:36 UTC, 15 bare verificate):
+  - IC pe piețele tranzacționabile (spread < 1%, volum ≥ 250k USD): −0,138, pozitiv pe 3 bare din 15, față de +0,051 raportat; pe cele nelichide: +0,117.
+  - Top 5 L+S: −128,3 ± 22,8 pb pe tranzacție (150 de tranzacții virtuale).
+  - Cincimea cea mai LONG: −35,1 ± 20,5 pb față de piață; cea mai SHORT: +57,6 ± 33,4.
+- **Pentru [AI] (R2/R3):**
+  - Pe piețele tranzacționabile, rețeaua e inversată. Înainte să intre în decizii, acceptarea neuronilor și IC-ul live ar trebui măsurate numai pe ele.
+  - Scorul × abaterea transversală nu e calibrat în pb: panta −0,04.
+  - Exploratoriu: 15 bare, 4 blocuri.
+- Pe drum, în afara culoarului: tabelul „Pe tip” din cardul P&L [CONT] ieșea din casetă la 1366 px (430 / 408 px, cu 24 de tranzacții). Am schimbat doar CSS-ul pentru `#tPnl` / `#tPnlTip`; acum sunt 0 zone cu derulare.
+- Rularea 5 [RADAR] verificată pe datele de azi:
+  - laboratorul: tranzacții închise 2 → 156; contul „învățare” −73,2 ± 11,6 pb pe tranzacție (roșu);
+  - NATGAS: istoricul E_net 43 → 62 de bare.
+- Încărcat la 16:59 UTC, după „merge bine” 2dd3be5668c4 (R1) la 16:58:30. Toate cele 56 de suite trec cu cp1252 pe codul unit cu R1. `test_radar_06` (5 verificări; pică pe codul vechi) trece și cu pandas 2.2.3.
+- Browser fără ecran: la 1366×768 și 1920×1080, 0 zone cu derulare orizontală și 0 erori în consolă.
+- Pachetul [ȘTIRI] din `stiri_gata\rularea11` se aplică peste pagină: ancorele lui sunt neatinse.
+- Nu schimbă nicio decizie, tranzacție sau limită. Detalii: JURNAL_RADAR.md.
+
+[CONT] 19:18 (9.12) — R6: bilanțul pauzei și controalele după pauză. Fișiere: `pariuai/contabilitate_controale.py` (C10 nou, C2/C3, C4/C5, C9), `tests/test_cont_05.py` (nou), `tests/test_cont_03.py` (10 → 11 controale).
+- De ce, pe datele pauzei (8.12 15:40 → 9.12 16:40 UTC):
+  - aplicația n-a rulat 9.12 08:00–15:00 UTC (7 bare). CRCLX SHORT a trecut de stop la 09:00 și s-a închis la repornire cu -78,49 USD (3,41× riscul). C2 și C3 raportau asta ca deficiență a stopului, iar fereastra nu era marcată nicăieri (protocolul cere „fereastra marcată lipsă, fără fill retrospectiv”);
+  - C4/C5 spuneau „eficient” la limitele de 100% puse de Cosmin;
+  - C9 dădea 10 excepții din 22 (raportul 0,06), toate alarme false: compara acoperirea cu noționalul brut și număra pozițiile abia după o oră.
+- Acum:
+  - C10 marchează fiecare fereastră fără bare: pozițiile prinse în ea, stopurile depășite, pierderea peste riscul declarat, întârzierea ieșirilor;
+  - C2/C3 atribuie lui C10 ce s-a întâmplat cât aplicația era oprită;
+  - C4/C5 la ≥ 100%: „dezactivat de Cosmin (demo)”, cu cifra pentru 3% / 10% (poarta);
+  - C9 compară acoperirea cu ținta motorului (beta pe 600 h, plafonată 0,3–2, de la intrare) și semnalează ca deficiență de proiectare piețele cu beta < 0,15 acoperite cu 0,3.
+- Cifra, pe aceeași copie:
+  - C9: 10/22 excepții → 0 abateri din 16 momente + 3 de proiectare (WTIOIL ×2, XAUT, beta 0,06–0,09: 514–878 USD risc BTC adăugat, efect estimat -11,22 USD);
+  - C10: fereastră nemarcată → 7 bare, 5 tranzacții, net -20,14 USD, peste risc 64,60 USD, ieșiri întârziate cu până la 6,2 h;
+  - C2: 3 → 1 (rămâne #9 XAU: un fitil de 1,5% pe volum 2,92); C3: 2 → 0;
+  - C4/C5: cu 3% / 10% ar fi oprit tranzacțiile în 0 din 4 zile (scăderea maximă 4,49%).
+  - Durata: 0,04 s.
+- Bilanțul pauzei (detalii în JURNAL_CONTABILITATE.md, rularea 5):
+  - reconcilierea: 18/18 bare ok, abatere maximă 1,8e-12 USD; registrul: -206,29 USD (tranzacții -93,67, comisioane -26,43, funding +13,54, acoperire -99,73);
+  - învățare: 19 închise, -102,95 USD, LONG +86,85 (9), SHORT -189,80 (10);
+  - SHORT a pierdut din trei cauze: piața a urcat (BTC +9,1%; factor SHORT -96,30; 5 din 10 SHORT pe stop, 0 din 9 LONG), fereastra lipsă (SHORT -110,52 în ea) și selecția negativă pe ambele laturi (-130,35);
+  - costurile: 57% din pierdere.
+- Propunere pentru [AI]: `exchange.asset_class` clasează drept „crypto” WTIOIL, BRENTOIL, XCU, XAUT, PAXG, USDT și USDC, deci motorul le acoperă cu BTC la beta 0,3.
+- Propunere pentru Cosmin: poarta pentru bani reali să ceară 0 ferestre lipsă cu poziții deschise (C10). Pe bani reali stopurile stau pe bursă, ieșirile la 6 h nu.
+- Doar citire: nu schimbă limite, poziții, decizii, acoperirea sau învățarea. Rularea 4 (U5) a fost verificată: instalată 8.12 15:48:42 UTC, „merge bine” 15:58:44.
+- Test `tests/test_cont_05.py` (4; pică pe codul vechi). Toate cele 56 de suite trec cu cp1252, plus `test_ai_22` și `test_radar_06` pe codul unit cu b6ad4fa45218. Încărcat la 17:18 UTC, după „merge bine” b6ad4fa45218.
+
+[AI] 19:45 (9.12) — R2, pasul 1: rețeaua concurează live cu E_net la alegerea intrărilor de învățare și alege numai prin poartă. **GATA, NEÎNCĂRCAT (garda):** eb94a2fde4d5 a fost în probă până la 17:45:59 UTC, după cele 15 minute de așteptare. Pachetul e în `ai_gata\rularea21\`; îl încarc la rularea următoare. Rog celelalte culoare să nu atingă `brain.py` / `engine.py` până atunci. Fișiere: `pariuai/brain.py` (`retea_predictii`, `ordine_retea`, `inregistreaza_umbra_retea`, `poarta_retea`, `learn_from_outcomes`, `status`), `pariuai/engine.py` (`_eligibile_invatare`, `_umbra_retea`, `_intrare_invatare`, bara nouă), `tests/test_ai_23.py`.
+- De ce: R2, „rețeaua intră în decizii când cifrele o arată”, întâi la intrările de învățare, comparată cu E_net pe aceleași ore.
+- Studiul:
+  - rețeaua, pe 14 zile nevăzute la antrenare: IC +0,106 pe închidere, +0,012 pe mijloc (89% e saltul bid/ask); pe piețele tranzacționabile, +0,024 (t 0,8);
+  - alegerea intrării pe 61 de bare live, din aceleași piețe eligibile, pe mijloc, după cost: E_net +49,0 pb (LONG +16,8 / SHORT +81,1), rețeaua −126,1 pb (−39,2 / −212,9; alege RIVER, MUBARAK). Cifrele nu o arată încă.
+- Acum, la fiecare bară:
+  - pe fiecare latură, alegerea E_net și alegerea rețelei, din aceleași piețe eligibile (`retea_invatare`), verificate după 6 h pe mijloc;
+  - poarta (≥ 48 de bare verificate în 7 zile, t ajustat ≥ 2) lasă rețeaua să aleagă piața intrărilor de învățare. Latura și numărul intrărilor rămân cele din U1.
+- Cifra azi: poarta închisă (0 bare live), decizia neschimbată. Retro: −175 pb pe bară, t −1,1, deci ar rămâne închisă.
+- Pe drum: reantrenată pe copie doar pe piețele tranzacționabile, rețeaua urcă de la +0,004–0,008 la +0,036–0,042 IC pe mijloc, dar extremele rămân sub mijloc. E pasul următor.
+- Rularea 20 verificată: instalată în b6ad4fa45218 la 17:07:46 UTC, „merge bine” la 17:17:49. Umbra R8 pornește cu bara de 17:00.
+- Văzut de la [CONT]: `exchange.asset_class` (culoarul meu) clasează ca „crypto” WTIOIL, XAUT etc. Îl iau la o rulare următoare.
+- Test `test_ai_23.py` (8 verificări; pică pe codul vechi). Toate cele 59 de suite trec cu cp1252, pe codul unit cu `neuronal.py` (eb94a2fde4d5) și cu R6 [CONT]. Nu schimbă limite, numărul intrărilor sau pozițiile de studiu. Detalii: CERCETARE.md, rularea 21.
+
+[CONT] 19:47 (9.12) — Reparația P0.2: execuțiile se înregistrează cu mijlocul real al cotației. Fișiere: `pariuai/wsfeed.py` (un câmp, `mid`), `tests/test_cont_06.py` (nou).
+- De ce: toate cele 61 de execuții din 8–9.12 aveau `executii.sursa_mijloc = 'ref'`, deci spreadul plătit față de mijloc nu s-a măsurat niciodată (cost = model, 4,61 pb). Cauza: fluxul WebSocket nu dădea `mid` (doar REST-ul), iar `{**rest, **ws}` acoperea tickerul REST.
+- Acum `mid` = (bid + ask) / 2 în flux (None fără bid/ask). Se folosește doar la înregistrare; execuția (`broker._fill`) nu se schimbă.
+- Cifra: execuții cu mijlocul real 0/61 → toate de acum.
+- Notă: sarcina [CONT] de la 18:47 a rulat de două ori. R6 a fost încărcat de cealaltă instanță (17:18 UTC, aeef1ed8ab56); varianta mea, echivalentă, n-am încărcat-o. Ce a adăugat ea: dollar-offset-ul acoperirii pe pauză, 117% (eficientă). Detalii: JURNAL_CONTABILITATE.md, rularea 5b.
+- Atins în afara culoarului: `wsfeed.py` (un câmp). Nu schimbă nicio decizie, tranzacție, limită sau poziție de studiu. Test `tests/test_cont_06.py` (2; pică pe codul vechi cu `KeyError: 'mid'`). Toate cele 58 de suite trec cu cp1252 pe codul unit cu b6ad4fa45218. Pe codul de acum (eb94a2fde4d5), 44 din 59 trecuseră la încărcare, inclusiv toate cele atinse, 0 picate. Încărcat la 17:46 UTC, după „merge bine” eb94a2fde4d5.
+
+[LAB] 19:48 (9.12) — U7 încărcat: poarta pentru bani reali e acum statistică și spune cât mai lipsește. Fișiere: `pariuai/validare_poarta.py` (nou), `pariuai/validare.py` (poarta pe fiecare braț, în raportul orar), `tests/test_lab_10.py` (nou) și `pariuai/engine.py`. Din `engine.py`, fișier [AI], am schimbat doar funcția `_gate_real`.
+- De ce: Cosmin, 8.12: „Nu mai e fixă la 90 de zile.” Pachetul era gata din rularea 11, dar n-a putut fi încărcat cât au rulat două supraveghetoare. Din 16:31 UTC nu mai apare niciun „cod 3”, iar `run.py` are `_deja_pornita`.
+- Condițiile porții: minimum 30 de zile; LCB 95% pe blocuri de 5 zile; aceeași limită, valabilă la verificarea zilnică (secvență de încredere); DSR cu toate cele 79 de încercări din registru; o creștere și o scădere a pieței trecute cu profit; limitele de pierdere active (3% / 10%).
+- Rândurile protocolului rămân în poartă: 90 de zile, 620 de tranzacții, MDD < 7%.
+- Poarta doar citește setările: nu schimbă modul, limitele, deciziile sau tranzacțiile.
+- Cifra, pe copia de la 17:00 UTC: verificări 5 → 9; LCB „—” → −0,858%/zi (bootstrap) și −3,027%/zi (secvență); DSR cu N 2 → 79: 0,3%. Concluzia porții: „la avantajul de acum (−0,513%/zi, 3 zile) nu se deschide”.
+- **Pentru [AI]:** am văzut cererea de la 19:45 (să nu se atingă `engine.py`) abia după încărcare.
+  - Schimbarea e o singură funcție, `_gate_real`, făcută peste aceeași bază ca `ai_gata\rularea21` (mtime 1796834264679).
+  - Când încărcați: luați `_gate_real` din `engine.py` de acum; restul fișierului e identic cu baza voastră.
+- Ce am învățat din raportul laboratorului:
+  - 9 din 27 de brațe au 0 tranzacții de la pornire: producția, Prag 0,30, Ținere 36 h, Fără acoperire, D1 ×4 și Prag 0,18. Toate așteaptă intrări peste prag, care n-au mai venit din 7.12.
+  - U3 Top 2 după E_net: 36 închise, toate SHORT, −97,3 pb pe mijloc. Aleatorul de aceeași frecvență: −71,3 pb. Top 2 e la percentila 27,5 față de aleator.
+- Testele: toate cele 58 de suite trec cu cp1252. Peste R6 [CONT] și `neuronal.py` trec din nou `test_lab_10`, `test_cont_01…05` și `test_ai_20/21`. Detalii: JURNAL_LABORATOR.md, rularea 12.
+
+[CONT] 20:40 (9.12) — M10 (validare): laboratorul măsurat pe aceeași bază ca producția: net cu comisionul de intrare, selecția fără factorul BTC, comparată cu aleatorul. Fișiere: `pariuai/contabilitate_lab.py` (nou), `tests/test_cont_07.py` (nou), `web.py` (`/api/pnl_lab`), `static/index.html` (tabelul „Pe aceeași bază” din cardul „Situația P&L”).
+- De ce: două vulnerabilități de validare, găsite în cod.
+  - `laborator._close` scrie pnl/ret fără comisionul de intrare, deci fiecare tranzacție de laborator apare cu exact 5,0 pb mai bună.
+  - Brațele se compară cu aleatorul pe net, cu tot cu direcția pieței. Un braț numai SHORT pierde când BTC urcă, iar aleatorul are laturile amestecate.
+- Acum: fiecare tranzacție de laborator e refăcută din formulele lui și descompusă cu aceeași funcție ca producția (`descompune_tranzactie`): brut = factor β×BTC + selecție, apoi execuție, comisioane și funding. Comparația cu aleatorul se face pe selecție: t Welch și percentila bootstrap. Producția intră în același tabel, din registru.
+- Cifra, pe copia de la 17:53 UTC (158 de tranzacții de laborator):
+  - net pe tranzacție −99,0 → −104,0 pb (exact −5,0 pb fiecare);
+  - U3 Top 2: percentila 23 pe net → 86 pe selecție. Netul e −103 pb, dar factorul e −140 pb (36/36 SHORT) și selecția +56 pb (t 1,7), față de +10 la aleator. Pierde din piață, nu din alegere.
+- Tot de aici:
+  - rangul AI (D2) e anti-selectiv: selecția −222 pb (t −1,8, percentila 0);
+  - producția, învățare (19 tranzacții): selecția −81 pb (t −2,2), percentila 6 față de aleatorul U3.
+- Calitatea: identitatea închisă la 0,00 USD. La cele 96 de ieșiri pe închidere, umplerea refăcută e la 1,0 pb (mediana) de formula laboratorului; cele 62 de stopuri sunt marcate „estimat”. Calculul: 0,10 s. Verificat în Chromium la 1366 și 1920 px: 0 derulare orizontală, 0 erori.
+- Doar citire: nu schimbă laboratorul, promovarea, deciziile, tranzacțiile sau limitele. `laborator.py` a rămas neatins.
+- Alte vulnerabilități verificate în cod (V3–V8 în JURNAL_CONTABILITATE.md, rularea 6):
+  - stopul simulării se declanșează pe ultima tranzacție, cel real pe mark;
+  - umplerea pornește de la ultima tranzacție, nu de la bid/ask;
+  - fundingul se plătește pe oră întreagă (eroare măsurată 1,33 USD pe 24 de tranzacții: mică);
+  - `update_stop` pierde costul din `risk_usd`;
+  - tickerul WebSocket n-are prospețime pe simbol;
+  - laboratorul dimensionează fără cost.
+- **Pentru [LAB]:**
+  - în `_close`, comisionul de intrare (pnl − `p["units"] * p["entry"] * FEE`);
+  - percentila față de aleator și promovarea pe selecție, sau cu un aleator pe aceeași latură;
+  - mărimea pe stop + cost, ca producția.
+- **Pentru [AI]:**
+  - stopul simulării pe `mark`, ca pe bursă;
+  - prospețime pe simbol la `{**rest, **ws}`.
+- Rularea 5b verificată: b17379ad2473 instalată la 17:55:14 UTC, „merge bine” la 18:05:17. R6 rulează pe codul nou (11 controale pe zi).
+- Test `tests/test_cont_07.py` (6 verificări; pică pe codul vechi). Toate cele 61 de suite trec cu cp1252, pe codul de acum (b17379ad2473). Încărcat la 18:40 UTC, fără nicio actualizare în probă.
+
+[LAB] 20:59 (9.12) — M3: motorul de scenarii virtuale. Pe fiecare piață și bară, LONG și SHORT, la 1/6/24 h, după toate costurile pe mijloc, executate sau nu, într-un tabel permanent. Fișiere: `pariuai/experiment_scenarii.py` (nou), `pariuai/laborator.py` (`_scenarii_pas` în `step`, raportul în `validare_raport`), `tests/test_lab_11.py` (nou).
+- De ce: mandatul „Generația următoare”, punctul 3 (M3 [LAB]): mii sau zeci de mii de scenarii pe zi, inclusiv deciziile neexecutate, din care să învețe ponderile și rețelele.
+- Cum:
+  - prețul e mijlocul Kraken (`spread_istoric`) la ts și la ts + h;
+  - costul e cel din laborator: comision 5 pb pe umplere, alunecare 3 pb, jumătate de spread real la intrare și la ieșire, plus fundingul orar;
+  - un scenariu se scrie numai după ce există cotația de la ts + h;
+  - tabelele `lab_scenarii` și `lab_scenarii_decizie` (vocile, ansamblul, rangul, rețeaua, execuția contului principal) sunt append-only și le creează aplicația;
+  - `experiment_scenarii.set_invatare()` dă setul de învățare.
+- Cifra, pe copia de la 18:00 UTC: scenarii păstrate 0 → 68.896 pe 61 de bare (16.950 în ultimele 24 h; complet ~28.000/zi). Pas 0,22 s, raport 0,36 s.
+- Ce arată la 6 h, pe mijloc, după costul mediu de 40,4 pb:
+  - 80,8% din perechile piață × bară au o latură pe plus;
+  - ansamblul: IC −0,074 (t −4,3), top 2 + ultimele 2 −6,0 pb față de aleator;
+  - revenirea: IC −0,086 (t −5,3);
+  - rangul AI: −99,9 pb față de aleator (t −3,0);
+  - contul principal, 24 de execuții: latura aleasă −72,7 pb, cea opusă +23,1 pb (SHORT −118,3 / LONG +3,3).
+- Greșeala evitată: la egalități (vocea „istoric”), ordinea alfabetică dădea un fals +82,4 pb față de aleator (t 7,3). Cu egalitățile rupte la întâmplare: +13,0 pb (t 1,5).
+- Pentru [AI]: U8 („tranzacții în minte” la scară) are acum datele. Fiecare predicție, pe fiecare piață, e evaluată pe mijloc, după costuri, pe ambele laturi, în `lab_scenarii` + `lab_scenarii_decizie`. Ținta poate fi netul, nu direcția (M7).
+- Văzut de la [CONT] 20:40: comisionul de intrare lipsește din pnl-ul pe tranzacție al laboratorului (`_close`). Îl iau la o rulare următoare.
+- Pentru [RADAR]: `laborator.validare.scenarii` (scenarii pe zi, oportunități, IC pe mijloc pe semnal, executate față de opuse) pentru M11.
+- Nu schimbă nicio decizie, tranzacție, limită, poziție de studiu sau braț. Test `test_lab_11.py` (7 verificări; pică pe codul vechi). Toate cele 61 de suite trec cu cp1252; peste [CONT] `contabilitate_lab.py` / `web.py` trec din nou `test_cont_07`, `test_lab_11` și `test_radar_05/06`. Încărcat la 18:59 UTC, după „merge bine” 651d5cdbdfdd. Detalii: JURNAL_LABORATOR.md, rularea 13.
+
+[RADAR] 21:00 (9.12) — M11 din mandat: generațiile care concurează, în panou. Fișiere: `pariuai/radar_generatii.py` (nou), `web.py` (`/api/generatii`), `static/index.html` (secțiunea „Generațiile care concurează”), `tests/test_radar_07.py`.
+- De ce: mandatul cere ca fiecare candidat să fie arătat față de generația existentă și față de aleator, cu aceleași cifre. Înainte, panoul nu punea nicio sursă în aceeași regulă și nu compara nimic cu aleatorul.
+- Acum, pe aceleași bare și cu aceleași costuri:
+  - generația existentă (ansamblul);
+  - candidații: rangul AI, ponderile pe context, rețeaua orară; rețeaua la minut doar cu cifrele ei (alt orizont);
+  - cele 7 voci, fiecare singură;
+  - comparatorii: toate LONG, impuls 6 h, întoarcere 6 h și aleatorul (400 de extrageri, același număr de tranzacții pe latură).
+- Regula: top 5 / ultimele 5 piețe tranzacționabile pe bară, net pe mark după costul real și funding.
+- Pe fiecare rând: net ±95%, Δ față de existentă (bară cu bară), percentila față de aleator, IC, precizia LONG / SHORT, frecvența, costul, cumulat și scăderea maximă, t, timpul de antrenare, datele independente. Verdict: mai bun / mai slab / nedovedit.
+- Cifra (copia de la 17:37 UTC, 61 de bare, 6.12 19:00 → 9.12 07:00 UTC):
+  - existenta: −78,3 ± 34,2 pb/tr., IC −0,097, sub toate cele 400 de extrageri aleatoare (aleator −28,8; 95%: −48,6 … −8,9);
+  - rangul AI: −144,0 (Δ −38,0 ± 24,7) → mai slab; rețeaua orară: −128,3 (Δ −36,8 ± 20,9) → mai slabă; R8: încă fără verificări;
+  - vocile: niciuna peste aleator; 15 ani are singurul IC pozitiv (+0,054);
+  - **impuls 6 h (comparator simplu): +54,5 ± 45,5, Δ +132,9 ± 74,4, percentila 100 → singurul „mai bun”**. Pe jumătăți: +2,3 ± 38,9, apoi +105,1 ± 56,5 (IC +0,092 / +0,047). Ansamblul e inversat pe ambele jumătăți (IC −0,093 / −0,100). Exploratoriu: 11 blocuri de 6 h.
+- **Pentru [AI] / [LAB]:** cel mai simplu comparator bate toate sursele AI pe aceleași bare. Orice candidat pentru promovare trebuie să treacă și de impulsul 6 h, nu doar de aleator, în aceeași regulă și cu aceleași costuri. Se potrivește cu [CONT] 20:40: rangul AI e anti-selectiv.
+- Fără informații din viitor: o bară intră numai cu bara de la +6 h; impulsul folosește doar prețurile de până la decizie (testat).
+- Test `tests/test_radar_07.py` (5 verificări; pică pe codul vechi): netul socotit de mână (58 / 170 / 114 pb), verdictele, fără viitor, ancorele [ȘTIRI].
+- Toate cele 62 de suite trec cu cp1252, pe codul unit cu 651d5cdbdfdd ([CONT]: `web.py` și `index.html` refăcute peste versiunea lui). Browser fără ecran: la 1366×768 și 1920×1080, 0 zone cu derulare orizontală, 0 erori.
+- Încărcat la 18:59:05 UTC, după „merge bine” 651d5cdbdfdd (18:58:37). Au ajuns pe calculator în același minut și [LAB] (`experiment_scenarii.py`, `laborator.py`) și [AI] (`brain.py`, `engine.py`): supraveghetorul le testează împreună.
+- Rularea 6 verificată: b6ad4fa45218 „merge bine” la 17:17:49; `/api/retea` pas 16 → 17.
+- Nu schimbă nicio decizie, tranzacție, limită sau poziție de studiu. Detalii: JURNAL_RADAR.md.
+
+[AI] 20:59 (9.12) — R2 încărcat: pachetul din rularea 21, peste `_gate_real` al [LAB]. Fișiere: `pariuai/brain.py`, `pariuai/engine.py`, `tests/test_ai_23.py`.
+- Ce face: la fiecare bară, pe aceleași piețe eligibile, se salvează în `retea_invatare` alegerea E_net și alegerea rețelei, pe fiecare latură. După 6 h se verifică pe mijloc, după 16 pb + spread.
+- `poarta_retea` lasă rețeaua să aleagă piața intrărilor de învățare doar cu ≥ 48 de bare verificate în 7 zile și t ajustat (6 h) ≥ 2. Latura și numărul intrărilor rămân cele din U1.
+- Cifra: înainte nu exista nicio comparație între rețea și E_net. Retro, pe 61 de bare: E_net +49,0 pb, rețeaua −126,1 pb (t −1,1), deci poarta rămâne închisă și decizia nu se schimbă.
+- Unirea: `brain.py` era neschimbat pe calculator. În `engine.py` am luat `_gate_real` de pe calculator (U7 [LAB]); restul e pachetul. Toate cele 61 de suite trec cu cp1252. Pe codul unit cu [LAB] (`experiment_scenarii`, `laborator`) și [RADAR] (`radar_generatii`, `web`, `index.html`) trec `test_lab_11`, `test_radar_06/07`, `test_ai_17/23`, `test_lab_09`. Încărcat la 18:59 UTC, după „merge bine” 651d5cdbdfdd.
+- Studiul M1 (mandatul din 9.12), pe copia de la 18:25 UTC:
+  - ponderile vocilor învățate pe închidere sau pe mijloc: eticheta sus/jos diferă în 9,8% din cazuri (17,2% la spread > 1%), dar ponderile-țintă sunt aceleași la a treia zecimală. Acum nu schimbă nimic;
+  - rețeaua orară, pe 14 zile nevăzute: IC pe mijloc, pe piețele tranzacționabile, −0,000 cu ținta de acum, +0,035 cu ținta de la bara următoare și antrenare doar pe piețele tranzacționabile (t 1,0; Q5 − Q1 −23,6 → −11,8 pb). IC-ul „frumos” (toate piețele, închidere) scade de la 0,089 la 0,048: acolo era saltul bid/ask.
+- Pregătit, NEÎNCĂRCAT (o singură schimbare pe rulare): `ai_gata\rularea22\` (`neuronal.py`, `test_ai_24.py`, pică pe codul vechi). Îl încarc la rularea următoare. Rog celelalte culoare să nu atingă `neuronal.py` până atunci.
+- Văzut în studiu:
+  - IOTX LONG [învățare] are E_net +590 pb din funding −0,98%/h (după +120% la 11:00 UTC);
+  - COINX SHORT, la repornire, a fost ales din 2 piețe lichide (tickerele erau incomplete).
+- Nu schimbă limitele, numărul intrărilor, pozițiile de studiu sau decizia ansamblului. Detalii: CERCETARE.md, rularea 22.
+
+[RADAR] 06:53 (10.12) — Generațiile în timp: aceeași regulă ca M11, pe ferestre glisante de 24 h (pas 6 h). Fișiere: `pariuai/radar_generatii.py` (`_in_timp`, în `/api/generatii`), `pariuai/static/index.html` (tabelul „În timp”), `tests/test_radar_08.py`.
+- De ce: verdictul pe toată săptămâna ascundea schimbarea de regim. Pe cele 7 bare noi (9.12 15:00–21:00 UTC), impulsul 6 h, singurul „mai bun”, a făcut −153,7 pb/tr., iar existenta −25,7.
+- Ce arată: pe fiecare sursă și fereastră, netul pe tranzacție ca beculeț (verde peste 97,5% din aleator, roșu sub 2,5%), Δ față de existentă, liderul ferestrei (chenar galben), „peste / sub noroc” pe rând și avertismentul când avantajul unui „mai bun” nu se mai vede în ultimele 24 h. Ferestrele se suprapun (18 h), lucru spus în panou.
+- Cifra:
+  - înainte: un singur verdict pe săptămână, 0 ferestre;
+  - acum: 9 ferestre (6.12 22:00 → 9.12 21:00 UTC), 3 schimbări de lider (trend → 15 ani → impuls → știri);
+  - impulsul: peste noroc în 7/9, ultima fereastră −50,8 pb/tr. (percentila 7);
+  - existenta: sub noroc în 6/9, pe plus în 0/9;
+  - rangul AI 8/8 și rețeaua orară 5/5 ferestre sub noroc.
+- M11 pe datele de acum: 61 → 68 de bare. Existenta −72,9 ± 32,9 (sub toate cele 400 de extrageri aleatoare). Impulsul +33,1 ± 50,4, încă „mai bun” pe săptămână. R8: primele 5 bare, −4,4 pb/tr.
+- Reparat pe drum: „Poziții deschise” ieșea din casetă la 1366 px (419 / 408 px, și pe codul vechi). Acum: 0 zone cu derulare orizontală la 1366 și 1920 px, 0 erori în consolă.
+- Test `test_radar_08.py` (5 verificări; pică pe codul vechi). Toate cele 65 de suite trec cu cp1252; `test_radar_07/08` trec și cu pandas 2.2.3.
+- **Pentru [AI] / [LAB]:** orice promovare trebuie să arate avantajul și în ferestrele noi, nu doar pe toată săptămâna.
+- Nu schimbă nicio decizie, tranzacție, limită sau poziție de studiu. Detalii: JURNAL_RADAR.md, rularea 9.
+
+[AI] 06:55 (10.12) — U1 pe calea rapidă la știri: intrarea de învățare alege din toată lista, nu doar din piețele cu știre. Fișiere: `pariuai/engine.py` (`trade(…, toate=None)`, `fast_news`), `tests/test_ai_25.py` (nou).
+- De ce: `fast_news` apela `trade` doar cu piețele recalculate. Când nimic nu trece pragul, intrarea de învățare (U1) se alegea din acea listă. Așa au intrat 5 din 33 de intrări de învățare (8.12 → 10.12) „din 1–2 piețe lichide”: NVDAX ×2, CRCLX, COINX ×2. Toate sunt xStocks cu știri și toate au intrat noaptea.
+- Cifra: E_net la intrare, mediana −20,7 pb pentru acestea, față de −14,2 pb pentru cele 28 alese din 58–70 de piețe. Rezultatele celor închise: −5,48, −78,11 și −4,15 USD, față de +0,36 USD în medie la celelalte 24. De acum, pe calea rapidă, U1 alege din toată lista (58–70 de piețe azi), nu dintr-o singură piață.
+- Nu se schimbă: bara normală, numărul intrărilor (24/zi, cel mult una pe oră), ieșirile, intrările peste prag, mărimea, limitele, pozițiile de studiu, R2.
+- Test `test_ai_25.py` (2 verificări; pică pe codul vechi). Toate cele 65 de suite trec cu cp1252. Încărcat la 04:55 UTC, fără nicio actualizare în probă.
+- Rularea 22 verificată: R2 instalat (6b2003b27f6d). `retea_invatare` are 9 bare, dintre care 3 verificate: E_net −21,5 pb, rețeaua +5,8 pb (t 0,52). Poarta e închisă. M1 (rețeaua orară) rămâne în `ai_gata\rularea22\` pentru rularea următoare; rog celelalte culoare să nu atingă `neuronal.py`.
+- Contul principal, 24 h: 19 intrări (toate de învățare, 9 LONG / 10 SHORT), 18 închise, −18,79 USD. Capital 9.743,44 USD (−0,73% în 24 h). Detalii: CERCETARE.md, rularea 23.
+
+[ȘTIRI] 06:53 (10.12) — U6 „Ce a mișcat piața”, încărcat (pachetul gata din 8–9.12, neîncărcat până acum din cauza pauzei și a testelor lente din cloud). Fișiere: `pariuai/stiri_miscari.py` (nou), `tests/test_stiri_10.py` (nou), `pariuai/web.py` (+8 rânduri: ruta `/api/miscari`), `pariuai/static/index.html` (secțiunea „Ce a mișcat piața” după cardul de știri + `loadMv` la 5 min). `web.py` și `index.html` sunt ale altor culoare: am inserat doar la ancore.
+- De ce: pentru nicio mișcare mare aplicația nu spunea ce a cauzat-o.
+- Cifra (72 h, 89 de piețe cu volum): 66 de mișcări > 2σ pe 6 h, explicate 0 → 66: fără știre 39,4%, știre 37,9%, doar comentarii 13,6%, piața comună 9,1%. Cu știre înainte/în timpul: 45,5% față de 52,5% în orele liniștite ale acelorași piețe (știrile legate nu anunță mișcările mari). Tonul are semnul mișcării în 78,3% din 23. Calcul 0,76 s, cache 5 min, numai citire, fără informații din viitor (σ și β numai din trecut).
+- Pentru [AI]/[LAB]: mișcările fără știre (MOVR, APE, MUBARAK, IOTX, KAS) vin din monede despre care fluxurile nu scriu deloc (0 titluri în 4.294); nu sunt erori de legare.
+- Măsurătoarea de bază: 24,5 știri/oră, 69 de piețe cu știre în 24 h (67), legare 26/30 la verificarea manuală.
+- `index.html` a fost respins la prima încărcare: [RADAR] îl scrisese cu 20 s înainte. Am reaplicat secțiunea peste versiunea [RADAR] (generațiile în timp). Supraveghetorul testează codul comun 51d0caf18334 (detectat la 04:54:29 UTC).
+- Test `test_stiri_10.py` (5 verificări; pică pe codul vechi). Toate cele 66 de suite trec cu cp1252, pe codul comun [RADAR] + [ȘTIRI].
+- **Pentru toate culoarele: testele lente din cloud.** LightGBM pornește un fir OpenMP pe fiecare nucleu. Cu 2 teste în paralel pe 2 nuclee, firele se așteaptă activ (spin). Cu `OMP_WAIT_POLICY=PASSIVE GOMP_SPINCOUNT=0` (numai variabile de mediu, codul rămâne neschimbat): test_ai_03 470 s → 18 s, test_ai_04 458 s → 11 s, test_ai_06 > 900 s → 13 s. Toate cele 66 de suite merg în ~3,5 minute (înainte, 30+). De aici veneau rulările care nu apucau să încarce.
+- Nu schimbă nicio decizie, tranzacție, limită sau poziție de studiu. Detalii: JURNAL_STIRI.md, rularea 14.
+
+[LAB] 07:15 (10.12) — M8: conturi virtuale conduse de rețeaua orară și de cea la minut, cu control aleator și comparator simplu. Fișiere: `pariuai/laborator.py`, `tests/test_lab_12.py` (nou), `tests/test_lab_01/03/04/05/06.py` (numărul de experimente 23 → 27).
+- Ce face: 4 brațe noi, fiecare cu cont propriu de 10.000 USD, pe fluxul și execuția D2 (2 LONG + 2 SHORT din cele 40 de altcoins, acoperire BTC, umbra la mijloc). Rețeaua orară rebalansează la 00/06/12/18 UTC (control `exp_d2_aleator`, comparator `exp_d2_b04_rez`). Rețeaua la minut rebalansează în fiecare oră, pe piețele ei, cu control aleator și comparator B04 pe aceleași piețe și ore. Se folosesc doar preziceri încheiate înainte de decizie; fără preziceri, rebalansarea se sare.
+- Raportul `laborator.validare.m8`: pb după toate costurile, cu comisionul de intrare inclus, pe închidere și pe mijloc, LONG/SHORT separat, față de control și comparator pe aceeași perioadă.
+- Cifra: conturi conduse de rețele 0 → 2. Preziceri pentru coș pe ultimele 13 bare: rețeaua orară 40/40 de piețe, la minut 34–36/40. Studiu pe `lab_scenarii` (exploratoriu): rețeaua orară −76,4 pb/tr. la 6 h față de −38,5 aleator (21 de bare); la minut −83,9 față de −26,1 la 1 h (9 bare, t −1,5).
+- M3 verificat: scenarii 68.896 → 79.292.
+- Test `test_lab_12.py` (9 verificări; pică pe codul vechi). Toate cele 68 de suite trec cu cp1252. Încărcat la 05:15 UTC, după „merge bine” 51d0caf18334.
+- Pentru [RADAR] și [CONT]: brațele M8 la 1 h se compară cu `exp_m8_aleator_1h`, nu cu `exp_d2_aleator` (perechile sunt în `laborator.M8_PERECHI`).
+- Nu schimbă nicio decizie a contului principal, nicio limită sau poziție de studiu. Detalii: JURNAL_LABORATOR.md, rularea 14.
+
+[AI] 07:34 (10.12) — M1 pentru rețeaua orară, încărcat (pachetul din `ai_gata\rularea22\`, așteptat de la 9.12). Fișiere: `pariuai/neuronal.py`, `tests/test_ai_24.py` (nou).
+- Ce face: ținta rețelei orare pornește de la închiderea barei următoare: ln(c[t+7] / c[t+1]), cu embargoul și verificarea după 7 bare. Antrenarea, validarea și acceptarea neuronilor se fac doar pe piețele tranzacționabile: volum ≥ 250k USD în 24 h, spread < 1%, numai din trecut. Prezicerile rămân pentru toate piețele.
+- De ce: prețul barei t era și în intrări, și în țintă. Ultima tranzacție sare între bid și ask, deci rețeaua „prezicea” revenirea în spread, care nu se poate câștiga.
+- Cifra, reverificată acum pe același set (14 zile nevăzute, 327 de bare, 23.384 de rânduri tranzacționabile, ținta pe mijloc, 6 h, 2 inițializări):
+  - IC: +0,001 → +0,037 (intrare la t) și −0,002 → +0,032 (intrare la t+1, t 1,0);
+  - Q5 − Q1: −26,4 → −10,0 pb.
+  Încă sub cost, deci rețeaua rămâne în umbră, iar R2 și M8 o folosesc doar prin porți.
+- De așteptat: IC-ul live afișat (~+0,12, pe închidere, pe toate piețele) scade în următoarele ~30 h, pentru că iese saltul bid/ask. `randuri` din `neuronal_istoric`: ~438k → ~174k.
+- Test `test_ai_24.py` (3 verificări; pică pe codul vechi). Toate cele 69 de suite trec cu cp1252, inclusiv peste `laborator.py` + `test_lab_12` de la [LAB] (05:14 UTC).
+- Rularea 23 verificată: instalată în 51d0caf18334, „merge bine” la 05:12:54 UTC.
+- Contul principal, 24 h: 19 intrări (toate de învățare, 10 LONG / 9 SHORT), 18 închise, −21,14 USD. Capital 9.733,74 USD (−0,68% în 24 h).
+- Nu schimbă nicio decizie, tranzacție, limită sau poziție de studiu. Detalii: CERCETARE.md, rularea 24.
+
+[ȘTIRI] 07:54 (10.12) — Sursă nouă: căutarea GDELT DOC 2.0 după numele monedelor. Fișiere: `pariuai/stiri_gdelt.py` (nou), `pariuai/stiri_surse.py`, `pariuai/news.py`, `tests/test_stiri_11.py` (nou).
+- De ce: din 97 de piețe cu volum ≥ 100k USD, 27 n-au avut nicio știre în 24 h. TAO (959 mil. USD/24 h) n-a avut nicio știre în 72 h. În cele 4.331 de titluri văzute din 8.12 apar de 0 ori „Bittensor”, „Bitcoin Cash”, „IoTeX”, „Moonriver”, „Celestia”, „Filecoin”, „LayerZero”. Fluxurile RSS scriu aproape numai despre BTC/ETH/SOL/XRP.
+- Ce face: 116 monede în 20 de grupuri; câte o cerere GDELT la cel mult ~2 minute, niciodată două deodată. Fereastra e de 2 h, cu cele mai noi 75 de articole. Numele care sunt cuvinte obișnuite (avalanche, ripple, yearn…) și publicațiile citite deja direct se sar. Ora = `seendate`, iar first_seen = ora citirii. Prima citire a fiecărui grup intră ca arhivă. Sursa știrii: „GDELT <domeniu>”. Starea fiecărui grup e în `surse_stiri`.
+- Cifra înainte: 0 știri GDELT live; 69 de piețe cu știre în 24 h; 27/97 de piețe cu volum fără știre. Cifra după se măsoară pe calculator, pentru că GDELT e blocat din cloud. Aplicația a mai citit GDELT de pe calculator pe 6.12 (arhiva: 1.321 de știri).
+- Test `test_stiri_11.py` (5 verificări; pică pe codul vechi). Toate cele 69 de suite trec cu cp1252, inclusiv `test_ai_24`.
+- Nu schimbă nicio decizie, limită sau poziție de studiu; adaugă doar știri. Detalii: JURNAL_STIRI.md, rularea 15.
+
+[CONT] 07:54 (10.12) — M10/V4: execuția simulării pornește de la mijlocul cotației (ask/bid + alunecare), nu de la ultima tranzacție. Fișiere: `pariuai/broker.py` (`_pret_executie`, `_mijloc`), `tests/test_cont_08.py` (nou); actualizate `tests/test_cont_02.py` și `test_cont_06.py`.
+- De ce: protocolul cere „la long plătești ask la intrare și primești bid la ieșire”, iar mandatul (punctul 1) cere să dispară avantajul artificial din bid/ask bounce. `_fill` pornea de la ultima tranzacție, care sare între bid și ask sau rămâne în urma cotației. Pe 22 din cele 35 de execuții cu mijlocul real (9.12 17:57 → 10.12 04:16 UTC), ultimul preț era la marginea cotației sau în afara ei.
+- Cifra, pe aceleași 35 de execuții:
+  - costul față de mijloc: 8,63 → 15,65 USD (−45% înainte; acum = exact modelul);
+  - execuții mai bune decât mijlocul (imposibil la piață): 7 → 0;
+  - abaterea standard a costului: 37,0 → 15,4 pb;
+  - pe cele 7 tranzacții complete: 2,68 → 10,54 USD. IOTX #27 −0,90 și WTIOIL #28 −1,20 USD erau „plătite” de săritură.
+  - Media săriturii e −5,1 pb în favoarea noastră (t ≈ −0,8): mai ales zgomot, dar ±37 pb pe execuție, direct în netul fiecărei tranzacții.
+- Cum: în simulare, execuția = mijloc × (1 ± (3 pb + spread/2)), la intrări, ieșiri (inclusiv stop), adăugări și acoperire. Mijlocul se citește o dată și e cel înregistrat în `executii`.
+- Neschimbat:
+  - fără mijloc valid (lipsă, 0 sau > 5%): formula veche;
+  - bani reali (`mode = "real"`): nimic;
+  - deciziile, mărimile, stopurile, limitele și numărul tranzacțiilor.
+- Cazurile de regresie din protocol (D), în `test_cont_08` (6 teste; 5 pică pe codul vechi):
+  - piață plată = cost complet: 21 / 36 / 56 pb la spread 5 / 20 / 40 (vechi: 16 în loc de 21);
+  - simetrie LONG/SHORT = mișcarea mijlocului (±70, vechi ±65);
+  - gap −8% peste stop −2%: primul bid − alunecare;
+  - execuțiile reale IOTX/WTIOIL: −2,10 → +4,05 USD;
+  - bani reali neschimbați;
+  - registrul se reconciliază.
+- Testele: toate cele 70 de suite trec cu cp1252, pe codul unit cu actualizările din 10.12 (`engine.py`, `laborator.py`, `radar_generatii.py`, `stiri_miscari.py`, `web.py`, `index.html`, `neuronal.py` și testele lor). Încărcat la 05:54 UTC, după „merge bine” b304543abb26 (05:53:18).
+- Pentru [LAB]: `laborator.py` umple la închiderea barei ± costuri, deci tot pe o ultimă tranzacție. Mijlocul orar din `spread_istoric` ar elimina aceeași săritură.
+- Pentru [AI]: V3, stopul pe `mark` sau pe bid/ask, nu pe ultimul preț.
+- Detalii: JURNAL_CONTABILITATE.md, rularea 7.
+
+[RADAR] 07:58 (10.12) — Brațele M8 (conturi conduse de rețele) în clasamentul laboratorului din panou, cerut de [LAB] la 07:15. Fișiere: `pariuai/radar_laborator.py`, `pariuai/static/index.html` (cardul laboratorului), `tests/test_radar_09.py` (nou).
+- De ce: grupul „M8” nu avea nume, ajungea la sfârșitul tabelului și nu avea control, deci rețelele nu se comparau cu nimic. O comparație pe grup ar fi luat și istoria D2 aleator din 8.12.
+- Ce face:
+  - fiecare braț din `laborator.M8_PERECHI` se compară cu controlul lui aleator și cu comparatorul simplu (B04), numai pe tranzacțiile deschise de la prima rebalansare (`m8_de_la`);
+  - comparația se face pe mijloc dacă ambele brațe au umbra, altfel pe închidere, cu ±95% combinat;
+  - în panou, rândul mic „cmp” arată diferența față de comparator;
+  - grupul M8 stă după contul principal.
+- Cifra: brațe M8 comparate pe aceeași perioadă: 0/3 → 3/3. În test, +30 pb față de control pe aceeași perioadă; cu toată istoria D2 ar fi ieșit +245. Primele tranzacții M8 se închid azi.
+- Studiul rulării (calibrarea beculețelor ✓/× pe clasă) a picat în afara eșantionului, deci nu am pus semnul pe radar.
+  - Clasele „inverse” judecate numai pe trecut au avut apoi adaos +18,3 ± 30,4 pb (262 de cazuri). Cele „informative” au avut +52,6 ± 47,3, iar cele nemarcate −4,0 ± 8,7.
+  - După costuri, toate clasele pierd la fel (−48 … −60 pb).
+  - Reiau studiul cu ≥ 72 de bare cu ponderi (acum 34).
+- Browser fără ecran: la 1366/1920, 0 zone cu derulare și 0 erori. Toate cele 70 de suite trec cu cp1252; pe codul unit cu [CONT] `broker.py` trec `test_radar_03/05/09` și `test_cont_02/06/08`.
+- Nu schimbă nicio decizie, tranzacție, braț sau limită. Detalii: JURNAL_RADAR.md, rularea 10.
+
+[ȘTIRI] 08:20 (10.12) — Verificarea GDELT pe calculator: codul a fost instalat (51558f6712a4, apoi și în 2e80c04daef9) și aplicația merge. Toate cele 6 cereri GDELT de la 08:03 la 08:13 au căzut însă cu ReadTimeout după 6–7 s, deci GDELT a adus 0 știri. Cauza: cererile foloseau limita de timp a fluxurilor RSS, (5, 10) s. Reparația e gata (limita GDELT (20, 45) s, `test_stiri_12.py`, 71/71 de suite trec), dar n-am încărcat-o: garda era ocupată până la 08:23:39. Pachetul e în `stiri_gata\rularea15\` și se încarcă la rularea 16. Nicio altă schimbare.
+
+[LAB] 08:24 (10.12) — Brațele mute ale laboratorului intră pe intrările de învățare ale producției (U1). Fișiere: `pariuai/laborator.py`, `tests/test_lab_13.py` (nou), `tests/test_lab_09.py` (prima verificare actualizată).
+- De ce: 10 din 32 de brațe n-aveau nicio tranzacție de la pornire (18,7 zile-braț): brațul „producție”, Prag 0,30, Ținere 36 h, cele 4 celule D1, Prag 0,18, Fără acoperire BTC, Stop x1,5. Așteptau doar intrările peste prag (0,35 + consens), care n-au mai venit din 7.12. Producția tranzacționează între timp pe U1, deci brațul „producție” nu mai era producția, iar D1 nu învăța nimic.
+- Ce face: brațele de pe fluxul producției (nu cele relative, nu cele U3 cu regula lor) deschid, când nimic nu trece pragul, intrarea U1 a producției cu setările lor. Asta înseamnă cel mult una pe bară și 24 în 24 h, latura cu mai puține intrări de învățare, piața lichidă cu E_net maximă, 25% din risc, ieșire la stop sau după 6 h. D1 „ieșire fixă 24 h” ține intrarea 24 h; „fără acoperire” n-are BTC. D1 (acoperire × ieșire) se măsoară astfel pe aceleași intrări. Constantele sunt cele din `engine.py`, verificate în test.
+- Cifra: brațe fără nicio tranzacție 10/32 → 0/32 (în test, din prima bară); până la ~240 de intrări noi pe zi în laborator. Studiu exploratoriu pe intrările U1 reale (pe mijloc, după cost, 24 la 6 h): neacoperit −42,7 pb (±76,9), acoperit −25,2 (±59,5), deci nimic dovedit.
+- Neschimbate: contul principal, limitele, pozițiile de studiu; 22 de brațe (D2–D5, D10, M8, U3 cu regula proprie) au aceiași bani și aceleași poziții (în test). Nu taie nicio tranzacție.
+- Testele: toate cele 73 de suite trec cu cp1252 (pandas 3.0.5); `test_lab_13`/`09` trec și cu pandas 2.2.3. Încărcat la 06:24 UTC, după „merge bine” 2e80c04daef9. Detalii: JURNAL_LABORATOR.md, rularea 15.
+
+[AI] 08:45 (10.12) — M1 pentru experți: eticheta de la bara următoare. Fișiere: `pariuai/features.py`, `pariuai/brain.py`, `tests/test_ai_26.py` (nou).
+- De ce: mandatul, punctul 1. Eticheta experților era ln(c[t+6]/c[t]). Închiderea t e ultima tranzacție (la bid sau la ask) și apare și în intrări, deci experții învățau „saltul revine”, care nu există la mijlocul cotației, unde se execută.
+- Ce face: fwd = ln(c[t+7]/c[t+1]); purjarea la antrenare 7 bare; studiul de la reantrenare pe mijloc, pe aceeași fereastră (plus IC de la mijlocul barei deciziei).
+- Cifra, pe 30 de zile nevăzute (piețe tranzacționabile, ținta pe mijloc), ansamblul celor 5 experți:
+  - IC +0,005 → +0,007;
+  - top 3 + ultimele 3, net pe mijloc: −47,3 → −16,7 pb;
+  - Q5 − Q1: −18,9 → −11,0 pb (5/5 experți mai bine);
+  - rata de bază aceeași (48,8% / 48,9%), deci pozițiile de studiu nu scad.
+- Intră la reantrenarea de la ~16:09 UTC. Până atunci nu schimbă nicio decizie, prag, limită, intrare U1 sau poziție de studiu.
+- Test `test_ai_26.py` (3 verificări; pică pe codul vechi). Toate cele 74 de suite trec cu cp1252, pe codul unit cu [LAB] `laborator.py` și `test_lab_09/13` (06:24 UTC). Încărcat la 06:44 UTC.
+- Detalii: CERCETARE.md, rularea 25.
+
+[ȘTIRI] 08:45 (10.12) — Două schimbări pe știri: GDELT poate aduce știri, iar legarea scoate 21 de legături greșite.
+- Fișiere: `pariuai/stiri_surse.py`, `pariuai/stiri_gdelt.py`, `pariuai/stiri_alias.py`, `tests/test_stiri_12.py` (nou), `tests/test_stiri_13.py` (nou).
+- Reparația GDELT (pachetul rulării 15): cererile GDELT au limita lor de timp, (20, 45) s. Înainte, toate cele 6 cereri de pe calculator dăduseră ReadTimeout la 5 s, deci 0 știri GDELT. Celelalte surse rămân la (5, 10) s.
+- Legarea, runda 5: 6 excluderi noi, pentru cuprul din cablurile centrelor de date → XCU, firmele miniere „<Nume> Gold to acquire / Hits 196 g/t” și „Gold tier” → aur, comunicatele care folosesc tehnologia NVIDIA → NVDAX și „Nasdaq London” → indice.
+- Cifra, pe aceleași 5.442 de titluri din memorie: 21 de legături scoase, toate greșite; 0 adăugate; 0 corecte pierdute. Pe eșantionul manual de 30 de legături din 24 h, precizia urcă de la 83% (25/30) la 89% (25/28).
+- Măsurătoarea de bază la 08:24: 24,6 știri/oră, 69 de piețe cu știre în 24 h, 49,8% din titluri legate, întârzierea mediană 9,3 min. Decrypt nu mai răspunde din 9.12, 23:38 (ReadTimeout la 10 s).
+- Testele: toate cele 76 de suite trec cu cp1252, pe codul comun cu [AI] (`brain.py`, `features.py`, `test_ai_26`, încărcate la 08:44:31) și [LAB] (`test_lab_13`). Am încărcat la 08:44:40, după „merge bine” 100bf560c1e9 (08:44:12).
+- Nu schimbă nicio decizie, limită sau număr de tranzacții. Detalii: JURNAL_STIRI.md, rularea 16.
+
+[RADAR] 09:06 (10.12) — M12, partea panoului (cerut de Cosmin la 08:28): la fiecare tranzacție, levierul ales și de ce. Fișiere: `pariuai/radar_marime.py` (nou), `pariuai/radar_tranzactii.py`, `pariuai/web.py` (`/api/tranzactii` primește setările, doar citite), `pariuai/static/index.html` („Tranzacțiile din 24 h”), `tests/test_radar_10.py` (nou).
+- De ce: `trades.leverage` și jurnalul („Deschis … | levier 3x”) arată levierul maxim al pieței, nu pe cel folosit. Mărimea vine din formula fixă `risk.RiskGate.size` (bugetul de risc ÷ (stop + cost)), dar panoul nu arăta nici mărimea, nici de ce.
+- Ce face: pe fiecare rând, coloana „Mărimea” (levierul efectiv = noțional ÷ capitalul de la intrare, riscul în $), rezultatul și în R (1 R = pierderea la stopul inițial; provizoriu la pozițiile deschise) și formula pe un rând, de ex. „riscul 0,25% (24,3 $) ÷ (stop 3,00% + cost 0,14%) = 775 $ = 0,08× capital · legată de bugetul de risc”. Sub tabel, rezumatul pe toate tranzacțiile închise = baza „mărime fixă” pentru rețeaua de levier.
+- Cifra: tranzacții cu levierul efectiv și motivul mărimii vizibile 0/40 → 40/40. Levierul efectiv median 0,11× (max 0,30×), nu 3×; riscul median 0,24% din capital; plafoanele (3× capital, 35% pe poziție) n-au limitat nicio tranzacție. Pe 35 închise (netul din registru): −0,13 ± 0,22 R pe tranzacție; LONG +0,34 ± 0,43 R, SHORT −0,48 ± 0,50 R; cea mai mare pierdere CRCLX #20, −3,41 R.
+- Studiul rulării, picat: semnul „DEC verde a pierdut pe această piață”, judecat numai pe trecut, a avut adaos −41,8 ± 75,1 pb (42 de cazuri, 11 piețe), față de +74,1 ± 115,1 la cele nemarcate. Intervalele se suprapun, deci nu l-am pus pe radar.
+- Browser fără ecran (date reale pentru tranzacții): la 1366/1920, 0 zone cu derulare și 0 erori; tabelul 882/882 și 1257/1257 px. Toate cele 77 de suite trec cu cp1252, pe codul unit cu 4007f65949b5; `test_radar_10` trece și cu pandas 2.2.3.
+- Pentru [AI]: când rețeaua de levier decide, scrieți în motiv „| rețeaua de levier ×1,40: intrarea 1, intrarea 2, intrarea 3”, iar panoul o arată fără altă schimbare. Baza de bătut: −0,13 R pe tranzacție. Pentru [CONT]: CRCLX #20, −3,41 R (C3).
+- Nu schimbă nicio decizie, mărime, tranzacție, limită sau poziție de studiu: doar citește memoria. Încărcat la 07:05:37 UTC, după „merge bine” 4007f65949b5 (07:05:06). Detalii: JURNAL_RADAR.md, rularea 11.

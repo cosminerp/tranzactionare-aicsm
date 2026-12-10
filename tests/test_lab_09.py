@@ -111,13 +111,16 @@ def test_bratele_u3():
     ok("5 brațe U3 pornite odată, cu parametrii producției înghețați (prag 0,35; prag 0,18 doar unde e varianta), acoperite")
 
     S = lab.state
-    assert not S["productie"]["pos"] and not S["exp_d1_control"]["pos"] and not S["exp_u3_prag018"]["pos"]
+    # [LAB] rularea 15: producția, controlul D1 și „Prag 0,18” fac acum intrarea de învățare a producției (U1): nimic peste
+    # prag → LONG pe A11 (E_net maximă), fără prag, cu 25% din risc (test_lab_13 verifică U1 pe larg)
+    for k in ("productie", "exp_d1_control", "exp_u3_prag018"):
+        assert list(S[k]["pos"]) == [A[11]] and S[k]["pos"][A[11]]["inv"] and S[k]["pos"][A[11]]["side"] == 1, (k, S[k])
     top = list(S["exp_u3_top2"]["pos"])
     assert top == [A[11], A[10]], top
     assert all(S["exp_u3_top2"]["pos"][x]["side"] == 1 for x in top)
     al = list(S["exp_u3_aleator2"]["pos"])
     assert len(al) == 2 and not ({ILICHID, MIC, BTC} & set(al)), al
-    ok(f"semnale slabe (0,05): producția și controlul D1 stau (0 intrări); Top 2 intră pe {[x[:3] for x in top]} "
+    ok(f"semnale slabe (0,05): producția și controlul D1 fac intrarea U1 (A11 LONG); Top 2 intră pe {[x[:3] for x in top]} "
        "(nu pe piața cu spread 2% și nici pe cea cu volum 100k); aleatorul intră pe 2 din aceleași piețe")
 
     a5 = S["exp_u3_activ5"]["pos"]

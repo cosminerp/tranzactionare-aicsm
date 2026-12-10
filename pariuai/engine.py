@@ -576,6 +576,7 @@ class Engine:
         decided = self._economic(self.brain.decide(voices, self.s["orizont_bare"], self.regime_now), int(newest))
         spreads = {k: v.get("spread", 0.0005) for k, v in self.tickers.items()}
         if new_bar:  # o decizie forțată de o știre nu se mai înregistrează a doua oară pentru aceeași bară
+            self._umbra_retea(decided, candles, int(newest))  # [AI] R2: rețeaua față de E_net, pe aceleași piețe
             self.brain.log_predictions(voices, decided, self.s["orizont_bare"], self.regime_now)
             self.meta.log(decided, self.regime_now, spreads, self.s["orizont_bare"])
             self._record(int(newest))
@@ -640,7 +641,10 @@ class Engine:
         if not self.decisions.empty:
             keep = self.decisions[~self.decisions["symbol"].isin(syms)]
             self.decisions = pd.concat([decided, keep]).sort_values("semnal", key=lambda x: -x.abs()).reset_index(drop=True)
-        self.trade(decided, candles)
+        # [AI] U1: intrarea de învățare alege din TOATE piețele decise (cele recalculate acum + restul de la ultima bară),
+        # nu doar din piețele cu știre: 5 din 33 de intrări (8–10.12) au fost alese aici „din 1–2 piețe lichide”, toate
+        # acțiuni xStocks cu știri, E_net median −20,7 pb față de −14,2 pb la cele alese din ~65 de piețe.
+        self.trade(decided, candles, toate=self.decisions)
         self.fast_ms = int((time.time() - t0) * 1000)
         self.say(f"Reacție rapidă la știri: {len(syms)} piețe recalculate în {self.fast_ms} ms")
 
@@ -826,10 +830,13 @@ class Engine:
             threading.Thread(target=job, daemon=True).start()
         return dict(self._kronos_cache)
 
-    def trade(self, decided: pd.DataFrame, candles: pd.DataFrame):
+    def trade(self, decided: pd.DataFrame, candles: pd.DataFrame, toate: pd.DataFrame | None = None):
+        """`toate`: toate piețele decise, când `decided` e doar o parte (calea rapidă la știri). Ieșirile și intrările
+        peste prag folosesc `decided`, ca până acum; intrarea de învățare (U1) alege din `toate`."""
         s = self.s
         b = self.broker
         thr = float(s["prag_semnal"])
+        dec_invatare = toate if toate is not None and len(toate) else decided  # [AI] U1: toată lista, nu piețele cu știre
         sig = dict(zip(decided["symbol"], decided["semnal"]))
         # ieșiri: AI-ul a schimbat direcția sau a trecut timpul
         for sym, p in list(b.positions.items()):
@@ -897,7 +904,7 @@ class Engine:
         corr = correlations(candles, list(cands["symbol"].head(60)) + list(b.positions.keys()))
         maxlev = {m["symbol"]: m["max_levier"] for m in self.markets}
         if cands.empty and not (s.get("piramidare", True) and b.positions):
-            self._intrare_invatare(decided, candles, gate, maxlev, f)  # [AI] U1: nimic peste prag
+            self._intrare_invatare(dec_invatare, candles, gate, maxlev, f)  # [AI] U1: nimic peste prag
             return
 
         scale = self.brain.risk_scale() * gate.preventive_scale() * self.longmem.risk_scale()
@@ -990,7 +997,7 @@ class Engine:
         f["refuzate_de_risc"] = refused
         invatare = 0
         if cands.empty:  # [AI] U1: nicio candidată peste prag (după consens, cost și al doilea creier) -> învățare
-            invatare = self._intrare_invatare(decided, candles, gate, maxlev, f, hedge=False)
+            invatare = self._intrare_invatare(dec_invatare, candles, gate, maxlev, f, hedge=False)
         if opened or f.get("adaugari") or invatare:
             try:
                 self._hedge()  # pozițiile noi se acoperă în aceeași bară
@@ -998,6 +1005,39 @@ class Engine:
                 self.say(f"Acoperirea cu BTC nu a putut fi ajustată: {e}", "warn")
         if opened:
             self.say(f"{opened} poziții noi deschise în această bară.", phone=True)
+
+    def _eligibile_invatare(self, decided: pd.DataFrame, candles: pd.DataFrame) -> pd.DataFrame:
+        """Piețele pe care poate intra o tranzacție de învățare (U1): fără poziție sau acoperire deschisă, active, spread
+        < 1%, volum ≥ 250k USD, cu E_net pe ambele laturi. Coloana `_sp` = spreadul de acum (fracție)."""
+        b = self.broker
+        newest = int(pd.to_numeric(decided["ts"], errors="coerce").max()) if "ts" in decided else None
+        inactive = features.piete_inactive(candles, self.tickers, newest, bar_ms=self.bar_ms)
+        ocupate = set(b.positions) | set(getattr(b, "hedges", {}) or {}) | set(inactive)
+        d = decided[~decided["symbol"].isin(ocupate)].copy()
+        tk = {x: (self.tickers.get(x) or {}) for x in d["symbol"]}
+        sp = np.array([float(tk[x].get("spread") if tk[x].get("spread") is not None else np.nan) for x in d["symbol"]],
+                      dtype=float)
+        vol = np.array([float(tk[x].get("vol24") or 0.0) for x in d["symbol"]], dtype=float)
+        el = pd.to_numeric(d["e_long_pb"], errors="coerce").to_numpy(dtype=float)
+        es = pd.to_numeric(d["e_short_pb"], errors="coerce").to_numpy(dtype=float)
+        ok = np.isfinite(sp) & (sp < INVATARE_SPREAD_MAX) & (vol >= INVATARE_VOLUM_MIN) & np.isfinite(el) & np.isfinite(es)
+        d = d.assign(_sp=sp)
+        return d[ok]
+
+    def _umbra_retea(self, decided: pd.DataFrame, candles: pd.DataFrame, newest: int) -> int:
+        """[AI] R2, o dată pe bară: pe aceleași piețe eligibile ca intrarea de învățare, ce ar alege E_net și ce ar alege
+        rețeaua, pe fiecare latură (`retea_invatare`), ca poarta să le compare după 6 h pe mijloc. Nu decide nimic."""
+        try:
+            if decided is None or decided.empty or "e_long_pb" not in decided or "e_short_pb" not in decided:
+                return 0
+            from .brain import inregistreaza_umbra_retea, retea_predictii
+            preds, _ = retea_predictii(self.store, int(newest), self.bar_ms)
+            if not preds:
+                return 0
+            return inregistreaza_umbra_retea(self.store, int(newest), self._eligibile_invatare(decided, candles), preds)
+        except Exception as e:  # măsura nu are voie să oprească decizia
+            self.store.log(f"Umbra rețelei (R2) nu a putut fi salvată: {e}", "warn")
+            return 0
 
     def _intrare_invatare(self, decided: pd.DataFrame, candles: pd.DataFrame, gate, maxlev: dict, f: dict,
                           hedge: bool = True, acum_ms: int | None = None) -> int:
@@ -1028,18 +1068,7 @@ class Engine:
             if ultima is not None and acum - ultima < INVATARE_PAS_ORE * ora - 10 * 60_000:
                 f["invatare"] = f"următoarea la {INVATARE_PAS_ORE} h după ultima intrare"
                 return 0
-            newest = int(pd.to_numeric(decided["ts"], errors="coerce").max()) if "ts" in decided else None
-            inactive = features.piete_inactive(candles, self.tickers, newest, bar_ms=self.bar_ms)
-            ocupate = set(b.positions) | set(getattr(b, "hedges", {}) or {}) | set(inactive)
-            d = decided[~decided["symbol"].isin(ocupate)].copy()
-            tk = {x: (self.tickers.get(x) or {}) for x in d["symbol"]}
-            sp = np.array([float(tk[x].get("spread") if tk[x].get("spread") is not None else np.nan) for x in d["symbol"]],
-                          dtype=float)
-            vol = np.array([float(tk[x].get("vol24") or 0.0) for x in d["symbol"]], dtype=float)
-            el = pd.to_numeric(d["e_long_pb"], errors="coerce").to_numpy(dtype=float)
-            es = pd.to_numeric(d["e_short_pb"], errors="coerce").to_numpy(dtype=float)
-            ok = np.isfinite(sp) & (sp < INVATARE_SPREAD_MAX) & (vol >= INVATARE_VOLUM_MIN) & np.isfinite(el) & np.isfinite(es)
-            d = d[ok]
+            d = self._eligibile_invatare(decided, candles)
             f["invatare_eligibile"] = int(len(d))
             if d.empty:
                 f["invatare"] = "nicio piață lichidă liberă (spread < 1%, volum ≥ 250k USD)"
@@ -1052,6 +1081,19 @@ class Engine:
                 side = 1 if float(d["e_long_pb"].max()) >= float(d["e_short_pb"].max()) else -1
             col = "e_long_pb" if side > 0 else "e_short_pb"
             d = d.sort_values(col, ascending=False, kind="stable")
+            # [AI] R2: rețeaua alege piața (pe latura din U1) numai cu poarta deschisă: alegerea ei a bătut alegerea E_net pe
+            # mijloc, după cost, pe ≥ 48 de bare verificate (t ajustat ≥ 2). Altfel, ca până acum: E_net maxim.
+            pr = (getattr(getattr(self, "brain", None), "retea_poarta", None) or {})
+            alege_retea = ""
+            if pr.get("deschisa"):
+                from .brain import RETEA_MIN_PIETE, ordine_retea, retea_predictii
+                newest_r = int(pd.to_numeric(decided["ts"], errors="coerce").max()) if "ts" in decided else None
+                preds, _ = retea_predictii(self.store, newest_r, self.bar_ms)
+                dr = ordine_retea(d, preds, side)
+                if len(dr) >= RETEA_MIN_PIETE:
+                    d = dr
+                    alege_retea = (f"aleasă de rețea (poarta R2: {float(pr.get('dif_pb') or 0):+.1f} pb față de E_net pe "
+                                   f"{int(pr.get('bare') or 0)} bare, t {float(pr.get('t_ajustat') or 0):.1f}), ")
             # 25% din riscul normal, fix: înmulțit și cu prudența AI-ului (0,5 cât nu e validat, 0,5 la piață nevăzută, 0,6 la
             # stres) ar coborî sub pragul RiskGate de 0,1% și nicio intrare n-ar mai trece. Prudența la -7% rămâne.
             scale = INVATARE_RISC * gate.preventive_scale()
@@ -1073,7 +1115,11 @@ class Engine:
                 cons = r.get("consens", 0)
                 cons = int(cons) if cons == cons and cons is not None else 0
                 parts = [f"{v} {r[v]:+.2f}" for v in VOCI if v in r and r[v] == r[v] and abs(r[v]) > 0.1]
-                why = (f"{ETICHETA_INVATARE} {'LONG (crește)' if side > 0 else 'SHORT (scade)'}: E_net {float(r[col]):+.1f} pb, "
+                if alege_retea:
+                    alege = alege_retea + f"prezicerea rețelei {float(r['_retea']):+.2f}, E_net {float(r[col]):+.1f} pb, "
+                else:
+                    alege = f"E_net {float(r[col]):+.1f} pb, "
+                why = (f"{ETICHETA_INVATARE} {'LONG (crește)' if side > 0 else 'SHORT (scade)'}: {alege}"
                        f"cel mai bun {'LONG' if side > 0 else 'SHORT'} din {len(d)} piețe lichide | semnal AI "
                        f"{float(r['semnal']):+.2f} (pragul {thr:.2f}), {cons} voci de acord"
                        + (f" ({', '.join(parts)})" if parts else "") +
@@ -1271,35 +1317,39 @@ class Engine:
         return v
 
     def _gate_real(self) -> dict:
-        """Dovezile cerute înainte de primul euro real. Calculate pe rezultatele simulării."""
+        """Dovezile cerute înainte de primul euro real. Calculate pe rezultatele simulării.
+        [LAB] U7: condițiile statistice (30 de zile, LCB 95% pe blocuri de 5 zile, aceeași limită valabilă la verificarea
+        zilnică, DSR cu toate încercările din registru, o creștere și o scădere a pieței trecute cu profit) vin din
+        `validare_poarta`; cerințele protocolului (90 de zile, 620 de tranzacții, MDD < 7%) rămân. Pe bani reali trebuie
+        să fie active limitele de pierdere ale lui Cosmin (stop zilnic ≤ 3%, stop total ≤ 10%); pe demo le poate scoate,
+        poarta doar arată că atunci rămâne închisă. Numai citire: nu schimbă nicio setare."""
+        from . import validare_poarta
         tr = self.store.df("SELECT exit_ts, pnl FROM trades WHERE exit_ts IS NOT NULL AND mode='simulare'")
         eqd = self.store.df("SELECT ts, equity FROM equity WHERE mode='simulare' ORDER BY ts")
         zile = 0 if eqd.empty else int((eqd["ts"].iloc[-1] - eqd["ts"].iloc[0]) / 86400)
-        daily = pd.Series(dtype=float)
-        if not eqd.empty:
-            e = eqd.assign(d=pd.to_datetime(eqd["ts"], unit="s").dt.date).groupby("d")["equity"].last()
-            daily = e.pct_change().dropna()
-        lb = None
-        if len(daily) >= 20:  # bootstrap pe blocuri de 7 zile: limita de jos 95% a profitului zilnic mediu
-            rng = np.random.default_rng(1)
-            x = daily.values; n = len(x); means = []
-            for _ in range(1000):
-                idx = np.concatenate([np.arange(st, st + 7) % n for st in rng.integers(0, n, n // 7 + 1)])[:n]
-                means.append(x[idx].mean())
-            lb = float(np.percentile(means, 5))
-        from .brain import deflated_sharpe, sharpe
-        dsr = deflated_sharpe(sharpe(daily.values), daily.values, max(self.brain.version, 2), 0.0) if len(daily) >= 30 else 0.0
         peak = eqd["equity"].cummax() if not eqd.empty else pd.Series([1.0])
         dd = float(((peak - eqd["equity"]) / peak).max() * 100) if not eqd.empty else 0.0
+        try:
+            st = validare_poarta.din_store(self.store, "simulare", float(self.s.get("capital_simulare", 10000.0)))
+        except Exception as e:  # poarta rămâne închisă dacă statistica nu se poate calcula
+            st = {"trecut": False, "conditii": [{"cerinta": "Poarta statistică (U7)", "valoare": f"eroare: {str(e)[:80]}",
+                                                 "ok": False}], "cat_mai_lipseste": "statistica nu s-a putut calcula"}
+        try:
+            sz, stt = float(self.s.get("stop_zilnic_pct", 3.0)), float(self.s.get("stop_total_pct", 10.0))
+        except (TypeError, ValueError):
+            sz, stt = float("inf"), float("inf")
+        lim_ok = sz <= 3.0 and stt <= 10.0
         checks = [
-            {"cerinta": "Minimum 90 de zile de simulare", "valoare": f"{zile} zile", "ok": zile >= 90},
-            {"cerinta": "Minimum 620 de tranzacții închise", "valoare": str(len(tr)), "ok": len(tr) >= 620},
-            {"cerinta": "Profit zilnic peste zero și cu 95% încredere", "valoare": "—" if lb is None else f"{lb*100:+.3f}%/zi",
-             "ok": lb is not None and lb > 0},
-            {"cerinta": "Încredere că nu e noroc ≥ 95% (Deflated Sharpe)", "valoare": f"{dsr*100:.0f}%", "ok": dsr >= 0.95},
+            {"cerinta": "Minimum 90 de zile de simulare (protocol)", "valoare": f"{zile} zile", "ok": zile >= 90},
+            {"cerinta": "Minimum 620 de tranzacții închise (protocol)", "valoare": str(len(tr)), "ok": len(tr) >= 620},
+        ] + [{"cerinta": c["cerinta"], "valoare": c["valoare"], "ok": bool(c["ok"])} for c in st["conditii"]] + [
             {"cerinta": "Scăderea maximă sub 7%", "valoare": f"{dd:.1f}%", "ok": dd < 7 and zile > 0},
+            {"cerinta": "Limitele de pierdere active (stop zilnic ≤ 3%, stop total ≤ 10%)",
+             "valoare": f"{sz:g}% / {stt:g}%" + ("" if lim_ok else "; scoase pe demo, se repun înainte de bani reali"),
+             "ok": lim_ok},
         ]
-        return {"trecut": all(c["ok"] for c in checks), "verificari": checks}
+        return {"trecut": all(c["ok"] for c in checks), "verificari": checks,
+                "cat_mai_lipseste": st.get("cat_mai_lipseste"), "statistica": {k: v for k, v in st.items() if k != "conditii"}}
 
     def rearm(self):
         eq = self.broker.equity(self.prices)

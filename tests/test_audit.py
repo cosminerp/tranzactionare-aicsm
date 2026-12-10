@@ -1,4 +1,10 @@
 """Teste pentru fiecare problemă găsită la audit. Rulează: python tests/test_audit.py"""
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")  # Windows: ieșirea prin pipe e cp1252
+    except Exception:
+        pass
 import json
 import math
 import os
@@ -268,7 +274,12 @@ def test_ws_feed():
     import asyncio, threading
     import websockets
     from pariuai.wsfeed import TickerFeed
-    port = 18765
+    import socket
+    with socket.socket() as _s:          # port liber (pe Windows 18765 poate fi ocupat sau rezervat)
+        _s.bind(("127.0.0.1", 0))
+        port = _s.getsockname()[1]
+    for _k in ("NO_PROXY", "no_proxy"):  # conexiunea locală nu trece printr-un proxy setat pe calculator
+        os.environ[_k] = "127.0.0.1,localhost"
     state = {"drops": 0}
 
     async def handler(ws):
@@ -288,15 +299,21 @@ def test_ws_feed():
     def serve():
         async def main():
             async with websockets.serve(handler, "127.0.0.1", port):
-                await asyncio.sleep(25)
+                await asyncio.sleep(40)
         asyncio.run(main())
 
     threading.Thread(target=serve, daemon=True).start()
-    time.sleep(0.5)
+    t0 = time.time()
+    while time.time() - t0 < 10:         # așteaptă până ascultă serverul (pe Windows pornirea e mai lentă)
+        try:
+            socket.create_connection(("127.0.0.1", port), timeout=0.5).close()
+            break
+        except OSError:
+            time.sleep(0.2)
     f = TickerFeed(f"ws://127.0.0.1:{port}")
     f.set_markets([{"id": "PF_XBTUSD", "symbol": "BTC/USD:USD"}, {"id": "PF_ETHUSD", "symbol": "ETH/USD:USD"}])
     f.start()
-    deadline = time.time() + 8
+    deadline = time.time() + 20
     while time.time() < deadline and not (f.reconnects >= 1 and f.healthy()):
         time.sleep(0.2)
     snap = f.snapshot()

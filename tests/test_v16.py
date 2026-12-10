@@ -1,4 +1,10 @@
 """Teste pentru problemele găsite la verificarea din 6 decembrie 2026 (v1.6). Rulează: python tests/test_v16.py"""
+import sys as _sys
+for _s in (_sys.stdout, _sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")  # Windows: ieșirea prin pipe e cp1252
+    except Exception:
+        pass
 import calendar
 import os
 import pickle
@@ -122,9 +128,13 @@ def test_rss_utc():
         st = time.strptime("2026-12-06 18:00:00", "%Y-%m-%d %H:%M:%S")
         real = feedparser.parse
         feedparser.parse = lambda *a, **k: types.SimpleNamespace(entries=[{"title": "Bitcoin x", "published_parsed": st}])
+        from pariuai import stiri_surse  # [ȘTIRI] 02: descărcarea e separată de parsare; testul rămâne fără internet
+        real_dl = stiri_surse.descarca
+        stiri_surse.descarca = lambda url, timeout=None: (200, b"<rss></rss>", "application/rss+xml")
         nb = NewsBrain(Store(os.path.join(TMP, "rss.db")), config.load)
         items = nb.fetch_rss()
         feedparser.parse = real
+        stiri_surse.descarca = real_dl
         assert items and all(i["ts"] == calendar.timegm(st) * 1000 for i in items), (items[0]["ts"], calendar.timegm(st) * 1000)
     finally:
         if old_tz is None:

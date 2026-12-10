@@ -164,18 +164,22 @@ EXCLUDERI = [re.compile(p, re.I) for p in (
     # firme și proiecte miniere (nu prețul aurului/argintului/cuprului)
     r"(?<![a-z0-9])(?:gold|silver|copper)[\s-]+(?:mines?|miners?|mining|projects?|fields|deposits?|drilling|resources|"
     r"corp(?:oration)?|inc|ltd|limited|exploration|royalt(?:y|ies)|producers?|medals?|standard|cards?|coast|"
-    r"stream(?:ing)?|reserves? estimate|bars? found|rush)(?![a-z0-9])",
+    r"stream(?:ing)?|reserves? estimate|bars? found|rush|tier|sponsors?|level)(?![a-z0-9])",
     r"(?<![a-z0-9])(?:trx|western|vista|kinross|barrick|newmont|agnico|iamgold|sibanye|harmony|anglogold|eldorado|"
     r"endeavour|centerra|kirkland|osisko|wheaton|royal|b2|equinox|first majestic|pan american|hecla|"
     r"northern star|evolution|perseus|ramelius)\s+(?:gold|silver|copper|mining|resources)(?![a-z0-9])",
     r"(?<![a-z0-9])(?:silver\s+(?:lining|bullet|lake|screen|spoon|medal|surfer|tsunami)|silvergate)(?![a-z0-9])",
     r"(?<![a-z0-9])(?:olive|palm|essential|cooking|crude palm|fish|motor)\s+oil(?![a-z0-9])",
+    # (rularea 16) cuprul din cablurile centrelor de date: „Extend Copper Reach for AI Infrastructure”, „broadening
+    # beyond copper”, „stretch copper in AI data centers”: tehnologie de conectare, nu prețul cuprului
+    r"(?<![a-z0-9])(?:copper\s+(?:reach|cables?|cabling|interconnects?|wiring|backplanes?|connections?|links?|traces?)|"
+    r"(?:beyond|replac(?:e|es|ing)|stretch(?:es|ing)?|extends?|extending)\s+copper)(?![a-z0-9])",
     r"(?<![a-z0-9])oil\s+(?:painting|change|spill cleanup)(?![a-z0-9])",
     # Nasdaq/NYSE ca bursă de listare, nu indicele
     r"(?:NYSE(?:\s+American|\s+Arca)?|NASDAQ|Nasdaq|AMEX|TSXV?|ASX|OTC(?:QB|QX)?|LSE|AIM|CSE|NYSEAMERICAN|NEO)\s*:\s*\$?[A-Za-z.]{1,8}",
     r"(?<![a-z0-9])(?:on|from|to|onto|joins)\s+(?:the\s+)?nasdaq(?!\s*(?:-|\s)?(?:100|composite|index))(?![a-z0-9])",
     r"(?<![a-z0-9])nasdaq[\s-]+(?:listed|listing|listings|notice|notices|compliance|ventures|inc|stockholm|nordic|"
-    r"copenhagen|helsinki|exchange|rules?|delisting|deficiency|private market|ticker|global select|capital market|"
+    r"copenhagen|helsinki|london|exchange|rules?|delisting|deficiency|private market|ticker|global select|capital market|"
     r"and nyse|hearing|panel|minimum)(?![a-z0-9])",
     r"(?<![a-z0-9])nyse\s+and\s+nasdaq(?![a-z0-9])",
     r"(?<![a-z0-9])nasdaq\s+and\s+(?:the\s+)?nyse(?:\s+arca)?(?![a-z0-9])",
@@ -230,7 +234,7 @@ EXCLUDERI = [re.compile(p, re.I) for p in (
     # OpenShell”, „Built on NVIDIA cuDF”, „Powered by NVIDIA Physical AI”, „access to NVIDIA B200”, „at NVIDIA GTC”.
     # Firma care anunță e alta; numele mare e partenerul sau platforma. (Titlurile care încep cu numele rămân legate:
     # „Nvidia partners with …”.)
-    r"(?<![a-z0-9])(?:collaborat(?:es|ed|ing|ion)|partnership|partners|partnering|teams?|teamed|teaming|integrat(?:es|ed|ing|ion)|"
+    r"(?<![a-z0-9])(?:collaborat(?:e|es|ed|ing|ion)|partnership|partners|partnering|teams?|teamed|teaming|integrat(?:es|ed|ing|ion)|"
     r"alliance|works|working|engineering\s+collaboration)(?:\s+[\w-]+){0,3}?\s+(?:with|for|into)\s+(?:the\s+)?"
     r"(?:nvidia|microsoft|google(?:\s+cloud)?|amazon(?:\s+web\s+services)?|aws|openai|anthropic|meta|intel|amd|"
     r"palantir|samsung)(?![a-z0-9])",
@@ -241,6 +245,11 @@ EXCLUDERI = [re.compile(p, re.I) for p in (
     r"(?<![a-z0-9])(?:support|integration|access)\s+(?:for|to)\s+(?:the\s+)?(?:nvidia|google(?:'s|’s)?|amd|intel)(?![a-z0-9])",
     r"(?<![a-z0-9])at\s+(?:nvidia\s+gtc|aws\s+re:?invent|google\s+(?:i/o|cloud\s+next)|microsoft\s+(?:build|ignite))",
     r"(?<![a-z0-9])nvidia\s+inception(?![a-z0-9])",
+    # (rularea 16) firma care anunță folosește tehnologia NVIDIA: „collaborate on RAN Digital Twin using NVIDIA
+    # technology”, „Adopts NVIDIA Alpamayo”, „Scale Agentic AI … with NVIDIA Nemotron”
+    r"(?<![a-z0-9])(?:using|uses|adopts?|adopting|leverag(?:es|ing)|deploys|deploying|featuring|with)\s+(?:the\s+)?"
+    r"nvidia(?:'s|’s)?\s+(?:technology|technologies|alpamayo|nemotron|omniverse|cosmos|isaac|jetson|nim|dynamo|clara|"
+    r"holoscan|metropolis|ai\s+enterprise|accelerated\s+computing|riva|maxine|morpheus|cuopt|aerial)(?![a-z0-9])",
     # (rularea 09) rapoartele de piață („… Market Forecast to Grow … Profiling Arista, Cisco, NVIDIA”): lista de firme
     r"(?<![a-z0-9])(?:profiling|key\s+(?:players|companies|vendors)|companies\s+profiled|major\s+players)\b.*$",
     # (rularea 08) stablecoin-urile în euro nu sunt știri despre cursul EUR/USD: „euro stablecoin EURqi”
@@ -262,6 +271,12 @@ EXCLUDERI = [re.compile(p, re.I) for p in (
     r"Consolidated|Ltd|Limited|Inc|Reports|Files|Mining|Mines|Resources|Intersects|Drills|Closes|Completes|Provides|"
     r"Receives|Commences|Grants|Appoints|Enters|Signs|Secures|Acquires|Updates|Begins|Ups|Agrees|Discovers|Identifies|"
     r"Outlines|Releases)\b)",
+    # (rularea 16) „Boreal Gold to acquire Cameco’s NPI …”: firma „<Nume> Gold” urmată de „to acquire/buy/sell…”
+    r"(?:[A-Z][A-Za-z&.'’-]+\s+){1,3}(?:Gold|Silver|Copper)(?=\s+(?i:to\s+(?:acquire|buy|sell|merge|purchase|raise|"
+    r"list|combine|spin\s+out|commence|begin|start\s+drilling|drill))\b)",
+    # (rularea 16) rezultate de foraj: „Southern Cross Gold Hits 196 g / t Gold”, „X Copper Intersects 120 m of …”
+    r"(?:[A-Z][A-Za-z&.'’-]+\s+){1,3}(?:Gold|Silver|Copper)(?=\s+(?i:hits|intersects|drills|cuts|returns)\s+[\d.,\s]+"
+    r"(?i:m\b|metres|meters|g\s*/\s*t|%|ounces|oz))",
 )]
 
 

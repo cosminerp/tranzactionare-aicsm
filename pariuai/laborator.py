@@ -23,6 +23,7 @@ import uuid
 import numpy as np
 import pandas as pd
 
+from . import experiment_scenarii
 from . import validare
 from .config import DATA_DIR
 from .risk import stop_distance
@@ -109,11 +110,48 @@ EXPERIMENTE = [
      {"inghetat": True, "intrare": "top", "top_k": 2, "top_risc": 0.25, "tinere": 6, "iesire_fixa": True}),
     ("exp_u3_aleator2", "U3 control aleator: 2/bară din aceleași piețe lichide, latura la întâmplare, ieșire la stop sau 6 h",
      {"inghetat": True, "intrare": "aleator", "top_k": 2, "top_risc": 0.25, "tinere": 6, "iesire_fixa": True}),
+    # M8 (mandatul „Generația următoare”, 9.12): conturi virtuale conduse de rețelele neuronale, pe același flux și
+    # același model de execuție ca D2 (coș 2 LONG + 2 SHORT din universul de 40 de altcoins, greutate invers
+    # volatilității, acoperire BTC, umbra la mijloc). Rețeaua orară prezice 6 h față de piață: rebalansare la
+    # 00/06/12/18 UTC, deci controlul aleator și comparatorul simplu sunt brațele D2 existente (aceleași ore, univers,
+    # execuție). Rețeaua la minut prezice 60 de minute: rebalansare în fiecare oră, pe piețele ei (universul D2 ∩ cele
+    # ~60 de piețe ale rețelei la minut), cu control aleator și comparator B04 rezidual pe ACELEAȘI piețe și ore.
+    # Prezicerea: cea mai nouă, încheiată înainte de decizie (rețeaua orară: bara ts sau cele 2 dinainte; la minut:
+    # bara de 5 minute încheiată cel târziu la închiderea barei, din ultimele 30 de minute). Fără prezicere pentru coș:
+    # rebalansarea se sare (pozițiile rămân; plasa de 12 h le închide), nu se alege la întâmplare.
+    ("exp_m8_retea_ora", "M8: rețeaua orară (prezice 6 h față de piață), 2 LONG + 2 SHORT la 00/06/12/18 UTC; "
+                         "control: D2 aleator, comparator: D2 B04 rezidual", {"tip": "relativ", "rang": "retea_ora"}),
+    ("exp_m8_retea_minut", "M8: rețeaua la minut (prezice 60 min), 2 LONG + 2 SHORT, rebalansare în fiecare oră, pe "
+                           "piețele rețelei", {"tip": "relativ", "rang": "retea_minut", "ore": "toate", "univ": "1m"}),
+    ("exp_m8_aleator_1h", "M8 control aleator: aceleași piețe și ore ca rețeaua la minut, 2 + 2 la întâmplare",
+     {"tip": "relativ", "rang": "aleator_1m", "ore": "toate", "univ": "1m"}),
+    ("exp_m8_b04_1h", "M8 comparator simplu: B04 rezidual (24 h, skip 1) pe aceleași piețe și ore ca rețeaua la minut",
+     {"tip": "relativ", "rang": "b04_rez", "ore": "toate", "univ": "1m"}),
 ]
-GRUP_EXPERIMENT = {"d1": "D1", "d2": "D2", "d3": "D3", "d4": "D4", "d5": "D5", "d10": "D10", "u3": "U3"}
+GRUP_EXPERIMENT = {"d1": "D1", "d2": "D2", "d3": "D3", "d4": "D4", "d5": "D5", "d10": "D10", "u3": "U3", "m8": "M8"}
+# M8: ferestrele prezicerilor (fără viitor) și perechile de comparație ale raportului (brațul → control, comparator)
+M8_FER_ORA = 2 * H                 # rețeaua orară: cea mai nouă prezicere cu ts' în [ts − 2 h, ts]
+M8_FER_MIN, M8_BARA_MIN = 30 * 60_000, 300_000   # la minut: bara de 5 min încheiată ≤ ts + 1 h, din ultimele 30 min
+M8_PERECHI = {"exp_m8_retea_ora": ("exp_d2_aleator", "exp_d2_b04_rez"),
+              "exp_m8_retea_minut": ("exp_m8_aleator_1h", "exp_m8_b04_1h"),
+              "exp_m8_b04_1h": ("exp_m8_aleator_1h", None)}
 # U3: piețele lichide pentru intrările fără prag (ca `engine._intrare_invatare`): spread < 1%, volum 24 h ≥ 250k USD
 # (din cotațiile Kraken), piață activă (cele inactive sunt scoase înainte de laborator), E_net cunoscut, nu BTC.
 U3_SPREAD_MAX, U3_VOLUM_MIN, U3_TINERE = 0.01, 250_000.0, 6
+# [LAB] rularea 15: intrările de învățare ale producției (U1, `engine._intrare_invatare`) și în brațele de pe fluxul
+# producției. Producția deschide o intrare de învățare când nicio candidată nu trece pragul (după consens și costuri):
+# cel mult 24 în 24 h (toate intrările), cel mult una pe oră, pe latura cu mai puține intrări de învățare în 24 h, piața
+# lichidă cu E_net maxim pe acea latură, 25% din risc, ieșire la stop sau după 6 h. Brațul „producție”, variantele de
+# parametri și celulele D1 așteptau doar intrările peste prag, care n-au mai venit din 7.12: 10 din 32 de brațe aveau
+# 0 tranzacții. Acum fac ce ar face producția cu setările lor; celulele D1 cu „ieșire fixă 24 h” țin intrarea 24 h,
+# deci D1 (acoperire × ieșire) se măsoară pe aceleași intrări U1. Brațele U3 cu regula lor proprie („intrare”) și
+# brațele relative (D2–D5, D10, M8) nu se schimbă. Constantele = cele din engine.py (verificat în test_lab_13).
+U1_TINTA_ZI, U1_PAS_ORE, U1_RISC = 24, 1, 0.25
+
+
+def _cu_u1(P: dict) -> bool:
+    """Brațele pe fluxul producției: nici relative, nici cu o regulă de intrare proprie (U3), fără „u1: False”."""
+    return P.get("tip") != "relativ" and not P.get("intrare") and P.get("u1", True) is not False
 CONTROL_U3 = "exp_u3_aleator2"
 # D3 (B03): T_B = r_BTC(F) / (σ_B·√F), σ_B orar pe 168 h; lărgimea = proporția din universul de 40 de altcoins cu prețul
 # peste EMA(F). Bull: T_B > 1 și lărgime > 0,60; bear: T_B < −1 și lărgime < 0,40; altfel mixt. Stres: volatilitatea BTC
@@ -133,6 +171,42 @@ CONTROL_ALEATOR = "exp_d2_aleator"
 
 def _alt(sym: str) -> bool:
     return str(sym).split("/")[0].upper() not in ALT_EXCLUSE
+
+
+def _m8_r(x, nd=1):
+    try:
+        x = float(x)
+    except (TypeError, ValueError):
+        return None
+    return round(x, nd) if math.isfinite(x) else None
+
+
+def m8_stat(g: pd.DataFrame) -> dict:
+    """M8: tranzacțiile închise ale unui braț (coloanele side, pb) → număr, pb mediu, LONG și SHORT separat, % pe plus."""
+    pb = pd.to_numeric(g["pb"], errors="coerce") if len(g) else pd.Series(dtype=float)
+    ok = pb.notna()
+    pb, sd = pb[ok], g["side"][ok] if len(g) else pd.Series(dtype=float)
+    lo, sh = pb[sd > 0], pb[sd < 0]
+    return {"n": int(len(pb)), "pb": _m8_r(pb.mean()) if len(pb) else None,
+            "plus_pct": _m8_r(100.0 * float((pb > 0).mean())) if len(pb) else None,
+            "long_n": int(len(lo)), "long_pb": _m8_r(lo.mean()) if len(lo) else None,
+            "short_n": int(len(sh)), "short_pb": _m8_r(sh.mean()) if len(sh) else None}
+
+
+def m8_fata(a, c, seed: int = SEED_ALEATOR):
+    """M8: brațul față de control, în pb pe tranzacție: diferența mediilor, t Welch (tranzacțiile aceluiași coș nu sunt
+    independente: t e orientativ) și percentila mediei brațului între mediile controlului la ACELAȘI număr de tranzacții
+    (bootstrap din tranzacțiile controlului, sămânță fixă). Prea puține tranzacții (brațul < 2, controlul < 10): None."""
+    a = np.asarray(a, dtype=float); a = a[np.isfinite(a)]
+    c = np.asarray(c, dtype=float); c = c[np.isfinite(c)]
+    if len(a) < 2 or len(c) < 10:
+        return None
+    dif = float(a.mean() - c.mean())
+    se = math.sqrt(float(a.var(ddof=1)) / len(a) + float(c.var(ddof=1)) / len(c))
+    reps = int(max(200, min(2000, 2_000_000 // len(a))))
+    sim = np.random.default_rng(seed).choice(c, size=(reps, len(a)), replace=True).mean(axis=1)
+    return {"dif_pb": _m8_r(dif), "t": _m8_r(dif / se, 2) if se > 0 else None,
+            "percentila": _m8_r(100.0 * float((sim < a.mean()).mean()))}
 
 
 def _z_robust(now: pd.Series, hist: pd.DataFrame, min_obs: int = MIN_Z) -> pd.Series:
@@ -290,6 +364,8 @@ class Laborator:
         self._regim = None  # D3: (ts, {fereastră: {"regim", "tb", "largime", "stres"}})
         self._valid = (None, None)  # validarea: (bara, raport) — se recalculează o dată pe bară
         self._triere = []  # ultima triere de promovare: strategiile triate și verdictul validării
+        self._scen = {}  # M3: ultimul pas al motorului de scenarii virtuale și raportul lui
+        self._m8 = {}  # M8: raportul brațelor conduse de rețele (recalculat o dată pe bară)
         try:
             validare.asigura_registru(store)
         except Exception as e:
@@ -421,8 +497,26 @@ class Laborator:
                     self.store.log(f"Laboratorul: strategia „{strat['nume']}” a sărit bara: {e}", "warn")
                 continue
         self._step_study(B, D, ts, settings, spreads, regime)
+        self._scenarii_pas()
+        try:
+            self._m8 = self.m8_raport()
+        except Exception as e:
+            if "_m8r" not in self._erori:
+                self._erori.add("_m8r")
+                self.store.log(f"Laboratorul: raportul M8 lipsește la bara aceasta: {e}", "warn")
         self.last_bar = ts
         self._save()
+
+    def _scenarii_pas(self):
+        """[LAB] M3: motorul de scenarii virtuale (`experiment_scenarii`), o dată pe bară: LONG și SHORT pe fiecare piață
+        și bară, 1/6/24 h, după costuri pe mijloc, executate sau nu; apoi raportul. Nu decide nimic."""
+        try:
+            pas = experiment_scenarii.actualizeaza(self.store)
+            self._scen = {"pas": pas, "raport": experiment_scenarii.raport(self.store)}
+        except Exception as e:
+            if "_scenarii" not in self._erori:
+                self._erori.add("_scenarii")
+                self.store.log(f"Laboratorul: scenariile virtuale (M3) au sărit bara: {e}", "warn")
 
     def _record_baza(self, ts, B, tickers):
         """Baza perp–index a barei `ts`, cunoscută la închidere (fără informații din viitor); păstrată 30 de zile."""
@@ -627,7 +721,9 @@ class Laborator:
                     self._close(sid, acc, sym, float(b["c"]), ts, "timp", spreads)
                 continue
             cur = float(D.loc[sym, "semnal"]) if (not D.empty and sym in D.index) else 0.0
-            tin = min(int(P["tinere"]), U3_TINERE) if p.get("inv") else int(P["tinere"])  # U3: intrarea fără prag, 6 h
+            tin = int(P["tinere"])
+            if p.get("inv") and not P.get("iesire_fixa"):  # U3/U1: intrarea fără prag, 6 h (ca producția)
+                tin = min(tin, U3_TINERE)  # D1 „ieșire fixă 24 h”: și intrarea de învățare se ține `tinere` ore
             if p["held"] >= tin:
                 self._close(sid, acc, sym, float(b["c"]), ts, "timp", spreads)
             elif not fixa and not p.get("inv") and cur * side < -P["prag"] * 0.6:
@@ -685,7 +781,8 @@ class Laborator:
             self._hedge_account(acc, P, B, betas, btc, btc_px, spreads)
             return
         if relativ:
-            if pd.Timestamp(ts + H, unit="ms").hour in ORE_REBALANSARE:
+            ore = range(24) if P.get("ore") == "toate" else ORE_REBALANSARE  # M8 la minut: în fiecare oră
+            if pd.Timestamp(ts + H, unit="ms").hour in ore:
                 self._rebalance_relativ(sid, acc, P, B, D, ts, spreads, btc, eq, dd)
             if P.get("d5"):
                 self._d5_evenimente(sid, acc, P, B, D, ts, spreads, btc, dd)
@@ -741,6 +838,12 @@ class Laborator:
             used += notional; room -= risk
         if P.get("intrare") == "activ" and not picks:  # U3: nimic peste prag → intrarea de activitate (cel mult una)
             self._u3_activ(sid, acc, P, D, ts, spreads, btc, btc_px, eq, dd)
+        elif c.empty and _cu_u1(P):  # U1, ca producția: nicio candidată după prag, consens și costuri → învățare
+            n0 = len(acc["pos"])
+            self._u3_activ(sid, acc, {**P, "activ_tinta": U1_TINTA_ZI, "activ_pas": U1_PAS_ORE, "activ_risc": U1_RISC},
+                           D, ts, spreads, btc, btc_px, eq, dd)
+            if len(acc["pos"]) > n0:
+                acc["u1_n"] = int(acc.get("u1_n", 0) or 0) + 1
         self._hedge_account(acc, P, B, betas, btc, btc_px, spreads)
 
     # ---------- U3: variantele live ale regulii de intrare ----------
@@ -911,6 +1014,12 @@ class Laborator:
                                         "rang_ai": pd.to_numeric(ai.reindex(univ), errors="coerce"),
                                         "aleator": rng.permutation(len(univ)).astype(float),
                                         "sigma": sig, "beta": beta}, index=univ)
+                    try:  # M8: prezicerile rețelelor neuronale, numai cele încheiate înainte de decizie
+                        out = out.join(self._m8_preziceri(int(ts), univ))
+                    except Exception as e:
+                        if "_m8" not in self._erori:
+                            self._erori.add("_m8")
+                            self.store.log(f"Laboratorul: prezicerile rețelelor (M8) lipsesc la bara aceasta: {e}", "warn")
                     try:  # D10: grupurile corelate (336 h) și covarianța EWMA (72 h), cu BTC pentru acoperire
                         out["grup"] = _grupuri(w[univ])
                         self._cov = (int(ts), _cov_ewma(w))
@@ -941,6 +1050,71 @@ class Laborator:
                             self._erori.add("_d5")
                             self.store.log(f"Laboratorul: semnalele D5 lipsesc la bara aceasta: {e}", "warn")
         self._rank_cache = (ts, out)
+        return out
+
+    def _m8_preziceri(self, ts: int, univ: list) -> pd.DataFrame:
+        """M8: pe universul barei, cea mai nouă prezicere a fiecărei rețele, încheiată înainte de decizie (închiderea barei
+        ts, adică ts + 1 h): rețeaua orară (`neuronal_pred`, ts' în [ts − 2 h, ts]: lumânarea ts' e închisă la ts' + 1 h ≤
+        ts + 1 h) și cea la minut (`neuronal_pred_1m`, bara de 5 minute g cu g + 5 min ≤ ts + 1 h, din ultimele 30 de
+        minute). `in_1m` = piața are prezicere la minut (universul comun al celor trei brațe M8 la 1 h); `aleator_1m` =
+        ordinea controlului aleator, altă sămânță decât D2."""
+        out = pd.DataFrame(index=list(univ), dtype=float)
+        out["retea_ora"] = np.nan
+        out["retea_minut"] = np.nan
+        q = ",".join("?" * len(univ))
+        for tab, col, lo, hi in (("neuronal_pred", "retea_ora", ts - M8_FER_ORA, ts),
+                                 ("neuronal_pred_1m", "retea_minut", ts + H - M8_BARA_MIN - M8_FER_MIN,
+                                  ts + H - M8_BARA_MIN)):
+            if not univ or not self.store.query("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (tab,)):
+                continue
+            r = self.store.df(f"SELECT ts, symbol, pred FROM {tab} WHERE ts >= ? AND ts <= ? AND symbol IN ({q})",
+                              (int(lo), int(hi), *univ))
+            if r is None or r.empty:
+                continue
+            r = r.sort_values("ts", kind="mergesort").drop_duplicates("symbol", keep="last").set_index("symbol")
+            out[col] = pd.to_numeric(r["pred"], errors="coerce").reindex(out.index)
+        out["in_1m"] = out["retea_minut"].notna().astype(float)
+        out["aleator_1m"] = np.random.default_rng([SEED_ALEATOR, int(ts) // H, 1]).permutation(len(out)).astype(float)
+        return out
+
+    def m8_raport(self) -> dict:
+        """M8: brațele conduse de rețele (și comparatorul B04 la 1 h), tranzacțiile închise în pb pe valoarea intrării,
+        după TOATE costurile: `lab_tranzactii.ret` nu conține comisionul de intrare (5 pb, scăzut din numerar la
+        deschidere; semnalat de [CONT]), așa că aici se scade. Pe închidere și pe mijlocul cotației (`lab_mijloc`), LONG și
+        SHORT separat; față de controlul aleator și de comparatorul simplu pe ACEEAȘI perioadă (tranzacțiile lor deschise
+        de la prima bară de rebalansare a brațului): diferența, t și percentila la același număr de tranzacții."""
+        ids = sorted(set(M8_PERECHI) | {x for v in M8_PERECHI.values() for x in v if x})
+        q = ",".join("?" * len(ids))
+        tr = self.store.df(f"SELECT strategie, side, t0, t1, ret FROM lab_tranzactii WHERE strategie IN ({q})", tuple(ids))
+        try:
+            mj = self.store.df(f"SELECT strategie, side, t0, t1, notional, pnl_mijloc FROM lab_mijloc "
+                               f"WHERE strategie IN ({q})", tuple(ids))
+        except Exception:
+            mj = pd.DataFrame(columns=["strategie", "side", "t0", "t1", "notional", "pnl_mijloc"])
+        tr = tr.assign(pb=pd.to_numeric(tr["ret"], errors="coerce") * 1e4 - FEE * 1e4)
+        mj = mj.assign(pb=pd.to_numeric(mj["pnl_mijloc"], errors="coerce")
+                       / pd.to_numeric(mj["notional"], errors="coerce").clip(lower=1e-9) * 1e4 - FEE * 1e4)
+        out = {}
+        for sid, (ctl, cmp_) in M8_PERECHI.items():
+            acc = self.state.get(sid) or {}
+            if acc.get("m8_de_la") is None:  # brațul n-a ajuns încă la o oră de rebalansare
+                continue
+            t_start = int(acc["m8_de_la"])
+
+            def sel(df, x):
+                return df[(df["strategie"] == x) & (pd.to_numeric(df["t0"], errors="coerce") >= t_start)]
+
+            a, am = sel(tr, sid), sel(mj, sid)
+            r = {"de_la": int(t_start), "inchidere": m8_stat(a), "mijloc": m8_stat(am),
+                 "rebalansari": int(acc.get("m8_rebal", 0) or 0), "sarite": int(acc.get("m8_sarite", 0) or 0),
+                 "cost_usd": _m8_r(acc.get("cost", 0.0), 2), "deschise": len(acc.get("pos") or {})}
+            for rol, x in (("control", ctl), ("comparator", cmp_)):
+                if not x:
+                    continue
+                c, cm = sel(tr, x), sel(mj, x)
+                r[rol] = {"id": x, "inchidere": m8_stat(c), "mijloc": m8_stat(cm),
+                          "fata": m8_fata(a["pb"], c["pb"]), "fata_mijloc": m8_fata(am["pb"], cm["pb"])}
+            out[sid] = r
         return out
 
     def _d3_regim(self, ts: int, alt: pd.DataFrame, btc: str) -> dict:
@@ -1108,8 +1282,22 @@ class Laborator:
     def _rebalance_relativ(self, sid, acc, P, B, D, ts, spreads, btc, eq, dd):
         """D2: 2 LONG + 2 SHORT din ranguri distincte; se execută doar schimbarea față de țintă."""
         R = self.clasament(ts, D, btc)
-        sc = R[P.get("rang", "b04_rez")].dropna() if (not R.empty and P.get("rang", "b04_rez") in R) else pd.Series(dtype=float)
+        rang = P.get("rang", "b04_rez")
+        sc = R[rang].dropna() if (not R.empty and rang in R) else pd.Series(dtype=float)
+        m8 = str(sid).startswith("exp_m8")
+        if P.get("univ") == "1m":  # M8: rețeaua la minut, controlul și comparatorul ei pe ACELEAȘI piețe
+            in1 = R["in_1m"] if (not R.empty and "in_1m" in R.columns) else pd.Series(dtype=float)
+            sc = sc[in1.reindex(sc.index).fillna(0.0).to_numpy(float) > 0]
         k = min(int(P.get("k", 2)), len(sc) // 2)
+        if m8:
+            acc.setdefault("m8_de_la", int(ts))  # prima bară de rebalansare: de aici se compară cu controlul
+        if m8 and (k < int(P.get("k", 2)) or sc.nunique() <= 1):
+            # M8: fără preziceri pentru tot coșul (rețeaua încă n-a rulat, aplicația a repornit): rebalansarea se sare;
+            # pozițiile rămân (plasa de 12 h), nu se închide nimic și nu se alege la întâmplare
+            acc["m8_sarite"] = int(acc.get("m8_sarite", 0) or 0) + 1
+            return
+        if m8:
+            acc["m8_rebal"] = int(acc.get("m8_rebal", 0) or 0) + 1
         # D5: un eveniment încă deschis ocupă locul shortului pe care l-a înlocuit (nu e atins de rebalansare)
         ev = [s for s, p in acc["pos"].items() if p.get("ev")]
         sc = sc.drop(index=ev, errors="ignore")
@@ -1317,9 +1505,19 @@ class Laborator:
                     vs = round(float((e[common].iloc[-1] / e[common].iloc[0] - prod[common].iloc[-1] / prod[common].iloc[0]) * 100), 2)
             x = self._raport_brat(r.id, e, n, ls, tot, ctl, n_ref)
             x["mijloc"] = mij.get(r.id)  # umbra la mijloc: același set de tranzacții, umplerea la (bid+ask)/2
-            if str(r.id).startswith("exp_u3") or r.id == "productie":
+            if r.id in self._m8:
+                x["m8"] = self._m8[r.id]  # M8: rețeaua față de controlul aleator și comparatorul simplu
+            pr = {}
+            try:
+                pr = json.loads(r.params) if r.params else {}
+            except (TypeError, ValueError):
+                pass
+            u1 = r.id == "productie" or _cu_u1(pr)
+            if str(r.id).startswith("exp_u3") or u1:  # pb pe tranzacție față de același control aleator (2/bară)
                 try:
                     x["u3"] = self._u3_raport(r.id, ctl_u3)
+                    if u1:
+                        x["u3"]["intrari_u1"] = int((self.state.get(r.id) or {}).get("u1_n", 0) or 0)
                 except Exception as e:
                     x["u3"] = {"eroare": str(e)[:120]}
             out.append({**x, "id": r.id, "nume": r.nume, "params": r.params, "sursa": r.sursa, "zile": int(len(e)),
@@ -1339,8 +1537,9 @@ class Laborator:
             try:
                 self._valid = (self.last_bar, validare.raport(self.store))
             except Exception as e:
-                return {"eroare": str(e)[:200], "triere": self._triere}
-        return {**self._valid[1], "triere": self._triere}
+                return {"eroare": str(e)[:200], "triere": self._triere, "scenarii": self._scen.get("raport"),
+                        "m8": self._m8}
+        return {**self._valid[1], "triere": self._triere, "scenarii": self._scen.get("raport"), "m8": self._m8}
 
     def _raport_brat(self, sid, e, n, ls, tot, ctl, n_ref) -> dict:
         """Raportul cerut de protocol pentru fiecare braț: număr natural de tranzacții, LONG și SHORT separat, cost,
