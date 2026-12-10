@@ -29,8 +29,8 @@ from . import registry
 
 H = 3_600_000
 ZI = 24 * H
-VERSIUNE = "academie-1"
-TRASATURI_V = "tr-1"          # versiunea trăsăturilor
+VERSIUNE = "academie-2"
+TRASATURI_V = "tr-2"          # tr-2: spreadul de la decizie e cotația barei ANTERIOARE (cunoscută la T), nu a barei T
 ETICHETE_V = "lab_scenarii-1"  # etichetele: netul pe mijloc după costuri, din motorul de scenarii (M3)
 H_PRINCIPAL = 6
 REANTRENARE = 6               # bare
@@ -111,8 +111,35 @@ def aid(desk: str, rol: str) -> str:
     return f"{desk}-{rol}"
 
 
+def _coloana(con, tabel, col, tip):
+    if col not in {r[1] for r in con.execute(f"PRAGMA table_info({tabel})")}:
+        con.execute(f"ALTER TABLE {tabel} ADD COLUMN {col} {tip}")
+        return True
+    return False
+
+
 def migreaza(con) -> None:
     con.executescript(SCHEMA)
+    con.execute("CREATE TABLE IF NOT EXISTS acad_etichete (ts INTEGER, h INTEGER, n INTEGER, suma REAL, PRIMARY KEY (ts, h)) WITHOUT ROWID")
+    # proveniența e a emiterii (bară × orizont): toate prognozele unei bare pe un orizont se scriu în același pas
+    if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'acad_emiteri'").fetchone() is None:
+        con.execute("CREATE TABLE acad_emiteri (ts INTEGER, h INTEGER, emis_la INTEGER, provenienta TEXT, PRIMARY KEY (ts, h)) WITHOUT ROWID")
+        # rândurile dinaintea acestei versiuni: «shadow» era dat după vârsta barei, nu după momentul emiterii -> nu mai pot fi
+        # certificate retrospectiv; rămân accesibile, cu eticheta lor
+        con.execute("INSERT OR IGNORE INTO acad_emiteri SELECT ts, h, MIN(scris_la), CASE WHEN MAX(mediu = 'shadow') = 1 THEN 'provenienta_neconfirmata' "
+                    "ELSE 'replay' END FROM acad_prognoze GROUP BY ts, h")
+    # scorul cunoscut la PRIMA închidere a barei (nu se rescrie la revizii) și proveniența lui
+    con.execute("CREATE TABLE IF NOT EXISTS acad_scor_0 (analyst_id TEXT, model TEXT, h INTEGER, ts INTEGER, valoare_0 REAL, prov TEXT, inchis_la INTEGER, "
+                "PRIMARY KEY (analyst_id, model, h, ts)) WITHOUT ROWID")
+    if con.execute("SELECT 1 FROM acad_puls WHERE cheie = 'reper_r10'").fetchone() is None:
+        # reperul specialistului SHORT se schimbă (prevalența din antrenare în locul inversării LONG): comparațiile vechi nu mai
+        # sunt verdictul examenului; rămân în registru (prognozele «ctl»), dar rezultatul afișat se reface pe barele noi
+        con.execute("UPDATE acad_trials SET rezultat = NULL WHERE rol = 'R10' AND stare = 'in_examinare'")
+        con.execute("INSERT INTO acad_evenimente (ts, scris_la, tip, analyst_id, text) VALUES (?,?,?,?,?)",
+                    (int(time.time() * 1000), int(time.time() * 1000), "reper_schimbat", "*-R10",
+                     "Specialist SHORT: reperul examenului devine prevalența SHORT din antrenare (ctl-prev); «25 din 25 peste martor» "
+                     "era față de inversarea semnalului LONG și nu dovedea că prezice scăderi profitabile. Comparația se reface pe bare noi."))
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('reper_r10', 'ctl-prev', ?)", (int(time.time() * 1000),))
     acum = int(time.time() * 1000)
     con.executemany("INSERT OR IGNORE INTO acad_roluri VALUES (?,?,?,?,?,?)",
                     [(aid(d, r), d, r, f"{ROLURI[r][0]} · {registry.BIROURI[d]}", ROLURI[r][1], acum)
@@ -121,10 +148,14 @@ def migreaza(con) -> None:
 
 
 # ------------------------------------------------------------------------------------------------ fotografia la T
-def _panou(con, t0: int, t1: int) -> pd.DataFrame:
+def _panou(con, t0: int, t1: int, extra: int | None = None) -> pd.DataFrame:
     """Trăsăturile tuturor instrumentelor la fiecare bară de decizie din [t0, t1]. Rândul barei T folosește numai
     lumânări închise înainte de T (lumânarea cu ts = T − 1 h se închide la T)."""
     d = pd.read_sql("SELECT ts, symbol FROM lab_scenarii_decizie WHERE ts >= ? AND ts <= ?", con, params=(int(t0), int(t1)))
+    if extra is not None:
+        u = pd.read_sql("SELECT symbol FROM lab_scenarii_decizie WHERE ts = ?", con, params=(int(extra) - H,))
+        d = pd.concat([d[d["ts"] != extra], u.assign(ts=int(extra))[["ts", "symbol"]]], ignore_index=True)
+        t1 = max(int(t1), int(extra))
     if d.empty:
         return d
     c = pd.read_sql("SELECT symbol, ts, h AS hi, l AS lo, c, v FROM candles WHERE ts >= ? AND ts < ?", con,
@@ -158,14 +189,15 @@ def _panou(con, t0: int, t1: int) -> pd.DataFrame:
     P = d.merge(P, on=["ts", "symbol"], how="left")
     P["are_pret"] = P["r1"].notna() & P["r24"].notna() & P["vol24_pb"].notna()
     # cotația de la decizie: spread_istoric la T, altfel spreadul înregistrat de motor la aceeași bară
-    q = pd.read_sql("SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ? AND ts <= ?", con, params=(int(t0), int(t1)))
+    # (tr-2) cotația barei T se formează DUPĂ T (e chiar prețul de intrare al etichetei) -> la decizie se știe cea a barei T − 1 h
+    q = pd.read_sql("SELECT symbol, ts + ? AS ts, bid, ask FROM spread_istoric WHERE ts >= ? AND ts < ?", con, params=(H, int(t0) - H, int(t1)))
     if len(q):
         q["sp0"] = np.where((q["bid"] > 0) & (q["ask"] >= q["bid"]), (q["ask"] - q["bid"]) / ((q["ask"] + q["bid"]) / 2), np.nan)
         P = P.merge(q[["symbol", "ts", "sp0"]].drop_duplicates(["symbol", "ts"]), on=["symbol", "ts"], how="left")
     else:
         P["sp0"] = np.nan
     try:
-        r = pd.read_sql("SELECT symbol, ts, spread AS sp_i FROM inregistrari WHERE ts >= ? AND ts <= ?", con, params=(int(t0), int(t1)))
+        r = pd.read_sql("SELECT symbol, ts + ? AS ts, spread AS sp_i FROM inregistrari WHERE ts >= ? AND ts < ?", con, params=(H, int(t0) - H, int(t1)))
         r = r[pd.to_numeric(r["sp_i"], errors="coerce") > 0].drop_duplicates(["symbol", "ts"])
         P = P.merge(r, on=["symbol", "ts"], how="left")
         P["sp0"] = P["sp0"].fillna(pd.to_numeric(P["sp_i"], errors="coerce"))
@@ -356,7 +388,7 @@ def _martor(rol, D: pd.DataFrame, h: int, baza: float, p_long=None):
 class Academie:
     def __init__(self, con, acum_ms: int):
         self.con, self.acum = con, int(acum_ms)
-        self.modele, self.t_antr = {}, None
+        self.modele, self.t_antr, self.cu_eticheta = {}, None, set()
 
     # -- încercări (trials)
     def _trial(self, desk, rol, model, parinte, gen, ipoteza, motiv, ts):
@@ -377,7 +409,7 @@ class Academie:
 
     def _active(self):
         act = {}
-        for a, model in self.con.execute("SELECT analyst_id, model FROM acad_trials WHERE stare = 'in_examinare'").fetchall():
+        for a, model in self.con.execute("SELECT analyst_id, model FROM acad_trials WHERE stare IN ('in_examinare', 'promovat_cercetare')").fetchall():
             act.setdefault(a, []).append(model)
         return act
 
@@ -436,6 +468,14 @@ class Academie:
             MIN_RANDURI = vechi
 
     # -- prognozele unei bare
+    def _prov(self, T, h):
+        """Proveniența unei prognoze, din momentul EMITERII (nu din vârsta barei): prospectivă numai dacă e scrisă în prima
+        jumătate de oră a barei (înaintea prețului de intrare al etichetei, care e cotația barei T) și niciun rezultat al
+        barei pe acel orizont nu există încă; tardivă = după intrare, dar înaintea maturității; altfel reluare."""
+        if (int(T), int(h)) in self.cu_eticheta or self.acum >= T + H + h * H:
+            return "replay"
+        return "shadow_prospectiv" if self.acum <= T + H // 2 else "tardiv"
+
     def _bara(self, P, E, T, mediu):
         t0 = time.time()
         T0 = (T // (REANTRENARE * H)) * (REANTRENARE * H)
@@ -469,7 +509,7 @@ class Academie:
                     continue
                 emis = False
                 for h in hs:
-                    modele = ["ctl"] + [m for m in act.get(a, []) if (rol, m, h) in self.modele]
+                    modele = ["ctl"] + (["ctl-prev"] if rol == "R10" else []) + [m for m in act.get(a, []) if (rol, m, h) in self.modele]
                     baza_m = self.modele.get((rol, "comun-g1", h))
                     if baza_m is None and tip != "selectie" and tip != "cost":
                         continue                                     # fără frecvență de bază din antrenare nu există nici martor
@@ -478,13 +518,13 @@ class Academie:
                         ml = self.modele.get(("R09", "comun-g1", h))
                         p_long = ml.prezice(Dr, desk) if ml is not None else None
                     for model in modele:
-                        if model == "ctl":
+                        if model in ("ctl", "ctl-prev"):
                             baza = baza_m.baza_p.get(desk, baza_m.baza) if baza_m is not None else 0.0
-                            s = _martor(rol, Dr, h, baza, p_long)
+                            s = _martor(rol, Dr, h, baza, p_long if model == "ctl" else None)
                         else:
                             s = self.modele[(rol, model, h)].prezice(Dr, desk)
                         s = np.where(np.isfinite(s), s, 0.0)
-                        rows += self._randuri(mediu, T, a, model, h, desk, rol, tip, Dr, s)
+                        rows += self._randuri(self._prov(T, h), T, a, model, h, desk, rol, tip, Dr, s)
                         emis = True
                 if emis:
                     n_an += 1
@@ -492,6 +532,7 @@ class Academie:
                 else:
                     stari[a] = ("asteapta_date", f"modelul nu are încă destule etichete maturizate (minimum {MIN_RANDURI} rânduri pe {MIN_BARE_ANTR} bare); reîncearcă la următoarea reantrenare")
         self.con.executemany("INSERT OR IGNORE INTO acad_prognoze VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+        self.con.executemany("INSERT OR IGNORE INTO acad_emiteri VALUES (?,?,?,?)", [(int(T), h, self.acum, self._prov(T, h)) for h in (1, 6, 24)])
         self.con.executemany(
             "INSERT INTO acad_stare (analyst_id, stare, blocaj, reincercare, influenta, actualizat_la, n_prognoze) VALUES (?,?,?,?,?,?,0) "
             "ON CONFLICT(analyst_id) DO UPDATE SET stare = excluded.stare, blocaj = excluded.blocaj, reincercare = excluded.reincercare, "
@@ -499,8 +540,8 @@ class Academie:
         self.con.executemany("UPDATE acad_stare SET prima_prognoza = COALESCE(prima_prognoza, ?), ultima_prognoza = ?, "
                              "ultimul_antrenament = ? WHERE analyst_id = ?", [(int(T), int(T), int(T0), a) for a, (st, _) in stari.items() if st == "lucreaza"])
         self.con.execute("INSERT OR IGNORE INTO acad_bare VALUES (?,?,?,?,?,?,?,?,?,?)",
-                         (int(T), mediu, self.acum, max(0, self.acum - int(T)), int(len(B)), int(B["eligibil"].sum()), len(rows), n_an,
-                          int((time.time() - t0) * 1000), antrenat))
+                         (int(T), "replay" if self._prov(T, H_PRINCIPAL) == "replay" else "shadow", self.acum, max(0, self.acum - int(T)), int(len(B)),
+                          int(B["eligibil"].sum()), len(rows), n_an, int((time.time() - t0) * 1000), antrenat))
         return len(rows)
 
     def _are_stiri(self, P, desk, T):
@@ -509,6 +550,8 @@ class Academie:
 
     def _randuri(self, mediu, T, a, model, h, desk, rol, tip, D, s):
         sym = D["symbol"].to_numpy()
+        prov = mediu
+        mediu = "replay" if prov == "replay" else "shadow"
         base = lambda sy, sens, t, v, aux, ales: (mediu, int(T), a, model, sy, int(sens), int(h), desk, rol, t, float(v),
                                                   None if aux is None else float(aux), int(ales), self.acum)
         if tip == "cost":
@@ -545,15 +588,25 @@ class Academie:
         return r
 
     # -- scorul barelor maturizate (idempotent; o etichetă întârziată intră o singură dată, cu revizie)
-    def scoreaza(self, E, pana_la: int):
+    def scoreaza(self, E, pana_la: int, fortat=()):
+        """`fortat`: barele ale căror etichete s-au schimbat (sosite târziu sau corectate de sursă) — se rescorează chiar
+        dacă scorul lor era închis (complete / expired_missing); scorul de la prima închidere rămâne în `valoare_0`."""
         exp = REGULI["expirare_eticheta_h"] * H
         r = self.con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'scor_de_la'").fetchone()
         de_la = int(r[0]) if r else 0
-        F = pd.read_sql("SELECT ts, analyst_id, model, h, symbol, sens, rol, tip, valoare, aux, ales, desk FROM acad_prognoze "
-                        "WHERE ts >= ? AND ts + h * ? <= ?", self.con, params=(de_la, H, int(pana_la)))
+        fortat = sorted({int(t) for t in fortat})
+        col = "ts, analyst_id, model, h, symbol, sens, rol, tip, valoare, aux, ales, desk"
+        F = pd.read_sql(f"SELECT {col} FROM acad_prognoze WHERE ts >= ? AND ts + h * ? <= ?", self.con, params=(de_la, H, int(pana_la)))
+        vechi = [t for t in fortat if t < de_la]
+        for i in range(0, len(vechi), 400):
+            bl = vechi[i:i + 400]
+            F = pd.concat([F, pd.read_sql(f"SELECT {col} FROM acad_prognoze WHERE ts IN ({','.join('?' * len(bl))}) AND ts + h * ? <= ?",
+                                          self.con, params=(*bl, H, int(pana_la)))], ignore_index=True)
         if F.empty:
             return 0
-        V = pd.read_sql("SELECT analyst_id, model, h, ts, stare, n_etichete, rev FROM acad_scor WHERE ts >= ?", self.con, params=(de_la,))
+        V = pd.read_sql("SELECT analyst_id, model, h, ts, stare, n_etichete, rev, valoare AS val_v FROM acad_scor WHERE ts >= ?",
+                        self.con, params=(min(de_la, vechi[0]) if vechi else de_la,))
+        PR = pd.read_sql("SELECT ts, h, provenienta AS prov FROM acad_emiteri WHERE ts >= ?", self.con, params=(int(F["ts"].min()),))
         cheie = ["analyst_id", "model", "h", "ts"]
         F = F.merge(E[["ts", "symbol", "h", "fund_pb", "brut_pb", "net_long_pb", "net_short_pb", "cost_pb"]], on=["ts", "symbol", "h"], how="left")
         F["are"] = F["net_long_pb"].notna()
@@ -593,17 +646,22 @@ class Academie:
         G["stare"] = np.where((G["net"] >= G["npr"]) & G["val"].notna(), "complete",
                      np.where((varsta > exp) & (pana_la >= self.acum - H), "expired_missing",
                      np.where((G["net"] > 0) & G["val"].notna(), "partial", "pending")))
-        G = G.merge(V, on=cheie, how="left", suffixes=("", "_v"))
-        final_v = G["stare_v"].isin(["complete", "expired_missing"])
-        la_fel = (G["stare_v"] == G["stare"]) & (G["n_etichete"] == G["net"])
-        W = G[~final_v & ~la_fel]
-        rows = [(a, m, int(h), int(ts), None if st == "pending" or v != v else float(v), None if x != x else float(x), int(npr), int(net), st,
+        G = G.merge(V, on=cheie, how="left", suffixes=("", "_v")).merge(PR, on=["ts", "h"], how="left")
+        G.loc[G["stare"] == "pending", "val"] = np.nan
+        la_fel = (G["stare_v"] == G["stare"]) & (G["n_etichete"] == G["net"]) & \
+                 ((G["val_v"].isna() & G["val"].isna()) | ((G["val_v"] - G["val"]).abs() < 1e-9))
+        W = G[~la_fel]                                              # o corecție fără rânduri noi schimbă valoarea -> o revizie
+        rows = [(a, m, int(h), int(ts), None if v != v else float(v), None if x != x else float(x), int(npr), int(net), st,
                  0 if rv != rv else int(rv) + 1, self.acum)
                 for a, m, h, ts, v, x, npr, net, st, rv in zip(W["analyst_id"], W["model"], W["h"], W["ts"], W["val"], W["aux"], W["npr"],
                                                                W["net"], W["stare"], W["rev"])]
         self.con.executemany("INSERT OR REPLACE INTO acad_scor VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
+        Z = W[W["stare"].isin(["complete", "expired_missing"]) & W["val"].notna()]
+        self.con.executemany("INSERT OR IGNORE INTO acad_scor_0 VALUES (?,?,?,?,?,?,?)",
+                             [(a, m, int(h), int(ts), float(v), pv, self.acum) for a, m, h, ts, v, pv in
+                              zip(Z["analyst_id"], Z["model"], Z["h"], Z["ts"], Z["val"], Z["prov"])])
         # de unde reluăm data viitoare: prima bară care mai are ceva nefinal sau nematurizat
-        nef = G[~G["stare"].isin(["complete", "expired_missing"])]["ts"]
+        nef = G[~G["stare"].isin(["complete", "expired_missing"]) & (G["ts"] >= de_la)]["ts"]
         r = self.con.execute("SELECT MIN(ts) FROM acad_prognoze WHERE ts >= ? AND ts + h * ? > ?", (de_la, H, int(pana_la))).fetchone()
         cand = [int(nef.min())] if len(nef) else []
         if r and r[0] is not None:
@@ -624,9 +682,11 @@ class Academie:
         piv = {a: g.pivot(index="ts", columns="model", values="valoare") for a, g in S.groupby("analyst_id")}
         for a, ta in tr.groupby("analyst_id"):
             W = piv.get(a)
+            desk, rol = a.split("-")
+            if W is not None and rol == "R10":                      # reperul SHORT: prevalența din antrenare, nu inversarea LONG
+                W = W.drop(columns=["ctl"], errors="ignore").rename(columns={"ctl-prev": "ctl"})
             if W is None or "ctl" not in W:
                 continue
-            desk, rol = a.split("-")
             tip = ROLURI[rol][1]
             marja = REGULI["marja"]["selectie" if tip == "selectie" else "cost" if tip == "cost" else "prob"]
             rez = {}
@@ -650,6 +710,17 @@ class Academie:
                     al = REGULI["alfa"] / max(1, r["incercari"])
                     r["limita_jos"], r["limita_sus"] = float(np.quantile(b, al)), float(np.quantile(b, 1 - al))
                 rez[t["trial_id"]] = (t, r)
+            # campionul de cercetare rămâne urmărit pe date noi; la degradare (sub martor pe ≥ 48 de bare de după promovare) e retras
+            for _, t in ta[ta["stare"] == "promovat_cercetare"].iterrows():
+                dts = self.con.execute("SELECT decizie_ts FROM acad_trials WHERE trial_id = ?", (t["trial_id"],)).fetchone()[0] or 0
+                if t["model"] in W:
+                    d = (W[t["model"]] - W["ctl"]).dropna()
+                    d = d[d.index > dts]
+                    if len(d) >= REGULI["min_bare_verdict_provizoriu"] and d.mean() < 0:
+                        self.con.execute("UPDATE acad_trials SET stare = 'regresie', decizie = ?, decizie_ts = ? WHERE trial_id = ?",
+                                         (f"după promovare: {d.mean():+.2f} față de martor pe {len(d)} bare noi", int(T), t["trial_id"]))
+                        self._ev(T, "regresie", a, f"{ROLURI[rol][0]} · {registry.BIROURI[desk]}: campionul {t['model']} a regresat pe date noi și a fost retras")
+                        schimbari += 1
             if not rez:
                 continue
             cel_mai_bun = max(rez.values(), key=lambda x: x[1]["diferenta"])[0]["trial_id"]
@@ -691,83 +762,152 @@ class Academie:
         return schimbari
 
 
-def _mediu(T, acum):
-    return "shadow" if acum - T <= 2 * H else "replay"
+def _semnaturi(con, E):
+    """Barele ale căror etichete s-au schimbat de la ultimul pas (rânduri noi SAU valori corectate): coada de maturizare."""
+    if E.empty:
+        return set()
+    g = E.groupby(["ts", "h"]).agg(n=("symbol", "size"), suma=("net_long_pb", "sum")).reset_index()
+    vechi = {(t, h): (n, su) for t, h, n, su in con.execute("SELECT ts, h, n, suma FROM acad_etichete WHERE ts >= ?", (int(g["ts"].min()),))}
+    sch = [(int(t), int(h), int(n), float(su)) for t, h, n, su in zip(g["ts"], g["h"], g["n"], g["suma"])
+           if vechi.get((t, h)) is None or vechi[(t, h)][0] != n or abs(vechi[(t, h)][1] - su) > 1e-6]
+    con.executemany("INSERT OR REPLACE INTO acad_etichete VALUES (?,?,?,?)", sch)
+    return {x[0] for x in sch}
 
 
-def pas(db, acum_ms: int | None = None, max_bare: int = 600) -> dict:
-    """Un pas al academiei: barele noi (în ordine cauzală), scorul barelor maturizate, examenul, pulsul. Idempotent.
-    O singură instanță pe bază: rezervare cu expirare în `acad_puls`."""
+class _Rezervare:
+    """Un singur worker pe bază: revendicare atomică (UPDATE condiționat într-o tranzacție IMMEDIATE), cu proprietar,
+    generație și expirare; numai proprietarul curent reînnoiește sau eliberează."""
+    EXPIRA_MS = 15 * 60_000
+
+    def __init__(self, con):
+        self.con, self.eu, self.gen = con, hashlib.sha1(f"{time.time_ns()}|{id(con)}".encode()).hexdigest()[:12], None
+
+    def ia(self, real) -> bool:
+        self.con.execute("INSERT OR IGNORE INTO acad_puls VALUES ('rezervare', 'liber', 0)")
+        self.con.execute("INSERT OR IGNORE INTO acad_puls VALUES ('rezervare_gen', '0', 0)")
+        self.con.commit()
+        self.con.execute("BEGIN IMMEDIATE")
+        cur = self.con.execute("UPDATE acad_puls SET valoare = ?, scris_la = ? WHERE cheie = 'rezervare' AND (valoare = 'liber' OR scris_la < ?)",
+                               (self.eu, real, real - self.EXPIRA_MS))
+        if cur.rowcount == 1:
+            self.con.execute("UPDATE acad_puls SET valoare = CAST(valoare AS INTEGER) + 1, scris_la = ? WHERE cheie = 'rezervare_gen'", (real,))
+            self.gen = int(self.con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'rezervare_gen'").fetchone()[0])
+        self.con.commit()
+        return cur.rowcount == 1
+
+    def reinnoieste(self, real) -> bool:
+        cur = self.con.execute("UPDATE acad_puls SET scris_la = ? WHERE cheie = 'rezervare' AND valoare = ?", (real, self.eu))
+        return cur.rowcount == 1
+
+    def elibereaza(self, real):
+        if self.gen is not None:                    # numai dacă am deținut-o; un worker expirat nu eliberează peste succesor
+            self.con.execute("UPDATE acad_puls SET valoare = 'liber', scris_la = ? WHERE cheie = 'rezervare' AND valoare = ?", (real, self.eu))
+            self.con.commit()
+
+
+class RezervarePierduta(RuntimeError):
+    pass
+
+
+def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None = None) -> dict:
+    """Un pas al academiei: barele noi (în ordine cauzală), scorul barelor maturizate, examenul, coordonatorii de birou,
+    pulsul. Idempotent. `acum_ms` = până unde se citesc datele; `emis_ms` = ceasul emiterii (implicit ceasul real; în
+    teste și la reluare se injectează)."""
     acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
-    real = int(time.time() * 1000)
+    real = int(emis_ms if emis_ms is not None else time.time() * 1000)
     t_start = time.time()
     con = sqlite3.connect(Path(db), timeout=60)
+    rz = None
     try:
         migreaza(con)
-        r = con.execute("SELECT valoare, scris_la FROM acad_puls WHERE cheie = 'rezervare'").fetchone()
-        if r and real - r[1] < 20 * 60_000 and r[0] != "liber":
+        rz = _Rezervare(con)
+        if not rz.ia(real):
+            rz = None
             return {"sarit": "alt pas al academiei e în lucru"}
-        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('rezervare', 'ocupat', ?)", (real,))
-        con.commit()
         try:
             toate = [x[0] for x in con.execute("SELECT DISTINCT ts FROM lab_scenarii_decizie WHERE ts <= ? ORDER BY ts", (acum,)).fetchall()]
         except sqlite3.OperationalError:
             toate = []
+        # bara curentă: se deschide la (ultima fotografie + 1 h); universul e cel al ultimei fotografii, trăsăturile sunt
+        # lumânările închise până atunci -> prognoza se scrie la începutul barei, înaintea prețului de intrare al etichetei
+        extra = None
+        if toate and toate[-1] + H <= acum:
+            try:
+                if con.execute("SELECT COUNT(*) FROM candles WHERE ts = ?", (toate[-1],)).fetchone()[0] > 0:
+                    extra = toate[-1] + H
+                    toate.append(extra)
+            except sqlite3.OperationalError:
+                pass
         facute = {x[0] for x in con.execute("SELECT ts FROM acad_bare").fetchall()}
         noi = [t for t in toate if t not in facute][:max_bare]
-        rez = {"bare_noi": 0, "prognoze": 0, "scoruri": 0, "schimbari": 0}
-        try:
-            n_et = con.execute("SELECT COUNT(*) FROM lab_scenarii WHERE net_long_pb IS NOT NULL").fetchone()[0]
-        except sqlite3.OperationalError:
-            n_et = 0
-        r = con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'etichete_vazute'").fetchone()
-        if not noi and r and int(r[0]) == n_et and facute:
-            p0 = con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'puls'").fetchone()
-            if p0:                                  # nimic nou: doar pulsul (programul e pornit)
-                pj = json.loads(p0[0]); pj["ultimul_pas"] = real; pj["durata_ms"] = int((time.time() - t_start) * 1000)
-                con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('puls', ?, ?)", (json.dumps(pj), real))
-                return {"nimic_nou": True, **rez}
-        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('etichete_vazute', ?, ?)", (str(n_et), real))
+        rez = {"bare_noi": 0, "prognoze": 0, "scoruri": 0, "schimbari": 0, "decizii": 0}
         ac = Academie(con, real)
         if toate:
-            t0 = min(noi) - FEREASTRA_MAX_H * H if noi else acum - 3 * ZI
-            t0 = max(t0, toate[0])
-            E = _etichete(con, max(toate[0], (min(noi) if noi else acum) - FEREASTRA_MAX_H * H - 2 * ZI), acum)
+            r = con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'scor_de_la'").fetchone()
+            scor_de_la = int(r[0]) if r else toate[0]
+            e0 = max(toate[0], min((min(noi) if noi else acum) - FEREASTRA_MAX_H * H - 2 * ZI, scor_de_la, acum - 40 * ZI))
+            E = _etichete(con, e0, acum)
+            ac.cu_eticheta = set(zip(E["ts"].astype("int64"), E["h"].astype(int)))
+            schimbate = _semnaturi(con, E)
+            if not noi and not schimbate and facute:
+                p0 = con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'puls'").fetchone()
+                if p0:                              # nimic nou: doar pulsul (programul e pornit)
+                    pj = json.loads(p0[0]); pj["ultimul_pas"] = real; pj["durata_ms"] = int((time.time() - t_start) * 1000)
+                    con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('puls', ?, ?)", (json.dumps(pj), real))
+                    con.commit()
+                    return {"nimic_nou": True, **rez}
             if noi:
-                P = _panou(con, t0, max(noi))
+                t0 = max(min(noi) - FEREASTRA_MAX_H * H, toate[0])
+                P = _panou(con, t0, max(noi), extra if extra in noi else None)
                 if len(P):
                     for desk in registry.BIROURI:                   # generația 1: modelul comun și adaptarea pe birou
                         for rol in ROLURI:
                             ac._trial(desk, rol, "comun-g1", None, 1, "modelul comun al rolului, învățat pe toate birourile", "generația 1", noi[0])
                             ac._trial(desk, rol, "birou-g1", None, 1, "modelul comun adaptat pe datele biroului", "generația 1", noi[0])
                     for T in noi:
-                        rez["prognoze"] += ac._bara(P, E, T, _mediu(T, acum))
+                        rez["prognoze"] += ac._bara(P, E, T, None)
                         rez["bare_noi"] += 1
-                        if _mediu(T, acum) == "replay" and (T // H) % REANTRENARE == REANTRENARE - 1:
+                        if ac._prov(T, H_PRINCIPAL) == "replay" and (T // H) % REANTRENARE == REANTRENARE - 1:
                             # reluare cauzală: înaintea fiecărei reantrenări, scor și examen numai cu ce era cunoscut la T
                             rez["scoruri"] += ac.scoreaza(E[E["ts"] + E["h"] * H <= T], T)
                             rez["schimbari"] += ac.examineaza(T)
+                        if not rz.reinnoieste(real if emis_ms is not None else int(time.time() * 1000)):
+                            con.rollback()
+                            raise RezervarePierduta("rezervarea a trecut la alt worker; mă opresc fără să scriu peste el")
                         con.commit()
-            rez["scoruri"] += ac.scoreaza(E, acum)
+            rez["scoruri"] += ac.scoreaza(E, acum, fortat=schimbate)
             rez["schimbari"] += ac.examineaza(acum)
             con.execute("UPDATE acad_stare SET ultimul_rezultat = (SELECT MAX(ts) FROM acad_scor s WHERE s.analyst_id = acad_stare.analyst_id "
                         "AND s.stare = 'complete'), n_prognoze = (SELECT COUNT(*) FROM acad_prognoze p WHERE p.analyst_id = acad_stare.analyst_id)")
+            con.commit()
+            try:                                    # coordonatorii de birou consumă prognozele din registru; o eroare a lor nu oprește academia
+                from . import coordinator
+                rez["decizii"] = coordinator.pas(con, E, acum, real, schimbate)
+            except Exception as e:                  # noqa: BLE001
+                con.rollback()
+                con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_coordonator', ?, ?)", (repr(e)[:500], real))
         rez["durata_ms"] = int((time.time() - t_start) * 1000)
         ult = toate[-1] if toate else None
-        puls = {"ultimul_pas": real, "durata_ms": rez["durata_ms"], "ultima_bara": ult, "bare_noi": rez["bare_noi"],
-                "urmatoarea_bara": (ult + H) if ult else None,
+        puls = {"ultimul_pas": real, "ultimul_pas_complet": real, "durata_ms": rez["durata_ms"], "ultima_bara": ult, "bare_noi": rez["bare_noi"],
+                "urmatoarea_bara": (ult + H) if ult else None, "generatie_rezervare": rz.gen,
                 "urmatoarea_reantrenare": ((ult // (REANTRENARE * H)) + 1) * REANTRENARE * H if ult else None, "versiune": VERSIUNE}
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('puls', ?, ?)", (json.dumps(puls), real))
+        con.commit()
         return rez
+    except RezervarePierduta:
+        rz = None
+        raise
     except Exception as e:                           # noqa: BLE001
         try:
+            con.rollback()
             con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare', ?, ?)", (repr(e)[:500], real))
+            con.commit()
         except Exception:                            # noqa: BLE001
             pass
         raise
     finally:
         try:
-            con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('rezervare', 'liber', ?)", (real,))
-            con.commit()
+            if rz is not None:
+                rz.elibereaza(real)
         finally:
             con.close()

@@ -1364,8 +1364,8 @@ class Engine:
         `validare_poarta`; cerințele protocolului (90 de zile, 620 de tranzacții, MDD < 7%) rămân. Pe bani reali trebuie
         să fie active limitele de pierdere ale lui Cosmin (stop zilnic ≤ 3%, stop total ≤ 10%); pe demo le poate scoate,
         poarta doar arată că atunci rămâne închisă. Numai citire: nu schimbă nicio setare."""
-        from . import validare_poarta
-        tr = self.store.df("SELECT exit_ts, pnl FROM trades WHERE exit_ts IS NOT NULL AND mode='simulare'")
+        from . import validare_poarta, contabilitate_poarta
+        coh = contabilitate_poarta.cohorta(self.store, "simulare")  # [CONT] A5: doar tranzacțiile primare
         eqd = self.store.df("SELECT ts, equity FROM equity WHERE mode='simulare' ORDER BY ts")
         zile = 0 if eqd.empty else int((eqd["ts"].iloc[-1] - eqd["ts"].iloc[0]) / 86400)
         peak = eqd["equity"].cummax() if not eqd.empty else pd.Series([1.0])
@@ -1382,14 +1382,14 @@ class Engine:
         lim_ok = sz <= 3.0 and stt <= 10.0
         checks = [
             {"cerinta": "Minimum 90 de zile de simulare (protocol)", "valoare": f"{zile} zile", "ok": zile >= 90},
-            {"cerinta": "Minimum 620 de tranzacții închise (protocol)", "valoare": str(len(tr)), "ok": len(tr) >= 620},
+            contabilitate_poarta.rand_poarta(coh),
         ] + [{"cerinta": c["cerinta"], "valoare": c["valoare"], "ok": bool(c["ok"])} for c in st["conditii"]] + [
             {"cerinta": "Scăderea maximă sub 7%", "valoare": f"{dd:.1f}%", "ok": dd < 7 and zile > 0},
             {"cerinta": "Limitele de pierdere active (stop zilnic ≤ 3%, stop total ≤ 10%)",
              "valoare": f"{sz:g}% / {stt:g}%" + ("" if lim_ok else "; scoase pe demo, se repun înainte de bani reali"),
              "ok": lim_ok},
         ]
-        return {"trecut": all(c["ok"] for c in checks), "verificari": checks,
+        return {"trecut": all(c["ok"] for c in checks), "verificari": checks, "cohorta": coh,
                 "cat_mai_lipseste": st.get("cat_mai_lipseste"), "statistica": {k: v for k, v in st.items() if k != "conditii"}}
 
     def rearm(self):

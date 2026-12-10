@@ -37,6 +37,19 @@ CREATE TABLE IF NOT EXISTS comp_cicluri (ts INTEGER PRIMARY KEY, brut_cio REAL, 
 """
 
 
+# [LAB] K3 (A4): manifestul barei la T și starea maturizării, în tabele separate (comp_cicluri își păstrează coloanele:
+# alte module scriu în el pozițional). Regula etichetei e cea a academiei (`academy.scoreaza`): pending / partial /
+# complete / expired_missing; o etichetă întârziată intră o singură dată; o bară finală nu se mai rescrie.
+EXPIRARE_H = 48                       # = academy.REGULI["expirare_eticheta_h"]
+SCHEMA_K3 = """
+CREATE TABLE IF NOT EXISTS comp_manifest (ts INTEGER, symbol TEXT, desk TEXT, sp0 REAL, ansamblu REAL, eligibil INTEGER,
+  scris_la INTEGER, PRIMARY KEY (ts, symbol));
+CREATE TABLE IF NOT EXISTS comp_maturizare (ts INTEGER PRIMARY KEY, stare TEXT, n_pozitii INTEGER, n_etichete INTEGER,
+  n_univers INTEGER, n_univers_etichete INTEGER, n_generatie INTEGER, n_generatie_etichete INTEGER, manifest TEXT, rev INTEGER,
+  actualizat_la INTEGER);
+"""
+
+
 SCHEMA_V2 = """
 CREATE TABLE IF NOT EXISTS comp_candidati (ts INTEGER, model TEXT, desk TEXT, symbol TEXT, sens INTEGER, h INTEGER, mu_pb REAL,
   selectie_pb REAL, cost_pb REAL, funding_pb REAL, incertitudine_pb REAL, evidenta INTEGER, experiment INTEGER, spread REAL,
@@ -54,6 +67,7 @@ def _con(db) -> sqlite3.Connection:
     con = sqlite3.connect(Path(db), timeout=30)
     con.executescript(SCHEMA)
     con.executescript(SCHEMA_V2)
+    con.executescript(SCHEMA_K3)
     return con
 
 
@@ -108,6 +122,11 @@ def _bara(con, ts: int, acum_ms: int):
     verdict = evalueaza(intent, dict(zip(d["symbol"], d["sp0"])), acum_ms=int(ts))
     con.executemany("INSERT OR IGNORE INTO comp_instrumente VALUES (?,?,?,?)",
                     [(s, k, registry.clasa(k), int(ts)) for s, k in zip(d["symbol"], d["desk"])])
+    # [LAB] K3: manifestul barei, la T — universul văzut de companie (pozițiile și ponderile sunt în comp_portofoliu)
+    con.executemany("INSERT OR IGNORE INTO comp_manifest VALUES (?,?,?,?,?,?,?)",
+                    [(int(ts), s, k, None if sp != sp else float(sp), None if a != a else float(a), int(e), acum_ms)
+                     for s, k, sp, a, e in zip(d["symbol"], d["desk"], d["sp0"].astype(float), d["ansamblu"].astype(float),
+                                               ((d["sp0"] < SPREAD_MAX) & d["ansamblu"].notna()))])
     con.executemany("INSERT OR IGNORE INTO comp_puls VALUES (?,?,?,?,?,?,?,?,?)", puls)
     con.executemany("INSERT OR IGNORE INTO comp_oportunitati VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?)",
                     [(o.decision_ts, o.desk_id, o.instrument_id, o.direction, o.horizon_h, o.expected_net_bps, o.q05_bps, o.q95_bps,
@@ -125,52 +144,117 @@ def _bara(con, ts: int, acum_ms: int):
     con.commit()
 
 
+def _manifest(con, ts: int):
+    """Universul barei, cum era la T: din `comp_manifest` (scris la bară); pentru barele de dinainte de K3, reconstituit din
+    fotografia deciziei (aceeași funcție pe care a folosit-o bara)."""
+    m = pd.read_sql("SELECT symbol, desk, sp0, ansamblu, eligibil FROM comp_manifest WHERE ts = ?", con, params=(int(ts),))
+    if len(m):
+        return m, "la T"
+    d = _decizii(con, ts)
+    d["eligibil"] = ((d["sp0"] < SPREAD_MAX) & d["ansamblu"].notna()).astype(int)
+    return d[["symbol", "desk", "sp0", "ansamblu", "eligibil"]], "reconstituit"
+
+
+def _migreaza_k3(con) -> None:
+    """Barele închise înainte de K3: complete dacă toate pozițiile au rezultat; altfel redeschise (partial), ca eticheta
+    întârziată să intre o dată. Nu rescrie nicio cifră; doar starea."""
+    con.execute("INSERT OR IGNORE INTO comp_maturizare (ts, stare, n_pozitii, n_etichete, manifest, rev, actualizat_la) "
+                "SELECT c.ts, CASE WHEN c.net_companie_pb IS NULL THEN 'expired_missing' "
+                "WHEN (SELECT COUNT(*) FROM comp_portofoliu p WHERE p.ts = c.ts AND p.w_cro > 0 AND p.realizat_pb IS NULL) = 0 "
+                "THEN 'complete' ELSE 'partial' END, "
+                "(SELECT COUNT(*) FROM comp_portofoliu p WHERE p.ts = c.ts AND p.w_cro > 0), "
+                "(SELECT COUNT(*) FROM comp_portofoliu p WHERE p.ts = c.ts AND p.w_cro > 0 AND p.realizat_pb IS NOT NULL), "
+                "'vechi', 0, c.evaluat_la FROM comp_cicluri c WHERE c.evaluat_la IS NOT NULL "
+                "AND NOT EXISTS (SELECT 1 FROM comp_maturizare m WHERE m.ts = c.ts)")
+
+
 def _evalueaza(con, acum_ms: int) -> int:
-    """CFO/Audit: rezultatul fiecărei bare, o singură dată, când toate scenariile ei sunt maturizate. Compania față de
-    generația existentă (top 2 LONG + 2 SHORT după ansamblu, aceeași expunere) și față de aleator (aceeași expunere)."""
+    """CFO/Audit: rezultatul fiecărei bare față de generația existentă (top 2 LONG + 2 SHORT după ansamblu, aceeași
+    expunere) și față de aleator (aceeași expunere), pe universul din manifestul barei la T.
+    [LAB] K3: bara nu se mai închide la primele rezultate. Stări (ca `academy.scoreaza`):
+      pending          — nicio etichetă încă;
+      partial          — o parte din etichete: cifrele se scriu provizoriu, `evaluat_la` rămâne NULL;
+      complete         — toate pozițiile aprobate (w_cro > 0) și cele 4 alegeri ale generației au eticheta: final;
+      expired_missing  — după 48 h de la maturizare tot lipsesc etichete: final, cu ce există (numărul lipsă e scris).
+    O etichetă întârziată intră o singură dată (realizat_pb se completează doar unde e NULL); o bară finală nu se rescrie.
+    Întoarce numărul de bare a căror stare sau ale căror etichete s-au schimbat."""
+    _migreaza_k3(con)
     gata = 0
-    for (ts,) in con.execute("SELECT ts FROM comp_cicluri WHERE evaluat_la IS NULL AND ts <= ? ORDER BY ts",
+    exp = EXPIRARE_H * H
+    stari = {r[0]: r[1:] for r in con.execute("SELECT ts, stare, n_etichete, n_univers_etichete, n_generatie_etichete, rev "
+                                                "FROM comp_maturizare").fetchall()}
+    for (ts,) in con.execute("SELECT c.ts FROM comp_cicluri c LEFT JOIN comp_maturizare m ON m.ts = c.ts "
+                             "WHERE c.ts <= ? AND (m.stare IS NULL OR m.stare IN ('pending', 'partial')) ORDER BY c.ts",
                              (acum_ms - (ORIZONT + 1) * H,)).fetchall():
-        s = pd.read_sql("SELECT s.symbol, s.net_long_pb, s.net_short_pb, s.sp0, d.ansamblu FROM lab_scenarii s "
-                        "JOIN lab_scenarii_decizie d ON d.ts = s.ts AND d.symbol = s.symbol WHERE s.ts = ? AND s.h = ?",
-                        con, params=(int(ts), ORIZONT))
+        ts = int(ts)
+        vechi = stari.get(ts)
+        expirat = acum_ms - (ts + ORIZONT * H) > exp
+        s = pd.read_sql("SELECT symbol, net_long_pb, net_short_pb FROM lab_scenarii WHERE ts = ? AND h = ? AND net_long_pb IS NOT NULL",
+                        con, params=(ts, ORIZONT))
+        poz = con.execute("SELECT symbol, sens, w_cro FROM comp_portofoliu WHERE ts = ?", (ts,)).fetchall()
+        n_poz = sum(1 for _, _, w in poz if (w or 0) > 0)
+        m, sursa = _manifest(con, ts)
+        U = m[(m["eligibil"] == 1) & m["desk"].notna()]
+        rev = 0 if vechi is None or vechi[4] is None else int(vechi[4]) + 1
         if s.empty:
-            if acum_ms - ts > 48 * H:      # scenariile acestei bare nu vor mai apărea: închidem fără rezultat
-                con.execute("UPDATE comp_cicluri SET evaluat_la = ? WHERE ts = ?", (acum_ms, int(ts)))
+            st = "expired_missing" if expirat else "pending"
+            if vechi is None or vechi[0] != st:
+                con.execute("INSERT OR REPLACE INTO comp_maturizare VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                            (ts, st, n_poz, 0, int(len(U)), 0, None, None, sursa, rev, acum_ms))
+                if st == "expired_missing":      # scenariile acestei bare nu vor mai apărea: închidem fără rezultat
+                    con.execute("UPDATE comp_cicluri SET evaluat_la = ? WHERE ts = ?", (acum_ms, ts))
+                gata += 1
             continue
         nl, ns = dict(zip(s["symbol"], s["net_long_pb"])), dict(zip(s["symbol"], s["net_short_pb"]))
         rez = lambda sym, sens: (nl if sens > 0 else ns).get(sym)
-        for desk, sym, sens in con.execute("SELECT desk, symbol, sens FROM comp_oportunitati WHERE ts = ? AND realizat_pb IS NULL", (int(ts),)).fetchall():
+        # universul la T, în ordinea etichetelor (aceeași ordine ca înainte de K3, deci aceleași trageri aleatoare)
+        ordine = {sym: i for i, sym in enumerate(s["symbol"])}
+        U = U.assign(_o=U["symbol"].map(ordine).fillna(pd.Series(len(ordine) + np.arange(len(U)), index=U.index)))
+        U = U.sort_values("_o", kind="mergesort")
+        U = U.assign(net_long_pb=U["symbol"].map(nl), net_short_pb=U["symbol"].map(ns))
+        el = U[U["net_long_pb"].notna()]
+        n_et = sum(1 for sym, sens, w in poz if (w or 0) > 0 and rez(sym, sens) is not None and rez(sym, sens) == rez(sym, sens))
+        gen_n = gen_et = None
+        if len(U) >= 8:
+            o = U.sort_values("ansamblu")
+            g = list(zip(o["symbol"].iloc[-2:], [1, 1])) + list(zip(o["symbol"].iloc[:2], [-1, -1]))
+            gv = [rez(sym, sens) for sym, sens in g]
+            gv = [float(v) for v in gv if v is not None and v == v]
+            gen_n, gen_et = 4, len(gv)
+        complet = n_et == n_poz and (gen_n is None or gen_et == gen_n)
+        st = "complete" if complet else ("expired_missing" if expirat else "partial")
+        if vechi is not None and vechi[0] == st and vechi[1] == n_et and vechi[2] == len(el) and vechi[3] == gen_et:
+            continue                                   # nimic nou de la ultima evaluare
+        for desk, sym, sens in con.execute("SELECT desk, symbol, sens FROM comp_oportunitati WHERE ts = ? AND realizat_pb IS NULL", (ts,)).fetchall():
             v = rez(sym, sens)
             if v is not None and v == v:
                 con.execute("UPDATE comp_oportunitati SET realizat_pb = ? WHERE ts = ? AND desk = ? AND symbol = ? AND sens = ?",
-                            (float(v), int(ts), desk, sym, sens))
+                            (float(v), ts, desk, sym, sens))
         net_c, brut = 0.0, 0.0
-        for sym, sens, w in con.execute("SELECT symbol, sens, w_cro FROM comp_portofoliu WHERE ts = ?", (int(ts),)).fetchall():
+        for sym, sens, w in poz:
             v = rez(sym, sens)
             if v is not None and v == v:
-                con.execute("UPDATE comp_portofoliu SET realizat_pb = ? WHERE ts = ? AND symbol = ? AND sens = ?", (float(v), int(ts), sym, sens))
+                con.execute("UPDATE comp_portofoliu SET realizat_pb = ? WHERE ts = ? AND symbol = ? AND sens = ? AND realizat_pb IS NULL",
+                            (float(v), ts, sym, sens))
                 net_c += w * float(v); brut += w
-        el = s[(s["sp0"] < SPREAD_MAX) & s["ansamblu"].notna() & s["net_long_pb"].notna()]
-        el = el[el["symbol"].map(registry.birou).notna()]
         net_g = net_a = p = None
+        if len(U) >= 8 and gen_et:
+            net_g = float(np.mean(gv)) * (brut if brut > 0 else 0.0)
         if len(el) >= 8:
-            o = el.sort_values("ansamblu")
-            g = list(o["net_long_pb"].iloc[-2:]) + list(o["net_short_pb"].iloc[:2])
-            b = brut if brut > 0 else 1.0                     # aceeași expunere ca portofoliul companiei
-            net_g = float(np.mean(g)) * (brut if brut > 0 else 0.0)
-            rng = np.random.default_rng(int(ts) % (2 ** 32))
-            n_poz = max(1, int(con.execute("SELECT COUNT(*) FROM comp_portofoliu WHERE ts = ? AND w_cro > 0", (int(ts),)).fetchone()[0]))
-            L, S = el["net_long_pb"].to_numpy(), el["net_short_pb"].to_numpy()
+            rng = np.random.default_rng(ts % (2 ** 32))
+            L, S = el["net_long_pb"].to_numpy(dtype=float), el["net_short_pb"].to_numpy(dtype=float)
             trageri = []
             for _ in range(N_ALEATOR):
-                i = rng.integers(0, len(el), n_poz)
-                sens = rng.integers(0, 2, n_poz)
+                i = rng.integers(0, len(el), max(1, n_poz))
+                sens = rng.integers(0, 2, max(1, n_poz))
                 trageri.append(float(np.mean(np.where(sens == 1, L[i], S[i]))) * (brut if brut > 0 else 0.0))
             net_a = float(np.mean(trageri))
             p = float(np.mean(np.array(trageri) < net_c)) if brut > 0 else None
-        con.execute("UPDATE comp_cicluri SET net_companie_pb = ?, net_generatie_pb = ?, net_aleator_pb = ?, aleator_p = ?, evaluat_la = ? WHERE ts = ?",
-                    (net_c, net_g, net_a, p, acum_ms, int(ts)))
+        final = st in ("complete", "expired_missing")
+        con.execute("UPDATE comp_cicluri SET net_companie_pb = ?, net_generatie_pb = ?, net_aleator_pb = ?, aleator_p = ?, evaluat_la = ? "
+                    "WHERE ts = ?", (net_c, net_g, net_a, p, acum_ms if final else None, ts))
+        con.execute("INSERT OR REPLACE INTO comp_maturizare VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                    (ts, st, n_poz, n_et, int(len(U)), int(len(el)), gen_n, gen_et, sursa, rev, acum_ms))
         gata += 1
     con.commit()
     return gata
@@ -235,9 +319,23 @@ def raport(db) -> dict:
                 "net_long_pb": float(g[g["sens"] > 0]["realizat_pb"].mean()) if (g["sens"] > 0).any() else None,
                 "net_short_pb": float(g[g["sens"] < 0]["realizat_pb"].mean()) if (g["sens"] < 0).any() else None,
             })
-        return {"total": tot, "birouri": birouri, "limite": versiune_limite(), "schema": SCHEMA_VERSION}
+        return {"total": tot, "birouri": birouri, "limite": versiune_limite(), "schema": SCHEMA_VERSION,
+                "maturizare": _raport_maturizare(con)}
     finally:
         con.close()
+
+
+def _raport_maturizare(con) -> dict:
+    """[LAB] K3: câte bare sunt în fiecare stare, câte au primit o etichetă întârziată și câte etichete lipsesc la final."""
+    m = pd.read_sql("SELECT ts, stare, n_pozitii, n_etichete, n_univers, n_univers_etichete, manifest, rev FROM comp_maturizare", con)
+    n = int(con.execute("SELECT COUNT(*) FROM comp_cicluri").fetchone()[0])
+    stari = {k: int((m["stare"] == k).sum()) for k in ("pending", "partial", "complete", "expired_missing")}
+    stari["neevaluate_inca"] = n - int(len(m))
+    lips = m[m["stare"] == "expired_missing"]
+    return {"stari": stari, "etichete_tarzii_intrate": int(((m["rev"].fillna(0) > 0) & (m["stare"] == "complete")).sum()),
+            "pozitii_fara_eticheta_la_final": int((lips["n_pozitii"].fillna(0) - lips["n_etichete"].fillna(0)).clip(lower=0).sum()),
+            "manifest_la_T": int((m["manifest"] == "la T").sum()), "manifest_reconstituit": int((m["manifest"] == "reconstituit").sum()),
+            "expirare_h": EXPIRARE_H, "regula": "ca academy.scoreaza: pending / partial / complete / expired_missing"}
 
 
 # ---------------------------------------------------------------------------------------------------------------------

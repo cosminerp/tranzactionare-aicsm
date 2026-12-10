@@ -121,14 +121,15 @@ with tempfile.TemporaryDirectory() as d:
     eticheteaza(ACUM, sari={intarziat})
     con.close()
 
-    r1 = academy.pas(db, acum_ms=ACUM)
+    r1 = academy.pas(db, acum_ms=ACUM, emis_ms=ACUM)
     con = sqlite3.connect(db)
     q = lambda sql, *a: con.execute(sql, a).fetchall()
     ok(q("SELECT COUNT(*), COUNT(DISTINCT analyst_id) FROM acad_roluri")[0] == (200, 200), "catalogul: 200 de identități unice (20 × 10)")
     ok(r1["bare_noi"] == N_BARE and r1["prognoze"] > 0, f"toate cele {N_BARE} de bare au prognoze ({r1['prognoze']})")
-    ok(q("SELECT mediu FROM acad_bare WHERE ts = ?", T_ULT)[0][0] == "shadow" and
+    ok(q("SELECT provenienta FROM acad_emiteri WHERE ts = ? AND h = 6", T_ULT)[0][0] == "shadow_prospectiv" and
        q("SELECT COUNT(*) FROM lab_scenarii WHERE ts = ?", T_ULT)[0][0] == 0 and
-       q("SELECT COUNT(*) FROM acad_prognoze WHERE ts = ? AND mediu = 'shadow'", T_ULT)[0][0] > 0,
+       q("SELECT COUNT(*) FROM acad_prognoze p JOIN acad_emiteri e ON e.ts = p.ts AND e.h = p.h WHERE p.ts = ? AND e.provenienta = 'shadow_prospectiv'", T_ULT)[0][0] > 0 and
+       q("SELECT COUNT(*) FROM acad_emiteri WHERE ts < ? AND provenienta = 'shadow_prospectiv'", T_ULT - 24 * H)[0][0] == 0,
        "bara curentă: prognozele sunt în registru înainte să existe vreun rezultat al ei")
     doua = q("SELECT COUNT(DISTINCT model) FROM acad_prognoze WHERE ts = ? AND analyst_id = 'C01-R01' AND h = 6", T_ULT)[0][0]
     ok(doua >= 2, f"modele concurente coexistă pe aceeași bară, analist și orizont ({doua} versiuni)")
@@ -157,7 +158,7 @@ with tempfile.TemporaryDirectory() as d:
     # reluare identică: nimic dublat, nimic schimbat
     a1, n1 = amprenta(db, T_ULT)
     con = sqlite3.connect(db); tot1 = con.execute("SELECT COUNT(*) FROM acad_prognoze").fetchone()[0]; sc1 = con.execute("SELECT COUNT(*), SUM(rev) FROM acad_scor").fetchone(); con.close()
-    r2 = academy.pas(db, acum_ms=ACUM)
+    r2 = academy.pas(db, acum_ms=ACUM, emis_ms=ACUM)
     con = sqlite3.connect(db); tot2 = con.execute("SELECT COUNT(*) FROM acad_prognoze").fetchone()[0]; sc2 = con.execute("SELECT COUNT(*), SUM(rev) FROM acad_scor").fetchone(); con.close()
     ok(tot1 == tot2 and sc1 == sc2 and amprenta(db, T_ULT) == (a1, n1), "a doua rulare cu aceleași date: aceeași stare, nimic dublat")
 

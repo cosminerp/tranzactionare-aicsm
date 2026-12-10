@@ -18,11 +18,14 @@ Reguli pentru toate culoarele, pe lângă cele din prompt:
 - Un rol nou / o trăsătură nouă = versiune nouă de model (alt nume în `acad_trials.model`), niciodată suprascriere.
 - Nu strica `tests/test_comp_02.py`; dacă schimbi academia, adaugi verificări, nu scoți.
 
-- [ ] **A1 [AI]** Coordonatorul de birou (`company/coordinator.py`): citește ieșirile celor zece analiști ai biroului la bară, cu
-  proveniență; întâi o regulă simplă reproductibilă (media rangurilor rolurilor de selecție, filtrată de costul R04 și fundingul
-  R05, abținere când LONG/SHORT spun sub 55%); scrie ideea biroului în `acad_prognoze` ca analist `<desk>-COORD`; examen față de
-  cash și față de cel mai bun analist individual; apoi contribuția cu/fără fiecare rol (leave-one-out pe aceleași bare) afișată
-  în fișa analistului (`contributie_cu_fara`).
+- [x] **A1** Coordonatorul de birou — FĂCUT de sesiunea principală (10.12 13:20): `company/coordinator.py` (`coord-ctl-1`, `coord-g1`,
+  CRO cu ceasul modului, echipa fără fiecare rol), `acad_decizii*`, panoul „Ultima decizie a biroului”, `tests/test_comp_03.py`.
+  NU schimba `REGULI_CTL` fără versiune nouă (`coord-ctl-2`). Vezi COMPANY_PROGRESS.md (mandatul tehnic 02).
+- [ ] **A1b [AI]** Experimentul E1 „cost sau selecție?” (înregistrat în `acad_experimente`): pentru fiecare sens descompune netul în
+  mișcare, cost, funding; compară voturile coordonatorului cu un instrument aleator din același birou (fără înlocuire, aceeași
+  parte, aceeași mărime, seed-uri fixate, traiectorii întregi), cu cost/funding singure și cu cash; scrie rezultatul în
+  `acad_experimente.rezultat`. Apoi alege ipoteza următoare dintr-o eroare măsurată (de ex. acțiunile tokenizate: ieșirea la 6 h
+  prinde spreaduri foarte mari — E07/E01/E03 fac aproape toată pierderea regulii simple); detectează epuizarea `VARIANTE`.
 - [ ] **A2 [AI]** Ipoteze noi care atacă erori măsurate, dincolo de cele 5 variante din `VARIANTE`: trăsături pe familie (orarul
   sesiunii la acțiuni, BTC ca factor separat pentru crypto — M4), ținta netă de cost pentru rolurile de selecție, orizontul ales pe
   idee. Fiecare cu motivul scris în `acad_trials.motiv`.
@@ -30,19 +33,34 @@ Reguli pentru toate culoarele, pe lângă cele din prompt:
   înghețat la T, fără înlocuire, aceleași sensuri/ponderi), direcție (sens aleator) și intrare (cash + regulă simplă de
   participare), cu traiectorii întregi și seed-uri fixate; (b) interval final sigilat, consultat o singură dată; (c) costuri adverse
   1,5× și 2× (spread + alunecare), înghețate dinainte; (d) intervale pereche pe blocuri de zile. Versiune `examen-2`.
-- [ ] **A4 [LAB]** K3 pentru compania v1: `orchestration._evalueaza` închide bara la primele rezultate; fă manifestul barei la T
+- [x] **A4 [LAB]** K3 pentru compania v1: `orchestration._evalueaza` închide bara la primele rezultate; fă manifestul barei la T
   (univers, poziții, ponderi), stările pending / partial / complete / expired_missing, reintrarea unică a etichetei întârziate
-  (modelul e `academy.scoreaza`). Test: eticheta ADA amânată din audit (+2,05 pb omiși) trebuie să intre.
+  (modelul e `academy.scoreaza`). Test: eticheta ADA amânată din audit (+2,05 pb omiși) trebuie să intre. **Bifat 10.12 10:28 UTC [LAB] (rularea 19):**
+  `comp_manifest` (universul la T; pozițiile și ponderile în `comp_portofoliu`) și `comp_maturizare` (stările, regula
+  `academy.scoreaza`, 48 h); `evaluat_la` doar la starea finală; generația și aleatorul pe universul din manifest; eticheta
+  întârziată intră o dată, bara finală nu se rescrie; `raport()["maturizare"]`. Reluare oră cu oră pe copia reală, cu eticheta unei
+  poziții amânată 6 h pe fiecare bară: codul vechi închide greșit 46/46 bare (|20,3| pb/bară lipsă, Σ +272,4 pb; net mediu
+  −23,06 → −26,51), codul nou 75/75 complete identice cu reluarea fără întârziere, 0 poziții omise; fără întârziere, 79/79 bare
+  identice cu codul vechi. Test `test_lab_17.py` (ADA +2,05 pb intră o dată). Statut: IMPLEMENTAT ✔, TESTAT SINTETIC ✔, REPLAY
+  REAL ✔, VERIFICAT PE STAȚIE după instalare, VALIDAT STATISTIC — n/a (corectitudine). v2 ([AI]) are aceeași slăbiciune.
 - [ ] **A5 [CONT]** K2: registrul financiar al companiei (un singur cont virtual: poziții care traversează orele, netting, costuri
   la schimbarea efectivă a poziției, funding, drawdown) și CRO cu ceasul modului (replay la T; shadow la timpul real — o decizie
   veche de 8 h trebuie blocată) și cu pierderile reale din registru; starea necunoscută = fără creștere de expunere. Până atunci
   panoul arată „scor pe cohortă” și equity „indisponibil”. Tot aici: verifică numărătorul din `Engine._gate_real` (auditul spune
   că numără toate închiderile din simulare, nu cohorta cerută de 620) — separă execuțiile primare de învățare / hedge / scenarii.
+  **Progres 10.12 12:29 [CONT] (rularea 12), partea cu numărătorul:** `pariuai/contabilitate_poarta.py` + 3 rânduri în `Engine._gate_real`; test `test_cont_13.py`. Rândul „620” numără numai tranzacțiile primare închise (fără „[învățare]”; acoperirea BTC și pozițiile de studiu raportate, nenumărate), cu LONG / SHORT și P&L separat; poarta întoarce și `cohorta`. Pe copia reală: **39 → 5 primare** (SHORT 5, −99,94 USD; 34 de învățare, 45 de ajustări de acoperire, 768 de poziții de studiu în afara cohortei); nicio intrare primară din 6.12 21:00 UTC. Statut: IMPLEMENTAT ÎN COD, TESTAT SINTETIC, TESTAT PE REPLAY REAL; VERIFICAT PE STAȚIE: în așteptare (instalare). Rămâne K2 (rularea 11).
 - [ ] **A6 [ȘTIRI]** Rolul R06: prima recepție efectivă a fiecărei versiuni de text, duplicate, știri întârziate; știri pentru
   birourile care n-au (mărfuri, indici); eveniment față de perioade comparabile fără eveniment. I02 (indici internaționali) n-are
   lumânări orare: colectează-le dacă piața există pe Kraken, altfel scrie motivul exact.
 - [ ] **A7 [RADAR]** Panoul „Compania AI”: păstrează ce există (`loadAcad`, `/api/academie*`), fără derulare orizontală la 1366×768;
   adaugă lanțul selectabil analiști → coordonator → CIO → CRO → rezultat când există A1; verifică DB = API = UI pe același `as_of`.
+  **Progres 10.12 12:28 [RADAR] (rularea 14), partea „DB = API = UI”:** `radar_academie.py` + `/api/academie/verificare` + insigna
+  din titlul secțiunii. 18 cifre renumărate din `acad_*` pe alt drum (DB = API) și 17 citite înapoi din pagină (UI = API), pe același
+  `as_of` (amprenta registrelor înainte / după, cel mult 3 citiri). Pe reluarea copiei de la 09:37 UTC (86 de bare, 191.285 de
+  prognoze): DB = API 17/18, UI = API 17/17. Abaterea: 108 din 2.841 de prognoze „shadow” (înainte de rezultat) au fost scrise după
+  rezultatul lor (toate h 1; `academy._mediu` pune eticheta la 2 h de la bară, nu la bară + orizont). „În examen”: 260 în panou,
+  400 în registru (140 ale analiștilor care așteaptă date). Coloana rolurilor a fost redenumită „Cu rezultat”. La 1366 și 1920 px: 0 zone
+  cu derulare, 0 erori. Test `test_radar_13.py`. Rămâne: lanțul analiști → coordonator → CIO → CRO → rezultat, după A1.
 - [ ] **A8 [CONT]** Worker separat de motor pentru antrenările grele + măsurători pe stație (CPU, RAM, durata pasului, p50/p95,
   mărimea bazei pe zi; ținta: decizie din fotografie sub 1 s p95). Compactarea `acad_prognoze` (~6 MB/zi) fără pierderea scorurilor.
 
@@ -89,7 +107,7 @@ Pe culoare (fiecare ia primul punct nebifat al culoarului său; R2–R8 de mai j
 - [ ] **M6 [AI]** Rețeaua: (b) eliminarea neuronilor care nu ajută; (c) intrări generate automat; (d) alte arhitecturi (ex. LightGBM pe aceleași intrări, rețea cu două straturi) — toate față de martor și față de un comparator liniar, pe aceleași date nevăzute.
 - [ ] **M7 [AI+LAB]** Ținta = profit net și distribuția lui (cuantile, pierdere maximă), nu direcția; dimensionarea din distribuție.
 - [x] **M8 [LAB]** Conturi virtuale independente conduse de rețeaua orară și de cea la minut (top 2 LONG + 2 SHORT), cu control aleator și comparator simplu. **Bifat 10.12 07:15 [LAB]:** 4 brațe în `laborator.py` (grupul M8), fiecare cu cont propriu de 10.000 USD, pe fluxul și execuția D2 (coș 2 + 2 din cele 40 de altcoins, acoperire BTC, umbra la mijloc): rețeaua orară la 00/06/12/18 UTC (control `exp_d2_aleator`, comparator `exp_d2_b04_rez`); rețeaua la minut în fiecare oră, pe piețele ei, cu control aleator și comparator B04 pe aceleași piețe și ore. Doar preziceri încheiate înainte de decizie; fără preziceri, rebalansarea se sare. Raportul `laborator.validare.m8`: pb după toate costurile (cu comisionul de intrare), închidere și mijloc, LONG/SHORT, față de control și comparator pe aceeași perioadă (Δ, t, percentila la același număr). Cifra: conturi conduse de rețele 0 → 2 (+ controlul și comparatorul la 1 h); preziceri pentru coș pe ultimele 13 bare: rețeaua orară 40/40, la minut 34–36/40. Studiu pe `lab_scenarii` (exploratoriu): rețeaua orară −76,4 pb/tr. la 6 h față de −38,5 aleator (21 de bare); la minut −83,9 față de −26,1 la 1 h (9 bare, t −1,5). Test `test_lab_12.py`. Instalat în 492d296ec112 (05:23 UTC), „merge bine” la 05:33.
-- [ ] **M12 [AI apoi LAB] Rețeaua de levier (Cosmin, 10.12 08:28): „neuroni care să știe ce levier să aplice; fiecare tranzacție are datele ei; o rețea specială pentru asta”.** Înainte de M4–M6 pentru [AI]. **Progres 10.12 09:30 [AI] (rularea 26), pasul (a) în umbră:** `pariuai/levier.py`, apelat orar din `engine._neuronal`; test `test_ai_27.py`. Rețea care crește singură (`neuronal.Retea`, cu martor) pe scenariile M3 (piață × bară × LONG/SHORT, după costuri, pe mijloc, 6 h, spread < 1%): intrările = vocile, ansamblul, rangul, rețeaua orară (în sensul laturii), acordul, spreadul, vol24, randamentul pe 24 h al pieței și al BTC, fundingul, ora, clasa; ținta = net / (vol24 × √6); multiplicatorul = Kelly 0,25 × μ̂ / σ̂² / 1%, tăiat la [0; 3]. Scrie m în `levier_umbra` la decizie (model care știe doar rezultatele de atunci; testul: 984 de m identici când 451 de rezultate de după decizie sunt inversate) și îl verifică după 6 h; `levier_istoric`, `levier.raport()`. Pe copia reală, 5.372 de scenarii nevăzute: creșterea log pe tranzacție −26,9 pb (m = 1) / −20,2 (aleator) / −14,8 (rețeaua); reluare strictă pe 1.882 de scenarii (7 bare): net/risc −0,247 → +0,070 R (SHORT −0,04 → +0,13; LONG fără avantaj). Statut: IMPLEMENTAT ÎN COD, TESTAT SINTETIC, TESTAT PE REPLAY REAL; VERIFICAT PE STAȚIE după instalare; VALIDAT STATISTIC nu. Rămâne (b) [LAB]: brațul cu aceleași intrări ca controlul (propunerea din JURNAL_LABORATOR.md), apoi (c).
+- [ ] **M12 [AI apoi LAB] Rețeaua de levier (Cosmin, 10.12 08:28): „neuroni care să știe ce levier să aplice; fiecare tranzacție are datele ei; o rețea specială pentru asta”.** Înainte de M4–M6 pentru [AI]. **Progres 10.12 09:30 [AI] (rularea 26), pasul (a) în umbră:** `pariuai/levier.py`, apelat orar din `engine._neuronal`; test `test_ai_27.py`. Rețea care crește singură (`neuronal.Retea`, cu martor) pe scenariile M3 (piață × bară × LONG/SHORT, după costuri, pe mijloc, 6 h, spread < 1%): intrările = vocile, ansamblul, rangul, rețeaua orară (în sensul laturii), acordul, spreadul, vol24, randamentul pe 24 h al pieței și al BTC, fundingul, ora, clasa; ținta = net / (vol24 × √6); multiplicatorul = Kelly 0,25 × μ̂ / σ̂² / 1%, tăiat la [0; 3]. Scrie m în `levier_umbra` la decizie (model care știe doar rezultatele de atunci; testul: 984 de m identici când 451 de rezultate de după decizie sunt inversate) și îl verifică după 6 h; `levier_istoric`, `levier.raport()`. Pe copia reală, 5.372 de scenarii nevăzute: creșterea log pe tranzacție −26,9 pb (m = 1) / −20,2 (aleator) / −14,8 (rețeaua); reluare strictă pe 1.882 de scenarii (7 bare): net/risc −0,247 → +0,070 R (SHORT −0,04 → +0,13; LONG fără avantaj). Statut: IMPLEMENTAT ÎN COD, TESTAT SINTETIC, TESTAT PE REPLAY REAL; VERIFICAT PE STAȚIE după instalare; VALIDAT STATISTIC nu. Rămâne (b) [LAB]: brațul cu aceleași intrări ca controlul (propunerea din JURNAL_LABORATOR.md), apoi (c). **Progres 10.12 10:28 UTC [LAB] (b):** brațele `exp_m12_levier` / `exp_m12_fix` / `exp_m12_aleator` (oglinda producției, aceleași intrări și ieșiri, doar mărimea × m; `lab_levier`, `validare.m12`), instalate în 8f883f87b230 (10:17 UTC), „merge bine” la 10:28; test `test_lab_16.py`. Primele intrări de la bara 10:00 UTC.
   - Ce e: o a treia rețea care crește singură (același mecanism din neuronal.py, cu martor), separată de cele de direcție. Nu prezice direcția, ci CÂT să se intre: un multiplicator de mărime pentru fiecare tranzacție candidată.
   - Intrări (datele tranzacției la momentul deciziei, fără viitor): tăria și semnul semnalului, prezicerile rețelelor orară și la minut, acordul vocilor, E_net, volatilitatea pieței și a instrumentului, spread și cost dus-întors, regimul, ora, clasa pieței, latura (LONG/SHORT), expunerea deja deschisă, rezultatul recent pe aceeași latură.
   - Ținta: rezultatul net realizat al scenariului virtual (motorul M3: fiecare piață × fiecare bară × LONG/SHORT, după costuri, pe mijloc) — media și riscul lui (cuantile, pierderea cea mai mare). Multiplicatorul = funcție crescătoare de câștigul net așteptat împărțit la risc (tip Kelly fracționat, 0,1–0,25), tăiat la [0; 3].

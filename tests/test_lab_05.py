@@ -109,7 +109,7 @@ def test_d10():
     s = config.load()
     step(lab, st, cd, T_END, s)
     exp = {r[0]: r[1] for r in st.query("SELECT id, sursa FROM lab_strategii WHERE sursa LIKE 'experiment%'")}
-    assert len(exp) == len(labmod.EXPERIMENTE) == 27, sorted(exp)  # [LAB] 06: +3 D3; 09: +5 U3; 14: +4 M8
+    assert len(exp) == len(labmod.EXPERIMENTE) == 30, sorted(exp)  # [LAB] 06: +3 D3; 09: +5 U3; 14: +4 M8; 18: +3 M12
     assert exp["exp_d10_stop"] == exp["exp_d10_vol"] == "experiment D10", exp
     ok("D10: 2 brațe noi pornite, fiecare cu cont propriu de 10.000 USD (mărime după stop; aceeași, scalată la σ_p)")
 

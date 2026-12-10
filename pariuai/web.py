@@ -243,9 +243,18 @@ def create_app(engine) -> FastAPI:
     def academie_analist(analyst_id: str):
         return _safe(lambda: academy_read.analist(engine.store.path, analyst_id))
 
+    @app.get("/api/academie/decizie/{desk}")
+    def academie_decizie(desk: str):
+        return _safe(lambda: academy_read.decizie(engine.store.path, desk))
+
     @app.get("/api/academie/evenimente")
     def academie_evenimente(pagina: int = 0, pe_pagina: int = 50):
         return _safe(lambda: academy_read.evenimente(engine.store.path, pagina, pe_pagina))
+
+    @app.get("/api/academie/verificare")
+    def academie_verificare():  # [RADAR] A7: sumarul /api/academie + aceleași cifre renumărate din registre, același as_of
+        from . import radar_academie
+        return _safe(lambda: radar_academie.verificare(engine.store.path))
 
     @app.get("/static/{nume}")
     def static_file(nume: str):

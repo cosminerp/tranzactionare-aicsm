@@ -53,6 +53,11 @@ def sumar(db, acum_ms: int | None = None) -> dict:
         au_emis = con.execute("SELECT COUNT(*) FROM acad_stare WHERE prima_prognoza IS NOT NULL").fetchone()[0]
         la_ultima = ub["n_analisti"] if ub else 0
         antrenati = con.execute("SELECT COUNT(DISTINCT analyst_id) FROM acad_prognoze WHERE ts = ? AND model != 'ctl'", (ub["ts"],)).fetchone()[0] if ub else 0
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'acad_emiteri'").fetchone():
+            prov = {r[0]: r[1] for r in con.execute("SELECT COALESCE(e.provenienta, 'provenienta_neconfirmata'), COUNT(*) FROM acad_prognoze p "
+                                                    "LEFT JOIN acad_emiteri e ON e.ts = p.ts AND e.h = p.h GROUP BY 1")}
+        else:
+            prov = {"provenienta_neconfirmata": con.execute("SELECT COUNT(*) FROM acad_prognoze").fetchone()[0]}
         tr = {r[0]: r[1] for r in con.execute("SELECT t.stare, COUNT(*) FROM acad_trials t JOIN acad_stare s ON s.analyst_id = t.analyst_id "
                                               "WHERE s.prima_prognoza IS NOT NULL GROUP BY 1")}   # numai ale analiștilor care au emis
         modele = con.execute("SELECT COUNT(*) FROM (SELECT DISTINCT analyst_id, model, h FROM acad_modele)").fetchone()[0]
@@ -92,7 +97,9 @@ def sumar(db, acum_ms: int | None = None) -> dict:
             "as_of": acum, "pornita": True, "versiune": VERSIUNE, "reguli": REGULI,
             "astazi": {
                 "definiti": definiti, "au_emis_vreodata": au_emis, "au_emis_la_ultima_bara": la_ultima, "cu_model_antrenat_la_ultima_bara": antrenati,
-                "asteapta_date": st.get("asteapta_date", 0), "cu_influenta": 0,
+                "asteapta_date": st.get("asteapta_date", 0),
+                "cu_influenta": con.execute("SELECT COUNT(*) FROM acad_stare WHERE influenta IS NOT NULL AND influenta != 'niciuna'").fetchone()[0],
+                "provenienta": prov, "doar_martor_la_ultima_bara": la_ultima - antrenati,
                 "influenta_nota": "Niciun analist nu are influență asupra portofoliului: se acordă numai după promovare (minimum "
                                   f"{REGULI['min_zile_promovare']} zile calendaristice și limita inferioară peste marjă).",
                 "ultima_bara": ub["ts"] if ub else None, "ultima_bara_mediu": ub["mediu"] if ub else None,
@@ -107,6 +114,7 @@ def sumar(db, acum_ms: int | None = None) -> dict:
                 "bare": n_bare, "prima_bara": prima, "zile_cu_rezultat": zile,
                 "prognoze": con.execute("SELECT COUNT(*) FROM acad_prognoze").fetchone()[0],
                 "prognoze_inainte_de_rezultat": con.execute("SELECT COUNT(*) FROM acad_prognoze WHERE mediu = 'shadow'").fetchone()[0],
+                "prognoze_inainte_de_rezultat_nota": "numărătoarea veche (eticheta mediului); cifra certificată e provenienta.shadow_prospectiv",
                 "modele_antrenate": modele, "scoruri": sc, "incercari": tr,
             },
             "invatat": invatat, "roluri": roluri, "birouri": birouri,
@@ -204,5 +212,56 @@ def evenimente(db, pagina: int = 0, pe_pagina: int = 50, acum_ms: int | None = N
         ev = [dict(x) for x in con.execute("SELECT id, ts, scris_la, tip, analyst_id, text FROM acad_evenimente ORDER BY id DESC LIMIT ? OFFSET ?",
                                            (pe_pagina, max(0, int(pagina)) * pe_pagina))]
         return {"as_of": acum, "pornita": True, "total": n, "pagina": int(pagina), "pe_pagina": pe_pagina, "evenimente": ev}
+    finally:
+        con.close()
+
+
+def _dec(r) -> dict:
+    d = dict(r)
+    for k in ("pozitii", "motive", "surse", "refuzat", "cro_motive", "comparatie"):
+        d[k] = _j(d.get(k))
+    return d
+
+
+def decizie(db, desk: str, acum_ms: int | None = None) -> dict:
+    """Ultima decizie a biroului (LONG / SHORT / CASH), cu cei zece analiști, CIO / CRO și rezultatul sau starea «în
+    maturizare»; ultima decizie deja maturizată; registrul virtual al fiecărei versiuni; contribuția cu / fără rol."""
+    acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
+    con = _ro(db)
+    try:
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'acad_decizii'").fetchone() is None:
+            return {"as_of": acum, "pornita": False, "mesaj": "Coordonatorul de birou nu a făcut încă primul pas."}
+        if desk not in registry.BIROURI:
+            return {"as_of": acum, "eroare": "birou necunoscut"}
+        ult = con.execute("SELECT MAX(ts) FROM acad_decizii WHERE desk = ?", (desk,)).fetchone()[0]
+        if ult is None:
+            return {"as_of": acum, "pornita": True, "desk": desk, "nume": registry.BIROURI[desk], "ultima": None,
+                    "mesaj": "Biroul nu are încă prognoze ale analiștilor, deci nici decizie."}
+        acum_d = [_dec(x) for x in con.execute("SELECT * FROM acad_decizii WHERE desk = ? AND ts = ? ORDER BY model", (desk, ult))]
+        mat = con.execute("SELECT MAX(ts) FROM acad_decizii WHERE desk = ? AND stare = 'complete' AND model = 'coord-ctl-1'", (desk,)).fetchone()[0]
+        mat_d = [_dec(x) for x in con.execute("SELECT * FROM acad_decizii WHERE desk = ? AND ts = ? ORDER BY model", (desk, mat))] if mat else []
+        intr = con.execute("SELECT MAX(ts) FROM acad_decizii WHERE desk = ? AND stare = 'complete' AND decizie != 'CASH'", (desk,)).fetchone()[0]
+        intr_d = [_dec(x) for x in con.execute("SELECT * FROM acad_decizii WHERE desk = ? AND ts = ? ORDER BY model", (desk, intr))] if intr else []
+        registre = []
+        for m in ("coord-ctl-1", "coord-g1"):
+            r = con.execute("SELECT COUNT(*), SUM(decizie != 'CASH'), SUM(net_pb), MIN(ts), MAX(ts), COUNT(DISTINCT ts / 86400000), SUM(contrafactual_pb), "
+                            "SUM(cro = 'veto'), SUM(provenienta = 'shadow_prospectiv') FROM acad_decizii WHERE desk = ? AND model = ? AND stare = 'complete'", (desk, m)).fetchone()
+            zile = [x[0] for x in con.execute("SELECT SUM(net_pb) FROM acad_decizii WHERE desk = ? AND model = ? AND stare = 'complete' GROUP BY ts / 86400000", (desk, m))]
+            registre.append({"model": m, "decizii_maturizate": r[0], "intrari": r[1] or 0, "net_pb_total": r[2] or 0.0, "de_la": r[3], "pana_la": r[4], "zile": r[5],
+                             "contrafactual_refuzate_pb": r[6], "veto_cro": r[7] or 0, "prospective": r[8] or 0,
+                             "cea_mai_slaba_zi_pb": min(zile) if zile else None,
+                             "in_maturizare": con.execute("SELECT COUNT(*) FROM acad_decizii WHERE desk = ? AND model = ? AND stare != 'complete'", (desk, m)).fetchone()[0]})
+        contrib = []
+        for rol, sch, n, d in con.execute(
+                "SELECT f.rol, SUM(f.schimbat), COUNT(*), SUM(CASE WHEN f.schimbat = 1 THEN d.net_pb - f.net_pb END) FROM acad_decizii_fara f "
+                "JOIN acad_decizii d ON d.ts = f.ts AND d.desk = f.desk AND d.model = f.model AND d.h = 6 "
+                "WHERE f.desk = ? AND d.stare = 'complete' AND f.net_pb IS NOT NULL GROUP BY f.rol ORDER BY f.rol", (desk,)):
+            contrib.append({"rol": rol, "nume": ROLURI[rol][0] if rol in ROLURI else "control: rolul R01 numărat de două ori",
+                            "decizii_schimbate": sch or 0, "din": n, "efect_net_pb": d})
+        exp = [dict(x) for x in con.execute("SELECT id, ipoteza, factor, comparatie, criteriu_abandon, stare, creat_la FROM acad_experimente ORDER BY id")]
+        er = con.execute("SELECT valoare, scris_la FROM acad_puls WHERE cheie = 'eroare_coordonator'").fetchone()
+        return {"as_of": acum, "pornita": True, "desk": desk, "nume": registry.BIROURI[desk], "unitate": "pb din capitalul virtual al biroului (scor pe cohortă; pozițiile de 6 h lansate din oră în oră se suprapun, deci suma NU e randament de cont)",
+                "equity": "indisponibil: registrul contabil cu capital unic nu există încă", "ultima": acum_d, "ultima_maturizata": mat_d, "ultima_intrare": intr_d,
+                "registre": registre, "contributii": contrib, "experimente": exp, "ultima_eroare": {"text": er[0], "la": er[1]} if er else None}
     finally:
         con.close()

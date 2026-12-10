@@ -347,6 +347,18 @@ TABELE = {
         "LAB", "validare_oportunitati.salveaza_univers", "adaugă (OR IGNORE)", "ts, univ",
         "Universul din care un braț putea alege la fiecare bară (comparația cu aleatorul de pe aceeași bară).",
         [("ts", "ms", "bara"), ("univ", "text", "lichid / d2 / 1m"), ("simboluri", "json", "lista piețelor")]),
+    "lab_levier": _t(
+        "LAB", "laborator._step_oglinda (experiment_levier.inregistreaza)", "append-only", "strategie, ts, symbol, latura",
+        "M12 (b): fiecare intrare a brațelor oglindă (rețeaua de levier, fix, aleator) pe intrările producției din "
+        "laborator, cu multiplicatorul mărimii folosit; și intrările sărite.",
+        [("strategie", "text", "exp_m12_levier / exp_m12_fix / exp_m12_aleator"),
+         ("ts", "ms", "bara intrării (= t0 în lab_tranzactii)"), ("symbol", "simbol", "piața"), ("latura", "±1", "latura"),
+         ("m", "nr", "multiplicatorul mărimii (0–3; 1 la brațul fix și „fără m”)"),
+         ("sursa", "text", "model / fix / aleator / fără m / pauza"),
+         ("notional", "USD", "noționalul deschis (0 = sărită)"),
+         ("risc", "USD", "riscul la stop = noțional × distanța stopului (0 = sărită)"),
+         ("motiv", "text", "deschisa / m0 (sărită de rețea) / risc (sub minim sau plafon) / pauza (stop zilnic sau total)")],
+        "Brațele copiază intrările și ieșirile brațului „productie” (aceeași piață, bară, latură, preț); diferă doar mărimea."),
     "levier_umbra": _t(
         "AI", "levier (rețeaua de levier M12, în umbră)", "adaugă (OR IGNORE) + actualizează (rezultat)",
         "ts, symbol, latura", "Multiplicatorul de risc propus de rețeaua de levier pe piață, bară și latură, apoi rezultatul.",
@@ -397,6 +409,24 @@ TABELE = {
          ("net_companie_pb", "pb", "netul companiei"), ("net_generatie_pb", "pb", "netul generației existente"),
          ("net_aleator_pb", "pb", "netul aleatorului"), ("aleator_p", "fracție", "p față de aleator"),
          ("evaluat_la", "ms", "evaluarea (NULL = nematurizat)")]),
+    "comp_manifest": _t(
+        "COMPANIE (K3, [LAB])", "company.orchestration._bara", "adaugă (OR IGNORE)", "ts, symbol",
+        "Manifestul barei la T: universul văzut de companie la decizie (pozițiile și ponderile sunt în comp_portofoliu). "
+        "Generația existentă și aleatorul se evaluează pe acest univers, nu pe ce etichete au sosit.",
+        [("ts", "ms", "bara deciziei"), ("symbol", "simbol", "piața"), ("desk", "text", "biroul"),
+         ("sp0", "fracție", "spreadul cunoscut la T (cotația barei sau cel înregistrat la decizie)"),
+         ("ansamblu", "-1..1", "ansamblul la T"), ("eligibil", "0/1", "1 = spread < 1% și ansamblu cunoscut"),
+         ("scris_la", "ms", "momentul scrierii")]),
+    "comp_maturizare": _t(
+        "COMPANIE (K3, [LAB])", "company.orchestration._evalueaza", "adaugă + actualizează până la starea finală", "ts",
+        "Starea maturizării fiecărei bare a companiei v1, ca academy.scoreaza: pending / partial / complete / expired_missing. "
+        "O etichetă întârziată intră o singură dată; o bară finală (complete, expired_missing) nu se mai rescrie.",
+        [("ts", "ms", "bara"), ("stare", "text", "pending / partial / complete / expired_missing"),
+         ("n_pozitii", "nr", "poziții aprobate (w_cro > 0)"), ("n_etichete", "nr", "din ele, cu etichetă"),
+         ("n_univers", "nr", "piețe eligibile în manifest"), ("n_univers_etichete", "nr", "din ele, cu etichetă"),
+         ("n_generatie", "nr", "alegerile generației existente (4)"), ("n_generatie_etichete", "nr", "din ele, cu etichetă"),
+         ("manifest", "text", "la T / reconstituit (barele de dinainte de K3) / vechi (închise de regula veche)"),
+         ("rev", "nr", "a câta rescriere (0 = prima)"), ("actualizat_la", "ms", "ultima scriere")]),
     "comp_candidati": _t(
         "COMPANIE (K1, [AI])", "company.orchestration.ciclu_v2 (specialistul generația 2)",
         "adaugă (OR IGNORE) + actualizează (realizat_pb)", "ts, model, desk, symbol, sens",

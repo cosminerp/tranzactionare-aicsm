@@ -99,7 +99,7 @@ def test_d4_bratele_si_suplimentul():
     # A6: funding pozitiv extrem, baza sus (z > 1), dar în urcare pe 3 h (10 → 20 pb): SHORT doar în „funding singur”.
     lab, st = _lab("a", {A5: -20.0, A6: 20.0})
     exp = {r[0]: r[1] for r in st.query("SELECT id, sursa FROM lab_strategii WHERE sursa LIKE 'experiment%'")}
-    assert len(exp) == len(labmod.EXPERIMENTE) == 27, sorted(exp)  # [LAB] 04: +2 D5; 05: +2 D10; 06: +3 D3; 09: +5 U3; 14: +4 M8
+    assert len(exp) == len(labmod.EXPERIMENTE) == 30, sorted(exp)  # [LAB] 04: +2 D5; 05: +2 D10; 06: +3 D3; 09: +5 U3; 14: +4 M8; 18: +3 M12
     assert exp["exp_d4_fund"] == exp["exp_d4_fund_baza"] == "experiment D4", exp
     assert sum(v == "experiment D2" for v in exp.values()) == 5 and sum(v == "experiment D1" for v in exp.values()) == 4
     ok("D4: 2 brațe noi pornite, fiecare cu cont propriu de 10.000 USD (funding singur; funding și bază)")

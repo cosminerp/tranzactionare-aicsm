@@ -75,3 +75,39 @@ trecute pe Windows. În aplicația reală (`/api/academie` și pagina „Compani
 ultima bară (10:00), 191.271 de prognoze din care 2.842 scrise înainte de rezultat (mediul shadow), 94 de modele învățate,
 154 de încercări retrase, 0 promovate, 0 cu influență; primul pas complet a durat 69 s; fără derulare orizontală.
 Rămâne de confirmat singur, la termen: scorul barelor shadow la maturizare și reluarea după repornire.
+
+## 10.12, 13:20 — Mandatul tehnic 02: proveniență, etichete târzii, un singur worker, coordonatorul de birou
+
+Cod: `academy.py` (academie-2), `coordinator.py` (nou), `academy_read.decizie`, ruta `/api/academie/decizie/<birou>`, blocul
+„Ultima decizie a biroului” în panou, `tests/test_comp_03.py` (26 de verificări) + `tests/_acad_sintetic.py`.
+
+Convenția de timp, urmărită pe BTC și SOL în baza reală: bara etichetată T se deschide la T; fotografia ei
+(`lab_scenarii_decizie`) apare la T + 1 h; prețul de intrare al etichetei (`mid0` = cotația barei T) e la ~5 pb de închiderea
+barei T și la ~30 pb de deschidere, deci se formează DUPĂ T. Trăsăturile academiei folosesc numai lumânări închise până la T.
+Consecințe: (1) academia emite acum la deschiderea barei (ultima fotografie + 1 h, universul ultimei fotografii), nu mai
+așteaptă fotografia barei; (2) spreadul „de la decizie” era cotația barei T (aceeași cu a etichetei) — acum e a barei T − 1 h
+(trăsături `tr-2`); (3) proveniența se dă din momentul emiterii: `shadow_prospectiv` (scrisă în prima jumătate de oră a barei și
+fără niciun rezultat existent), `tardiv`, `replay`; rândurile vechi marcate „shadow” după vârsta barei devin
+`provenienta_neconfirmata` (cele 2.842 raportate la 11:44 NU erau dovedite prospective).
+
+Închise: eticheta sosită după expirare sau corectată de sursă produce o revizie (scorul de la prima închidere rămâne în
+`valoare_0`); rezervarea e atomică, cu proprietar și generație, iar al doilea worker nu o mai eliberează; candidatul promovat
+rămâne urmărit și e retras la regresie; „cu influență” se numără din registru; reperul SHORT e prevalența din antrenare
+(inversarea LONG rămâne diagnostic; „25 din 25” a fost anulat ca verdict).
+
+Coordonatorul (umbră, 6 h, capital virtual pe birou și versiune): `coord-ctl-1` (voturi ≥ 2 ale rolurilor de selecție, șansă
+≥ 50% de la specialistul de sens, mărime înjumătățită la stres) și `coord-g1` (net așteptat calibrat, țintă netă — costul nu
+se scade a doua oară). CRO cu ceasul modului (replay: bara; prospectiv: ceasul real — o decizie veche de peste 2 h e blocată)
+și cu pierderile registrului virtual. Pe fiecare snapshot: echipa fără fiecare rol + control cu rol duplicat.
+
+Reluarea pe copia bazei reale (85 de bare, 13 birouri, 1.105 decizii pe versiune; pb din capitalul biroului, scor pe cohortă):
+regula simplă 121 de intrări, Σ −856 pb; candidatul învățat 121 de intrări, Σ +113 pb; cash 0. NU e dovadă: 5 zile, reluare,
+iar pierderea regulii simple vine mai ales din birourile de acțiuni tokenizate (E07 −516, E01 −228, E03 −122), unde ieșirea
+după 6 h prinde spreaduri foarte mari. C01: regula simplă 11 intrări din 79 de decizii, Σ +5 pb; candidatul 15 intrări, Σ −198 pb.
+
+K3 pentru portofoliul v1 (contribuția ADA de +2,05 pb) a fost închis de culoarul LAB (`test_lab_17.py`).
+
+Rămas din mandatul 02 (în PLAN, secțiunea ACADEMIA): registrul contabil cu
+capital unic (equity); martorii aleatori de selecție / direcție și costurile 1,5× / 2×; fereastra finală sigilată și intervalele
+pe blocuri; reancorarea intrării pentru deciziile tardive; worker separat de motor; salvarea completă a modelului (scalări,
+coeficienți locali); experimentul E1; latența p50 / p95 pe stație.

@@ -23,6 +23,7 @@ import uuid
 import numpy as np
 import pandas as pd
 
+from . import experiment_levier
 from . import experiment_scenarii
 from . import validare
 from . import validare_oportunitati
@@ -128,8 +129,19 @@ EXPERIMENTE = [
      {"tip": "relativ", "rang": "aleator_1m", "ore": "toate", "univ": "1m"}),
     ("exp_m8_b04_1h", "M8 comparator simplu: B04 rezidual (24 h, skip 1) pe aceleași piețe și ore ca rețeaua la minut",
      {"tip": "relativ", "rang": "b04_rez", "ore": "toate", "univ": "1m"}),
+    # M12 (b) [LAB] (Cosmin 10.12 08:28; propunerea [AI] 10.12 09:30): rețeaua de levier cu cont propriu. Brațele
+    # „oglindă” copiază intrările și ieșirile brațului „productie” (aceeași piață, bară, latură, preț, stop, motiv de
+    # ieșire); diferă doar mărimea: × m al rețelei de levier (modelul salvat, doar date de dinainte de bară), × 1, × m
+    # tras din multiplicatoarele aceleiași bare. Vezi `experiment_levier.py`.
+    ("exp_m12_levier", "M12: rețeaua de levier — intrările producției, mărimea × m (Kelly 0,25, 0–3; m = 0 → sărită)",
+     {"tip": "oglinda", "sursa": "productie", "marime": "levier"}),
+    ("exp_m12_fix", "M12 control: aceleași intrări ca producția, mărimea × 1",
+     {"tip": "oglinda", "sursa": "productie", "marime": "fix"}),
+    ("exp_m12_aleator", "M12 control aleator: aceleași intrări, m tras din multiplicatoarele aceleiași bare",
+     {"tip": "oglinda", "sursa": "productie", "marime": "aleator"}),
 ]
-GRUP_EXPERIMENT = {"d1": "D1", "d2": "D2", "d3": "D3", "d4": "D4", "d5": "D5", "d10": "D10", "u3": "U3", "m8": "M8"}
+GRUP_EXPERIMENT = {"d1": "D1", "d2": "D2", "d3": "D3", "d4": "D4", "d5": "D5", "d10": "D10", "u3": "U3", "m8": "M8",
+                   "m12": "M12"}
 # M8: ferestrele prezicerilor (fără viitor) și perechile de comparație ale raportului (brațul → control, comparator)
 M8_FER_ORA = 2 * H                 # rețeaua orară: cea mai nouă prezicere cu ts' în [ts − 2 h, ts]
 M8_FER_MIN, M8_BARA_MIN = 30 * 60_000, 300_000   # la minut: bara de 5 min încheiată ≤ ts + 1 h, din ultimele 30 min
@@ -152,7 +164,7 @@ U1_TINTA_ZI, U1_PAS_ORE, U1_RISC = 24, 1, 0.25
 
 def _cu_u1(P: dict) -> bool:
     """Brațele pe fluxul producției: nici relative, nici cu o regulă de intrare proprie (U3), fără „u1: False”."""
-    return P.get("tip") != "relativ" and not P.get("intrare") and P.get("u1", True) is not False
+    return P.get("tip") not in ("relativ", "oglinda") and not P.get("intrare") and P.get("u1", True) is not False
 CONTROL_U3 = "exp_u3_aleator2"
 # D3 (B03): T_B = r_BTC(F) / (σ_B·√F), σ_B orar pe 168 h; lărgimea = proporția din universul de 40 de altcoins cu prețul
 # peste EMA(F). Bull: T_B > 1 și lărgime > 0,60; bear: T_B < −1 și lărgime < 0,40; altfel mixt. Stres: volatilitatea BTC
@@ -368,6 +380,9 @@ class Laborator:
         self._scen = {}  # M3: ultimul pas al motorului de scenarii virtuale și raportul lui
         self._m8 = {}  # M8: raportul brațelor conduse de rețele (recalculat o dată pe bară)
         self._opp = {}  # prima măsurătoare a protocolului: oportunitățile pereche (recalculată o dată pe bară)
+        self._inchise = {}  # M12 (b): ieșirile fiecărui braț la bara curentă {braț: {piață: (t0, preț, motiv)}}
+        self._m12_bara = (None, {})  # M12 (b): (bara, {(piață, latură): m}) — multiplicatorii rețelei de levier
+        self._m12 = {}  # M12 (b): raportul brațelor oglindă (recalculat o dată pe bară)
         try:
             validare.asigura_registru(store)
         except Exception as e:
@@ -376,6 +391,10 @@ class Laborator:
             validare_oportunitati.asigura(store)
         except Exception as e:
             store.log(f"Laboratorul nu a putut crea tabelul universurilor (lab_univers): {e}", "warn")
+        try:
+            experiment_levier.asigura(store)
+        except Exception as e:
+            store.log(f"Laboratorul nu a putut crea tabelul brațelor de levier (lab_levier): {e}", "warn")
         self._load()
         if not self.store.query("SELECT 1 FROM lab_strategii WHERE id='productie'"):
             self._insert("productie", "Producție (setările de acum)", {}, "productie")
@@ -492,12 +511,17 @@ class Laborator:
             except Exception as e:
                 self.store.log(f"Laboratorul nu a putut înregistra experimentele: {e}", "warn")
         strats = self.strategies(settings)
-        for strat in strats:
+        self._inchise = {}
+        # M12 (b): brațele oglindă după toate celelalte (copiază intrările și ieșirile sursei de la aceeași bară)
+        for strat in sorted(strats, key=lambda x: x["p"].get("tip") == "oglinda"):
             acc = self.state.setdefault(strat["id"], {"cash": START_EQ, "pos": {}, "h_units": 0.0, "h_entry": 0.0,
                                                      "peak": START_EQ, "zi": None, "zi_start": START_EQ, "pauza": None,
                                                      "stop_total": 0})
             try:
-                self._step_account(strat, acc, B, D, ts, spreads, betas, btc, btc_px, funding)
+                if strat["p"].get("tip") == "oglinda":
+                    self._step_oglinda(strat, acc, B, ts, spreads, betas, btc, btc_px, funding)
+                else:
+                    self._step_account(strat, acc, B, D, ts, spreads, betas, btc, btc_px, funding)
             except Exception as e:
                 if strat["id"] not in self._erori:  # o dată pe strategie: altfel eroarea ar fi ascunsă pentru totdeauna
                     self._erori.add(strat["id"])
@@ -512,6 +536,12 @@ class Laborator:
             if "_m8r" not in self._erori:
                 self._erori.add("_m8r")
                 self.store.log(f"Laboratorul: raportul M8 lipsește la bara aceasta: {e}", "warn")
+        try:
+            self._m12 = experiment_levier.raport(self.store, self.state)
+        except Exception as e:
+            if "_m12r" not in self._erori:
+                self._erori.add("_m12r")
+                self.store.log(f"Laboratorul: raportul M12 (rețeaua de levier) lipsește la bara aceasta: {e}", "warn")
         self.last_bar = ts
         self._save()
 
@@ -663,6 +693,9 @@ class Laborator:
 
     def _close(self, sid, acc, sym, px, ts, why, spreads):
         p = acc["pos"].pop(sym)
+        if not isinstance(getattr(self, "_inchise", None), dict):
+            self._inchise = {}
+        self._inchise.setdefault(sid, {})[sym] = (int(p["t0"]), float(px), why)  # M12 (b): brațele oglindă ies la fel
         acc["fund_usd"] = acc.get("fund_usd", 0.0) - p.get("fund", 0.0)  # funding primit (+) sau plătit (-)
         fill = px * (1 - p["side"] * (SLIP + spreads.get(sym, 0.0005) / 2))
         pnl = p["side"] * p["units"] * (fill - p["entry"]) - fill * p["units"] * FEE - p.get("fund", 0.0)
@@ -879,6 +912,112 @@ class Laborator:
                            D, ts, spreads, btc, btc_px, eq, dd)
             if len(acc["pos"]) > n0:
                 acc["u1_n"] = int(acc.get("u1_n", 0) or 0) + 1
+        self._hedge_account(acc, P, B, betas, btc, btc_px, spreads)
+
+    # ---------- M12 (b): rețeaua de levier, brațele oglindă ----------
+    def _m12_m(self, P: dict, ts: int, sym: str, side: int) -> tuple:
+        """Multiplicatorul mărimii pentru o intrare a sursei: (m, sursa). „fix” → 1; „levier” → m-ul rețelei la
+        (piață, bară, latură); „aleator” → un m din multiplicatoarele aceleiași bare. Fără m pentru intrare: (1, „fără m”)
+        în toate trei, ca perechea să rămână pe aceleași intrări."""
+        if P.get("marime") == "fix":
+            return 1.0, "fix"
+        if self._m12_bara[0] != int(ts):
+            mb = {}
+            try:
+                experiment_scenarii.fotografie(self.store, ts_bara=int(ts))  # K0: fotografia barei (idempotentă)
+                mb = experiment_levier.multiplicatori(self.store.path, self.file.parent, int(ts))
+            except Exception as e:
+                if "_m12m" not in self._erori:
+                    self._erori.add("_m12m")
+                    self.store.log(f"Laboratorul: multiplicatorii rețelei de levier lipsesc (M12): {e}", "warn")
+            self._m12_bara = (int(ts), mb)
+        mb = self._m12_bara[1]
+        m = mb.get((str(sym), int(side)))
+        if m is None or not np.isfinite(m):
+            return 1.0, "fără m"
+        if P.get("marime") == "aleator":
+            return experiment_levier.trage_aleator(mb.values(), ts, sym, side), "aleator"
+        return float(m), "model"
+
+    def _step_oglinda(self, strat, acc, B, ts, spreads, betas, btc, btc_px, funding):
+        """M12 (b): un braț care copiază intrările și ieșirile brațului sursă („productie”) de la aceeași bară: aceeași
+        piață, latură, preț de intrare, stop și ieșire (același preț și motiv). Mărimea = fracțiunea din capital a
+        sursei × m (`_m12_m`), plafonată la riscul pe tranzacție al setărilor, la bugetul zilei și al stopului total și
+        la levier. Contul are propriile stopuri (zilnic, total), funding, acoperire BTC și umbră la mijloc."""
+        sid, P = strat["id"], strat["p"]
+        src_id = P.get("sursa", "productie")
+        src = self.state.get(src_id) or {}
+        spos = src.get("pos") or {}
+        inch = (getattr(self, "_inchise", None) or {}).get(src_id, {})
+        # 1) ieșirile: exact când iese sursa, la același preț și cu același motiv
+        for sym in list(acc["pos"]):
+            p = acc["pos"][sym]
+            if sym in B.index and funding.get(sym):
+                p["fund"] = p.get("fund", 0.0) + p["side"] * funding[sym] * p["units"] * float(B.loc[sym, "c"])
+            x, sp = inch.get(sym), spos.get(sym)
+            if x and int(x[0]) == int(p["t0"]):
+                self._close(sid, acc, sym, x[1], ts, x[2], spreads)
+            elif sp is None or int(sp.get("t0", -1)) != int(p["t0"]):  # sursa n-o mai are, fără ieșire la bară
+                self._close(sid, acc, sym, float(B.loc[sym, "c"]) if sym in B.index else p["last"], ts, "sursa", spreads)
+            else:
+                p["held"], p["stop"], p["best"] = sp.get("held", p["held"]), sp.get("stop", p["stop"]), sp.get("best", p["best"])
+        if acc["h_units"] and btc_px and funding.get(btc):
+            acc["cash"] -= acc["h_units"] * btc_px * funding[btc]
+        eq = self._equity(acc, B, btc, btc_px)
+        acc["eq_max"] = max(float(acc.get("eq_max", START_EQ)), eq)
+        acc["mdd_orar"] = max(float(acc.get("mdd_orar", 0.0)), 1.0 - eq / acc["eq_max"])
+        brut = sum(p["units"] * p["last"] for p in acc["pos"].values()) + abs(acc["h_units"]) * (btc_px or 0.0)
+        acc["expo_s"] = float(acc.get("expo_s", 0.0)) + brut / max(eq, 1e-9)
+        acc["expo_n"] = int(acc.get("expo_n", 0)) + 1
+        day = pd.Timestamp(ts + H, unit="ms").strftime("%Y-%m-%d")
+        if day != acc["zi"]:
+            acc["zi"], acc["zi_start"] = day, eq
+            if acc["pauza"] and acc["pauza"] <= day:
+                acc["pauza"] = None
+        acc["peak"] = max(acc["peak"], eq)
+        self.store.execute("INSERT OR REPLACE INTO lab_capital VALUES (?,?,?)", (sid, day, eq))
+        noi = sorted((s, p) for s, p in spos.items() if int(p.get("t0", -1)) == int(ts) and s not in acc["pos"])
+        total_hit = eq <= acc["peak"] * (1 - P["stop_total"])
+        if (eq <= acc["zi_start"] * (1 - P["stop_zi"]) or total_hit) and not acc["pauza"]:
+            for sym in list(acc["pos"]):
+                px = float(B.loc[sym, "c"]) if sym in B.index else acc["pos"][sym]["last"]
+                self._close(sid, acc, sym, px, ts, "stop total" if total_hit else "stop zilnic", spreads)
+            if btc_px:
+                self._set_hedge(acc, 0.0, btc_px, spreads.get(btc, 0.0005))
+            acc["pauza"] = (pd.Timestamp(ts + H, unit="ms") + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+            if total_hit:
+                acc["stop_total"] += 1; acc["peak"] = eq
+        if acc["pauza"]:
+            for sym, p in noi:
+                experiment_levier.inregistreaza(self.store, sid, ts, sym, p["side"], 0.0, "pauza", 0.0, 0.0, "pauza")
+            return
+        # 2) intrările: cele deschise de sursă la bara aceasta, cu mărimea × m
+        if noi:
+            eq_src = max(self._equity(src, B, btc, btc_px), 1e-9)
+            open_risk = sum(p["risk"] for p in acc["pos"].values())
+            room = min(eq - acc["zi_start"] * (1 - P["stop_zi"]), eq - acc["peak"] * (1 - P["stop_total"])) - open_risk
+            used = sum(p["units"] * p["entry"] for p in acc["pos"].values()) + abs(acc["h_units"]) * (btc_px or 0)
+            risc_max = 2.0 * float(P["risc"])  # risc_pe_tranzactie_pct al setărilor (P["risc"] e jumătatea lui)
+            for sym, p in noi:
+                m, sursa = self._m12_m(P, ts, sym, p["side"])
+                sd = float(p["sd"])
+                if m <= 0:
+                    experiment_levier.inregistreaza(self.store, sid, ts, sym, p["side"], m, sursa, 0.0, 0.0, "m0")
+                    continue
+                frac = p["units"] * p["entry"] / eq_src
+                notional = min(frac * m * eq, risc_max * eq / sd, max(room, 0.0) / sd, eq * P["levier"] - used,
+                               eq * P["levier"] * 0.35)
+                if notional < 10 or not np.isfinite(notional):
+                    experiment_levier.inregistreaza(self.store, sid, ts, sym, p["side"], m, sursa, 0.0, 0.0, "risc")
+                    continue
+                q = {k: v for k, v in p.items() if k != "fund"}
+                q.update({"units": notional / p["entry"], "risk": notional * sd, "m12": round(float(m), 4)})
+                acc["cash"] -= notional * FEE
+                acc["cost"] = acc.get("cost", 0.0) + notional * (FEE + SLIP + spreads.get(sym, 0.0005) / 2)
+                acc["pos"][sym] = q
+                experiment_levier.inregistreaza(self.store, sid, ts, sym, p["side"], m, sursa, notional, notional * sd,
+                                                "deschisa")
+                used += notional; room -= notional * sd
         self._hedge_account(acc, P, B, betas, btc, btc_px, spreads)
 
     # ---------- U3: variantele live ale regulii de intrare ----------
@@ -1542,6 +1681,10 @@ class Laborator:
             x["mijloc"] = mij.get(r.id)  # umbra la mijloc: același set de tranzacții, umplerea la (bid+ask)/2
             if r.id in self._m8:
                 x["m8"] = self._m8[r.id]  # M8: rețeaua față de controlul aleator și comparatorul simplu
+            if r.id in experiment_levier.BRATE and self._m12:  # M12 (b): brațele oglindă și perechea pe aceleași intrări
+                x["m12"] = {**((self._m12.get("brate") or {}).get(r.id) or {}),
+                            "pereche": self._m12.get("pereche") if r.id == experiment_levier.LEVIER else
+                            self._m12.get("aleator") if r.id == experiment_levier.ALEATOR else None}
             # prima măsurătoare: intrările brațului față de aleatorul de pe aceeași bară (scenariile M3)
             x["oportunitati"] = (self._opp.get("brate") or {}).get(r.id)
             pr = {}
@@ -1575,9 +1718,9 @@ class Laborator:
                 self._valid = (self.last_bar, validare.raport(self.store))
             except Exception as e:
                 return {"eroare": str(e)[:200], "triere": self._triere, "scenarii": self._scen.get("raport"),
-                        "m8": self._m8, "oportunitati": self._opp}
+                        "m8": self._m8, "oportunitati": self._opp, "m12": self._m12}
         return {**self._valid[1], "triere": self._triere, "scenarii": self._scen.get("raport"), "m8": self._m8,
-                "oportunitati": self._opp}
+                "oportunitati": self._opp, "m12": self._m12}
 
     def _raport_brat(self, sid, e, n, ls, tot, ctl, n_ref) -> dict:
         """Raportul cerut de protocol pentru fiecare braț: număr natural de tranzacții, LONG și SHORT separat, cost,

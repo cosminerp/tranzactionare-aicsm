@@ -166,6 +166,10 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
 .acst.ok{background:rgba(31,199,126,.13);color:var(--up)} .acst.nu{background:rgba(242,84,91,.12);color:#ff8a90} .acst.av{background:rgba(240,180,41,.13);color:var(--warn)}
 .acd{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:3px 6px;min-width:0;cursor:pointer;line-height:1.3}
 .acd:hover{border-color:#3a4660} .acd.sel{border-color:var(--acc);background:#10192b} .acd.ro{opacity:.55}
+section.card{scroll-margin-top:50px}
+.acver{cursor:pointer;font-size:11px;font-weight:600;padding:1px 6px;border-radius:4px;background:#1a2231;white-space:nowrap}
+.acver.ok{color:var(--up);background:rgba(31,199,126,.10)} .acver.av{color:var(--warn);background:rgba(240,180,41,.12)}
+#acVerD{margin:2px 0 6px} #acVerD td{white-space:normal}
 .acd b{font:650 11px var(--mono)} .acd .nm{font-size:10.5px;color:#c5ccd9;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .acd .l{font-size:10px;color:var(--mut);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #acInv{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:12px;line-height:1.45;white-space:normal}
@@ -174,7 +178,10 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
 #tAcA tr{cursor:pointer} #tAcA tr:hover td{background:#10192b} #tAcA tr.sel td{background:#10192b}
 #acEv div{font-size:11.5px;padding:2px 0;border-bottom:1px solid var(--line);white-space:normal} #acEv small{color:var(--mut)}
 #acCh svg{display:block;width:100%} #acCh text{font:10px var(--sans);fill:#8a94a7}
-@media (max-width:1100px){.ac2{grid-template-columns:1fr}}
+.acdc{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:12px;line-height:1.45;white-space:normal;margin-bottom:6px}
+.acdc .g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px} .acdc b.big{font:650 15px var(--mono);color:var(--tx)}
+.acdc table td,.acdc table th{padding:1px 5px;font-size:11.5px;white-space:normal;vertical-align:top} .acdc table td.num{text-align:right;white-space:nowrap}
+@media (max-width:1100px){.ac2,.acdc .g{grid-template-columns:1fr}}
 @media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.g84,.g66,.cp2{grid-template-columns:1fr}}
 @media (max-width:640px){header{flex-wrap:wrap;padding:10px 16px}main{padding:12px 16px}.kpis{grid-template-columns:repeat(2,1fr)}.tree .row{grid-template-columns:46px 1fr}.tree .row span:last-child{grid-column:2}}
 </style>
@@ -203,14 +210,17 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
   </section>
 
   <section class="card" id="secAcad">
-    <h2>Compania AI <span class="mut" title="20 de birouri × 10 roluri de analiză. Fiecare analist scrie prognoza înainte de rezultat, e scorat la maturizare și examinat față de un martor simplu, pe aceleași bare. În umbră: nu trimite ordine și nu atinge contul.">(academia: 20 de birouri × 10 roluri · în umbră · numai din registre)</span> <span id="acInfo" class="mut"></span></h2>
+    <h2>Compania AI <span class="mut" title="20 de birouri × 10 roluri de analiză. Fiecare analist scrie prognoza înainte de rezultat, e scorat la maturizare și examinat față de un martor simplu, pe aceleași bare. În umbră: nu trimite ordine și nu atinge contul.">(academia: 20 de birouri × 10 roluri · în umbră · numai din registre)</span> <span id="acInfo" class="mut"></span> <span id="acVer" class="acver" title="Controlul panoului: fiecare cifră de mai jos, renumărată direct din registrele acad_* pe alt drum (DB), comparată cu răspunsul API și cu ce scrie în pagină (UI), pe același as_of. Clic = detalii." onclick="acVerT()"></span></h2>
+    <div id="acVerD" style="display:none"></div>
     <div id="acK" class="rtk"></div>
+    <h2 class="cph">Ultima decizie a biroului <span id="acDcH" class="mut"></span></h2>
+    <div id="acDc" class="acdc mut">—</div>
     <div class="ac2">
       <div>
         <h2 class="cph">Ce a învățat compania <span class="mut">(ultima ipoteză evaluată)</span></h2>
         <div id="acInv" class="mut">—</div>
         <h2 class="cph">Cele zece roluri <span class="mut">(candidați față de martorul rolului, pe aceleași bare)</span></h2>
-        <table class="pt" id="tAcR"><thead><tr><th>Rol</th><th>Lucrează</th><th>În examen</th><th>Peste martor</th><th>Retrase</th><th>Promovate</th></tr></thead><tbody id="tAcRB"></tbody></table>
+        <table class="pt" id="tAcR"><thead><tr><th>Rol</th><th>Lucrează</th><th title="Candidați în examen care au deja bare cu rezultat (cei abia porniți nu intră aici)">Cu rezultat</th><th>Peste martor</th><th>Retrase</th><th>Promovate</th></tr></thead><tbody id="tAcRB"></tbody></table>
       </div>
       <div>
         <h2 class="cph">Birouri și echipe <span class="mut">(clic = cei zece analiști ai biroului)</span></h2>
@@ -1393,7 +1403,7 @@ setInterval(loadRetea, 60000);
 loadGen(); setInterval(loadGen, 300000);
 loadComp(); setInterval(loadComp, 60000);
 /* ---------- Academia companiei (numai citire din /api/academie*) ---------- */
-let AC=null, AC_DESK=null, AC_AN=null, AC_EVP=0;
+let AC=null, AC_DESK=null, AC_AN=null, AC_EVP=0, AC_C=null, AC_UI=[];
 const acT = ms => ms==null?'—':`<span title="${new Date(ms).toISOString().slice(0,16).replace('T',' ')} UTC">${hh(ms)}</span>`;
 const acDur = ms => ms==null?'—':(ms<90e3?fmt(ms/1e3,0)+' s':ms<5400e3?fmt(ms/60e3,0)+' min':fmt(ms/3600e3,1)+' h');
 const acSt = {lucreaza:['lucrează','ok'], asteapta_date:['așteaptă date','av'], definit:['definit',''], in_examinare:['în examinare',''], dovezi_insuficiente:['dovezi insuficiente','av'], retras:['retras','nu'], respins:['respins','nu'], promovat_cercetare:['promovat (cercetare)','ok']};
@@ -1406,18 +1416,19 @@ function renderAcad(X){
   AC=X; if(!X||X.eroare){ $('acInfo').textContent = X&&X.eroare?('eroare: '+X.eroare):''; return; }
   if(!X.pornita){ $('acK').innerHTML=''; $('acInv').textContent=X.mesaj||'Academia nu a pornit încă.'; return; }
   const A=X.astazi;
-  $('acInfo').innerHTML = `· la ${acT(X.as_of)} · bare ${A.bare} (${acT(A.prima_bara)} → ${acT(A.ultima_bara)}) · ${A.zile_cu_rezultat} zile cu rezultat`;
+  $('acInfo').innerHTML = `· la ${acT(X.as_of)} · bare <span data-ac="bare">${A.bare}</span> (${acT(A.prima_bara)} → <span data-ac="ultima_bara">${acT(A.ultima_bara)}</span>) · <span data-ac="zile_cu_rezultat">${A.zile_cu_rezultat}</span> zile cu rezultat`;
   const k=(t,v,sub,tip)=>`<div title="${esc(tip||'')}"><small>${t}</small><b>${v}</b><i>${sub||''}</i></div>`;
   $('acK').innerHTML =
-    k('Analiști care lucrează', `${A.au_emis_la_ultima_bara} din ${A.definiti}`, `au emis prognoze la ultima bară`, 'Posturi definite: 200 (20 de birouri × 10 roluri). „Lucrează” = a scris prognoze proprii la ultima bară. Restul așteaptă date; motivul e la fiecare birou.') +
-    k('Cu model antrenat', A.cu_model_antrenat_la_ultima_bara, `${A.modele_antrenate} modele învățate`, 'Analiști care, la ultima bară, au avut cel puțin un model cu parametri învățați (pe lângă martorul fix)') +
-    k('Așteaptă date', A.asteapta_date, 'motivul: la fiecare birou', 'Roluri definite care nu pot emite încă: lipsesc contracte, lumânări, cotații, funding sau știri') +
-    k('Cu influență', A.cu_influenta, 'din '+A.definiti, A.influenta_nota) +
+    k('Analiști care lucrează', `${acS('au_emis_la_ultima_bara',A.au_emis_la_ultima_bara)} din ${acS('definiti',A.definiti)}`, `au emis prognoze la ultima bară`, 'Posturi definite: 200 (20 de birouri × 10 roluri). „Lucrează” = a scris prognoze proprii la ultima bară. Restul așteaptă date; motivul e la fiecare birou.') +
+    k('Cu model antrenat', acS('cu_model_antrenat_la_ultima_bara',A.cu_model_antrenat_la_ultima_bara), `${A.modele_antrenate} modele învățate`, 'Analiști care, la ultima bară, au avut cel puțin un model cu parametri învățați (pe lângă martorul fix)') +
+    k('Așteaptă date', acS('asteapta_date',A.asteapta_date), 'motivul: la fiecare birou', 'Roluri definite care nu pot emite încă: lipsesc contracte, lumânări, cotații, funding sau știri') +
+    k('Cu influență', acS('cu_influenta',A.cu_influenta), 'din '+A.definiti, A.influenta_nota) +
     k('Program', A.program_pornit?'<span class="up">pornit</span>':'<span class="dn">oprit</span>', `ultimul pas ${acT(A.ultimul_pas)} · ${acDur(A.durata_pas_ms)}`, 'Academia face un pas la 5 minute, în aplicație; lucrează și cu fereastra browserului închisă') +
-    k('Date', A.date_proaspete?'<span class="up">proaspete</span>':'<span class="warn">întârziate</span>', `ultima bară ${acT(A.ultima_bara)} · vechime ${acDur(A.varsta_date_ms)}`, 'Vârsta ultimei bare de decizie fixate de motor. Peste 2 h 20 min = date întârziate, chiar dacă programul răspunde') +
+    k('Date', A.date_proaspete?'<span class="up" data-ac="date_proaspete" data-b="1">proaspete</span>':'<span class="warn" data-ac="date_proaspete" data-b="0">întârziate</span>', `ultima bară ${acT(A.ultima_bara)} · vechime ${acDur(A.varsta_date_ms)}`, 'Vârsta ultimei bare de decizie fixate de motor. Peste 2 h 20 min = date întârziate, chiar dacă programul răspunde') +
     k('Urmează', acT(A.urmatoarea_bara), esc(A.urmatorul_job), 'Următoarea bară așteptată; reantrenarea următoare la '+(A.urmatoarea_reantrenare?new Date(A.urmatoarea_reantrenare).toLocaleString('ro-RO'):'—')) +
-    k('Încercări', (A.incercari.in_examinare||0)+' în examen', `${(A.incercari.retras||0)+(A.incercari.respins||0)} retrase · ${A.incercari.promovat_cercetare||0} promovate`, 'Toate încercările rămân scrise, inclusiv cele respinse') +
-    k('Prognoze', fmt(A.prognoze,0), `${fmt(A.prognoze_inainte_de_rezultat,0)} scrise înainte de rezultat`, 'Totalul prognozelor din registru; „înainte de rezultat” = scrise în timp real (mediul shadow). Restul sunt din reluarea cauzală a istoricului (replay)') +
+    k('Încercări în examen', acS('in_examinare',A.incercari.in_examinare||0), `${acS('retrase',(A.incercari.retras||0)+(A.incercari.respins||0))} retrase · ${acS('promovate',A.incercari.promovat_cercetare||0)} promovate`, 'Toate încercările rămân scrise, inclusiv cele respinse') +
+    k('Prognoze', acS('prognoze',fmt(A.prognoze,0)), `${acS('prognoze_inainte_de_rezultat',fmt((A.provenienta||{}).shadow_prospectiv||0,0))} prospective · ${fmt((A.provenienta||{}).tardiv||0,0)} tardive`, 'După momentul emiterii: prospective = scrise la începutul barei, înaintea prețului de intrare și a rezultatului: '+((A.provenienta||{}).shadow_prospectiv||0)+' · tardive (după deschiderea barei, înaintea rezultatului): '+((A.provenienta||{}).tardiv||0)+' · reluarea istoricului: '+((A.provenienta||{}).replay||0)+' · proveniență neconfirmată (rânduri vechi, nu mai pot fi clasificate): '+((A.provenienta||{}).provenienta_neconfirmata||0)) +
+    acDupa(k) +
     (A.ultima_eroare?k('Ultima eroare', acT(A.ultima_eroare.la), esc(A.ultima_eroare.text), A.ultima_eroare.text):'');
   const I=X.invatat;
   if(I&&I.incercare){ const t=I.incercare, r=t.rezultat||{}, u=I.urmatoarea, rol=(X.roluri.find(x=>x.rol===t.rol)||{}), tip=rol.tip;
@@ -1426,17 +1437,44 @@ function renderAcad(X){
       (r.limita_jos!=null?`Interval: ${acNum(r.limita_jos,tip)} … ${acNum(r.limita_sus,tip)}. `:`Interval de incertitudine: indisponibil sub ${X.reguli.min_zile_promovare} zile — <b>neconcludent statistic</b>. `)+
       `Decizia: ${esc(t.decizie||'')}.`+(u?`<br>Urmează singur: <b>${esc(u.model)}</b> — ${esc(u.ipoteza)} <span class="mut">(${esc(u.motiv)})</span>`:'<br>Nu mai sunt variante neîncercate pentru acest analist; martorul rămâne.');
   } else $('acInv').innerHTML = 'Nicio ipoteză nu a ajuns încă la verdict: candidații au nevoie de cel puțin '+X.reguli.min_bare_verdict_provizoriu+' bare cu rezultat.';
-  $('tAcRB').innerHTML = X.roluri.map(r=>`<tr title="${esc(r.ce_produce)} · martor: ${esc(r.martor)}"><td>${esc(r.nume)}<br><span class="mut sm">martor: ${esc(r.martor)}</span></td><td class="num">${r.lucreaza} / 20</td><td class="num">${r.in_examinare}</td><td class="num">${r.candidati_peste_martor} din ${r.candidati_cu_rezultat}</td><td class="num">${r.retrase}</td><td class="num">${r.promovate}</td></tr>`).join('');
-  $('acOrg').innerHTML = X.birouri.map(b=>`<div class="acd${b.lucreaza?'':' ro'}${AC_DESK===b.desk?' sel':''}" onclick="acDesk('${b.desk}')" title="${esc(b.blocaj||'')}"><b>${b.desk}</b> <span class="acst ${b.lucreaza?'ok':'av'}">${b.lucreaza} din 10</span><span class="nm">${esc(b.nume)}</span><span class="l">${b.lucreaza?`${b.instrumente_la_ultima_bara} piețe · ${b.in_examinare} în examen · ${b.retrase} retrase`:esc(b.blocaj||'așteaptă date')}</span></div>`).join('');
+  $('tAcRB').innerHTML = X.roluri.map(r=>`<tr title="${esc(r.ce_produce)} · martor: ${esc(r.martor)}"><td>${esc(r.nume)}<br><span class="mut sm">martor: ${esc(r.martor)}</span></td><td class="num"><span data-acs="lucreaza_roluri">${r.lucreaza}</span> / 20</td><td class="num">${r.in_examinare}</td><td class="num">${r.candidati_peste_martor} din ${r.candidati_cu_rezultat}</td><td class="num">${r.retrase}</td><td class="num">${r.promovate}</td></tr>`).join('');
+  $('acOrg').innerHTML = X.birouri.map(b=>`<div class="acd${b.lucreaza?'':' ro'}${AC_DESK===b.desk?' sel':''}" onclick="acDesk('${b.desk}')" title="${esc(b.blocaj||'')}"><b>${b.desk}</b> <span class="acst ${b.lucreaza?'ok':'av'}"><span data-acs="lucreaza_birouri">${b.lucreaza}</span> din 10</span><span class="nm">${esc(b.nume)}</span><span class="l">${b.lucreaza?`${b.instrumente_la_ultima_bara} piețe · <span data-acs="examen_birouri">${b.in_examinare}</span> în examen · ${b.retrase} retrase`:esc(b.blocaj||'așteaptă date')}</span></div>`).join('');
 }
-async function loadAcad(){ try{ renderAcad(await get('/api/academie')); if(AC_DESK) acDesk(AC_DESK,true); }catch(e){ console.error(e); $('acInfo').textContent='· academia nu răspunde'; } }
+async function loadAcad(){ try{ let V=null; try{ V=await get('/api/academie/verificare'); }catch(e){ console.warn(e); }
+    if(V&&V.sumar){ AC_C=V.control; renderAcad(V.sumar); acVerUI(V.sumar, V.control); } else { AC_C=null; renderAcad(await get('/api/academie')); acVerUI(AC, null); }
+    if(AC_DESK) acDesk(AC_DESK,true); }catch(e){ console.error(e); $('acInfo').textContent='· academia nu răspunde'; } }
+/* A7: DB = API = UI pe același as_of. DB = cifrele renumărate de server din registre; UI = ce a scris pagina, citit înapoi din DOM. */
+const acS = (key, v) => `<span data-ac="${key}">${v}</span>`;
+function acDupa(k){ const C=AC_C; if(!C||!C.shadow_dupa_rezultat||!C.shadow_dupa_rezultat.length) return '';
+  const n=C.shadow_dupa_rezultat.reduce((a,x)=>a+x.n,0);
+  return k('Scrise după rezultat', `<span class="warn">${fmt(n,0)}</span>`, `etichetate „înainte” · ${C.shadow_dupa_rezultat.map(x=>'h '+x.h).join(', ')}`, C.note[0]||''); }
+function acNumDom(el){ if(el.dataset.b!=null) return el.dataset.b==='1';
+  if(el.dataset.ac==='ultima_bara'){ const t=el.querySelector('[title]'); const m=t&&/(\d{4}-\d\d-\d\d) (\d\d:\d\d) UTC/.exec(t.title); return m?Date.parse(m[1]+'T'+m[2]+':00Z'):null; }
+  const d=(el.textContent||'').replace(/[.\s\u00a0]/g,''); return /^\d+$/.test(d)?parseInt(d,10):null; }
+function acVerUI(S, C){
+  const el=$('acVer'); if(!el) return; AC_UI=[];
+  if(!S||!S.pornita||!C){ el.className='acver'; el.textContent=''; $('acVerD').style.display='none'; return; }
+  for(const v of C.verificari){
+    const one=[...document.querySelectorAll(`#secAcad [data-ac="${v.cheie}"]`)], many=[...document.querySelectorAll(`#secAcad [data-acs="${v.cheie}"]`)];
+    let ui=null; if(one.length) ui=acNumDom(one[0]); else if(many.length) ui=many.reduce((a,e)=>a+(acNumDom(e)||0),0); else { AC_UI.push({v, ui:undefined}); continue; }
+    AC_UI.push({v, ui, egal: ui===v.api}); }
+  const cu=AC_UI.filter(x=>x.ui!==undefined), ue=cu.filter(x=>x.egal).length, toate=C.n_egale===C.n&&ue===cu.length;
+  el.className='acver '+(toate?'ok':'av');
+  el.textContent=`${toate?'✓':'⚠'} DB = API ${C.n_egale}/${C.n} · UI = API ${ue}/${cu.length}`;
+  el.title=`Controlul panoului la ${new Date(C.as_of).toISOString().slice(0,19).replace('T',' ')} UTC (același as_of pentru DB, API și UI; ${C.citiri} citire${C.citiri>1?'i':''}${C.stabila?'':', academia a scris în timpul citirii'}). Clic = detalii.`;
+  if($('acVerD').style.display!=='none') acVerT(true); }
+function acVerT(doar){ const d=$('acVerD'), C=AC_C; if(!C) return; if(!doar&&d.style.display!=='none'){ d.style.display='none'; return; } d.style.display='';
+  const f=(v,k)=> v===undefined?'<span class="mut">—</span>':v==null?'—':typeof v==='boolean'?(v?'da':'nu'):k==='ultima_bara'?acT(v):fmt(v,0);
+  d.innerHTML = `<table class="pt"><thead><tr><th>Cifra din panou</th><th>UI (pagina)</th><th>API</th><th>DB (renumărat)</th><th>Cum renumără controlul</th><th></th></tr></thead><tbody>`+
+    AC_UI.map(({v,ui,egal})=>`<tr><td>${esc(v.cifra)}</td><td class="num ${ui===undefined?'':egal?'':'dn'}">${f(ui,v.cheie)}</td><td class="num">${f(v.api,v.cheie)}</td><td class="num ${v.egal?'':'dn'}">${f(v.db,v.cheie)}</td><td class="mut sm">${esc(v.db_cum)}</td><td>${v.egal&&(ui===undefined||egal)?'<span class="up">✓</span>':'<span class="dn">✗</span>'}</td></tr>`).join('')+
+    `</tbody></table>`+(C.note||[]).map(n=>`<div class="mut sm" style="white-space:normal">⚠ ${esc(n)}</div>`).join(''); }
 async function loadAcEv(){ try{ const E=await get('/api/academie/evenimente?pagina='+AC_EVP+'&pe_pagina=25');
   $('acEvI').textContent = E.total? `(${E.total} evenimente · pagina ${E.pagina+1})`:'(niciun eveniment încă)';
   $('acEv').innerHTML = (E.evenimente||[]).map(e=>`<div><small>${acT(e.ts)}</small> ${acTag(e.tip==='ipoteza_noua'?'in_examinare':e.tip)} ${esc(e.text)}</div>`).join(''); }catch(e){ console.error(e); } }
 function acEvPag(d){ AC_EVP=Math.max(0,AC_EVP+d); loadAcEv(); }
 async function acDesk(desk, tacut){
   if(!tacut && AC_DESK===desk){ AC_DESK=null; $('acDesk').style.display='none'; $('acFisa').style.display='none'; if(AC) renderAcad(AC); return; }
-  AC_DESK=desk; if(AC&&!tacut) renderAcad(AC);
+  AC_DESK=desk; if(AC&&!tacut){ renderAcad(AC); loadAcDec(); }
   try{ const B=await get('/api/academie/birou/'+desk); $('acDesk').style.display='';
     $('acDeskH').innerHTML = `${desk} · ${esc(B.nume)} <span class="mut">· ultima bară ${acT(B.ultima_bara)} · piețe eligibile: ${(B.instrumente_eligibile||[]).map(x=>esc(x.split('/')[0])).join(', ')||'niciuna'} · clic pe un analist = fișa lui</span>`;
     $('tAcAB').innerHTML = B.analisti.map(a=>{ const act=(a.active||[]).filter(x=>x.rezultat);
@@ -1479,6 +1517,47 @@ async function acFisa(id){
   }catch(e){ console.error(e); }
 }
 loadAcad(); loadAcEv(); setInterval(loadAcad, 60000); setInterval(loadAcEv, 120000);
+/* ---------- Ultima decizie a biroului (coordonatorul; numai citire din /api/academie/decizie/<birou>) ---------- */
+const acProv = {shadow_prospectiv:['prospectivă (scrisă înaintea prețului de intrare)','ok'], tardiv:['tardivă (scrisă după deschiderea barei, înaintea rezultatului)','av'], replay:['reluare a istoricului','']
+  , provenienta_neconfirmata:['proveniență neconfirmată','av']};
+const acDcTag = d => `<span class="acst ${d==='CASH'?'':'ok'}">${esc(d)}</span>`;
+function acPoz(p){ return `${p.sens>0?'<span class="up">LONG</span>':'<span class="dn">SHORT</span>'} <b>${esc((p.symbol||'').split('/')[0])}</b> · ${p.voturi} voturi`+(p.p!=null?` · șansă ${fmt(p.p*100,0)}%`:'')+(p.asteptat!=null?` · net așteptat ${sg(p.asteptat,0)} pb`:'')+(p.cost!=null?` · cost estimat ${fmt(p.cost,0)} pb`:'')+(p.w_cro!=null?` · mărime CIO ${fmt(p.w_cio*100,0)}% → CRO ${fmt(p.w_cro*100,0)}%`:''); }
+function acDecBloc(d, titlu){
+  if(!d) return ''; const pv=acProv[d.provenienta]||[d.provenienta,''];
+  const rez = d.stare==='complete' ? (d.decizie==='CASH' ? `cash: 0`+(d.contrafactual_pb!=null?` · <span class="mut">contrafactual, dacă intra pe candidatul refuzat: <b class="${cls(d.contrafactual_pb)}">${sg(d.contrafactual_pb,1)} pb</b></span>`:'') : `<b class="${cls(d.net_pb)}">${sg(d.net_pb,1)} pb</b> din capitalul biroului`)
+    : `<span class="warn">în maturizare</span> · rezultatul se cunoaște după ${acT(d.ts+7*3600e3)}`;
+  return `<div><span class="mut">${titlu} · ${esc(d.model==='coord-ctl-1'?'regula simplă (control)':'candidatul învățat')} · bara ${acT(d.ts)} · emisă ${acT(d.emis_la)}</span> <span class="acst ${pv[1]}">${esc(pv[0])}</span><br>`+
+    `<b class="big">${esc(d.decizie)}</b> `+((d.pozitii||[]).filter(p=>p.w_cro>0).map(acPoz).join(' ; ')||'expunere zero')+`<br>`+
+    ((d.motive||[]).length?`<span class="mut">De ce: ${d.motive.map(esc).join(' · ')}</span><br>`:'')+
+    `CRO: <b>${esc({approved:'aprobat',reduced:'redus',veto:'blocat'}[d.cro]||d.cro||'—')}</b>${(d.cro_motive||[]).length?' — '+d.cro_motive.map(esc).join('; '):''} · Rezultat: ${rez}`+
+    (d.comparatie?`<br><span class="mut">Pe același snapshot: specialistul v1 → ${esc((d.comparatie.v1||[]).join(', '))} · v2 → ${esc((d.comparatie.v2||[]).join(', '))}</span>`:'')+`</div>`;
+}
+async function loadAcDec(){
+  const desk = AC_DESK||'C01';
+  try{ const D = await get('/api/academie/decizie/'+desk);
+    if(!D.pornita||!D.ultima){ $('acDcH').textContent='· '+desk; $('acDc').innerHTML=esc(D.mesaj||'Încă nicio decizie.'); return; }
+    $('acDcH').innerHTML = `· ${desk} ${esc(D.nume)} · la ${acT(D.as_of)} · clic pe alt birou mai jos pentru decizia lui`;
+    const u=D.ultima||[], c=u.find(x=>x.model==='coord-ctl-1'), g=u.find(x=>x.model==='coord-g1'), S=(c&&c.surse)||{};
+    const an = Object.keys(S.voturi||{}).length || Object.keys(S.folosite||{}).length ? `<table><tr><th>Analist</th><th>Versiune</th><th>Ce a spus la această bară</th></tr>`+
+      ['R01','R02','R03','R06','R07','R08','R09','R10','R04','R05'].map(r=>{ const nume=(AC&&AC.roluri?(AC.roluri.find(x=>x.rol===r)||{}).nume:r)||r; const m=(S.folosite||{})[r];
+        let ce='—'; if(!m) ce='<span class="warn">lipsește la această bară</span>';
+        else if((S.voturi||{})[r]) ce=Object.entries(S.voturi[r]).map(([sy,se])=>(se>0?'<span class="up">LONG</span> ':'<span class="dn">SHORT</span> ')+esc(sy.split('/')[0])).join(', ')||'se abține';
+        else if(r==='R08') ce='p(stres) '+(S.pstres!=null?fmt(S.pstres*100,0)+'%':'—');
+        else if(r==='R09'||r==='R10') ce='șansa de net pozitiv pe '+(r==='R09'?'LONG':'SHORT')+' (verifică fiecare candidat)';
+        else ce=r==='R04'?'costul estimat al fiecărei piețe':'fundingul estimat al fiecărei piețe';
+        return `<tr><td>${esc(nume)}</td><td class="mut">${esc(m||'')}</td><td>${ce}</td></tr>`; }).join('')+`</table>` : '';
+    const reg = (D.registre||[]).map(r=>`<tr><td>${esc(r.model==='coord-ctl-1'?'regula simplă':'candidatul învățat')}</td><td class="num">${r.decizii_maturizate}</td><td class="num">${r.intrari}</td><td class="num ${cls(r.net_pb_total)}">${sg(r.net_pb_total,1)}</td><td class="num">${r.contrafactual_refuzate_pb!=null?sg(r.contrafactual_refuzate_pb,1):'—'}</td><td class="num">${r.cea_mai_slaba_zi_pb!=null?sg(r.cea_mai_slaba_zi_pb,1):'—'}</td><td class="num">${r.veto_cro}</td><td class="num">${r.prospective}</td><td class="num">${r.in_maturizare}</td></tr>`).join('');
+    const co = (D.contributii||[]).map(x=>`<tr><td>${esc(x.nume)}</td><td class="num">${x.decizii_schimbate} din ${x.din}</td><td class="num ${cls(x.efect_net_pb)}">${x.efect_net_pb!=null?sg(x.efect_net_pb,1):'—'}</td></tr>`).join('');
+    const ui=(D.ultima_intrare||[]).find(x=>x.decizie!=='CASH');
+    $('acDc').innerHTML = `<div class="g"><div>`+acDecBloc(c,'Acum')+`<div style="margin-top:5px">`+acDecBloc(g,'Acum')+`</div>`+(ui?`<div style="margin-top:5px">`+acDecBloc(ui,'Ultima intrare cu rezultat')+`</div>`:'')+
+      `<div style="margin-top:6px"><table><tr><th>Registrul virtual al biroului</th><th>Decizii</th><th>Intrări</th><th>Σ net, pb</th><th>Refuzate (contrafactual)</th><th>Cea mai slabă zi</th><th>Blocate CRO</th><th>Prospective</th><th>În maturizare</th></tr>${reg}</table>`+
+      `<span class="mut sm">${esc(D.unitate)}. Cash = 0. Equity: ${esc(D.equity)}.</span></div></div>`+
+      `<div>${an}<div style="margin-top:6px"><table><tr><th>Ce analist a schimbat decizia (echipa fără el)</th><th>Decizii schimbate</th><th>Efect net, pb</th></tr>${co}</table>`+
+      `<span class="mut sm">Efect = rezultatul echipei complete − al echipei fără rol, pe deciziile maturizate unde lipsa lui schimba decizia. Pozitiv = rolul a ajutat. Pe câteva zile, nu e dovadă.</span></div></div></div>`;
+  }catch(e){ console.error(e); $('acDc').textContent='Decizia biroului nu poate fi citită acum.'; }
+}
+loadAcDec(); setInterval(loadAcDec, 60000);
+
 
 setInterval(loadState, 3000);
 setInterval(loadRadar, 30000);
