@@ -68,6 +68,27 @@ main{padding:8px 12px 20px;max-width:100%;margin:0 auto;display:grid;gap:8px}
 .cvr.ls b{color:var(--warn)} .cvr.clic{cursor:pointer}
 #cvLim{display:none;margin:0 0 6px} #cvLim table td,#cvLim table th{font-size:10.5px;padding:1px 4px;text-align:left;white-space:nowrap}
 #cvLim table td.l{white-space:normal}
+/* [RADAR] P5 partea a doua: clic pe un instrument (numai variabilele TEMA-2) */
+.cih{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:11px;color:var(--mut);margin:0 0 4px}
+.cih b{color:var(--tx);margin-right:4px} .cih .chip{margin:0;cursor:pointer;padding:0 5px}
+.cih .chip.on{background:var(--acc);color:var(--panel)} .cih .chip small{color:inherit;opacity:.75;font-size:9.5px}
+.cih select{font-size:11px;max-width:150px;padding:0 2px} .cih .cs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;max-width:100%}
+#ciD{margin-bottom:6px} #ciD[hidden]{display:none}
+#ciD .cvc>h3 button{font-size:10px;padding:0 4px;margin-left:3px}
+#ciD .cih3{display:flex;align-items:center;gap:4px} #ciD .cih3 .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis} #ciD .cih3 .b{flex:none;display:flex;align-items:center} #ciD .cih3 .chip{margin:0 0 0 3px;padding:0 4px}
+#ciD .cil{border-top:1px solid var(--line);padding:1px 0;font-size:10.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#ciD .cil small{color:var(--mut);margin-right:4px} #ciD .cil.sub{border-top:0;padding-left:8px;color:var(--mut)}
+/* [RADAR] P5 partea a treia + N7: clic pe un birou (numai variabilele TEMA-2) */
+#cbD{margin-bottom:6px} #cbD[hidden]{display:none} #cbD .cvc.l{grid-column:span 2}
+#cbD .cih3{display:flex;align-items:center;gap:4px} #cbD .cih3 .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis} #cbD .cih3 .b{flex:none;display:flex;align-items:center} #cbD .cih3 .chip{margin:0 0 0 3px;padding:0 4px}
+#cbD .cvc>h3 button{font-size:10px;padding:0 4px;margin-left:3px}
+#cbD .cil{border-top:1px solid var(--line);padding:1px 0;font-size:10.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#cbD .cil small{color:var(--mut);margin-right:4px} #cbD .cil.sub{border-top:0;padding-left:8px;color:var(--mut)}
+#cbD .cil b.pm{color:var(--up)} #cbD .cil b.sm{color:var(--dn)}
+/* [RADAR] S6 (MANDATUL 06 §5): poziția dominantă pe fiecare cont — traseul recomandare → CIO → CRO → execuție → poziție, riscul în USD */
+#domD{margin-bottom:6px} #domD .cih3{display:flex;align-items:center;gap:4px} #domD .cih3 .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} #domD .cih3 .chip{margin:0 0 0 3px;padding:0 4px;cursor:pointer;flex:none}
+#domD .cil{border-top:1px solid var(--line);padding:1px 0;font-size:10.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#domD .cil small{color:var(--mut);margin-right:4px} #domD .cil.tr small{display:inline-block;min-width:70px}
 .g84{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:8px}
 .g66{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .chart{width:100%;position:relative}
@@ -309,6 +330,12 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="cvH" class="cvh"></div>
     <div id="cvLim"></div>
     <div id="ceoV" class="cv"></div>
+    <div id="ciH" class="cih"></div>
+    <div id="ciD" class="cv" hidden></div>
+    <div id="cbH" class="cih"></div>
+    <div id="cbD" class="cv" hidden></div>
+    <div id="domH" class="cih"></div>
+    <div id="domD" class="cv"></div>
     <div id="ceoK" class="ceo"></div>
     <div id="ceoSis" class="ceosis"></div>
   </section>
@@ -1771,6 +1798,182 @@ function renderCv(V){
 }
 async function loadCv(){ try{ const v = await get('/api/ceo/vedere'); renderCv(v); window.CV_ULTIM = v; }catch(e){ console.error(e); } }
 loadCv(); setInterval(loadCv, 60000);
+
+// ---------- [RADAR] P5 partea a doua (MANDAT_04 §6): clic pe un instrument — cine a propus, de ce redus / compensat, poziția înainte / după, costul așteptat față de obținut ----------
+let CI_SYM = null, CI_ULTIM = null;
+const ciU = x => x==null||isNaN(x) ? '—' : sg(x,2)+' USD';
+const ciC = c => (c||[]).map(x=>`${x.cauza} ${sg(x.usd,2)}`).join(' · ');
+function renderCiLista(L){
+  if(!L || !L.exista){ $('ciH').innerHTML=''; return; }
+  const cf=L.cost_firma||{}, cp=L.cost_primar||{};
+  const nume = {primar:'P', firma:'F', cohorte:'C'};
+  const chips = (L.instrumente||[]).map(x=>`<span class="chip${x.symbol===CI_SYM?' on':''}" data-ci="${esc(x.symbol)}" onclick="ciOpen(this.dataset.ci)" title="${esc(`${x.symbol}: ${x.conturi.join(', ')}${x.vii.length?' · viu acum în: '+x.vii.join(', '):''}\nclic: cine a propus, poziția înainte / după, costul așteptat față de obținut`)}">${esc(x.nume)} <small>${x.conturi.map(c=>x.vii.includes(c)?nume[c]:nume[c].toLowerCase()).join('')}</small></span>`).join('');
+  const opt = '<option value="">alt instrument…</option>' + (L.toate||[]).map(s=>`<option value="${esc(s)}">${esc(s.split('/')[0])}</option>`).join('');
+  const tf = cf.exista ? `firmă: așteptat ${fmt(cf.asteptat_usd,2)} → obținut ${fmt(cf.obtinut_usd,2)} USD (${fmt(cf.pozitii,0)} poz.)` : 'firmă: '+(cf.motiv||'lipsă');
+  const tp = cp.exista ? `primar: ${fmt(cp.asteptat_usd,2)} → ${fmt(cp.obtinut_usd,2)} USD (${fmt(cp.tranzactii,0)} tr.)` : 'primar: '+(cp.motiv||'lipsă');
+  $('ciH').innerHTML = `<b>Instrumente (clic)</b>${chips}<select id="ciSel" onchange="if(this.value)ciOpen(this.value)">${opt}</select>`
+    + `<span class="chip cs" title="${esc(`Costul execuției: așteptat la decizie (comision + alunecare + spreadul cotat; ieșirea presupusă la spreadul de acum) față de obținut.\nFirmă (comp_registru): diferența ${sg(cf.dif_usd,2)} USD = ${ciC(cf.cauze)}\nPrimar (executii + jurnal_contabil): diferența ${sg(cp.dif_usd,2)} USD = ${ciC(cp.cauze)}; ${cp.executii_abatute??'—'}/${cp.executii??'—'} execuții abătute de la formula brokerului (> 0,5 pb)\nP / F / C = primar / firmă / cohorte; literă mare = viu acum`)}">cost ${esc(tf)} · ${esc(tp)}</span>`;
+}
+function ciFirma(F){
+  if(!F || !F.exista) return `<h3 class="cih3"><span class="t">Firmă · companie-v1 · umbră</span><span class="b"><!--CI--></span></h3><div class="cil"><small>lipsă</small>${esc((F||{}).motiv||'')}</div>`;
+  const C=F.ciclu||{}, Z=F.pozitie||{};
+  const nav = `<button title="bara mai veche cu idei pe instrument" ${F.mai_veche?'':'disabled'} onclick="ciOpen(CI_SYM,${F.mai_veche||'null'})">‹</button><button title="bara mai nouă cu idei pe instrument" ${F.mai_noua?'':'disabled'} onclick="ciOpen(CI_SYM,${F.mai_noua||'null'})">›</button>`;
+  let h = `<h3 class="cih3" title="propunerile birourilor la bară, CIO refăcut cu regula instalată, CRO; ${esc(F.sursa)}"><span class="t">Firmă · companie-v1 · umbră <span>· bara ${cvT(F.ts)} · ${F.n_bare_portofoliu}/${F.n_bare} bare în portofoliu</span></span><span class="b">${nav}<!--CI--></span></h3>`;
+  h += `<div class="cil" title="${esc(`CIO: ${C.motiv_cio||'—'}\nconflicte: ${(C.conflicte||[]).join('; ')||'niciunul'}\nCRO: ${C.verdict||'—'}, limite v${C.limite||'—'}; ${(C.motive_cro||[]).join('; ')||'fără motive'}\nCIO refăcut (portfolio.aloca) = registrul: ${F.cio_refacut.ok?'da':'NU'} (${F.cio_refacut.n} poziții ale barei)`)}"><small>Cine a propus</small>${(F.propuneri||[]).length} idei din ${F.n_idei_bara} ale barei · CIO ${esc(C.motiv_cio||'—')} · CRO ${esc(C.verdict||'—')}</div>`;
+  h += (F.propuneri||[]).map(p=>`<div class="cil sub" title="${esc(`${p.desk} ${p.sens}: net estimat ${sg(p.mu_pb,1)} pb [${sg(p.q05_pb,0)}; ${sg(p.q95_pb,0)}], p(net > 0) ${fmt(p.p_net_pozitiv,2)}, incertitudine ${fmt(p.incertitudine_pb,0)} pb, ${p.evidenta} scenarii, spread ${fmt(p.spread_pb,1)} pb, ${p.model}\nsoarta: ${p.soarta} — ${p.motiv}\nKelly ${p.kelly??'—'} · CIO ${p.w_cio} (refăcut ${p.w_cio_refacut}) · CRO ${p.w_cro} · realizat ${p.realizat_pb??'nematurizat'} pb`)}">${esc(p.desk)} ${p.sens} <span class="${cls(p.mu_pb)}">${sg(p.mu_pb,1)} pb</span> → <b>${esc(p.soarta)}</b> ${p.w_cro?'· '+fmt(100*p.w_cro,1)+'% tranșă':''} · ${esc(p.motiv)}</div>`).join('');
+  h += `<div class="cil" title="${esc(`tranșa ciclului: ${fmt(Z.transa_usd,2)} USD (10.000 / 6); poziția = Σ tranșelor vii, semnat\n` + (Z.transe||[]).map(t=>`${cvT(t.ts)} ${t.desk} ${t.sens} w ${t.w_cro} → ${sg(t.usd,2)} USD${t.vie_dupa?'':' (iese la această bară)'}`).join('\n'))}"><small>Poziția</small>înainte ${ciU(Z.inainte_usd)} → după ${ciU(Z.dupa_usd)} (Δ ${sg(Z.delta_usd,2)}) · rotație v1 ${fmt(Z.rotatie_v1_usd,2)} față de netă ${fmt(Z.rotatie_neta_usd,2)} USD${Z.compensare?' · <b>tranșe opuse compensate</b>':''}</div>`;
+  const K=F.costuri||[];
+  h += K.length ? K.map(c=>`<div class="cil" title="${esc(`${c.desk} ${c.sens}, noțional ${fmt(c.notional_usd,2)} USD\nașteptat la decizie: comision 10 + alunecare 6 + spreadul cotat ${fmt(c.spread_decizie_pb,1)} = ${fmt(c.asteptat_pb,2)} pb (ieșirea presupusă la spreadul de acum)\n` + (c.matur?`obținut (comp_registru, comision + spread): ${fmt(c.obtinut_pb,2)} pb\ndiferența ${sg(c.dif_pb,2)} pb = ` + (c.cauze||[]).map(x=>`${x.cauza} ${sg(x.pb,2)} pb (${x.nota})`).join('; '):`nematurizat: costul obținut vine la ${cvT(c.matureaza_la)}`))}"><small>Costul</small>așteptat ${fmt(c.asteptat_pb,1)} pb (${fmt(c.asteptat_usd,2)} USD) → ${c.matur?`obținut ${fmt(c.obtinut_pb,1)} pb (${fmt(c.obtinut_usd,2)} USD) · Δ ${sg(c.dif_pb,1)} pb: ${esc((c.cauze||[]).filter(x=>Math.abs(x.pb)>=0.05).map(x=>x.cauza+' '+sg(x.pb,1)).join(', ')||'—')}`:'obținut: nematurizat (la '+cvT(c.matureaza_la)+')'}</div>`).join('')
+    : `<div class="cil"><small>Costul</small>nicio poziție a firmei la această bară (cash): nimic de executat</div>`;
+  return h;
+}
+function ciPrimar(P){
+  if(!P || !P.exista) return `<h3>Contul primar</h3><div class="cil"><small>lipsă</small>${esc((P||{}).motiv||'')}</div>`;
+  const A=P.acum;
+  let h = `<h3 title="${esc(P.sursa)}">Contul primar <span>· ${esc(P.mod)} · motorul</span></h3>`;
+  h += `<div class="cil"><small>Acum</small>${A?`${esc(A.sens)} ${px(A.marime)} @ ${px(A.intrare)} · stop ${px(A.stop)} · #${esc(A.trade_id??'—')}`:'nicio poziție deschisă'}</div>`;
+  const T=P.tranzactii||[];
+  if(!T.length) h += `<div class="cil mut">nicio tranzacție pe instrument în 7 zile</div>`;
+  h += T.map(t=>{
+    const ex=(t.executii||[]).map(e=>`${e.faza} ${cvT(e.ts)} ${e.sens>0?'cumpărare':'vânzare'} ${px(e.cantitate)} · mijloc ${px(e.mijloc)} → ${px(e.pret)} · spread ${fmt(e.spread_pb,1)} pb · cost ${fmt(e.cost_usd,4)} USD · abatere de la formulă ${e.abatere_pb??'—'} pb`).join('\n');
+    const tt=`#${t.id} ${t.sens} ${t.stare}: ${t.motiv}\n${t.voci}\npoziția: ${t.pozitie_inainte} → ${t.pozitie_dupa} · P&L ${t.pnl_usd??'—'} USD${t.motiv_iesire?' · ieșire: '+t.motiv_iesire:''}\nașteptat la intrare (comision + alunecare + ½ spread pe fiecare latură, ieșirea la spreadul intrării): ${t.cost_asteptat_usd??'—'} USD\nobținut: intrare ${t.cost_obtinut_intrare_usd??'—'} + ieșire ${t.cost_obtinut_iesire_usd??'—'} USD\n${(t.cauze||[]).map(x=>`${x.cauza} ${sg(x.usd,4)} USD (${x.nota})`).join('\n')}\n${ex}`;
+    return `<div class="cil" title="${esc(tt)}"><small>#${t.id}</small>${t.sens} ${esc(t.stare)} ${cvT(t.intrare_ts)} · ${esc(t.motiv.slice(0,60))}</div><div class="cil sub" title="${esc(tt)}">${t.stare==='deschisă'?`intrarea: cost așteptat ${fmt(t.cost_asteptat_intrare_usd,2)} → obținut ${t.cost_obtinut_intrare_usd==null?'—':fmt(t.cost_obtinut_intrare_usd,2)} USD (ieșirea: așteptat ${fmt((t.cost_asteptat_usd??NaN)-(t.cost_asteptat_intrare_usd??NaN),2)})`:`cost așteptat ${fmt(t.cost_asteptat_usd,2)} → obținut ${t.cost_obtinut_usd==null?'—':fmt(t.cost_obtinut_usd,2)} USD`}${(t.cauze||[]).length?' · '+esc(t.cauze.filter(x=>Math.abs(x.usd)>=0.005).map(x=>x.cauza+' '+sg(x.usd,2)).join(', ')):''}${t.pnl_usd!=null?` · P&L <span class="${cls(t.pnl_usd)}">${sg(t.pnl_usd,2)}</span>`:''}</div>`;
+  }).join('');
+  return h;
+}
+function ciCohorte(C){
+  if(!C || !C.exista) return `<h3>Experimente pe cohorte</h3><div class="cil"><small>lipsă</small>${esc((C||{}).motiv||'')}</div>`;
+  let h = `<h3 title="${esc(C.sursa)}">Experimente pe cohorte <span>· umbră · biroul ${esc(C.desk)}</span></h3>`;
+  for(const [m,v] of Object.entries(C.modele||{})){
+    const u=v.ultima;
+    h += `<div class="cil" title="${esc(u?`${m} la ${cvT(u.ts)}: decizia ${u.decizie}, ${u.ales?'ales':'refuzat'} ${u.sens}, voturi ${u.voturi}, net așteptat ${u.asteptat_pb} pb, cost ${u.cost_pb} pb, funding ${u.fund_pb} pb, CIO ${u.w_cio}, CRO ${u.w_cro??'—'} (${u.cro})\n${(u.motive||[]).join('\n')}\nnetul deciziei ${u.net_decizie_pb??'nematurizat'} pb (${u.stare})`:'nicio decizie')}"><small>${esc(m)}</small>${v.decizii_alese} alese · ${v.decizii_refuzate} refuzate${u?` · ultima ${cvT(u.ts)}: ${u.ales?'<b>ales</b>':'refuzat'} ${u.sens} · net așt. ${sg(u.asteptat_pb,1)} pb (cost ${fmt(u.cost_pb,1)})`:''}</div>`;
+  }
+  return h;
+}
+function renderCi(V){
+  CI_ULTIM = V;
+  if(!V || !V.exista){ $('ciD').hidden = true; return; }
+  const K=V.control||{};
+  const ctl = `<span class="chip" title="${esc((K.verificari||[]).map(v=>`${v.ok?'✓':'✗'} ${v.cifra}: DB ${v.db} · API ${v.api}`).join('\n'))}">DB = API ${K.ok}/${K.total}</span>`;
+  $('ciD').innerHTML = `<div class="cvc" data-ci-bloc="firma">${ciFirma(V.firma).replace('<!--CI-->', `${ctl}<button title="închide" onclick="ciInchide()">×</button>`)}</div>`
+    + `<div class="cvc" data-ci-bloc="primar">${ciPrimar(V.primar)}</div><div class="cvc" data-ci-bloc="cohorte">${ciCohorte(V.cohorte)}</div>`;
+  $('ciD').hidden = false;
+  document.querySelectorAll('#ciH .chip[data-ci]').forEach(c=>c.classList.toggle('on', c.dataset.ci===CI_SYM));
+}
+function ciInchide(){ CI_SYM=null; $('ciD').hidden=true; document.querySelectorAll('#ciH .chip[data-ci]').forEach(c=>c.classList.remove('on')); }
+async function ciOpen(sym, ts){
+  if(!sym) return; CI_SYM = sym;
+  try{ renderCi(await get('/api/ceo/instrument?symbol='+encodeURIComponent(sym)+(ts?'&ts='+ts:''))); }catch(e){ console.error(e); }
+}
+async function loadCi(){ try{ const L = await get('/api/ceo/instrumente'); window.CI_LISTA = L; renderCiLista(L); }catch(e){ console.error(e); } }
+loadCi(); setInterval(loadCi, 60000);
+
+// ---------- [RADAR] P5 partea a treia + N7 (MANDAT_04 §6): clic pe un birou — ultima ipoteză, martorul, zilele prospective mature, decizia; ce variantă conduce și ce lipsește ----------
+let CB_DESK = null;
+const cbV = (x,u) => x==null||isNaN(x) ? '—' : (u==='Brier' ? sg(x,4) : sg(x,2))+' '+(u||'');
+const cbZ = ms => ms ? new Date(ms).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+function renderCbLista(L){
+  if(!L || !L.exista){ $('cbH').innerHTML=''; return; }
+  const chips = (L.birouri||[]).map(b=>{
+    const sp=b.specialist;
+    const tt=`${b.desk} ${b.nume}\nacademia: ${b.incercari} încercări · ${b.in_examinare} în examen · ${b.retrase} retrase / respinse · ${b.promovate} promovate`
+      + `\ncandidați peste martor (rezultat scris): ${b.candidati_peste_martor} · cea mai bună diferență ${b.dif_max==null?'—':sg(b.dif_max,2)} · cel mult ${b.zile_max} zile mature din 14`
+      + `\nspecialistul firmei: ${sp?sp.verdict+' ('+sp.zile+'/14 zile)':'nu e în examenul firmei'}\nclic: ultima ipoteză, martorul, zilele mature, decizia, pe fiecare rol`;
+    return `<span class="chip${b.desk===CB_DESK?' on':''}" data-cb="${esc(b.desk)}" onclick="cbOpen(this.dataset.cb)" title="${esc(tt)}">${esc(b.desk)} <small>${b.candidati_peste_martor}↑${b.zile_max}z</small></span>`;
+  }).join('');
+  $('cbH').innerHTML = `<b>Birouri (clic)</b>${chips}<span class="chip cs" title="${esc('n↑ = candidați ai academiei peste martor (ultimul rezultat scris) · z = cele mai multe zile mature ale unui candidat; promovarea cere 14 zile și limita inferioară corectată peste marjă\nsursa: '+(L.sursa||''))}">promovarea: 14 zile mature</span>`;
+}
+function cbAcad(A, K, D){
+  const ctl = `<span class="chip" title="${esc((K.verificari||[]).map(v=>`${v.ok?'✓':'✗'} ${v.cifra}: DB ${v.db} · API ${v.api}`).join('\n'))}">DB = API ${K.ok}/${K.total}</span><button title="închide" onclick="cbInchide()">×</button>`;
+  if(!A || !A.exista) return `<h3 class="cih3"><span class="t">Academia biroului ${esc(D.desk)} · umbră</span><span class="b">${ctl}</span></h3><div class="cil"><small>lipsă</small>${esc((A||{}).motiv||'')}</div>`;
+  const Z=A.rezumat||{};
+  let h = `<h3 class="cih3" title="${esc(`${A.sursa}\nexamen ${A.reguli.versiune}: verdict provizoriu după ${A.reguli.min_bare} bare; promovare după ${A.reguli.min_zile} zile, alfa ${A.reguli.alfa} (${A.reguli.corectie})\nurmătoarea reantrenare ${cbZ(A.urmatoarea_reantrenare)}`)}"><span class="t">Academia · ${esc(D.desk)} ${esc(D.nume)} <span>· ${Z.roluri_cu_rezultat}/10 roluri cu rezultat · ${Z.peste_martor} peste martor · ${Z.peste_marja} peste marjă · ${Z.campioni} campioni · ${Z.retrase} retrase · evaluarea următoare ${cbZ(A.urmatoarea_bara)}</span></span><span class="b">${ctl}</span></h3>`;
+  h += (A.roluri||[]).map(r=>{
+    const c=r.conduce, F=(c||{}).fata_martor, u=r.unitate, L=r.lipsesc||{};
+    const ip=r.ultima_ipoteza, dc=r.ultima_decizie, md=r.ultima_modificare_model;
+    const tt = `${r.rol} ${r.nume} (${r.tip}) — ${r.ce_produce}\nmartorul: ${r.martor} (reper ${r.reper}); marja ${r.marja??'—'} ${u}${r.reper_lipsa?'\n'+r.reper_lipsa:''}`
+      + (c?`\nconduce: ${c.model} (generația ${c.generatie}, ${c.stare}) — ${c.ipoteza}`:'\nniciun candidat cu rezultat')
+      + (F?`\nfață de martor, acum (scoruri mature, aceleași bare): candidat ${cbV(F.a,u)} − martor ${cbV(F.b,u)} = ${cbV(F.dif,u)} pe ${F.bare} bare / ${F.zile} zile (${cbZ(F.de_la)} → ${cbZ(F.pana_la)})`
+          + `\nincertitudinea: ${F.int95?`±95% pe zile [${cbV(F.int95[0],u)}; ${cbV(F.int95[1],u)}] (eroarea standard ${cbV(F.se_zi,u)})`:'sub 2 zile: fără interval pe zile'}${F.jumatati?` · jumătăți ${cbV(F.jumatati[0],u)} / ${cbV(F.jumatati[1],u)}`:''}`:'')
+      + (c&&c.fata_campion?`\nfață de campionul ${c.fata_campion.campion}: ${cbV(c.fata_campion.dif,u)} pe ${c.fata_campion.bare} bare`:(r.campion?`\ncampion: ${r.campion.model} (promovat ${cbZ(r.campion.promovat_la)})`:'\nniciun campion promovat: reperul e martorul'))
+      + (c&&c.scris?`\nscris la examinare: ${cbV(c.scris.diferenta,u)} pe ${c.scris.bare} bare / ${c.scris.zile} zile, verdict ${c.scris.verdict}${c.scris.limita_jos!=null?`, limite [${cbV(c.scris.limita_jos,u)}; ${cbV(c.scris.limita_sus,u)}]`:''}`:'')
+      + `\ncandidații în examen: ${(r.candidati||[]).map(x=>`${x.model} ${cbV(x.dif,u)} (${x.bare} b / ${x.zile} z)`).join('; ')||'—'}`
+      + `\nultima modificare reală de model: ${md?`${cbZ(md.ultima)} (${md.reantrenari} reantrenări, până la ${md.n_max} rânduri)`:'—'}`
+      + (ip?`\nultima ipoteză (${cbZ(ip.creat_ts)}): ${ip.model} — ${ip.ipoteza}\n  de ce: ${ip.motiv}`:'')
+      + (dc?`\nultima decizie (${cbZ(dc.la)}): ${dc.model} ${dc.stare} — ${dc.decizie}`:'\nnicio decizie încă')
+      + `\nce a învățat: ${(r.invatat||[]).map(x=>`${x.model} ${x.stare} (${x.dif==null?'—':sg(x.dif,2)})`).join('; ')||'nimic retras încă'}`
+      + `\nlipsesc: ${L.bare_verdict} bare până la verdictul provizoriu (${L.min_bare}) · ${L.zile_promovare} zile mature până la promovare (${L.min_zile}); următoarea evaluare ${cbZ(r.urmatoarea_evaluare)}`;
+    const val = F ? `<b class="${F.dif>0?(c.peste_marja?'pm':''):'sm'}">${cbV(F.dif,u)}</b> pe ${F.bare} b / ${F.zile} z${F.int95?' ±'+(u==='Brier'?fmt(1.96*F.se_zi,4):fmt(1.96*F.se_zi,1)):''}` : `<span class="mut">${esc(r.reper_lipsa||'fără rezultat')}</span>`;
+    return `<div class="cil" data-cb-rol="${esc(r.rol)}" title="${esc(tt)}"><small>${esc(r.rol)} ${esc(r.nume)}</small>${c?esc(c.model):'—'} · ${val} · lipsesc ${L.bare_verdict} b / ${L.zile_promovare} z · ${dc?esc(dc.stare)+' '+esc(dc.model):'fără decizie'}${ip?' · ipoteza: '+esc(ip.ipoteza):''}</div>`;
+  }).join('');
+  return h;
+}
+function cbSpec(S){
+  if(!S || !S.exista) return `<h3>Specialistul biroului · examenul firmei</h3><div class="cil"><small>lipsă</small>${esc((S||{}).motiv||'')}</div>`;
+  let h = `<h3 title="${esc(S.sursa)}">Specialistul biroului <span>· examenul firmei · umbră</span></h3>`;
+  h += (S.incercari||[]).map(x=>{
+    const e=x.evaluare||{}, f=e.fata_de||{}, s=f.simplu||{}, a=f.aleator||{}, c=f.cash||{};
+    const tt = `${x.rol} ${x.model} (${x.trial_id}) — ${x.ipoteza}\nde la ${cbZ(x.de_la)}; cod ${x.cod_sha}; sămânța ${x.seed}`
+      + (x.evaluare?`\nultima evaluare ${e.zi} (calculată ${cbZ(e.calculat_la)}): ${cbZ(e.de_la)} → ${cbZ(e.pana_la)}, ${e.zile} zile / ${e.bare} bare / ${e.idei} idei`
+        + `\nnet ${sg(e.net_pb_idee,2)} pb / idee după costuri (cost ${fmt(e.cost_pb,2)} pb) · LONG ${sg((e.long||{}).net_pb,2)} · SHORT ${sg((e.short||{}).net_pb,2)}`
+        + `\nfață de regula simplă ${sg(s.dif,2)} pb (limita de jos ${sg(s.lim_jos,2)}, p Holm ${s.p_holm??'—'}) · aleator ${sg(a.dif,2)} (percentila ${a.percentila??'—'}) · CASH ${sg(c.dif,2)}`
+        + `\nverdict: ${e.verdict} — ${e.motiv}; lipsesc ${x.lipsesc_zile} zile; următoarea evaluare ${cbZ(x.urmatoarea_evaluare)}`:'\nnicio evaluare încă')
+      + (x.fata_campion?`\nfață de campion (diferențele față de aceeași regulă simplă): ${sg(x.fata_campion.dif_pb,2)} pb${x.fata_campion.aceeasi_perioada?'':' (perioade diferite)'}`:'');
+    return `<div class="cil" title="${esc(tt)}"><small>${x.rol==='campion'?'campion':'candidat'}</small>${esc(x.model)}${x.trial_id===S.conduce?' <b>conduce</b>':''} · ${x.evaluare?`${e.zile}/14 z · net ${sg(e.net_pb_idee,1)} pb · vs simplă <b class="${s.dif>0?'pm':'sm'}">${sg(s.dif,1)}</b>${x.fata_campion?' · vs campion '+sg(x.fata_campion.dif_pb,1):''} · ${esc(e.verdict)}`:'fără evaluare'}</div>`;
+  }).join('');
+  return h;
+}
+function renderCb(D){
+  if(!D || !D.exista){ $('cbD').innerHTML = `<div class="cvc l"><h3 class="cih3"><span class="t">Biroul ${esc((D||{}).desk||CB_DESK||'')}</span><span class="b"><button title="închide" onclick="cbInchide()">×</button></span></h3><div class="cil"><small>lipsă</small>${esc((D||{}).motiv||'')}</div></div>`; $('cbD').hidden=false; return; }
+  $('cbD').innerHTML = `<div class="cvc l" data-cb-bloc="academie">${cbAcad(D.academie, D.control||{}, D)}</div><div class="cvc" data-cb-bloc="specialist">${cbSpec(D.specialist)}</div>`;
+  $('cbD').hidden = false;
+  document.querySelectorAll('#cbH .chip[data-cb]').forEach(c=>c.classList.toggle('on', c.dataset.cb===CB_DESK));
+}
+function cbInchide(){ CB_DESK=null; $('cbD').hidden=true; document.querySelectorAll('#cbH .chip[data-cb]').forEach(c=>c.classList.remove('on')); }
+async function cbOpen(desk){
+  if(!desk) return; CB_DESK = desk;
+  try{ renderCb(await get('/api/ceo/birou?desk='+encodeURIComponent(desk))); }catch(e){ console.error(e); }
+}
+async function loadCb(){ try{ const L = await get('/api/ceo/birouri'); window.CB_LISTA = L; renderCbLista(L); }catch(e){ console.error(e); } }
+loadCb(); setInterval(loadCb, 60000);
+
+// ---------- [RADAR] S6 (MANDATUL 06 §5): poziția dominantă pe fiecare cont, cu motivul și riscul în USD ----------
+const cdU = x => x==null||isNaN(x) ? '—' : fmt(x,2)+' USD';
+function cdCard(c){
+  const D = c.dominanta;
+  const cap = `${esc(c.nume)} <span>· ${esc(c.mod)}</span>`;
+  if(!c.exista) return `<div class="cvc" data-cd="${esc(c.cheie)}"><h3 class="cih3"><span class="t">${cap}</span></h3><div class="cil"><small>lipsă</small>${esc(c.motiv||'')}</div></div>`;
+  if(!D) return `<div class="cvc" data-cd="${esc(c.cheie)}"><h3 class="cih3"><span class="t">${cap}</span></h3><div class="cil"><small>CASH</small>${esc(c.mesaj||'')}</div></div>`;
+  const R = D.risc||{};
+  const alte = (c.alte||[]).map(a=>`${a.nume} ${a.sens} ${fmt(a.notional_usd,2)} (${fmt(a.pondere_brut_pct,1)}%)`).join(' · ');
+  const tExp = `${c.nume}: ${fmt(c.pozitii,0)} poziții, brut ${cdU(c.brut_usd)}${c.brut_marcaj_usd!=null?' (pm_marcaje: '+cdU(c.brut_marcaj_usd)+')':''}${c.capital_usd!=null?', capital '+cdU(c.capital_usd):''}`
+    + (c.marcaj_ts?`\nmarcajul: ${hh(c.marcaj_ts)} (acum ${fmt(c.varsta_min,0)} min)`:'') + (c.resturi_rotunjire?`\n${c.resturi_rotunjire} resturi de rotunjire sub 1 USD (nu sunt poziții)`:'') + `\ntoate: ${alte}`;
+  const rTxt = R.fel==='stop'
+    ? `la stop <b class="dn" data-cdv="${esc(c.cheie)}.risc">−${fmt(R.pierdere_la_stop_usd,2)}</b> USD · de acum −${fmt(R.de_acum_la_stop_usd,2)} · stop ${fmt(R.distanta_stop_pb,0)} pb`
+    : `fără stop · ieșirea acum ${fmt(R.cost_iesire_acum_usd,2)} · 2σ până la termen (${fmt(R.ore_pana_la_termen,0)} h) <b class="dn" data-cdv="${esc(c.cheie)}.risc">−${fmt(R.scenariu_2sigma_usd,2)}</b> USD`;
+  const rTit = R.fel==='stop'
+    ? `${R.nota}\nspread ${fmt(R.spread_pb,1)} pb · ` + Object.entries(R.desfacere||{}).map(([k,v])=>`${k.replace('_usd','')}: ${fmt(v,4)}`).join(' · ') + `\nriscul scris de broker: ${cdU(R.risc_scris_broker_usd)}`
+    : `${R.nota}\nσ orar ${fmt(R.sigma_orar_pct,3)}% (${R.randamente_sigma} randamente, 7 zile până la marcaj) · termen ${hh(R.termen_ts)}\nieșirea acum: spread ${fmt((R.cost_iesire||{}).spread_usd,4)} + comision ${fmt((R.cost_iesire||{}).comision_usd,4)} USD\nscenariul + ieșirea: −${fmt(R.scenariu_cu_iesire_usd,2)} USD`;
+  const lin = (D.traseu||[]).map(t=>`<div class="cil tr" title="${esc(t.pas+': '+t.text+(t.detaliu?'\n'+t.detaliu:''))}"><small>${esc(t.pas)}</small>${esc(t.text)}</div>`).join('');
+  const plaf = D.plafon_usd!=null ? ` · plafon ${fmt(D.plafon_usd,0)}` : '';
+  return `<div class="cvc" data-cd="${esc(c.cheie)}"><h3 class="cih3"><span class="t" title="${esc(tExp)}">${cap} · <b data-cdv="${esc(c.cheie)}.sym">${esc(D.nume)}</b> ${esc(D.sens)}</span><span class="chip" data-ci="${esc(D.symbol)}" title="fișa instrumentului (cine a propus, costul așteptat față de obținut)" onclick="ciOpen(this.dataset.ci)">fișa ›</span></h3>`
+    + `<div class="cil" title="${esc(tExp)}"><small>noțional</small><b data-cdv="${esc(c.cheie)}.notional">${fmt(D.notional_usd,2)}</b> USD · <b data-cdv="${esc(c.cheie)}.pondere">${fmt(D.pondere_brut_pct,1)}%</b> din brut${D.pondere_capital_pct!=null?' · '+fmt(D.pondere_capital_pct,1)+'% din capital':''}${plaf} · P&L <span class="${cls(D.pnl_nerealizat_usd)}">${sg(D.pnl_nerealizat_usd,2)}</span></div>`
+    + `<div class="cil" title="${esc(rTit)}"><small>risc</small>${rTxt}</div>` + lin + '</div>';
+}
+function renderCd(V){
+  if(!V || !V.exista){ $('domH').innerHTML=''; $('domD').innerHTML=''; return; }
+  $('domD').innerHTML = (V.conturi||[]).map(cdCard).join('');
+  let ui=0, uit=0;
+  (V.conturi||[]).forEach(c=>{ const D=c.dominanta; if(!D) return; const R=D.risc||{};
+    [['sym',D.nume],['notional',fmt(D.notional_usd,2)],['pondere',fmt(D.pondere_brut_pct,1)+'%'],['risc','−'+fmt(R.fel==='stop'?R.pierdere_la_stop_usd:R.scenariu_2sigma_usd,2)]].forEach(([k,v])=>{
+      uit++; const el=document.querySelector(`[data-cdv="${c.cheie}.${k}"]`); if(el && el.textContent===v) ui++; }); });
+  V._ui = {ok:ui, total:uit};
+  const Ct = V.control||{};
+  $('domH').innerHTML = `<b>Poziția dominantă</b><span>pe fiecare cont: recomandare → țintă CIO → reducere CRO → execuție → poziție · riscul în USD · la ${hh(V.as_of)}</span>`
+    + `<span class="chip" title="${esc((Ct.verificari||[]).map(v=>`${v.ok?'✓':'✗'} ${v.cifra}: DB ${v.db} · API ${v.api}`).join('\n'))}">DB = API ${fmt(Ct.ok,0)}/${fmt(Ct.total,0)} · UI = API ${ui}/${uit}</span>`;
+}
+async function loadCd(){ try{ const v = await get('/api/ceo/dominanta'); renderCd(v); window.CD_ULTIM = v; }catch(e){ console.error(e); } }
+loadCd(); setInterval(loadCd, 60000);
 
 /* ---------- [RADAR] §11 pagina pozițiilor (numai citire din /api/pozitii) ---------- */
 let PG=null;

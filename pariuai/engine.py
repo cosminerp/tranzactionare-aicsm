@@ -66,6 +66,11 @@ class Engine:
             self.ex.store = self.store  # jurnalul ordinelor (scris înainte de trimitere)
         self.paper = PaperBroker(self.store, self.s["capital_simulare"])
         self.paper.mijloc_fn = lambda s: (self.tickers.get(s) or {}).get("mid")  # [CONT] P0.2: mijlocul la execuție
+        try:  # [CONT] r21: fundingul pe perioada lui, continuu (contabilitate_finantare.py)
+            from .contabilitate_finantare import RateFinantare
+            self.paper.finantare = RateFinantare(self.store)
+        except Exception:  # noqa: BLE001
+            self.paper.finantare = None
         self.live = None
         self.markets = []
         self.prices = {}
@@ -316,6 +321,16 @@ class Engine:
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         if self.state.get("zi") != today:
             self.state.update({"zi": today, "capital_inceput_zi": eq})
+            try:  # [CONT] N2: ora, numerarul și evaluarea pozițiilor + acoperirii în clipa reperului (puntea „Azi” la cent)
+                from .contabilitate_reper import fotografiaza
+                foto = fotografiaza(self.store, self.broker, self.prices, getattr(self.broker, "mode", self.s["mod"]), today, eq)
+                self.state["reper_zi_ts"] = foto["ts"] if foto else int(time.time() * 1000)
+                if foto:
+                    self.state["reper_zi_detaliu"] = foto
+                else:
+                    self.state.pop("reper_zi_detaliu", None)
+            except Exception:  # noqa: BLE001
+                pass
             if self.state.get("pauza_pana_la") and self.state["pauza_pana_la"] <= today:
                 self.state["pauza_pana_la"] = None
                 self.say("Zi nouă: pauza după stopul zilnic s-a încheiat.")
@@ -523,7 +538,10 @@ class Engine:
     # ---------- la fiecare bară nouă ----------
     def on_bar(self):
         self.s = config.load()
-        self.update_candles()
+        if getattr(self, "_lumanari_descarcate", False):  # [CONT] A8 pasul 3: descărcate deja în firul lor, iar bucla
+            self._lumanari_descarcate = False             # a verificat stopurile între timp
+        else:
+            self.update_candles()
         candles = self.recent_candles()
         if candles.empty:
             return
@@ -563,14 +581,8 @@ class Engine:
                 self._funded_bar = None
         new_bar = self._funded_bar != int(newest)
         self._compute_betas(candles)
-        if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding), plătit o dată pe oră
-            for sym in list(self.paper.hedges):
-                if sym not in self.paper.positions:
-                    t = self.tickers.get(sym, {})
-                    self.paper.apply_funding(sym, t.get("funding", 0.0), t.get("last", self.paper.hedges[sym]["entry"]))
-            for sym in list(self.paper.positions):
-                t = self.tickers.get(sym, {})
-                self.paper.apply_funding(sym, t.get("funding", 0.0), t.get("last", self.paper.positions[sym]["entry"]))
+        if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding)
+            self._finantare_bara(int(newest))
         if self.s["mod"] == "simulare" and new_bar:  # [CONT] registrul contabil = numerarul simulării (≤ 0,01 USD)
             self.paper.reconciliaza(int(newest))
         self._funded_bar = int(newest)
@@ -759,6 +771,25 @@ class Engine:
         rez["actualizat"] = int(time.time())
         self.profil_spread = rez
         return rez
+
+    def _finantare_bara(self, newest):
+        """Fundingul la bara nouă. [CONT] r21 (contabilitate_finantare.py): pozițiile și acoperirile plătesc până acum
+        (închiderea barei `newest` + câteva secunde) rata PERIOADEI în care au fost ținute, proporțional cu timpul ținut
+        (`funding` are eticheta perioadei; tickerul de acum e rata perioadei care începe). Fără `paper.finantare`: plata
+        veche, o dată pe oră, cu rata tickerului de acum pe poziția întreagă."""
+        fin = getattr(self.paper, "finantare", None)
+        if fin is not None:
+            fin.actualizeaza(self.tickers)
+            self.paper.acumuleaza_finantare(int(time.time() * 1000), {
+                s: (self.tickers.get(s) or {}).get("last") for s in set(self.paper.positions) | set(self.paper.hedges)})
+            return
+        for sym in list(self.paper.hedges):
+            if sym not in self.paper.positions:
+                t = self.tickers.get(sym, {})
+                self.paper.apply_funding(sym, t.get("funding", 0.0), t.get("last", self.paper.hedges[sym]["entry"]))
+        for sym in list(self.paper.positions):
+            t = self.tickers.get(sym, {})
+            self.paper.apply_funding(sym, t.get("funding", 0.0), t.get("last", self.paper.positions[sym]["entry"]))
 
     def _record_funding(self, ts):
         """Rata de funding de acum, cu eticheta `ts + 1 bară` (rata cunoscută la închiderea barei `ts`), exact ca în
@@ -1209,16 +1240,40 @@ class Engine:
         except Exception as e:
             self._fir_stiri = None
             self.store.log(f"Firul știrilor nu a pornit (citesc în buclă, ca înainte): {e}", "warn")
+        try:  # [CONT] A8 pasul 3: lumânările barei noi și reacțiile la știri în firele lor (pornite de buclă, nu de ceas)
+            from .contabilitate_fir import FirSecundar
+            self._fir_lumanari = FirSecundar("lumanari", lambda: self.update_candles(), float("inf"))
+            self._fir_reactii = FirSecundar("reactii", lambda: self.news.update_reactions(
+                self.store.candles(since_ts=int(time.time() * 1000) - 400 * 86400_000), self.classes(), self.leaders()),
+                float("inf"))
+        except Exception as e:
+            self._fir_lumanari = self._fir_reactii = None
+            self.store.log(f"Firele barei nu au pornit (descarc în buclă, ca înainte): {e}", "warn")
         while not self._stop.is_set():
             try:
                 self.s = config.load()
                 self.tick()
                 cur_bar = int(time.time() * 1000) // self.bar_ms * self.bar_ms - self.bar_ms
                 behind = self.last_bar_ts is None or cur_bar > self.last_bar_ts
-                if self._force_decide.is_set() or (behind and time.time() - self._bar_attempt > 30):
-                    self._force_decide.clear()
-                    self._bar_attempt = time.time()  # dacă Kraken n-a publicat încă bara, reîncerc peste 30 s, nu la 2 s
+                # [CONT] A8 pasul 3: lumânările barei se descarcă în firul lor; bucla verifică stopurile între timp, iar
+                # bara (decizia, tranzacționarea) pornește în firul buclei când sunt gata, fără a doua descărcare
+                fl = getattr(self, "_fir_lumanari", None)
+                ocupat = fl is not None and fl.in_curs()
+                for reusit, r, _d, _la in (fl.pas() if fl is not None else ()):
+                    ocupat = True
+                    self._force_decide.clear()          # o decizie cerută între timp de o știre se face acum
+                    if not reusit:
+                        self.say(f"Eroare temporară (lumânări): {r}", "warn")
+                        continue
+                    self._lumanari_descarcate = True    # `on_bar` nu le mai descarcă a doua oară
                     self.on_bar()
+                if not ocupat and (self._force_decide.is_set() or (behind and time.time() - self._bar_attempt > 30)):
+                    self._bar_attempt = time.time()  # dacă Kraken n-a publicat încă bara, reîncerc peste 30 s, nu la 2 s
+                    if fl is not None:
+                        fl.porneste()
+                    else:
+                        self._force_decide.clear()
+                        self.on_bar()
                 if self._fir_stiri is not None:  # [CONT] A8: rezultatul citirii, efectele rămân în firul buclei
                     for reusit, n, _durata, _la in self._fir_stiri.pas():
                         if not reusit:
@@ -1243,8 +1298,14 @@ class Engine:
                     threading.Thread(target=self._safe, args=(self.universe.update_all,), daemon=True).start()
                     threading.Thread(target=self._neuronal, daemon=True).start()  # rețeaua care crește singură (umbră)
                     threading.Thread(target=self._companie, daemon=True).start()  # compania, în umbră (MANDAT_COMPANIE)
-                    self.news.update_reactions(self.store.candles(since_ts=int(time.time() * 1000) - 400 * 86400_000),
-                                               self.classes(), self.leaders())
+                    if getattr(self, "_fir_reactii", None) is not None:  # [CONT] A8 pasul 3: în firul lor (1,6–6,5 s)
+                        self._fir_reactii.porneste()
+                    else:
+                        self.news.update_reactions(self.store.candles(since_ts=int(time.time() * 1000) - 400 * 86400_000),
+                                                   self.classes(), self.leaders())
+                for reusit, r, _d, _la in (self._fir_reactii.pas() if getattr(self, "_fir_reactii", None) else ()):
+                    if not reusit:
+                        self.say(f"Eroare temporară (reacții la știri): {r}", "warn")
                 if time.time() - last_long > 24 * 3600:  # o dată pe zi: zilele noi din cei 15 ani + semnalele de azi
                     last_long = time.time()
                     threading.Thread(target=self.study_15y, daemon=True).start()
@@ -1266,7 +1327,11 @@ class Engine:
                 self.say(f"Eroare temporară: {e}", "warn")
                 traceback.print_exc()
                 time.sleep(5)
-            self._stop.wait(2)
+            fl = getattr(self, "_fir_lumanari", None)
+            if fl is not None and fl.in_curs():
+                fl.asteapta(2)  # [CONT] A8 pasul 3: tot 2 s între verificări, dar bara pornește imediat ce lumânările sunt gata
+            else:
+                self._stop.wait(2)
 
     def start(self):
         threading.Thread(target=self.run, daemon=True).start()
@@ -1310,6 +1375,11 @@ class Engine:
                              f"{'da' if m['restaurare_verificata'] else 'NU'}).")
             except Exception as e:
                 self.store.log(f"Starea inițială a companiei: {e}", "warn")
+            try:                                    # măsurarea stației (mandatul 06): un fir separat, pornit o singură dată; numai citire
+                from .company import statie
+                statie.porneste(self.store.path)
+            except Exception as e:
+                self.store.log(f"Măsurarea stației: {e}", "warn")
             r = academy.pas(self.store.path)
             if r.get("bare_noi", 0) > 1 or r.get("schimbari"):
                 self.say(f"Academia: {r.get('bare_noi', 0)} bare noi, {r.get('prognoze', 0)} prognoze, "

@@ -314,6 +314,84 @@ def create_app(engine) -> FastAPI:
     def ceo_vedere():
         return _safe(_ceo_vedere)
 
+    _ci_cache = {}
+
+    def _ceo_poz():
+        b = getattr(engine, "broker", None)
+        s = getattr(engine, "s", None) or {}
+        return (getattr(b, "mode", None) or s.get("mod", "simulare"),
+                {k: dict(p) for k, p in list((getattr(b, "positions", None) or {}).items())})
+
+    @app.get("/api/ceo/instrumente")
+    def ceo_instrumente():
+        """[RADAR] P5 partea a doua (MANDAT_04 §6): instrumentele pe care se poate da clic în pagina CEO (pozițiile primare,
+        tranșele firmei, pozițiile coord-g1, activitatea din 48 h) și costul așteptat față de cel obținut, pe cauze. Numai
+        citire (read-only); din broker doar pozițiile. Cache 60 s."""
+        from . import radar_ceo_instrument
+
+        def f():
+            t, v = _ci_cache.get("v", (0.0, None))
+            if v is not None and time.time() - t < 60:
+                return v
+            mod, poz = _ceo_poz()
+            v = radar_ceo_instrument.lista(engine.store.path, mod, poz)
+            _ci_cache["v"] = (time.time(), v)
+            return v
+        return _safe(f)
+
+    @app.get("/api/ceo/instrument")
+    def ceo_instrument(symbol: str, ts: int | None = None):
+        """[RADAR] clic pe un instrument: cine a propus, de ce au fost reduse / compensate ideile, poziția înainte și după,
+        costul așteptat, cel obținut și explicația diferenței — firma, contul primar și cohortele, separat. Numai citire."""
+        from . import radar_ceo_instrument
+        mod, poz = _ceo_poz()
+        return _safe(lambda: radar_ceo_instrument.fisa(engine.store.path, symbol, mod, ts, poz))
+
+    _cb_cache = {}
+
+    @app.get("/api/ceo/birouri")
+    def ceo_birouri():
+        """[RADAR] P5 partea a treia + N7 (MANDAT_04 §6): birourile pe care se poate da clic în pagina CEO, cu încercările
+        academiei pe stări, cea mai bună diferență scrisă față de martor și verdictul specialistului. Numai citire. Cache 60 s."""
+        from . import radar_ceo_birou
+
+        def f():
+            t, v = _cb_cache.get("v", (0.0, None))
+            if v is not None and time.time() - t < 60:
+                return v
+            v = radar_ceo_birou.lista(engine.store.path)
+            _cb_cache["v"] = (time.time(), v)
+            return v
+        return _safe(f)
+
+    @app.get("/api/ceo/birou")
+    def ceo_birou(desk: str):
+        """[RADAR] clic pe un birou: ultima ipoteză, martorul, zilele prospective mature, decizia de promovare / respingere;
+        pe fiecare rol ce variantă conduce, avantajul față de martor și campion, incertitudinea, ultima reantrenare, ce
+        lipsește și următoarea evaluare; specialistul biroului din examenul firmei. Numai citire (read-only), fără chei."""
+        from . import radar_ceo_birou
+        return _safe(lambda: radar_ceo_birou.fisa(engine.store.path, desk))
+
+    _cd_cache = {}
+
+    @app.get("/api/ceo/dominanta")
+    def ceo_dominanta():
+        """[RADAR] S6 (MANDATUL 06 §5): poziția dominantă a fiecărui cont (primar, firma: candidatul, firma: regula simplă):
+        recomandarea → ținta CIO → reducerea CRO → execuția → poziția, ponderea în noționalul brut, pierderea la stop cu
+        costuri (sau, fără stop, costul ieșirii și scenariul de 2σ) și controlul DB = API. Numai citire; din broker doar
+        pozițiile și prețurile. Cache 30 s."""
+        from . import radar_dominanta
+
+        def f():
+            t, v = _cd_cache.get("v", (0.0, None))
+            if v is not None and time.time() - t < 30:
+                return v
+            mod, poz = _ceo_poz()
+            v = radar_dominanta.fisa(engine.store.path, mod, poz, dict(getattr(engine, "prices", None) or {}))
+            _cd_cache["v"] = (time.time(), v)
+            return v
+        return _safe(f)
+
     @app.get("/api/pozitii")
     def pozitii():
         """[RADAR] pagina pozițiilor (MANDAT_COMPANIE §11): pe fiecare poziție deschisă, teza la intrare și acum, ce s-a

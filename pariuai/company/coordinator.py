@@ -333,11 +333,4 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_urmeaza', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
-    try:                                            # măsurarea stației (mandatul 06): un fir separat, pornit o singură dată
-        from . import statie
-        cale = con.execute("PRAGMA database_list").fetchall()[0][2]
-        if cale:
-            statie.porneste(cale)
-    except Exception:                               # noqa: BLE001
-        pass
     return n_dec

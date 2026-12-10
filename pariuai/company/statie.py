@@ -215,13 +215,23 @@ def funding_oficial(con, acum, cere=None) -> dict:
 
 
 def _bucla(db_path):
-    con = sqlite3.connect(str(db_path), timeout=30)
-    con.executescript(SCHEMA)
     acum = lambda: int(time.time() * 1000)
+
+    def cu_baza(f):                                     # conexiune scurtă la fiecare scriere: fișierul nu rămâne ținut deschis
+        con = sqlite3.connect(str(db_path), timeout=30)
+        try:
+            con.executescript(SCHEMA)
+            return f(con)
+        finally:
+            con.close()
     try:
-        _pune(con, "hardware", hardware(), acum())
+        h = hardware()
+        cu_baza(lambda con: _pune(con, "hardware", h, acum()))
     except Exception as e:                              # noqa: BLE001
-        _pune(con, "eroare_hardware", repr(e)[:300], acum())
+        try:
+            cu_baza(lambda con: _pune(con, "eroare_hardware", repr(e)[:300], acum()))
+        except Exception:                               # noqa: BLE001
+            pass
     i0, t0 = _cpu_timpi()
     a0, w0 = sum(os.times()[:2]), time.time()
     p0, pt0, u_proc, u_fund = _procese(), time.time(), time.time(), 0.0
@@ -237,23 +247,26 @@ def _bucla(db_path):
             liber, total, ang = _memorie()
             g = _gpu()
             disc = shutil.disk_usage(str(Path(db_path).parent)).free / 2**30
-            con.execute("INSERT OR REPLACE INTO st_masuratori VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                        (acum() // 60000 * 60000, cpu_tot, cpu_app, liber, total, ang, _ram_app_mb(), disc, g.get("util"), g.get("vram_folosit_mb"), g.get("vram_total_mb"),
-                         g.get("temp"), threading.active_count()))
-            con.execute("DELETE FROM st_masuratori WHERE ts < ?", (acum() - 14 * 86_400_000,))
-            con.commit()
+            rand = (acum() // 60000 * 60000, cpu_tot, cpu_app, liber, total, ang, _ram_app_mb(), disc, g.get("util"), g.get("vram_folosit_mb"), g.get("vram_total_mb"),
+                    g.get("temp"), threading.active_count())
+
+            def scrie(con):
+                con.execute("INSERT OR REPLACE INTO st_masuratori VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", rand)
+                con.execute("DELETE FROM st_masuratori WHERE ts < ?", (acum() - 14 * 86_400_000,))
+                con.commit()
+            cu_baza(scrie)
             if time.time() - u_proc >= 600:
                 p1, pt1 = _procese(), time.time()
                 d = sorted(((100 * (v[0] - p0[k][0]) / ((pt1 - pt0) * n), k[0], k[1], v[1]) for k, v in p1.items() if k in p0), reverse=True)[:10]
-                _pune(con, "procese", {"interval_s": pt1 - pt0, "pid_aplicatie": os.getpid(), "top": [{"cpu_pct": round(x[0], 2), "nume": x[1], "pid": x[2], "ram_mb": round(x[3])} for x in d]}, acum())
+                top = {"interval_s": pt1 - pt0, "pid_aplicatie": os.getpid(), "top": [{"cpu_pct": round(x[0], 2), "nume": x[1], "pid": x[2], "ram_mb": round(x[3])} for x in d]}
+                cu_baza(lambda con: _pune(con, "procese", top, acum()))
                 p0, pt0, u_proc = p1, pt1, time.time()
             if time.time() - u_fund >= 3600:
                 u_fund = time.time()
-                _pune(con, "funding_oficial", funding_oficial(con, acum()), acum())
+                cu_baza(lambda con: _pune(con, "funding_oficial", funding_oficial(con, acum()), acum()))
         except Exception as e:                          # noqa: BLE001
             try:
-                con.rollback()
-                _pune(con, "eroare", repr(e)[:300], acum())
+                cu_baza(lambda con: _pune(con, "eroare", repr(e)[:300], acum()))
             except Exception:                           # noqa: BLE001
                 pass
 
