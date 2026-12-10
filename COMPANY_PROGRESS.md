@@ -111,3 +111,9 @@ Rămas din mandatul 02 (în PLAN, secțiunea ACADEMIA): registrul contabil cu
 capital unic (equity); martorii aleatori de selecție / direcție și costurile 1,5× / 2×; fereastra finală sigilată și intervalele
 pe blocuri; reancorarea intrării pentru deciziile tardive; worker separat de motor; salvarea completă a modelului (scalări,
 coeficienți locali); experimentul E1; latența p50 / p95 pe stație.
+
+**Verificat pe stație, 10.12 13:10 (ora României):** instalat de supraveghetor la 13:04 (`5fc31708e900`), toate testele trecute pe
+Windows. Din aplicația reală: `academie-2`, 89 de bare, 130 din 200 de analiști la ultima bară; proveniență: 3.025 prognoze
+prospective (bara 13:00, emisă la 13:05), 8.524 cu proveniență neconfirmată (rândurile vechi „shadow”), 188.429 reluare.
+Prima decizie prospectivă a biroului C01 (bara 13:00): regula simplă LONG ADA (2 voturi, șansă 53%, cost estimat 22 pb), CRO
+aprobat, în maturizare până după 20:00; candidatul învățat CASH (net așteptat −24 / −19 pb); v1 și v2 CASH pe același snapshot.
