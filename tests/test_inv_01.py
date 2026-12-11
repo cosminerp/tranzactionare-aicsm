@@ -215,6 +215,13 @@ try:
     ok(json.loads(con.execute("SELECT valoare FROM pol_puls WHERE cheie = 'puls'").fetchone()[0])["ultimul_pas"] == tarziu + H and
        con.execute("SELECT COUNT(*) FROM acad_puls WHERE cheie = 'eroare_invatare'").fetchone()[0] == 0, "coordinator.pas rulează învățarea, fără eroare")
     con.close()
+    # pasul propriu din motor (la ~5 minute, nu doar la bare noi): rulează, apoi sare dacă e prea curând
+    r1 = G.pas_periodic(p)
+    r2 = G.pas_periodic(p)
+    ok("generatia" in r1 and "invatare" in r1 and "eroare" not in str(r1.get("invatare", {}))[:30] and r2.get("sarit"),
+       f"pasul periodic rulează generația și învățarea, apoi așteaptă intervalul ({list(r1)}, {r2})")
+    src = open(os.path.join(ROOT, "pariuai", "engine.py"), encoding="utf-8").read()
+    ok("generatia.pas_periodic(self.store.path)" in src, "motorul cheamă pasul periodic la fiecare pas al academiei")
     print(f"TOATE CELE {n_ok} VERIFICĂRI AU TRECUT")
 finally:
     shutil.rmtree(d, ignore_errors=True)

@@ -846,3 +846,36 @@ def duplicare_campion(con, cand_id: str = "G1-ACT", n_ev: int = 10) -> dict:
         con.execute("RELEASE duplicare")
         con.execute("DROP TABLE IF EXISTS temp._gen_ascunse")
     return rez
+
+
+
+def pas_periodic(db, interval_ms: int = 4 * 60_000) -> dict:
+    """Pasul propriu al generației și al învățării, la ~5 minute, din motor (mandatul 10 §4: firma lucrează fără sesiunea
+    de dezvoltare). Academia cheamă coordonatorul numai la bare noi (o dată pe oră): fără acest pas, recuperarea restanței și
+    emiterea prospectivă ar aștepta ora următoare. Idempotent (cheile emisiilor și ale deciziilor), cu conexiune proprie."""
+    import sqlite3
+    from pathlib import Path
+    acum = int(time.time() * 1000)
+    con = sqlite3.connect(Path(db), timeout=60)
+    try:
+        if _tabel(con, "gen_puls"):
+            r = con.execute("SELECT scris_la FROM gen_puls WHERE cheie = 'puls'").fetchone()
+            if r and acum - int(r[0]) < interval_ms:
+                return {"sarit": "pas recent"}
+        out = {}
+        for nume, f in (("generatia", lambda: pas(con, acum, acum)), ("invatare", None)):
+            try:
+                if nume == "generatia":
+                    out[nume] = f()
+                else:
+                    from . import invatare
+                    out[nume] = invatare.pas(con, acum, acum)
+            except Exception as e:                               # noqa: BLE001
+                con.rollback()
+                if _tabel(con, "acad_puls"):
+                    con.execute("INSERT OR REPLACE INTO acad_puls VALUES (?, ?, ?)", (f"eroare_{nume}", repr(e)[:500], acum))
+                    con.commit()
+                out[nume] = {"eroare": repr(e)[:300]}
+        return out
+    finally:
+        con.close()

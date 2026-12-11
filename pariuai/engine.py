@@ -1386,6 +1386,14 @@ class Engine:
             except Exception as e:
                 self.store.log(f"Executantul de lucrări: {e}", "warn")
             r = academy.pas(self.store.path)
+            try:                                    # mandatul 10: generația și învățarea au pasul lor la ~5 minute (nu doar la bare noi)
+                from .company import generatia
+                g = generatia.pas_periodic(self.store.path)
+                for k in ("generatia", "invatare"):
+                    if isinstance(g.get(k), dict) and g[k].get("eroare"):
+                        self.store.log(f"Compania ({k}): {g[k]['eroare']}", "warn")
+            except Exception as e:
+                self.store.log(f"Generația / învățarea: {e}", "warn")
             if r.get("bare_noi", 0) > 1 or r.get("schimbari"):
                 self.say(f"Academia: {r.get('bare_noi', 0)} bare noi, {r.get('prognoze', 0)} prognoze, "
                          f"{r.get('schimbari', 0)} schimbări la examen ({r.get('durata_ms', 0) / 1000:.1f} s).")
