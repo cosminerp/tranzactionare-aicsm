@@ -378,6 +378,7 @@ def sumar(db, acum_ms: int | None = None, n: int = 40) -> dict:
                 "ultima_prognoza": con.execute("SELECT MAX(t_emitere) FROM uf_evenimente").fetchone()[0], "urmatoarea_maturizare": urm,
                 "zile_prospective": con.execute("SELECT COUNT(DISTINCT ts / 86400000) FROM uf_evenimente WHERE provenienta = 'shadow_prospectiv'").fetchone()[0],
                 "evenimente": ev,
+                "registru_erori": json.loads((con.execute("SELECT valoare FROM uf_puls WHERE cheie = 'registru_erori'").fetchone() or ["{}"])[0]),
                 "nota": "Universul-pilot: piețele crypto lichide (birourile C01–C04). Acțiunile tokenizate așteaptă calendarul de sesiune verificat. "
                         "Reluarea istoricului nu e dovadă; examenul care contează e cel prospectiv."}
     finally:

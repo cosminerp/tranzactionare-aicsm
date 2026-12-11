@@ -51,12 +51,30 @@ def cuvinte_continut(titlu: str) -> frozenset:
 
 
 def povesti(ids, ts_ms, titluri, simboluri, prag: float = PRAG_JACCARD, min_comune: int = MIN_CUVINTE_COMUNE,
-            fereastra_ms: int = FEREASTRA_MS) -> list:
+            fereastra_ms: int = FEREASTRA_MS, polaritate: bool = False) -> list:
     """Pentru fiecare articol (în ordinea timpului), id-ul poveștii: id-ul primului articol al poveștii.
-    `simboluri` = textul din news.symbols („BTC/USD:USD,MACRO”)."""
+    `simboluri` = textul din news.symbols („BTC/USD:USD,MACRO”).
+    `polaritate=True` (umbră, rularea 32 [ȘTIRI]): nu unește două titluri care se contrazic (stiri_stare.contrazic:
+    decizie opusă, negare, fapte opuse, dezmințire, corecție) — „ETF aprobat” și „ETF neaprobat” rămân două povești,
+    legate între ele (`grupare(...)["legata"]`)."""
+    return grupare(ids, ts_ms, titluri, simboluri, prag, min_comune, fereastra_ms, polaritate)["pov"]
+
+
+def grupare(ids, ts_ms, titluri, simboluri, prag: float = PRAG_JACCARD, min_comune: int = MIN_CUVINTE_COMUNE,
+            fereastra_ms: int = FEREASTRA_MS, polaritate: bool = False) -> dict:
+    """Gruparea cu detalii: `pov` (id-ul poveștii), `legata` (la `polaritate=True`: povestea cu care articolul ar fi
+    fost unit fără verificarea contradicției, altfel None), `motiv` (de ce nu a fost unit: decizie / negare /
+    dezmintire / corectie, altfel "") și `jac` (Jaccard față de articolul ales; 0 la poveste nouă)."""
     n = len(ids)
     pov = list(ids)
+    legata = [None] * n
+    motiv = [""] * n
+    jacs = [0.0] * n
     T = [cuvinte_continut(t) for t in titluri]
+    St = None
+    if polaritate:
+        from .stiri_stare import contrazic, stare
+        St = [stare(t) for t in titluri]
     recente = defaultdict(deque)  # entitate -> articole recente (indici), pentru a compara doar cu aceeași piață
     for i in range(n):
         S = {x for x in str(simboluri[i] or "").split(",") if x}
@@ -69,21 +87,32 @@ def povesti(ids, ts_ms, titluri, simboluri, prag: float = PRAG_JACCARD, min_comu
             while q and t - int(ts_ms[q[0]]) > fereastra_ms:
                 q.popleft()
             cand.update(q)
-        best, bj = 0.0, -1
+        best, bj = 0.0, -1          # cel mai bun candidat compatibil
+        best0, bj0, m0 = 0.0, -1, ""  # cel mai bun candidat, fără verificarea contradicției
         Ti = T[i]
         if len(Ti) >= min_comune:
             for j in cand:
-                inter = len(Ti & T[j])
+                com = Ti & T[j]
+                inter = len(com)
                 if inter < min_comune:
                     continue
                 jac = inter / len(Ti | T[j])
+                m = contrazic(St[i], St[j], com) if St is not None and jac >= prag else ""
+                if jac > best0 or (jac == best0 and j > bj0):
+                    best0, bj0, m0 = jac, j, m
+                if m:
+                    continue
                 if jac > best or (jac == best and j > bj):
                     best, bj = jac, j
         if bj >= 0 and best >= prag:
             pov[i] = pov[bj]
+            jacs[i] = best
+        if St is not None and bj0 >= 0 and best0 >= prag and pov[bj0] != pov[i]:
+            legata[i] = pov[bj0]
+            motiv[i] = m0
         for k in chei:
             recente[k].append(i)
-    return pov
+    return {"pov": pov, "legata": legata, "motiv": motiv, "jac": jacs}
 
 
 def prima_contributie(povesti_ids, simboluri) -> list:

@@ -333,4 +333,11 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_urmeaza', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
+    try:                                            # [AI] M4 (mandatul 08 §1): registrul greșelilor mature; numai citire + o fotografie în uf_puls
+        from . import registru_erori
+        registru_erori.pas(con, acum, emis)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_registru_erori', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
     return n_dec

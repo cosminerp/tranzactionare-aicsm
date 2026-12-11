@@ -326,6 +326,33 @@ EXCLUDERI = [re.compile(p, re.I) for p in (
     r"key\s+(?:players|companies|vendors)(?![a-z0-9]).*$",
     # (rularea 29) REIT-ul Apple Hospitality (APLE): „BofA lifts Pebblebrook, Apple Hospitality ratings …”
     r"(?<![a-z0-9])apple\s+hospitality(?:\s+reit)?(?![a-z0-9])",
+    # (rularea 31) Nasdaq ca BURSĂ / OPERATOR (firma Nasdaq Inc.), nu indicele QQQ / US100. Zona e numai „Nasdaq”, deci
+    # celelalte piețe din titlu rămân legate. Pe memoria 8–10.12 erau legate de QQQX și US100: „Nasdaq's tokenized stock
+    # market gets 2027 launch target …”, „Nasdaq Tokenized Stocks Plan …”, „Nasdaq Sets 2027 Date for Tokenized Stocks”,
+    # „Nasdaq steps up tokenization push …”, „Nasdaq and Cboe unveil new plans …”, „Nasdaq, Cboe accelerate …”, „NYSE
+    # picks Clear Street … in race with Nasdaq”, „Nasdaq Leads Investment in Seturion …”, „Nasdaq Takes Stock of a
+    # Blockbuster Year for IPOs”, „Five US states urge Nasdaq, FTSE Russell to delay …”. (Regula veche NASDAQ_FIRMA nu
+    # le prindea: „stock”, „stocks”, „launch target” sunt și cuvinte de indice.) „Nasdaq-100” / „Nasdaq 100” /
+    # „Nasdaq Composite” rămân legate oricum.
+    r"(?<![a-z0-9])(?P<z>nasdaq)(?:'s|’s)?(?!\s*(?:-|\s)?(?:100|composite|index|futures))(?:\s+[\w'’-]+){0,5}?\s+"
+    r"tokeni[sz]\w*(?![a-z0-9])",
+    r"(?<![a-z0-9])(?P<z>nasdaq)\s*(?:,|and|&)\s*(?:the\s+)?(?:cboe|cme|ice|lseg|deutsche\s+b[öo]rse|"
+    r"morgan\s+stanley|ftse\s+russell|dtcc)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:race|rivalry|competition|competes?|competing|battle)\s+(?:with|against)\s+(?P<z>nasdaq)"
+    r"(?!\s*(?:-|\s)?(?:100|composite|index))(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:urges?|urging|asks?|asking|petitions?)\s+(?P<z>nasdaq)(?!\s*(?:-|\s)?(?:100|composite))"
+    r"(?![a-z0-9])",
+    r"(?<![a-z0-9])(?P<z>nasdaq)(?:\s+ventures)?\s+(?:leads?|led|co-leads?|joins?)\s+(?:a\s+|the\s+)?(?:[\w$.-]+\s+)?"
+    r"(?:investments?|funding|round|financing|raise|series\s+[a-z])(?![a-z0-9])",
+    r"(?<![a-z0-9])(?P<z>nasdaq)(?:'s|’s)?\s+(?:takes\s+stock\s+of|ipo\s+(?:market|pipeline|calendar|year))(?![a-z0-9])",
+    # (rularea 31) sume în dolari australieni/americani scrise „$US100”, „US$100”: „Wall St dips as oil hovers near
+    # $US100 on Iran tensions” se lega de US100 (indicele Nasdaq) prin simbolul „US100”
+    r"(?:(?<![a-z0-9])\$\s?us|(?<![a-z0-9])us\s?\$)\s?\d[\d,.]*(?![a-z0-9])",
+    # (rularea 31) foștii angajați fără „former”: „Palantir alums hit $1.35B valuation …”, „Palantir alums’ startup
+    # Conduct raises $100M …”, „Tesla Supercharging veterans raise $20M …”: firma nouă e subiectul, nu Palantir/Tesla.
+    # „Bitcoin Veterans Selling …” rămâne legat (bitcoin nu e firmă), la fel „Veteran Bank … Micron” (veteranul e banca).
+    r"(?<![a-z0-9])(?P<z>" + _FIRME_RE + r")(?:'s|’s)?(?:\s+[\w-]+){0,2}?\s+(?:alums?|alumni|alumnae|veterans?)"
+    r"(?:'|’)?(?![a-z0-9])",
 )] + [re.compile(p) for p in (
     # (rularea 08) firmă cu simbol bursier după nume: „TriStar Gold ( CVE : TSG )”, „Tourmaline Oil ( OTCMKTS : TRMLF )”
     r"(?:[A-Z][A-Za-z&.'’-]+\s+){1,3}(?:Gold|Silver|Copper|Oil|Gas|Petroleum)\s*\(\s*(?:[A-Z][A-Z-]*\s*:\s*\$?[A-Z.]{1,8}|"
@@ -454,10 +481,14 @@ def baze_din_text(text: str, baze, zone=None, context: str = None) -> set:
 _CASHTAG = re.compile(r"(?<![A-Za-z0-9])\$([A-Za-z][A-Za-z0-9]{0,9})(?![A-Za-z0-9])")
 
 
-def cashtaguri(text: str, keys: dict) -> set:
-    """„$SOL”, „$TRUMP”, „$GOAT”: cu „$” în față, tickerul e sigur (și pentru cele de pe lista de excepții)."""
+def cashtaguri(text: str, keys: dict, zone=None) -> set:
+    """„$SOL”, „$TRUMP”, „$GOAT”: cu „$” în față, tickerul e sigur (și pentru cele de pe lista de excepții).
+    (rularea 31) `zone` (din `zone_excluse`): un „$TICKER” dintr-o zonă exclusă nu se leagă („near $US100” = 100 de
+    dolari, nu indicele US100)."""
     out = set()
     for m in _CASHTAG.finditer(text or ""):
+        if zone and _in_zona(m.span(1), zone):
+            continue
         k = m.group(1).upper()
         if k in keys:
             out.add(keys[k])

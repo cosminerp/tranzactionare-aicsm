@@ -177,7 +177,7 @@ def tag_symbols(text: str, base_to_symbol: dict, ticker_rx=None, ticker_keys=Non
     for base in base_to_symbol:
         core = base[:-1] if e_xstock(base) else base
         keys.setdefault(core, base); keys.setdefault(base, base)
-    for base in cashtaguri(text, keys):
+    for base in cashtaguri(text, keys, zone):
         found.add(base_to_symbol[base])
     if _MACRO_RE.search(text):
         found.add("MACRO")
