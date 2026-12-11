@@ -283,3 +283,34 @@ Pierdut: modificarea de antet de la 03:2x (înlocuită oricum de logo-ul lui Cos
 - **Executantul de lucrări** (`pariuai/company/lucrari.py`, `lucrari-1`): aplicația rulează singură lucrările puse într-un dosar (instalări de medii, descărcări de modele, probe pe placa video), una câte una, cu prioritate scăzută, jurnal, limită de timp și oprire sub 20 GB liberi pe D:. Test `test_comp_08.py`: 11/11 în cloud; testele vecine (comp_07, v19, radar_17, nav_01) trec. Trimis supraveghetorului la 05:24; urmează testele complete pe Windows.
 - **Coada mandatului 07**: mediul de text → MiniLM (revizie fixată, sume de control, viteză pe 2.000 de titluri reale, testul negației, comparația cu gruparea actuală — „provizoriu” fără lotul de 200 de perechi) → mediul Kronos (PyTorch 2.3.1+cu118, compatibil cu driverul 462.96 și placa Maxwell) → proba Kronos-small procesor vs placă.
 - Influența asupra ordinelor rămâne zero. Fără bani reali, fără chei, fără schimbarea limitelor.
+
+
+## 11.12.2026 05:47 — Primele lucrări rulate singure pe stație (build 3ca59d24aa19, „merge bine” 05:46:19)
+- `m07_01_mediu_text`: cod 0, 3,0 min (env_text: onnxruntime 1.20.1, tokenizers 0.21.0, huggingface_hub 0.27.0, numpy 1.26.4, psutil).
+- `m07_02_minilm`: cod 0, 2,0 min. Model `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`, revizia `e8f8c211226b894fcb81acc59f3b34ba3efd5f42`, licență apache-2.0, sume sha256 în `manifest_modele.json`. Dispozitiv real: procesorul Xeon E5-1650 v4, onnxruntime, 4 fire.
+  - Viteză: 2.000 de titluri reale în 17,5 s = **114 titluri/s**; încărcare 0,84 s; RAM ≈ 992 MB.
+  - Testul negației (perechi construite, nu lotul independent): perechile „aceeași știre” au similaritatea minimă 0,743, iar perechile cu negație au maximum 0,939 („Binance lists” / „to delist”); „SEC approves” / „SEC rejects” = 0,870, aproape egal cu o parafrază reală (0,871). **Similaritatea singură NU separă negațiile** — MiniLM poate grupa, dar starea (aprobat/respins/amânat) trebuie dată de extragerea faptului (Qwen) sau de o regulă explicită.
+  - Comparația cu gruparea actuală (`stiri_poveste`, 2.000 de titluri, numai articole anterioare din 24 h, prag cos 0,80): amândouă unesc 257; numai regula 277; numai MiniLM 54; niciuna 1.412. Exemplele unite numai de MiniLM sunt parafraze reale (GameStop vinde 329 mil. $ BTC; ETF-urile BTC recuperează 632 mil. $). Statut: **provizoriu** (fără cele 200 de perechi etichetate independent).
+- Executantul trece la `lucrari-2` (paralel: cel mult o lucrare pe resursă, cel mult 3 simultan, dependențe „dupa”); trimis supraveghetorului la 05:47. În lucru: mediul Kronos (PyTorch 2.3.1+cu118). În coadă: proba Kronos pe placa video, Qwen3-4B (GGUF oficial, llama.cpp).
+- Influența asupra ordinelor: zero.
+
+
+## 11.12.2026 06:16 — Kronos-small pe placa video (mandatul 06 §1–2, 07 §2.2), rulat singur prin executant
+- Mediul `env_kronos` (`m07_03`, cod 0, 7 min): PyTorch **2.3.1+cu118** (nu cu124), cu driverul existent 462.96 neschimbat. Codul Kronos: arhiva GitHub la un commit fixat, sumă în manifest. Ponderi: NeoQuasar/Kronos-small și Kronos-Tokenizer-base, la reviziile HF fixate în `manifest_modele.json`.
+- Proba plăcii (dispozitiv real): Quadro M4000, capabilitate 5.2, CUDA disponibil, nicio eroare de kernel (rulează codul sm_50). Înmulțire de matrice 2048²: 27,6 ms pe placă față de 61,9 ms pe procesor.
+- Prima rulare pe placă a eșuat cu „cuda:0 and cpu”. Cauza e în Kronos: `RotaryPositionalEmbedding` păstrează cos/sin în cache pe dispozitivul primei rulări. Am golit cache-ul între dispozitive și am rulat din nou (`m07_04b`, cod 0).
+- Benchmark: 16 cele mai lichide piețe, context 400 de bare orare, orizont 6 bare, timpii includ pregătirea datelor (0,04–0,07 s).
+
+| Dispozitiv | Lot | Total | Pe piață | VRAM vârf |
+|---|---|---|---|---|
+| procesor, 4 fire | 1 | 27,1 s | 1,70 s | — |
+| placă | 1 | 2,87 s | 0,18 s (×9,5) | 150 MB |
+| placă | 2 | 2,49 s | 0,156 s | 163 MB |
+| placă | 4 | 1,98 s | 0,124 s | 188 MB |
+| placă | 8 | 1,85 s | 0,115 s (×14,8) | 238 MB |
+
+- Verdict viteză: placa e utilizabilă. Toate cele 16 piețe intră într-un ciclu în sub 2 s, cu VRAM sub 0,3 GB din 8 GB.
+- Verdict calitate: **neevaluat**. Sensul pe ultimele 6 bare a fost nimerit în 4–7 din 16 cazuri, cu o singură mostră. Nu e examen; examenul prospectiv cere momente noi.
+- `predict_batch` există. Influența asupra ordinelor rămâne zero.
+- Executantul `lucrari-2` (paralel pe resurse) a trecut toate testele pe Windows; instalat 06:06:19 (build fb06c818f422), în proba de 10 minute.
+- Qwen: `Qwen/Qwen3-4B-Instruct-2507-GGUF` nu există (401). Folosesc GGUF-ul oficial `Qwen/Qwen3-4B` Q4_K_M, cu suma verificată față de cea publicată, marcat substitut. Rulează pe llama.cpp b13146 (construcție oficială win-cpu-x64): încărcare 4,3 s, context 2048, 4 fire. Extragerea e în curs.

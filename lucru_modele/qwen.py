@@ -60,8 +60,26 @@ lc = MODELE / "llamacpp"
 exe = next(lc.rglob("llama-server.exe"), None) if lc.exists() else None
 if exe is None:
     H = {"User-Agent": "AITrading-ElectricWallTAI", "Accept": "application/vnd.github+json"}
-    rel = json.loads(urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases/latest", headers=H), timeout=60).read())
-    a = next(x for x in rel["assets"] if x["name"].endswith("bin-win-cpu-x64.zip"))
+    rels = json.loads(urllib.request.urlopen(urllib.request.Request("https://api.github.com/repos/ggml-org/llama.cpp/releases?per_page=10",
+                                                                    headers=H), timeout=60).read())
+    ALTE = ("cuda", "cudart", "vulkan", "sycl", "hip", "kompute", "opencl", "arm64", "rpc", "musa")
+
+    def _bun(n):
+        n = n.lower()
+        return n.endswith(".zip") and "win" in n and "x64" in n and ("cpu" in n or "avx2" in n) and not any(x in n for x in ALTE)
+    rel, a = None, None
+    for r_ in rels:
+        if r_.get("draft"):                             # versiunile llama.cpp sunt marcate „prerelease”: le acceptăm, versiunea e fixată în manifest
+            continue
+        c = sorted([x for x in r_.get("assets", []) if _bun(x["name"])], key=lambda x: ("cpu" not in x["name"].lower(), x["name"]))
+        if c:
+            rel, a = r_, c[0]
+            break
+    if a is None:
+        log("arhive găsite:", [x["name"] for r_ in rels[:2] for x in r_.get("assets", [])])
+        rezultat("qwen", {**R, "stare": "oprit", "motiv": "nicio arhivă llama.cpp pentru Windows x64 procesor în ultimele 10 versiuni"})
+        raise SystemExit(3)
+    log("llama.cpp", rel["tag_name"], a["name"])
     data = urllib.request.urlopen(urllib.request.Request(a["browser_download_url"], headers={"User-Agent": H["User-Agent"]}), timeout=600).read()
     import hashlib
     h = hashlib.sha256(data).hexdigest()

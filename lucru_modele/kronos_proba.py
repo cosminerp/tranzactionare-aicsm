@@ -84,7 +84,16 @@ def _cheama(f, **k):
         return f(**k)
 
 
+def _goleste_cache_rope():
+    """Kronos (model/module.py, RotaryPositionalEmbedding) ține cos/sin într-un cache pe dispozitivul primei rulări și îl
+    refolosește la aceeași lungime: după rularea pe procesor, rularea pe placă dădea „cuda:0 and cpu”. Golim cache-ul."""
+    for m in list(mdl.modules()) + list(tok.modules()):
+        if hasattr(m, "seq_len_cached"):
+            m.seq_len_cached, m.cos_cached, m.sin_cached = None, None, None
+
+
 def ruleaza(device, lot):
+    _goleste_cache_rope()
     torch.manual_seed(7)
     pred = KronosPredictor(mdl, tok, device=device, max_context=512)
     if device.startswith("cuda"):
