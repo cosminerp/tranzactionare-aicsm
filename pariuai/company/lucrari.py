@@ -8,7 +8,11 @@ greutăți și rula probe pe placa video fără nimeni la calculator, aplicația
   → in_lucru\\<id>.json + jurnal\\<id>.log → gata\\<id>.json (cu codul de ieșire, durata și ultimele rânduri din jurnal)
     sau respinse\\<id>.json (cu motivul).
 
-Reguli: o singură lucrare odată (o singură coadă pentru placa video și pentru descărcări); prioritate scăzută; procesul pornește
+Paralel (lucrari-2, 11.12 05:20, cerut de Cosmin: „și în paralel, și MiniLM, și Kronos, și Qwen”): fiecare lucrare are o
+„resursa” (implicit "cpu"; de ex. "text", "gpu", "llm", "instalare"); rulează cel mult O lucrare pe resursă și cel mult
+MAX_PARALEL lucrări în total. „dupa”: [id-uri] = lucrarea așteaptă ca acelea să fie gata cu cod 0; dacă una a eșuat sau a fost
+respinsă, e respinsă și ea (fără lanțuri care rulează pe medii lipsă).
+Reguli: prioritate scăzută; procesul pornește
 DETAȘAT, deci o repornire a aplicației nu-l oprește și nu-l dublează (starea e în fișiere, nu în memorie); nu pornește nimic dacă
 discul D are sub 20 GB liberi; o lucrare care depășește timpul e oprită și marcată. Nu atinge date\\, contul, cheile sau setările:
 lucrările rulează în afara proiectului, în D:\\AITrading_lucru."""
@@ -23,8 +27,9 @@ import threading
 import time
 from pathlib import Path
 
-VERSIUNE = "lucrari-1"
+VERSIUNE = "lucrari-2"
 REZERVA_GB = 20.0
+MAX_PARALEL = 3
 _lock = threading.Lock()
 _plock = threading.Lock()
 _fir = None
@@ -130,20 +135,27 @@ def _coada(rad: Path) -> list:
     return sorted(_d(rad, "coada").glob("*.json"), key=lambda p: (p.stat().st_mtime, p.name))
 
 
+def _resursa(j: dict) -> str:
+    r = str(j.get("resursa") or "cpu")
+    return r if r.replace("_", "").isalnum() else "cpu"
+
+
 def pas(rad: Path | None = None, acum: float | None = None) -> dict:
-    """Un pas: închide lucrarea terminată (sau expirată), apoi pornește următoarea din coadă. Idempotent; sigur la repornire."""
+    """Un pas: închide lucrările terminate (sau expirate), apoi pornește din coadă tot ce are resursa liberă și dependențele
+    gata — cel mult una pe resursă, cel mult MAX_PARALEL în total. Idempotent; sigur la repornire (starea e în fișiere)."""
     rad = rad or radacina()
     acum = time.time() if acum is None else acum
     with _lock:
         inl = _d(rad, "in_lucru")
-        curente = sorted(inl.glob("*.json"))
-        for f in curente:
+        ocupate = {}
+        for f in sorted(inl.glob("*.json")):
             j = _citeste(f)
             codf = f.with_suffix(".cod")
             terminat = codf.exists()
             expirat = acum - float(j.get("pornit_la", acum)) > 60 * float(j.get("timeout_min", 120))
             if not terminat and not expirat and _ruleaza(j.get("pid")):
-                return {"stare": "ocupat", "lucrare": j.get("id")}
+                ocupate[_resursa(j)] = j.get("id")
+                continue
             if not terminat and not expirat:
                 j["cod"], j["motiv"] = None, "procesul a dispărut fără cod de ieșire"
             elif terminat:
@@ -171,15 +183,30 @@ def pas(rad: Path | None = None, acum: float | None = None) -> dict:
             _scrie(_d(rad, "gata") / f.name, j)
             f.unlink(missing_ok=True)
             codf.unlink(missing_ok=True)
+        pornite = []
+        asteapta = None
         for f in _coada(rad):
             j = _citeste(f)
-            j.setdefault("id", f.stem)
-            if j["id"] != f.stem:
-                j["id"] = f.stem
+            j["id"] = f.stem
+            if (inl / f.name).exists():
+                continue                                # aceeași lucrare rulează deja: nu o pornim a doua oară
             if (_d(rad, "gata") / f.name).exists():
                 j["motiv"] = "există deja o lucrare terminată cu același id (fără dubluri)"
                 _scrie(_d(rad, "respinse") / f.name, j)
                 f.unlink(missing_ok=True)
+                continue
+            dupa = [str(x) for x in (j.get("dupa") or [])]
+            cazute = [d for d in dupa if (_d(rad, "respinse") / f"{d}.json").exists()
+                      or ((_d(rad, "gata") / f"{d}.json").exists() and _citeste(_d(rad, "gata") / f"{d}.json").get("cod") != 0)]
+            if cazute:
+                j["motiv"] = f"lucrarea de care depinde n-a reușit: {', '.join(cazute)}"
+                _scrie(_d(rad, "respinse") / f.name, j)
+                f.unlink(missing_ok=True)
+                continue
+            if any(not (_d(rad, "gata") / f"{d}.json").exists() for d in dupa):
+                continue                                # așteaptă dependențele; nu blochează restul cozii
+            res = _resursa(j)
+            if res in ocupate or len(ocupate) >= MAX_PARALEL:
                 continue
             cmd, motiv = valideaza(rad, j)
             if motiv:
@@ -189,13 +216,22 @@ def pas(rad: Path | None = None, acum: float | None = None) -> dict:
                 continue
             liber = _liber_gb(rad)
             if liber < REZERVA_GB:
-                return {"stare": "asteapta_disc", "liber_gb": round(liber, 1), "lucrare": j["id"]}
+                asteapta = {"stare": "asteapta_disc", "liber_gb": round(liber, 1), "lucrare": j["id"]}
+                break
             j["pornit_la"] = acum
+            j["resursa"] = res
             j["comanda"] = cmd
             j["pid"] = _porneste(rad, j, cmd)
             _scrie(inl / f.name, j)
             f.unlink(missing_ok=True)
-            return {"stare": "pornit", "lucrare": j["id"], "pid": j["pid"]}
+            ocupate[res] = j["id"]
+            pornite.append(j["id"])
+        if asteapta and not pornite:
+            return asteapta
+        if pornite:
+            return {"stare": "pornit", "lucrare": pornite[0], "lucrari": pornite, "ocupate": ocupate}
+        if ocupate:
+            return {"stare": "ocupat", "lucrare": next(iter(ocupate.values())), "ocupate": ocupate}
         return {"stare": "liber"}
 
 
@@ -228,4 +264,4 @@ def stare(rad: Path | None = None, n: int = 12) -> dict:
     for j in gata:
         j.pop("comanda", None)
     return {"versiune": VERSIUNE, "pornit": True, "dosar": str(rad), "liber_gb": round(_liber_gb(rad), 1), "rezerva_gb": REZERVA_GB,
-            "in_lucru": f("in_lucru"), "coada": f("coada"), "gata": gata, "respinse": f("respinse")}
+            "max_paralel": MAX_PARALEL, "in_lucru": f("in_lucru"), "coada": f("coada"), "gata": gata, "respinse": f("respinse")}

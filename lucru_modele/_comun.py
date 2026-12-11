@@ -26,7 +26,39 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
+class _Lacat:
+    """Lacăt între procese pentru manifest (lucrările rulează în paralel din 11.12 05:20)."""
+    def __init__(self, p: Path):
+        self.p = p
+
+    def __enter__(self):
+        t = time.time()
+        while True:
+            try:
+                self.fd = os.open(str(self.p), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+                return self
+            except FileExistsError:
+                if time.time() - t > 60:            # lacăt rămas de la un proces mort
+                    try:
+                        os.unlink(str(self.p))
+                    except OSError:
+                        pass
+                time.sleep(0.2)
+
+    def __exit__(self, *a):
+        os.close(self.fd)
+        try:
+            os.unlink(str(self.p))
+        except OSError:
+            pass
+
+
 def manifest_pune(cheie: str, valoare: dict):
+    with _Lacat(MANIFEST.with_suffix(".lacat")):
+        _manifest_pune(cheie, valoare)
+
+
+def _manifest_pune(cheie: str, valoare: dict):
     m = {}
     if MANIFEST.exists():
         try:
@@ -35,7 +67,7 @@ def manifest_pune(cheie: str, valoare: dict):
             m = {}
     valoare["scris_la"] = time.strftime("%Y-%m-%d %H:%M:%S")
     m[cheie] = valoare
-    tmp = MANIFEST.with_suffix(".tmp")
+    tmp = MANIFEST.with_suffix(f".{os.getpid()}.tmp")
     tmp.write_text(json.dumps(m, ensure_ascii=False, indent=1), encoding="utf-8")
     os.replace(tmp, MANIFEST)
 
