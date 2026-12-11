@@ -27,6 +27,20 @@ def correlations(candles: pd.DataFrame, symbols: list, bars: int = 300) -> pd.Da
     return np.log(piv).diff().corr(min_periods=50)
 
 
+def simbol_carte(k: str) -> str:
+    """Cheia din cartea de poziții → simbolul pieței (acoperirea „acoperire:BTC/USD:USD” e BTC)."""
+    return str(k).split(":", 1)[1] if str(k).startswith("acoperire:") else str(k)
+
+
+def corelatii_pentru_dimensionare(candles: pd.DataFrame, candidati, carte, bars: int = 300) -> pd.DataFrame:
+    """Mandatul 11 §3: matricea pentru TOȚI candidații care pot ajunge la dimensionare și TOATE expunerile din carte
+    (pozițiile aplicației, cele externe, acoperirile), cu aceleași lumânări de la momentul T. Înainte: primii 60 de
+    candidați în ordinea de dinaintea filtrării și sortării după E_net — un candidat de pe locul 61, corelat cu o poziție
+    vie, urca în clasament și trecea de controlul grupului fiindcă nu era în matrice."""
+    sim = list(dict.fromkeys([str(x) for x in candidati] + [simbol_carte(k) for k in carte]))
+    return correlations(candles, sim, bars)
+
+
 class RiskGate:
     def __init__(self, settings: dict, equity: float, day_start_equity: float, peak: float):
         self.s = settings
@@ -71,16 +85,31 @@ class RiskGate:
         trade_risk = min(self.equity * risk_pct, room)
         if trade_risk < self.equity * 0.001:
             return 0, "bugetul de risc al zilei e consumat"
-        # pariuri corelate = un singur pariu mare
-        if corr is not None and not corr.empty and symbol in corr.columns:
-            same_bet = 0.0
+        # pariuri corelate = un singur pariu mare. Mandatul 11 §3: controlul se face pentru ORICE candidat (nu numai când
+        # simbolul e în matrice). Corelația lipsă sau istoricul insuficient (sub 50 de bare comune): regula CONSERVATOARE
+        # explicită — o poziție pe aceeași latură se socotește în același grup, iar motivul refuzului o spune.
+        if corr is not None:
+            same_bet, necunoscute = 0.0, 0
             for s2, p in open_positions.items():
-                if s2 in corr.columns:
-                    c = corr.loc[symbol, s2]
-                    if (c > 0.7 and p["side"] == side) or (c < -0.7 and p["side"] != side):
-                        same_bet += p["risk_usd"]
+                r2 = float(p.get("risk_usd") or 0.0)
+                if r2 <= 0:
+                    continue
+                k2 = simbol_carte(s2)
+                c = None
+                if not corr.empty and symbol in corr.columns and k2 in corr.columns:
+                    c = corr.loc[symbol, k2]
+                if c is None or not np.isfinite(c):
+                    if p["side"] == side:
+                        same_bet += r2
+                        necunoscute += 1
+                    continue
+                if (c > 0.7 and p["side"] == side) or (c < -0.7 and p["side"] != side):
+                    same_bet += r2
             cluster_cap = self.equity * self.s["stop_zilnic_pct"] / 100.0 * 0.5  # un grup corelat: max jumătate din bugetul zilei
             if same_bet + trade_risk > cluster_cap:
+                if necunoscute:
+                    return 0, ("prea expus pe același tip de mișcare (corelație necunoscută sau istoric insuficient: "
+                               "tratată conservator ca pariu corelat)")
                 return 0, "prea expus pe același tip de mișcare (poziții corelate)"
         c = float(cost_frac) if (cost_frac is not None and cost_frac == cost_frac and cost_frac > 0) else 0.0
         notional_risk = trade_risk / (sd + min(c, COST_MAX))

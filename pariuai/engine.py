@@ -19,7 +19,7 @@ from .kronos_voice import KronosVoice
 from .laborator import Laborator
 from .universe import StudyUniverse
 from .news import NewsBrain
-from .risk import COST_MAX, RiskGate, correlations, market_leverage
+from .risk import COST_MAX, RiskGate, correlations, corelatii_pentru_dimensionare, market_leverage
 from .store import Store
 
 TF_MS = {"15m": 900_000, "30m": 1_800_000, "1h": 3_600_000, "4h": 14_400_000}
@@ -866,8 +866,51 @@ class Engine:
         return dict(self._kronos_cache)
 
     def trade(self, decided: pd.DataFrame, candles: pd.DataFrame, toate: pd.DataFrame | None = None):
+        """Mandatul 11 §1: fiecare ciclu de decizie se înregistrează cu prima cauză terminală a fiecărui simbol
+        (`pariuai/ciclu.py`): de ce s-a deschis sau nu fiecare piață, inclusiv ieșirile anticipate ale întregului ciclu."""
+        from .ciclu import Ciclu, cauza_refuz
+        cy = Ciclu(decided, "stire" if toate is not None else "bara", listate=len(self.markets or []),
+                   eligibile=len(toate) if toate is not None else len(decided))
+        self._ciclu = cy
+        self.funnel = {}                                 # niciun motiv din ciclul anterior nu trece drept curent
+        try:
+            return self._trade_impl(decided, candles, toate, cy)
+        finally:
+            try:
+                f = self.funnel or {}
+                if f.get("blocat"):
+                    cy.iesire_anticipata(f["blocat"])
+                if f.get("invatare_simbol"):
+                    cy.deschis_invatare(f["invatare_simbol"])
+                for sym, mot in (f.get("invatare_refuzuri") or {}).items():
+                    cy.marcheaza([sym], cauza_refuz(mot), {"motiv_invatare": mot})
+                b = self.broker
+                book = {**self.external, **self._hedge_book(), **b.positions}
+                inv = sum(1 for p in b.positions.values() if str(p.get("why") or "").startswith(ETICHETA_INVATARE))
+                try:
+                    gate = self._risk_gate()
+                    buget = gate.equity * float(self.s["stop_zilnic_pct"]) / 100.0
+                    risc = float(sum(float(p.get("risk_usd") or 0) for p in book.values()))
+                except Exception:
+                    buget, risc = None, None
+                ks = (self._cache or {}).get("ks") if isinstance(getattr(self, "_cache", None), dict) else None
+                cy.salveaza(self.store, {
+                    "pozitii": {"aplicatie": len(b.positions), "din_care_invatare": inv, "normale": len(b.positions) - inv,
+                                "externe": len(self.external), "acoperiri": len(getattr(b, "hedges", {}) or {}),
+                                "populatie_risk_size": sum(1 for k in book if not str(k).startswith("acoperire:")),
+                                "plafon": int(self.s.get("max_pozitii", 0)),
+                                "nota": "risk.size numără pozițiile aplicației ȘI pe cele externe (fără acoperiri); cardul vechi numără numai aplicația"},
+                    "risc": {"folosit_usd": None if risc is None else round(risc, 2), "buget_zi_usd": None if buget is None else round(buget, 2)},
+                    "kronos": {"semnale": None if ks is None else len(ks), "proaspete": None,
+                               "nota": "vârsta predicțiilor Kronos nu e încă măsurată în motor (mandatul 11 §2): necunoscut, nu zero"},
+                    "palnie": {k: v for k, v in f.items() if isinstance(v, (int, float, str)) or k == "refuzate_de_risc"}})
+            except Exception as ex:                      # contorul nu are voie să oprească tranzacționarea
+                self.store.log(f"Ciclul de decizie nu a putut fi înregistrat: {ex}", "warn")
+
+    def _trade_impl(self, decided: pd.DataFrame, candles: pd.DataFrame, toate: pd.DataFrame | None, cy):
         """`toate`: toate piețele decise, când `decided` e doar o parte (calea rapidă la știri). Ieșirile și intrările
         peste prag folosesc `decided`, ca până acum; intrarea de învățare (U1) alege din `toate`."""
+        from .ciclu import cauza_refuz
         s = self.s
         b = self.broker
         thr = float(s["prag_semnal"])
@@ -927,16 +970,22 @@ class Engine:
         if self.state.get("anuntat_inghet"):
             self.state["anuntat_inghet"] = False; self._save_state()
         cands = decided[decided["semnal"].abs() >= thr]
+        cy.eliminate(decided["symbol"], cands["symbol"], "sub prag", {"prag": thr})
         f["peste_prag"] = len(cands)
+        c0 = cands
         cands = cands[cands["consens"] >= int(s.get("consens_min", 2))]
+        cy.eliminate(c0["symbol"], cands["symbol"], "fără consens")
         f["cu_consens"] = len(cands)
+        c0 = cands
         cands = cands[~cands["symbol"].isin(b.positions.keys())]
+        cy.eliminate(c0["symbol"], cands["symbol"], "poziție existentă")
         # câștigul așteptat trebuie să acopere de 2 ori costurile reale: comision dus-întors + spread
         # (numeric explicit: cu pandas 3 + pyarrow, o listă goală de simboluri ar rămâne de tip text și comparația ar cădea)
         cost = np.array([0.0010 + self.tickers.get(x, {}).get("spread", 0.0005) for x in cands["symbol"]], dtype=float)
+        c0 = cands
         cands = cands[cands["miscare_asteptata"].values >= float(s.get("cost_x", 2.0)) * cost]
+        cy.eliminate(c0["symbol"], cands["symbol"], "cost")
         f["acopera_costurile"] = len(cands)
-        corr = correlations(candles, list(cands["symbol"].head(60)) + list(b.positions.keys()))
         maxlev = {m["symbol"]: m["max_levier"] for m in self.markets}
         if cands.empty and not (s.get("piramidare", True) and b.positions):
             self._intrare_invatare(dec_invatare, candles, gate, maxlev, f)  # [AI] U1: nimic peste prag
@@ -955,7 +1004,9 @@ class Engine:
                              ora=pd.to_datetime(cands["ts"], unit="ms").dt.hour)
         cands = cands.assign(meta=self.meta.size_multiplier(cands) if len(cands) else [])
         f["respinse_de_meta"] = int((cands["meta"] == 0).sum())
+        c0 = cands
         cands = cands[cands["meta"] > 0]
+        cy.eliminate(c0["symbol"], cands["symbol"], "meta-model")
         # ordinea intrărilor = câștigul net așteptat (E_net, pb), nu tăria brută: când bugetul de risc nu ajunge pentru
         # toate, primele finanțate sunt cele care rămân cu cel mai mult după costuri (pe 7.12: top 10/bară după E_net
         # +21 pb net/poziție față de -46 pb după tărie, același număr de poziții). Nu elimină niciun candidat.
@@ -966,6 +1017,9 @@ class Engine:
         opened = 0
         refused = {}
         book = {**self.external, **self._hedge_book(), **b.positions}  # și pozițiile din afara aplicației contează la risc
+        # mandatul 11 §3: corelațiile DUPĂ filtrare și sortare, pentru toți candidații care pot ajunge la dimensionare și
+        # toată cartea (aplicație, externe, acoperiri); pozițiile deschise în aceeași bară sunt candidați, deci sunt în matrice
+        corr = corelatii_pentru_dimensionare(candles, list(cands["symbol"]), book)
         # piramidare (Turtles, Livermore): adaugă O DATĂ la o poziție câștigătoare deja protejată pe zero pierdere,
         # dacă AI-ul o susține în continuare. Niciodată la o poziție pe pierdere (Paul Tudor Jones: „nu medii pierderile”).
         f["adaugari"] = 0
@@ -1012,6 +1066,7 @@ class Engine:
                             r["vol24"], s["orizont_bare"], cost_frac=cf)
             if res[0] == 0:
                 refused[res[1]] = refused.get(res[1], 0) + 1
+                cy.marcheaza([sym], cauza_refuz(res[1]), {"motiv": res[1]})
                 continue
             units, lev, sd = res
             stop = px * (1 - side * sd)
@@ -1022,11 +1077,14 @@ class Engine:
                 risk_usd = units * px * (sd + cf)  # pierderea reală la stop (cu costul execuției), după plafoane
                 if b.open(sym, side, units, px, stop, lev, why, risk_usd, spread=self._spread(sym)):
                     opened += 1
+                    cy.marcheaza([sym], "deschis", {"risc_usd": round(float(risk_usd), 2), "levier": lev})
                     book = {**self.external, **self._hedge_book(), **b.positions}
                     self.say(f"Deschis {sym.split('/')[0]} {why} | levier {lev}x | risc {risk_usd:.2f} USD")
                 else:
                     refused["sub cantitatea minimă Kraken"] = refused.get("sub cantitatea minimă Kraken", 0) + 1
+                    cy.marcheaza([sym], "lot minim")
             except Exception as e:
+                cy.marcheaza([sym], "eroare de execuție", {"eroare": str(e)[:200]})
                 self.say(f"Ordin respins la {sym}: {e}", "error")
         f["deschise"] = opened
         f["refuzate_de_risc"] = refused
@@ -1138,12 +1196,13 @@ class Engine:
             for _, r in d.head(5).iterrows():  # dacă riscul o refuză (grup corelat), următoarea pe aceeași latură
                 sym = r["symbol"]
                 px = self.prices.get(sym) or r["c"]
-                corr = correlations(candles, [sym] + list(b.positions.keys()))
+                corr = corelatii_pentru_dimensionare(candles, [sym], book)
                 cf = self._cost_executie(r, sym)
                 res = gate.size(sym, px, r["atr_pct"], maxlev.get(sym, 50), book, corr, side, scale, r["vol24"],
                                 s["orizont_bare"], cost_frac=cf)
                 if res[0] == 0:
                     refuzate[res[1]] = refuzate.get(res[1], 0) + 1
+                    f.setdefault("invatare_refuzuri", {})[sym] = res[1]
                     continue
                 units, lev, sd = res
                 stop = px * (1 - side * sd)
@@ -1162,6 +1221,7 @@ class Engine:
                 risk_usd = units * px * (sd + cf)  # pierderea reală la stop: 25% din risc, cu costul execuției
                 if b.open(sym, side, units, px, stop, lev, why, risk_usd, spread=self._spread(sym)):
                     f["invatare"] = f"deschisă: {sym.split('/')[0]} {'LONG' if side > 0 else 'SHORT'}"
+                    f["invatare_simbol"] = sym
                     self.say(f"Deschis {sym.split('/')[0]} {why} | levier {lev}x | risc {risk_usd:.2f} USD")
                     if hedge:
                         try:

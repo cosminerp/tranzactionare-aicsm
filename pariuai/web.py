@@ -503,6 +503,34 @@ def create_app(engine) -> FastAPI:
         from .company import invatare
         return _safe(lambda: invatare.inregistrari_db(engine.store.path, tip, id))
 
+    @app.get("/api/ciclu")
+    def ciclu_ultimul(cale: str = "bara"):  # mandatul 11 §1: ultimul ciclu de decizie, cu prima cauză a fiecărui simbol
+        from . import ciclu
+        from .company import urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'cicluri'").fetchone() is None:
+                    return {"exista": False, "mesaj": "niciun ciclu înregistrat încă (primul după instalare)"}
+                return ciclu.ultimul(con, cale or None)
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/ciclu/lista")
+    def ciclu_lista(id: str, cauza: str = "", pagina: int = 0, pe_pagina: int = 50):
+        from . import ciclu
+        from .company import urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return ciclu.lista(con, id, cauza or None, max(0, int(pagina)), max(1, min(int(pe_pagina), 500)))
+            finally:
+                con.close()
+        return _safe(f)
+
     @app.get("/api/urmeaza/relatie")
     def urmeaza_relatie(sursa: str, sens: int, tinta: str, h: int):
         from .company import urmeaza

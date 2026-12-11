@@ -982,3 +982,63 @@ def genereaza_md(rezultat: dict = None) -> str:
     for nume, scop, sql, par in INTEROGARI:
         L += [f"### {nume}", "", scop + f" (parametri de exemplu: {list(par)})", "", "```sql", sql, "```", ""]
     return "\n".join(L).rstrip() + "\n"
+
+# ---------------- sesiunea principală: mandatele 09–11 (generația, învățarea, ciclul de decizie) ----------------
+TABELE.update({
+    "cicluri": _t(
+        "PRINCIPAL", "ciclu.Ciclu (din engine.trade)", "upsert", "ciclu_id",
+        "Un rând pe ciclu de decizie (mandatul 11 §1): bara, momentul, calea, câte piețe, ieșirea anticipată, rezumatul cauzelor.",
+        [('ciclu_id', 'text', 'ciclu id'), ('ts_bara', 'ms', 'ts bara'), ('scris_la', 'ms', 'scris la'), ('cale', 'text', 'cale'), ('analizate', 'nr', 'analizate'), ('listate', 'nr', 'listate'), ('eligibile', 'nr', 'eligibile'), ('iesire_anticipata', 'text', 'iesire anticipata'), ('rezumat', 'text', 'rezumat')]),
+    "ciclu_cauze": _t(
+        "PRINCIPAL", "ciclu.Ciclu (din engine.trade)", "upsert", "ciclu_id, symbol",
+        "Prima cauză terminală a fiecărui simbol în fiecare ciclu de decizie, cu celelalte filtre și valorile de la decizie.",
+        [('ciclu_id', 'text', 'ciclu id'), ('symbol', 'text', 'symbol'), ('ts_bara', 'ms', 'ts bara'), ('cauza', 'text', 'cauza'), ('alte', 'text', 'alte'), ('valori', 'text', 'valori')]),
+    "gen_candidati": _t(
+        "PRINCIPAL", "company.generatia.pas", "upsert", "cand_id",
+        "Candidații primei generații de specialiști (mandatul 09): ID, părinte, ipoteză, versiuni, semnătură stabilă, stare.",
+        [('cand_id', 'text', 'cand id'), ('familie', 'text', 'familie'), ('parinte', 'text', 'parinte'), ('generatie', 'nr', 'generatie'), ('ipoteza', 'text', 'ipoteza'), ('versiune_date', 'text', 'versiune date'), ('versiune_model', 'text', 'versiune model'), ('semnatura', 'text', 'semnatura'), ('resurse', 'text', 'resurse'), ('stare', 'text', 'stare'), ('cohorta', 'text', 'cohorta'), ('criteriu_respingere', 'text', 'criteriu respingere'), ('seed', 'nr', 'seed'), ('creat_la', 'ms', 'creat la'), ('stare_la', 'ms', 'stare la'), ('motiv', 'text', 'motiv')]),
+    "gen_locuri": _t(
+        "PRINCIPAL", "company.generatia.pas", "upsert", "loc",
+        "Locurile acordate de planificatorul unic al generației.",
+        [('loc', 'nr', 'loc'), ('cand_id', 'text', 'cand id'), ('acordat_la', 'ms', 'acordat la')]),
+    "gen_emisii": _t(
+        "PRINCIPAL", "company.generatia.pas", "upsert", "cand_id, cheie, symbol, h",
+        "Emisiile specialiștilor, scrise înainte de rezultat (o cheie = o instanță).",
+        [('cand_id', 'text', 'cand id'), ('cheie', 'text', 'cheie'), ('symbol', 'text', 'symbol'), ('h', 'nr', 'h'), ('ts_bara', 'ms', 'ts bara'), ('t_receptie', 'ms', 't receptie'), ('emis_la', 'ms', 'emis la'), ('provenienta', 'text', 'provenienta'), ('p', 'nr', 'p'), ('ref_r2', 'nr', 'ref r2'), ('ref_flux', 'nr', 'ref flux'), ('sens', 'nr', 'sens'), ('actiune', 'text', 'actiune'), ('cunoscut', 'text', 'cunoscut'), ('model_ts', 'ms', 'model ts')]),
+    "gen_rezultate": _t(
+        "PRINCIPAL", "company.generatia.pas", "upsert", "cand_id, cheie, symbol, h",
+        "Rezultatele mature ale emisiilor specialiștilor.",
+        [('cand_id', 'text', 'cand id'), ('cheie', 'text', 'cheie'), ('symbol', 'text', 'symbol'), ('h', 'nr', 'h'), ('matur_la', 'ms', 'matur la'), ('y', 'nr', 'y'), ('clasa', 'nr', 'clasa'), ('r_pb', 'nr', 'r pb'), ('net_pb', 'nr', 'net pb'), ('net_intarziat_pb', 'nr', 'net intarziat pb'), ('scris_la', 'ms', 'scris la')]),
+    "gen_modele": _t(
+        "PRINCIPAL", "company.generatia.pas", "upsert", "cand_id, h, antrenat_ts",
+        "Coeficienții specialiștilor, pe zi de antrenare (numai trecutul).",
+        [('cand_id', 'text', 'cand id'), ('h', 'nr', 'h'), ('antrenat_ts', 'ms', 'antrenat ts'), ('n', 'nr', 'n'), ('coef', 'text', 'coef'), ('scris_la', 'ms', 'scris la')]),
+    "gen_puls": _t(
+        "PRINCIPAL", "company.generatia.pas", "upsert", "cheie",
+        "Starea generației (puls, evaluare, duplicare, direcție inversă).",
+        [('cheie', 'text', 'cheie'), ('valoare', 'text', 'valoare'), ('scris_la', 'ms', 'scris la')]),
+    "pol_versiuni": _t(
+        "PRINCIPAL", "company.invatare.pas", "upsert", "pol_id",
+        "Versiunile politicii (campion / candidat / retras): parametri, date de antrenare, amprentă, cod, motiv (mandatul 10).",
+        [('pol_id', 'text', 'pol id'), ('rol', 'text', 'rol'), ('parinte', 'text', 'parinte'), ('creat_la', 'ms', 'creat la'), ('antrenat_pana', 'ms', 'antrenat pana'), ('n_date', 'nr', 'n date'), ('date_amprenta', 'text', 'date amprenta'), ('cod', 'text', 'cod'), ('amprenta', 'text', 'amprenta'), ('params', 'text', 'params'), ('motiv', 'text', 'motiv'), ('promovat_la', 'ms', 'promovat la'), ('retras_la', 'ms', 'retras la'), ('motiv_retragere', 'text', 'motiv retragere')]),
+    "pol_decizii": _t(
+        "PRINCIPAL", "company.invatare.pas", "upsert", "pol_id, cheie, symbol, h",
+        "Deciziile politicilor (CIO: o țintă; CRO: veto) pe fiecare oportunitate, înainte de rezultat.",
+        [('pol_id', 'text', 'pol id'), ('cheie', 'text', 'cheie'), ('symbol', 'text', 'symbol'), ('h', 'nr', 'h'), ('ts_bara', 'ms', 'ts bara'), ('emis_la', 'ms', 'emis la'), ('provenienta', 'text', 'provenienta'), ('p_miscare', 'nr', 'p miscare'), ('p_sus', 'nr', 'p sus'), ('prag_pb', 'nr', 'prag pb'), ('cost_pb', 'nr', 'cost pb'), ('avantaj_pb', 'nr', 'avantaj pb'), ('tinta', 'text', 'tinta'), ('marime', 'nr', 'marime'), ('veto', 'text', 'veto'), ('stiut', 'text', 'stiut'), ('ts_intrare', 'ms', 'ts intrare'), ('estimare', 'nr', 'estimare')]),
+    "pol_rezultate": _t(
+        "PRINCIPAL", "company.invatare.pas", "upsert", "pol_id, cheie, symbol, h",
+        "Rezultatele mature ale deciziilor politicilor (net după cost și funding, estimare marcată).",
+        [('pol_id', 'text', 'pol id'), ('cheie', 'text', 'cheie'), ('symbol', 'text', 'symbol'), ('h', 'nr', 'h'), ('matur_la', 'ms', 'matur la'), ('y_miscare', 'nr', 'y miscare'), ('y_sus', 'nr', 'y sus'), ('net_pb', 'nr', 'net pb'), ('net_usd', 'nr', 'net usd'), ('cost_usd', 'nr', 'cost usd'), ('funding_pb', 'nr', 'funding pb'), ('estimare', 'nr', 'estimare'), ('scris_la', 'ms', 'scris la')]),
+    "pol_lectii": _t(
+        "PRINCIPAL", "company.invatare.pas", "upsert", "lectie_id",
+        "Lecțiile formulate din valori mature (populație, zile, calibrare înainte/după, exemple contrare).",
+        [('lectie_id', 'text', 'lectie id'), ('creat_la', 'ms', 'creat la'), ('conditie', 'text', 'conditie'), ('populatie', 'nr', 'populatie'), ('zile', 'nr', 'zile'), ('surse_comune', 'text', 'surse comune'), ('p_medie', 'nr', 'p medie'), ('observat', 'nr', 'observat'), ('brier_inainte', 'nr', 'brier inainte'), ('brier_dupa', 'nr', 'brier dupa'), ('ajustare', 'nr', 'ajustare'), ('exemple_contrare', 'text', 'exemple contrare'), ('text', 'text', 'text'), ('pol_id', 'text', 'pol id')]),
+    "pol_incidente": _t(
+        "PRINCIPAL", "company.invatare.pas", "upsert", "inc_id",
+        "Incidentele de mentenanță (deschise / închise), cu marcajul „numai sesiunea de dezvoltare”.",
+        [('inc_id', 'text', 'inc id'), ('deschis_la', 'ms', 'deschis la'), ('tip', 'text', 'tip'), ('descriere', 'text', 'descriere'), ('piata', 'text', 'piata'), ('numai_dezvoltare', 'nr', 'numai dezvoltare'), ('stare', 'text', 'stare'), ('inchis_la', 'ms', 'inchis la'), ('rezolvare', 'text', 'rezolvare'), ('ultima_vedere', 'ms', 'ultima vedere')]),
+    "pol_puls": _t(
+        "PRINCIPAL", "company.invatare.pas", "upsert", "cheie",
+        "Starea învățării (puls, evaluarea pereche, raportul zilnic, reperul observației).",
+        [('cheie', 'text', 'cheie'), ('valoare', 'text', 'valoare'), ('scris_la', 'ms', 'scris la')]),
+})

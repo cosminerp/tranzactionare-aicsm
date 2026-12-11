@@ -319,6 +319,13 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div class="kpi"><small>AI-ul</small><b id="kAI">—</b><i id="kAI2"></i></div>
   </section>
 
+  <section class="card" id="secCiclu">
+    <h2>De ce s-a deschis sau nu — ultimul ciclu de decizie <span id="cyH" class="mut"></span></h2>
+    <div id="cyK" class="kpis" style="margin:4px 0"></div>
+    <div id="cyCauze" class="sm"></div>
+    <div id="cyLista" class="acdc" style="display:none"></div>
+  </section>
+
   <section id="jDet" class="card" tabindex="-1" hidden>
     <h2><span id="jTitlu"></span> <span id="jSub" class="mut"></span> <button id="jInapoi" type="button" class="icon" style="float:right">↑ Înapoi la card</button></h2>
     <p id="jReper"></p><div id="jPunte"></div><p id="jSurse"></p><p id="jRec"></p><p id="jStatus" role="status"></p>
@@ -2368,6 +2375,30 @@ async function auRec(tip,id){ const box=$('auDet'); box.style.display='block'; b
     box.innerHTML=`<div><b>Înregistrările sursă (${esc(tip)} ${esc(id)})</b> <a href="#" onclick="$('auDet').style.display='none';return false">închide</a></div><pre class="sm" style="white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto">${esc(JSON.stringify(r,null,1))}</pre>`;
   }catch(e){ box.textContent='Înregistrările nu pot fi citite.'; } }
 loadAuto(); setInterval(loadAuto, 120000);
+/* ---------- Ciclul de decizie (pariuai/ciclu.py, mandatul 11 §1; numai citire din /api/ciclu) ---------- */
+let CY=null;
+async function loadCiclu(){
+  try{ const C=await get('/api/ciclu'); CY=C;
+    if(!C.exista){ $('cyH').textContent='· '+(C.mesaj||'niciun ciclu încă'); return; }
+    const R=C.rezumat||{}, P=R.pozitii||{}, K=R.kronos||{}, Rs=R.risc||{}, pc=R.pe_cauza||{}, t=x=>x?acT(x):'—', nec=x=>x==null?'<span class="mut">necunoscut</span>':fmt(x,0);
+    $('cyH').innerHTML=`· bara ${t(C.ts_bara)} · decis la ${t(C.scris_la)} · ${C.cale==='stire'?'calea rapidă (știre)':'bara completă'}`+(C.iesire_anticipata?` · <span class="warn">ciclu oprit: ${esc(C.iesire_anticipata)}</span>`:'');
+    const card=(tit,val,sub,cauza)=>`<button type="button" class="kpi" onclick="cyArata(${cauza==null?'null':`'${cauza}'`})" title="Clic: lista completă, paginată, cu valorile și momentul"><small>${tit}</small><b>${val}</b><i>${sub}</i></button>`;
+    $('cyK').innerHTML=card('Piețe analizate din eligibile',`${nec(C.analizate)} / ${nec(C.eligibile)}`,`listate pe bursă: ${nec(C.listate)}`,null)+
+      card('Evaluări Kronos proaspete',nec(K.proaspete),`semnale în cache: ${nec(K.semnale)}`,null)+
+      card('Oportunități de studiu',nec(R.total),'toate simbolurile ciclului, nu doar primele 30',null)+
+      card('Poziții deschise din plafon',`${nec(P.aplicatie)} / ${nec(P.plafon)}`,`${nec(P.din_care_invatare)} învățare · ${nec(P.normale)} normale · ${nec(P.externe)} externe · ${nec(P.acoperiri)} acoperiri · risk.size numără ${nec(P.populatie_risk_size)}`,'deschis')+
+      card('Risc utilizat din buget',Rs.folosit_usd==null?'<span class="mut">necunoscut</span>':`${fmt(Rs.folosit_usd,0)} USD`,`buget zi ${Rs.buget_zi_usd==null?'necunoscut':fmt(Rs.buget_zi_usd,0)+' USD'}`,null);
+    $('cyCauze').innerHTML='Prima cauză terminală, câte un simbol o singură dată: '+Object.entries(pc).filter(([k,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<a href="#" onclick="cyArata('${k}');return false"><b>${v}</b> ${esc(k)}</a>`).join(' · ');
+  }catch(e){ console.error(e); $('cyH').textContent='· ciclul nu poate fi citit acum'; }
+}
+async function cyArata(cauza,pagina=0){ if(!CY||!CY.exista) return; const box=$('cyLista'); box.style.display='block';
+  const L=await get(`/api/ciclu/lista?id=${encodeURIComponent(CY.ciclu_id)}&cauza=${encodeURIComponent(cauza||'')}&pagina=${pagina}&pe_pagina=50`);
+  const np=Math.ceil(L.total/L.pe_pagina)||1;
+  box.innerHTML=`<div><b>${cauza?esc(cauza):'toate simbolurile'}</b>: ${L.total} · pagina ${L.pagina+1}/${np} `+
+    `${L.pagina>0?`<a href="#" onclick="cyArata(${cauza?`'${cauza}'`:'null'},${L.pagina-1});return false">‹ înapoi</a>`:''} ${L.pagina+1<np?`<a href="#" onclick="cyArata(${cauza?`'${cauza}'`:'null'},${L.pagina+1});return false">înainte ›</a>`:''} · <a href="#" onclick="$('cyLista').style.display='none';return false">închide</a></div>`+
+    `<table><tr><th>Piața</th><th>Prima cauză</th><th>Alte filtre</th><th>Valori la decizie</th></tr>${L.randuri.map(r=>`<tr><td><b>${ufS(r.simbol)}</b></td><td>${esc(r.cauza)}</td><td class="sm">${esc((r.alte||[]).join(', '))}</td>`+
+    `<td class="sm">${Object.entries(r.valori||{}).filter(([k,v])=>v!=null&&k!=='ts').map(([k,v])=>`${esc(k)} ${typeof v==='number'?fmt(v,k==='vol24'?0:3):esc(String(v))}`).join(' · ')}</td></tr>`).join('')}</table>`; }
+loadCiclu(); setInterval(loadCiclu, 60000);
 
 
 /* ---------- [RADAR] A7 partea a doua: lanțul unei decizii de birou (analiști → coordonator → CIO → CRO → rezultat), pe orice bară ----------
