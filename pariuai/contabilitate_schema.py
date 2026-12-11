@@ -311,6 +311,25 @@ TABELE = {
          ("ultima_reusita", "ms", "ultima reușită"), ("http", "nr", "codul HTTP"), ("eroare", "text", "ultima eroare"),
          ("itemi", "nr", "titluri în ultimul răspuns"), ("cea_mai_noua_pub", "ms", "cea mai nouă publicare"),
          ("ms", "nr", "durata cererii, milisecunde")]),
+    # [ȘTIRI] rularea 33 (mandatul 10 §2.1): descris de culoarul Știri, pentru C11
+    "surse_sanatate": _t(
+        "STIRI", "news.NewsBrain (stiri_sanatate, după fiecare ciclu de colectare)", "upsert", "cheie",
+        "Sănătatea fiecărei surse de știri: sănătoasă / fără noutăți / erori / blocată / retrasă, peste reporniri.",
+        [("cheie", "text", "cheia sursei (ca în surse_stiri)"), ("sursa", "text", "numele"),
+         ("tip", "text", "rss / yahoo / anunt_bursa / gdelt / bing"), ("activa", "0/1", "1 = în configurația de acum"),
+         ("interval_s", "nr", "intervalul de citire, secunde (rotația pentru GDELT / Bing)"),
+         ("stare", "text", "sanatoasa / fara_noutati / erori / blocata / retrasa / noua"), ("motiv", "text", "de ce"),
+         ("erori_consecutive", "nr", "erori la rând"), ("ultima_incercare", "ms", "ultima cerere"),
+         ("ultima_reusita", "ms", "ultima citire reușită (peste reporniri)"),
+         ("ultima_noua", "ms", "ultima citire cu un titlu nou pentru sursă"), ("noi_ultima", "nr", "titluri noi la ultima citire"),
+         ("noi_total", "nr", "titluri noi, cumulat"), ("citiri", "nr", "citiri, cumulat"),
+         ("cursor_pub", "ms", "cea mai nouă oră de publicare văzută"),
+         ("latenta_med_ms", "nr", "mediana (prima recepție − publicare) pe ultimele știri noi, milisecunde"),
+         ("latenta_n", "nr", "câte știri intră în mediană"), ("pauza_pana", "ms", "pauza progresivă după erori"),
+         ("goluri", "nr", "întreruperi după care niciun titlu nu se suprapune cu cursorul"),
+         ("gol_de", "ms", "începutul ultimului gol (cursorul)"), ("gol_pana", "ms", "cel mai vechi titlu după gol"),
+         ("eroare", "text", "ultima eroare"), ("actualizat", "ms", "ultima scriere"),
+         ("prima_observare", "ms", "prima apariție a cheii în registru")]),
     "migrari": _t(
         "STIRI", "news.NewsEngine (o singură dată)", "upsert", "nume", "Migrările de date făcute deja.",
         [("nume", "text", "numele migrării"), ("ts", "ms", "momentul")]),
@@ -1041,4 +1060,57 @@ TABELE.update({
         "PRINCIPAL", "company.invatare.pas", "upsert", "cheie",
         "Starea învățării (puls, evaluarea pereche, raportul zilnic, reperul observației).",
         [('cheie', 'text', 'cheie'), ('valoare', 'text', 'valoare'), ('scris_la', 'ms', 'scris la')]),
+    "cont_pereche": _t(
+        "CONT", "contabilitate_pereche.pas (din coordinator.pas, o dată pe oră)", "adaugă (INSERT OR IGNORE)", "ts",
+        "Conturile pereche ale politicilor (mandatul 10 §3, 08 §4, 05 §3): deciziile pol_decizii trecute prin regulile contului "
+        "firmei (positions.py) într-o bază în memorie — campion, campion duplicat, fără informație, candidat; tranzacții economice, "
+        "P&L pe zi, scăderea marcată la piață, costuri, funding reconciliat / nereconciliat, abțineri; din pereche-2 (r27): cascada "
+        "U3 brut → după cost → după întârziere (T + o bară) cu / fără informație, contul unic al abținerilor, zilele lipsă. SIMULARE, numai raport.",
+        [('ts', 'ms', 'ultima oră de cotații (spread_istoric) acoperită'), ('creat_la', 'ms', 'momentul scrierii'),
+         ('versiune', 'text', 'pereche-1 / pereche-2'), ('campion', 'text', 'pol_id campion'), ('candidat', 'text', 'pol_id candidat'),
+         ('durata_ms', 'nr', 'durata calculului'), ('raport', 'text', 'raportul JSON (provenienta → conturi, control_multiplicare, informatie, cascada, abtineri, punte, pereche, zile)')]),
+})
+
+# ---------------- [AI] M4 (mandatul 08 §2): registrul organizației — stările candidaților generației ----------------
+TABELE.update({
+    "organizatie_stari": _t(
+        "AI", "company.organizatie.pas (din coordinator.pas, o dată pe oră)", "upsert", "cand_id",
+        "Starea curentă a fiecărui candidat al generației (propus / in_coada / activ_umbra / in_evaluare / calificat_simulare / "
+        "suspendat / arhivat), calculată numai din gen_* și uf_evenimente; examenul pe zile prospective (h = 3), bootstrap + Holm.",
+        [('cand_id', 'text', 'candidatul (gen_candidati)'), ('stare', 'text', 'starea din 08 §2'), ('de_la', 'ms', 'momentul intrării în stare'),
+         ('motiv', 'text', 'motivul'), ('dovada', 'text', 'JSON: zile, condiții, intervale, Holm'), ('versiune', 'text', 'orgst-1'),
+         ('verificat_la', 'ms', 'ultima reverificare')]),
+    "organizatie_istoric": _t(
+        "AI", "company.organizatie.pas", "adaugă (INSERT OR IGNORE)", "cand_id, la",
+        "Istoricul append-only al schimbărilor de stare ale candidaților (o stare neschimbată nu se rescrie: fără dubluri la repornire).",
+        [('cand_id', 'text', 'candidatul'), ('la', 'ms', 'momentul schimbării'), ('stare', 'text', 'starea nouă'), ('din_stare', 'text', 'starea veche'),
+         ('motiv', 'text', 'motivul'), ('dovada', 'text', 'JSON'), ('versiune', 'text', 'orgst-1')]),
+    "organizatie_puls": _t(
+        "AI", "company.organizatie.pas", "upsert", "cheie",
+        "Fotografia ultimului pas al registrului organizației (câți candidați pe fiecare stare, schimbări, durata).",
+        [('cheie', 'text', 'cheie'), ('valoare', 'text', 'JSON'), ('scris_la', 'ms', 'scris la')]),
+})
+
+# ---------------- [AI] S4 (mandatul 06 §2): profilul rețelei care crește singură și backendurile calculelor dominante ----------------
+TABELE.update({
+    "neuronal_profil": _t(
+        "AI", "neuronal.pas (prin neuronal_backend.scrie_profil), la fiecare pas al rețelei orare / la minut", "upsert",
+        "retea, ts",
+        "Profilul pasului rețelei pe etape (citire, trăsături, filtru, pregătire, alegere, antrenare, IC, scriere): timpul de "
+        "ceas și timpul de procesor al firului (diferența = așteptare: GIL, procesor ocupat, disc), etapa dominantă.",
+        [('retea', 'text', 'ora / minut'), ('ts', 'ms', 'bara pasului'), ('scris_la', 'ms', 'scris la'),
+         ('secunde', 'nr', 'durata pasului'), ('etape', 'text', 'JSON: pe etapă ms, cpu_ms, n, asteptare_pct, pondere_pct'),
+         ('backend', 'text', 'backendul antrenării folosit'), ('ic_backend', 'text', 'vectorizat / pandas'),
+         ('randuri', 'nr', 'rânduri de antrenare'), ('neuroni', 'nr', 'neuroni'), ('fire', 'nr', 'fire Python active'),
+         ('versiune', 'text', 'nn-s4-1')]),
+    "neuronal_backend": _t(
+        "AI", "neuronal_backend.alege / scrie_probe (la 24 h pe sarcină)", "adaugă (cheie sarcină × backend × ts)",
+        "sarcina, backend, ts",
+        "Proba backendurilor antrenării pe aceleași loturi din aceeași copie a rețelei: ms pe lot, exemple/s, abaterea față "
+        "de referința numpy și toleranța declarată; activ = cel mai rapid care trece toleranța.",
+        [('sarcina', 'text', 'ora / minut'), ('backend', 'text', 'numpy / numpy_bucati / einsum / torch_cpu / torch_cuda'),
+         ('ts', 'ms', 'bara probei'), ('disponibil', '0/1', 'rulează în procesul aplicației'), ('motiv', 'text', 'de ce nu'),
+         ('ms_lot', 'nr', 'ms pe lot de 2.048'), ('ex_s', 'nr', 'exemple pe secundă'), ('abatere', 'nr', 'față de referință'),
+         ('toleranta', 'nr', 'declarată'), ('trecut', '0/1', 'abaterea ≤ toleranța'), ('activ', '0/1', 'ales'),
+         ('randuri', 'nr', 'rânduri ale sarcinii'), ('neuroni', 'nr', 'neuroni'), ('versiune', 'text', 'nn-s4-1')]),
 })

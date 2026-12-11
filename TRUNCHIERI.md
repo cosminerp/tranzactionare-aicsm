@@ -209,3 +209,25 @@ Pentru fiecare: **scop · beneficiar · ce populație exclude · starea după ma
 - `pariuai/company/invatare.py:677:            d = pd.read_sql("SELECT * FROM pol_incidente ORDER BY deschis_la DESC LIMIT 100", con)`
 - `pariuai/company/positions.py:181:        stop = {"atins": False, "eroare": repr(e)[:200]}`
 - `pariuai/company/positions.py:422:                out[-1]["stop_cont"] = {"eroare": repr(e)[:200]}`
+
+## Mandatul 12 §2 — clasificarea fiecărui plafon din 05–12
+Clase: **P** = limită de prezentare (afișaj) · **T** = capacitate tehnică măsurată · **S** = condiție statistică · **R** = regulă de risc.
+
+| Loc | Valoare | Clasă | Motiv / măsurătoare | Stare |
+|---|---|---|---|---|
+| Kronos `head(30)` (motor) | 30 | — | era arbitrar | **înlocuit** (M11): serviciul de pe placă ia toate piețele eligibile, rotație + poziții vii întâi; calea pe procesor rămâne la 30 numai ca alternativă |
+| Serviciul Kronos: lot / buget | 16 / 45 min | T | 0,115 s / piață pe placă (lot 8), VRAM ≤ 238 MB; deficitul se publică | păstrat |
+| Matricea de corelații | primii 60 | — | era arbitrar | **înlocuit** (M11 §3) |
+| `snapshot` oportunități | 30 | P | numai afișajul; lista completă e paginată | păstrat |
+| `max_pozitii` | 30 | R | limita proprietarului; plafonul nominal mai mare se testează în contul virtual C cu același risc agregat (M11 §4B) | neschimbat (proprietarul) |
+| Executant: `MAX_PARALEL` / o lucrare pe resursă | 3 / 1 | T | 4 nuclee, o placă video; rezerva de disc 20 GB | păstrat |
+| gen-1: locuri | 4 | T | durata pasului la 5 minute (58,9 s în restanță, 24,5 s după) | păstrat |
+| Academia: candidați activi pe analist | 2 | S | corecția Bonferroni pe numărul de încercări al analistului; mai mulți = prag mai sever | păstrat |
+| Academia: `min_zile_promovare` / examenul firmei | 14 zile | S | zile calendaristice independente, nu evaluări | păstrat |
+| Pilot „Cine urmează?” | birourile C01–C04 | S | calitatea datelor și sesiunile celorlalte familii încă neverificate | păstrat deliberat |
+| `influenta.MAX_BARE_PAS` / restanța | 48 bare / 7 zile | T | tranzacții scurte, motorul nu așteaptă după cercetare | păstrat |
+| `influenta.REGULI` (pas 0,25, ≥ 14 zile, Holm, regresie 7 zile) | — | S | criteriile prospective existente | păstrat |
+| `organizare.REGULI` (corelație 0,5 / 0,9, ≥ 24 bare utile, ≤ 6 membri) | — | S (6 membri = P) | complementaritate / duplicat | păstrat |
+| `recensamant` | fără plafon | — | toți cei 200 + catalogul extins; indicatorul de bază = cei 200 inițiali | — |
+| `INVATARE_VOLUM_MIN` / `SPREAD_MAX` | 250k USD / 1% | R | cost real de execuție | păstrat |
+| `influenta`/`receptie` liste în pagină | 400 / 40 / 20 | P | numai afișajul; API-ul are filtrul complet | păstrat |

@@ -51,7 +51,7 @@ def cere(url, params=None):
         return {"instruments": [{"symbol": "PF_IOTXUSD", "type": "flexible_futures", "contractSize": 1, "tickSize": 1e-6}]}
     if params["symbol"] == "PF_IOTXUSD":
         return {"rates": [{"timestamp": iso(T0 + k * 3_600_000), "fundingRate": -1.5e-5, "relativeFundingRate": -0.0040} for k in range(10)]}
-    if params["symbol"] == "PF_BTCUSD":
+    if params["symbol"] == "PF_XBTUSD":     # [CONT] S2: identificatorul oficial Kraken al bitcoinului (nu PF_BTCUSD)
         return {"rates": [{"timestamp": iso(T0 + k * 3_600_000), "fundingRate": 0.5, "relativeFundingRate": 0.00001} for k in range(10)]}
     raise RuntimeError("sursă limitată")
 

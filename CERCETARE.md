@@ -2731,3 +2731,110 @@ Test `tests/test_ai_34.py` (15 verificări; pică pe codul vechi: modulul lipse�
 - După „merge bine” al lui 7def5a108db9 (~03:09:25), re-stage `coordinator.py` și `urmeaza.py`. Dacă s-au schimbat, aplică cele două diff-uri peste versiunea nouă. Rulează toată suita (pornește `test_simulare` / `test_v16–19` primele, ca să se termine în timp), apoi încarcă cele 4 fișiere din `ai_gata\rularea42\`.
 - După instalare: `uf_puls.registru_erori` scris la prima bară, fără `acad_puls.eroare_registru_erori`. `/api/urmeaza` → `registru_erori.afirmatii` > 0.
 - M4, partea 2: semnătura stabilă a ipotezei și stările (propus → … → arhivat), pe `acad_trials` / `comp_trials`, fără tabele paralele.
+
+## 2026-12-11 08:11 — [AI] rularea 43: U5 (mandatul 05) — calendarul de sesiune al acțiunilor tokenizate, VERIFICAT pe date (13 simboluri, 44 de zile de bursă: volumul regulat / închis 3,7×, deschiderea potrivită în 8 din 9 săptămâni, Ziua Recunoștinței 0,29); SPCXX și OPENAIX ies din birourile crypto
+
+**Evaluarea rulării 42 (A):**
+- **Sarcina:** M4, partea 1 (registrul greșelilor mature) — FĂCUTĂ în cloud (799 de afirmații clasificate), dar NEÎNCĂRCATĂ de mine (garda: 7def5a108db9 în probă). Verdict: dusă la capăt ca cod, fără încărcare proprie.
+- **Execuția:** pachetul `ai_gata\rularea42` a fost preluat întocmai de sesiunea principală (mandatul 09 §A): încărcat la 04:46 UTC și respins de două ori (04:49:01, 05:16:31) pe `test_comp_08` (al sesiunii principale, nu al registrului), apoi **instalat în c38447627c51 la 06:26:03 UTC, cu toate testele Windows trecute**, în probă până la 06:36:03. Reprodus pe stație: 799 / 696 / 76 / 27 (exact). Suita mea completă nu se terminase în r42 (LightGBM lent în cloud).
+- **Concordanța:** M4 avansat (partea 1 din 3). Părțile 2–3 (semnătura stabilă, planificatorul cu 4 locuri și ≤ 2 descendenți, prima familie ACT / DIR / STI / EXE preînregistrată) le-a livrat sesiunea principală în `generatia.py` (gen-1, 09 §B). Nu le dublez.
+
+**Alegerea (B):** nicio reparație pe culoarul meu. M4: ce a rămas (stările „în evaluare / calificat pentru simulare / suspendat / arhivat”) e în `generatia.py`, care e al sesiunii principale (09: „culoarele nu dublează”). Următorul punct [AI] deschis, în ordinea planului: **U5** (mandatul 05), înaintea lui S4 (mandatul 06).
+
+**Constatare: de ce SPCXX era într-un birou crypto.**
+- `exchange.asset_class("SPCXX")` = „crypto”, pentru că „SPCX” nu e în `ECHITATI` (e un token pre-IPO, SpaceX). `registry.birou` nu avea o intrare explicită, deci cădea pe ramura implicită → **C04 („Altcoins”)**, adică în pilotul crypto al „Cine urmează?” (C01–C04). La fel OPENAIX (OpenAI). [LAB] le excludea deja din altcoins (`laborator.ALT_EXCLUSE`), iar [ȘTIRI] le scotea din Yahoo (`FARA_YAHOO`); registrul nu.
+- Pe date, SPCXX se tranzacționează după orele bursei americane, nu ca o monedă: volumul median (normalizat) e 2,67 pe barele regulate, 12,48 pe bara deschiderii, 0,47 pe barele închise din zilele de lucru și 0,32 în weekend. Corelația cu factorul comun crypto: 0,40; beta median pe 14 zile: 0,33.
+- În pilot (copia de la 06:10 UTC): SPCXX a fost sursa a 11 evenimente (10 în timpul sesiunii americane: 3 la deschidere, 4 în sesiunea regulată, 3 în cea extinsă; un singur eveniment sâmbătă), țintă în 3.519 prognoze și în 6 din cele 467 de relații active. OPENAIX nu intra (prea puține lumânări).
+
+**Schimbarea: U5, partea 1 — calendarul verificat și încadrarea corectă (`pariuai/sesiune.py`, nou, `ses-1`).**
+- Calendarul NYSE pe bara orară UTC: „deschidere” (bara care conține 9:30 ET), „regular” (9:30–16:00 ET; 13:00 în zilele cu închidere devreme), „extins” (4:00–9:30 și 16:00–20:00 ET; 13:00–17:00 după închiderea devreme), „inchis” (noaptea, weekend, sărbători). Ora de vară a SUA e calculată în cod (a doua duminică din martie / prima din noiembrie), fără `zoneinfo`: pe Windows ar cere pachetul tzdata. Sărbătorile și închiderile devreme 2025–2028 sunt luate din calendarul publicat de NYSE (verificat azi pe nyse.com).
+- `aplicabil(simbol)`: „bursa_sua” (token al unei acțiuni listate), „fara_bursa” (pre-IPO: SPCXX, OPENAIX, ANTHROPICX), None (restul).
+- `verifica(con, acum)`, numai pe lumânări închise până la `acum`, cu criteriile fixate în cod înainte de rezultat: (1) volumul pe barele regulate ≥ 2× cel de pe barele închise din zilele de lucru; (2) bara deschiderii calculată de calendar e ora cu volumul maxim în ≥ 80% din săptămâni și în majoritatea săptămânilor fiecărui regim de oră; (3) într-o sărbătoare, barele care ar fi fost regulate au ≤ 0,5× volumul regulat obișnuit. Minimum 5 simboluri și 10 zile de bursă.
+- `company/registry.py`: `PRE_IPO = {SPCXX: E04 „Industrie”, OPENAIX: E01 „AI și semiconductori”, ANTHROPICX: E01}`. Asta e singura schimbare care atinge alt cod decât registrul și pagina. `exchange.asset_class` NU se schimbă: intrările creierului (clasa_cod) rămân identice.
+- `company/coordinator.py`: un apel `sesiune.pas` cu try propriu, după registrul greșelilor (o dată la 6 h; eroarea merge în `acad_puls.eroare_sesiune`). Fotografia se scrie în `uf_puls.sesiune_calendar`. `company/urmeaza.py`: `sumar` (deci `/api/urmeaza`) are câmpul `sesiune`, iar nota spune unde sunt tokenurile pre-IPO. `REGULI` din `urmeaza-1` rămân neschimbate.
+
+**Cifra (copia de la 06:10 UTC, fereastra 60 de zile):**
+- Calendarul: **neverificat (nu exista) → VERIFICAT** pe 13 tokenuri (AAPLX, AMZNX, COINX, CRCLX, GLDX, GOOGLX, HOODX, METAX, MSTRX, NVDAX, QQQX, SPYX, TSLAX) și 44 de zile de bursă:
+
+| starea barei | bare | volum median (× mediana simbolului) | interval median (pb) |
+|---|---|---|---|
+| deschidere | 559 | 8,38 | 177,2 |
+| regular | 3.315 | 2,25 | 68,1 |
+| extins | 5.031 | 2,02 | 43,6 |
+| închis | 9.815 | 0,46 | 24,6 |
+| weekend | 5.005 | 0,34 | — |
+
+  - (1) regular / închis în zilele de lucru: **3,7×** (AUC 0,689; pragul 2×);
+  - (2) deschiderea: **8 din 9 săptămâni** (vara, EDT: 3 din 3 la 13:00 UTC; iarna, EST: 5 din 6 la 14:00 UTC). Săptămâna nepotrivită (ISO 47, 16–20.11) are maximul la 21:00 UTC, după închidere, probabil din rezultatele NVIDIA;
+  - (3) Ziua Recunoștinței (26.11): **0,285×** volumul regulat obișnuit (pragul 0,5).
+- **Încercare picată (placebo, cum era de așteptat):** un calendar fără ora de vară (mereu UTC−5) potrivește doar **5 din 9 săptămâni (0,556)** → „neverificat”. Prima formă a criteriului 2 (un singur maxim pe regim) NU îl prindea, fiindcă un calendar fără vară pune toate zilele în „iarnă”. Am trecut la criteriul pe săptămâni înainte de încărcare.
+- Încadrarea: tokenuri de acțiuni în birouri crypto **2 → 0** (SPCXX, OPENAIX). Universul-pilot al „Cine urmează?” are **151 → 150** de piețe. Pe 14 zile, factorul comun se mută în medie cu 0,66 pb (maximum 5,07 pb), iar 21 din ~1.280 de marcaje de șoc (1,6%) se schimbă.
+- Firma: biroul C04 propune tot 2 LONG + 2 SHORT (din 62 de instrumente în loc de 64), deci numărul de idei nu scade. SPCXX apare în 10 din 372 de oportunități C04 și are **0 execuții** în `pm_executii`. E01 (NVDAX + OPENAIX) și E04 (SPCXX) rămân „research_only” (sub 3 instrumente).
+- `verifica` durează ~1 s; `pas` recalculează cel mult o dată la 6 ore.
+- Nu schimbă nicio decizie, prognoză scrisă, tranzacție, poziție de studiu, mărime, limită sau setare. Influența asupra ordinelor: zero.
+
+**Teste:**
+- `tests/test_ai_38.py` (nou, 4 verificări): (1) calendarul pe date cunoscute (trecerile la ora de vară 2026, bara deschiderii vara / iarna, sesiunea extinsă, 26.11 închis, 27.11 cu închidere la 13:00 ET, weekend, Vinerea Mare 2027); (2) SPCXX / OPENAIX în birouri E, nu în pilot, plus `urmeaza.Piata` reală pe o bază sintetică (SPCXX nu intră); (3) verificarea pe adevăr cunoscut: volumul după calendar → „verificat”, volum uniform → pică (1), calendar fără ora de vară → pică (2), lumânarea din viitor nu contează; (4) o singură fotografie în `uf_puls`, recalculare după ≥ 6 h, câmpul din `urmeaza.sumar`, intrarea reală `coordinator.pas` fără `eroare_sesiune`.
+- Pe codul vechi pică („cannot import name 'sesiune'”; acolo `registry.birou('SPCXX')` = C04). Pe cel nou trece (~1 s).
+- Suita completă, aici, pe c38447627c51 + schimbare (cp1252, `OMP_NUM_THREADS=1`, pandas 3.0.5, Python 3.13): **157/157 de fișiere `test_*.py` trecute, 0 picate.** `test_v17` a depășit întâi limita mea de 40 de minute (rc 124, cu toate verificările până acolo trecute; 3 antrenări LightGBM de ~20 de minute fiecare pe 2 procesoare încărcate), apoi a trecut la reluare în 565 s. Pe parcurs, baza a avansat cu 1387480d2641 (`engine.py`, `generatia.py`, `test_inv_01.py`) și baff3b85607c (`invatare.py`, `test_inv_01.py`, `index.html`) ale sesiunii principale. Le-am adus în directorul de lucru și am rulat din nou `test_inv_01`, `test_gen_01`, `test_nav_01`, `test_ai_37` și `test_ai_38`: toate trec. Durate lungi: `test_v18` 2.339 s, `test_ai_03` 1.203 s, `test_simulare` 1.077 s, `test_ai_04` 911 s.
+
+**Contul principal (cerut la fiecare rulare), copia de la 06:10 UTC:**
+- 24 h: **23 de intrări** (12 LONG / 11 SHORT), toate în simulare. Închise: 23, dintre care 13 pe plus, **−46,87 USD** (LONG −158,81, SHORT +111,94). Ieșiri: 14 la timp, 3 la stop.
+- 7 zile: 63 de intrări. Deschise: RAY L, XMR L, ETH S, IOTX L, SUI S, POL L.
+
+**Încărcarea:** **ÎNCĂRCAT la 08:10:45 UTC (10:10 ora României)**, la ~35 s după „merge bine” al 89a5ffbe5384 (08:10:11), fără probă și fără „Cod nou detectat” deschis. Am așteptat garda de la 07:41 UTC în pași de ≤ 5 minute, în limita de 30 de minute; între timp au trecut trei cicluri ale altor culoare: 1387480d2641, baff3b85607c, 89a5ffbe5384. 5 fișiere, 0 respinse: `sesiune.py` și `test_ai_38.py` (noi); `registry.py`, `coordinator.py`, `urmeaza.py` (cu expectedMtimeMs pe bazele neschimbate). Pe baza 89a5ffbe5384 am rulat, înainte de încărcare, suitele noi ale ciclului (`test_capacitate_01`, `test_ciclu_01`, `test_corelatie_61`, `test_kronos_svc`, `test_stiri_26/29`) și pe cele care ating codul schimbat: 17/17; apoi `test_simulare`, `test_ai` și `test_audit`: 3/3. Verificarea instalării e mai jos.
+
+**Pentru rularea 44:**
+- După instalare: `uf_puls.sesiune_calendar` scris pe stație („verificat”, fără `acad_puls.eroare_sesiune`); `/api/urmeaza` → `sesiune`; `uf_evenimente.n_universe` = 150 pentru evenimentele noi.
+- U5, partea 2 (familia acțiunilor în pilot) cere `urmeaza-2`, adică o versiune nouă a regulilor, nu o schimbare în `urmeaza-1`. Conținutul: factor comun separat pe familie (crypto / acțiuni); șocurile și țintele acțiunilor numai pe barele „regular”, iar bara „deschidere” ca gol de peste noapte; evenimentele marcate cu familia. Înainte de cod: acordul [LAB] (setul preînregistrat al U1 nu trebuie să se amestece) și al sesiunii principale (gen-1 folosește aceleași fotografii).
+- Apoi S4 (`neuronal.py`: profil, backend candidat).
+
+**Rularea 43, verificare (08:40 UTC):** af14f41c8b8b a fost detectat la 08:10:56. Conține 89a5ffbe5384, [AI] r43 și o actualizare a altui culoar scrisă la 08:10:33 (`stiri_sanatate.py`, `contabilitate_schema.py`). **Instalat la 08:29:35 UTC cu toate testele Windows trecute** (inclusiv `test_ai_38`), **„merge bine” la 08:39:40**: e noua versiune bună. 0 respingeri.
+- Fotografia `uf_puls.sesiune_calendar` se scrie la primul `coordinator.pas` după repornire, adică la bara de 09:00 UTC, după fereastra mea de verificare. O verifică rularea 44: „verificat”, fără `acad_puls.eroare_sesiune`, iar `/api/urmeaza` → `sesiune`.
+- `memorie.db` a trecut de 400 MB, limita de copiere prin punte (la 06:10 avea 418.004.992 B și încă se putea copia). De acum, verificările pe bază se fac prin executantul de lucrări (`D:\AITrading_lucru`) sau prin API.
+
+## 2026-12-11 12:11 — [AI] rularea 44: M4 (mandatul 08 §2), partea a doua — cele 7 stări ale candidaților generației (propus → în coadă → activ în umbră → în evaluare → calificat pentru simulare → suspendat → arhivat), cu examenul pe zile prospective; gata și testat pe 793e07fd0589, NEÎNCĂRCAT (garda: 3 cicluri ale altor culoare în fereastra mea de 30 de minute)
+
+**Evaluarea rulării 43 (A):**
+- **Sarcina:** U5, partea 1 (calendarul de sesiune + SPCXX scos din biroul crypto) — făcută și încărcată (1/1).
+- **Execuția:** af14f41c8b8b instalat la 08:29:35 UTC cu toate testele Windows, „merge bine” la 08:39:40, 0 respingeri. Pe stație (`/api/urmeaza` → `sesiune`, as_of 09:04 UTC): verdict „verificat”, regular / închis **3,61×** (cloud 3,7×), AUC 0,687, deschiderea **8/9** săptămâni, 26.11 **0,286×** — aceleași cifre ca în cloud. Universul-pilot pe evenimentele noi: **151 → 149** (barele 08:00 și 09:00 UTC; până la 06:00 UTC, 151). SPCXX ca sursă: 2 evenimente în reluarea din 10.12 → **0** după instalare. Așteptam 150: a doua piață lipsă nu e SPCXX (probabil fără lumânări la bara aceea) — de verificat.
+- **Concordanța:** U5 (05) avansat, partea 1 din 2. Partea 2 (`urmeaza-2`) cere acordul [LAB] și al sesiunii principale; niciun răspuns ([LAB] nu a mai scris în jurnal de la 10.12 22:45).
+
+**Alegerea (B):** nicio reparație. Primul punct [AI] deschis din 07–08 e M4. Partea rămasă (stările) o lăsasem sesiunii principale, pentru că starea operativă e în `generatia.py`; dar culoarul meu are explicit modulele registrului organizației (`company/organizatie*.py`). Le-am făcut acolo, numai citire pe `gen_*`, fără să ating `generatia.py` sau planificatorul. Marcat „ÎN LUCRU” în PLAN la începutul rulării.
+
+**Constatare (înainte):**
+- `gen_candidati.stare` are trei valori: `propus`, `activ_umbra`, `indisponibil` — **2 din cele 7 stări minime** din 08 §2. Pe stație: G1-ACT / DIR / EXE / STI „activ_umbra” de la 07:05, G1-STI-QWEN „indisponibil”. Nicio regulă nu califică, nu suspendă și nu arhivează un candidat după criteriul lui preînregistrat; `radar_arbore` așteaptă deja „in_coada” / „suspendat”, dar nimic nu le produce.
+- Evaluarea prospectivă de pe stație (12:02 UTC, o singură zi, h = 3): G1-ACT Brier 0,199 / R1 0,2133 (n 285); G1-DIR 0,2412 / flux 0,2653 (n 179); G1-STI 0,2649 / R1 0,2662 (n 23); G1-EXE 0 rezultate mature.
+
+**Schimbarea: `pariuai/company/organizatie.py` (nou, `orgst-1`).**
+- Stările: `propus` (loc liber și cotă pe părinte), `in_coada` (4/4 locuri, ≥ 2 descendenți pe părinte sau serviciu nevalidat — Qwen), `activ_umbra` (are loc, niciun rezultat matur prospectiv pe h = 3), `in_evaluare`, `calificat_simulare`, `suspendat`, `arhivat` (suspendat ≥ 14 zile; terminal; rezultatele rămân în `gen_*`, decizia revine la părinte).
+- Examenul: criteriul scris în gen-1 ÎNAINTE de rezultate, tradus în măsurători, numai pe emiterile `shadow_prospectiv`, orizontul preînregistrat h = 3, pe blocuri de zile; valoarea zilnică = Brier(reper) − Brier(candidat) sau netul propunerilor; bootstrap pe zile (2.000, seed 7); Holm peste candidați. Respingerea (suspendat) = criteriul punctual, exact cum e scris, pe ≥ 10 zile; calificarea = toate condițiile cu limita inferioară Holm > 0. Condițiile pe familie: ACT față de R1 (+ R2 și excluderea: neevaluabile aici); DIR față de flux + netul propunerilor; STI față de R1 al știrilor; EXE față de frecvența obișnuită (numai rezultatele mature dinaintea zilei) + filtrarea netului (neevaluabilă aici). Suspendat și „are loc, dar nu emite de 48 h deși există evenimente”.
+- Fără viitor: intră numai rezultatele cu `scris_la` ≤ momentul calculului.
+- Scrie numai în tabelele lui: `organizatie_stari` (starea curentă), `organizatie_istoric` (append-only; o stare neschimbată nu se rescrie, deci repornirea nu creează dubluri), `organizatie_puls`. Descrise în `contabilitate_schema.py` (C11).
+- Apelat din `coordinator.pas`, după `generatia.pas`, cu `try` propriu (eroarea în `acad_puls.eroare_organizatie`), cel mult o dată pe oră. Ruta `/api/organizatie` (starea calculată acum, istoricul, ultimul pas) și `/api/organizatie?reluare=1` (aceleași reguli pe emiterile din reluare: verificarea mecanismului, nu dovadă, nu se scrie nimic).
+- Calificarea NU dă influență: ponderea în politica simulată o acordă numai `company/influenta.py` (12 §3). Influența asupra ordinelor: zero.
+
+**Cifra:**
+- Stări minime acoperite: **2/7 → 7/7**; candidați cu stare de ciclu de viață: **0 → 5/5**.
+- Pe adevăr cunoscut (testul nou): G1-STI mai bun decât R1 pe 12 zile → **calificat** (limita inferioară Holm > 0); G1-DIR mai slab decât fluxul pe 12 zile → **suspendat**, după 14 zile → **arhivat** (rămâne arhivat); G1-EXE cu 3 zile → în evaluare (cel mai devreme examen = +7 zile); un candidat nou fără loc → în coadă (4/4), cu loc liber → propus; candidat cu loc care nu emite 48 h → suspendat; rândurile scrise după `acum` nu intră; „repornirea” adaugă 0 rânduri în istoric; amprenta `gen_*` identică înainte / după.
+- Pe stație, după datele de la 12:02 UTC, starea calculată ar fi: ACT, DIR, STI **în evaluare** (1/10 zile), EXE **activ în umbră**, Qwen **în coadă**. Primul examen decisiv: cel mai devreme ~20.12.
+- **Găsit (pentru sesiunea principală):** cu ce scrie gen-1 în `gen_emisii` / `gen_rezultate`, **G1-ACT și G1-EXE nu pot fi calificați niciodată** după propriul criteriu preînregistrat: ACT cere și R2 pe fiecare emitere și comparația prin excludere (09 C); EXE cere netul afirmațiilor neexecutate. Vor rămâne „în evaluare” cu motivul scris. Pot fi doar suspendați (dacă pică partea măsurabilă). Propunere: `ref_r2` real (R2) separat de R1 și netul pe toate afirmațiile în `gen_rezultate`.
+
+**Încercări picate (le notez cu cifra lor):**
+1. **Suita în paralel cu `OMP_NUM_THREADS=1`** (cum am făcut în r42 / r43): `test_v16` 2.771 s, `test_v17` > 3.000 s (apoi 1.439 s), `test_v19` 2.963 s, `test_simulare` 1.769 s. **Pe rând, fără limita de fire:** 25,1 / 24,6 / 16,5 / 39,8 s; toată suita (172 de fișiere) în **927 s**. LightGBM (220 de arbori, 60.000 × 40): 20,3 s cu un fir, 5,5 s fără limită. Asta m-a costat ~2 ore și fereastra de încărcare. Lecția e trecută în AUDIT pentru toate culoarele.
+2. Prima formă trecea un candidat fără loc, cu starea gen-1 „activ_umbra”, în „propus”; testul a prins-o → acum „în coadă (fără loc acordat)”.
+
+**Teste:** `tests/test_ai_39.py` (nou, 4 verificări) pică pe codul vechi („cannot import name 'organizatie'”) și trece pe cel nou (0,7 s). Suita completă, cp1252: **171/171** pe 93e27d2bae37 + pachet; **172/172** pe 9e3750dcfc07 + pachet (927 s); **173/173** pe 0d60680b85f9 + pachet; **176/176** pe 793e07fd0589 + pachet (1.026 s) (`web.py` și `contabilitate_schema.py` s-au schimbat între timp; diff-urile mele aplicate peste).
+
+**Contul principal (cerut la fiecare rulare), `/api/tranzactii` la 10:21 UTC:**
+- 24 h: **24 de intrări** (12 LONG / 12 SHORT), toate de învățare. Închise 23, dintre care 13 pe plus, **−60,96 USD** (LONG −150,81, SHORT +89,85). Ieșiri: 18 la timp, 5 la stop. Deschise: ETH S, GLDX L, NVDAX S, RAY L, POL L, SUI S.
+- Vocile pe tranzacțiile judecate: revenire / ml / ansamblu 21/27, maeștri 20/26, relații 19/25, trend 15/21, istoric 6/27, știri 6/7.
+
+**Încărcarea: NU (garda), pachetul e în `ai_gata\rularea44\`.**
+- Suita a trecut la 13:15 UTC. Garda: [RADAR] 0d60680b85f9 la teste de la 13:09:29 („merge bine” 13:41:23); [CONT] r27 + sesiunea principală au încărcat la 13:41:55–13:42 (ciclul 793e07fd0589, la teste de la 13:42:24). Am așteptat 30 de minute (13:16 → 13:46 UTC), în pași de ≤ 5 minute; nu încarc.
+- Pachetul (refăcut peste 793e07fd0589): `organizatie.py` și `test_ai_39.py` (noi); `coordinator.py` (bază 1796981559280), `web.py` (bază 1796996514742), `contabilitate_schema.py` (bază 1796996509952), cu diff-urile.
+
+**Pentru rularea 45 (prima treabă):**
+- După „merge bine” al 793e07fd0589 (~14:14 UTC): re-stage cele 3 fișiere; dacă bazele sunt neschimbate, încarcă cele 5 fișiere din `ai_gata\rularea44\`; altfel aplică diff-urile. Suita **pe rând, fără `OMP_NUM_THREADS`** (~16 minute).
+- După instalare: `/api/organizatie` → `pe_stare` (5 candidați), fără `acad_puls.eroare_organizatie`; `/api/organizatie?reluare=1` → proba pe reluare (cifrele de trecut în jurnal, marcate „nu e dovadă”).
+- Apoi S4 (`neuronal.py`: profil; backend candidat).

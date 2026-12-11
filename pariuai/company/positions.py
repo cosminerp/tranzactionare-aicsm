@@ -83,6 +83,54 @@ def compenseaza(idei: list) -> dict:
     return t
 
 
+def sursa_info(p: dict):
+    """[CONT] M5 (mandatul 08 §4): sursa scrisă a unei propuneri care poartă identitatea informației (`info`). Aceeași
+    informație venită de la mai mulți agenți (campionul duplicat, două cereri simultane, o reluare) = O SINGURĂ idee."""
+    return f"{p.get('sursa') or ''}#{p['info']}" if p.get("info") else p.get("sursa")
+
+
+def _contopeste(noi: list) -> list:
+    """[CONT] r26: două propuneri ale aceluiași birou pe același instrument și sens, în aceeași decizie, au aceeași cheie de idee
+    (`pm_idei`, `pm_propuneri`): a doua se pierdea din registru, deși intra în țintă — la bara următoare ținta scădea singură.
+    Acum se contopesc într-o singură idee cu suma lor (aceeași țintă ca înainte, registrul la fel ca ținta)."""
+    out, idx = [], {}
+    for i in noi:
+        k = (i["desk"], i["symbol"], int(i["p"]["sens"]), str(i["p"].get("info") or ""))
+        if k in idx:
+            j = out[idx[k]]
+            j["cantitate"] += i["cantitate"]
+            j["p"] = dict(j["p"], pondere=float(j["p"]["pondere"]) + float(i["p"]["pondere"]))
+        else:
+            idx[k] = len(out)
+            out.append(dict(i))
+    return out
+
+
+def unice(noi: list, vii_info: set) -> tuple:
+    """Propunerile noi fără dublurile de informație: pe (instrument, sens, info) rămâne una singură (cea mai mare); una
+    deja vie în cont (aceeași info) nu se mai adaugă. Propunerile fără `info` trec neschimbate (regula de până acum)."""
+    alese, dubluri, idx = [], [], {}
+    for i in noi:
+        p = i["p"]
+        if not p.get("info"):
+            alese.append(i)
+            continue
+        k = (i["symbol"], int(p["sens"]), str(p["info"]))
+        if k[2] in vii_info:
+            dubluri.append((i, "aceeași informație e deja o idee vie a contului: numărată o singură dată"))
+        elif k in idx:
+            j = idx[k]
+            if abs(i["cantitate"]) > abs(alese[j]["cantitate"]):
+                dubluri.append((alese[j], "aceeași informație venită de la alt agent: numărată o singură dată"))
+                alese[j] = i
+            else:
+                dubluri.append((i, "aceeași informație venită de la alt agent: numărată o singură dată"))
+        else:
+            idx[k] = len(alese)
+            alese.append(i)
+    return alese, dubluri
+
+
 # ------------------------------------------------------------------------------------------------ registrul
 def migreaza(con):
     con.executescript(SCHEMA)
@@ -192,6 +240,16 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
             continue
         q = p["sens"] * p["pondere"] * baza / ((c[0] + c[1]) / 2)
         noi.append({"symbol": p["symbol"], "cantitate": q, "desk": p["desk"], "p": p})
+    noi = _contopeste(noi)
+    if any(i["p"].get("info") for i in noi):          # [CONT] M5: aceeași informație = o singură idee (numai propunerile cu `info`)
+        vii_info = {str(r[0]).split("#", 1)[1] for r in con.execute(
+            "SELECT pr.sursa FROM pm_propuneri pr JOIN pm_idei i ON i.decizie_id = pr.decizie_id AND i.desk = pr.desk AND i.symbol = pr.symbol "
+            "WHERE i.cont = ? AND i.stare = 'vie' AND pr.sursa LIKE '%#%'", (cont,))}
+        noi, dubl = unice(noi, vii_info)
+        for i, mot in dubl:
+            p = i["p"]
+            rp.append((did, p["desk"], p["symbol"], int(p["sens"]), float(p["pondere"]), 0.0, sursa_info(p), "duplicat", mot,
+                       int(p.get("termen_ts") or ts + TERMEN_IDEE_H * H)))
     poz = _pozitii(con, cont)
     cio = compenseaza(vii + noi)
     cu_ordine = {r[0] for r in con.execute("SELECT DISTINCT symbol FROM pm_ordine WHERE cont = ? AND stare IN ('activ', 'partial')", (cont,))}
@@ -265,10 +323,19 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
                     _executa(con, cont, oid, s, ex, ts, c, 0)
                 ordine_noi.append({"ordin_id": oid, "symbol": s, "fel": fel, "cantitate": cant, "executat": ex})
     # 5) propunerile: soarta fiecăreia; ideile acceptate devin tranșe vii cu termen propriu
+    # [CONT] r27: numărătorile pe instrument se fac o singură dată (înainte: o trecere prin toate ideile pentru fiecare
+    # propunere, pătratic — 5,7 milioane de comparații pe o reluare de 7 zile). Aceeași regulă, același rezultat.
+    semne, sume_vii, sume_noi = {}, {}, {}
+    for v in vii:
+        semne.setdefault(v["symbol"], [0, 0])[1 if v["cantitate"] > 0 else 0] += 1
+        sume_vii[v["symbol"]] = sume_vii.get(v["symbol"], 0.0) + v["cantitate"]
+    for x in noi:
+        semne.setdefault(x["symbol"], [0, 0])[1 if x["cantitate"] > 0 else 0] += 1
+        sume_noi[x["symbol"]] = sume_noi.get(x["symbol"], 0.0) + x["cantitate"]
     for i in noi:
         p, s = i["p"], i["symbol"]
         q0, t_cio, t_cro, verdict, motiv = tinte[s]
-        contra = any(v["symbol"] == s and (v["cantitate"] > 0) != (i["cantitate"] > 0) for v in vii + [x for x in noi if x is not i])
+        contra = semne[s][0 if i["cantitate"] > 0 else 1] > 0      # o altă idee (vie sau nouă) pe sensul opus, același instrument
         if verdict == "blocat":
             stare, mot = "respinsa", motiv
         elif verdict == "redus":
@@ -281,13 +348,13 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
         # tranșa vie a ideii = partea ei din ce a aprobat CRO (o idee redusă nu se «completează» mai târziu, la alt preț)
         alocat = i["cantitate"]
         if stare == "redusa":
-            vii_s = sum(v["cantitate"] for v in vii if v["symbol"] == s)
-            noi_s = sum(x["cantitate"] for x in noi if x["symbol"] == s)
+            vii_s = sume_vii.get(s, 0.0)
+            noi_s = sume_noi.get(s, 0.0)
             parte = (t_cro - vii_s) / noi_s if abs(noi_s) > 1e-12 else 0.0
             alocat = i["cantitate"] * min(1.0, max(0.0, parte))
             if abs(alocat) < 1e-12:
                 stare, mot = "respinsa", mot + " — nu a mai rămas loc sub plafon"
-        rp.append((did, p["desk"], s, int(p["sens"]), float(p["pondere"]), alocat, p.get("sursa"), stare, mot, termen))
+        rp.append((did, p["desk"], s, int(p["sens"]), float(p["pondere"]), alocat, sursa_info(p), stare, mot, termen))
         if stare != "respinsa":
             con.execute("INSERT OR IGNORE INTO pm_idei VALUES (?,?,?,?,?,?,?,?,'vie',NULL)",
                         (f"{did}:{p['desk']}:{s}:{int(p['sens'])}", cont, p["desk"], s, alocat, int(ts), termen, did))
@@ -300,26 +367,51 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
     return rez
 
 
+MAX_ORE_FINANTARE = 7 * 24     # cel mult o săptămână de ore nedecontate recuperate la o bară
+
+
 def aplica_finantare(con, cont, ts, cotatii: dict) -> dict:
-    """Fundingul orei pe pozițiile vii (convenția brokerului de simulare: −cantitate × preț × rata cu eticheta barei; rata
-    pozitivă o plătește LONG-ul). O singură dată pe (cont, bară, instrument). Rata lipsă = necunoscut (se numără), nu zero."""
-    aplicat, lipsa = 0.0, []
+    """Fundingul pe pozițiile vii, decontat pe fiecare oră ținută de la bara procesată anterior a contului până la `ts`
+    (rata pozitivă o plătește LONG-ul): ora [L, L + 1 h) se decontează la L + 1 h cu rata ETICHETATĂ L — rata perioadei
+    ei, publicată la L (Kraken; `contabilitate_finantare`, studiul r20/r21). [CONT] S2, 11.12: până acum se lua rata cu
+    eticheta barei de decontare (a orei care abia începe), iar orele dintr-un gol de bare (aplicația oprită) rămâneau
+    nedecontate. Suma: întâi rata ABSOLUTĂ oficială Kraken a perioadei (`st_funding_oficial`, USD pe unitate de contract
+    și oră, publicată la L) — suma exactă, −cantitate × absoluta; altfel tabela `funding` (rata relativă a tickerului):
+    −cantitate × mijlocul barei × rata. O singură dată pe (cont, oră decontată, instrument). Rata lipsă = necunoscut (se
+    numără), nu zero."""
+    aplicat, lipsa, surse = 0.0, [], {"funding": 0, "oficial": 0}
     try:
         con.execute("SELECT 1 FROM funding LIMIT 1")
     except Exception:                                # noqa: BLE001
-        return {"aplicat_usd": 0.0, "fara_rata": sorted(_pozitii(con, cont))}
+        return {"aplicat_usd": 0.0, "fara_rata": sorted(_pozitii(con, cont)), "surse": surse}
+    try:
+        con.execute("SELECT 1 FROM st_funding_oficial LIMIT 1")
+        oficial = True
+    except Exception:                                # noqa: BLE001
+        oficial = False
+    T = int(ts)
+    prev = con.execute("SELECT MAX(ts) FROM pm_decizii WHERE cont = ? AND ts < ?", (cont, T)).fetchone()[0]
+    start = max(int(prev) if prev is not None else T - H, T - MAX_ORE_FINANTARE * H)
+    ore = list(range((start // H) * H, T, H)) or [T - H]
     for s, (q, _) in _pozitii(con, cont).items():
-        if con.execute("SELECT 1 FROM pm_jurnal WHERE cont = ? AND ts = ? AND tip = 'finantare' AND symbol = ?", (cont, int(ts), s)).fetchone():
-            continue
-        r = con.execute("SELECT rate FROM funding WHERE symbol = ? AND ts = ?", (s, int(ts))).fetchone()
         c = cotatii.get(s)
-        if r is None or r[0] is None or not c or not c[0]:
-            lipsa.append(s)
-            continue
-        suma = -q * ((c[0] + c[1]) / 2) * r[0]
-        con.execute("INSERT INTO pm_jurnal (cont, ts, tip, symbol, suma_usd) VALUES (?,?,?,?,?)", (cont, int(ts), "finantare", s, suma))
-        aplicat += suma
-    return {"aplicat_usd": aplicat, "fara_rata": lipsa}
+        for L in ore:
+            dec = L + H
+            if con.execute("SELECT 1 FROM pm_jurnal WHERE cont = ? AND ts = ? AND tip = 'finantare' AND symbol = ?", (cont, dec, s)).fetchone():
+                continue
+            o = con.execute("SELECT absolut FROM st_funding_oficial WHERE symbol = ? AND ts = ?", (s, L)).fetchone() if oficial else None
+            if o is not None and o[0] is not None:   # suma exactă: USD pe unitate de contract și oră (Kraken, „absolute rate”)
+                suma, sursa = -q * float(o[0]), "oficial"
+            else:
+                r = con.execute("SELECT rate FROM funding WHERE symbol = ? AND ts = ?", (s, L)).fetchone()
+                if r is None or r[0] is None or not c or not c[0]:
+                    lipsa.append(s)
+                    continue
+                suma, sursa = -q * ((c[0] + c[1]) / 2) * r[0], "funding"
+            con.execute("INSERT INTO pm_jurnal (cont, ts, tip, symbol, suma_usd) VALUES (?,?,?,?,?)", (cont, dec, "finantare", s, suma))
+            aplicat += suma
+            surse[sursa] += 1
+    return {"aplicat_usd": aplicat, "fara_rata": sorted(set(lipsa)), "surse": surse}
 
 
 def reconciliaza(con, cont, cotatii: dict | None = None, ts: int | None = None) -> dict:
@@ -420,8 +512,13 @@ def sumar(db, acum_ms: int | None = None) -> dict:
                 out[-1]["stop_cont"] = sumar_cont(con, cont)
             except Exception as e:  # noqa: BLE001
                 out[-1]["stop_cont"] = {"eroare": repr(e)[:200]}
+        try:  # [CONT] M5 / M3 / 10 §3: conturile pereche ale politicilor (ultimul raport orar din `cont_pereche`)
+            from ..contabilitate_pereche import ultimul
+            pereche = ultimul(con)
+        except Exception as e:  # noqa: BLE001
+            pereche = {"eroare": repr(e)[:200]}
         return {"as_of": acum, "pornit": True, "versiune": VERSIUNE, "limite": LIMITE, "comision": COMISION,
                 "nota": "Conturi virtuale (umbră): același capital de pornire pe fiecare politică; execuție simulată la cotația barei; reluarea istoricului NU e dovadă.",
-                "conturi": out}
+                "conturi": out, "conturi_pereche": pereche}
     finally:
         con.close()

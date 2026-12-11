@@ -255,15 +255,24 @@ def firma(con, cont: str, model: str, nume: str, acum: int) -> dict:
         out.update({"exista": False, "motiv": "contul virtual nu are încă niciun marcaj (`pm_marcaje`)"})
         return out
     M, capital, brut_m, stare = int(m[0]), _f(m[1]), _f(m[2]), m[3]
-    rand = []
+    # prețul de marcaj = mijlocul pe care l-a folosit decizia (`pm_tinte.pret_ref`, scris atunci). Rândul barei din
+    # `spread_istoric` poate fi rescris DUPĂ decizie (cotația vie a barei înlocuită de istoricul orei încheiate): atunci
+    # marcajul refăcut din el n-ar mai fi cel din `pm_marcaje`. Rescrierile se numără și se arată.
+    ref = {s: _f(p) for s, p in con.execute("SELECT symbol, pret_ref FROM pm_tinte WHERE decizie_id=? AND pret_ref IS NOT NULL",
+                                            (f"{cont}:{M}",))}
+    rand, rescrise = [], []
     for s, q, pm in con.execute("SELECT symbol, cantitate, pret_mediu FROM pm_pozitii WHERE cont=? AND ABS(cantitate)>1e-12", (cont,)):
         c = _cot_la(con, s, M)
-        mid = (c[0] + c[1]) / 2 if c else None
+        mid_cot = (c[0] + c[1]) / 2 if c else None
+        mid = ref.get(s) or mid_cot
+        if ref.get(s) and mid_cot and abs(mid_cot - ref[s]) > 1e-9 * abs(ref[s]):
+            rescrise.append({"symbol": s, "pret_decizie": ref[s], "pret_acum_in_tabel": mid_cot, "abatere_pb": _r((mid_cot - ref[s]) / ref[s] * 1e4, 1)})
         rand.append({"symbol": s, "q": float(q), "pm": float(pm), "cot": c, "mid": mid, "notional_usd": abs(q) * mid if mid else 0.0})
     brut = sum(r["notional_usd"] for r in rand)
     praf = [r for r in rand if r["notional_usd"] < PRAG_PRAF_USD]
     out.update({"exista": True, "marcaj_ts": M, "capital_usd": _r(capital, 2), "brut_usd": _r(brut, 2), "brut_marcaj_usd": _r(brut_m, 2),
                 "stare_marcaj": stare, "pozitii": len(rand) - len(praf), "resturi_rotunjire": len(praf),
+                "sursa_pret": "pm_tinte.pret_ref (mijlocul folosit de decizie)", "cotatii_rescrise": rescrise,
                 "varsta_min": _r((acum - M) / 60000, 0),
                 "alte": [{"symbol": r["symbol"], "nume": _scurt(r["symbol"]), "sens": "LONG" if r["q"] > 0 else "SHORT",
                           "notional_usd": _r(r["notional_usd"], 2), "pondere_brut_pct": _r(100 * r["notional_usd"] / brut, 1) if brut else None}
@@ -381,8 +390,9 @@ def control(con, conturi: list, mod: str, poz_date: bool) -> dict:
         qx = con.execute("SELECT COALESCE(SUM(cantitate), 0) FROM pm_executii WHERE cont=? AND symbol=?", (cont, s)).fetchone()[0]
         ad(f"{cont} {D['nume']}: poziția = Σ execuții", qx, D["cantitate"])
         mx = con.execute("SELECT symbol FROM pm_pozitii p WHERE cont=? AND ABS(cantitate)>1e-12 ORDER BY ABS(cantitate) * COALESCE("
+                         "(SELECT pret_ref FROM pm_tinte t WHERE t.decizie_id=? AND t.symbol=p.symbol), "
                          "(SELECT (bid + ask) / 2 FROM spread_istoric q WHERE q.symbol=p.symbol AND q.ts<=? AND bid>0 ORDER BY ts DESC LIMIT 1), 0) DESC LIMIT 1",
-                         (cont, int(M))).fetchone()
+                         (cont, f"{cont}:{int(M)}", int(M))).fetchone()
         v.append({"cifra": f"{cont}: dominanta renumărată în SQL", "db": mx[0] if mx else None, "api": s, "ok": bool(mx and mx[0] == s)})
         t = D.get("tinta")
         if t:

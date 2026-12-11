@@ -620,6 +620,8 @@ class Engine:
             self.store.execute("UPDATE predictions SET evaluated=2 WHERE evaluated=0 AND ts < ?",
                                (int(newest) - (FEATURE_BARS - 10) * self.bar_ms,))
         self.trade(decided, candles)
+        if new_bar and not self.fast_test:              # mandatul 11 §4B: trei conturi virtuale (scanare / plafon), aceleași prețuri
+            self._m11_pas(decided, voices, top, candles, int(newest))
         self._stress(candles)
         if new_bar or reluat:  # lab.step sare singur peste o bară deja procesată (ultima_bara în laborator.json)
             try:
@@ -1143,6 +1145,48 @@ class Engine:
         if opened:
             self.say(f"{opened} poziții noi deschise în această bară.", phone=True)
 
+    def _m11_pas(self, decided, voices, top, candles, newest: int):
+        """Mandatul 11 §4B: pasul celor trei conturi virtuale pe bara închisă (nu atinge producția; o eroare se scrie în jurnal)."""
+        try:
+            from .comparatie_m11 import ConturiM11, semnal_fara_kronos_extins
+            if getattr(self, "_m11", None) is None:
+                self._m11 = ConturiM11(self.store)
+            w = self.brain.current_weights(self.regime_now)
+            dec_old = self._economic(semnal_fara_kronos_extins(decided, voices, w, set(list(top)[:30]),
+                                                               float(getattr(self.brain, "calib", 1.0)), int(self.s["orizont_bare"])), int(newest))
+            bar = candles[candles["ts"] == newest][["symbol", "h", "l", "c"]]
+            gate = self._risk_gate()
+            scale = self.brain.risk_scale() * gate.preventive_scale() * self.longmem.risk_scale()
+            return self._m11.pas(int(newest), self._m11_candidati(decided), self._m11_candidati(dec_old), decided, dec_old, bar,
+                                 candles, self.s, {k: v.get("spread", 0.0005) for k, v in self.tickers.items()}, scale)
+        except Exception as ex:
+            self.store.log(f"Conturile de comparație (mandatul 11): {ex}", "warn")
+            return {"eroare": str(ex)}
+
+    def _m11_candidati(self, D: pd.DataFrame) -> pd.DataFrame:
+        """Mandatul 11 §4B: aceleași filtre ca `_trade_impl` (prag, consens, cost × cost_x, meta-model > 0), ordinea E_net,
+        plus multiplicatorul meta, costul execuției și levierul maxim al pieței. Fără pozițiile producției (conturile
+        virtuale își au propriile poziții)."""
+        s = self.s
+        c = D[pd.to_numeric(D["semnal"], errors="coerce").abs() >= float(s["prag_semnal"])]
+        c = c[pd.to_numeric(c["consens"], errors="coerce") >= int(s.get("consens_min", 2))]
+        cost = np.array([0.0010 + self.tickers.get(x, {}).get("spread", 0.0005) for x in c["symbol"]], dtype=float)
+        c = c[pd.to_numeric(c["miscare_asteptata"], errors="coerce").to_numpy(dtype=float) >= float(s.get("cost_x", 2.0)) * cost]
+        if c.empty:
+            return c.assign(meta=[], cost_frac=[], max_levier=[])
+        c = c.assign(spread=c["symbol"].map(lambda x: self.tickers.get(x, {}).get("spread", 0.0005)),
+                     clasa_cod=c["clasa"].map({"crypto": 0, "actiuni": 1}).fillna(2),
+                     regim=self.regime_now if self.regime_now is not None else -1,
+                     ora=pd.to_datetime(c["ts"], unit="ms").dt.hour)
+        c = c.assign(meta=self.meta.size_multiplier(c))
+        c = c[c["meta"] > 0]
+        maxlev = {m["symbol"]: m["max_levier"] for m in self.markets}
+        c = c.assign(cost_frac=[self._cost_executie(r, r["symbol"]) for _, r in c.iterrows()],
+                     max_levier=c["symbol"].map(lambda x: maxlev.get(x, 50)))
+        if "e_net_pb" in c and len(c):
+            c = c.sort_values("e_net_pb", ascending=False, kind="stable")
+        return c
+
     def _eligibile_invatare(self, decided: pd.DataFrame, candles: pd.DataFrame) -> pd.DataFrame:
         """Piețele pe care poate intra o tranzacție de învățare (U1): fără poziție sau acoperire deschisă, active, spread
         < 1%, volum ≥ 250k USD, cu E_net pe ambele laturi. Coloana `_sp` = spreadul de acum (fracție)."""
@@ -1158,6 +1202,21 @@ class Engine:
         el = pd.to_numeric(d["e_long_pb"], errors="coerce").to_numpy(dtype=float)
         es = pd.to_numeric(d["e_short_pb"], errors="coerce").to_numpy(dtype=float)
         ok = np.isfinite(sp) & (sp < INVATARE_SPREAD_MAX) & (vol >= INVATARE_VOLUM_MIN) & np.isfinite(el) & np.isfinite(es)
+        # 11.12 (sesiunea principală, analiza pierderilor pe 65 de tranzacții închise): 12 intrări pe acțiuni tokenizate
+        # deschise cu bursa americană închisă (noaptea, weekend) au făcut −91 USD (−7,6 USD / intrare, de două ori mai rău
+        # decât crypto: 40 de intrări, −147 USD, −3,7 USD / intrare). O intrare de învățare pe acțiuni / indici verifică
+        # predicția pe orizontul ei numai dacă tot orizontul cade în sesiunea bursei; altfel locul îl ia altă piață
+        # (numărul intrărilor de învățare nu scade).
+        try:
+            from .company import registry
+            from .company.academy import _us_deschis
+            acum = int(time.time() * 1000)
+            h_ms = int(self.s.get("orizont_bare", 6)) * self.bar_ms
+            sesiune = _us_deschis(acum) and _us_deschis(acum + h_ms - 60_000)
+            if not sesiune:
+                ok &= np.array([registry.clasa(registry.birou(x)) not in ("actiuni", "indici") for x in d["symbol"]], dtype=bool)
+        except Exception:  # regula nu are voie să oprească intrarea de învățare
+            pass
         d = d.assign(_sp=sp)
         return d[ok]
 
@@ -1496,7 +1555,7 @@ class Engine:
             try:                                    # mandatul 10: generația și învățarea au pasul lor la ~5 minute (nu doar la bare noi)
                 from .company import generatia
                 g = generatia.pas_periodic(self.store.path)
-                for k in ("generatia", "invatare"):
+                for k in ("generatia", "invatare", "recensamant", "influenta", "organizare"):
                     if isinstance(g.get(k), dict) and g[k].get("eroare"):
                         self.store.log(f"Compania ({k}): {g[k]['eroare']}", "warn")
             except Exception as e:

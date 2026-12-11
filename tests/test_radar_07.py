@@ -164,7 +164,7 @@ def test_panoul():
     html = (APP / "pariuai" / "static" / "index.html").read_text(encoding="utf-8")
     assert '"/api/generatii"' in web and "radar_generatii.raport" in web
     assert 'id="secGen"' in html and 'id="tGenB"' in html and "function renderGen" in html
-    assert "loadGen(); setInterval(loadGen, 300000);" in html
+    assert "loadGeneratii(); setInterval(loadGeneratii, 300000);" in html
     for t in ("Față de existentă", "Percentila", "Scădere max", "Antrenare", "Verdict"):
         assert t in html, t
     # pachetul [ȘTIRI] (stiri_gata/rularea11) se aplică în continuare: ancorele lui există o singură dată

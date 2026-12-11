@@ -1508,3 +1508,184 @@ Pică pe codul vechi (lipsesc `stiri_stare` și `stiri_lot`) și trece pe cel no
 3. M2 / U2: evenimentele „știre” în „Cine urmează?”, cu `_examen` separat pe sursă. Întâi acordul sesiunii principale, prin AUDIT.
 4. A doua etichetare independentă a lotului (acordul), ca examenul textual să nu mai fie provizoriu.
 5. S5: ora publicării / recepției / reviziei pe fiecare sursă din `stiri_surse.py`.
+
+## Rularea 33 — 11.12.2026, 08:59 (ora României)
+
+**Evaluarea rulării 32 (04:59–06:19):**
+1. Sarcina — M2 (testul critic al negației + lotul de 205 perechi reale și 24 sintetice) plus pachetul r31: **dusă la capăt**, încărcată la 05:46:39. Verdict: făcută (1/1).
+2. Execuția — fb06c818f422 instalat la 06:06:19 (toate testele trecute pe Windows), „merge bine” la 06:16:23, 0 respingeri. Cele două respingeri de după (06:49 și 07:16, `test_comp_08` al sesiunii principale) au revenit tot la fb06c818f422, deci pachetul a rămas pe stație (`stiri_stare.py`, `stiri_lot.py`, `test_stiri_28.py` cu mtime-urile r32). Efectul pe datele de acum (prin `/api/stiri`, în 3,2 h după instalare, 61 de știri legate): **0 legături QQQX / US100 și 0 titluri cu „Nasdaq” legate**. Înainte, 6 din ultimele 10 legături QQQX erau despre bursa Nasdaq (tokenizarea, 10.12). Polaritatea e numai în umbră, deci n-are efect pe ordine. Verdict: instalat, efect confirmat pe ce se poate vedea.
+3. Concordanța — M2 avansat (testul critic + lotul, statut provizoriu). U2-declanșatorul a trecut la sesiunea principală (G1-STI în `generatia.py`).
+
+**Ce s-a întâmplat între rulări:** 93d1cf8ccf73 ([CONT] r25), c38447627c51 și 1387480d2641 (sesiunea principală), apoi baff3b85607c (instalat la 09:28:03, „merge bine” la 09:38:07). Toate instalate, 0 respingeri după 07:16.
+
+**Alegerea:** mandatul 10 §2.1, scris în PLAN pentru culoarul Știri „la rularea următoare”: sănătatea fiecărei surse (ultima știre nouă, erorile consecutive, cursorul, latența), „sănătoasă fără noutăți” separat de „blocată”, reluare cu așteptare progresivă, deduplicare înaintea inferenței, prima recepție imuabilă, pornirea colectoarelor cu Windows. L-am marcat „ÎN LUCRU” la 09:25.
+
+**O încercare picată, cu cifra ei:** copia bazei. `memorie.db` are acum **434 MB**, peste limita de **400 MB** pe fișier a punții. Copia a fost refuzată, deci nicio sarcină nu mai poate copia baza întreagă (la 01:14 avea 312 MB). Am lucrat cu:
+- `/api/autonomie` și `/api/stiri`, citite din aplicația de pe calculator (numai citire);
+- copia de bază din `date\baseline` (10.12 09:42, 231 MB), pentru studiul deduplicării;
+- `rapoarte\raport_2026-12-11.md`.
+
+**Studiul (starea reală, `/api/autonomie`, 11.12 07:06 UTC):** **43 de incidente „sursă de știri fără citire reușită”**:
+- **29 sunt chei care nu mai sunt citite deloc**: 4 grupuri Yahoo de dinainte de schimbarea listei de acțiuni (71 h), 24 de căutări Bing pe o singură monedă sau pe grupuri vechi (8–19 h, fără eroare: ultima citire reușise) și „CoinDesk (oficial)”, scos din cod în rularea 30. Nu sunt blocate: nu mai sunt în configurație.
+- **12 grupuri GDELT** fără nicio reușită (429 / ConnectTimeout).
+- **Decrypt** (ReadTimeout) și **CoinJournal** (502): „niciodată”, pentru că `_salveaza_stare_surse` rescria `surse_stiri.ultima_reusita` cu NULL la fiecare pornire. Aplicația repornește la fiecare actualizare, iar Decrypt a adus 14 știri noi pe 10.12.
+
+Tabelul vechi nu putea deosebi o sursă retrasă de una blocată sau de una sănătoasă fără noutăți. Pornirea cu Windows e verificată din `_mutare\mutare.log` (01:14:53, „pornire_cu_windows=mutata_pe_D”): `Startup\AITrading.bat` → `cd /d D:\AITrading` → `Porneste.bat` → `run.py`. Colectorul de știri pornește cu aplicația (`engine`: firul „stiri”, la 120 s).
+
+**Schimbarea (numai observație și ritmul cererilor; nu schimbă ce știri intră, orele lor, legarea sau vocea știri):**
+- `pariuai/stiri_sanatate.py` (nou): tabelul `surse_sanatate`, separat de `surse_stiri`, ca o revenire la codul vechi să nu strice scrierea pe 12 coloane fixe. Pe cheie:
+  - ultimul succes și ultima ȘTIRE NOUĂ (titlu necunoscut sursei), păstrate peste reporniri;
+  - erorile consecutive și pauza;
+  - cursorul, adică cea mai nouă publicare văzută;
+  - latența: mediana (recepție − publicare) pe ultimele 50 de știri noi live;
+  - golurile: o citire reușită după o întrerupere, fără niciun titlu comun cu ce știam și cu cel mai vechi titlu mai nou decât cursorul. Nu se aplică pentru Bing / GDELT;
+  - starea: `sanatoasa` / `fara_noutati` (răspunde, nimic nou de 6 h) / `erori` (1–2) / `blocata` (≥ 3 erori consecutive, sau erori și nicio reușită de mult timp) / `retrasa` (în afara configurației, necerută de 6 h) / `noua`.
+  - La prima pornire, ultimul succes vine din `surse_stiri`, iar ultima știre nouă din `stiri_vazute`.
+  - Instantaneul `rapoarte\stiri_surse.json` (în afara codului, nu declanșează supraveghetorul) se scrie cel mult o dată la 10 minute. Pe el se verifică pe stație și din el poate citi [RADAR].
+- `stiri_surse.py`: așteptarea progresivă (`asteptare_s`):
+  - prima eroare se reîncearcă la interval;
+  - de la a doua, max(interval, 120 s) · 2^(k−1), plafon 30 min;
+  - la 429: 15 → 30 → 60 min (înainte, mereu 15).
+  - Erorile și pauza continuă după repornire. Cheia sursei e pusă pe fiecare titlu.
+- `news.py`:
+  - **deduplicarea înaintea inferenței**: titlul deja văzut de aceeași sursă și deja legat nu mai trece prin legare, ton și clasificare; titlul al cărui id e deja în `news` nu mai primește ton;
+  - clasificarea Claude (dacă există cheie) primește numai titluri necunoscute;
+  - `surse_stiri` păstrează ultima reușită, cea mai nouă publicare și numărul de titluri până la prima reușită a instanței noi (UPSERT, aceleași 12 coloane).
+- `contabilitate_schema.py` ([CONT], numai adăugare): descrierea tabelului `surse_sanatate`, ca C11 să nu-l raporteze nedocumentat.
+
+**Cifra:**
+- **Deduplicarea**, pe aceleași 180 de cicluri reconstruite din memoria de bază (6 h, 832 de titluri pe ciclu; cod vechi → nou):
+  - timp de ingest **60,1 s → 16,3 s** (334 → 91 ms pe ciclu);
+  - apeluri de ton **88.125 → 106**; apeluri de legare 148.815 → 55.736;
+  - rezultatul scris e **identic**: aceleași 3.422 de știri și 4.559 de rânduri în `stiri_vazute` (aceeași amprentă a tabelelor).
+  - O variantă care sărea și titlurile văzute, dar nelegate (legare 55.736 → ~0), am respins-o: ar fi pierdut 5 legături în 50 h (titluri legate abia după o actualizare a alias-urilor, de exemplu Anthropic / Nebius).
+- **Stările**, pe cele 43 de incidente de la 07:06 UTC: **29 retrase** (nu sunt incidente), **12 GDELT blocate**, **2 cu erori** (Decrypt, CoinJournal, cu ultima reușită reală în loc de „niciodată”). Numărul real pe stație va fi în `rapoarte\stiri_surse.json`.
+- **GDELT**: cu 429 la fiecare grup, cererile scad de la ~1 la 37 min (rotația) la cel mult ~1 la 74 min pe grup, după a treia eroare.
+
+**Test:** `tests/test_stiri_29.py` (25 de verificări; pică pe codul vechi, pentru că lipsește `stiri_sanatate`). `test_stiri_26` are a treia verificare rescrisă după specificația nouă: eroarea izolată e fără pauză, apoi pauza crește (înainte: 4 cereri din 4 cicluri; acum 3). Suita completă, în cloud, cu cp1252:
+- pe 1387480d2641 + pachet: 157/157;
+- pe baff3b85607c + pachet: **157/157** (amprenta așteptată **1c83b4cebab1**; baza reprodusă exact).
+
+**Încărcarea:** rândul a fost anunțat în AUDIT la 09:31. Garda: baff3b85607c „merge bine” la 09:38:07. Am reverificat mtime-urile (`news.py` 1796960800020, `stiri_surse.py` 1796936539749, `contabilitate_schema.py` 1796934735496, `test_stiri_26.py` 1796936539763, neschimbate) și am **încărcat la 09:38:33** 6 fișiere, 0 respinse. Copia e în `stiri_gata\rularea33\`.
+
+**Verificarea (pasul 6):**
+- La 09:38:37–09:38:50, sesiunea principală a pus și ea un pachet (`ciclu.py`, `engine.py`, `risk.py`, `web.py`, `lucrari.py`, `index.html`, `contabilitate_schema.py`, 4 teste). Ciclul a fost deci **89a5ffbe5384** = pachetul meu + al ei, nu 1c83b4cebab1. Descrierea mea a `surse_sanatate` din `contabilitate_schema.py` a rămas: ea a re-citit fișierul după mine.
+- Amprenta e reprodusă exact în cloud, unde suita combinată trece: **161/161**.
+- Supraveghetorul: „Cod nou detectat” la 09:39:08, **instalat la 10:00:06 (toate testele au trecut pe Windows)**, **„merge bine” la 10:10:11**. 0 respingeri.
+
+**Primul instantaneu de pe stație** (`rapoarte\stiri_surse.json`, 10:00:20, primul ciclu după instalare):
+- 127 de chei: **29 retrase** (24 Bing, 4 Yahoo, CoinDesk oficial), exact cele 29 numărate din incidente; 98 active.
+- Deduplicarea: din 614 titluri, 390 deja văzute și legate au fost sărite, cu 0 inferențe.
+- Două defecte de stare la prima instalare:
+  - 20 de grupuri GDELT (429, nicio reușită) apăreau „fara_noutati”, pentru că erorile nu erau preluate din `surse_stiri` la prima pornire;
+  - 46 de căutări Bing fără istoric de noutăți erau luate drept „nimic nou de 6 h”.
+  - Ambele se corectau singure în 2–6 h. Le-am reparat totuși, ca să nu se vadă greșit.
+- RSS „fara_noutati” reale, de urmărit:
+  - Decrypt: nimic nou de la 10.12 22:18 UTC, deși răspunde; pe 10.12 aducea 14 pe zi;
+  - MarketWatch: de la 00:18 UTC;
+  - Bitcoin Magazine: de la 21:16;
+  - CoinGape: de la 20:08.
+
+**Reparația 33b (încărcată la 10:10:35):**
+- `stare()`: o cheie cerută, fără nicio reușită cunoscută și fără erori numărate, e „noua”, nu „fara_noutati”. O cheie fără istoric de noutăți e „noua” cât timp e urmărită de sub 6 h (coloana nouă `prima_observare`, adăugată cu ALTER pe tabelul deja creat; citirea folosește numai coloanele existente).
+- `initializeaza()`: erorile instanței de dinainte vin din `surse_stiri`. Toate cererile se numără dacă n-a reușit niciuna, deci GDELT cu 429 la 3 din 3 e „blocata”.
+- `contabilitate_schema.py`: coloana nouă e descrisă.
+- `test_stiri_29.py`: 25 → 29 de verificări; cele noi pică pe 89a5ffbe5384.
+- Suita: 161/161 pe 89a5ffbe5384 + reparație (amprenta așteptată 85c3a8f83909).
+- La 10:10:40, culoarul AI a pus rularea 43 (`sesiune.py`, `coordinator.py`, `registry.py`, `urmeaza.py`, `test_ai_38.py`). Ciclul e **af14f41c8b8b** = reparația + [AI] r43, cu amprenta reprodusă exact. „Cod nou detectat” la 10:10:56.
+- af14f41c8b8b a fost **instalat la 10:29:35 (toate testele au trecut pe Windows)** și a primit **„merge bine” la 10:39:40**. 0 respingeri în această rulare.
+
+**Starea surselor pe stație după reparație** (`rapoarte\stiri_surse.json`, 10:30 UTC; 127 de chei, 102 active):
+- **blocată 1: Decrypt** (4 ReadTimeout la rând, timeout de citire 10 s; o singură reușită la 08:00 și nicio știre nouă de la 10.12 22:18);
+- **erori 12**: grupurile GDELT, 429 / ConnectTimeout, cu pauza progresivă pornită;
+- **fără noutăți 5**: Bitcoin Magazine, CoinGape, MarketWatch, CoinJournal, Kraken Blog;
+- sănătoase 31, noi 53, retrase 25;
+- deduplicarea: 576 de titluri, 363 sărite înaintea inferenței, 1 inferență;
+- latența mediană pe surse: 11,2 min (eșantion mic).
+
+**Verdictele rulării 33:**
+- Sarcina: 10 §2.1 făcut, plus reparația stărilor inițiale (1/1).
+- Execuția: 2 încărcări, ambele instalate („merge bine” la 10:10:11 și 10:39:40), 0 respingeri; 157/157, apoi 161/161 și 162/162 pe ciclurile reale; incidente-sursă estimate 43 → 1 blocată, când sesiunea principală folosește `surse_sanatate`; tonuri 88.125 → 106 pe 180 de cicluri, cu rezultat identic.
+- Concordanța: mandatul 10 §2.1 (Știri) închis; 06 S5 avansat (recepția și latența pe sursă; ora reviziei rămâne).
+
+**Lecția:** o stare dedusă la prima instalare trebuie să pornească din ce știe deja sistemul (erorile din `surse_stiri`), nu de la zero. Altfel, prima imagine e greșită exact când e privită: 20 de surse blocate au apărut drept „fără noutăți”. Iar „niciun istoric” nu e totuna cu „nimic nou de 6 h”.
+
+**Pentru rularea 34 (în ordinea valorii):**
+1. **Decrypt:** timeout de citire 10 s, blocată. Măsor durata reală (`surse_stiri.ms`) și încerc un timeout mai lung numai pentru Decrypt, sau găsesc cauza: flux mare sau server lent. Fără ocolirea blocărilor.
+2. **„Fără noutăți” la fluxuri care publică zilnic** (MarketWatch, Bitcoin Magazine, CoinGape): flux înghețat sau doar zi liniștită? Compar cu ritmul lor din `stiri_vazute` (7 zile) și adaug starea „înghețată” dacă depășește de 10× pauza tipică.
+3. S5 (06 §3 P3): ora reviziei (`updated` din flux) separată de publicare. Plus răspunsul sesiunii principale la `_verifica_incidente`.
+4. M2: a doua etichetare a lotului, ca examenul textual să nu mai fie provizoriu; examenul MiniLM pe `stiri_lot`, după `m07_02_minilm`.
+5. Baza de peste 400 MB: o copie redusă pentru studii (cu sesiunea principală).
+
+## Rularea 34 — 11.12.2026, 12:59 (ora României)
+
+**Evaluarea rulării 33 (08:59–10:43):**
+1. Sarcina — 10 §2.1 (sănătatea surselor, pauza progresivă, deduplicarea înaintea inferenței) + reparația 33b: **dusă la capăt** (1/1).
+2. Execuția — 89a5ffbe5384 și af14f41c8b8b instalate, „merge bine” la 10:10:11 și 10:39:40, 0 respingeri. După ele au urmat 5 cicluri ale altor culoare (d8fe48bf23c0, a4fcdcd019ef, 28610e735f13, d4b4b81c123c, 93e27d2bae37 „merge bine” la 13:01:53), toate instalate, 0 respingeri; fișierele mele au rămas cu mtime-urile r33. **Efectul pe datele de acum** (`rapoarte\stiri_surse.json`, 11:31 UTC, 128 de chei):
+   - RSS: 20 sănătoase, 3 fără noutăți (Bitcoin Magazine, Crypto News Flash, Kraken Blog), **0 blocate** — Decrypt (blocată la 10:30 UTC, 4 ReadTimeout) și-a revenit singură după pauza progresivă;
+   - blocate 15 = toate grupuri GDELT (429, real), erori 3 (tot GDELT), retrase 25 (nu mai apar ca incidente);
+   - deduplicarea: **387 din 608 titluri (64%) sărite înaintea inferenței**, 0 inferențe în ciclu.
+   Verdict: instalat, efect confirmat pe stație.
+3. Concordanța — mandatul 10 §2.1 închis; 06 S5 avansat (recepția și latența pe sursă; ora reviziei rămâne).
+
+**Alegerea:** M2 [ȘTIRI] (07 §1 / §2.1 / §5) — primul punct deschis al culoarului în 07–08. Partea care se poate face acum: **examenul MiniLM pe lotul etichetat** („compară cu gruparea existentă”; „pe ≥ 200 de perechi… precizie, acoperire și erori de unire cu metoda actuală”). U2-declanșatorul e la sesiunea principală (G1-STI). Marcat „ÎN LUCRU” la 13:12.
+
+**Ce era pe stație:** MiniLM descărcat o singură dată de sesiunea principală (`m07_02_minilm`, 05:47): revizia e8f8c211226b…, onnxruntime 1.20.1 în `env_text`, 114 titluri/s, sume în `manifest_modele.json`. Comparația ei (prag cos 0,80, 2.000 de titluri) era fără referință → „provizoriu”. Examenul pe cele 229 de perechi nu existase.
+
+**Constrângeri:** huggingface.co e blocat din cloud (403 la proxy) → MiniLM rulează numai pe stație; `D:\AITrading_lucru` nu e conectat sesiunii, deci nu pot pune lucrarea direct în coadă; `memorie.db` (434 MB) depășește puntea. Soluția: aplicația pune ea lucrarea (executantul acceptă lucrări de la orice culoar).
+
+**Schimbarea (numai observație; influența pe ordine = 0):**
+- `pariuai/stiri_minilm.py` (nou, `stiri-minilm-1`):
+  - `pas()` (din `news.collect`, cel mult o dată la 2 min, NUMAI pe baza reală `D:\AITrading\date\memorie.db` — o bază temporară din teste nu atinge stația): dacă lipsesc similaritățile, pune O singură lucrare `stiri_minilm_lot_1` (`python: text`, `resursa: text`, 30 min), cu scriptul și titlurile lotului scrise în `D:\AITrading_lucru\modele\`; id fix, fără dubluri, o lucrare terminată nu se repune (un eșec rămâne vizibil);
+  - scriptul lucrării: `HF_HUB_OFFLINE=1`, **nicio descărcare**; găsește în `hf_cache` instantaneul la revizia fixată, `onnx/model.onnx` + `tokenizer.json`; mean pooling pe masca de atenție (ca sentence-transformers), cosinus; scrie în `rapoarte\stiri_minilm_lot.json` similaritatea pe fiecare pereche + revizia găsită, sha256 al fișierului ONNX, dacă suma e în manifest, viteza; la eroare, motivul și conținutul `modele\`;
+  - `examen()`: când sosesc similaritățile, scrie o dată `rapoarte\stiri_minilm_examen.json`. Metode fixate ÎNAINTE de a vedea vreo similaritate: actual, stare, `minilm_vi`, `minilm_vi+stare`, `(actual SAU minilm_vi)+stare`, `minilm_vi+stare+categorie`, pragul a priori 0,80 (cu / fără stare) și curba 0,50–0,95. **Pragul MiniLM e ales în afara foii**: 5 părți (nr − 1) % 5; pe fiecare parte, cel mai mic prag cu precizia ≥ 0,861 pe celelalte 4. Coloana sintetică (negația) folosește pragul ales pe toate perechile reale. Bootstrap pe perechi (2.000, sămânța 20261211) pentru Δacoperire și Δprecizie față de actual; listele câștigate / ratate / unite greșit.
+  - **Verdict preînregistrat:** MiniLM + stare bate reperul dacă, pe perechile reale, acoperirea din afara foii > 0,484 cu precizia ≥ 0,861 și cel mult 2/18 contradicții sintetice unite. Statut: provizoriu (un etichetator).
+- `news.py`: un apel în `collect`, după sănătatea surselor, într-un `try` propriu.
+
+**Verificat în cloud, cap-coadă, cu un model fals** cu aceeași semnătură (ONNX `input_ids` / `attention_mask` / `token_type_ids` → `last_hidden_state`, `tokenizer.json`, aceeași structură `hf_cache\hub\models--…\snapshots\e8f8c211…`), în onnxruntime 1.20.1 + tokenizers 0.21.0 ca în `env_text`: scriptul a găsit modelul la revizia fixată, a codat 393 de titluri și a scris 229 de similarități (cod 0); examenul reproduce reperele pe aceleași perechi: actual precizie 0,861 / acoperire 0,484 și 17/18 contradicții unite, stare 2/18.
+
+**Test:** `tests/test_stiri_30.py` (5 verificări: lotul, scriptul fără rețea, lucrarea fără dubluri și validă pentru `lucrari.valideaza`, examenul cu pragul în afara foii și reperele, pasul + poarta bazei temporare + legătura din `news.collect`); pică pe codul vechi (ImportError). Suita completă în cloud, cp1252, pe 93e27d2bae37 + pachet: **171/171**; amprenta așteptată **9e3750dcfc07** (baza 93e27d2bae37 reprodusă exact).
+
+**O încercare picată, cu cifra ei:** suita rulată cu 12 procese pe containerul de 2 nuclee → 5 fișiere ale bazei (`test_audit`, `test_ai_03`, `test_v16`, `test_v17`, `test_simulare`) au depășit 1.200–1.500 s (fire OpenMP suprasolicitate, încărcare 11–14); rulate pe rând, aceleași fișiere trec în 11–35 s. Lecția: cel mult 2 procese de test în paralel pe 2 nuclee; au costat ~45 min.
+
+**Încărcarea:** anunțat în AUDIT la 14:10; garda liberă (ultimul eveniment: 93e27d2bae37 „merge bine” 13:01:53); `news.py` neschimbat (mtime 1796974711250, scris cu expectedMtimeMs). **Încărcat la 14:32:45**: `pariuai/stiri_minilm.py`, `pariuai/news.py`, `tests/test_stiri_30.py`, 0 respinse. Copie în `stiri_gata\rularea34\`.
+
+**Verificarea (pasul 6):**
+- Supervizorul: „Cod nou detectat” la 14:33:04 (**9e3750dcfc07**, exact amprenta calculată), **instalat la 14:55:21 (toate testele au trecut pe Windows)**, **„merge bine” la 15:05:27**. 0 respingeri; e noua versiune bună.
+- Lucrarea pe stație: `stiri_minilm_lot_1`, pusă de aplicație la primul ciclu de știri după repornire, **cod 0 în 1,0 min (14:56:04)**:
+  - 393 de titluri, 229 de perechi, **101,2 titluri/s** (codare 3,9 s; cu încărcarea modelului, 7,5 s), onnxruntime 1.20.1 / numpy 1.26.4;
+  - modelul găsit: `modele\minilm\onnx\model.onnx` (dosarul local al sesiunii principale, nu `hf_cache`), sha256 10f7a088…a05a, **prezent în `manifest_modele.json`**, deci revizia fixată e confirmată prin sumă. 0 descărcări.
+- **Examenul** (`rapoarte\stiri_minilm_examen.json`, 14:58:09), pe aceleași 199 de perechi reale notate (6 incerte excluse) și 24 sintetice:
+
+| Metoda | Precizie | Acoperire | Uniri corecte / greșite | Contradicții sintetice unite |
+|---|---|---|---|---|
+| actual (reper) | 0,861 | 0,484 | 31 / 5 | 17/18 |
+| stare (reper) | 0,861 | 0,484 | 31 / 5 | 2/18 |
+| MiniLM, prag în afara foii | 0,829 | 0,453 | 29 / 6 | 17/18 |
+| **MiniLM + stare (verdictul)** | **0,829** | **0,453** | 29 / 6 | 2/18 |
+| (actual SAU MiniLM) + stare | 0,796 | 0,672 | 43 / 11 | 3/18 |
+| MiniLM + stare + categorie | 0,917 | 0,344 | 22 / 2 | 2/18 |
+| MiniLM ≥ 0,80 a priori + stare | 1,000 | 0,375 | 24 / 0 | 2/18 |
+
+  - Pragurile alese în afara foii: 0,719–0,772 pe cele 5 părți.
+  - **Verdictul preînregistrat: MiniLM + stare NU bate reperul.** Bootstrap pe perechi: Δacoperire [−0,189; +0,127], Δprecizie [−0,196; +0,128]: nicio diferență demonstrabilă față de regula actuală.
+  - Similaritatea pe clase (mediana): D 0,944, C 0,709 (minim 0,27), A 0,489 (maxim 0,791), **K (contradicții) 0,882**. Contradicțiile seamănă între ele mai mult decât confirmările: MiniLM singur unește 17/18, ca regula actuală, iar `stiri_stare` le oprește (2/18). Asta confirmă, acum pe referința independentă, ce a văzut sesiunea principală pe perechi construite.
+  - Ce câștigă MiniLM (12 perechi C pe care regula le rata): parafraze („Tesla Merger Breakdown…” / „Tesla-SpaceX merger collapse…”, 0,802; „Anthropic bans Claude usage for cracking…” / „Anthropic Limits Claude's Ability to Crack Cryptography”, 0,803).
+  - Ce unește greșit: titluri diferite despre același subiect larg (prețul BTC sub un prag, propunerile cuantice), la 0,72–0,79.
+  - Ce ratează: aceeași poveste din alt unghi („Key takeaways from Nvidia's delayed 10-Q” / „Jensen Huang Takes $1 Salary…”, 0,27).
+- **Explorator (după ce am văzut similaritățile, deci NU e verdict):** actual SAU MiniLM ≥ 0,80 + stare (pragul 0,80 a fost fixat de sesiunea principală la 05:47, înaintea lotului) dă **precizie 0,886, acoperire 0,609** (+12,5 pp față de 0,484), 5 uniri greșite, dar 3/18 contradicții (una peste reper). E candidatul de preînregistrat și de examinat pe un lot nou.
+- Sursele după repornire (`stiri_surse.json`, 13:02 UTC): blocate 16 (toate GDELT), RSS fără noutăți 3; deduplicarea sare 395 din 612 titluri, cu 5 inferențe.
+
+**Verdictele rulării 34:**
+- Sarcina: examenul MiniLM pe lot (07 §2.1 + §5) făcut și rulat pe stație (1/1).
+- Execuția: 171/171 în cloud; 9e3750dcfc07 instalat la 14:55:21, „merge bine” la 15:05:27, 0 respingeri; lucrarea cod 0 în 1 min; examen MiniLM pe lot 0 → 1; MiniLM + stare 0,829 / 0,453 față de 0,861 / 0,484 (nu bate). O încercare picată: 12 procese de test pe 2 nuclee.
+- Concordanța: M2 / 07 §2.1 + §5 avansate — comparația cu gruparea existentă pe ≥ 200 de perechi etichetate independent e făcută; MiniLM nu se adoptă; influența pe ordine rămâne 0.
+
+**Lecția:** similaritatea de embedding măsoară subiectul, nu faptul. Contradicțiile (0,88) sunt mai apropiate decât confirmările (0,71). MiniLM e util numai ca a doua cale de unire pentru parafraze, cu `stiri_stare` deasupra; singur nu bate regula pe cuvinte.
+
+**Pentru rularea 35 (în ordinea valorii):**
+1. M2: un lot NOU (perechi din 11–12.12, etichetate înainte de a vedea similaritățile) + preînregistrarea „actual SAU MiniLM ≥ 0,80 + stare”. Ținta: acoperire > 0,484 la precizie ≥ 0,861 și ≤ 2/18 contradicții. Dacă trece pe lotul nou, intră în umbră în `stiri_poveste` (fără vocea știri).
+2. A treia contradicție unită de uniune: care e și ce regulă lipsește în `stiri_stare`.
+3. S5: ora reviziei (`updated`) pe fiecare sursă.
+4. RSS fără noutăți (Bitcoin Magazine, Crypto News Flash, Kraken Blog): flux înghețat sau zi liniștită.
+5. Suitele în cloud: pe rând sau cel mult 2 procese (lecția de azi; [AI] a găsit la fel).

@@ -38,6 +38,20 @@ def _trial(r) -> dict:
     return d
 
 
+def _nota_influenta(con) -> str:
+    """Mandatul 12 §3: nota din stare calculată (înlocuiește textul fix)."""
+    niv = {}
+    for (v,) in con.execute("SELECT COALESCE(influenta, 'niciuna') FROM acad_stare").fetchall():
+        k = str(v).split(":")[0]
+        niv[k] = niv.get(k, 0) + 1
+    txt = (f"{niv.get('ordin_simulat', 0)} analiști decisivi în ordinele simulate ale contului virtual al firmei (versiunea principală, "
+           f"coordonatorul ar decide altfel fără ei) · {niv.get('politica_simulata', 0)} folosiți de politica simulată fără să fi schimbat "
+           f"decizia în 24 h · {niv.get('experiment_virtual', 0)} în experiment virtual · {niv.get('cercetare', 0)} numai în cercetare · "
+           f"{niv.get('niciuna', 0)} fără influență. Contul motorului nu e atins de academie; ponderile noi în pol-acad se acordă gradual "
+           "numai după ≥ 14 zile prospective pereche cu limita inferioară peste 0 (Holm)")
+    return txt + "."
+
+
 def sumar(db, acum_ms: int | None = None) -> dict:
     acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
     con = _ro(db)
@@ -98,10 +112,10 @@ def sumar(db, acum_ms: int | None = None) -> dict:
             "astazi": {
                 "definiti": definiti, "au_emis_vreodata": au_emis, "au_emis_la_ultima_bara": la_ultima, "cu_model_antrenat_la_ultima_bara": antrenati,
                 "asteapta_date": st.get("asteapta_date", 0),
-                "cu_influenta": con.execute("SELECT COUNT(*) FROM acad_stare WHERE influenta IS NOT NULL AND influenta != 'niciuna'").fetchone()[0],
+                "cu_influenta": con.execute("SELECT COUNT(*) FROM acad_stare WHERE COALESCE(influenta, 'niciuna') NOT IN ('niciuna', '', 'cercetare', 'experiment_virtual')").fetchone()[0],
                 "provenienta": prov, "doar_martor_la_ultima_bara": la_ultima - antrenati,
-                "influenta_nota": "Niciun analist nu are influență asupra portofoliului: se acordă numai după promovare (minimum "
-                                  f"{REGULI['min_zile_promovare']} zile calendaristice și limita inferioară peste marjă).",
+                "influenta_niveluri": {r[0]: r[1] for r in con.execute("SELECT COALESCE(influenta, 'niciuna'), COUNT(*) FROM acad_stare GROUP BY 1")},
+                "influenta_nota": _nota_influenta(con),
                 "ultima_bara": ub["ts"] if ub else None, "ultima_bara_mediu": ub["mediu"] if ub else None,
                 "ultima_bara_scrisa_la": ub["scris_la"] if ub else None, "intarziere_bara_ms": ub["intarziere_ms"] if ub else None,
                 "varsta_date_ms": varsta, "date_proaspete": bool(varsta is not None and varsta <= DATE_VECHI_MS),

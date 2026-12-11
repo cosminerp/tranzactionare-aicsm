@@ -488,6 +488,22 @@ def create_app(engine) -> FastAPI:
         from .company import generatia
         return _safe(lambda: generatia.sumar_db(engine.store.path))
 
+    @app.get("/api/organizatie")
+    def organizatie_api(reluare: int = 0):  # [AI] M4 (08 §2): stările candidaților (propus … arhivat), examenul pe zile, istoricul; numai citire
+        from .company import organizatie
+        return _safe(lambda: organizatie.stare_db(engine.store.path, reluare=bool(reluare)))
+
+    @app.get("/api/neuronal")
+    def neuronal_api():  # [AI] S4 (06 §2): profilul rețelelor pe etape, backendul ales pe sarcină, lucrarea pe placă; numai citire
+        from . import neuronal_backend as nb
+        def f():
+            d = nb.raport(engine.store.path)
+            rad, rap = nb.dosare(engine.store.path)
+            d["ic"] = nb.stare_ic()
+            d["placa"] = nb.citeste_banc(rap) or None
+            return d
+        return _safe(f)
+
     @app.get("/api/generatia/eveniment")
     def generatia_eveniment(id: str = ""):
         from .company import generatia
@@ -518,6 +534,107 @@ def create_app(engine) -> FastAPI:
                 con.close()
         return _safe(f)
 
+    @app.get("/api/recensamant")
+    def recensamant_api(bara: int | None = None, cauza: str = "", stare: str = ""):  # mandatul 12 §1: cine lipsește din 200
+        from .company import recensamant, urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return recensamant.citeste(con, bara, cauza or None, stare or None)
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/influenta")
+    def influenta_api():  # mandatul 12 §3: nivelul exact al influenței, politica pol-acad, examenul, duplicatele
+        from .company import influenta, urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return influenta.sumar(con)
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/receptie")
+    def receptie_api():  # mandatul 12 §6: prima pagină a recepției, cu cele trei verdicte separate
+        from .company import lucrari, receptie, urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return receptie.sumar(con, rad=lucrari.radacina())
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/trasabilitate")
+    def trasabilitate_api(tip: str = "", id: str = ""):  # mandatul 12 §5: traseul integral al unei știri și al unui impuls
+        from .company import trasabilitate, urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                if tip == "stire":
+                    return trasabilitate.stire(con, id or None)
+                if tip == "impuls":
+                    return trasabilitate.impuls(con, id or None)
+                return trasabilitate.sumar(con)
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/examen_zilnic")
+    def examen_zilnic_api():  # examenul zilnic al minții: voci × orizonturi după costuri, ieșirile tranzacțiilor
+        from .company import examen_zilnic, urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return examen_zilnic.ultimul(con)
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/surse")
+    def surse_api():  # mandatul 12 §2: registrul surselor (acoperire, întârziere, liniștită vs căzută) și alternativele
+        from .company import lucrari, surse, urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return surse.registru(con, rad=lucrari.radacina())
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/organizare")
+    def organizare_api():  # mandatul 12 §4: nașterile automate, birourile virtuale, departamentele, arborele
+        from .company import organizare, urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return organizare.arbore(con)
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/comparatie_m11")
+    def comparatie_m11():  # mandatul 11 §4B: actual / scanare extinsă / plafon 60, la același capital
+        from . import comparatie_m11 as cm
+        from .company import urmeaza
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return cm.raport(con)
+            finally:
+                con.close()
+        return _safe(f)
+
     @app.get("/api/ciclu/lista")
     def ciclu_lista(id: str, cauza: str = "", pagina: int = 0, pe_pagina: int = 50):
         from . import ciclu
@@ -535,6 +652,80 @@ def create_app(engine) -> FastAPI:
     def urmeaza_relatie(sursa: str, sens: int, tinta: str, h: int):
         from .company import urmeaza
         return _safe(lambda: urmeaza.relatie(engine.store.path, sursa, sens, tinta, h))
+
+    @app.get("/api/radar/legatura")
+    def radar_legatura(sursa: str, sens: int, tinta: str, h: int):
+        """[RADAR] U4 (mandatul 05): pagina legăturii dintre două piețe — starea de acum, istoricul versiunilor, bilanțul
+        față de frecvența obișnuită, episoadele favorabile lângă contraexemple și controlul DB = API. Numai citire."""
+        from . import radar_urmeaza
+        return _safe(lambda: radar_urmeaza.legatura(engine.store.path, sursa, int(sens), tinta, int(h)))
+
+    _ufc_cache = {}
+
+    @app.get("/api/radar/urmeaza_control")
+    def radar_urmeaza_control(n: int = 14):
+        """[RADAR] U4: controlul DB = API pentru blocul „Cine urmează?” (examenul și evenimentele, refăcute pe alt drum).
+        Numai citire. Cache 60 s."""
+        from . import radar_urmeaza
+        from .company import urmeaza
+
+        def f():
+            k = max(1, min(int(n), 200))
+            t, v = _ufc_cache.get(k, (0.0, None))
+            if v is not None and time.time() - t < 60:
+                return v
+            acum = int(time.time() * 1000)
+            api = urmeaza.sumar(engine.store.path, acum_ms=acum, n=k)
+            v = radar_urmeaza.control_bloc(engine.store.path, api, acum, k)
+            v["legaturi"] = radar_urmeaza.legaturi_afisate(api)
+            _ufc_cache[k] = (time.time(), v)
+            return v
+        return _safe(f)
+
+    _m6_cache = {}
+
+    def _m6(cheie, fn):
+        t, v = _m6_cache.get(cheie, (0.0, None))
+        if v is not None and time.time() - t < 60:
+            return v
+        v = fn()
+        if len(_m6_cache) > 64:
+            _m6_cache.clear()
+        _m6_cache[cheie] = (time.time(), v)
+        return v
+
+    @app.get("/api/radar/traseu")
+    def radar_traseu(cheie: str = "", alegere: str = ""):
+        """[RADAR] M6 (mandatul 07 §5): traseul unei știri reale — recepția, aceeași poveste, faptul extras, cui a fost
+        distribuită, ce a anticipat fiecare, ce s-a observat la termen; reușita și contraexemplul. Numai citire. Cache 60 s."""
+        from . import radar_traseu
+        a = alegere if alegere in ("reusita", "contraexemplu", "ultima") else ""
+        return _safe(lambda: _m6(("t", cheie[:64], a), lambda: radar_traseu.traseu_db(engine.store.path, cheie[:64] or None, a or None)))
+
+    @app.get("/api/radar/arbore")
+    def radar_arbore():
+        """[RADAR] M6 (mandatul 08 §5): arborele generațiilor, locurile de calcul, ipotezele în așteptare, contribuția. Numai citire."""
+        from . import radar_arbore as ra
+        return _safe(lambda: _m6(("a",), lambda: ra.arbore_db(engine.store.path)))
+
+    @app.get("/api/radar/agent")
+    def radar_agent(id: str):
+        """[RADAR] M6: fișa unui agent (motivul nașterii, părintele, predicțiile datate, contraexemplul, efectul în USD, examenul)."""
+        from . import radar_arbore as ra
+        return _safe(lambda: _m6(("g", id[:40]), lambda: ra.agent_db(engine.store.path, id[:40])))
+
+    @app.get("/api/radar/organizare")
+    def radar_organizare():
+        """[RADAR] M6 (mandatul 08 §5 și §2): birourile virtuale și departamentele (organizare-1) și deciziile schimbate prin
+        coordonare (perechile cu / fără din inf_decizii). Numai citire. Cache 60 s."""
+        from . import radar_organizare as ro
+        return _safe(lambda: _m6(("o",), lambda: ro.organizare_db(engine.store.path)))
+
+    @app.get("/api/radar/membru")
+    def radar_membru(id: str):
+        """[RADAR] M6: fișa unui membru de birou virtual (analist|model): nașterea, deciziile cu / fără, contraexemplul, efectul, examenul."""
+        from . import radar_organizare as ro
+        return _safe(lambda: _m6(("m", id[:80]), lambda: ro.membru_db(engine.store.path, id[:80])))
 
     @app.get("/api/academie/evenimente")
     def academie_evenimente(pagina: int = 0, pe_pagina: int = 50):

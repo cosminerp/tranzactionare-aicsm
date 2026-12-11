@@ -15,6 +15,7 @@ Verifică pe registre sintetice, cifră cu cifră:
   reducerea de 6% din capital în USD, ideile vii cu soarta lor, execuția (spread + comision), poziția, ponderea în brut;
   restul de rotunjire sub 1 USD nu e dominant; scenariul fără stop (2σ până la termen) din σ cunoscut;
 - controlul DB = API pe date corecte = total; un brut stricat în `pm_marcaje` e prins exact o dată;
+- cotația barei rescrisă în `spread_istoric` după decizie: marcajul rămâne cel al deciziei (`pm_tinte.pret_ref`), rescrierea e numărată;
 - numai citire: baza identică octet cu octet; baza goală = CASH / lipsă fără tabele create; nicio bază creată;
 - ruta /api/ceo/dominanta fără chei; panoul are blocul; CSS-ul nou fără culori fixe.
 Rulează: python tests/test_radar_22.py"""
@@ -217,6 +218,26 @@ def test_control():
     ok(f"controlul DB = API {C['ok']}/{C['total']} pe date corecte; brutul stricat cu 5 USD prins exact o dată")
 
 
+def test_cotatia_rescrisa_dupa_decizie():
+    """Rândul barei din `spread_istoric` rescris DUPĂ decizie (cotația vie → istoricul orei încheiate): marcajul rămâne
+    cel al deciziei (`pm_tinte.pret_ref` = `pm_marcaje`), iar rescrierea e numărată (pe stație, 10.12 20:00: 17 cotații)."""
+    from pariuai import radar_dominanta as R
+    rescris = Path(TMP) / "rescris.db"
+    shutil.copy(DB, rescris)
+    con = sqlite3.connect(rescris)
+    con.execute("UPDATE spread_istoric SET bid = bid * 0.99, ask = ask * 0.99 WHERE symbol='X/USD:USD' AND ts=?", (M,))
+    con.commit(); con.close()
+    a = R.fisa(DB, "simulare", None, {}, ACUM)
+    b = R.fisa(rescris, "simulare", None, {}, ACUM)
+    ca, cb = a["conturi"][1], b["conturi"][1]
+    assert cb["brut_usd"] == ca["brut_usd"] == cb["brut_marcaj_usd"], (ca["brut_usd"], cb["brut_usd"], cb["brut_marcaj_usd"])
+    assert cb["dominanta"]["notional_usd"] == ca["dominanta"]["notional_usd"] and cb["dominanta"]["pret_marcaj"] == ca["dominanta"]["pret_marcaj"]
+    assert [r["symbol"] for r in cb["cotatii_rescrise"]] == ["X/USD:USD"] and cb["cotatii_rescrise"][0]["abatere_pb"] == -100.0, cb["cotatii_rescrise"]
+    assert ca["cotatii_rescrise"] == []
+    assert b["control"]["ok"] == b["control"]["total"], [x for x in b["control"]["verificari"] if not x["ok"]]
+    ok("cotația barei rescrisă după decizie (−100 pb): marcajul rămâne cel al deciziei (= pm_marcaje), rescrierea e numărată; DB = API complet")
+
+
 def test_numai_citire_si_lipsa():
     from pariuai import radar_dominanta as R
     h0 = _sha()
@@ -246,7 +267,7 @@ def test_rute_si_panou():
     for anc in ('id="domH"', 'id="domD"', "/api/ceo/dominanta", "function renderCd", 'id="cbD"', 'id="ciD"', 'id="ceoV"'):
         assert anc in html, anc
     css = html[html.index("/* [RADAR] S6 (MANDATUL 06 §5)"):html.index(".g84{")]
-    assert not re.search(r"#[0-9a-fA-F]{3,6}\b", css), "culoare fixă în CSS-ul nou"
+    assert not re.search(r":[^;{}]*#[0-9a-fA-F]{3,6}\b|rgba?\(", css), "culoare fixă în CSS-ul nou"   # numai valori de culoare (#cbD e un id)
     ok("ruta /api/ceo/dominanta fără chei, modul read-only; panoul: blocul poziției dominante; CSS-ul nou fără culori fixe")
 
 
@@ -256,6 +277,7 @@ if __name__ == "__main__":
     test_primar()
     test_firma()
     test_control()
+    test_cotatia_rescrisa_dupa_decizie()
     test_numai_citire_si_lipsa()
     test_rute_si_panou()
     print(f"\n{len(PASSED)} verificări trecute (Radar 22).")

@@ -65,14 +65,12 @@ CREATE TABLE IF NOT EXISTS neuronal_istoric (ts INTEGER PRIMARY KEY, neuroni INT
 def _pret(db: Path, acum_ms: int, cfg: dict = None) -> tuple[pd.DataFrame, pd.DataFrame]:
     cfg = cfg or ORA
     G = int(cfg["grup_ms"])
-    con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True, timeout=30)
-    try:
-        df = pd.read_sql(f"SELECT symbol, ts, c, v FROM {cfg['tabel']} WHERE ts >= ? AND ts <= ?", con,
-                         params=(acum_ms - cfg["zile"] * 24 * H, acum_ms))
+    try:                          # [AI] S4 partea 2: fereastra ținută în memorie, citite numai ultimele ore (rezultat identic)
+        from . import neuronal_backend as nb
+        df = nb.citeste_fereastra(db, cfg["tabel"], ("c", "v"), acum_ms - cfg["zile"] * 24 * H, acum_ms,
+                                  nb.MARJA_ORA_MS if G == H else nb.MARJA_MINUT_MS)
     except Exception:
         df = pd.DataFrame()
-    finally:
-        con.close()
     if df.empty:
         return pd.DataFrame(), pd.DataFrame()
     if G != int(cfg["bar_ms"]):   # lumânări de 1 minut -> bare de 5 minute; doar barele complete (ultimul minut prezent)
@@ -100,13 +98,9 @@ def tranzactionabile(db: Path, c: pd.DataFrame, v: pd.DataFrame, ts: np.ndarray,
     k = pd.MultiIndex.from_arrays([np.asarray(ts, dtype="int64"), np.asarray(sym, dtype=object)])
     vol = usdv.stack(future_stack=True).reindex(k).to_numpy(dtype=float)
     ok = np.isfinite(vol) & (vol >= TRANZ_VOLUM_MIN)
-    try:
-        con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True, timeout=30)
-        try:
-            mq = pd.read_sql("SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ? AND ts <= ?", con,
-                             params=(int(np.min(ts)), int(np.max(ts))))
-        finally:
-            con.close()
+    try:                          # [AI] S4 partea 2: aceeași fereastră ținută în memorie (cotațiile nu se rescriu)
+        from . import neuronal_backend as nb
+        mq = nb.citeste_fereastra(db, "spread_istoric", ("bid", "ask"), int(np.min(ts)), int(np.max(ts)), nb.MARJA_ORA_MS)
     except Exception:
         mq = pd.DataFrame()
     if len(mq):
@@ -188,36 +182,29 @@ class Retea:
         self.a = np.append(self.a, 0.0)   # pornește cu ieșirea 0: rețeaua veche nu se strică la adăugare
         self._adam = None
 
-    def invata(self, X, y, epoci: int):
-        Z = self.norm(X)
+    def invata(self, X, y, epoci: int, backend: str | None = None, Z=None):
+        """Adam pe loturi de LOT, ordinea din generatorul rețelei. `backend` (S4, `neuronal_backend`): numai CUM se face
+        calculul unei epoci (numpy = referința; numpy_bucati / einsum / torch_*: aceleași formule, toleranțe declarate)."""
+        from . import neuronal_backend as nb
+        Z = self.norm(X) if Z is None else Z
         n = len(Z)
         if self._adam is None:
             self._adam = [[np.zeros_like(p), np.zeros_like(p)] for p in (self.W, self.b, self.a, np.zeros(1))] + [0]
-        A = self._adam
+        f = nb.epoca(backend)
         for _ in range(epoci):
             ordine = self.rng.permutation(n)
-            for i in range(0, n, LOT):
-                j = ordine[i:i + LOT]
-                z, t = Z[j], y[j]
-                h = np.tanh(z @ self.W + self.b)
-                e = (h @ self.a + self.c - t) / len(j)
-                ga = h.T @ e + L2 * self.a
-                gc = np.array([e.sum()])
-                dh = np.outer(e, self.a) * (1 - h * h)
-                gW = z.T @ dh + L2 * self.W
-                gb = dh.sum(axis=0)
-                A[4] += 1
-                k = A[4]
-                noi = []
-                for (m, s), g in zip(A[:4], (gW, gb, ga, gc)):
-                    m *= 0.9; m += 0.1 * g
-                    s *= 0.999; s += 0.001 * g * g
-                    noi.append(LR * (m / (1 - 0.9 ** k)) / (np.sqrt(s / (1 - 0.999 ** k)) + 1e-8))
-                self.W -= noi[0]; self.b -= noi[1]; self.a -= noi[2]; self.c -= float(noi[3][0])
+            f(self, Z, y, ordine, LOT, LR, L2)
 
 
 def ic(pred: np.ndarray, y: np.ndarray, ts: np.ndarray) -> float:
-    """Media corelațiilor de rang pe fiecare oră (între piețe): măsoară dacă le ordonează bine."""
+    """Media corelațiilor de rang pe fiecare oră (între piețe): măsoară dacă le ordonează bine. [AI] S4: aceeași măsură,
+    calculată vectorizat (`neuronal_backend.ic_vect`) după ce, la prima folosire, dă aceeași cifră ca referința."""
+    from . import neuronal_backend as nb
+    return nb.ic(pred, y, ts, ic_ref)
+
+
+def ic_ref(pred: np.ndarray, y: np.ndarray, ts: np.ndarray) -> float:
+    """Referința IC (o funcție Python pe fiecare bară)."""
     if len(pred) < 50:
         return float("nan")
     d = pd.DataFrame({"p": pred, "y": y, "t": ts})
@@ -236,12 +223,17 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
     if not _lacat.acquire(blocking=False):
         return {"sarit": "pasul anterior încă rulează"}
     t0 = time.time()
+    from . import neuronal_backend as nb
+    cr = nb.Cronometru()        # [AI] S4: profilul pasului (ceas și procesorul firului, pe etape)
+    eticheta = cfg["nume"] if SUF in ("", "_1m") else cfg["nume"] + SUF
     try:
         acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
-        c, v = _pret(db, acum, cfg)
+        with cr("citire"):
+            c, v = _pret(db, acum, cfg)
         if c.empty or len(c) < cfg["min_bare"]:
             return {"sarit": f"prea puține date ({len(c)} bare din {cfg['min_bare']})"}
-        X, y, ts, sym = trasaturi(c, v, cfg)
+        with cr("trasaturi"):
+            X, y, ts, sym = trasaturi(c, v, cfg)
         if not len(ts):
             return {"sarit": "prea puține rânduri"}
         ultim = int(ts.max())
@@ -252,7 +244,8 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
         val = cunoscut & (ts >= prag_val)
         filtru = "toate piețele"
         if cfg.get("doar_tranzactionabile"):   # [AI] M1: învață și se judecă doar pe piețele pe care se tranzacționează
-            tz = tranzactionabile(db, c, v, ts, sym)
+            with cr("filtru"):
+                tz = tranzactionabile(db, c, v, ts, sym)
             if (antr & tz).sum() >= 3000 and (val & tz).sum() >= 500:
                 antr, val, filtru = antr & tz, val & tz, "piețe tranzacționabile"
         if antr.sum() < 3000 or val.sum() < 500:
@@ -269,28 +262,55 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
         nou = net is None
         if nou:
             net = Retea(X.shape[1])
-        net.mu, net.sd = X[antr].mean(axis=0), X[antr].std(axis=0) + 1e-9
-        net.invata(X[antr], y[antr], 6 if nou else EPOCI_ORA)
-        ic0 = ic(net.prezice(X[val]), y[val], ts[val])
+        with cr("pregatire"):
+            net.mu, net.sd = X[antr].mean(axis=0), X[antr].std(axis=0) + 1e-9
+            Xa, ya, Xv, yv, tv = X[antr], y[antr], X[val], y[val], ts[val]
+            Za = net.norm(Xa)             # aceeași normalizare pentru rețea, martor și candidat (copie = aceleași mu / sd)
+        ales = {"backend": "numpy"}
+        try:                              # [AI] S4: cel mai rapid backend care trece toleranța, pe datele sarcinii (la 24 h)
+            with cr("alegere"):
+                ales = nb.alege(eticheta, net, Za, ya)
+        except Exception as e:            # noqa: BLE001
+            ales = {"backend": "numpy", "eroare": f"{type(e).__name__}: {e}"[:200]}
+        bk = ales.get("backend") or "numpy"
+        with cr("antrenare"):
+            net.invata(Xa, ya, 6 if nou else EPOCI_ORA, backend=bk, Z=Za)
+        with cr("ic"):
+            ic0 = ic(net.prezice(Xv), yv, tv)
         acceptat = 0
         if net.neuroni < NEURONI_MAX:
             # Comparație corectă (mandatul din 9.12, punctul 6): candidatul cu un neuron în plus concurează cu ACEEAȘI
             # rețea antrenată la fel de mult, nu cu rețea neantrenată în plus. Altfel „neuronul a ajutat” poate însemna
             # doar „a mai învățat 4 epoci”.
             martor = net.copie()
-            martor.invata(X[antr], y[antr], EPOCI_NEURON)
-            ic_m = ic(martor.prezice(X[val]), y[val], ts[val])
+            with cr("antrenare"):
+                martor.invata(Xa, ya, EPOCI_NEURON, backend=bk, Z=Za)
+            with cr("ic"):
+                ic_m = ic(martor.prezice(Xv), yv, tv)
             cand = net.copie()
             cand.adauga_neuron()
-            cand.invata(X[antr], y[antr], EPOCI_NEURON)
-            ic1 = ic(cand.prezice(X[val]), y[val], ts[val])
+            with cr("antrenare"):
+                cand.invata(Xa, ya, EPOCI_NEURON, backend=bk, Z=Za)
+            with cr("ic"):
+                ic1 = ic(cand.prezice(Xv), yv, tv)
             incercari = net.incercari + 1
             if np.isfinite(ic_m) and (not np.isfinite(ic0) or ic_m >= ic0):
                 net, ic0 = martor, ic_m          # antrenamentul în plus a ajutat: îl păstrăm, fără neuron
             if np.isfinite(ic1) and (not np.isfinite(ic0) or ic1 > ic0 + CASTIG_MIN):
                 net, ic0, acceptat = cand, ic1, 1
             net.incercari = incercari
+        placa = None
+        if cfg["nume"] == "ora" and not SUF:   # [AI] S4: o singură lucrare pe placa video (env_kronos), numai pe baza reală
+            try:
+                rad, rap = nb.dosare(db)
+                if rad is not None and rad.parent.exists():
+                    with cr("lucrare_placa"):
+                        placa = nb.pune_lucrarea_gpu(rad, rap, net, Za, ya)
+            except Exception as e:        # noqa: BLE001
+                placa = {"stare": "eroare", "motiv": f"{type(e).__name__}: {e}"[:200]}
         net._adam = None
+        cr_s = cr("scriere")
+        cr_s.__enter__()
         tmp = fisier.with_suffix(".tmp")
         tmp.write_bytes(pickle.dumps(net))
         tmp.replace(fisier)
@@ -320,6 +340,17 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
             con.execute(f"INSERT OR REPLACE INTO neuronal_istoric{SUF} VALUES (?,?,?,?,?,?,?,?,?,?)",
                         (ultim, rez["neuroni"], rez["incercari"], acceptat, _f(ic0), _f(ic_live), rez["n_live_24h"],
                          _f(directie), rez["randuri"], rez["secunde"]))
+            try:                          # [AI] S4: profilul pasului și, când s-a refăcut, proba backendurilor
+                cr_s.__exit__(None, None, None)
+                prof = cr.rezumat()
+                icb = nb.stare_ic().get("backend") or "pandas"
+                if ales.get("probe") and ales.get("scris") is None:
+                    nb.scrie_probe(con, eticheta, ales, ultim, int(len(Za)), net.neuroni)
+                nb.scrie_profil(con, eticheta, ultim, prof, bk, icb, rez["randuri"], net.neuroni)
+                rez.update(backend=bk, ic_backend=icb, profil={"total_ms": prof["total_ms"], "dominanta": prof["dominanta"]},
+                           placa=placa)
+            except Exception as e:        # noqa: BLE001
+                rez["eroare_profil"] = f"{type(e).__name__}: {e}"[:200]
             con.commit()
         finally:
             con.close()

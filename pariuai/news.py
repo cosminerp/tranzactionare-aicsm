@@ -11,6 +11,7 @@ import pandas as pd
 import requests
 
 from .stiri_surse import SURSE, Cititor, surse_yahoo
+from . import stiri_sanatate as SAN
 from .stiri_gdelt import Rotatie
 from .stiri_bing import Rotatie as RotatieBing
 from .stiri_burse import SURSE_BURSE, baze_anunt, NU_DIN_ANUNT
@@ -199,6 +200,11 @@ class NewsBrain:
         self.cititor = Cititor()
         self.gdelt = Rotatie()  # (rularea 15) căutarea GDELT după numele monedelor fără acoperire în fluxuri
         self.bing = RotatieBing()  # (rularea 17) aceeași căutare în Bing News (GDELT răspunde 429 din 10.12)
+        # (rularea 33, mandatul 10 §2.1) sănătatea fiecărei surse (stiri_sanatate) și deduplicarea înaintea inferenței
+        self.sanatate = SAN.Registru()
+        self._ciclu = {}
+        self._lot_vazute = (0, {})
+        self.dedup = {"titluri": 0, "deja_vazute": 0, "deja_in_news": 0, "inferente": 0, "de_la": int(time.time() * 1000)}
         try:
             self._repara_ora_rss()
         except Exception:
@@ -219,6 +225,17 @@ class NewsBrain:
             pass
         try:
             self._repara_ora_bing()
+        except Exception:
+            pass
+        try:  # (rularea 33) starea surselor peste reporniri: erorile consecutive și pauza continuă în Cititor
+            SAN.creeaza(self.store)
+            self.sanatate.incarca(self.store)
+            self.sanatate.initializeaza(self.store)
+            for k, v in self.sanatate.pentru_cititor().items():
+                st = self.cititor.stare.setdefault(k, {"cereri": 0, "reusite": 0})
+                st["erori_consecutive"] = v["erori_consecutive"]
+                if v["pauza_pana"] > int(time.time() * 1000):
+                    st["pauza_pana"] = v["pauza_pana"]
         except Exception:
             pass
 
@@ -338,7 +355,94 @@ class NewsBrain:
             self._salveaza_stare_surse(chei)
         except Exception:
             pass
+        try:  # (rularea 33) ce s-a citit în acest ciclu, pentru sănătatea surselor (după ingest)
+            self._ciclu = {"chei": list(chei), "interval": self._intervale(surse)}
+        except Exception:
+            self._ciclu = {"chei": list(chei), "interval": {}}
         return items
+
+    # ---------- (rularea 33) sănătatea surselor ----------
+    def _perioada_rotatie(self, rot, dublu: bool = False) -> int:
+        n = len(getattr(rot, "_chei", []) or [])
+        return int(max(n, 1) * float(getattr(rot, "pas_s", 110.0)) * (2 if dublu else 1))
+
+    def _intervale(self, surse) -> dict:
+        out = {}
+        for sursa, url, interval, _ in surse:
+            k = Cititor.cheie(sursa, url)
+            if sursa == "GDELT":
+                out[k] = self._perioada_rotatie(self.gdelt)
+            elif sursa == "Bing":  # rotația Bing alternează grupurile cu căutările pe o singură monedă
+                out[k] = self._perioada_rotatie(self.bing, dublu=True)
+            else:
+                out[k] = int(interval or 0)
+        return out
+
+    def chei_active(self) -> set:
+        """Cheile din configurația de acum: fluxurile, grupurile Yahoo, anunțurile burselor și grupurile din rotațiile
+        GDELT / Bing. Căutările Bing pe o singură monedă sunt dinamice: rămân active cât timp sunt cerute (RETRASA_MS)."""
+        surse = SURSE + surse_yahoo(self.base_to_symbol.keys()) + SURSE_BURSE
+        act = {Cititor.cheie(s, u) for s, u, _, _ in surse}
+        act |= set(getattr(self.gdelt, "_chei", []) or [])
+        act |= set(getattr(self.bing, "_chei", []) or [])
+        return act
+
+    def _vazute_lot(self, items, now: int) -> dict:
+        """(id, sursa) -> legata pentru titlurile din lot care sunt deja în `stiri_vazute` (citite înainte de aceeași sursă)."""
+        chei = {(_id(it["title"], min(int(it["ts"]), now)), str(it.get("source", ""))[:80]) for it in items}
+        ids = sorted({c[0] for c in chei})
+        out = {}
+        for i in range(0, len(ids), 500):
+            part = ids[i:i + 500]
+            for nid, src, leg in self.store.query(
+                    f"SELECT id, sursa, legata FROM stiri_vazute WHERE id IN ({','.join('?' * len(part))})", part):
+                if (nid, src) in chei:
+                    out[(nid, src)] = int(leg or 0)
+        return out
+
+    def _in_news(self, ids) -> set:
+        ids = sorted(set(ids))
+        out = set()
+        for i in range(0, len(ids), 500):
+            part = ids[i:i + 500]
+            out |= {r[0] for r in self.store.query(f"SELECT id FROM news WHERE id IN ({','.join('?' * len(part))})", part)}
+        return out
+
+    def sanatate_dupa_ciclu(self, items, live: bool = True, now: int = None) -> dict:
+        """După ingest: starea fiecărei chei citite în acest ciclu (succes / eroare, titluri noi, cursor, latență,
+        goluri), cheile active, scrierea în `surse_sanatate` și instantaneul rapoarte/stiri_surse.json."""
+        now = int(now or time.time() * 1000)
+        t_lot, vaz = self._lot_vazute
+        chei = list(self._ciclu.get("chei") or [])
+        iv = self._ciclu.get("interval") or {}
+        pe_cheie = {}
+        for it in items:
+            pe_cheie.setdefault(it.get("cheie"), []).append(it)
+        for k in chei:
+            rec = dict(self.cititor.stare.get(k, {}))
+            its = pe_cheie.get(k, [])
+            perechi, noi = [], []
+            for it in its:
+                pub = min(int(it["ts"]), int(t_lot or now))
+                nid = _id(it["title"], pub)
+                perechi.append((nid, pub))
+                if (nid, str(it.get("source", ""))[:80]) not in vaz:
+                    noi.append((nid, pub))
+            tip = SAN.tip_cheie(k)
+            self.sanatate.dupa_citire(k, rec, perechi, noi, now, interval_s=iv.get(k, 0),
+                                      live=live and not any(it.get("prima_citire") and not it.get("continuare")
+                                                            for it in its),
+                                      rotatie=tip in ("gdelt", "bing"))
+        self.sanatate.marcheaza(self.chei_active(), now)
+        self.sanatate.salveaza(self.store)
+        f = self.sanatate.scrie_instantaneu(SAN.dosar_rapoarte(self.store), now,
+                                            extra={"deduplicare": dict(self.dedup)})
+        return {"instantaneu": str(f) if f else None, "chei": len(chei)}
+
+    def sanatate_raport(self, now: int = None) -> dict:
+        rap = self.sanatate.raport(now)
+        rap["deduplicare"] = dict(self.dedup)
+        return rap
 
     def _piete_anunt(self, syms, tickere) -> list:
         """(rularea 22) Piețele unui anunț de bursă (stiri_burse): cele din titlu (alias-uri, tickere) plus tickerele
@@ -392,7 +496,20 @@ class NewsBrain:
                          st.get("ultima_incercare"), st.get("ultima_reusita"), st.get("http"), st.get("eroare", ""),
                          st.get("itemi"), st.get("cea_mai_noua_pub"), st.get("ms")))
         if rows:
-            self.store.executemany("INSERT OR REPLACE INTO surse_stiri VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+            # (rularea 33) ultima reușită, cea mai nouă publicare și numărul de titluri rămân cele de dinainte cât timp
+            # instanța de acum n-a reușit încă (până acum o repornire le rescria cu NULL: „nicio citire reușită de
+            # niciodată” pentru Decrypt / CoinJournal după câteva minute de erori). Aceleași 12 coloane.
+            try:
+                self.store.executemany(
+                    "INSERT INTO surse_stiri VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(cheie) DO UPDATE SET "
+                    "sursa=excluded.sursa, url=excluded.url, cereri=excluded.cereri, reusite=excluded.reusite, "
+                    "ultima_incercare=excluded.ultima_incercare, "
+                    "ultima_reusita=COALESCE(excluded.ultima_reusita, surse_stiri.ultima_reusita), "
+                    "http=excluded.http, eroare=excluded.eroare, itemi=COALESCE(excluded.itemi, surse_stiri.itemi), "
+                    "cea_mai_noua_pub=COALESCE(excluded.cea_mai_noua_pub, surse_stiri.cea_mai_noua_pub), ms=excluded.ms",
+                    rows)
+            except Exception:  # SQLite fără UPSERT (< 3.24): forma veche
+                self.store.executemany("INSERT OR REPLACE INTO surse_stiri VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
 
     def fetch_alphavantage(self, key: str, time_from: str = None) -> list:
         params = {"function": "NEWS_SENTIMENT", "apikey": key, "limit": 1000, "sort": "LATEST"}
@@ -439,13 +556,35 @@ class NewsBrain:
             pass
 
     def ingest(self, items: list, live: bool = False, jurnal: bool = False) -> int:
-        """jurnal=True (fluxurile RSS): fiecare titlu, legat sau nu, intră și în `stiri_vazute` cu first_seen = acum."""
+        """jurnal=True (fluxurile RSS): fiecare titlu, legat sau nu, intră și în `stiri_vazute` cu first_seen = acum.
+        (rularea 33) Deduplicarea înaintea inferenței: un titlu pe care aceeași sursă l-a mai dat și care a fost legat
+        (e deja în `news`) nu mai trece prin legare, ton și clasificare; un titlu al cărui id e deja în `news` (adus de
+        altă sursă sau de o citire de dinainte) nu mai primește ton și clasificare. Rezultatul scris e același
+        (INSERT OR IGNORE îl ignora oricum); prima recepție rămâne cea de la prima citire."""
         s = self.settings()
         now = int(time.time() * 1000)
+        vaz = {}
+        if jurnal:
+            try:
+                vaz = self._vazute_lot(items, now)
+            except Exception:
+                vaz = {}
+            self._lot_vazute = (now, vaz)
+        try:
+            in_news = self._in_news([_id(it["title"], min(int(it["ts"]), now)) for it in items])
+        except Exception:
+            in_news = set()
+        self.dedup["titluri"] += len(items)
         if live:  # Claude citește doar fluxul în timp real (costul rămâne mic); arhiva folosește lexiconul
-            self.classify_with_claude(items, s.get("anthropic_key", ""))
+            # (rularea 33) numai titlurile încă necunoscute: înainte, primele 40 din lot erau aproape toate vechi
+            cand = [it for it in items if _id(it["title"], min(int(it["ts"]), now)) not in in_news
+                    and vaz.get((_id(it["title"], min(int(it["ts"]), now)), str(it.get("source", ""))[:80])) != 1]
+            self.classify_with_claude(cand, s.get("anthropic_key", ""))
         rows, vazute = [], []
         for it in items:
+            if jurnal and vaz.get((_id(it["title"], min(int(it["ts"]), now)), str(it.get("source", ""))[:80])) == 1:
+                self.dedup["deja_vazute"] += 1
+                continue  # (rularea 33) aceeași sursă, același titlu, deja legat și scris: nimic nou de dedus
             text = f"{it['title']} {it.get('summary', '')}"
             # piețele numai din titlu; rezumatul doar confirmă contextul (rularea 05, 8.12: legăturile numai din
             # rezumat erau corecte în 24% din cazuri)
@@ -458,6 +597,10 @@ class NewsBrain:
                                ",".join(syms), int(bool(syms)), str(it.get("summary", "") or "")[:300]))
             if not syms:
                 continue
+            if _id(it["title"], pub) in in_news:
+                self.dedup["deja_in_news"] += 1
+                continue  # (rularea 33) INSERT OR IGNORE l-ar ignora: fără ton și clasificare
+            self.dedup["inferente"] += 1
             sent = it["sentiment"] if it.get("sentiment") is not None else \
                 (self.ton_titluri([None], [it["title"]])[0] if TON_DIN_TITLU else lexicon_sentiment(text))
             cat = it.get("category") or categorize(text)
@@ -499,7 +642,17 @@ class NewsBrain:
 
     def collect(self, backfill: bool = False) -> int:
         s = self.settings()
-        n = self.ingest(self.fetch_rss(), live=not backfill, jurnal=True)
+        items = self.fetch_rss()
+        n = self.ingest(items, live=not backfill, jurnal=True)
+        try:  # (rularea 33) sănătatea surselor: numai observație, nu schimbă ce s-a scris
+            self.sanatate_dupa_ciclu(items, live=not backfill)
+        except Exception:
+            pass
+        try:  # (rularea 34) examenul MiniLM pe lotul etichetat (M2 / 07 §2.1): lucrarea pe stație + examenul; numai observație
+            from . import stiri_minilm
+            self.minilm = stiri_minilm.pas(self.store)
+        except Exception as e:  # noqa: BLE001
+            self.minilm = {"stare": "eroare", "eroare": repr(e)[:200]}
         if s.get("alphavantage_key") and (backfill or time.time() - self._last_av > 3600):  # planul gratuit: 25 cereri/zi
             self._last_av = time.time()
             tf = (pd.Timestamp.utcnow() - pd.Timedelta(days=90)).strftime("%Y%m%dT%H%M") if backfill else None

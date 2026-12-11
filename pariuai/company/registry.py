@@ -34,6 +34,11 @@ _HARTA = {
     "S01": "EUR GBP JPY CHF AUD CAD TLT",
 }
 _BAZA_BIROU = {b: d for d, s in _HARTA.items() for b in s.split()}
+# [AI] U5 (11.12.2026): tokenurile pre-IPO NU sunt crypto. `exchange.asset_class` le dă „crypto” (bazele SPCX / OPENAI nu
+# sunt în ECHITATI), iar fără o intrare explicită cădeau în C04 („Altcoins”), deci în pilotul crypto al „Cine urmează?”.
+# Biroul lor e unul de acțiuni (sectorul companiei); nu au sesiune oficială (sesiune.aplicabil = „fara_bursa”).
+PRE_IPO = {"SPCXX": "E04", "OPENAIX": "E01", "ANTHROPICX": "E01"}
+_BAZA_BIROU.update(PRE_IPO)
 EXCLUSE = {"USDC", "USDT"}            # monede stabile: nu sunt oportunități direcționale
 DOAR_CERCETARE = {"S01"}              # FX perpetual: restricții pentru rezidenții UE (Kraken) -> doar cercetare
 

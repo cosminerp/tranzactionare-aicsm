@@ -162,7 +162,7 @@ con.execute("INSERT INTO acad_decizii VALUES (?,?,?,?,?,?)", (T, "C04", "coord-c
 for b in range(1, 8):
     con.execute("INSERT INTO acad_decizii VALUES (?,?,?,?,?,?)", (T + b * H, "C01", "coord-ctl-1", 6, "CASH", "[]"))
 con.execute("CREATE TABLE funding (symbol TEXT, ts INTEGER, rate REAL, PRIMARY KEY (symbol, ts))")
-for bb in range(1, 7):
+for bb in range(0, 7):   # [CONT] S2: ora [T, T + 1 h) poartă eticheta T (rata perioadei ei)
     con.execute("INSERT INTO funding VALUES (?,?,?)", (S, T + bb * H, 1e-4))          # LONG-ul plătește; ETH nu are rată (necunoscut)
 k = pm.pas(con, T + 8 * H, T + 8 * H)
 c = "firma:regula-simpla"

@@ -314,3 +314,104 @@ Pierdut: modificarea de antet de la 03:2x (înlocuită oricum de logo-ul lui Cos
 - `predict_batch` există. Influența asupra ordinelor rămâne zero.
 - Executantul `lucrari-2` (paralel pe resurse) a trecut toate testele pe Windows; instalat 06:06:19 (build fb06c818f422), în proba de 10 minute.
 - Qwen: `Qwen/Qwen3-4B-Instruct-2507-GGUF` nu există (401). Folosesc GGUF-ul oficial `Qwen/Qwen3-4B` Q4_K_M, cu suma verificată față de cea publicată, marcat substitut. Rulează pe llama.cpp b13146 (construcție oficială win-cpu-x64): încărcare 4,3 s, context 2048, 4 fire. Extragerea e în curs.
+
+
+## 11.12.2026 08:10 — Mandatele 09 și 10, prima livrare (sesiunea principală). Încărcat la 08:03 ca c38447627c51 (în testele supraveghetorului)
+**09 §A — jurnal / cod / stație.** Pachetul `ai_gata\rularea42` (registrul greșelilor) a stat neîncărcat din cauza gărzii supraveghetorului.
+- L-am integrat întocmai și am adăugat testul prin intrarea reală `coordinator.pas`.
+- Reprodus pe stație la as_of 02:13 UTC: **799 / 696 / 76 ambigue / 27 indisponibile**. Acum 897 / 787: 100 maturizate după, 2 ieșite din fereastră.
+- Contrafactual −4.681 USD la 1.000 USD / afirmație. Separat, conturile virtuale ale firmei pe aceeași fereastră: +4,55 USD și 0 USD.
+- Încărcările de la 06:46 și 07:05 au fost respinse de `test_comp_08`. Cauza găsită pe stație cu o lucrare de diagnostic: o cursă în
+  executant (procesul termina în timpul verificării cu `tasklist`, iar o lucrare reușită era declarată „dispărută”). Reparat în
+  `lucrari-3`, cu probă de regresie care pică pe codul vechi.
+
+**09 §B — prima generație (`generatia.py`, gen-1).**
+- Patru specialiști în umbră: Activitate, Direcție, Știre nouă, Execuție; plus Qwen, indisponibil până la validare.
+- Planificator unic (4 locuri), emisii idempotente, antrenare fără viitor, test de duplicare a campionului (identic; a prins un
+  defect în Execuție, reparat), arborele în pagină, evenimentul real cu ce știa fiecare.
+- Reluare pe 15 zile (NU dovadă), h = 3, Brier:
+  - Activitate 0,125 față de R1 0,151;
+  - Direcție 0,251 față de flux 0,253; propunerile pierd −57 pb după cost;
+  - Știre nouă 0,244 față de R1 0,246.
+
+**10 — învățarea (`invatare.py`, inv-1).**
+- Politica activă / propusă cu versiune, amprentă, date mature și motiv. Ponderile se schimbă cu același cod (test).
+- CIO: o singură țintă (LONG / SHORT / CASH). CRO: veto (cotație lipsă, mișcare consumată, după orizont, plafon de expunere).
+- Prima cotație executabilă după emitere. Campionul pol-0 și candidatul decid pe aceleași oportunități.
+- Comparația pereche, lecțiile generate din valori mature (păstrate numai dacă scad Brier pe cazuri ținute deoparte), incidentele
+  (sursă blocată, cod, Qwen = numai sesiunea de dezvoltare), raportul zilnic automat (`rapoarte\raport_<zi>.md`).
+- Verificatorul de autonomie e un proces separat, programat de aplicație la 4 ore.
+- Blocul „Autonomie” din pagină are stările „rulează / a învățat / a schimbat decizii / avantaj confirmat”.
+- Pe copia de 15 zile (reluare): pol-0 a intrat în 2.212 din 122.587 de oportunități, +1.369 USD contrafactual pe 1.877 de rezultate
+  (+74 pb/tranzacție) — **reluare, nu dovadă**. Candidatul are 8 lecții, de exemplu: „sursa jos · ținta coborâse · 16–23 UTC: estimat
+  45% creștere, observat 33% pe 5.124 de cazuri din 14 zile; Brier 0,209 → 0,183 pe cazurile ținute deoparte”.
+- **§2.4 R2:** ce scria generația ca „R2” era R1 (`uf_baze`). R2 din examen e `proprie_factor`. Le-am separat; lucrarea `r2_comparatie`
+  compară pe un lot comun după instalare.
+
+**Qwen (07 §2.3 / 09 §B3).** `llama-server.exe` a dispărut din dosar după prima rulare (probabil carantina antivirusului); trecut pe
+`llama-completion.exe`. Model `Qwen/Qwen3-4B-GGUF` Q4_K_M, sha256 verificat cu cel publicat (pentru Instruct-2507 nu există GGUF oficial).
+- Rezultat: JSON valid 40/40, referință textuală verificată 40/40, tip corect 7/10, latență p50 15,6 s, ~200 de articole/oră.
+- Două erori inversau înțelesul (respins / amânat → „fapt”). Schema nouă are un câmp separat „decizie”; lucrarea `m10_q4` e în coadă.
+- Până la ≥ 80% rămâne indisponibil, iar aportul lui = zero, înregistrat explicit.
+
+**Kronos** pe placă: 0,18 s / piață (×9,5 față de procesor), VRAM ≤ 238 MB. **MiniLM**: 114 titluri/s; nu separă singur negațiile.
+**Influența asupra ordinelor: zero. Nicio permisiune pentru bani reali.**
+
+## 11.12.2026 09:20–11:45 — Mandatele 11 și 12 (sesiunea principală). Instalate: 89a5ffbe5384 (M11, 10:10), a4fcdcd019ef (M11 §4B + M12, 11:32); reparația influenței în testele supraveghetorului
+**M11 §1 — de ce erau 6 poziții (instantaneul 09:18:18, bara 08:00 locală).** Toate 6 (XMR, ETH, IOTX, SUI, POL, UNI) sunt intrări
+de **învățare**: una pe oră, ținută 6 h, risc 25% din normal → ~6 simultane. Pâlnia barei: 178 analizate, **0 peste pragul de semnal 0,35**
+→ 0 intrări normale. Filtrul care a decis a fost pragul, nu plafonul de 30 (niciodată atins). Acoperirea BTC (LONG 1.345 USD) e separată.
+Contorul cardului numără pozițiile aplicației; `risk.size` numără aplicația + externele (fără acoperiri): aceeași cifră, 6. Blocul
+„De ce s-a deschis sau nu” arată acum, pe aceeași bară, prima cauză terminală pe fiecare simbol (bara 09:00 UTC: 170 sub prag, 8 date
+lipsă/vechi, 0 deschise normal).
+**M11 §2 — capacitatea, înainte / după.** Kronos: înainte primele 30 de piețe după lichiditate, pe procesor (1,70 s / piață); acum serviciul
+de pe placă: **178 eligibile, 178 prezise în 21,6 s** (0,12 s / piață; pozițiile vii întâi, apoi urgentele), deficit publicat.
+**M11 §3 — locul 61.** Corelațiile se calculează pentru toți candidații + toată cartea; corelația lipsă pe aceeași latură = același pariu
+(regula conservatoare, cu motivul scris). Testul `test_corelatie_61` (13 verificări) pică pe codul vechi și trece pe cel nou.
+**M11 §4.** A: portofoliu sintetic 360 × 3 = 1.080 de evaluări / ciclu, ≥ 31 de poziții simultane, #32 refuzat pentru un motiv economic
+(`test_capacitate_01`, sintetic, în afara rezultatului financiar). B: trei conturi virtuale pe datele stației (`comparatie_m11`):
+A configurația de acum · B scanare extinsă (Kronos pe toate) · C plafon 60 cu același risc agregat; pornite la bara 09:00 UTC, 0 poziții
+(nimic peste prag) — nu se forțează tranzacții. Fiecare poziție în plus va spune dacă regula veche ar fi blocat-o și de ce.
+
+**M12 §1 — cine lipsește din 200** (instantaneu înghețat pe fiecare bară, `rec_instantanee`). Bara 07:00 UTC: **200 = 130 au emis + 70 nu**;
+bara 09:00 UTC: **200 = 140 + 60**. Cauzele (cu exemplul verificat pe alimentarea biroului): 50–60 fără instrument listat (E04, E05, E06,
+E08, R04, S02 — univers de studiu), 10 sesiune închisă (I02: EWY, EWZ). O sarcină automată „fără etichete mature” (10 analiști) s-a
+deschis și s-a **închis singură** („toți cei 10 emit la bara 09:00”); sarcina „sesiune închisă” are termen la deschiderea bursei + 2 h.
+Antrenări încheiate cu artefact în 24 h: 759; joburi de reantrenare programate: 18 — numărate separat, din `acad_modele`.
+**M12 §3 — influența.** Pe stație, traseul real: versiunea principală a fiecărui rol → coordonatorul biroului (coord-ctl-1) → CRO →
+contul virtual al firmei (`pm_*`, ordine simulate). Câmpul „niciuna” din referință era greșit; acum e calculat (ordin simulat / politică
+simulată / experiment virtual / cercetare). Experimentele CU / FĂRĂ fiecare candidat: 280 de candidați, ~13.000 de decizii pereche;
+examenul: 257 examinați, **0 trec** (137 sunt deja versiunea principală, 120 au sub 14 zile prospective) — data probei următoare scrisă
+pe fiecare. Poarta de bani reali: închisă (modul „simulare”).
+**M12 §4 — generația următoare.** 169 de ipoteze născute automat (prima: R02-R08 `comun-g2-tare`, părinte, declanșator = eroarea măsurată).
+**Primul birou virtual autonom**: VB-R10-9d46ee63 „specialist SHORT pe toate piețele”, din 4 candidați complementari (C01, C02, E03, R03),
+creat la 11:19 fără editare manuală; urmează activ → evaluat (14 zile prospective) → calificat / suspendat.
+**M12 §5 — traseul.** Știrea dd21a05f72b2d55c (BTC): 12 / 17 verigi; impulsul XLM → STRK: 12 / 17. Lipsesc, identificat: execuția și poziția
+(CIO a ales CASH), lecția (nicio lecție pe celula deciziei), candidatul antrenat pe acest rezultat și decizia lui următoare (maturitate).
+**M12 §6 — verdictele (11:33).** Autonom: **ÎN PROBĂ** (verificatorul 6 / 8 pe 1,2 h; segmentul curent pe aceeași versiune începe la
+instalarea finală). Învățarea a schimbat decizii: **DA, ÎN UMBRĂ** — 51 de decizii prospective ale candidatului învățat diferă de campion;
+politica activă se schimbă numai după examen. Avantaj economic confirmat: **NU ÎNCĂ** (1 zi prospectivă din 14). Totul continuă automat.
+**Influența asupra contului motorului: zero. Nicio permisiune pentru bani reali.**
+
+**12:30 — verificare (mandatul 10).** Verificatorul independent (10:06): **6 / 8 probe**; lipsesc maturizarea la h = 3 a emisiilor prospective
+(prima emitere 09:01, orizontul nu s-a închis încă la verificare) și rezultatul pereche campion / candidat (aceeași cauză). Următoarea
+verificare: blocul de 4 h de la 14:00. **R1 vs R2** (lucrarea `m10_r2_comparatie_1`, lot comun 279 de rânduri, 1 zi, 3 evenimente, h = 1):
+Brier R1 0,2018 · R2 0,2022 · flux 0,2022 · G1-ACT 0,1932; corelația R1–R2 0,97 — R1 și R2 sunt predictori diferiți, iar verdictele
+generației numesc acum comparatorul; un singur lot de o zi, NU dovadă. Incidente deschise: 34 surse de știri (Yahoo 73 h, Bing, GDELT 429),
+1 model (Qwen nevalidat). Notă de definiție: `/api/autonomie` „a schimbat decizii” = o LECȚIE a schimbat o decizie (încă nu); recepția
+numără orice decizie prospectivă a candidatului învățat diferită de campion (51) — ambele cifre sunt afișate cu definiția lor.
+
+## 11.12.2026 15:00–16:20 — De ce s-a pierdut și ce se testează (cerut de Cosmin). Instalat: 793e07fd0589 (16:05)
+**Pierderile (66 de tranzacții simulate închise, −271 USD).** 14 ieșiri pe stop au făcut −469 USD; 50 ieșite la timp, +194 USD (60%
+câștigătoare). Costul e mic (36 USD); pierderea vine din direcție pe piețe foarte mișcate (IOTX ×3, CRCLX, COINX). Ținute fără stop
+6 h, aceleași intrări stopate ar fi pierdut tot (−279 pb în loc de −424): stopul nu a fost greșeala. Acțiunile tokenizate deschise cu
+bursa închisă: 12 intrări, −91 USD (−7,6 USD / intrare vs −3,7 pe crypto). (Corectat: SPX pe Kraken = SPX6900, crypto, nu indicele.)
+**Contrafactualul (22.170 de decizii piață × oră, 6 zile, costuri reale).** Costul dus-întors median 32,4 pb. Pe 1 h nicio voce nu
+prinde direcția peste 50%; pe 6 h ansamblul are direcția corectă 56,6% dar prinde +14,4 pb brut (< 32,4); pe 24 h `rang` și `stiri`
+acoperă costul; `istoric` e sistematic greșit (41%, deja scos din votul orar). Semnalul mai puternic nu câștigă mai mult pentru
+majoritatea vocilor → pragul 0,35 nu filtrează calitatea. Aceleași intrări: real −57 pb, ținute 24 h fără stop +35 pb (ipoteză, 6 zile).
+**Schimbat (simulare):** (1) examenul zilnic al minții (`company/examen_zilnic.py`), primul rulat azi, concluziile pe prima pagină;
+(2) intrările de învățare pe acțiuni / indici numai cu tot orizontul în sesiunea bursei americane (numărul intrărilor nu scade);
+(3) contul virtual D: oglinda intrărilor de învățare, ținute 24 h cu stop de 2× mai larg, pereche cu rezultatul real.
+**Nu**: 100 de tranzacții pe oră — contrafactualul evaluează deja toate cele 193 de piețe în fiecare oră, pe 3 orizonturi, cu costuri
+reale; hârtia ar folosi aceleași prețuri și același cost, iar mai multe tranzacții într-o zi nu fac mai multe zile independente.

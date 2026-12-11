@@ -417,7 +417,12 @@ class SituatiePnL:
             cex = _cost_exec(self.store, mod=self.mod)
         except Exception as e:
             cex = {"eroare": str(e)}
-        return {"mod": self.mod, "zile": zile, "saptamani": sapt, "capacitate": cap, "cost_executie": cex,
+        try:  # [CONT] S2: fundingul conturilor firmei față de sursa oficială Kraken (IOTX / NATGAS / ZIG); doar raport
+            from .contabilitate_finantare_oficiala import raport_store as _fin_ofic
+            fof = _fin_ofic(self.store)
+        except Exception as e:
+            fof = {"eroare": str(e)}
+        return {"mod": self.mod, "zile": zile, "saptamani": sapt, "capacitate": cap, "cost_executie": cex, "finantare_oficiala": fof,
                 "pe_tip_total": {k: _fin_tip(d) for k, d in PT.items()}, "fara_tranzactie_total": _r(fara),
                 "deschise_pe_tip": self.deschise_pe_tip(acum_ms), "nume_tip": NUME_TIP,
                 "tranzactii": [{k: (_r(v, 4) if isinstance(v, float) else v) for k, v in t.items()} for t in tr[:30]],

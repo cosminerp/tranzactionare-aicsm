@@ -179,6 +179,29 @@ CONTINUARE_MS = 3 * 3_600_000
 # Face sigură și citirea Yahoo la 240 s: dacă Yahoo refuză, cererile lui se răresc singure.
 PAUZA_429_S = 900
 
+# (rularea 33, 11.12.2026; mandatul 10 §2.1) Reluare cu așteptare progresivă. Pe stație, la 11.12 07:06 UTC: 11 grupuri
+# GDELT fără nicio reușită (429 / timeout), CoinDesk oficial 429, Decrypt timeout, CoinJournal 502. Până acum, o eroare
+# în afară de 429 era reîncercată la fiecare interval (2 min), oricât ar fi durat întreruperea, iar 429 avea mereu
+# aceeași pauză (15 min). Acum, după k erori consecutive pe aceeași cheie:
+# - 429: PAUZA_429_S · 2^(k−1), cel mult PAUZA_429_MAX_S (15 → 30 → 60 min);
+# - altă eroare: prima se reîncearcă la intervalul obișnuit (o cădere scurtă nu întârzie nimic); de la a doua,
+#   max(interval, 120 s) · 2^(k−1), cel mult PAUZA_MAX_S (2 min → 4 → 8 → 16 → 30 min).
+# O citire reușită șterge erorile și pauza. Erorile și pauza continuă după o repornire (stiri_sanatate).
+PAUZA_MAX_S = 1800
+PAUZA_429_MAX_S = 3600
+
+
+def asteptare_s(interval, erori: int, http=None) -> float:
+    """Pauza (secunde) după `erori` erori consecutive pe aceeași cheie; 0 = se reîncearcă la intervalul obișnuit."""
+    k = int(erori or 0)
+    if k <= 0:
+        return 0.0
+    if http is not None and int(http) == 429:
+        return float(min(PAUZA_429_S * 2 ** (k - 1), PAUZA_429_MAX_S))
+    if k < 2:
+        return 0.0
+    return float(min(max(float(interval or 0), 120.0) * 2 ** (k - 1), PAUZA_MAX_S))
+
 
 class Cititor:
     """Citește sursele în paralel. `citeste()` întoarce știrile gata în cel mult `termen_s` secunde;
@@ -216,12 +239,13 @@ class Cititor:
         with self._lock:
             return any(k.startswith(prefix) for k in self._in_curs)
 
-    def _o_sursa(self, cheie, sursa, url, filtru):
+    def _o_sursa(self, cheie, sursa, url, filtru, interval=0):
         t0 = time.time()
         rec = {"sursa": sursa, "url": url, "ultima_incercare": int(t0 * 1000)}
         items = []
         with self._lock:  # nicio citire reușită de la pornire: ce aduce acum e arhivă, nu știre proaspătă
             prima = not self.stare.get(cheie, {}).get("ultima_reusita")
+            erori_inainte = int(self.stare.get(cheie, {}).get("erori_consecutive") or 0)
         try:
             if sursa == "GDELT":  # (rularea 15) căutarea GDELT răspunde în 5–30 s: altă limită de timp
                 from .stiri_gdelt import TIMEOUT as T_GDELT
@@ -231,8 +255,6 @@ class Cititor:
             rec["http"] = int(cod)
             if cod >= 400:
                 rec["eroare"] = f"HTTP {cod}"
-                if int(cod) == 429:  # (rularea 30) sursa refuză: pauză, nu încă o cerere peste 2 min
-                    rec["pauza_pana"] = int((time.time() + PAUZA_429_S) * 1000)
             else:
                 items = parseaza(continut, ctype, sursa, filtru)
                 if not items and not (continut or b"").strip():
@@ -252,6 +274,14 @@ class Cititor:
                         rec["cea_mai_noua_pub"] = max(i["ts"] for i in items)
         except Exception as e:  # rețea, certificat, flux stricat: sursa se sare, celelalte merg mai departe
             rec["eroare"] = f"{type(e).__name__}: {str(e)[:150]}"
+        if rec.get("eroare"):  # (rularea 33) erorile consecutive și pauza progresivă (asteptare_s); 429 ca în rularea 30
+            rec["erori_consecutive"] = erori_inainte + 1
+            p = asteptare_s(interval, rec["erori_consecutive"], rec.get("http"))
+            rec["pauza_pana"] = int((time.time() + p) * 1000) if p > 0 else 0
+        else:
+            rec["erori_consecutive"] = 0
+        for it in items:  # (rularea 33) cheia sursei pe fiecare titlu: sănătatea se ține pe cheie (stiri_sanatate)
+            it["cheie"] = cheie
         rec["ms"] = int((time.time() - t0) * 1000)
         with self._lock:
             st = self.stare.setdefault(cheie, {"cereri": 0, "reusite": 0})
@@ -276,7 +306,7 @@ class Cititor:
                 if now * 1000 < (self.stare.get(k, {}).get("pauza_pana") or 0):
                     continue  # (rularea 30) a răspuns 429: pauză PAUZA_429_S secunde
                 self.stare.setdefault(k, {"cereri": 0, "reusite": 0})["ultima_incercare"] = int(now * 1000)
-                th = threading.Thread(target=self._o_sursa, args=(k, sursa, url, filtru), daemon=True)
+                th = threading.Thread(target=self._o_sursa, args=(k, sursa, url, filtru, interval), daemon=True)
                 self._in_curs[k] = th
                 porniti.append(th)
         for th in porniti:

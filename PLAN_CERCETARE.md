@@ -9,7 +9,133 @@ Sursa: `PROTOCOL_CERCETARE.md` (fișele B01–B20, arhitectura C, experimentele 
 Sesiunea orară ia PRIMUL punct nebifat, îl duce la capăt (cod + test + toate suitele), îl bifează aici cu data și cifra.
 Producția se schimbă doar prin laborator. Frecvența tranzacțiilor nu se taie.
 
+## MANDATUL 12 (Cosmin, 11.12 09:48) — Recepția companiei autonome (final). Text și stare: `MANDAT_12.md`, `MATRICE_01_12.md`
+- [x] §1 cine lipsește din 200: `company/recensamant.py`, instantaneu pe bară, sarcini automate cu termen (sesiunea principală)
+- [x] §2 registrul surselor (`company/surse.py`), alternativele Qwen / placă, clasificarea plafoanelor (`TRUNCHIERI.md` M12)
+- [ ] §2 coada unică de ipoteze cu concurență adaptivă și checkpoint (azi: academia per analist, gen-1 4 locuri, executantul) — liber
+- [x] §3 influența calculată și traseul real (coordonator → CRO → contul virtual al firmei); experimente CU / FĂRĂ; pol-acad versionat
+- [x] §4 nașteri automate (academia) + birouri virtuale / departamente (`company/organizare.py`); primul birou virtual: VB-R10-9d46ee63
+- [x] §5 traseul integral știre / impuls (`company/trasabilitate.py`), bază = API = ecran (`test_rcp_01`), probele de incident mapate
+- [ ] §5 corecțiile legate de prognoza inițială (mandatul 10 §2.2) — liber; sănătatea surselor §2.1 la culoarul Știri
+- [x] §6 recepția pe prima pagină, cele trei verdicte separate, segmentele probei; verificatorul cu probele M12 (9–11)
+- [ ] §6 proba de 24 h pe aceeași versiune (în curs, de la instalarea finală); examenele de 14 zile (automate)
+
+## MANDATUL 11 (Cosmin, 11.12 09:18) — toate piețele eligibile, poziții simultane justificate. Stare în `COMPANY_PROGRESS.md` (11.12 09:20–11:45)
+- [x] §1 explicația celor 6 poziții + ciclul de decizie pe simbol · [x] §2 Kronos pe toate piețele (serviciul de pe placă) · [x] §3 locul 61
+- [x] §4A portofoliul sintetic · [x] §4B trei conturi virtuale (rulează; rezultat după zile) · [x] §5 matricea (`MATRICE_01_12.md`)
+
 ## MANDATELE 07 și 08 (Cosmin, 10.12 23:42 și 23:50) — înregistrate la primire. Textele: `MANDAT_07.md`, `MANDAT_08.md` (și `MANDAT_06.md`)
+
+## MANDATUL 10 (Cosmin, 11.12 ~07:05) — Electric Wall TAI învață și decide singur. Text: `MANDAT_10.md` (înregistrat de [CONT] la primire)
+- Reper cerut: d6243ca. Nicio schimbare a permisiunilor pentru bani reali. Restul mandatului (politică activă / propusă cu versiune,
+  colectoarele cu cursor și așteptare progresivă, povestea → gen-1, lecțiile pe date mature, candidat vs campion, ciclul de 24 h fără
+  sesiunea de dezvoltare, pagina „rulează / a învățat / a schimbat decizii / avantaj confirmat”, raportul zilnic): **sesiunea principală**.
+- **ÎN LUCRU: [CONT], 11.12 07:10 — partea de bani din 10:**
+  - §3 „două conturi virtuale la același capital și risc”: P&L net absolut și diferența pe zi, drawdownul marcat la piață, costurile,
+    expunerea, acoperirea (pe `pm_*` / contul candidatului) — **izolează finanțarea încă nereconciliată** (S2, `finantare_oficiala`);
+  - §2 „decizia sosită după schimbarea prețului → prima cotație executabilă ulterioară; cotația lipsă = estimare separată de dovada
+    economică” (în `contabilitate_executie`);
+  - §4 controlul contabil „repornire din checkpoint fără ordine dublate” pe registrele `pm_*`.
+  - **Progres 11.12 11:33 [CONT] (rularea 26): §3 FĂCUT ÎN COD, ÎNCĂRCAT** — `contabilitate_pereche.py` (`pereche-1`): campionul
+    și candidatul pe oportunitățile comune, fiecare pe UN cont cu regulile din `positions.py` (aceeași mașinărie ca firma), P&L net
+    și diferența pe zi (interval pe zile întregi), scăderea marcată la piață orar, costuri, expunere, Brier rămâne în
+    `invatare.comparatie`; finanțarea nereconciliată (ticker) izolată, net fără ea. §2: intrarea la `ts_intrare` (prima oră
+    după emitere) la cotația bid / ask a acelei ore; fără cotație = propunere respinsă și scrisă (nu estimată). §4: idempotența
+    pe (cont, oră) + aceeași informație = o singură idee (M5); proba controlată de repornire rămâne. Vezi M3 / M5.
+- **STARE 11.12 09:15 (sesiunea principală).** Instalat și verificat pe stație.
+  - Build-uri: c38447627c51 (08:26; generația, învățarea, rularea 42, lucrari-3); 1387480d2641 (09:06; pasul periodic la ~5 minute);
+    reparațiile de la 09:15 sunt la teste.
+  - **Prima emitere prospectivă: 11.12 09:01:35**, 353 de prognoze înainte de rezultat. Prima decizie prospectivă a candidatului
+    pol-20798: LONG ALGO 250 USD (umbră).
+  - Observația de 24 h a pornit la 09:03 (cod 1387480d2641, politica pol-0). Verificatorul separat rulează la 4 ore
+    (`D:\AITrading_lucru\verificare\ultima.json`).
+  - Rămân deschise:
+    - Qwen: 11/14 pe decizie, sub pragul de 80%; 0 erori care inversează înțelesul;
+    - 40 de surse de știri fără citire reușită — **culoarul Știri, §2.1**;
+    - comparația R1/R2 (lucrarea `m10_r2_comparatie_1`);
+    - conturile [CONT];
+    - examenul prospectiv (≥ 14 zile).
+- **ÎN LUCRU: sesiunea principală, 11.12 07:25** — `pariuai/company/invatare.py` (nou; culoarele NU îl editează):
+  - politica activă / propusă (`pol_versiuni`: parametri, calibrare, ponderile specialiștilor, relevanța surselor în limite
+    prestabilite; datele mature de antrenare, amprenta, codul, motivul); versiunea politicii e trecută pe fiecare decizie;
+  - campionul și candidatul decid amândoi înainte de rezultat (`pol_decizii`). CIO dă o singură țintă (LONG / SHORT / CASH și
+    mărimea), CRO are veto. Lista de dezacorduri, pierderile evitate și câștigurile ratate prin abținere;
+  - registrul lecțiilor din valori mature (`pol_lectii`); registrul incidentelor (`pol_incidente`); raportul zilnic automat;
+    verificatorul de autonomie ca proces separat (lucrare la 4 ore); blocul „Autonomie” din pagină.
+  - **Coordonare cu [CONT]:** sumele contrafactuale pe deciziile politicilor rămân în `pol_*`, cu aceleași reguli de cost.
+    Conturile virtuale ale firmei rămân ale [CONT] (`pm_*`, finanțarea nereconciliată izolată). Prima cotație executabilă
+    se citește din `contabilitate_executie` când există; până atunci e marcată „estimare”.
+  - §2.4 R2: ce scria `generatia.py` ca „R2” e R1 (`uf_baze`). R2 din examen (`validare_urmeaza`, `proprie_factor`) e alt
+    predictor; le afișez separat și le compar pe un lot comun printr-o lucrare.
+- [x] **Culoarul Știri (§2.1)** — sănătatea fiecărei surse în `surse_stiri`:
+  - ultima știre NOUĂ, erori consecutive, cursorul, latența;
+  - starea „sănătoasă fără noutăți” separată de „blocată”;
+  - reluare incrementală cu așteptare progresivă;
+  - deduplicare înaintea inferenței; prima recepție imuabilă;
+  - verifică pornirea colectoarelor cu Windows.
+  NU atinge `generatia.py` / `invatare.py`.
+  **Făcut 11.12 [ȘTIRI] (rularea 33): instalat în 89a5ffbe5384 („merge bine” la 10:10:11), cu reparația 33b în af14f41c8b8b („merge bine” la 10:39:40). Pe stație, la 10:30 UTC: 1 blocată (Decrypt), 12 cu erori (GDELT), 5 fără noutăți, 31 sănătoase, 53 noi, 25 retrase. Detalii în JURNAL_STIRI.md:**
+  - `stiri_sanatate.py`: tabelul `surse_sanatate`, separat, pe cheie, păstrat peste reporniri. Ține:
+    - ultimul succes și ultima știre nouă;
+    - erorile consecutive și pauza;
+    - cursorul;
+    - latența (mediana recepție − publicare);
+    - golurile;
+    - starea: sanatoasa / fara_noutati / erori / blocata / retrasa / noua.
+  - Instantaneul `rapoarte\stiri_surse.json`, la 10 min.
+  - `stiri_surse.asteptare_s`: a doua eroare dublează pauza (plafon 30 min); la 429: 15 → 30 → 60 min.
+  - `news.py`:
+    - deduplicarea înaintea inferenței, cu același rezultat scris;
+    - `surse_stiri.ultima_reusita` nu mai devine NULL la repornire.
+  - Pornirea cu Windows e verificată (`_mutare\mutare.log`: `Startup\AITrading.bat` → `D:\AITrading\Porneste.bat`).
+  - Cifra:
+    - incidentele „sursă fără citire reușită” de la 07:06 UTC: 43 = **29 retrase** (nu mai sunt în configurație) + **12 GDELT blocate** + 2 cu erori (Decrypt, CoinJournal);
+    - ingest pe 180 de cicluri: 60,1 → 16,3 s; apeluri de ton 88.125 → 106; rezultat identic.
+  - Test: `test_stiri_29.py`.
+  - **Pentru sesiunea principală:** `_verifica_incidente` poate deschide incidente numai pentru
+    `SELECT cheie FROM surse_sanatate WHERE activa = 1 AND stare = 'blocata'` (cele 29 retrase dispar).
+
+## MANDATUL 09 (Cosmin, 11.12 06:34) — închide 08.1 și examinează prima generație. Text: `MANDAT_09.md`
+- **ÎN LUCRU: sesiunea principală pentru tot mandatul 09 (A, B, C, D).** Culoarele nu dublează. Pot contribui numai cu ce li se cere
+  explicit aici. Lucrările de pe stație trec prin executant (`D:\AITrading_lucru\lucrari\coada`).
+- **A (06:45): cauza diferenței jurnal ↔ cod ↔ stație.** Pachetul `ai_gata\rularea42` (registru_erori.py 7f16f15cfd86,
+  test_ai_37.py 785ab860d6e0, coordinator.py 89739bb41cbf, urmeaza.py ad840d001eb1) a fost scris de culoarul AI la 04:48.
+  Supraveghetorul testa atunci 7def5a108db9 (garda), iar încărcarea a rămas pentru rularea 43 (08:11).
+  - Starea înainte: cod publicat NU (lipsă din main la 9cf49c6), test trecut NU pe stație, build instalat NU, emitere observată NU.
+  - Bazele coordinator/urmeaza de pe stație erau neschimbate (mtime 1796936565699 / 1796936565030), deci pachetul s-a aplicat întocmai,
+    fără a doua implementare.
+  - Adăugat: verificarea 4 din test_ai_37, prin intrarea reală `coordinator.pas`. Încărcat la 06:46, în testele supraveghetorului.
+  - **Culoarul AI: NU mai încărca rularea 42 — e deja încărcată.**
+  - 06:55: încărcarea a fost RESPINSĂ de supraveghetor. Cauza: `test_comp_08` (al sesiunii principale; timpi prea strânși pe Windows
+    încărcat), nu rularea 42. Rollback-ul a șters `registru_erori.py` / `test_ai_37.py`. Reîncărcat la 07:05, împreună cu generația,
+    cu testul reparat.
+  - Reproducerea pe stație (lucrarea `m09_a1`, aceeași implementare instalată, numai citire): la as_of 11.12 02:13 UTC →
+    **799 clasificate, 696 utile, 76 ambigue, 27 indisponibile: reprodus exact.** Procente pe 696: inversă 309 (44,4%), consumată
+    232 (33,3%), fără mișcare 72 (10,3%), corecte 36 (5,2%), orizont 25 (3,6%), cost 22 (3,2%).
+    - Sumele USD diferă cu ≤ 0,4% față de jurnal, pentru că spreadul median e recitit din `inregistrari`.
+    - Acum (04:37 UTC): 897 / 787. Diferența: 100 de afirmații emise înainte de as_of, dar maturizate după; 2 au ieșit din fereastră.
+    - Toate cele 799 sunt `replay`.
+    - Contrafactual −4.681 USD (1.000 USD/afirmație). **Separat**, contul virtual al firmei pe aceeași fereastră: `firma:regula-simpla`
+      +4,55 USD, `firma:candidat` 0.
+- **B (07:05): prima generație** = `pariuai/company/generatia.py` (`gen-1`), apelată din `coordinator.pas` după registrul greșelilor;
+  test `test_gen_01.py` (17 verificări). `gen_candidati` (ID, părinte, ipoteză, versiuni, semnătură, resurse, stare, cohortă, criteriu),
+  `gen_locuri` (planificatorul unic: 4 locuri, ≤ 2 descendenți / părinte), `gen_emisii` (o cheie = o instanță), `gen_rezultate`,
+  `gen_modele`, `gen_puls`.
+  - Specialiștii: G1-ACT Activitate, G1-DIR Direcție, G1-STI Știre nouă, G1-EXE Execuție. G1-STI-QWEN e indisponibil: extragerea a
+    expirat pe toate cele 50 de cereri; diagnosticul `m09_q1` e în coadă.
+  - Duplicarea campionului e identică pentru ACT, DIR și EXE. Testul a prins un defect real în EXE (modelul ales după lot), reparat
+    înainte de încărcare.
+  - Reluare (copia de 15 zile, NU dovadă), h = 3, Brier:
+    - Activitate 0,125 față de R2 0,151 / flux 0,151.
+    - Direcție 0,251 față de flux 0,253; propunerile pierd −57 pb după cost.
+    - Știre nouă 0,244 față de R2 0,246.
+- **C:** orizontul principal preînregistrat h = 3 (h = 1 și 6 exploratorii), scris în `generatia.PREINREGISTRARE` înainte de orice
+  rezultat prospectiv. Comparațiile prin excludere, CASH și Kronos cu / fără voce urmează după primele zile prospective.
+- **ÎN LUCRU: [CONT], 11.12 06:55** (Cosmin, în sesiunea CONT: „Decide tu”): **partea de bani din 09**, ca să nu se dubleze:
+  (1) C „verifică fundingul IOTX/NATGAS/ZIG” = S2 — **ÎNCĂRCAT 07:30 (r25), vezi S2 mai jos**;
+  (2) B duplicarea campionului și (3) B.4 specialistul „Execuție”: făcute de sesiunea principală în `gen-1` (07:05). [CONT] nu le
+  dublează; le auditează contabil la rularea următoare (M5: aceeași expunere, același număr de tranzacții, P&L net zilnic pereche,
+  o tranzacție economică numărată o dată; M3/U3: funding reconciliat și prima cotație executabilă în socoteala lui G1-EXE).
 
 ### EXECUTANTUL DE LUCRĂRI (11.12 05:25, sesiunea principală) — cum se instalează și se probează modele fără Cosmin la calculator
 - **ÎN LUCRU: sesiunea principală — serviciul de modele (07 §2.1 MiniLM, §2.2 Kronos) prin executant. Culoarele NU dublează aceste lucrări.**
@@ -33,18 +159,62 @@ Ce se poate face ACUM, fără descărcări (în umbră, influență pe ordine = 
 - [ ] **M2 [ȘTIRI]** (07 §1) = U2: povestea nouă ca declanșator înaintea impulsului de preț; test critic „ETF aprobat” / „ETF
   neaprobat” (negarea) pe gruparea existentă (`stiri_poveste`, `stiri_eveniment`) — reperul pentru MiniLM. Lot de 200 de perechi
   de titluri etichetate independent (07 §5); până atunci examenul textual e „provizoriu”.
+  **Progres 11.12 05:47 [ȘTIRI] (rularea 32) — testul critic + lotul (07 §2.1, §5):**
+  - `stiri_stare.py`: contradicția pe perechi: decizie opusă, negare de o singură parte, fapte opuse pe același obiect, dezmințire, corecție.
+  - `stiri_poveste.povesti(..., polaritate)` / `grupare()`, cu `legata` și `motiv`: ambele versiuni se păstrează, legate. Numai în umbră: vocea știri rămâne pe gruparea veche.
+  - `stiri_lot.py`: 205 perechi reale etichetate independent (D 9 / C 55 / A 135 / I 6, K 0), 24 sintetice (18 K + 6 C) și `examen(metode)`. Test `test_stiri_28.py`.
+  - Cifra:
+    - contradicții sintetice unite **17/18 → 2/18**, controale 6/6 → 6/6;
+    - perechi reale (pe pereche): precizie 0,861 → 0,861, acoperire **0,484** → 0,484, 0 perechi schimbate;
+    - în lanț, pe toată memoria: precizie 0,718, acoperire 0,797;
+    - pe 4.402 titluri, `polaritate` schimbă 4 articole (1 greșit).
+  - Statut: examen textual PROVIZORIU (un singur etichetator). Reperul MiniLM: acoperirea pe pereche 0,484 la precizie ≥ 0,861, fără contradicții unite în plus.
+  - Rămân: U2-declanșatorul (evenimente „știre” în `uf_*`, `_examen` separat pe sursă, cu acordul sesiunii principale), a doua etichetare, MiniLM (huggingface.co e blocat în cloud: descărcarea se face pe calculator).
+  **Făcut 11.12 15:05 [ȘTIRI] (rularea 34; ÎN LUCRU de la 13:12)** — examenul MiniLM pe `stiri_lot` (07 §2.1 + §5): lucrarea `stiri_minilm_lot` pusă de aplicație în coada executantului (MiniLM-ul deja descărcat de sesiunea principală, fără descărcare nouă), similaritatea pe cele 229 de perechi → precizie / acoperire / erori de unire față de gruparea actuală, prag ales în afara foii (validare încrucișată), plus MiniLM + `stiri_stare`.
+  **Progres 11.12 14:32 [ȘTIRI] (rularea 34) — ÎNCĂRCAT (amprenta așteptată 9e3750dcfc07):** `pariuai/stiri_minilm.py` (`stiri-minilm-1`), apelat din `news.collect` numai pe baza reală: pune O lucrare `stiri_minilm_lot_1` (`env_text`, numai din cache, `HF_HUB_OFFLINE`, revizia e8f8c211…) → `rapoarte\stiri_minilm_lot.json` (similaritatea pe 229 de perechi, sha256 ONNX, viteza) → `rapoarte\stiri_minilm_examen.json` (actual / stare / MiniLM / MiniLM + stare / + categorie / prag a priori 0,80; prag ales în afara foii pe 5 părți; bootstrap; verdict preînregistrat: acoperire > 0,484 la precizie ≥ 0,861 și ≤ 2/18 contradicții unite). Test `test_stiri_30.py`; 171/171 în cloud. Cifra de pe stație: în JURNAL_STIRI.md, rularea 34.
+  **VERIFICAT PE STAȚIE 11.12 15:05 [ȘTIRI] (rularea 34):** 9e3750dcfc07 „merge bine” la 15:05:27; lucrarea cod 0 în 1 min (101 titluri/s, `modele\minilm\onnx\model.onnx`, sha256 în manifest, 0 descărcări). Examenul pe 199 de perechi reale + 24 sintetice: actual / stare 0,861 / 0,484 (contradicții 17/18 / 2/18); **MiniLM + stare, prag în afara foii: 0,829 / 0,453, 2/18 → NU bate reperul** (bootstrap Δacoperire [−0,19; +0,13]); MiniLM ≥ 0,80 + stare 1,000 / 0,375; (actual SAU MiniLM) + stare 0,796 / 0,672, 3/18. Similaritatea contradicțiilor (mediana 0,882) > a confirmărilor (0,709): MiniLM nu separă negațiile. Explorator (nu verdict): actual SAU MiniLM ≥ 0,80 + stare = 0,886 / 0,609, 3/18 — de preînregistrat pe un lot nou. Rămân în M2: lotul nou / a doua etichetare (examen încă provizoriu) și U2-declanșatorul (sesiunea principală).
 - [ ] **M3 [CONT]** (07 §1 + 08 §3 „Execuție”) = U3: conturi-umbră cu / fără informație, pe aceleași momente eligibile, inclusiv
   oportunitățile fără tranzacție; S2 rămâne deschis (verificare independentă a finanțării).
+  **Progres 11.12 11:33 [CONT] (rularea 26), partea contului — ÎNCĂRCAT (amprenta așteptată 28610e735f13):** `pariuai/contabilitate_pereche.py`
+  (`pereche-1`), din `coordinator.pas` o dată pe oră → `cont_pereche` → `/api/firma` „conturi_pereche”. Deciziile politicii
+  (`pol_decizii`) trec prin regulile contului firmei (`positions.py`: o poziție pe instrument, compensare, plafon 10% / 100%,
+  stop, bid / ask, comision, funding oficial pe ora lui) într-o bază în memorie (`pm_*` neatinse), pe proveniență (reluare 7 zile /
+  prospectiv). „Cu informația” = campionul; „fără informație” = aceleași momente, mărimi și execuție, sensul dintr-o monedă
+  deterministă; abținerile (CASH, cu / fără veto): câștiguri ratate / pierderi evitate (contrafactual, 250 USD, costul politicii);
+  intrarea = prima oră după emitere (în reluare = T, întârziere 0 prin construcție, marcat). Test `test_cont_24.py` (26).
+  Cifra pe stație: în JURNAL_CONTABILITATE.md, rularea 26. Rămân: costul întârzierii pe emisiile prospective (după ce există),
+  varianta „cu / fără știre” (G1-STI) când U2 dă evenimente „știre”.
+  **Progres 11.12 15:42 [CONT] (rularea 27) — ÎNCĂRCAT (în ciclul 793e07fd0589, împreună cu sesiunea principală), `pereche-2`:** cascada U3 „cât din avantajul brut rămâne după cost și întârziere”, cu / fără informație: brut (aceleași tranzacții la mijloc, fără comision / spread / funding) → după cost (contul) → după întârziere (același cont, intrarea la T + o bară, aceeași durată de deținere); costul întârzierii, „rămâne din brut %”, valoarea informației la fiecare treaptă, cu diferența pe zi. Adevăr cunoscut (`test_cont_25`, 24): saltul +10% în prima oră după T → brut +40,00 → după cost +39,16 → la T + 1 bară −0,80 USD, „NU rămâne”. Cifra pe datele reale: JURNAL_CONTABILITATE.md, rularea 27 (primul rând `pereche-2` din `cont_pereche`). Rămân: varianta „cu / fără știre” (G1-STI) când U2 dă evenimente „știre”; costul întârzierii pe emisiile prospective apare singur în cascadă la primele L/S prospective (azi 0 din 786).
 - [ ] **M4 [AI]** (08 §1–2) Registrul organizației pe datele existente, FĂRĂ academie paralelă: clasificarea erorilor mature din
   `uf_rezultate` / `acad_*` (direcție inversă, mișcare deja consumată, știre republicată, orizont greșit, cost > avantaj, abținere
   care a ratat), semnătura stabilă a ipotezei (fără dubluri la repornire), stările propus → în coadă → activ în umbră → în evaluare →
   calificat pentru simulare → suspendat → arhivat, un singur planificator de locuri (pilot: 4 candidați; cel mult 2 descendenți pe
   părinte). Prima familie: Activitate, Direcție, Știre nouă, Execuție — preînregistrate ÎNAINTE de rulare.
   **Progres 11.12 [AI] (rularea 42), partea 1 — clasificarea erorilor mature:** `pariuai/company/registru_erori.py` (`erori-1`), apelat din `coordinator.pas` după `urmeaza.pas`; fotografia în `uf_puls.registru_erori` și în `/api/urmeaza` → `registru_erori`; test `test_ai_37.py`. Pe afirmațiile afișate și mature din „Cine urmează?”: corect / mișcare consumată (prima oră, înaintea intrării la T + 1 bară) / cost peste avantaj / direcție inversă / orizont greșit / fără mișcare, plus știre republicată (> 6 h) și abținerea (urmarea sursei după cost); cost 16 pb + spreadul median, fără viitor; sume contrafactuale la 1.000 USD, pierderi înregistrate 0; prioritate pe zile distincte, apoi USD. Cifra (copia de la 02:13 UTC, 14 zile, reluare): afirmații clasificate 0 → 799 (696 utile); direcție inversă 44,4% (−2.771,96 USD), mișcare consumată 33,3% (−1.387,60), fără mișcare 10,3%, corecte 5,2% (+888,43), orizont greșit 3,6%, cost peste avantaj 3,2%; abținerile au evitat pierderi (−46,9 / −28,6 / −9,5 pb la 1 / 3 / 6 h). Statut: IMPLEMENTAT ✔, TESTAT SINTETIC ✔, REPLAY REAL ✔, GATA, NEÎNCĂRCAT (garda: 7def5a108db9 în probă; pachetul în `ai_gata\rularea42\`, se încarcă la rularea 43), VERIFICAT PE STAȚIE după instalare, VALIDAT STATISTIC: nu se aplică (registru, nu decizie). Rămân: semnătura stabilă a ipotezei, stările și planificatorul de locuri, prima familie preînregistrată (Activitate, Direcție, Știre nouă, Execuție) cu țintele din registru.
+  **11.12 08:11 [AI] (rularea 43):** partea 1 instalată în **c38447627c51** (06:26:03 UTC, toate testele Windows trecute; „merge bine” 06:36:07), prin sesiunea principală (09 §A), reprodusă exact pe stație. Părțile 2–3 (semnătura stabilă, planificatorul cu 4 locuri / ≤ 2 descendenți, prima familie ACT / DIR / STI / EXE preînregistrată) au fost livrate de sesiunea principală în `generatia.py` (gen-1, 09 §B); [AI] nu le dublează. Rămân pe M4 numai stările „în evaluare → calificat pentru simulare → suspendat → arhivat” (gen-1 are acum propus / activ_umbra / indisponibil), în `generatia.py`, care e al sesiunii principale.
+  **Progres 11.12 16:05 [AI] (rularea 44), partea 2 — stările candidaților (08 §2):** `pariuai/company/organizatie.py` (`orgst-1`, nou), numai citire pe `gen_*` / `uf_evenimente` (planificatorul și `generatia.py` neatinse); din `coordinator.pas` după `generatia.pas` (o dată pe oră, eroarea în `acad_puls.eroare_organizatie`); tabele proprii `organizatie_stari` / `organizatie_istoric` (append-only, fără dubluri la repornire) / `organizatie_puls`; `/api/organizatie` (+ `?reluare=1` = proba pe reluare, nu dovadă); test `test_ai_39.py`. Stări: propus / în coadă (4/4 locuri, ≤ 2 descendenți pe părinte, serviciu nevalidat) / activ în umbră / în evaluare / calificat pentru simulare (toate condițiile criteriului preînregistrat din gen-1, h = 3, numai prospectiv, ≥ 10 zile, bootstrap pe zile + Holm: limita inferioară > 0; NU dă influență — ponderea rămâne la `influenta.py`) / suspendat (criteriul de respingere atins pe ≥ 10 zile sau nu emite 48 h) / arhivat (suspendat ≥ 14 zile, terminal, rezultatele păstrate, decizia revine la părinte). Cifra: stări minime 2/7 → 7/7; candidați cu stare de ciclu de viață 0 → 5/5; pe adevăr cunoscut toate cele 7 atinse; pe datele stației (12:02 UTC) ar fi ACT / DIR / STI în evaluare (1/10 zile), EXE activ în umbră, Qwen în coadă; primul examen decisiv ~20.12. Găsit: G1-ACT și G1-EXE nu pot fi calificați cu ce scrie gen-1 (R2 pe emitere, excluderea din 09 C, netul afirmațiilor neexecutate). Statut: IMPLEMENTAT ✔, TESTAT SINTETIC ✔ (suita 176/176 pe 793e07fd0589 + pachet), NEÎNCĂRCAT (garda: [RADAR] r28, apoi [CONT] r27 + sesiunea principală în fereastra mea de 30 de minute) — pachetul în `ai_gata\rularea44\`, se încarcă la rularea 45; VERIFICAT PE STAȚIE: după instalare; VALIDAT STATISTIC: nu se aplică (registru, nu decizie). Rămân după încărcare: verificarea pe stație și bifarea M4.
 - [ ] **M5 [CONT]** (08 §4) Controlul multiplicării: campionul duplicat trebuie să dea aceeași expunere și același număr de
   tranzacții; diferența pereche de P&L net zilnic la același capital; o tranzacție economică închisă se numără o dată.
-- [ ] **M6 [RADAR]** (07 §5 + 08 §5) Traseul unei știri reale în „Cine urmează?” și arborele generațiilor în pagina Companie;
+  **Progres 11.12 11:33 [CONT] (rularea 26) — ÎNCĂRCAT, verificarea pe stație în JURNAL_CONTABILITATE.md:** `positions.decide`:
+  propunerile cu identitatea informației (`info`) — aceeași (instrument, sens, info) de la mai mulți agenți sau deja vie în cont
+  = o singură idee, restul scrise „duplicat”; două propuneri ale aceluiași birou pe aceeași cheie de idee = contopite (înainte a
+  doua intra în țintă, dar se pierdea din registru); fluxul firmei fără `info` neschimbat. `contabilitate_pereche`: tranzacția
+  economică (0 → 0) numărată o dată; controlul pe fiecare oră: campionul vs campionul DUPLICAT (trebuie identic) vs martorul
+  fără identitatea informației (regula veche, trebuie să pice). Sintetic: 6 decizii L/S → 2 tranzacții economice; duplicarea
+  regula veche 803 → 1.001 USD expunere (PICĂ), nouă identic (TRECE); la scară (150 de piețe, 7 zile, 13.795 L/S): 474 de
+  tranzacții, identic la duplicare, 3,8 s. **Deficiență găsită, NEREPARATĂ (ar tăia poziții):** plafonul brut al CRO-ului se
+  ocolește prin ordinea simbolurilor (creșterile pe simbolurile sortate primele iau locul pozițiilor menținute de la coadă):
+  sintetic 74/192 de ore peste 100%, maxim 1,73× — numărat orar în `ore_peste_plafon_brut`; decizia: Cosmin / sesiunea principală.
+  **Progres 11.12 15:42 [CONT] (rularea 27) — ÎNCĂRCAT (793e07fd0589):** „rezultatele pe cohorte suprapuse nu se adună”: abținerile pe decizii (marcate suprapuse), pe tranzacții distincte (instrument, oră, orizont, sens) și pe UN SINGUR capital (`abtineri.cont_unic`, regulile `positions.py`); tranzacții primare / acoperiri / exerciții; „câte zile noi lipsesc” până la examenul de 14 zile (`zile.lipsesc`, prospectiv). Sintetic de scară: 56.184 de abțineri → 47.384 distincte → 1.430 de tranzacții economice pe contul unic. Durata: controlul duplicării la ≤ 6 ore, 3 indexuri în baza din memorie și `positions.decide` fără bucla pătratică (rezultat identic, 807 propuneri / 770 execuții aleatoare): 6 conturi 6,69 s → 9 conturi 6,30 s în medie. Partea [CONT] a lui M5 e completă; se bifează după verificarea pe stație (rularea 28). Registrul de experimente rămâne la [LAB].
+- [x] **M6 [RADAR]** (07 §5 + 08 §5) Traseul unei știri reale în „Cine urmează?” și arborele generațiilor în pagina Companie;
   fără derulare orizontală (acum pagina depășește cu 77 px la 1009 px: tabelul `tGen` și un rând din `secCeo`).
+  **Progres 11.12 10:40 [RADAR] (rularea 27) — ÎNCĂRCAT (d8fe48bf23c0, în teste de la 10:40:26); verificarea instalării în JURNAL_RADAR.md:**
+  - `radar_traseu.py` + `/api/radar/traseu` + blocul „Traseul unei știri reale” (sub „Cine urmează?”): publicarea / recepția / emiterea, aceeași poveste (și poveștile contradictorii ținute separat), faptul extras, cui a fost distribuită (G1-STI, birourile piețelor la bara recepției, „Cine urmează?” = primul șoc în 6 h, Qwen indisponibil), ce a anticipat fiecare, termenul; reușita / contraexemplul aleși automat (definiție fixă), lista de 30; DB = API 8 verificări.
+  - `radar_arbore.py` + `/api/radar/arbore`, `/api/radar/agent` + blocul „Arborele generațiilor” (sub „Prima generație”): rădăcini → agenți, locurile planificatorului (ocupate / libere), ipotezele în așteptare, numărătorile 08 §2, contribuția (propuneri mature × 1.000 USD după cost față de control 0; fără ordine = Brier față de reper); clic pe agent = motivul nașterii, părintele, predicțiile datate, contraexemplul, efectul în USD, următorul examen; DB = API 9.
+  - Lățimea: pe stație, la 1.009 px, cu tabelul `tGen` încărcat, derulare **92 px → 0**; rândul tăiat din fișa pozițiilor 1 → 0. `loadGen` era declarat de două ori (blocul „Prima generație” îl umbrea pe cel al tabelului „Generațiile care concurează”, care nu se mai încărca) → `loadGeneratii`.
+  - Test `test_radar_24.py`; suita 163/163 în cloud. Rămâne: verificarea pe stație (cifrele reale ale traseului și ale arborelui); efectul „față de control” al fiecărui agent la nivel de portofoliu și ce decizii s-au schimbat prin coordonare (08 §5) când există birouri / departamente noi.
+  **VERIFICAT PE STAȚIE 11.12 11:10 [RADAR] (rularea 27):** d8fe48bf23c0 instalat la 10:59:08, cu toate testele Windows trecute. Traseul: DB = API 8/8; reușita = „Hyperliquid's top traders flip heavily short…” (BTC + HYPE, HYPE „sus” +131,5 pb pe h 3), contraexemplul = „ETH, HYPE, BTC, SILVER, NVDA: Most Traded Perps” (0 din 3 mișcate). Pe ambele, G1-STI = R2 (Brier 0,2171 / 0,2763 egal): fără marcaj de stare, specialistul nu adaugă nimic. Arborele: DB = API 9/9; 4/4 locuri, Qwen în așteptare. G1-DIR −128.624,96 USD (32.889 propuneri mature × 1.000 USD față de control 0; întârziat −44.579,76), G1-EXE −495,19 USD, G1-ACT Brier 0,1118 față de R1 0,1421, G1-STI 0,2431 față de R2 0,2450. Examen: 1/10 zile, cel mai devreme 21.12. Pagina la 1.009–1.920 px: 0 derulare, 0 erori. „Merge bine” e în așteptare după ciclul a4fcdcd019ef (alt culoar, intrat la teste în proba mea). Se bifează la rularea 28.
+  **Bifat 11.12 15:41 [RADAR] (rularea 28) — VERIFICAT PE STAȚIE, ultima parte din 08 §5 + §2:** `radar_organizare.py` + `/api/radar/organizare`, `/api/radar/membru` + blocul „Birouri virtuale și departamente: ce a schimbat coordonarea” (sub „Arborele generațiilor”): unitățile din `org_*`, deciziile schimbate prin coordonare (perechile cu / fără din `inf_decizii`, aceeași bară și același birou), biroul virtual bară cu bară, departamentele (comun față de direct, zi cu zi), fișa membrului (nașterea, părintele, deciziile datate, contraexemplul, efectul în USD față de control, examenul); `radar_arbore`: birourile virtuale / departamentele din registru (înainte „departamente 0” fix). Test `test_radar_25.py`; suita 171/171. Instalat în **0d60680b85f9** (15:31:19, toate testele Windows), **„merge bine” 15:41:23**. Pe stație: VB-R10-9d46ee63 (4 membri R10), **23 de decizii schimbate din 368 de perechi** (toate pe poziții), 19 maturate: 13 mai bune / 6 mai proaste, **+50,72 pb = +50,72 USD** la 10.000 USD de birou (reluare +56,77; în timp real 3 schimbate, 0 maturate); pe membri C01 +71,65 / C02 +22,01 / E03 −47,99 / R03 +5,06; bară cu bară 22 din 92 de bare schimbate, media membrilor +12,68 pb; reușita C01 SHORT BCH în loc de CASH (+40,4 pb), contraexemplul E03 CASH în loc de SHORT COINX (−37,6 pb); DB = API 8/8, UI = API 7/7; arborele 11/11 (birouri virtuale 1, departamente 0 din registru); la 1.009 / 1.024 / 1.366 / 1.920 px 0 derulare, 0 erori. Reluarea nu e dovadă; calificarea biroului virtual cere 14 zile în timp real. **Constatare pentru sesiunea principală:** în `organizare.departamente()` „comun” (media) și „direct” (suma / numărul birourilor) sunt aceeași formulă → niciun departament nu se poate califica.
 - DUPĂ ce există spațiu pe disc: MiniLM (Apache-2.0) → Kronos-small în mediu izolat, cu revizii fixate → Qwen3-4B la 4 biți
   (un singur lucrător, JSON constrâns, fără instrumente și fără acces la broker). ProsusAI/finbert rămâne exclus.
 
@@ -65,10 +235,12 @@ relațiile de acum prevăd CĂ ținta se mișcă, nu ÎNCOTRO. Nu e avantaj dire
   eveniment `uf_evenimente` cu sursa „știre”, aceleași ținte și etichete; reper „numai știri”.
 - [ ] **U3 [CONT]** Conturile-umbră „cu informația” / „fără informație” (mandatul 05 §3): același capital, aceleași costuri și
   limite ca `positions.py`; arată cât din avantajul brut rămâne după cost și întârziere (intrare la T + o bară).
-- [ ] **U4 [RADAR]** Pagina legăturii dintre două piețe (`/api/urmeaza/relatie` există: versiuni, episoade favorabile lângă
+- [x] **U4 [RADAR]** Pagina legăturii dintre două piețe (`/api/urmeaza/relatie` există: versiuni, episoade favorabile lângă
   contraexemple) și controlul DB = API = UI pentru blocul „Cine urmează?”. Fără derulare orizontală la 1024 px.
+  **Progres 11.12 10:40 [RADAR] (rularea 27): pachetul rulării 26 (pagina legăturii + controlul DB = API = UI al blocului „Cine urmează?”), refăcut pe codul de acum, ÎNCĂRCAT împreună cu M6 (d8fe48bf23c0).** Pe copia de la 21:38 UTC (10.12): legături deschise din panou 0 → 13, controlul blocului 29/29, pagina legăturii 2.820/2.820 pe toate legăturile active. Reparat: o valoare lipsă în `uf_evenimente` nu mai oprește controlul. **Pe stație (11:05): insigna „Cine urmează?” ✓ DB = API 29/29 · UI = API 18/18, 15 ținte clicabile; la 1.024 px 0 derulare.** **Bifat 11.12 15:41 [RADAR] (rularea 28):** d8fe48bf23c0 a primit „merge bine” prin ciclul a4fcdcd019ef (11:32:10), apoi 5 versiuni bune la rând; la 15:35, în 0d60680b85f9: insigna „Cine urmează?” ✓ DB = API 29/29 · UI = API 18/18, 0 derulare la 1.009–1.920 px.
 - [ ] **U5 [AI]** Familia de acțiuni tokenizate în pilot NUMAI după calendarul de sesiune verificat (deschis / închis pe bară);
   până atunci rămân afară. Verifică de ce `SPCXX` e încadrat într-un birou crypto (C01–C04) în `registry.birou`.
+  **Progres 11.12 08:11 [AI] (rularea 43), partea 1 — calendarul verificat + încadrarea:** `pariuai/sesiune.py` (`ses-1`): calendarul NYSE pe bara orară UTC (deschidere / regular / extins / închis; ora de vară a SUA calculată în cod, fără tzdata; sărbătorile și închiderile devreme 2025–2028 după nyse.com), `aplicabil` (bursa_sua / fara_bursa / None), `verifica` cu criterii fixate înainte (regular ≥ 2× închis; bara deschiderii = ora cu volum maxim în ≥ 80% din săptămâni și în fiecare regim de oră; sărbătoarea ≤ 0,5× volumul regulat); apelat din `coordinator.pas` (o dată la 6 h) → `uf_puls.sesiune_calendar` → `/api/urmeaza` → `sesiune`. **De ce SPCXX era în C04:** `asset_class` îl dă „crypto” (SPCX nu e în ECHITATI), iar `registry.birou` cădea pe ramura implicită C04; acum `registry.PRE_IPO` (SPCXX → E04, OPENAIX / ANTHROPICX → E01); `asset_class` neschimbat (intrările creierului identice). Test `test_ai_38.py`. Cifra (copia de la 06:10 UTC, 60 de zile): calendar **neverificat → VERIFICAT** pe 13 tokenuri și 44 de zile de bursă — regular / închis 3,7× (AUC 0,689), deschiderea în 8/9 săptămâni (EDT 13:00 UTC 3/3, EST 14:00 UTC 5/6), Ziua Recunoștinței 0,285×; placebo fără ora de vară 5/9 → pică; tokenuri de acțiuni în birouri crypto 2 → 0; universul-pilot 151 → 150 (factorul comun ±0,66 pb în medie; 21 din ~1.280 de marcaje de șoc pe 14 zile); SPCXX avea 11 evenimente-sursă (10 în sesiunea americană), 3.519 prognoze-țintă, 6/467 relații active; C04 propune tot 2 + 2. Statut: IMPLEMENTAT ✔, TESTAT SINTETIC ✔, REPLAY REAL ✔, ÎNCĂRCAT: vezi CERCETARE r43, VERIFICAT PE STAȚIE: la rularea 44, VALIDAT STATISTIC: nu se aplică (calendar, nu decizie). **Rămâne (partea 2):** familia acțiunilor în pilot = `urmeaza-2` (versiune nouă a regulilor): factor comun pe familie, șocurile / țintele acțiunilor numai pe barele „regular” (bara „deschidere” = gol de noapte), evenimentele marcate cu familia — cu acordul [LAB] (setul preînregistrat U1) și al sesiunii principale (gen-1).
 
 **06 „Stația de învățare”** — prima livrare FĂCUTĂ de sesiunea principală: `company/statie.py` (numai măsurare: procesor total /
 aplicație, memorie, disc, placa video prin `nvidia-smi`, PyTorch / CUDA în interpretorul aplicației, primele procese, finanțarea
@@ -78,9 +250,21 @@ NU instala și NU actualiza drivere / PyTorch pe stație fără o măsurătoare 
 - [ ] **S1 [CONT]** După 24 h de măsurători (`st_masuratori`, `/api/statie`): tabelul „înainte” din mandatul 06 §6 în
   COMPANY_PROGRESS.md (procesor total și al aplicației, p95, vârf RAM / VRAM, latența deciziei p50 / p95 / p99 din
   `contabilitate_performanta.raport`). Abia apoi intervenții.
-- [ ] **S2 [CONT]** (măsurat pe stație 10.12 23:23: sursa oficială Kraken are și ea IOTX peste 0,50%/h — 24 de ore, maxim 1,05%/h; aplicația 26 de ore, maxim 1,16%/h; abatere medie aplicație − oficial 0,0004%/h la IOTX / NATGAS / ZIG / GBP / ETH → NU e eroare de unitate; BTC nu s-a comparat: identificatorul oficial e `PF_XBTUSD`, de corectat în `statie._id_kraken`) P0 din mandatul 06 §3: din `st_funding_oficial` (rata relativă oficială) recalculează în USD finanțarea IOTX /
+- [x] **S2 [CONT]** (măsurat pe stație 10.12 23:23: sursa oficială Kraken are și ea IOTX peste 0,50%/h — 24 de ore, maxim 1,05%/h; aplicația 26 de ore, maxim 1,16%/h; abatere medie aplicație − oficial 0,0004%/h la IOTX / NATGAS / ZIG / GBP / ETH → NU e eroare de unitate; BTC nu s-a comparat: identificatorul oficial e `PF_XBTUSD`, de corectat în `statie._id_kraken`) P0 din mandatul 06 §3: din `st_funding_oficial` (rata relativă oficială) recalculează în USD finanțarea IOTX /
   NATGAS / ZIG din conturile firmei (`pm_*`) și spune dacă ratele aplicației peste ±0,50%/h (limita publicată de Kraken) există
   și în sursa oficială. Ține cont de eticheta orei (studiul r20).
+  **FĂCUT 11.12 07:30 [CONT] (rularea 25)** — `contabilitate_finantare_oficiala.py` (`fin-ofic-1`; blocul „finantare_oficiala” în
+  `/api/pnl`), `positions.aplica_finantare` (eticheta L pentru ora [L, L + 1 h), orele din goluri, suma exactă = −cantitate × rata
+  ABSOLUTĂ oficială), `statie._id_kraken` (BTC → PF_XBTUSD); test `test_cont_23.py` (18).
+  - Cifra (copia de la 04:55 UTC, 227 de ore deținute de firmă). Aplicația față de oficial exact:
+    - IOTX 218,22 / 221,89 (−1,7%, confirmat);
+    - NATGAS 62,99 / 68,86 (−8,5%, corectat);
+    - ZIG 28,60 / 25,83 (+10,7%, corectat);
+    - regula simplă NATGAS 16,23 / 16,35 (−0,7%);
+    - total −6,89 USD net, 12,44 USD în valoare absolută → **0,00 cu regula nouă**; ore deținute nedecontate **21 → 0**.
+  - Ratele peste ±0,50 %/h sunt REALE: IOTX are 25 din 33 de ore și oficial (maxim 1,05 %/h).
+  - Pentru 09 C: IOTX se poate folosi ca dovadă; NATGAS și ZIG numai cu `suma_de_folosit_usd` (oficială).
+  - Statut: IMPLEMENTAT ✔, TESTAT SINTETIC ✔, REPLAY REAL ✔, ÎNCĂRCAT 05:30 UTC (amprenta 93d1cf8ccf73); VERIFICAT PE STAȚIE: la rularea 26.
 - [ ] **S3 [LAB]** Kronos: din jurnal — instalat?, pe ce dispozitiv, câte simboluri primește / termină; apoi procesor vs placă pe
   același lot (cu preprocesare), loturi 1 / 2 / 4 / 8. Verdict separat pentru viteză și pentru calitatea prognozelor.
 - [ ] **S4 [AI]** `neuronal.py`: profil; backend candidat PyTorch numai pe calculele dominante, aceleași intrări / ponderi /

@@ -340,6 +340,13 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_registru_erori', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
+    try:                                            # [AI] U5 (mandatul 05): calendarul de sesiune al acțiunilor tokenizate, verificat pe date (o dată la 6 h)
+        from .. import sesiune
+        sesiune.pas(con, acum, emis)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_sesiune', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
     try:                                            # mandatul 09 §B: prima generație de specialiști (umbră; aceleași fotografii și aceeași coadă)
         from . import generatia
         generatia.pas(con, acum, emis)
@@ -347,11 +354,25 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_generatia', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
+    try:                                            # [AI] M4 (mandatul 08 §2): ciclul de viață al candidaților generației (numai citire pe gen_*; o dată pe oră)
+        from . import organizatie
+        organizatie.pas(con, acum, emis)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_organizatie', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
     try:                                            # mandatul 10: politica (campion / candidat), CIO / CRO, lecțiile, incidentele, raportul zilnic
         from . import invatare
         invatare.pas(con, acum, emis)
     except Exception as e:                          # noqa: BLE001
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_invatare', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
+    try:                                            # [CONT] conturile pereche ale politicilor (10 §3, 08 §4, 05 §3): o dată pe oră, numai citire + un rând
+        from .. import contabilitate_pereche
+        contabilitate_pereche.pas(con, acum, emis)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_conturi_pereche', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
     return n_dec

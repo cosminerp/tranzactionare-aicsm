@@ -155,7 +155,7 @@ def test_panoul():
     assert "function renderGenT" in html and "renderGen(X); renderGenT(X);" in html
     assert "Peste / sub noroc" in html and "fl ${k}${f.lider===r.cheie?' ld':''}" in html
     assert "#tPozT th,#tPozT td{padding:3px 4px}" in html and '<table id="tPozT">' in html   # pozițiile încap la 1366 px
-    assert "loadGen(); setInterval(loadGen, 300000);" in html
+    assert "loadGeneratii(); setInterval(loadGeneratii, 300000);" in html
     # pachetul [ȘTIRI] (stiri_gata/rularea11) se aplică în continuare: ancorele lui există o singură dată
     import re
     assert html.count('      <div id="news" class="news"></div>\n    </div>\n  </section>\n') == 1

@@ -379,10 +379,22 @@ def sumar(db, acum_ms: int | None = None, n: int = 40) -> dict:
                 "zile_prospective": con.execute("SELECT COUNT(DISTINCT ts / 86400000) FROM uf_evenimente WHERE provenienta = 'shadow_prospectiv'").fetchone()[0],
                 "evenimente": ev,
                 "registru_erori": json.loads((con.execute("SELECT valoare FROM uf_puls WHERE cheie = 'registru_erori'").fetchone() or ["{}"])[0]),
-                "nota": "Universul-pilot: piețele crypto lichide (birourile C01–C04). Acțiunile tokenizate așteaptă calendarul de sesiune verificat. "
+                "sesiune": _sesiune(con),
+                "nota": "Universul-pilot: piețele crypto lichide (birourile C01–C04; tokenurile pre-IPO SPCXX / OPENAIX sunt în birouri de acțiuni). "
+                        "Acțiunile tokenizate intră numai cu calendarul de sesiune verificat și cu o versiune nouă a regulilor. "
                         "Reluarea istoricului nu e dovadă; examenul care contează e cel prospectiv."}
     finally:
         con.close()
+
+
+def _sesiune(con) -> dict:
+    """[AI] U5: fotografia verificării calendarului de sesiune (`sesiune.pas`), fără profilul pe simboluri."""
+    try:
+        from .. import sesiune
+        d = sesiune.citeste(con)
+    except Exception:                                    # noqa: BLE001
+        return {}
+    return {k: d.get(k) for k in ("versiune", "as_of", "verdict", "motiv", "simboluri", "zile_bursa", "criterii_rezultat", "incadrare")} if d else {}
 
 
 def eveniment(db, event_id: str, acum_ms: int | None = None) -> dict:

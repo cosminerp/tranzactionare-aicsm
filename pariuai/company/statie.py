@@ -175,8 +175,12 @@ def _pune(con, cheie, val, acum):
     con.commit()
 
 
+_BAZA_KRAKEN = {"BTC": "XBT"}              # Kraken Futures numește bitcoinul XBT (PF_XBTUSD); [CONT] S2, 11.12
+
+
 def _id_kraken(simbol):
-    return f"PF_{simbol.split('/')[0]}USD"
+    b = simbol.split('/')[0]
+    return f"PF_{_BAZA_KRAKEN.get(b, b)}USD"
 
 
 def funding_oficial(con, acum, cere=None) -> dict:

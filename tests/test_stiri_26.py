@@ -116,6 +116,9 @@ def test_pauza_dupa_429():
 
 
 def test_alte_erori_fara_pauza():
+    """(rularea 33, mandatul 10 §2.1: „reia incremental cu așteptare progresivă”) O eroare izolată (nu 429) se
+    reîncearcă la intervalul obișnuit, fără pauză; de la a doua eroare consecutivă pauza crește (asteptare_s):
+    în 4 cicluri de 120 s, cererile 0, 1 și 3 (ciclul 2 e în pauză). Înainte de rularea 33: 4 cereri, fără pauză."""
     vechi = ss.descarca
     r = Retea()
     u404, u500, uexc = "https://a.test/404", "https://b.test/500", "https://c.test/exc"
@@ -124,13 +127,18 @@ def test_alte_erori_fara_pauza():
     try:
         cit = ss.Cititor()
         surse = [("A", u404, 120, None), ("B", u500, 120, None), ("C", uexc, 120, None)]
-        _cicluri(cit, surse, time.time(), 4)
+        t0 = time.time()
+        _cicluri(cit, surse, t0, 1)
+        for k in ("A", "B", "C"):  # o singură eroare: nicio pauză
+            assert not cit.stare[k].get("pauza_pana") and cit.stare[k]["erori_consecutive"] == 1, cit.stare[k]
+        _cicluri(cit, surse, t0 + 120, 3)
     finally:
         ss.descarca = vechi
     for u in (u404, u500, uexc):
-        assert r.cereri.count(u) == 4, (u, r.cereri.count(u))
-    assert cit.stare["A"]["eroare"] == "HTTP 404" and not cit.stare["A"].get("pauza_pana")
+        assert r.cereri.count(u) == 3, (u, r.cereri.count(u))
+    assert cit.stare["A"]["eroare"] == "HTTP 404" and cit.stare["A"]["erori_consecutive"] == 3
     assert cit.stare["C"]["eroare"].startswith("ConnectionError")
+    assert ss.asteptare_s(120, 1) == 0 and ss.asteptare_s(120, 2) == 240 and ss.asteptare_s(120, 9) == ss.PAUZA_MAX_S
 
 
 if __name__ == "__main__":

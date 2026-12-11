@@ -59,7 +59,7 @@ def _db(con, acum: int) -> dict:
         "cu_model_antrenat_la_ultima_bara": q("SELECT COUNT(DISTINCT analyst_id) FROM acad_prognoze WHERE ts = ? AND model != 'ctl'", ub)[0] if ub else 0,
         "asteapta_date": st.get("asteapta_date", 0),
         "lucreaza": st.get("lucreaza", 0),
-        "cu_influenta": q("SELECT COUNT(*) FROM acad_stare WHERE COALESCE(influenta, 'niciuna') NOT IN ('niciuna', '')")[0],
+        "cu_influenta": q("SELECT COUNT(*) FROM acad_stare WHERE COALESCE(influenta, 'niciuna') NOT IN ('niciuna', '', 'cercetare', 'experiment_virtual')")[0],
         "bare": q("SELECT COUNT(DISTINCT ts) FROM acad_prognoze")[0] + q("SELECT COUNT(*) FROM acad_bare WHERE n_prognoze = 0")[0],
         "ultima_bara": max([x for x in (ub, q("SELECT MAX(ts) FROM acad_bare WHERE n_prognoze = 0")[0]) if x is not None], default=None),
         "prognoze": q("SELECT COALESCE(SUM(n_prognoze), 0) FROM acad_bare")[0],   # registrul barelor, nu numărătoarea prognozelor
@@ -83,7 +83,7 @@ CIFRE = [
      "analiști cu un model ≠ martor la ultima bară din acad_prognoze"),
     ("asteapta_date", "Așteaptă date", "astazi.asteapta_date", "acad_stare = asteapta_date"),
     ("cu_influenta", "Cu influență", "astazi.cu_influenta",
-     "acad_stare.influenta ≠ „niciuna” (API: constanta 0)"),
+     "acad_stare.influenta ≠ „niciuna” (nivel calculat de company.influenta: cercetare / experiment virtual / politică simulată)"),
     ("bare", "Bare", "astazi.bare", "bare distincte în acad_prognoze + barele fără prognoze (API: COUNT acad_bare)"),
     ("ultima_bara", "Ultima bară", "astazi.ultima_bara", "MAX(ts) din acad_prognoze și barele fără prognoze (API: MAX acad_bare)"),
     ("prognoze", "Prognoze", "astazi.prognoze", "Σ acad_bare.n_prognoze (API: COUNT acad_prognoze)"),
