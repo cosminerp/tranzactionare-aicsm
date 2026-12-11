@@ -256,6 +256,17 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
     simboluri = sorted(set(cio) | set(poz) | cu_ordine)
     # 3) CRO: plafoane pe capitalul marcat; stare necunoscută = nicio creștere de expunere
     tinte, brut_aprobat, motive_p = {}, 0.0, {}
+    # [M13 §4] rezerva pozițiilor păstrate: partea deja deținută și cerută în același sens nu e tăiată de plafonul brut, deci
+    # trebuie scoasă din loc ÎNAINTE ca simbolurile anterioare alfabetic să-l consume (altfel brutul trecea de 100%: 140–150%
+    # pe 08.12 la firma:regula-simpla, 120% pe 11.12 la firma:candidat, cu creșteri în aceeași bară)
+    rezerva = {}
+    for s in simboluri:
+        t, _ = cio.get(s, (0.0, 0.0))
+        q0 = poz.get(s, (0.0, 0.0))[0]
+        c = cotatii.get(s)
+        if c and c[0] and c[1] and q0 and t and (t > 0) == (q0 > 0):
+            rezerva[s] = min(abs(t), abs(q0)) * (c[0] + c[1]) / 2
+    rez_tot, rez_folosita = sum(rezerva.values()), 0.0
     for s in simboluri:
         t, _ = cio.get(s, (0.0, 0.0))
         q0 = poz.get(s, (0.0, 0.0))[0]
@@ -271,7 +282,7 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
             mentine = abs(t_cro) <= abs(q0) + 1e-12 and (t_cro > 0) == (q0 > 0) and abs(q0) <= TOLERANTA_PLAFON * plafon
             if abs(t_cro) > plafon + 1e-12 and not mentine:
                 t_cro, verdict, motiv = math.copysign(plafon, t_cro), "redus", f"plafonul pe poziție ({LIMITE['pozitie']:.0%} din capital)"
-            ramas = max(0.0, LIMITE["brut"] * baza - brut_aprobat) / mid
+            ramas = max(0.0, LIMITE["brut"] * baza - brut_aprobat - (rez_tot - rez_folosita - rezerva.get(s, 0.0))) / mid
             if abs(t_cro) > ramas + 1e-12 and not (abs(t_cro) <= abs(q0) + 1e-12 and (t_cro > 0) == (q0 > 0)):
                 t_cro, verdict, motiv = math.copysign(max(ramas, abs(q0) if (t_cro > 0) == (q0 > 0) else 0.0), t_cro), "redus", "plafonul expunerii brute"
             creste = abs(t_cro) > abs(q0) + 1e-12 or (q0 != 0 and t_cro != 0 and (t_cro > 0) != (q0 > 0))
@@ -283,6 +294,7 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
                 t_cro = q0 if (t_cro > 0) == (q0 > 0) or q0 == 0 else 0.0
                 verdict, motiv = "blocat", _sf.motiv(stop)
             brut_aprobat += abs(t_cro) * mid
+        rez_folosita += rezerva.get(s, 0.0)
         tinte[s] = (q0, t, t_cro, verdict, motiv)
         motive_p[s] = (verdict, motiv)
     # 4) ordinele active: cele incompatibile cu noua diferență se anulează (confirmat) înainte să-și elibereze cantitatea

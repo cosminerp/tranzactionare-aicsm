@@ -1672,3 +1672,55 @@ Pe codul vechi pică: „modulul contabilitate_stop_firma există”.
 2. Durata pe stație (rândurile cu și fără control): ținta e sub 21 s în medie.
 3. Plafonul brut ocolit (17/169 h, maxim 1,92×): de măsurat și pe conturile `pm_*` ale firmei; decizia rămâne a lui Cosmin.
 4. 10 §4: proba controlată a repornirii pe registrele `pm_*`; apoi S1 (tabelul „înainte” din `st_masuratori`) și S7.
+
+## Rularea 28 — 11.12, 18:35 (ora României) — U3 / M3: cascada fără amestecul cu stopul contului; costul întârzierii pe tranzacții distincte; M5 bifat
+
+**Evaluarea rulării precedente (A) — r27 (14:35 → 16:16), U3 / M3 cascada + M5 abținerile pe un capital:**
+1. **Sarcina: făcută (1/1).** `pereche-2`: cascada brut → după cost → la T + o bară, cu / fără informație; abținerile pe decizii / distincte / un singur capital; zilele prospective lipsă; `positions.decide` fără bucla pătratică.
+2. **Execuția: instalată, 0 respingeri.** 793e07fd0589 instalat 16:05:03, „merge bine” 16:15:07; de atunci încă 4 versiuni bune peste el (65330fd7ff35, ae46c71805e4, c4926d9854ee, e04d590e7da3 la 18:38:44). Pe stație, rândul `pereche-2` scris la 18:01 (cotații până la 17:00), citit prin `/api/firma`:
+   - controlul duplicării **trece**: 295 de tranzacții / 19.171,74 USD expunere maximă / +69,83 USD, identic la duplicat; regula veche (fără identitatea informației) 224 / 19.762,45 / +224,44 → **pică**, cum trebuie;
+   - cascada „cu informația”: brut **+527,16** → după cost **+56,75** → la T + 1 bară **−289,27 USD**; „fără informație”: +484,14 → −157,90 → −218,79; valoarea informației +43,02 / +214,65 / −70,48 USD (p 0,54);
+   - abținerile: 57.610 decizii (suprapuse) → **16.197** tranzacții distincte → **110** tranzacții economice pe un capital (+174,51 USD);
+   - prospectiv: 1.810 decizii ale campionului, 103 L/S (toate cu intrarea după T), 13 zile lipsă până la examen; candidatul +180,21 USD într-o zi (27 de tranzacții);
+   - identitățile la cent: campion Σ pe zile +56,76 = net +56,75 (rotunjire), brut − comision − spread + funding = net;
+   - durata **40,8 s** (rândul a căzut în proba lui c4926d9854ee, după repornire; `pereche-1` cald: 21 s).
+   - **Defect găsit în cifra mea:** contul întârziat avea **144** de tranzacții față de **285** la T și pe zile **0,00** din 8.12 încolo (scăderea maximă −1.197 USD → stopul total al contului, 10% din vârf, l-a înghețat 4 zile din 8). La fel contul unic al abținerilor: −1.550 USD în 3 zile, apoi 0. Deci „costul întârzierii” −507,44 USD amesteca întârzierea cu stopul — nu era aceeași comparație.
+3. **Concordanța:** M3 / U3 avansat (cascada pe datele reale, cu defectul de mai sus); M5 complet pe partea [CONT] → **bifat acum** (cifrele de mai sus).
+
+**Alegerea (B):** reparația propriei măsurători (regula: întâi reparațiile), pe M3 = U3, primul punct [CONT] deschis din 07–08. M5 se bifează.
+
+**Studiu (cod + stație):**
+- Deciziile prospective de pe stație (`/api/autonomie/inregistrari`): bara 15:00 UTC, emisă la 16:01:07, `ts_intrare` 17:00 UTC = **T + o bară**. Cu cotațiile orare din `spread_istoric`, în timp real prima cotație executabilă înregistrată vine o bară după T: scenariul „întârziat” e cel realist, reluarea la T e optimistă cu o bară.
+- `contabilitate_stop_firma.stare` scrie pierderea zilei și cea totală în rezumatul fiecărei decizii, chiar și cu limitele ridicate: pe un cont fără stop se poate afla exact când l-ar fi oprit stopul (drumurile sunt identice până la prima atingere).
+
+**Schimbarea (`pereche-3`, numai raport, în umbră):**
+- **Cascada fără stopul contului:** la T (`campion_fara_stop`, `fara_informatie_fara_stop`) și la T + o bară (`*_intarziat`), aceleași propuneri, aceleași plafoane 10% / 100%. Conturile campionului și „fără informație” rămân cu stopul (regulile contului firmei); măsurătoarea fără stop se rulează numai dacă stopul a blocat ceva, altfel e același cont (`identic_cu`).
+- **Stopul pe fiecare cont** (`stop`): pe cel cu stop — prima atingere, câte creșteri a blocat, în câte bare; pe cel fără stop — când AR fi fost atins; `cascada.efectul_stopului` = net cu stop − net fără stop.
+- **Costul întârzierii pe tranzacții distincte** (`cascada.distincte`): (instrument, oră de intrare, orizont, sens), fiecare o dată, la prețul lumânării, intrarea la T și la T + 1 bară, aceeași durată; brut / net în pb, costul întârzierii cu intervalul pe zile întregi, verdictul. Nu depinde de plafoane, compensări sau stop.
+- **Contul unic al abținerilor fără stop**, cu `stop` = când l-ar fi oprit.
+- `contabilitate_schema.py`: descrierea `cont_pereche` (pereche-3). `tests/test_cont_25.py`: acceptă `pereche-3` (o condiție).
+
+**Cifra (aceleași date, vechi → nou):**
+- Adevăr cunoscut (`test_cont_26`): 4 piețe +10% în prima oră după T, apoi −1%; J +10% mai târziu, aceeași zi.
+  - vechi: contul întârziat CU stop atinge stopul zilnic (−4,1%), blochează 9 creșteri și nu mai deschide J → **5 tranzacții la T față de 4 la T + 1**;
+  - nou: **5 = 5**; stopul „ar fi fost atins” la aceeași bară (30.11 12:00 UTC); brut la T +59,52 → la T + 1 bară −400,00 USD, „NU rămâne”;
+  - pe tranzacții distincte: brut **+120 pb → −800 pb**, costul întârzierii **−920 pb** (exact cel construit);
+  - cu stop strâmt (0,3%): campionul blocat, contul fără stop rulat separat (5 față de 4 tranzacții), efectul stopului −47,96 − 49,47 = **−97,43 USD**.
+- Sintetic la scara stației (150 de piețe, 8 zile, 66.030 de decizii, 2.361 L/S; pe c80138e2d96b, cu plafonul brut reparat de M13):
+  - tranzacții la T / la T + 1 bară: „cu informația” **1.126 / 1.082 → 1.122 / 1.120**; „fără informație” **1.124 / 1.098 → 1.124 / 1.124**;
+  - contul unic al abținerilor: **481 de tranzacții, 0 după ziua 4 → 1.201 pe toate cele 9 zile**;
+  - durata raportului: **3,70 → 4,53 s (+22%)**: o măsurătoare fără stop în plus (a doua a fost „același cont”).
+- Pe stație: primul rând `pereche-3` (secțiunea „Rezultatul încărcării”).
+
+**Teste:**
+- `tests/test_cont_26.py` (20 de verificări) pică pe codul vechi (`pereche-2`: `stop_info` lipsește) și trece pe cel nou.
+- Suita completă pe c80138e2d96b + pachet, cp1252, pe rând: **187/187** (694 s).
+- 2 încercări picate, cu cifra lor:
+  1. indexuri pe `pm_jurnal` în baza din memorie, ca să grăbesc numerarul: **5,59 → 9,0 s** (mai lent), scoase;
+  2. primul scenariu al testului (J de 400 USD): brutul la T −0,19 USD (4 × −10 + 40), deci „fără avantaj brut”; J la 1.000 USD.
+- Rebază: la 18:40 a intrat c80138e2d96b (sesiunea principală, M13: `positions.py` — rezerva pozițiilor păstrate sub plafonul brut, 20 de fișiere). Pachetul meu nu atinge `positions.py`; am refăcut baza (amprenta c80138e2d96b reprodusă exact) și am rulat din nou suita.
+
+**Stare: ÎNCĂRCAT la 19:14 (ora României).**
+- Garda: c80138e2d96b „merge bine” la 19:13:51; nicio probă. Fișierele mele, re-stage-uite la 19:14, neschimbate (aceleași mtime); commit cu expectedMtimeMs, 0 respinse.
+- Fișierele: `pariuai\contabilitate_pereche.py`, `pariuai\contabilitate_schema.py`, `tests\test_cont_25.py`, `tests\test_cont_26.py` (nou). Copia e în `cont_gata\rularea28\`.
+- Amprenta așteptată (regula din `run.py`, 325 de fișiere): **d5b4596985c3**; amprenta de bază c80138e2d96b reprodusă exact.

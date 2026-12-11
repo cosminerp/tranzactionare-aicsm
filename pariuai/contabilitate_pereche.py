@@ -1,5 +1,6 @@
 """[CONT] Conturile pereche ale politicilor (mandatul 10 §3, mandatul 08 §4 = M5, mandatul 07 §1 / 05 §3 = M3 / U3).
-Versiunea `pereche-2` (r27: cascada U3 brut → cost → întârziere, contul abținerilor, zilele lipsă). SIMULARE, în umbră: numai citire din baza aplicației; nu schimbă nicio decizie, ordin, limită sau setare.
+Versiunea `pereche-3` (r28: cascada și contul abținerilor măsurate fără stopul contului, stopul raportat separat; costul
+întârzierii pe tranzacții distincte). `pereche-2` (r27: cascada U3 brut → cost → întârziere, contul abținerilor, zilele lipsă). SIMULARE, în umbră: numai citire din baza aplicației; nu schimbă nicio decizie, ordin, limită sau setare.
 
 Problema. `invatare.comparatie` aduna rezultatul fiecărei oportunități (eveniment × țintă) ca pe un pariu separat de până la
 1.000 USD, cu plafonul de 3 × capitalul: zece evenimente care spun același lucru despre aceeași piață în aceeași oră deveneau
@@ -39,7 +40,20 @@ arată de unde vine diferența.
   • abținerile fără cohorte suprapuse: pe decizii (suprapuse, NU se adună), pe tranzacții distincte (instrument, oră de
     intrare, orizont, sens) și pe UN SINGUR capital („contul abținerilor”: aceleași reguli positions.py, la mărimea minimă);
   • tipul tranzacțiilor (primare / acoperiri / exerciții) și câte zile prospective mai lipsesc până la examen;
-  • durata: indexuri în baza din memorie; controlul duplicării (2 conturi) o dată la CONTROL_ORE ore, reluat între timp."""
+  • durata: indexuri în baza din memorie; controlul duplicării (2 conturi) o dată la CONTROL_ORE ore, reluat între timp.
+
+[CONT] r28 (`pereche-3`), U3 / M3 și M5 — reparația măsurătorii r27 pe datele stației:
+  • primul rând `pereche-2` de pe stație (cotația 11.12 15:00 UTC) compara 285 de tranzacții la T cu 144 la T + 1 bară: contul
+    întârziat atinsese stopul total al contului (10% din vârf) în a 4-a zi și n-a mai deschis nimic 4 zile (pe zile 0,00); la
+    fel contul unic al abținerilor (−1.550 USD în 3 zile, apoi 0). „Costul întârzierii” (−507 USD) amesteca întârzierea cu
+    stopul. Acum cascada se măsoară pe aceleași propuneri FĂRĂ stopul contului (plafoanele 10% / 100% rămân), iar stopul se
+    raportează separat, pe fiecare cont: pe cel cu stop — când a fost atins și câte creșteri a blocat; pe cel fără stop — când
+    AR fi fost atins (drumurile sunt identice până atunci) și efectul lui în USD. Conturile campionului și „fără informație”
+    rămân cu stopul (regulile contului firmei); măsurătoarea fără stop se rulează numai dacă stopul a blocat ceva, altfel e
+    același cont;
+  • costul întârzierii pe tranzacții DISTINCTE (instrument, oră de intrare, orizont, sens), fără portofoliu: randamentul la
+    prețul lumânării cu intrarea la T și la T + 1 bară (aceeași durată de deținere), în pb, cu intervalul pe zile întregi —
+    nu depinde de plafoane, compensări sau stop."""
 from __future__ import annotations
 
 import hashlib
@@ -52,7 +66,7 @@ import pandas as pd
 
 from .company import positions as P
 
-VERSIUNE = "pereche-2"
+VERSIUNE = "pereche-3"
 H = 3_600_000
 ZI = 24 * H
 FEREASTRA_ZILE = {"replay": 7, "shadow_prospectiv": 30}   # reluarea: ultimele 7 zile (durata); prospectivul: tot
@@ -60,6 +74,9 @@ MARIME_MIN = 250.0                                           # mărimea minimă 
 INTARZIERE_BARE = 1                                          # U3: intrarea la T + o bară
 CONTROL_ORE = 6                                              # controlul duplicării (08 §4) se recalculează la cel mult 6 ore
 ZILE_EXAMEN = 14                                             # examenul prospectiv (protocolul: ≥ 14 zile)
+# r28: măsurătoarea fără stopul contului (plafoanele 10% / 100% rămân); stopul real se raportează separat (`stop_info`)
+FARA_STOP = {"stop_zilnic_pct": 1e9, "stop_total_pct": 1e9, "versiune": "fara-stop", "surse": {},
+             "sursa_citire": "măsurătoare [CONT] r28: stopul contului scos, raportat separat"}
 NOTA = ("SIMULARE: conturi-umbră ale politicilor (pol_decizii) cu regulile contului firmei (positions.py): o poziție pe instrument, "
         "plafon 10% / 100%, bid / ask, comision, funding oficial; nicio legătură cu ordinele.")
 SCHEMA = """
@@ -253,6 +270,99 @@ def _bare(m, t0: int, t1: int) -> list:
     return [int(r[0]) for r in m.execute("SELECT DISTINCT ts FROM spread_istoric WHERE ts >= ? AND ts <= ? ORDER BY ts", (int(t0), int(t1)))]
 
 
+def stop_info(m, cont: str, lim: dict | None, aplicat: bool) -> dict:
+    """[CONT] r28: stopul contului (zilnic / total, `contabilitate_stop_firma`) pe contul `cont`, din rezumatul fiecărei decizii
+    (pierderea zilei și cea totală, marcate înaintea deciziei). aplicat=True: contul a rulat cu stopul — când a fost atins și
+    câte creșteri de expunere a blocat. aplicat=False: contul a rulat fără stop — când AR fi fost atins cu limitele `lim`
+    (drumul e identic cu cel al contului cu stop până la prima atingere)."""
+    if not lim:
+        return {}
+    lz, lt = float(lim.get("stop_zilnic_pct", 3.0)), float(lim.get("stop_total_pct", 10.0))
+    prima, tip, bare, n = None, None, 0, 0
+    pz_min, pt_min = 0.0, 0.0
+    try:                                                     # JSON1 din SQLite (rapid); altfel rezumatul citit în Python
+        rows = m.execute("SELECT ts, json_extract(rezumat, '$.stop_cont.pierdere_zi_pct'), json_extract(rezumat, '$.stop_cont.pierdere_totala_pct') "
+                         "FROM pm_decizii WHERE cont = ? ORDER BY ts", (cont,)).fetchall()
+    except sqlite3.Error:
+        rows = []
+        for ts, rz in m.execute("SELECT ts, rezumat FROM pm_decizii WHERE cont = ? ORDER BY ts", (cont,)):
+            try:
+                s = json.loads(rz).get("stop_cont") or {}
+            except Exception:                                # noqa: BLE001
+                continue
+            rows.append((ts, s.get("pierdere_zi_pct"), s.get("pierdere_totala_pct")))
+    for ts, pz, pt in rows:
+        if pz is None or pt is None:
+            continue
+        n += 1
+        pz_min, pt_min = min(pz_min, float(pz)), min(pt_min, float(pt))
+        z, t = float(pz) <= -lz, float(pt) <= -lt
+        if z or t:
+            bare += 1
+            if prima is None:
+                prima, tip = int(ts), ("zi + total" if z and t else "total" if t else "zi")
+    out = {"aplicat": bool(aplicat), "limite_pct": [lz, lt], "decizii": n, "pierdere_zi_min_pct": _r(pz_min, 2),
+           "pierdere_totala_min_pct": _r(pt_min, 2), "prima_atingere_ts": prima, "tip": tip}
+    if aplicat:
+        from .contabilitate_stop_firma import MOTIV
+        b = m.execute("SELECT COUNT(*), COUNT(DISTINCT d.ts), MIN(d.ts), MAX(d.ts) FROM pm_tinte t JOIN pm_decizii d ON d.decizie_id = t.decizie_id "
+                      "WHERE d.cont = ? AND t.verdict = 'blocat' AND t.motiv LIKE ?", (cont, MOTIV + "%")).fetchone()
+        out.update({"bare_atinse": bare, "cresteri_blocate": int(b[0]), "bare_cu_cresteri_blocate": int(b[1]),
+                    "prima_blocare_ts": b[2], "ultima_blocare_ts": b[3]})
+    else:
+        out["nota"] = ("fără stop: prima bară la care stopul AR fi fost atins (drumul e identic cu al contului cu stop până atunci); "
+                       "după ea contul cu stop nu mai deschide nimic până își revine")
+    return out
+
+
+def intarziere_distincte(con, d: pd.DataFrame, pana_la: int, k: int = INTARZIERE_BARE) -> dict:
+    """[CONT] r28 U3: costul întârzierii pe tranzacții DISTINCTE (instrument, oră de intrare, orizont, sens), fără portofoliu:
+    randamentul la prețul lumânării cu intrarea la T (= `ts_intrare`, prima cotație executabilă) și la T + k bare, aceeași
+    durată de deținere (h ore), în pb. Nu depinde de plafoane, compensări sau stop. Costul (cost_pb) = mediana deciziilor."""
+    c = d[d["tinta"].isin(["LONG", "SHORT"])].copy()
+    c["fin"] = c["ts_bara"] + H + c["h"] * H                          # ieșirea la termenul deciziei (ca în conturi); la T + k bare, + k
+    c = c[(c["fin"] + k * H <= int(pana_la)) & (c["ts_intrare"] < c["fin"])]
+    out = {"intarziere_bare": int(k), "decizii": int(len(c)),
+           "nota": "pe tranzacții distincte (instrument, oră de intrare, orizont, sens), fiecare o dată, la prețul lumânării; "
+                   "nu e un P&L (se suprapun în timp) — e costul întârzierii pe tranzacție, fără portofoliu"}
+    if c.empty:
+        return out
+    c["sens"] = np.where(c["tinta"] == "LONG", 1.0, -1.0)
+    u = c.groupby(["symbol", "ts_intrare", "h", "sens"], as_index=False).agg(fin=("fin", "first"), cost_pb=("cost_pb", "median"),
+                                                                            decizii=("cheie", "size"))
+    simb = sorted(set(u["symbol"]))
+    q = ",".join("?" * len(simb))
+    px = pd.read_sql(f"SELECT symbol, ts, o, c FROM candles WHERE symbol IN ({q}) AND ts >= ? AND ts <= ?", con,
+                     params=[*simb, int(u["ts_intrare"].min()), int(u["fin"].max()) + k * H])
+    o = px.set_index(["symbol", "ts"])["o"]
+    cl = px.assign(ts=px["ts"] + H).set_index(["symbol", "ts"])["c"]     # închiderea barei care se termină la `ts`
+
+    def _pr(ser, sy, ts):
+        return ser.reindex(pd.MultiIndex.from_arrays([sy, ts])).to_numpy(float)
+    sy = u["symbol"].to_numpy()
+    i0, f0 = _pr(o, sy, u["ts_intrare"].to_numpy()), _pr(cl, sy, u["fin"].to_numpy())
+    i1, f1 = _pr(o, sy, u["ts_intrare"].to_numpy() + k * H), _pr(cl, sy, u["fin"].to_numpy() + k * H)
+    u = u.assign(r0=u["sens"] * (f0 / i0 - 1) * 1e4, r1=u["sens"] * (f1 / i1 - 1) * 1e4)
+    u = u[np.isfinite(u["r0"]) & np.isfinite(u["r1"]) & (i0 > 0) & (i1 > 0)]
+    out["tranzactii"] = int(len(u))
+    if u.empty:
+        return out
+    cost = u["cost_pb"].fillna(16.0).to_numpy(float)
+    r0, r1 = u["r0"].to_numpy(float), u["r1"].to_numpy(float)
+    dl = r1 - r0
+    from .validare_urmeaza import _boot_zile
+    bs = _boot_zile((u["ts_intrare"] // ZI).to_numpy(), dl, seed=20261211, reps=2000)
+    g0, g1 = float(r0.mean()), float(r1.mean())
+    out.update({"brut_la_T_pb": _r(g0, 2), "brut_la_T1_pb": _r(g1, 2), "cost_intarziere_pb": _r(dl.mean(), 2),
+                "cost_intarziere_interval_95": [bs["jos"], bs["sus"]], "zile": bs["zile"], "cost_pb": _r(cost.mean(), 2),
+                "net_la_T_pb": _r(g0 - cost.mean(), 2), "net_la_T1_pb": _r(g1 - cost.mean(), 2),
+                "ramane_din_brut_pct": _r((g1 - cost.mean()) / g0 * 100, 1) if g0 > 0 else None,
+                "verdict": ("fără avantaj brut" if g0 <= 0 else
+                            "avantajul brut rămâne după cost și întârziere" if g1 - cost.mean() > 0 else
+                            "avantajul brut NU rămâne după cost și întârziere")})
+    return out
+
+
 def abtineri(con, d: pd.DataFrame, pana_la: int) -> dict:
     """Oportunitățile fără tranzacție (CASH, cu sau fără veto): ce ar fi dat intrarea în sensul estimat de politică
     (p_sus), la mărimea minimă, intrare la `ts_intrare`, ieșire la T + h, cu costul politicii (contrafactual; fără funding)."""
@@ -339,17 +449,35 @@ def _cascada_un(a: dict, b: dict) -> dict:
 
 
 def cascada(conturi: dict) -> dict:
-    """[CONT] r27 U3 (mandatul 05 §3, 07 §1): cât din avantajul brut rămâne după cost și întârziere, cu / fără informație."""
-    c, f = conturi.get("campion") or {}, conturi.get("fara_informatie") or {}
+    """[CONT] r27 U3 (mandatul 05 §3, 07 §1): cât din avantajul brut rămâne după cost și întârziere, cu / fără informație.
+    r28: pe conturile FĂRĂ stopul contului (`<cont>_fara_stop` la T, `<cont>_intarziat` la T + o bară; aceleași propuneri,
+    aceleași plafoane), ca întârzierea să nu fie amestecată cu stopul; stopul și efectul lui sunt raportate separat."""
+    c = conturi.get("campion_fara_stop") or conturi.get("campion") or {}
+    f = conturi.get("fara_informatie_fara_stop") or conturi.get("fara_informatie") or {}
     ci, fi = conturi.get("campion_intarziat") or {}, conturi.get("fara_informatie_intarziat") or {}
     a, b = _cascada_un(c, ci), _cascada_un(f, fi)
     d = lambda k: _r((a.get(k) or 0.0) - (b.get(k) or 0.0)) if a.get(k) is not None and b.get(k) is not None else None  # noqa: E731
-    return {"cu_informatie": a, "fara_informatie": b,
-            "valoarea_informatiei": {"bruta_usd": d("brut_la_T_usd"), "dupa_cost_usd": d("net_la_T_usd"),
-                                     "dupa_cost_si_intarziere_usd": d("net_la_T1_usd"), "pe_zi_dupa_intarziere": _pereche(fi, ci)},
-            "intarziere_bare": INTARZIERE_BARE,
-            "nota": "brut = aceleași tranzacții la mijloc, fără comision, spread și funding; după cost = bid / ask + comision + funding; "
-                    "după întârziere = intrarea la T + o bară, aceeași durată de deținere. SIMULARE; reluarea nu e dovadă."}
+    out = {"cu_informatie": a, "fara_informatie": b,
+           "valoarea_informatiei": {"bruta_usd": d("brut_la_T_usd"), "dupa_cost_usd": d("net_la_T_usd"),
+                                    "dupa_cost_si_intarziere_usd": d("net_la_T1_usd"), "pe_zi_dupa_intarziere": _pereche(fi, ci)},
+           "intarziere_bare": INTARZIERE_BARE, "masura": "fara_stop",
+           "nota": "brut = aceleași tranzacții la mijloc, fără comision, spread și funding; după cost = bid / ask + comision + funding; "
+                   "după întârziere = intrarea la T + o bară, aceeași durată de deținere. Măsurat FĂRĂ stopul contului (aceleași propuneri "
+                   "la T și la T + 1 bară; plafoanele rămân); stopul e raportat separat. SIMULARE; reluarea nu e dovadă."}
+    stop, efect = {}, {}
+    for nume in ("campion", "fara_informatie"):
+        cu, fs = conturi.get(nume) or {}, conturi.get(nume + "_fara_stop") or {}
+        stop[nume] = cu.get("stop")
+        stop[nume + "_intarziat"] = (conturi.get(nume + "_intarziat") or {}).get("stop")
+        if cu.get("net_usd") is not None and fs.get("net_usd") is not None:
+            efect[nume] = {"cu_stop_usd": cu.get("net_usd"), "fara_stop_usd": fs.get("net_usd"),
+                           "efectul_stopului_usd": _r(cu["net_usd"] - fs["net_usd"]),
+                           "tranzactii_cu_stop": (cu.get("tranzactii") or {}).get("economice"),
+                           "tranzactii_fara_stop": (fs.get("tranzactii") or {}).get("economice"),
+                           "acelasi_cont": bool(fs.get("identic_cu"))}
+    out["stop"] = stop
+    out["efectul_stopului"] = efect
+    return out
 
 
 def _zile(c: dict, prov: str) -> dict:
@@ -415,6 +543,7 @@ def raport(con, acum_ms: int | None = None, campion: str | None = None, candidat
         conturi = {}
         ruleaza(m, "campion", pA, bare, lim_stop)
         conturi["campion"] = socoteala(m, "campion", len(dA))
+        conturi["campion"]["stop"] = stop_info(m, "campion", lim_stop, aplicat=True)
         # controlul multiplicării: fiecare propunere de la doi agenți (aceeași informație) — și martorul fără identitate
         ant = ((control_anterior or {}).get(prov) or {}) if control_anterior else {}
         if control or not ant:
@@ -433,19 +562,35 @@ def raport(con, acum_ms: int | None = None, campion: str | None = None, candidat
                 "calculat_la_cotatia": t1, "reluat": False}
         else:                                           # r27: între două calcule (CONTROL_ORE) se reia ultimul, cu ora lui
             bloc["control_multiplicare"] = dict(ant, reluat=True)
-        ruleaza(m, "fara_informatie", propuneri(dA, sens_fara_informatie=True), bare, lim_stop)
+        pF = propuneri(dA, sens_fara_informatie=True)
+        ruleaza(m, "fara_informatie", pF, bare, lim_stop)
         conturi["fara_informatie"] = socoteala(m, "fara_informatie", len(dA))
+        conturi["fara_informatie"]["stop"] = stop_info(m, "fara_informatie", lim_stop, aplicat=True)
+        # [CONT] r28: măsurătoarea fără stopul contului — aceleași propuneri; rulată numai dacă stopul a blocat vreo creștere
+        # (altfel drumul e identic: același cont)
+        for nume, prop in (("campion", pA), ("fara_informatie", pF)):
+            if (conturi[nume]["stop"].get("cresteri_blocate") or 0) == 0:
+                conturi[nume + "_fara_stop"] = dict(conturi[nume], cont=nume + "_fara_stop", identic_cu=nume,
+                                                    stop=dict(conturi[nume]["stop"], aplicat=False))
+            else:
+                ruleaza(m, nume + "_fara_stop", prop, bare, FARA_STOP)
+                conturi[nume + "_fara_stop"] = socoteala(m, nume + "_fara_stop", len(dA))
+                conturi[nume + "_fara_stop"]["stop"] = stop_info(m, nume + "_fara_stop", lim_stop, aplicat=False)
         # [CONT] r27 U3 / M3: aceleași conturi cu intrarea la T + o bară (aceeași durată de deținere), apoi cascada
+        # r28: fără stopul contului (stopul ar fi oprit contul întârziat în a 4-a zi pe datele stației), stopul raportat separat
         k = INTARZIERE_BARE
         pAi = propuneri(dA, intarziere_bare=k)
         pFi = propuneri(dA, sens_fara_informatie=True, intarziere_bare=k)
         bare_i = sorted(set(bare) | set(_bare(m, int(dA["ts_intrare"].min()) + k * H, min(t1, t_fin + (k + 1) * H)))
                         | {t for t in list(pAi) + list(pFi) if t <= t1})
-        ruleaza(m, "campion_intarziat", pAi, bare_i, lim_stop)
+        ruleaza(m, "campion_intarziat", pAi, bare_i, FARA_STOP)
         conturi["campion_intarziat"] = socoteala(m, "campion_intarziat", len(dA))
-        ruleaza(m, "fara_informatie_intarziat", pFi, bare_i, lim_stop)
+        conturi["campion_intarziat"]["stop"] = stop_info(m, "campion_intarziat", lim_stop, aplicat=False)
+        ruleaza(m, "fara_informatie_intarziat", pFi, bare_i, FARA_STOP)
         conturi["fara_informatie_intarziat"] = socoteala(m, "fara_informatie_intarziat", len(dA))
+        conturi["fara_informatie_intarziat"]["stop"] = stop_info(m, "fara_informatie_intarziat", lim_stop, aplicat=False)
         bloc["cascada"] = cascada(conturi)
+        bloc["cascada"]["distincte"] = intarziere_distincte(con, dA, t1)
         bloc["informatie"] = {"cu_informatie_usd": conturi["campion"].get("net_usd"), "fara_informatie_usd": conturi["fara_informatie"].get("net_usd"),
                               "valoarea_informatiei_usd": _r((conturi["campion"].get("net_usd") or 0) - (conturi["fara_informatie"].get("net_usd") or 0)),
                               "pe_zi": _pereche(conturi["fara_informatie"], conturi["campion"]),
@@ -460,14 +605,16 @@ def raport(con, acum_ms: int | None = None, campion: str | None = None, candidat
         pB = propuneri(dA, abtineri=True)
         if pB:
             bare_b = sorted(set(bare) | set(_bare(m, min(pB), t1)) | {t for t in pB if t <= t1})
-            ruleaza(m, "abtineri", pB, bare_b, lim_stop)
+            ruleaza(m, "abtineri", pB, bare_b, FARA_STOP)        # r28: fără stop (cu stop contul se oprea în a 3-a zi)
             cb = socoteala(m, "abtineri", int((dA["tinta"] == "CASH").sum()))
+            cb["stop"] = stop_info(m, "abtineri", lim_stop, aplicat=False)
             bloc["abtineri"]["cont_unic"] = {"net_usd": cb.get("net_usd"), "brut_mijloc_usd": cb.get("brut_mijloc_usd"),
                                              "tranzactii": cb.get("tranzactii"), "pe_zi": cb.get("pe_zi"), "scadere_max_usd": cb.get("scadere_max_usd"),
                                              "expunere": cb.get("expunere"), "costuri": cb.get("costuri"), "finantare": cb.get("finantare"),
-                                             "propuneri": cb.get("propuneri"),
+                                             "propuneri": cb.get("propuneri"), "stop": cb.get("stop"),
                                              "nota": "contrafactual pe un singur capital: toate abținerile la mărimea minimă, în sensul estimat de "
-                                                     "politică, prin regulile contului firmei — o tranzacție economică numărată o dată; NU e înregistrat"}
+                                                     "politică, prin regulile contului firmei (plafoanele 10% / 100%), FĂRĂ stopul contului (r28; "
+                                                     "«stop» = când l-ar fi oprit) — o tranzacție economică numărată o dată; NU e înregistrat"}
         bloc["zile"] = _zile(conturi["campion"], prov)
         bloc["punte"] = _punte(con, campion, prov, dA, conturi["campion"].get("net_usd"))
         if len(dC):
@@ -522,6 +669,11 @@ def ultimul(con) -> dict | None:
     return json.loads(r[0]) if r else None
 
 
+def _ora(ts) -> str:
+    import datetime as _dt
+    return _dt.datetime.fromtimestamp(int(ts) / 1000, _dt.timezone.utc).strftime("%d.%m %H:%M UTC") if ts else "—"
+
+
 def text_scurt(r: dict | None) -> str:
     if not r or not r.get("provenienta"):
         return "Conturile pereche: încă nimic."
@@ -535,5 +687,7 @@ def text_scurt(r: dict | None) -> str:
         parti.append(f"{prov}: campionul {c.get('net_usd'):+.2f} USD, {c['tranzactii']['economice']} tranzacții economice "
                      f"(din {b['decizii_lsh']} decizii L/S), duplicarea {'trece' if cm.get('trece') else 'PICĂ'}"
                      + (f"; brut {cc.get('brut_la_T_usd'):+.2f} → după cost {cc.get('net_la_T_usd'):+.2f} → la T + 1 bară "
-                        f"{cc.get('net_la_T1_usd'):+.2f} USD" if cc.get("brut_la_T_usd") is not None and cc.get("net_la_T1_usd") is not None else ""))
+                        f"{cc.get('net_la_T1_usd'):+.2f} USD (fără stop)" if cc.get("brut_la_T_usd") is not None and cc.get("net_la_T1_usd") is not None else "")
+                     + (f"; stopul contului: prima atingere {_ora(st.get('prima_atingere_ts'))}, {st.get('cresteri_blocate', 0)} creșteri blocate"
+                        if (st := (c.get("stop") or {})).get("prima_atingere_ts") else ""))
     return "; ".join(parti) or "Conturile pereche: încă nimic."

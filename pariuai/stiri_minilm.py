@@ -35,6 +35,8 @@ SCRIPT_NUME = "stiri_minilm_lot.py"
 DATE_NUME = "stiri_minilm_lot_date.json"
 REZULTAT_NUME = "stiri_minilm_lot.json"
 EXAMEN_NUME = "stiri_minilm_examen.json"
+EXAMEN3_NUME = "stiri_minilm_examen_3et.json"     # (rularea 35) același lot, 3 etichetatori + majoritatea
+VERSIUNE_3ET = "stiri-minilm-3et-1"
 MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 REVIZIE = "e8f8c211226b894fcb81acc59f3b34ba3efd5f42"     # fixată de m07_02_minilm (COMPANY_PROGRESS, 11.12 05:47)
 PRECIZIE_REPER = 0.861      # gruparea actuală pe perechile reale (rularea 32)
@@ -93,6 +95,8 @@ def cauta_model(modele, revizie):
 def main():
     modele = os.path.dirname(os.path.abspath(__file__))
     date_p = os.path.join(modele, sys.argv[1] if len(sys.argv) > 1 else "stiri_minilm_lot_date.json")
+    # (rularea 35) al doilea argument = numele raportului (lotul 2: stiri_minilm_lot2.json); implicit lotul 1
+    out_nume = os.path.basename(sys.argv[2]) if len(sys.argv) > 2 else "stiri_minilm_lot.json"
     date = json.load(open(date_p, encoding="utf-8"))
     proiect = os.environ.get("AITRADING_PROIECT") or os.path.join(os.path.dirname(os.path.dirname(modele)), "AITrading")
     out = {"versiune": date.get("versiune"), "lucrare": date.get("lucrare"), "amprenta_lot": date.get("amprenta_lot"),
@@ -157,7 +161,7 @@ def main():
     for d in (os.path.join(proiect, "rapoarte"), modele):
         try:
             os.makedirs(d, exist_ok=True)
-            f = os.path.join(d, "stiri_minilm_lot.json" if d != modele else "rezultate_stiri_minilm_lot.json")
+            f = os.path.join(d, out_nume if d != modele else "rezultate_" + out_nume)
             open(f + ".tmp", "w", encoding="utf-8").write(txt)
             os.replace(f + ".tmp", f)
             jurnal("scris", f)
@@ -216,21 +220,30 @@ def pune_lucrarea(rad: Path, rapoarte: Path, acum: float | None = None) -> dict:
     rez = _citeste(rapoarte / REZULTAT_NUME)
     if rez.get("amprenta_lot") == date["amprenta_lot"] and rez.get("perechi"):
         return {"stare": "rezultat_gata"}
+    return _pune(rad, LUCRARE, date, DATE_NUME, [DATE_NUME], "culoarul Știri (aplicația), rularea 34",
+                 "M2 / 07 §2.1: similaritatea MiniLM pe lotul etichetat (229 de perechi), numai din cache", acum)
+
+
+def _pune(rad: Path, lucrare: str, date: dict, date_nume: str, args: list, pus_de: str, descriere: str,
+          acum: float) -> dict:
+    """O lucrare MiniLM în coada executantului: id fix, fără dubluri; o lucrare terminată / respinsă nu se repune."""
+    rad = Path(rad)
+    modele = rad / "modele"
+    if not (modele / "env_text").exists():
+        return {"stare": "fara_mediu_text"}
     luc = rad / "lucrari"
     for d in ("coada", "in_lucru", "gata", "respinse"):
-        f = luc / d / f"{LUCRARE}.json"
+        f = luc / d / f"{lucrare}.json"
         if f.exists():
             j = _citeste(f)
             return {"stare": {"coada": "in_coada", "in_lucru": "ruleaza", "gata": "terminata", "respinse": "respinsa"}[d],
                     "cod": j.get("cod"), "motiv": j.get("motiv"), "ultimele_randuri": (j.get("ultimele_randuri") or [])[-3:]}
     _scrie(modele / SCRIPT_NUME, SCRIPT)
-    _scrie(modele / DATE_NUME, date)
-    _scrie(luc / "coada" / f"{LUCRARE}.json",
-           {"id": LUCRARE, "script": SCRIPT_NUME, "python": "text", "resursa": "text", "args": [DATE_NUME],
-            "timeout_min": 30, "pus_de": "culoarul Știri (aplicația), rularea 34",
-            "descriere": "M2 / 07 §2.1: similaritatea MiniLM pe lotul etichetat (229 de perechi), numai din cache",
-            "pus_la": acum})
-    return {"stare": "pus_in_coada", "id": LUCRARE}
+    _scrie(modele / date_nume, date)
+    _scrie(luc / "coada" / f"{lucrare}.json",
+           {"id": lucrare, "script": SCRIPT_NUME, "python": "text", "resursa": "text", "args": list(args),
+            "timeout_min": 30, "pus_de": pus_de, "descriere": descriere, "pus_la": acum})
+    return {"stare": "pus_in_coada", "id": lucrare}
 
 
 # ---------------------------------------------------------------- examenul
@@ -372,6 +385,65 @@ def examen(rez: dict) -> dict:
             "bate_reperul": bate, "statut": "provizoriu (un singur etichetator)", "influenta_pe_ordine": 0}
 
 
+# ---------------------------------------------------------------- examenul cu trei etichetatori (rularea 35)
+def examen_3et(rez: dict) -> dict:
+    """Același lot și aceleași similarități, cu clasele fiecărui etichetator (1, 2, 3) și ale majorității (`stiri_lot`).
+    Pe fiecare etichetare, pragul MiniLM e ales tot în afara foii, cu precizia minimă = precizia regulii actuale pe acea
+    etichetare (reperul se mută odată cu etichetele). Verdictul MiniLM + stare (aceeași regulă ca în rularea 34, față
+    de reperul acelei etichetări) se dă pe majoritate; „uniunea 0,80” = (actual SAU MiniLM ≥ 0,80) + stare, pragul fixat
+    înaintea lotului (05:47), dar combinația aleasă DUPĂ ce s-au văzut similaritățile (rularea 34): aici e numai o probă
+    de robustețe pe etichete noi; proba adevărată e lotul 2 (`stiri_lot2`, preînregistrat)."""
+    from . import stiri_lot as L
+    from .stiri_stare import contrazic
+    real1, sint = _perechi(rez)
+    if not real1:
+        return {"versiune": VERSIUNE_3ET, "stare": "fara_similaritati", "eroare": rez.get("eroare")}
+    contra = {p[0]: bool(contrazic(p[2], p[3])) for p in real1 + sint}
+    act = {p[0]: bool(L.uneste_actual(p[2], p[3])) for p in real1 + sint}
+    pe = {}
+    for cine in L.ETICHETATORI:
+        et = L.etichete(cine)
+        real = [(p[0], p[1], p[2], p[3], et[p[1]], p[5]) for p in real1]
+        cl = [p[4] for p in real]
+        s_act = _scor_u(cl, [act[p[0]] for p in real])
+        prec = s_act["precizie"] or PRECIZIE_REPER
+        pv = _praguri_vi(real, prec)
+        pt = _prag_minim(real, prec)
+        reg = {
+            "actual": lambda p, t: act[p[0]],
+            "stare": lambda p, t: act[p[0]] and not contra[p[0]],
+            "minilm_vi+stare": lambda p, t: p[5] >= t and not contra[p[0]],
+            "uniune_vi+stare": lambda p, t: (act[p[0]] or p[5] >= t) and not contra[p[0]],
+            "minilm_080+stare": lambda p, t: p[5] >= PRAG_APRIORI and not contra[p[0]],
+            "uniune_080+stare": lambda p, t: (act[p[0]] or p[5] >= PRAG_APRIORI) and not contra[p[0]],
+        }
+        met, un = {}, {}
+        for nume, f in reg.items():
+            ur = [bool(f(p, pv[(p[1] - 1) % PARTI])) for p in real]
+            us = [bool(f(p, pt)) for p in sint]
+            un[nume] = ur
+            met[nume] = {"real": _scor_u(cl, ur), "sintetic": _scor_u([p[4] for p in sint], us)}
+        m, a = met["minilm_vi+stare"], met["actual"]
+        bate = bool(m["real"]["acoperire"] is not None and a["real"]["acoperire"] is not None
+                    and m["real"]["acoperire"] > a["real"]["acoperire"] and m["real"]["precizie"] >= a["real"]["precizie"]
+                    and m["sintetic"]["contradictii_unite"] <= CONTRADICTII_REPER)
+        pe[cine] = {"reper": {"precizie": a["real"]["precizie"], "acoperire": a["real"]["acoperire"]},
+                    "praguri_vi": {str(k): round(v, 4) for k, v in pv.items()}, "metode": met,
+                    "minilm_bate_reperul": bate,
+                    "bootstrap_minilm_vi+stare_vs_actual": _bootstrap(real, un["actual"], un["minilm_vi+stare"]),
+                    "bootstrap_uniune_080+stare_vs_actual": _bootstrap(real, un["actual"], un["uniune_080+stare"])}
+    maj = pe["majoritate"]
+    ac = L.acord()
+    return {"versiune": VERSIUNE_3ET, "stare": "calculat", "calculat_la": int(time.time() * 1000),
+            "amprenta_lot": rez.get("amprenta_lot"), "model": rez.get("model"), "sha256_onnx": rez.get("sha256_onnx"),
+            "lot": {"real": len(real1), "sintetic": len(sint)}, "acord": ac, "pe_etichetator": pe,
+            "verdict": "MiniLM + stare BATE reperul (majoritate)" if maj["minilm_bate_reperul"]
+            else "MiniLM + stare NU bate reperul (majoritate)",
+            "minilm_bate_pe": [c for c in L.ETICHETATORI if pe[c]["minilm_bate_reperul"]],
+            "statut": f"3 etichetatori independenți (Claude, nu oameni), majoritate; Fleiss κ binar {ac['fleiss_binar']}",
+            "influenta_pe_ordine": 0}
+
+
 # ---------------------------------------------------------------- pasul din aplicație
 def dosare(store) -> tuple:
     """(rad lucrări, rapoarte) pentru baza reală a aplicației (D:\\AITrading\\date\\memorie.db); None pentru orice altă
@@ -399,6 +471,16 @@ def pas(store=None, rad: Path | None = None, rapoarte: Path | None = None, acum:
     rad, rapoarte = Path(rad), Path(rapoarte)
     if not rad.parent.exists():
         return {"stare": "fara_dosar_lucru"}
+    st = _pas_lot1(rad, rapoarte, acum)
+    try:  # (rularea 35) lotul 2: construit din titlurile de după lotul 1, etichetat orb, examen preînregistrat
+        from . import stiri_lot2
+        st["lot2"] = stiri_lot2.pas(store, rad, rapoarte, acum)
+    except Exception as e:                              # noqa: BLE001
+        st["lot2"] = {"stare": "eroare", "eroare": repr(e)[:200]}
+    return st
+
+
+def _pas_lot1(rad: Path, rapoarte: Path, acum: float) -> dict:
     rez = _citeste(rapoarte / REZULTAT_NUME)
     date = date_lot()
     if not (rez.get("amprenta_lot") == date["amprenta_lot"] and rez.get("perechi")):
@@ -408,7 +490,17 @@ def pas(store=None, rad: Path | None = None, rapoarte: Path | None = None, acum:
         return st
     ex = _citeste(rapoarte / EXAMEN_NUME)
     if ex.get("versiune") == VERSIUNE and ex.get("amprenta_lot") == date["amprenta_lot"] and ex.get("stare") == "calculat":
-        return {"stare": "examen_gata", "verdict": ex.get("verdict")}
-    ex = examen(rez)
-    _scrie(rapoarte / EXAMEN_NUME, ex)
-    return {"stare": "examen_scris", "verdict": ex.get("verdict")}
+        out = {"stare": "examen_gata", "verdict": ex.get("verdict")}
+    else:
+        ex = examen(rez)
+        _scrie(rapoarte / EXAMEN_NUME, ex)
+        out = {"stare": "examen_scris", "verdict": ex.get("verdict")}
+    e3 = _citeste(rapoarte / EXAMEN3_NUME)
+    if e3.get("versiune") == VERSIUNE_3ET and e3.get("amprenta_lot") == date["amprenta_lot"] and e3.get("stare") == "calculat":
+        out["examen_3et"] = "gata"
+    else:
+        e3 = examen_3et(rez)
+        _scrie(rapoarte / EXAMEN3_NUME, e3)
+        out["examen_3et"] = "scris"
+    out["verdict_3et"] = e3.get("verdict")
+    return out

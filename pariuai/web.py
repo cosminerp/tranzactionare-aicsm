@@ -598,6 +598,19 @@ def create_app(engine) -> FastAPI:
                 con.close()
         return _safe(f)
 
+    @app.get("/api/astazi")
+    def astazi_api():  # mandatul 13 §1: de unde vine fiecare dolar (două surse independente, la cent), moneda, creierele
+        from .company import urmeaza
+        from . import raport_astazi
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                return raport_astazi.ultimul(con)
+            finally:
+                con.close()
+        return _safe(f)
+
     @app.get("/api/surse")
     def surse_api():  # mandatul 12 §2: registrul surselor (acoperire, întârziere, liniștită vs căzută) și alternativele
         from .company import lucrari, surse, urmeaza
@@ -720,6 +733,14 @@ def create_app(engine) -> FastAPI:
         coordonare (perechile cu / fără din inf_decizii). Numai citire. Cache 60 s."""
         from . import radar_organizare as ro
         return _safe(lambda: _m6(("o",), lambda: ro.organizare_db(engine.store.path)))
+
+    @app.get("/api/radar/invata")
+    def radar_invata():
+        """[RADAR] S6 (mandatul 06 §6): „Ce învață acum” — pe fiecare flux de învățare: sarcina, dispozitivul, simbolurile,
+        observațiile valide pe minut, rata golurilor, ultima prognoză matură, ultimul model comparat, următoarea rulare.
+        Numai citire. Cache 60 s."""
+        from . import radar_invata as ri
+        return _safe(lambda: _m6(("i",), lambda: ri.invata_db(engine.store.path)))
 
     @app.get("/api/radar/membru")
     def radar_membru(id: str):

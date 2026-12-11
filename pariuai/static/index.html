@@ -100,6 +100,7 @@ main{padding:8px 12px 20px;max-width:100%;margin:0 auto;display:grid;gap:8px}
 #arBox .slot{display:inline-block;min-width:16px;padding:0 4px;margin-right:2px;border:1px solid var(--line2);border-radius:4px;font-size:10.5px;text-align:center}
 #arBox .slot.oc{background:var(--up);color:var(--panel);border-color:var(--up)}
 /* [RADAR] M6 (mandatul 08 §5): birourile virtuale și departamentele — deciziile schimbate prin coordonare (numai variabilele TEMA-2) */
+#invBox table{width:100%;table-layout:fixed} #invBox td,#invBox th{overflow-wrap:anywhere} #invBox td.num{white-space:normal} #invBox small{color:var(--mut)} #invBox th{font-size:10.5px;line-height:1.2}
 #orBox table,#orDet table{width:100%;table-layout:fixed} #orBox td,#orDet td{overflow-wrap:anywhere} #orBox small,#orDet small{color:var(--mut)}
 #orBox .orvb{border-top:1px solid var(--line);padding-top:3px;margin-top:3px} #orBox .arn{cursor:pointer} #orBox .arn:hover b{color:var(--acc)}
 #orVerD[hidden],#orDet[hidden]{display:none}
@@ -344,6 +345,12 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div class="kpi"><small>AI-ul</small><b id="kAI">—</b><i id="kAI2"></i></div>
   </section>
 
+  <section class="card" id="secAzi">
+    <h2>Astăzi — de unde vine fiecare dolar <span id="azH" class="mut"></span> <a href="/api/astazi" target="_blank" class="sm">raportul complet</a></h2>
+    <div id="azC" style="margin:4px 0;font-weight:600"></div>
+    <div id="azF" class="sm"></div>
+  </section>
+
   <section class="card" id="secRecp">
     <h2>Recepția companiei — ultimele 24 h <span id="rpH" class="mut"></span></h2>
     <div id="rpV" class="kpis" style="margin:4px 0"></div>
@@ -411,6 +418,9 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="trBox" class="acdc mut">—</div>
     <h2 class="cph">Stația de învățare <span id="stH" class="mut"></span></h2>
     <div id="stBox" class="acdc mut">—</div>
+    <h2 class="cph">Ce învață acum <span id="invH" class="mut"></span> <span id="invVer" class="acver" title="Controlul blocului: lumânările și golurile rețelei la minut, prognozele mature și nimerite (rețele, Kronos), prognozele academiei, ale generației și ale „Cine urmează?” din ultimele 60 de minute, renumărate cu SQL pe alt drum (DB) și comparate cu răspunsul API; cifrele din pagină citite înapoi (UI). Clic = detalii." onclick="invVerT()"></span></h2>
+    <div id="invVerD" class="acdc" hidden></div>
+    <div id="invBox" class="acdc mut">—</div>
     <div id="lcBox" class="acdc mut sm">—</div>
     <h2 class="cph">Prima generație de specialiști <span id="gnH" class="mut"></span></h2>
     <div id="gnBox" class="acdc mut">—</div>
@@ -2414,6 +2424,70 @@ async function loadStatie(){
   }catch(e){ console.error(e); $('stBox').textContent='Stația nu poate fi citită acum.'; }
 }
 loadStatie(); setInterval(loadStatie, 120000);
+/* ---------- [RADAR] S6 (mandatul 06 §6): Ce învață acum (radar_invata.py; numai citire din /api/radar/invata) ---------- */
+let INV=null;
+const invPct=x=>x==null?'—':fmt(100*x,1)+'%';
+const invK=(k,n)=>n?`<b>${k}/${n}</b> <small>(${fmt(100*k/n,0)}%)</small>`:'—';
+const invD=(r,c)=>`data-inv="${esc(r.id)}|${c}"`;
+const INV_CLS={0:'fără mișcare',1:'sus',2:'jos',3:'ambele praguri',9:'indisponibil'};
+function invProg(r){ const p=r.prognoza; if(!p) return '<span class="mut">nicio prognoză matură încă</span>';
+  const t=`${acT(p.ts)} <small>→ matură ${acT(p.matur_la)}</small>`;
+  if(r.id==='kronos') return `${t}<br>sensul nimerit ${invK(p.nimerite,p.cu_sens)} <small>pe <span ${invD(r,'pn')}>${p.n}</span> piețe, ${p.orizont_h} bare</small>`;
+  if(r.id.startsWith('retea')) return `${t}<br>sensul nimerit ${invK(p.nimerite,p.cu_sens)} <small>pe <span ${invD(r,'pn')}>${p.n}</span> piețe · IC ${p.ic==null?'—':sg(p.ic,3)}</small>`;
+  if(r.id==='academie') return `${t}<br><span ${invD(r,'pn')}>${p.n}</span> <small>analiști × modele punctați, ${fmt(p.etichete,0)} etichete</small>`;
+  if(r.id==='generatia') return `${t}<br><b>${esc(p.specialist)}</b> ${ufS(p.symbol)} h${p.h}: p ${fmt(p.p,2)} <small>(reper ${fmt(p.ref,2)})</small> → <b>${esc(INV_CLS[p.clasa]||p.clasa)}</b>${p.r_pb!=null?` <small>${sg(p.r_pb,0)} pb</small>`:''}`;
+  if(r.id==='urmeaza') return `${t}<br>${ufS(p.sursa)} ${p.sens>0?'↑':'↓'}: clasa nimerită ${invK(p.nimerite,p.n)} <small>· ${p.miscate} mișcate · <span ${invD(r,'pn')}>${p.n}</span> ținte × orizonturi</small>`;
+  return t; }
+function invComp(r){ const c=r.comparat; if(!c) return '<span class="mut">nicio comparație înregistrată</span>';
+  const t=`<small>${acT(c.ts)}</small> `;
+  if(r.id==='kronos'){ const R=c.rezultat||{}, f=k=>{const x=R[k]||[0,0]; return invK(x[0],x[1]);};
+    return `${t}<small>aceeași bară:</small><br>Kronos ${f('kronos')}<br>AI ${f('ansamblu')} · toate LONG ${f('toate_long')}`; }
+  if(r.id.startsWith('retea')) return `${t}+1 neuron: ${c.acceptat?'<b class="up">păstrat</b>':'<span class="mut">aruncat</span>'} <small>· IC validare ${c.ic_validare==null?'—':sg(c.ic_validare,4)} · ${c.neuroni} neuroni, ${fmt(c.incercari,0)} încercări</small><br><small>în timp real 24 h: IC ${c.ic_live_24h==null?'—':sg(c.ic_live_24h,3)} pe ${fmt(c.n_live_24h,0)}${c.directie_live_24h!=null?`, sensul la cele mai sigure ${fmt(100*c.directie_live_24h,0)}%`:''}</small>`;
+  if(r.id==='academie') return `${t}<b>${esc(c.analist)}</b> <small>${esc(c.model)}${c.parinte?' din '+esc(c.parinte):''}</small>: <b>${esc(c.stare)}</b><br><small>${esc((c.decizie||'').slice(0,140))}</small>`;
+  if(r.id==='generatia') return `${t}<b>${esc(c.specialist)}</b> h${c.h} <small>reantrenat pe ${fmt(c.n_antrenare,0)} exemple</small><br>Brier ${c.brier==null?'—':fmt(c.brier,4)} <small>față de ${esc(c.reper||'reper')} ${c.brier_reper==null?'—':fmt(c.brier_reper,4)}${c.n_mature!=null?` · ${fmt(c.n_mature,0)} mature`:''}</small>`;
+  if(r.id==='urmeaza') return `${t}<b>${esc(c.versiune)}</b><br><small>${fmt(c.active,0)} relații active · ${fmt(c.respinse,0)} respinse din ${fmt(c.candidati,0)}${c.aparute!=null?` · față de versiunea anterioară +${c.aparute} / −${c.disparute}, ${c.pastrate} păstrate`:''} · expiră ${acT(c.expira_la)}</small>`;
+  return t+esc(c.ce||''); }
+function invRow(r){
+  if(r.stare==='eroare') return `<tr><td colspan="8" class="warn">${esc(r.eroare||'eroare')}</td></tr>`;
+  const d=r.dispozitiv||{}, s=r.simboluri||{}, o=r.obs_min, g=r.goluri, u=r.urmatoarea;
+  const st=r.stare==='activ'?'<span class="up">activ</span>':(r.stare==='oprit'?'<span class="warn">oprit</span>':'<span class="mut">fără date</span>');
+  const sim=s.procesate==null&&s.urmarite==null?'—':`<b ${invD(r,'sp')}>${s.procesate==null?'—':s.procesate}</b>${s.asteptate!=null?` / ${s.asteptate}`:''}`+
+    `<br><small>${s.ts?'la '+acT(s.ts):''}${s.analisti?` · ${s.analisti} analiști`:''}${s.specialisti?` · ${s.specialisti} specialiști`:''}${s.evenimente_24h!=null?`${s.ts?' · ':''}${s.evenimente_24h} evenimente în 24 h`:''}</small>`;
+  const obs=o?`<b>${fmt(o.valoare,1)}</b><br><small><span ${invD(r,'on')}>${o.n}</span> ${esc(o.ce)} / 60 min${o.in_timp_real!=null?` (${o.in_timp_real} în timp real)`:''}</small>`:'—';
+  const gol=g?`<b class="${g.rata>0.2?'warn':''}">${invPct(g.rata)}</b><br><small title="${esc(g.definitie)}"><span ${invD(r,'gl')}>${g.lipsa}</span> din ${g.asteptate}${g.rata_24h!=null?` · 24 h ${invPct(g.rata_24h)}`:''} ⓘ</small>`:'—';
+  const urm=u&&u.ts?`${acT(u.ts)}${u.intarziat?' <span class="warn">întârziată</span>':''}<br><small>${esc(u.cum)}</small>`:'—';
+  return `<tr data-invr="${esc(r.id)}"><td><b>${esc(r.sarcina)}</b> ${st}${r.durata_s!=null?` <small>pas ${fmt(r.durata_s,1)} s</small>`:''}<br><small>${esc(r.ce_invata)}</small>${r.nota?`<br><small class="warn">${esc(r.nota)}</small>`:''}</td>`+
+    `<td><span class="${d.tip==='placa'?'up':''}">${esc(d.text||'—')}</span>${d.gpu_util_medie_1h!=null?`<br><small>placa ocupată în medie ${fmt(d.gpu_util_medie_1h,0)}% (1 h)</small>`:''}<br><small>${esc(d.detaliu||'')}${d.ales_la?', ales '+hh(d.ales_la):''}${d.motiv_placa?'; placa: '+esc(d.motiv_placa):''}</small></td>`+
+    `<td class="num">${sim}</td><td class="num">${obs}</td><td class="num">${gol}</td><td>${invProg(r)}</td><td>${invComp(r)}</td><td>${urm}</td></tr>`; }
+async function invLoad(){ try{ INV=await get('/api/radar/invata'); invRender(INV); }catch(e){ console.error(e); $('invBox').textContent='„Ce învață acum” nu poate fi citit acum.'; } }
+function invRender(A){
+  const box=$('invBox'), L=A.lucrari||{}, G=A.gpu_1h||{};
+  $('invH').innerHTML=`· <b data-invk="act">${A.activ}</b> din ${A.randuri.length} fluxuri active · ${esc(A.versiune)}${A.hardware&&A.hardware.placa?` · ${esc(A.hardware.placa)} ocupată în medie ${G.util_medie==null?'—':fmt(G.util_medie,0)+'%'} în ultima oră`:''}`;
+  const lc=(L.in_lucru||[]).map(j=>`<b>${esc(j.id)}</b> <small>(${esc(j.dispozitiv)}, din ${acT(j.de_la*1000)})</small>`).join(' · ')||'nimic';
+  const U=L.ultima;
+  box.innerHTML=`<table><colgroup><col style="width:15%"><col style="width:12%"><col style="width:9%"><col style="width:10%"><col style="width:9%"><col style="width:17%"><col style="width:17%"><col style="width:11%"></colgroup>`+
+    `<tr><th>Sarcina</th><th>Dispozitivul</th><th>Simbolurile procesate</th><th>Observații valide / minut</th><th>Rata golurilor</th><th>Ultima prognoză matură</th><th>Ultimul model comparat</th><th>Următoarea rulare</th></tr>`+
+    A.randuri.map(invRow).join('')+`</table>`+
+    `<div class="sm">Lucrări de modele acum: ${lc} · în coadă <b>${L.coada==null?'—':L.coada}</b>${U?` · ultima terminată: <b>${esc(U.id)}</b> <small>(${esc(U.dispozitiv)}, ${U.cod===0?'reușită':'cod '+esc(U.cod)}, ${acT(U.terminat_la*1000)}): ${esc(U.descriere)}${U.ultimul_rand?' — '+esc(U.ultimul_rand):''}</small>`:''}</div>`+
+    `<div class="mut sm">${esc(A.nota||'')} Rata golurilor: ⓘ = definiția pe rând. Durata: ${fmt(A.durata_s,2)} s.</div>`;
+  invVerUI(); }
+function invVerUI(){ const el=$('invVer'), A=INV;
+  if(!A||!A.control){ el.className='acver'; el.textContent=''; $('invVerD').hidden=true; return; }
+  const q=(id,c)=>(document.querySelector(`#invBox [data-inv="${id}|${c}"]`)||{}).textContent, chk=[];
+  for(const r of A.randuri){ if(r.stare==='eroare') continue;
+    if(r.obs_min) chk.push(q(r.id,'on')===String(r.obs_min.n));
+    if(r.goluri) chk.push(q(r.id,'gl')===String(r.goluri.lipsa));
+    if(r.prognoza&&r.prognoza.n!=null) chk.push(q(r.id,'pn')===String(r.prognoza.n));
+    if(r.simboluri&&r.simboluri.procesate!=null) chk.push(q(r.id,'sp')===String(r.simboluri.procesate)); }
+  chk.push(document.querySelectorAll('#invBox tr[data-invr]').length===A.randuri.filter(r=>r.stare!=='eroare').length);
+  chk.push(((document.querySelector('#invH [data-invk="act"]')||{}).textContent)===String(A.activ));
+  const ok=chk.filter(Boolean).length, K=A.control, toate=K.ok===K.total&&ok===chk.length; A.ui={ok,n:chk.length};
+  el.className='acver '+(toate?'ok':'av'); el.textContent=`${toate?'✓':'!'} DB = API ${K.ok}/${K.total} · UI = API ${ok}/${chk.length}`;
+  if(!$('invVerD').hidden) invVerT(true); }
+function invVerT(refresh){ const d=$('invVerD'), A=INV; if(!A||!A.control) return; if(!refresh&&!d.hidden){ d.hidden=true; return; }
+  d.hidden=false; d.innerHTML=`<table><tr><th>Verificare</th><th>DB (SQL direct)</th><th>API</th><th></th></tr>${A.control.verificari.map(x=>`<tr><td>${esc(x.verificare)}</td><td class="num">${esc(String(x.db))}</td><td class="num">${esc(String(x.api))}</td><td>${x.ok?'<span class="up">✓</span>':'<span class="dn">✗</span>'}</td></tr>`).join('')}</table>`+
+    `<div class="mut sm">UI = API: ${A.ui?A.ui.ok+'/'+A.ui.n:'—'} (observațiile, golurile, prognozele mature și simbolurile fiecărui rând, rândurile și fluxurile active, citite înapoi din pagină).</div>`; }
+setTimeout(invLoad, 4500); setInterval(invLoad, 120000);
 /* ---------- Executantul de lucrări (company/lucrari.py; numai citire din /api/lucrari) ---------- */
 async function loadLucrari(){
   try{ const L = await get('/api/lucrari'); const box=$('lcBox');
@@ -2758,7 +2832,7 @@ async function loadRecp(){ // mandatul 12 §6: prima pagină a recepției
       `<b>Creat automat</b>: ${n(C.incercari_academie_24h)} ipoteze noi în 24 h (${n(C.incercari_academie_total)} în total)${C.ultima_nastere?` · ultima: ${esc(C.ultima_nastere.analyst_id)} ${esc(C.ultima_nastere.model)} — ${esc((C.ultima_nastere.motiv||'').slice(0,120))}`:''}${C.candidat_cio?` · candidat CIO ${esc(C.candidat_cio.pol_id)}`:''} · unități noi: ${n(C.unitati_organizare_24h)}<br>`+
       `<b>Tranzacții simulate</b>: motor ${Tr.deschise_motor?Tr.deschise_motor.n:'—'} deschise (${Tr.deschise_motor?Tr.deschise_motor.din_care_invatare:0} învățare), ${Tr.inchise_motor?Tr.inchise_motor.n:'—'} închise (${Tr.inchise_motor?fmt(Tr.inchise_motor.pnl_usd,2):'—'} USD) · firma CIO: ${Tr.decizii_cio_prospective?Tr.decizii_cio_prospective.cu_pozitie+' poziții din '+Tr.decizii_cio_prospective.n+' decizii':'—'}<br>`+
       `<b>Lecția care a schimbat o decizie</b>: ${L.niciuna?esc(L.motiv):`${esc(L.piata)}: campion ${esc(L.campion)} → ${esc(L.cu_lectia)} (celula ${esc(L.celula)}); P&L față de campion: ${L.diferenta_usd==null?'nematur':fmt(L.diferenta_usd,2)+' USD'}`}`+
-      (R.examen_zilnic&&R.examen_zilnic.concluzii?'<br><b>Examenul zilnic</b>: '+R.examen_zilnic.concluzii.map(esc).join(' · ')+(R.examen_zilnic.tranzactii?` · aceleași intrări: real ${R.examen_zilnic.tranzactii.real_pb_mediu} pb, fără stop ținut 6 h ${R.examen_zilnic.tranzactii.fara_stop_tinut_6h_pb_mediu??'—'} pb, 24 h ${R.examen_zilnic.tranzactii.fara_stop_tinut_24h_pb_mediu??'—'} pb`:''):'')+
+      (R.examen_zilnic&&R.examen_zilnic.concluzii?'<br><b>Examenul zilnic</b>: '+R.examen_zilnic.concluzii.map(esc).join(' · ')+(R.examen_zilnic.tranzactii&&R.examen_zilnic.tranzactii.tinut_24h?(()=>{const a=R.examen_zilnic.tranzactii.tinut_6h||{},b=R.examen_zilnic.tranzactii.tinut_24h;return ` · aceleași intrări (${b.perechi_incluse} perechi, ${b.lipsa} lipsă, ${b.nemature} nemature): real ${b.real_pb_mediu??'—'} pb, ținute 24 h ${b.alternativ_pb_mediu??'—'} pb; la 6 h: real ${a.real_pb_mediu??'—'} / ${a.alternativ_pb_mediu??'—'} pb`})():''):'')+
       ((R.zero_cauze||[]).length?'<br><b>Zero</b>: '+R.zero_cauze.map(z=>`${esc(z.ce)} — ${esc(typeof z.cauze==='string'?z.cauze:JSON.stringify(z.cauze))}`).join(' · '):'')+
       ` · <a href="#" onclick="rpTras();return false">traseul unei știri și al unui impuls</a>`;
     window.RP=R;
@@ -2772,6 +2846,28 @@ async function rpTras(){ const b=$('rpT'); b.style.display='block'; b.textConten
     x.verigi.map(v=>`<tr><td>${esc(v.veriga)}</td><td>${v.prezenta?'✔':'✘'}</td><td>${esc(v.tabel)}</td><td>${v.ceas?acT(v.ceas):'—'}</td><td>${esc(v.prezenta?JSON.stringify(v.detaliu).slice(0,220):v.deficienta)}</td><td>${v.alternativa_fara?esc(JSON.stringify(v.alternativa_fara).slice(0,160)):''}</td></tr>`).join('')+'</tbody></table>';
   b.innerHTML=tab(R.stire)+tab(R.impuls)+`<a href="#" onclick="$('rpT').style.display='none';return false">închide</a>`; }
 loadRecp(); setInterval(loadRecp, 120000);
+async function loadAzi(){ // mandatul 13 §1: capitalul din două surse, la cent, și comparația cu moneda
+  try{
+    const r = await (await fetch('/api/astazi')).json();
+    const c = document.getElementById('azC'), F = document.getElementById('azF'), h = document.getElementById('azH');
+    if(!r || !r.ferestre){ c.textContent = (r && (r.stare || r.eroare)) || '—'; return; }
+    c.textContent = r.concluzie || '';
+    if(r.arhiva) h.textContent = '· ' + new Date(r.arhiva.ora).toLocaleString('ro-RO') + ' · ' + r.arhiva.versiune;
+    const n = x => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + Number(x).toFixed(2);
+    const nume = {zi_calendaristica:'Azi (calendar)', ultimele_24h:'24 h', ultimele_7_zile:'7 zile', de_la_instalarea_buildului:'De la build'};
+    F.innerHTML = Object.entries(r.ferestre).map(([k, f]) => {
+      const rc = f.reconciliere, cap = rc.capital, d = rc.descompunere_B, m = f.moneda || {};
+      return '<div style="margin:3px 0"><b>' + (nume[k] || k) + '</b>: registru ' + n(cap.B_registru_plus_evaluare.diferenta) +
+        ' · motor ' + n(cap.A_instantanee_motor.diferenta) + ' · abatere ' + n(cap.abatere_A_minus_B_usd) +
+        ' USD<br>realizat ' + n(d.pnl_realizat) + ' · comisioane ' + n(d.comision_intrare + d.comision_iesire) + ' · finanțare ' + n(d.finantare) +
+        ' · acoperire ' + n(d.acoperire_pnl + d.acoperire_comision + d.acoperire_finantare) + ' · poziții deschise ' + n(d.variatia_pozitiilor_deschise) +
+        (rc.provizoriu ? ' · <b>provizoriu</b> (fără preț: ' + rc.evaluare_finala.fara_pret.concat(rc.evaluare_initiala.fara_pret).join(', ') + ')' : '') +
+        (m.tranzactii ? '<br>monedă: sistem ' + n(m.sistem_usd) + ' vs medie aleatoare ' + n(m.aleator.medie_usd) + ' (percentila ' + m.aleator.percentila_sistemului + ')' : '') +
+        '</div>';
+    }).join('');
+  }catch(e){}
+}
+loadAzi(); setInterval(loadAzi, 300000);
 loadRec(); setInterval(loadRec, 120000); loadInf(); setInterval(loadInf, 300000);
 loadCiclu(); setInterval(loadCiclu, 60000); loadExt(); setInterval(loadExt, 300000);
 

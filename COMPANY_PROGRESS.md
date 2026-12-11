@@ -415,3 +415,19 @@ majoritatea vocilor → pragul 0,35 nu filtrează calitatea. Aceleași intrări:
 (3) contul virtual D: oglinda intrărilor de învățare, ținute 24 h cu stop de 2× mai larg, pereche cu rezultatul real.
 **Nu**: 100 de tranzacții pe oră — contrafactualul evaluează deja toate cele 193 de piețe în fiecare oră, pe 3 orizonturi, cu costuri
 reale; hârtia ar folosi aceleași prețuri și același cost, iar mai multe tranzacții într-o zi nu fac mai multe zile independente.
+
+## 11.12.2026 18:45 — Mandatul 13: audit economic și probă prospectivă (sesiunea principală)
+
+- „Astăzi” (`raport_astazi`, `/api/astazi`, secțiunea de pe Start): capitalul din două surse independente (instantaneele motorului și
+  registrul + evaluarea pozițiilor), descompunerea la cent (rest 0,00 în toate ferestrele), moneda cu 1.000 de semințe, martorul selecției,
+  conturile separate, plafoanele; arhivat orar pe versiune în `rap_astazi`, din pasul periodic (fără sesiunea Claude).
+- 24 h: −95,43 USD (IOTX −40,91, BRENTOIL −31,44, RAY −29,71); față de moneda cu același risc −32,97 USD (percentila 35,9). 5 zile
+  independente; verdictul prospectiv: în evaluare, 0 din 14 zile.
+- Examenul `examen-zilnic-2`: bugul `acopera_costul` reparat (regresia: net −30,6 pb ⇒ False), cost necunoscut = incomplet, contrafactual pe
+  ID-ul intrării și aceeași populație, arhiva verdictelor vechi pe versiune. `net_complet`: o singură definiție pe tranzacție.
+- Oglinzile D: 6 variante cu o singură schimbare (6 h / 24 h × stop actual / dublu, noțional egal și risc egal).
+- Valoarea creierelor (`valoare_creiere`): fără etichete suprapuse, bootstrap pe zile. La 24 h numai „știri” e pozitiv (+32,4 pb, IC95
+  [−8,3; +68,7], nesemnificativ); „revenire” și „ml” greșesc identic (corelația erorilor 1,00).
+- Defect reparat: plafonul brut al firmei virtuale era ocolit de pozițiile păstrate (alfabetic după creșteri): 140–150% pe 08.12,
+  120% pe 11.12. Acum rezerva pozițiilor păstrate se scade înainte de creșteri (test_m13_plafon_pm: 110% → 100%).
+- Detalii și cifre: MANDAT_13.md.

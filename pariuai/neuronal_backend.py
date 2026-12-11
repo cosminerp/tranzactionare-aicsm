@@ -58,6 +58,8 @@ TOL_F32_PRED = 2e-3            # abaterea maximă a predicțiilor pe eșantion (
 CORELATIE_F32_MIN = 0.9999     # corelația predicțiilor float32 cu referința
 TOL_IC = 1e-9                  # IC vectorizat față de referință
 LOTURI_PROBA = 12              # câte loturi face fiecare backend la alegere (≈ 25.000 de rânduri)
+RUNDE = 3                      # runde intercalate; timpul = mediana (o rundă sub concurență a ales greșit, rularea 45)
+MARJA_SCHIMBARE = 0.10         # se renunță la referință numai pentru un backend mai rapid cu ≥ 10% la mediană
 REFA_ALEGEREA_S = 24 * 3600
 PRAG_OPENBLAS = 262_144        # m·n·k sub care OpenBLAS rulează înmulțirea pe un singur fir (SMP_THRESHOLD_MIN × 4)
 CPU = ("numpy", "numpy_bucati", "einsum")
@@ -76,6 +78,35 @@ _ic: dict = {"backend": None, "verificat": None}
 
 
 # ---------------------------------------------------------------- profilul
+def rss_mb() -> float | None:
+    """Memoria procesului (working set pe Windows, RSS pe Linux), MB; None dacă nu se poate citi. Pe Windows, cu tipurile
+    declarate (fără ele, pseudo-handle-ul procesului se trunchiază la 32 de biți și apelul nu întoarce nimic — eroarea
+    lucrării pe placă din rularea 45, unde vârful de RAM a ieșit 0)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+
+            class _PMC(ctypes.Structure):
+                _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD),
+                            ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+                            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                            ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+            k32 = ctypes.WinDLL("kernel32")
+            k32.GetCurrentProcess.restype = wintypes.HANDLE
+            f = k32.K32GetProcessMemoryInfo
+            f.argtypes = [wintypes.HANDLE, ctypes.POINTER(_PMC), wintypes.DWORD]
+            f.restype = wintypes.BOOL
+            c = _PMC()
+            c.cb = ctypes.sizeof(_PMC)
+            return round(c.WorkingSetSize / 2**20, 1) if f(k32.GetCurrentProcess(), ctypes.byref(c), c.cb) else None
+        with open("/proc/self/statm") as fh:
+            return round(int(fh.read().split()[1]) * os.sysconf("SC_PAGE_SIZE") / 2**20, 1)
+    except Exception:                                   # noqa: BLE001
+        return None
+
+
 class Cronometru:
     """Timpul de ceas și timpul de procesor al firului, pe etape (se adună dacă etapa se repetă)."""
 
@@ -83,27 +114,35 @@ class Cronometru:
         self.etape: dict = {}
         self.t0 = time.perf_counter()
         self.p0 = time.process_time()
+        self.rss0 = rss_mb()
+        self.rss_max = self.rss0
 
     @contextmanager
     def __call__(self, nume: str):
-        t, c = time.perf_counter(), time.thread_time()
+        t, c, m0 = time.perf_counter(), time.thread_time(), rss_mb()
         try:
             yield
         finally:
-            e = self.etape.setdefault(nume, {"ms": 0.0, "cpu_ms": 0.0, "n": 0})
+            m1 = rss_mb()
+            e = self.etape.setdefault(nume, {"ms": 0.0, "cpu_ms": 0.0, "n": 0, "rss_delta_mb": None})
             e["ms"] += (time.perf_counter() - t) * 1000.0
             e["cpu_ms"] += (time.thread_time() - c) * 1000.0
             e["n"] += 1
+            if m0 is not None and m1 is not None:   # memoria procesului (toate firele): un indiciu, nu o atribuire exactă
+                e["rss_delta_mb"] = round(max(e["rss_delta_mb"] or 0.0, m1 - m0), 1)
+                self.rss_max = max(self.rss_max or 0.0, m1)
 
     def rezumat(self) -> dict:
         total = (time.perf_counter() - self.t0) * 1000.0
-        et = {k: {"ms": round(v["ms"], 1), "cpu_ms": round(v["cpu_ms"], 1), "n": v["n"],
+        et = {k: {"ms": round(v["ms"], 1), "cpu_ms": round(v["cpu_ms"], 1), "n": v["n"], "rss_delta_mb": v.get("rss_delta_mb"),
                   "asteptare_pct": round(100.0 * max(0.0, v["ms"] - v["cpu_ms"]) / v["ms"], 1) if v["ms"] > 0 else 0.0,
                   "pondere_pct": round(100.0 * v["ms"] / total, 1) if total > 0 else 0.0}
               for k, v in self.etape.items()}
         dom = max(et, key=lambda k: et[k]["ms"]) if et else None
+        cache = sum(float(v.get("mb") or 0.0) for v in _cache_stat.values())
         return {"total_ms": round(total, 1), "proces_cpu_ms": round((time.process_time() - self.p0) * 1000.0, 1),
-                "etape": et, "dominanta": dom, "fire_python": threading.active_count()}
+                "etape": et, "dominanta": dom, "fire_python": threading.active_count(),
+                "rss_mb": {"inceput": self.rss0, "sfarsit": rss_mb(), "max": self.rss_max}, "fereastra_mb": round(cache, 1)}
 
 
 def scrie_profil(con: sqlite3.Connection, retea: str, ts: int, prof: dict, backend: str, ic_backend: str,
@@ -325,9 +364,11 @@ def _params(net) -> np.ndarray:
 
 
 def proba(net, Z, y, backenduri=None, loturi: int = LOTURI_PROBA, LOT: int = 2048, LR: float = 0.003,
-          L2: float = 1e-4, seed: int = 20261211) -> list:
+          L2: float = 1e-4, seed: int = 20261211, runde: int = RUNDE) -> list:
     """Fiecare backend disponibil face aceleași `loturi` din aceeași copie a rețelei (aceleași ponderi, starea Adam,
-    aceeași ordine). Întoarce, pe backend: ms pe lot, exemple/s, abaterea față de referință, toleranța, trecut."""
+    aceeași ordine), în `runde` runde intercalate (ordinea backendurilor se rotește de la o rundă la alta). Timpul pe lot
+    = mediana rundelor (rularea 45: o singură rundă, sub concurență, a ales einsum, iar antrenarea orară a crescut de la
+    7,0 la 15,7 s). Abaterea față de referință se măsoară în prima rundă."""
     n = min(len(Z), loturi * LOT)
     if n < LOT:
         return []
@@ -336,43 +377,46 @@ def proba(net, Z, y, backenduri=None, loturi: int = LOTURI_PROBA, LOT: int = 204
     Zs, ys = np.ascontiguousarray(Z[idx]), np.ascontiguousarray(y[idx])
     ordine = rng.permutation(n)
     disp = disponibile()
-    ref_net = None
-    rez = []
-    for b in (backenduri or list(disp)):
-        ok, motiv = disp.get(b, (False, "necunoscut"))
-        r = {"backend": b, "disponibil": int(bool(ok)), "motiv": motiv, "ms_lot": None, "ex_s": None, "abatere": None,
-             "toleranta": TOL_F32_PRED if b == "torch_cuda" else TOL_F64, "trecut": 0}
-        if not ok:
-            rez.append(r)
-            continue
-        c = _clona(net)
-        if c._adam is None:
-            c._adam = [[np.zeros_like(p), np.zeros_like(p)] for p in (c.W, c.b, c.a, np.zeros(1))] + [0]
-        try:
-            f = epoca(b)
-            if b.startswith("torch"):                    # încălzirea (alocări, nuclee) nu intră în timp
-                w = _clona(c)
-                f(w, Zs[:LOT], ys[:LOT], np.arange(LOT), LOT, LR, L2)
-            t = time.perf_counter()
-            f(c, Zs, ys, ordine, LOT, LR, L2)
-            dt = time.perf_counter() - t
-        except Exception as e:                          # noqa: BLE001
-            r.update(disponibil=0, motiv=f"eroare: {type(e).__name__}: {e}"[:300])
-            rez.append(r)
-            continue
-        loturi_f = -(-n // LOT)
-        r.update(ms_lot=round(dt * 1000.0 / loturi_f, 3), ex_s=round(n / dt, 1) if dt > 0 else None)
-        if b == "numpy":
-            ref_net = c
-        r["_net"] = c
-        rez.append(r)
-    if ref_net is None:
-        for r in rez:
+    lista = list(backenduri or list(disp))
+    rez = {b: {"backend": b, "disponibil": int(bool(disp.get(b, (False, ""))[0])), "motiv": disp.get(b, (False, "necunoscut"))[1],
+               "ms_lot": None, "ex_s": None, "abatere": None, "ms_runde": [],
+               "toleranta": TOL_F32_PRED if b == "torch_cuda" else TOL_F64, "trecut": 0} for b in lista}
+    loturi_f = -(-n // LOT)
+    for k in range(max(1, int(runde))):
+        rot = lista[k % len(lista):] + lista[:k % len(lista)] if lista else []
+        for b in rot:
+            r = rez[b]
+            if not r["disponibil"]:
+                continue
+            c = _clona(net)
+            if c._adam is None:
+                c._adam = [[np.zeros_like(p), np.zeros_like(p)] for p in (c.W, c.b, c.a, np.zeros(1))] + [0]
+            try:
+                f = epoca(b)
+                if b.startswith("torch") and k == 0:     # încălzirea (alocări, nuclee) nu intră în timp
+                    w = _clona(c)
+                    f(w, Zs[:LOT], ys[:LOT], np.arange(LOT), LOT, LR, L2)
+                t = time.perf_counter()
+                f(c, Zs, ys, ordine, LOT, LR, L2)
+                dt = time.perf_counter() - t
+            except Exception as e:                      # noqa: BLE001
+                r.update(disponibil=0, motiv=f"eroare: {type(e).__name__}: {e}"[:300])
+                continue
+            r["ms_runde"].append(round(dt * 1000.0 / loturi_f, 3))
+            if k == 0:
+                r["_net"] = c
+    for r in rez.values():
+        if r["ms_runde"]:
+            med = float(np.median(r["ms_runde"]))
+            r.update(ms_lot=round(med, 3), ex_s=round(LOT * 1000.0 / med, 1) if med > 0 else None)
+    ref = rez.get("numpy", {}).get("_net")
+    if ref is None:
+        for r in rez.values():
             r.pop("_net", None)
-        return rez
-    p0 = _params(ref_net)
-    pr0 = np.tanh(Zs @ ref_net.W + ref_net.b) @ ref_net.a + ref_net.c
-    for r in rez:
+        return list(rez.values())
+    p0 = _params(ref)
+    pr0 = np.tanh(Zs @ ref.W + ref.b) @ ref.a + ref.c
+    for r in rez.values():
         c = r.pop("_net", None)
         if c is None:
             continue
@@ -384,7 +428,20 @@ def proba(net, Z, y, backenduri=None, loturi: int = LOTURI_PROBA, LOT: int = 204
         else:
             ab = float(np.max(np.abs(_params(c) - p0) / np.maximum(1.0, np.abs(p0))))
             r.update(abatere=ab, trecut=int(ab <= TOL_F64))
-    return rez
+    return list(rez.values())
+
+
+def decide(probe: list, marja: float = MARJA_SCHIMBARE) -> str:
+    """Backendul activ: referința (numpy), cu excepția unui backend care trece toleranța și e mai rapid cu cel puțin
+    `marja` la mediana rundelor. Fără timp pentru referință: cel mai rapid care trece."""
+    bune = [r for r in probe if r.get("trecut") and r.get("ms_lot")]
+    if not bune:
+        return "numpy"
+    ref = next((r for r in bune if r["backend"] == "numpy"), None)
+    cel = min(bune, key=lambda r: r["ms_lot"])
+    if ref is None:
+        return cel["backend"]
+    return cel["backend"] if cel["ms_lot"] <= (1.0 - marja) * ref["ms_lot"] else "numpy"
 
 
 def scrie_probe(con: sqlite3.Connection, sarcina: str, x: dict, ts: int, randuri: int, neuroni: int) -> None:
@@ -406,8 +463,7 @@ def alege(sarcina: str, net, Z, y, con: sqlite3.Connection | None = None, acum_m
         if x and not fortat and time.time() - x["la"] < REFA_ALEGEREA_S:
             return x
     rez = proba(net, Z, y, **kw)
-    bune = [r for r in rez if r.get("trecut") and r.get("ms_lot")]
-    activ = min(bune, key=lambda r: r["ms_lot"])["backend"] if bune else "numpy"
+    activ = decide(rez)
     ref = next((r for r in rez if r["backend"] == "numpy" and r.get("ms_lot")), None)
     cel = next((r for r in rez if r["backend"] == activ), None)
     x = {"backend": activ, "la": time.time(), "probe": rez,
@@ -570,15 +626,19 @@ def jurnal(*a):
 
 def varf_ram_mb():
     try:
+        from ctypes import wintypes
         class PMC(ctypes.Structure):
             _fields_ = [("cb", ctypes.c_ulong), ("PageFaultCount", ctypes.c_ulong), ("PeakWorkingSetSize", ctypes.c_size_t),
                         ("WorkingSetSize", ctypes.c_size_t), ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
                         ("QuotaPagedPoolUsage", ctypes.c_size_t), ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
                         ("QuotaNonPagedPoolUsage", ctypes.c_size_t), ("PagefileUsage", ctypes.c_size_t),
                         ("PeakPagefileUsage", ctypes.c_size_t)]
+        k32 = ctypes.WinDLL("kernel32")
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        f = k32.K32GetProcessMemoryInfo
+        f.argtypes = [wintypes.HANDLE, ctypes.POINTER(PMC), wintypes.DWORD]; f.restype = wintypes.BOOL
         c = PMC(); c.cb = ctypes.sizeof(PMC)
-        ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(), ctypes.byref(c), c.cb)
-        return round(c.PeakWorkingSetSize / 2**20, 1)
+        return round(c.PeakWorkingSetSize / 2**20, 1) if f(k32.GetCurrentProcess(), ctypes.byref(c), c.cb) else None
     except Exception:
         return None
 

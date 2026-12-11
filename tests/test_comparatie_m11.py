@@ -125,8 +125,11 @@ def test_oglinda_invatare_24h():
     assert not p_ and inch and inch[0][0] in ("timp expirat", "stop"), (p_, inch)
     if inch[0][0] == "timp expirat":
         assert inch[0][1] - (t0 + H + 60_000) >= 24 * H - H, "ținută 24 h"
+    st.execute("CREATE TABLE jurnal_contabil (id INTEGER PRIMARY KEY, ts INTEGER, mod TEXT, simbol TEXT, tip TEXT, suma_usd REAL, trade_id INTEGER, nota TEXT)")
+    for tip, s in (("pnl_realizat", -1.0), ("comision_intrare", -0.25), ("comision_iesire", -0.25)):
+        st.execute("INSERT INTO jurnal_contabil (ts, mod, tip, suma_usd, trade_id) VALUES (0, 'simulare', ?, ?, 1)", (tip, s))
     rap = cm.raport(st.con)
-    assert rap["invatare_24h_pereche"]["intrari"] == 1 and rap["invatare_24h_pereche"]["real_6h_usd"] == -1.5
+    assert rap["invatare_24h_pereche"]["intrari"] == 1 and rap["invatare_24h_pereche"]["real_6h_usd"] == -1.5, rap.get("invatare_24h_pereche")
     assert "D_invatare_24h" in rap["conturi"]
 
 

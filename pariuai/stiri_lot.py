@@ -304,3 +304,99 @@ def examen(metode: dict = None) -> dict:
     for nume, f in metode.items():
         out["metode"][nume] = {"real": _scor(real, f), "sintetic": _scor(SINTETIC, f)}
     return out
+
+
+# ------------------------------------------------------------------------------------------------------------------
+# A doua și a treia etichetare (culoarul Știri, rularea 35, 11.12.2026 ~17:20 ora României).
+# Aceleași 205 perechi reale, date la doi etichetatori noi, independenți: agenți separați (contexte Claude fără acces
+# la prima etichetare, la straturi, la similarități sau la decizia vreunei metode), fiecare cu perechile în altă
+# ordine amestecată și cu A / B inversate la întâmplare; au văzut NUMAI cele două titluri (nu sursele și orele, pe care
+# le-a văzut primul etichetator) și un ghid scris (D / C / K / A / I, ca mai sus). Clasa perechii nr = caracterul nr.
+# Limită spusă deschis: toți trei sunt modele Claude, nu oameni; 2 și 3 au același ghid, deci acordul lor e mai mare.
+ETICHETE_2 = ("AAAAACAAAAAAAAAAAAAAAAAAACAACAAACAAACCACAACACAAACA"
+              "CACDAAAACCADCCACADACCAAAACAIAACIDAACAAAAAAAACAAAAA"
+              "CACAAAAAAAIAAACCAAAAACDCACAAAACAAAACACCAACAAAACAAA"
+              "DCAACAIIAAAAAAAACAAACAAAAAACAACCDACAACAAAACAAAAACA"
+              "AAAAA")
+ETICHETE_3 = ("AAAAACAAAAAAAAAAAAAAAAAAACAACAAACAAACCACAACACAAACA"
+              "CAIDAAAAACADCCACADACCAAAACACAACADIACAAAAAAAACAAAAA"
+              "CACAAAAAAAAAAACCAAAAACDCACAAAACAAAACACCAACAAAADAAA"
+              "DCAACAAAAAAAAAAACAAACAAAAAACAACCDACAACAAAACAAAAACA"
+              "AAAAA")
+ETICHETATORI = ("1", "2", "3", "majoritate")
+
+
+def etichete(cine: str = "1") -> dict:
+    """nr → clasa pentru etichetatorul „1” (coloana din REAL), „2”, „3” sau „majoritate”."""
+    cine = str(cine)
+    if cine == "1":
+        return {r[0]: r[5] for r in REAL}
+    if cine in ("2", "3"):
+        s = ETICHETE_2 if cine == "2" else ETICHETE_3
+        return {r[0]: s[r[0] - 1] for r in REAL}
+    if cine == "majoritate":
+        return majoritate()
+    raise ValueError(cine)
+
+
+def _vot(clase) -> str:
+    """Majoritatea pe decizia binară (unire = D/C; separare = A/K): ≥ 2 voturi; D / K numai dacă ≥ 2 le dau; altfel I."""
+    u = sum(c in ("D", "C") for c in clase)
+    s = sum(c in ("A", "K") for c in clase)
+    if u >= 2:
+        return "D" if sum(c == "D" for c in clase) >= 2 else "C"
+    if s >= 2:
+        return "K" if sum(c == "K" for c in clase) >= 2 else "A"
+    return "I"
+
+
+def majoritate() -> dict:
+    e = [etichete(k) for k in ("1", "2", "3")]
+    return {nr: _vot([x[nr] for x in e]) for nr in e[0]}
+
+
+def _kappa(x: list, y: list) -> dict:
+    from collections import Counter
+    n = len(x)
+    if not n:
+        return {"n": 0, "acord": None, "kappa": None}
+    po = sum(a == b for a, b in zip(x, y)) / n
+    cx, cy = Counter(x), Counter(y)
+    pe = sum(cx[c] * cy[c] for c in set(cx) | set(cy)) / (n * n)
+    return {"n": n, "acord": round(po, 3), "kappa": round((po - pe) / (1 - pe), 3) if pe < 1 else None}
+
+
+def acord() -> dict:
+    """Acordul între etichetatori: Cohen κ pe perechi (5 clase și binar unire / separare fără I), Fleiss κ binar."""
+    e = {k: etichete(k) for k in ("1", "2", "3")}
+    nrs = sorted(e["1"])
+    b = {k: {n: ("U" if c in "DC" else "S" if c in "AK" else "I") for n, c in v.items()} for k, v in e.items()}
+    perechi = {}
+    for a, c in (("1", "2"), ("1", "3"), ("2", "3")):
+        ok = [n for n in nrs if "I" not in (b[a][n], b[c][n])]
+        perechi[f"{a}-{c}"] = {"cinci_clase": _kappa([e[a][n] for n in nrs], [e[c][n] for n in nrs]),
+                               "binar": _kappa([b[a][n] for n in ok], [b[c][n] for n in ok])}
+    ok = [n for n in nrs if all(b[k][n] != "I" for k in b)]
+    N, m = len(ok), 3
+    pj_u = sum(sum(b[k][n] == "U" for k in b) for n in ok) / (N * m) if N else 0
+    P = [(sum(b[k][n] == "U" for k in b) ** 2 + sum(b[k][n] == "S" for k in b) ** 2 - m) / (m * (m - 1)) for n in ok]
+    pe = pj_u ** 2 + (1 - pj_u) ** 2
+    fleiss = round((sum(P) / N - pe) / (1 - pe), 3) if N and pe < 1 else None
+    maj = majoritate()
+    from collections import Counter
+    return {"etichetatori": 3, "perechi": len(nrs), "cohen": perechi, "fleiss_binar": fleiss, "perechi_fleiss": N,
+            "unanime_binar": sum(1 for n in ok if len({b[k][n] for k in b}) == 1),
+            "clase": {k: dict(Counter(v.values())) for k, v in {**e, "majoritate": maj}.items()},
+            "nota": "etichetatorii 2 și 3: agenți Claude separați, numai titlurile, același ghid; 1: Claude, titluri + "
+                    "surse + ore (rularea 32). Nu sunt oameni."}
+
+
+def examen_etichetator(metode: dict = None, cine: str = "majoritate") -> dict:
+    """Ca `examen`, cu clasele etichetatorului ales (sinteticele au clasele lor construite)."""
+    et = etichete(cine)
+    metode = metode or {"actual": uneste_actual, "stare": uneste_stare}
+    real = [(r[3], r[4], et[r[0]]) for r in REAL]
+    out = {"etichetator": str(cine), "metode": {}}
+    for nume, f in metode.items():
+        out["metode"][nume] = {"real": _scor(real, f), "sintetic": _scor(SINTETIC, f)}
+    return out

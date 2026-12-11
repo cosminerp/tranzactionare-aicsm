@@ -1065,9 +1065,11 @@ TABELE.update({
         "Conturile pereche ale politicilor (mandatul 10 §3, 08 §4, 05 §3): deciziile pol_decizii trecute prin regulile contului "
         "firmei (positions.py) într-o bază în memorie — campion, campion duplicat, fără informație, candidat; tranzacții economice, "
         "P&L pe zi, scăderea marcată la piață, costuri, funding reconciliat / nereconciliat, abțineri; din pereche-2 (r27): cascada "
-        "U3 brut → după cost → după întârziere (T + o bară) cu / fără informație, contul unic al abținerilor, zilele lipsă. SIMULARE, numai raport.",
+        "U3 brut → după cost → după întârziere (T + o bară) cu / fără informație, contul unic al abținerilor, zilele lipsă; din pereche-3 "
+        "(r28): cascada și contul abținerilor fără stopul contului, stopul pe fiecare cont (atins / ar fi atins, creșteri blocate, efectul "
+        "în USD), costul întârzierii pe tranzacții distincte (pb). SIMULARE, numai raport.",
         [('ts', 'ms', 'ultima oră de cotații (spread_istoric) acoperită'), ('creat_la', 'ms', 'momentul scrierii'),
-         ('versiune', 'text', 'pereche-1 / pereche-2'), ('campion', 'text', 'pol_id campion'), ('candidat', 'text', 'pol_id candidat'),
+         ('versiune', 'text', 'pereche-1 / pereche-2 / pereche-3'), ('campion', 'text', 'pol_id campion'), ('candidat', 'text', 'pol_id candidat'),
          ('durata_ms', 'nr', 'durata calculului'), ('raport', 'text', 'raportul JSON (provenienta → conturi, control_multiplicare, informatie, cascada, abtineri, punte, pereche, zile)')]),
 })
 

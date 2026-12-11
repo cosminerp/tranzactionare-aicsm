@@ -1689,3 +1689,64 @@ Tabelul vechi nu putea deosebi o sursă retrasă de una blocată sau de una săn
 3. S5: ora reviziei (`updated`) pe fiecare sursă.
 4. RSS fără noutăți (Bitcoin Magazine, Crypto News Flash, Kraken Blog): flux înghețat sau zi liniștită.
 5. Suitele în cloud: pe rând sau cel mult 2 procese (lecția de azi; [AI] a găsit la fel).
+
+## Rularea 35 — 11.12.2026, 16:59 (ora României)
+
+**Evaluarea rulării 34 (12:59):**
+1. Sarcina — examenul MiniLM pe lotul etichetat (M2 / 07 §2.1 + §5): **dusă la capăt** (lucrarea pusă de aplicație, rulată pe stație, examenul scris). Verdict: 1/1.
+2. Execuția — 171/171 în cloud; 9e3750dcfc07 instalat la 14:55:21, „merge bine” la 15:05:27, 0 respingeri; lucrarea cod 0 în 1 min. Pe datele de acum: similaritățile de pe stație (`rapoarte\stiri_minilm_lot.json`) reproduc în cloud exact examenul (MiniLM + stare 0,829 / 0,453 față de 0,861 / 0,484). De atunci, 4 versiuni bune la rând (0d60680b85f9, 793e07fd0589, 65330fd7ff35, ae46c71805e4 „merge bine” la 17:22:42), deci pasul MiniLM nu a stricat nimic. Verdict: instalat, cifra stabilă.
+3. Concordanța — M2 / 07 §2.1 + §5 avansat: comparația MiniLM cu gruparea existentă pe ≥ 200 de perechi făcută. Rămăsese deschis: examenul era „provizoriu” (un singur etichetator) și uniunea „actual SAU MiniLM ≥ 0,80” fusese găsită după ce văzusem similaritățile.
+
+**Alegerea:** primul punct deschis al culoarului în 07–08: **M2 [ȘTIRI]**. Partea care se poate face acum: **a doua (și a treia) etichetare independentă** a lotului 1 (ca examenul să nu mai fie „provizoriu”) și **lotul 2 cu examenul preînregistrat**, construit de aplicație din titlurile de după lotul 1. U2-declanșatorul rămâne la sesiunea principală (G1-STI).
+
+**Etichetarea 2 și 3 (07 §5):**
+- Aceleași 205 perechi reale, date la **doi agenți separați** (contexte Claude fără acces la prima etichetare, la straturi, la similarități sau la deciziile metodelor). Fiecare a primit perechile în altă ordine, cu A / B inversate la întâmplare, numai cele două titluri și un ghid scris (D / C / K / A / I). Primul etichetator văzuse și sursele și orele.
+- **Acordul** (unire D/C față de separare A/K, fără I): Cohen κ **1–2 = 0,889**, **1–3 = 0,854**, 2–3 = 0,987; **Fleiss κ = 0,915**; 184 din 194 de perechi unanime. Pe 5 clase: 0,791 / 0,797 / 0,897.
+- **Majoritatea** (≥ 2 din 3 pe decizia binară): A 146 / C 47 / D 8 / I 4 (etichetatorul 1: A 135 / C 55 / D 9 / I 6). Primul etichetator a unit mai ușor („aceeași poveste” mai largă).
+- Limită spusă deschis: toți trei sunt modele Claude, nu oameni; 2 și 3 au același ghid, de aici acordul lor de 0,987.
+
+**Examenul pe majoritate (aceleași similarități de pe stație, același cod de prag în afara foii):**
+
+| Metoda | Etichetatorul 1 (r34) | Majoritatea (3) |
+|---|---|---|
+| actual = stare (reper) | 0,861 / 0,484 | **0,811 / 0,545** |
+| MiniLM + stare, prag în afara foii | 0,829 / 0,453 | **0,771 / 0,491** |
+| MiniLM ≥ 0,80 + stare | 1,000 / 0,375 | 0,958 / 0,418 |
+| (actual SAU MiniLM în afara foii) + stare | 0,796 / 0,672 | 0,727 / 0,727 |
+| **(actual SAU MiniLM ≥ 0,80) + stare** | 0,886 / 0,609 | **0,822 / 0,673** |
+
+- **Verdictul nu se schimbă: MiniLM + stare NU bate reperul** pe niciunul din cei 3 etichetatori, nici pe majoritate. Concluzia rulării 34 e robustă la etichete.
+- Uniunea 0,80 + stare: Δacoperire față de actual **+12,8 pp** pe majoritate, bootstrap [+0,044; +0,224] (pe fiecare etichetator limita de jos > 0), Δprecizie [−0,041; +0,058]. Rămâne **explorator**: combinația a fost aleasă după ce s-au văzut similaritățile lotului 1. De aici lotul 2.
+- Contradicții sintetice unite (coloana fixă): uniunea 3/18, reperul 2/18. A treia e „Nvidia files delayed 10-Q” / „Nvidia board mulls further delay to 10-Q” (similaritate 0,882; regula pe cuvinte nu le unește, `stiri_stare` nu vede „depus” față de „încă amânat”). Nu am schimbat `stiri_stare` pentru ea: ar fi fost potrivire pe coloana de test.
+
+**Lotul 2 (07 §5, proba adevărată), preînregistrat ÎNAINTE de date — `pariuai/stiri_lot2.py` (`stiri-lot2-1`):**
+- Fereastra: titlurile din `news` cu avail_ts ≥ **11.12 04:00 UTC** (lotul 1 se oprește la ~03:00 UTC), legate de o piață; titlurile identice o dată. Aplicația construiește lotul **o singură dată, la primul ciclu după 12.12 04:00 UTC** (06:00 ora României) în care ies ≥ 200 de perechi; altfel reîncearcă până la 14.12 04:00 UTC și scrie ce are („incomplet”).
+- Straturi (aceeași piață, ≤ 24 h, sămânța 20261212): „stare” 45 (≥ 2 cuvinte comune și stări diferite; întâi perechile pe care `stiri_stare` le desparte = negative grele și corecții), „poveste” 70 (≤ 3 pe poveste), „două cuvinte” 60, „un cuvânt” 30; un titlu în cel mult 3 perechi.
+- **Etichetare oarbă prin construcție:** `rapoarte\stiri_lot2_perechi.json` are numai numărul, titlurile, sursele și orele (fără strat, similaritate sau decizie); straturile stau în `stiri_lot2_intern.json`. Lucrarea MiniLM `stiri_minilm_lot_2` e pusă **abia după** ce există etichetele (`pariuai/stiri_lot2_etichete.py`, 3 etichetatori, cu amprenta lotului).
+- **Verdictul preînregistrat** (`PREREG`): candidatul „(actual SAU MiniLM ≥ 0,80) + stare” față de reperul „stare”, pe majoritatea celor 3, prag 0,80 fix: (a) Δacoperire, limita de jos a bootstrapului 95% > 0; (b) precizia ≥ reper − 0,03; (c) contradicțiile reale unite ≤ ale reperului. Toate trei → intră în umbră în `stiri_poveste` (fără vocea știri); altfel nici în umbră.
+- `stiri_minilm.py`: scriptul lucrării ia numele raportului ca al doilea argument (implicit lotul 1); `_pune` comun pentru lucrări; `examen_3et` → `rapoarte\stiri_minilm_examen_3et.json` (examenul pe 1 / 2 / 3 / majoritate, pe stație, din aceleași similarități); pasul cheamă lotul 2. Examenul vechi (etichetatorul 1, verdictul din r34) neschimbat.
+
+**Test:** `tests/test_stiri_31.py` (5 verificări: etichetările și acordul, examenul cu 3 etichetatori, argumentul scriptului, construcția lotului 2, pasul lotului 2 cap-coadă cu poarta). Pică pe codul vechi (lipsesc `stiri_lot2`, `ETICHETE_2`).
+
+**O încercare picată, cu cifra ei:** suita completă cu 2 procese pe 2 nuclee: `test_ai_03` a stat **peste 13 minute** și `test_ai_04` peste 9 (LightGBM / numpy își iau toate nucleele, iar două procese se blochează reciproc); pe rând, aceleași fișiere trec în **15 s** și **10 s**. ~15 minute pierdute. Lecția (a treia oară pe culoare): suita în cloud **numai pe rând**.
+
+**Încărcarea:** suita completă în cloud, cp1252, pe rând: **178/178** pe ae46c71805e4 + pachet (amprenta reprodusă exact); între timp [AI] a încărcat c4926d9854ee (`neuronal*.py`, `test_ai_41.py`, fișiere diferite de ale mele) → am refăcut baza (c4926d9854ee reprodusă exact) și am rulat din nou suita completă: **179/179** pe c4926d9854ee + pachet (amprenta așteptată **e04d590e7da3**). Garda: „Cod nou detectat” c4926d9854ee la 17:33:18 → am așteptat în pași de ≤ 5 minute; „merge bine” la 18:05:28. `stiri_lot.py` și `stiri_minilm.py` neschimbate pe calculator (scrise cu expectedMtimeMs). **Încărcat la 18:06**: `pariuai/stiri_lot2.py` (nou), `pariuai/stiri_lot.py`, `pariuai/stiri_minilm.py`, `tests/test_stiri_31.py` (nou), 0 respinse. Copie în `stiri_gata\rularea35\`.
+
+**Verificarea (pasul 6):**
+- Supraveghetorul: „Cod nou detectat” la 18:06:14 (**e04d590e7da3**, exact amprenta calculată), **instalat la 18:28:40 (toate testele au trecut pe Windows)**, **„merge bine” la 18:38:44**. 0 respingeri.
+- Pe stație, la 18:28:54 (14 s după repornire), aplicația a scris `rapoarte\stiri_minilm_examen_3et.json` (`stiri-minilm-3et-1`): **identic cu cloudul** — Fleiss κ 0,915; majoritate: reper 0,811 / 0,545, MiniLM + stare 0,771 / 0,491 (NU bate, pe niciun etichetator), uniunea 0,80 + stare 0,822 / 0,673, bootstrap Δacoperire [+0,044; +0,224]; aceeași sumă ONNX (10f7a088…) și același lot (dd5262ac8f6c). Examenul vechi (r34) a rămas neatins.
+- Lotul 2: până la 12.12 04:00 UTC pasul răspunde „așteaptă fereastra”; nicio lucrare nouă în coadă.
+
+**Verdictele rulării 35:**
+- Sarcina: a doua și a treia etichetare + examenul pe majoritate + lotul 2 preînregistrat (1/1).
+- Execuția: 178/178 și 179/179 în cloud; e04d590e7da3 instalat la 18:28:40, „merge bine” la 18:38:44, 0 respingeri; etichetatori pe lot 1 → 3, Fleiss κ 0,915; examenul pe majoritate reprodus exact pe stație. O încercare picată: 2 procese de test pe 2 nuclee (`test_ai_03` > 13 min, pe rând 15 s).
+- Concordanța: M2 / 07 §5 avansat — examenul textual nu mai e pe un singur etichetator (3, majoritate, acord raportat); lotul nou are verdictul scris înaintea datelor și etichetarea oarbă prin construcție. MiniLM singur tot nu se adoptă; influența pe ordine 0.
+
+**Lecția:** etichetele schimbă reperul (0,861 / 0,484 → 0,811 / 0,545), dar nu clasamentul: pe toți trei etichetatorii MiniLM + stare pierde, iar uniunea câștigă acoperire cu limita de jos > 0. O metodă aleasă după ce ai văzut datele se verifică pe date noi, cu regula scrisă înainte.
+
+**Pentru rulările următoare (în ordinea valorii):**
+1. M2, lotul 2 (prima rulare după 12.12 06:00 ora României, deci rularea 39 de la 08:59; rulările 36–38 lucrează la 3–4): stage NUMAI `rapoarte\stiri_lot2_perechi.json` (nu `stiri_lot2_intern.json`, nu similarități); 3 etichetatori independenți (eu + 2 agenți separați, ghidul din `stiri_lot`), apoi `pariuai/stiri_lot2_etichete.py` (ETICHETE 1/2/3 + AMPRENTA). Aplicația pune lucrarea MiniLM și scrie `stiri_lot2_examen.json` cu verdictul preînregistrat.
+2. Dacă lotul 2 trece: uniunea 0,80 + stare în umbră în `stiri_poveste` (fără vocea știri), cu numărătoarea poveștilor înainte / după.
+3. S5: ora reviziei (`updated`) pe fiecare sursă din `stiri_surse.py`.
+4. RSS fără noutăți (Bitcoin Magazine, Crypto News Flash, Kraken Blog): flux înghețat sau zi liniștită.
+5. Suitele în cloud: numai pe rând.

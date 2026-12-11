@@ -122,11 +122,12 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
                                       params=(ACUM - 14 * 24 * H,))
     net = np.where(M["ansamblu"] > 0, M["net_long_pb"], M["net_short_pb"]).mean()
     ok(abs(v6["net_urmand_pb"] - round(float(net), 1)) < 0.11, f"cifra din examen = interogarea directă ({v6['net_urmand_pb']} vs {net:.2f})")
-    ok(len(v6["net_pe_cvintila_putere_pb"]) == 5 and "semnal_mai_puternic_castiga_mai_mult" in v6, "calibrarea pe cvintile de putere")
+    ok(2 <= len(v6["net_pe_cvintila_putere_pb"]) <= 5 and "semnal_mai_puternic_castiga_mai_mult" in v6, "calibrarea pe cvintile de putere (legăturile în aceeași cvintilă)")
     tr = U["tranzactii"]
     ok(tr["total"]["n"] == 1 and "stop-loss" in tr["pe_motiv"] and any("crypto | bursa" in k for k in tr["pe_clasa_si_sesiune"]),
        "tranzacțiile: pe motiv și pe clasă × sesiunea bursei")
-    ok("fara_stop_tinut_6h_pb_mediu" in tr["contrafactual_aceleasi_intrari"], "contrafactualul fără stop pe aceleași intrări")
+    ok("tinut_6h" in tr["contrafactual_aceleasi_intrari"] and "perechi_incluse" in tr["contrafactual_aceleasi_intrari"]["tinut_24h"],
+       "contrafactualul fără stop pe aceleași intrări, cu perechile numărate")
     R = receptie.sumar(con, ACUM, None, Path(d))
     ok(R["examen_zilnic"]["concluzii"] == U["concluzii"], "concluziile apar în recepție")
     con.close()

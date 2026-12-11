@@ -87,7 +87,7 @@ d = tempfile.mkdtemp()
 try:
     from pariuai import contabilitate_pereche as CP
     from pariuai.company import positions as P
-    ok(callable(getattr(CP, "cascada", None)) and CP.VERSIUNE == "pereche-2", f"modulul are cascada U3 ({CP.VERSIUNE})")
+    ok(callable(getattr(CP, "cascada", None)) and CP.VERSIUNE in ("pereche-2", "pereche-3"), f"modulul are cascada U3 ({CP.VERSIUNE})")
     p = os.path.join(d, "m.db")
     con = baza(p)
     # LONG pe J la bara 9 (T = închiderea ei = bara 10, prețul 100), h = 3: la T prinde saltul, la T + 1 bară nu

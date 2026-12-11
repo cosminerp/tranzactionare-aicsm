@@ -30,7 +30,15 @@ from .risk import RiskGate, correlations, corelatii_pentru_dimensionare, stop_di
 
 FEE, SLIP = 0.0005, 0.0003
 CAPITAL = 10_000.0
-OGLINDA = {"D_invatare_24h": {"tinere": 24, "stop_x": 2.0}}
+# Mandatul 13 §4: patru combinații 6 h / 24 h × stop actual / stop dublu la NOȚIONAL egal, plus stopul dublu la RISC inițial egal
+# (mărimea înjumătățită). Toate fără ieșirea la inversarea semnalului (regula controlată: se schimbă câte un singur lucru față
+# de D_6h_s1, care e cel mai apropiat de intrarea reală). D_invatare_24h (cel inițial = 24 h × stop dublu) își păstrează numele.
+OGLINDA = {"D_invatare_24h": {"tinere": 24, "stop_x": 2.0, "marime_x": 1.0},
+           "D_6h_s1": {"tinere": 6, "stop_x": 1.0, "marime_x": 1.0},
+           "D_6h_s2": {"tinere": 6, "stop_x": 2.0, "marime_x": 1.0},
+           "D_24h_s1": {"tinere": 24, "stop_x": 1.0, "marime_x": 1.0},
+           "D_6h_s2_risc_egal": {"tinere": 6, "stop_x": 2.0, "marime_x": 0.5},
+           "D_24h_s2_risc_egal": {"tinere": 24, "stop_x": 2.0, "marime_x": 0.5}}
 CONTURI = {"A_actual": {"semnal": "vechi", "corelatie": "toti", "plafon": 30},
            "B_scanare": {"semnal": "extins", "corelatie": "toti", "plafon": 30},
            "C_plafon60": {"semnal": "extins", "corelatie": "toti", "plafon": 60}}
@@ -171,30 +179,46 @@ class ConturiM11:
         out.update(self._oglinda(int(ts), hi, lo, cl, spreads))
         return out
 
+    def _finantare(self, sym: str, sens: int, unitati: float, pret: float, t0: int, t1: int) -> float:
+        """Finanțarea pe durata ținerii (+ = încasat), din ratele publice orare (`funding`), ca broker.apply_funding:
+        longul plătește la rată pozitivă. Prețul = cel de intrare (aproximare documentată, diferența e de ordinul ratei²)."""
+        if not self.store.query("SELECT 1 FROM sqlite_master WHERE name = 'funding'"):
+            return 0.0
+        r = self.store.query("SELECT COALESCE(SUM(rate), 0) FROM funding WHERE symbol = ? AND ts > ? AND ts <= ?", (sym, int(t0), int(t1)))
+        return -float(sens) * float(unitati) * float(pret) * float(r[0][0] or 0.0)
+
     def _oglinda(self, ts: int, hi: dict, lo: dict, cl: dict, spreads: dict) -> dict:
-        """Contul D: intrările de învățare ale motorului din ultima oră, ținute 24 h cu stop de 2 ori mai larg."""
+        """Contul D: intrările de învățare ale motorului, ținute 24 h cu stop de 2 ori mai larg. Netul complet (mandatul 13):
+        brut − taxa de intrare (noționalul de intrare) − taxa de ieșire (noționalul de IEȘIRE) + finanțarea pe durată; spreadul și
+        alunecarea sunt în prețul de execuție (informativ în `cost_usd`). Nicio ieșire pe o bară care începe înaintea intrării."""
+        from .net_complet import net_oglinda
         out = {}
         if not self.store.query("SELECT 1 FROM sqlite_master WHERE name = 'trades'"):
             return out
+        self.store.execute("CREATE TABLE IF NOT EXISTS m11_omise (cont TEXT, trade_id INTEGER, ts INTEGER, motiv TEXT, PRIMARY KEY (cont, trade_id)) WITHOUT ROWID")
         for cont, cfg in OGLINDA.items():
             poz = self._poz(cont)
             numerar = self._numerar(cont)
             for sym, p in list(poz.items()):
                 px = cl.get(sym)
-                if px is None:
+                if px is None or ts < int(p["t0"]):          # bara începe înaintea intrării: prețurile ei nu erau executabile
                     continue
                 motiv, iesire = None, px
                 if (p["side"] > 0 and lo.get(sym, px) <= p["stop"]) or (p["side"] < 0 and hi.get(sym, px) >= p["stop"]):
-                    motiv, iesire = "stop", p["stop"]
-                elif (ts - int(p["t0"])) / 3_600_000 >= cfg["tinere"]:
+                    # gap peste stop: execuția la prețul disponibil (deschiderea / închiderea barei), nu la stop
+                    motiv = "stop"
+                    iesire = min(p["stop"], px) if p["side"] > 0 else max(p["stop"], px)
+                elif (ts + 3_600_000 - int(p["t0"])) / 3_600_000 >= cfg["tinere"]:
                     motiv = "timp expirat"
                 if motiv:
                     ex = iesire * (1 - p["side"] * (SLIP + spreads.get(sym, 0.0005) / 2))
-                    pnl = p["side"] * (ex - p["intrare"]) * p["unitati"] - p["notional"] * FEE
-                    cost = p["notional"] * (FEE + SLIP + spreads.get(sym, 0.0005) / 2)
-                    numerar += pnl
+                    fin = self._finantare(sym, p["side"], p["unitati"], p["intrare"], int(p["t0"]), ts + 3_600_000)
+                    n = net_oglinda(p["side"], p["unitati"], p["intrare"], ex, FEE, fin)
+                    numerar += n["brut"] + n["comision_iesire"] + n["finantare"]      # taxa de intrare a ieșit la deschidere
+                    cost = abs(ex - iesire) * p["unitati"]                               # spread + alunecare: informativ
                     self.store.execute("INSERT OR REPLACE INTO m11_inchise VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                                       (cont, sym, p["side"], p["t0"], ts, p["intrare"], ex, p["notional"], pnl, cost, motiv, p["vechi"]))
+                                       (cont, sym, p["side"], p["t0"], ts + 3_600_000, p["intrare"], ex, p["notional"], n["net_complet"], cost,
+                                        motiv, p["vechi"]))
                     self.store.execute("DELETE FROM m11_pozitii WHERE cont = ? AND symbol = ?", (cont, sym))
                     del poz[sym]
             noi = self.store.query("SELECT id, symbol, side, size, entry, stop, entry_ts FROM trades WHERE why LIKE '[învățare]%' AND "
@@ -202,17 +226,24 @@ class ConturiM11:
             deschise = 0
             for tid, sym, side, size, entry, stop, ets in noi:
                 sd = 1 if str(side).lower().startswith("l") else -1
-                if sym in poz or not entry or not size:
+                if self.store.query("SELECT 1 FROM m11_pozitii WHERE cont = ? AND blocata_vechi = ?", (cont, f"trade:{tid}")) or \
+                        self.store.query("SELECT 1 FROM m11_inchise WHERE cont = ? AND blocata_vechi = ?", (cont, f"trade:{tid}")):
+                    continue                                     # deja oglindită (repornire / ferestre suprapuse)
+                motiv_omis = None
+                if not entry or not size:
+                    motiv_omis = "intrare fără preț sau mărime"
+                elif sym in poz:
+                    motiv_omis = "piața e deja ținută de oglindă (o singură poziție pe piață)"
+                if motiv_omis:
+                    self.store.execute("INSERT OR IGNORE INTO m11_omise VALUES (?,?,?,?)", (cont, int(tid), ts, motiv_omis))
                     continue
-                if self.store.query("SELECT 1 FROM m11_inchise WHERE cont = ? AND blocata_vechi = ?", (cont, f"trade:{tid}")):
-                    continue                                     # intrarea a fost deja oglindită și închisă (repornire)
                 dist = abs(float(entry) - float(stop or entry * (1 - sd * 0.03)))
                 st = float(entry) - sd * cfg["stop_x"] * dist
-                notional = float(entry) * float(size)
+                unit = float(size) * cfg.get("marime_x", 1.0)
+                notional = float(entry) * unit
                 numerar -= notional * FEE
                 self.store.execute("INSERT OR IGNORE INTO m11_pozitii VALUES (?,?,?,?,?,?,?,?,?,?)",
-                                   (cont, sym, sd, float(entry), float(size), st, int(ets), notional * cfg["stop_x"] * dist / float(entry), notional,
-                                    f"trade:{tid}"))
+                                   (cont, sym, sd, float(entry), unit, st, int(ets), unit * cfg["stop_x"] * dist, notional, f"trade:{tid}"))
                 poz[sym] = 1
                 deschise += 1
             capital = numerar + sum(p["side"] * (cl.get(s, p["intrare"]) - p["intrare"]) * p["unitati"] for s, p in self._poz(cont).items())
@@ -227,8 +258,8 @@ def raport(con) -> dict:
     suplimentare executabile și câte ar fi fost blocate de regula veche — pe fiecare cont, la același capital."""
     if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'm11_bare'").fetchone() is None:
         return {"pornit": False}
-    out = {"pornit": True, "conturi": {}, "nota": ("simulare pe datele stației, aceleași prețuri și costuri; fundingul nu e încă "
-                                                     "reconciliat aici și e izolat (nu intră în net); intrările de învățare nu intră")}
+    out = {"pornit": True, "conturi": {}, "nota": ("simulare pe datele stației, aceleași prețuri și costuri; A/B/C: fundingul nu e "
+                                                     "încă inclus; D: net complet (ambele comisioane + finanțarea pe durată)")}
     for cont in list(CONTURI) + list(OGLINDA):
         b = pd.read_sql("SELECT ts, capital, pozitii, candidati, deschise FROM m11_bare WHERE cont = ? ORDER BY ts", con, params=(cont,))
         i = pd.read_sql("SELECT symbol, pnl_usd, cost_usd, notional, blocata_vechi, t1 FROM m11_inchise WHERE cont = ?", con, params=(cont,))
@@ -247,17 +278,39 @@ def raport(con) -> dict:
             "deschise_total": int(b["deschise"].sum()),
             "ar_fi_fost_blocate_de_regula_veche": int(i["blocata_vechi"].notna().sum()) + int(con.execute(
                 "SELECT COUNT(*) FROM m11_pozitii WHERE cont = ? AND blocata_vechi IS NOT NULL", (cont,)).fetchone()[0])}
-    # D: pereche cu rezultatul real al acelorași intrări (6 h, stopul normal)
+    # oglinzile: pereche cu rezultatul real al acelorași intrări (6 h, stopul normal), ambele cu NETUL COMPLET (mandatul 13)
     try:
-        p = pd.read_sql("SELECT i.blocata_vechi AS t, i.pnl_usd AS d24, tr.pnl AS real FROM m11_inchise i JOIN trades tr ON "
-                        "'trade:' || tr.id = i.blocata_vechi WHERE i.cont = 'D_invatare_24h' AND tr.exit_ts IS NOT NULL", con)
-        if len(p):
-            out["invatare_24h_pereche"] = {"intrari": int(len(p)), "real_6h_usd": round(float(p["real"].sum()), 2),
-                                           "tinut_24h_usd": round(float(p["d24"].sum()), 2),
-                                           "diferenta_usd": round(float((p["d24"] - p["real"]).sum()), 2),
-                                           "mai_bun_24h_pct": round(float((p["d24"] > p["real"]).mean() * 100), 1)}
-    except Exception:                                    # noqa: BLE001
-        pass
+        from .net_complet import per_tranzactie
+        ex = pd.read_sql("SELECT id FROM trades WHERE exit_ts IS NOT NULL", con)
+        perechi = {}
+        for cont in OGLINDA:
+            p = pd.read_sql("SELECT CAST(substr(blocata_vechi, 7) AS INTEGER) AS tid, pnl_usd AS d, notional, t0, t1 FROM m11_inchise WHERE cont = ?",
+                            con, params=(cont,))
+            if p.empty:
+                continue
+            N = per_tranzactie(con, list(p["tid"]))
+            p = p.merge(N[["trade_id", "net_complet"]], left_on="tid", right_on="trade_id", how="inner")
+            p = p[p["tid"].isin(ex["id"])]
+            if p.empty:
+                continue
+            eq = p["d"].cumsum()
+            perechi[cont] = {"intrari": int(len(p)), "real_usd": round(float(p["net_complet"].sum()), 2), "oglinda_usd": round(float(p["d"].sum()), 2),
+                             "diferenta_usd": round(float((p["d"] - p["net_complet"]).sum()), 2),
+                             "mai_bun_pct": round(float((p["d"] > p["net_complet"]).mean() * 100), 1),
+                             "pierdere_maxima_usd": round(float((eq - eq.cummax()).min()), 2),
+                             "capital_ocupat_usd_ore": round(float((p["notional"] * (p["t1"] - p["t0"]) / 3_600_000).sum()), 0),
+                             **{k: OGLINDA[cont][k] for k in ("tinere", "stop_x", "marime_x") if k in OGLINDA[cont]}}
+        out["oglinzi_pereche"] = perechi
+        if "D_invatare_24h" in perechi:
+            x = perechi["D_invatare_24h"]
+            out["invatare_24h_pereche"] = {"intrari": x["intrari"], "real_6h_usd": x["real_usd"], "tinut_24h_usd": x["oglinda_usd"],
+                                           "diferenta_usd": x["diferenta_usd"], "mai_bun_24h_pct": x["mai_bun_pct"],
+                                           "definitie": "net complet pe ambele laturi: brut + comision intrare + comision ieșire + finanțare"}
+        om = con.execute("SELECT cont, motiv, COUNT(*) FROM m11_omise GROUP BY cont, motiv").fetchall() if con.execute(
+            "SELECT 1 FROM sqlite_master WHERE name = 'm11_omise'").fetchone() else []
+        out["oglinda_omise"] = {f"{c}: {m}": k for c, m, k in om}
+    except Exception as e:                               # noqa: BLE001
+        out["invatare_24h_pereche_eroare"] = str(e)[:200]
     a, bsc, c = (out["conturi"].get(k, {}) for k in ("A_actual", "B_scanare", "C_plafon60"))
     if a and bsc:
         out["efect_scanare_usd"] = round(bsc.get("net_usd", 0) - a.get("net_usd", 0), 2)
