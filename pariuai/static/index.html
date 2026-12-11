@@ -360,6 +360,9 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="gnBox" class="acdc mut">—</div>
     <div class="lnbar"><span class="mut">Eveniment real</span><select id="gnSel" onchange="gnEv(this.value)"></select><span id="gnEvH" class="mut"></span></div>
     <div id="gnDet" class="acdc"></div>
+    <h2 class="cph">Autonomie: Electric Wall TAI învață și decide singur <span id="auH" class="mut"></span></h2>
+    <div id="auBox" class="acdc mut">—</div>
+    <div id="auDet" class="acdc" style="display:none"></div>
     <h2 class="cph">Lanțul unei decizii <span class="mut" title="Orice bară a oricărui birou: ce a spus fiecare analist și cum a ieșit votul lui, candidații coordonatorului cu netul realizat, ce a propus CIO, ce a aprobat CRO și rezultatul. Numai citire, din registrele acad_* și lab_scenarii.">(analiști → coordonator → CIO → CRO → rezultat · orice bară)</span> <span id="lnVer" class="acver" title="Controlul lanțului: decizia de control refăcută din prognozele scrise înainte de emiterea ei, cu aceeași regulă; rezultatul refăcut din etichetele lab_scenarii; cifrele din pagină citite înapoi și comparate cu API. Clic = detalii." onclick="lnVerT()"></span></h2>
     <div class="lnbar"><span class="mut">Biroul</span><select id="lnDesk" onchange="lnLoad(this.value,null)"></select><span class="mut">bara</span><button title="bara mai veche" onclick="lnPas('mai_veche')">‹</button><select id="lnBar" onchange="lnLoad(LN_DESK,+this.value)"></select><button title="bara mai nouă" onclick="lnPas('mai_noua')">›</button><label class="mut"><input type="checkbox" id="lnIntr" onchange="lnLoad(LN_DESK,null)">numai barele cu intrare</label><span id="lnH" class="mut"></span></div>
     <div id="lnVerD" style="display:none"></div>
@@ -2304,7 +2307,7 @@ async function loadGen(){
     $('gnH').innerHTML=`· ${G.versiune} · în umbră (influență asupra ordinelor: zero) · orizont principal h = ${G.orizont_principal} · zile prospective: <b>${G.zile_prospective}</b> · prima emitere prospectivă: ${t(G.prima_emitere_prospectiva)}`;
     const E=(G.evaluare||{}).toate||{}, P=(G.evaluare||{}).prospectiv||{};
     const br=(e,h)=>{const r=((e||{}).pe_orizont||{})[h]; if(!r) return '—'; const ref=r.brier_r2!=null?r.brier_r2:r.brier_flux;
-      return `${fmt(r.brier,3)}${ref!=null?` <span class="mut sm">reper ${fmt(ref,3)}</span>`:''}<br><span class="mut sm">${fmt(r.n,0)} mature</span>`;};
+      return `${fmt(r.brier,3)}${ref!=null?` <span class="mut sm">${r.brier_r2!=null?'R1 (uf_baze)':'flux'} ${fmt(ref,3)}</span>`:''}<br><span class="mut sm">${fmt(r.n,0)} mature</span>`;};
     const rows=G.arbore.filter(x=>x.tip!=='reper').map(x=>{const e=E[x.id]||{}, p=P[x.id]||{}, pr=e.propuneri;
       return `<tr><td><b>${esc(GN_NUME[x.id]||x.id)}</b> <span class="mut sm">${esc(x.id)} · din „${esc(x.parinte)}”</span><br><span class="sm ${x.stare==='activ_umbra'?'up':(x.stare==='indisponibil'?'warn':'mut')}">${esc(x.stare.replace('_',' '))}</span>${x.motiv?` <span class="mut sm">${esc(x.motiv.slice(0,110))}</span>`:''}</td>`+
       `<td class="num">${n1(e.emisii)}<br><span class="mut sm">${n1(p.emisii)} prospective</span></td><td class="num">${n1(e.mature)} / ${n1(e.in_asteptare)}</td>`+
@@ -2335,6 +2338,33 @@ async function gnEv(id){
     `<div class="mut sm">Poziția aprobată: ${esc(D.schimbare_pozitie_aprobata)}.</div>`;
 }
 loadGen(); setInterval(loadGen, 120000);
+/* ---------- Autonomie (company/invatare.py, mandatul 10; numai citire din /api/autonomie) ---------- */
+async function loadAuto(){
+  try{ const A=await get('/api/autonomie'), box=$('auBox'); const t=x=>x?acT(x):'—';
+    if(!A.pornit){ box.textContent='Politica nu a făcut încă primul pas.'; return; }
+    const S=A.stari||{}, chip=(on,txt,tit)=>`<span class="${on?'up':'mut'}" title="${esc(tit)}">${on?'●':'○'} ${txt}</span>`;
+    $('auH').innerHTML=`· ${A.versiune} · campion <a href="#" onclick="auRec('versiune','${esc(A.campion)}');return false">${esc(A.campion)}</a>`+
+      (A.candidat?` · candidat <a href="#" onclick="auRec('versiune','${esc(A.candidat)}');return false">${esc(A.candidat)}</a>`:' · niciun candidat încă')+` · ${esc(A.bani_reali)}`;
+    const E=A.evaluare_pereche||{}, C=E.comparatie||{}, D=C.diferenta_pe_zi||{};
+    const st=A.ultima_stire, dc=A.ultima_decizie, le=A.ultima_lectie, sc=A.ultima_decizie_schimbata_de_lectie, R=A.reper_observatie||{}, V=A.verificare;
+    const am=A.amanare_reantrenare;
+    box.innerHTML=`<div>${chip(S.ruleaza,'rulează','ultimul pas al politicii în ultimele 30 de minute')} · ${chip(S.a_invatat,'a învățat','există o politică antrenată pe date mature')} · `+
+      `${chip(S.a_schimbat_decizii,'a schimbat decizii','candidatul decide altfel decât campionul pe aceleași oportunități')} · ${chip(S.avantaj_confirmat,'avantaj confirmat','promovare după criteriile aprobate (≥ 14 zile prospective, p Holm ≤ 0,05)')}</div>`+
+      `<table><tr><th>Ultima știre recepționată</th><td>${st?`<a href="#" onclick="auRec('stire','${esc(st.id)}');return false">${esc(st.titlu.slice(0,110))}</a> <span class="mut sm">${esc(st.sursa)} · ${t(st.receptie)}</span>`:'—'}</td></tr>`+
+      `<tr><th>Ultima decizie autonomă</th><td>${dc?`<a href="#" onclick="auRec('decizie','${esc(dc.cheie)}');return false"><b>${esc(dc.tinta)}</b> ${ufS(dc.symbol)} ${fmt(dc.marime,0)} USD</a> <span class="mut sm">p mișcare ${fmt(100*dc.p_miscare,0)}% · p sus ${fmt(100*dc.p_sus,0)}% · avantaj ${sg(dc.avantaj_pb,1)} pb după cost · ${esc(dc.pol_id)} · ${dc.provenienta==='shadow_prospectiv'?'prospectiv':'reluare'} · ${t(dc.emis_la)}</span>`:'— (până acum numai CASH)'}</td></tr>`+
+      `<tr><th>Ultima lecție pe date mature</th><td>${le?`<a href="#" onclick="auRec('lectie','${esc(le.lectie_id)}');return false">${esc(le.text)}</a>`:'— '+(am?`<span class="mut sm">reantrenarea amânată: ${esc(am.motiv)}</span>`:'')}</td></tr>`+
+      `<tr><th>Ultima decizie schimbată de o lecție</th><td>${sc?`<a href="#" onclick="auRec('decizie','${esc(sc.cheie)}');return false">${ufS(sc.symbol)}: campion ${esc(sc.campion)} → candidat ${esc(sc.candidat)}</a> <span class="mut sm">lecția „${esc(sc.lectie)}” · ${t(sc.emis_la)}</span>`:'—'}</td></tr>`+
+      `<tr><th>Avantaj net față de campion</th><td>${D.zile?`${sg(D.medie_usd,2)} USD/zi pe ${D.zile} zile prospective${D.interval_95?` · interval 95% [${sg(D.interval_95[0],2)}, ${sg(D.interval_95[1],2)}]`:''} · ${C.oportunitati} oportunități, ${C.dezacorduri} dezacorduri`:'—'} <span class="mut sm">${esc(E.verdict||C.verdict||'')}</span></td></tr></table>`+
+      `<div class="sm">Observația de autonomie: pornită la ${t(R.pornit_la)} (cod ${esc(R.cod||'?')}, politica ${esc(R.politica||'?')}); ${esc(R.conditie_incheiere||'')}. `+
+      `Verificatorul separat: ${V?`${t(V.scris_la_ms)} — ${V.trecute}/${V.total} probe trecute${V.lipsa&&V.lipsa.length?' · lipsesc: '+esc(V.lipsa.join(', ')):''}`:'încă nerulat (rulează la 4 ore, ca proces separat)'}.</div>`+
+      `<div class="sm">Incidente deschise: ${(A.incidente||[]).length?A.incidente.map(i=>`<span class="${i.numai_dezvoltare?'dn':'warn'}">${esc(i.tip)}: ${esc(i.descriere.slice(0,140))}${i.numai_dezvoltare?' (numai sesiunea de dezvoltare)':''}</span>`).join(' · '):'niciunul'} · <a href="#" onclick="auRec('incidente','');return false">toate</a></div>`;
+  }catch(e){ console.error(e); $('auBox').textContent='Autonomia nu poate fi citită acum.'; }
+}
+async function auRec(tip,id){ const box=$('auDet'); box.style.display='block'; box.innerHTML='se citesc înregistrările…';
+  try{ const r=await get('/api/autonomie/inregistrari?tip='+encodeURIComponent(tip)+'&id='+encodeURIComponent(id));
+    box.innerHTML=`<div><b>Înregistrările sursă (${esc(tip)} ${esc(id)})</b> <a href="#" onclick="$('auDet').style.display='none';return false">închide</a></div><pre class="sm" style="white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto">${esc(JSON.stringify(r,null,1))}</pre>`;
+  }catch(e){ box.textContent='Înregistrările nu pot fi citite.'; } }
+loadAuto(); setInterval(loadAuto, 120000);
 
 
 /* ---------- [RADAR] A7 partea a doua: lanțul unei decizii de birou (analiști → coordonator → CIO → CRO → rezultat), pe orice bară ----------

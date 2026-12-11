@@ -27,7 +27,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSIUNE = "lucrari-2"
+VERSIUNE = "lucrari-3"
 REZERVA_GB = 20.0
 MAX_PARALEL = 3
 _lock = threading.Lock()
@@ -156,6 +156,10 @@ def pas(rad: Path | None = None, acum: float | None = None) -> dict:
             if not terminat and not expirat and _ruleaza(j.get("pid")):
                 ocupate[_resursa(j)] = j.get("id")
                 continue
+            if not terminat and codf.exists():
+                # cursa de pe Windows (11.12, găsită pe stație): procesul a terminat și a scris codul ÎN TIMPUL verificării
+                # cu tasklist (~1 s); fără a doua citire, o lucrare reușită era declarată „dispărută fără cod de ieșire”
+                terminat = True
             if not terminat and not expirat:
                 j["cod"], j["motiv"] = None, "procesul a dispărut fără cod de ieșire"
             elif terminat:

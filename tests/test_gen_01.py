@@ -126,7 +126,7 @@ try:
 
     ev = G.evaluare(con)
     a3 = ev["G1-ACT"]["pe_orizont"][3]
-    ok(a3["brier"] < a3["brier_r2"] - 0.02, f"activitatea bate R2 pe h = 3 când adevărul depinde de prag (Brier {a3['brier']} < R2 {a3['brier_r2']})")
+    ok(a3["brier"] < a3["brier_r2"] - 0.02, f"activitatea bate R1 pe h = 3 când adevărul depinde de prag (Brier {a3['brier']} < R1 {a3['brier_r2']})")
     ok(ev["G1-ACT"]["mature"] > 0 and "in_asteptare" in ev["G1-ACT"], "observațiile mature și cele în așteptare sunt numărate separat")
 
     # evenimentul proaspăt trece înaintea restanței și e prospectiv
@@ -147,7 +147,7 @@ try:
        SP.get("G1-EXE", {}).get("in_asteptare", [{}])[0].get("actiune") == "nimic_de_executat",
        "evenimentul real: activitate și direcție au emis înainte de rezultat, toate observațiile sunt în așteptare")
     k = SP["G1-ACT"]["in_asteptare"][0]["cunoscut"]
-    ok({"r2", "flux", "prag_pb", "miscare_tinta_pb"} <= set(k), "pentru fiecare emisie se vede ce știa specialistul la emitere")
+    ok({"r1", "flux", "prag_pb", "miscare_tinta_pb"} <= set(k), "pentru fiecare emisie se vede ce știa specialistul la emitere")
 
     # testul de duplicare a campionului
     dup = [G.duplicare_campion(con, c) for c in ("G1-ACT", "G1-DIR", "G1-EXE")]
@@ -156,12 +156,12 @@ try:
     ok(con.execute("SELECT COUNT(*) FROM gen_emisii WHERE cand_id LIKE '%-DUP'").fetchone()[0] == 0, "dublura nu lasă nicio urmă în registre")
 
     # planificatorul: un al treilea descendent al aceluiași părinte nu primește loc
-    con.execute("INSERT INTO gen_candidati (cand_id, familie, parinte, generatie, stare, semnatura, creat_la) VALUES ('G2-X', 'activitate', 'R2', 2, 'propus', 'x', 0)")
-    con.execute("INSERT INTO gen_candidati (cand_id, familie, parinte, generatie, stare, semnatura, creat_la) VALUES ('G2-Y', 'activitate', 'R2', 2, 'propus', 'y', 0)")
+    con.execute("INSERT INTO gen_candidati (cand_id, familie, parinte, generatie, stare, semnatura, creat_la) VALUES ('G2-X', 'activitate', 'R1', 2, 'propus', 'x', 0)")
+    con.execute("INSERT INTO gen_candidati (cand_id, familie, parinte, generatie, stare, semnatura, creat_la) VALUES ('G2-Y', 'activitate', 'R1', 2, 'propus', 'y', 0)")
     con.execute("DELETE FROM gen_locuri WHERE cand_id = 'G1-EXE'")
     G.planifica(con, acum)
     loc = {r[0] for r in con.execute("SELECT cand_id FROM gen_locuri")}
-    ok("G2-X" in loc and "G2-Y" not in loc, f"un loc liber merge la primul propus; cel mult 2 descendenți ai lui R2 ({sorted(loc)})")
+    ok("G2-X" in loc and "G2-Y" not in loc, f"un loc liber merge la primul propus; cel mult 2 descendenți ai lui R1 ({sorted(loc)})")
 
     # specialistul de știri: emite la prima recepție a poveștii, chiar fără mișcare de preț
     tr = T_END - 30 * 60_000

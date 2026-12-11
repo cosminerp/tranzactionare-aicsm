@@ -347,4 +347,11 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_generatia', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
+    try:                                            # mandatul 10: politica (campion / candidat), CIO / CRO, lecțiile, incidentele, raportul zilnic
+        from . import invatare
+        invatare.pas(con, acum, emis)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_invatare', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
     return n_dec

@@ -493,6 +493,16 @@ def create_app(engine) -> FastAPI:
         from .company import generatia
         return _safe(lambda: generatia.eveniment_db(engine.store.path, id or None))
 
+    @app.get("/api/autonomie")
+    def autonomie_sumar():  # mandatul 10: politica, deciziile, lecțiile, incidentele, verificarea (company/invatare.py), numai citire
+        from .company import invatare
+        return _safe(lambda: invatare.sumar_db(engine.store.path))
+
+    @app.get("/api/autonomie/inregistrari")
+    def autonomie_inregistrari(tip: str, id: str = ""):
+        from .company import invatare
+        return _safe(lambda: invatare.inregistrari_db(engine.store.path, tip, id))
+
     @app.get("/api/urmeaza/relatie")
     def urmeaza_relatie(sursa: str, sens: int, tinta: str, h: int):
         from .company import urmeaza

@@ -5,8 +5,9 @@ uf_prognoze / uf_baze, aceleași bare și aceleași praguri θ), din aceeași co
 urmează?” și registrul greșelilor) și cu aceleași date. Influența asupra ordinelor și a contului real = ZERO: nimic de
 aici nu trimite ordine; contul real rămâne decizia distinctă a proprietarului.
 
-  activitate  P(ținta atinge pragul ±θ în h ore, în ORICE sens). Reperul R2 = frecvența obișnuită a țintei
-              (uf_baze: dinamica proprie a țintei, după factorul comun), alături de fluxul existent (p_sus + p_jos).
+  activitate  P(ținta atinge pragul ±θ în h ore, în ORICE sens). Reperul scris în `ref_r2` este R1 = frecvența obișnuită
+              a țintei (uf_baze; numele coloanei e istoric). R2 din examen (validare_urmeaza `proprie_factor`: z-ul
+              rezidual al țintei × factorul comun) e ALT predictor și se compară separat (lucrarea `r2_comparatie`, mandatul 10 §2.4).
   directie    P(sus | mișcare). Evaluat pe TOATE oportunitățile (și abținerile): Brier condiționat pe rezultatele cu
               mișcare. Propune un sens numai cu marjă; altfel se abține. NU inversează automat un semnal care pierde.
   stire_noua  emite la PRIMA recepție a unei povești (stiri_poveste cu polaritate, stiri_stare: aprobat / respins /
@@ -43,10 +44,11 @@ PREINREGISTRARE = ("Orizontul principal h = 3 (fixat la 11.12.2026, înainte de 
                    "Examen numai pe emiteri prospective, pe blocuri de zile.")
 
 SPECIALISTI = [
-    {"cand_id": "G1-ACT", "familie": "activitate", "parinte": "R2",
-     "ipoteza": "Mișcarea țintei după șocul sursei (în orice sens) se prezice mai bine decât frecvența ei obișnuită (R2) din "
+    {"cand_id": "G1-ACT", "familie": "activitate", "parinte": "R1",
+     "ipoteza": "Mișcarea țintei după șocul sursei (în orice sens) se prezice mai bine decât frecvența ei obișnuită (R1) și decât "
+                "dinamica ei proprie × factorul comun (R2, din examen) din "
                 "pragul θ, mărimea șocului, factorul comun și mișcarea proprie a țintei în bara declanșatorului.",
-     "criteriu": "respins dacă Brier(activitate) ≥ Brier(R2) pe h = 3, pe ≥ 10 zile prospective, sau dacă excluderea lui nu "
+     "criteriu": "respins dacă Brier(activitate) ≥ min(Brier R1, Brier R2) pe h = 3, pe ≥ 10 zile prospective, sau dacă excluderea lui nu "
                  "schimbă netul organizației"},
     {"cand_id": "G1-DIR", "familie": "directie", "parinte": "Cine urmează? (uf-relații)",
      "ipoteza": "Condiționat de mișcare, sensul se prezice mai bine decât raportul relației (fluxul existent) din sensul "
@@ -54,9 +56,9 @@ SPECIALISTI = [
      "criteriu": "respins dacă Brier condiționat ≥ cel al fluxului pe h = 3, pe ≥ 10 zile prospective, sau netul propunerilor "
                  "după cost ≤ 0"},
     {"cand_id": "G1-STI", "familie": "stire_noua", "parinte": "vocea știri (prima poveste)",
-     "ipoteza": "La prima recepție a unei povești, piețele numite se mișcă peste pragul lor obișnuit mai des decât R2, iar "
+     "ipoteza": "La prima recepție a unei povești, piețele numite se mișcă peste pragul lor obișnuit mai des decât R1, iar "
                 "starea faptului (aprobat / respins / amânat, negare, corecție) schimbă probabilitatea.",
-     "criteriu": "respins dacă Brier(activitate) ≥ Brier(R2) pe aceleași piețe și ore, pe ≥ 10 zile prospective"},
+     "criteriu": "respins dacă Brier(activitate) ≥ Brier(R1 al știrilor) pe aceleași piețe și ore, pe ≥ 10 zile prospective"},
     {"cand_id": "G1-EXE", "familie": "executie", "parinte": "registrul greșelilor (mișcare consumată)",
      "ipoteza": "Avantajul unei afirmații se mai poate prinde la prima cotație executabilă numai dacă ținta nu și-a "
                 "consumat deja mișcarea în bara declanșatorului; o întârziere de o bară îl pierde.",
@@ -195,7 +197,7 @@ def _inchideri(con, simboluri, momente) -> dict:
 
 
 def _randuri_uf(con, evenimente: pd.DataFrame) -> pd.DataFrame:
-    """Rândurile (eveniment, țintă, h) cu tot ce se știa la T: fluxul, R2, pragul, șocul sursei, factorul, mișcarea țintei."""
+    """Rândurile (eveniment, țintă, h) cu tot ce se știa la T: fluxul, R1, pragul, șocul sursei, factorul, mișcarea țintei."""
     if evenimente.empty:
         return pd.DataFrame()
     ids = list(evenimente["event_id"])
@@ -345,9 +347,9 @@ def specialist_activitate(con, emis: int, cand_id="G1-ACT") -> int:
         flux = (g["p_sus"] + g["p_jos"]).clip(0, 1).to_numpy()
         pr = _prob(w, _X_activ(g)) if w else r2
         for i, x in enumerate(g.itertuples(index=False)):
-            cun = {"r2": round(float(r2[i]), 4), "flux": round(float(flux[i]), 4), "prag_pb": round(float(x.prag_pb), 1),
+            cun = {"r1": round(float(r2[i]), 4), "flux": round(float(flux[i]), 4), "prag_pb": round(float(x.prag_pb), 1),
                    "miscare_tinta_pb": round(float(x.mt_pb), 1), "z_sursa": round(float(x.z), 2), "factor_pb": round(float(x.factor_pb), 1),
-                   "model": "logistic" if w else "R2 (model încă neantrenat)"}
+                   "model": "logistic" if w else "R1 (model încă neantrenat)"}
             rows.append((cand_id, eid, x.tinta, int(h), int(x.ts), T, int(emis), _prov(int(x.ts), emis), float(pr[i]), float(r2[i]), float(flux[i]),
                          0, "semnal_activitate" if pr[i] >= REGULI["prag_activitate"] else "abtinere", json.dumps(cun), None))
     for eid in set(ev["event_id"]) - set(p["event_id"] if not p.empty else []):
@@ -727,7 +729,7 @@ def stare(con) -> dict:
     zile = con.execute("SELECT COUNT(DISTINCT ts_bara / ?) FROM gen_emisii WHERE provenienta = 'shadow_prospectiv'", (ZI,)).fetchone()[0]
     prima = con.execute("SELECT MIN(emis_la) FROM gen_emisii WHERE provenienta = 'shadow_prospectiv'").fetchone()[0]
     g = lambda k: json.loads((con.execute("SELECT valoare FROM gen_puls WHERE cheie = ?", (k,)).fetchone() or ["{}"])[0])
-    noduri = [{"id": "R2", "nume": "reperul R2 (frecvența obișnuită a țintei)", "tip": "reper"},
+    noduri = [{"id": "R1", "nume": "reperul R1 (frecvența obișnuită a țintei, uf_baze)", "tip": "reper"},
               {"id": "Cine urmează? (uf-relații)", "nume": "„Cine urmează?” — relațiile existente", "tip": "reper"},
               {"id": "vocea știri (prima poveste)", "nume": "vocea știri existentă", "tip": "reper"},
               {"id": "registrul greșelilor (mișcare consumată)", "nume": "registrul greșelilor (erori-1)", "tip": "reper"}]

@@ -112,6 +112,31 @@ try:
     for _ in range(3):
         L.pas(RAD)
     ok((RAD / "lucrari" / "respinse" / "f2.json").exists() and not (RAD / "f2.txt").exists(), "o lucrare al cărei pas anterior a eșuat e respinsă, nu rulează pe un mediu lipsă")
+    # regresie (11.12, stație): procesul termină între citirea codului și verificarea „încă rulează?” → nu e „dispărut”
+    pune("z1", script="scrie.py", python="sistem", args=[str(RAD / "z1.txt")], resursa="z")
+    L.pas(RAD)
+    jz = json.loads((RAD / "lucrari" / "in_lucru" / "z1.json").read_text(encoding="utf-8"))
+    t_lim = time.time() + 120
+    while not (RAD / "lucrari" / "in_lucru" / "z1.cod").exists() and time.time() < t_lim:
+        time.sleep(0.2)
+    vechi_r = L._ruleaza
+    L._ruleaza = lambda pid: False                  # simulează: tasklist nu mai vede procesul (a ieșit chiar atunci)
+    real_exists = Path.exists
+    prima = {"n": 0}
+
+    def exists_intarziat(self):                     # prima citire a codului „pierde” cursa; a doua îl vede
+        if self.name == "z1.cod" and prima["n"] == 0:
+            prima["n"] = 1
+            return False
+        return real_exists(self)
+    Path.exists = exists_intarziat
+    try:
+        L.pas(RAD)
+    finally:
+        Path.exists = real_exists
+        L._ruleaza = vechi_r
+    gz = json.loads((RAD / "lucrari" / "gata" / "z1.json").read_text(encoding="utf-8"))
+    ok(gz["cod"] == 0 and "motiv" not in gz, f"o lucrare care termină în timpul verificării rămâne reușită, nu „dispărută” ({gz.get('cod')}, {gz.get('motiv')})")
     s = L.stare(RAD)
     ok(s["pornit"] and len(s["gata"]) >= 4 and len(s["respinse"]) == 6 and not s["in_lucru"], "starea se citește din fișiere")
     print(f"TOATE CELE {n} VERIFICĂRI AU TRECUT")
