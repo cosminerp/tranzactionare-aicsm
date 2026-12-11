@@ -72,6 +72,7 @@ def _con(db) -> sqlite3.Connection:
     con.executescript(SCHEMA_K3)
     con.executescript(_cfo.SCHEMA)
     con.executescript(_cro.SCHEMA_RISC)
+    con.executescript(_cro.SCHEMA_VERDICTE)          # P1 [CONT]: setul de limite al fiecărui verdict
     return con
 
 
@@ -108,10 +109,11 @@ def _istoric(con, ts: int) -> pd.DataFrame:
     return h[h["desk"].notna()]
 
 
-def _stare_risc(con, ts, lim):
-    """(starea contului, necunoscută?) — orice eroare sau răspuns fără cele două pierderi = stare necunoscută."""
+def _stare_risc(con, ts, lim, model=None, h=None):
+    """(starea contului, necunoscută?) — orice eroare sau răspuns fără cele două pierderi = stare necunoscută.
+    `model` / `h` (P1 [CONT]): contul virtual al unei politici candidate (v2), din registrul ei."""
     try:
-        st = _cro.stare_cont(con, ts, lim)
+        st = _cro.stare_cont(con, ts, lim, model=model, h=h) if model else _cro.stare_cont(con, ts, lim)
         if not st or st.get("pierdere_zi_pct") is None or st.get("pierdere_totala_pct") is None:
             return None, True
         return st, False
@@ -137,9 +139,11 @@ def _bara(con, ts: int, acum_ms: int):
     # K2 [CONT]: stopul zilnic / total din equity-ul companiei (registrul CFO, doar realizat la T); limitele certificate
     # sau ale proprietarului, dacă sunt mai stricte. Mandatul 04 §3: o eroare la citirea stării NU mai înseamnă „pierderi
     # zero” — starea e explicit necunoscută și CRO refuză orice creștere de expunere, cu motivul vizibil.
-    lim = _cro.limite_proprietar()
+    # P1 [CONT]: limitele citite cu sursa și momentul; setari.json necitit -> ultimul set salvat, nu cel certificat
+    lim, meta_lim = _cro.citeste_limite(con, acum_ms)
     st_cro, necunoscuta = _stare_risc(con, ts, lim)
-    verdict = evalueaza(intent, dict(zip(d["symbol"], d["sp0"])), acum_ms=int(ts),
+    spreaduri = dict(zip(d["symbol"], d["sp0"]))
+    verdict = evalueaza(intent, spreaduri, acum_ms=int(ts),
                         pierdere_zi_pct=st_cro["pierdere_zi_pct"] if st_cro else 0.0,
                         pierdere_totala_pct=st_cro["pierdere_totala_pct"] if st_cro else 0.0, limite=lim,
                         stare_necunoscuta=necunoscuta)
@@ -169,6 +173,11 @@ def _bara(con, ts: int, acum_ms: int):
             _cro.scrie_risc(con, ts, st_cro, verdict.approved, acum_ms)
         except Exception:                      # noqa: BLE001
             pass
+    try:                                       # P1 [CONT]: setul efectiv de limite + intrările verdictului
+        _cro.scrie_verdict(con, ts, _cfo.MODEL, verdict, intent, spreaduri, st_cro, necunoscuta,
+                           _cro.limite_aplicate(lim, meta_lim), acum_ms)
+    except Exception:                          # noqa: BLE001
+        pass
     con.commit()
 
 
@@ -458,7 +467,8 @@ def _funding_pivot(con, t0: int, t1: int) -> pd.DataFrame | None:
     return f.pivot_table(index="ts", columns="symbol", values="rate", aggfunc="last").sort_index()
 
 
-def _bara_v2(con, panel: pd.DataFrame, rez: pd.DataFrame, ts: int, h: int, acum_ms: int, F: pd.DataFrame | None = None) -> None:
+def _bara_v2(con, panel: pd.DataFrame, rez: pd.DataFrame, ts: int, h: int, acum_ms: int, F: pd.DataFrame | None = None,
+             lim: dict | None = None, meta_lim: dict | None = None, registru_ok: bool = True) -> None:
     model = _desks.MODEL_V2.format(h=h)
     T = int(ts)
     tr = panel[(panel["ts"] <= T - h * H) & panel["eligibil"]].merge(
@@ -481,7 +491,22 @@ def _bara_v2(con, panel: pd.DataFrame, rez: pd.DataFrame, ts: int, h: int, acum_
             continue
         ops += _desks.propune_v2(desk, r, rg, sp, T, prag)
     intent = aloca(ops, T)
-    verdict = evalueaza(intent, dict(zip(d["symbol"], d["sp0"])), acum_ms=T)
+    # P1 [CONT] (mandatul 04 §3): v2 e judecat din contul LUI virtual (registrul comp_registru_candidati, realizat la T),
+    # cu aceleași limite ca v1; starea necunoscută (registrul necitit / neactualizat) = nicio creștere de expunere.
+    if lim is None:
+        lim, meta_lim = _cro.citeste_limite(con, acum_ms)
+    st_v2, nec_v2 = _stare_risc(con, T, lim, model=model, h=h)
+    if not registru_ok:
+        st_v2, nec_v2 = None, True
+    spreaduri = dict(zip(d["symbol"], d["sp0"]))
+    verdict = evalueaza(intent, spreaduri, acum_ms=T,
+                        pierdere_zi_pct=st_v2["pierdere_zi_pct"] if st_v2 else 0.0,
+                        pierdere_totala_pct=st_v2["pierdere_totala_pct"] if st_v2 else 0.0, limite=lim,
+                        stare_necunoscuta=nec_v2)
+    try:
+        _cro.scrie_verdict(con, T, model, verdict, intent, spreaduri, st_v2, nec_v2, _cro.limite_aplicate(lim, meta_lim), acum_ms)
+    except Exception:                          # noqa: BLE001
+        pass
     con.executemany("INSERT OR IGNORE INTO comp_candidati VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,NULL,?)",
                     [(T, model, o.desk_id, o.instrument_id, o.direction, h, o.expected_net_bps, *getattr(o, "componente", (None,) * 3),
                       o.uncertainty_bps, o.evidence_n, int(o.experiment), o.spread, SCHEMA_VERSION) for o in ops])
@@ -559,13 +584,29 @@ def ciclu_v2(con, toate: list, acum_ms: int, max_bare: int = 400) -> dict:
         ts_min = min(min(v) for v in de_facut.values() if v)
         panel = _panel_v2(con, ts_max)
         F = _funding_pivot(con, ts_min - (_desks.ZILE_TRANSMISIE + 1) * 24 * H, ts_max)
+        lim, meta_lim = _cro.citeste_limite(con, acum_ms)          # P1 [CONT]: o citire pe ciclu, cu sursa și ora
         for h, bare in de_facut.items():
             rez = _rezultate_v2(con, h, ts_max)
+            model = _desks.MODEL_V2.format(h=h)
             for t in bare:
-                _bara_v2(con, panel, rez, t, h, acum_ms, F)
+                try:                           # P1: contul v2 la zi cu tot ce s-a realizat până la bara t (ts + h ≤ t)
+                    _cfo.inregistreaza_candidat(con, model, h, t, acum_ms)
+                    reg_ok = True
+                except Exception:              # noqa: BLE001  (registrul necitit = stare necunoscută, nu pierderi zero)
+                    reg_ok = False
+                _bara_v2(con, panel, rez, t, h, acum_ms, F, lim=lim, meta_lim=meta_lim, registru_ok=reg_ok)
                 noi += 1
             con.commit()
-    return {"bare_noi": noi, "evaluate": _evalueaza_v2(con, acum_ms)}
+    ev = _evalueaza_v2(con, acum_ms)
+    cont = {}
+    for h in _desks.ORIZONTURI_V2:                # P1: contul fiecărei politici, la zi până acum
+        model = _desks.MODEL_V2.format(h=h)
+        try:
+            cont[model] = _cfo.inregistreaza_candidat(con, model, h, acum_ms, acum_ms).get("pozitii_noi", 0)
+        except Exception as e:                 # noqa: BLE001
+            cont[model] = {"eroare": repr(e)[:200]}
+    con.commit()
+    return {"bare_noi": noi, "evaluate": ev, "conturi": cont}
 
 
 def raport_v2(db) -> dict:

@@ -34,7 +34,7 @@ def ok(c, m):
 
 
 T_ULT = T0 + (N_BARE - 1) * H
-with tempfile.TemporaryDirectory() as d:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     # 1) cazul din audit: rezultatele pe 1 h ale barei există DEJA când pornește academia -> zero prognoze prospective pe ele
     db = Path(d) / "a.db"
     con, et = baza(db, np.random.default_rng(3))
@@ -129,8 +129,9 @@ with tempfile.TemporaryDirectory() as d:
     D = academy_read.decizie(db3, "C01")
     S = academy_read.sumar(db3)
     ok(con.execute("PRAGMA data_version").fetchone()[0] == v0 and D["ultima"] and len(D["registre"]) == 2 and len(D["contributii"]) == 11
-       and len(D["experimente"]) == 3 and S["astazi"]["provenienta"].get("shadow_prospectiv", 0) > 0 and S["astazi"]["cu_influenta"] == 0,
-       "panoul citește decizia, registrele, contribuțiile și cele trei experimente fără să scrie; influența e calculată din registru (0)")
+       and len(D["experimente"]) == 4 and {x["id"] for x in D["experimente"]} >= {e[0] for e in coordinator.EXPERIMENTE} | {"C01-regula-coordonator-ablatii"}
+       and S["astazi"]["provenienta"].get("shadow_prospectiv", 0) > 0 and S["astazi"]["cu_influenta"] == 0,
+       "panoul citește decizia, registrele, contribuțiile și cele patru experimente (E1–E3 + C01) fără să scrie; influența e calculată din registru (0)")
     con.close()
     academy.pas(db3, acum_ms=T_ULT + 10 * 60_000)
     con = sqlite3.connect(db3)

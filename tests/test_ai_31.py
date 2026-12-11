@@ -40,7 +40,7 @@ def ok(c, m):
     print("ok:", m)
 
 
-with tempfile.TemporaryDirectory() as d:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     db = Path(d) / "a.db"
     con, et = baza(db, np.random.default_rng(3))
     ok(con.execute("PRAGMA journal_mode=WAL").fetchone()[0].lower() == "wal", "baza e în WAL, ca memorie.db de pe calculator")

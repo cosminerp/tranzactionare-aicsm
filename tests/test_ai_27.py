@@ -90,7 +90,7 @@ def test_multiplicatorul_kelly():
 
 
 def test_umbra_fara_viitor_si_verificare():
-    with tempfile.TemporaryDirectory() as tmp:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         tmp = Path(tmp)
         a_dir, b_dir = tmp / "a", tmp / "b"
         a_dir.mkdir(); b_dir.mkdir()

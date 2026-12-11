@@ -16,6 +16,14 @@ Rezultatele terminate (reușită, valoare sau excepție, durata) se întorc bucl
 Nu schimbă nicio decizie, tranzacție, mărime, limită, sursă de știri, oră de disponibilitate sau setare; cadența rămâne
 o citire la cel mult 120 s de la pornirea celei precedente. O excepție a citirii nu mai oprește bucla 5 s
 (`time.sleep(5)` din `Engine.run`): se raportează în log ca înainte („Eroare temporară …”).
+
+[CONT] A8, pasul 3 (rularea 17): aceeași clasă, cu `interval_s = inf` (pornită de buclă, nu de ceas), pentru
+  * descărcarea lumânărilor barei noi (`update_candles`, ~178 de piețe prin rețea): bucla verifică stopurile cât
+    durează, iar `on_bar` (decizia, tranzacționarea, laboratorul) pornește în firul buclei când lumânările sunt gata,
+    fără a doua descărcare; `asteapta(2)` ține loc de pauza de 2 s, deci bara pornește imediat (decizia nu întârzie);
+  * reacțiile la știri (`news.update_reactions`, o dată pe oră, 1,6–6,5 s pe stație): numai citiri din bază și
+    `INSERT OR REPLACE INTO reactions`, prin `Store`.
+Pe stație (13:00 UTC, prima bară măsurată întreagă): bara a ținut bucla 21,3 s, decizia la 13,1 s de la începutul ei.
 """
 import threading
 import time
@@ -85,6 +93,15 @@ class FirSecundar:
             else:
                 self.porneste(acum)
         return gata
+
+    def asteapta(self, timeout_s: float) -> bool:
+        """(A8 pasul 3) Așteaptă cel mult `timeout_s` sfârșitul rulării în curs; True dacă s-a terminat. Bucla o folosește
+        în locul pauzei de 2 s cât se descarcă lumânările barei: se trezește imediat ce sunt gata (decizia nu întârzie)."""
+        f = self._fir
+        if f is None:
+            return True
+        f.join(max(0.0, float(timeout_s)))
+        return not f.is_alive()
 
     def stare(self) -> dict:
         return {"nume": self.nume, "interval_s": self.interval_s, "in_curs": self.in_curs(), "porniri": self.porniri,

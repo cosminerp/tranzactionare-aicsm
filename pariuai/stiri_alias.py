@@ -159,7 +159,18 @@ CONTEXT_CRYPTO = re.compile(
     r"bybit|okx|upbit|bithumb|hyperliquid|layer[- ]?2|dao|tvl|perps?|whales?|exchanges?|listing|delisting|chain|"
     r"liquidations?|longs?|shorts?|rally|price)(?![a-z0-9])", re.I)
 
+# (rularea 29) Firmele cu piață pe Kraken (xStocks și acțiunile fără „X”), pentru regula „fost angajat”.
+_FIRME_RE = (r"(?:apple|google|alphabet|amazon|aws|meta|facebook|microsoft|nvidia|tesla|coinbase|robinhood|palantir|"
+             r"intel|amd|openai|anthropic|spacex|circle|micron|samsung|sandisk|marvell|nebius|microstrategy|strategy)")
+# (rularea 29) Pentru regula „bursa ca loc al transferului”: verbul transferului și activul mutat.
+_TRANSFER_RE = (r"(?<![a-z0-9])(?:mov(?:e|es|ed|ing)|sen(?:t|ds?|ding)|transferr?(?:s|ed|ing)?|deposit(?:s|ed|ing)?|"
+                r"withdr(?:aw|aws|awn|ew|awing)|flow(?:s|ed|ing)?)(?![a-z0-9])")
+_ACTIV_RE = (r"(?:\$\s?\d[\d,.]*(?:\s*(?:[kmb]|million|billion))?(?![a-z0-9])|(?<![a-z0-9])(?:\d[\d,.]*\s*)?"
+             r"(?:bitcoins?|btc|ethereum|eth|ether|usdc|usdt|stablecoins?|tokens?|xrp|sol)(?![a-z0-9]))")
+
 # Omonime: zonele de text care NU sunt despre piață. O potrivire care cade într-o astfel de zonă se ignoră.
+# (rularea 29) Dacă regula are grupul numit „z”, zona e numai grupul (ex. numele bursei din „moves to Coinbase”),
+# nu toată potrivirea: celelalte piețe din potrivire (moneda mutată) rămân legate.
 EXCLUDERI = [re.compile(p, re.I) for p in (
     # firme și proiecte miniere (nu prețul aurului/argintului/cuprului)
     r"(?<![a-z0-9])(?:gold|silver|copper)[\s-]+(?:mines?|miners?|mining|projects?|fields|deposits?|drilling|resources|"
@@ -189,6 +200,28 @@ EXCLUDERI = [re.compile(p, re.I) for p in (
     r"(?<![a-z0-9])s&p\s+(?:global|ratings?|downgrades?|upgrades?|cuts|raises|affirms|assigns|revises|lowers|"
     r"places|puts|bse|asx|tsx)(?![a-z0-9])",
     r"(?<![a-z0-9])standard\s*(?:&|and)\s*poor",
+    # (rularea 26) S&P ca firmă: „Kalshi and S&P Dow Jones Indices launch …”, „S&P DJI and Kalshi …”, „…, S&P economist
+    # says”, „… After S&P Deal on Canton”: nu indicele S&P 500
+    r"(?<![a-z0-9])s&p\s+(?:dow\s+jones(?:\s+indices)?|dji|economists?|analysts?|strategists?|deals?|kensho|"
+    r"capital\s+iq|market\s+intelligence|platts|mobility)(?![a-z0-9])",
+    # (rularea 26) „S&P 500” ca descriere a unei companii: „Broadridge … claiming S&P 500 first”, „Charter’s stock is
+    # leading S&P 500 gainers”, „the Second-Best Performing S&P 500 Stock”, „Nvidia took Enron’s place on the S&P 500”
+    r"(?<![a-z0-9])s&p\s*500\s+(?:firsts?|company|member|constituent|component|stock|firm|name|inclusion|addition|"
+    r"gainers?|losers?|decliners?|advancers?|laggards?|leaderboard)(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:place|spot|seat|slot|inclusion|addition|added|join(?:s|ed|ing)?|promot(?:ed|ion))\s+"
+    r"(?:(?:in|on|to|into)\s+)?(?:the\s+)?s&p\s*500(?:\s+index)?(?![a-z0-9])",
+    # (rularea 26) „S&P 500” ca termen de comparație al unei acțiuni: „$1,000 in the S&P 500? Just $3,324”,
+    # „5.7x What the S&P 500 Did”, „…, While the S&P 500 Turned It Into About $21,500”
+    r"\$\s?[\d,.]+\s*(?:k|million|billion)?\s+(?:invested\s+)?in\s+the\s+s&p\s*500(?![a-z0-9])",
+    r"(?<![a-z0-9])what\s+the\s+s&p\s*500\s+did(?![a-z0-9])",
+    r"(?<![a-z0-9])(?:while|whereas)\s+the\s+s&p\s*500\s+(?:turned|grew|returned|gained|made|did)(?![a-z0-9])",
+    # (rularea 26) chatbotul ca autor al unei prognoze de preț: „ChatGPT Sees XRP at $1.05 by June 2027”, „We Asked
+    # ChatGPT if Ethereum Can Reach $3,000”: nu e știre despre OpenAI (piața prognozată rămâne legată)
+    r"(?<![a-z0-9])(?:(?:we|i)\s+asked|asking|asks?|asked|according\s+to)\s+(?:the\s+)?chatgpt(?:\s+ai)?(?![a-z0-9])",
+    r"(?<![a-z0-9])chatgpt(?:\s*-?\s*\d[\w.]*)?(?:\s+ai)?(?:'s|’s)?\s+(?:predicts?|predictions?|forecasts?|"
+    r"price\s+(?:predictions?|targets?|forecasts?))(?![a-z0-9])",
+    r"(?<![a-z0-9])chatgpt(?:\s*-?\s*\d[\w.]*)?(?:\s+ai)?(?=\s+(?:sees|expects|picks|projects|says|thinks|targets)\s+"
+    r"[^.!?]{0,60}?(?:\$\s?\d|prices?(?![a-z0-9])))",  # zona = numai „ChatGPT”: moneda prognozată rămâne legată
     # (rularea 21) zăcământul „Tesla” al Eldorado Gold: „… Inaugural Inferred Mineral Resource at Tesla” (10.12)
     r"(?<![a-z0-9])(?:mineral\s+resources?|mineral\s+reserves?|deposits?|projects?|property|prospects?|mines?|claims?|"
     r"drill(?:ing)?|exploration)\s+(?:at|on)\s+(?:the\s+)?tesla(?:\s+(?:project|property|deposit|zone))?(?![a-z0-9])",
@@ -260,6 +293,39 @@ EXCLUDERI = [re.compile(p, re.I) for p in (
     r"(?<![a-z0-9])euro[\s-]+(?:backed|pegged|denominated)(?![a-z0-9])",
     r"(?<![a-z0-9])stablecoins?\s+(?:pegged|tied|linked)\s+to\s+(?:the\s+)?euro(?![a-z0-9])",
     r"(?<![a-z0-9])digital\s+euro(?![a-z0-9])",
+    # (rularea 29) Bursa ca LOC, nu ca subiect. Zona e numai numele bursei (grupul „z”, vezi `zone_excluse`), deci
+    # moneda mutată rămâne legată. Citite toate cele 90 de legături COINX (8–10.12): 11 greșite, de trei feluri.
+    # (a) locul unui transfer: „3,639 Bitcoin worth $170M moved to Coinbase Institutional”, „4,836 Bitcoin … moves from
+    # Coinbase to unknown wallet”, „Ireland reportedly moves 500 Bitcoin from seized drug stash to Coinbase Prime”,
+    # „Another $24M of … 'Lost' Bitcoin Moves to Coinbase” (×2). „Coinbase moves 100 million USDC …” rămâne legat
+    # (Coinbase e subiectul), la fel „From Coinbase to Bitcoin Devs, Crypto Gears Up …” (fără verb de transfer).
+    # Regula cere și un activ mutat (sumă, BTC, USDC, tokenuri…) înaintea verbului sau între verb și bursă, ca „SEC sends
+    # Wells notice to Coinbase” sau „SEC withdraws from Coinbase case” să rămână legate.
+    r"(?:" + _ACTIV_RE + r"[^!?;]{0,60}?" + _TRANSFER_RE + r"|" + _TRANSFER_RE + r"[^!?;]{0,60}?" + _ACTIV_RE + r")"
+    r"[^!?;]{0,60}?(?<![a-z0-9])(?:to|into|onto|from|off|out\s+of)\s+(?P<z>(?:coinbase|robinhood)(?:\s+(?:prime|"
+    r"institutional|custody|pro|exchange|(?:hot\s+|cold\s+)?wallets?))?)(?![a-z0-9])",
+    # (b) creditorul: „Bitcoin Treasury Firm Sells 28% of Its BTC to Escape Coinbase Debt”, „… to clear Coinbase debt”,
+    # „… to Repay Coinbase Loan” (×2): știrea e despre firma care vinde, nu despre Coinbase
+    r"(?<![a-z0-9])(?:repay(?:s|ing|ment\s+of)?|clear(?:s|ing)?|escape|settle(?:s|d)?|pay(?:s|ing)?\s+(?:off|down|back)|"
+    r"refinanc(?:e|es|ed|ing)|reduc(?:e|es|ed|ing)|cut(?:s|ting)?)\s+(?:(?:its|the|a|their)\s+)?(?P<z>coinbase)"
+    r"(?:'s|’s)?\s+(?:debt|loans?|credit\s+(?:line|facility)|borrowings?)(?![a-z0-9])",
+    # (c) indicatorul de preț al bitcoinului: „U.S. Bitcoin Selling Extends Record 77-day Coinbase Discount”, „CFTC Data
+    # Show Split Bitcoin ( BTC ) Futures Positions and Coinbase Discount” (Coinbase Premium Index = BTC, nu COIN)
+    r"(?<![a-z0-9])(?P<z>coinbase)\s+(?:premium|discount)(?:\s+(?:index|gap))?(?![a-z0-9])",
+    # (rularea 29) fostul angajat: „Intellicheck adds ex-Google, Meta executive to its board”, „… Appoints Former Google
+    # Privacy and Data Protection Executive …”, „… Appoints Former Tesla Korea Sales Executive as Co-CEO”, „Former Apple
+    # Executive … Elected to Cineverse Board”: știrea e despre altă firmă. „Nvidia … investigates ex-sales chief” rămâne.
+    r"(?<![a-z0-9])(?:former|ex)[\s-]+(?P<z>" + _FIRME_RE + r"(?:\s*(?:,|and|&)\s*" + _FIRME_RE + r")*)"
+    r"(?=(?:'s|’s)?\s+(?:[\w&-]+\s+){0,5}?(?:executives?|execs?|ceo|cfo|cto|coo|cmo|president|vp|director|chief|head|"
+    r"engineers?|employees?|staff(?:ers)?|researchers?|scientists?|managers?|leaders?|officials?|designers?|veterans?|"
+    r"alumni|lawyers?|counsel|board\s+members?)(?![a-z0-9]))",
+    # (rularea 29) rapoartele de piață cu lista firmelor la sfârșit: „… Market Report 2027-2037 Profiles Cloudflare,
+    # Google, IBM & 59 Other Key Players”, „… Market 2026-2031 Featuring Profiles of Microsoft, Google, … & 14 Other Key
+    # Players”, „… Market 2026-2031 Featuring Google, Clarifai, …, NVIDIA & Other Key Players”. („Profiling …” era deja.)
+    r"(?<![a-z0-9])(?:profil(?:ing|es)(?:\s+of)?|featuring(?:\s+profiles\s+of)?)\s+[^!?]{0,250}?(?:other\s+)?"
+    r"key\s+(?:players|companies|vendors)(?![a-z0-9]).*$",
+    # (rularea 29) REIT-ul Apple Hospitality (APLE): „BofA lifts Pebblebrook, Apple Hospitality ratings …”
+    r"(?<![a-z0-9])apple\s+hospitality(?:\s+reit)?(?![a-z0-9])",
 )] + [re.compile(p) for p in (
     # (rularea 08) firmă cu simbol bursier după nume: „TriStar Gold ( CVE : TSG )”, „Tourmaline Oil ( OTCMKTS : TRMLF )”
     r"(?:[A-Z][A-Za-z&.'’-]+\s+){1,3}(?:Gold|Silver|Copper|Oil|Gas|Petroleum)\s*\(\s*(?:[A-Z][A-Z-]*\s*:\s*\$?[A-Z.]{1,8}|"
@@ -318,7 +384,8 @@ def _compileaza(baze: frozenset):
 def zone_excluse(text: str) -> list:
     z = []
     for rx in EXCLUDERI:
-        z.extend(m.span() for m in rx.finditer(text))
+        g = "z" if "z" in rx.groupindex else 0
+        z.extend(m.span(g) for m in rx.finditer(text))
     return z
 
 

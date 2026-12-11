@@ -9,6 +9,7 @@ levier și examenul 2: numai ore încheiate și o descărcare în fiecare oră.
 
 Pe codul vechi pică: descărcarea salva și ora în curs (cu cotația din minutul cererii, pentru totdeauna) și se încerca
 o dată la 6 ore, deci cotația cea mai nouă rămânea cu până la 6–10 ore în urmă."""
+import ast
 import inspect
 import sqlite3
 import tempfile
@@ -21,6 +22,20 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 H = 3600
 HMS = H * 1000
+
+
+def _sursa(modul, *cale):
+    """Sursa unei clase / metode / funcții citită din fișierul de ACUM (ast), nu cu `inspect.getsource`, care ia
+    numerele de linie de la import: un fișier înlocuit în timpul testelor (încărcarea altei sarcini) muta textul extras
+    și testul pica fără motiv (rularea 28 [LAB], 19:20:49 UTC)."""
+    txt = Path(modul.__file__).read_text(encoding="utf-8")
+    noduri, gasit = ast.parse(txt).body, None
+    for nume in cale:
+        gasit = next((n for n in noduri if isinstance(n, (ast.ClassDef, ast.FunctionDef)) and n.name == nume), None)
+        if gasit is None:
+            return ""
+        noduri = gasit.body
+    return ast.get_source_segment(txt, gasit) or ""
 
 
 def ok(m):
@@ -58,7 +73,7 @@ def _motor_fals(st, ex):
 def test_ora_in_curs_nu_se_salveaza():
     from pariuai.engine import Engine
     from pariuai.store import Store
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         st = Store(Path(d) / "m.db")
         acum = time.time()
         ex = _Ex(acum)
@@ -131,7 +146,7 @@ def test_o_descarcare_pe_ora():
 def test_raport_ore_incomplete():
     from pariuai import validare_cotatii as vc
     from pariuai.store import Store
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         st = Store(Path(d) / "m.db")
         st.execute("CREATE TABLE IF NOT EXISTS spread_istoric (symbol TEXT, ts INTEGER, bid REAL, ask REAL, spread REAL, "
                    "PRIMARY KEY (symbol, ts))")
@@ -155,7 +170,7 @@ def test_raport_ore_incomplete():
         assert len(r["ultimele_descarcari"]) == 2
         st.conn.close()
     from pariuai import laborator
-    src = inspect.getsource(laborator.Laborator.step) + inspect.getsource(laborator.Laborator.validare_raport)
+    src = _sursa(laborator, "Laborator", "step") + _sursa(laborator, "Laborator", "validare_raport")
     assert "validare_cotatii.raport(self.store)" in src and '"cotatii": self._cot' in src
     from pariuai import engine
     assert "validare_cotatii.planifica(" in inspect.getsource(engine)

@@ -211,6 +211,12 @@ class NewsBrain:
             self.cititor.inainte = self._citiri_inainte()
         except Exception:
             pass
+        try:  # (rularea 25) căutările Bing/GDELT continuă după repornire cu grupurile căutate cel mai demult
+            inc = self._incercari_inainte()
+            self.bing.inainte = {k: v for k, v in inc.items() if k.startswith("Bing (")}
+            self.gdelt.inainte = {k: v for k, v in inc.items() if k.startswith("GDELT (")}
+        except Exception:
+            pass
         try:
             self._repara_ora_bing()
         except Exception:
@@ -220,6 +226,12 @@ class NewsBrain:
         """(rularea 23) cheie -> ultima citire reușită (ms) din `surse_stiri`, cum a lăsat-o instanța de dinainte."""
         return {str(k): int(t) for k, t in self.store.query(
             "SELECT cheie, ultima_reusita FROM surse_stiri WHERE ultima_reusita IS NOT NULL") if t}
+
+    def _incercari_inainte(self) -> dict:
+        """(rularea 25) cheie -> ultima încercare (secunde) din `surse_stiri`, cum au lăsat-o instanțele de dinainte;
+        rotațiile Bing și GDELT pornesc de la grupurile căutate cel mai demult, nu de la primul grup."""
+        return {str(k): int(t) / 1000.0 for k, t in self.store.query(
+            "SELECT cheie, ultima_incercare FROM surse_stiri WHERE ultima_incercare IS NOT NULL") if t}
 
     def _vazut_inainte(self, nid: str, sursa: str) -> bool:
         """(rularea 23) Titlul a mai fost dat de aceeași sursă înainte (e în `stiri_vazute`)."""

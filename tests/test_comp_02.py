@@ -103,7 +103,7 @@ def amprenta(path, ts):
     return hashlib.sha1(repr(r).encode()).hexdigest(), len(r)
 
 
-with tempfile.TemporaryDirectory() as d:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     db = Path(d) / "m.db"
     # citirea înainte de primul pas: nu creează nimic
     sqlite3.connect(db).close()
@@ -168,7 +168,7 @@ with tempfile.TemporaryDirectory() as d:
     conx = sqlite3.connect(db)
     rng = np.random.default_rng(7)
     # reconstruim aceleași prețuri ca să scriem etichetele târzii
-    with tempfile.TemporaryDirectory() as d2:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d2:
         c2, et = baza(Path(d2) / "x.db", np.random.default_rng(7))
         et(T_ULT + 30 * H)
         rows = c2.execute("SELECT * FROM lab_scenarii").fetchall()

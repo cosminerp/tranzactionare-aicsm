@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tranzacționare AI</title>
+<title>AITrading — Electric Wall TAI</title>
+<link rel="icon" type="image/png" href="/static/ewt-favicon.png">
 <style>
 :root{ /* TEMA-2: luminoasă; folosește NUMAI aceste variabile pentru culori noi */
   --bg:#f2f4f7; --bg2:#f8f9fb; --panel:#ffffff; --panel2:#f5f7fa; --line:#dde2ea; --line2:#c5ccd8;
@@ -20,7 +21,8 @@ a{color:var(--tx);text-decoration:none} a:hover{color:var(--acc)}
 header{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:6px 14px;
   background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;letter-spacing:.2px}
-.logo{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,#1d5fd1,#0a7d48);display:grid;place-items:center;font-size:13px;font-weight:800;color:#ffffff}
+.logo{height:28px;width:auto;display:block;flex:none}
+.brsep{width:1px;height:20px;background:var(--line2);margin:0 2px}
 .pill{padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;border:1px solid var(--line2);color:var(--mut)}
 .pill.sim{color:#1d5fd1;border-color:#b5cbf3;background:#e6effd}
 .pill.real{color:#a3211e;border-color:#e6b3b1;background:#fdecea}
@@ -296,12 +298,12 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
 </head>
 <body>
 <header>
-  <div class="brand"><div class="logo">AI</div>Tranzacționare AI</div>
+  <div class="brand" title="Electric Wall TAI — AITrading"><img class="logo" src="/static/ewt-logo.png" alt="Electric Wall TAI"><span class="brsep"></span>AITrading</div>
   <span id="mod" class="pill sim">simulare</span>
   <span class="hstat"><span id="dot" class="dot"></span><span id="status">—</span></span>
   <span class="hstat" id="etapa"></span>
   <span class="sp"></span>
-  <button class="icon" title="Compania AI: cei 200 de analiști, ce au învățat și ce urmează" onclick="document.getElementById('secAcad').scrollIntoView({behavior:'smooth'})">Compania AI</button>
+  <button class="icon" title="Compania Electric Wall TAI: cei 200 de analiști, ce au învățat și ce urmează" onclick="document.getElementById('secAcad').scrollIntoView({behavior:'smooth'})">Compania</button>
   <button id="btnRearm" class="red" style="display:none" onclick="act('rearmeaza',true)">Rearmează</button>
   <button id="btnRun" class="go">Pornește</button>
   <button class="icon" title="Setări" onclick="openSettings()">⚙ Setări</button>
@@ -341,7 +343,7 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
   </section>
 
   <section class="card" id="secAcad">
-    <h2>Compania AI <span class="mut" title="20 de birouri × 10 roluri de analiză. Fiecare analist scrie prognoza înainte de rezultat, e scorat la maturizare și examinat față de un martor simplu, pe aceleași bare. În umbră: nu trimite ordine și nu atinge contul.">(academia: 20 de birouri × 10 roluri · în umbră · numai din registre)</span> <span id="acInfo" class="mut"></span> <span id="acVer" class="acver" title="Controlul panoului: fiecare cifră de mai jos, renumărată direct din registrele acad_* pe alt drum (DB), comparată cu răspunsul API și cu ce scrie în pagină (UI), pe același as_of. Clic = detalii." onclick="acVerT()"></span></h2>
+    <h2>Electric Wall TAI <span class="mut" title="20 de birouri × 10 roluri de analiză. Fiecare analist scrie prognoza înainte de rezultat, e scorat la maturizare și examinat față de un martor simplu, pe aceleași bare. În umbră: nu trimite ordine și nu atinge contul.">(academia: 20 de birouri × 10 roluri · în umbră · numai din registre)</span> <span id="acInfo" class="mut"></span> <span id="acVer" class="acver" title="Controlul panoului: fiecare cifră de mai jos, renumărată direct din registrele acad_* pe alt drum (DB), comparată cu răspunsul API și cu ce scrie în pagină (UI), pe același as_of. Clic = detalii." onclick="acVerT()"></span></h2>
     <div id="acVerD" style="display:none"></div>
     <div id="acK" class="rtk"></div>
     <h2 class="cph">Ultima decizie a biroului <span id="acDcH" class="mut"></span></h2>

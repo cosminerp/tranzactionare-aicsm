@@ -2,7 +2,8 @@
 
 1. `tranzactii_azi`: tranzacțiile din ultimele 24 h (intrate, ieșite sau încă deschise), inclusiv cele de „învățare”
    (`why` începe cu „[învățare]”, engine._intrare_invatare), cu motivul fiecăreia. Pe fiecare: semnalul fiecărei voci la
-   intrare (rândul din `jurnal_ai` al barei pe care s-a decis; fără el, numerele din `why`) și, după închidere, ce a
+   intrare (rândul din `jurnal_ai` al barei pe care s-a decis = intrare − 1 bară, fiindcă rândul barei intrării se scrie
+   după ea; fără el, numerele din `why`; `control_intrari` le compară cu motivul) și, după închidere, ce a
    mers și ce nu, voce cu voce: o voce a nimerit dacă semnul ei = direcția pieței între intrare și ieșire. Pozițiile
    încă deschise primesc un verdict provizoriu, pe prețul de acum. Lângă: mișcarea BTC în aceeași perioadă (factorul
    comun) și știrile pieței din jurul tranzacției.
@@ -65,14 +66,17 @@ def _verdict(semnal, miscare):
     return "corect" if np.sign(semnal) == np.sign(miscare) else "gresit"
 
 
-def _voci_la_intrare(store, sym: str, entry_ts: int, why: str):
-    """Semnalele vocilor pe bara pe care s-a decis intrarea: rândul `jurnal_ai` cel mai recent de dinaintea intrării
-    (cel mult 3 h înainte); fără el, numerele scrise în motiv („trend -0.18, …”)."""
+def _voci_la_intrare(store, sym: str, entry_ts: int, why: str, bar_ms: int = H):
+    """Semnalele vocilor pe bara pe care s-a decis intrarea; fără rândul ei, numerele scrise în motiv („trend -0.18, …”).
+    Rândul `jurnal_ai` al barei X se scrie la decizia de după închiderea ei (X + 1 bară): la intrare se vedea cel mult
+    bara „intrare − 1 bară” (cel mult 3 h înainte). Un rând cu ts în (intrare − 1 bară, intrare] a fost scris DUPĂ
+    intrare: informație din viitor, deci nu se folosește (aceeași regulă ca radar_pozitii și brain.explica_tranzactii)."""
     voci = _voci()
+    hi = int(entry_ts) - int(bar_ms)
     try:
         cols = ", ".join(voci)
         r = store.query(f"SELECT ts, semnal, {cols} FROM jurnal_ai WHERE symbol=? AND ts<=? AND ts>=? "
-                        "ORDER BY ts DESC LIMIT 1", (sym, int(entry_ts), int(entry_ts) - 3 * H))
+                        "ORDER BY ts DESC LIMIT 1", (sym, hi, hi - 3 * H))
     except Exception:
         r = []
     if r:
@@ -81,6 +85,63 @@ def _voci_la_intrare(store, sym: str, entry_ts: int, why: str):
     got = {k: float(x) for k, x in RE_VOCE.findall(why or "")}
     m = re.search(r"semnal AI ([+-]?\d+(?:\.\d+)?)", why or "")
     return {v: got.get(v) for v in voci}, (float(m.group(1)) if m else None), "motiv", None
+
+
+TOL_CONTROL = 0.011       # numerele din motiv au 2 zecimale
+
+
+def control_intrari(store, mod: str = "simulare", now_ms: int = None, bar_ms: int = H) -> dict:
+    """Controlul vocilor la intrare, pe TOATE tranzacțiile modului intrate până la now_ms: bara aleasă (intrare − 1
+    bară) trebuie să dea aceleași numere pe care motorul le-a scris în motiv la intrare (vocile „trend -0.18, …” și
+    „semnal AI x”). Numără și rândurile scrise după intrare, pe care regula veche le-ar fi luat (excluse acum).
+    Diferențele rămase vin din intrările din mijlocul barei (calea rapidă a știrilor recalculează semnalul fără să
+    scrie rând nou) și din vocile sub 0,05, pe care jurnalul nu le scrie: acolo panoul arată numerele din motiv."""
+    now_ms = int(now_ms if now_ms is not None else time.time() * 1000)
+    voci = _voci()
+    out = {"regula": "bara deciziei = ultimul rând jurnal_ai cu ts ≤ intrare − 1 bară (cel mult 3 h înainte)",
+           "tranzactii": 0, "cu_rand": 0, "din_motiv": 0, "dupa_intrare_excluse": 0,
+           "voci_n": 0, "voci_egale": 0, "semnal_n": 0, "semnal_egal": 0, "abateri": []}
+    try:
+        rows = store.query("SELECT id, symbol, entry_ts, why FROM trades WHERE mode=? AND entry_ts <= ? "
+                           "ORDER BY entry_ts", (mod, now_ms))
+    except Exception:
+        return out
+    cols = ", ".join(voci)
+    for tid, sym, e_ts, why in rows:
+        e_ts = int(e_ts)
+        out["tranzactii"] += 1
+        vs, sem, sursa, bara = _voci_la_intrare(store, sym, e_ts, why, bar_ms)
+        try:   # un rând scris după intrare (bara intrării), pe care „ultimul rând ≤ intrare” l-ar fi luat
+            out["dupa_intrare_excluse"] += bool(store.query(
+                "SELECT 1 FROM jurnal_ai WHERE symbol=? AND ts>? AND ts<=? LIMIT 1", (sym, e_ts - int(bar_ms), e_ts)))
+        except Exception:
+            pass
+        if sursa != "jurnal_ai":
+            out["din_motiv"] += 1
+            continue
+        out["cu_rand"] += 1
+        scrise = {k: float(x) for k, x in RE_VOCE.findall(why or "")}
+        m = re.search(r"semnal AI ([+-]?\d+(?:\.\d+)?)", why or "")
+        dif = []
+        for k, x in scrise.items():
+            out["voci_n"] += 1
+            y = vs.get(k)
+            if y is not None and abs(y - x) <= TOL_CONTROL:
+                out["voci_egale"] += 1
+            else:
+                dif.append(f"{k} {x:+.2f} → {'—' if y is None else f'{y:+.2f}'}")
+        if m:
+            out["semnal_n"] += 1
+            x = float(m.group(1))
+            if sem is not None and abs(sem - x) <= TOL_CONTROL:
+                out["semnal_egal"] += 1
+            else:
+                dif.append(f"semnal AI {x:+.2f} → {'—' if sem is None else f'{sem:+.2f}'}")
+        if dif and len(out["abateri"]) < 30:
+            out["abateri"].append({"id": int(tid), "simbol": sym, "intrare_ts": e_ts, "bara": bara,
+                                   "mijlocul_barei": bool(e_ts % int(bar_ms) > 300_000),
+                                   "dif": dif[:6]})
+    return out
 
 
 def _lumanare_la(store, sym: str, t_ms: int):
@@ -139,7 +200,7 @@ def _concluzie(r: dict) -> str:
 
 
 def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: dict = None,
-                   ore: int = 24, minim: int = MIN_RANDURI, setari: dict = None) -> dict:
+                   ore: int = 24, minim: int = MIN_RANDURI, setari: dict = None, bar_ms: int = H) -> dict:
     """Tranzacțiile din ultimele `ore` (intrate, ieșite sau deschise) + cele mai recente de dinainte până la `minim`
     rânduri (marcate „vechi”). Fiecare cu motivul, rezultatul, verdictul vocilor și mărimea (levierul efectiv și de ce,
     rezultatul în R; radar_marime, M12). `setari`: riscul pe tranzacție și levierul global ale lui Cosmin (doar citite)."""
@@ -175,7 +236,7 @@ def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: di
             px = float(r.exit) if _ok(r.exit) else None
             t1 = int(r.exit_ts)
         mis = (px / intr - 1.0) if (px and intr) else None
-        vs, semnal_ai, sursa, bara = _voci_la_intrare(store, sym, e_ts, r.why)
+        vs, semnal_ai, sursa, bara = _voci_la_intrare(store, sym, e_ts, r.why, bar_ms)
         lista = []
         for v in voci:
             s = vs.get(v)
@@ -208,7 +269,8 @@ def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: di
               "stiri_n": n_st, "stiri": st}
         rr["concluzie"] = _concluzie({**rr, "miscare_pct": rr["miscare_pct"]})
         randuri.append(rr)
-    out = {"acum": now_ms, "ore": ore, "randuri": randuri, "rezumat": _rezumat(randuri, ore)}
+    out = {"acum": now_ms, "ore": ore, "randuri": randuri, "rezumat": _rezumat(randuri, ore),
+           "control": control_intrari(store, mod, now_ms, bar_ms)}
     _marime(store, mod, now_ms, setari, out)
     return out
 

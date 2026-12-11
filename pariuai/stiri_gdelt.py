@@ -117,14 +117,40 @@ class Rotatie:
         self.ultima = 0.0
         self._baze = None
         self.grupuri = []
+        self._chei = []
+        # (rularea 25) cheie -> ultima încercare (s) a instanțelor de dinainte, din `surse_stiri` (o pune NewsBrain)
+        self.inainte = {}
+        self._pornit = False
+
+    def _pozitia_de_start(self) -> int:
+        """(rularea 25) Poziția rotației la prima cerere după pornire: grupul căutat cel mai demult de instanțele de
+        dinainte (niciodată = primul), ca rotația să continue după o repornire (până acum pornea de la primul grup: pe
+        10.12, 3 din 20 de grupuri GDELT nu fuseseră căutate niciodată, iar fereastra căutării e de 2 h). Fără istoric,
+        poziția rămâne `i`."""
+        n = len(self.grupuri)
+        best, best_u = self.i % n, None
+        for d in range(n):
+            j = (self.i + d) % n
+            u = self.inainte.get(self._chei[j])
+            u = float("-inf") if u is None else float(u)
+            if best_u is None or u < best_u:
+                best, best_u = j, u
+        return best
 
     def surse(self, baze, ocupat: bool = False, now: float = None) -> list:
         now = time.time() if now is None else now
         b = frozenset(str(x).upper() for x in baze)
         if b != self._baze:
             self._baze, self.grupuri = b, grupuri(b)
+            self._chei = [cheie(url_grup(g[1])) for g in self.grupuri]
         if not self.grupuri or ocupat or now - self.ultima < self.pas_s:
             return []
+        if len(self._chei) != len(self.grupuri):
+            self._chei = [cheie(url_grup(g[1])) for g in self.grupuri]
+        if not self._pornit:  # (rularea 25) prima cerere după pornire: continuă rotația de dinainte
+            self._pornit = True
+            if self.inainte:
+                self.i = self._pozitia_de_start()
         g = self.grupuri[self.i % len(self.grupuri)]
         self.i += 1
         self.ultima = now

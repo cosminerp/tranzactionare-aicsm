@@ -107,7 +107,7 @@ def test_d2_relative_selection():
     lab, st = new_lab("d2", cd[cd["ts"] < T_END])
     step(lab, st, cd, T_END, s, rang=RANG_AI)
     exp = {r[0]: (r[1], r[2]) for r in st.query("SELECT id, sursa, params FROM lab_strategii WHERE sursa LIKE 'experiment%'")}
-    assert len(exp) == len(labmod.EXPERIMENTE) == 30, sorted(exp)  # [LAB] 03: +2 D4; 04: +2 D5; 05: +2 D10; 06: +3 D3; 09: +5 U3; 14: +4 M8; 18: +3 M12
+    assert len(exp) == len(labmod.EXPERIMENTE) == 33, sorted(exp)  # [LAB] 03: +2 D4; 04: +2 D5; 05: +2 D10; 06: +3 D3; 09: +5 U3; 14: +4 M8; 18: +3 M12; 24: +3 U3 învățare
     assert sum(v[0] == "experiment D1" for v in exp.values()) == 4 and sum(v[0] == "experiment D2" for v in exp.values()) == 5
     ok("brațe pornite odată, fiecare cu cont propriu de 10.000 USD: D1 (4 celule, cu control înghețat), D2 (5), D4 (2)")
     pos = {k: v["side"] for k, v in lab.state["exp_d2_b04_rez"]["pos"].items()}

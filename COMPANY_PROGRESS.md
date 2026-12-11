@@ -241,3 +241,39 @@ proprie / numai știri, placebo, conturile-umbră cu și fără informație (U1�
   ore (maxim 1,16%/h); abatere medie 0,0004%/h. NATGAS și ZIG ating exact ±0,50%/h, GBP ±0,10%/h, ETH coincide. Contracte liniare,
   mărime 1. Concluzie: ratele mari sunt reale, nu o eroare de unitate; dacă se pot încasa la mărimea noastră rămâne nedovedit.
 Neverificat încă: tabelul înainte / după (cere 24 h), PyTorch / CUDA pe placă (cere spațiu pe disc), Kronos, restul §2–§5.
+
+
+## 11.12.2026 — proiectul se numește AITrading, compania Electric Wall TAI; mutat pe D
+
+Decizia lui Cosmin (11.12, 00:12–00:17): proiectul se numește **AITrading**, compania din aplicație **Electric Wall TAI**.
+Mutarea pe D, cerută de Cosmin („mută totul pe D și continuați totul acolo”), făcută la 01:14 (ora României):
+- copiat în `D:\AITrading` (1.892 de fișiere, 567 MB; `memorie.db` identic la octet: 311.930.880); mediul Python refăcut pe D;
+- aplicația veche oprită înainte de copiere (2 procese, portul 8765 liber), pornită de pe D la 01:14:53;
+- pornirea cu Windows mutată pe D (`AITrading.bat` în Startup; cea veche păstrată în `_mutare\`);
+- fișierele temporare și cache-ul de instalare stau acum pe D (`_temp`, `_pipcache`);
+- `C:\Users\User\Downloads\PariuAI\PariuAI` rămâne neatins, ca rezervă (`Porneste.bat` redenumit, ca să nu pornească din greșeală;
+  întoarcerea e descrisă în `MUTAT_PE_D.txt`). Jurnalul mutării: `_mutare\mutare.log`.
+Verificat în aplicație după mutare: interpretorul `D:\AITrading\.venv\Scripts\python.exe`; disc liber 234,8 GB (rezerva de 20 GB
+e îndeplinită); capital 9.724,65 USD, puntea reconciliată la cent, 5 poziții deschise; conturile firmei și „Cine urmează?” continuă.
+Cele cinci sesiuni orare au fost puse pe pauză pe durata mutării, apoi repornite pe `D:\AITrading` cu numele AITrading.
+Logo: cel dat de Cosmin (11.12, 04:25) — `brand\electric-wall-tai-logo.png` (transparent), `-logo-alb.png`, `-simbol.png`; în antetul aplicației `pariuai\static\ewt-logo.png` + `ewt-favicon.png`. Fișierele `brand\*.svg` sunt o schiță anterioară, înlocuită.
+Blocajul de disc din mandatul 06 / 07 e ridicat: MiniLM, Kronos (mediu separat) și Qwen se pot descărca acum pe D.
+
+
+## 11.12.2026 04:00–05:05 — o rulare la 4 ore, evaluare pe trei criterii, incidentul TEMP, logo-ul
+
+**Cerut de Cosmin (04:01):** fiecare sarcină programată evaluează rularea precedentă din punctul de vedere al sarcinii, al execuției
+și al concordanței cu direcția nouă (ce n-a fost făcut din mandatele 05–08, motivul mutării pe D); sarcinile lucrează o dată la 4 ore.
+Făcut: cele cinci sarcini rulează acum la 4 ore, decalate (ora României): AI 00:11 / 04:11 / …, Știri 00:59 / 04:59 / …,
+Radar 01:47 / 05:47 / …, Contabilitate 02:35 / 06:35 / …, Laborator 03:23 / 07:23 / …. Fiecare are acum punctele ei din
+mandatele 05–08 înaintea listei vechi, marchează „ÎN LUCRU” punctul ales și scrie la final un rând în `EVALUARE_SARCINI.md`
+(Sarcina | Execuția | Concordanța cu direcția nouă | Rămâne deschis), cu aceleași trei verdicte în mesajul de pe telefon.
+
+**Incident (03:23–04:40), cauză și reparație:** după mutare, `Porneste.bat` punea folderul temporar ÎN proiect (`D:\AITrading\_temp`).
+`test_v18.py` copiază tot proiectul în folderul temporar → copia se copia pe sine → `RecursionError` → supraveghetorul a respins
+actualizarea `b6b8574bb71f` (03:23) și ar fi respins orice actualizare. Reparat: temporarul și cache-ul de instalare stau în
+`D:\AITrading_lucru\` (în afara proiectului; folderele vechi mutate acolo, nimic șters), aplicația repornită cu
+`_mutare\Reporneste.bat` la 04:40. Pe Windows, `python.exe` din `.venv` pornește interpretorul de bază, deci procesele aplicației
+se recunosc după linia de comandă, nu după executabil (prima încercare de repornire, 04:36, a lăsat vechea aplicație pe port).
+Verificat: actualizarea următoare (`7def5a108db9`, logo-ul) a trecut TOATE testele pe Windows și e instalată la 04:59.
+Pierdut: modificarea de antet de la 03:2x (înlocuită oricum de logo-ul lui Cosmin). Aplicația a stat oprită ~4 minute (04:36–04:40).

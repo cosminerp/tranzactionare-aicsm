@@ -23,6 +23,11 @@ CLASA_COD = {"crypto": 0, "actiuni": 1, "traditional": 2}
 # pe mijloc): IC pe mijloc egal (+0,002 → +0,003, media celor 5 experți), Q5 − Q1 pe mijloc −18,9 → −11,0 pb (5/5 mai
 # bine), iar partea din salt dispare din etichetă. Purjarea la antrenare ține cont de bara în plus (brain.purjare_ms).
 INTARZIERE_ETICHETA = 1
+# piață „fără volum” pentru studiu și laborator (piete_inactive): spread cotat ≥ 5% și volum 24 h < 250.000 USD
+# (pragul de volum al intrărilor de învățare U1). Lista o folosesc doar studiul, laboratorul și eligibilitatea U1
+# (care cere oricum spread < 1%); deciziile contului peste prag nu o citesc.
+SPREAD_INACTIV = 0.05
+VOL_ACTIV_USD = 250_000.0
 
 
 def _wide_features(W: dict) -> dict:
@@ -180,6 +185,17 @@ def piete_inactive(candles: pd.DataFrame, tickers: dict | None = None, newest: i
         v = (t or {}).get("vol24")
         if v is not None and np.isfinite(float(v)) and float(v) <= 0:
             out.add(sym)
+            continue
+        # [AI] rularea 41: cotație inutilizabilă pe o piață fără volum (CHF: spread 10–17%, 0–652 USD pe 24 h; GBP: 7–9%,
+        # 13–267 USD). Lumânările lor au totuși 2 prețuri și câteva contracte pe zi, deci regulile de mai jos nu le prind.
+        # Pe 72 h (10.12): 36 din 759 de poziții de studiu, −1.576 pb fiecare, numai din spread.
+        sp = (t or {}).get("spread")
+        try:
+            if sp is not None and np.isfinite(float(sp)) and float(sp) >= SPREAD_INACTIV and \
+                    (v is None or not np.isfinite(float(v)) or float(v) < VOL_ACTIV_USD):
+                out.add(sym)
+        except (TypeError, ValueError):
+            pass
     if candles is None or len(candles) == 0:
         return out
     newest = int(candles["ts"].max()) if newest is None else int(newest)

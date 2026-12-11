@@ -145,6 +145,12 @@ def test_repornire():
     for s in list(b.tickers):
         b.tickers[s]["funding"] = 0.001
     cash0 = b.paper.cash
+    # [CONT] r24: fundingul se citește din registru; numerarul poate scădea doar cu comisioanele intrărilor noi ale barei
+    # (piețele sintetice sunt ancorate la ora de acum, deci la unele ore b.on_bar deschide o poziție nouă: C9 la 22 UTC)
+    _reg = "SELECT COUNT(*), COALESCE(SUM(CASE WHEN tip LIKE '%comision%' THEN suma_usd ELSE 0 END), 0) FROM jurnal_contabil " \
+           "WHERE tip IN ('finantare', 'acoperire_finantare', 'comision_intrare', 'acoperire_comision') AND tip LIKE ?"
+    fin0 = b.store.query(_reg, ("%finantare",))[0][0]
+    com0 = b.store.query(_reg, ("%comision%",))[0][1]
     b.on_bar()
     n2 = b.store.query("SELECT COUNT(*) FROM predictions")[0][0]
     dub = b.store.query("SELECT COUNT(*) FROM (SELECT ts, symbol, voice, COUNT(*) n FROM predictions "
@@ -152,7 +158,11 @@ def test_repornire():
     assert int(b.last_bar_ts) == bara, (b.last_bar_ts, bara)
     assert n2 == n1 and dub == 0, f"repornirea a dublat bara: {n1} -> {n2} rânduri, {dub} dubluri"
     assert sym in b.paper.positions, "poziția de test a fost închisă"
-    assert b.paper.cash == cash0, f"funding plătit a doua oară pentru aceeași bară: {cash0} -> {b.paper.cash}"
+    fin1 = b.store.query(_reg, ("%finantare",))[0][0]
+    com1 = b.store.query(_reg, ("%comision%",))[0][1]
+    assert fin1 == fin0, f"funding plătit a doua oară pentru aceeași bară: {fin0} -> {fin1} rânduri de finanțare"
+    assert abs(float(b.paper.cash) - float(cash0) - (com1 - com0)) < 1e-9, \
+        f"numerarul s-a schimbat altfel decât prin comisioanele intrărilor noi: {cash0} -> {b.paper.cash} (comisioane {com1 - com0:+.6f})"
     assert b.lab.last_bar == bara, "laboratorul a pierdut bara de după repornire"
     # bara următoare se procesează normal: predicții noi și funding plătit o dată
     ex.advance(1); b.tick()

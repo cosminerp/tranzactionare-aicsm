@@ -11,6 +11,7 @@ zilnică și semnătura raportului (append-only, verificabilă).
 
 Pe codul vechi pică: modulul `pariuai.validare_companie` nu există (compania se compara doar în total, cu un aleator fără
 seed comun, fără martor simplu pe birou, fără registrul încercărilor și fără semnătură)."""
+import ast
 import inspect
 import json
 import sqlite3
@@ -32,6 +33,20 @@ UNIV = ["BTC/USD:USD", "ETH/USD:USD", "SOL/USD:USD", "XRP/USD:USD", "BNB/USD:USD
         "TRX/USD:USD"]                                         # biroul C01, 8 instrumente
 MIC = ["XAU/USD:USD", "XAG/USD:USD"]                           # biroul R01 cu 2 instrumente: fără alegere
 SP = 0.002
+
+
+def _sursa(modul, *cale):
+    """Sursa unei clase / metode / funcții citită din fișierul de ACUM (ast), nu cu `inspect.getsource`, care ia
+    numerele de linie de la import: un fișier înlocuit în timpul testelor (încărcarea altei sarcini) muta textul extras
+    și testul pica fără motiv (rularea 28 [LAB], 19:20:49 UTC)."""
+    txt = Path(modul.__file__).read_text(encoding="utf-8")
+    noduri, gasit = ast.parse(txt).body, None
+    for nume in cale:
+        gasit = next((n for n in noduri if isinstance(n, (ast.ClassDef, ast.FunctionDef)) and n.name == nume), None)
+        if gasit is None:
+            return ""
+        noduri = gasit.body
+    return ast.get_source_segment(txt, gasit) or ""
 
 
 def ok(m):
@@ -88,7 +103,8 @@ def _inc(ev, model, desk):
 
 
 def test_reguli_inghetate_si_identitatea():
-    assert K.VERSIUNE == "k3-1" and K.AMPRENTA == "edc3f8f59360", K.AMPRENTA
+    # k3-1 rămâne înghețat (fotografiile vechi sunt pe el); versiunea curentă e k3-2 (test_lab_21)
+    assert K.REGULI_K3_1["versiune"] == "k3-1" and K.AMPRENTA_K3_1 == "edc3f8f59360", K.AMPRENTA_K3_1
     a = K.identitate("specialist-ridge-v1", "C01", 6)
     b = K.identitate("specialist-ridge-v1", "C01", 6)
     c = K.identitate("specialist-v2-h6", "C01", 6)
@@ -96,15 +112,15 @@ def test_reguli_inghetate_si_identitatea():
     assert a["cod_sha"] != c["cod_sha"], "fiecare model are codul lui în amprentă"
     hp = json.loads(a["hiperparametri"])
     assert hp["TOP"] == 2 and hp["orizont_h"] == 6 and "walk-forward" in hp["antrenare"]
-    ok(f"regulile k3-1 sunt înghețate (amprenta {K.AMPRENTA}); identitatea încercării = model × birou × orizont × cod × configurație")
+    ok(f"regulile k3-1 sunt înghețate (amprenta {K.AMPRENTA_K3_1}); identitatea încercării = model × birou × orizont × cod × configurație")
 
 
 def test_campion_candidat_martori_holm():
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         con = construieste(Path(d) / "c.db")
         acum = T0 + 17 * ZI
-        ev = K.evalueaza(con, acum)
-        ev2 = K.evalueaza(con, acum)
+        ev = K.evalueaza(con, acum, "k3-1")
+        ev2 = K.evalueaza(con, acum, "k3-1")
         assert json.dumps(ev, sort_keys=True, default=str) == json.dumps(ev2, sort_keys=True, default=str), "reproductibil"
         camp, cand = _inc(ev, "specialist-ridge-v1", "C01"), _inc(ev, "specialist-v2-h6", "C01")
         mc, md = camp["metrici"], cand["metrici"]
@@ -131,7 +147,7 @@ def test_campion_candidat_martori_holm():
         assert r01["metrici"]["aleator"].get("nu_se_aplica") and r01["metrici"]["simplu"].get("nu_se_aplica")
         assert "fără comparația" not in r01["motiv"]
         # fără viitor: la 10 zile, numai barele maturizate intră, iar verdictul e „insuficient”
-        ev10 = K.evalueaza(con, T0 + 10 * ZI)
+        ev10 = K.evalueaza(con, T0 + 10 * ZI, "k3-1")
         c10 = _inc(ev10, "specialist-ridge-v1", "C01")
         assert c10["metrici"]["pana_la"] + 6 * H <= T0 + 10 * ZI and c10["verdict"] == "insuficient", c10["motiv"]
         assert c10["motiv"].startswith("10/14") or c10["motiv"].startswith("9/14"), c10["motiv"]
@@ -141,7 +157,7 @@ def test_campion_candidat_martori_holm():
 
 
 def test_registru_si_semnatura():
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         con = construieste(Path(d) / "c.db")
         acum = T0 + 17 * ZI
         K._CACHE.clear()
@@ -190,7 +206,7 @@ def test_registru_si_semnatura():
 def test_laboratorul_il_ruleaza():
     from pariuai import laborator
     from pariuai.store import Store
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         cale = Path(d) / "lab.db"
         construieste(cale).close()
         st = Store(cale)
@@ -201,10 +217,10 @@ def test_laboratorul_il_ruleaza():
         lab.store, lab._erori, lab._k3 = st, set(), {}
         K._CACHE.clear()
         laborator.Laborator._k3_pas(lab, T0 + 17 * ZI)
-        assert lab._k3.get("versiune") == "k3-1" and lab._k3.get("incercari") == 3, lab._k3
+        assert lab._k3.get("versiune") == K.VERSIUNE and lab._k3.get("incercari") == 3, lab._k3
         assert lab._k3["campion"]["birouri"] == 2 and lab._k3["birouri_cu_martori"] == 1, lab._k3
         assert st.query("SELECT COUNT(*) FROM comp_audit")[0][0] == 1
-        src = inspect.getsource(laborator.Laborator.step) + inspect.getsource(laborator.Laborator.validare_raport)
+        src = _sursa(laborator, "Laborator", "step") + _sursa(laborator, "Laborator", "validare_raport")
         assert "self._k3_pas(ts)" in src and '"k3": self._k3' in src
         st.conn.close()
     ok("laboratorul rulează K3 la fiecare bară și îl pune în raportul validării (laborator.validare.k3)")

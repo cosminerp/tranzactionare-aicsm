@@ -101,7 +101,9 @@ def test_bratele_u3():
     lab, st = _lab("a", 40)
     s = config.load()
     _pas(lab, st, 0, s)
-    ex = {r[0]: (r[1], r[2]) for r in st.query("SELECT id, sursa, params FROM lab_strategii WHERE id LIKE 'exp_u3%'")}
+    # [LAB] rularea 24: brațele intrării de învățare (exp_u3_inv_*) au testul lor (test_lab_22)
+    ex = {r[0]: (r[1], r[2]) for r in st.query("SELECT id, sursa, params FROM lab_strategii WHERE id LIKE 'exp_u3%' "
+                                               "AND id NOT LIKE 'exp_u3_inv%'")}
     assert set(ex) == {"exp_u3_activ5", "exp_u3_u1", "exp_u3_prag018", "exp_u3_top2", "exp_u3_aleator2"}, ex
     assert all(v[0] == "experiment U3" for v in ex.values()), ex
     p = {k: __import__("json").loads(v[1]) for k, v in ex.items()}

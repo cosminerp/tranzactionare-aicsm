@@ -16,7 +16,17 @@ Pe fiecare birou, pentru fiecare model și orizont, pe fiecare bară în care mo
 Diferențele se fac pe zile (media barelor zilei), cu bootstrap staționar pe blocuri de zile (lungimea medie 5) și Holm pe
 TOATE încercările din registru, separat pe fiecare comparație. Sub 14 zile verdictul e „insuficient”.
 Fără viitor: o bară intră numai cu eticheta sosită; universul e cel de la T (manifestul; pentru barele de dinainte de
-manifest, reconstituit din fotografia deciziei și cotația M3 a barei, marcat „reconstituit”)."""
+manifest, reconstituit din fotografia deciziei și cotația M3 a barei, marcat „reconstituit”).
+
+k3-2 (rularea 23 [LAB], K3 partea 2) — fereastra sigilată a fiecărei încercări: dezvoltarea = zilele încheiate ale
+încercării (cel puțin 14; cifrele, p-urile Holm și verdictul se calculează NUMAI pe ele). La prima trecere a TUTUROR
+comparațiilor, dezvoltarea se îngheață (`comp_trial_dezvoltare`, o singură dată), iar următoarele 7 zile cu etichete devin
+fereastra sigilată: nicio cifră din ea până nu s-a maturizat; atunci e consultată o singură dată (`comp_trial_sigiliu`,
+INSERT OR IGNORE: a doua rulare citește rezultatul scris) și confirmă semnul pe date nefolosite: net > 0, peste aleator,
+peste simplu și, la candidații de 6 h, peste campion. Zilele de după sunt numai monitorizare (fără verdict). O
+dezvoltare care nu trece crește zi de zi (mai multă putere statistică); trecerile din noroc ale privirilor repetate le
+oprește sigiliul. Regulile k3-1 rămân înghețate (`REGULI_K3_1`), iar
+fotografiile vechi rămân pe versiunea lor."""
 from __future__ import annotations
 
 import hashlib
@@ -33,14 +43,14 @@ from .validare_examen import _df, _exec, _f, _many, bootstrap_zile, holm
 
 H = 3_600_000
 ZI = 24 * H
-VERSIUNE = "k3-1"
+VERSIUNE = "k3-2"
 SEED = 20261213
 CAMPION = (_desks.MODEL_ID, 6)
 COST_FIX_PB = 16.0
 
 # Regulile, înghețate ÎNAINTEA primei evaluări; amprenta e verificată de test (o schimbare cere versiune nouă: k3-2 …)
-REGULI_K3 = {
-    "versiune": VERSIUNE,
+REGULI_K3_1 = {
+    "versiune": "k3-1",
     "unitatea": "birou × model × orizont; pe bară, media netă a ideilor modelului cu etichetă (toate ideile)",
     "etichete": "lab_scenarii: net pe mijloc după costuri, la orizontul ideii",
     "campion": "specialist-ridge-v1, 6 h, pe fiecare birou",
@@ -60,7 +70,29 @@ REGULI_K3 = {
     "campion_cu_avantaj": "față de aleator, de simplu și de cash: toate cu p Holm < alfa",
     "promovabil_pe_birou": "candidat: față de campion, de aleator, de simplu și de cash, toate cu p Holm < alfa",
 }
+AMPRENTA_K3_1 = hashlib.sha1(json.dumps(REGULI_K3_1, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+
+# k3-2: aceleași martori și aceeași statistică, plus fereastra sigilată a fiecărei încercări (înghețate înaintea primei
+# ferestre maturizate: azi cea mai veche încercare are 4 din cele 14 zile de dezvoltare)
+REGULI_K3 = {
+    **{k: v for k, v in REGULI_K3_1.items() if k not in ("campion_cu_avantaj", "promovabil_pe_birou")},
+    "versiune": VERSIUNE,
+    "zile_minime": 14,
+    "zile_sigilate": 7,
+    "zi_incheiata": "zi UTC cu bare etichetate, urmată de o zi cu etichete sau trecută de h + 30 h (etichetele sosesc în ordine)",
+    "dezvoltare": "toate zilele încheiate ale încercării (cel puțin 14), până la prima trecere a tuturor comparațiilor; "
+                  "la prima trecere fereastra se îngheață (comp_trial_dezvoltare, o singură dată)",
+    "fereastra_sigilata": "următoarele 7 zile cu etichete de după dezvoltarea înghețată; nicio cifră din ele înainte de consultare",
+    "maturizare_sigiliu_h": "h + 30 (sau etichete într-o zi de după fereastra sigilată)",
+    "campion_cu_avantaj": "dezvoltarea: față de aleator, de simplu și de cash, toate cu p Holm < alfa; sigiliul confirmă: "
+                          "net > 0, Δ față de aleator > 0 și față de simplu > 0",
+    "promovabil_pe_birou": "candidat: dezvoltarea față de campion, de aleator, de simplu și de cash, toate cu p Holm < alfa; "
+                           "sigiliul confirmă: net > 0 și Δ > 0 față de fiecare comparație aplicabilă",
+    "sigiliu": "consultat o singură dată (INSERT OR IGNORE), numai după ce dezvoltarea trece toate comparațiile",
+    "dupa_sigiliu": "numai monitorizare, fără verdict",
+}
 AMPRENTA = hashlib.sha1(json.dumps(REGULI_K3, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:12]
+_REGULI = {"k3-1": (REGULI_K3_1, AMPRENTA_K3_1), VERSIUNE: (REGULI_K3, AMPRENTA)}
 COMPARATII = ("aleator", "simplu", "cash", "campion")
 
 SCHEMA = (
@@ -72,6 +104,10 @@ SCHEMA = (
     "PRIMARY KEY (trial_id, zi))",
     "CREATE TABLE IF NOT EXISTS comp_audit (zi TEXT PRIMARY KEY, calculat_la INTEGER, reguli TEXT, cod_sha TEXT, "
     "date_sha TEXT, raport_sha TEXT, n_incercari INTEGER, rezumat TEXT)",
+    "CREATE TABLE IF NOT EXISTS comp_trial_dezvoltare (trial_id TEXT PRIMARY KEY, versiune TEXT, reguli TEXT, "
+    "trecut_la INTEGER, de_la INTEGER, pana_la INTEGER, zile INTEGER, bare INTEGER, rezultat TEXT)",
+    "CREATE TABLE IF NOT EXISTS comp_trial_sigiliu (trial_id TEXT PRIMARY KEY, versiune TEXT, reguli TEXT, "
+    "consultat_la INTEGER, de_la INTEGER, pana_la INTEGER, zile INTEGER, bare INTEGER, verdict TEXT, rezultat TEXT)",
 )
 
 _V1 = ("_x", "_fit", "Specialisti", "propune")
@@ -315,17 +351,78 @@ def _metrici(rows: list, camp: dict | None, seed: int) -> dict:
     return m
 
 
-def evalueaza(src, acum: int | None = None) -> dict:
-    """Toate încercările (model × birou × orizont) cu cifrele lor, p-urile Holm pe tot registrul și verdictele."""
+def _ferestre(rows: list, acum: int, h: int, pana_la: int | None = None) -> tuple:
+    """(dezvoltarea, fereastra sigilată, toate zilele) ale încercării, în zile UTC. Fără dezvoltare înghețată: toate
+    zilele încheiate, fără sigiliu. Cu dezvoltarea înghețată la `pana_la`: zilele dinainte și următoarele 7 zile."""
+    z = np.sort(np.unique(np.array([r["ts"] for r in rows], np.int64) // ZI))
+    if pana_la is None:
+        dev = {int(d) for d in z if (z > d).any() or int(acum) >= (int(d) + 1) * ZI + (int(h) + 30) * H}
+        return dev, set(), z
+    e = int(pana_la) // ZI
+    return {int(d) for d in z if d < e}, {int(d) for d in z[z >= e][:int(REGULI_K3["zile_sigilate"])]}, z
+
+
+def _gata(zile: set, toate: np.ndarray, n: int, acum: int, h: int) -> bool:
+    """Fereastra (dezvoltarea sau sigiliul) are toate zilele și e maturizată: etichete într-o zi de după ea sau
+    h + 30 h trecute de la sfârșitul ei (etichetele sosesc în ordine, cu descărcarea orară)."""
+    if len(zile) < n:
+        return False
+    ultima = max(zile)
+    return bool((toate > ultima).any()) or int(acum) >= (ultima + 1) * ZI + (int(h) + 30) * H
+
+
+def _consulta_sigiliul(x: dict, rows: list, sig: set, camp: dict | None, seed: int, acum: int) -> dict:
+    """Singura consultare a ferestrei sigilate: semnul pe date nefolosite la dezvoltare (estimări punctuale, ca la
+    examen-2: 7 zile nu dau semnificație, dau confirmarea semnului)."""
+    rs = [r for r in rows if r["ts"] // ZI in sig]
+    m = _metrici(rs, camp, seed + 7) if rs else None
+    cond = {}
+    if m:
+        cond["net"] = (m["cash"].get("dif") or 0) > 0
+        for c in ("aleator", "simplu") + (("campion",) if x["rol"] == "candidat" and x["h"] == CAMPION[1] else ()):
+            r = m.get(c)
+            if r is None or r.get("nu_se_aplica"):
+                continue
+            cond[c] = (r.get("dif") or 0) > 0
+    ok = bool(m) and all(cond.values())
+    if x["rol"] == "candidat":
+        verdict = "promovabil_pe_birou" if ok else "respins_la_sigiliu"
+    else:
+        verdict = "campion_cu_avantaj" if ok else "campion_fara_avantaj_la_sigiliu"
+    return {"versiune": VERSIUNE, "reguli": AMPRENTA, "consultat_la": int(acum), "de_la": int(min(sig)) * ZI,
+            "pana_la": (int(max(sig)) + 1) * ZI, "zile": len(sig), "bare": len(rs), "conditii": cond, "verdict": verdict,
+            "metrici": m}
+
+
+def evalueaza(src, acum: int | None = None, versiune: str = VERSIUNE, sigilii: dict | None = None,
+              dezvoltari: dict | None = None) -> dict:
+    """Toate încercările (model × birou × orizont) cu cifrele lor, p-urile Holm pe tot registrul și verdictele.
+    k3-2: cifrele și verdictul numai pe dezvoltare (zilele încheiate; înghețată la prima trecere). `dezvoltari` și
+    `sigilii` = ce s-a scris deja (trial_id → rezultat); trecerile și consultările noi sunt în `dezvoltari_noi` și
+    `sigilii_noi` (le scrie `pas`, o singură dată)."""
     acum = int(acum if acum is not None else time.time() * 1000)
+    reguli, amprenta = _REGULI[versiune]
+    k1 = versiune == "k3-1"
+    sigilii, dezvoltari = dict(sigilii or {}), dict(dezvoltari or {})
     idei = _idei(src)
     idei = idei[idei["ts"] + idei["h"] * H <= acum]
     if idei.empty:
-        return {"versiune": VERSIUNE, "amprenta": AMPRENTA, "incercari": [], "date_sha": None}
+        return {"versiune": versiune, "amprenta": amprenta, "incercari": [], "date_sha": None, "sigilii_noi": [],
+                "dezvoltari_noi": []}
     et = _etichete(src, int(idei["ts"].min()), int(idei["ts"].max()), sorted(idei["h"].unique().tolist()))
     univ = _univers(src, idei["ts"].unique())
-    seri = _serii(idei, et, univ, int(REGULI_K3["replici_aleator"]))
+    seri = _serii(idei, et, univ, int(reguli["replici_aleator"]))
     toate = {(r.model, r.desk, int(r.h)) for r in idei[["model", "desk", "h"]].drop_duplicates().itertuples()}
+    tid = {k: identitate(*k) for k in toate}
+    # ferestrele fiecărei încercări (k3-1: toate zilele sunt „dezvoltare”, fără sigiliu)
+    fer = {}
+    for key, rows in seri.items():
+        if k1:
+            z = np.unique(np.array([r["ts"] for r in rows], np.int64) // ZI)
+            fer[key] = (set(z.tolist()), set(), z)
+        else:
+            dz = dezvoltari.get(tid[key]["trial_id"])
+            fer[key] = _ferestre(rows, acum, key[2], dz["pana_la"] if dz else None)
     camp = {}
     for (model, desk, h), rows in seri.items():
         if (model, h) == CAMPION:
@@ -333,11 +430,20 @@ def evalueaza(src, acum: int | None = None) -> dict:
     inc = []
     for key in sorted(toate):
         model, desk, h = key
-        idt = identitate(model, desk, h)
-        rows = seri.get(key)
+        idt = tid[key]
+        rows = [r for r in seri[key] if r["ts"] // ZI in fer[key][0]] if key in seri else None
         seed = int(idt["trial_id"][:8], 16)
-        met = _metrici(rows, camp.get(desk) if (idt["rol"] == "candidat" and h == CAMPION[1]) else None, seed) if rows else None
-        inc.append({**idt, "metrici": met})
+        cmp_c = camp.get(desk) if (idt["rol"] == "candidat" and h == CAMPION[1]) else None
+        met = _metrici(rows, cmp_c, seed) if rows else None
+        x = {**idt, "metrici": met}
+        if not k1:
+            dev, sig, zile = fer.get(key, (set(), set(), np.array([], np.int64)))
+            dz = dezvoltari.get(idt["trial_id"])
+            x["fereastra"] = {"zile_dezvoltare": len(dev), "inghetata": dz is not None,
+                              "dezvoltare": [int(min(dev)) * ZI, (int(max(dev)) + 1) * ZI] if dev else None,
+                              "zile_sigilate_disponibile": len(sig),
+                              "zile_dupa_sigiliu": int((zile > max(sig)).sum()) if sig else 0}
+        inc.append(x)
     # Holm pe tot registrul, separat pe fiecare comparație (încercările fără cifre intră cu p = 1)
     m = len(inc)
     for c in COMPARATII:
@@ -346,27 +452,66 @@ def evalueaza(src, acum: int | None = None) -> dict:
         adj = holm(p, m)
         for i in p:
             inc[i]["metrici"][c]["p_holm"] = _f(adj.get(i, 1.0), 4)
-    a = REGULI_K3["alfa"]
+    a = reguli["alfa"]
+    noi_sig, noi_dev = [], []
     for x in inc:
-        x["verdict"], x["motiv"] = _verdict(x, a)
+        x["verdict"], x["motiv"] = _verdict(x, a, reguli)
+        if k1:
+            continue
+        key, t = (x["model"], x["desk"], x["h"]), x["trial_id"]
+        if t in sigilii:                                   # consultat deja: se citește rezultatul scris, nu se recalculează
+            s = sigilii[t]
+            x["sigiliu"] = s
+            x["verdict"], x["motiv"] = s["verdict"], "fereastra sigilată (consultată o singură dată): " + json.dumps(
+                s.get("conditii"), ensure_ascii=False, sort_keys=True)
+            continue
+        if t in dezvoltari:                                # trecută și înghețată: Holm pe un registru mai mare nu o redeschide
+            x["verdict"], x["motiv"] = ("trece_dezvoltarea_asteapta_sigiliul", "dezvoltarea a trecut toate comparațiile "
+                                        f"({dezvoltari[t].get('zile')} zile, înghețată); urmează fereastra sigilată")
+        if x["verdict"] != "trece_dezvoltarea_asteapta_sigiliul":
+            x["sigiliu"] = {"stare": "sigilat (necitit)"}
+            continue
+        if t not in dezvoltari:                            # prima trecere: dezvoltarea se îngheață aici, o singură dată
+            met = x["metrici"]
+            pana = (int(max(fer[key][0])) + 1) * ZI
+            dz = {"versiune": VERSIUNE, "reguli": AMPRENTA, "trecut_la": int(acum), "de_la": int(min(fer[key][0])) * ZI,
+                  "pana_la": pana, "zile": int(met["zile"]), "bare": int(met["bare"]), "metrici": met}
+            dezvoltari[t] = dz
+            noi_dev.append((t, dz))
+            fer[key] = _ferestre(seri[key], acum, x["h"], pana)
+            x["fereastra"].update({"inghetata": True, "zile_sigilate_disponibile": len(fer[key][1])})
+        dev, sig, zile = fer[key]
+        if len(sig) >= int(reguli["zile_sigilate"]) and _gata(sig, zile, int(reguli["zile_sigilate"]), acum, x["h"]):
+            cmp_c = camp.get(x["desk"]) if (x["rol"] == "candidat" and x["h"] == CAMPION[1]) else None
+            s = _consulta_sigiliul(x, seri[key], sig, cmp_c, int(t[:8], 16), acum)
+            noi_sig.append((t, s))
+            sigilii[t] = s
+            x["sigiliu"] = s
+            x["verdict"], x["motiv"] = s["verdict"], "fereastra sigilată (prima și singura consultare): " + json.dumps(
+                s["conditii"], ensure_ascii=False, sort_keys=True)
+        else:
+            x["sigiliu"] = {"stare": f"sigilat (necitit), {len(sig)}/{int(reguli['zile_sigilate'])} zile"}
     # amprenta datelor: ideile și etichetele folosite (aceleași date → aceeași amprentă)
     h1 = pd.util.hash_pandas_object(idei.sort_values(["ts", "model", "desk", "symbol", "sens"]).reset_index(drop=True),
                                     index=False).to_numpy()
     h2 = pd.util.hash_pandas_object(et.sort_values(["ts", "symbol", "h"])[["ts", "symbol", "h", "net_long_pb", "net_short_pb"]]
                                     .reset_index(drop=True), index=False).to_numpy()
     date_sha = _sha(h1.tobytes() + h2.tobytes())[:16]
-    return {"versiune": VERSIUNE, "amprenta": AMPRENTA, "incercari": inc, "date_sha": date_sha,
+    return {"versiune": versiune, "amprenta": amprenta, "incercari": inc, "date_sha": date_sha, "sigilii_noi": noi_sig,
+            "dezvoltari_noi": noi_dev,
             "univers_reconstituit_bare": int(univ.loc[univ["sursa"] == "reconstituit", "ts"].nunique()),
             "univers_la_T_bare": int(univ.loc[univ["sursa"] == "la T", "ts"].nunique())}
 
 
-def _verdict(x: dict, a: float) -> tuple[str, str]:
+def _verdict(x: dict, a: float, reguli: dict = None) -> tuple[str, str]:
+    reguli = reguli or REGULI_K3
     met = x["metrici"]
     if not met:
         return "fara_date", "nicio idee cu etichetă încă"
-    zmin = int(REGULI_K3["zile_minime"])
+    zmin = int(reguli["zile_minime"])
+    k2 = reguli["versiune"] != "k3-1"
     if met["zile"] < zmin:
-        return "insuficient", f"{met['zile']}/{zmin} zile"
+        return "insuficient", f"{met['zile']}/{zmin} zile" + (" încheiate de dezvoltare" if k2 else "")
     nevoie = ["aleator", "simplu", "cash"] + (["campion"] if x["rol"] == "candidat" else [])
     for c in nevoie:
         r = met.get(c)
@@ -377,6 +522,8 @@ def _verdict(x: dict, a: float) -> tuple[str, str]:
         if not (r.get("p_holm", 1.0) < a):
             return (("respins" if x["rol"] == "candidat" else "campion_fara_avantaj"),
                     f"nu bate «{c}»: Δ {r.get('dif')} pb/zi, limita de jos {r.get('lim_jos')}, p Holm {r.get('p_holm')}")
+    if k2:
+        return "trece_dezvoltarea_asteapta_sigiliul", "dezvoltarea trece toate comparațiile; urmează fereastra sigilată"
     return ("promovabil_pe_birou", "trece toate comparațiile") if x["rol"] == "candidat" else (
         "campion_cu_avantaj", "trece aleatorul, simplul și cash-ul")
 
@@ -399,6 +546,9 @@ def _rezumat(ev: dict) -> dict:
                 "percentila_aleator": (met.get("aleator") or {}).get("percentila"),
                 "vs_simplu_pb": (met.get("simplu") or {}).get("dif"),
                 "vs_campion_pb": (met.get("campion") or {}).get("dif")}
+        if "fereastra" in x:
+            rand["zile_dezvoltare"] = x["fereastra"]["zile_dezvoltare"]
+            rand["sigiliu"] = (x.get("sigiliu") or {}).get("verdict") or (x.get("sigiliu") or {}).get("stare")
         pe_birou.setdefault(x["desk"], []).append(rand)
     cu_date = [x for x in inc if x["metrici"]]
     camp = [x for x in cu_date if x["rol"] == "campion"]
@@ -407,8 +557,20 @@ def _rezumat(ev: dict) -> dict:
     for x in inc:
         verd[x["verdict"]] = verd.get(x["verdict"], 0) + 1
     pct = [x["metrici"]["aleator"].get("percentila") for x in camp if x["metrici"]["aleator"].get("percentila") is not None]
+    fer = [x["fereastra"] for x in inc if "fereastra" in x]
+    sg = [x.get("sigiliu") or {} for x in inc if "fereastra" in x]
+    ferestre = {"incercari_cu_fereastra": len(fer),
+                "dezvoltare_inghetata": sum(1 for f in fer if f["inghetata"]),
+                "dezvoltari_inghetate_acum": len(ev.get("dezvoltari_noi") or []),
+                "zile_dezvoltare_max": max((f["zile_dezvoltare"] for f in fer), default=0),
+                "asteapta_sigiliul": sum(1 for x in inc if x["verdict"] == "trece_dezvoltarea_asteapta_sigiliul"),
+                "sigilii_consultate": sum(1 for s in sg if s.get("verdict")),
+                "sigilii_consultate_acum": len(ev.get("sigilii_noi") or []),
+                "confirmate_la_sigiliu": sum(1 for s in sg if s.get("verdict") in ("promovabil_pe_birou", "campion_cu_avantaj")),
+                "zile_sigilate_necitite": sum(f["zile_sigilate_disponibile"] for f, s in zip(fer, sg) if not s.get("verdict"))}
     return {
-        "versiune": VERSIUNE, "amprenta_reguli": AMPRENTA, "incercari": len(inc), "cu_cifre": len(cu_date),
+        "versiune": ev.get("versiune", VERSIUNE), "amprenta_reguli": ev.get("amprenta", AMPRENTA), "incercari": len(inc),
+        "cu_cifre": len(cu_date), "ferestre": ferestre,
         "birouri_cu_martori": len({x["desk"] for x in cu_date if (x["metrici"].get("aleator") or {}).get("zile")}),
         "birouri_fara_alegere": sorted({x["desk"] for x in cu_date if (x["metrici"].get("aleator") or {}).get("nu_se_aplica")}),
         "verdicte": verd,
@@ -441,7 +603,7 @@ def inregistreaza(src, ev: dict, acum: int) -> int:
         parinte = str(v.sort_values("inregistrat_la")["trial_id"].iloc[-1]) if len(v) else None
         de_la = (x["metrici"] or {}).get("de_la")
         rows.append((x["trial_id"], parinte, x["model"], x["desk"], int(x["h"]), x["rol"], x["ipoteza"], x["hiperparametri"],
-                     x["cod_sha"], x["config_sha"], "lab_scenarii-1 (net pe mijloc după costuri)", AMPRENTA,
+                     x["cod_sha"], x["config_sha"], "lab_scenarii-1 (net pe mijloc după costuri)", ev.get("amprenta", AMPRENTA),
                      int(x["trial_id"][:8], 16), de_la, int(acum)))
     if rows:
         _many(src, "INSERT OR IGNORE INTO comp_trials VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
@@ -454,7 +616,8 @@ def semneaza(src, ev: dict, acum: int) -> dict:
     zi = time.strftime("%Y-%m-%d", time.gmtime(int(acum) / 1000))
     rez = _rezumat(ev)
     cod = _cod_sha()
-    corp = json.dumps({"rezumat": rez, "cod_sha": cod, "reguli": AMPRENTA,
+    amp = ev.get("amprenta", AMPRENTA)
+    corp = json.dumps({"rezumat": rez, "cod_sha": cod, "reguli": amp,
                        "metrici": {x["trial_id"]: x["metrici"] for x in ev["incercari"]}},
                       sort_keys=True, ensure_ascii=False, default=str)
     rows = []
@@ -466,7 +629,7 @@ def semneaza(src, ev: dict, acum: int) -> dict:
     if rows:
         _many(src, "INSERT OR IGNORE INTO comp_trial_evaluari VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     _exec(src, "INSERT OR IGNORE INTO comp_audit VALUES (?,?,?,?,?,?,?,?)",
-          (zi, int(acum), AMPRENTA, cod, ev.get("date_sha"), _sha(corp), len(ev["incercari"]), corp))
+          (zi, int(acum), amp, cod, ev.get("date_sha"), _sha(corp), len(ev["incercari"]), corp))
     r = _df(src, "SELECT zi, calculat_la, raport_sha, date_sha, cod_sha FROM comp_audit WHERE zi = ?", (zi,))
     return {k: (None if v != v else v) for k, v in r.iloc[0].to_dict().items()} if len(r) else {}
 
@@ -477,6 +640,41 @@ def verifica_semnatura(src, zi: str) -> dict:
     if r.empty:
         return {"zi": zi, "exista": False}
     return {"zi": zi, "exista": True, "intact": bool(_sha(str(r["rezumat"].iloc[0])) == str(r["raport_sha"].iloc[0]))}
+
+
+def citeste_sigilii(src) -> dict:
+    """Consultările ferestrei sigilate deja scrise (trial_id → rezultat): nu se mai recalculează niciodată."""
+    try:
+        d = _df(src, "SELECT trial_id, rezultat FROM comp_trial_sigiliu")
+    except Exception:                                      # noqa: BLE001 (tabelul nu există încă)
+        return {}
+    return {str(t): json.loads(r) for t, r in zip(d["trial_id"], d["rezultat"])}
+
+
+def citeste_dezvoltari(src) -> dict:
+    """Dezvoltările înghețate la prima trecere (trial_id → rezultat): fereastra sigilată vine după `pana_la`."""
+    try:
+        d = _df(src, "SELECT trial_id, rezultat FROM comp_trial_dezvoltare")
+    except Exception:                                      # noqa: BLE001 (tabelul nu există încă)
+        return {}
+    return {str(t): json.loads(r) for t, r in zip(d["trial_id"], d["rezultat"])}
+
+
+def scrie_dezvoltari(src, noi: list) -> int:
+    rows = [(tid, d["versiune"], d["reguli"], d["trecut_la"], d["de_la"], d["pana_la"], d["zile"], d["bare"],
+             json.dumps(d, ensure_ascii=False, sort_keys=True, default=str)) for tid, d in noi]
+    if rows:
+        _many(src, "INSERT OR IGNORE INTO comp_trial_dezvoltare VALUES (?,?,?,?,?,?,?,?,?)", rows)
+    return len(rows)
+
+
+def scrie_sigilii(src, noi: list) -> int:
+    """Prima și singura consultare (INSERT OR IGNORE): o a doua scriere a aceleiași încercări nu schimbă nimic."""
+    rows = [(tid, s["versiune"], s["reguli"], s["consultat_la"], s["de_la"], s["pana_la"], s["zile"], s["bare"],
+             s["verdict"], json.dumps(s, ensure_ascii=False, sort_keys=True, default=str)) for tid, s in noi]
+    if rows:
+        _many(src, "INSERT OR IGNORE INTO comp_trial_sigiliu VALUES (?,?,?,?,?,?,?,?,?,?)", rows)
+    return len(rows)
 
 
 _CACHE: dict = {}
@@ -497,7 +695,10 @@ def pas(src, acum: int | None = None) -> dict:
     if cheie is not None and _CACHE.get("cheie") == (id(src), cheie) and _CACHE.get("rez") is not None:
         return _CACHE["rez"]
     t0 = time.time()
-    ev = evalueaza(src, acum)
+    sig, dzv = citeste_sigilii(src), citeste_dezvoltari(src)
+    ev = evalueaza(src, acum, VERSIUNE, sig, dzv)
+    scrie_dezvoltari(src, ev.get("dezvoltari_noi") or [])
+    scrie_sigilii(src, ev.get("sigilii_noi") or [])
     noi = inregistreaza(src, ev, acum)
     sem = semneaza(src, ev, acum) if ev["incercari"] else {}
     rez = {**_rezumat(ev), "incercari_noi": noi, "semnatura_zi": sem, "durata_s": round(time.time() - t0, 2),

@@ -354,8 +354,9 @@ def regula_iesiri(store, mod: str = "simulare", setari: dict = None, bar_ms: int
                     if [g[1], g[2]] not in pe_opr["intervale"]:
                         pe_opr["intervale"].append([g[1], g[2]])
         elif reason == "schimbare direcție":
+            # semnalul pe care l-a văzut motorul la ieșire: bara x_ts − 1 bară (rândul barei ieșirii e scris după ea)
             r = store.query("SELECT semnal FROM jurnal_ai WHERE symbol=? AND ts<=? ORDER BY ts DESC LIMIT 1",
-                            (sym, int(x_ts)))
+                            (sym, int(x_ts) - int(bar_ms)))
             sem = _f(r[0][0]) if r else None
             ok = (not invat) and sem is not None and sem * side < -FACTOR_DIRECTIE * thr
             de_ce = "" if ok else f"semnalul ultimei bare {_txt(sem)}"

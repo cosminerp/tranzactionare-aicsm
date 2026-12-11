@@ -50,7 +50,7 @@ def baza(path, jurnal=True):
     return con
 
 
-with tempfile.TemporaryDirectory() as d:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     # ---------- 1) registru complet: puntea se închide la cent ----------
     db = Path(d) / "a.db"
     con = baza(db)

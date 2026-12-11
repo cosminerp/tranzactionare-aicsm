@@ -112,8 +112,9 @@ def make_db(path):
     con.executemany("INSERT INTO trades (symbol, side, size, leverage, entry_ts, entry, stop, target, exit_ts, exit, pnl, "
                     "reason, mode, why) VALUES (?,?,1,3,?,?,?,NULL,?,?,0,?,'simulare',?)",
                     [(s + "/USD:USD", sd, e, en, stp, x, xp, r, w) for s, sd, e, en, stp, x, xp, r, w in tr])
-    _j(con, t4 + 5 * H, "C6/USD:USD", -0.30)                                  # −0,30 < −0,6 × 0,35 = −0,21
-    _j(con, t4 + D + 5 * H, "C7/USD:USD", -0.10)                              # −0,10: nu explică ieșirea
+    # [RADAR] r20: ieșirea de la 5 h + 5 min s-a decis pe bara 4 h (rândul barei 5 h se scrie la 6 h, după ieșire)
+    _j(con, t4 + 4 * H, "C6/USD:USD", -0.30)                                  # −0,30 < −0,6 × 0,35 = −0,21
+    _j(con, t4 + D + 4 * H, "C7/USD:USD", -0.10)                              # −0,10: nu explică ieșirea
     # capitalul la minut (la 5 min): continuu, cu o pauză de 7 h în perioada C2
     eq = []
     for start, end in ((t2, t2 + 5 * H), (t2 + 12 * H, t2 + 13 * H), (t3, t3 + 12 * H)):

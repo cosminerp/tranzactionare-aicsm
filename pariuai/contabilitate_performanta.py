@@ -45,13 +45,19 @@ DESCRIERE_PASI = {
     "bucla": "intervalul dintre două verificări reușite ale stopurilor (`tick`), cu sau fără poziții",
     "stopuri": "cât au stat stopurile neverificate (același interval, numai cu poziții deschise)",
     "tick": "durata `tick` (prețuri + verificarea stopurilor); erori = `tick` eșuat (ex. Kraken 503)",
-    "bara": "durata `on_bar` (lumânări, voci, decizie, tranzacționare, laborator)",
+    "bara": "durata `on_bar` (lumânări, voci, decizie, tranzacționare, laborator); din rularea 17 [CONT] fără descărcarea "
+            "lumânărilor, care rulează în firul ei (pasul „lumanari”)",
+    "lumanari": "descărcarea lumânărilor barei (`update_candles`, ~178 de piețe, 8 fire); din rularea 17 în firul ei, "
+                "bucla verifică stopurile între timp",
+    "trasaturi": "trăsăturile barei (`build_features`, cu știrile), în firul buclei",
+    "voci": "vocile (`brain.voices`), la bară și pe calea rapidă a știrilor, în firul buclei",
+    "laborator": "pasul laboratorului la bară (`lab.step`: poziții de studiu, brațe, scenarii), în firul buclei",
     "bara_pana_la_decizie": "de la începutul `on_bar` până la tranzacționarea barei noi",
     "decizie_dupa_inchidere": "de la închiderea barei până la decizia ei (bare noi; fără prima bară după repornire)",
     "tranzactionare": "durata `trade` (intrări, ieșiri, acoperire)",
     "stiri": "durata `news.collect` (din 10.12, rularea 16: în firul știrilor, nu mai ține bucla; înainte: în buclă)",
     "stiri_rapide": "durata `check_important_news` (calea rapidă la știri importante)",
-    "reactii": "durata `news.update_reactions` (o dată pe oră, în bucla principală)",
+    "reactii": "durata `news.update_reactions` (o dată pe oră; din rularea 17 [CONT] în firul ei, nu mai ține bucla)",
     "proces": "proba procesului la închiderea ferestrei (CPU, RAM, fire, mărimea bazei) — în `detalii`",
 }
 
@@ -409,7 +415,14 @@ def instaleaza(engine):
     news = getattr(engine, "news", None)
     if news is not None:
         _inveleste(news, "collect", "stiri", orice_fir=True)   # (A8 pasul 2) citirea rulează în firul știrilor
-        _inveleste(news, "update_reactions", "reactii")
+        _inveleste(news, "update_reactions", "reactii", orice_fir=True)   # (A8 pasul 3) în firul reacțiilor
+    # (A8 pasul 3) etapele barei: unde se duc cele 12–21 s (ținta mandatului: decizia sub 1 s p95)
+    _inveleste(engine, "update_candles", "lumanari", orice_fir=True)    # în firul lumânărilor (sau în bară, forțat)
+    _inveleste(engine, "build_features", "trasaturi")
+    if getattr(engine, "brain", None) is not None:
+        _inveleste(engine.brain, "voices", "voci")
+    if getattr(engine, "lab", None) is not None:
+        _inveleste(engine.lab, "step", "laborator")
     return c
 
 
@@ -525,7 +538,8 @@ def control_c12(store, acum_ms: int = None) -> tuple:
              "stopuri_peste_5s": st.get("peste_5s", 0), "stopuri_peste_10s": st.get("peste_10s", 0),
              "tick_p95_ms": round(tk["p95_ms"], 1) if tk.get("p95_ms") is not None else None,
              "tick_esuate": tk.get("erori", 0)}
-    for pas in ("decizie_dupa_inchidere", "bara_pana_la_decizie", "bara", "stiri", "stiri_rapide", "reactii"):
+    for pas in ("decizie_dupa_inchidere", "bara_pana_la_decizie", "bara", "lumanari", "trasaturi", "voci", "laborator",
+                "stiri", "stiri_rapide", "reactii"):
         if pas in P:
             cifra[f"{pas}_p50_s"], cifra[f"{pas}_p95_s"] = _s(P[pas]["p50_ms"]), _s(P[pas]["p95_ms"])
     if "proces" in r:

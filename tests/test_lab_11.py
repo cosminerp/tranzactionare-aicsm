@@ -11,6 +11,7 @@ jumătate de spread la intrare și la ieșire, funding), executate sau nu, într
 (vocile, ansamblul, rețeaua, ce s-a executat) alături; raportul orar față de alegerea la întâmplare.
 Pe codul vechi pică: modulul `experiment_scenarii` nu există, iar laboratorul nu are `_scenarii_pas`.
 Rulează: python tests/test_lab_11.py"""
+import ast
 import inspect
 import math
 import os
@@ -33,6 +34,20 @@ H = 3_600_000
 T0 = 1_796_000_000_000 // H * H
 SYMS = [f"{c}/USD:USD" for c in "ABCDEFGH"]
 NB = 40
+
+
+def _sursa(modul, *cale):
+    """Sursa unei clase / metode / funcții citită din fișierul de ACUM (ast), nu cu `inspect.getsource`, care ia
+    numerele de linie de la import: un fișier înlocuit în timpul testelor (încărcarea altei sarcini) muta textul extras
+    și testul pica fără motiv (rularea 28 [LAB], 19:20:49 UTC)."""
+    txt = Path(modul.__file__).read_text(encoding="utf-8")
+    noduri, gasit = ast.parse(txt).body, None
+    for nume in cale:
+        gasit = next((n for n in noduri if isinstance(n, (ast.ClassDef, ast.FunctionDef)) and n.name == nume), None)
+        if gasit is None:
+            return ""
+        noduri = gasit.body
+    return ast.get_source_segment(txt, gasit) or ""
 
 
 def ok(name):
@@ -150,7 +165,7 @@ def test_decizie_si_raport():
 def test_laborator():
     st = baza("d.db")
     lab = Laborator(st)
-    assert "_scenarii_pas" in inspect.getsource(Laborator.step), "pasul laboratorului trebuie să ruleze M3"
+    assert "_scenarii_pas" in _sursa(sys.modules[Laborator.__module__], "Laborator", "step"), "pasul laboratorului trebuie să ruleze M3"
     lab._scenarii_pas()
     v = lab.validare_raport()
     assert v.get("scenarii") and v["scenarii"]["scenarii"] > 0, v.get("scenarii")

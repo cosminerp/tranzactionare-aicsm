@@ -1,7 +1,14 @@
 @echo off
 chcp 65001 >nul
-title Pariu AI
+title AITrading
 cd /d "%~dp0"
+
+rem Fisierele temporare si cache-ul de instalare stau pe D (C este aproape plin), dar IN AFARA proiectului:
+rem testele supraveghetorului copiaza tot proiectul intr-un folder temporar, care nu are voie sa fie in proiect.
+if not exist "D:\AITrading_lucru\temp" mkdir "D:\AITrading_lucru\temp"
+set "TEMP=D:\AITrading_lucru\temp"
+set "TMP=D:\AITrading_lucru\temp"
+set "PIP_CACHE_DIR=D:\AITrading_lucru\pipcache"
 
 rem Folosim Python 3.12 (toate componentele au versiuni gata compilate pentru el)
 py -3.12 --version >nul 2>nul && goto have_python
@@ -31,7 +38,7 @@ if errorlevel 1 (
 copy /y requirements.txt ".venv\instalat.txt" >nul
 
 :run
-echo Pariu AI porneste. Interfata se deschide in browser la http://127.0.0.1:8765
+echo AITrading porneste. Interfata se deschide in browser la http://127.0.0.1:8765
 echo Lasa aceasta fereastra deschisa cat timp vrei ca robotul sa lucreze.
 ".venv\Scripts\python.exe" run.py
 pause

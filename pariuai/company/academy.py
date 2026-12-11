@@ -81,6 +81,15 @@ VARIANTE = [   # ipotezele generațiilor următoare; fiecare atacă o eroare mă
     ("fereastra24", {"fereastra_h": 24}, "inversare rapidă: învață numai din ultimele 24 h"),
     ("slab", {"ridge": 0.005}, "semnal subestimat: regularizare de 10 ori mai slabă"),
 ]
+# [AI] A2: ipoteze care pornesc NUMAI dintr-o eroare măsurată a candidatului retras (descompunerea diferenței față de martor
+# pe aceleași bare: mișcare / funding / cost, și pe sesiunea bursei americane la acțiuni). Nu intră în ordinea fixă a VARIANTE.
+VARIANTE_A2 = [
+    ("sesiune", {"sesiune": True}, "acțiunile tokenizate se mișcă altfel cu bursa americană închisă: pantele învățate separat "
+                                   "după cât din orizont cade în sesiune (orarul e cunoscut la T)"),
+    ("cost", {"cost": True}, "selecția plătește mai mult cost decât martorul: ordinea după semnal pe unitatea de cost cunoscut "
+                             "la T (16 pb + spreadul cotat al barei anterioare); sensul și numărul ideilor rămân"),
+]
+A2_REGULI = {"min_bare": 24, "min_bare_afara": 12, "prag_sesiune": 0.5, "h": 6, "marja": 2.0}   # înghețate înaintea rulării (pb/bară)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS acad_roluri (analyst_id TEXT PRIMARY KEY, desk TEXT, rol TEXT, nume TEXT, tip TEXT, creat_la INTEGER);
@@ -291,16 +300,39 @@ def _logit(X, y, lam, it=8):
 
 
 def _spec(model: str) -> dict:
-    s = {"baza": "comun", "ridge": 0.05, "fereastra_h": None, "regim": False}
+    s = {"baza": "comun", "ridge": 0.05, "fereastra_h": None, "regim": False, "sesiune": False, "cost": False}
     p = model.split("-")
     s["baza"] = p[0]
-    for nume, schimb, _ in VARIANTE:
+    for nume, schimb, _ in VARIANTE + VARIANTE_A2:
         if nume in p[2:]:
             s.update(schimb)
     return s
 
 
-def _matrice(D: pd.DataFrame, cols, regim: bool, stat=None):
+def _us_deschis(t_ms: int) -> bool:
+    """Bursa americană (NYSE/Nasdaq) deschisă la momentul t: luni–vineri, 9:30–16:00 ora New York (EST = UTC−5; EDT = UTC−4
+    între a doua duminică din martie, 2:00, și prima duminică din noiembrie, 2:00). Sărbătorile nu sunt scoase. Calendar fix."""
+    import datetime as _dt
+    u = _dt.datetime.fromtimestamp(int(t_ms) / 1000, _dt.timezone.utc)
+    mar = _dt.datetime(u.year, 3, 8, 7, tzinfo=_dt.timezone.utc)
+    nov = _dt.datetime(u.year, 11, 1, 6, tzinfo=_dt.timezone.utc)
+    inceput = mar + _dt.timedelta(days=(6 - mar.weekday()) % 7)        # a doua duminică din martie, 7:00 UTC
+    sfarsit = nov + _dt.timedelta(days=(6 - nov.weekday()) % 7)        # prima duminică din noiembrie, 6:00 UTC
+    loc = u + _dt.timedelta(hours=-4 if inceput <= u < sfarsit else -5)
+    m = loc.hour * 60 + loc.minute
+    return loc.weekday() < 5 and 570 <= m < 960
+
+
+def frac_sesiune(ts_ms, h: int = H_PRINCIPAL) -> np.ndarray:
+    """Partea din orizontul [T, T + h) în care bursa americană e deschisă (mijlocul fiecărei ore). Numai calendarul: fără viitor."""
+    ts = np.asarray(ts_ms, dtype="int64")
+    cache = {}
+    for t in np.unique(ts):
+        cache[int(t)] = float(np.mean([_us_deschis(int(t) + k * H + H // 2) for k in range(max(1, int(h)))]))
+    return np.array([cache[int(t)] for t in ts], dtype=float)
+
+
+def _matrice(D: pd.DataFrame, cols, regim: bool, stat=None, sesiune: bool = False):
     X = D[cols].to_numpy(float)
     X = np.where(np.isfinite(X), X, np.nan)
     if stat is None:
@@ -311,6 +343,9 @@ def _matrice(D: pd.DataFrame, cols, regim: bool, stat=None):
     Z = np.where(np.isnan(X), 0.0, Z)
     if regim:
         Z = np.hstack([Z, Z * np.sign(D["mr24"].fillna(0).to_numpy(float))[:, None]])
+    if sesiune:                                      # [AI] A2: pante separate după partea orizontului cu bursa deschisă
+        f = frac_sesiune(D["ts"].to_numpy()) if len(D) else np.zeros(0)
+        Z = np.hstack([Z, f[:, None], Z * f[:, None]])
     return np.hstack([np.ones((len(Z), 1)), Z]), stat
 
 
@@ -330,7 +365,7 @@ class _Model:
         self.n, self.bare = int(len(TR)), int(TR["ts"].nunique()) if len(TR) else 0
         if self.n < MIN_RANDURI or self.bare < MIN_BARE_ANTR:
             return
-        X, self.stat = _matrice(TR, self.cols, self.spec["regim"])
+        X, self.stat = _matrice(TR, self.cols, self.spec["regim"], sesiune=self.spec["sesiune"])
         fit = (lambda A, b: _logit(A, b, self.spec["ridge"])) if self.tip in ("prob", "regim") else (lambda A, b: _ridge(A, b, self.spec["ridge"]))
         self.w = fit(X, y)
         dk = TR["desk"].to_numpy()
@@ -362,13 +397,26 @@ class _Model:
         return TR["rel_pb"].clip(-500, 500).to_numpy(float)
 
     def prezice(self, D: pd.DataFrame, desk: str):
-        X, _ = _matrice(D, self.cols, self.spec["regim"], self.stat)
+        X, _ = _matrice(D, self.cols, self.spec["regim"], self.stat, sesiune=self.spec["sesiune"])
         z = X @ self.wd.get(desk, self.w)
+        if self.spec["cost"] and self.tip == "selectie" and len(z):
+            z = _pe_cost(z, D)
         return 1 / (1 + np.exp(-np.clip(z, -20, 20))) if self.tip in ("prob", "regim") else z
 
     def coef(self):
         return {"comun": [round(float(x), 6) for x in self.w], "birouri_adaptate": sorted(self.wd), "trasaturi": self.cols,
                 "spec": self.spec, "baza": getattr(self, "baza", None)}
+
+
+def _pe_cost(z, D: pd.DataFrame):
+    """[AI] A2 «cost»: abaterea semnalului de la mediana biroului, împărțită la costul dus-întors cunoscut la T (16 pb + spreadul
+    barei anterioare) și adusă la costul median al biroului: același sens și aceeași mediană (deci același număr de idei),
+    dar instrumentele scumpe coboară în ordine. Spread lipsă = costul median (neutru)."""
+    c = 16.0 + pd.to_numeric(D["sp_pb"], errors="coerce").to_numpy(float)
+    cm = float(np.nanmedian(c)) if np.isfinite(c).any() else 16.0
+    c = np.where(np.isfinite(c) & (c > 0), c, cm)
+    med = float(np.median(z))
+    return med + (z - med) * (cm / c)
 
 
 def _martor(rol, D: pd.DataFrame, h: int, baza: float, p_long=None):
@@ -406,6 +454,22 @@ class Academie:
     def _ev(self, ts, tip, a, text):
         self.con.execute("INSERT INTO acad_evenimente (ts, scris_la, tip, analyst_id, text) VALUES (?,?,?,?,?)",
                          (int(ts), self.acum, tip, a, text))
+
+    def _diagnostic_a2(self, a, desk, rol, model, T, de_la=0):
+        """Eroarea măsurată a candidatului retras, numai cu rezultate cunoscute la T (selecție, h 6)."""
+        if ROLURI[rol][1] != "selectie":
+            return None
+        h = A2_REGULI["h"]
+        try:
+            I = pd.read_sql(
+                "SELECT DISTINCT p.ts, CASE WHEN p.model = ? THEN 'cand' ELSE 'ctl' END AS model, p.symbol, p.sens, l.brut_pb, l.fund_pb, "
+                "CASE WHEN p.sens > 0 THEN l.net_long_pb ELSE l.net_short_pb END AS net_pb FROM acad_prognoze p JOIN lab_scenarii l "
+                "ON l.ts = p.ts AND l.symbol = p.symbol AND l.h = p.h WHERE p.analyst_id = ? AND p.model IN (?, 'ctl') AND p.h = ? "
+                "AND p.tip = 'idee' AND p.ts >= ? AND p.ts + ? <= ? AND l.net_long_pb IS NOT NULL AND l.net_short_pb IS NOT NULL",
+                self.con, params=(model, a, model, h, int(de_la), (h + 1) * H, int(T)))
+        except Exception:                                # noqa: BLE001  (fără etichete în bază: nicio ipoteză A2)
+            return None
+        return _diagnostic_a2_calc(I, desk)
 
     def _active(self):
         act = {}
@@ -751,21 +815,65 @@ class Academie:
                 if not (jm and jm[0] * jm[1] < 0):                  # fără inversare măsurată: întâi regularizarea
                     ordine = [v for v in VARIANTE if v[0] in ("tare", "slab")] + [v for v in VARIANTE if v[0] not in ("tare", "slab")]
                 urm = next((v for v in ordine if v[0] not in incercate), None)
+                # [AI] A2: întâi ipoteza care atacă eroarea MĂSURATĂ a candidatului retras (dacă există și n-a fost încercată)
+                diag = None
+                epuizat = self.con.execute("SELECT 1 FROM acad_evenimente WHERE tip = 'variante_epuizate' AND analyst_id = ?", (a,)).fetchone()
+                if any(v[0] not in incercate for v in VARIANTE_A2) and not (urm is None and epuizat):
+                    diag = self._diagnostic_a2(a, desk, rol, ult["model"], T, int(ru.get("de_la") or 0))
+                    if diag and diag["ipoteza"] not in incercate:
+                        urm = next(v for v in VARIANTE_A2 if v[0] == diag["ipoteza"])
                 if urm:
                     g1 = {m: json.loads(x)["diferenta"] for m, x in zip(ta2["model"], ta2["rezultat"]) if x and m.endswith("-g1")}
                     baza = max(g1, key=g1.get).split("-")[0] if g1 else "comun"
                     gen = int(ta2["generatie"].max()) + 1
                     motiv = (f"eroarea măsurată la {ult['model']}: diferența față de martor {ru.get('diferenta', 0):+.2f}"
                              + (f", jumătăți {jm[0]:+.2f} / {jm[1]:+.2f}" if jm else ""))
+                    if diag and urm[0] == diag["ipoteza"]:
+                        motiv += "; " + diag["motiv"]
                     self._trial(desk, rol, f"{baza}-g{gen}-{urm[0]}", ult["trial_id"], gen, urm[2], motiv, T + H)
                     schimbari += 1
-                elif not self.con.execute("SELECT 1 FROM acad_evenimente WHERE tip = 'variante_epuizate' AND analyst_id = ?", (a,)).fetchone():
+                elif not epuizat:
                     # [AI] A1b: toate ipotezele din VARIANTE au fost încercate și retrase → semnal pentru o ipoteză nouă (A2), o singură dată
                     self._ev(T, "variante_epuizate", a, f"{ROLURI[rol][0]} · {registry.BIROURI[desk]}: toate cele {len(VARIANTE)} variante "
                                                         f"au fost încercate ({', '.join(sorted(incercate & {v[0] for v in VARIANTE}))}); "
                                                         f"ultima: {ult['model']} — e nevoie de o ipoteză nouă dintr-o eroare măsurată")
                     schimbari += 1
         return schimbari
+
+
+def _diagnostic_a2_calc(I: pd.DataFrame, desk: str) -> dict | None:
+    """[AI] A2: descompunerea diferenței candidat − martor pe aceleași bare (h 6, ideile «idee», net pe mijloc după costuri):
+    mișcare (sens × randament), funding (−sens × funding) și cost (restul). `I`: ts, model ('cand' / 'ctl'), sens, brut_pb,
+    fund_pb, net_pb. Regula, înghețată în A2_REGULI: la acțiuni (E..), dacă diferența pe barele cu bursa mai mult închisă
+    (sub prag din orizont în sesiune) e negativă și mai mică decât pe celelalte → «sesiune»; altfel, dacă costul e componenta
+    cea mai negativă → «cost»; altfel nimic (rămâne ordinea fixă din VARIANTE)."""
+    if I is None or I.empty:
+        return None
+    I = I.copy()
+    I["miscare"] = I["sens"] * I["brut_pb"]
+    I["funding"] = -I["sens"] * I["fund_pb"]
+    I["cost"] = I["net_pb"] - I["miscare"] - I["funding"]
+    pb = I.groupby(["ts", "model"])[["net_pb", "miscare", "funding", "cost"]].mean().unstack("model")
+    if ("net_pb", "cand") not in pb or ("net_pb", "ctl") not in pb:
+        return None
+    d = pd.DataFrame({k: pb[(k, "cand")] - pb[(k, "ctl")] for k in ("net_pb", "miscare", "funding", "cost")}).dropna()
+    if len(d) < A2_REGULI["min_bare"]:
+        return None
+    comp = {k: float(d[k].mean()) for k in ("miscare", "funding", "cost")}
+    rez = {"bare": int(len(d)), "diferenta": float(d["net_pb"].mean()), **{k: round(v, 2) for k, v in comp.items()}}
+    txt = (f"pe {len(d)} bare comune: mișcare {comp['miscare']:+.1f}, funding {comp['funding']:+.1f}, cost {comp['cost']:+.1f} pb/bară")
+    if desk.startswith("E"):
+        fs = frac_sesiune(d.index.to_numpy())
+        af, de = d.loc[fs < A2_REGULI["prag_sesiune"], "net_pb"], d.loc[fs >= A2_REGULI["prag_sesiune"], "net_pb"]
+        rez["afara"], rez["sesiune"] = [int(len(af)), round(float(af.mean()), 2) if len(af) else None], \
+                                       [int(len(de)), round(float(de.mean()), 2) if len(de) else None]
+        if len(af) >= A2_REGULI["min_bare_afara"] and af.mean() < -A2_REGULI["marja"] and (de.empty or af.mean() < de.mean()):
+            return {**rez, "ipoteza": "sesiune",
+                    "motiv": f"A2: {txt}; cu bursa americană mai mult închisă {af.mean():+.1f} pb/bară ({len(af)} bare), "
+                             f"cu ea deschisă {de.mean() if len(de) else float('nan'):+.1f} ({len(de)} bare)"}
+    if comp["cost"] < -A2_REGULI["marja"] and comp["cost"] <= min(comp.values()):
+        return {**rez, "ipoteza": "cost", "motiv": f"A2: {txt}; costul e componenta cea mai negativă"}
+    return None
 
 
 def _semnaturi(con, E):
@@ -905,6 +1013,13 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
             except Exception as e:                  # noqa: BLE001
                 con.rollback()
                 con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_e1', ?, ?)", (repr(e)[:500], real))
+            try:                                    # [AI] N4: experimentul C01 (regulă / învățat / ablații pe rol / familie / duplicat)
+                from . import experiment_c01
+                c01 = experiment_c01.pas(con, acum)
+                rez["c01"] = bool(c01)
+            except Exception as e:                  # noqa: BLE001
+                con.rollback()
+                con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_c01', ?, ?)", (repr(e)[:500], real))
         rez["durata_ms"] = int((time.time() - t_start) * 1000)
         ult = toate[-1] if toate else None
         puls = {"ultimul_pas": real, "ultimul_pas_complet": real, "durata_ms": rez["durata_ms"], "ultima_bara": ult, "bare_noi": rez["bare_noi"],

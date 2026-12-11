@@ -407,7 +407,17 @@ class SituatiePnL:
                 tot[k] += t[k]
         reg = self.store.query("SELECT ts, tip, suma_usd, trade_id FROM jurnal_contabil WHERE mod=?", (self.mod,))
         PT, fara = self.pe_tip(reg, trd, self._info_tip())
-        return {"mod": self.mod, "zile": zile, "saptamani": sapt,
+        try:  # [CONT] P2b (b) pasul 2: fundingul și netul pe capacitate (noțional / interes deschis, volum 24 h; doar raport)
+            from .contabilitate_capacitate import DEMO, raport_store
+            cap = raport_store(self.store, DEMO, mod=self.mod)
+        except Exception as e:
+            cap = {"eroare": str(e)}
+        try:  # [CONT] P3: costul execuției pe ordin (întârziere + execuție, pb și USD), demo și conturile firmei; doar raport
+            from .contabilitate_executie import raport_store as _cost_exec
+            cex = _cost_exec(self.store, mod=self.mod)
+        except Exception as e:
+            cex = {"eroare": str(e)}
+        return {"mod": self.mod, "zile": zile, "saptamani": sapt, "capacitate": cap, "cost_executie": cex,
                 "pe_tip_total": {k: _fin_tip(d) for k, d in PT.items()}, "fara_tranzactie_total": _r(fara),
                 "deschise_pe_tip": self.deschise_pe_tip(acum_ms), "nume_tip": NUME_TIP,
                 "tranzactii": [{k: (_r(v, 4) if isinstance(v, float) else v) for k, v in t.items()} for t in tr[:30]],

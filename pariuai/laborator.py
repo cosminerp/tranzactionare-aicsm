@@ -23,6 +23,7 @@ import uuid
 import numpy as np
 import pandas as pd
 
+from . import experiment_invatare
 from . import experiment_levier
 from . import experiment_scenarii
 from . import validare
@@ -30,6 +31,11 @@ from . import validare_oportunitati
 from . import validare_examen
 from . import validare_cotatii
 from . import validare_companie
+from . import validare_registru
+from . import validare_atributie
+from . import validare_n3
+from . import validare_n3c
+from . import validare_urmeaza
 from .config import DATA_DIR
 from .risk import stop_distance
 
@@ -142,6 +148,17 @@ EXPERIMENTE = [
      {"tip": "oglinda", "sursa": "productie", "marime": "fix"}),
     ("exp_m12_aleator", "M12 control aleator: aceleași intrări, m tras din multiplicatoarele aceleiași bare",
      {"tip": "oglinda", "sursa": "productie", "marime": "aleator"}),
+    # [LAB] rularea 24 (propunerea [AI] 10.12 16:57, CERCETARE.md rularea 33): intrarea de învățare U1, două brațe și un
+    # control pornite odată, cu aceiași parametri înghețați și aceeași regulă U1; diferă un singur lucru (vezi
+    # `experiment_invatare.py`). A: latura flexibilă când primul loc E_net pe latura cerută e ocupat. B: prelungirea
+    # intrării de învățare cât piața e în top-5 E_net pe latura ei.
+    ("exp_u3_inv_ctl", "U3 învățare, control: U1 ca producția (24/zi, pas 1 h, 25% din risc, ieșire la stop sau 6 h), "
+                       "pornit odată cu A și B", {"inghetat": True, "inv_regula": "control"}),
+    ("exp_u3_inv_flex", "U3 învățare A: latura flexibilă (primul loc E_net pe latura cerută ocupat, primul loc pe "
+                        "cealaltă liber → cealaltă latură; echilibru LONG/SHORT ±2 în 24 h)",
+     {"inghetat": True, "inv_regula": "flex"}),
+    ("exp_u3_inv_prel", "U3 învățare B: prelungire — la 6 h intrarea rămâne încă 6 h dacă piața e în top-5 E_net pe "
+                        "latura ei (cel mult ținerea maximă)", {"inghetat": True, "inv_regula": "prel"}),
 ]
 GRUP_EXPERIMENT = {"d1": "D1", "d2": "D2", "d3": "D3", "d4": "D4", "d5": "D5", "d10": "D10", "u3": "U3", "m8": "M8",
                    "m12": "M12"}
@@ -389,6 +406,12 @@ class Laborator:
         self._cot = {}  # rularea 21: cotațiile Kraken orare (prospețime, ore salvate incomplet, scenarii atinse)
         self._ex2 = {}  # A3: examenul 2 al academiei (martori separați, sigiliu, costuri adverse), o dată pe bară
         self._k3 = {}   # K3: registrul încercărilor companiei, campion / candidat pe birou cu martori, raport semnat
+        self._inv = {}  # rularea 24: brațele intrării de învățare (A latura flexibilă, B prelungirea) față de control
+        self._m9 = {}   # rularea 25: registrul comun al tuturor încercărilor (N-ul din DSR), sincronizat la fiecare bară
+        self._p4 = {}   # rularea 26: P4 (mandatul 04 §5) atribuția g1 / martor / cost-funding / cash / aleator la capital identic
+        self._n3 = {}   # rularea 28: N3 (mandatul 03 §2.1 / 04 §1) E07/E01/E03: sesiunea și costul execuției, ctl-1 față de ctl-2
+        self._n3c = {}  # rularea 30: N3c preînregistrat: ctl-3 (intrare numai în sesiune) și ctl-4 (intrare amânată la sesiune)
+        self._u1 = {}  # rularea 31: U1, examenul complet al „Cine urmează?” (repere, placebo, zile întregi, Holm pe versiune)
         try:
             validare.asigura_registru(store)
         except Exception as e:
@@ -546,6 +569,11 @@ class Laborator:
         self._oportunitati_pas(ts, D, spreads, btc, strats)
         self._examen_pas(ts)
         self._k3_pas(ts)
+        self._m9_pas(ts)
+        self._p4_pas(ts)
+        self._n3_pas(ts)
+        self._n3c_pas(ts)
+        self._u1_pas(ts)
         try:
             self._cot = validare_cotatii.raport(self.store)
         except Exception as e:
@@ -564,6 +592,12 @@ class Laborator:
             if "_m12r" not in self._erori:
                 self._erori.add("_m12r")
                 self.store.log(f"Laboratorul: raportul M12 (rețeaua de levier) lipsește la bara aceasta: {e}", "warn")
+        try:
+            self._inv = experiment_invatare.raport(self.store, self.state)
+        except Exception as e:
+            if "_invr" not in self._erori:
+                self._erori.add("_invr")
+                self.store.log(f"Laboratorul: raportul intrării de învățare (A/B) lipsește la bara aceasta: {e}", "warn")
         self.last_bar = ts
         self._save()
 
@@ -614,6 +648,67 @@ class Laborator:
             if "_k3" not in self._erori:
                 self._erori.add("_k3")
                 self.store.log(f"Laboratorul: registrul încercărilor companiei (K3) a sărit bara: {e}", "warn")
+
+    def _m9_pas(self, ts: int):
+        """[LAB] M9 (rularea 25): registrul comun și permanent al tuturor încercărilor aplicației (laborator, academie,
+        companie, rețele, creier), o dată pe bară. Scrie doar `reg_incercari` și `reg_audit` (append-only). N-ul lui
+        intră în DSR-ul verdictului și al porții U7. Nu schimbă nicio decizie."""
+        try:
+            self._m9 = validare_registru.sincron(self.store, int(ts) + H)
+        except Exception as e:
+            if "_m9" not in self._erori:
+                self._erori.add("_m9")
+                self.store.log(f"Laboratorul: registrul comun al încercărilor (M9) a sărit bara: {e}", "warn")
+
+    def _p4_pas(self, ts: int):
+        """[LAB] P4 (rularea 26, mandatul 04 §5): atribuția „cine adaugă efectiv valoare” pe aceleași oportunități ale
+        companiei, la capital inițial identic: g1, martorul instalat, regula cost/funding, cash, 1.000 de traiectorii
+        aleatoare (activ și direcție); selecția separat de execuție. Scrie doar `lab_atributie` (append-only), numai când
+        s-au maturizat decizii sau etichete noi. Nu schimbă nicio decizie."""
+        try:
+            self._p4 = validare_atributie.pas(self.store, int(ts) + H)
+        except Exception as e:
+            if "_p4" not in self._erori:
+                self._erori.add("_p4")
+                self.store.log(f"Laboratorul: atribuția P4 a sărit bara: {e}", "warn")
+
+    def _n3_pas(self, ts: int):
+        """[LAB] N3 (rularea 28, mandatul 03 §2.1, extins de mandatul 04 §1): experimentul preînregistrat E07/E01/E03.
+        Netul martorului `coord-ctl-1` descompus exact în mișcare, intrare, ieșire, comision și funding, pe clasa de
+        sesiune a intrării și a ieșirii; varianta `coord-ctl-2` (refuză când costul estimat cu ieșirea din cotațiile
+        anterioare depășește bugetul R04) față de 1.000 de refuzuri aleatoare. Scrie doar rândul N3 din
+        `acad_experimente` (preînregistrarea o dată, rezultatul când se schimbă datele). Nu schimbă nicio decizie."""
+        try:
+            self._n3 = validare_n3.pas(self.store, int(ts) + H)
+        except Exception as e:
+            if "_n3" not in self._erori:
+                self._erori.add("_n3")
+                self.store.log(f"Laboratorul: experimentul N3 (sesiune / cost E07-E01-E03) a sărit bara: {e}", "warn")
+
+    def _n3c_pas(self, ts: int):
+        """[LAB] N3c (rularea 30): continuarea preînregistrată a N3 pe aceleași decizii `coord-ctl-1` (E07/E01/E03):
+        ctl-3 intră numai cu intrarea în sesiunea americană (măsurătoare: taie tranzacții, comparată cu tăierea aleatoare
+        la același număr) și ctl-4 amână intrarea din afara sesiunii la prima bară din sesiune (nu taie tranzacții,
+        comparată cu aceleași amânări puse la întâmplare); Holm pe {ctl-2, ctl-3, ctl-4}. Scrie doar rândurile N3c din
+        `acad_experimente` (preînregistrarea o dată, rezultatul când se schimbă datele). Nu schimbă nicio decizie."""
+        try:
+            self._n3c = validare_n3c.pas(self.store, int(ts) + H)
+        except Exception as e:
+            if "_n3c" not in self._erori:
+                self._erori.add("_n3c")
+                self.store.log(f"Laboratorul: experimentul N3c (ctl-3 / ctl-4, sesiunea E07-E01-E03) a sărit bara: {e}", "warn")
+
+    def _u1_pas(self, ts: int):
+        """[LAB] U1 (rularea 31): examenul complet al „Cine urmează?” (mandatul 05 §3), pe aceleași momente și ținte ca
+        prognozele scrise: repere (frecvențe, dinamica proprie × factorul comun, lead-lag, numai știri), placebo (momente
+        mutate, ținte permutate în familie), zile întregi la reeșantionare, Holm pe examen și pe fiecare versiune de relații.
+        Numai citire din `uf_*`, `candles`, `news`; scrie doar rândul U1 din `acad_experimente`. Nu schimbă nicio decizie."""
+        try:
+            self._u1 = validare_urmeaza.pas(self.store, int(ts) + H)
+        except Exception as e:
+            if "_u1" not in self._erori:
+                self._erori.add("_u1")
+                self.store.log(f"Laboratorul: examenul U1 („Cine urmează?”) a sărit bara: {e}", "warn")
 
     def _scenarii_pas(self, ts: int = None):
         """[LAB] M3: motorul de scenarii virtuale (`experiment_scenarii`), o dată pe bară: LONG și SHORT pe fiecare piață
@@ -835,7 +930,15 @@ class Laborator:
             cur = float(D.loc[sym, "semnal"]) if (not D.empty and sym in D.index) else 0.0
             tin = int(P["tinere"])
             if p.get("inv") and not P.get("iesire_fixa"):  # U3/U1: intrarea fără prag, 6 h (ca producția)
-                tin = min(tin, U3_TINERE)  # D1 „ieșire fixă 24 h”: și intrarea de învățare se ține `tinere` ore
+                # D1 „ieșire fixă 24 h”: și intrarea de învățare se ține `tinere` ore. Brațul B (rularea 24): încă 6 h la
+                # fiecare prelungire.
+                tin = min(tin, U3_TINERE + experiment_invatare.PREL_ORE * int(p.get("prel", 0) or 0))
+                if (p["held"] >= tin and P.get("inv_regula") == "prel" and p["held"] < int(P["tinere"])
+                        and experiment_invatare.in_top(self._u3_lichide(acc, D, spreads, btc, ocupate=True), sym, side)):
+                    p["prel"] = int(p.get("prel", 0) or 0) + 1
+                    acc["inv_prel_n"] = int(acc.get("inv_prel_n", 0) or 0) + 1
+                    experiment_invatare.noteaza(acc, "inv_prel", [int(p["t0"]), sym, int(p["prel"])])
+                    tin = min(int(P["tinere"]), U3_TINERE + experiment_invatare.PREL_ORE * int(p["prel"]))
             if p["held"] >= tin:
                 self._close(sid, acc, sym, float(b["c"]), ts, "timp", spreads)
             elif not fixa and not p.get("inv") and cur * side < -P["prag"] * 0.6:
@@ -1071,12 +1174,13 @@ class Laborator:
         ii.append([int(ts), int(side), 1 if inv else 0])
         acc["u3_intrari"] = ii
 
-    def _u3_lichide(self, acc, D, spreads, btc) -> pd.DataFrame:
+    def _u3_lichide(self, acc, D, spreads, btc, ocupate: bool = False) -> pd.DataFrame:
         """Piețele pe care o intrare fără prag are voie să intre: spread < 1%, volum 24 h ≥ 250k USD (din cotații; fără
-        cotații, doar spreadul), E_net cunoscut pe ambele laturi, fără poziție deschisă, nu BTC (instrumentul acoperirii)."""
+        cotații, doar spreadul), E_net cunoscut pe ambele laturi, fără poziție deschisă, nu BTC (instrumentul acoperirii).
+        `ocupate=True` (rularea 24, brațele A și B): și piețele cu poziție deschisă, pentru clasamentul E_net."""
         if D.empty or "e_long_pb" not in D.columns or "e_short_pb" not in D.columns:
             return pd.DataFrame()
-        d = D[~D.index.isin(list(acc["pos"]) + [btc])]
+        d = D[~D.index.isin(([] if ocupate else list(acc["pos"])) + [btc])]
         el = pd.to_numeric(d["e_long_pb"], errors="coerce")
         es = pd.to_numeric(d["e_short_pb"], errors="coerce")
         sp = pd.Series([float((self._tick.get(x) or {}).get("spread") if (self._tick.get(x) or {}).get("spread")
@@ -1157,10 +1261,21 @@ class Laborator:
         ns = len(inv) - nl
         el, es = pd.to_numeric(d["e_long_pb"]), pd.to_numeric(d["e_short_pb"])
         side = (1 if nl < ns else -1) if nl != ns else (1 if float(el.max()) >= float(es.max()) else -1)
+        sch = False
+        if P.get("inv_regula") == "flex":  # brațul A (rularea 24): primul loc ocupat pe latura cerută → cealaltă latură
+            side, sch, motiv = experiment_invatare.latura_flex(self._u3_lichide(acc, D, spreads, btc, ocupate=True),
+                                                               acc["pos"], side, nl, ns)
+            if not sch and (motiv == "primul loc e ocupat pe ambele laturi" or motiv.startswith("echilibrul")):
+                nu = dict(acc.get("inv_flex_nu") or {})
+                nu[motiv] = int(nu.get(motiv, 0)) + 1
+                acc["inv_flex_nu"] = nu
         col = el if side > 0 else es
         for sym in col.sort_values(ascending=False, kind="stable").index[:5]:  # refuzată de risc → următoarea
             if self._u3_deschide(sid, acc, P, D.loc[sym], sym, side, ts, spreads, btc_px, eq, dd,
                                  float(P.get("activ_risc", 1.0)), True):
+                if P.get("inv_regula") == "flex" and sch:
+                    acc["inv_flex_n"] = int(acc.get("inv_flex_n", 0) or 0) + 1
+                    experiment_invatare.noteaza(acc, "inv_flex", [int(ts), sym, int(side)])
                 return
 
     def _u3_raport(self, sid, ctl_ret: np.ndarray) -> dict:
@@ -1729,6 +1844,8 @@ class Laborator:
                 x["m12"] = {**((self._m12.get("brate") or {}).get(r.id) or {}),
                             "pereche": self._m12.get("pereche") if r.id == experiment_levier.LEVIER else
                             self._m12.get("aleator") if r.id == experiment_levier.ALEATOR else None}
+            if r.id in experiment_invatare.BRATE and self._inv:  # rularea 24: A / B față de controlul pornit odată
+                x["invatare"] = (self._inv.get("brate") or {}).get(r.id)
             # prima măsurătoare: intrările brațului față de aleatorul de pe aceeași bară (scenariile M3)
             x["oportunitati"] = (self._opp.get("brate") or {}).get(r.id)
             pr = {}
@@ -1763,9 +1880,11 @@ class Laborator:
             except Exception as e:
                 return {"eroare": str(e)[:200], "triere": self._triere, "scenarii": self._scen.get("raport"),
                         "m8": self._m8, "oportunitati": self._opp, "m12": self._m12, "examen2": self._ex2,
-                        "cotatii": self._cot, "k3": self._k3}
+                        "cotatii": self._cot, "k3": self._k3, "invatare": self._inv, "m9": self._m9,
+                        "atributie": self._p4, "n3": self._n3, "n3c": self._n3c, "u1": self._u1}
         return {**self._valid[1], "triere": self._triere, "scenarii": self._scen.get("raport"), "m8": self._m8,
-                "oportunitati": self._opp, "m12": self._m12, "examen2": self._ex2, "cotatii": self._cot, "k3": self._k3}
+                "oportunitati": self._opp, "m12": self._m12, "examen2": self._ex2, "cotatii": self._cot, "k3": self._k3,
+                "invatare": self._inv, "m9": self._m9, "atributie": self._p4, "n3": self._n3, "n3c": self._n3c, "u1": self._u1}
 
     def _raport_brat(self, sid, e, n, ls, tot, ctl, n_ref) -> dict:
         """Raportul cerut de protocol pentru fiecare braț: număr natural de tranzacții, LONG și SHORT separat, cost,

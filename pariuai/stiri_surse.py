@@ -78,7 +78,12 @@ SURSE = [
 # Yahoo Finance: fluxul de titluri pe simbol (Feeder, verificat 28.09.2026: „a headline feed for every stock”;
 # mai multe simboluri cu virgulă). Din cloud nu se poate verifica (robots.txt), deci se urmărește în `surse_stiri`.
 YAHOO_URL = "https://feeds.finance.yahoo.com/rss/2.0/headline?s={s}&region=US&lang=en-US"
-YAHOO_INTERVAL = 600
+# (rularea 30, 10.12.2026) 600 -> 240 s. Yahoo aduce 43% din știrile citite live (429 din 1.006 în 24 h) și are cea mai
+# mare întârziere: mediana 20,3 min, 105 peste 30 min (din 155 la toate sursele). Colectarea e la 120 s, deci 240 s =
+# o cerere la fiecare al doilea ciclu (6 grupuri -> ~90 de cereri pe oră). Pe orele citirilor din 24 h (115 citiri,
+# pauza mediană 10,1 min), cu ora apariției în flux uniformă între citirea de dinainte și cea care a adus știrea,
+# simularea dă mediana 18,3 -> 16,6 min și 95 -> 89 de știri peste 30 min (restul întârzierii e a Yahoo).
+YAHOO_INTERVAL = 240
 YAHOO_PE_CERERE = 5
 FARA_YAHOO = {"SPCX", "OPENAI", "ANTHROPIC"}  # tokenuri pre-IPO: nu au cotație la bursă
 
@@ -168,6 +173,12 @@ def parseaza(continut, content_type: str, sursa: str, filtru=None, now_ms: int =
 # 3 h: acoperă rotația Bing (~99 min pe grup) plus repornirea. Pornirea la rece rămâne arhivă.
 CONTINUARE_MS = 3 * 3_600_000
 
+# (rularea 30, 10.12.2026) Pauză după HTTP 429 („prea multe cereri”), pentru orice sursă: cheia nu se mai cere
+# PAUZA_429_S secunde, apoi se reîncearcă; o citire reușită șterge pauza. Fluxul oficial CoinDesk a răspuns 429 la 3
+# cereri din 3 (rularea 29), iar GDELT dă 429 la ~19 din 20 de grupuri: o sursă care refuză nu mai e cerută la 2 min.
+# Face sigură și citirea Yahoo la 240 s: dacă Yahoo refuză, cererile lui se răresc singure.
+PAUZA_429_S = 900
+
 
 class Cititor:
     """Citește sursele în paralel. `citeste()` întoarce știrile gata în cel mult `termen_s` secunde;
@@ -220,12 +231,15 @@ class Cititor:
             rec["http"] = int(cod)
             if cod >= 400:
                 rec["eroare"] = f"HTTP {cod}"
+                if int(cod) == 429:  # (rularea 30) sursa refuză: pauză, nu încă o cerere peste 2 min
+                    rec["pauza_pana"] = int((time.time() + PAUZA_429_S) * 1000)
             else:
                 items = parseaza(continut, ctype, sursa, filtru)
                 if not items and not (continut or b"").strip():
                     rec["eroare"] = "răspuns gol"
                 else:
                     rec["eroare"] = ""
+                    rec["pauza_pana"] = 0
                     rec["ultima_reusita"] = int(time.time() * 1000)
                     rec["itemi"] = len(items)
                     if prima:
@@ -259,6 +273,8 @@ class Cititor:
                 ult = self.stare.get(k, {}).get("ultima_incercare", 0) / 1000.0
                 if now - ult < interval - 5:
                     continue
+                if now * 1000 < (self.stare.get(k, {}).get("pauza_pana") or 0):
+                    continue  # (rularea 30) a răspuns 429: pauză PAUZA_429_S secunde
                 self.stare.setdefault(k, {"cereri": 0, "reusite": 0})["ultima_incercare"] = int(now * 1000)
                 th = threading.Thread(target=self._o_sursa, args=(k, sursa, url, filtru), daemon=True)
                 self._in_curs[k] = th

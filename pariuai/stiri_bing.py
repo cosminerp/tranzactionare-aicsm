@@ -177,6 +177,85 @@ def grup_moneda(b: str):
     return ((b,), interogare(t), filtru_grup((b,), t))
 
 
+# (rularea 27, 10.12.2026) Căutarea pe o singură monedă și pentru monedele ale căror nume sunt cuvinte obișnuite.
+# Pe memoria de la 10.12, 19:24: 27 din cele 92 de piețe cu volum ≥ 100k USD n-aveau nicio știre în 24 h, iar 9 dintre
+# ele nu puteau fi căutate deloc (`grup_moneda` = None): PEPE 3,4 mil. USD (cea mai mare piață fără știre), RIVER 2,0,
+# PORTAL 0,67, POL 0,59, DASH 0,45, MUBARAK 0,30, LDO 0,23, JTO 0,13, JUP 0,11, adică 7,9 din cele 17,2 mil. USD fără
+# știre (46%). În toată memoria (8–10.12, 6.625 de titluri distincte) au împreună 6 titluri legate (PEPE 2, POL 3,
+# JUP 1); în ultimele 48 h, niciun titlu citit (fluxuri directe și Bing) nu numea PEPE.
+# Aici interogarea pune lângă nume un cuvânt crypto („pepe coin”, „POL token”, „Lido DAO”), iar filtrul lasă să intre
+# numai titlurile care numesc moneda cum o leagă și `news.tag_symbols` (tickerul cu majuscule sau aliasul din
+# stiri_alias.ALIAS) ȘI au context crypto (`stiri_alias.are_context_crypto`), fără omonimele știute (DoorDash are
+# simbolul DASH la bursă). „$TICKER” e sigur. Se folosește numai la căutarea pe o singură monedă din lista piețelor cu
+# volum fără știre (Rotatie._urmatoarea_lipsa): rotația grupurilor și GDELT rămân neschimbate, iar ritmul e același.
+CALIFICATE = {
+    # baza: (interogarea Bing, nume în orice majuscule (cer context), nume cu majusculele exacte (cer context),
+    #        excluderi, nume fără echivoc (nu cer context))
+    "PEPE": ('"pepe coin" OR "pepe memecoin" OR "pepe price" OR "PEPE token"', ("pepe",), (), None, ()),
+    "RIVER": ('"RIVER token" OR "RIVER price" OR "River crypto"', (), (), None, ()),
+    "PORTAL": ('"PORTAL token" OR "PORTAL price" OR "Portal crypto"', (), (), None, ()),
+    "POL": ('"Polygon POL" OR "POL token" OR "POL price" OR "Polygon Labs"', ("polygon", "matic"), (), None,
+            (r"(?i:polygon\s+(?:labs|network|pos|zkevm|foundation|agglayer))",)),
+    "DASH": ('"Dash crypto" OR "Dash coin" OR "DASH price" OR "Dash network"', (), (), r"(?i:doordash)", ()),
+    "MUBARAK": ('"Mubarak memecoin" OR "Mubarak coin" OR "MUBARAK token" OR "MUBARAK price"', (), (), None, ()),
+    "LDO": ('"Lido DAO" OR "Lido Finance" OR "LDO token" OR "LDO price"', ("lido",), (), None,
+            (r"(?i:lido\s+(?:dao|finance))",)),
+    "JTO": ('"Jito Labs" OR "Jito Network" OR "JTO token" OR "JTO price" OR "Jito Solana"', ("jito",), (), None,
+            (r"(?i:jito\s+(?:labs|network|foundation))",)),
+    "JUP": ('"Jupiter Exchange" OR "Jupiter DEX" OR "JUP token" OR "JUP price" OR "Jupiter Solana"', (), ("Jupiter",),
+            None, (r"Jupiter\s+(?i:exchange|dex|aggregator|perps|lend|vaults?)",)),
+}
+
+
+class FiltruCalificat:
+    """(rularea 27) Titlul intră dacă numește moneda așa cum o leagă `news.tag_symbols`: „$TICKER”, oricând;
+    tickerul cu majuscule exacte, oricând, dacă nu e pe lista tickerelor care cer context (stiri_alias.
+    TICKER_CU_CONTEXT: RIVER, PORTAL, DASH), altfel cu context crypto; un nume din `nume` (orice majuscule) sau din
+    `nume_cs` (majusculele lui) numai cu context crypto; un nume fără echivoc din `sigure` („Polygon Labs”, „Lido DAO”,
+    „Jupiter Exchange”), oricând. O excludere (ex. „DoorDash”) îl oprește."""
+
+    def __init__(self, baza, nume=(), nume_cs=(), exclus=None, sigure=()):
+        from .stiri_alias import TICKER_CU_CONTEXT
+        b = str(baza).upper()
+        self.ticker = re.compile(_ticker_re(b))
+        self.ticker_sigur = b not in TICKER_CU_CONTEXT
+        alts = [_nume_re(a) for a in nume] + [rf"(?<![A-Za-z0-9]){re.escape(a)}(?![A-Za-z0-9])" for a in nume_cs]
+        self.nume = re.compile("|".join(alts)) if alts else None
+        self.cashtag = re.compile(rf"(?<![A-Za-z0-9])\${re.escape(b)}(?![A-Za-z0-9])")
+        self.exclus = re.compile(exclus) if exclus else None
+        self.sigur = re.compile("|".join(rf"(?<![A-Za-z0-9]){p}(?![A-Za-z0-9])" for p in sigure)) if sigure else None
+
+    def search(self, titlu: str):
+        titlu = titlu or ""
+        if self.exclus is not None and self.exclus.search(titlu):
+            return None
+        m = self.cashtag.search(titlu)
+        if m is None and self.sigur is not None:
+            m = self.sigur.search(titlu)
+        if m:
+            return m
+        m = self.ticker.search(titlu)
+        if m and self.ticker_sigur:
+            return m
+        if m is None and self.nume is not None:
+            m = self.nume.search(titlu)
+        if m is None:
+            return None
+        from .stiri_alias import are_context_crypto
+        return m if are_context_crypto(titlu) else None
+
+
+def grup_calificat(b: str):
+    """(rularea 27) Căutarea pe o singură monedă cu numele calificat (CALIFICATE): (baze, interogare, filtru) sau
+    None. Pentru monedele pe care `grup_moneda` nu le poate căuta (numele lor sunt cuvinte obișnuite)."""
+    b = str(b).upper()
+    c = CALIFICATE.get(b)
+    if c is None:
+        return None
+    q, nume, nume_cs, exclus, sigure = c
+    return ((b,), q, FiltruCalificat(b, nume, nume_cs, exclus, sigure))
+
+
 class Rotatie:
     """Câte o căutare la fiecare apel, cel mult o dată la PAS_S secunde și niciodată două cereri Bing deodată.
 
@@ -197,30 +276,61 @@ class Rotatie:
         self.ultima = 0.0
         self._baze = None
         self.grupuri = []
+        self._chei = []
         self.pas = 0
         self.ultima_moneda = {}  # baza -> ora ultimei căutări pe ea singură
+        # (rularea 25) cheie -> ultima încercare (s) a instanțelor de dinainte, din `surse_stiri` (o pune NewsBrain)
+        self.inainte = {}
+        self._pornit = False
 
     def _urmatoarea_lipsa(self, lipsa, now: float):
-        """Moneda din `lipsa` căutată cel mai demult (niciodată = prima), la egalitate cea cu volumul mai mare."""
+        """Moneda din `lipsa` căutată cel mai demult (niciodată = prima), la egalitate cea cu volumul mai mare.
+        (rularea 25) „Cel mai demult” ține cont și de căutările de dinainte de repornire."""
         cand = []
         for k, b in enumerate(lipsa or ()):
             b = str(b).upper()
+            if b not in self._baze:
+                continue
+            g = grup_moneda(b) or grup_calificat(b)  # (rularea 27) și monedele cu nume obișnuite: PEPE, POL…
+            if g is None:
+                continue
             u = self.ultima_moneda.get(b, -1e18)
-            if b in self._baze and now - u >= self.REVENIRE_LIPSA_S:
-                cand.append((u, k, b))
-        for _, _, b in sorted(cand):
-            g = grup_moneda(b)
-            if g is not None:
-                return b, g
+            u2 = self.inainte.get(cheie(url_grup(g[1])))
+            if u2 is not None:
+                u = max(u, float(u2))
+            if now - u >= self.REVENIRE_LIPSA_S:
+                cand.append((u, k, b, g))
+        for _, _, b, g in sorted(cand, key=lambda c: c[:3]):
+            return b, g
         return None
+
+    def _pozitia_de_start(self) -> int:
+        """(rularea 25) Poziția rotației la prima cerere după pornire: grupul căutat cel mai demult de instanțele de
+        dinainte (niciodată = primul), pornind de la `i`. Aplicația repornește la fiecare actualizare (41 de porniri în
+        24 h, mediana 22 min între ele), iar rotația pornea de fiecare dată de la primul grup: pe 10.12, 9 din cele 27
+        de grupuri Bing (TAO, TIA, TRUMP, UNI, WIF, WLD, XMR, ZEC, ZRO…) nu fuseseră căutate niciodată de la
+        introducerea Bing, iar alte 6 de 5 h. De aici înainte rotația merge pe rând, ca până acum; fără istoric
+        (prima pornire, teste), poziția rămâne `i`."""
+        n = len(self.grupuri)
+        best, best_u = self.i % n, None
+        for d in range(n):
+            j = (self.i + d) % n
+            u = self.inainte.get(self._chei[j])
+            u = float("-inf") if u is None else float(u)
+            if best_u is None or u < best_u:
+                best, best_u = j, u
+        return best
 
     def surse(self, baze, ocupat: bool = False, now: float = None, lipsa=None) -> list:
         now = time.time() if now is None else now
         b = frozenset(str(x).upper() for x in baze)
         if b != self._baze:
             self._baze, self.grupuri = b, grupuri(b)
+            self._chei = [cheie(url_grup(g[1])) for g in self.grupuri]
         if not self.grupuri or ocupat or now - self.ultima < self.pas_s:
             return []
+        if len(self._chei) != len(self.grupuri):  # grupuri puse din afară (teste)
+            self._chei = [cheie(url_grup(g[1])) for g in self.grupuri]
         self.pas += 1
         if self.pas % 2 == 1:
             x = self._urmatoarea_lipsa(lipsa, now)
@@ -228,6 +338,10 @@ class Rotatie:
                 self.ultima_moneda[x[0]] = now
                 self.ultima = now
                 return [(NUME_SURSA, url_grup(x[1][1]), 0, x[1][2])]
+        if not self._pornit:  # (rularea 25) prima cerere de grup după pornire: continuă rotația de dinainte
+            self._pornit = True
+            if self.inainte:
+                self.i = self._pozitia_de_start()
         g = self.grupuri[self.i % len(self.grupuri)]
         self.i += 1
         self.ultima = now

@@ -293,6 +293,18 @@ def _birouri(companie) -> dict:
             "total_companie": tot, "ultimul_ciclu": (companie or {}).get("ultimul_ciclu")}
 
 
+def _cfo_scurt(con, acum: int):
+    """Equity-ul consolidat al companiei (K2, `company.finance.situatie` pe `comp_registru`); lipsă cât registrul nu există."""
+    if "comp_registru" not in _tabele(con):
+        return None, [{"ce": "equity-ul companiei (cont virtual consolidat)", "de_ce": "K2 (`comp_registru`) nu există încă"},
+                      {"ce": "P&L net pe birou în bani", "de_ce": "K2; până atunci, contribuția birourilor în pb din capital"}]
+    from .company import finance
+    s = finance.situatie(con, acum)
+    return ({"equity": s.get("equity"), "net_usd": s.get("net_usd"), "net_pct": s.get("net_pct"),
+             "dd_max_pct": s.get("dd_max_pct"), "pozitii": s.get("pozitii_inregistrate"),
+             "ts": _ms(_unu(con, "SELECT MAX(scris_la) FROM comp_registru"))}, [])
+
+
 def pagina(db, mod: str = "simulare", setari: dict = None, stare: dict = None, pozitii=None, acoperire=None,
            preturi: dict = None, companie: dict = None, acum_ms: int = None) -> dict:
     """Pagina CEO. `pozitii`: listă de dict-uri cu simbol, side (+1/−1), size, entry, stop; `acoperire`: {simbol:
@@ -311,9 +323,8 @@ def pagina(db, mod: str = "simulare", setari: dict = None, stare: dict = None, p
                "risc": _risc(setari, stare, capital, exp["risc_deschis_usd"]),
                "executie": _executate(con, mod, ro), "probleme": _probleme(con, mod, acum),
                "experimente": _experimente(con), "birouri": _birouri(companie),
-               "sistem": stare_sistem(con, mod, acum),
-               "lipsa": [{"ce": "equity-ul companiei (cont virtual consolidat)", "de_ce": "K2 (`company/finance.py`) nu există încă"},
-                         {"ce": "P&L net pe birou în bani", "de_ce": "K2; până atunci, contribuția birourilor în pb din capital"}]}
+               "sistem": stare_sistem(con, mod, acum)}
+        out["cfo"], out["lipsa"] = _cfo_scurt(con, acum)
     finally:
         con.close()
     S = out["sistem"]

@@ -16,7 +16,13 @@ Contul companiei e un cont VIRTUAL de cercetare (nu e capital disponibil, nu tri
     în date: scenariile au doar orizonturile 1, 6, 24 h);
   - identitățile: Σ pe birouri = total; Σ pe poziție = noțional × realizat; Σ pe ciclu = tranșa × netul ciclului din
     `comp_cicluri`; capitalul alocat ≤ capitalul; zero fluxuri externe; zero poziții duble.
-Statut: IMPLEMENTAT ÎN COD, TESTAT SINTETIC (tests/test_cont_12.py), TESTAT PE REPLAY REAL (JURNAL_CONTABILITATE.md)."""
+Statut: IMPLEMENTAT ÎN COD, TESTAT SINTETIC (tests/test_cont_12.py), TESTAT PE REPLAY REAL (JURNAL_CONTABILITATE.md).
+
+P1 ([CONT], 10.12, mandatul 04 §3): fiecare politică candidată (specialist-v2-h1 / h6 / h24) are contul ei virtual
+INDEPENDENT, cu același capital (10.000 USD) și aceleași reguli: tranșe de CAPITAL / h (un ciclu ține pozițiile h ore),
+aceleași patru tipuri (brut, comision, spread, funding), registrul append-only `comp_registru_candidati` (separat de
+`comp_registru`, care rămâne numai al lui v1). CRO judecă v2 din equity-ul contului ei (`risk_control.stare_cont(model=…)`),
+nu cu pierderi zero."""
 from __future__ import annotations
 
 import time
@@ -42,8 +48,21 @@ CREATE TRIGGER IF NOT EXISTS comp_registru_fara_stergere BEFORE DELETE ON comp_r
 """
 
 
+SCHEMA_CANDIDATI = """
+CREATE TABLE IF NOT EXISTS comp_registru_candidati (ts INTEGER, ts_realizare INTEGER, model TEXT, h INTEGER, desk TEXT,
+  symbol TEXT, sens INTEGER, tip TEXT, pb REAL, w REAL, notional_usd REAL, suma_usd REAL, scris_la INTEGER,
+  PRIMARY KEY (ts, model, symbol, sens, tip));
+CREATE INDEX IF NOT EXISTS ix_comp_registru_cand ON comp_registru_candidati(model, ts_realizare);
+CREATE TRIGGER IF NOT EXISTS comp_registru_cand_fara_modificare BEFORE UPDATE ON comp_registru_candidati
+  BEGIN SELECT RAISE(ABORT, 'comp_registru_candidati este append-only: o corectura se scrie ca rand nou'); END;
+CREATE TRIGGER IF NOT EXISTS comp_registru_cand_fara_stergere BEFORE DELETE ON comp_registru_candidati
+  BEGIN SELECT RAISE(ABORT, 'comp_registru_candidati este append-only: nu se sterge nimic'); END;
+"""
+
+
 def asigura(con) -> None:
     con.executescript(SCHEMA)
+    con.executescript(SCHEMA_CANDIDATI)
 
 
 def transa() -> float:
@@ -100,19 +119,20 @@ def inregistreaza(con, acum_ms: int | None = None) -> dict:
     return {"pozitii_noi": int(len(noi)), "randuri": len(rows), "usd": round(float(sum(x[10] for x in rows)), 4)}
 
 
-def registru(con, pana_la_ms: int | None = None) -> pd.DataFrame:
+def registru(con, pana_la_ms: int | None = None, model: str = MODEL) -> pd.DataFrame:
+    """Registrul unui cont: `companie-v1` din comp_registru, o politică candidată din comp_registru_candidati."""
     asigura(con)
-    q = "SELECT * FROM comp_registru WHERE model = ?"
-    p = [MODEL]
+    q = "SELECT * FROM %s WHERE model = ?" % ("comp_registru" if model == MODEL else "comp_registru_candidati")
+    p = [model]
     if pana_la_ms is not None:
         q += " AND ts_realizare <= ?"
         p.append(int(pana_la_ms))
     return pd.read_sql(q, con, params=p)
 
 
-def equity(con, pana_la_ms: int | None = None) -> pd.DataFrame:
+def equity(con, pana_la_ms: int | None = None, model: str = MODEL) -> pd.DataFrame:
     """Equity pe ora realizării (doar realizat): ts_realizare, net_usd, equity, varf, dd_pct."""
-    r = registru(con, pana_la_ms)
+    r = registru(con, pana_la_ms, model)
     if r.empty:
         return pd.DataFrame(columns=["ts_realizare", "net_usd", "equity", "varf", "dd_pct"])
     e = r.groupby("ts_realizare", as_index=False)["suma_usd"].sum().rename(columns={"suma_usd": "net_usd"}).sort_values("ts_realizare")
@@ -122,13 +142,75 @@ def equity(con, pana_la_ms: int | None = None) -> pd.DataFrame:
     return e.reset_index(drop=True)
 
 
-def expunere_deschisa(con, T: int) -> float:
-    """Fracția din capital ocupată la T de ciclurile încă vii (decizie în (T − 6 h, T)), cu tranșe: Σ brut_cro / 6."""
+def expunere_deschisa(con, T: int, model: str = MODEL, h: int = ORIZONT) -> float:
+    """Fracția din capital ocupată la T de ciclurile încă vii (decizie în (T − h, T)), cu tranșe: Σ brut_cro / h."""
+    if model != MODEL:
+        if not _tabel(con, "comp_candidati_cicluri"):
+            return 0.0
+        v = con.execute("SELECT COALESCE(SUM(brut_cro), 0) FROM comp_candidati_cicluri WHERE model = ? AND ts > ? AND ts < ?",
+                        (model, int(T) - int(h) * H, int(T))).fetchone()[0]
+        return float(v or 0.0) / max(1, int(h))
     if not _tabel(con, "comp_cicluri"):
         return 0.0
     v = con.execute("SELECT COALESCE(SUM(brut_cro), 0) FROM comp_cicluri WHERE ts > ? AND ts < ?",
                     (int(T) - ORIZONT * H, int(T))).fetchone()[0]
     return float(v or 0.0) / ORIZONT
+
+
+def transa_model(h: int) -> float:
+    """Tranșa unui ciclu al politicii cu orizontul h: CAPITAL / h (h cicluri vii odată, capitalul alocat o singură dată)."""
+    return CAPITAL / max(1, int(h))
+
+
+def inregistreaza_candidat(con, model: str, h: int, pana_la_ms: int, acum_ms: int | None = None) -> dict:
+    """Contul virtual independent al unei politici candidate (P1, mandatul 04 §3). Scrie pozițiile modelului cu w_cro > 0,
+    maturizate la `pana_la_ms` (ts + h ≤ pana_la_ms) și cu rezultatul în lab_scenarii (același h), care nu sunt încă
+    în registru: patru rânduri pe poziție (brut, comision, spread, funding), Σ = tranșa × w × netul realizat (cel scris
+    de evaluarea candidatului în comp_candidati_portofoliu.realizat_pb). Idempotent; nimic de după `pana_la_ms`."""
+    asigura(con)
+    if not (_tabel(con, "comp_candidati_portofoliu") and _tabel(con, "lab_scenarii")):
+        return {"pozitii_noi": 0}
+    h = int(h)
+    noi = pd.read_sql(
+        "SELECT p.ts, p.symbol, p.sens, p.desk, p.w_cro, s.net_long_pb, s.net_short_pb, s.brut_pb, s.fund_pb, s.sp0, s.sp1 "
+        "FROM comp_candidati_portofoliu p JOIN lab_scenarii s ON s.ts = p.ts AND s.symbol = p.symbol AND s.h = ? "
+        "WHERE p.model = ? AND p.w_cro > 0 AND p.ts + ? <= ? AND s.net_long_pb IS NOT NULL AND s.net_short_pb IS NOT NULL "
+        "AND NOT EXISTS (SELECT 1 FROM comp_registru_candidati r WHERE r.ts = p.ts AND r.model = p.model "
+        "AND r.symbol = p.symbol AND r.sens = p.sens) ORDER BY p.ts",
+        con, params=(h, model, h * H, int(pana_la_ms)))
+    if noi.empty:
+        return {"pozitii_noi": 0}
+    acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
+    rows = []
+    for r in noi.itertuples(index=False):
+        realizat = float(r.net_long_pb if int(r.sens) > 0 else r.net_short_pb)
+        notional = transa_model(h) * float(r.w_cro)
+        c = componente(r.sens, realizat, r.brut_pb, r.fund_pb, r.sp0, r.sp1)
+        for tip in TIPURI:
+            rows.append((int(r.ts), int(r.ts) + h * H, model, h, r.desk, r.symbol, int(r.sens), tip, float(c[tip]),
+                         float(r.w_cro), notional, notional * float(c[tip]) / 1e4, acum))
+    con.executemany("INSERT OR IGNORE INTO comp_registru_candidati VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+    return {"pozitii_noi": int(len(noi)), "randuri": len(rows), "usd": round(float(sum(x[11] for x in rows)), 4)}
+
+
+def verifica_candidat(con, model: str) -> dict:
+    """Identitățile contului candidat: Σ tipuri pe poziție = noțional × realizat (sursa: comp_candidati_portofoliu),
+    patru tipuri pe poziție, zero fluxuri externe; equity = CAPITAL + Σ."""
+    r = registru(con, None, model)
+    out = {"model": model, "pozitii": 0, "abatere_max_usd": 0.0, "tipuri_lipsa": 0, "fara_sursa": 0,
+           "equity": round(CAPITAL + (float(r["suma_usd"].sum()) if len(r) else 0.0), 4)}
+    if len(r):
+        poz = r.groupby(["ts", "symbol", "sens"], as_index=False).agg(suma=("suma_usd", "sum"), n=("tip", "count"),
+                                                                       notional=("notional_usd", "first"))
+        p = pd.read_sql("SELECT ts, symbol, sens, realizat_pb FROM comp_candidati_portofoliu WHERE model = ?", con, params=(model,))
+        m = poz.merge(p, on=["ts", "symbol", "sens"], how="left")
+        cu = m[m["realizat_pb"].notna()]
+        ab = (cu["suma"] - cu["notional"] * cu["realizat_pb"] / 1e4).abs()
+        out.update({"pozitii": int(len(m)), "abatere_max_usd": float(ab.max()) if len(ab) else 0.0,
+                    "tipuri_lipsa": int((m["n"] != len(TIPURI)).sum()), "fara_sursa": int(m["realizat_pb"].isna().sum()),
+                    "fluxuri_externe": int((~r["tip"].isin(TIPURI)).sum())})
+    out["ok"] = out["abatere_max_usd"] <= TOLERANTA_USD and out["tipuri_lipsa"] == 0 and not out.get("fluxuri_externe")
+    return out
 
 
 def verifica(con) -> dict:
@@ -208,4 +290,9 @@ def situatie(con, acum_ms: int | None = None) -> dict:
             zile.append({"zi": z, "net_usd": round(net, 2), "net_pct": round(net / inceput * 100, 3), "ore": int(len(g))})
             inceput += net
         out["pe_zi"] = zile
+    try:  # [CONT] P2b (b) pasul 2: cât din funding și din net vine de pe piețe unde mărimea n-ar fi încăput (doar raport)
+        from ..contabilitate_capacitate import raport as _capacitate
+        out["capacitate"] = _capacitate(con, MODEL, pana_la_ms=acum)
+    except Exception as e:
+        out["capacitate"] = {"eroare": str(e)}
     return out

@@ -159,6 +159,9 @@ class PaperBroker:
         u0, d = D(cur["units"]), D(target_units) - D(cur["units"])
         if abs(d) * D(price) < 1:
             return 0.0
+        acum_ms = int(time.time() * 1000)
+        if getattr(self, "finantare", None) is not None and symbol in self.hedges:  # [CONT] r21: fundingul până acum
+            self._acumuleaza(symbol, self.hedges[symbol], cur["units"], acum_ms, price, "acoperire_finantare")
         side = 1 if d > 0 else -1
         px, mid = self._pret_executie(symbol, price, side, spread)
         fee = abs(d) * px * FEE_RATE
@@ -176,6 +179,8 @@ class PaperBroker:
             self.hedges.pop(symbol, None)
         else:
             self.hedges[symbol] = {"units": float(new), "entry": float(entry)}
+            if getattr(self, "finantare", None) is not None:
+                self.hedges[symbol]["fund_ts"] = acum_ms
         self.store.execute("INSERT INTO acoperire VALUES (?,?,?,?,?,?,?)",
                            (int(time.time() * 1000), symbol, float(d), float(px), money(realized), money(fee), self.mode))
         self._persist()
@@ -197,6 +202,8 @@ class PaperBroker:
             (symbol, "long" if side > 0 else "short", float(size), leverage, int(time.time() * 1000), float(px),
              float(stop), self.mode, why)).lastrowid
         self.positions[symbol]["trade_id"] = tid
+        if getattr(self, "finantare", None) is not None:  # [CONT] r21: fundingul curge de la intrare
+            self.positions[symbol]["fund_ts"] = int(self.positions[symbol]["entry_ts"])
         self._persist()
         self._jurnal("comision_intrare", -notional * FEE_RATE, symbol, tid)
         self._executie("intrare", symbol, 1 if side > 0 else -1, size, price, px, spread, tid, mid=mid)
@@ -207,6 +214,9 @@ class PaperBroker:
         p = self.positions.get(symbol)
         if not p or size <= 0:
             return False
+        if getattr(self, "finantare", None) is not None:  # [CONT] r21: fundingul cantității vechi, până acum
+            self._acumuleaza(symbol, p, float(p["side"]) * float(p["size"]), int(time.time() * 1000), price,
+                             "finantare", p.get("trade_id"))
         px, mid = self._pret_executie(symbol, price, p["side"], spread)
         self.cash -= px * D(size) * FEE_RATE
         new = D(p["size"]) + D(size)
@@ -227,6 +237,9 @@ class PaperBroker:
         p = self.positions.pop(symbol, None)
         if not p:
             return 0.0
+        if getattr(self, "finantare", None) is not None:  # [CONT] r21: fracțiunea de oră ținută până la ieșire
+            self._acumuleaza(symbol, p, float(p["side"]) * float(p["size"]), int(time.time() * 1000), price,
+                             "finantare", p.get("trade_id"))
         px, mid = self._pret_executie(symbol, price, -p["side"], spread)
         gross = D(p["side"]) * D(p["size"]) * (px - D(p["entry"]))
         fee = px * D(p["size"]) * FEE_RATE
@@ -254,6 +267,48 @@ class PaperBroker:
             self._jurnal("acoperire_finantare", -f, symbol)
         if (p or h) and rate:
             self._persist()  # altfel, la o repornire, fundingul plătit de la ultima scriere s-ar pierde din numerar
+
+    # ---------- [CONT] r21: fundingul continuu, pe perioada lui (contabilitate_finantare.py) ----------
+    # Activ numai când motorul dă `finantare` (RateFinantare); fără el (LiveBroker, testele vechi) totul rămâne ca înainte.
+    def _acumuleaza(self, symbol, d, unitati, pana_la_ms, pret, tip, trade_id=None, de_la_ms=None):
+        """Fundingul lui `d` (poziție sau acoperire) din `fund_ts` până la `pana_la_ms`, pe perioadele orare, la rata
+        fiecărei perioade. Fără `fund_ts` (deschisă cu codul vechi, plătită până la ultima bară): de la începutul
+        perioadei de acum (sau de la intrare, dacă e mai târziu). Întoarce suma (+ = încasat)."""
+        fin = getattr(self, "finantare", None)
+        if fin is None or d is None:
+            return 0.0
+        from .contabilitate_finantare import ora, segmente, suma_usd
+        t1 = int(pana_la_ms)
+        t0 = d.get("fund_ts")
+        if t0 is None:
+            t0 = de_la_ms if de_la_ms is not None else ora(t1 - 1)
+            if d.get("entry_ts"):
+                t0 = max(int(t0), int(d["entry_ts"]))
+        t0 = int(t0)
+        if t1 <= t0 or not unitati or not pret:
+            d["fund_ts"] = max(t0, t1)
+            return 0.0
+        f, _ = suma_usd(float(unitati), float(pret), segmente(t0, t1), lambda L: fin.rata(symbol, L))
+        d["fund_ts"] = t1
+        if f:
+            self.cash += D(f)
+            self._jurnal(tip, D(f), symbol, trade_id)
+        return f
+
+    def acumuleaza_finantare(self, pana_la_ms, preturi: dict) -> float:
+        """La bara nouă: fundingul tuturor pozițiilor și acoperirilor până la închiderea barei (`pana_la_ms`), la rata
+        perioadei în care au fost ținute (nu rata orei care abia începe), proporțional cu timpul ținut."""
+        tot = 0.0
+        for s, h in list(self.hedges.items()):
+            px = (preturi or {}).get(s) or h.get("entry")
+            tot += self._acumuleaza(s, h, h.get("units"), pana_la_ms, px, "acoperire_finantare")
+        for s, p in list(self.positions.items()):
+            px = (preturi or {}).get(s) or p.get("entry")
+            tot += self._acumuleaza(s, p, float(p["side"]) * float(p["size"]), pana_la_ms, px, "finantare",
+                                    p.get("trade_id"))
+        if self.positions or self.hedges:
+            self._persist()
+        return tot
 
     def _spread_ultim(self, symbol) -> float:
         """Spreadul relativ al pieței la ultima bară înregistrată (`inregistrari`, aceeași sursă ca în controlul C3);

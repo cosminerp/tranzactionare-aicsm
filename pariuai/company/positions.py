@@ -6,7 +6,8 @@ Un cont virtual pe fiecare politică evaluată (aceeași bază: 10.000 USD), o s
      biroul, versiunea și soarta ei (acceptată / compensată / redusă / respinsă);
   2. CIO: ținta semnată pe instrument = Σ ideilor vii (ideile opuse se compensează; cele identice se adună);
   3. CRO (independent): plafon pe poziție și pe expunerea brută; dacă starea contului e necunoscută (lipsește marcajul
-     unei poziții vii) nu aprobă nicio CREȘTERE de expunere — reducerile trec;
+     unei poziții vii) nu aprobă nicio CREȘTERE de expunere — reducerile trec; la fel când pierderea zilei sau cea totală
+     a contului atinge stopul (3% / 10% certificate sau mai strict al proprietarului; `contabilitate_stop_firma`);
   4. delta = ținta aprobată − poziția efectivă − cantitatea din ordinele active compatibile; ordinele incompatibile se
      anulează (confirmat) înainte să-și elibereze cantitatea; lot minim, cu restul de rotunjire scris;
   5. execuția simulată la cotația disponibilă (cumpărare la ask, vânzare la bid; spreadul traversat e deja în preț),
@@ -157,7 +158,7 @@ def _executa(con, cont, ordin_id, symbol, cantitate, ts, cot, k):
 
 
 def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict | None = None, umplere: float = 1.0,
-           capital: float = CAPITAL) -> dict:
+           capital: float = CAPITAL, limite_stop: dict | None = None) -> dict:
     """O decizie de portofoliu a firmei pe contul `cont`, la bara `ts`.
     propuneri: [{desk, symbol, sens (+1/−1), pondere (din capital), sursa, termen_ts?}] — ideile NOI ale birourilor;
     cotatii:   {symbol: (bid, ask, ts_cotatie)} disponibile la trimitere; umplere: fracția executată (simulare).
@@ -173,6 +174,11 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
     m0 = marcheaza(con, cont, ts, cotatii, scrie=False)
     necunoscut = m0["stare"] == "necunoscut"
     baza = m0["capital"] if m0["capital"] is not None else capital
+    try:  # [CONT] P2b (c): pierderea zilei / totală a contului (marcat, înainte de decizie) ca stop la CRO; atins = fără creșteri
+        from .. import contabilitate_stop_firma as _sf
+        stop = _sf.stare(con, cont, ts, m0["capital"], capital, limite_stop or _sf.limite(con=con))
+    except Exception as e:  # noqa: BLE001 — scris în rezumat; o eroare de calcul nu inventează un stop
+        stop = {"atins": False, "eroare": repr(e)[:200]}
     # 1) ideile ajunse la termen ies din țintă
     con.execute("UPDATE pm_idei SET stare = 'expirata', inchisa_la = ? WHERE cont = ? AND stare = 'vie' AND termen_ts <= ?", (int(ts), cont, int(ts)))
     vii = [{"symbol": s, "cantitate": q, "desk": d} for s, q, d in con.execute("SELECT symbol, cantitate, desk FROM pm_idei WHERE cont = ? AND stare = 'vie'", (cont,))]
@@ -215,6 +221,9 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
                 # reducerea riscului existent trece; creșterea nu
                 t_cro = q0 if (t_cro > 0) == (q0 > 0) or q0 == 0 else 0.0
                 verdict, motiv = "blocat", "starea contului e necunoscută (lipsește marcajul unei poziții vii): nicio creștere de expunere"
+            elif stop.get("atins") and creste:
+                t_cro = q0 if (t_cro > 0) == (q0 > 0) or q0 == 0 else 0.0
+                verdict, motiv = "blocat", _sf.motiv(stop)
             brut_aprobat += abs(t_cro) * mid
         tinte[s] = (q0, t, t_cro, verdict, motiv)
         motive_p[s] = (verdict, motiv)
@@ -285,7 +294,8 @@ def decide(con, cont: str, ts: int, propuneri: list, cotatii: dict, loturi: dict
     con.executemany("INSERT OR IGNORE INTO pm_propuneri VALUES (?,?,?,?,?,?,?,?,?,?)", rp)
     m1 = marcheaza(con, cont, ts, cotatii)
     rez = {"decizie_id": did, "cont": cont, "ts": int(ts), "stare_risc": "necunoscuta" if necunoscut else "cunoscuta", "tinte": rez_t,
-           "ordine": ordine_noi, "propuneri": len(rp), "capital": m1["capital"], "numerar": m1["numerar"], "stare_marcaj": m1["stare"], "repetata": False}
+           "ordine": ordine_noi, "propuneri": len(rp), "capital": m1["capital"], "numerar": m1["numerar"], "stare_marcaj": m1["stare"], "repetata": False,
+           "stop_cont": stop}
     con.execute("INSERT INTO pm_decizii VALUES (?,?,?,?,?,?)", (did, cont, int(ts), int(ts), rez["stare_risc"], json.dumps(rez)))
     return rez
 
@@ -339,6 +349,11 @@ def pas(con, acum: int, emis: int, max_bare: int = 400) -> int:
     Execuția simulată folosește cotația barei (aceeași cu prețul de intrare al etichetelor); în ordine cauzală."""
     migreaza(con)
     n = 0
+    try:  # [CONT] P2b (c): stopurile contului (certificate sau ale proprietarului, dacă sunt mai stricte), citite o dată pe pas
+        from ..contabilitate_stop_firma import limite as _limite_stop
+        lim_stop = _limite_stop(con=con)
+    except Exception:  # noqa: BLE001 — decide le citește singur
+        lim_stop = None
     for model, cont in CONTURI.items():
         facute = {r[0] for r in con.execute("SELECT ts FROM pm_decizii WHERE cont = ?", (cont,))}
         ult = max(facute) if facute else -1
@@ -358,7 +373,7 @@ def pas(con, acum: int, emis: int, max_bare: int = 400) -> int:
                     if p.get("w_cro", 0) > 0:
                         prop.append({"desk": desk, "symbol": p["symbol"], "sens": p["sens"], "pondere": p["w_cro"], "sursa": model, "termen_ts": int(T) + TERMEN_IDEE_H * H})
             aplica_finantare(con, cont, int(T), cot)      # pe pozițiile ținute până la această bară, înaintea deciziei
-            decide(con, cont, int(T), prop, cot)
+            decide(con, cont, int(T), prop, cot, limite_stop=lim_stop)
             n += 1
         con.commit()
     return n
@@ -400,6 +415,11 @@ def sumar(db, acum_ms: int | None = None) -> dict:
                         "propuneri": st, "pozitii": poz,
                         "decizii": con.execute("SELECT COUNT(*) FROM pm_decizii WHERE cont = ?", (cont,)).fetchone()[0],
                         "blocate_stare_necunoscuta": con.execute("SELECT COUNT(*) FROM pm_decizii WHERE cont = ? AND stare_risc = 'necunoscuta'", (cont,)).fetchone()[0]})
+            try:  # [CONT] P2b (c): stopul zilnic / total al contului la ultima decizie și câte creșteri a blocat
+                from ..contabilitate_stop_firma import sumar_cont
+                out[-1]["stop_cont"] = sumar_cont(con, cont)
+            except Exception as e:  # noqa: BLE001
+                out[-1]["stop_cont"] = {"eroare": repr(e)[:200]}
         return {"as_of": acum, "pornit": True, "versiune": VERSIUNE, "limite": LIMITE, "comision": COMISION,
                 "nota": "Conturi virtuale (umbră): același capital de pornire pe fiecare politică; execuție simulată la cotația barei; reluarea istoricului NU e dovadă.",
                 "conturi": out}

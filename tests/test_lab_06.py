@@ -130,7 +130,7 @@ def test_d3():
     s = config.load()
     step(lab, st, cd, T_END, s)
     exp = {r[0]: r[1] for r in st.query("SELECT id, sursa FROM lab_strategii WHERE sursa LIKE 'experiment%'")}
-    assert len(exp) == len(labmod.EXPERIMENTE) == 30, sorted(exp)  # [LAB] 09: +5 U3; 14: +4 M8; 18: +3 M12
+    assert len(exp) == len(labmod.EXPERIMENTE) == 33, sorted(exp)  # [LAB] 09: +5 U3; 14: +4 M8; 18: +3 M12; 24: +3 U3 învățare
     assert exp["exp_d3_72"] == exp["exp_d3_48"] == exp["exp_d3_120"] == "experiment D3", exp
     ok("D3: 3 brațe noi (72 h principal; 48 h și 120 h sensibilitate), fiecare cu cont propriu de 10.000 USD")
 

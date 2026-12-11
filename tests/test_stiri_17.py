@@ -131,7 +131,7 @@ def test_cotatii_noi():
 
 def test_rotatia_alterneaza():
     r = sb.Rotatie(pas_s=110)
-    lipsa = ["ZEC", "PEPE", "NEAR", "TAO"]
+    lipsa = ["ZEC", "BTC", "NEAR", "TAO"]  # BTC nu se caută după nume (din rularea 27, PEPE are căutarea calificată)
     t = 1_000_000.0
     seq = []
     for k in range(7):

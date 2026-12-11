@@ -80,7 +80,7 @@ def baza(path, zile, alegere, seed=1, model="coord-ctl-1"):
 
 ACUM = lambda zile: T0 + (zile * 24 + 8) * H                                  # noqa: E731
 
-with tempfile.TemporaryDirectory() as d:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     # (1) descompunerea exactă
     for s in (1, -1):
         nl, ns = net_pb(np.array([100.0]), np.array([101.3]), np.array([0.002]), np.array([0.004]), np.array([0.0007]))
@@ -157,7 +157,7 @@ src = inspect.getsource(academy.pas)
 i_c, i_e = src.find("coordinator.pas("), src.find("experiment_e1.pas(")
 ok(0 < i_c < i_e and "eroare_e1" in src, "academia rulează E1 după coordonator, cu eroarea notată separat («eroare_e1»)")
 
-with tempfile.TemporaryDirectory() as d:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     con = sqlite3.connect(Path(d) / "ep.db")
     academy.migreaza(con)
     a, desk, rol = "C01-R01", "C01", "R01"

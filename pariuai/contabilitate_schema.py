@@ -73,6 +73,24 @@ TABELE = {
          ("sold_registru", "USD", "Σ jurnal_contabil.suma_usd pe mod"), ("numerar", "USD", "numerarul brokerului"),
          ("abatere", "USD", "numerar − sold_registru (toleranța 0,01)"), ("inregistrari", "nr", "rânduri în registru"),
          ("ok", "0/1", "1 = abatere ≤ 0,01 USD")]),
+    "reper_zi": _t(
+        "CONT", "contabilitate_reper.fotografiaza (din Engine._risk_gate, la fixarea referinței zilei)",
+        "append-only (declanșatoare SQLite)", "id",
+        "N2: fotografia reperului zilei (`capital_inceput_zi`): ora, numerarul, ultimul rând din registru inclus în "
+        "numerar și evaluarea fiecărei poziții și a acoperirii BTC la prețurile folosite de motor. Puntea „Azi” "
+        "(istoric._punte) pornește de aici și se închide la cent.",
+        [("id", "nr", "numărul rândului (crescător)"), ("zi", "zi", "ziua UTC a referinței"),
+         ("ts", "ms", "momentul în care motorul a fixat referința"), ("mod", "text", "simulare (pe real nu se scrie)"),
+         ("capital", "USD", "referința zilei = numerar + evaluare_pozitii + evaluare_acoperiri (rotunjit la cent)"),
+         ("numerar", "USD", "numerarul brokerului la reper (= 10.000 + Σ jurnal_contabil până la jurnal_id_max)"),
+         ("evaluare_pozitii", "USD", "Σ latura × unități × (preț de marcaj − intrare); fără preț = la intrare (0)"),
+         ("evaluare_acoperiri", "USD", "Σ unități × (preț de marcaj − intrare) pe acoperirea BTC"),
+         ("jurnal_id_max", "nr", "jurnal_contabil.id maxim inclus în numerar; puntea adună rândurile cu id mai mare"),
+         ("pozitii", "json", "[{tip: pozitie / acoperire, symbol, trade_id, side, size / units, entry, pret, sursa_pret, "
+                             "evaluare_usd}]"),
+         ("motiv", "text", "zi_noua")],
+        "Un rând pe zi (la prima verificare de risc a zilei UTC). După „Repornește simularea” referința se schimbă, iar "
+        "puntea ignoră fotografia cu alt capital (cade pe metoda veche, cu nota ei)."),
     "executii": _t(
         "CONT", "contabilitate.RegistruContabil.executie (din broker._executie)", "append-only (declanșatoare SQLite)",
         "—", "Fiecare execuție (intrare, adăugare, ieșire, acoperire) cu mijlocul cotației din acel moment.",
@@ -104,7 +122,8 @@ TABELE = {
         "latența deciziei după închiderea barei, CPU/RAM, mărimea bazei. Citit de C12.",
         [("fereastra", "ms", "începutul ferestrei de 10 minute (UTC)"),
          ("pas", "text", "bucla / stopuri / tick / bara / bara_pana_la_decizie / decizie_dupa_inchidere / tranzactionare / "
-                         "stiri / stiri_rapide / reactii / proces"),
+                         "stiri / stiri_rapide / reactii / proces; din 10.12 (A8 pasul 3) și etapele barei: lumanari (în "
+                         "firul lor), trasaturi / voci / laborator; `bara` fără descărcarea lumânărilor"),
          ("n", "nr", "măsurători în fereastră"), ("erori", "nr", "pași încheiați cu excepție (ex. tick eșuat: Kraken 503)"),
          ("p50_ms", "nr", "mediana duratei, milisecunde (exactă pe fereastră)"),
          ("p95_ms", "nr", "percentila 95, milisecunde"), ("p99_ms", "nr", "percentila 99, milisecunde"),
@@ -400,7 +419,7 @@ TABELE = {
         [("trial_id", "text", "încercarea"), ("zi", "text", "ziua UTC a fotografiei"), ("calculat_la", "ms", "momentul calculului"),
          ("de_la", "ms", "prima bară"), ("pana_la", "ms", "ultima bară"), ("zile", "nr", "zile cu bare evaluate"),
          ("bare", "nr", "bare evaluate"), ("idei", "nr", "idei cu etichetă"), ("date_sha", "text", "amprenta datelor"),
-         ("metrici", "json", "cifrele încercării"), ("verdict", "text", "insuficient / campion_cu_avantaj / campion_fara_avantaj / promovabil_pe_birou / respins"),
+         ("metrici", "json", "cifrele încercării (k3-2: numai zilele de dezvoltare)"), ("verdict", "text", "insuficient / trece_dezvoltarea_asteapta_sigiliul / campion_cu_avantaj / campion_fara_avantaj(_la_sigiliu) / promovabil_pe_birou / respins(_la_sigiliu)"),
          ("motiv", "text", "motivul verdictului")]),
     "comp_audit": _t(
         "LAB", "validare_companie.pas", "append-only (INSERT OR IGNORE)", "zi",
@@ -410,6 +429,53 @@ TABELE = {
          ("cod_sha", "text", "amprenta codului (modelele + evaluarea)"), ("date_sha", "text", "amprenta datelor"),
          ("raport_sha", "text", "amprenta raportului semnat"), ("n_incercari", "nr", "încercări în registru"),
          ("rezumat", "json", "raportul semnat")]),
+    "comp_trial_dezvoltare": _t(
+        "LAB", "validare_companie.pas (k3-2)", "append-only (INSERT OR IGNORE)", "trial_id",
+        "K3 partea 2: dezvoltarea unei încercări a companiei, înghețată la prima trecere a tuturor comparațiilor; "
+        "fereastra sigilată = următoarele 7 zile cu etichete de după `pana_la`.",
+        [("trial_id", "text", "încercarea (comp_trials)"), ("versiune", "text", "k3-2"),
+         ("reguli", "text", "amprenta regulilor k3"), ("trecut_la", "ms", "momentul primei treceri"),
+         ("de_la", "ms", "începutul dezvoltării"), ("pana_la", "ms", "sfârșitul dezvoltării (începutul sigiliului)"),
+         ("zile", "nr", "zile încheiate în dezvoltare"), ("bare", "nr", "bare evaluate în dezvoltare"),
+         ("rezultat", "json", "cifrele dezvoltării la trecere")]),
+    "comp_trial_sigiliu": _t(
+        "LAB", "validare_companie.pas (k3-2)", "append-only (INSERT OR IGNORE)", "trial_id",
+        "K3 partea 2: singura consultare a ferestrei sigilate a unei încercări a companiei (zilele 15–21 ale ei), "
+        "după ce dezvoltarea (primele 14 zile) a trecut toate comparațiile; nu se recalculează.",
+        [("trial_id", "text", "încercarea (comp_trials)"), ("versiune", "text", "k3-2"),
+         ("reguli", "text", "amprenta regulilor k3"), ("consultat_la", "ms", "momentul consultării"),
+         ("de_la", "ms", "începutul ferestrei sigilate"), ("pana_la", "ms", "sfârșitul ferestrei sigilate"),
+         ("zile", "nr", "zile în fereastra sigilată"), ("bare", "nr", "bare evaluate în fereastra sigilată"),
+         ("verdict", "text", "promovabil_pe_birou / respins_la_sigiliu / campion_cu_avantaj / campion_fara_avantaj_la_sigiliu"),
+         ("rezultat", "json", "condițiile (net, aleator, simplu, campion) și cifrele ferestrei sigilate")]),
+    "reg_incercari": _t(
+        "LAB", "laborator._m9_pas (validare_registru.sincron)", "append-only (INSERT OR IGNORE)", "id",
+        "M9: registrul comun și permanent al TUTUROR încercărilor aplicației (laborator, academie, companie, rețele, "
+        "creier); N-ul lui intră în Deflated Sharpe (verdictul laboratorului și poarta U7). Nu se rescrie, nu se șterge.",
+        [("id", "text", "sursa:id_local (contoarele: sursa:#k sau sursa:eE#k)"),
+         ("sursa", "text", "lab / academie / companie / companie_exp / retea_1h / retea_1m / levier / creier"),
+         ("culoar", "text", "culoarul sursei"), ("familie", "text", "experimentul, generația sau tabelul sursă"),
+         ("nume", "text", "descrierea scurtă a încercării"), ("creat_la", "ms", "momentul încercării în sursa ei"),
+         ("inregistrat_la", "ms", "momentul intrării în registrul comun"),
+         ("stare", "text", "starea la înregistrare (verdict, decizie, acceptat / neacceptat / neales)"),
+         ("metrica", "text", "metrica valorii, dacă sursa o are"), ("valoare", "nr", "valoarea la înregistrare")]),
+    "reg_audit": _t(
+        "LAB", "laborator._m9_pas (validare_registru.sincron)", "append-only (INSERT OR IGNORE)", "zi",
+        "M9: fotografia zilnică a registrului comun: N pe surse, amprenta identităților și lanțul zilelor "
+        "(`validare_registru.verifica` arată orice rând șters sau adăugat după fotografie).",
+        [("zi", "zi", "ziua UTC (AAAA-LL-ZZ)"), ("versiune", "text", "m9-1"),
+         ("calculat_la", "ms", "momentul fotografiei"), ("n_total", "nr", "încercări în registru la fotografie"),
+         ("pe_sursa", "json", "încercări pe sursă"), ("ids_sha", "text", "amprenta identităților"),
+         ("lant_sha", "text", "amprenta lanțului (ziua precedentă + ziua aceasta)")]),
+    "lab_atributie": _t(
+        "LAB", "laborator._p4_pas (validare_atributie.pas)", "append-only (INSERT OR IGNORE)", "zi, date_sha",
+        "P4 (mandatul 04 §5): fotografia atribuției pe fiecare stare nouă a datelor: g1, martorul instalat, regula "
+        "cost/funding, cash și 1.000 de traiectorii aleatoare pe aceleași oportunități, la capital inițial identic.",
+        [("zi", "zi", "ziua UTC a calculului (AAAA-LL-ZZ)"), ("date_sha", "text", "amprenta datelor folosite"),
+         ("versiune", "text", "p4-1"), ("reguli", "text", "amprenta regulilor înghețate"),
+         ("calculat_la", "ms", "momentul calculului"), ("n_decizii", "nr", "decizii maturizate citite"),
+         ("n_pozitii", "nr", "poziții etichetate (ambele politici)"), ("zile", "nr", "zile în perioada evaluată"),
+         ("rezultat", "json", "politicile, diferențele zilnice cu intervale, reperele aleatoare, execuția, sesiunea, birourile")]),
     "lab_levier": _t(
         "LAB", "laborator._step_oglinda (experiment_levier.inregistreaza)", "append-only", "strategie, ts, symbol, latura",
         "M12 (b): fiecare intrare a brațelor oglindă (rețeaua de levier, fix, aleator) pe intrările producției din "
@@ -547,6 +613,40 @@ TABELE = {
          ("stop_total_pct", "%", "limita totală folosită"), ("pozitii_vii", "nr", "poziții vii + cele aprobate acum"),
          ("cicluri_maturizate", "nr", "cicluri cu poziții maturizate la ts"), ("cicluri_inregistrate", "nr", "din ele, în registru"),
          ("limite", "text", "versiunea limitelor CRO"), ("scris_la", "ms", "momentul scrierii")],
+        "Coloanele *_pct sunt procente (unitatea %), nu pb."),
+    "comp_registru_candidati": _t(
+        "CONT (P1, CFO al companiei)", "company.finance.inregistreaza_candidat (din company.orchestration.ciclu_v2, la fiecare bară)",
+        "append-only (declanșatoare SQLite)", "ts, model, symbol, sens, tip",
+        "Contul virtual INDEPENDENT al fiecărei politici candidate (specialist-v2-h1 / h6 / h24; mandatul 04 §3): același capital "
+        "(10.000 USD) și aceleași reguli ca v1, tranșe de 10.000 / h. La maturizarea unei poziții (ts + h ≤ bara), patru rânduri: "
+        "brut, comision, spread, funding; Σ = noțional × netul realizat. CRO judecă v2 din equity-ul acestui cont.",
+        [("ts", "ms", "bara deciziei (ciclul)"), ("ts_realizare", "ms", "ts + h: momentul în care P&L-ul devine realizat"),
+         ("model", "text", "specialist-v2-h{h}"), ("h", "bare", "orizontul politicii"), ("desk", "text", "biroul"),
+         ("symbol", "simbol", "piața"), ("sens", "±1", "latura"),
+         ("tip", "text", "brut / comision / spread / funding (ca în comp_registru)"),
+         ("pb", "pb", "componenta, pe valoarea intrării"), ("w", "fracție", "ponderea aprobată de CRO (din tranșă)"),
+         ("notional_usd", "USD", "tranșa (10.000 / h) × w"), ("suma_usd", "USD", "noțional × pb / 10.000"),
+         ("scris_la", "ms", "momentul scrierii")],
+        "Separat de comp_registru (care rămâne numai al lui v1). Equity v2 = 10.000 + Σ suma_usd pe model."),
+    "comp_verdicte_risc": _t(
+        "CONT (P1, CRO al companiei)", "company.risk_control.scrie_verdict (din company.orchestration._bara și _bara_v2)",
+        "append-only (declanșatoare SQLite)", "ts, model",
+        "Fiecare verdict CRO (v1 = companie-v1 și fiecare politică v2), cu setul EFECTIV de limite (valorile, sursa fiecăreia: "
+        "certificat / proprietar, ce ceruse proprietarul, de unde și când a fost citit), starea contului la decizie și intrările "
+        "verdictului. `risk_control.reconstituie_verdict` refă verdictul numai din rând; după o repornire fără setari.json, "
+        "limitele se reconstituie din ultimul rând (nu cad pe cele certificate).",
+        [("ts", "ms", "bara deciziei"), ("model", "text", "companie-v1 / specialist-v2-h{h}"),
+         ("verdict", "text", "approved / reduced / veto"), ("versiune_limite", "text", "amprenta setului aplicat"),
+         ("limite", "json", "{versiune, valori (toate plafoanele + stopurile), surse, proprietar (cerut), sursa_citire, "
+                            "citit_la (ms), setari_mtime (ms), eroare}"),
+         ("stare_risc", "text", "cunoscuta / necunoscuta (registrul necitit: nicio creștere de expunere)"),
+         ("equity", "USD", "equity-ul contului (realizat până la ts); NULL dacă starea e necunoscută"),
+         ("pierdere_zi_pct", "%", "față de equity-ul de la 00:00 UTC"), ("pierdere_totala_pct", "%", "față de vârf"),
+         ("expunere_deschisa", "fracție", "ciclurile vii, din capital"), ("cicluri_maturizate", "nr", "cicluri cu poziții maturizate la ts"),
+         ("cicluri_inregistrate", "nr", "din ele, în registrul contului"), ("brut_cio", "fracție", "expunerea propusă de CIO"),
+         ("brut_cro", "fracție", "expunerea aprobată"),
+         ("intrari", "json", "{ponderi: [[symbol, sens, w_cio, birou, mu_pb]], spreaduri: {symbol: fracție}}"),
+         ("motive", "json", "motivele CRO"), ("scris_la", "ms", "momentul scrierii")],
         "Coloanele *_pct sunt procente (unitatea %), nu pb."),
     # ---------------- Academia companiei [LAB] K3 (descrise de [CONT] din definițiile din company/academy.py, pentru C11) ----
     "acad_roluri": _t(
@@ -719,6 +819,10 @@ CAPCANE = [
     "candles.c e ultima tranzacție, nu mijlocul cotației: pentru costuri și umpleri reale folosiți spread_istoric (bid/ask) "
     "sau executii.mijloc.",
     "acoperire.pnl / fee sunt rotunjite la cenți; sumele exacte sunt în jurnal_contabil.",
+    "jurnal_contabil.finantare / acoperire_finantare: până la instalarea [CONT] r21 (10.12 seara) simularea plătea la "
+    "fiecare bară nouă B poziția întreagă × rata cu eticheta B (a orei care abia începe) pentru ora încheiată, fără "
+    "fracțiuni de oră; după: continuu, perioada [L, L + 1 h) la rata cu eticheta L din `funding`, proporțional cu timpul "
+    "ținut, cu un rând și la ieșire / ajustare (contabilitate_finantare.py).",
     "executii cu sursa_mijloc = 'ref' (până la 9.12 17:57 UTC) nu au mijlocul real: costul lor față de mijloc e 0 prin "
     "construcție.",
     "vol24 are două sensuri: în inregistrari e volumul pe 24 h în USD; în jurnal_ai și studiu_pozitii e volatilitatea "

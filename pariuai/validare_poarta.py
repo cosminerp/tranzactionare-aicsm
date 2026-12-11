@@ -12,7 +12,7 @@ Condițiile statistice, toate obligatorii, pe randamentele zilnice nete ale cont
       „Time-uniform dependent central limit theory”, 2026). O limită fixă de 95% verificată zilnic, fără dată finală,
       deschide poarta din noroc mult mai des decât 5% (protocolul: „verificarea periodică la nesfârșit mărește riscul de
       fals succes”); secvența nu;
-  P4  Deflated Sharpe ≥ 0,95 cu toate încercările din registrul laboratorului (`lab_incercari`);
+  P4  Deflated Sharpe ≥ 0,95 cu toate încercările din registrul comun al aplicației (M9: `validare_registru`);
   P5  piața a trecut prin cel puțin o perioadă de creștere și una de scădere (blocuri de 7 zile, BTC ≥ +2% / ≤ −2%),
       contul a fost pe profit în cel puțin una din fiecare, iar câștigul însumat pe fiecare tip e peste zero.
 Raportul spune zilnic cât mai lipsește: pe fiecare condiție, cifra de acum, pragul și zilele estimate dacă media și
@@ -242,11 +242,18 @@ def evalueaza(r: pd.Series, btc: pd.Series, n_incercari: int, reps: int = valida
 
 
 def n_incercari_citire(store) -> int:
-    """N pentru DSR, numai citire: registrul laboratorului; dacă nu există încă, încercările de dinainte."""
+    """N pentru DSR, numai citire: registrul laboratorului; dacă nu există încă, încercările de dinainte.
+    M9 (rularea 25): cel puțin registrul comun al tuturor încercărilor aplicației (`validare_registru.n_comun`)."""
     try:
-        return max(int(store.query("SELECT COUNT(*) FROM lab_incercari")[0][0]), len(validare.INCERCARI_ISTORICE))
+        n = max(int(store.query("SELECT COUNT(*) FROM lab_incercari")[0][0]), len(validare.INCERCARI_ISTORICE))
     except Exception:
-        return len(validare.INCERCARI_ISTORICE)
+        n = len(validare.INCERCARI_ISTORICE)
+    try:
+        from . import validare_registru
+        n = max(n, int(validare_registru.n_comun(store)["n"]))
+    except Exception:
+        pass
+    return n
 
 
 def btc_din_store(store) -> pd.Series:

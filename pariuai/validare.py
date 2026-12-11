@@ -2,6 +2,7 @@
 
 1. Registrul tuturor încercărilor (tabelul `lab_incercari`): fiecare variantă încercată, inclusiv cele slabe și cele
    măsurate doar pe setul de dezvoltare, intră în N pentru Deflated Sharpe. Brațele live se adaugă singure.
+   M9 (rularea 25): N-ul din DSR e registrul comun al întregii aplicații (`validare_registru`, `n_dsr`).
 2. Profitul zilnic cu încredere de 95%: R_d = E_d / E_(d-1) − 1 pe zile UTC; limita inferioară unilaterală 95% a mediei
    prin bootstrap staționar (Politis–Romano, bloc mediu 5 zile, 10.000 de replici; sensibilitate 2 și 10) și prin HAC
    (Bartlett, L = 5).
@@ -108,6 +109,17 @@ def inregistreaza(store, iid, culoar, experiment, nume, set_date, metrica, valoa
 def n_incercari(store) -> int:
     asigura_registru(store)
     return int(store.query("SELECT COUNT(*) FROM lab_incercari")[0][0])
+
+
+def n_dsr(store) -> int:
+    """M9 (rularea 25): N pentru DSR = registrul comun al TUTUROR încercărilor aplicației (laborator, academie, companie,
+    rețele, creier; `validare_registru.n_comun`), niciodată sub registrul laboratorului. Regula devine numai mai strictă."""
+    n = n_incercari(store)
+    try:
+        from . import validare_registru
+        return max(n, int(validare_registru.n_comun(store)["n"]))
+    except Exception:
+        return n
 
 
 # ---------- serii zilnice ----------
@@ -377,7 +389,7 @@ def verdict(store, cand: str, familie: list, bench: str = "productie", reps: int
     cu toate încercările din registru. Întoarce cifrele și motivele de respingere."""
     M = matrice_zilnica(store)
     sincron_live(store, M)
-    return verdict_matrice(M, cand, familie, n_incercari(store), bench, reps)
+    return verdict_matrice(M, cand, familie, n_dsr(store), bench, reps)
 
 
 def verdict_matrice(M: pd.DataFrame, cand: str, familie: list, n: int, bench: str = "productie",
@@ -445,8 +457,15 @@ def raport(store, reps: int = REPLICI) -> dict:
     t0 = time.time()
     M = matrice_zilnica(store)
     sincron_live(store, M)
-    n = n_incercari(store)
-    return _raport_rest(store, M, n, reps, t0)
+    n_lab = n_incercari(store)
+    out = _raport_rest(store, M, n_dsr(store), reps, t0)
+    out["n_lab"] = n_lab                    # M9: N-ul vechi (numai registrul laboratorului), pentru comparație
+    try:
+        from . import validare_registru
+        out["registru_comun"] = validare_registru.n_comun(store)
+    except Exception as e:
+        out["registru_comun"] = {"eroare": str(e)[:120]}
+    return out
 
 
 def _raport_rest(store, M, n, reps, t0):

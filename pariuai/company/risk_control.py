@@ -6,7 +6,17 @@ Fail-closed: date lipsă sau vechi = fără intrări. Limitele relaxate de propr
 K2 ([CONT], 10.12): stopul zilnic și cel total se calculează din equity-ul companiei (registrul CFO, `company.finance`),
 doar din ce era realizat la momentul deciziei; până acum CRO primea mereu 0 (stopul nu putea acționa). Starea CRO la
 fiecare bară (equity, pierderi, expunerea deschisă, stresul comun BTC ±10% cu β din trecut) intră în `comp_risc`.
-Limitele efective = cele certificate sau ale proprietarului, care sunt mai STRICTE; cele relaxate nu intră."""
+Limitele efective = cele certificate sau ale proprietarului, care sunt mai STRICTE; cele relaxate nu intră.
+
+P1 ([CONT], 10.12, mandatul 04 §3, restul „integrității riscului”):
+  (a) portofoliul v2 (specialist-v2-h1 / h6 / h24) e judecat din contul LUI virtual (`finance.inregistreaza_candidat`,
+      `stare_cont(model=…, h=…)`), nu cu pierderi zero; starea necunoscută = nicio creștere de expunere, ca la v1;
+  (b) fiecare verdict (v1 și v2) are în `comp_verdicte_risc` (append-only) setul EFECTIV de limite: valorile, sursa
+      fiecăreia (certificat / proprietar), ce ceruse proprietarul, de unde și când a fost citit (`setari.json` + mtime),
+      starea contului, intrările verdictului (ponderile CIO, spreadurile) și rezultatul;
+  (c) reconstituirea după repornire: dacă `setari.json` nu se poate citi, limitele NU cad pe cele certificate (ar putea
+      fi mai largi decât ale proprietarului), ci pe ultimul set salvat la un verdict; `reconstituie_verdict` refă orice
+      verdict din rândul lui (aceleași intrări + aceleași limite → același verdict, aceeași versiune)."""
 from __future__ import annotations
 
 import hashlib
@@ -118,13 +128,16 @@ def limite_proprietar() -> dict:
         return {}
 
 
-def stare_cont(con, T: int, setari: dict | None = None) -> dict:
+def stare_cont(con, T: int, setari: dict | None = None, model: str | None = None, h: int | None = None) -> dict:
     """Ce știe CRO la decizia T despre contul companiei: equity din pozițiile REALIZATE până la T (ts + 6 h ≤ T),
-    pierderea zilei (față de equity-ul de la începutul zilei UTC) și cea totală (față de vârf, ca stopul contului demo)."""
+    pierderea zilei (față de equity-ul de la începutul zilei UTC) și cea totală (față de vârf, ca stopul contului demo).
+    `model` (P1): contul virtual al unei politici candidate (orizontul h), din registrul ei; implicit contul v1."""
     from . import finance
     T = int(T)
+    model = model or finance.MODEL
+    h = int(h or finance.ORIZONT)
     lim = limite_efective(setari)
-    e = finance.equity(con, T)
+    e = finance.equity(con, T, model)
     eq = float(e["equity"].iloc[-1]) if len(e) else finance.CAPITAL
     varf = float(e["varf"].iloc[-1]) if len(e) else finance.CAPITAL
     zi0 = T // (24 * H) * (24 * H)
@@ -133,15 +146,22 @@ def stare_cont(con, T: int, setari: dict | None = None) -> dict:
     pz = (eq / eq0 - 1.0) * 100 if eq0 > 0 else 0.0
     pt = (eq / varf - 1.0) * 100 if varf > 0 else 0.0
     try:
-        mat = con.execute("SELECT COUNT(*) FROM comp_cicluri WHERE ts <= ? AND brut_cro > 0",
-                          (T - finance.ORIZONT * H,)).fetchone()[0]
-        inr = con.execute("SELECT COUNT(DISTINCT ts) FROM comp_registru WHERE ts_realizare <= ?", (T,)).fetchone()[0]
+        if model == finance.MODEL:
+            mat = con.execute("SELECT COUNT(*) FROM comp_cicluri WHERE ts <= ? AND brut_cro > 0",
+                              (T - finance.ORIZONT * H,)).fetchone()[0]
+            inr = con.execute("SELECT COUNT(DISTINCT ts) FROM comp_registru WHERE ts_realizare <= ? AND model = ?",
+                              (T, model)).fetchone()[0]
+        else:
+            mat = con.execute("SELECT COUNT(*) FROM comp_candidati_cicluri WHERE model = ? AND ts <= ? AND brut_cro > 0",
+                              (model, T - h * H)).fetchone()[0]
+            inr = con.execute("SELECT COUNT(DISTINCT ts) FROM comp_registru_candidati WHERE model = ? AND ts_realizare <= ?",
+                              (model, T)).fetchone()[0]
     except Exception:          # noqa: BLE001
         mat = inr = None
-    return {"ts": T, "equity": eq, "varf": varf, "pierdere_zi_pct": pz, "pierdere_totala_pct": pt,
+    return {"ts": T, "model": model, "equity": eq, "varf": varf, "pierdere_zi_pct": pz, "pierdere_totala_pct": pt,
             "stop_zi": bool(pz <= -lim["stop_zilnic_pct"]), "stop_total": bool(pt <= -lim["stop_total_pct"]),
-            "expunere_deschisa": finance.expunere_deschisa(con, T), "cicluri_maturizate": mat, "cicluri_inregistrate": inr,
-            **lim}
+            "expunere_deschisa": finance.expunere_deschisa(con, T, model, h), "cicluri_maturizate": mat,
+            "cicluri_inregistrate": inr, **lim}
 
 
 def betas(con, T: int, simboluri) -> dict:
@@ -199,6 +219,121 @@ def scrie_risc(con, T: int, stare: dict, intent_aprobat: dict, acum_ms: int | No
                 (T, stare["equity"], stare["varf"], stare["pierdere_zi_pct"], stare["pierdere_totala_pct"],
                  stare["expunere_deschisa"], noua, st["beta_net"], st["jos_pct"], st["sus_pct"], int(stare["stop_zi"]),
                  int(stare["stop_total"]), stare["stop_zilnic_pct"], stare["stop_total_pct"], len(poz),
-                 stare.get("cicluri_maturizate"), stare.get("cicluri_inregistrate"), versiune_limite(),
+                 stare.get("cicluri_maturizate"), stare.get("cicluri_inregistrate"),
+                 versiune_limite({k: stare.get(k) for k in STOPURI}),
                  int(acum_ms if acum_ms is not None else time.time() * 1000)))
     return st
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# P1 (b, c) — setul efectiv de limite al fiecărui verdict, sursa și momentul; reconstituirea după repornire
+# ---------------------------------------------------------------------------------------------------------------------
+STOPURI = ("stop_zilnic_pct", "stop_total_pct")
+SCHEMA_VERDICTE = """
+CREATE TABLE IF NOT EXISTS comp_verdicte_risc (ts INTEGER, model TEXT, verdict TEXT, versiune_limite TEXT, limite TEXT,
+  stare_risc TEXT, equity REAL, pierdere_zi_pct REAL, pierdere_totala_pct REAL, expunere_deschisa REAL,
+  cicluri_maturizate INTEGER, cicluri_inregistrate INTEGER, brut_cio REAL, brut_cro REAL, intrari TEXT, motive TEXT,
+  scris_la INTEGER, PRIMARY KEY (ts, model));
+CREATE TRIGGER IF NOT EXISTS comp_verdicte_risc_fara_modificare BEFORE UPDATE ON comp_verdicte_risc
+  BEGIN SELECT RAISE(ABORT, 'comp_verdicte_risc este append-only'); END;
+CREATE TRIGGER IF NOT EXISTS comp_verdicte_risc_fara_stergere BEFORE DELETE ON comp_verdicte_risc
+  BEGIN SELECT RAISE(ABORT, 'comp_verdicte_risc este append-only: nu se sterge nimic'); END;
+"""
+
+
+def ultimul_set(con) -> dict | None:
+    """Ultimul set de limite salvat la un verdict (după ora scrierii): ce ceruse proprietarul + valorile aplicate."""
+    try:
+        r = con.execute("SELECT ts, model, limite FROM comp_verdicte_risc ORDER BY scris_la DESC, ts DESC LIMIT 1").fetchone()
+    except Exception:          # noqa: BLE001
+        return None
+    if not r:
+        return None
+    try:
+        d = json.loads(r[2])
+    except Exception:          # noqa: BLE001
+        return None
+    return {"ts": int(r[0]), "model": r[1], **d}
+
+
+def citeste_limite(con=None, acum_ms: int | None = None) -> tuple:
+    """(limitele proprietarului, meta): citite din setari.json (DOAR cele două stopuri; fără seif, fără chei), cu ora
+    citirii și mtime-ul fișierului. Dacă fișierul nu se poate citi, NU se cade pe limitele certificate (ar putea fi mai
+    largi decât ale proprietarului): se reconstituie ultimul set salvat la un verdict (`comp_verdicte_risc`)."""
+    acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
+    try:
+        from ..config import SETTINGS_FILE
+        mt = int(SETTINGS_FILE.stat().st_mtime * 1000)
+        raw = json.loads(SETTINGS_FILE.read_text(encoding="utf-8"))
+        return ({k: raw.get(k) for k in STOPURI},
+                {"sursa_citire": "setari.json", "citit_la": acum, "setari_mtime": mt})
+    except Exception as e:     # noqa: BLE001
+        u = ultimul_set(con) if con is not None else None
+        if u and isinstance(u.get("proprietar"), dict):
+            return ({k: u["proprietar"].get(k) for k in STOPURI},
+                    {"sursa_citire": f"reconstituit din comp_verdicte_risc (verdictul {u['ts']}, {u['model']})",
+                     "citit_la": acum, "setari_mtime": u.get("setari_mtime"), "eroare": repr(e)[:200]})
+        return ({}, {"sursa_citire": "certificate (setari.json necitit, niciun set salvat)", "citit_la": acum,
+                     "setari_mtime": None, "eroare": repr(e)[:200]})
+
+
+def limite_aplicate(setari: dict | None, meta: dict | None = None) -> dict:
+    """Setul EFECTIV, complet, al unui verdict: toate plafoanele și stopurile, sursa fiecăruia (certificat / proprietar),
+    ce ceruse proprietarul (o valoare mai largă decât cea certificată e ignorată) și momentul citirii."""
+    lim = limite_efective(setari)
+    valori = dict(LIMITE)
+    valori.update(lim)
+    surse = {k: "certificat" for k in LIMITE}
+    for k, v in lim.items():
+        if v < LIMITE[k]:
+            surse[k] = "proprietar"
+    return {"versiune": versiune_limite(lim), "valori": valori, "surse": surse,
+            "proprietar": {k: (setari or {}).get(k) for k in STOPURI}, **(meta or {})}
+
+
+def scrie_verdict(con, T: int, model: str, verdict: RiskVerdict, intent: PortfolioIntent, spreaduri: dict,
+                  stare: dict | None, necunoscuta: bool, lim_aplicate: dict, acum_ms: int | None = None) -> None:
+    """Un rând append-only pe verdict (INSERT OR IGNORE: o bară se judecă o singură dată pe model): limitele aplicate,
+    starea contului, intrările (ponderile CIO, birourile, spreadurile folosite) și rezultatul. Din el,
+    `reconstituie_verdict` refă verdictul fără nicio altă sursă."""
+    con.executescript(SCHEMA_VERDICTE)
+    pond = [[k[0], int(k[1]), float(w), intent.desks.get(k), float(intent.mu_bps.get(k, 0.0) or 0.0)]
+            for k, w in intent.weights.items()]
+    sp = {}
+    for k in intent.weights:
+        v = spreaduri.get(k[0])
+        sp[k[0]] = None if v is None or not (v == v) else float(v)
+    st = stare or {}
+    con.execute("INSERT OR IGNORE INTO comp_verdicte_risc VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (int(T), model, verdict.status, verdict.risk_limits_version, json.dumps(lim_aplicate, ensure_ascii=False),
+                 "necunoscuta" if necunoscuta else "cunoscuta", st.get("equity"), st.get("pierdere_zi_pct"),
+                 st.get("pierdere_totala_pct"), st.get("expunere_deschisa"), st.get("cicluri_maturizate"),
+                 st.get("cicluri_inregistrate"), float(intent.gross or sum(intent.weights.values())),
+                 float(sum(verdict.approved.values())), json.dumps({"ponderi": pond, "spreaduri": sp}),
+                 json.dumps(verdict.reasons, ensure_ascii=False),
+                 int(acum_ms if acum_ms is not None else time.time() * 1000)))
+
+
+def reconstituie_verdict(con, ts: int, model: str) -> dict:
+    """Refă verdictul (ts, model) numai din rândul lui din `comp_verdicte_risc` (după o repornire, fără setari.json):
+    aceleași ponderi, spreaduri, pierderi și limite → trebuie să dea același verdict, aceleași ponderi aprobate și
+    aceeași versiune a limitelor."""
+    r = con.execute("SELECT verdict, versiune_limite, limite, stare_risc, pierdere_zi_pct, pierdere_totala_pct, brut_cro, "
+                    "intrari FROM comp_verdicte_risc WHERE ts = ? AND model = ?", (int(ts), model)).fetchone()
+    if not r:
+        return {"exista": False}
+    lim = json.loads(r[2])
+    intr = json.loads(r[7])
+    w, dk, mu = {}, {}, {}
+    for sym, sens, x, desk, m in intr["ponderi"]:
+        k = (sym, int(sens))
+        w[k], dk[k], mu[k] = float(x), desk, float(m)
+    intent = PortfolioIntent(int(ts), w, dk, mu)
+    v = evalueaza(intent, intr["spreaduri"], acum_ms=int(ts), pierdere_zi_pct=r[4] if r[4] is not None else 0.0,
+                  pierdere_totala_pct=r[5] if r[5] is not None else 0.0,
+                  limite={k: lim["valori"][k] for k in STOPURI}, stare_necunoscuta=(r[3] == "necunoscuta"))
+    brut = float(sum(v.approved.values()))
+    return {"exista": True, "verdict": v.status, "verdict_salvat": r[0], "versiune": v.risk_limits_version,
+            "versiune_salvata": r[1], "brut_cro": brut, "brut_cro_salvat": r[6],
+            "identic": v.status == r[0] and v.risk_limits_version == r[1] == lim.get("versiune")
+            and abs(brut - float(r[6] or 0.0)) < 1e-12}

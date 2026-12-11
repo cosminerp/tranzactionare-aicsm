@@ -11,6 +11,7 @@ biroului înghețat la T, fără înlocuire, aceleași sensuri), direcție (sens
 
 Pe codul vechi pică: modulul `pariuai.validare_examen` nu există (examenul 1 compară numai cu regula fixă a rolului, pe
 zile i.i.d., fără sigiliu și fără costuri adverse)."""
+import ast
 import inspect
 import json
 import sqlite3
@@ -32,6 +33,20 @@ ZILE = 26
 BARE = [T0 + z * ZI + o * 6 * H for z in range(ZILE) for o in range(4)]      # 4 bare pe zi
 UNIV = ["A/USD:USD", "B/USD:USD", "C/USD:USD", "D/USD:USD", "E/USD:USD", "F/USD:USD"]
 SP = 0.002
+
+
+def _sursa(modul, *cale):
+    """Sursa unei clase / metode / funcții citită din fișierul de ACUM (ast), nu cu `inspect.getsource`, care ia
+    numerele de linie de la import: un fișier înlocuit în timpul testelor (încărcarea altei sarcini) muta textul extras
+    și testul pica fără motiv (rularea 28 [LAB], 19:20:49 UTC)."""
+    txt = Path(modul.__file__).read_text(encoding="utf-8")
+    noduri, gasit = ast.parse(txt).body, None
+    for nume in cale:
+        gasit = next((n for n in noduri if isinstance(n, (ast.ClassDef, ast.FunctionDef)) and n.name == nume), None)
+        if gasit is None:
+            return ""
+        noduri = gasit.body
+    return ast.get_source_segment(txt, gasit) or ""
 
 
 def ok(m):
@@ -105,7 +120,7 @@ def test_reguli_si_costuri():
 
 
 def test_martori_holm_bootstrap():
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         con = construieste(Path(d) / "m.db")
         acum = T0 + 20 * ZI                                    # dezvoltarea completă, fereastra sigilată încă nematurizată
         rows, noi, sumar = ve.examineaza(con, acum)
@@ -148,7 +163,7 @@ def test_martori_holm_bootstrap():
 
 
 def test_sigiliul_necitit_si_consultat_o_data():
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         bun = construieste(Path(d) / "bun.db")
         rau = construieste(Path(d) / "rau.db", rau_in_sigiliu=True)
         acum = T0 + 20 * ZI
@@ -183,7 +198,7 @@ def test_sigiliul_necitit_si_consultat_o_data():
 def test_laboratorul_il_ruleaza():
     from pariuai import laborator
     from pariuai.store import Store
-    with tempfile.TemporaryDirectory() as d:
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         cale = Path(d) / "lab.db"
         construieste(cale).close()
         st = Store(cale)
@@ -195,7 +210,7 @@ def test_laboratorul_il_ruleaza():
         laborator.Laborator._examen_pas(lab, T0 + ZILE * ZI)
         assert lab._ex2.get("versiune") == "examen-2" and lab._ex2.get("incercari") == 2, lab._ex2
         assert st.query("SELECT COUNT(*) FROM lab_examen2")[0][0] == 2
-        src = inspect.getsource(laborator.Laborator.step) + inspect.getsource(laborator.Laborator.validare_raport)
+        src = _sursa(laborator, "Laborator", "step") + _sursa(laborator, "Laborator", "validare_raport")
         assert "self._examen_pas(ts)" in src and '"examen2": self._ex2' in src
         st.conn.close()
     ok("laboratorul rulează examenul 2 la fiecare bară și îl pune în raportul validării (laborator.validare.examen2)")

@@ -363,9 +363,21 @@ def directie_voci(store, now_ms: int, bar: int = 3_600_000, ferestre=FERESTRE_DI
     return out
 
 
+def _pret_la(tab: pd.DataFrame, ts, sym) -> np.ndarray:
+    """Valoarea tabelului lat ts × piață la perechile (ts, piață) cerute; lipsă → NaN."""
+    if tab is None or not len(tab) or not len(ts):
+        return np.full(len(ts), np.nan)
+    v = tab.stack(future_stack=True).reindex(pd.MultiIndex.from_arrays([np.asarray(ts, dtype="int64"), np.asarray(sym)]))
+    return pd.to_numeric(pd.Series(v.to_numpy()), errors="coerce").to_numpy(float)
+
+
 def _directie_studiu(store, now_ms: int, ferestre, bar: int) -> dict:
     """Pozițiile de studiu închise: latura corectă (piața s-a mișcat în direcția poziției, înainte de costuri) și cât de
-    des a nimerit fiecare voce direcția pieței în acele poziții."""
+    des a nimerit fiecare voce direcția pieței în acele poziții.
+    [AI] rularea 41 (U2 „pe mijloc”): mișcarea pieței se ia din mijlocul cotației (`spread_istoric`) la t0 și t1, apoi
+    din mark (`inregistrari`), și abia la urmă din `ret` + costuri. `ret` iese la stop, pe extrema barei, cu spreadul
+    întreg scăzut, deci pe 10.12 spunea „shortul corect” în 38,6% din poziții, iar mijlocul în 48,1%.
+    Vechea măsură rămâne în `latura_corecta_ret_pct`, pentru comparație. Doar raport: nu decide nimic."""
     if not _tabel_exista(store, "studiu_pozitii"):
         return {}
     W = int(max(ferestre))
@@ -376,21 +388,39 @@ def _directie_studiu(store, now_ms: int, ferestre, bar: int) -> dict:
     side = pd.to_numeric(d["side"], errors="coerce").fillna(0).to_numpy(float)
     brut = pd.to_numeric(d["ret"], errors="coerce").fillna(0).to_numpy(float) + 2 * (fee + slip) + \
         pd.to_numeric(d["spread"], errors="coerce").fillna(SPREAD_VIRTUAL).to_numpy(float)
-    piata = side * brut                      # mișcarea pieței (cu semn), aproximativ, pe durata poziției
-    d = d.assign(piata=piata, corect=(np.sign(side) == np.sign(piata)) & (piata != 0))
+    piata_ret = side * brut                  # mișcarea pieței reconstruită din ret (aproximativ; la stop, extrema barei)
+    t0 = pd.to_numeric(d["t0"], errors="coerce").fillna(0).astype("int64").to_numpy()
+    t1 = pd.to_numeric(d["t1"], errors="coerce").fillna(0).astype("int64").to_numpy()
+    sym = d["symbol"].astype(str).to_numpy()
+    piata, sursa = piata_ret.copy(), np.full(len(d), "ret", dtype=object)
+    try:
+        mid, mark, _sp = _preturi_fara_salt(store, int(t0.min()), int(t1.max()))
+        for tab, nume in ((mark, "mark"), (mid, "mijloc")):   # mijlocul are prioritate: se aplică ultimul
+            a, b = _pret_la(tab, t0, sym), _pret_la(tab, t1, sym)
+            m = np.isfinite(a) & np.isfinite(b) & (a > 0) & (b > 0)
+            if m.any():
+                piata[m] = b[m] / a[m] - 1.0
+                sursa[m] = nume
+    except Exception:
+        pass
+    d = d.assign(piata=piata, sursa=sursa, corect=(np.sign(side) == np.sign(piata)) & (piata != 0),
+                 corect_ret=(np.sign(side) == np.sign(piata_ret)) & (piata_ret != 0))
     out = {}
     for f in ferestre:
-        x = d[d["t1"] > int(now_ms) - int(f) * int(bar)]
-        x = x[x["piata"] != 0]
-        if x.empty:
+        toate = d[d["t1"] > int(now_ms) - int(f) * int(bar)]
+        x = toate[toate["piata"] != 0]   # direcția are sens doar unde piața s-a mișcat; netul se ia pe toate pozițiile
+        if toate.empty:
             continue
-        r = {"pozitii": int(len(x)), "latura_corecta_pct": _rn(100.0 * x["corect"].mean(), 1),
-             "piata_sus_pct": _rn(100.0 * float((x["piata"] > 0).mean()), 1),
-             "net_mediu_pb": _rn(1e4 * pd.to_numeric(x["ret"], errors="coerce").mean(), 1)}
+        r = {"pozitii": int(len(toate)), "fara_miscare": int(len(toate) - len(x)),
+             "latura_corecta_pct": _rn(100.0 * x["corect"].mean(), 1) if len(x) else None,
+             "latura_corecta_ret_pct": _rn(100.0 * toate["corect_ret"].mean(), 1),
+             "piata_sus_pct": _rn(100.0 * float((x["piata"] > 0).mean()), 1) if len(x) else None,
+             "net_mediu_pb": _rn(1e4 * pd.to_numeric(toate["ret"], errors="coerce").mean(), 1),
+             "surse": {str(k): int(v) for k, v in toate["sursa"].value_counts().items()}}
         for lat, nume in ((1, "long"), (-1, "short")):
-            z = x[x["side"] == lat]
-            r[nume] = {"pozitii": int(len(z)), "corect_pct": _rn(100.0 * z["corect"].mean(), 1) if len(z) else None,
-                       "net_mediu_pb": _rn(1e4 * pd.to_numeric(z["ret"], errors="coerce").mean(), 1) if len(z) else None}
+            z, za = x[x["side"] == lat], toate[toate["side"] == lat]
+            r[nume] = {"pozitii": int(len(za)), "corect_pct": _rn(100.0 * z["corect"].mean(), 1) if len(z) else None,
+                       "net_mediu_pb": _rn(1e4 * pd.to_numeric(za["ret"], errors="coerce").mean(), 1) if len(za) else None}
         voci = {}
         for v in VOCI:
             if v not in x.columns:
@@ -1165,6 +1195,8 @@ class Brain:
         self._poarta_bara = None
         self.retea_poarta = {}      # [AI] R2: rețeaua alege piața intrărilor de învățare doar cu poarta deschisă
         self._retea_bara = None
+        self.u8 = {}                # [AI] U8: tranzacțiile „în minte” pe voci, ponderile U8 și poarta lor (o dată pe bară)
+        self._u8_bara = None
         self._reluare_bara = None
         try:
             self.store.execute(TABEL_PONDERI)
@@ -1435,6 +1467,9 @@ class Brain:
         if regime is not None and regime in self.weights_regime:
             wr = self.weights_regime[regime]
             w = {v: 0.5 * w.get(v, 0) + 0.5 * wr.get(v, w.get(v, 0)) for v in VOCI}
+        u8 = getattr(self, "u8", None) or {}
+        if (u8.get("poarta") or {}).get("deschisa") and u8.get("ponderi"):  # [AI] U8: doar dovedit pe date nevăzute
+            w = {v: float(u8["ponderi"].get(v, 0.0)) for v in VOCI}
         w = {v: (0.0 if v in FARA_VOT_ORAR else float(w.get(v, 0.0))) for v in VOCI}
         tot = sum(w.values())
         return {v: x / tot for v, x in w.items()} if tot > 0 else w
@@ -1656,6 +1691,13 @@ class Brain:
                                  "ultimele_explicatii": ultimele_explicatii(self.store, 5)}
             except Exception as e:
                 self.directie = {"eroare": str(e)}
+        if getattr(self, "_u8_bara", None) != now:  # U8, o dată pe bară: fiecare predicție ca tranzacție virtuală pe mijloc, după costuri
+            self._u8_bara = now
+            try:
+                from . import tranzactii_minte
+                self.u8 = tranzactii_minte.raport(self.store, int(now) + int(bar_ms), int(bar_ms))
+            except Exception as e:
+                self.u8 = {"eroare": str(e), "poarta": {"deschisa": False, "motiv": "eroare"}}
         if self._poarta_bara != now:  # R8, o dată pe bară: ordinea din context bate decizia pe date nevăzute?
             self._poarta_bara = now
             try:
@@ -1780,6 +1822,7 @@ class Brain:
                 "directie_voci": self.directie,
                 "context_voci": {**(self.context_voci or {}), "poarta": self.context_poarta},
                 "retea_invatare": self.retea_poarta,
+                "tranzactii_minte": getattr(self, "u8", {}),
                 "fara_vot_orar": {v: {"pondere_invatata": round(float(self.weights.get(v, 0.0)), 3),
                                       "motiv": "orizont 5 zile, AUC 0,505 pe ani nevăzuți; rămâne în umbră și pentru stres"}
                                   for v in FARA_VOT_ORAR},

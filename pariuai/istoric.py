@@ -72,6 +72,7 @@ def instantaneu(engine) -> dict | None:
         except Exception:                                # noqa: BLE001
             pass
         return {"capital": cap, "zi": st.get("zi"), "reper_zi": st.get("capital_inceput_zi"), "capital_start": s.get("capital_simulare"),
+                "reper_detaliu": st.get("reper_zi_detaliu"),
                 "pozitii": {k: dict(v) for k, v in (getattr(b, "positions", {}) or {}).items()},
                 "acoperiri": {k: dict(v) for k, v in (getattr(b, "hedges", {}) or {}).items()},
                 "preturi": preturi, "numerar": float(getattr(b, "cash", 0) or 0) if hasattr(b, "cash") else None}
@@ -104,12 +105,24 @@ def _punte(db, mod, filtru, acum, zi0, inst, are_jurnal):
         return {"disponibil": False, "motiv": "pe modul real capitalul vine de la bursă; registrul contabil descris aici e al simulării"}
     cap = inst.get("capital")
     nota = []
+    foto = None
     if filtru == "azi":
         ref = inst.get("reper_zi")
-        # ora reală a reperului RiskGuard: prima măsurare de capital a zilei UTC egală cu referința (motorul o fixează la
-        # prima verificare de risc a zilei; dacă a pornit la prânz, reperul e de la prânz)
+        # [CONT] N2: fotografia motorului din clipa în care a fixat referința (ora, numerarul, ultimul rând din registru
+        # inclus în numerar, evaluarea fiecărei poziții și a acoperirii la prețurile de atunci) -> puntea se închide la cent
+        try:
+            from .contabilitate_reper import din_baza, valabila
+            foto = din_baza(db, mod, inst.get("zi"), ref)
+            if foto is None and valabila(inst.get("reper_detaliu"), mod, inst.get("zi"), ref):
+                foto = inst["reper_detaliu"]
+        except Exception:                                # noqa: BLE001
+            foto = None
+        # fără fotografie (zilele dinainte de N2): ora reală a reperului RiskGuard = prima măsurare de capital a zilei UTC
+        # egală cu referința (motorul o fixează la prima verificare de risc a zilei; dacă a pornit la prânz, e de la prânz)
         t_ref, sursa = None, None
-        if ref is not None and _are(db, "equity"):
+        if foto is not None:
+            t_ref, sursa = int(foto["ts"]), "fotografia motorului în clipa fixării referinței (ora, numerarul, pozițiile și acoperirea)"
+        elif ref is not None and _are(db, "equity"):
             mx = db.execute("SELECT MAX(ts) FROM equity WHERE mode=?", (mod,)).fetchone()[0] or 0
             k = 1000 if mx < 10 ** 11 else 1                 # tabelul equity ține timpul în secunde
             r = db.execute("SELECT ts FROM equity WHERE mode=? AND ts>=? AND ts<=? AND ABS(equity-?)<0.006 ORDER BY ts LIMIT 1", (mod, zi0 // k, acum // k, ref)).fetchone()
@@ -135,9 +148,13 @@ def _punte(db, mod, filtru, acum, zi0, inst, are_jurnal):
         return {"disponibil": False, "motiv": "capitalul de acum sau reperul nu sunt disponibile de la motor"}
     # înregistrările intervalului (t_ref, acum]; la «start» rândul inițial e reperul însuși, deci nu se mai adună
     comp, tipuri = {}, []
-    for tip, suma, n, fara in db.execute(
-            "SELECT tip, SUM(suma_usd), COUNT(*), SUM(trade_id IS NULL) FROM jurnal_contabil WHERE mod=? AND ts>? AND ts<=? GROUP BY tip ORDER BY tip",
-            (mod, t_ref, acum)):
+    if foto is not None and foto.get("jurnal_id_max") is not None:   # exact rândurile care nu erau în numerarul de la reper
+        q = ("SELECT tip, SUM(suma_usd), COUNT(*), SUM(trade_id IS NULL) FROM jurnal_contabil WHERE mod=? AND id>? AND ts<=? GROUP BY tip ORDER BY tip",
+             (mod, int(foto["jurnal_id_max"]), acum))
+    else:
+        q = ("SELECT tip, SUM(suma_usd), COUNT(*), SUM(trade_id IS NULL) FROM jurnal_contabil WHERE mod=? AND ts>? AND ts<=? GROUP BY tip ORDER BY tip",
+             (mod, t_ref, acum))
+    for tip, suma, n, fara in db.execute(*q):
         g = GRUPE.get(tip, "altele")
         comp[g] = comp.get(g, 0.0) + (suma or 0.0)
         tipuri.append({"tip": tip, "grupa": g, "suma_usd": suma or 0.0, "inregistrari": n, "fara_pozitie": fara or 0})
@@ -159,7 +176,15 @@ def _punte(db, mod, filtru, acum, zi0, inst, are_jurnal):
         ev_acop += float(hh["units"]) * (float(px) - float(hh["entry"]))
     # evaluarea la reper a pozițiilor reportate: cele deschise la t_ref, la prețul de atunci
     ev_ref, reportate, necunoscut = 0.0, [], []
-    if filtru == "azi":
+    if foto is not None:                                 # evaluarea la reper = cea folosită de motor pentru referință
+        ev_ref = float(foto.get("evaluare_pozitii") or 0.0) + float(foto.get("evaluare_acoperiri") or 0.0)
+        for p in foto.get("pozitii") or []:
+            reportate.append({"id": p.get("trade_id"), "symbol": p.get("symbol"), "tip": p.get("tip", "pozitie"),
+                              "evaluare_la_reper_usd": p.get("evaluare_usd"), "pret_reper": p.get("pret"),
+                              "pret_reper_la": int(foto["ts"]), "sursa_pret": p.get("sursa_pret")})
+            if p.get("sursa_pret") and p.get("sursa_pret") != "marcaj":
+                nota.append(f"{str(p.get('symbol')).split('/')[0]}: fără preț de marcaj la reper, evaluat la intrare (ca brokerul)")
+    elif filtru == "azi":
         for r in db.execute("SELECT id, symbol, side, size, entry, entry_ts, exit_ts FROM trades WHERE mode=? AND entry_ts<=? AND (exit_ts IS NULL OR exit_ts>?)",
                             (mod, t_ref, t_ref)):
             px, t_px = _pret_la(db, r["symbol"], t_ref)
@@ -178,12 +203,13 @@ def _punte(db, mod, filtru, acum, zi0, inst, are_jurnal):
         nota.append(f"{len(necunoscut)} poziții reportate nu au preț la reper (lumânarea lipsește): evaluarea lor la reper e necunoscută")
     if fara_pret:
         nota.append("fără preț de marcaj acum: " + ", ".join(s.split("/")[0] for s in fara_pret))
-    if filtru == "azi" and inst.get("acoperiri"):
+    if filtru == "azi" and foto is None and inst.get("acoperiri"):
         nota.append("evaluarea acoperirii la reper nu e în registre; diferența ei intră în «neatribuit»")
     return {"disponibil": True, "reper_usd": ref, "reper_la": t_ref, "reper_sursa": sursa, "capital_acum_usd": cap, "diferenta_usd": cap - ref,
             "componente": [{"grupa": g, "nume": NUME_GRUPE[g], "suma_usd": comp[g]} for g in NUME_GRUPE if g in comp],
             "tipuri": tipuri, "variatie_evaluare_usd": d_ev, "evaluare_acum_usd": ev_acum, "evaluare_acoperiri_acum_usd": ev_acop,
             "evaluare_la_reper_usd": ev_ref, "pozitii_reportate": reportate, "neatribuit_usd": neatribuit,
+            "reper_fotografie": foto is not None, "numerar_la_reper_usd": (foto or {}).get("numerar"),
             "reconciliat_la_cent": bool(complet and abs(neatribuit) <= 0.01), "date_complete": complet, "note": nota}
 
 

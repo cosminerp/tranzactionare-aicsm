@@ -114,7 +114,7 @@ ok(abs(sum(e[1] for e in ex) - sum(abs(e[0]) * e[3] for e in ex) * pm.COMISION) 
    "comisionul e luat o singură dată pe fiecare cantitate executată; registrul se reconciliază")
 
 # ---- 7) ordin parțial executat, apoi repornire (conexiune nouă pe aceeași bază)
-with tempfile.TemporaryDirectory() as d:
+with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     f = Path(d) / "pm.db"
     con = sqlite3.connect(f); pm.migreaza(con); A = "firma:t5"
     r = pm.decide(con, A, T, [pr("C01", S, 1, 0.08)], {S: Q(100.0)}, umplere=0.5)

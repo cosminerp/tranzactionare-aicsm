@@ -109,7 +109,7 @@ def test_d5():
     s = config.load()
     b, D = _pas(lab, st, s, T)
     exp = {r[0]: r[1] for r in st.query("SELECT id, sursa FROM lab_strategii WHERE sursa LIKE 'experiment%'")}
-    assert len(exp) == len(labmod.EXPERIMENTE) == 30, sorted(exp)  # [LAB] 05: +2 D10; 06: +3 D3; 09: +5 U3; 14: +4 M8; 18: +3 M12
+    assert len(exp) == len(labmod.EXPERIMENTE) == 33, sorted(exp)  # [LAB] 05: +2 D10; 06: +3 D3; 09: +5 U3; 14: +4 M8; 18: +3 M12; 24: +3 U3 învățare
     assert exp["exp_d5_b07"] == exp["exp_d5_salt"] == "experiment D5", exp
     ok("D5: 2 brațe noi pornite, fiecare cu cont propriu de 10.000 USD (salt eșuat; același salt fără confirmare)")
 
