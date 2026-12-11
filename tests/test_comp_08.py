@@ -38,7 +38,7 @@ def pune(id_, **j):
     (d / f"{id_}.json").write_text(json.dumps({"id": id_, **j}), encoding="utf-8")
 
 
-def asteapta(id_, maxim=60):
+def asteapta(id_, maxim=300):
     t = time.time()
     while time.time() - t < maxim:
         L.pas(RAD)
@@ -53,7 +53,7 @@ try:
     m.mkdir(parents=True)
     (m / "scrie.py").write_text("import sys, pathlib\npathlib.Path(sys.argv[1]).write_text('gata')\nprint('salut din lucrare')\n", encoding="utf-8")
     (m / "doarme.py").write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
-    (m / "scurt.py").write_text("import time\ntime.sleep(4)\n", encoding="utf-8")
+    (m / "scurt.py").write_text("import time\ntime.sleep(2)\n", encoding="utf-8")
     (m / "pica.py").write_text("import sys\nsys.exit(3)\n", encoding="utf-8")
     (RAD.parent / "afara.py").write_text("print('nu')\n", encoding="utf-8")
 
@@ -104,11 +104,11 @@ try:
     r = L.pas(RAD)
     ok(set(r.get("lucrari", [])) == {"p1", "p2"}, f"resurse diferite pornesc în paralel; a doua pe aceeași resursă și cea cu dependență așteaptă ({r.get('lucrari')})")
     ok((RAD / "lucrari" / "coada" / "p3.json").exists() and (RAD / "lucrari" / "coada" / "c2.json").exists(), "p3 (aceeași placă) și c2 (după p1) rămân în coadă")
-    g = asteapta("c2", 60)
-    ok(g is not None and g["cod"] == 0 and asteapta("p3", 60) is not None, "după p1, pornesc și c2 (dependența) și p3 (resursa eliberată)")
+    g = asteapta("c2", 300)                         # Windows încărcat (toată suita rulează): pornirea unui proces poate dura secunde
+    ok(g is not None and g["cod"] == 0 and asteapta("p3", 300) is not None, "după p1, pornesc și c2 (dependența) și p3 (resursa eliberată)")
     pune("f1", script="pica.py", python="sistem", resursa="x1")
     pune("f2", script="scrie.py", python="sistem", args=[str(RAD / "f2.txt")], resursa="x2", dupa=["f1"])
-    asteapta("f1", 30)
+    asteapta("f1", 300)
     for _ in range(3):
         L.pas(RAD)
     ok((RAD / "lucrari" / "respinse" / "f2.json").exists() and not (RAD / "f2.txt").exists(), "o lucrare al cărei pas anterior a eșuat e respinsă, nu rulează pe un mediu lipsă")

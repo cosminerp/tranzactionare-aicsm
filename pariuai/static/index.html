@@ -356,6 +356,10 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <h2 class="cph">Stația de învățare <span id="stH" class="mut"></span></h2>
     <div id="stBox" class="acdc mut">—</div>
     <div id="lcBox" class="acdc mut sm">—</div>
+    <h2 class="cph">Prima generație de specialiști <span id="gnH" class="mut"></span></h2>
+    <div id="gnBox" class="acdc mut">—</div>
+    <div class="lnbar"><span class="mut">Eveniment real</span><select id="gnSel" onchange="gnEv(this.value)"></select><span id="gnEvH" class="mut"></span></div>
+    <div id="gnDet" class="acdc"></div>
     <h2 class="cph">Lanțul unei decizii <span class="mut" title="Orice bară a oricărui birou: ce a spus fiecare analist și cum a ieșit votul lui, candidații coordonatorului cu netul realizat, ce a propus CIO, ce a aprobat CRO și rezultatul. Numai citire, din registrele acad_* și lab_scenarii.">(analiști → coordonator → CIO → CRO → rezultat · orice bară)</span> <span id="lnVer" class="acver" title="Controlul lanțului: decizia de control refăcută din prognozele scrise înainte de emiterea ei, cu aceeași regulă; rezultatul refăcut din etichetele lab_scenarii; cifrele din pagină citite înapoi și comparate cu API. Clic = detalii." onclick="lnVerT()"></span></h2>
     <div class="lnbar"><span class="mut">Biroul</span><select id="lnDesk" onchange="lnLoad(this.value,null)"></select><span class="mut">bara</span><button title="bara mai veche" onclick="lnPas('mai_veche')">‹</button><select id="lnBar" onchange="lnLoad(LN_DESK,+this.value)"></select><button title="bara mai nouă" onclick="lnPas('mai_noua')">›</button><label class="mut"><input type="checkbox" id="lnIntr" onchange="lnLoad(LN_DESK,null)">numai barele cu intrare</label><span id="lnH" class="mut"></span></div>
     <div id="lnVerD" style="display:none"></div>
@@ -2290,6 +2294,47 @@ async function loadLucrari(){
   }catch(e){ $('lcBox').textContent='Lucrările nu pot fi citite acum.'; }
 }
 loadLucrari(); setInterval(loadLucrari, 60000);
+/* ---------- Prima generație (company/generatia.py, mandatul 09; numai citire din /api/generatia) ---------- */
+const GN_NUME={'G1-ACT':'Activitate','G1-DIR':'Direcție','G1-STI':'Știre nouă','G1-EXE':'Execuție','G1-STI-QWEN':'Știre nouă cu Qwen'};
+let GN_SEL=null; const GN_CL={0:'fără mișcare',1:'sus',2:'jos',3:'ambele praguri',9:'indisponibil'};
+async function loadGen(){
+  try{ const G=await get('/api/generatia'), box=$('gnBox');
+    if(!G.pornit){ box.textContent='Generația nu a făcut încă primul pas.'; return; }
+    const t=x=>x?acT(x):'—', n1=(x,d=0)=>x==null?'—':fmt(x,d);
+    $('gnH').innerHTML=`· ${G.versiune} · în umbră (influență asupra ordinelor: zero) · orizont principal h = ${G.orizont_principal} · zile prospective: <b>${G.zile_prospective}</b> · prima emitere prospectivă: ${t(G.prima_emitere_prospectiva)}`;
+    const E=(G.evaluare||{}).toate||{}, P=(G.evaluare||{}).prospectiv||{};
+    const br=(e,h)=>{const r=((e||{}).pe_orizont||{})[h]; if(!r) return '—'; const ref=r.brier_r2!=null?r.brier_r2:r.brier_flux;
+      return `${fmt(r.brier,3)}${ref!=null?` <span class="mut sm">reper ${fmt(ref,3)}</span>`:''}<br><span class="mut sm">${fmt(r.n,0)} mature</span>`;};
+    const rows=G.arbore.filter(x=>x.tip!=='reper').map(x=>{const e=E[x.id]||{}, p=P[x.id]||{}, pr=e.propuneri;
+      return `<tr><td><b>${esc(GN_NUME[x.id]||x.id)}</b> <span class="mut sm">${esc(x.id)} · din „${esc(x.parinte)}”</span><br><span class="sm ${x.stare==='activ_umbra'?'up':(x.stare==='indisponibil'?'warn':'mut')}">${esc(x.stare.replace('_',' '))}</span>${x.motiv?` <span class="mut sm">${esc(x.motiv.slice(0,110))}</span>`:''}</td>`+
+      `<td class="num">${n1(e.emisii)}<br><span class="mut sm">${n1(p.emisii)} prospective</span></td><td class="num">${n1(e.mature)} / ${n1(e.in_asteptare)}</td>`+
+      `<td class="num">${br(e,G.orizont_principal)}</td><td class="num">${br(p,G.orizont_principal)}</td>`+
+      `<td class="num">${pr?`${n1(pr.n)} · net ${sg(pr.net_mediu_pb,1)} pb<br><span class="mut sm">întârziat o bară: ${pr.net_intarziat_mediu_pb==null?'—':sg(pr.net_intarziat_mediu_pb,1)+' pb'}</span>`:'—'}</td></tr>`;}).join('');
+    const D=G.duplicare, I=G.directie_inversa;
+    box.innerHTML=`<table><tr><th>Specialist (arborele generației)</th><th>Emiteri</th><th>Mature / în așteptare</th><th>Brier h ${G.orizont_principal}, tot</th><th>Brier h ${G.orizont_principal}, numai prospectiv</th><th>Propuneri (contrafactual, după cost)</th></tr>${rows}</table>`+
+      `<div class="sm">Testul de duplicare a campionului: ${D?(D.identic?'<span class="up">identic</span> (aceleași probabilități, acțiuni și sensuri pe aceleași evenimente)':'<span class="dn">diferit</span> — '+esc(JSON.stringify(D.rezultate||D.eroare).slice(0,200))):'încă nerulat'}.`+
+      (I&&I.n_inversa?` · Direcție inversă (${I.n_inversa} cazuri): ținta se mișca deja în sensul afirmației în ${fmt(100*I.acelasi_sens_cu_tinta.inversa,0)}% din cazuri, față de ${fmt(100*I.acelasi_sens_cu_tinta.restul,0)}% la restul — ipoteză, nu regulă.`:'')+
+      `</div><span class="mut sm">${esc(G.preinregistrare)} Reluarea istoricului nu e dovadă.</span>`;
+    const s=$('gnSel'); const ev=G.evenimente_recente||[];
+    if(s.options.length!==ev.length){ s.innerHTML=ev.map(e=>`<option value="${esc(e.cheie)}">${t(e.ts)} · ${ufS(e.sursa)} · ${e.provenienta==='shadow_prospectiv'?'prospectiv':'reluare'}</option>`).join('');
+      if(!GN_SEL&&ev.length) gnEv(ev[0].cheie); }
+  }catch(e){ console.error(e); $('gnBox').textContent='Generația nu poate fi citită acum.'; }
+}
+async function gnEv(id){
+  GN_SEL=id; const D=await get('/api/generatia/eveniment?id='+encodeURIComponent(id)), box=$('gnDet');
+  if(!D||!D.cheie){ box.textContent='—'; return; }
+  const e=D.eveniment||{}, t=x=>x?acT(x):'—';
+  $('gnEvH').innerHTML=e.sursa?`· șoc ${ufS(e.sursa)} ${e.sens>0?'↑':'↓'} ${fmt(e.r_pb,0)} pb (z ${fmt(e.z,1)}) la ${t(e.ts)} · emis ${t(e.t_emitere)} · ${e.provenienta==='shadow_prospectiv'?'prospectiv':'reluare'}`:'';
+  const rnd=i=>{const r=i.rezultat, k=i.cunoscut||{};
+    const stiut=Object.entries(k).filter(([a])=>!['model','prima_cotatie','intarziat','titlu','entitate_validata','extragere'].includes(a)).slice(0,6).map(([a,b])=>`${a.replace(/_/g,' ')}: ${typeof b==='object'?esc(JSON.stringify(b)):esc(String(b))}`).join(' · ');
+    return `<tr><td>${ufS(i.tinta)} · ${i.h} h</td><td class="num">${i.p==null?'—':fmt(100*i.p,0)+'%'}${i.r2!=null?`<br><span class="mut sm">R2 ${fmt(100*i.r2,0)}%</span>`:''}</td>`+
+      `<td>${esc(i.actiune.replace(/_/g,' '))}</td><td class="sm">${stiut}</td><td class="num">${r?`${GN_CL[r.clasa]||r.clasa}${r.net_pb!=null?`<br><span class="sm">net ${sg(r.net_pb,1)} pb</span>`:''}`:'<span class="mut">în așteptare</span>'}</td></tr>`;};
+  box.innerHTML=D.specialisti.map(s=>{const top=[...s.mature,...s.in_asteptare].sort((a,b)=>(b.p||0)-(a.p||0)).slice(0,6);
+    return `<div><b>${esc(GN_NUME[s.cand_id]||s.cand_id)}</b> <span class="mut sm">${s.mature.length} mature · ${s.in_asteptare.length} în așteptare · ${s.propuneri} propuneri · ${s.abtineri} abțineri · primele 6 după probabilitate</span></div>`+
+      (top.length?`<table><tr><th>Ținta</th><th>Probabilitate</th><th>Acțiune</th><th>Ce știa la emitere</th><th>La termen</th></tr>${top.map(rnd).join('')}</table>`:'<div class="mut sm">nimic de spus pe acest eveniment</div>');}).join('')+
+    `<div class="mut sm">Poziția aprobată: ${esc(D.schimbare_pozitie_aprobata)}.</div>`;
+}
+loadGen(); setInterval(loadGen, 120000);
 
 
 /* ---------- [RADAR] A7 partea a doua: lanțul unei decizii de birou (analiști → coordonator → CIO → CRO → rezultat), pe orice bară ----------

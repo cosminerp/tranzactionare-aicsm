@@ -340,4 +340,11 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_registru_erori', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
+    try:                                            # mandatul 09 §B: prima generație de specialiști (umbră; aceleași fotografii și aceeași coadă)
+        from . import generatia
+        generatia.pas(con, acum, emis)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_generatia', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
     return n_dec

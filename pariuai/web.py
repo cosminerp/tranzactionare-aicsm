@@ -483,6 +483,16 @@ def create_app(engine) -> FastAPI:
         from .company import urmeaza
         return _safe(lambda: urmeaza.eveniment(engine.store.path, id))
 
+    @app.get("/api/generatia")
+    def generatia_sumar():  # prima generație de specialiști (company/generatia.py, mandatul 09), numai citire
+        from .company import generatia
+        return _safe(lambda: generatia.sumar_db(engine.store.path))
+
+    @app.get("/api/generatia/eveniment")
+    def generatia_eveniment(id: str = ""):
+        from .company import generatia
+        return _safe(lambda: generatia.eveniment_db(engine.store.path, id or None))
+
     @app.get("/api/urmeaza/relatie")
     def urmeaza_relatie(sursa: str, sens: int, tinta: str, h: int):
         from .company import urmeaza
