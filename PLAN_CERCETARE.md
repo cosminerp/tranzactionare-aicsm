@@ -11,6 +11,16 @@ Producția se schimbă doar prin laborator. Frecvența tranzacțiilor nu se taie
 
 ## MANDATELE 07 și 08 (Cosmin, 10.12 23:42 și 23:50) — înregistrate la primire. Textele: `MANDAT_07.md`, `MANDAT_08.md` (și `MANDAT_06.md`)
 
+### EXECUTANTUL DE LUCRĂRI (11.12 05:25, sesiunea principală) — cum se instalează și se probează modele fără Cosmin la calculator
+- **ÎN LUCRU: sesiunea principală — serviciul de modele (07 §2.1 MiniLM, §2.2 Kronos) prin executant. Culoarele NU dublează aceste lucrări.**
+- Cod: `pariuai/company/lucrari.py` (`lucrari-1`, test `tests/test_comp_08.py`, 11 verificări), pornit din `engine._academie`; stare la `/api/lucrari` și în blocul „Stația de învățare”.
+- Cum pui o lucrare (orice culoar): scriptul `.py` în `D:\AITrading_lucru\modele\` (în afara proiectului: nu declanșează testele supraveghetorului) și un JSON în `D:\AITrading_lucru\lucrari\coada\`:
+  `{"id":"<culoar>_<scurt>","script":"<nume>.py","python":"sistem" | "text" | "kronos","timeout_min":60,"descriere":"..."}`.
+  `python` = `sistem` (Python-ul aplicației) sau numele unui mediu din `modele\env_<nume>`. Rulează una câte una, prioritate scăzută, 4 fire, fără fereastră; jurnal în `lucrari\jurnal\<id>.log`, rezultat în `lucrari\gata\<id>.json` (cod, durată, motiv). Se oprește la depășirea timpului; nu pornește dacă discul D: are sub 20 GB liberi; refuză un id deja terminat.
+- Ajutoare comune: `modele\_comun.py` (jurnal, sha256, `manifest_modele.json` cu revizii fixate și sume de control, `rezultate_<nume>.json`, `titluri(n)` numai-citire din memorie.db).
+- Coada pusă la 05:25: `m07_01_mediu_text` → `m07_02_minilm` → `m07_03_mediu_kronos` (PyTorch 2.3.1 cu CUDA 11.8 — NU cu124, driverul 462.96 nu-l suportă) → `m07_04_kronos_proba` (placa Quadro M4000 vs procesor, loturi 1/2/4/8, VRAM de vârf).
+- Qwen3-4B (07 §2.3): numai după rezultatele MiniLM/Kronos; numai o cuantizare GGUF oficială cu sumă de control, altfel raport.
+
 **RIDICAT 11.12 01:15: proiectul s-a mutat în `D:\AITrading` (234 GB liberi) — descărcările din 07 se fac pe D, cu rezerva de 20 GB.** ~~BLOCAJ MĂSURAT PE STAȚIE (11.12 00:05): discul are 4,2 GB liberi~~ (rezerva cerută de mandatul 06: 20 GB). Până când Cosmin
 eliberează spațiu sau indică alt disc: NU descărca modele (MiniLM ≈ 0,5 GB, PyTorch + CUDA ≈ 3–5 GB, Qwen3-4B la 4 biți ≈ 2,5–3 GB),
 NU arhiva fluxuri la minut / tranzacții, NU instala PyTorch. Placa: Quadro M4000 (8 GB), driver 462.96 (anul 2021); PyTorch NU e
@@ -30,6 +40,7 @@ Ce se poate face ACUM, fără descărcări (în umbră, influență pe ordine = 
   care a ratat), semnătura stabilă a ipotezei (fără dubluri la repornire), stările propus → în coadă → activ în umbră → în evaluare →
   calificat pentru simulare → suspendat → arhivat, un singur planificator de locuri (pilot: 4 candidați; cel mult 2 descendenți pe
   părinte). Prima familie: Activitate, Direcție, Știre nouă, Execuție — preînregistrate ÎNAINTE de rulare.
+  **Progres 11.12 [AI] (rularea 42), partea 1 — clasificarea erorilor mature:** `pariuai/company/registru_erori.py` (`erori-1`), apelat din `coordinator.pas` după `urmeaza.pas`; fotografia în `uf_puls.registru_erori` și în `/api/urmeaza` → `registru_erori`; test `test_ai_37.py`. Pe afirmațiile afișate și mature din „Cine urmează?”: corect / mișcare consumată (prima oră, înaintea intrării la T + 1 bară) / cost peste avantaj / direcție inversă / orizont greșit / fără mișcare, plus știre republicată (> 6 h) și abținerea (urmarea sursei după cost); cost 16 pb + spreadul median, fără viitor; sume contrafactuale la 1.000 USD, pierderi înregistrate 0; prioritate pe zile distincte, apoi USD. Cifra (copia de la 02:13 UTC, 14 zile, reluare): afirmații clasificate 0 → 799 (696 utile); direcție inversă 44,4% (−2.771,96 USD), mișcare consumată 33,3% (−1.387,60), fără mișcare 10,3%, corecte 5,2% (+888,43), orizont greșit 3,6%, cost peste avantaj 3,2%; abținerile au evitat pierderi (−46,9 / −28,6 / −9,5 pb la 1 / 3 / 6 h). Statut: IMPLEMENTAT ✔, TESTAT SINTETIC ✔, REPLAY REAL ✔, GATA, NEÎNCĂRCAT (garda: 7def5a108db9 în probă; pachetul în `ai_gata\rularea42\`, se încarcă la rularea 43), VERIFICAT PE STAȚIE după instalare, VALIDAT STATISTIC: nu se aplică (registru, nu decizie). Rămân: semnătura stabilă a ipotezei, stările și planificatorul de locuri, prima familie preînregistrată (Activitate, Direcție, Știre nouă, Execuție) cu țintele din registru.
 - [ ] **M5 [CONT]** (08 §4) Controlul multiplicării: campionul duplicat trebuie să dea aceeași expunere și același număr de
   tranzacții; diferența pereche de P&L net zilnic la același capital; o tranzacție economică închisă se numără o dată.
 - [ ] **M6 [RADAR]** (07 §5 + 08 §5) Traseul unei știri reale în „Cine urmează?” și arborele generațiilor în pagina Companie;

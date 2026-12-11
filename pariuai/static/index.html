@@ -355,6 +355,7 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="ufDet" class="acdc" style="display:none"></div>
     <h2 class="cph">Stația de învățare <span id="stH" class="mut"></span></h2>
     <div id="stBox" class="acdc mut">—</div>
+    <div id="lcBox" class="acdc mut sm">—</div>
     <h2 class="cph">Lanțul unei decizii <span class="mut" title="Orice bară a oricărui birou: ce a spus fiecare analist și cum a ieșit votul lui, candidații coordonatorului cu netul realizat, ce a propus CIO, ce a aprobat CRO și rezultatul. Numai citire, din registrele acad_* și lab_scenarii.">(analiști → coordonator → CIO → CRO → rezultat · orice bară)</span> <span id="lnVer" class="acver" title="Controlul lanțului: decizia de control refăcută din prognozele scrise înainte de emiterea ei, cu aceeași regulă; rezultatul refăcut din etichetele lab_scenarii; cifrele din pagină citite înapoi și comparate cu API. Clic = detalii." onclick="lnVerT()"></span></h2>
     <div class="lnbar"><span class="mut">Biroul</span><select id="lnDesk" onchange="lnLoad(this.value,null)"></select><span class="mut">bara</span><button title="bara mai veche" onclick="lnPas('mai_veche')">‹</button><select id="lnBar" onchange="lnLoad(LN_DESK,+this.value)"></select><button title="bara mai nouă" onclick="lnPas('mai_noua')">›</button><label class="mut"><input type="checkbox" id="lnIntr" onchange="lnLoad(LN_DESK,null)">numai barele cu intrare</label><span id="lnH" class="mut"></span></div>
     <div id="lnVerD" style="display:none"></div>
@@ -2278,6 +2279,17 @@ async function loadStatie(){
   }catch(e){ console.error(e); $('stBox').textContent='Stația nu poate fi citită acum.'; }
 }
 loadStatie(); setInterval(loadStatie, 120000);
+/* ---------- Executantul de lucrări (company/lucrari.py; numai citire din /api/lucrari) ---------- */
+async function loadLucrari(){
+  try{ const L = await get('/api/lucrari'); const box=$('lcBox');
+    if(!L.pornit){ box.textContent='Lucrări de modele: încă nicio lucrare.'; return; }
+    const t=s=>s?new Date(s*1000).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'}):'—';
+    const cur=L.in_lucru.map(j=>`<b>${esc(j.id)}</b> rulează din ${t(j.pornit_la)}`).join(' · ')||'nimic nu rulează';
+    const gata=L.gata.slice(0,5).map(j=>`${esc(j.id)} ${j.cod===0?'<span class="up">reușită</span>':'<span class="dn">'+esc(j.motiv||('cod '+j.cod))+'</span>'} (${j.durata_min} min)`).join(' · ');
+    box.innerHTML=`<b>Lucrări de modele</b> (rulează singure, una câte una): ${cur} · în coadă ${L.coada.length} · disc liber ${fmt(L.liber_gb,0)} GB`+(gata?`<br>Ultimele: ${gata}`:'');
+  }catch(e){ $('lcBox').textContent='Lucrările nu pot fi citite acum.'; }
+}
+loadLucrari(); setInterval(loadLucrari, 60000);
 
 
 /* ---------- [RADAR] A7 partea a doua: lanțul unei decizii de birou (analiști → coordonator → CIO → CRO → rezultat), pe orice bară ----------

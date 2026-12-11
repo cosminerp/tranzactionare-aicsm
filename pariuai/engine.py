@@ -1380,6 +1380,11 @@ class Engine:
                 statie.porneste(self.store.path)
             except Exception as e:
                 self.store.log(f"Măsurarea stației: {e}", "warn")
+            try:                                    # executantul de lucrări (11.12): instalări / probe de modele fără nimeni la calculator
+                from .company import lucrari
+                lucrari.porneste()
+            except Exception as e:
+                self.store.log(f"Executantul de lucrări: {e}", "warn")
             r = academy.pas(self.store.path)
             if r.get("bare_noi", 0) > 1 or r.get("schimbari"):
                 self.say(f"Academia: {r.get('bare_noi', 0)} bare noi, {r.get('prognoze', 0)} prognoze, "

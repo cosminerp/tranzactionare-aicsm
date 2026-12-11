@@ -468,6 +468,11 @@ def create_app(engine) -> FastAPI:
             return d
         return _safe(f)
 
+    @app.get("/api/lucrari")
+    def lucrari_stare():  # executantul de lucrări (company/lucrari.py), numai citire
+        from .company import lucrari
+        return _safe(lambda: lucrari.stare())
+
     @app.get("/api/urmeaza")
     def urmeaza_sumar(n: int = 40):  # „Cine urmează?” (company/urmeaza.py), numai citire
         from .company import urmeaza

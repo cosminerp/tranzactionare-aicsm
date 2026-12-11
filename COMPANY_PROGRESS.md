@@ -277,3 +277,9 @@ actualizarea `b6b8574bb71f` (03:23) și ar fi respins orice actualizare. Reparat
 se recunosc după linia de comandă, nu după executabil (prima încercare de repornire, 04:36, a lăsat vechea aplicație pe port).
 Verificat: actualizarea următoare (`7def5a108db9`, logo-ul) a trecut TOATE testele pe Windows și e instalată la 04:59.
 Pierdut: modificarea de antet de la 03:2x (înlocuită oricum de logo-ul lui Cosmin). Aplicația a stat oprită ~4 minute (04:36–04:40).
+
+
+## 11.12.2026 05:25 — Infrastructura pentru lucru fără proprietar la calculator (cerută 05:12)
+- **Executantul de lucrări** (`pariuai/company/lucrari.py`, `lucrari-1`): aplicația rulează singură lucrările puse într-un dosar (instalări de medii, descărcări de modele, probe pe placa video), una câte una, cu prioritate scăzută, jurnal, limită de timp și oprire sub 20 GB liberi pe D:. Test `test_comp_08.py`: 11/11 în cloud; testele vecine (comp_07, v19, radar_17, nav_01) trec. Trimis supraveghetorului la 05:24; urmează testele complete pe Windows.
+- **Coada mandatului 07**: mediul de text → MiniLM (revizie fixată, sume de control, viteză pe 2.000 de titluri reale, testul negației, comparația cu gruparea actuală — „provizoriu” fără lotul de 200 de perechi) → mediul Kronos (PyTorch 2.3.1+cu118, compatibil cu driverul 462.96 și placa Maxwell) → proba Kronos-small procesor vs placă.
+- Influența asupra ordinelor rămâne zero. Fără bani reali, fără chei, fără schimbarea limitelor.
