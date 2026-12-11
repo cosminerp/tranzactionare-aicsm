@@ -41,6 +41,7 @@ DEFAULTS = {
     "interval": "1h",
     "orizont_bare": 6,              # câte bare înainte prezice (6 x 1h)
     "reantrenare_ore": 24,
+    "invatare_marja_spread": False,  # candidat simulat: marjă netă după un spread suplimentar
     "prag_semnal": 0.35,            # cât de convins trebuie să fie ca să intre (0..1)
     # chei (opționale)
     "kraken_api_key": "",

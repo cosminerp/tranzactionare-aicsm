@@ -450,6 +450,15 @@ class Engine:
     def tick(self):
         self.tickers = self._get_tickers()
         self.prices = {s: t["last"] for s, t in self.tickers.items()}
+        try:  # agentul de execuție: cotațiile ulterioare deciziilor, ordinele pasive, maturizarea (numai măsură, nu ordine)
+            if self.s.get("mod") == "simulare":
+                from . import agent_executie
+                with self.store._lock:
+                    agent_executie.pas(self.store.conn, self.tickers)
+        except Exception as e:  # măsura nu are voie să oprească bucla
+            if not getattr(self, "_agent_err", None):
+                self._agent_err = True
+                self.store.log(f"Agentul de execuție: {e}", "warn")
         b = self.broker
         closed_any = False
         if b.mode == "simulare":
@@ -1123,6 +1132,8 @@ class Engine:
                 risk_usd = units * px * (sd + cf)  # pierderea reală la stop (cu costul execuției), după plafoane
                 if b.open(sym, side, units, px, stop, lev, why, risk_usd, spread=self._spread(sym)):
                     opened += 1
+                    self._agent_executie(sym, side, units, r, r.get("e_net_pb"), "normal", "executat", why,
+                                         trade_id=b.positions.get(sym, {}).get("trade_id"), decided=decided)
                     cy.marcheaza([sym], "deschis", {"risc_usd": round(float(risk_usd), 2), "levier": lev})
                     book = {**self.external, **self._hedge_book(), **b.positions}
                     self.say(f"Deschis {sym.split('/')[0]} {why} | levier {lev}x | risc {risk_usd:.2f} USD")
@@ -1235,6 +1246,44 @@ class Engine:
             self.store.log(f"Umbra rețelei (R2) nu a putut fi salvată: {e}", "warn")
             return 0
 
+    def _agent_executie(self, sym, side, units, r, e_net_pb, sursa, motor, de_ce, trade_id=None, marja_pb=None,
+                        decided=None) -> None:
+        """Predă decizia agentului de execuție: imediat / limită / numerar pe aceeași cantitate autorizată de risc."""
+        try:
+            if self.s.get("mod") != "simulare":
+                return
+            from . import agent_executie
+            st = None
+            if decided is not None and "ts" in decided:
+                st = int(pd.to_numeric(decided["ts"], errors="coerce").max()) + int(self.bar_ms)
+            with self.store._lock:
+                agent_executie.inregistreaza(
+                    self.store.conn, symbol=sym, sens=int(side), cantitate=float(units), ticker=self.tickers.get(sym) or {},
+                    e_net_pb=e_net_pb, spread_pb=self._spread(sym) * 1e4, marja_pb=marja_pb, motor=motor, sursa=sursa,
+                    trade_id=trade_id, de_ce_acum=de_ce, vol24=r.get("vol24"), atr_pct=r.get("atr_pct"), semnal_ts=st,
+                    orizont_ms=int(self.s.get("orizont_bare", 6)) * int(self.bar_ms))
+        except Exception as e:  # măsura nu are voie să oprească decizia
+            self.store.log(f"Agentul de execuție nu a putut înregistra decizia: {e}", "warn")
+
+    def _cash_contrafactual(self, r, side, col, gate, maxlev, candles, f, decided) -> None:
+        """CASH din marjă: cea mai bună candidată, dimensionată cu aceleași limite (nimic nu se deschide), merge la agentul
+        de execuție ca oportunitate neluată — rezultatul ei se măsoară pe aceeași cantitate, ca să se vadă ce s-a ratat."""
+        try:
+            sym = r["symbol"]
+            px = self.prices.get(sym) or r["c"]
+            book = {**self.external, **self._hedge_book(), **self.broker.positions}
+            corr = corelatii_pentru_dimensionare(candles, [sym], book)
+            res = gate.size(sym, px, r["atr_pct"], maxlev.get(sym, 50), book, corr, side, INVATARE_RISC * gate.preventive_scale(),
+                            r["vol24"], self.s["orizont_bare"], cost_frac=self._cost_executie(r, sym))
+            if res[0] == 0:
+                return
+            m = float(r[col]) - float(r["_sp"]) * 1e4
+            self._agent_executie(sym, side, res[0], r, float(r[col]), "invatare", "cash",
+                                 f"motorul a păstrat numerarul: E_net {float(r[col]):+.1f} pb minus încă un spread "
+                                 f"{float(r['_sp']) * 1e4:.1f} pb = marjă {m:+.1f} pb", marja_pb=m, decided=decided)
+        except Exception as e:  # noqa: BLE001
+            self.store.log(f"Contrafactualul CASH nu a putut fi înregistrat: {e}", "warn")
+
     def _intrare_invatare(self, decided: pd.DataFrame, candles: pd.DataFrame, gate, maxlev: dict, f: dict,
                           hedge: bool = True, acum_ms: int | None = None) -> int:
         """[AI] U1: cel mult o intrare de învățare pe bară, doar în simulare, când nicio candidată nu trece pragul.
@@ -1269,14 +1318,45 @@ class Engine:
             if d.empty:
                 f["invatare"] = "nicio piață lichidă liberă (spread < 1%, volum ≥ 250k USD)"
                 return 0
-            n_long = sum(1 for r in inv if str(r[1]) == "long")
-            n_short = len(inv) - n_long
-            if n_long != n_short:
-                side = 1 if n_long < n_short else -1
+            if s.get("invatare_marja_spread"):
+                # Scenariu de execuție adversă: spread dublu la ambele execuții.
+                # E_net include deja costul de bază; aici scădem doar diferența.
+                spread_pb = d["_sp"] * 10_000
+                long = d["e_long_pb"] - spread_pb
+                short = d["e_short_pb"] - spread_pb
+                valid = np.isfinite(spread_pb) & (spread_pb >= 0)
+                long = long.where(valid & np.isfinite(long))
+                short = short.where(valid & np.isfinite(short))
+                best_long = long.dropna().max() if long.notna().any() else -np.inf
+                best_short = short.dropna().max() if short.notna().any() else -np.inf
+                if max(best_long, best_short) <= 0:
+                    side_c = 1 if best_long >= best_short else -1
+                    m_c = long if side_c > 0 else short
+                    rc = d.loc[m_c.idxmax()] if m_c.notna().any() else d.iloc[0]
+                    col_c = "e_long_pb" if side_c > 0 else "e_short_pb"
+                    f["invatare_decizie"] = {
+                        "decizie": "CASH", "piata": rc["symbol"], "directie": "LONG" if side_c > 0 else "SHORT",
+                        "e_net_pb": round(float(rc[col_c]), 1), "spread_pb": round(float(rc["_sp"]) * 1e4, 1),
+                        "marja_pb": round(float(m_c.max()), 1) if m_c.notna().any() else None}
+                    f["invatare"] = (f"CASH: marjă netă insuficientă la spread dublu (cea mai bună: {rc['symbol'].split('/')[0]} "
+                                     f"{f['invatare_decizie']['directie']}, E_net {f['invatare_decizie']['e_net_pb']:+.1f} pb, spread "
+                                     f"{f['invatare_decizie']['spread_pb']:.1f} pb, marjă {f['invatare_decizie']['marja_pb']} pb)")
+                    self._cash_contrafactual(rc, side_c, col_c, gate, maxlev, candles, f, decided)
+                    return 0
+                side = 1 if best_long >= best_short else -1
+                col = "e_long_pb" if side > 0 else "e_short_pb"
+                margin = long if side > 0 else short
+                d = d.assign(_marja=margin).loc[margin > 0].sort_values(
+                    ["_marja", "symbol"], ascending=[False, True])
             else:
-                side = 1 if float(d["e_long_pb"].max()) >= float(d["e_short_pb"].max()) else -1
-            col = "e_long_pb" if side > 0 else "e_short_pb"
-            d = d.sort_values(col, ascending=False, kind="stable")
+                n_long = sum(1 for r in inv if str(r[1]) == "long")
+                n_short = len(inv) - n_long
+                if n_long != n_short:
+                    side = 1 if n_long < n_short else -1
+                else:
+                    side = 1 if float(d["e_long_pb"].max()) >= float(d["e_short_pb"].max()) else -1
+                col = "e_long_pb" if side > 0 else "e_short_pb"
+                d = d.sort_values(col, ascending=False, kind="stable")
             # [AI] R2: rețeaua alege piața (pe latura din U1) numai cu poarta deschisă: alegerea ei a bătut alegerea E_net pe
             # mijloc, după cost, pe ≥ 48 de bare verificate (t ajustat ≥ 2). Altfel, ca până acum: E_net maxim.
             pr = (getattr(getattr(self, "brain", None), "retea_poarta", None) or {})
@@ -1316,6 +1396,9 @@ class Engine:
                     alege = alege_retea + f"prezicerea rețelei {float(r['_retea']):+.2f}, E_net {float(r[col]):+.1f} pb, "
                 else:
                     alege = f"E_net {float(r[col]):+.1f} pb, "
+                marja = float(r["_marja"]) if "_marja" in r and r["_marja"] == r["_marja"] else None
+                if marja is not None:
+                    alege += f"spread {float(r['_sp']) * 1e4:.1f} pb, marjă rămasă la spread dublu {marja:+.1f} pb, "
                 why = (f"{ETICHETA_INVATARE} {'LONG (crește)' if side > 0 else 'SHORT (scade)'}: {alege}"
                        f"cel mai bun {'LONG' if side > 0 else 'SHORT'} din {len(d)} piețe lichide | semnal AI "
                        f"{float(r['semnal']):+.2f} (pragul {thr:.2f}), {cons} voci de acord"
@@ -1324,6 +1407,11 @@ class Engine:
                 risk_usd = units * px * (sd + cf)  # pierderea reală la stop: 25% din risc, cu costul execuției
                 if b.open(sym, side, units, px, stop, lev, why, risk_usd, spread=self._spread(sym)):
                     f["invatare"] = f"deschisă: {sym.split('/')[0]} {'LONG' if side > 0 else 'SHORT'}"
+                    f["invatare_decizie"] = {"decizie": "DESCHIDE", "piata": sym, "directie": "LONG" if side > 0 else "SHORT",
+                                             "e_net_pb": round(float(r[col]), 1), "spread_pb": round(float(r["_sp"]) * 1e4, 1),
+                                             "marja_pb": None if marja is None else round(marja, 1)}
+                    self._agent_executie(sym, side, units, r, float(r[col]), "invatare", "executat", why,
+                                         trade_id=b.positions.get(sym, {}).get("trade_id"), marja_pb=marja, decided=decided)
                     f["invatare_simbol"] = sym
                     self.say(f"Deschis {sym.split('/')[0]} {why} | levier {lev}x | risc {risk_usd:.2f} USD")
                     if hedge:

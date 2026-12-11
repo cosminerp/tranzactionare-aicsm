@@ -1116,3 +1116,47 @@ TABELE.update({
          ('toleranta', 'nr', 'declarată'), ('trecut', '0/1', 'abaterea ≤ toleranța'), ('activ', '0/1', 'ales'),
          ('randuri', 'nr', 'rânduri ale sarcinii'), ('neuroni', 'nr', 'neuroni'), ('versiune', 'text', 'nn-s4-1')]),
 })
+
+# ---------------- agentul de execuție (11.12.2026, patch-ul 14): imediat / limită / numerar pe aceeași cantitate ----------------
+TABELE.update({
+    "exec_decizii": _t(
+        "AI", "agent_executie.inregistreaza (din Engine._agent_executie, la fiecare intrare și la CASH-ul din marjă)",
+        "adaugă; actualizează starea", "id",
+        "Decizia motorului predată agentului de execuție: piața, direcția, cantitatea autorizată de risc, cotația la decizie, "
+        "E_net, spread, marja, de ce acum, grupa de învățare, alegerea agentului și explicația ei.",
+        [('id', 'text', 'simbol:ts'), ('ts', 'ms', 'momentul deciziei'), ('symbol', 'simbol', 'piața'),
+         ('sens', 'nr', '+1 long / −1 short'), ('cantitate', 'nr', 'unități autorizate de RiskGate'),
+         ('pret_ref', 'USD', 'mijlocul la decizie'), ('bid0', 'USD', 'bid la decizie'), ('ask0', 'USD', 'ask la decizie'),
+         ('e_net_pb', 'pb', 'E_net al motorului'), ('spread_pb', 'pb', 'spreadul la decizie'),
+         ('marja_pb', 'pb', 'E_net minus încă un spread (invatare_marja_spread)'), ('motor', 'text', 'executat / cash'),
+         ('sursa', 'text', 'normal / invatare'), ('trade_id', 'nr', 'trades.id (NULL la cash)'),
+         ('de_ce_acum', 'text', 'motivul motorului'), ('vol24', 'USD', 'volum 24 h'), ('atr_pct', 'nr', 'volatilitate'),
+         ('varsta_min', 'nr', 'minute de la semnal'), ('grupa', 'text', 'lichiditate|spread|volatilitate|vârstă'),
+         ('alegere', 'text', 'imediat / limita / numerar'), ('de_ce_tip', 'text', 'explicația alegerii'),
+         ('estimari', 'text', 'JSON: estimările pe alternativă'), ('termen_ms', 'ms', 'expirarea ordinului pasiv'),
+         ('final_ms', 'ms', 'ora finală comună'), ('stare', 'text', 'deschisa / maturata'), ('versiune', 'text', 'agent-executie-1')]),
+    "exec_cotatii": _t(
+        "AI", "agent_executie.scrie_cotatii (la tick, numai simbolurile urmărite)", "adaugă", "symbol, ts",
+        "Cotațiile de după decizie, cu cantitățile afișate și extremele dintre două instantanee ale fluxului.",
+        [('symbol', 'simbol', 'piața'), ('ts', 'ms', 'momentul cotației'), ('bid', 'USD', 'bid'), ('ask', 'USD', 'ask'),
+         ('bid_size', 'nr', 'cantitate la bid'), ('ask_size', 'nr', 'cantitate la ask'), ('bid_max', 'USD', 'cel mai mare bid de la instantaneul anterior'),
+         ('bid_max_size', 'nr', 'cantitatea atunci'), ('ask_min', 'USD', 'cel mai mic ask de la instantaneul anterior'),
+         ('ask_min_size', 'nr', 'cantitatea atunci'), ('sursa', 'text', 'flux / instantaneu')]),
+    "exec_pasiv": _t(
+        "AI", "agent_executie.pas", "upsert / actualizează", "decizie_id",
+        "Ordinul pasiv simulat: prețul limită, termenul, execuțiile parțiale dovedite, cantitatea rămasă, starea și motivul.",
+        [('decizie_id', 'text', 'exec_decizii.id'), ('pret_limita', 'USD', 'bid (cumpărare) / ask (vânzare) la decizie'),
+         ('plasat_ts', 'ms', 'plasare'), ('termen_ts', 'ms', 'expirare'), ('cantitate', 'nr', 'cerută'),
+         ('executat', 'nr', 'executată dovedit'), ('ramas', 'nr', 'rămasă'), ('executii', 'text', 'JSON: ts, cantitate, preț'),
+         ('in_incrucisare', '0/1', 'episod de încrucișare în curs'), ('ultim_ts', 'ms', 'ultima cotație procesată'),
+         ('stare', 'text', 'activ / executat / partial_expirat / expirat / neevaluabil'), ('motiv', 'text', 'de ce neevaluabil')]),
+    "exec_rezultate": _t(
+        "AI", "agent_executie (maturizarea la ora finală)", "upsert", "decizie_id, alternativa",
+        "Rezultatul fiecărei alternative pe cantitatea cerută, la aceeași oră finală; partea neexecutată = 0 USD.",
+        [('decizie_id', 'text', 'exec_decizii.id'), ('alternativa', 'text', 'imediat / limita / numerar'),
+         ('evaluabil', '0/1', '0 = flux insuficient'), ('cantitate_ceruta', 'nr', 'cerută'), ('cantitate_exec', 'nr', 'executată'),
+         ('pret_mediu', 'USD', 'prețul mediu de intrare'), ('pret_iesire', 'USD', 'ieșirea la piață la ora finală'),
+         ('cost_estimat_usd', 'USD', 'înainte de ordin'), ('cost_efectiv_usd', 'USD', 'comisioane + spread plătit (− câștigat)'),
+         ('rezultat_usd', 'USD', 'net'), ('rezultat_pb', 'pb', 'din noționalul cerut'),
+         ('miscare_dupa', 'text', 'JSON: mișcarea după executare la 5/30/60 min'), ('motiv', 'text', 'explicație')]),
+})

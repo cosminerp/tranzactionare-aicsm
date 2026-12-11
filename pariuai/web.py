@@ -598,6 +598,25 @@ def create_app(engine) -> FastAPI:
                 con.close()
         return _safe(f)
 
+    @app.get("/api/executie")
+    def executie_api():  # agentul de execuție: imediat / limită / numerar pe aceeași cantitate, cu rezultatele alternativelor
+        from .company import urmeaza
+        from . import agent_executie
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'exec_decizii'").fetchone():
+                    return {"versiune": agent_executie.VERSIUNE, "decizii": [], "stare": "nicio decizie încă"}
+                r = agent_executie.raport(con)
+                r["invatare_marja_spread"] = bool(engine.s.get("invatare_marja_spread"))
+                r["ultima_decizie_invatare"] = (engine.funnel or {}).get("invatare_decizie")
+                r["motiv_invatare"] = (engine.funnel or {}).get("invatare")
+                return r
+            finally:
+                con.close()
+        return _safe(f)
+
     @app.get("/api/astazi")
     def astazi_api():  # mandatul 13 §1: de unde vine fiecare dolar (două surse independente, la cent), moneda, creierele
         from .company import urmeaza
@@ -798,7 +817,7 @@ def create_app(engine) -> FastAPI:
                        ("acoperire_btc", bool), ("tinere_max_bare", int), ("consens_min", int), ("cost_x", float),
                        ("stop_mult", float), ("urmarire_k", float), ("pozitie_in_plus_zilnic", bool),
                        ("plafon_pozitii", int), ("piata_noua_zilnic", bool), ("strategie_noua_zilnic", bool),
-                       ("promovare_automata", bool)):
+                       ("promovare_automata", bool), ("invatare_marja_spread", bool)):
             if k in body:
                 ch[k] = typ(body[k])
         for k, lo, hi in (("consens_min", 1, 8), ("cost_x", 1.0, 5.0), ("stop_mult", 0.5, 3.0), ("urmarire_k", 0.5, 4.0),

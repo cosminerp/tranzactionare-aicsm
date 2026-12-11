@@ -345,6 +345,12 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div class="kpi"><small>AI-ul</small><b id="kAI">—</b><i id="kAI2"></i></div>
   </section>
 
+  <section class="card" id="secExe">
+    <h2>Execuție — acum, la limită sau numerar <span id="exH" class="mut"></span> <a href="/api/executie" target="_blank" class="sm">datele complete</a></h2>
+    <div id="exS" class="sm" style="margin:4px 0"></div>
+    <div id="exL" class="sm"></div>
+  </section>
+
   <section class="card" id="secAzi">
     <h2>Astăzi — de unde vine fiecare dolar <span id="azH" class="mut"></span> <a href="/api/astazi" target="_blank" class="sm">raportul complet</a></h2>
     <div id="azC" style="margin:4px 0;font-weight:600"></div>
@@ -2452,7 +2458,7 @@ function invRow(r){
   const d=r.dispozitiv||{}, s=r.simboluri||{}, o=r.obs_min, g=r.goluri, u=r.urmatoarea;
   const st=r.stare==='activ'?'<span class="up">activ</span>':(r.stare==='oprit'?'<span class="warn">oprit</span>':'<span class="mut">fără date</span>');
   const sim=s.procesate==null&&s.urmarite==null?'—':`<b ${invD(r,'sp')}>${s.procesate==null?'—':s.procesate}</b>${s.asteptate!=null?` / ${s.asteptate}`:''}`+
-    `<br><small>${s.ts?'la '+acT(s.ts):''}${s.analisti?` · ${s.analisti} analiști`:''}${s.specialisti?` · ${s.specialisti} specialiști`:''}${s.evenimente_24h!=null?`${s.ts?' · ':''}${s.evenimente_24h} evenimente în 24 h`:''}</small>`;
+    `<br><small>${s.ts?'la '+acT(s.ts):''}${s.analisti?` · ${s.analisti} analiști`:''}${s.specialisti?` · ${s.specialisti} specialiști`:''}${s.evenimente_24h!=null?`${s.ts?' · ':''}${s.evenimente_24h} evenimente în 24 h`:''}${s.serviciu?`<br>serviciul: ${s.serviciu.prezise} / ${s.serviciu.eligibile}, deficit ${s.serviciu.deficit}${s.serviciu.dupa_inchidere_s!=null?`, pornit la ${fmt(s.serviciu.dupa_inchidere_s,1)} s după închidere`:''}`:''}</small>`;
   const obs=o?`<b>${fmt(o.valoare,1)}</b><br><small><span ${invD(r,'on')}>${o.n}</span> ${esc(o.ce)} / 60 min${o.in_timp_real!=null?` (${o.in_timp_real} în timp real)`:''}</small>`:'—';
   const gol=g?`<b class="${g.rata>0.2?'warn':''}">${invPct(g.rata)}</b><br><small title="${esc(g.definitie)}"><span ${invD(r,'gl')}>${g.lipsa}</span> din ${g.asteptate}${g.rata_24h!=null?` · 24 h ${invPct(g.rata_24h)}`:''} ⓘ</small>`:'—';
   const urm=u&&u.ts?`${acT(u.ts)}${u.intarziat?' <span class="warn">întârziată</span>':''}<br><small>${esc(u.cum)}</small>`:'—';
@@ -2868,6 +2874,43 @@ async function loadAzi(){ // mandatul 13 §1: capitalul din două surse, la cent
   }catch(e){}
 }
 loadAzi(); setInterval(loadAzi, 300000);
+async function loadExe(){ // agentul de execuție: de ce acum, de ce acest ordin, cost estimat / efectiv, rezultatul alternativelor
+  try{
+    const r = await (await fetch('/api/executie')).json();
+    const S = document.getElementById('exS'), L = document.getElementById('exL'), h = document.getElementById('exH');
+    const n = x => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + Number(x).toFixed(2);
+    const esc = s => String(s == null ? '' : s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+    const nume = {imediat:'execut acum', limita:'aștept la limită', numerar:'păstrez numerarul'};
+    if(!r){ return; }
+    h.textContent = '· ' + (r.versiune || '') + ' · marja la spread dublu: ' + (r.invatare_marja_spread ? 'activă' : 'oprită');
+    const u = r.ultima_decizie_invatare;
+    const c = r.conturi_usd || {};
+    S.innerHTML = (u ? '<b>Ultima decizie de învățare:</b> ' + esc(u.decizie) + ' · ' + esc((u.piata||'').split('/')[0]) + ' ' + esc(u.directie) +
+        ' · E_net ' + n(u.e_net_pb) + ' pb · spread ' + n(u.spread_pb) + ' pb · marjă ' + n(u.marja_pb) + ' pb<br>' :
+        (r.motiv_invatare ? '<b>Învățare:</b> ' + esc(r.motiv_invatare) + '<br>' : '')) +
+      '<b>Conturi comparabile</b> (' + (r.semnale_comparate || 0) + ' semnale maturizate, aceeași cantitate, aceeași oră finală): acum ' +
+      n(c.imediat) + ' · limită ' + n(c.limita) + ' · numerar ' + n(c.numerar) + ' · agentul ' + n(c.agent) + ' USD' +
+      (r.pasiv_neevaluabil ? ' · ' + r.pasiv_neevaluabil + ' ordine pasive neevaluabile (scoase din comparație)' : '');
+    L.innerHTML = (r.decizii || []).slice(0, 12).map(d => {
+      const R = d.rezultate || {}, p = d.pasiv || {};
+      const alt = Object.keys(R).length ? 'acum ' + n(R.imediat && R.imediat.rezultat_usd) + ' · limită ' + n(R.limita && R.limita.rezultat_usd) +
+          (R.limita && R.limita.motiv ? ' (' + esc(R.limita.motiv) + ')' : '') + ' · numerar 0.00 USD'
+        : 'în curs până la ' + new Date(d.final_ms).toLocaleTimeString('ro-RO', {hour:'2-digit', minute:'2-digit'}) +
+          ' · ordin la limită ' + esc(p.stare || '') + (p.executat ? ' (' + Number(p.executat).toPrecision(4) + ' executat)' : '');
+      return '<div style="margin:6px 0;border-top:1px solid #8883;padding-top:4px"><b>' + esc(d.symbol.split('/')[0]) + ' ' + (d.sens > 0 ? 'LONG' : 'SHORT') +
+        '</b> · motor: ' + (d.motor === 'cash' ? 'numerar' : 'deschis') + (d.pozitie_deschisa ? ' (poziție deschisă)' : '') +
+        ' · agentul: <b>' + (nume[d.alegere] || d.alegere) + '</b> · E_net ' + n(d.e_net_pb) + ' pb · spread ' + n(d.spread_pb) + ' pb' +
+        (d.marja_pb != null ? ' · marjă ' + n(d.marja_pb) + ' pb' : '') +
+        '<br><i>De ce acum:</i> ' + esc((d.de_ce_acum || '').slice(0, 220)) +
+        '<br><i>De ce acest tip de ordin:</i> ' + esc(d.de_ce_tip) +
+        '<br><i>Cost estimat:</i> ' + n(d.cost_estimat_usd) + ' USD · <i>cost efectiv:</i> ' +
+        (d.cost_efectiv_pozitie_usd != null ? n(d.cost_efectiv_pozitie_usd) + ' USD (poziția reală)' :
+          (R.imediat && R.imediat.cost_efectiv_usd != null ? n(R.imediat.cost_efectiv_usd) + ' USD (execuția imediată simulată)' : '—')) +
+        '<br><i>Rezultatul alternativelor:</i> ' + alt + '</div>';
+    }).join('') || 'Nicio decizie încă: prima apare la următoarea intrare sau la următorul CASH din marjă.';
+  }catch(e){}
+}
+loadExe(); setInterval(loadExe, 60000);
 loadRec(); setInterval(loadRec, 120000); loadInf(); setInterval(loadInf, 300000);
 loadCiclu(); setInterval(loadCiclu, 60000); loadExt(); setInterval(loadExt, 300000);
 

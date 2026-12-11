@@ -8,6 +8,13 @@ WS_URL = "wss://futures.kraken.com/ws/v1"
 WS_URL_DEMO = "wss://demo-futures.kraken.com/ws/v1"
 
 
+def _num(x):
+    try:
+        return float(x) if x not in (None, "") else None
+    except (TypeError, ValueError):
+        return None
+
+
 class TickerFeed:
     def __init__(self, url: str = WS_URL):
         self.url = url
@@ -17,6 +24,7 @@ class TickerFeed:
         self.reconnects = 0
         self.connected = False
         self.last_error = ""
+        self._extreme = {}       # simbol -> cel mai mare bid / cel mai mic ask de la ultimul instantaneu
         self._stop = threading.Event()
         self._ws = None
         self._thread = None
@@ -102,6 +110,22 @@ class TickerFeed:
             "change24": float(d.get("change") or 0),
             "ts": time.time(),
         }
+        # [agentul de execuție] cotația completă și extremele de la ultimul instantaneu (o încrucișare scurtă între două
+        # tick-uri ale motorului nu se pierde): cel mai mare bid și cel mai mic ask văzute, cu cantitățile afișate atunci
+        if bid and ask:
+            x, prev = self.data[sym], self._extreme.get(sym)
+            b, a = float(bid), float(ask)
+            bs, as_ = _num(d.get("bid_size")), _num(d.get("ask_size"))
+            x.update(bid=b, ask=a, bid_size=bs, ask_size=as_)
+            if prev is None:
+                prev = {"bid_max": b, "bid_max_size": bs, "ask_min": a, "ask_min_size": as_}
+            else:
+                if b > prev["bid_max"]:
+                    prev.update(bid_max=b, bid_max_size=bs)
+                if a < prev["ask_min"]:
+                    prev.update(ask_min=a, ask_min_size=as_)
+            self._extreme[sym] = prev
+            x.update(prev)
         self.last_msg = time.time()
 
     # ---------- folosit de motor ----------
@@ -112,7 +136,12 @@ class TickerFeed:
         return fresh >= min_cover * len(self.id_to_symbol)
 
     def snapshot(self) -> dict:
-        return {k: dict(v) for k, v in self.data.items()}
+        out = {k: dict(v) for k, v in self.data.items()}
+        self._extreme = {}            # extremele pornesc din nou de la cotația curentă, după fiecare instantaneu
+        for v in self.data.values():
+            if "bid" in v:
+                v.update(bid_max=v["bid"], bid_max_size=v.get("bid_size"), ask_min=v["ask"], ask_min_size=v.get("ask_size"))
+        return out
 
     def status(self) -> dict:
         return {"conectat": self.connected, "piete": len(self.data), "reconectari": self.reconnects,
