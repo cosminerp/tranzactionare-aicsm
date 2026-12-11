@@ -202,6 +202,10 @@ try:
     open(os.path.join(m, "verificator_autonomie.py"), "w").write("print('x')\n")
     j1 = I._programeaza_verificare(tarziu)
     j2 = I._programeaza_verificare(tarziu + 60_000)
+    lucru = os.environ.pop("AITRADING_LUCRU")
+    j3 = I._programeaza_verificare(tarziu + 5 * H, con)      # baza de test, fără dosar de lucru explicit: nu atinge coada reală
+    os.environ["AITRADING_LUCRU"] = lucru
+    ok(j3 is None, "o bază de test nu poate pune lucrări în coada reală a stației")
     ok(j1 and j2 is None and os.path.exists(os.path.join(d, "lucru", "lucrari", "coada", j1 + ".json")),
        "verificarea autonomiei se programează ca proces separat, o singură dată pe bloc de 4 ore")
     ok(json.loads(con.execute("SELECT valoare FROM pol_puls WHERE cheie = 'raport_zilnic'").fetchone()[0])["zi"] > 0, "raportul zilnic e scris automat")

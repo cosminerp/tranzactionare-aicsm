@@ -475,8 +475,21 @@ def _lucru() -> Path:
     return Path(os.environ.get("AITRADING_LUCRU") or Path(__file__).resolve().parents[3] / "AITrading_lucru")
 
 
-def _programeaza_verificare(t: int) -> str | None:
+def _baza_aplicatiei(con) -> bool:
+    """Adevărat numai pentru baza reală a aplicației (date\\memorie.db). Testele rulează pe baze temporare: ele nu au voie să
+    pună lucrări în coada reală (11.12: testele suitei au programat trei verificări reale cu ceasul lor sintetic)."""
+    try:
+        from .. import config
+        f = Path(con.execute("PRAGMA database_list").fetchone()[2]).resolve()
+        return f.name == "memorie.db" and f.parent == Path(config.DATA_DIR).resolve()
+    except Exception:                                            # noqa: BLE001
+        return False
+
+
+def _programeaza_verificare(t: int, con=None) -> str | None:
     """La 4 ore: o lucrare pentru executant (proces separat, numai citire) care verifică autonomia din registre."""
+    if con is not None and not os.environ.get("AITRADING_LUCRU") and not _baza_aplicatiei(con):
+        return None
     rad = _lucru()
     script = rad / "modele" / "verificator_autonomie.py"
     if not script.exists():
@@ -552,7 +565,12 @@ def pas(con, acum: int, emis: int) -> dict:
     mat = _maturizeaza(con, acum)
     con.commit()
     # reantrenarea numai după ce campionul a prins restanța (altfel candidatul ar învăța dintr-un istoric incomplet)
-    cand = _antreneaza_candidat(con, camp, emis) if n.get(camp, 0) < REGULI["max_oportunitati_pas"] else None
+    restanta_gen = con.execute("SELECT COUNT(*) FROM uf_evenimente e WHERE NOT EXISTS (SELECT 1 FROM gen_emisii g WHERE g.cand_id = 'G1-ACT' "
+                               "AND g.cheie = e.event_id)").fetchone()[0] if G._tabel(con, "gen_emisii") else 1
+    cand = _antreneaza_candidat(con, camp, emis) if (n.get(camp, 0) < REGULI["max_oportunitati_pas"] and restanta_gen == 0) else None
+    if restanta_gen:
+        _puls(con, "amanare_reantrenare", {"motiv": f"generația mai are {restanta_gen} evenimente de recuperat; candidatul se antrenează după",
+                                           "la": int(emis)}, emis)
     if cand:
         con.commit()
     out = {"versiune": VERSIUNE, "ultimul_pas": int(emis), "campion": camp, "decizii_noi": n, "maturizate": mat, "candidat_nou": cand}
@@ -568,7 +586,7 @@ def pas(con, acum: int, emis: int) -> dict:
     if rg:
         _puls(con, "ultima_revenire", rg, emis)
     _verifica_incidente(con, emis)
-    out["verificare_programata"] = _programeaza_verificare(emis)
+    out["verificare_programata"] = _programeaza_verificare(emis, con)
     _raport_zilnic(con, emis)
     out["durata_ms"] = int((time.time() - t0) * 1000)
     _puls(con, "puls", out, emis)

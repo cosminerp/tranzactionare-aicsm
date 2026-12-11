@@ -2357,7 +2357,10 @@ async function loadAuto(){
       `<tr><th>Avantaj net față de campion</th><td>${D.zile?`${sg(D.medie_usd,2)} USD/zi pe ${D.zile} zile prospective${D.interval_95?` · interval 95% [${sg(D.interval_95[0],2)}, ${sg(D.interval_95[1],2)}]`:''} · ${C.oportunitati} oportunități, ${C.dezacorduri} dezacorduri`:'—'} <span class="mut sm">${esc(E.verdict||C.verdict||'')}</span></td></tr></table>`+
       `<div class="sm">Observația de autonomie: pornită la ${t(R.pornit_la)} (cod ${esc(R.cod||'?')}, politica ${esc(R.politica||'?')}); ${esc(R.conditie_incheiere||'')}. `+
       `Verificatorul separat: ${V?`${t(V.scris_la_ms)} — ${V.trecute}/${V.total} probe trecute${V.lipsa&&V.lipsa.length?' · lipsesc: '+esc(V.lipsa.join(', ')):''}`:'încă nerulat (rulează la 4 ore, ca proces separat)'}.</div>`+
-      `<div class="sm">Incidente deschise: ${(A.incidente||[]).length?A.incidente.map(i=>`<span class="${i.numai_dezvoltare?'dn':'warn'}">${esc(i.tip)}: ${esc(i.descriere.slice(0,140))}${i.numai_dezvoltare?' (numai sesiunea de dezvoltare)':''}</span>`).join(' · '):'niciunul'} · <a href="#" onclick="auRec('incidente','');return false">toate</a></div>`;
+      (()=>{ const I=A.incidente||[], dev=I.filter(i=>i.numai_dezvoltare), alte=I.filter(i=>!i.numai_dezvoltare), pe={};
+        alte.forEach(i=>{pe[i.tip]=(pe[i.tip]||0)+1;});
+        return `<div class="sm">Incidente deschise: ${I.length?`${dev.map(i=>`<span class="dn">${esc(i.descriere.slice(0,150))} (numai sesiunea de dezvoltare)</span>`).join(' · ')}${dev.length&&alte.length?' · ':''}`+
+          Object.entries(pe).map(([t,n])=>`<span class="warn">${n} × ${t==='sursa_stiri'?'surse de știri fără citire reușită':esc(t)}</span>`).join(' · '):'niciunul'} · <a href="#" onclick="auRec('incidente','');return false">toate, cu detalii</a></div>`; })();
   }catch(e){ console.error(e); $('auBox').textContent='Autonomia nu poate fi citită acum.'; }
 }
 async function auRec(tip,id){ const box=$('auDet'); box.style.display='block'; box.innerHTML='se citesc înregistrările…';
