@@ -269,3 +269,25 @@ def stare(rad: Path | None = None, n: int = 12) -> dict:
         j.pop("comanda", None)
     return {"versiune": VERSIUNE, "pornit": True, "dosar": str(rad), "liber_gb": round(_liber_gb(rad), 1), "rezerva_gb": REZERVA_GB,
             "max_paralel": MAX_PARALEL, "in_lucru": f("in_lucru"), "coada": f("coada"), "gata": gata, "respinse": f("respinse")}
+
+
+
+def asigura_serviciu(prefix: str, script: str, python: str, resursa: str, timeout_min: int, rad: Path | None = None,
+                     acum: float | None = None) -> dict:
+    """Mandatul 11 §2: un serviciu de lungă durată (ex. Kronos pe placa video) rulează ca lucrare; când se termină sau
+    cade, aplicația pune alta. Fără furtună de reporniri: după 3 eșecuri în 3 ore nu se mai repune (incident vizibil)."""
+    rad = rad or radacina()
+    acum = time.time() if acum is None else acum
+    if not (rad / "modele" / script).exists():
+        return {"stare": "script_lipsa"}
+    for d in ("coada", "in_lucru"):
+        if any(p.stem.startswith(prefix + "_") for p in _d(rad, d).glob("*.json")):
+            return {"stare": "ruleaza_sau_in_coada"}
+    esecuri = [j for j in (_citeste(p) for p in _d(rad, "gata").glob(f"{prefix}_*.json"))
+               if j.get("cod") != 0 and acum - float(j.get("terminat_la") or 0) < 3 * 3600]
+    if len(esecuri) >= 3:
+        return {"stare": "oprit_dupa_esecuri", "esecuri": len(esecuri), "ultimul_motiv": esecuri[-1].get("motiv") or esecuri[-1].get("ultimele_randuri", [""])[-1:]}
+    jid = f"{prefix}_{int(acum // 60)}"
+    _scrie(_d(rad, "coada") / f"{jid}.json", {"id": jid, "script": script, "python": python, "resursa": resursa,
+                                              "timeout_min": timeout_min, "descriere": f"serviciul {prefix}, pornit de aplicație"})
+    return {"stare": "pus_in_coada", "id": jid}

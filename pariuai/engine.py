@@ -1,5 +1,6 @@
 """Motorul: ține prețurile la zi, decide la fiecare bară, gestionează pozițiile, învață din rezultate."""
 import json
+import sqlite3
 import threading
 import time
 import traceback
@@ -556,8 +557,10 @@ class Engine:
         rows = features.latest_rows(df).dropna(subset=["vol24"])
         newest = rows["ts"].max()
         rows = rows[rows["ts"] >= newest - self.bar_ms]  # doar piețe cu date la zi
+        # mandatul 11 §2: lista completă (ordonată după lichiditate); serviciul de pe placă le prezice pe toate, iar calea veche,
+        # în proces (fără placă), rămâne plafonată la 30 cu amânarea vizibilă în ciclul de decizie
         top = rows.assign(liq=rows["symbol"].map(lambda s: self.tickers.get(s, {}).get("vol24", 0))) \
-                  .sort_values("liq", ascending=False)["symbol"].head(30).tolist()
+                  .sort_values("liq", ascending=False)["symbol"].tolist()
         ks = self._kronos_async(candles, top)
         # după o repornire, semnalele studiului pe 15 ani (umbra „15 ani” și stresul pieței) veneau abia la sfârșitul
         # descărcării Yahoo/Fed (~6 min); o bară închisă între timp se decidea fără ele (8.12 06:00 UTC, repornire la
@@ -848,15 +851,54 @@ class Engine:
             out[name] = round(loss, 2)
         self.stress = out
 
+    def _kronos_serviciu(self, newest: int) -> dict | None:
+        """Mandatul 11 §2: semnalele Kronos produse de serviciul separat de pe placa video (env_kronos, lucrarea
+        `kronos_serviciu.py`), pentru TOATE piețele eligibile, nu primele 30 după lichiditate. Se folosesc numai
+        predicțiile făcute pe bara curentă (aceleași lumânări închise ca decizia); cele mai vechi sunt marcate expirate
+        și nu intră în decizie. Fără bază a serviciului → None (calea veche, în proces)."""
+        from .company import lucrari
+        p = lucrari.radacina() / "servicii" / "kronos.db"
+        if not p.exists():
+            return None
+        try:
+            con = sqlite3.connect(f"file:{p.as_posix()}?mode=ro", uri=True, timeout=5)
+            try:
+                rows = con.execute("SELECT symbol, ts_sursa, semnal, versiune, disponibil_la FROM predictii p WHERE ts_sursa = "
+                                   "(SELECT MAX(ts_sursa) FROM predictii q WHERE q.symbol = p.symbol)").fetchall()
+                pl = con.execute("SELECT * FROM puls WHERE ts_sursa = ?", (int(newest),)).fetchone()
+                cols = [d[0] for d in con.execute("SELECT * FROM puls LIMIT 0").description]
+            finally:
+                con.close()
+        except Exception as e:
+            self._kronos_meta = {"eroare": str(e)[:200]}
+            return {}
+        fresh = {s: float(v) for s, t, v, ver, disp in rows if int(t) == int(newest)}
+        exp = {s: int(t) for s, t, v, ver, disp in rows if int(t) != int(newest)}
+        self._kronos_meta = {"sursa": "serviciul de pe placa video", "bara": int(newest), "proaspete": len(fresh), "expirate": len(exp),
+                             "versiune": next((ver for s, t, v, ver, disp in rows if int(t) == int(newest)), None),
+                             "puls": dict(zip(cols, pl)) if pl else None,
+                             "nota": "expirate = ultima predicție e de pe o bară anterioară; nu intră în decizie"}
+        return fresh
+
     def _kronos_async(self, candles, top) -> dict:
-        """Kronos rulează în fundal (poate dura minute pe procesor); decizia folosește ultimul rezultat gata."""
+        """Kronos rulează în fundal (poate dura minute pe procesor); decizia folosește ultimul rezultat gata.
+        Mandatul 11 §2: dacă serviciul de pe placa video există, semnalele vin de acolo, pentru toate piețele eligibile."""
         if self.fast_test:
             return {}
+        try:
+            newest = int(candles["ts"].max())
+            k = self._kronos_serviciu(newest)
+            if k is not None:
+                return k
+        except Exception as e:
+            self.store.log(f"Serviciul Kronos nu a putut fi citit: {e}", "warn")
         from .kronos_voice import KRONOS_DIR
         if not self._kronos_busy and (KRONOS_DIR / "model").exists():
             self._kronos_busy = True
 
-            def job(c=candles.copy(), t=list(top)):
+            self._kronos_meta = {"sursa": "în proces (fără placă)", "selectate": min(len(top), 30), "amanate": max(len(top) - 30, 0)}
+
+            def job(c=candles.copy(), t=list(top)[:30]):
                 try:
                     if self.kronos.available():  # prima dată încarcă modelul (durează), tot în fundal
                         self._kronos_cache = self.kronos.signals(c, t, self.s["orizont_bare"], self.bar_ms)
@@ -894,6 +936,7 @@ class Engine:
                 except Exception:
                     buget, risc = None, None
                 ks = (self._cache or {}).get("ks") if isinstance(getattr(self, "_cache", None), dict) else None
+                km = getattr(self, "_kronos_meta", None) or {}
                 cy.salveaza(self.store, {
                     "pozitii": {"aplicatie": len(b.positions), "din_care_invatare": inv, "normale": len(b.positions) - inv,
                                 "externe": len(self.external), "acoperiri": len(getattr(b, "hedges", {}) or {}),
@@ -901,8 +944,9 @@ class Engine:
                                 "plafon": int(self.s.get("max_pozitii", 0)),
                                 "nota": "risk.size numără pozițiile aplicației ȘI pe cele externe (fără acoperiri); cardul vechi numără numai aplicația"},
                     "risc": {"folosit_usd": None if risc is None else round(risc, 2), "buget_zi_usd": None if buget is None else round(buget, 2)},
-                    "kronos": {"semnale": None if ks is None else len(ks), "proaspete": None,
-                               "nota": "vârsta predicțiilor Kronos nu e încă măsurată în motor (mandatul 11 §2): necunoscut, nu zero"},
+                    "kronos": {"semnale": None if ks is None else len(ks), "proaspete": km.get("proaspete"), "expirate": km.get("expirate"),
+                               "sursa": km.get("sursa"), "versiune": km.get("versiune"), "puls": km.get("puls"),
+                               "nota": "proaspete = predicții pe bara curentă; None = serviciul încă nu a raportat (necunoscut, nu zero)"},
                     "palnie": {k: v for k, v in f.items() if isinstance(v, (int, float, str)) or k == "refuzate_de_risc"}})
             except Exception as ex:                      # contorul nu are voie să oprească tranzacționarea
                 self.store.log(f"Ciclul de decizie nu a putut fi înregistrat: {ex}", "warn")
@@ -1443,6 +1487,9 @@ class Engine:
             try:                                    # executantul de lucrări (11.12): instalări / probe de modele fără nimeni la calculator
                 from .company import lucrari
                 lucrari.porneste()
+                # mandatul 11 §2: serviciul Kronos pe placa video (proces separat, ~23 h, repus când se încheie)
+                if (lucrari.radacina() / "modele" / "env_kronos").exists():
+                    self._kronos_svc = lucrari.asigura_serviciu("kronos_svc", "kronos_serviciu.py", "kronos", "gpu_kronos", 24 * 60)
             except Exception as e:
                 self.store.log(f"Executantul de lucrări: {e}", "warn")
             r = academy.pas(self.store.path)
@@ -1580,7 +1627,7 @@ class Engine:
                         "motiv": p["why"]})
         opp = []
         if not self.decisions.empty:
-            for _, r in self.decisions.head(30).iterrows():
+            for _, r in self.decisions.head(30).iterrows():  # numai afișajul; lista completă, paginată: /api/ciclu/lista
                 opp.append({"simbol": r["symbol"], "nume": r["symbol"].split("/")[0], "clasa": r["clasa"],
                             "semnal": round(float(r["semnal"]), 3), "consens": int(r["consens"]),
                             "miscare_pct": round(float(r["miscare_asteptata"]) * 100 * np.sign(r["semnal"]), 2),
@@ -1611,7 +1658,7 @@ class Engine:
             "prag_stop_total": round(cap * (1 - self.s["stop_total_pct"] / 100), 2),
             "prag_stop_zi": round((self.state.get("capital_inceput_zi") or cap) * (1 - self.s["stop_zilnic_pct"] / 100), 2),
             "inceput_zi": self.state.get("capital_inceput_zi"), "pauza": self.state.get("pauza_pana_la"),
-            "oprit_total": self.state.get("oprit_total"), "pozitii": pos, "oportunitati": opp,
+            "oprit_total": self.state.get("oprit_total"), "pozitii": pos, "oportunitati": opp, "oportunitati_total": int(len(self.decisions)) if self.decisions is not None else None,
             "acoperire": hedges, "acoperire_realizat": round(acop_pnl[0][0] or 0.0, 2),
             "tranzactii": trades.to_dict("records"),
             "statistici": {"nr": stats[0] or 0, "castigatoare": stats[1] or 0, "pnl_total": round(stats[2] or 0, 2)},
