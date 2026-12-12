@@ -648,11 +648,23 @@ class NewsBrain:
             self.sanatate_dupa_ciclu(items, live=not backfill)
         except Exception:
             pass
+        try:  # (rularea 36, S5) ora publicării / recepției / reviziei pe articol (stiri_ore); numai observație
+            from . import stiri_ore
+            if getattr(self, "_ore", None) is None:
+                self._ore = stiri_ore.Registru()
+            self.ore = stiri_ore.pas(self.store, self._ore, items, live=not backfill)
+        except Exception as e:  # noqa: BLE001
+            self.ore = {"stare": "eroare", "eroare": repr(e)[:200]}
         try:  # (rularea 34) examenul MiniLM pe lotul etichetat (M2 / 07 §2.1): lucrarea pe stație + examenul; numai observație
             from . import stiri_minilm
             self.minilm = stiri_minilm.pas(self.store)
         except Exception as e:  # noqa: BLE001
             self.minilm = {"stare": "eroare", "eroare": repr(e)[:200]}
+        try:  # (rularea 37, M2 = U2) povestea nouă ca declanșator al „Cine urmează?” (pilot ufs_*, numai baza reală, o dată pe bară)
+            from . import stiri_urmeaza
+            self.urmeaza = stiri_urmeaza.pas_din_colectare(self.store)
+        except Exception as e:  # noqa: BLE001
+            self.urmeaza = {"stare": "eroare", "eroare": repr(e)[:200]}
         if s.get("alphavantage_key") and (backfill or time.time() - self._last_av > 3600):  # planul gratuit: 25 cereri/zi
             self._last_av = time.time()
             tf = (pd.Timestamp.utcnow() - pd.Timedelta(days=90)).strftime("%Y%m%dT%H%M") if backfill else None

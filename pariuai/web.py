@@ -31,9 +31,13 @@ def clean(x):
 def create_app(engine) -> FastAPI:
     app = FastAPI(title="Pariu AI")
 
+    # [RADAR] r32: pagina și fișierele ei cu „Cache-Control: no-cache” — după o actualizare instalată de supraveghetor, browserul ia
+    # versiunea nouă (fără antet, păstra din cache istoric.js vechi lângă index.html nou: pe stație, 12.12 06:40, fișa fără blocul nou).
+    FARA_CACHE = {"Cache-Control": "no-cache"}
+
     @app.get("/")
     def index():
-        return FileResponse(STATIC / "index.html")
+        return FileResponse(STATIC / "index.html", headers=FARA_CACHE)
 
     @app.get("/api/stare")
     def stare():
@@ -478,6 +482,21 @@ def create_app(engine) -> FastAPI:
         from .company import urmeaza
         return _safe(lambda: urmeaza.sumar(engine.store.path, n=max(1, min(int(n), 200))))
 
+    @app.get("/api/urmeaza/actiuni")
+    def urmeaza_actiuni_sumar(n: int = 20):  # [AI] U5 partea 2 (mandatul 05): familia acțiunilor tokenizate pe sesiunea SUA (urmeaza-act-1), numai citire
+        from .company import urmeaza_actiuni
+        return _safe(lambda: urmeaza_actiuni.sumar(engine.store.path, n=max(1, min(int(n), 200))))
+
+    @app.get("/api/voci")
+    def voci_grupare_sumar(live: int = 0):  # [AI] vocile redundante grupate (protocol C.4, M13 §3), numai citire; influență pe ordine zero
+        from . import voci_grupare
+        return _safe(lambda: voci_grupare.sumar(engine.store.path, live=bool(live)))
+
+    @app.get("/api/factor_comun")
+    def factor_comun_sumar(live: int = 0):  # [AI] M4: nivelul comun (direcția) separat de selecție, numai citire; influență pe ordine zero
+        from . import factor_comun
+        return _safe(lambda: factor_comun.sumar(engine.store.path, live=bool(live)))
+
     @app.get("/api/urmeaza/eveniment")
     def urmeaza_eveniment(id: str):
         from .company import urmeaza
@@ -630,6 +649,16 @@ def create_app(engine) -> FastAPI:
                 con.close()
         return _safe(f)
 
+    @app.get("/api/azi")
+    def azi_api(la: int = None, observat: float = None):  # [CONT] S7 (06 §5): la ce se referă cardul „Azi”; `la` (ms) = reconstituirea
+        from . import contabilitate_azi
+        return _safe(contabilitate_azi.din_motor, engine, la, observat)
+
+    @app.get("/api/repornire")
+    def repornire_api(proba: int = 0):  # [CONT] 10 §4: repornirea din checkpoint pe registrele firmei; `proba=1` = proba pe loc (copie)
+        from . import contabilitate_repornire
+        return _safe(contabilitate_repornire.din_motor, engine, bool(proba))
+
     @app.get("/api/surse")
     def surse_api():  # mandatul 12 §2: registrul surselor (acoperire, întârziere, liniștită vs căzută) și alternativele
         from .company import lucrari, surse, urmeaza
@@ -761,6 +790,65 @@ def create_app(engine) -> FastAPI:
         from . import radar_invata as ri
         return _safe(lambda: _m6(("i",), lambda: ri.invata_db(engine.store.path)))
 
+    @app.get("/api/radar/carduri")
+    def radar_carduri():
+        """[RADAR] N1 (c) (mandatul 03 §1): cele patru carduri de sus (Azi, De la start, Poziții deschise, Tranzacții
+        închise) și listele deschise de clic, renumărate din registre pe alt drum, între două amprente egale. Numai citire."""
+        from . import radar_carduri as rk
+        from . import istoric as ist
+
+        def _api():
+            snap = engine.snapshot()                                   # exact ce servește /api/stare
+            inst = ist.instantaneu(engine)
+            mod = engine.broker.mode
+            try:
+                from . import contabilitate_pnl
+                pnl = contabilitate_pnl.situatie(engine.store, engine.paper.mode, engine.s.get("capital_simulare", 10000.0))
+            except Exception:                                          # noqa: BLE001
+                pnl = None
+            liste = {f: ist.citeste(engine.store.path, mod, f, 0, 1, inst)["total"] for f in ist.FILTRE}
+            return snap, inst, pnl, liste
+        return _safe(lambda: _m6(("k",), lambda: rk.verificare(engine.store.path, engine.broker.mode, _api)))
+
+    @app.get("/api/radar/decizie/{tid}")
+    def radar_decizie(tid: int, mod: str = None):
+        """[RADAR] N1 (d) (mandatul 03 §1): în fișa poziției, decizia motorului legată prin ID stabil (D-<bară>-<simbol>) de
+        predictions, lab_scenarii_decizie, lab_scenarii și ciclul care a deschis poziția; verificările. Numai citire, cache 60 s."""
+        from . import radar_decizie as rd
+        if mod and mod != engine.broker.mode:
+            return JSONResponse({"eroare": "mod schimbat"}, 409)
+        m = engine.broker.mode
+        return _safe(lambda: _m6(("d", m, int(tid)), lambda: rd.fisa(engine.store.path, m, int(tid))))
+
+    @app.get("/api/radar/decizie_control")
+    def radar_decizie_control():
+        """[RADAR] N1 (d): pe toate pozițiile modului, legăturile fișei față de aceleași legături refăcute în SQL (DB = API)."""
+        from . import radar_decizie as rd
+        m = engine.broker.mode
+        return _safe(lambda: _m6(("dc", m), lambda: rd.control_db(engine.store.path, m)))
+
+    @app.get("/api/radar/calibrare")
+    def radar_calibrare():
+        """[RADAR] r33 (lista veche: radarul din protocol C și tabelul de probabilitate; B20 „calibrare în bani”): beculețul
+        DEC în bani, în afara eșantionului — banda de 80% a netului realizat pe treapta de E_net, din cazurile mature de
+        dinainte; piețele de acum cu banda lor; controlul DB = API. Numai citire. Cache 10 min (cazurile noi apar o dată pe oră)."""
+        from . import radar_calibrare as rc
+
+        def _calc():
+            try:
+                dec = radar_familii.contributii(engine).reset_index()
+            except Exception:                                          # noqa: BLE001 — fără piețele de acum, harta rămâne
+                dec = None
+            return rc.calibrare_db(engine.store.path, dec)
+        t, v = _m6_cache.get(("calib",), (0.0, None))
+        if v is None or time.time() - t > 600:
+            try:
+                v = _calc()
+            except Exception as e:                                     # noqa: BLE001
+                return JSONResponse({"eroare": str(e)[:300]}, 500)
+            _m6_cache[("calib",)] = (time.time(), v)
+        return JSONResponse(clean(v))
+
     @app.get("/api/radar/membru")
     def radar_membru(id: str):
         """[RADAR] M6: fișa unui membru de birou virtual (analist|model): nașterea, deciziile cu / fără, contraexemplul, efectul, examenul."""
@@ -788,7 +876,7 @@ def create_app(engine) -> FastAPI:
         f = (STATIC / nume).resolve()
         if f.parent != STATIC.resolve() or not f.is_file() or f.suffix not in (".js", ".css", ".svg", ".png"):
             return JSONResponse({"eroare": "nu există"}, 404)
-        return FileResponse(f)
+        return FileResponse(f, headers=FARA_CACHE)
 
     @app.post("/api/setari")
     async def setari(req: Request):

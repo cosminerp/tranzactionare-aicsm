@@ -156,9 +156,37 @@ def parseaza(continut, content_type: str, sursa: str, filtru=None, now_ms: int =
         st = e.get("published_parsed") or e.get("updated_parsed")
         # ora din flux e în UTC; o dată din viitor (ex. mentenanță programată la Kraken) nu e ora publicării
         ts = int(calendar.timegm(st) * 1000) if st else now_ms
-        items.append({"title": title, "source": sursa, "url": e.get("link", ""), "ts": min(ts, now_ms),
-                      "summary": re.sub("<[^>]+>", "", e.get("summary", "") or "")[:300], "sentiment": None})
+        it = {"title": title, "source": sursa, "url": e.get("link", ""), "ts": min(ts, now_ms),
+              "summary": re.sub("<[^>]+>", "", e.get("summary", "") or "")[:300], "sentiment": None}
+        it.update(ore_flux(e))  # (rularea 36, S5) publicarea, revizia și identificatorul, separat; `ts` neschimbat
+        items.append(it)
     return items
+
+
+def _ms_struct(st):
+    try:
+        return int(calendar.timegm(st) * 1000) if st else None
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+
+def ore_flux(e) -> dict:
+    """(rularea 36, S5 / mandatul 06 §3 P3) Ora publicării (`published`), ora reviziei (`updated` sau `dc:modified`)
+    și identificatorul articolului (`guid` / `id`), fiecare numai dacă fluxul o dă cu adevărat. feedparser 6 întoarce
+    `published_parsed` sub cheia `updated_parsed` când fluxul nu are `updated` (avertisment de compatibilitate), așa că
+    se citesc cheile reale (`dict.get`), nu pe cele mapate. Orele sunt brute (nelimitate la acum): compararea între
+    citiri cere aceeași valoare de fiecare dată. Nu schimbă `ts`."""
+    pub = _ms_struct(dict.get(e, "published_parsed"))
+    rev = _ms_struct(dict.get(e, "updated_parsed"))
+    if rev is None:
+        mod = dict.get(e, "dc_modified") or dict.get(e, "modified")
+        if mod:
+            try:
+                from feedparser.datetimes import _parse_date
+                rev = _ms_struct(_parse_date(str(mod)))
+            except Exception:  # noqa: BLE001 — oră nerecunoscută: fără revizie
+                rev = None
+    return {"pub_flux": pub, "rev_flux": rev, "ghid": str(dict.get(e, "id") or "")[:300]}
 
 
 # (rularea 23, 10.12.2026) Repornirea nu e o pornire la rece. Aplicația repornește la fiecare actualizare (34 de ori în

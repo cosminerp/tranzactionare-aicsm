@@ -255,7 +255,7 @@ section.card{scroll-margin-top:50px}
 .acdc{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:12px;line-height:1.45;white-space:normal;margin-bottom:6px}
 .acdc .g{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px} .acdc b.big{font:650 15px var(--mono);color:var(--tx)}
 .acdc table td,.acdc table th{padding:1px 5px;font-size:11.5px;white-space:normal;vertical-align:top} .acdc table td.num{text-align:right;white-space:nowrap}
-@media (max-width:1100px){.ac2,.acdc .g{grid-template-columns:1fr}}
+@media (max-width:1100px){.ac2,.acdc .g{grid-template-columns:minmax(0,1fr)}}
 /* [RADAR] A7 partea a doua: lanțul unei decizii de birou, pe orice bară */
 .lnbar{display:flex;flex-wrap:wrap;align-items:center;gap:3px 6px;margin:0 0 4px;font-size:11.5px}
 .lnbar select{font-size:11.5px;padding:1px 4px;border-radius:5px;background:var(--bg2);max-width:360px;min-width:0}
@@ -300,8 +300,9 @@ section.card{scroll-margin-top:50px}
 .crr.ok{color:var(--up);background:rgba(31,199,126,.10)} .crr.def,.crr.proiect{color:var(--dn);background:rgba(242,84,91,.12)} .crr.oprit,.crr.alt{color:var(--mut);background:var(--off)}
 #crD{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:4px 8px;font-size:11.5px;white-space:normal;margin:2px 0 6px}
 #crD td,#crD th{font-size:11px;padding:1px 5px;white-space:normal}
-@media (max-width:1100px){.cr3,.cr2{grid-template-columns:1fr}}
-@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.g84,.g66,.cp2{grid-template-columns:1fr}}
+@media (max-width:1100px){.cr3,.cr2{grid-template-columns:minmax(0,1fr)}}
+/* [RADAR] r32: coloana unică sub 1.100 px = minmax(0,1fr), nu 1fr (= minmax(auto,1fr)): altfel graficul pieței, desenat la 1.920 px, își ține lățimea la micșorarea ferestrei și pagina derulează orizontal */
+@media (max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}.g84,.g66,.cp2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:640px){header{flex-wrap:wrap;padding:10px 16px}main{padding:12px 16px}.kpis{grid-template-columns:repeat(2,1fr)}.tree .row{grid-template-columns:46px 1fr}.tree .row span:last-child{grid-column:2}}
 button.kpi{text-align:left;color:inherit;font:inherit;cursor:pointer}
 button.kpi:hover{border-color:#9aa5b8}
@@ -320,6 +321,13 @@ html,body{font-size:13.5px} .card,.kpi{box-shadow:0 1px 2px rgba(16,24,40,.05)}
 button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#174cab}
 .jgraf{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin:6px 0;max-width:940px}
 .jgraf svg{display:block;width:100%;height:auto} .jgraf text{font:11px var(--sans)} .jgraf p{margin:4px 0 0}
+/* [RADAR] N1 (d): decizia motorului la bară în fișa poziției (numai variabilele TEMA-2) */
+#jExtras .jdec{border-top:1px solid var(--line);margin-top:6px;padding-top:4px;max-width:940px}
+#jExtras .jdec table{table-layout:fixed;max-width:940px;margin:3px 0} #jExtras .jdec td{overflow-wrap:anywhere}
+#jExtras .jdec td.num{white-space:normal} #jExtras .jdec code{font-family:var(--mono);font-size:11px;overflow-wrap:anywhere}
+#jExtras .jdec .acver{white-space:normal} #jExtras .jdecc td:nth-child(2){width:26px;text-align:center}
+#jExtras .jdecc th:nth-child(2){width:26px} #jExtras .jdecc th:first-child,#jExtras .jdecc td:first-child{width:34%}
+#jExtras .jdect th:first-child,#jExtras .jdect td:first-child{width:26%} #jExtras .jdect th:nth-child(2){width:34%}
 </style>
 </head>
 <body>
@@ -352,7 +360,9 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
   </section>
 
   <section class="card" id="secAzi">
-    <h2>Astăzi — de unde vine fiecare dolar <span id="azH" class="mut"></span> <a href="/api/astazi" target="_blank" class="sm">raportul complet</a></h2>
+    <h2>Astăzi — de unde vine fiecare dolar <span id="azH" class="mut"></span> <a href="/api/astazi" target="_blank" class="sm">raportul complet</a> <span id="kVer" class="acver" title="[RADAR] N1 (c): cele patru carduri de sus și listele deschise de clic, renumărate din registre pe alt drum (DB = API), apoi ce scrie pe carduri față de API (UI = API). Clic = verificările." onclick="kVerT()">carduri …</span></h2>
+    <div id="kVerD" class="acdc" style="display:none"></div>
+    <div id="azK" class="sm" style="margin:4px 0"></div>
     <div id="azC" style="margin:4px 0;font-weight:600"></div>
     <div id="azF" class="sm"></div>
   </section>
@@ -551,7 +561,8 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div class="card">
       <h2>Tranzacțiile din 24 h, voce cu voce <span id="trzN" class="mut"></span></h2>
       <div class="scroll" style="max-height:330px"><table class="tz"><thead><tr><th>Intrare</th><th>Piață</th><th>Sens</th><th title="Levierul efectiv = noțional ÷ capitalul de la intrare (nu levierul maxim al pieței). Treci cu mouse-ul peste celulă: de ce atât.">Mărimea</th><th>Motivul</th><th title="În $ și în R: 1 R = pierderea dacă prețul atinge stopul inițial (fără costuri)">Rezultat</th><th>Ieșire</th></tr></thead><tbody id="tTrz"></tbody></table></div>
-      <div class="mut sm" style="margin-top:4px"><span id="trzVer" class="acver" title="Controlul vocilor la intrare: bara deciziei = ultimul rând jurnal_ai cu ora ≤ intrare − 1 bară (rândul barei intrării se scrie după intrare, deci nu se folosește). Pe toate tranzacțiile contului, vocile și semnalul AI din bara aleasă = cele scrise de motor în motiv la intrare (x/y). „Ulterioare excluse” = tranzacțiile la care exista un rând scris după intrare, pe care nu-l folosim. Clic = abaterile." onclick="trzVerT()"></span> <span id="trzFoot"></span></div>
+      <div class="mut sm" style="margin-top:4px"><span id="trzVer" class="acver" title="Controlul vocilor la intrare: bara deciziei = ultimul rând jurnal_ai cu ora ≤ intrare − 1 bară (rândul barei intrării se scrie după intrare, deci nu se folosește). Pe toate tranzacțiile contului, vocile și semnalul AI din bara aleasă = cele scrise de motor în motiv la intrare (x/y). „Ulterioare excluse” = tranzacțiile la care exista un rând scris după intrare, pe care nu-l folosim. Clic = abaterile." onclick="trzVerT()"></span> <span id="trzW" class="acver" title="[RADAR] N1 (a): tabelul de 24 h, renumărat pe alt drum (toate tranzacțiile modului clasificate în Python, fără limită de rânduri) față de rândurile primite de la API; UI = API: rândurile scrise în tabel. Clic = detaliile." onclick="trzWT()"></span> <span id="trzFoot"></span></div>
+      <div id="trzWD" class="acdc" style="display:none"></div>
       <div id="trzD" style="display:none"></div>
     </div>
     <div class="card">
@@ -565,6 +576,8 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <h2>Radarul piețelor <span id="radarN" class="mut"></span>
       <span class="tabs-hint"><select id="ord" title="Ordinea piețelor"><option value="e">după E_net (cel mai bun sens)</option><option value="s">după tăria semnalului</option></select> <input id="flt" type="text" placeholder="caută o piață (ex. BTC, NVDA)…" style="width:200px;text-transform:none"></span></h2>
     <div class="mut" style="font-size:12px;margin:-2px 0 6px;white-space:normal">Radarul din protocol: 7 familii pe fiecare piață. Beculețul arată cât adaugă familia la randamentul LONG pe 6 h, în pb (1 pb = 0,01%): <span class="fl g">verde &gt; +2 pb</span> <span class="fl r">roșu &lt; −2 pb</span> <span class="fl n">neutru</span> <span class="fl">gri = lipsă / fără model</span>. Culorile nu sunt voturi: PREȚ + COM + ȘTIRI = mișcarea așteptată; minus costul (EXEC) plus fundingul (POZ) = câștigul net E_net (DEC, cel mai bun sens). EXEC are legenda ei: <span class="fl ex">executabil</span> <span class="fl lim">limitat</span> <span class="fl">date insuficiente</span>. Treci cu mouse-ul peste un beculeț pentru detalii; click pe o piață pentru decizia explicată.</div>
+    <div id="calDEC" class="mut" style="font-size:12px;margin:-2px 0 6px;white-space:normal" title="[RADAR] r33: protocol B20 (calibrare în bani) și C „Decizie și risc: E_net cu incertitudine”. La fiecare bară se folosesc numai cazurile mature de dinainte (walk-forward).">DEC în bani, în afara eșantionului: se calculează… <span id="calVer" class="acver" title="Controlul: cazurile și barele refăcute în SQL, treptele renumărate rând cu rând, banda refăcută de la zero pe un eșantion de bare (DB = API); ce scrie aici față de API (UI = API). Clic = treptele și verificările." onclick="calT()">calibrare …</span></div>
+    <div id="calD" class="acdc" style="display:none"></div>
     <div class="scroll" style="max-height:470px"><table>
       <thead><tr><th>Piață</th><th>Preț</th><th>24 h</th><th>Semnal AI</th><th class="fh" title="Preț relativ: trend, revenire, maeștri, model complet, Kronos (contribuția în pb)">PREȚ</th><th class="fh" title="Poziționare: fundingul încasat/plătit de LONG pe 6 h (pb), interesul deschis">POZ</th><th class="fh" title="Flux observat: lichidări, agresori spot/perp (încă fără model: gri)">FLUX</th><th class="fh" title="Piață comună: piețele-lider (BTC/ETH, QQQ), beta, lărgimea pieței, stresul">COM</th><th class="fh" title="Știri: contribuția vocii știri în pb; gri = nicio știre">ȘTIRI</th><th class="fh" title="Execuție: costul dus-întors în pb (albastru executabil, galben limitat, gri date insuficiente)">EXEC</th><th class="fh" title="Decizie și risc: E_net, câștigul net așteptat pe cel mai bun sens (pb), după costuri și funding">DEC</th><th>Verdict</th></tr></thead>
       <tbody id="tRadar"></tbody></table></div>
@@ -775,7 +788,7 @@ const TZ = -new Date().getTimezoneOffset()*60;           // graficele arată ora
 const loc = sec => sec + TZ;
 const hh = ms => new Date(ms).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const LW = window.LightweightCharts;
-let S=null, R=null, CAP=null, P=null, SEL=null, NEWSQ='', charts={};
+let S=null, R=null, CAP=null, P=null, SEL=null, NEWSQ='', charts={}, CAL=null;  // CAL: [RADAR] r33, /api/radar/calibrare
 
 async function get(u){ const r = await fetch(u); if(!r.ok) throw new Error(u+': '+r.status); return r.json(); }
 async function post(url, body){
@@ -1015,7 +1028,8 @@ function famLamp(f, big){
   const val = f.k==='executie' ? (f.pb==null?'—':fmt(f.pb,0)) : fmtPb(f.pb);
   return `<span class="fl ${c}${big?' big':''}" title="${esc(f.nume)}: ${esc(f.text)}">${val}</span>`;
 }
-function famHtml(F){ const m={}; (F||[]).forEach(f=>m[f.k]=f); return FK.map(k=>`<td class="fc">${m[k]?famLamp(m[k]):'<span class="fl">—</span>'}</td>`).join(''); }
+function famHtml(F, sym){ const m={}; (F||[]).forEach(f=>m[f.k]=f); const b=calBanda(sym);
+  return FK.map(k=>`<td class="fc">${m[k]?(k==='decizie'&&b?famLamp(Object.assign({},m[k],{text:(m[k].text||'')+' · '+b})):famLamp(m[k])):'<span class="fl">—</span>'}</td>`).join(''); }
 const vdCls = v => v==='CUMPĂRARE'?'buy':v==='VÂNZARE'?'sell':v==='înclină în sus'?'lb':v==='înclină în jos'?'ls':'';
 function sigBar(x){ const w=Math.min(Math.abs(x),1)*46; return `<span class="sigbar"><i style="${x>=0?`left:46px;width:${w}px;background:var(--up)`:`left:${46-w}px;width:${w}px;background:var(--dn)`}"></i></span> <span class="num ${cls(x)}">${sg(x,2)}</span>`; }
 function renderRadar(){
@@ -1031,7 +1045,7 @@ function renderRadar(){
   $('radarN').textContent = `· ${(R.piete||[]).length} piețe · prag de intrare ${fmt(R.prag,2)}`;
   $('tRadar').innerHTML = rows.map(r=>`<tr class="click ${r.simbol===SEL?'sel':''}" onclick="pick('${esc(r.simbol)}')">
     <td><b>${esc(r.nume)}</b> <span class="mut2 sm">${esc(r.clasa)}</span></td><td class="num">${px(r.pret)}</td><td class="num ${cls(r.var24_pct)}">${sg(r.var24_pct)}%</td>
-    <td>${sigBar(r.semnal)}</td>${famHtml(r.familii)}<td><span class="vd ${vdCls(r.verdict)}">${esc(r.verdict)}</span></td></tr>`).join('')
+    <td>${sigBar(r.semnal)}</td>${famHtml(r.familii, r.simbol)}<td><span class="vd ${vdCls(r.verdict)}">${esc(r.verdict)}</span></td></tr>`).join('')
     || '<tr><td colspan="12" class="empty">Se calculează la prima analiză…</td></tr>';
   if(!SEL && R.piete && R.piete.length){
     const first = R.piete.find(r=>r.lichiditate!=='slabă') || R.piete[0]; pick(first.simbol);
@@ -1112,6 +1126,7 @@ function renderPiata(){
   $('dDec').innerHTML = D ? `AI-ul pe sensul cu E_net mai mare: nimerit ${fmt(D.nimerit_pct,0)}%, net realizat <b class="${cls(D.net_pb)}">${sg(D.net_pb,1)} pb</b> pe bară (așteptat ${sg(D.asteptat_pb,1)} pb, ${D.n} bare verificate)`
     + (D.verde_n ? `; când DEC era verde (&gt; +2 pb): ${D.verde_n} bare, nimerit ${fmt(D.verde_nimerit_pct,0)}%, net <b class="${cls(D.verde_net_pb)}">${sg(D.verde_net_pb,1)} pb</b>.` : '; DEC n-a fost verde pe nicio bară verificată.')
     + ` Cost real: comision, alunecare și spreadul la intrare și la ieșire; mișcarea pe prețul mark.` : '';
+  const cb = calBanda(SEL); if(cb && $('dDec')) $('dDec').innerHTML += `<div id="dCal" class="mut" style="margin-top:3px">DEC acum, în bani: ${esc(cb)}.</div>`;
   const so = P.studiu_deschisa;
   $('dStudOpen').textContent = so ? `· acum: ${so.directie} de la ${px(so.intrare)}, stop ${px(so.stop)}` : '';
   $('dStud').innerHTML = (P.studiu||[]).map(x=>`<tr><td>${hh(x.t0)}</td><td class="${x.directie==='LONG'?'up':'dn'}">${x.directie}</td><td class="num">${sg(x.semnal,2)}</td><td class="num ${cls(x.ret_pct)}">${sg(x.ret_pct)}%</td><td class="mut">${esc(x.motiv)}</td></tr>`).join('')
@@ -1236,8 +1251,31 @@ function renderTrz(T){
       `<tr class="sub${r.vechi?' old':''}"><td colspan="7">${trzVoci(r)}<span class="ccl">${esc(r.concluzie)}${st}</span>${marimeTxt(m)}</td></tr>`;
   }).join('') || '<tr><td colspan="7" class="empty">Nicio tranzacție încă.</td></tr>';
   const V = Z.voci||{}, ks = Object.keys(V);
+  try{ trzW(T); }catch(e){ console.error(e); }
   $('trzFoot').innerHTML = 'Beculețele vocilor: verde = a nimerit direcția pieței între intrare și ieșire · roșu = a greșit · gri = neutră · contur punctat = poziție încă deschisă. '+(ks.length ? 'Pe tranzacțiile din 24 h, direcția nimerită: '+ks.map(k=>`${esc(V[k].nume)} ${V[k].corect}/${V[k].judecate}${V[k].provizoriu?'*':''}`).join(' · ')+
     (ks.some(k=>V[k].provizoriu)?' <span class="mut2">(* include poziții încă deschise)</span>':'') : '')+marimeRez(T.marime);
+}
+// [RADAR] N1 (a), r30: tabelul de 24 h — DB = API (radar_tranzactii.control_fereastra) și UI = API (rândurile din tabel)
+function trzW(T){
+  const C=T.control_24h||{}, el=$('trzW'); if(!el) return;
+  if(!C.verificari){ el.textContent=C.eroare?'24 h: control indisponibil':''; el.className='acver av'; return; }
+  const Z=T.rezumat||{}, rows=document.querySelectorAll('#tTrz tr.click:not(.old)').length;
+  const ui=[[rows,(T.randuri||[]).filter(r=>!r.vechi).length],[rows,Z.n||0]], uiOk=ui.filter(x=>x[0]===x[1]).length;
+  T._trzUi={ok:uiOk,n:ui.length,rows};
+  const ok=C.ok&&uiOk===ui.length;
+  el.className='acver '+(ok?'ok':'av');
+  el.textContent=`${ok?'✓':'✗'} 24 h: DB = API ${C.n_ok}/${C.n} · UI = API ${uiOk}/${ui.length} · ${fmt(Z.n||0,0)} tranzacții`;
+  if($('trzWD').style.display!=='none') trzWT(true);
+}
+function trzWT(refresh){
+  const d=$('trzWD'); if(!refresh && d.style.display!=='none'){ d.style.display='none'; return; }
+  const C=(TRZ&&TRZ.control_24h)||{}, V=C.verificari||[], U=(TRZ&&TRZ._trzUi)||{};
+  d.innerHTML=`<b>Tabelul de 24 h, renumărat pe alt drum</b>: ${esc(C.regula||'')}; toate cele ${fmt(C.total_mod||0,0)} tranzacții ale modului citite și clasificate în Python, comparate cu rândurile API. `+
+    `<table><thead><tr><th>Cifra</th><th>DB</th><th>API</th><th></th></tr></thead><tbody>`+
+    V.map(x=>`<tr><td>${esc(x.nume)}</td><td class="num">${fmt(x.db,x.cifra==='pnl_inchise'?2:0)}</td><td class="num">${fmt(x.api,x.cifra==='pnl_inchise'?2:0)}</td><td class="${x.egal?'up':'dn'}">${x.egal?'✓':'✗'}</td></tr>`).join('')+
+    `<tr><td>Rânduri scrise în tabel (UI)</td><td class="num">—</td><td class="num">${fmt(U.rows,0)}</td><td class="${U.ok===U.n?'up':'dn'}">${U.ok===U.n?'✓':'✗'}</td></tr></tbody></table>`+
+    ((C.lipsa_din_api||[]).length?`<span class="dn">Lipsesc din API: #${C.lipsa_din_api.join(', #')}</span>`:'');
+  d.style.display='';
 }
 function renderDV(D){
   const W=(S&&S.creier&&S.creier.ponderi)||{}; const tot=Object.values(W).reduce((a,v)=>a+v,0)||1;
@@ -2494,6 +2532,107 @@ function invVerT(refresh){ const d=$('invVerD'), A=INV; if(!A||!A.control) retur
   d.hidden=false; d.innerHTML=`<table><tr><th>Verificare</th><th>DB (SQL direct)</th><th>API</th><th></th></tr>${A.control.verificari.map(x=>`<tr><td>${esc(x.verificare)}</td><td class="num">${esc(String(x.db))}</td><td class="num">${esc(String(x.api))}</td><td>${x.ok?'<span class="up">✓</span>':'<span class="dn">✗</span>'}</td></tr>`).join('')}</table>`+
     `<div class="mut sm">UI = API: ${A.ui?A.ui.ok+'/'+A.ui.n:'—'} (observațiile, golurile, prognozele mature și simbolurile fiecărui rând, rândurile și fluxurile active, citite înapoi din pagină).</div>`; }
 setTimeout(invLoad, 4500); setInterval(invLoad, 120000);
+// [RADAR] N1 (c), r30: cele patru carduri de sus — DB = API (/api/radar/carduri, renumărare pe alt drum, radar_carduri.py)
+// și UI = API (ce scrie pe fiecare card față de răspunsul API din care a fost scris)
+let KV=null, KV_T=null;
+async function kvLoad(){
+  try{ KV=await get('/api/radar/carduri'); kvRender(); }
+  catch(e){ console.error(e); const el=$('kVer'); if(el){ el.className='acver av'; el.textContent='carduri: control indisponibil'; } }
+}
+function kvUi(){
+  const A=(KV&&KV.api)||{}, out=[]; if(!S||!S.setari) return out;
+  const s=S.setari, cap=S.capital, zi=S.inceput_zi, start=s.capital_simulare, t=S.statistici||{};
+  const txt=id=>(($(id)||{}).textContent||'').trim(), row=(card,nume,ui,api)=>out.push({card,nume,ui,api,egal:ui===api});
+  const dz = cap!=null&&zi ? cap-zi : null, dt = cap!=null&&start&&s.mod!=='real' ? cap-start : null;
+  row('Azi','Suma din card', txt('kZi'), `${sg(dz)} $`);
+  row('Azi','Referința zilei (pagina = control)', fmt(zi), fmt(A.inceput_zi));
+  row('De la start','Suma din card', txt('kTot'), `${sg(dt)} $`);
+  row('Poziții deschise','Numărul din card', txt('kPoz'), `${(S.pozitii||[]).length} / ${s.max_pozitii}`);
+  row('Tranzacții închise','Numărul din card', txt('kTr'), String(t.nr));
+  if(A.registru_n!=null && A.registru_n===t.nr && PNLK && PNLK.n===t.nr){
+    const u=txt('kTr2'), e=`${sg(A.registru_net)} $ net`; out.push({card:'Tranzacții închise',nume:'Netul din registru',ui:u,api:e,egal:u.endsWith(e)});
+  }
+  return out;
+}
+function kvRender(){
+  const el=$('kVer'); if(!el||!KV) return;
+  if(KV.disponibil===false){ el.className='acver'; el.textContent='carduri: '+(KV.motiv||'indisponibil'); return; }
+  const U=kvUi(), uo=U.filter(x=>x.egal).length, A=KV.api||{}, t=(S&&S.statistici)||{};
+  const schimbat = S && ((S.pozitii||[]).length!==A.deschise_nr || t.nr!==A.inchise_nr);
+  const ok=KV.ok && uo===U.length && !schimbat;
+  el.className='acver '+(ok?'ok':'av');
+  el.textContent=`${ok?'✓':schimbat?'≈':'✗'} carduri: DB = API ${KV.n_ok}/${KV.n} · UI = API ${uo}/${U.length}`+(schimbat?' · în schimbare, se reia':'');
+  if(schimbat){ clearTimeout(KV_T); KV_T=setTimeout(kvLoad, 65000); }
+  if($('kVerD').style.display!=='none') kVerT(true);
+}
+function kVerT(refresh){
+  const d=$('kVerD'); if(!refresh && d.style.display!=='none'){ d.style.display='none'; return; }
+  if(!KV){ d.textContent='Controlul nu a sosit încă.'; d.style.display=''; return; }
+  const V=KV.verificari||[], U=kvUi(), m=x=>x==null?'—':(Number.isInteger(x)?fmt(x,0):fmt(x,2));
+  d.innerHTML=`<b>Cardurile de sus, renumărate din registre pe alt drum</b> (${esc(KV.versiune||'')}, fotografia ${hh(KV.as_of)}, ${KV.coerent?'aceeași stare a registrelor înainte și după':'registrele s-au schimbat în timpul citirii'}, ${KV.incercari} ${KV.incercari===1?'citire':'citiri'}, ${fmt(KV.durata_s,2)} s). `+
+    `<table><thead><tr><th>Card</th><th>Cifra</th><th>API</th><th>DB (alt drum)</th><th></th></tr></thead><tbody>`+
+    V.map(x=>`<tr title="${esc(x.drum||'')}"><td>${esc(x.card)}</td><td>${esc(x.nume)}${x.nota?' <span class="mut">('+esc(x.nota)+')</span>':''}</td><td class="num">${m(x.api)}</td><td class="num">${m(x.db)}</td><td class="${x.egal===null?'mut':x.egal?'up':'dn'}">${x.egal===null?'—':x.egal?'✓':'✗'}</td></tr>`).join('')+
+    U.map(x=>`<tr><td>${esc(x.card)}</td><td>UI: ${esc(x.nume)}</td><td class="num">${esc(x.api)}</td><td class="num">pe card: ${esc(x.ui)}</td><td class="${x.egal?'up':'dn'}">${x.egal?'✓':'✗'}</td></tr>`).join('')+
+    `</tbody></table>`+((KV.note||[]).length?`<span class="mut">${KV.note.map(esc).join(' · ')}</span>`:'');
+  d.style.display='';
+}
+setTimeout(kvLoad, 5500); setInterval(kvLoad, 120000);
+// [RADAR] r33: beculețul DEC în bani, în afara eșantionului (/api/radar/calibrare, radar_calibrare.py): banda de 80% a netului
+// realizat pe treapta de E_net, din cazurile mature de dinainte; textul de sub legenda radarului, tooltipul DEC, detaliul pieței
+function calBanda(sym){
+  const p = CAL && CAL.piete && sym ? CAL.piete[sym] : null;
+  if(!p || p.e_best==null || !p.n) return '';
+  const ic = p.ic95!=null ? ` ± ${fmt(p.ic95,0)}` : '';
+  return `E_net ${p.sens>0?'LONG':'SHORT'} ${sg(p.e_best,1)} pb; în trecut, la E_net ${p.treapta} (${fmt(p.n,0)} cazuri mature): realizat ${sg(p.realizat,1)}${ic} pb, 80% între ${sg(p.p10,0)} și ${sg(p.p90,0)} pb`;
+}
+async function calLoad(){
+  try{ CAL = await get('/api/radar/calibrare'); if(R) renderRadar(); calRender(); if(P && $('dDec') && !$('dCal')){ const cb=calBanda(SEL); if(cb) $('dDec').innerHTML += `<div id="dCal" class="mut" style="margin-top:3px">DEC acum, în bani: ${esc(cb)}.</div>`; } }
+  catch(e){ console.error(e); const el=$('calVer'); if(el){ el.className='acver av'; el.textContent='calibrare: indisponibilă'; } }
+}
+function calUi(){
+  const O=(CAL&&CAL.oos)||{}, V=O.verde||{}, out=[], t=id=>(($(id)||{}).textContent||'').trim();
+  const r=(nume,ui,api)=>out.push({nume,ui,api,egal:ui===api});
+  if(!O.cazuri) return out;
+  r('Cazuri judecate', t('calN'), fmt(O.cazuri,0)); r('Promis (E_net)', t('calP'), sg(O.promis,1)); r('Realizat', t('calR'), sg(O.realizat,1));
+  r('Abaterea', t('calA'), sg(O.abatere,1)); r('Acoperirea benzii de 80%', t('calB'), fmt(O.acoperire_pct,1)+'%');
+  if(V.n){ r('DEC verde: promis', t('calVP'), sg(V.promis,1)); r('DEC verde: realizat', t('calVR'), sg(V.realizat,1)); }
+  let tips=0, ast=0;
+  document.querySelectorAll('#tRadar tr').forEach(tr=>{
+    const mm=/pick\('([^']+)'\)/.exec(tr.getAttribute('onclick')||''); if(!mm) return;
+    const sym=mm[1].replace(/&amp;/g,'&'); if(calBanda(sym)) ast++;
+    const l=tr.querySelector('td.fc:nth-child(11) .fl'); if(l && (l.title||'').includes('în trecut, la E_net')) tips++;
+  });
+  if(ast||tips) r('DEC cu banda în tooltip (rândurile radarului)', String(tips), String(ast));
+  return out;
+}
+function calRender(){
+  const el=$('calDEC'); if(!el||!CAL) return;
+  const O=CAL.oos||{}, V=O.verde||{};
+  const ver = `<span id="calVer" class="acver" title="${esc($('calVer')?$('calVer').title:'')}" onclick="calT()">calibrare …</span>`;
+  if(!O.cazuri){ el.innerHTML = `DEC în bani, în afara eșantionului: ${esc(CAL.verdict||'insuficient')} `+ver; }
+  else el.innerHTML = `DEC în bani, în afara eșantionului (<span id="calN">${fmt(O.cazuri,0)}</span> cazuri, ${O.bare} bare; la fiecare bară numai cazurile mature de dinainte): E_net promis <b id="calP">${sg(O.promis,1)}</b> → realizat <b id="calR" class="${cls(O.realizat)}">${sg(O.realizat,1)}</b> pb (abatere <span id="calA">${sg(O.abatere,1)}</span>, panta ${fmt(O.panta_ultima,2)}); `
+    + `banda de 80% din trecut a cuprins <b id="calB">${fmt(O.acoperire_pct,1)}%</b> din rezultate (lățime ${fmt(O.latime_banda,0)} pb); `
+    + (V.n ? `DEC verde: promis <span id="calVP">${sg(V.promis,1)}</span> → realizat <b id="calVR" class="${V.ic95!=null&&Math.abs(V.realizat)>V.ic95?cls(V.realizat):''}">${sg(V.realizat,1)}</b>${V.ic95!=null?' ± '+fmt(V.ic95,1):''} pb (${V.n}). ` : 'DEC n-a fost verde pe niciun caz judecat. ')
+    + `Ordinea E_net → net: IC ${sg(O.ic_spearman,3)}. Banda fiecărei piețe: în tooltipul DEC. `+ver;
+  const U=calUi(), uo=U.filter(x=>x.egal).length, C=CAL.control||{}, ok=C.total>0 && C.ok===C.total && uo===U.length;
+  const b=$('calVer'); b.className='acver '+(ok?'ok':'av'); b.textContent=`${ok?'✓':'✗'} calibrare: DB = API ${C.ok||0}/${C.total||0} · UI = API ${uo}/${U.length}`;
+  if($('calD').style.display!=='none') calT(true);
+}
+function calT(refresh){
+  const d=$('calD'); if(!refresh && d.style.display!=='none'){ d.style.display='none'; return; }
+  if(!CAL){ d.textContent='Calibrarea nu a sosit încă.'; d.style.display=''; return; }
+  const T=CAL.trepte||[], V=((CAL.control||{}).verificari)||[], U=calUi(), m=x=>x==null?'—':(Number.isInteger(x)?fmt(x,0):fmt(x,1));
+  d.innerHTML=`<b>Treptele de E_net, acum (toate cazurile mature, ambele sensuri)</b> · ${esc(CAL.versiune||'')} · ${fmt(CAL.n_cazuri,0)} cazuri, ${fmt(CAL.n_perechi,0)} perechi caz × sens, ${CAL.durata_s!=null?fmt(CAL.durata_s,1)+' s':''}`
+    + `<table><thead><tr><th>E_net la decizie (pb)</th><th>Perechi</th><th>Promis</th><th>Realizat</th><th>±95%</th><th>80% între</th></tr></thead><tbody>`
+    + T.map(x=>`<tr><td>${esc(x.treapta)}</td><td class="num">${fmt(x.n,0)}</td><td class="num">${sg(x.promis,1)}</td><td class="num ${x.ic95!=null&&x.realizat!=null&&Math.abs(x.realizat)>x.ic95?cls(x.realizat):''}">${sg(x.realizat,1)}</td><td class="num mut">${x.ic95==null?'—':fmt(x.ic95,1)}</td><td class="num mut">${x.p10==null?'—':sg(x.p10,0)+' … '+sg(x.p90,0)}</td></tr>`).join('')
+    + `</tbody></table><div class="mut">${esc(CAL.verdict||'')}</div>`
+    + `<table><thead><tr><th>Verificare</th><th>API</th><th>DB (alt drum)</th><th></th></tr></thead><tbody>`
+    + V.map(x=>`<tr><td>${esc(x.verificare)}</td><td class="num">${m(x.api)}</td><td class="num">${m(x.db)}</td><td class="${x.ok?'up':'dn'}">${x.ok?'✓':'✗'}</td></tr>`).join('')
+    + U.map(x=>`<tr><td>UI: ${esc(x.nume)}</td><td class="num">${esc(x.api)}</td><td class="num">pe pagină: ${esc(x.ui)}</td><td class="${x.egal?'up':'dn'}">${x.egal?'✓':'✗'}</td></tr>`).join('')
+    + `</tbody></table>`;
+  d.style.display='';
+}
+setTimeout(calLoad, 6500); setInterval(calLoad, 600000);
 /* ---------- Executantul de lucrări (company/lucrari.py; numai citire din /api/lucrari) ---------- */
 async function loadLucrari(){
   try{ const L = await get('/api/lucrari'); const box=$('lcBox');
@@ -2874,6 +3013,23 @@ async function loadAzi(){ // mandatul 13 §1: capitalul din două surse, la cent
   }catch(e){}
 }
 loadAzi(); setInterval(loadAzi, 300000);
+async function loadAziCard(){ // [CONT] S7 (mandatul 06 §5): la ce cont, zi și referință se referă cardul „Azi” și de ce diferă de „Azi (calendar)”
+  try{
+    const r = await (await fetch('/api/azi')).json(), k = document.getElementById('azK');
+    if(!r || !r.disponibil){ k.textContent = 'Cardul „Azi”: ' + ((r && (r.motiv || r.eroare)) || '—'); return; }
+    const n = x => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + Number(x).toFixed(2);
+    const R = r.referinta || {}, P = r.procent || {}, D = r.descompunere || {}, F = r.fata_de_astazi || {};
+    let t = '<b>Cardul „Azi”</b>: ' + r.cont.nume + ' · ' + r.cont.mod + ' · ' + n(r.card_usd) + ' USD (' + n(P.valoare_pct) + '%) la ' + r.as_of_ro +
+      ' · ziua UTC, referința ' + Number(R.usd).toFixed(2) + ' USD fixată la ' + (R.la_ro || '—') + ' ora României' + (R.fotografie ? ' (fotografiată)' : '') +
+      ' = numitorul procentului';
+    if(r.descompunere) t += '<br>realizat ' + n(D.realizat) + ' · comisioane ' + n(D.comisioane) + ' · finanțare ' + n(D.finantare) + ' · acoperiri ' + n(D.acoperiri) +
+      ' · poziții deschise ' + n(D.variatia_pozitiilor_deschise) + ' · de reconciliat ' + n(D.diferenta_de_reconciliat);
+    if(F.disponibil) t += '<br>față de „Azi (calendar)” de mai jos, care începe la ' + F.inceput_calendar_ro + ': card − calendar = ' + n(F.diferenta_card_minus_calendar_usd) +
+      ' USD (fereastra ' + F.fereastra.de_la_ro + ' → ' + F.fereastra.pana_la_ro + ') <a href="/api/azi" target="_blank" class="sm">fișa cardului</a>';
+    k.innerHTML = t;
+  }catch(e){}
+}
+loadAziCard(); setInterval(loadAziCard, 60000);
 async function loadExe(){ // agentul de execuție: de ce acum, de ce acest ordin, cost estimat / efectiv, rezultatul alternativelor
   try{
     const r = await (await fetch('/api/executie')).json();

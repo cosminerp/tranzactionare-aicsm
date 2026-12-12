@@ -188,6 +188,8 @@ def test_pas_lot2():
         assert r["stare"] == "lot_construit" and r["n"] == 205, r
         pub = json.loads((rap / S.PERECHI_NUME).read_text(encoding="utf-8"))
         t = (rap / S.PERECHI_NUME).stat().st_mtime_ns
+        # (rularea 39) modulul real `stiri_lot2_etichete` există acum (lotul de pe stație): aici simulăm lipsa lui
+        _sys.modules[mod] = None
         assert S.pas(st, rad, rap, acum + 500)["stare"] == "asteapta_etichete"
         assert (rap / S.PERECHI_NUME).stat().st_mtime_ns == t            # construit o singură dată
         # fără etichete nu se pune nicio lucrare MiniLM (etichetarea rămâne oarbă)

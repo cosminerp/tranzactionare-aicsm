@@ -102,6 +102,11 @@ def test_bara_nu_tine_stopurile():
 
     eng.tick, eng.update_candles, eng.on_bar = tick, update_candles, on_bar
     eng.news.update_reactions = update_reactions
+    # [CONT] r30: fereastra de 10 minute a cronometrului e pe ceasul real; dacă testul trecea peste o limită (ex. 02:50:00),
+    # `scrie()` golea `_probe` și verificarea de mai jos pica (respingerea lui 574156aec493, 12.12 02:50:01). Fereastră fixă aici.
+    from pariuai import contabilitate_performanta as _cpf
+    _fer_orig = _cpf.Cronometru._fereastra
+    _cpf.Cronometru._fereastra = lambda self, acum_s: 0
     th = threading.Thread(target=eng.run, daemon=True)
     th.start()
     t_stop = time.monotonic() + 30.0
@@ -110,6 +115,7 @@ def test_bara_nu_tine_stopurile():
     time.sleep(4.5)                   # încă două treceri după bară
     eng._stop.set()
     th.join(timeout=30)
+    _cpf.Cronometru._fereastra = _fer_orig
     assert not th.is_alive(), "bucla nu s-a oprit"
     fb = fir_bucla["fir"]
     fir_d, d0, d1 = descarcari[0]

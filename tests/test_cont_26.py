@@ -87,7 +87,7 @@ d = tempfile.mkdtemp()
 con = None
 try:
     from pariuai import contabilitate_pereche as CP
-    ok(CP.VERSIUNE == "pereche-3" and callable(getattr(CP, "stop_info", None)) and callable(getattr(CP, "intarziere_distincte", None)),
+    ok(CP.VERSIUNE in ("pereche-3", "pereche-4") and callable(getattr(CP, "stop_info", None)) and callable(getattr(CP, "intarziere_distincte", None)),
        f"modulul are stopul raportat separat și întârzierea pe tranzacții distincte ({CP.VERSIUNE})")
     con = baza(os.path.join(d, "m.db"))
     for i, s in enumerate(A):                                   # T = bara 10

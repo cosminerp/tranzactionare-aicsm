@@ -459,6 +459,12 @@ def pas(con, acum: int, emis: int, max_bare: int = 400) -> int:
     except Exception:  # noqa: BLE001 — decide le citește singur
         lim_stop = None
     for model, cont in CONTURI.items():
+        # [CONT] 10 §4 (r32): partida unui cont = O SINGURĂ tranzacție, cu blocarea scrierii luată ÎNAINTE de a citi ce e deja
+        # făcut. O oprire în mijlocul ei nu lasă nimic pe jumătate (nici pe o conexiune în autocommit: înainte rămâneau ordinele
+        # fără decizie, iar la repornire contul se bloca pe cheia duplicată sau dubla ținta); o a doua instanță care rulează
+        # deodată așteaptă, apoi vede deciziile primei (înainte putea deconta aceeași oră de finanțare de două ori).
+        if not con.in_transaction:
+            con.execute("BEGIN IMMEDIATE")
         facute = {r[0] for r in con.execute("SELECT ts FROM pm_decizii WHERE cont = ?", (cont,))}
         ult = max(facute) if facute else -1
         bare = [r[0] for r in con.execute("SELECT DISTINCT d.ts FROM acad_decizii d WHERE d.model = ? AND d.desk != '-' AND d.ts > ? AND d.ts <= ? "
@@ -529,8 +535,13 @@ def sumar(db, acum_ms: int | None = None) -> dict:
             pereche = ultimul(con)
         except Exception as e:  # noqa: BLE001
             pereche = {"eroare": repr(e)[:200]}
+        try:  # [CONT] 10 §4 (r32): proba repornirii din checkpoint pe aceste registre (ultimul rând din `cont_repornire`)
+            from ..contabilitate_repornire import rezumat as _rez_rep
+            repornire = _rez_rep(con)
+        except Exception as e:  # noqa: BLE001
+            repornire = {"eroare": repr(e)[:200]}
         return {"as_of": acum, "pornit": True, "versiune": VERSIUNE, "limite": LIMITE, "comision": COMISION,
                 "nota": "Conturi virtuale (umbră): același capital de pornire pe fiecare politică; execuție simulată la cotația barei; reluarea istoricului NU e dovadă.",
-                "conturi": out, "conturi_pereche": pereche}
+                "conturi": out, "conturi_pereche": pereche, "repornire": repornire}
     finally:
         con.close()

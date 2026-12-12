@@ -96,8 +96,78 @@
           loc(f.legatura.decizie_academie.bara) + ': ' + f.legatura.decizie_academie.decizie + (f.legatura.decizie_academie.aceeasi_piata ? ' pe aceeași piață' : ' (pe altă piață sau cash)') + '. ' : 'Nicio decizie a academiei legată verificabil de această poziție. ') +
         f.legatura.nota;
       box.append(lg);
+      const dz = document.createElement('div'); dz.className = 'jdec'; dz.textContent = 'Se încarcă decizia motorului la bară…';
+      box.append(dz);
       detail.replaceChildren(box);
+      decizie(dz, id, version);
     } catch { if (version === detailGeneration) detail.textContent = 'Extras indisponibil.'; }
+  }
+
+  /* ---- [RADAR] N1 (d): decizia motorului la bară, legată prin ID stabil de predictions, lab_scenarii_decizie, lab_scenarii
+     și ciclul care a deschis poziția (/api/radar/decizie/{id}); controlul pe toate pozițiile (/api/radar/decizie_control). ---- */
+  const bifa = ok => ok === true ? '✓' : ok === false ? '✗' : '—';
+  const pb = n => Number.isFinite(n) ? (n > 0 ? '+' : '') + num(n, 1) + ' pb' : '—';
+  async function decizie(wrap, id, version) {
+    try {
+      const [d, c] = await Promise.all([get('/api/radar/decizie/' + id + '?mod=' + encodeURIComponent(data.mod)),
+        get('/api/radar/decizie_control').catch(() => null)]);
+      if (version !== detailGeneration) return;
+      wrap.replaceChildren();
+      if (d.eroare) { wrap.textContent = 'Decizia motorului la bară: ' + d.eroare; return; }
+      const L = d.legat || {}, abateri = d.verificari_abateri || 0;
+      const h = document.createElement('p');
+      const b = document.createElement('b'); b.textContent = 'Decizia motorului la bară'; h.append(b, ' · ID ');
+      const code = document.createElement('code'); code.className = 'jdecid'; code.textContent = d.id_decizie || '—'; h.append(code);
+      h.append(' · bara ', ora(d.bara), ' (din ' + d.bara_sursa + (d.bara !== d.bara_conventie ? '; convenția ar fi dat ' + loc(d.bara_conventie) : '') + ') ');
+      const ins = document.createElement('span'); ins.className = 'acver jdecins ' + (abateri ? 'av' : 'ok');
+      ins.title = d.regula || '';
+      h.append(ins); wrap.append(h);
+      const cy = d.ciclu, pc = document.createElement('p'); pc.className = 'mut';
+      if (cy) {
+        const v = cy.valori || {};
+        pc.append('Ciclul care a deschis poziția: „' + cy.cale + '”, creat la ', ora(cy.scris_la), ' (al ' + cy.al_catelea + '-lea al barei' + (cy.primul_al_barei ? ', primul' : '') +
+          '; intrarea la ' + num(cy.intarziere_s, 1) + ' s după) · cauza „' + cy.cauza + '” · semnal ' + num(v.semnal, 4) + (v.consens != null ? ' · consens ' + num(v.consens, 0) : '') +
+          (v.e_net_pb != null ? ' · E_net ' + pb(v.e_net_pb) : '') + (v.risc_usd != null ? ' · risc ' + usd(v.risc_usd) + ' USD' : '') + '.');
+      } else pc.textContent = 'Ciclul care a deschis poziția: ' + ((d.lipsa || {}).ciclu || 'necunoscut') + '.';
+      wrap.append(pc);
+      const P = d.predictii || [], F = d.fotografie;
+      if (P.length) {
+        const fv = x => !F ? null : x === 'ansamblu' ? F.ansamblu : x === 'ansamblu_rang' ? F.rang : (F.voci || {})[x];
+        const t = table(['Voce (prima copie la bară)', 'ID predicție', 'Semnal', 'Fotografia barei', 'Mișcarea așteptată', 'Realizat la termen'],
+          P.map(p => { const f = fv(p.voce), eq = f == null ? null : Math.abs(f - p.semnal) <= 1e-9;
+            return [[p.nume], ['#' + p.id, 'num'], [num(p.semnal, 4), 'num ' + cls(p.semnal)], [f == null ? (F ? 'nu e în fotografie' : '—') : num(f, 4) + ' ' + bifa(eq), 'num'],
+              [p.asteptat == null ? '—' : pb(p.asteptat * 1e4), 'num'], [p.realizat == null ? (p.evaluat === 2 ? 'neevaluat' : 'încă nu') : pb(p.realizat * 1e4), 'num ' + cls(p.realizat)]]; }));
+        t.classList.add('jdecv'); wrap.append(t);
+      } else wrap.append(Object.assign(document.createElement('p'), {className: 'mut', textContent: 'Predicțiile barei: ' + ((d.lipsa || {}).predictii || 'lipsă') + '.'}));
+      if (!F) wrap.append(Object.assign(document.createElement('p'), {className: 'mut', textContent: 'Fotografia deciziei (lab_scenarii_decizie): ' + ((d.lipsa || {}).fotografie || 'lipsă') + '.'}));
+      const T = d.termen || {}, rows = [];
+      rows.push([['Anticipat la bară (AI)'], ['semnal ' + num(T.semnal_ai, 4) + ' · mișcare ' + (T.anticipat_pb == null ? '—' : pb(T.anticipat_pb)), 'num'],
+        [T.sens_ai_eq_latura == null ? '' : (T.sens_ai_eq_latura ? 'același sens cu poziția' : 'sens opus poziției') + (d.invatare ? ' (intrare de învățare)' : '')]]);
+      rows.push([['Observat după ' + (T.orizont_bare || '—') + ' bare (închideri)'], [T.realizat_pb == null ? 'încă nu' : pb(T.realizat_pb) + ' · pe latură ' + pb(T.realizat_pe_latura_pb), 'num ' + cls(T.realizat_pe_latura_pb)],
+        ['ln(închidere T + orizont / închidere T), din predictions']]);
+      for (const s of d.scenarii || []) rows.push([['Scenariul pe mijloc, ' + s.h + ' h'], ['pe latură ' + pb(s.net_latura_pb) + ' · opus ' + pb(s.net_opus_pb), 'num ' + cls(s.net_latura_pb)],
+        ['după comision, alunecare, spread (' + num((s.sp0 || 0) * 1e4, 1) + ' → ' + num((s.sp1 || 0) * 1e4, 1) + ' pb) și funding (lab_scenarii)']]);
+      if (!(d.scenarii || []).length) rows.push([['Scenariile pe mijloc'], ['încă nu', 'num'], ['lab_scenarii se scriu după ce există cotația de la T + h']]);
+      rows.push([['Tranzacția reală'], [T.tranzactie_pb == null ? 'deschisă' : pb(T.tranzactie_pb) + ' · ' + sgn(T.tranzactie_usd) + ' USD', 'num ' + cls(T.tranzactie_pb)],
+        [T.tranzactie_ore == null ? '' : 'în ' + num(T.tranzactie_ore, 1) + ' h, intrare → ieșire']]);
+      const tt = table(['Ce', 'Valoare', 'Sursa'], rows); tt.classList.add('jdect'); wrap.append(tt);
+      const V = d.verificari || [], tv = table(['Verificare', '', 'Detaliu'], V.map(x => [[x.nume], [bifa(x.ok), x.ok === false ? 'dn' : x.ok ? 'up' : 'mut'], [x.detaliu || '']]));
+      tv.classList.add('jdecc'); wrap.append(tv);
+      const pf = document.createElement('p'); pf.className = 'mut jdecctl';
+      if (c && c.disponibil) pf.textContent = 'Pe toate cele ' + c.n + ' poziții ale modului: legate de predicții ' + c.legate.predictii + '/' + c.n + ', de fotografie ' + c.legate.fotografie + '/' + c.n +
+        ', de ciclul care le-a deschis ' + c.legate.ciclu + '/' + c.n + ' · controlul pe alt drum (SQL): DB = API ' + c.n_ok + '/' + c.n_verificari +
+        (c.abateri_pe_pozitii && c.abateri_pe_pozitii.length ? ' · ' + c.abateri_pe_pozitii.length + ' abateri pe poziții' : '') + '.';
+      else pf.textContent = 'Controlul pe toate pozițiile: ' + ((c && c.motiv) || 'indisponibil') + '.';
+      wrap.append(pf);
+      /* UI = API: ce s-a scris în fișă față de răspuns */
+      const ui = [code.textContent === (d.id_decizie || '—'), (wrap.querySelector('table.jdecv') ? wrap.querySelector('table.jdecv').tBodies[0].rows.length : 0) === P.length,
+        tv.tBodies[0].rows.length === V.length, !c || !c.disponibil || pf.textContent.includes('predicții ' + c.legate.predictii + '/' + c.n)];
+      const uo = ui.filter(Boolean).length;
+      ins.textContent = (abateri ? '✗' : '✓') + ' legată: predicții ' + bifa(L.predictii) + ' · fotografie ' + bifa(L.fotografie) + ' · ciclu ' + bifa(L.ciclu) +
+        ' · verificări ' + d.verificari_ok + '/' + d.verificari_judecate + ' · UI = API ' + uo + '/' + ui.length;
+      ins.dataset.ui = uo + '/' + ui.length;
+      if (uo !== ui.length) ins.className = 'acver jdecins av';
+    } catch { if (version === detailGeneration) wrap.textContent = 'Decizia motorului la bară: indisponibilă.'; }
   }
 
   /* ---- înregistrările-sursă ale unui agregat din punte ---- */

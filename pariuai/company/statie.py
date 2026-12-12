@@ -305,8 +305,14 @@ def sumar(db, acum_ms=None) -> dict:
         ult = con.execute("SELECT * FROM st_masuratori ORDER BY ts DESC LIMIT 1").fetchone()
         col = [x[1] for x in con.execute("PRAGMA table_info(st_masuratori)")]
         disc = (ult[col.index("disc_liber_gb")] if ult else None)
-        return {"as_of": acum, "pornit": True, "versiune": VERSIUNE, "hardware": ch.get("hardware"), "procese": ch.get("procese"), "funding_oficial": ch.get("funding_oficial"),
-                "eroare": ch.get("eroare"), "acum": dict(zip(col, ult)) if ult else None, "ultima_ora": fereastra(3_600_000), "ultimele_24h": fereastra(86_400_000),
-                "disc": {"liber_gb": disc, "rezerva_minima_gb": REZERVA_DISC_GB, "sub_prag": (disc is not None and disc < REZERVA_DISC_GB)}}
+        out = {"as_of": acum, "pornit": True, "versiune": VERSIUNE, "hardware": ch.get("hardware"), "procese": ch.get("procese"), "funding_oficial": ch.get("funding_oficial"),
+               "eroare": ch.get("eroare"), "acum": dict(zip(col, ult)) if ult else None, "ultima_ora": fereastra(3_600_000), "ultimele_24h": fereastra(86_400_000),
+               "disc": {"liber_gb": disc, "rezerva_minima_gb": REZERVA_DISC_GB, "sub_prag": (disc is not None and disc < REZERVA_DISC_GB)}}
     finally:
         con.close()
+    try:                                                # [CONT] S1 (06 §6): tabelul înainte / după, separat pe minutele testelor supraveghetorului
+        from .. import contabilitate_statie
+        out["s1"] = contabilitate_statie.raport(db, acum_ms if acum_ms is not None else None)
+    except Exception as e:                              # noqa: BLE001
+        out["s1"] = {"eroare": repr(e)[:300]}
+    return out

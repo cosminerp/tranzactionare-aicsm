@@ -1067,9 +1067,12 @@ TABELE.update({
         "P&L pe zi, scăderea marcată la piață, costuri, funding reconciliat / nereconciliat, abțineri; din pereche-2 (r27): cascada "
         "U3 brut → după cost → după întârziere (T + o bară) cu / fără informație, contul unic al abținerilor, zilele lipsă; din pereche-3 "
         "(r28): cascada și contul abținerilor fără stopul contului, stopul pe fiecare cont (atins / ar fi atins, creșteri blocate, efectul "
-        "în USD), costul întârzierii pe tranzacții distincte (pb). SIMULARE, numai raport.",
+        "în USD), costul întârzierii pe tranzacții distincte (pb); din pereche-4 (r29): „la T” = intrarea ideală la închiderea barei "
+        "declanșatorului, „la T + o bară” = max(prima cotație executabilă, T + o bară) pe orice proveniență (în prospectiv intrarea "
+        "reală e deja T + o bară), întârzierea emiterii / intrării (`executie`), blocul reluării recalculat la cel mult 6 ore "
+        "(`reluat`, `calculat_la_cotatia`, `durata_ms` pe bloc). SIMULARE, numai raport.",
         [('ts', 'ms', 'ultima oră de cotații (spread_istoric) acoperită'), ('creat_la', 'ms', 'momentul scrierii'),
-         ('versiune', 'text', 'pereche-1 / pereche-2 / pereche-3'), ('campion', 'text', 'pol_id campion'), ('candidat', 'text', 'pol_id candidat'),
+         ('versiune', 'text', 'pereche-1 / pereche-2 / pereche-3 / pereche-4'), ('campion', 'text', 'pol_id campion'), ('candidat', 'text', 'pol_id candidat'),
          ('durata_ms', 'nr', 'durata calculului'), ('raport', 'text', 'raportul JSON (provenienta → conturi, control_multiplicare, informatie, cascada, abtineri, punte, pereche, zile)')]),
 })
 
@@ -1159,4 +1162,87 @@ TABELE.update({
          ('cost_estimat_usd', 'USD', 'înainte de ordin'), ('cost_efectiv_usd', 'USD', 'comisioane + spread plătit (− câștigat)'),
          ('rezultat_usd', 'USD', 'net'), ('rezultat_pb', 'pb', 'din noționalul cerut'),
          ('miscare_dupa', 'text', 'JSON: mișcarea după executare la 5/30/60 min'), ('motiv', 'text', 'explicație')]),
+})
+
+# ---------------- [AI] U5 partea 2 (mandatul 05): familia acțiunilor tokenizate în „Cine urmează?” (urmeaza-act-1) ----------------
+_UFA_SCRIE = "company.urmeaza_actiuni.pas (din coordinator.pas; numai cu calendarul de sesiune verificat)"
+TABELE.update({
+    "ufa_evenimente": _t(
+        "AI", _UFA_SCRIE, "adaugă (INSERT OR IGNORE)", "event_id",
+        "Declanșatoarele familiei acțiunilor (bursa SUA): șocul rezidual față de factorul familiei, numai pe bare „regular”, "
+        "emis înaintea rezultatului; aceleași coloane ca uf_evenimente plus familia, starea barei și orizonturile întregi în sesiune.",
+        [('event_id', 'text', 'ts:sursă:sens'), ('ts', 'ms', 'bara șocului'), ('t_emitere', 'ms', 'T = ts + 1 h'), ('sursa', 'simbol', 'piața-sursă'),
+         ('sens', '±1', 'sensul șocului'), ('z', 'nr', 'z rezidual'), ('r_pb', 'pb', 'randamentul barei'), ('factor_pb', 'pb', 'beta × factorul familiei'),
+         ('rezidual_pb', 'pb', 'mișcarea proprie'), ('emis_la', 'ms', 'momentul scrierii'), ('provenienta', 'text', 'replay / shadow_prospectiv'),
+         ('versiune_relatii', 'text', 'act-<ts>'), ('n_universe', 'nr', 'membrii familiei'), ('n_tinte', 'nr', 'ținte evaluate'),
+         ('n_deja', 'nr', 'ținte care se mișcaseră deja'), ('n_fara_date', 'nr', 'fără date la T'), ('afisate', 'json', 'țintele afișate'),
+         ('abtinere', '0/1', 'nimeni cu probabilitate suficientă'), ('motiv', 'text', 'motivul abținerii'), ('stiri', 'json', 'poveștile recepționate înainte de T'),
+         ('explicatie', 'text', 'asociere, nu cauză'), ('familie', 'text', 'actiuni_sua'), ('stare_bara', 'text', 'regular'),
+         ('orizonturi', 'json', 'orizonturile întregi în sesiune'), ('versiune_reguli', 'text', 'urmeaza-act-1')]),
+    "ufa_prognoze": _t(
+        "AI", _UFA_SCRIE, "adaugă (INSERT OR IGNORE)", "event_id, tinta, h",
+        "Prognoza claselor țintei (sus / jos / fără mișcare) la 1 și 3 bare regulare; nu se rescrie.",
+        [('event_id', 'text', 'ufa_evenimente'), ('tinta', 'simbol', 'ținta'), ('h', 'bare', 'orizontul'), ('p_sus', 'fracție', 'probabilitatea „sus”'),
+         ('p_jos', 'fracție', 'probabilitatea „jos”'), ('p_fara', 'fracție', 'fără mișcare'), ('prag_pb', 'pb', 'pragul θ'), ('ref', 'preț', 'închiderea la T'),
+         ('cu_relatie', '0/1', 'din relație (altfel frecvența obișnuită)')]),
+    "ufa_rezultate": _t(
+        "AI", _UFA_SCRIE, "adaugă (INSERT OR IGNORE)", "event_id, tinta, h",
+        "Rezultatul maturizat al prognozei (adăugat separat).",
+        [('event_id', 'text', 'ufa_evenimente'), ('tinta', 'simbol', 'ținta'), ('h', 'bare', 'orizontul'), ('clasa', 'nr', '0 fără / 1 sus / 2 jos / 3 ambiguă / 9 indisponibil'),
+         ('prima_ora', 'nr', 'bara primei atingeri'), ('r_pb', 'pb', 'randamentul la orizont'), ('scris_la', 'ms', 'momentul scrierii')]),
+    "ufa_relatii": _t(
+        "AI", _UFA_SCRIE + " — urmeaza._antreneaza, la 24 de bare", "adaugă (INSERT OR IGNORE)", "versiune, sursa, sens, tinta, h",
+        "Relațiile familiei (aceleași reguli de activare ca urmeaza-1), pe versiune.",
+        [('versiune', 'text', 'act-<ts>'), ('sursa', 'simbol', 'sursa'), ('sens', '±1', 'sensul șocului'), ('tinta', 'simbol', 'ținta'), ('h', 'bare', 'orizontul'),
+         ('n', 'nr', 'episoade'), ('zile', 'nr', 'zile distincte'), ('p_sus', 'fracție', 'contractat'), ('p_jos', 'fracție', 'contractat'),
+         ('b_sus', 'fracție', 'frecvența obișnuită'), ('b_jos', 'fracție', 'frecvența obișnuită'), ('abatere', 'fracție', 'p − b în direcția relației'),
+         ('z', 'nr', 'z față de frecvența obișnuită'), ('directie', 'nr', '1 sus / 2 jos'), ('stare', 'text', 'activa / respinsa')]),
+    "ufa_baze": _t(
+        "AI", _UFA_SCRIE, "adaugă (INSERT OR IGNORE)", "versiune, tinta, h",
+        "Frecvențele obișnuite ale țintei pe barele eligibile (reperul R1 al familiei).",
+        [('versiune', 'text', 'act-<ts>'), ('tinta', 'simbol', 'ținta'), ('h', 'bare', 'orizontul'), ('b_sus', 'fracție', '„sus”'), ('b_jos', 'fracție', '„jos”'),
+         ('n', 'nr', 'bare cu rezultat')]),
+    "ufa_versiuni": _t(
+        "AI", _UFA_SCRIE, "adaugă (INSERT OR IGNORE)", "versiune",
+        "Versiunile relațiilor familiei: fereastra, candidate / active / respinse, schimbările față de versiunea anterioară.",
+        [('versiune', 'text', 'act-<ts>'), ('antrenat_pana', 'ms', 'bara antrenării'), ('de_la', 'ms', 'începutul ferestrei'), ('piete', 'nr', 'membrii familiei'),
+         ('candidati', 'nr', 'relații evaluate'), ('active', 'nr', 'active'), ('respinse', 'nr', 'respinse'), ('expira_la', 'ms', 'reantrenarea următoare'),
+         ('creat_la', 'ms', 'momentul scrierii'), ('schimbari', 'json', 'apărute / dispărute / păstrate')]),
+    "ufa_puls": _t(
+        "AI", _UFA_SCRIE, "upsert", "cheie",
+        "Fotografiile familiei: puls, stare_pas, ultima_bara, preinregistrare (scrisă o dată), diagnostic (urmeaza-1 pe familie față de urmeaza-act-1, la 24 h).",
+        [('cheie', 'text', 'cheie'), ('valoare', 'json', 'JSON'), ('scris_la', 'ms', 'scris la')]),
+})
+
+# ---------------- [AI] vocile redundante grupate (protocol C.4 „Cum se evită numărarea dublă”; mandatul 13 §3) ----------------
+TABELE.update({
+    "voci_grupare": _t(
+        "AI", "voci_grupare.pas (din coordinator.pas, cel mult o dată la 6 h)", "adaugă (INSERT OR IGNORE)", "calculat_la",
+        "Corelațiile Spearman ale vocilor (predicții, erori, placebo), ablația la frecvență egală cu permutare pe zile, "
+        "grupurile (|ρ| > 0,80) și walk-forward-ul ansamblului grupat față de cel actual (purjare 24 h). Influență pe ordine zero.",
+        [('calculat_la', 'ms', 'momentul calculului'), ('versiune', 'text', 'voci-grup-1'), ('rezultat', 'json', 'date, acum, walk_forward, verdict')]),
+})
+
+# ---------------- [AI] M4 (lista veche): direcția pieței separat de selecție (protocol B04 / B11; rularea 48) ----------------
+TABELE.update({
+    "factor_comun": _t(
+        "AI", "factor_comun.pas (din coordinator.pas, cel mult o dată la 6 h)", "adaugă (INSERT OR IGNORE)", "calculat_la",
+        "Ansamblul și fiecare voce descompuse în nivelul comun al barei (direcția) și abaterea între piețe (selecția): partea "
+        "comună, IC de selecție, IC de direcție, netul la frecvență egală (actual / selecție / neutru), modelul de direcție "
+        "walk-forward (purjare 24 h) și verdictele preînregistrate. Influență pe ordine zero.",
+        [('calculat_la', 'ms', 'momentul calculului'), ('versiune', 'text', 'fc-1'), ('rezultat', 'json', 'date, eticheta, ansamblu, voci, examen_selectie, directie, concluzie')]),
+})
+
+# ---------------- [CONT] mandatul 10 §4: repornirea din checkpoint pe registrele contului firmei (rularea 32) ----------------
+TABELE.update({
+    "cont_repornire": _t(
+        "CONT", "contabilitate_repornire.pas (din coordinator.pas, cel mult o dată la 6 ore de decizii)", "adaugă (INSERT OR IGNORE)", "ts",
+        "Controlul registrelor reale pm_* (ordine față de ținte, execuții față de ordine, comision / P&L pe execuție, finanțarea o dată "
+        "pe oră și instrument, reconcilierea, barele sărite și orele fără coordonator legate de repornirile supraveghetorului, orele "
+        "deținute fără finanțare) + proba controlată pe o copie temporară: ultimele 24 de bare rulate fără întrerupere și cu opriri "
+        "forțate în mijlocul tranzacției, livrări duble și ore cu workerul oprit, pe conexiunea obișnuită și în autocommit; "
+        "ordine / execuții / finanțări dublate, decizii pierdute, capitalul la cent. SIMULARE, numai raport.",
+        [('ts', 'ms', 'ultima decizie a contului firmei (pm_decizii) acoperită'), ('creat_la', 'ms', 'momentul scrierii'),
+         ('versiune', 'text', 'repornire-1'), ('verdict', 'text', 'trece / abateri_in_registre / proba_pica / proba_neefectuata / fara_registre'),
+         ('durata_ms', 'nr', 'durata controlului și a probei'), ('raport', 'json', 'control (conturi, reporniri_supraveghetor), proba (referinta, variante), text')]),
 })

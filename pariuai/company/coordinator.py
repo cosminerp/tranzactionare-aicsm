@@ -347,6 +347,27 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_sesiune', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
+    try:                                            # [AI] U5 partea 2: familia acțiunilor tokenizate (urmeaza-act-1, tabele ufa_*), numai cu calendarul verificat
+        from . import urmeaza_actiuni
+        urmeaza_actiuni.pas(con, acum, emis, max_bare=400)   # 13 piețe: reluarea de 14 zile încape într-un pas (coordonatorul rulează o dată pe bară)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_urmeaza_actiuni', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
+    try:                                            # [AI] vocile redundante grupate (protocol C.4; M13 §3): numai citire + un rând la 6 h; influență pe ordine zero
+        from .. import voci_grupare
+        voci_grupare.pas(con, int(emis))
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_voci_grupare', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
+    try:                                            # [AI] M4 (lista veche): direcția pieței separat de selecție — numai citire + un rând la 6 h; influență pe ordine zero
+        from .. import factor_comun
+        factor_comun.pas(con, int(emis))
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_factor_comun', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
     try:                                            # mandatul 09 §B: prima generație de specialiști (umbră; aceleași fotografii și aceeași coadă)
         from . import generatia
         generatia.pas(con, acum, emis)
@@ -374,5 +395,12 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
     except Exception as e:                          # noqa: BLE001
         con.rollback()
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_conturi_pereche', ?, ?)", (repr(e)[:500], int(emis)))
+        con.commit()
+    try:                                            # [CONT] 10 §4: repornirea din checkpoint pe registrele pm_* (control + probă pe o copie), la ≤ 6 h
+        from .. import contabilitate_repornire
+        contabilitate_repornire.pas(con, acum, emis)
+    except Exception as e:                          # noqa: BLE001
+        con.rollback()
+        con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_repornire', ?, ?)", (repr(e)[:500], int(emis)))
         con.commit()
     return n_dec

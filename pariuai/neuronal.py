@@ -269,7 +269,7 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
         ales = {"backend": "numpy"}
         try:                              # [AI] S4: cel mai rapid backend care trece toleranța, pe datele sarcinii (la 24 h)
             with cr("alegere"):
-                ales = nb.alege(eticheta, net, Za, ya)
+                ales = nb.alege(eticheta, net, Za, ya, db=db, acum_ms=acum)
         except Exception as e:            # noqa: BLE001
             ales = {"backend": "numpy", "eroare": f"{type(e).__name__}: {e}"[:200]}
         bk = ales.get("backend") or "numpy"
@@ -343,6 +343,10 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
             try:                          # [AI] S4: profilul pasului și, când s-a refăcut, proba backendurilor
                 cr_s.__exit__(None, None, None)
                 prof = cr.rezumat()
+                # [AI] S4 partea 4 (rularea 46): de unde a venit fereastra la acest pas (completă / incrementală, din memorie
+                # sau din copia de pe disc după o repornire) și câte rânduri s-au citit efectiv din bază
+                tabele = [cfg["tabel"]] + (["spread_istoric"] if cfg.get("doar_tranzactionabile") else [])
+                prof["fereastra_pas"] = {t: (nb.stare_cache().get(t) or {}).get("ultima") for t in tabele}
                 icb = nb.stare_ic().get("backend") or "pandas"
                 if ales.get("probe") and ales.get("scris") is None:
                     nb.scrie_probe(con, eticheta, ales, ultim, int(len(Za)), net.neuroni)

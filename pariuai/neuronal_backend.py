@@ -57,9 +57,10 @@ TOL_F64 = 1e-9                 # abaterea maximă a parametrilor (float64), rela
 TOL_F32_PRED = 2e-3            # abaterea maximă a predicțiilor pe eșantion (float32, placa video); ținta e standardizată
 CORELATIE_F32_MIN = 0.9999     # corelația predicțiilor float32 cu referința
 TOL_IC = 1e-9                  # IC vectorizat față de referință
-LOTURI_PROBA = 12              # câte loturi face fiecare backend la alegere (≈ 25.000 de rânduri)
-RUNDE = 3                      # runde intercalate; timpul = mediana (o rundă sub concurență a ales greșit, rularea 45)
-MARJA_SCHIMBARE = 0.10         # se renunță la referință numai pentru un backend mai rapid cu ≥ 10% la mediană
+LOTURI_PROBA = 5               # câte loturi face fiecare backend într-o rundă (7 × 5 = 35, cât 3 × 12 înainte)
+RUNDE = 7                      # runde intercalate, scurte (rularea 46: pe stație, 3 runde au ales pe rând numpy și
+                               # numpy_bucati; numpy a măsurat 2,1 ms/lot la 17:03 și 20,8 ms/lot la 17:37 UTC)
+MARJA_SCHIMBARE = 0.10         # se renunță la referință numai pentru un backend mai rapid cu ≥ 10% (raportul median pe runde)
 REFA_ALEGEREA_S = 24 * 3600
 PRAG_OPENBLAS = 262_144        # m·n·k sub care OpenBLAS rulează înmulțirea pe un singur fir (SMP_THRESHOLD_MIN × 4)
 CPU = ("numpy", "numpy_bucati", "einsum")
@@ -403,12 +404,20 @@ def proba(net, Z, y, backenduri=None, loturi: int = LOTURI_PROBA, LOT: int = 204
                 r.update(disponibil=0, motiv=f"eroare: {type(e).__name__}: {e}"[:300])
                 continue
             r["ms_runde"].append(round(dt * 1000.0 / loturi_f, 3))
+            r.setdefault("_pe_runda", {})[k] = dt
             if k == 0:
                 r["_net"] = c
+    ref_r = (rez.get("numpy") or {}).get("_pe_runda") or {}
     for r in rez.values():
         if r["ms_runde"]:
             med = float(np.median(r["ms_runde"]))
             r.update(ms_lot=round(med, 3), ex_s=round(LOT * 1000.0 / med, 1) if med > 0 else None)
+        # [AI] S4 partea 5 (rularea 46): raportul față de referință în ACEEAȘI rundă (măsurători vecine în timp, aceeași
+        # sarcină a procesorului), apoi mediana pe runde: o rafală de concurență care lovește 1–3 runde nu mai mută alegerea
+        pr = r.pop("_pe_runda", {})
+        rap = [pr[k] / ref_r[k] for k in sorted(pr) if k in ref_r and ref_r[k] > 0]
+        r["raport_runde"] = [round(x, 4) for x in rap]
+        r["raport_median"] = round(float(np.median(rap)), 4) if rap else None
     ref = rez.get("numpy", {}).get("_net")
     if ref is None:
         for r in rez.values():
@@ -433,14 +442,19 @@ def proba(net, Z, y, backenduri=None, loturi: int = LOTURI_PROBA, LOT: int = 204
 
 def decide(probe: list, marja: float = MARJA_SCHIMBARE) -> str:
     """Backendul activ: referința (numpy), cu excepția unui backend care trece toleranța și e mai rapid cu cel puțin
-    `marja` la mediana rundelor. Fără timp pentru referință: cel mai rapid care trece."""
+    `marja`. Cu rapoarte pe runde (rularea 46): pe raportul median față de referință în aceeași rundă; altfel pe mediana
+    timpilor. Fără timp pentru referință: cel mai rapid care trece."""
     bune = [r for r in probe if r.get("trecut") and r.get("ms_lot")]
     if not bune:
         return "numpy"
     ref = next((r for r in bune if r["backend"] == "numpy"), None)
-    cel = min(bune, key=lambda r: r["ms_lot"])
     if ref is None:
-        return cel["backend"]
+        return min(bune, key=lambda r: r["ms_lot"])["backend"]
+    cu_raport = [r for r in bune if r["backend"] != "numpy" and r.get("raport_median") is not None]
+    if cu_raport:
+        cel = min(cu_raport, key=lambda r: r["raport_median"])
+        return cel["backend"] if cel["raport_median"] <= 1.0 - marja else "numpy"
+    cel = min(bune, key=lambda r: r["ms_lot"])
     return cel["backend"] if cel["ms_lot"] <= (1.0 - marja) * ref["ms_lot"] else "numpy"
 
 
@@ -454,14 +468,47 @@ def scrie_probe(con: sqlite3.Connection, sarcina: str, x: dict, ts: int, randuri
     x["scris"] = int(ts)
 
 
+def alegerea_din_baza(db, sarcina: str, acum_ms: int | None = None) -> dict | None:
+    """[AI] S4 partea 5 (rularea 46): ultima probă a sarcinii din `neuronal_backend` (aceeași versiune, mai nouă de 24 h),
+    cu backendul ei activ încă disponibil și în toleranță; altfel None. Pe stație aplicația repornește de ~2 ori pe oră
+    (actualizările culoarelor) și fiecare repornire refăcea proba: alegerea sărea între numpy și numpy_bucati."""
+    acum_ms = int(time.time() * 1000) if acum_ms is None else int(acum_ms)
+    try:
+        con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True, timeout=30)
+    except Exception:                                   # noqa: BLE001
+        return None
+    try:
+        r = con.execute("SELECT MAX(ts) FROM neuronal_backend WHERE sarcina = ? AND versiune = ?", (sarcina, VERSIUNE)).fetchone()
+        if not r or r[0] is None or acum_ms - int(r[0]) >= REFA_ALEGEREA_S * 1000 or int(r[0]) > acum_ms + 3_600_000:
+            return None
+        ts = int(r[0])
+        rows = con.execute("SELECT backend, ms_lot, trecut, activ, disponibil FROM neuronal_backend WHERE sarcina = ? "
+                           "AND ts = ? AND versiune = ?", (sarcina, ts, VERSIUNE)).fetchall()
+    except Exception:                                   # noqa: BLE001
+        return None
+    finally:
+        con.close()
+    activ = [b for b, _ms, trecut, a, disp in rows if a == 1 and trecut == 1 and disp == 1]
+    if len(activ) != 1 or not disponibile().get(activ[0], (False, ""))[0]:
+        return None
+    return {"backend": activ[0], "la": ts / 1000.0, "probe": [], "scris": ts, "din_baza": ts, "accelerare": None}
+
+
 def alege(sarcina: str, net, Z, y, con: sqlite3.Connection | None = None, acum_ms: int | None = None,
-          fortat: bool = False, **kw) -> dict:
+          fortat: bool = False, db=None, **kw) -> dict:
     """Backendul activ pentru sarcină: cel mai rapid dintre cele care trec toleranța (referința dacă niciunul).
-    Proba se reface la 24 h; cu conexiune, se scrie imediat în `neuronal_backend` (altfel o scrie apelantul: `scrie_probe`)."""
+    Proba se reface la 24 h; cu conexiune, se scrie imediat în `neuronal_backend` (altfel o scrie apelantul: `scrie_probe`).
+    Cu `db` (rularea 46): după o repornire, alegerea din ultimele 24 h se ia din `neuronal_backend`, fără probă nouă."""
     with _lacat:
         x = _ales.get(sarcina)
         if x and not fortat and time.time() - x["la"] < REFA_ALEGEREA_S:
             return x
+    if db is not None and not fortat and x is None:
+        y_ = alegerea_din_baza(db, sarcina, acum_ms)
+        if y_ is not None:
+            with _lacat:
+                _ales[sarcina] = y_
+            return y_
     rez = proba(net, Z, y, **kw)
     activ = decide(rez)
     ref = next((r for r in rez if r["backend"] == "numpy" and r.get("ms_lot")), None)
@@ -511,15 +558,26 @@ def _egal(a: tuple, b: tuple) -> bool:
 
 def citeste_fereastra(db, tabel: str, coloane: tuple, lo: int, hi: int, marja_ms: int, acum_s: float | None = None) -> pd.DataFrame:
     """Ca `SELECT symbol, ts, <coloane> FROM <tabel> WHERE ts >= lo AND ts <= hi` (aceleași rânduri și valori; ordinea
-    rândurilor poate diferi), cu partea veche din memorie. Tabelul trebuie să aibă cheia (symbol, ts)."""
+    rândurilor poate diferi), cu partea veche din memorie. Tabelul trebuie să aibă cheia (symbol, ts).
+    Rularea 46: după o repornire (memoria goală), partea veche se ia din copia de pe disc (`dosar_fereastra`), verificată
+    cu aceeași sumă de control ca memoria; fără copie, cu alt format sau la orice diferență: citire completă."""
     acum_s = time.time() if acum_s is None else acum_s
+    t_apel = time.perf_counter()
     cols = ", ".join(("symbol", "ts") + tuple(coloane))
     num = tuple(coloane)
     cheie = (str(Path(db).resolve()), tabel, num)
     with _cache_lacat:
         x = _cache.get(cheie)
     st = _cache_stat.setdefault(tabel, {"complete": 0, "incrementale": 0, "neconcordante": 0, "randuri_citite": 0,
-                                        "randuri_servite": 0})
+                                        "randuri_servite": 0, "din_disc": 0, "disc_scrieri": 0, "disc_erori": 0})
+    for k in ("din_disc", "disc_scrieri", "disc_erori"):
+        st.setdefault(k, 0)
+    dosar = dosar_fereastra(db)
+    din_disc = False
+    if x is None and dosar is not None:                # [AI] S4 partea 4: memoria e goală după fiecare repornire
+        x = _incarca_disc(dosar, cheie, st)
+        din_disc = x is not None
+    citite = 0
     con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True, timeout=30)
     try:
         complet = (x is None or acum_s - x["la_complet"] > REFA_COMPLET_S or lo < x["lo"] or hi < x["hi"])
@@ -533,6 +591,7 @@ def citeste_fereastra(db, tabel: str, coloane: tuple, lo: int, hi: int, marja_ms
                 nou = pd.read_sql(f"SELECT {cols} FROM {tabel} WHERE ts >= ? AND ts <= ?", con, params=(taie, hi))
                 st["incrementale"] += 1
                 st["randuri_citite"] += len(nou)
+                citite = len(nou)
                 parti = [p.astype({"symbol": object}) for p in (vechi, nou) if len(p)]
                 df = pd.concat(parti, ignore_index=True) if parti else nou
             else:
@@ -542,6 +601,7 @@ def citeste_fereastra(db, tabel: str, coloane: tuple, lo: int, hi: int, marja_ms
             df = pd.read_sql(f"SELECT {cols} FROM {tabel} WHERE ts >= ? AND ts <= ?", con, params=(lo, hi))
             st["complete"] += 1
             st["randuri_citite"] += len(df)
+            citite = len(df)
     finally:
         con.close()
     st["randuri_servite"] += len(df)
@@ -550,30 +610,178 @@ def citeste_fereastra(db, tabel: str, coloane: tuple, lo: int, hi: int, marja_ms
     # în memorie, simbolul ca „category” (≈ 3× mai puțină memorie); apelantul primește aceleași tipuri ca la citirea completă
     pastrat = df.astype({"symbol": "category"}) if len(df) else df
     intrare = {"df": pastrat, "lo": int(lo), "hi": int(hi), "max_ts": int(df["ts"].max()) if len(df) else int(lo),
-               "la_complet": acum_s if complet else x["la_complet"]}
+               "la_complet": acum_s if complet else x["la_complet"],
+               "pe_disc_la": (x or {}).get("pe_disc_la") if not complet else None}
     with _cache_lacat:
         _cache[cheie] = intrare
         while len(_cache) > CACHE_MAX:
             _cache.pop(next(iter(_cache)))
         st["mb"] = round(float(pastrat.memory_usage(deep=True).sum()) / 2**20, 1) if len(pastrat) else 0.0
+    ms_scriere = None
+    if dosar is not None and len(pastrat) and (complet or intrare["pe_disc_la"] is None
+                                               or acum_s - float(intrare["pe_disc_la"]) >= SCRIE_DISC_S):
+        ms_scriere = _salveaza_disc(dosar, cheie, intrare, st, acum_s)
+    st["ultima"] = {"mod": "complet" if complet else "incremental", "din_disc": bool(din_disc and not complet),
+                    "disc_incercat": bool(din_disc), "randuri_citite": int(citite), "randuri": int(len(df)),
+                    "ms": round((time.perf_counter() - t_apel) * 1000.0, 1), "scriere_disc_ms": ms_scriere}
     return df
+
+
+# ---------------------------------------------------------------- fereastra păstrată pe disc (S4 partea 4, rularea 46)
+# Pe stație (11.12, 14:38–18:09 UTC) aplicația a repornit de 7 ori în 3,5 ore (fiecare actualizare a unui culoar), iar pasul
+# orar rulează imediat după pornire: cu memoria goală, citirea incrementală din partea 2 nu apuca niciodată pasul orar
+# (citirea 13,8 s + filtrul 5,0 s la mediană, 93% așteptare). Aici fereastra se scrie pe disc, în afara proiectului și a
+# `date\` (D:\AITrading_lucru\cache\neuronal), după fiecare citire completă și cel mult o dată la SCRIE_DISC_S; la pornire
+# se citește de pe disc și trece prin ACEEAȘI sumă de control ca memoria (COUNT, SUM(ts), SUM(coloane) pe partea veche):
+# orice diferență, alt format, altă bază sau alte coloane = citire completă. Citirea completă forțată la 6 h rămâne
+# (`la_complet` se păstrează pe disc). Numai pe baza reală a aplicației (testele folosesc DOSAR_TEST).
+FORMAT_DISC = "fer-disc-1"
+SCRIE_DISC_S = 30 * 60
+DOSAR_TEST = None              # testele: un dosar temporar; None = numai pentru baza reală (D:\AITrading_lucru\cache\neuronal)
+
+
+def dosar_fereastra(db) -> Path | None:
+    if DOSAR_TEST is not None:
+        return Path(DOSAR_TEST)
+    try:
+        rad, _ = dosare(db)
+    except Exception:                                   # noqa: BLE001
+        return None
+    if rad is None or not Path(rad).parent.exists():
+        return None
+    return Path(rad) / "cache" / "neuronal"
+
+
+def fisier_disc(dosar, cheie) -> Path:
+    h = hashlib.sha1(json.dumps([cheie[0], cheie[1], list(cheie[2])]).encode("utf-8")).hexdigest()[:12]
+    return Path(dosar) / f"fereastra_{cheie[1]}_{h}.npz"
+
+
+def _salveaza_disc(dosar, cheie, intrare, st, acum_s) -> float | None:
+    """Copia ferestrei (simbolul ca coduri + categorii, ts, coloanele cu tipul lor), scrisă atomic (.tmp → înlocuire)."""
+    t = time.perf_counter()
+    df = intrare["df"]
+    try:
+        sym = df["symbol"]
+        if not isinstance(sym.dtype, pd.CategoricalDtype):
+            sym = sym.astype("category")
+        arr = {"simbol_categorii": np.asarray([str(c) for c in sym.cat.categories], dtype=str),
+               "simbol_coduri": sym.cat.codes.to_numpy(), "ts": df["ts"].to_numpy(dtype="int64")}
+        for i, c in enumerate(cheie[2]):
+            a = df[c].to_numpy()
+            if a.dtype == object:                       # fără pickle: o coloană mixtă nu se păstrează pe disc
+                st["disc_sarit"] = f"coloana {c} are tipul object"
+                return None
+            arr[f"col{i}"] = a
+        meta = {"format": FORMAT_DISC, "versiune": VERSIUNE, "db": cheie[0], "tabel": cheie[1], "coloane": list(cheie[2]),
+                "lo": int(intrare["lo"]), "hi": int(intrare["hi"]), "max_ts": int(intrare["max_ts"]),
+                "la_complet": float(intrare["la_complet"]), "randuri": int(len(df)), "scris_la": float(acum_s)}
+        arr["meta"] = np.array(json.dumps(meta))
+        p = fisier_disc(dosar, cheie)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        with open(tmp, "wb") as fh:
+            np.savez(fh, **arr)
+        os.replace(tmp, p)
+        intrare["pe_disc_la"] = float(acum_s)
+        st["disc_scrieri"] = st.get("disc_scrieri", 0) + 1
+        ms = round((time.perf_counter() - t) * 1000.0, 1)
+        st["disc_scriere_ms"] = ms
+        st["disc_mb"] = round(p.stat().st_size / 2**20, 1)
+        return ms
+    except Exception as e:                              # noqa: BLE001
+        st["disc_erori"] = st.get("disc_erori", 0) + 1
+        st["disc_eroare"] = f"scriere: {type(e).__name__}: {e}"[:200]
+        return None
+
+
+def _incarca_disc(dosar, cheie, st) -> dict | None:
+    """Intrarea ferestrei din copia de pe disc, sau None (lipsă, alt format / bază / coloane, fișier stricat)."""
+    p = fisier_disc(dosar, cheie)
+    if not p.exists():
+        return None
+    t = time.perf_counter()
+    try:
+        with np.load(p, allow_pickle=False) as z:
+            meta = json.loads(str(z["meta"]))
+            if (meta.get("format") != FORMAT_DISC or meta.get("db") != cheie[0] or meta.get("tabel") != cheie[1]
+                    or tuple(meta.get("coloane") or ()) != tuple(cheie[2])):
+                st["disc_respins"] = "alt format / bază / tabel / coloane"
+                return None
+            cats = [str(c) for c in z["simbol_categorii"]]
+            cod = np.asarray(z["simbol_coduri"])
+            ts = np.asarray(z["ts"], dtype="int64")
+            date = {c: np.asarray(z[f"col{i}"]) for i, c in enumerate(cheie[2])}
+        if len(ts) != int(meta["randuri"]) or any(len(a) != len(ts) for a in date.values()):
+            st["disc_respins"] = "număr de rânduri diferit"
+            return None
+        df = pd.DataFrame({"symbol": pd.Categorical.from_codes(cod, categories=cats), "ts": ts, **date})
+        st["din_disc"] = st.get("din_disc", 0) + 1
+        st["disc_incarcare_ms"] = round((time.perf_counter() - t) * 1000.0, 1)
+        return {"df": df, "lo": int(meta["lo"]), "hi": int(meta["hi"]), "max_ts": int(meta["max_ts"]),
+                "la_complet": float(meta["la_complet"]), "pe_disc_la": float(meta.get("scris_la") or 0.0)}
+    except Exception as e:                              # noqa: BLE001
+        st["disc_erori"] = st.get("disc_erori", 0) + 1
+        st["disc_eroare"] = f"citire: {type(e).__name__}: {e}"[:200]
+        return None
 
 
 def stare_cache() -> dict:
     return {k: dict(v) for k, v in _cache_stat.items()}
 
 
+def _pasi_detaliu(g: pd.DataFrame, n: int = 8) -> dict:
+    """[AI] S4 partea 4: ultimii pași ai unei rețele, unul câte unul (ora scrierii, durata, citirea / filtrul / antrenarea,
+    backendul, memoria procesului, sursa ferestrei) și antrenarea mediană pe backend — ca să se vadă pe stație efectul
+    repornirilor, al copiei de pe disc și al alegerii backendului, nu doar mediane."""
+    pasi, pe_backend = [], {}
+    for _, r in g.sort_values("scris_la", ascending=False).iterrows():
+        try:
+            j = json.loads(r["etape"])
+        except Exception:                               # noqa: BLE001
+            j = {}
+        et = j.get("etape") or {}
+        ms = {k: round(float((et.get(k) or {}).get("ms") or 0.0), 1) for k in ("citire", "filtru", "antrenare", "alegere")}
+        if ms["antrenare"] > 0:
+            pe_backend.setdefault(str(r["backend"]), []).append(ms["antrenare"])
+        if len(pasi) < n:
+            fer = j.get("fereastra_pas") or {}
+            pasi.append({"ts": int(r["ts"]), "scris_la": int(r["scris_la"]) if pd.notna(r["scris_la"]) else None,
+                         "secunde": float(r["secunde"]), "backend": r["backend"], **{f"{k}_ms": v for k, v in ms.items()},
+                         "rss_max_mb": (j.get("rss_mb") or {}).get("max"),
+                         "rss_delta_max_mb": max([float(v.get("rss_delta_mb") or 0.0) for v in et.values()] or [0.0]),
+                         "fereastra": {t: ({"mod": v.get("mod"), "din_disc": v.get("din_disc"),
+                                            "randuri_citite": v.get("randuri_citite")} if isinstance(v, dict) else None)
+                                       for t, v in fer.items()}})
+    return {"pasi_detaliu": pasi,
+            "antrenare_pe_backend": {b: {"pasi": len(v), "ms_median": round(float(np.median(v)), 1)}
+                                     for b, v in pe_backend.items()}}
+
+
 # ---------------------------------------------------------------- raportul (numai citire)
 def raport(db, n: int = 48) -> dict:
     """Ultimele profiluri pe rețea, mediana etapelor, backendul activ pe sarcină și lucrarea pe placă."""
     out = {"versiune": VERSIUNE, "retele": {}, "backend": {}, "placa": None}
+    try:                                                # [AI] S4 partea 4: fereastra în acest proces (memorie / disc)
+        dosar = dosar_fereastra(db)
+        out["fereastra"] = {"pe_tabel": {k: {kk: vv for kk, vv in v.items()} for k, v in stare_cache().items()},
+                            "disc": str(dosar) if dosar is not None else None, "format": FORMAT_DISC,
+                            "scrie_disc_s": SCRIE_DISC_S, "refa_complet_s": REFA_COMPLET_S}
+    except Exception as e:                              # noqa: BLE001
+        out["fereastra"] = {"eroare": repr(e)[:200]}
+    with _lacat:                                        # [AI] S4 partea 5: alegerea din acest proces (din bază sau din probă)
+        out["ales"] = {s_: {"backend": x.get("backend"), "din_baza": x.get("din_baza"), "la": x.get("la"),
+                            "accelerare": x.get("accelerare"),
+                            "raport_median": {r["backend"]: r.get("raport_median") for r in (x.get("probe") or [])
+                                              if r.get("raport_median") is not None}}
+                       for s_, x in _ales.items()}
     try:
         con = sqlite3.connect(f"file:{Path(db).as_posix()}?mode=ro", uri=True, timeout=30)
     except Exception as e:                              # noqa: BLE001
         return {**out, "eroare": repr(e)[:200]}
     try:
         try:
-            pr = pd.read_sql("SELECT retea, ts, secunde, etape, backend, ic_backend, randuri, neuroni FROM neuronal_profil "
+            pr = pd.read_sql("SELECT retea, ts, scris_la, secunde, etape, backend, ic_backend, randuri, neuroni FROM neuronal_profil "
                              "ORDER BY ts DESC LIMIT ?", con, params=(n * 2,))
         except Exception:                               # noqa: BLE001
             pr = pd.DataFrame()
@@ -594,7 +802,8 @@ def raport(db, n: int = 48) -> dict:
                                                 "ic_backend": u["ic_backend"], "randuri": int(u["randuri"]),
                                                 "neuroni": int(u["neuroni"])},
                                     "etape_mediana": med,
-                                    "dominanta": max(med, key=lambda k: med[k]["ms_median"]) if med else None}
+                                    "dominanta": max(med, key=lambda k: med[k]["ms_median"]) if med else None,
+                                    **_pasi_detaliu(g)}
         try:
             b = pd.read_sql("SELECT * FROM neuronal_backend WHERE ts = (SELECT MAX(ts) FROM neuronal_backend b2 "
                             "WHERE b2.sarcina = neuronal_backend.sarcina)", con)

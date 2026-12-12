@@ -207,16 +207,20 @@ def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: di
     now_ms = int(now_ms if now_ms is not None else time.time() * 1000)
     t0 = now_ms - int(ore) * H
     preturi = preturi or {}
-    df = store.df("SELECT id, symbol, side, size, leverage, entry_ts, entry, stop, exit_ts, exit, pnl, reason, why "
-                  "FROM trades WHERE mode=? AND entry_ts <= ? ORDER BY entry_ts DESC LIMIT 200", (mod, now_ms))
-    if df.empty:
-        return {"acum": now_ms, "ore": ore, "randuri": [], "rezumat": _rezumat([], ore)}
-    ex = pd.to_numeric(df["exit_ts"], errors="coerce")
-    deschisa = ex.isna() | (ex > now_ms)            # ieșirea „din viitor” nu se vede la momentul now_ms
-    azi = (df["entry_ts"] >= t0) | deschisa | (ex >= t0)
-    sel = df[azi]
-    if len(sel) < minim:
-        sel = pd.concat([sel, df[~azi].head(minim - len(sel))])
+    # [RADAR] N1 (a), r30: filtrarea pe fereastră se face ÎN SQL, înaintea oricărei limite (înainte: cele mai recente 200 de
+    # intrări, apoi filtrul în pandas → peste 200 de tranzacții în 24 h, sau o poziție veche încă deschisă / închisă azi
+    # aflată sub primele 200 de intrări, lipseau din tabel și din rezumat). Ordine stabilă: intrarea, apoi id-ul.
+    col = "id, symbol, side, size, leverage, entry_ts, entry, stop, exit_ts, exit, pnl, reason, why"
+    sel = store.df(f"SELECT {col} FROM trades WHERE mode=? AND entry_ts <= ? AND "
+                   "(entry_ts >= ? OR exit_ts IS NULL OR exit_ts >= ?) ORDER BY entry_ts DESC, id DESC",
+                   (mod, now_ms, t0, t0))
+    if len(sel) < minim:   # umplutura „mai veche”: cele mai recente de dinainte de fereastră (închise înainte de t0)
+        vechi = store.df(f"SELECT {col} FROM trades WHERE mode=? AND entry_ts < ? AND exit_ts IS NOT NULL AND exit_ts < ? "
+                         "ORDER BY entry_ts DESC, id DESC LIMIT ?", (mod, t0, t0, int(minim - len(sel))))
+        sel = vechi if sel.empty else (sel if vechi.empty else pd.concat([sel, vechi], ignore_index=True))
+    if sel.empty:
+        return {"acum": now_ms, "ore": ore, "randuri": [], "rezumat": _rezumat([], ore),
+                "control_24h": control_fereastra(store, mod, now_ms, ore, [])}
     randuri = []
     voci = _voci()
     for r in sel.itertuples(index=False):
@@ -270,9 +274,56 @@ def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: di
         rr["concluzie"] = _concluzie({**rr, "miscare_pct": rr["miscare_pct"]})
         randuri.append(rr)
     out = {"acum": now_ms, "ore": ore, "randuri": randuri, "rezumat": _rezumat(randuri, ore),
-           "control": control_intrari(store, mod, now_ms, bar_ms)}
+           "control": control_intrari(store, mod, now_ms, bar_ms),
+           "control_24h": control_fereastra(store, mod, now_ms, ore, randuri)}
     _marime(store, mod, now_ms, setari, out)
     return out
+
+
+def control_fereastra(store, mod: str, now_ms: int, ore: int, randuri: list) -> dict:
+    """[RADAR] N1 (a)/(c), r30: DB = API pentru tabelul de 24 h, pe ALT drum decât interogarea tabelului: toate
+    tranzacțiile modului citite rând cu rând și clasificate în Python (intrată în fereastră / deschisă la now_ms /
+    ieșită în fereastră), fără WHERE pe ore și fără limită. Compară numărul, id-urile, deschisele, închisele,
+    „învățare” / „peste prag” și P&L-ul închis cu rândurile întoarse de API (cele nemarcate „mai veche”)."""
+    t0 = int(now_ms) - int(ore) * H
+    db = {"n": 0, "deschise": 0, "inchise": 0, "invatare": 0, "pnl_inchise": 0.0, "ids": set(), "total_mod": 0}
+    pn = []
+    try:
+        rows = store.query("SELECT id, entry_ts, exit_ts, pnl, why FROM trades WHERE mode=?", (mod,))
+    except Exception as e:
+        return {"eroare": str(e)[:200]}
+    for tid, ets, xts, pnl, why in rows:
+        if ets is None or int(ets) > now_ms:
+            continue
+        db["total_mod"] += 1
+        deschisa = xts is None or int(xts) > now_ms
+        if not (int(ets) >= t0 or deschisa or int(xts) >= t0):
+            continue
+        db["n"] += 1
+        db["ids"].add(int(tid))
+        db["invatare"] += str(why or "").startswith(INVATARE)
+        if deschisa:
+            db["deschise"] += 1
+        else:
+            db["inchise"] += 1
+            pn.append(float(pnl or 0.0))
+    db["pnl_inchise"] = round(math.fsum(pn), 2)
+    azi = [r for r in randuri if not r.get("vechi")]
+    api = {"n": len(azi), "ids": {int(r["id"]) for r in azi}, "deschise": sum(bool(r["deschisa"]) for r in azi),
+           "inchise": sum(not r["deschisa"] for r in azi), "invatare": sum(bool(r["invatare"]) for r in azi),
+           "pnl_inchise": round(math.fsum(float(r["pnl"] or 0.0) for r in azi if not r["deschisa"]), 2)}
+    lipsa = sorted(db["ids"] - api["ids"])
+    in_plus = sorted(api["ids"] - db["ids"])
+    ver = [("n", "Tranzacții în fereastră"), ("deschise", "Deschise"), ("inchise", "Închise"),
+           ("invatare", "„Învățare”"), ("pnl_inchise", "P&L închise (USD)")]
+    rez = [{"cifra": k, "nume": nm, "db": db[k], "api": api[k],
+            "egal": (abs(db[k] - api[k]) <= 0.01) if k == "pnl_inchise" else db[k] == api[k]} for k, nm in ver]
+    rez.append({"cifra": "ids", "nume": "Aceleași tranzacții (id)", "db": len(db["ids"]), "api": len(api["ids"]),
+                "egal": not lipsa and not in_plus})
+    return {"regula": f"intrată după {ore} h în urmă, deschisă acum sau ieșită în fereastră; fără limită de rânduri",
+            "ore": ore, "acum": now_ms, "total_mod": db["total_mod"], "verificari": rez,
+            "n_ok": sum(x["egal"] for x in rez), "n": len(rez), "ok": all(x["egal"] for x in rez),
+            "lipsa_din_api": lipsa[:20], "in_plus_in_api": in_plus[:20]}
 
 
 def _marime(store, mod: str, now_ms: int, setari: dict, out: dict):

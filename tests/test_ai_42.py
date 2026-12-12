@@ -49,10 +49,10 @@ def test_proba_in_runde():
     rez = {r["backend"]: r for r in nb.proba(net, Z, y, backenduri=["numpy", "numpy_bucati", "einsum"], loturi=3)}
     for b in ("numpy", "numpy_bucati", "einsum"):
         r = rez[b]
-        assert len(r["ms_runde"]) == nb.RUNDE == 3, r
+        assert len(r["ms_runde"]) == nb.RUNDE and nb.RUNDE >= 3, r      # rularea 46: 7 runde scurte (era 3)
         assert abs(r["ms_lot"] - float(np.median(r["ms_runde"]))) < 1e-3, r
         assert r["trecut"] == 1 and r["abatere"] <= nb.TOL_F64, r
-    print("  ✔ proba: 3 runde intercalate pe backend, timpul = mediana, toleranța verificată")
+    print(f"  ✔ proba: {nb.RUNDE} runde intercalate pe backend, timpul = mediana, toleranța verificată")
 
 
 def test_o_runda_zgomotoasa_nu_muta_backendul():
