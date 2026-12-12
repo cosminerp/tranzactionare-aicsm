@@ -121,7 +121,7 @@ def evalueaza(sens: int, q0: float, pret: float, r_scen: np.ndarray, cost_lat: f
 
 
 def decide(ev: dict, *, protejata_net: bool, pe_pierdere: bool, dovada_noua: bool, date_valide: bool,
-           invalidare: bool = False, plafon_ok: bool = True) -> tuple[str, str]:
+           invalidare: bool = False, plafon_ok: bool = True, ultima_reducere_pb: float | None = None) -> tuple[str, str]:
     """O singură acțiune pe reevaluare, apoi recalcul pe noua stare (un pas confirmat)."""
     if invalidare:
         return "inchide", "ipoteza infirmată (semnal opus puternic, cu consens): ieșire imediată, fără a aștepta a doua confirmare"
@@ -131,6 +131,12 @@ def decide(ev: dict, *, protejata_net: bool, pe_pierdere: bool, dovada_noua: boo
     if cv["limita_sup_pb"] < -PRAG_INCHIDERE_PB:
         return "inchide", f"continuarea valorează clar mai puțin decât lichidarea ({cv['medie_pb']:+.1f} pb așteptat, chiar și limita superioară sub −{PRAG_INCHIDERE_PB:.0f} pb)"
     if cv["medie_pb"] < -PRAG_REDUCERE_PB:
+        # incertitudinea contează și la reducere: media sub prag, dar limita superioară nu e sub zero → zona de inacțiune
+        if cv["limita_sup_pb"] >= 0:
+            return "pastreaza", f"deteriorare ({cv['medie_pb']:+.1f} pb) în limita zgomotului: limita superioară {cv['limita_sup_pb']:+.1f} pb nu e negativă"
+        # histerezis: o nouă reducere a aceleiași poziții cere o deteriorare suplimentară de cel puțin pragul de reducere
+        if ultima_reducere_pb is not None and cv["medie_pb"] > ultima_reducere_pb - PRAG_REDUCERE_PB:
+            return "pastreaza", f"deja redusă la {ultima_reducere_pb:+.1f} pb; acum {cv['medie_pb']:+.1f} pb, fără deteriorare nouă peste prag"
         return "reduce", f"continuarea s-a deteriorat ({cv['medie_pb']:+.1f} pb așteptat), dar fără dovadă de invalidare: reducere parțială"
     if ev["mareste"]["limita_inf"] > PRAG_MARIRE_USD:
         if pe_pierdere:

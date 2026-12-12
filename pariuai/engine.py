@@ -716,7 +716,8 @@ class Engine:
             valide = bool(t.get("bid") and t.get("ask")) or bool(t.get("cotatie_bilaterala"))
             plafon_ok = self._max_adaugare(sym, px) >= ev.get("pasi", {}).get("mareste", 0) if ev.get("valid") else False
             act, motiv = rm.decide(ev, protejata_net=protejata, pe_pierdere=sens * (px - p["entry"]) < 0, dovada_noua=noua,
-                                   date_valide=valide, plafon_ok=plafon_ok and not out["peste_plafon"])
+                                   date_valide=valide, plafon_ok=plafon_ok and not out["peste_plafon"],
+                                   ultima_reducere_pb=p.get("reducere_pb"))
             q0 = float(p["size"])
             tinta = {"pastreaza": q0, "mareste": q0 + ev.get("pasi", {}).get("mareste", 0.0), "reduce": q0 - ev.get("pasi", {}).get("reduce", 0.0),
                      "inchide": 0.0}[act]
@@ -725,6 +726,8 @@ class Engine:
                 rez = self.planifica_pozitie(sym, tinta, int(p.get("ver", 0)), f"{act}:{dovada}")
                 if act == "mareste" and rez.get("executat") == "marit" and sym in b.positions:
                     b.positions[sym]["dovada_marire"] = dovada
+                if act == "reduce" and rez.get("executat") == "redus" and sym in b.positions:
+                    b.positions[sym]["reducere_pb"] = ev["continuare_vs_lichidare"]["medie_pb"]
             with self.store._lock:
                 rm.inregistreaza(self.store.conn, p.get("trade_id"), sym, p.get("ver"), dovada, act, q0, tinta, px,
                                  {k: ev.get(k) for k in ("valid", "U", "mareste", "reduce", "inchide")}, motiv + (f" | {rez}" if rez else ""))

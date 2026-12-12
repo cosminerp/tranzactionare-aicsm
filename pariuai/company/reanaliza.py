@@ -29,7 +29,7 @@ import json
 import math
 import time
 
-VERSIUNE = "reanaliza-1"
+VERSIUNE = "reanaliza-2"   # 2: semnul împărțirii la short (intrare_intarziata_1h) + versiunea intră în revizie
 FEE = 0.0005
 SLIP = 0.0003
 LATENTA_MIN = 1                 # ieșirea se execută la cotația minutului următor semnalului
@@ -69,7 +69,7 @@ def _t(con, n):
 def revizie(con, tid, mod="simulare") -> str:
     r = con.execute("SELECT COUNT(*), COALESCE(SUM(suma_usd), 0), COALESCE(MAX(rowid), 0) FROM jurnal_contabil WHERE mod = ? AND trade_id = ?",
                     (mod, int(tid))).fetchone()
-    return hashlib.sha1(f"{r[0]}|{round(r[1], 6)}|{r[2]}".encode()).hexdigest()[:12]
+    return hashlib.sha1(f"{VERSIUNE}|{r[0]}|{round(r[1], 6)}|{r[2]}".encode()).hexdigest()[:12]
 
 
 # ---------------------------------------------------------------- traseul netului realizabil
@@ -153,8 +153,9 @@ def alternative(con, T: dict, tr: dict) -> dict:
         later = [(ts, n) for ts, n in P if ts >= t_int]
         if later and mid_out:
             # intrarea cu o oră mai târziu, aceeași ieșire: prețul executabil de atunci, aceleași costuri
-            px_l = e + (later[0][1] - P[0][1]) / max(1e-12, sens * q) if q else None
-            if px_l:
+            # netul pe traseu variază cu sens·q·Δpreț → Δpreț = Δnet / (sens·q); împărțirea păstrează semnul (bug v1: max(1e-12, ·) la short)
+            px_l = e + (later[0][1] - P[0][1]) / (sens * q) if q and abs(q) > 1e-12 else None
+            if px_l and 0.5 * e < px_l < 1.5 * e:
                 out["intrare_intarziata_1h"] = round(sens * q * (T["iesire"] - px_l) - px_l * q * FEE - T["iesire"] * q * FEE
                                                      + T["finantare"] * 0.8, 6)
         for nume, (k, r) in REGULI_PROTECTIE.items():

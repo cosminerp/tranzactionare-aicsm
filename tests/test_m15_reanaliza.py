@@ -38,6 +38,14 @@ ok(ra.protectie(Pc, 2.0, 0.5, 0.40)[0] - 5.0 == -4.20, "câștigul mare tăiat: 
 Pf = [(1, 0.1), (2, 0.2), (3, 0.3), (4, 5.0)]
 ok(ra.protectie(Pf, 2.0, 0.5, 0.40) is None, "un maxim cunoscut numai ulterior nu poate declanșa ieșirea")
 
+# 1b) short: intrarea cu o oră mai târziu păstrează semnul (stația 12.12, v1: +9e14 USD din max(1e-12, sens·q))
+_c = sqlite3.connect(":memory:")
+Ts = {"sens": -1, "unitati": 10.0, "intrare": 100.0, "iesire": 98.0, "net": 15.0, "risc_usd": 20.0, "ts_intrare": 0,
+      "comision_intrare": -0.5, "comision_iesire": -0.49, "finantare": 0.0, "trade_id": 1, "simbol": "X/USD:USD"}
+_a = ra.alternative(_c, Ts, {"puncte": [(0, 0.0), (ra.H, 10.0), (2 * ra.H, 15.0)], "jumatate_spread": 0.0005})
+ok(abs(_a["intrare_intarziata_1h"] - (10.0 - (99.0 + 98.0) * 10 * ra.FEE)) < 1e-6,
+   f"short: intrare la 99 după o oră → +10 brut minus comisioane ({_a['intrare_intarziata_1h']})")
+
 # 2) baza: tranzacții cu registru, execuții și lumânări de 1 minut
 con = sqlite3.connect(":memory:")
 con.executescript(SCHEMA)

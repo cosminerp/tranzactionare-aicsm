@@ -71,6 +71,18 @@ ok(a == "pastreaza", "oscilații mici: păstrează, zero ordine")
 # 7) date absente -> nicio mărire
 ok(rm.decide(ev(1, 0.03), protejata_net=True, pe_pierdere=False, dovada_noua=True, date_valide=False)[0] == "pastreaza", "date nevalide: zero măriri")
 ok(not rm.evalueaza(1, 10, 100, np.array([]), CL)["valid"], "fără scenarii: evaluare nevalidă")
+# 5b) zgomot și histerezis la reducere (stația 12.12: NVDAX înjumătățit la fiecare bară pe −5,5 / −6,6 pb)
+zg = {"valid": True, "continuare_vs_lichidare": {"medie_pb": -6.6, "limita_sup_pb": 4.0}, "mareste": {"limita_inf": -1, "delta_u": -1}}
+ok(rm.decide(zg, protejata_net=True, pe_pierdere=False, dovada_noua=True, date_valide=True)[0] == "pastreaza",
+   "deteriorare în limita zgomotului (limita superioară ≥ 0): nicio reducere")
+cl = {"valid": True, "continuare_vs_lichidare": {"medie_pb": -8.0, "limita_sup_pb": -1.0}, "mareste": {"limita_inf": -1, "delta_u": -1}}
+ok(rm.decide(cl, protejata_net=True, pe_pierdere=False, dovada_noua=True, date_valide=True)[0] == "reduce", "deteriorare clară: reducere")
+ok(rm.decide(cl, protejata_net=True, pe_pierdere=False, dovada_noua=True, date_valide=True, ultima_reducere_pb=-6.6)[0] == "pastreaza",
+   "a doua reducere fără deteriorare nouă peste prag: păstrează")
+cl2 = {"valid": True, "continuare_vs_lichidare": {"medie_pb": -12.5, "limita_sup_pb": -3.0}, "mareste": {"limita_inf": -1, "delta_u": -1}}
+ok(rm.decide(cl2, protejata_net=True, pe_pierdere=False, dovada_noua=True, date_valide=True, ultima_reducere_pb=-6.6)[0] == "reduce",
+   "deteriorare nouă peste prag: a doua reducere permisă")
+
 # 8) atribuirea separată a intervenției: −8 (poziție pe plus, reducere păguboasă) și +7 (poziție pe minus, reducere utilă)
 ok(rm.efect_ajustare(1, -4, 102, 104, CL) == -8, "poziție profitabilă: reducerea a costat 8 USD")
 ok(rm.efect_ajustare(1, -7, 99, 98, CL) == 7, "poziție pe minus: reducerea a salvat 7 USD (tranzacția rămâne pe minus)")
