@@ -1232,7 +1232,7 @@ class Engine:
                     "pozitii": {"aplicatie": len(b.positions), "din_care_invatare": inv, "normale": len(b.positions) - inv,
                                 "externe": len(self.external), "acoperiri": len(getattr(b, "hedges", {}) or {}),
                                 "populatie_risk_size": sum(1 for k in book if not str(k).startswith("acoperire:")),
-                                "plafon": int(self.s.get("max_pozitii", 0)),
+                                "plafon": 100 if self._profil_m15() else int(self.s.get("max_pozitii", 0)),  # M15: plafonul coordonatorului
                                 "nota": "risk.size numără pozițiile aplicației ȘI pe cele externe (fără acoperiri); cardul vechi numără numai aplicația"},
                     "risc": {"folosit_usd": None if risc is None else round(risc, 2), "buget_zi_usd": None if buget is None else round(buget, 2)},
                     "kronos": {"semnale": None if ks is None else len(ks), "proaspete": km.get("proaspete"), "expirate": km.get("expirate"),
