@@ -46,3 +46,30 @@ def net_oglinda(sens: int, unitati: float, intrare: float, iesire: float, taxa: 
     ci, ce = -abs(intrare * unitati) * taxa, -abs(iesire * unitati) * taxa
     return {"brut": brut, "comision_intrare": ci, "comision_iesire": ce, "finantare": finantare_usd,
             "net_complet": brut + ci + ce + finantare_usd}
+
+
+# ---------------------------------------------------------------- mandatul 15 §5.1: eticheta de profit
+OBLIGATORII = ("comision_intrare", "pnl_realizat", "comision_iesire")
+VERSIUNE_ETICHETA = "net-complet-2"
+
+
+def net_tranzactie(con, trade_id: int, mod: str = "simulare") -> dict:
+    """Netul complet al unei tranzacții închise, în precizie contabilă (Decimal pe sumele din registru), cu verificarea
+    integrității: lipsa unui rând obligatoriu (comision de intrare, realizat, comision de ieșire) = „in_reconciliere”, iar
+    eticheta nu se folosește pentru antrenare. Finanțarea poate lipsi (poziție sub o perioadă de funding) — se raportează.
+    Rotunjirea se face numai la afișare."""
+    from decimal import Decimal
+    rows = con.execute("SELECT tip, suma_usd FROM jurnal_contabil WHERE mod = ? AND trade_id = ? AND tip IN (?,?,?,?)",
+                       (mod, int(trade_id), *TIPURI_TRANZACTIE)).fetchall()
+    s = {k: Decimal(0) for k in TIPURI_TRANZACTIE}
+    n = {k: 0 for k in TIPURI_TRANZACTIE}
+    for tip, v in rows:
+        s[tip] += Decimal(str(v))
+        n[tip] += 1
+    lipsa = [k for k in OBLIGATORII if n[k] == 0]
+    net = s["pnl_realizat"] + s["comision_intrare"] + s["comision_iesire"] + s["finantare"]
+    stare = "in_reconciliere" if lipsa else "complet"
+    return {"trade_id": int(trade_id), "brut": s["pnl_realizat"], "comision_intrare": s["comision_intrare"],
+            "comision_iesire": s["comision_iesire"], "finantare": s["finantare"], "net": net, "stare": stare, "lipsa": lipsa,
+            "eticheta": None if lipsa else ("profit" if net > 0 else "zero" if net == 0 else "pierdere"),
+            "versiune": VERSIUNE_ETICHETA}

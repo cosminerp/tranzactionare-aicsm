@@ -1,0 +1,366 @@
+"""Mandatul 15 §3–§4: coordonatorul unic al portofoliului simulat (minimum 10, țintă 100, plafon 100 de poziții).
+
+Activ NUMAI în simularea locală cu brokerul fictiv (`Engine._profil_m15`); în orice alt mod nu e apelat deloc. Nu schimbă
+limitele proprietarului (riscul pe tranzacție, stopul zilnic, stopul total, levierul global, capitalul): lucrează în
+interiorul lor, cu un buget propriu de risc simultan (inițial 1,2% din capital, configurabil).
+
+Ordinea, la fiecare apel (bară nouă, ieșire pe stop sau la timp, pornire / reconciliere):
+ 1. opririle globale și ieșirile de protecție au rulat deja (motorul le face înainte); după o oprire globală nu se completează;
+ 2. se numără numai pozițiile PRINCIPALE executate (acoperirile, adăugările, ordinele în așteptare și laboratorul nu ocupă locuri);
+    intențiile rezervate și neconfirmate consumă capacitate și risc până la reconciliere;
+ 3. lista COMPLETĂ a oportunităților admisibile (cotație bilaterală proaspătă, spread < 1%, volum ≥ 250k USD, fără predicția
+    oprită deja pe stop), câte o rută pe activ economic (XBT/BTC, XDG/DOGE normalizate), clasată după E_net pe latura mai bună,
+    cu penalizarea riscului comun recalculată după fiecare selecție; fără trunchiere la primele cinci;
+ 4. sub 10: cele mai bune decizii fezabile în același ciclu — cu estimări negative, lotul minim viabil din bugetul de explorare,
+    eticheta „învățare impusă”; între 10 și 100: toate locurile fezabile, avantajul net întâi, apoi explorare diversificată;
+ 5. se oprește la 100 sau la epuizarea resurselor / listei; deficitul, refuzurile pe regulă și următorul eveniment se scriu intern
+    (7 piețe fezabile → 7/100, deficit 3); nimic nu se inventează;
+ 6. fiecare ordin se revalidează înainte de execuție; nicio rotație artificială (o poziție nu se închide ca să facă loc);
+ 7. o singură cale de scriere în broker (`PaperBroker.open`, care refuză suprascrierea) și o intenție cu cheie unică de
+    idempotență (simbol : bara : latura) scrisă ÎNAINTE de execuție, confirmată după; la repornire intențiile rămase se reconciliază.
+
+Dimensionarea (§4): risc_alocat / (distanța stopului + costul dus-întors + rezerva de salt + finanțarea adversă), fiecare cost o
+singură dată; plafonată de noționalul disponibil (levierul global), plafonul pe poziție, lichiditate și minimul de 10 USD;
+rotunjită în JOS la pasul cantității, apoi riscul recalculat. Riscul planificat nu garantează pierderea maximă (saltul)."""
+from __future__ import annotations
+
+import json
+import math
+import time
+
+import numpy as np
+import pandas as pd
+
+VERSIUNE = "m15-portofoliu-1"
+MINIM, TINTA, PLAFON = 10, 100, 100
+BUGET_PCT = 1.2                # % din capital: riscul simultan al acestui portofoliu (ipoteză inițială configurabilă)
+EXPLORARE_FRACTIE = 0.40       # din bugetul portofoliului, pentru loturile de explorare
+GRUP_FRACTIE = 0.25            # un grup corelat (> 0,7, aceeași latură): cel mult 25% din bugetul portofoliului
+NOTIONAL_MIN = 10.0
+SPREAD_MAX, VOL_MIN = 0.01, 250_000.0
+COT_MAX_S = 180                # cotația mai veche decât atât: piața nu e executabilă acum
+FEE, SLIP = 0.0005, 0.0003
+REZERVA_SALT = 0.002           # 0,2% din noțional: rezerva pentru execuția stopului după un salt
+LICHIDITATE_FRACTIE = 0.001    # noționalul ≤ 0,1% din volumul pe 24 h
+ETICHETA = "[învățare] [portofoliu]"
+NORMALIZARE = {"XBT": "BTC", "XDG": "DOGE"}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS m15_intentii (cheie TEXT PRIMARY KEY, ts INTEGER, simbol TEXT, bara_ts INTEGER, sens INTEGER, cantitate REAL,
+  risc_usd REAL, notional REAL, tip TEXT, stare TEXT, trade_id INTEGER, motiv TEXT, versiune TEXT);
+CREATE TABLE IF NOT EXISTS m15_stare (ts INTEGER PRIMARY KEY, motiv TEXT, deschise INTEGER, tinta INTEGER, deficit INTEGER, fezabile INTEGER,
+  deschise_acum INTEGER, refuzuri TEXT, buget TEXT, urmatorul_eveniment TEXT);
+CREATE TABLE IF NOT EXISTS m15_excluse (simbol TEXT, bara_ts INTEGER, motiv TEXT, ts INTEGER, PRIMARY KEY (simbol, bara_ts)) WITHOUT ROWID;
+"""
+
+
+def migreaza(con):
+    con.executescript(SCHEMA)
+
+
+def activ_economic(symbol: str) -> str:
+    b = str(symbol).split("/")[0].upper()
+    for p in ("PF_", "PI_", "FI_"):
+        b = b.replace(p, "")
+    return NORMALIZARE.get(b, b)
+
+
+def dimensioneaza(risc: float, pret: float, stop_frac: float, cost_rt: float, salt: float = 0.0, fin_adversa: float = 0.0,
+                  pas: float = 0.0001, cant_min: float = 0.0, notional_max: float = math.inf, contract: float = 1.0) -> dict | None:
+    """N_risc = risc / (stop + cost dus-întors + salt + finanțare adversă), toate fracții din noțional, fiecare o singură dată.
+    Plafonat la `notional_max`, rotunjit în jos la `pas`, riscul recalculat. None dacă sub minimul produsului sau sub 10 USD."""
+    if not (risc > 0 and pret > 0 and stop_frac > 0):
+        return None
+    f = stop_frac + max(cost_rt, 0) + max(salt, 0) + max(fin_adversa, 0)
+    notional = min(risc / f, notional_max)
+    q = notional / (pret * contract)
+    if pas and pas > 0:
+        q = math.floor(q / pas + 1e-9) * pas
+        q = round(q, max(0, -int(math.floor(math.log10(pas)))) + 2)
+    notional = q * pret * contract
+    if q <= 0 or q < cant_min or notional < NOTIONAL_MIN - 1e-9:
+        return None
+    return {"cantitate": q, "notional": notional, "risc": notional * f, "fractie": f}
+
+
+def risc_minim_viabil(pret, stop_frac, cost_rt, salt, fin, pas, cant_min, contract=1.0) -> float:
+    q = max(cant_min, math.ceil((NOTIONAL_MIN / (pret * contract)) / pas - 1e-9) * pas if pas else NOTIONAL_MIN / (pret * contract))
+    return q * pret * contract * (stop_frac + cost_rt + salt + fin)
+
+
+class Coordonator:
+    def __init__(self, engine):
+        self.e = engine
+        with engine.store._lock:
+            migreaza(engine.store.conn)
+            engine.store.conn.commit()
+        self._ultim = 0.0
+
+    # ---------------------------------------------------------------- bugete
+    def _carte(self):
+        b = self.e.broker
+        return {**self.e.external, **self.e._hedge_book(), **b.positions}
+
+    def buget(self, gate) -> dict:
+        s = self.e.s
+        b = self.e.broker
+        eq = float(gate.equity)
+        carte = self._carte()
+        risc_tot = float(sum(float(p.get("risk_usd") or 0) for p in carte.values()))
+        risc_port = float(sum(float(p.get("risk_usd") or 0) for p in b.positions.values() if str(p.get("why") or "").startswith(ETICHETA)))
+        rezervat = self._rezervat()
+        loc_zi = eq - gate.day_start * (1 - float(s["stop_zilnic_pct"]) / 100.0) - risc_tot - rezervat
+        loc_total = eq - gate.peak * (1 - float(s["stop_total_pct"]) / 100.0) - risc_tot - rezervat
+        pct = float(s.get("m15_buget_pct", BUGET_PCT))
+        port = eq * pct / 100.0 - risc_port - rezervat
+        ramas = max(0.0, min(port, loc_zi, loc_total))
+        if gate.preventive_scale() < 1:
+            ramas *= gate.preventive_scale()
+        notional_folosit = float(sum(float(p.get("notional") or 0) for p in carte.values()))
+        return {"capital": eq, "buget_portofoliu": eq * pct / 100.0, "ramas": ramas, "risc_portofoliu": risc_port, "rezervat": rezervat,
+                "loc_zi": loc_zi, "loc_total": loc_total, "notional_disponibil": max(0.0, eq * int(s["levier_global"]) - notional_folosit),
+                "scara_preventiva": gate.preventive_scale()}
+
+    def _rezervat(self) -> float:
+        with self.e.store._lock:
+            r = self.e.store.conn.execute("SELECT COALESCE(SUM(risc_usd), 0) FROM m15_intentii WHERE stare = 'rezervat'").fetchone()
+        return float(r[0] or 0)
+
+    # ---------------------------------------------------------------- reconcilierea intențiilor
+    def reconciliaza(self) -> int:
+        b = self.e.broker
+        n = 0
+        with self.e.store._lock:
+            con = self.e.store.conn
+            for cheie, sym in con.execute("SELECT cheie, simbol FROM m15_intentii WHERE stare = 'rezervat'").fetchall():
+                p = b.positions.get(sym)
+                if p is not None and str(p.get("why") or "").startswith(ETICHETA):
+                    con.execute("UPDATE m15_intentii SET stare = 'executat', trade_id = ? WHERE cheie = ?", (p.get("trade_id"), cheie))
+                else:
+                    con.execute("UPDATE m15_intentii SET stare = 'esuat', motiv = 'reconciliere la repornire: nicio poziție' WHERE cheie = ?", (cheie,))
+                n += 1
+            con.commit()
+        return n
+
+    def exclude_dupa_stop(self, sym: str, p: dict):
+        bt = p.get("bara_ts")
+        if bt is None:
+            return
+        with self.e.store._lock:
+            self.e.store.conn.execute("INSERT OR IGNORE INTO m15_excluse VALUES (?,?,?,?)", (sym, int(bt), "stop atins: aceeași predicție nu reintră",
+                                                                                          int(time.time() * 1000)))
+            self.e.store.conn.commit()
+
+    # ---------------------------------------------------------------- lista admisibilă
+    def candidati(self, decided: pd.DataFrame, refuz: dict) -> pd.DataFrame:
+        e = self.e
+        b = e.broker
+        if decided is None or decided.empty:
+            return pd.DataFrame()
+        d = decided.copy()
+        acum = time.time()
+        with e.store._lock:
+            exc = {(s, int(t)) for s, t in e.store.conn.execute("SELECT simbol, bara_ts FROM m15_excluse").fetchall()}
+            # [§2] catalogul public: o suspendare declarată sau o delistare confirmată scoate piața din intrări imediat
+            susp = set()
+            if e.store.conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'kr_instrumente'").fetchone():
+                susp = {c for (c,) in e.store.conn.execute("SELECT cod FROM kr_instrumente WHERE loc = 'derivatives' AND (statut = 'suspendat' OR delistat = 1)")}
+        ids = {m.get("symbol"): m.get("id") for m in (e.markets or [])}
+        rows = []
+        tinute = {activ_economic(s) for s in b.positions}
+        for r in d.itertuples(index=False):
+            sym = r.symbol
+            t = e.tickers.get(sym) or {}
+
+            def nu(motiv):
+                refuz[motiv] = refuz.get(motiv, 0) + 1
+            if sym in b.positions:
+                nu("poziție existentă"); continue
+            if ids.get(sym) in susp:
+                nu("suspendată sau delistată în catalogul Kraken"); continue
+            if activ_economic(sym) in tinute:
+                nu("același activ economic e deja ținut (o singură rută)"); continue
+            bid, ask = t.get("bid"), t.get("ask")
+            if not (bid and ask and float(ask) >= float(bid) > 0):
+                nu("fără cotație bilaterală (spreadul implicit nu e acceptat)"); continue
+            ts_q = t.get("ts")
+            if ts_q and acum - float(ts_q) > COT_MAX_S:
+                nu("cotație veche"); continue
+            mid = (float(bid) + float(ask)) / 2
+            sp = (float(ask) - float(bid)) / mid
+            if sp >= SPREAD_MAX:
+                nu("spread ≥ 1%"); continue
+            vol = float(t.get("vol24") or 0)               # volumul pe 24 h în USD vine din cotație (în decizii, vol24 e volatilitatea)
+            if vol < VOL_MIN:
+                nu("volum sub 250k USD"); continue
+            bara = int(getattr(r, "ts", 0) or 0)
+            if (sym, bara) in exc:
+                nu("predicția a atins deja stopul"); continue
+            el, es = getattr(r, "e_long_pb", None), getattr(r, "e_short_pb", None)
+            if el is not None and es is not None and np.isfinite(el) and np.isfinite(es):
+                side, enet = (1, float(el)) if el >= es else (-1, float(es))
+            else:
+                sg = float(getattr(r, "semnal", 0) or 0)
+                side, enet = (1 if sg >= 0 else -1), float(getattr(r, "e_net_pb", 0) or 0)
+            rows.append({"symbol": sym, "side": side, "e_net_pb": enet, "spread": sp, "mid": mid, "vol24": vol, "bara_ts": bara,
+                         "atr_pct": float(getattr(r, "atr_pct", 0.01) or 0.01), "activ": activ_economic(sym),
+                         "volatilitate": float(getattr(r, "vol24", 0) or 0) or None,
+                         "incertitudine": 1.0 - min(1.0, abs(float(getattr(r, "semnal", 0) or 0))),
+                         "funding": float(t.get("funding") or 0.0)})
+        if not rows:
+            return pd.DataFrame()
+        c = pd.DataFrame(rows)
+        # o singură rută pe activ economic: cea cu E_net mai bun
+        c = c.sort_values(["e_net_pb", "symbol"], ascending=[False, True]).drop_duplicates("activ", keep="first")
+        return c.reset_index(drop=True)
+
+    # ---------------------------------------------------------------- pasul
+    def ruleaza(self, decided: pd.DataFrame, candles: pd.DataFrame, gate, maxlev: dict, motiv: str = "bara") -> dict:
+        from .risk import corelatii_pentru_dimensionare, simbol_carte, stop_distance
+        e, s, b = self.e, self.e.s, self.e.broker
+        if not e._profil_m15():
+            return {"oprit": "profilul nou rulează numai în simulare locală"}
+        if e.state.get("oprit_total") or e.state.get("pauza_pana_la") or not s.get("pornit"):
+            return {"oprit": "oprire globală / pauză / robot oprit: completarea e blocată"}
+        self.reconciliaza()
+        refuz: dict = {}
+        principale = len(b.positions)
+        bug = self.buget(gate)
+        locuri = max(0, PLAFON - principale)
+        c = self.candidati(decided, refuz)
+        fezabile = len(c)
+        deschise_acum, deschise_det = 0, []
+        if locuri > 0 and fezabile:
+            carte = self._carte()
+            corr = corelatii_pentru_dimensionare(candles, list(c["symbol"]), carte)
+            ramas = bug["ramas"]
+            notional_disp = bug["notional_disponibil"]
+            de_umplut = min(locuri, fezabile)
+            baza = bug["buget_portofoliu"] / TINTA                      # costul minim de risc al unui loc
+            explorare = bug["buget_portofoliu"] * EXPLORARE_FRACTIE - sum(
+                float(p.get("risk_usd") or 0) for p in b.positions.values() if "[explorare]" in str(p.get("why") or "") or
+                "învățare impusă" in str(p.get("why") or ""))
+            grupuri: dict = {}
+            for sym2, p2 in carte.items():
+                grupuri.setdefault((simbol_carte(sym2), int(np.sign(p2.get("side", 0)))), float(p2.get("risk_usd") or 0))
+            avantaj = c[c["e_net_pb"] > 0]
+            surplus_total = max(0.0, ramas - baza * de_umplut)
+            scor_total = float(avantaj["e_net_pb"].sum()) or 1.0
+            alese = []
+            for r in c.itertuples(index=False):
+                if len(alese) >= de_umplut:
+                    break
+                tip = "avantaj" if r.e_net_pb > 0 else ("învățare impusă" if principale + len(alese) < MINIM else "explorare")
+                sd = stop_distance(r.atr_pct, r.volatilitate, int(s.get("orizont_bare", 6)), s.get("stop_mult", 1.0))
+                cost_rt = 2 * (FEE + SLIP) + r.spread
+                fin = max(0.0, r.side * r.funding) * int(s.get("orizont_bare", 6))   # finanțarea plătită pe orizont, dacă e adversă
+                m = next((x for x in (e.markets or []) if x.get("symbol") == r.symbol), {})
+                pas = float(m.get("pas_cantitate") or 0.0001)
+                cmin = float(m.get("min_cantitate") or 0.0)
+                contract = float(m.get("contract") or 1.0)
+                lev = int(min(int(s.get("levier_global", 1)), int(m.get("max_levier") or 1) if m.get("levier_cunoscut") else 1))
+                rmin = risc_minim_viabil(r.mid, sd, cost_rt, REZERVA_SALT, fin, pas, cmin, contract)
+                risc = baza if tip != "avantaj" else baza + surplus_total * float(r.e_net_pb) / scor_total
+                if tip == "învățare impusă":
+                    risc = rmin                       # sub minimul de 10 poziții, cu estimare negativă: lotul minim viabil
+                if tip != "avantaj":
+                    if explorare < rmin and principale + len(alese) >= MINIM:
+                        refuz["bugetul de explorare e consumat"] = refuz.get("bugetul de explorare e consumat", 0) + 1
+                        continue
+                    risc = max(rmin, min(risc, explorare))
+                risc = min(risc, ramas)
+                if risc < rmin:
+                    refuz["bugetul de risc al portofoliului nu acoperă lotul minim"] = refuz.get("bugetul de risc al portofoliului nu acoperă lotul minim", 0) + 1
+                    continue
+                # grupul corelat (pe toată selecția): corelație > 0,7 pe aceeași latură; istoric insuficient = același grup (conservator)
+                g_risc = 0.0
+                for (k2, sd2), rr in grupuri.items():
+                    cc = None
+                    if not corr.empty and r.symbol in corr.columns and k2 in corr.columns:
+                        cc = corr.loc[r.symbol, k2]
+                    if cc is None or not np.isfinite(cc):
+                        if sd2 == r.side:
+                            g_risc += rr * 0.5            # necunoscut: pe jumătate în grup (conservator, fără a bloca tot universul)
+                    elif (cc > 0.7 and sd2 == r.side) or (cc < -0.7 and sd2 != r.side):
+                        g_risc += rr
+                if g_risc + risc > bug["buget_portofoliu"] * GRUP_FRACTIE:
+                    refuz["grup corelat plin"] = refuz.get("grup corelat plin", 0) + 1
+                    continue
+                cap = min(notional_disp, gate.equity * lev * 0.35, max(NOTIONAL_MIN, r.vol24 * LICHIDITATE_FRACTIE))
+                dz = dimensioneaza(risc, r.mid, sd, cost_rt, REZERVA_SALT, fin, pas, cmin, cap, contract)
+                if dz is None:
+                    refuz["sub lotul minim / 10 USD după plafoane"] = refuz.get("sub lotul minim / 10 USD după plafoane", 0) + 1
+                    continue
+                ok = self._executa(r, dz, sd, lev, tip, motiv)
+                if not ok:
+                    refuz["ordin căzut la revalidare"] = refuz.get("ordin căzut la revalidare", 0) + 1
+                    continue
+                alese.append(r.symbol)
+                deschise_det.append({"simbol": r.symbol, "sens": r.side, "tip": tip, "risc": round(dz["risc"], 4), "notional": round(dz["notional"], 2)})
+                ramas -= dz["risc"]
+                notional_disp -= dz["notional"]
+                if tip != "avantaj":
+                    explorare -= dz["risc"]
+                grupuri[(r.symbol, r.side)] = dz["risc"]
+            deschise_acum = len(alese)
+        principale = len(b.positions)
+        deficit = max(0, TINTA - principale)
+        urm = "la următoarea bară sau la următoarea ieșire" if deficit else "—"
+        stare = {"versiune": VERSIUNE, "deschise": principale, "tinta": TINTA, "minim": MINIM, "deficit": deficit, "fezabile": fezabile,
+                 "deschise_acum": deschise_acum, "refuzuri": refuz, "buget": {k: round(v, 2) if isinstance(v, float) else v for k, v in bug.items()},
+                 "urmatorul_eveniment": urm, "afisaj": f"{principale}/{TINTA}", "noi": deschise_det}
+        with e.store._lock:
+            e.store.conn.execute("INSERT OR REPLACE INTO m15_stare VALUES (?,?,?,?,?,?,?,?,?,?)",
+                                 (int(time.time() * 1000), motiv, principale, TINTA, deficit, fezabile, deschise_acum,
+                                  json.dumps(refuz, ensure_ascii=False), json.dumps(stare["buget"]), urm))
+            e.store.conn.commit()
+        return stare
+
+    def _executa(self, r, dz, sd, lev, tip, motiv) -> bool:
+        """Revalidare + intenție idempotentă + o singură cale de scriere în broker."""
+        e, b = self.e, self.e.broker
+        sym, side = r.symbol, int(r.side)
+        t = e.tickers.get(sym) or {}
+        if sym in b.positions or not (t.get("bid") and t.get("ask")):
+            return False
+        if t.get("ts") and time.time() - float(t["ts"]) > COT_MAX_S:
+            return False
+        cheie = f"{sym}:{int(r.bara_ts)}:{side}"
+        with e.store._lock:
+            cur = e.store.conn.execute("INSERT OR IGNORE INTO m15_intentii VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                       (cheie, int(time.time() * 1000), sym, int(r.bara_ts), side, dz["cantitate"], dz["risc"], dz["notional"],
+                                        tip, "rezervat", None, motiv, VERSIUNE))
+            e.store.conn.commit()
+        if cur.rowcount == 0:
+            return False                                   # aceeași intenție a fost deja trimisă (eveniment dublu / repornire)
+        px = float(t.get("mid") or (float(t["bid"]) + float(t["ask"])) / 2)
+        stop = px * (1 - side * sd)
+        why = (f"{ETICHETA} [{tip}] {'LONG (crește)' if side > 0 else 'SHORT (scade)'}: E_net {r.e_net_pb:+.1f} pb, spread "
+               f"{r.spread * 1e4:.1f} pb, risc {dz['risc']:.2f} USD ({dz['fractie'] * 100:.2f}% din noțional până la stop, cu costuri), "
+               f"loc din {TINTA} | ieșire la stop sau după {int(e.s.get('orizont_bare', 6))} h")
+        okk = False
+        try:
+            okk = b.open(sym, side, dz["cantitate"], px, stop, lev, why, dz["risc"], extra={"bara_ts": int(r.bara_ts)},
+                         spread=r.spread)
+        except Exception as ex:  # noqa: BLE001
+            why = f"eroare: {ex}"
+        with e.store._lock:
+            e.store.conn.execute("UPDATE m15_intentii SET stare = ?, trade_id = ? WHERE cheie = ?",
+                                 ("executat" if okk else "esuat", b.positions.get(sym, {}).get("trade_id") if okk else None, cheie))
+            e.store.conn.commit()
+        if okk:
+            e._agent_executie(sym, side, dz["cantitate"], {"vol24": r.vol24, "atr_pct": r.atr_pct}, r.e_net_pb, "portofoliu", "executat",
+                              why, trade_id=b.positions.get(sym, {}).get("trade_id"))
+        return okk
+
+
+def raport(con) -> dict:
+    migreaza(con)
+    r = con.execute("SELECT ts, motiv, deschise, tinta, deficit, fezabile, deschise_acum, refuzuri, buget, urmatorul_eveniment FROM m15_stare "
+                    "ORDER BY ts DESC LIMIT 1").fetchone()
+    if not r:
+        return {"versiune": VERSIUNE, "stare": "încă nicio rulare"}
+    return {"versiune": VERSIUNE, "ts": r[0], "motiv": r[1], "deschise": r[2], "tinta": r[3], "deficit": r[4], "fezabile": r[5],
+            "deschise_acum": r[6], "refuzuri": json.loads(r[7] or "{}"), "buget": json.loads(r[8] or "{}"), "urmatorul_eveniment": r[9],
+            "afisaj": f"{r[2]}/{r[3]}",
+            "intentii": dict(con.execute("SELECT stare, COUNT(*) FROM m15_intentii GROUP BY stare").fetchall())}

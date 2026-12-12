@@ -293,31 +293,82 @@ def conturi(con, jos: int, sus: int, mod="simulare") -> dict:
 
 
 # ---------------------------------------------------------------- moneda: aceleași intrări, direcție aleatoare
+def preturi_executabile(con, ids, mod="simulare") -> pd.DataFrame:
+    """[M15 §7] Pentru fiecare tranzacție: unitățile, mijlocul cotației la intrare și la ieșire și costul de execuție pe o
+    latură (jumătate de spread + alunecare), din tabelul `executii`. Fără mijloc înregistrat: reconstituit din prețul de
+    execuție și spread. Din ele se reconstruiește ORICE sens din bid / ask: costul se plătește în ambele sensuri."""
+    rows = []
+    if not ids or not _t(con, "executii"):
+        return pd.DataFrame(rows)
+    q = ",".join("?" * len(ids))
+    E = pd.read_sql(f"SELECT trade_id, faza, sens, cantitate, mijloc, pret_executie, spread FROM executii WHERE mod = ? AND trade_id IN ({q}) "
+                    "AND faza IN ('intrare', 'adaugare', 'iesire')", con, params=[mod] + list(ids))
+    for tid, g in E.groupby("trade_id"):
+        ii, oo = g[g["faza"].isin(["intrare", "adaugare"])], g[g["faza"] == "iesire"]
+        if ii.empty or oo.empty:
+            continue
+
+        def mid(r):
+            sp = float(r["spread"] or 0) / 2 + 0.0003
+            if r["mijloc"] == r["mijloc"] and r["mijloc"]:
+                return float(r["mijloc"]), sp
+            return float(r["pret_executie"]) / (1 + float(r["sens"]) * sp), sp
+        mi = [mid(r) for _, r in ii.iterrows()]
+        qn = ii["cantitate"].astype(float).to_numpy()
+        m_in = float(sum(m * x for (m, _), x in zip(mi, qn)) / qn.sum())
+        c_in = float(sum(c * x for (_, c), x in zip(mi, qn)) / qn.sum())
+        m_out, c_out = mid(oo.iloc[0])
+        rows.append({"trade_id": int(tid), "unitati": float(qn.sum()), "mid_in": m_in, "mid_out": m_out, "c_in": c_in, "c_out": c_out})
+    return pd.DataFrame(rows)
+
+
+def net_sens(s, q, mid_in, mid_out, c_in, c_out, fee=FEE, fin_long=0.0):
+    """Netul unui sens s (+1 / −1) reconstruit din prețuri executabile: intrare la ask (s>0) / bid (s<0), ieșire invers, comisioane
+    pe noționalul executat, finanțarea în semnul sensului. La bid 99, ask 101 neschimbate și comisioane 0,10: −2,10 în ambele sensuri."""
+    pi = mid_in * (1 + s * c_in)
+    po = mid_out * (1 - s * c_out)
+    return s * q * (po - pi) - q * pi * fee - q * po * fee + s * fin_long
+
+
 def moneda(con, jos: int, sus: int, mod="simulare", seminte: int = SEMINTE) -> dict:
-    """Pe tranzacțiile închise din fereastră: sistemul vs numerar (0) vs „mereu long” vs direcția aleatoare (aceleași intrări,
-    aceeași durată, aceleași prețuri de intrare / ieșire, aceleași comisioane; finanțarea își schimbă semnul cu direcția)."""
+    """Pe tranzacțiile închise din fereastră: sistemul vs numerar (abținerea, 0) vs „mereu long” vs direcția aleatoare, pe
+    aceleași intrări, durate, cantități și costuri. [M15 §7] Fiecare sens e RECONSTRUIT din prețurile executabile (bid / ask):
+    inversarea brutului nu mai inversează și spreadul deja plătit (eroarea veche transforma −2,10 în +1,90)."""
     from . import net_complet
     T = pd.read_sql("SELECT id, side, exit_ts FROM trades WHERE mode = ? AND exit_ts > ? AND exit_ts <= ?", con, params=(mod, jos, sus))
     if T.empty:
         return {"tranzactii": 0}
     N = net_complet.per_tranzactie(con, list(T["id"]), mod).merge(T, left_on="trade_id", right_on="id")
     N["sens"] = np.where(N["side"].str.startswith("l"), 1, -1)
-    com = (N["comision_intrare"] + N["comision_iesire"]).to_numpy(float)
-    brut, fin, sens = N["brut"].to_numpy(float), N["finantare"].to_numpy(float), N["sens"].to_numpy(int)
-    sistem = float((brut + com + fin).sum())
-    lung = float((brut * sens + com + fin * sens).sum())                 # mereu long: brutul și finanțarea în sensul long
+    X = preturi_executabile(con, [int(i) for i in N["trade_id"]], mod)
+    sistem = float(N["net_complet"].sum())
+    if X.empty:
+        return {"tranzactii": int(len(N)), "sistem_usd": round(sistem, 2), "nota": "fără execuții înregistrate: moneda nu se poate reconstrui"}
+    N = N.merge(X, on="trade_id", how="inner")
+    fin_long = (N["finantare"] * N["sens"]).to_numpy(float)          # finanțarea exprimată pentru sensul long
+    args = [N[c].to_numpy(float) for c in ("unitati", "mid_in", "mid_out", "c_in", "c_out")]
+    v_long = net_sens(1, *args, fin_long=fin_long)
+    v_short = net_sens(-1, *args, fin_long=fin_long)
+    lung = float(v_long.sum())
     rng = np.random.default_rng(20261212)
-    flip = rng.choice([1, -1], size=(seminte, len(N)))                    # +1 = aceeași direcție, −1 = inversă
-    dist = (flip * brut + com + flip * fin).sum(axis=1)
+    alege = rng.random(size=(seminte, len(N))) < 0.5
+    dist = np.where(alege, v_long, v_short).sum(axis=1)
+    sist_reconstruit = float(np.where(N["sens"].to_numpy() > 0, v_long, v_short).sum())
     pct = float((dist < sistem).mean() * 100 + (dist == sistem).mean() * 50)
-    zile = pd.Series(brut + com + fin, index=pd.to_datetime(N["exit_ts"], unit="ms").dt.tz_localize("UTC").dt.tz_convert(TZ).dt.date).groupby(level=0).sum()
-    return {"tranzactii": int(len(N)), "sistem_usd": round(sistem, 2), "numerar_usd": 0.0, "mereu_long_usd": round(lung, 2),
+    zile = pd.Series(N["net_complet"].to_numpy(float), index=pd.to_datetime(N["exit_ts"], unit="ms").dt.tz_localize("UTC").dt.tz_convert(TZ).dt.date).groupby(level=0).sum()
+    vechi = None
+    if _t(con, "m11_inchise"):
+        r = con.execute("SELECT COUNT(*), COALESCE(SUM(pnl_usd), 0) FROM m11_inchise WHERE cont = 'V_politica_veche' AND t1 > ? AND t1 <= ?", (jos, sus)).fetchone()
+        vechi = {"inchise": r[0], "net_usd": round(float(r[1]), 2)} if r and r[0] else None
+    return {"tranzactii": int(len(N)), "sistem_usd": round(sistem, 2), "sistem_reconstruit_usd": round(sist_reconstruit, 2),
+            "abtinere_usd": 0.0, "numerar_usd": 0.0, "mereu_long_usd": round(lung, 2), "politica_veche": vechi,
             "aleator": {"seminte": seminte, "samanta": 20261212, "medie_usd": round(float(dist.mean()), 2),
                         "p5": round(float(np.percentile(dist, 5)), 2), "p50": round(float(np.percentile(dist, 50)), 2),
                         "p95": round(float(np.percentile(dist, 95)), 2), "percentila_sistemului": round(pct, 1)},
             "fata_de_moneda_usd": round(sistem - float(dist.mean()), 2),
             "pe_zile_sistem_usd": {str(k): round(float(v), 2) for k, v in zile.items()},
-            "nota": "aceleași intrări, aceeași durată și aceleași costuri; numai direcția e aleasă cu moneda"}
+            "nota": ("aceleași intrări, durate, cantități și costuri; fiecare sens reconstruit din bid / ask (costul se plătește în ambele "
+                     "sensuri); finanțarea în semnul sensului; „sistem_reconstruit” verifică reconstrucția față de registru")}
 
 
 def selectie(con, jos: int, sus: int, mod="simulare", seminte: int = SEMINTE, h: int = 6) -> dict:

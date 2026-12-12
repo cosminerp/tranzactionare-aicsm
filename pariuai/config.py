@@ -42,6 +42,7 @@ DEFAULTS = {
     "orizont_bare": 6,              # câte bare înainte prezice (6 x 1h)
     "reantrenare_ore": 24,
     "invatare_marja_spread": False,  # candidat simulat: marjă netă după un spread suplimentar
+    "profil_m15": False,             # mandatul 15: portofoliul 10–100 și corecțiile lui, numai în simulare locală (activat pe stație)
     "prag_semnal": 0.35,            # cât de convins trebuie să fie ca să intre (0..1)
     # chei (opționale)
     "kraken_api_key": "",

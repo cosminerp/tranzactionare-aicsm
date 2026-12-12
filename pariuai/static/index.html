@@ -353,6 +353,12 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div class="kpi"><small>AI-ul</small><b id="kAI">—</b><i id="kAI2"></i></div>
   </section>
 
+  <section class="card" id="secM15">
+    <h2>Pe scurt <span id="m15H" class="mut"></span></h2>
+    <div id="m15C" class="sm" style="display:flex;flex-wrap:wrap;gap:6px 14px"></div>
+    <div id="m15L" class="sm" style="margin-top:6px"></div>
+  </section>
+
   <section class="card" id="secExe">
     <h2>Execuție — acum, la limită sau numerar <span id="exH" class="mut"></span> <a href="/api/executie" target="_blank" class="sm">datele complete</a></h2>
     <div id="exS" class="sm" style="margin:4px 0"></div>
@@ -3067,6 +3073,27 @@ async function loadExe(){ // agentul de execuție: de ce acum, de ce acest ordin
   }catch(e){}
 }
 loadExe(); setInterval(loadExe, 60000);
+async function loadM15(lista){ // mandatul 15 §8: cifrele esențiale; apăsarea deschide lista filtrată și marchează rândul ales
+  try{
+    const r = await (await fetch('/api/m15' + (lista ? '?lista=' + lista : ''))).json();
+    if(!r || r.eroare){ return; }
+    const n = x => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + Number(x).toFixed(2);
+    const c = (r.catalog && r.catalog.acoperire) || {}, p = r.portofoliu || {}, a = r.reanaliza || {}, cl = a.clase || {};
+    const it = (k, t, v) => '<a href="#" data-l="' + k + '" style="text-decoration:none' + (lista === k ? ';font-weight:700;outline:2px solid #a3111c;padding:0 3px' : '') + '">' + t + ' <b>' + v + '</b></a>';
+    document.getElementById('m15H').textContent = r.profil_m15 ? '· profilul 10–100 activ (simulare)' : '· profilul 10–100 oprit';
+    document.getElementById('m15C').innerHTML = [
+      'Piețe urmărite <b>' + (c.analizate_de_motor ?? '—') + '</b> din <b>' + (c.total ?? '—') + '</b>',
+      it('pozitii', 'Poziții deschise', r.pozitii_deschise + '/' + r.tinta),
+      'Închise <b>' + r.inchise + '</b>',
+      'Net azi <b>' + n(r.net_azi_usd) + '</b> · de la pornire <b>' + n(r.net_de_la_pornire_usd) + '</b> USD',
+      it('pierdere', 'Reanalizate', (a.reanalizate ?? 0) + ' (pierderi ' + (cl.pierdere || 0) + ')'),
+      'Corecții validate <b>' + (a.corectii_validate ?? 0) + '</b>'].join(' · ');
+    document.querySelectorAll('#m15C a[data-l]').forEach(x => x.onclick = ev => { ev.preventDefault(); loadM15(x.dataset.l === lista ? '' : x.dataset.l); });
+    const L = document.getElementById('m15L');
+    L.innerHTML = (r.lista || []).slice(0, 60).map(x => '<div>' + Object.values(x).map(v => typeof v === 'number' ? Number(v).toFixed(2) : String(v)).join(' · ') + '</div>').join('');
+  }catch(e){}
+}
+loadM15(''); setInterval(() => loadM15(''), 60000);
 loadRec(); setInterval(loadRec, 120000); loadInf(); setInterval(loadInf, 300000);
 loadCiclu(); setInterval(loadCiclu, 60000); loadExt(); setInterval(loadExt, 300000);
 

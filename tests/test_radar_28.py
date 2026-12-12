@@ -66,7 +66,7 @@ def pred(st, ts, sym, voce, sem, exp=None, realized=None, ev=0):
 
 def foto(st, ts, sym, ans, rang, voci, lat, inv):
     v = [voci.get(x) for x in ("trend", "revenire", "relatii", "stiri", "maestri", "ml", "istoric")]
-    st.execute("INSERT INTO lab_scenarii_decizie VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (ts, sym, 100.0, ans, rang, None, *v, lat, inv))
+    st.execute("INSERT INTO lab_scenarii_decizie (ts, symbol, mid0, ansamblu, rang, retea, trend, revenire, relatii, stiri, maestri, ml, istoric, exec_latura, exec_invatare) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (ts, sym, 100.0, ans, rang, None, *v, lat, inv))
 
 
 def scen(st, ts, sym, h, nl, ns):
@@ -274,7 +274,7 @@ def test_viteza():
             cc.append((cid, s, T, "deschis", "[]", json.dumps({"ts": T, "semnal": 0.01 * ((b + b % 170) % 7 - 3)})))
             tr.append((s, "long", 1.0, 2.0, T + H + 9000, 10.0, 9.5, None, T + 7 * H, 10.1, 0.1, "timp expirat", "simulare", "LONG"))
     st.conn.executemany("INSERT INTO predictions (ts, symbol, voice, horizon, signal, expected, price, realized, evaluated, regime) VALUES (?,?,?,?,?,?,?,?,?,?)", rows_p)
-    st.conn.executemany("INSERT INTO lab_scenarii_decizie VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows_f)
+    st.conn.executemany("INSERT INTO lab_scenarii_decizie (ts, symbol, mid0, ansamblu, rang, retea, trend, revenire, relatii, stiri, maestri, ml, istoric, exec_latura, exec_invatare) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows_f)
     st.conn.executemany("INSERT INTO lab_scenarii VALUES (?,?,?,?,?,?,?,?,?)", rows_s)
     st.conn.executemany("INSERT INTO cicluri VALUES (?,?,?,?,?,?,?,?,?)", cy)
     st.conn.executemany("INSERT INTO ciclu_cauze VALUES (?,?,?,?,?,?)", cc)

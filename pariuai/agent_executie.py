@@ -86,43 +86,54 @@ def _cheie(gr: dict, nivel: int) -> str:
 
 
 def estimari(con, gr: dict, inainte_de: int) -> dict:
-    """Din observațiile maturizate ANTERIOARE momentului `inainte_de`: n, rezultatul mediu (pb din noționalul cerut) pe
-    alternativă, probabilitatea de executare a ordinului pasiv și rezultatul lui condiționat de executare. Urcă la o grupă
-    mai largă când grupa are sub MIN_OBS observații evaluabile pentru ordinul pasiv."""
+    """Din observațiile maturizate ANTERIOARE momentului `inainte_de` (pb din noționalul cerut). [M15 §7] Se învață EFECTUL
+    EXECUȚIEI față de semnalul de atunci, nu rezultatul mediu al pieței: abaterea execuției imediate față de E_net-ul deciziei,
+    probabilitatea de executare a ordinului pasiv și câștigul lui suplimentar față de execuția imediată, condiționat de
+    executare. Așa estimarea curentă (E_net) rămâne cea care decide: +100 pb și −100 pb nu mai dau aceeași alegere.
+    Urcă la o grupă mai largă când grupa are sub MIN_OBS ordine pasive evaluabile."""
     rows = con.execute(
-        "SELECT d.vol24, d.spread_pb, d.atr_pct, d.varsta_min, r.alternativa, r.evaluabil, r.rezultat_pb, r.cantitate_exec, "
+        "SELECT d.vol24, d.spread_pb, d.atr_pct, d.varsta_min, d.id, d.e_net_pb, r.alternativa, r.evaluabil, r.rezultat_pb, r.cantitate_exec, "
         "r.cantitate_ceruta FROM exec_rezultate r JOIN exec_decizii d ON d.id = r.decizie_id "
         "WHERE d.stare = 'maturata' AND d.final_ms <= ?", (int(inainte_de),)).fetchall()
-    obs = [(grupa(*r[:4]), r[4:]) for r in rows]
+    per = {}
+    for r in rows:
+        x = per.setdefault(r[4], {"g": grupa(*r[:4]), "e_net": r[5]})
+        x[r[6]] = (r[7], r[8], r[9], r[10])
+    obs = list(per.values())
     for nivel in range(3):
         k = _cheie(gr, nivel)
-        sel = [x for g, x in obs if nivel == 2 or _cheie(g, nivel) == k]
-        lim = [x for x in sel if x[0] == "limita" and x[1]]
+        sel = [x for x in obs if nivel == 2 or _cheie(x["g"], nivel) == k]
+        lim = [x for x in sel if "limita" in x and x["limita"][0] and "imediat" in x and x["imediat"][0]]
         if len(lim) >= MIN_OBS or nivel == 2:
             out = {"grupa_folosita": k, "nivel": nivel}
-            for alt in ALTERNATIVE:
-                v = [x[2] for x in sel if x[0] == alt and x[1] and x[2] is not None]
-                out[alt] = {"n": len(v), "medie_pb": (sum(v) / len(v)) if v else None}
-            ex = [x for x in lim if (x[3] or 0) > 0]
-            out["limita"]["p_executare"] = (len(ex) / len(lim)) if lim else None
-            out["limita"]["medie_daca_executat_pb"] = (sum(x[2] * x[4] / x[3] for x in ex) / len(ex)) if ex else None
+            im = [x["imediat"][1] - (x["e_net"] or 0) for x in sel if "imediat" in x and x["imediat"][0] and x["imediat"][1] is not None
+                  and x["e_net"] is not None]
+            out["imediat"] = {"n": len(im), "abatere_fata_de_semnal_pb": (sum(im) / len(im)) if im else None}
+            ex = [x for x in lim if (x["limita"][2] or 0) > 0]
+            out["limita"] = {"n": len(lim), "p_executare": (len(ex) / len(lim)) if lim else None,
+                             "castig_fata_de_imediat_daca_executat_pb": (sum(x["limita"][1] * x["limita"][3] / x["limita"][2] - x["imediat"][1]
+                                                                             for x in ex) / len(ex)) if ex else None}
+            out["numerar"] = {"n": len(sel), "medie_pb": 0.0}
             return out
     return {"grupa_folosita": "toate", "nivel": 2}
 
 
 def alege(e_net_pb, spread_pb, est: dict) -> tuple[str, str, dict]:
-    """Rezultatul așteptat pe alternativă (pb din noționalul cerut) și alegerea, cu explicația în cuvinte."""
+    """Rezultatul așteptat pe alternativă (pb din noționalul cerut) și alegerea, cu explicația în cuvinte. Semnalul curent
+    (E_net, deja după costuri, cu finanțarea modelată) e punctul de plecare; observațiile corectează execuția, nu îl înlocuiesc."""
     e_net, sp = _f(e_net_pb, 0.0), max(_f(spread_pb, 0.0), 0.0)
     im, li = est.get("imediat") or {}, est.get("limita") or {}
-    if (im.get("n") or 0) >= MIN_OBS and im.get("medie_pb") is not None:
-        e_im, sursa_im = im["medie_pb"], f"media a {im['n']} observații din grupa {est['grupa_folosita']}"
+    if (im.get("n") or 0) >= MIN_OBS and im.get("abatere_fata_de_semnal_pb") is not None:
+        ab = im["abatere_fata_de_semnal_pb"]
+        e_im = e_net + ab
+        sursa_im = f"E_net {e_net:+.1f} pb corectat cu abaterea execuției imediate {ab:+.1f} pb ({im['n']} observații, grupa {est['grupa_folosita']})"
     else:
         e_im, sursa_im = e_net, "E_net al motorului (după spread, comisioane și alunecare; încă fără observații proprii)"
-    if (li.get("n") or 0) >= MIN_OBS and li.get("medie_pb") is not None:
-        e_li = li["medie_pb"]
-        p = li.get("p_executare")
-        sursa_li = (f"media a {li['n']} ordine pasive din grupa {est['grupa_folosita']}, cu expirările ca 0"
-                    + (f" (executate {p * 100:.0f}%)" if p is not None else ""))
+    if (li.get("n") or 0) >= MIN_OBS and li.get("p_executare") is not None and li.get("castig_fata_de_imediat_daca_executat_pb") is not None:
+        p, g = li["p_executare"], li["castig_fata_de_imediat_daca_executat_pb"]
+        e_li = p * (e_im + g)
+        sursa_li = (f"{p:.0%} executare × (imediat {e_im:+.1f} + câștigul execuției pasive {g:+.1f} pb), neexecutat = 0 "
+                    f"({li['n']} ordine, grupa {est['grupa_folosita']})")
     else:
         # pornire: P0 executare; câștigă spreadul întreg față de imediat, minus jumătate de spread pentru selecția adversă
         e_li = P0_PASIV * (e_net + 0.5 * sp)

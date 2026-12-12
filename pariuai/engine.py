@@ -341,7 +341,10 @@ class Engine:
         peak = max(self.state.get(key) or start, eq)
         if peak != self.state.get(key):
             self.state[key] = peak; self._save_state()
-        return RiskGate(self.s, eq, self.state["capital_inceput_zi"] or eq, peak)
+        setari = self.s
+        if Engine._profil_m15(self):   # [M15 §3] plafonul de poziții al profilului nou: 100 (în memorie; setările proprietarului rămân)
+            setari = {**self.s, "max_pozitii": 100}
+        return RiskGate(setari, eq, self.state["capital_inceput_zi"] or eq, peak)
 
     def _spread(self, sym) -> float:
         return float(self.tickers.get(sym, {}).get("spread", 0.0005) or 0.0005)
@@ -468,11 +471,8 @@ class Engine:
                     continue
                 side = p["side"]
                 if (side > 0 and px <= p["stop"]) or (side < 0 and px >= p["stop"]):
-                    in_profit = side * (p["stop"] - p["entry"]) > 0
-                    fill = min(px, p["stop"]) if side > 0 else max(px, p["stop"])  # la un salt de preț, stopul se execută mai prost
-                    pnl = b.close(sym, fill, "stop de protecție a profitului" if in_profit else "stop-loss", spread=self._spread(sym))
+                    self._stop_atins(sym, p, px)
                     closed_any = True
-                    self.say(f"{'Profit securizat' if in_profit else 'Stop atins'} la {sym.split('/')[0]}: {pnl:+.2f} USD")
                     continue
                 self._trail(sym, p, px)
         else:
@@ -495,10 +495,44 @@ class Engine:
             self.state["pauza_pana_la"] = (datetime.now(timezone.utc) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
             self._save_state()
             self.say(f"Stop zilnic de {self.s['stop_zilnic_pct']}% atins: pauză până mâine.", "warn")
+        self._catalog_kraken()
+        if closed_any and self._profil_m15() and self.s.get("pornit") and not self.state.get("oprit_total") \
+                and not self.state.get("pauza_pana_la"):
+            self._coordonator_dupa_iesire()   # [M15 §3] o închidere declanșează imediat căutarea înlocuitorului
         now = int(time.time())
         if now // 60 != getattr(self, "_equity_minut", None):  # [CONT] A8: un rând în fiecare minut (înainte: doar dacă
             self._equity_minut = now // 60                       # bucla nimerea primele 3 s; 59 din 1.180 de minute lipseau)
             self.store.execute("INSERT OR REPLACE INTO equity VALUES (?,?,?)", (now // 60 * 60, self.s["mod"], gate.equity))
+
+    def _stop_atins(self, sym, p, px):
+        """[M15 §5.1] Închiderea pe stop cu eticheta din NETUL COMPLET (registrul), nu din semnul stop − intrare: un stop peste
+        intrare poate lăsa o pierdere după spread, alunecare și comisioanele ambelor laturi. „Profit securizat” numai când
+        netul complet e pozitiv; orice net ≤ 0 intră în reanaliza automată (company/reanaliza.py, din pasul periodic)."""
+        b = self.broker
+        side = p["side"]
+        fill = min(px, p["stop"]) if side > 0 else max(px, p["stop"])  # la un salt de preț, stopul se execută mai prost
+        sp = self._spread(sym)
+        est = b.estimeaza_net_inchidere(sym, fill, sp)
+        tid = p.get("trade_id")
+        if p.get("bara_ts") is not None and getattr(self, "_coord", None) is not None:
+            self._coord.exclude_dupa_stop(sym, p)   # [M15 §3.6] după stop, aceeași predicție nu mai reintră
+        pnl = b.close(sym, fill, "stop de protecție a profitului" if (est or 0) > 0 else "stop-loss", spread=sp)
+        net = None
+        try:
+            from .net_complet import net_tranzactie
+            with self.store._lock:
+                n = net_tranzactie(self.store.conn, tid, b.mode)
+            net = float(n["net"]) if n["stare"] == "complet" else None
+        except Exception:  # noqa: BLE001
+            pass
+        if net is None:
+            self.say(f"Stop atins la {sym.split('/')[0]}: {pnl:+.2f} USD la ieșire (netul complet: în reconciliere)")
+        elif net > 0:
+            self.say(f"Profit securizat la {sym.split('/')[0]}: net complet {net:+.2f} USD")
+        else:
+            self.say(f"Stop atins la {sym.split('/')[0]}: net complet {net:+.2f} USD (ieșirea întoarce {pnl:+.2f}; "
+                     "comisionul de intrare și finanțarea incluse) — trimis la reanaliză")
+        return net
 
     def _trail(self, sym, p, px):
         side = p["side"]
@@ -510,12 +544,91 @@ class Engine:
         p["best"] = best
         gain = side * (best - p["entry"]) / p["entry"]
         new_stop = p["stop"]
+        p.setdefault("risc0", float(p.get("risk_usd") or 0))
+        if self._profil_m15() and self._protectie_castig(sym, p, px):
+            return
         if gain >= sd:  # după un câștig egal cu riscul: stopul trece pe zero pierdere, apoi urmărește prețul
             trail = best * (1 - side * float(self.s.get("urmarire_k", 1.5)) * sd)
             be = p["entry"]
+            if self._profil_m15():
+                # [M15 §5.3] „zero pierdere” înseamnă NET: prețul de intrare lasă o pierdere după comisioanele ambelor laturi,
+                # jumătate de spread și alunecare. Pragul de echilibru net se folosește numai dacă prețul curent e peste el cu
+                # o rezervă de latență (0,1%); altfel stopul rămâne unde era (nu se mută pe un preț care ar pierde la execuție).
+                hs = self._spread(sym) / 2
+                be_net = p["entry"] * (1 + side * (2 * 0.0005 + hs + 0.0003))
+                be = be_net if side * (px - be_net) > px * 0.001 else p["stop"]
             new_stop = max(p["stop"], be, trail) if side > 0 else min(p["stop"], be, trail)
         if new_stop != p["stop"]:
             self.broker.update_stop(sym, new_stop)
+
+    def _catalog_kraken(self, motiv="interval"):
+        """[M15 §2] Un singur colector al catalogului public Kraken (Spot + Derivatives): la pornire, la reconectare și apoi la
+        15 minute, într-un fir separat, cu conexiunea lui la bază. Nu rulează în teste (fără rețea) și nu atinge contul."""
+        if self.fast_test or getattr(self, "_catalog_ruleaza", False):
+            return
+        if motiv == "interval" and time.time() - getattr(self, "_catalog_t", 0) < 15 * 60:
+            return
+        self._catalog_t = time.time()
+        self._catalog_ruleaza = True
+
+        def lucreaza():
+            import sqlite3
+            try:
+                from . import catalog_kraken
+                con = sqlite3.connect(self.store.path, timeout=60)
+                try:
+                    ids = {m.get("id") for m in (self.markets or []) if m.get("id")}
+                    r = catalog_kraken.actualizeaza(con, catalog_kraken.kp.descopera(country="RO"), analizate=ids)
+                    self.store.log(f"Catalogul Kraken: versiunea {r['versiune']} ({'completă' if r['complet'] else 'parțială'}), "
+                                   f"{r['acoperire']['total']} chei, {r['noi']} noi, {r['delistate_confirmate']} delistări confirmate")
+                finally:
+                    con.close()
+            except Exception as e:  # noqa: BLE001
+                self.store.log(f"Catalogul Kraken: {e}", "warn")
+            finally:
+                self._catalog_ruleaza = False
+        threading.Thread(target=lucreaza, daemon=True, name="catalog_kraken").start()
+
+    def _profil_m15(self) -> bool:
+        """Profilul nou (mandatul 15) rulează NUMAI în simulare locală, cu brokerul fictiv; în orice alt mod: oprit complet."""
+        return (self.s.get("mod") == "simulare" and getattr(self, "broker", None) is getattr(self, "paper", object())
+                and bool(self.s.get("profil_m15", False)))
+
+    def _protectie_castig(self, sym, p, px) -> bool:
+        """[M15 §5.2.6] Remediul validat de reanaliză (company/reanaliza.py), aplicat automat numai când e ACTIV: după ce netul
+        realizabil a atins k·R, o retragere de x% din maximul net VĂZUT PÂNĂ ACUM închide poziția (fără privire în viitor).
+        Fiecare declanșare se înregistrează ca lecție folosită, cu decizia schimbată, pentru măsurarea efectului."""
+        now = time.time()
+        if now - getattr(self, "_rean_param_t", 0) > 300:
+            self._rean_param_t = now
+            try:
+                from .company import reanaliza
+                with self.store._lock:
+                    self._rean_param = reanaliza.parametri_activi(self.store.conn)
+            except Exception:  # noqa: BLE001
+                self._rean_param = {}
+        prm = (getattr(self, "_rean_param", None) or {}).get("protectie_castig")
+        R = float(p.get("risc0") or 0)
+        if not prm or R <= 0 or p["side"] * (px - p["entry"]) <= 0:
+            return False
+        cfg, rid = prm
+        net = self.broker.estimeaza_net_inchidere(sym, px, self._spread(sym))
+        if net is None:
+            return False
+        p["net_max"] = max(float(p.get("net_max", net)), net)
+        if p["net_max"] >= float(cfg["activare_R"]) * R and 0 < net <= (1 - float(cfg["retragere"])) * p["net_max"]:
+            tid = p.get("trade_id")
+            self.broker.close(sym, px, f"protecția câștigului (lecția {rid})", spread=self._spread(sym))
+            try:
+                from .company import reanaliza
+                with self.store._lock:
+                    reanaliza.lectie_folosita(self.store.conn, tid, rid,
+                                              f"ieșire la net {net:+.2f} USD după maximul {p['net_max']:+.2f} (≥ {cfg['activare_R']}R)", net)
+            except Exception:  # noqa: BLE001
+                pass
+            self.say(f"Câștig protejat la {sym.split('/')[0]}: net {net:+.2f} USD (maximul fusese {p['net_max']:+.2f})")
+            return True
+        return False
 
     def _reconcile_live(self, force=False):
         """Compară pozițiile de pe Kraken cu cele din aplicație. Până la prima reușită, intrările sunt blocate."""
@@ -1043,7 +1156,10 @@ class Engine:
         f["acopera_costurile"] = len(cands)
         maxlev = {m["symbol"]: m["max_levier"] for m in self.markets}
         if cands.empty and not (s.get("piramidare", True) and b.positions):
-            self._intrare_invatare(dec_invatare, candles, gate, maxlev, f)  # [AI] U1: nimic peste prag
+            if self._profil_m15():   # [M15 §3] coordonatorul unic al portofoliului înlocuiește intrarea de învățare (una pe oră)
+                self._coordonator_pas(dec_invatare, candles, gate, maxlev, f, "bara")
+            else:
+                self._intrare_invatare(dec_invatare, candles, gate, maxlev, f)  # [AI] U1: nimic peste prag
             return
 
         scale = self.brain.risk_scale() * gate.preventive_scale() * self.longmem.risk_scale()
@@ -1146,7 +1262,10 @@ class Engine:
         f["deschise"] = opened
         f["refuzate_de_risc"] = refused
         invatare = 0
-        if cands.empty:  # [AI] U1: nicio candidată peste prag (după consens, cost și al doilea creier) -> învățare
+        if self._profil_m15():
+            # [M15 §3] și când candidații normali au fost refuzați, coordonatorul completează portofoliul (nu doar la listă goală)
+            invatare = self._coordonator_pas(dec_invatare, candles, gate, maxlev, f, "bara")
+        elif cands.empty:  # [AI] U1: nicio candidată peste prag (după consens, cost și al doilea creier) -> învățare
             invatare = self._intrare_invatare(dec_invatare, candles, gate, maxlev, f, hedge=False)
         if opened or f.get("adaugari") or invatare:
             try:
@@ -1155,6 +1274,45 @@ class Engine:
                 self.say(f"Acoperirea cu BTC nu a putut fi ajustată: {e}", "warn")
         if opened:
             self.say(f"{opened} poziții noi deschise în această bară.", phone=True)
+
+    def _coordonator_pas(self, decided, candles, gate, maxlev, f, motiv) -> int:
+        """[M15 §3–4] Un singur coordonator al portofoliului simulat (10 / 100 / 100). Evenimentele simultane se combină: cel
+        mult o rulare pe secundă; folosește ultimul clasament complet valid. Întoarce câte poziții a deschis."""
+        try:
+            if not self._profil_m15():
+                return 0
+            from .portofoliu_m15 import Coordonator
+            if getattr(self, "_coord", None) is None:
+                self._coord = Coordonator(self)
+            if time.time() - getattr(self._coord, "_ultim", 0) < 1.0 and motiv != "bara":
+                return 0
+            self._coord._ultim = time.time()
+            st = self._coord.ruleaza(decided, candles, gate, maxlev, motiv)
+            f["portofoliu"] = st.get("afisaj") or st.get("oprit")
+            f["portofoliu_deficit"] = st.get("deficit")
+            f["portofoliu_refuzuri"] = st.get("refuzuri")
+            return int(st.get("deschise_acum") or 0)
+        except Exception as e:  # noqa: BLE001 — coordonatorul nu are voie să oprească bucla; eroarea e vizibilă intern
+            self.store.log(f"Coordonatorul portofoliului: {e}", "warn")
+            return 0
+
+    def _coordonator_dupa_iesire(self):
+        """O ieșire (stop, timp, protecție) declanșează imediat căutarea înlocuitorului, cu ultimul clasament complet valid."""
+        dec = getattr(self, "decisions", None)
+        cache = getattr(self, "_cache", None) or {}
+        if dec is None or getattr(dec, "empty", True) or not isinstance(cache, dict) or cache.get("candles") is None:
+            return 0
+        gate = self._risk_gate()
+        if gate.total_breached() or gate.daily_breached() or gate.drawdown_pct() >= 0.9 * self.s["stop_total_pct"]:
+            return 0
+        maxlev = {m["symbol"]: m["max_levier"] for m in (self.markets or [])}
+        n = self._coordonator_pas(dec, cache["candles"], gate, maxlev, self.funnel if isinstance(self.funnel, dict) else {}, "iesire")
+        if n:
+            try:
+                self._hedge()
+            except Exception as e:  # noqa: BLE001
+                self.say(f"Acoperirea cu BTC nu a putut fi ajustată: {e}", "warn")
+        return n
 
     def _m11_pas(self, decided, voices, top, candles, newest: int):
         """Mandatul 11 §4B: pasul celor trei conturi virtuale pe bara închisă (nu atinge producția; o eroare se scrie în jurnal)."""
@@ -1168,8 +1326,14 @@ class Engine:
             bar = candles[candles["ts"] == newest][["symbol", "h", "l", "c"]]
             gate = self._risk_gate()
             scale = self.brain.risk_scale() * gate.preventive_scale() * self.longmem.risk_scale()
-            return self._m11.pas(int(newest), self._m11_candidati(decided), self._m11_candidati(dec_old), decided, dec_old, bar,
-                                 candles, self.s, {k: v.get("spread", 0.0005) for k, v in self.tickers.items()}, scale)
+            out = self._m11.pas(int(newest), self._m11_candidati(decided), self._m11_candidati(dec_old), decided, dec_old, bar,
+                                candles, self.s, {k: v.get("spread", 0.0005) for k, v in self.tickers.items()}, scale)
+            if self._profil_m15():   # [M15 §1] politica veche în paralel, registru separat, aceleași date și același capital
+                hi = dict(zip(bar["symbol"], bar["h"])); lo = dict(zip(bar["symbol"], bar["l"])); cl = dict(zip(bar["symbol"], bar["c"]))
+                out["V_politica_veche"] = self._m11.politica_veche(int(newest), decided, hi, lo, cl,
+                                                                   {k: v.get("spread", 0.0005) for k, v in self.tickers.items()},
+                                                                   {k: v.get("vol24", 0.0) for k, v in self.tickers.items()}, self.s)
+            return out
         except Exception as ex:
             self.store.log(f"Conturile de comparație (mandatul 11): {ex}", "warn")
             return {"eroare": str(ex)}
@@ -1675,6 +1839,8 @@ class Engine:
             done = []
             if s.get("pozitie_in_plus_zilnic", True):
                 n = min(int(s["max_pozitii"]) + 1, int(s.get("plafon_pozitii", 200)))
+                if s.get("mod") == "simulare" and s.get("profil_m15", False):
+                    n = min(n, 100)                       # [M15 §3] plafonul rămâne 100 în orice condiții
                 if n != int(s["max_pozitii"]):
                     config.save({"max_pozitii": n}); done.append(f"poziții maxime {n}")
             if s.get("piata_noua_zilnic", True):

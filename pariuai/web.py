@@ -617,6 +617,39 @@ def create_app(engine) -> FastAPI:
                 con.close()
         return _safe(f)
 
+    @app.get("/api/m15")
+    def m15_api(lista: str = ""):  # mandatul 15 §8: cifrele esențiale pe Start; `lista` = lista filtrată pentru apăsare
+        from .company import urmeaza
+        from .company import reanaliza
+        from . import catalog_kraken, portofoliu_m15
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                b = engine.broker
+                eq = float(b.equity(engine.prices))
+                cap0 = float(engine.s.get("capital_simulare") or 0)
+                zi0 = float(engine.state.get("capital_inceput_zi") or eq)
+                ex = lambda n: con.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (n,)).fetchone() is not None  # noqa: E731
+                inchise = con.execute("SELECT COUNT(*) FROM trades WHERE mode = ? AND exit_ts IS NOT NULL", (b.mode,)).fetchone()[0]
+                out = {"profil_m15": bool(engine._profil_m15()), "pozitii_deschise": len(b.positions), "tinta": portofoliu_m15.TINTA,
+                       "inchise": inchise, "net_azi_usd": round(eq - zi0, 2), "net_de_la_pornire_usd": round(eq - cap0, 2),
+                       "catalog": catalog_kraken.stare(con) if ex("kr_versiuni") else {"stare": "încă nicio citire"},
+                       "portofoliu": portofoliu_m15.raport(con) if ex("m15_stare") else {"stare": "încă nicio rulare"},
+                       "reanaliza": reanaliza.raport(con) if ex("rean_cazuri") else {"stare": "încă nimic reanalizat"}}
+                if lista == "pozitii":
+                    out["lista"] = [{"simbol": k, "sens": p["side"], "risc_usd": round(float(p.get("risk_usd") or 0), 2),
+                                     "notional": round(float(p.get("notional") or 0), 2), "de_ce": str(p.get("why") or "")[:200]}
+                                    for k, p in b.positions.items()]
+                elif lista in ("pierdere", "zero", "castig", "castig_peste_risc", "in_reconciliere") and ex("rean_cazuri"):
+                    out["lista"] = [dict(zip(["trade_id", "simbol", "net_usd", "verdict", "stare"], r)) for r in con.execute(
+                        "SELECT trade_id, simbol, net_usd, verdict, stare FROM rean_cazuri WHERE activ = 1 AND clasa = ? ORDER BY ts_iesire DESC LIMIT 200",
+                        (lista,))]
+                return out
+            finally:
+                con.close()
+        return _safe(f)
+
     @app.get("/api/executie")
     def executie_api():  # agentul de execuție: imediat / limită / numerar pe aceeași cantitate, cu rezultatele alternativelor
         from .company import urmeaza
@@ -905,7 +938,7 @@ def create_app(engine) -> FastAPI:
                        ("acoperire_btc", bool), ("tinere_max_bare", int), ("consens_min", int), ("cost_x", float),
                        ("stop_mult", float), ("urmarire_k", float), ("pozitie_in_plus_zilnic", bool),
                        ("plafon_pozitii", int), ("piata_noua_zilnic", bool), ("strategie_noua_zilnic", bool),
-                       ("promovare_automata", bool), ("invatare_marja_spread", bool)):
+                       ("promovare_automata", bool), ("invatare_marja_spread", bool), ("profil_m15", bool)):
             if k in body:
                 ch[k] = typ(body[k])
         for k, lo, hi in (("consens_min", 1, 8), ("cost_x", 1.0, 5.0), ("stop_mult", 0.5, 3.0), ("urmarire_k", 0.5, 4.0),

@@ -96,7 +96,8 @@ def _scrie(con, df, w, jum):
     rows = [(int(r.ts), r.symbol, None, float(r.ansamblu), None, None, float(r.trend), float(r.revenire), float(r.relatii),
              float(r.stiri) if r.stiri != 0 else None, float(r.maestri), float(r.ml), float(r.istoric), 0, 0)
             for r in df.itertuples(index=False)]
-    con.executemany("INSERT OR IGNORE INTO lab_scenarii_decizie VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+    con.executemany("INSERT OR IGNORE INTO lab_scenarii_decizie (ts, symbol, mid0, ansamblu, rang, retea, trend, revenire, relatii, stiri, "
+                    "maestri, ml, istoric, exec_latura, exec_invatare) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     con.executemany("INSERT OR IGNORE INTO ponderi_decizie VALUES (?,?,?,?,?)",
                     [(int(b), -1, json.dumps(w), int(j), 1) for b, j in jum.items()])
     con.executemany("INSERT OR IGNORE INTO lab_scenarii VALUES (?,?,?,?,?,?,?,?,?)",

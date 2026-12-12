@@ -86,11 +86,17 @@ class KrakenExchange:
                     max_lev = round(1.0 / im) if im else None
                 except Exception:
                     pass
+                prec = (m.get("precision") or {}).get("amount")
+                lim = ((m.get("limits") or {}).get("amount") or {}).get("min")
                 out.append({
                     "symbol": sym, "id": m["id"], "base": m["base"],
                     "clasa": asset_class(m["base"]),
                     "max_levier": max_lev or 50,
+                    # [M15 §2] fără reguli de marjă publicate, levierul NU e presupus 50×: profilul nou folosește 1×
+                    "levier_cunoscut": max_lev is not None,
                     "contract": float(m.get("contractSize") or 1),
+                    "pas_cantitate": float(prec) if prec and float(prec) < 1e6 else None,
+                    "min_cantitate": float(lim) if lim else None,
                 })
             self._markets = out
         return self._markets
@@ -108,6 +114,9 @@ class KrakenExchange:
             bid, ask = t.get("bid"), t.get("ask")
             spread = (float(ask) - float(bid)) / float(last) if (bid and ask) else 0.0005
             out[sym] = {
+                # [M15 §2] cotația bilaterală explicită: fără bid / ask, spreadul de 0,0005 e o valoare implicită, nu o cotație
+                "cotatie_bilaterala": bool(bid and ask),
+                "bid": float(bid) if bid else None, "ask": float(ask) if ask else None,
                 "spread": max(spread, 0.0),
                 "last": float(last),
                 "mark": mark,
@@ -273,7 +282,8 @@ class SyntheticExchange:
         out = {}
         for s, rows in self.data.items():
             r = rows[self.cursor - 1]
-            out[s] = {"last": r[4], "mark": r[4], "funding": 0.0, "oi": 0.0, "vol24": 1e6, "change24": 0.0, "spread": 0.0002}
+            out[s] = {"last": r[4], "mark": r[4], "funding": 0.0, "oi": 0.0, "vol24": 1e6, "change24": 0.0, "spread": 0.0002,
+                      "bid": r[4] * 0.9999, "ask": r[4] * 1.0001, "mid": r[4], "cotatie_bilaterala": True}
         return out
 
     def ohlcv(self, symbol, timeframe, since_ms=None, limit=2000):

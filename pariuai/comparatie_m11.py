@@ -179,6 +179,76 @@ class ConturiM11:
         out.update(self._oglinda(int(ts), hi, lo, cl, spreads))
         return out
 
+    def politica_veche(self, ts: int, dec: pd.DataFrame, hi: dict, lo: dict, cl: dict, spreads: dict, vol_usd: dict, s: dict) -> dict:
+        """[M15 §1] Contul V: politica de învățare de DINAINTEA mandatului 15, în paralel, într-un registru separat, cu aceleași
+        decizii, prețuri și costuri și același capital inițial (10.000 USD): cel mult o intrare pe oră și 24 pe 24 h, latura cu
+        mai puține intrări (la egalitate, E_net mai bun), piață lichidă (spread < 1%, volum ≥ 250k USD) cu E_net maxim, 25% din
+        riscul pe tranzacție, stopul ATR, ieșire la stop (pe maximul / minimul barei, cu gap la prețul disponibil) sau după
+        orizont. Netul complet (comisioane pe ambele laturi + finanțarea pe durată)."""
+        from .net_complet import net_oglinda
+        cont = "V_politica_veche"
+        if self.store.query("SELECT 1 FROM m11_bare WHERE cont = ? AND ts = ?", (cont, int(ts))):
+            return {"sarit": "bara deja procesată"}
+        poz = self._poz(cont)
+        numerar = self._numerar(cont)
+        H_ = 3_600_000
+        orizont = int(s.get("orizont_bare", 6))
+        for sym, p in list(poz.items()):
+            px = cl.get(sym)
+            if px is None or ts < int(p["t0"]):
+                continue
+            motiv, iesire = None, px
+            if (p["side"] > 0 and lo.get(sym, px) <= p["stop"]) or (p["side"] < 0 and hi.get(sym, px) >= p["stop"]):
+                motiv, iesire = "stop", (min(p["stop"], px) if p["side"] > 0 else max(p["stop"], px))
+            elif (ts + H_ - int(p["t0"])) / H_ >= orizont:
+                motiv = "timp expirat"
+            if motiv:
+                ex = iesire * (1 - p["side"] * (SLIP + spreads.get(sym, 0.0005) / 2))
+                fin = self._finantare(sym, p["side"], p["unitati"], p["intrare"], int(p["t0"]), ts + H_)
+                n = net_oglinda(p["side"], p["unitati"], p["intrare"], ex, FEE, fin)
+                numerar += n["brut"] + n["comision_iesire"] + n["finantare"]
+                self.store.execute("INSERT OR REPLACE INTO m11_inchise VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                                   (cont, sym, p["side"], p["t0"], ts + H_, p["intrare"], ex, p["notional"], n["net_complet"],
+                                    abs(ex - iesire) * p["unitati"], motiv, None))
+                self.store.execute("DELETE FROM m11_pozitii WHERE cont = ? AND symbol = ?", (cont, sym))
+                del poz[sym]
+        deschise = 0
+        ult = self.store.query("SELECT MAX(t0), COUNT(*) FROM (SELECT t0 FROM m11_inchise WHERE cont = ? AND t0 > ? UNION ALL "
+                               "SELECT t0 FROM m11_pozitii WHERE cont = ? AND t0 > ?)", (cont, ts - 24 * H_, cont, ts - 24 * H_))
+        ultima, n24 = (ult[0][0], ult[0][1]) if ult else (None, 0)
+        if dec is not None and len(dec) and {"e_long_pb", "e_short_pb"} <= set(dec.columns) and n24 < 24 and \
+                (ultima is None or ts - int(ultima) >= H_ - 10 * 60_000):
+            d = dec[~dec["symbol"].isin(list(poz))].copy()
+            d = d.loc[np.array([(spreads.get(x, 1.0) < 0.01) and (float(vol_usd.get(x, 0) or 0) >= 250_000) for x in d["symbol"]], dtype=bool)]
+            d = d[np.isfinite(pd.to_numeric(d["e_long_pb"], errors="coerce")) & np.isfinite(pd.to_numeric(d["e_short_pb"], errors="coerce"))]
+            if len(d):
+                laturi = self.store.query("SELECT side, COUNT(*) FROM (SELECT side, t0 FROM m11_inchise WHERE cont = ? AND t0 > ? UNION ALL "
+                                          "SELECT side, t0 FROM m11_pozitii WHERE cont = ? AND t0 > ?) GROUP BY side", (cont, ts - 24 * H_, cont, ts - 24 * H_))
+                nl = sum(c for sd_, c in laturi if sd_ > 0)
+                ns = sum(c for sd_, c in laturi if sd_ < 0)
+                side = (1 if nl < ns else -1) if nl != ns else (1 if float(d["e_long_pb"].max()) >= float(d["e_short_pb"].max()) else -1)
+                col = "e_long_pb" if side > 0 else "e_short_pb"
+                r = d.sort_values(col, ascending=False, kind="stable").iloc[0]
+                sym = r["symbol"]
+                px = cl.get(sym)
+                if px:
+                    sd = stop_distance(float(r.get("atr_pct", 0.01) or 0.01), float(r.get("vol24", 0) or 0) or None, orizont, s.get("stop_mult", 1.0))
+                    cf = 2 * (FEE + SLIP) + spreads.get(sym, 0.0005)
+                    capital = numerar + sum(p["side"] * (cl.get(k, p["intrare"]) - p["intrare"]) * p["unitati"] for k, p in poz.items())
+                    risc = capital * float(s["risc_pe_tranzactie_pct"]) / 100.0 * 0.25
+                    notional = min(risc / (sd + cf), capital * int(s.get("levier_global", 1)) * 0.35)
+                    if notional >= 10:
+                        intr = px * (1 + side * (SLIP + spreads.get(sym, 0.0005) / 2))
+                        unit = notional / px
+                        numerar -= unit * intr * FEE
+                        self.store.execute("INSERT OR REPLACE INTO m11_pozitii VALUES (?,?,?,?,?,?,?,?,?,?)",
+                                           (cont, sym, side, intr, unit, intr * (1 - side * sd), int(ts), risc, unit * intr, None))
+                        deschise = 1
+        poz = self._poz(cont)
+        capital = numerar + sum(p["side"] * (cl.get(k, p["intrare"]) - p["intrare"]) * p["unitati"] for k, p in poz.items())
+        self.store.execute("INSERT OR REPLACE INTO m11_bare VALUES (?,?,?,?,?,?,?,?)", (cont, int(ts), numerar, capital, len(poz), 0, deschise, "{}"))
+        return {"deschise": deschise, "pozitii": len(poz), "capital": round(capital, 2)}
+
     def _finantare(self, sym: str, sens: int, unitati: float, pret: float, t0: int, t1: int) -> float:
         """Finanțarea pe durata ținerii (+ = încasat), din ratele publice orare (`funding`), ca broker.apply_funding:
         longul plătește la rată pozitivă. Prețul = cel de intrare (aproximare documentată, diferența e de ordinul ratei²)."""

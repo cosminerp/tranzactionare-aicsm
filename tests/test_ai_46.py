@@ -97,7 +97,8 @@ def _scrie(con, df, w, jum, kronos_in_predictii: bool = True):
     rows = [(int(r.ts), r.symbol, None, float(r.ansamblu), None, None, float(r.trend), float(r.revenire), float(r.relatii),
              float(r.stiri) if r.stiri != 0 else None, float(r.maestri), float(r.ml), float(r.istoric), 0, 0)
             for r in df.itertuples(index=False)]
-    con.executemany("INSERT OR IGNORE INTO lab_scenarii_decizie VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
+    con.executemany("INSERT OR IGNORE INTO lab_scenarii_decizie (ts, symbol, mid0, ansamblu, rang, retea, trend, revenire, relatii, stiri, "
+                    "maestri, ml, istoric, exec_latura, exec_invatare) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     if kronos_in_predictii:
         k = df[df["kronos"] != 0]
         con.executemany("INSERT INTO predictions (ts, symbol, voice, horizon, signal, evaluated) VALUES (?,?,?,?,?,?)",

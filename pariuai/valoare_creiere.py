@@ -22,20 +22,34 @@ VOCI = ["rang", "retea", "trend", "revenire", "relatii", "stiri", "maestri", "ml
 MIN_ZILE = 14
 
 
+def _voci(con) -> list:
+    """Vocile din fotografie; Kronos intră de când e înregistrat acolo (mandatul 15), cu lipsa lui marcată, nu neutră."""
+    cols = {r[1] for r in con.execute("PRAGMA table_info(lab_scenarii_decizie)")}
+    return VOCI + (["kronos"] if "kronos" in cols else [])
+
+
 def _date(con, h: int, jos: int | None = None) -> pd.DataFrame:
-    q = ("SELECT d.ts, d.symbol, " + ", ".join(f"d.{v}" for v in VOCI + ["ansamblu"]) +
+    q = ("SELECT d.ts, d.symbol, " + ", ".join(f"d.{v}" for v in _voci(con) + ["ansamblu"]) +
          ", s.brut_pb, s.net_long_pb, s.net_short_pb FROM lab_scenarii_decizie d JOIN lab_scenarii s ON s.ts = d.ts AND s.symbol = d.symbol "
          "AND s.h = ? WHERE s.net_long_pb IS NOT NULL" + (" AND d.ts >= ?" if jos else ""))
     return pd.read_sql(q, con, params=(h, jos) if jos else (h,))
 
 
 def purjeaza(M: pd.DataFrame, h: int) -> pd.DataFrame:
-    """O observație pe simbol la fiecare h ore: etichetele care se suprapun în timp nu sunt observații independente."""
+    """[M15 §7] Pe fiecare simbol se păstrează o observație numai dacă începe DUPĂ sfârșitul ferestrei celei păstrate anterior
+    (intervalul efectiv [ts, ts + h)). Înainte se tăia după ts // h: 05:00 și 06:00 cu orizont 6 h cădeau în ferestre diferite,
+    deși se suprapun cinci ore."""
     if M.empty:
         return M
     M = M.sort_values(["symbol", "ts"])
-    pas = (M["ts"] // (h * H))
-    return M[pas.ne(pas.groupby(M["symbol"]).shift())].copy()
+    keep = []
+    for _, g in M.groupby("symbol", sort=False):
+        last = None
+        for i, ts in zip(g.index, g["ts"].to_numpy()):
+            if last is None or ts >= last + h * H:
+                keep.append(i)
+                last = ts
+    return M.loc[keep].copy()
 
 
 def _net_urmand(M: pd.DataFrame, semn: pd.Series) -> pd.Series:
@@ -62,12 +76,13 @@ def calculeaza(con, h: int = 24, jos: int | None = None) -> dict:
     if M.empty:
         return out
     zi = pd.to_datetime(M["ts"], unit="ms").dt.date
-    S = pd.DataFrame({v: np.sign(M[v].fillna(0.0)) for v in VOCI}, index=M.index)
+    V = [v for v in _voci(con) if v in M.columns]
+    S = pd.DataFrame({v: np.sign(M[v].fillna(0.0)) for v in V}, index=M.index)
     activ = S.ne(0)
     ans = S.sum(axis=1)
     net_ans = _net_urmand(M, ans)
-    corect = pd.DataFrame({v: (S[v] * np.sign(M["brut_pb"]) > 0).where(activ[v]) for v in VOCI})
-    for v in VOCI:
+    corect = pd.DataFrame({v: (S[v] * np.sign(M["brut_pb"]) > 0).where(activ[v]) for v in V})
+    for v in V:
         a = activ[v]
         fara = ans - S[v]
         schimba = a & (np.sign(fara) != np.sign(ans))
@@ -82,19 +97,20 @@ def calculeaza(con, h: int = 24, jos: int | None = None) -> dict:
             "pe_deciziile_schimbate_cu_pb": None if not schimba.any() else round(float(cu.mean()), 1),
             "pe_deciziile_schimbate_fara_pb": None if not schimba.any() else round(float(fa.mean()), 1),
             "walk_forward_zile": bootstrap_zile(n_v.where(a), zi),
+            "zile_cu_emisii": int(zi[a].nunique()),
         }
     out["ansamblu_egal"] = {"walk_forward_zile": bootstrap_zile(net_ans, zi), "nota": "media semnelor vocilor active, pondere egală"}
     err = (~corect.astype("boolean")).astype("float")
     cor = err.corr(min_periods=50).round(2)
     perechi = []
-    for i, a in enumerate(VOCI):
-        for b in VOCI[i + 1:]:
+    for i, a in enumerate(V):
+        for b in V[i + 1:]:
             x = cor.loc[a, b]
             if x == x:
                 perechi.append((a, b, float(x)))
     out["corelatia_erorilor_top"] = [{"voci": f"{a}–{b}", "corelatie": x} for a, b, x in sorted(perechi, key=lambda t: -t[2])[:8]]
-    out["kronos"] = ("vocea Kronos nu e înregistrată în fotografia deciziei (lab_scenarii_decizie); e prezentă numai în studiu_pozitii, "
-                     "pentru pozițiile deschise — de aceea nu intră în comparația pe aceleași oportunități")
+    out["kronos"] = ("inclus în comparație (fotografia deciziei îl înregistrează din mandatul 15; barele anterioare îl au „lipsă”)"
+                     if "kronos" in V else "încă neînregistrat în fotografia deciziei pe această bază")
     bun = [v for v, d in out["voci"].items() if (d["walk_forward_zile"].get("ic95") or [-1])[0] > 0]
     out["verdict"] = (f"nematur: {out['zile']} zile din minimum {MIN_ZILE}" if out["zile"] < MIN_ZILE else
                       ("trec (limita de jos a IC95 pe zile > 0 după costuri): " + ", ".join(bun)) if bun else

@@ -221,7 +221,8 @@ def test_multiplicatori_fara_viitor():
     experiment_scenarii.asigura(st)
     ts = T + 20 * H
     vot = np.linspace(-0.5, 0.5, len(A))
-    st.executemany("INSERT INTO lab_scenarii_decizie VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    st.executemany("INSERT INTO lab_scenarii_decizie (ts, symbol, mid0, ansamblu, rang, retea, trend, revenire, relatii, stiri, maestri, ml, "
+                   "istoric, exec_latura, exec_invatare) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                    [(ts, a, None, float(v), float(v) / 2, None, float(v), -float(v), 0.0, 0.0, 0.1, float(v), 0.0, None,
                      None) for a, v in zip(A, vot)])
     st.executemany("INSERT INTO inregistrari VALUES (?,?,?,?,?,?,?,?)",
@@ -239,7 +240,8 @@ def test_multiplicatori_fara_viitor():
     assert len({round(v, 6) for v in m1.values()}) > 4 and max(m1.values()) <= levier.MULT_MAX
     # viitorul nu schimbă nimic: lumânări după bară mutate mult, fotografii și rezultate noi după bară
     st.execute("UPDATE candles SET c = c * 3, h = h * 3, l = l * 3, o = o * 3 WHERE ts > ?", (ts + H,))
-    st.executemany("INSERT INTO lab_scenarii_decizie VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+    st.executemany("INSERT INTO lab_scenarii_decizie (ts, symbol, mid0, ansamblu, rang, retea, trend, revenire, relatii, stiri, maestri, ml, "
+                   "istoric, exec_latura, exec_invatare) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                    [(ts + H, a, None, 0.9, 0.9, None, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, 0.9, None, None) for a in A])
     m2 = el.multiplicatori(st.path, TMP, ts)
     assert m1 == m2

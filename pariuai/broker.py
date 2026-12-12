@@ -189,7 +189,29 @@ class PaperBroker:
         self._executie("acoperire", symbol, side, abs(d), price, px, spread, mid=mid)
         return money(realized - fee)
 
+    def estimeaza_net_inchidere(self, symbol, price, spread=0.0) -> float | None:
+        """[M15 §5.1] Netul COMPLET pe care l-ar avea tranzacția dacă s-ar închide acum la `price`: brutul la prețul de
+        execuție (bid pentru long, ask pentru short, plus alunecare) − comisionul de ieșire + comisioanele de intrare și
+        finanțarea deja înregistrate în registru. Folosit înainte de închidere, ca eticheta „profit” să nu mai vină din
+        simpla comparație stop / intrare (care ignora costurile)."""
+        p = self.positions.get(symbol)
+        if not p:
+            return None
+        side = int(p["side"])
+        px = self._fill(price, -side, spread)
+        brut = D(side) * D(p["size"]) * (px - D(p["entry"]))
+        net = brut - px * D(p["size"]) * FEE_RATE
+        try:
+            r = self.store.query("SELECT COALESCE(SUM(suma_usd), 0) FROM jurnal_contabil WHERE trade_id = ? AND tip IN "
+                                 "('comision_intrare', 'finantare')", (p.get("trade_id"),))
+            net += D(r[0][0] or 0)
+        except Exception:                                   # noqa: BLE001 — fără registru (teste vechi): comisionul calculat
+            net -= D(p["entry"]) * D(p["size"]) * FEE_RATE
+        return float(net)
+
     def open(self, symbol, side, size, price, stop, leverage, why, risk_usd, extra=None, spread=0.0) -> bool:
+        if symbol in self.positions:   # [M15 §3.7] o deschidere nu suprascrie niciodată o poziție existentă
+            return False
         px, mid = self._pret_executie(symbol, price, side, spread)
         notional = px * D(size)
         self.cash -= notional * FEE_RATE

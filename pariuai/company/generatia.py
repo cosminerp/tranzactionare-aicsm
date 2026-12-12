@@ -864,7 +864,7 @@ def pas_periodic(db, interval_ms: int = 4 * 60_000) -> dict:
                 return {"sarit": "pas recent"}
         out = {}
         for nume, f in (("generatia", lambda: pas(con, acum, acum)), ("invatare", None), ("recensamant", None), ("influenta", None), ("organizare", None), ("examen_zilnic", None),
-                         ("raport_astazi", None)):
+                         ("raport_astazi", None), ("reanaliza", None)):
             try:
                 if nume == "generatia":
                     out[nume] = f()
@@ -883,9 +883,12 @@ def pas_periodic(db, interval_ms: int = 4 * 60_000) -> dict:
                 elif nume == "examen_zilnic":                    # examenul zilnic al minții: voci × orizonturi, costuri, ieșiri
                     from . import examen_zilnic
                     out[nume] = examen_zilnic.pas(con, acum)
-                else:                                            # mandatul 13 §1: „Astăzi”, reconciliat cu registrul (o dată pe oră)
+                elif nume == "raport_astazi":                    # mandatul 13 §1: „Astăzi”, reconciliat cu registrul (o dată pe oră)
                     from .. import raport_astazi
                     out[nume] = raport_astazi.pas(con, acum)
+                else:                                            # mandatul 15 §5: fiecare tranzacție închisă e reanalizată
+                    from . import reanaliza
+                    out[nume] = reanaliza.pas(con, acum)
             except Exception as e:                               # noqa: BLE001
                 con.rollback()
                 if _tabel(con, "acad_puls"):
