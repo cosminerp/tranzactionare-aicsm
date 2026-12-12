@@ -1247,6 +1247,16 @@ TABELE.update({
         [('ts', 'ms', 'ultima decizie a contului firmei (pm_decizii) acoperită'), ('creat_la', 'ms', 'momentul scrierii'),
          ('versiune', 'text', 'repornire-1'), ('verdict', 'text', 'trece / abateri_in_registre / proba_pica / proba_neefectuata / fara_registre'),
          ('durata_ms', 'nr', 'durata controlului și a probei'), ('raport', 'json', 'control (conturi, reporniri_supraveghetor), proba (referinta, variante), text')]),
+    "cont_cotatie": _t(
+        "CONT", "contabilitate_cotatie.pas (din contabilitate_pereche.pas, la fiecare cotație orară nouă)", "adaugă (INSERT OR IGNORE)", "ts",
+        "Mandatul 10 §2: deciziile L/S ale politicilor (pol_decizii × pol_rezultate) evaluate la prima cotație executabilă de după "
+        "emitere, la minut (candles_1m: prima lumânare care începe la sau după emitere, ≤ 5 minute), față de intrarea orară din "
+        "pol_rezultate; clasele minut / numai ora / estimare, estimările separate de dovezi; costul rezoluției orare pe tranzacții "
+        "distincte cu intervalul pe zile; diferența pe zi candidat − campion ca acum, numai pe dovezi și la prima cotație; eticheta "
+        "orei la finanțare. SIMULARE, numai raport.",
+        [('ts', 'ms', 'ultima cotație orară (spread_istoric) la scriere'), ('creat_la', 'ms', 'momentul scrierii'),
+         ('versiune', 'text', 'cotatie-1'), ('durata_ms', 'nr', 'durata raportului'),
+         ('raport', 'json', 'provenienta (politici, control_pol_rezultate, distincte, diferenta_pe_zi, finantare_eticheta), text')]),
 })
 
 # ---------------- mandatul 15 (12.12.2026): coordonatorul portofoliului și reanaliza autonomă ----------------
