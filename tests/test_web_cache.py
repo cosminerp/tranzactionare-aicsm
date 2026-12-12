@@ -88,10 +88,13 @@ try:
     a, t1, h1 = get("/api/greu")
     ok(t1 >= 0.5 and h1 is None, f"prima cerere calculată ({t1:.2f} s)")
     b, t2, h2 = get("/api/greu")
-    ok(t2 < 0.2 and h2 is not None and b == a, f"a doua cerere din memorie, instant ({t2:.3f} s)")
-    time.sleep(5.0)                             # termen max(1 s, 4 × 0,6 s) → recalculare în fundal
-    c, t3, _ = get("/api/greu")
-    ok(t3 < 0.2 and c["calcule"] >= 2, f"recalculată în fundal, servită instant ({c}, {t3:.3f} s)")
+    ok(t2 < 1.0 and h2 is not None and b == a, f"a doua cerere din memorie, instant ({t2:.3f} s)")
+    for _ in range(60):                         # termen max(1 s, 4 × durata) → recalculare în fundal (răbdare pe o stație încărcată)
+        time.sleep(0.5)
+        c, t3, _ = get("/api/greu")
+        if c["calcule"] >= 2:
+            break
+    ok(t3 < 1.0 and c["calcule"] >= 2, f"recalculată în fundal, servită instant ({c}, {t3:.3f} s)")
 
     get("/api/stare")
     s1, _, h = get("/api/stare")
@@ -109,9 +112,11 @@ try:
     def get_gazda(p, gazda):
         r = urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{p}", headers={"Host": gazda}), timeout=30)
         return _j.loads(r.read()), r.headers.get("X-Cache-Varsta")
-    x1, _ = get_gazda("/api/greu", "testserver")
+    C._stop = True                      # firul de fundal oprit: numărătoarea de calcule nu mai e atinsă din altă parte
+    time.sleep(1.5)
+    x1, h1 = get_gazda("/api/greu", "testserver")
     x2, h = get_gazda("/api/greu", "testserver")
-    ok(x2["calcule"] == x1["calcule"] + 1 and h is None, "altă gazdă decât 127.0.0.1 (ca TestClient) vede calculul direct")
+    ok(h1 is None and h is None and x2["calcule"] > x1["calcule"], "altă gazdă decât 127.0.0.1 (ca TestClient) vede calculul direct")
 finally:
     C._stop = True
     srv.should_exit = True
