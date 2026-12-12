@@ -432,6 +432,81 @@ reale; hârtia ar folosi aceleași prețuri și același cost, iar mai multe tra
   120% pe 11.12. Acum rezerva pozițiilor păstrate se scade înainte de creșteri (test_m13_plafon_pm: 110% → 100%).
 - Detalii și cifre: MANDAT_13.md.
 
+## 12.12.2026 04:15 — Mandatul 06 §6 / S1: tabelul „înainte” al stației, pe același volum de muncă ([CONT], rularea 30)
+
+**Build instalat:** c9555c2acef4 (supraveghetorul: „Cod nou detectat” 03:42:39, toate testele Windows trecute, instalat 04:06:14).
+Cifrele vin din `/api/statie` → `s1` (`contabilitate_statie`, `statie-s1-1`), citite pe stație la 04:08. Fereastra: ultimele 24 h
+(11.12 04:06 → 12.12 04:06, ora României).
+
+Fiecare minut din `st_masuratori` e clasat după jurnalul supraveghetorului: **normal** (aplicația singură), **teste** (supraveghetorul
+rulează suita pe aceeași mașină), **pornire** (primele 10 minute după o instalare / repornire), **necunoscut** (înaintea celui mai vechi
+eveniment păstrat). În 24 h: 36 de rulări ale suitei, 31 de instalări, 4 respingeri.
+
+| Măsura | Toate minutele | Normal | Teste supraveghetor | Pornire |
+|---|---|---|---|---|
+| Minute măsurate (din 1.440; necunoscut 96) | 1.372 | 279 | 728 | 269 |
+| Procesor total: mediu / p95 / max (%) | 17,9 / 57,6 / 100 | 11,8 / 52,7 / 91,1 | 22,9 / 61,8 / 100 | 10,7 / 38,7 / 91,7 |
+| Procesor aplicație: mediu / p95 / max (% din mașină) | 3,8 / 7,8 / 31,3 | 3,7 / 7,2 / 15,3 | 4,0 / 8,0 / 31,3 | 3,8 / 6,7 / 14,9 |
+| Aplicația: secunde-procesor pe oră (= pe bară decisă) | 1.642 | 1.598 | 1.728 | 1.642 |
+| Bucla stopurilor: p50 / p95 / p99 (ms) | 1.878 / 2.233 / 4.467 | 1.878 / 2.656 / 4.467 | 1.878 / 2.233 / 5.312 | 1.878 / 2.233 / 4.467 |
+| Descărcarea lumânărilor: p50 / p95 (s) | 25,3 / 85,0 | 8,9 / 15,0 | 25,3 / 85,0 | 35,7 / 114,9 |
+| Bară → decizie: p50 / p95 (s; bare) | 15,0 / 42,5 (14) | 17,9 / 35,7 (3) | 15,0 / 42,5 (7) | 12,6 / 33,8 (4) |
+| Închidere → decizie: p50 / p95 (s) | 30,0 / 85,0 | 30,0 / 46,7 | 30,0 / 85,0 | 25,3 / 42,5 |
+| Colectarea știrilor: p50 / p95 (s) | 12,6 / 21,2 | 12,6 / 17,9 | 12,6 / 21,2 | 12,6 / 30,0 |
+
+Pe toată fereastra:
+- **Memorie:** aplicația maximum 2.066 MB; memorie angajată maximum 29,5 GB; RAM liber minimum 38,6 GB din 63,9; disc liber minimum 215,1 GB.
+- **Placa video:** VRAM maximum 2.162 MB din 8.192; utilizare medie 1,6%.
+- **Debit:** 4.439 de oportunități evaluate (185 pe oră; mediana 193 de piețe pe bară; 23 de bare). 48 de treceri `on_bar` în 24 h, pentru că fiecare repornire reface o bară; decizii pe bară nouă măsurate: 14.
+- **Timp de antrenare:** rețeaua la minut, mediana 3,73 s (p95 12,5 s; 61 de pași); rețeaua orară, 11,96 s (p95 34,9 s; 11 pași).
+- **Erori:** 0 în pașii motorului. 4 respingeri ale supraveghetorului; azi 2 au venit din teste dependente de oră (`test_cont_16`, reparat la r30, și `test_stiri_32`). În stație: un singur „database is locked”, pe 11.12 la 12:06.
+- **Acoperirea datelor:** cotații orare în 23 din 24 de ore, 195 de simboluri (95,8%); măsurătorile stației acoperă 1.372 din 1.440 de minute (95,3%), restul s-a pierdut la reporniri.
+
+Ce arată:
+1. **Suita de teste a supraveghetorului ocupă mașina 728 de minute din 24 h (51%).** Procesorul total crește de la 11,8% la 22,9% în medie, iar vârfurile de 100% vin numai în acele minute. Aplicația rămâne la fel: 3,7% → 4,0% din mașină, maximum 31,3%. Vârfurile de 89–97% observate de Cosmin nu vin de la aplicație.
+2. **Testele și repornirile încetinesc descărcarea lumânărilor de 3–4 ori:** mediana 8,9 s în minutele normale, 25,3 s în teste, 35,7 s la pornire.
+3. **Un tabel „după” pe un singur build e rar măsurabil cu cadența de acum:** 25 din cele 31 de build-uri din 24 h au avut sub 10 minute normale, pentru că următoarea încărcare venea în ≤ 30 de minute. Rândul pe build din `s1.pe_build` dă cifrele când există. O intervenție de performanță se compară pe aceleași clase de minute, nu pe 24 h amestecate.
+
+Verificat în cod: `test_cont_28` (29 de verificări, adevăr cunoscut). Benchmark sintetic: minutele pe clase și procesorul pe clase ies exact.
+Pe stația Windows: blocul `s1` din `/api/statie`, citit în 390 ms. Tabelul „după” se citește din același bloc la fiecare intervenție.
+
+## 12.12.2026 10:20 — Încheierea observației de 24 h (mandatul 10 §4, pornită 11.12 09:03)
+
+- Build instalat: 91ed0760fabe (acceptat 12.12 10:02). Observația: 25,1 h; verificatorul autonom: 11 / 11 probe trecute, nicio probă
+  lipsă, fără ore fără lumânări sau fără pas al academiei. Nicio reparație de cod necesară.
+- Reantrenarea de la 00:00 UTC: pol-20799 (candidat) pe 126.270 decizii mature, 6 lecții aplicate; pol-20798 retras (înlocuit).
+  După antrenare: 863 decizii prospective ale candidatului, 430 rezultate pereche campion / candidat.
+- Verdictul pereche: „în evaluare: 0 zile prospective din 14” (evaluarea de la 00:00 nu avea încă oportunități comune; se reface la
+  fiecare reantrenare; termenul de verdict 25.12.2026).
+- Lecții (6, cu Brier mai mic pe cazurile ținute deoparte), incidente deschise numai la surse de știri (Yahoo, Bing, GDELT 429,
+  CoinDesk 429) și Qwen nevalidat (aportul lui = 0, declarat). Două actualizări respinse de supraveghetor (test_comp_08), apoi rezolvate
+  de versiunile următoare.
+- Patch 14 + agentul de execuție: robotul repornit de Cosmin la 09:16; de atunci motorul a dat numai CASH din marjă (nicio piață cu
+  marjă pozitivă la spread dublu); agentul a înregistrat 4 oportunități neluate (3 „execut acum”, 1 „numerar”; 3 ordine pasive
+  executate dovedit, 1 activ). Primele rezultate maturizate: la 6 h după fiecare decizie.
+- Următorul termen: reantrenarea 13.12 00:00 UTC; verdictul pereche 25.12; cerința de 90 de zile / 620 de tranzacții rămâne.
+
+## 12.12.2026 11:47 — Mandatul 10 §4, partea contului: repornirea din checkpoint fără ordine dublate ([CONT], rularea 32)
+
+- Build instalat: **41fc465694bc** (11:32:04, toate testele Windows; „merge bine” 11:42:10). `contabilitate_repornire.py` (`repornire-1`) + `positions.pas` cu o tranzacție per cont (`BEGIN IMMEDIATE`).
+- Registrele reale `pm_*` (6.12 19:00 → 12.12 07:00 UTC, 133 de decizii pe cont, 33 de (re)porniri ale supraveghetorului): 0 ordine / execuții / finanțări dublate, 0 bare sărite, 0 ore fără coordonator, reconcilierea la cent.
+- Proba controlată pe ultimele 24 de bare reale (11 opriri forțate în 5 puncte ale tranzacției, 4 livrări duble, 2 ore cu workerul oprit): **trece** pe conexiunea obișnuită și în autocommit — rezultatul identic cu rularea fără întreruperi, la cent.
+- Rulează singură: un rând nou în `cont_repornire` la cel mult 6 ore de decizii (din coordonator); `/api/repornire`.
+
+## 12.12.2026 13:55 — Mandatul 12 §6: proba de 24 h închisă (citire /api/receptie, verificare\ultima.json, recensământ, influență, organizare, m11, trasabilitate)
+
+- Verdictul 1, autonomia: ÎN PROBĂ — 25,1 h observate, 11 / 11 probe trecute, nicio oră fără lumânări sau fără pasul academiei;
+  verdictul DA cere 24 h pe aceeași versiune de cod, iar actualizările frecvente au rupt observația în 32 de segmente (cel curent 0,6 h).
+- Verdictul 2, învățarea schimbă decizii: DA, ÎN UMBRĂ — candidatul pol-20799 a decis altfel decât campionul în 424 de decizii
+  prospective; politica activă se schimbă numai după examenul de 14 zile.
+- Verdictul 3, avantaj economic confirmat: NU ÎNCĂ — 2 zile prospective din 14; termenul 25.12.2026.
+- Recensământ: 200 = 140 au emis + 60 nu (50 fără instrument listat, 10 sesiune închisă); 140 de analiști folosesc modele antrenate.
+- Influență: politica activă 0, niciun candidat promovat (min. 14 zile, Holm). VB-R10-9d46ee63 (SHORT pe toate piețele): activ.
+- m11: conturile A / B / C fără tranzacții în 27 de bare (nicio candidată peste prag); oglinzile D au 1 închidere fiecare.
+- Trasabilitate: lanțul unei știri (ATOM) prezent de la sursă la recepție și mai departe.
+- Niciun contract tehnic picat: nicio reparație. Notă: o actualizare a fost respinsă la 13:26 (test_ai_48, inserare pozițională în
+  lab_scenarii_decizie); mandatul 15 a fost refăcut cu Kronos într-un tabel alăturat ca inserările existente să rămână valide.
+
 ## 12.12.2026 11:58–15:20 — Mandatele 15 și 16 (sesiunea principală). Instalat: 164dfaf878b2 (M15, 14:16), 64304cb72a95 (M16, 14:53)
 
 - M15: profilul nou numai în simulare + broker fictiv (`profil_m15`, activat prin /api/setari); coordonatorul de portofoliu (10–100
