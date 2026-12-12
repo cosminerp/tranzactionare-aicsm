@@ -30,6 +30,8 @@ def clean(x):
 
 def create_app(engine) -> FastAPI:
     app = FastAPI(title="Pariu AI")
+    from . import web_cache
+    web_cache.instaleaza(app)   # 12.12.2026: pagina se încarcă instant; calculele grele rulează pe rând, în fundal
 
     # [RADAR] r32: pagina și fișierele ei cu „Cache-Control: no-cache” — după o actualizare instalată de supraveghetor, browserul ia
     # versiunea nouă (fără antet, păstra din cache istoric.js vechi lângă index.html nou: pe stație, 12.12 06:40, fișa fără blocul nou).
@@ -696,6 +698,11 @@ def create_app(engine) -> FastAPI:
         from . import contabilitate_repornire
         return _safe(contabilitate_repornire.din_motor, engine, bool(proba))
 
+    @app.get("/api/cotatie")
+    def cotatie_api(live: int = 0):  # [CONT] 10 §2: deciziile politicilor la prima cotație executabilă (minut); `live=1` = calculat acum
+        from . import contabilitate_cotatie
+        return _safe(contabilitate_cotatie.din_motor, engine, bool(live))
+
     @app.get("/api/surse")
     def surse_api():  # mandatul 12 §2: registrul surselor (acoperire, întârziere, liniștită vs căzută) și alternativele
         from .company import lucrari, surse, urmeaza
@@ -758,39 +765,41 @@ def create_app(engine) -> FastAPI:
         from . import radar_urmeaza
         return _safe(lambda: radar_urmeaza.legatura(engine.store.path, sursa, int(sens), tinta, int(h)))
 
-    _ufc_cache = {}
-
     @app.get("/api/radar/urmeaza_control")
     def radar_urmeaza_control(n: int = 14):
         """[RADAR] U4: controlul DB = API pentru blocul „Cine urmează?” (examenul și evenimentele, refăcute pe alt drum).
-        Numai citire. Cache 60 s."""
+        Numai citire. r34: proaspăt 300 s, apoi servit din memorie cu refacere în fundal (radar_cache)."""
         from . import radar_urmeaza
         from .company import urmeaza
+        k = max(1, min(int(n), 200))
 
-        def f():
-            k = max(1, min(int(n), 200))
-            t, v = _ufc_cache.get(k, (0.0, None))
-            if v is not None and time.time() - t < 60:
-                return v
+        def _calc():
             acum = int(time.time() * 1000)
             api = urmeaza.sumar(engine.store.path, acum_ms=acum, n=k)
             v = radar_urmeaza.control_bloc(engine.store.path, api, acum, k)
             v["legaturi"] = radar_urmeaza.legaturi_afisate(api)
-            _ufc_cache[k] = (time.time(), v)
             return v
-        return _safe(f)
+        return _safe(lambda: _m6(("ufc", k), _calc))
 
-    _m6_cache = {}
+    # [RADAR] r34: cache „servește valoarea de acum, reface în fundal” (radar_cache.py). Pagina cere blocurile la 120 s; cu cache-ul
+    # vechi de 60 s fiecare cerere refăcea calculul pe drumul ei (pe stație 4–8,5 s pe bloc). Blocurile cu date orare: proaspete
+    # 300 s; „Ce învață acum” 240 s. Pe loc, ca înainte (60 s, fără valoare veche): fișele deschise de clic (agent, membru, poziție)
+    # și controlul cardurilor de sus (pagina îl compară cu cardurile vii; o valoare veche ar da „≈ în schimbare” la fiecare reluare).
+    from .radar_cache import CacheRadar
+    _rc = CacheRadar()
+    PROASPAT = {"a": 300, "o": 300, "t": 300, "ufc": 300, "dc": 300, "i": 240, "calib": 600}
+    PE_LOC = ("g", "m", "d", "k")
 
     def _m6(cheie, fn):
-        t, v = _m6_cache.get(cheie, (0.0, None))
-        if v is not None and time.time() - t < 60:
-            return v
-        v = fn()
-        if len(_m6_cache) > 64:
-            _m6_cache.clear()
-        _m6_cache[cheie] = (time.time(), v)
-        return v
+        tip = cheie[0]
+        return _rc.get(cheie, fn, proaspat=PROASPAT.get(tip, 60), maxim=1800, fundal=tip not in PE_LOC)
+
+    app.state.radar_cache = _rc
+
+    @app.get("/api/radar/cache")
+    def radar_cache_stare():
+        """[RADAR] r34: starea cache-ului blocurilor radarului (cereri, servite din memorie, refaceri în fundal, durate, erori)."""
+        return _safe(_rc.stare)
 
     @app.get("/api/radar/traseu")
     def radar_traseu(cheie: str = "", alegere: str = ""):
@@ -868,7 +877,8 @@ def create_app(engine) -> FastAPI:
     def radar_calibrare():
         """[RADAR] r33 (lista veche: radarul din protocol C și tabelul de probabilitate; B20 „calibrare în bani”): beculețul
         DEC în bani, în afara eșantionului — banda de 80% a netului realizat pe treapta de E_net, din cazurile mature de
-        dinainte; piețele de acum cu banda lor; controlul DB = API. Numai citire. Cache 10 min (cazurile noi apar o dată pe oră)."""
+        dinainte; piețele de acum cu banda lor; controlul DB = API. Numai citire. Cache 10 min (cazurile noi apar o dată pe oră),
+        r34: după 10 min servit din memorie cu refacere în fundal."""
         from . import radar_calibrare as rc
 
         def _calc():
@@ -877,13 +887,10 @@ def create_app(engine) -> FastAPI:
             except Exception:                                          # noqa: BLE001 — fără piețele de acum, harta rămâne
                 dec = None
             return rc.calibrare_db(engine.store.path, dec)
-        t, v = _m6_cache.get(("calib",), (0.0, None))
-        if v is None or time.time() - t > 600:
-            try:
-                v = _calc()
-            except Exception as e:                                     # noqa: BLE001
-                return JSONResponse({"eroare": str(e)[:300]}, 500)
-            _m6_cache[("calib",)] = (time.time(), v)
+        try:
+            v = _m6(("calib",), _calc)
+        except Exception as e:                                         # noqa: BLE001
+            return JSONResponse({"eroare": str(e)[:300]}, 500)
         return JSONResponse(clean(v))
 
     @app.get("/api/radar/membru")

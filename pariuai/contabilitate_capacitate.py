@@ -144,5 +144,8 @@ def raport_store(store, cont: str = DEMO, prag: float = PRAG, mod: str = "simula
     lacat = getattr(store, "_lock", None)
     if lacat is None:
         return raport(store.conn, cont, prag, None, mod)
+    citire = store.conexiune_citire() if hasattr(store, "conexiune_citire") else None
+    if citire is not None:              # raportul doar citește: pe conexiunea de citire, fără să țină baza ocupată
+        return raport(citire, cont, prag, None, mod)
     with lacat:
         return raport(store.conn, cont, prag, None, mod)

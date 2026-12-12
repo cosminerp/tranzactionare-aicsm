@@ -540,8 +540,13 @@ def sumar(db, acum_ms: int | None = None) -> dict:
             repornire = _rez_rep(con)
         except Exception as e:  # noqa: BLE001
             repornire = {"eroare": repr(e)[:200]}
+        try:  # [CONT] 10 §2 (r33): deciziile politicilor la prima cotație executabilă, la minut (ultimul rând din `cont_cotatie`)
+            from ..contabilitate_cotatie import rezumat as _rez_cot
+            cotatie = _rez_cot(con)
+        except Exception as e:  # noqa: BLE001
+            cotatie = {"eroare": repr(e)[:200]}
         return {"as_of": acum, "pornit": True, "versiune": VERSIUNE, "limite": LIMITE, "comision": COMISION,
                 "nota": "Conturi virtuale (umbră): același capital de pornire pe fiecare politică; execuție simulată la cotația barei; reluarea istoricului NU e dovadă.",
-                "conturi": out, "conturi_pereche": pereche, "repornire": repornire}
+                "conturi": out, "conturi_pereche": pereche, "repornire": repornire, "cotatie": cotatie}
     finally:
         con.close()

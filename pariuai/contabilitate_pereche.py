@@ -746,6 +746,14 @@ def pas(con, acum: int, emis: int) -> dict | None:
     con.execute("INSERT OR IGNORE INTO cont_pereche VALUES (?,?,?,?,?,?,?)", (int(u), int(emis), VERSIUNE, r.get("campion"), r.get("candidat"),
                                                                             int(r.get("durata_ms") or 0), json.dumps(r, default=str, ensure_ascii=False)))
     con.commit()
+    try:                                                # [CONT] r33, 10 §2: prima cotație executabilă la minut (`cont_cotatie`), aceeași oră
+        from . import contabilitate_cotatie
+        contabilitate_cotatie.pas(con, acum, emis)
+    except Exception as e:                              # noqa: BLE001
+        con.rollback()
+        if _exista(con, "acad_puls"):
+            con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_cotatie', ?, ?)", (repr(e)[:500], int(emis)))
+            con.commit()
     return r
 
 

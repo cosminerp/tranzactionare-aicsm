@@ -507,8 +507,35 @@ def pas(store, acum: int) -> dict:
     lacat = getattr(store, "_lock", None)
     if lacat is None:
         return _pas(_db(store), acum)
+    citire = store.conexiune_citire() if hasattr(store, "conexiune_citire") else None
+    if citire is None:
+        with lacat:
+            return _pas(_db(store), acum)
+    # 12.12.2026: calculul (până la 174 s) ținea toată baza ocupată; acum doar scrierile scurte sunt sub lacăt,
+    # calculul citește pe conexiunea de citire (WAL: vede tot ce s-a confirmat)
     with lacat:
-        return _pas(_db(store), acum)
+        con = _db(store)
+        for t in ("uf_prognoze", "uf_rezultate", "uf_evenimente", "uf_baze", "uf_versiuni", "uf_relatii", "candles"):
+            if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone():
+                return {"stare": "fara_tabele", "lipsa": t}
+        creat = preinregistreaza(con, acum)
+        con.commit()
+        c = con.execute("SELECT COUNT(*), MAX(scris_la) FROM uf_rezultate").fetchone()
+    cheie = (id(con), c[0], c[1], creat)
+    if _CACHE.get("cheie") == cheie:
+        return _CACHE["rez"]
+    rez = calculeaza(citire, acum, creat)
+    with lacat:
+        vechi = con.execute("SELECT rezultat FROM acad_experimente WHERE id = ?", (ID,)).fetchone()
+        try:
+            v = json.loads(vechi[0]) if vechi and vechi[0] else {}
+        except Exception:                                # noqa: BLE001
+            v = {}
+        if v.get("date_sha") != rez.get("date_sha") or v.get("versiune") != VERSIUNE:
+            con.execute("UPDATE acad_experimente SET rezultat = ? WHERE id = ?", (json.dumps(rez, ensure_ascii=False, default=str), ID))
+        con.commit()
+    _CACHE.update(cheie=cheie, rez=rez)
+    return rez
 
 
 def _pas(con, acum: int) -> dict:

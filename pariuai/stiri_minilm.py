@@ -477,6 +477,16 @@ def pas(store=None, rad: Path | None = None, rapoarte: Path | None = None, acum:
         st["lot2"] = stiri_lot2.pas(store, rad, rapoarte, acum)
     except Exception as e:                              # noqa: BLE001
         st["lot2"] = {"stare": "eroare", "eroare": repr(e)[:200]}
+    try:  # (rularea 40) 07 §2.3: extracția Qwen pe lotul etichetat orb al titlurilor lotului 2, față de reguli
+        from . import stiri_extragere
+        st["extragere"] = stiri_extragere.pas(store, rad, rapoarte, acum)
+    except Exception as e:                              # noqa: BLE001
+        st["extragere"] = {"stare": "eroare", "eroare": repr(e)[:200]}
+    try:  # (rularea 41) 07 §2.3: evenimentul și starea din extracția Qwen, pe etichete oarbe, față de reguli
+        from . import stiri_extragere_ev
+        st["extragere_ev"] = stiri_extragere_ev.pas(store, rad, rapoarte, acum)
+    except Exception as e:                              # noqa: BLE001
+        st["extragere_ev"] = {"stare": "eroare", "eroare": repr(e)[:200]}
     return st
 
 

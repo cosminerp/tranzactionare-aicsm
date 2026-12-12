@@ -149,6 +149,20 @@ class Store:
             self._tl.c = c
         return c
 
+    def conexiune_citire(self):
+        """Conexiunea de citire a firului curent pentru rapoarte care doar citesc (fără lacăt); None = nu există
+        (bază în memorie / firul ține deja lacătul): apelantul folosește conexiunea principală sub lacăt."""
+        if self._lock.owner == threading.get_ident() or str(self.path) == ":memory:":
+            return None
+        c = getattr(self._tl, "c", None)
+        if c is None:
+            try:
+                c = sqlite3.connect(Path(self.path).resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False, timeout=30)
+            except sqlite3.Error:
+                return None
+            self._tl.c = c
+        return c
+
     def query(self, sql, params=()) -> list:
         c = self._citire()
         if c is not None and sql.lstrip()[:6].upper() in ("SELECT", "WITH S", "WITH R", "PRAGMA", "EXPLAI"):

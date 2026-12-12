@@ -9,8 +9,11 @@ for _s in (_sys.stdout, _sys.stderr):
 Pe registre sintetice cu schema reală (store, neuronal, neuronal_backend, academy, generatia, urmeaza, statie, ciclu), cu cifre
 știute dinainte, pe fiecare flux de învățare: sarcina, dispozitivul, simbolurile, observațiile valide pe minut (60 de minute),
 rata golurilor, ultima prognoză matură, ultimul model comparat, următoarea rulare:
-- Kronos: pulsul serviciului din `cicluri` (un ciclu de știri repetă pulsul barei → numărat o dată): 176 / 178 piețe,
-  176 de prognoze în 60 de minute (2,93 / minut), goluri 2 / 178 (24 h: 10 / 356), următoarea rulare = bara următoare + 24 s;
+- Kronos: pulsul serviciului din `cicluri` (un ciclu de știri repetă pulsul barei → numărat o dată). Golurile din vederea
+  MOTORULUI (piețe decise fără prognoză Kronos pe bara curentă): pe ultima bară serviciul a pornit la 1,6 s după închidere,
+  cu numai 4 piețe care aveau bara → pulsul lui spune „deficit 0”, dar motorul a avut 4 proaspete și 174 expirate → goluri
+  174 / 178 (24 h: 182 / 356; prima formă citea deficitul serviciului și arăta 0 — cazul real de pe stație, 11.12 19:00),
+  4 prognoze în 60 de minute, următoarea rulare = bara următoare + întârzierea mediană (24 s);
   prognoza matură = vocea „kronos” evaluată de motor: sensul 2 / 4 (o mișcare zero nu are sens), față de AI 3 / 4 și
   „toate LONG” 2 / 4 pe aceleași piețe; o voce mai nouă, dar a altui model, nu e luată;
 - rețeaua la minut: 109 lumânări valide din 120 (o lumânare cu preț 0 și 10 minute lipsă) → 1,82 / minut, goluri 11 / 120;
@@ -129,10 +132,13 @@ def construieste(db: Path) -> None:
     c.execute("INSERT INTO neuronal_backend VALUES ('ora', 'numpy', ?, 1, '', 7.2, 284586, 0, 1e-9, 1, 1, 174452, 28, 'nn-s4-1')", (ACUM - 2 * H,))
     # --- Kronos: pulsul în cicluri (bara T scrisă de două ori: ciclul barei și un ciclu de știri)
     p1 = {"ts_sursa": T - H, "eligibile": 178, "prezise": 170, "deficit": 8, "excluse_calitate": 0, "inceput": T + 24_000, "sfarsit": T + 44_000, "durata_s": 20.0}
-    p2 = {"ts_sursa": T, "eligibile": 178, "prezise": 176, "deficit": 1, "excluse_calitate": 1, "inceput": T + H + 24_000, "sfarsit": T + H + 44_000, "durata_s": 19.8}
-    for cid, tb, sc, p in (("c1", T - H, T + MIN, p1), ("c2", T, T + H + MIN, p2), ("c3", T, T + H + 9 * MIN, p2)):
+    # bara T: serviciul a pornit la 1,6 s după închidere, când numai 4 piețe aveau bara → „deficit 0” în pulsul lui, dar motorul
+    # a decis 174 de piețe fără Kronos (cazul găsit pe stație la 19:00 RO, 11.12)
+    p2 = {"ts_sursa": T, "eligibile": 4, "prezise": 4, "deficit": 0, "excluse_calitate": 0, "inceput": T + H + 1_600, "sfarsit": T + H + 2_700, "durata_s": 1.1}
+    for cid, tb, sc, p, fr, ex in (("c1", T - H, T + MIN, p1, 170, 8), ("c2", T, T + H + MIN, p2, 4, 174), ("c3", T, T + H + 9 * MIN, p2, 4, 174)):
         c.execute("INSERT INTO cicluri VALUES (?,?,?,?,0,0,0,NULL,?)",
-                  (cid, tb, sc, "bara", json.dumps({"kronos": {"versiune": "kronos-small@901c26c13326", "sursa": "serviciul de pe placa video", "puls": p}})))
+                  (cid, tb, sc, "bara", json.dumps({"kronos": {"versiune": "kronos-small@901c26c13326", "sursa": "serviciul de pe placa video", "puls": p,
+                                                               "proaspete": fr, "expirate": ex}})))
     tk = T - 6 * H
     rows = []
     for sym, sk, sa, re_ in ((A_, 0.4, 0.2, 0.01), (B_, 0.3, -0.1, -0.02), (C_, -0.2, -0.3, -0.03), (D_, -0.5, -0.1, 0.04), (E_, 0.1, 0.2, 0.0)):
@@ -212,16 +218,19 @@ def test_kronos():
     assert k["stare"] == "activ"
     assert k["dispozitiv"]["tip"] == "placa" and "Quadro M4000" in k["dispozitiv"]["text"] and "kronos_svc_1" in k["dispozitiv"]["detaliu"]
     assert k["dispozitiv"]["gpu_util_medie_1h"] == 20.0
-    assert k["simboluri"]["procesate"] == 176 and k["simboluri"]["asteptate"] == 178 and k["simboluri"]["ts"] == T
-    assert k["obs_min"]["n"] == 176 and k["obs_min"]["valoare"] == round(176 / 60, 2)
+    assert k["simboluri"]["procesate"] == 4 and k["simboluri"]["asteptate"] == 178 and k["simboluri"]["ts"] == T
+    sv = k["simboluri"]["serviciu"]
+    assert (sv["eligibile"], sv["prezise"], sv["deficit"], sv["dupa_inchidere_s"]) == (4, 4, 0, 1.6)
+    assert k["obs_min"]["n"] == 4 and k["obs_min"]["valoare"] == round(4 / 60, 2)
     g = k["goluri"]
-    assert (g["lipsa"], g["asteptate"], g["rata"], g["rata_24h"]) == (2, 178, round(2 / 178, 4), round(10 / 356, 4))
+    assert (g["lipsa"], g["asteptate"], g["rata"], g["rata_24h"]) == (174, 178, round(174 / 178, 4), round(182 / 356, 4))
     assert k["urmatoarea"]["ts"] == T + 2 * H + 24_000 and k["urmatoarea"]["intarziat"] is False
     p = k["prognoza"]
     assert (p["ts"], p["matur_la"], p["n"], p["cu_sens"], p["nimerite"], p["rata"]) == (T - 6 * H, T + H, 5, 4, 2, 0.5)
     r = k["comparat"]["rezultat"]
     assert r == {"kronos": [2, 4], "ansamblu": [3, 4], "toate_long": [2, 4]}, r
-    ok("Kronos: 176 / 178 piețe, 2,93 prognoze / minut, goluri 2 / 178 (24 h 10 / 356, ciclul de știri numărat o dată), "
+    ok("Kronos: 4 / 178 piețe cu prognoză proaspătă, goluri 174 / 178 din vederea motorului (serviciul: deficit 0, pornit la 1,6 s), "
+       "24 h 182 / 356, ciclul de știri numărat o dată, "
        "următoarea = bara următoare + 24 s; matură: sensul 2 / 4 față de AI 3 / 4 și „toate LONG” 2 / 4; placa video")
 
 
@@ -272,6 +281,7 @@ def test_academie_generatie_urmeaza():
     assert u["obs_min"]["n"] == 4 and (u["goluri"]["lipsa"], u["goluri"]["asteptate"]) == (16, 220)
     p = u["prognoza"]
     assert (p["event_id"], p["n"], p["nimerite"], p["miscate"], p["matur_la"]) == ("e1", 3, 2, 2, T - 7 * H + 4 * H)
+    assert u["urmatoarea"]["ts"] == ACUM - 2 * MIN + H and u["urmatoarea"]["intarziat"] is False
     assert u["comparat"]["versiune"] == "rel-2" and u["comparat"]["active"] == 13 and (u["comparat"]["aparute"], u["comparat"]["disparute"]) == (5, 2) and u["simboluri"]["procesate"] == 150
     L = A["lucrari"]
     assert L["in_lucru"][0]["dispozitiv"] == "placa video" and L["coada"] == 1 and L["ultima"]["id"] == "neuronal_banc_1"
@@ -285,16 +295,17 @@ def test_control_si_citire():
     sha = _sha(DB)
     A = _api()
     K = A["control"]
-    assert K["total"] >= 8 and K["ok"] == K["total"], [x for x in K["verificari"] if not x["ok"]]
+    assert K["total"] == 10 and K["ok"] == K["total"], [x for x in K["verificari"] if not x["ok"]]
     B = copy.deepcopy(A)
     _rand(B, "retea_minut")["obs_min"]["n"] += 1
     _rand(B, "kronos")["prognoza"]["nimerite"] -= 1
+    _rand(B, "kronos")["goluri"]["lipsa"] = 2                       # deficitul serviciului în locul vederii motorului
     con = sqlite3.connect(DB)
     try:
         K2 = ri.control_db(con, B)
     finally:
         con.close()
-    assert K2["total"] - K2["ok"] == 2, K2
+    assert K2["total"] - K2["ok"] == 3, K2
     assert _sha(DB) == sha
     gol = Path(TMP) / "gol.db"
     sqlite3.connect(gol).close()
@@ -315,7 +326,7 @@ def test_control_si_citire():
     except FileNotFoundError:
         pass
     assert not lipsa.exists()
-    ok(f"controlul DB = API {K['ok']}/{K['total']}; două cifre stricate în API prinse; numai citire (octet cu octet); bază goală fără "
+    ok(f"controlul DB = API {K['ok']}/{K['total']}; trei cifre stricate în API prinse (și deficitul serviciului pus în locul golurilor motorului); numai citire (octet cu octet); bază goală fără "
        "excepții și fără tabele; bază lipsă refuzată")
 
 

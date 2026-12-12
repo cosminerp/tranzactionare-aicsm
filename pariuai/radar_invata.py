@@ -30,7 +30,7 @@ H = 3_600_000
 ZI = 24 * H
 FEREASTRA = H                     # „ultimele 60 de minute”
 PAS_MINUT_MS = 10 * MIN           # rețeaua la minut: un pas la 10 minute (engine._neuronal_minut)
-PAS_COMPANIE_MS = 5 * MIN         # academia / generația / „Cine urmează?”: un pas la ~5 minute (engine)
+PAS_COMPANIE_MS = 5 * MIN         # generația: un pas la ~5 minute (generatia.pas_periodic); academia și „Cine urmează?”: la bare
 ORIZONT_VOCI = 6                  # vocile din `predictions`: 6 bare de 1 h
 DISPOZITIV = {"numpy": "procesor", "numpy_bucati": "procesor", "einsum": "procesor", "torch_cpu": "procesor (PyTorch)",
               "torch_cuda": "placa video (PyTorch CUDA)"}
@@ -127,28 +127,45 @@ def _kronos(con, acum, hw, gpu, lucr) -> dict:
             k = (_json(rz, {}) or {}).get("kronos") or {}
             p = k.get("puls") or {}
             if p.get("ts_sursa") is not None:
-                puls.append({**p, "_versiune": k.get("versiune"), "_sursa": k.get("sursa"), "_scris": scris})
-    unic = {}
-    for p in puls:                                   # un ciclu de știri repetă pulsul barei: o bară = un puls
+                puls.append({**p, "_versiune": k.get("versiune"), "_sursa": k.get("sursa"), "_scris": scris,
+                             "_proaspete": k.get("proaspete"), "_expirate": k.get("expirate"), "_bara": ts_b})
+    unic, vedere = {}, {}
+    for p in puls:                                   # un ciclu de știri repetă pulsul barei: o bară = un puls (ultimul ciclu)
         unic[int(p["ts_sursa"])] = p
+        if p.get("_proaspete") is not None and p.get("_expirate") is not None and p.get("_bara") is not None:
+            vedere[int(p["_bara"])] = (int(p["_proaspete"]), int(p["_expirate"]))   # ce a avut motorul la decizie
     puls = [unic[t] for t in sorted(unic)]
     job = next((j for j in lucr.get("in_lucru", []) if str(j.get("resursa", "")).startswith("gpu_kronos")), None)
     if puls:
         u = puls[-1]
         el, pr = int(u.get("eligibile") or 0), int(u.get("prezise") or 0)
-        lipsa = int(u.get("deficit") or 0) + int(u.get("excluse_calitate") or 0)
+        lipsa_svc = int(u.get("deficit") or 0) + int(u.get("excluse_calitate") or 0)
         f = [p for p in puls if p.get("sfarsit") and int(p["sfarsit"]) >= acum - FEREASTRA]
         n60 = sum(int(p.get("prezise") or 0) for p in f)
         z = [p for p in puls if int(p["ts_sursa"]) >= int(u["ts_sursa"]) - ZI + H]
-        el24 = sum(int(p.get("eligibile") or 0) for p in z)
-        li24 = sum(int(p.get("deficit") or 0) + int(p.get("excluse_calitate") or 0) for p in z)
+        # golurile, din vederea MOTORULUI: piețele decise fără o prognoză Kronos pe bara curentă (expirate) / toate piețele cu
+        # semnal Kronos cunoscut; pulsul serviciului își numără numai propriile eligibile (o rulare prea devreme, cu 4 piețe
+        # care aveau deja bara, dă deficit 0, deși motorul a decis 174 de piețe fără Kronos).
+        vu = vedere.get(int(u["ts_sursa"]))
+        if vu is not None:
+            pr_m, ast, lipsa = vu[0], vu[0] + vu[1], vu[1]
+        else:
+            pr_m, ast, lipsa = pr, el, lipsa_svc
+        b24 = [t for t in vedere if t >= int(u["ts_sursa"]) - ZI + H]
+        ast24 = sum(sum(vedere[t]) for t in b24) if b24 else sum(int(p.get("eligibile") or 0) for p in z)
+        li24 = sum(vedere[t][1] for t in b24) if b24 else sum(int(p.get("deficit") or 0) + int(p.get("excluse_calitate") or 0) for p in z)
+        el24 = ast24
         intarziere = [int(p["inceput"]) - (int(p["ts_sursa"]) + H) for p in z if p.get("inceput")]
         intarziere = sorted(intarziere)[len(intarziere) // 2] if intarziere else 0
         d.update(stare="activ" if acum - int(u.get("sfarsit") or u["_scris"]) < 3 * H else "oprit",
-                 simboluri={"procesate": pr, "asteptate": el, "ts": int(u["ts_sursa"]), "versiune": u.get("_versiune")},
+                 simboluri={"procesate": pr_m, "asteptate": ast, "ts": int(u["ts_sursa"]), "versiune": u.get("_versiune"),
+                            "serviciu": {"eligibile": el, "prezise": pr, "deficit": int(u.get("deficit") or 0),
+                                         "excluse_calitate": int(u.get("excluse_calitate") or 0),
+                                         "dupa_inchidere_s": _r((int(u["inceput"]) - int(u["ts_sursa"]) - H) / 1000.0, 1) if u.get("inceput") else None}},
                  obs_min={"valoare": _r(n60 / 60.0, 2), "n": n60, "minute": 60, "ce": "prognoze Kronos"},
-                 goluri=_gol(rata=_rata(lipsa, el), lipsa=lipsa, asteptate=el,
-                             definitie="piețe eligibile fără prognoză pe ultima bară (bugetul depășit) + excluse pentru calitatea datelor"),
+                 goluri=_gol(rata=_rata(lipsa, ast), lipsa=lipsa, asteptate=ast,
+                             definitie="piețe decise de motor fără o prognoză Kronos pe bara curentă (expirate) / piețe cu semnal Kronos "
+                                       "cunoscut; serviciul își raportează separat deficitul propriu"),
                  urmatoarea=_urmatoarea(int(u["ts_sursa"]) + H + intarziere, H, acum, "la închiderea barei următoare + întârzierea mediană a serviciului"))
         d["goluri"]["rata_24h"] = _rata(li24, el24)
         d["durata_s"] = _r(u.get("durata_s"), 1)
@@ -421,7 +438,7 @@ def _urmeaza(con, acum, hw) -> dict:
         r = con.execute("SELECT valoare, scris_la FROM uf_puls WHERE cheie = 'puls'").fetchone()
         if r:
             p = _json(r[0], {}) or {}
-            d["urmatoarea"] = _urmatoarea(int(r[1]), PAS_COMPANIE_MS, acum, "la ~5 minute după ultimul pas")
+            d["urmatoarea"] = _urmatoarea(int(r[1]), H, acum, "la bara următoare (pasul coordonatorului academiei, o dată pe oră)")
             d["stare"] = "activ" if acum - int(r[1]) < 3 * H else "oprit"
             d["durata_s"] = _r((p.get("durata_ms") or 0) / 1000.0, 1)
     ev = con.execute("SELECT event_id, emis_la, n_universe, n_fara_date FROM uf_evenimente WHERE emis_la >= ?", (acum - ZI,)).fetchall()
@@ -534,6 +551,12 @@ def control_db(con, A) -> dict:
             n, k = con.execute(f"SELECT COUNT(*), SUM(CASE WHEN pred * realizat > 0 THEN 1 ELSE 0 END) FROM {tab} "
                                f"WHERE ts = (SELECT MAX(ts) FROM {tab} WHERE realizat IS NOT NULL) AND realizat IS NOT NULL").fetchone()
             v(f"{rid.replace('_', ' ')}: prognoze mature / nimerite", f"{n}/{int(k or 0)}", f"{p.get('n')}/{p.get('nimerite')}")
+    kg, ks = (R.get("kronos") or {}).get("goluri") or {}, (R.get("kronos") or {}).get("simboluri") or {}
+    if ks.get("ts") is not None and _tabel(con, "cicluri"):
+        r = con.execute("SELECT json_extract(rezumat, '$.kronos.expirate') FROM cicluri WHERE ts_bara = ? AND "
+                        "json_extract(rezumat, '$.kronos.expirate') IS NOT NULL ORDER BY scris_la DESC LIMIT 1", (int(ks["ts"]),)).fetchone()
+        if r:
+            v("Kronos: piețe decise fără prognoză proaspătă pe ultima bară", int(r[0]), kg.get("lipsa"))
     pk = (R.get("kronos") or {}).get("prognoza") or {}
     if pk.get("ts") is not None:
         n, k = con.execute("SELECT COUNT(*), SUM(CASE WHEN signal * realized > 0 THEN 1 ELSE 0 END) FROM predictions WHERE voice = 'kronos' "
