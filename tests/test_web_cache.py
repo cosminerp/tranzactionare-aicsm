@@ -6,7 +6,7 @@ for _s in (_sys.stdout, _sys.stderr):
         pass
 """web_cache (12.12.2026): a doua cerere a unei pagini grele vine instant din memorie, firul de fundal o
 recalculează după termen, o comandă POST face starea să se recalculeze imediat, /api/repornire nu se păstrează,
-iar TestClient (testele) vede mereu calculul direct."""
+iar altă gazdă (TestClient din teste) vede mereu calculul direct."""
 import socket
 import sys
 import threading
@@ -17,7 +17,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import uvicorn  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
 
 from pariuai import web_cache  # noqa: E402
 
@@ -105,10 +104,14 @@ try:
     r2, _, h = get("/api/repornire")
     ok(r2["rep"] == r1["rep"] + 1 and h is None, "/api/repornire nu se păstrează")
 
-    tc = TestClient(app)
-    x1 = tc.get("/api/greu").json()
-    x2 = tc.get("/api/greu").json()
-    ok(x2["calcule"] == x1["calcule"] + 1, "TestClient vede calculul direct (testele nu sunt afectate)")
+    import json as _j
+
+    def get_gazda(p, gazda):
+        r = urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{p}", headers={"Host": gazda}), timeout=30)
+        return _j.loads(r.read()), r.headers.get("X-Cache-Varsta")
+    x1, _ = get_gazda("/api/greu", "testserver")
+    x2, h = get_gazda("/api/greu", "testserver")
+    ok(x2["calcule"] == x1["calcule"] + 1 and h is None, "altă gazdă decât 127.0.0.1 (ca TestClient) vede calculul direct")
 finally:
     C._stop = True
     srv.should_exit = True
