@@ -47,24 +47,27 @@ SCHEMA_SCENARII = ("CREATE TABLE IF NOT EXISTS lab_scenarii (ts INTEGER, symbol 
                    "WITHOUT ROWID")
 SCHEMA_DECIZIE = ("CREATE TABLE IF NOT EXISTS lab_scenarii_decizie (ts INTEGER, symbol TEXT, mid0 REAL, ansamblu REAL, "
                   "rang REAL, retea REAL, trend REAL, revenire REAL, relatii REAL, stiri REAL, maestri REAL, ml REAL, "
-                  "istoric REAL, exec_latura INTEGER, exec_invatare INTEGER, kronos REAL, kronos_stare TEXT, PRIMARY KEY (ts, symbol)) WITHOUT ROWID")
+                  "istoric REAL, exec_latura INTEGER, exec_invatare INTEGER, PRIMARY KEY (ts, symbol)) WITHOUT ROWID")
+# [M15 §5.2.1] Kronos și starea lui efectivă în fotografia deciziei, într-un tabel ALĂTURAT (aceeași cheie): tabelul principal
+# rămâne cu 15 coloane, ca inserările poziționale existente să nu se rupă. O predicție lipsă = NULL + „lipsa”, nu vot neutru.
+SCHEMA_KRONOS = ("CREATE TABLE IF NOT EXISTS lab_scenarii_kronos (ts INTEGER, symbol TEXT, kronos REAL, kronos_stare TEXT, "
+                 "PRIMARY KEY (ts, symbol)) WITHOUT ROWID")
 
 
-COLOANE_DECIZIE = ("ts, symbol, mid0, ansamblu, rang, retea, trend, revenire, relatii, stiri, maestri, ml, istoric, exec_latura, "
-                   "exec_invatare, kronos, kronos_stare")
-INSERT_DECIZIE = f"INSERT OR IGNORE INTO lab_scenarii_decizie ({COLOANE_DECIZIE}) VALUES ({','.join('?' * 17)})"
+INSERT_DECIZIE = "INSERT OR IGNORE INTO lab_scenarii_decizie VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)"
 
 
 def asigura(store):
     store.execute(SCHEMA_SCENARII)
     store.execute(SCHEMA_DECIZIE)
-    # [M15 §5.2.1] Kronos și starea lui efectivă în fotografia fiecărei decizii; o predicție lipsă nu e vot neutru (NULL + „lipsă”)
-    cols = {r[1] for r in store.query("PRAGMA table_info(lab_scenarii_decizie)")}
-    if "kronos" not in cols:
-        store.execute("ALTER TABLE lab_scenarii_decizie ADD COLUMN kronos REAL")
-    if "kronos_stare" not in cols:
-        store.execute("ALTER TABLE lab_scenarii_decizie ADD COLUMN kronos_stare TEXT")
+    store.execute(SCHEMA_KRONOS)
     store.execute("CREATE INDEX IF NOT EXISTS ix_lab_scen_h ON lab_scenarii(h, ts)")
+
+
+def scrie_decizii(store, rows) -> None:
+    """Fotografia: 15 coloane în lab_scenarii_decizie, Kronos (+ starea) alături, în lab_scenarii_kronos."""
+    store.executemany(INSERT_DECIZIE, [r[:15] for r in rows])
+    store.executemany("INSERT OR IGNORE INTO lab_scenarii_kronos VALUES (?,?,?,?)", [(r[0], r[1], r[15], r[16]) for r in rows if len(r) > 15])
 
 
 def _tabel(store, nume) -> bool:
@@ -235,7 +238,7 @@ def fotografie(store, ts_bara: int = None, now_ms: int = None) -> dict:
         m0 = q[q["ts"] == ts].set_index("symbol")["mid"]
         sm = pd.DataFrame({"ts": ts, "symbol": sym, "mid0": [m0.get(x, np.nan) for x in sym]})
         rows = _decizie(store, [ts], sm, now_ms)
-        store.executemany(INSERT_DECIZIE, rows)
+        scrie_decizii(store, rows)
         n += len(rows)
     return {"bare": len(bare), "randuri": n, "ultima": max(bare)}
 
@@ -352,7 +355,7 @@ def actualizeaza(store, now_ms: int = None, ts_bara: int = None) -> dict:
             s = s[~pd.MultiIndex.from_frame(s[["ts", "symbol"]]).isin(k)]
         if len(s):
             rows = _decizie(store, s["ts"].tolist(), s, now_ms)
-            store.executemany(INSERT_DECIZIE, rows)
+            scrie_decizii(store, rows)
             dec_noi = len(rows)
     return {"noi": int(noi), "decizii_noi": int(dec_noi), "ultima_cotatie": qmax, "fotografie": foto,
             "completate": completeaza(store, now_ms), "secunde": round(time.time() - t_start, 2)}

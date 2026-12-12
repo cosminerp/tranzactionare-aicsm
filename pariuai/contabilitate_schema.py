@@ -385,8 +385,7 @@ TABELE = {
          ("ansamblu", "-1..1", "semnalul ansamblului"), ("rang", "nr", "rangul AI"), ("retea", "nr", "rețeaua"),
          ("trend", "-1..1", "trend"), ("revenire", "-1..1", "revenire"), ("relatii", "-1..1", "relații"),
          ("stiri", "-1..1", "știri"), ("maestri", "-1..1", "maeștri"), ("ml", "-1..1", "ML"), ("istoric", "-1..1", "istoric"),
-         ("exec_latura", "±1", "latura executată (0 = nimic)"), ("exec_invatare", "0/1", "1 = tranzacție de învățare"),
-         ("kronos", "-1..1", "vocea Kronos la bară (M15; NULL = lipsă, nu neutru)"), ("kronos_stare", "text", "emis / lipsa")]),
+         ("exec_latura", "±1", "latura executată (0 = nimic)"), ("exec_invatare", "0/1", "1 = tranzacție de învățare")]),
     "studiu_pozitii": _t(
         "LAB", "laborator.Laborator (pozițiile de studiu)", "adaugă", "—",
         "Pozițiile de studiu (toate piețele, fără bani): rezultatul și trăsăturile de la intrare.",
@@ -1251,6 +1250,10 @@ TABELE.update({
 # ---------------- mandatul 15 (12.12.2026): coordonatorul portofoliului și reanaliza autonomă ----------------
 _C = lambda *x: list(x)  # noqa: E731
 TABELE.update({
+    "lab_scenarii_kronos": _t("LAB", "experiment_scenarii.scrie_decizii (fotografia deciziei)", "adaugă (INSERT OR IGNORE)", "ts, symbol",
+                              "Vocea Kronos în fotografia fiecărei decizii, alături de lab_scenarii_decizie (aceeași cheie).",
+                              _C(('ts', 'ms', 'bara'), ('symbol', 'simbol', 'piața'), ('kronos', '-1..1', 'semnalul Kronos (NULL = lipsă, nu neutru)'),
+                                 ('kronos_stare', 'text', 'emis / lipsa'))),
     "m15_intentii": _t("AI", "portofoliu_m15.Coordonator._executa", "adaugă; actualizează starea", "cheie",
                        "Intenția de intrare, scrisă înainte de execuție, cu cheie unică de idempotență (simbol : bară : latură).",
                        _C(('cheie', 'text', 'simbol:bara_ts:sens'), ('ts', 'ms', 'scrierea'), ('simbol', 'simbol', 'piața'),

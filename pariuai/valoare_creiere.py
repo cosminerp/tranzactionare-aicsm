@@ -23,15 +23,16 @@ MIN_ZILE = 14
 
 
 def _voci(con) -> list:
-    """Vocile din fotografie; Kronos intră de când e înregistrat acolo (mandatul 15), cu lipsa lui marcată, nu neutră."""
-    cols = {r[1] for r in con.execute("PRAGMA table_info(lab_scenarii_decizie)")}
-    return VOCI + (["kronos"] if "kronos" in cols else [])
+    """Vocile din fotografie; Kronos intră de când e înregistrat (mandatul 15, tabelul alăturat), cu lipsa marcată, nu neutră."""
+    return VOCI + (["kronos"] if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'lab_scenarii_kronos'").fetchone() else [])
 
 
 def _date(con, h: int, jos: int | None = None) -> pd.DataFrame:
-    q = ("SELECT d.ts, d.symbol, " + ", ".join(f"d.{v}" for v in _voci(con) + ["ansamblu"]) +
+    kr = "kronos" in _voci(con)
+    q = ("SELECT d.ts, d.symbol, " + ", ".join(f"d.{v}" for v in VOCI + ["ansamblu"]) + (", k.kronos" if kr else "") +
          ", s.brut_pb, s.net_long_pb, s.net_short_pb FROM lab_scenarii_decizie d JOIN lab_scenarii s ON s.ts = d.ts AND s.symbol = d.symbol "
-         "AND s.h = ? WHERE s.net_long_pb IS NOT NULL" + (" AND d.ts >= ?" if jos else ""))
+         "AND s.h = ? " + ("LEFT JOIN lab_scenarii_kronos k ON k.ts = d.ts AND k.symbol = d.symbol " if kr else "") +
+         "WHERE s.net_long_pb IS NOT NULL" + (" AND d.ts >= ?" if jos else ""))
     return pd.read_sql(q, con, params=(h, jos) if jos else (h,))
 
 

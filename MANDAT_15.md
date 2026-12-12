@@ -74,5 +74,5 @@ au fost scrise după specificația din mandat și din audit.
 ## Revenire
 
 Codul: supraveghetorul păstrează versiunea bună anterioară. Comportamentul: `profil_m15 = false` din setări readuce politica veche
-fără a pierde nimic; tabelele noi (m15_*, rean_*, kr_*) și coloana `kronos` sunt aditive și nu schimbă nimic din registru.
+fără a pierde nimic; tabelele noi (m15_*, rean_*, kr_*) și tabelul `lab_scenarii_kronos` sunt aditive și nu schimbă nimic din registru.
 Copia de siguranță dinaintea instalării: D:\\AITrading_lucru\\backup\\m15_*.

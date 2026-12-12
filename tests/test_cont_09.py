@@ -68,7 +68,7 @@ CREATE TABLE lab_capital (strategie TEXT, zi TEXT, equity REAL, PRIMARY KEY (str
 CREATE TABLE lab_incercari (id TEXT PRIMARY KEY, ts INTEGER, culoar TEXT, experiment TEXT, nume TEXT, set_date TEXT, metrica TEXT, valoare REAL, n INTEGER, sharpe_zi REAL, zile INTEGER, verdict TEXT)
 CREATE TABLE lab_mijloc (strategie TEXT, symbol TEXT, side INTEGER, t0 INTEGER, t1 INTEGER, notional REAL, pnl REAL, pnl_mijloc REAL, motiv TEXT)
 CREATE TABLE lab_scenarii (ts INTEGER, symbol TEXT, h INTEGER, sp0 REAL, sp1 REAL, fund_pb REAL, brut_pb REAL, net_long_pb REAL, net_short_pb REAL, PRIMARY KEY (ts, symbol, h)) WITHOUT ROWID
-CREATE TABLE lab_scenarii_decizie (ts INTEGER, symbol TEXT, mid0 REAL, ansamblu REAL, rang REAL, retea REAL, trend REAL, revenire REAL, relatii REAL, stiri REAL, maestri REAL, ml REAL, istoric REAL, exec_latura INTEGER, exec_invatare INTEGER, kronos REAL, kronos_stare TEXT, PRIMARY KEY (ts, symbol)) WITHOUT ROWID
+CREATE TABLE lab_scenarii_decizie (ts INTEGER, symbol TEXT, mid0 REAL, ansamblu REAL, rang REAL, retea REAL, trend REAL, revenire REAL, relatii REAL, stiri REAL, maestri REAL, ml REAL, istoric REAL, exec_latura INTEGER, exec_invatare INTEGER, PRIMARY KEY (ts, symbol)) WITHOUT ROWID
 CREATE TABLE lab_strategii (id TEXT PRIMARY KEY, nume TEXT, params TEXT, adaugat INTEGER, activ INTEGER DEFAULT 1, sursa TEXT)
 CREATE TABLE lab_tranzactii (strategie TEXT, symbol TEXT, side INTEGER, t0 INTEGER, t1 INTEGER, ret REAL, pnl REAL, motiv TEXT)
 CREATE TABLE lab_univers (ts INTEGER, univ TEXT, simboluri TEXT, PRIMARY KEY (ts, univ)) WITHOUT ROWID
@@ -143,7 +143,7 @@ def test_documentatia_acopera_schema_aplicatiei():
     r = cs.verifica(st)
     noi = set(r["tabele_nedocumentate"])                 # tabele din store.py apărute după 10.12 (alt culoar)
     assert r["tabele"] - len(noi) == 52 and r["tabele_documentate"] == 52, r
-    assert r["coloane_documentate"] == 443 and not r["coloane_disparute"] and not r["coloane_nedocumentate"], r  # +2: lab_scenarii_decizie.kronos, kronos_stare (M15)
+    assert r["coloane_documentate"] == 441 and not r["coloane_disparute"] and not r["coloane_nedocumentate"], r
     assert [e for e in r["exceptii"] if not e.startswith("tabel nedocumentat:")] == [], r["exceptii"]
     assert r["interogari_verificate"] == r["interogari_ok"] == len(cs.INTEROGARI), r
     # pe instrucțiunile CREATE din codul de acum: ce e nou față de 10.12 e doar raportat (C11), nu pică testul

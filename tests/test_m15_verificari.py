@@ -76,7 +76,8 @@ for s, v in (("A", 0.3), ("B", None)):
     if v is not None:
         st.execute("INSERT INTO predictions (ts, symbol, voice, signal) VALUES (?,?,?,?)", (T0, s, "kronos", v))
 rows = es._decizie(st, [T0], pd.DataFrame({"ts": [T0, T0], "symbol": ["A", "B"], "mid0": [1.0, 1.0]}), T0 + 10 * H)
-st.executemany(es.INSERT_DECIZIE, rows)
-k = dict((s, (v, z)) for s, v, z in st.query("SELECT symbol, kronos, kronos_stare FROM lab_scenarii_decizie"))
+es.scrie_decizii(st, rows)
+k = dict((s, (v, z)) for s, v, z in st.query("SELECT symbol, kronos, kronos_stare FROM lab_scenarii_kronos"))
+ok(len(st.query("PRAGMA table_info(lab_scenarii_decizie)")) == 15, "tabelul principal rămâne cu 15 coloane (inserările poziționale existente nu se rup)")
 ok(k == {"A": (0.3, "emis"), "B": (None, "lipsa")}, f"Kronos în fotografie: {k}")
 print(f"TOATE CELE {n} VERIFICĂRI AU TRECUT")
