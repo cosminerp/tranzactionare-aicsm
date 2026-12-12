@@ -431,3 +431,19 @@ reale; hârtia ar folosi aceleași prețuri și același cost, iar mai multe tra
 - Defect reparat: plafonul brut al firmei virtuale era ocolit de pozițiile păstrate (alfabetic după creșteri): 140–150% pe 08.12,
   120% pe 11.12. Acum rezerva pozițiilor păstrate se scade înainte de creșteri (test_m13_plafon_pm: 110% → 100%).
 - Detalii și cifre: MANDAT_13.md.
+
+## 12.12.2026 11:58–15:20 — Mandatele 15 și 16 (sesiunea principală). Instalat: 164dfaf878b2 (M15, 14:16), 64304cb72a95 (M16, 14:53)
+
+- M15: profilul nou numai în simulare + broker fictiv (`profil_m15`, activat prin /api/setari); coordonatorul de portofoliu (10–100
+  poziții, buget 1,2%), reanaliza fiecărei tranzacții cu net ≤ 0, catalogul public Kraken (2038 de chei, versiunea 5 completă, 0 delistări),
+  eticheta „profit” numai din netul complet, contul V (politica veche) în paralel. Respins o dată (13:26, test_ai_48: inserare pozițională)
+  → Kronos mutat în tabel alăturat, reinstalat.
+- M16: reevaluarea continuă a fiecărei poziții deschise (inclusiv cele de învățare), reducerea parțială contabilizată pe aceeași
+  tranzacție, plafonul brut DUPĂ execuție, `planifica_pozitie` idempotent. Pe stație la 15:15: 55 de poziții deschise, 47 de reevaluări
+  (19 păstrează, 27 reduceri, 1 închidere), 27 de execuții „reducere” în registru.
+- Defecte găsite la verificarea pe stație, reparate local (de instalat după proba supraveghetorului): (1) reducerea înjumătățea aceeași
+  poziție la fiecare bară pe −5,5…−6,6 pb, în limita zgomotului → reducerea cere acum limita superioară negativă și o deteriorare nouă
+  peste prag față de ultima reducere; (2) reanaliza: la short, „intrarea cu o oră mai târziu” împărțea la max(1e−12, −q) → efecte de
+  +9·10¹⁴ USD în verdictele „moment”; repararea = `reanaliza-2`, versiunea intră în revizie, cazurile se refac (cele vechi rămân, inactive).
+- Încă neconfirmat: contul V nu are încă nicio bară pe stație; efectele măsurate ale ajustărilor (m16_efecte) apar numai după închideri.
+- Economic: −392 USD net de la pornirea profilului; nimic nu se declară profitabil (probele sunt pe date de simulare, 2 din 14 zile).
