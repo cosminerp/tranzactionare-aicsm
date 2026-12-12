@@ -522,3 +522,17 @@ Pe stația Windows: blocul `s1` din `/api/statie`, citit în 390 ms. Tabelul „
   +9·10¹⁴ USD în verdictele „moment”; repararea = `reanaliza-2`, versiunea intră în revizie, cazurile se refac (cele vechi rămân, inactive).
 - Încă neconfirmat: contul V nu are încă nicio bară pe stație; efectele măsurate ale ajustărilor (m16_efecte) apar numai după închideri.
 - Economic: −392 USD net de la pornirea profilului; nimic nu se declară profitabil (probele sunt pe date de simulare, 2 din 14 zile).
+
+## 13.12.2026 — Mandatul 17 (sesiunea principală): profitul net, corecțiile A/B/C, portofoliile paralele, modelul economic
+
+- Corectură la nota din 12.12: −392 USD NU e „de la pornirea profilului”; e de la pornirea aplicației (6.12). De la instalarea M15
+  (12.12 14:06) capitalul s-a schimbat cu −2,24 USD. Descompunerea celor −398,24 USD de la pornire: brut realizat −279,17,
+  comisioane −84,53, finanțare +80,28, acoperirea BTC −114,72 (din care comisioane −36,04), poziții deschise −0,10.
+- Unde se pierde: costul execuției (spread + alunecare −65,27 USD pe 59 de închideri reconciliate, cu brutul la mijloc −11,86) și
+  5 ordine „normale” cu 1% risc pe ordin, în afara bugetului portofoliului (−105,72 USD). Acoperirea BTC: −114,72 USD.
+- Instalat: reevaluarea fără dublarea semnului și cu finanțarea o singură dată; lotul fezabil în loc de respingere, riscul țintă
+  unic plafonat, bugetul global pe toate căile (și ordinele peste prag trec prin coordonator); moneda pe aceleași ID-uri, execuție
+  cu execuție; efectul ajustărilor din cantitatea executată; portofoliile paralele (m16 înghețat, corectat, selectiv, economic,
+  aleator cu risc egal, numerar); modelul economic cu validare cronologică și abținere.
+- Modelul economic pe 5 zile de test: Ridge −129,74 pb/intrare (74 intrări), LightGBM −47,45 pb (8.227 intrări, IC95 pe zile
+  [−65,1; −26,6]) → fără avantaj confirmat; contul economic se abține, reantrenare zilnică. Detalii: MANDAT_17.md.

@@ -476,6 +476,15 @@ class Engine:
             pass
         self.tickers = self._get_tickers()
         self.prices = {s: t["last"] for s, t in self.tickers.items()}
+        if self._profil_m15() and time.time() - getattr(self, "_m17_tick_la", 0.0) >= 60:
+            self._m17_tick_la = time.time()
+            try:   # [M17] stopurile de siguranță ale portofoliilor paralele, între bare
+                from . import politici_m17 as pm17
+                pm17.pas_tick(self._m17_con(), self.tickers, int(time.time() * 1000))
+            except Exception as ex:  # noqa: BLE001
+                if not getattr(self, "_m17_tick_err", False):
+                    self._m17_tick_err = True
+                    self.store.log(f"Portofoliile M17 (stopuri): {ex}", "warn")
         try:  # agentul de execuție: cotațiile ulterioare deciziilor, ordinele pasive, maturizarea (numai măsură, nu ordine)
             if self.s.get("mod") == "simulare":
                 from . import agent_executie
@@ -665,6 +674,8 @@ class Engine:
             rez["executat"] = "redus" if x else "refuzat"
         elif tinta > q0:
             d = min(tinta - q0, self._max_adaugare(sym, px))
+            if getattr(self, "_coord", None) is not None:      # [M17 §2B] bugetul global al portofoliului și plafonul pe poziție
+                d = min(d, self._coord.max_adaugare_risc(p, px, sp))
             # protecția trebuie să rămână validă și pe prețul mediu NOU (cu costurile tuturor loturilor): altfel pasul se micșorează
             k = 2 * 0.0005 + sp / 2 + 0.0003
             sens, e0, st = int(p["side"]), float(p["entry"]), float(p["stop"])
@@ -720,16 +731,25 @@ class Engine:
             r = dmap.loc[sym]
             sens = int(p["side"])
             px = float(self.prices.get(sym, p["entry"]))
+            # M17. Un scor de poziție SHORT pozitiv presupune o derivă negativă a pieței.
             e_net = r.get("e_long_pb" if sens > 0 else "e_short_pb")
-            if e_net is None or not np.isfinite(e_net):
-                e_net = float(r.get("e_net_pb") or 0) if np.sign(float(r.get("semnal") or 0)) == sens else -abs(float(r.get("e_net_pb") or 0))
             sp = self._spread(sym)
             cost_lat = 0.0005 + 0.0003 + sp / 2
             c = candles[candles["symbol"] == sym]["c"].to_numpy(float) if candles is not None and len(candles) else np.array([])
             rets = np.log(c[H::H] / c[:-H:H][: len(c[H::H])]) if c.size > 4 * H else np.array([])
             vol = float(r.get("vol24") or 0) * math.sqrt(H) or None
-            sc = rm.scenarii(rets, vol, float(e_net) / 1e4 + 2 * cost_lat)
-            ev = rm.evalueaza(sens, float(p["size"]), px, sc, cost_lat, float((self.tickers.get(sym) or {}).get("funding") or 0.0), H)
+            funding = float((self.tickers.get(sym) or {}).get("funding") or 0.0)
+            ore = H * self.bar_ms / 3_600_000           # M17: finanțarea e pe oră; orizontul în bare → timp fizic
+            rata_scor = r.get("funding_scor_ora", funding)
+            ore_scor = r.get("ore_scor", ore)
+            try:
+                ore_scor = float(ore_scor) if np.isfinite(float(ore_scor)) else ore
+            except (TypeError, ValueError):
+                ore_scor = ore
+            # mu se recuperează cu rata și orizontul din fotografia scorului; finanțarea prospectivă (rata de acum) o aplică
+            # evalueaza o singură dată
+            sc = rm.scenarii_din_scor(rets, vol, sens, e_net, r.get("cost_pb"), rata_scor, ore_scor)
+            ev = rm.evalueaza(sens, float(p["size"]), px, sc, cost_lat, funding, ore)
             be_net = p["entry"] * (1 + sens * (2 * 0.0005 + sp / 2 + 0.0003))
             protejata = sens * (p["stop"] - be_net) >= 0
             dovada = f"{sursa}:{int(r.get('ts') or 0)}"
@@ -911,6 +931,8 @@ class Engine:
         self.trade(decided, candles)
         if new_bar and not self.fast_test:              # mandatul 11 §4B: trei conturi virtuale (scanare / plafon), aceleași prețuri
             self._m11_pas(decided, voices, top, candles, int(newest))
+        if new_bar and self._profil_m15():              # mandatul 17 §3: portofoliile paralele de politică (registre separate)
+            self._m17_pas(decided, candles, int(newest))
         self._stress(candles)
         if new_bar or reluat:  # lab.step sare singur peste o bară deja procesată (ultima_bara în laborator.json)
             try:
@@ -1004,7 +1026,8 @@ class Engine:
                                     (int(newest) - cost.ZILE_PROFIL * 86_400_000, int(newest)))
                 self._spread_out = cost.spread_iesire(ist, int(newest))
                 self._spread_out_bar = newest
-            return cost.scor_economic(decided, self.tickers, self._spread_out, int(self.s.get("orizont_bare", 6)))
+            return cost.scor_economic(decided, self.tickers, self._spread_out, int(self.s.get("orizont_bare", 6)),
+                                       salveaza_rata=self._profil_m15(), ore_pe_bara=self.bar_ms / 3_600_000)
         except Exception as e:  # scorul economic nu are voie să oprească decizia
             self.store.log(f"Scorul economic nu a putut fi calculat: {e}", "warn")
             return decided
@@ -1312,6 +1335,19 @@ class Engine:
             return
         if self.state.get("anuntat_inghet"):
             self.state["anuntat_inghet"] = False; self._save_state()
+        if self._profil_m15():
+            # [M17 §2B] o singură decizie de alocare: în profilul de simulare, și semnalele peste prag trec prin coordonator (același
+            # buget global de risc, aceeași ponderare plafonată, același lot fezabil) — nu mai există o cale paralelă cu 1% risc pe
+            # ordin în afara bugetului portofoliului (5 ordine „normale” au pierdut 105,72 USD din 274,61 net închis până la 12.12)
+            maxlev = {m["symbol"]: m["max_levier"] for m in self.markets}
+            f["cale"] = "coordonatorul unic (intrări normale, completare și suplimentări)"
+            invatare = self._coordonator_pas(dec_invatare, candles, gate, maxlev, f, "bara")
+            if invatare:
+                try:
+                    self._hedge()
+                except Exception as e:
+                    self.say(f"Acoperirea cu BTC nu a putut fi ajustată: {e}", "warn")
+            return
         cands = decided[decided["semnal"].abs() >= thr]
         cy.eliminate(decided["symbol"], cands["symbol"], "sub prag", {"prag": thr})
         f["peste_prag"] = len(cands)
@@ -1513,6 +1549,74 @@ class Engine:
             return out
         except Exception as ex:
             self.store.log(f"Conturile de comparație (mandatul 11): {ex}", "warn")
+            return {"eroare": str(ex)}
+
+    def _m17_con(self):
+        """Conexiunea proprie a portofoliilor M17 (scrieri scurte, fără lacătul contului principal)."""
+        import sqlite3
+        if self.fast_test:              # testele: nicio conexiune în plus pe bazele temporare (Windows nu le poate șterge altfel)
+            return self.store.conn
+        c = getattr(self, "_m17_conn", None)
+        if c is None:
+            c = sqlite3.connect(self.store.path, check_same_thread=False, timeout=30)
+            self._m17_conn = c
+        return c
+
+    def _m17_sesiune(self):
+        try:
+            from .company import registry
+            from .company.academy import _us_deschis
+            acum_ms = int(time.time() * 1000)
+            h_ms = int(self.s.get("orizont_bare", 6)) * int(self.bar_ms)
+            deschis = _us_deschis(acum_ms) and _us_deschis(acum_ms + h_ms - 60_000)
+            return lambda x: deschis or registry.clasa(registry.birou(x)) not in ("actiuni", "indici")
+        except Exception:  # noqa: BLE001
+            return None
+
+    def _m17_antrenare(self, newest: int):
+        """Modelul economic se reantrenează o dată pe zi, într-un fir separat, pe conexiunea lui (nu oprește motorul)."""
+        import threading
+        if self.fast_test or getattr(self, "_m17_fir", None) is not None and self._m17_fir.is_alive():
+            return
+        if time.time() - getattr(self, "_m17_antrenat_la", 0.0) < 23 * 3600:
+            return
+        self._m17_antrenat_la = time.time()
+
+        def lucru():
+            import sqlite3
+            try:
+                from . import model_economic as me
+                c = sqlite3.connect(self.store.path, timeout=60)
+                try:
+                    r = me.antreneaza(c, int(self.s.get("orizont_bare", 6)), int(time.time() * 1000))
+                finally:
+                    c.close()
+                self.store.log(f"Modelul economic (M17): {r.get('stare')} — {str(r.get('motiv') or r.get('modele'))[:300]}", "info")
+            except Exception as ex:  # noqa: BLE001
+                self.store.log(f"Modelul economic (M17) nu s-a putut antrena: {ex}", "warn")
+        self._m17_fir = threading.Thread(target=lucru, name="m17-model", daemon=True)
+        self._m17_fir.start()
+
+    def _m17_pas(self, decided, candles, newest: int):
+        """[M17 §3–4] Pasul portofoliilor paralele pe bara închisă; prognoza modelului economic numai dacă modelul e valid."""
+        try:
+            from . import politici_m17 as pm17, model_economic as me
+            con = self._m17_con()
+            self._m17_antrenare(newest)
+            pred = None
+            try:
+                if decided is not None and len(decided):
+                    pred = me.prezice(con, int(newest), list(decided["symbol"]), self.tickers)
+            except Exception as ex:  # noqa: BLE001
+                self.store.log(f"Modelul economic (M17): prognoza a eșuat: {ex}", "warn")
+            out = pm17.pas(con, acum_ms=int(time.time() * 1000), bara_ts=int(newest), decided=decided, candles=candles, tickers=self.tickers,
+                           markets=self.markets, s=self.s, bar_ms=int(self.bar_ms), model_pred=pred, in_sesiune=self._m17_sesiune())
+            if int(newest // self.bar_ms) % 6 == 0:
+                mids = {k: float(v.get("mid") or v.get("last") or 0) for k, v in self.tickers.items() if v}
+                pm17.salveaza_verdict(con, int(time.time() * 1000), mids)
+            return out
+        except Exception as ex:  # noqa: BLE001 — portofoliile paralele nu au voie să oprească motorul
+            self.store.log(f"Portofoliile M17: {ex}", "warn")
             return {"eroare": str(ex)}
 
     def _m11_candidati(self, D: pd.DataFrame) -> pd.DataFrame:

@@ -634,8 +634,18 @@ def create_app(engine) -> FastAPI:
                 zi0 = float(engine.state.get("capital_inceput_zi") or eq)
                 ex = lambda n: con.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (n,)).fetchone() is not None  # noqa: E731
                 inchise = con.execute("SELECT COUNT(*) FROM trades WHERE mode = ? AND exit_ts IS NOT NULL", (b.mode,)).fetchone()[0]
+                # [M17 §1] „de la pornire” = de la pornirea aplicației (6.12, capital 10.000); separat: de la activarea profilului
+                eq_profil = None
+                try:
+                    from . import raport_astazi
+                    t_prof = con.execute("SELECT MIN(ts) FROM m15_stare").fetchone()[0] if ex("m15_stare") else None
+                    if t_prof:
+                        eq_profil = raport_astazi._equity(con, int(t_prof))[1]
+                except Exception:  # noqa: BLE001
+                    eq_profil = None
                 out = {"profil_m15": bool(engine._profil_m15()), "pozitii_deschise": len(b.positions), "tinta": portofoliu_m15.TINTA,
                        "inchise": inchise, "net_azi_usd": round(eq - zi0, 2), "net_de_la_pornire_usd": round(eq - cap0, 2),
+                       "net_de_la_profil_usd": round(eq - float(eq_profil), 2) if eq_profil else None,
                        "catalog": catalog_kraken.stare(con) if ex("kr_versiuni") else {"stare": "încă nicio citire"},
                        "portofoliu": portofoliu_m15.raport(con) if ex("m15_stare") else {"stare": "încă nicio rulare"},
                        "reanaliza": reanaliza.raport(con) if ex("rean_cazuri") else {"stare": "încă nimic reanalizat"},
@@ -652,6 +662,21 @@ def create_app(engine) -> FastAPI:
                         "SELECT trade_id, simbol, net_usd, verdict, stare FROM rean_cazuri WHERE activ = 1 AND clasa = ? ORDER BY ts_iesire DESC LIMIT 200",
                         (lista,))]
                 return out
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/m17")
+    def m17_api():  # [M17] portofoliile paralele, modelul economic și verdictul (numai citire)
+        from .company import urmeaza
+        from . import politici_m17, model_economic
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                mids = {k: float(v.get("mid") or v.get("last") or 0) for k, v in (engine.tickers or {}).items() if v}
+                ex = con.execute("SELECT 1 FROM sqlite_master WHERE name = 'm17_model'").fetchone() is not None
+                return {"politici": politici_m17.raport(con, mids), "model": model_economic.ultimul(con) if ex else None}
             finally:
                 con.close()
         return _safe(f)

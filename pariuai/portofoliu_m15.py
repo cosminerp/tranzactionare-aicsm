@@ -31,7 +31,8 @@ import time
 import numpy as np
 import pandas as pd
 
-VERSIUNE = "m15-portofoliu-1"
+VERSIUNE = "m17-portofoliu-1"
+PLAFON_PONDERE = 2.0           # M17: o poziție cu avantaj primește cel mult de 2 ori riscul de bază (fără concentrare pe o prognoză)
 MINIM, TINTA, PLAFON = 10, 100, 100
 BUGET_PCT = 1.2                # % din capital: riscul simultan al acestui portofoliu (ipoteză inițială configurabilă)
 EXPLORARE_FRACTIE = 0.40       # din bugetul portofoliului, pentru loturile de explorare
@@ -88,6 +89,18 @@ def risc_minim_viabil(pret, stop_frac, cost_rt, salt, fin, pas, cant_min, contra
     return q * pret * contract * (stop_frac + cost_rt + salt + fin)
 
 
+def risc_tinta(tip: str, e_net_pb: float, medie_scor: float, baza: float, baza_pozitiva: float, rmin: float) -> float:
+    """[M17 §2B] Decizia unică a riscului țintă, folosită la intrări, completare și suplimentări: învățarea impusă = lotul minim
+    viabil; explorarea = riscul de bază; avantajul = ponderare moderată după scor (0,5 + 0,5 · scor / media scorurilor alese),
+    plafonată la PLAFON_PONDERE × baza, niciodată sub lotul minim. Limitele (grup, ordin, buget, lichiditate) se aplică după."""
+    if tip == "învățare impusă":
+        return rmin
+    if tip == "avantaj" and medie_scor > 0:
+        pond = min(PLAFON_PONDERE, 0.5 + 0.5 * float(e_net_pb) / medie_scor)
+        return max(rmin, baza_pozitiva * pond)
+    return baza
+
+
 class Coordonator:
     def __init__(self, engine):
         self.e = engine
@@ -107,7 +120,8 @@ class Coordonator:
         eq = float(gate.equity)
         carte = self._carte()
         risc_tot = float(sum(float(p.get("risk_usd") or 0) for p in carte.values()))
-        risc_port = float(sum(float(p.get("risk_usd") or 0) for p in b.positions.values() if str(p.get("why") or "").startswith(ETICHETA)))
+        # [M17] bugetul portofoliului cuprinde TOATE pozițiile contului (și cele deschise pe vechea cale a ordinelor normale)
+        risc_port = float(sum(float(p.get("risk_usd") or 0) for p in b.positions.values()))
         rezervat = self._rezervat()
         loc_zi = eq - gate.day_start * (1 - float(s["stop_zilnic_pct"]) / 100.0) - risc_tot - rezervat
         loc_total = eq - gate.peak * (1 - float(s["stop_total_pct"]) / 100.0) - risc_tot - rezervat
@@ -120,6 +134,21 @@ class Coordonator:
         return {"capital": eq, "buget_portofoliu": eq * pct / 100.0, "ramas": ramas, "risc_portofoliu": risc_port, "rezervat": rezervat,
                 "loc_zi": loc_zi, "loc_total": loc_total, "notional_disponibil": max(0.0, eq * int(s["levier_global"]) - notional_folosit),
                 "scara_preventiva": gate.preventive_scale()}
+
+    def max_adaugare_risc(self, p: dict, px: float, sp: float) -> float:
+        """[M17 §2B] Cantitatea maximă a unei suplimentări din bugetul GLOBAL al portofoliului (inclusiv intențiile rezervate) și
+        din plafonul pe poziție (PLAFON_PONDERE × riscul de bază), la riscul pe unitate = distanța până la stop + costul dus-întors."""
+        s = self.e.s
+        eq = float(self.e.broker.equity(self.e.prices))
+        pct = float(s.get("m15_buget_pct", BUGET_PCT))
+        b = self.e.broker
+        risc_port = float(sum(float(x.get("risk_usd") or 0) for x in b.positions.values()))
+        ramas = eq * pct / 100.0 - risc_port - self._rezervat()
+        cap_poz = PLAFON_PONDERE * eq * pct / 100.0 / TINTA - float(p.get("risk_usd") or 0)
+        unit = abs(float(px) - float(p["stop"])) + float(px) * (2 * (FEE + SLIP) + float(sp or 0))
+        if unit <= 0:
+            return 0.0
+        return max(0.0, min(ramas, cap_poz)) / unit
 
     def _rezervat(self) -> float:
         with self.e.store._lock:
@@ -166,6 +195,18 @@ class Coordonator:
             if e.store.conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'kr_instrumente'").fetchone():
                 susp = {c for (c,) in e.store.conn.execute("SELECT cod FROM kr_instrumente WHERE loc = 'derivatives' AND (statut = 'suspendat' OR delistat = 1)")}
         ids = {m.get("symbol"): m.get("id") for m in (e.markets or [])}
+        # [M17 §3] produsul și sesiunea: o acțiune / un indice tokenizat intră numai dacă tot orizontul cade în sesiunea bursei
+        # (aceeași regulă ca intrările de învățare; în afara ei cotația nu urmărește activul de bază)
+        in_sesiune = None
+        try:
+            from .company import registry
+            from .company.academy import _us_deschis
+            acum_ms = int(acum * 1000)
+            h_ms = int(e.s.get("orizont_bare", 6)) * int(e.bar_ms)
+            deschis = _us_deschis(acum_ms) and _us_deschis(acum_ms + h_ms - 60_000)
+            in_sesiune = (lambda x: deschis or registry.clasa(registry.birou(x)) not in ("actiuni", "indici"))
+        except Exception:  # noqa: BLE001 — fără calendar: regula nu blochează
+            in_sesiune = None
         rows = []
         tinute = {activ_economic(s) for s in b.positions}
         for r in d.itertuples(index=False):
@@ -178,6 +219,8 @@ class Coordonator:
                 nu("poziție existentă"); continue
             if ids.get(sym) in susp:
                 nu("suspendată sau delistată în catalogul Kraken"); continue
+            if in_sesiune is not None and not in_sesiune(sym):
+                nu("acțiune / indice tokenizat în afara sesiunii bursei pe orizont"); continue
             if activ_economic(sym) in tinute:
                 nu("același activ economic e deja ținut (o singură rută)"); continue
             bid, ask = t.get("bid"), t.get("ask")
@@ -244,8 +287,11 @@ class Coordonator:
             for sym2, p2 in carte.items():
                 grupuri.setdefault((simbol_carte(sym2), int(np.sign(p2.get("side", 0)))), float(p2.get("risk_usd") or 0))
             avantaj = c[c["e_net_pb"] > 0]
-            surplus_total = max(0.0, ramas - baza * de_umplut)
-            scor_total = float(avantaj["e_net_pb"].sum()) or 1.0
+            # Ipoteză de test. Redistribuie și atunci când sunt 100 de candidați.
+            # Nu consuma soldul nefolosit pe o singură prognoză pozitivă.
+            top = avantaj.head(de_umplut)
+            medie_scor = float(top["e_net_pb"].mean()) if len(top) else 0.0
+            baza_pozitiva = min(baza, ramas / max(1, len(top)))
             alese = []
             for r in c.itertuples(index=False):
                 if len(alese) >= de_umplut:
@@ -260,9 +306,10 @@ class Coordonator:
                 contract = float(m.get("contract") or 1.0)
                 lev = int(min(int(s.get("levier_global", 1)), int(m.get("max_levier") or 1) if m.get("levier_cunoscut") else 1))
                 rmin = risc_minim_viabil(r.mid, sd, cost_rt, REZERVA_SALT, fin, pas, cmin, contract)
-                risc = baza if tip != "avantaj" else baza + surplus_total * float(r.e_net_pb) / scor_total
-                if tip == "învățare impusă":
-                    risc = rmin                       # sub minimul de 10 poziții, cu estimare negativă: lotul minim viabil
+                if tip == "explorare" and s.get("m17_doar_minim_fara_avantaj", False):
+                    refuz["M17: exclusiv studiu peste minim"] = refuz.get("M17: exclusiv studiu peste minim", 0) + 1
+                    continue
+                risc = risc_tinta(tip, float(r.e_net_pb), medie_scor, baza, baza_pozitiva, rmin)
                 if tip != "avantaj":
                     if explorare < rmin and principale + len(alese) >= MINIM:
                         refuz["bugetul de explorare e consumat"] = refuz.get("bugetul de explorare e consumat", 0) + 1
@@ -283,8 +330,12 @@ class Coordonator:
                             g_risc += rr * 0.5            # necunoscut: pe jumătate în grup (conservator, fără a bloca tot universul)
                     elif (cc > 0.7 and sd2 == r.side) or (cc < -0.7 and sd2 != r.side):
                         g_risc += rr
-                if g_risc + risc > bug["buget_portofoliu"] * GRUP_FRACTIE:
-                    refuz["grup corelat plin"] = refuz.get("grup corelat plin", 0) + 1
+                loc_grup = max(0.0, bug["buget_portofoliu"] * GRUP_FRACTIE - g_risc)
+                limita_ordin = gate.equity * float(s["risc_pe_tranzactie_pct"]) / 100 * gate.preventive_scale()
+                risc = min(risc, loc_grup, limita_ordin)
+                if risc < rmin:
+                    motiv_risc = "grup corelat plin" if loc_grup < rmin else "risc per ordin sub lotul minim"
+                    refuz[motiv_risc] = refuz.get(motiv_risc, 0) + 1
                     continue
                 cap = min(notional_disp, gate.equity * lev * 0.35, max(NOTIONAL_MIN, r.vol24 * LICHIDITATE_FRACTIE))
                 dz = dimensioneaza(risc, r.mid, sd, cost_rt, REZERVA_SALT, fin, pas, cmin, cap, contract)

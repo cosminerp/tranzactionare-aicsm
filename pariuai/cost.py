@@ -31,7 +31,8 @@ def spread_iesire(istoric: pd.DataFrame, pana_la: int | None = None) -> dict:
     return h.groupby("symbol")["spread"].median().astype(float).to_dict()
 
 
-def scor_economic(decided: pd.DataFrame, tickers: dict, spread_out: dict | None, horizon: int) -> pd.DataFrame:
+def scor_economic(decided: pd.DataFrame, tickers: dict, spread_out: dict | None, horizon: int, *, salveaza_rata: bool = False,
+                  ore_pe_bara: float = 1.0) -> pd.DataFrame:
     """Adaugă coloanele cost_pb, e_long_pb, e_short_pb și e_net_pb (pe direcția semnalului). Nu schimbă ordinea
     rândurilor și nu elimină nimic: e o măsură, nu un filtru."""
     d = decided.copy()
@@ -51,9 +52,13 @@ def scor_economic(decided: pd.DataFrame, tickers: dict, spread_out: dict | None,
     mis = pd.to_numeric(d["miscare_asteptata"], errors="coerce").fillna(0.0).to_numpy(dtype=float) \
         if "miscare_asteptata" in d else np.zeros(len(d))
     mu = np.sign(sem) * np.abs(mis) * 1e4          # mișcarea așteptată a mid-ului, cu semn, în pb
-    fund_long = -rate * int(horizon) * 1e4         # rata orară relativă, ținută `horizon` ore
+    ore = int(horizon) * float(ore_pe_bara)        # M17: orizontul în timp fizic (bare × durata barei), nu în bare
+    fund_long = -rate * ore * 1e4                  # rata orară relativă, ținută `ore` ore
     e_long = mu - cost + fund_long
     e_short = -mu - cost - fund_long
+    if salveaza_rata:
+        d["funding_scor_ora"] = rate               # M17: rata din fotografia scorului, pentru recuperarea lui mu la reevaluare
+        d["ore_scor"] = ore
     d["cost_pb"] = cost.round(2)
     d["e_long_pb"] = e_long.round(2)
     d["e_short_pb"] = e_short.round(2)

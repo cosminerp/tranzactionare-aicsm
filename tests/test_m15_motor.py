@@ -21,6 +21,10 @@ def ok(c, m):
     print("ok:", m)
 
 
+# [M17] sesiunea bursei: testul verifică mecanica completării, nu calendarul — sesiunea e fixată deschisă (determinist)
+from pariuai.company import academy as _acad  # noqa: E402
+_acad._us_deschis = lambda *_a, **_k: True
+
 try:
     eng, ex = _engine()
     eng.s = dict(eng.s, profil_m15=True)

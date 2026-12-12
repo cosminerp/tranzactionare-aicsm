@@ -26,7 +26,7 @@ import time
 
 import numpy as np
 
-VERSIUNE = "reevaluare-m16-1"
+VERSIUNE = "reevaluare-m17-sens-1"
 LAMBDA = 0.10           # aversiunea la coada adversă (CVaR 5%) — ipoteză inițială, fixată în această versiune
 KAPPA = 1.0             # penalizarea incertitudinii estimării (eroarea standard a mediei)
 PRAG_MARIRE_USD = 0.50  # zona de inacțiune: limita inferioară a ΔU trebuie să depășească pragul
@@ -75,6 +75,27 @@ def scenarii(randamente: np.ndarray, vol_acum: float | None, deriva: float) -> n
     if vol_acum and sd > 0:
         r = r * (vol_acum / sd)
     return r + deriva
+
+
+def scenarii_din_scor(rets, vol, sens, e_net_pb, cost_pb, rata_scor, ore):
+    """E_s = s * (mu - rata * ore) - cost. Recuperează mu la nivel de piață.
+    evalueaza aplică ulterior sensul și finanțarea curentă o singură dată.
+    Scenariile sunt logaritmice, prognoza este randament simplu.
+    """
+    try:
+        e, c, f = float(e_net_pb), float(cost_pb), float(rata_scor)
+    except (TypeError, ValueError):
+        return np.array([])
+    if sens not in (-1, 1) or not np.isfinite([e, c, f, ore]).all() or c < 0:
+        return np.array([])
+    mu = sens * (e + c) / 1e4 + f * ore
+    if mu <= -1 or not np.isfinite(mu):
+        return np.array([])
+    z = scenarii(rets, vol, 0.0)
+    if not z.size or not np.isfinite(z).all():
+        return np.array([])
+    # Ajustarea mediei după exponentiere previne o asimetrie artificială LONG/SHORT.
+    return z + np.log1p(mu) - (np.logaddexp.reduce(z) - np.log(z.size))
 
 
 def utilitate(P: np.ndarray) -> tuple[float, float]:
@@ -170,24 +191,41 @@ def inregistreaza(con, trade_id, simbol, ver, dovada, actiune, q0, qt, pret, ev,
 
 
 def masoara_efecte(con) -> dict:
-    """După închidere: efectul fiecărei ajustări executate față de poziția lăsată în pace până la aceeași ieșire (comparație
-    pereche pe aceeași tranzacție; nu se însumează diferențe suprapuse între tranzacții). Verdictul tranzacției rămâne separat."""
+    """După închidere: efectul fiecărei ajustări EXECUTATE față de poziția lăsată în pace până la aceeași ieșire (comparație
+    pereche pe aceeași tranzacție; nu se însumează diferențe suprapuse între tranzacții). Verdictul tranzacției rămâne separat.
+    [M17 §4.7] Efectul se calculează din cantitatea și prețul EFECTIV executate (tabelul `executii`, faza reducere / adăugare,
+    în cele 2 minute dinaintea episodului), cu comisionul pe lotul executat; o intenție micșorată se măsoară pe partea executată,
+    o intenție refuzată sau neexecutată produce efect zero și e marcată „neexecutat”."""
     migreaza(con)
-    rows = con.execute("SELECT e.id, e.trade_id, e.actiune, e.cantitate, e.cantitate_tinta, e.pret, t.side, t.exit FROM m16_episoade e JOIN trades t "
+    rows = con.execute("SELECT e.id, e.trade_id, e.actiune, e.cantitate, e.cantitate_tinta, e.pret, t.side, t.exit, e.ts FROM m16_episoade e JOIN trades t "
                        "ON t.id = e.trade_id WHERE t.exit_ts IS NOT NULL AND e.actiune IN ('mareste', 'reduce') AND e.id NOT IN (SELECT episod_id FROM m16_efecte)").fetchall()
+    are_executii = con.execute("SELECT 1 FROM sqlite_master WHERE name = 'executii'").fetchone() is not None
     n = 0
-    for eid, tid, act, q0, qt, px, side, ex in rows:
+    for eid, tid, act, q0, qt, px, side, ex, ts in rows:
         if ex is None or px is None:
             continue
         sens = 1 if str(side).startswith("l") else -1
-        ef = efect_ajustare(sens, float(qt) - float(q0), float(px), float(ex), FEE + SLIP)
+        faza = "adaugare" if act == "mareste" else "reducere"
+        ex_rows = con.execute("SELECT cantitate, pret_executie FROM executii WHERE trade_id = ? AND faza = ? AND ts BETWEEN ? AND ?",
+                              (tid, faza, int(ts or 0) - 120_000, int(ts or 0) + 1_000)).fetchall() if are_executii else []
+        q_exec = float(sum(float(q) for q, _ in ex_rows))
+        eticheta = act
+        if q_exec <= 0:
+            ef = 0.0
+            eticheta = f"{act}:neexecutat"
+        else:
+            p_exec = float(sum(float(q) * float(p) for q, p in ex_rows) / q_exec)
+            dq = q_exec if act == "mareste" else -q_exec
+            # prețul executat include deja spreadul și alunecarea: rămâne comisionul (o latură pentru reducere: ieșirea plătea
+            # oricum; două laturi pentru mărire: lotul nou intră și iese)
+            ef = efect_ajustare(sens, dq, p_exec, float(ex), FEE)
         net = None
         try:
             from .net_complet import net_tranzactie
             net = float(net_tranzactie(con, tid)["net"])
         except Exception:  # noqa: BLE001
             pass
-        con.execute("INSERT OR IGNORE INTO m16_efecte VALUES (?,?,?,?,?,?)", (eid, tid, act, ef, net, int(time.time() * 1000)))
+        con.execute("INSERT OR IGNORE INTO m16_efecte VALUES (?,?,?,?,?,?)", (eid, tid, eticheta, ef, net, int(time.time() * 1000)))
         n += 1
     con.commit()
     agg = {a: {"n": c, "efect_usd": round(s or 0, 2)} for a, c, s in con.execute("SELECT actiune, COUNT(*), SUM(efect_usd) FROM m16_efecte GROUP BY actiune")}

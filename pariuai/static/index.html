@@ -362,6 +362,11 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="m15L" class="sm" style="margin-top:6px"></div>
   </section>
 
+  <section class="card" id="secM17">
+    <h2>Portofolii paralele (M17) <span id="m17H" class="mut"></span> <a href="/api/m17" target="_blank" class="sm">datele complete</a></h2>
+    <div id="m17C" class="sm" style="display:flex;flex-wrap:wrap;gap:4px 14px"></div>
+  </section>
+
   <section class="card" id="secExe">
     <h2>Execuție — acum, la limită sau numerar <span id="exH" class="mut"></span> <a href="/api/executie" target="_blank" class="sm">datele complete</a></h2>
     <div id="exS" class="sm" style="margin:4px 0"></div>
@@ -3095,7 +3100,7 @@ async function loadM15(lista){ // mandatul 15 §8: cifrele esențiale; apăsarea
       'Piețe urmărite <b>' + (c.analizate_de_motor ?? '—') + '</b> din <b>' + (c.total ?? '—') + '</b>',
       it('pozitii', 'Poziții deschise', r.pozitii_deschise + '/' + r.tinta),
       'Închise <b>' + r.inchise + '</b>',
-      'Net azi <b>' + n(r.net_azi_usd) + '</b> · de la pornire <b>' + n(r.net_de_la_pornire_usd) + '</b> USD',
+      'Net azi <b>' + n(r.net_azi_usd) + '</b> · de la activarea profilului <b>' + n(r.net_de_la_profil_usd) + '</b> · de la pornirea aplicației <b>' + n(r.net_de_la_pornire_usd) + '</b> USD',
       it('pierdere', 'Reanalizate', (a.reanalizate ?? 0) + ' (pierderi ' + (cl.pierdere || 0) + ')'),
       'Corecții validate <b>' + (a.corectii_validate ?? 0) + '</b>'].join(' · ');
     document.querySelectorAll('#m15C a[data-l]').forEach(x => x.onclick = ev => { ev.preventDefault(); loadM15(x.dataset.l === lista ? '' : x.dataset.l); });
@@ -3104,6 +3109,21 @@ async function loadM15(lista){ // mandatul 15 §8: cifrele esențiale; apăsarea
   }catch(e){}
 }
 loadM15(''); setInterval(() => loadM15(''), 60000);
+async function loadM17(){ // [M17] aceleași bare, registre separate: ce politică ar fi câștigat bani, după toate costurile
+  try{
+    const r = await (await fetch('/api/m17')).json();
+    if(!r || r.eroare || !r.politici || !r.politici.politici){ return; }
+    const P = r.politici.politici, n = x => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + Number(x).toFixed(2);
+    const nume = {m16_inghetat:'M16 înghețat', corectat:'corectat', selectiv:'învățare selectivă', economic:'economic (0–100)', aleator_risc_egal:'aleator, risc egal'};
+    const m = r.model || {};
+    document.getElementById('m17H').textContent = '· ' + ((r.politici.verdict||{}).stare || '—') + ' · modelul economic: ' + (m.stare === 'valid' ? 'valid (' + m.ales + ')' : 'se abține');
+    document.getElementById('m17C').innerHTML = Object.keys(nume).filter(k => P[k]).map(k => {
+      const x = P[k]; const v = x.variatie_capital_usd ?? x.net_inchise_usd;
+      return nume[k] + ' <b class="' + (v >= 0 ? 'up' : 'dn') + '">' + n(v) + '</b> USD (' + x.inchise + ' închise, ' + x.deschise + ' deschise)';
+    }).join(' · ') + ' · numerar <b>+0.00</b>';
+  }catch(e){}
+}
+loadM17(); setInterval(loadM17, 120000);
 loadRec(); setInterval(loadRec, 120000); loadInf(); setInterval(loadInf, 300000);
 loadCiclu(); setInterval(loadCiclu, 60000); loadExt(); setInterval(loadExt, 300000);
 
