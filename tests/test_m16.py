@@ -181,4 +181,17 @@ try:
     ok(eng.planifica_pozitie(others[0], 1.0, 0, "real").get("refuz"), "în modul real planifica_pozitie nu face nimic")
 finally:
     shutil.rmtree(TMP, ignore_errors=True)
+# 10) C11: santinela documentată „0 = fără pauză” nu e o unitate greșită (stația 12.12: surse_sanatate.pauza_pana = 0)
+import sqlite3 as _sq  # noqa: E402
+from pariuai import contabilitate_schema as _cs  # noqa: E402
+from pariuai.stiri_sanatate import SCHEMA as _SS  # noqa: E402
+_db = _sq.connect(":memory:")
+_db.execute(_SS)
+_db.execute("INSERT INTO surse_sanatate (cheie, pauza_pana) VALUES ('x', 0)")
+_db.execute("INSERT INTO surse_sanatate (cheie, pauza_pana) VALUES ('y', 1797080000000)")
+_u = [x for x in _cs.verifica(_db)["unitati_gresite"] if "pauza_pana" in x]
+ok(_u == [], f"pauza_pana = 0 acceptată ca „fără pauză”: {_u}")
+_db.execute("INSERT INTO surse_sanatate (cheie, pauza_pana) VALUES ('z', 1797080000)")
+_u = [x for x in _cs.verifica(_db)["unitati_gresite"] if "pauza_pana" in x]
+ok(len(_u) == 1, f"o valoare în secunde rămâne semnalată: {_u}")
 print(f"TOATE CELE {n} VERIFICĂRI AU TRECUT")

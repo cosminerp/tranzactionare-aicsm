@@ -325,7 +325,7 @@ TABELE = {
          ("noi_total", "nr", "titluri noi, cumulat"), ("citiri", "nr", "citiri, cumulat"),
          ("cursor_pub", "ms", "cea mai nouă oră de publicare văzută"),
          ("latenta_med_ms", "nr", "mediana (prima recepție − publicare) pe ultimele știri noi, milisecunde"),
-         ("latenta_n", "nr", "câte știri intră în mediană"), ("pauza_pana", "ms", "pauza progresivă după erori"),
+         ("latenta_n", "nr", "câte știri intră în mediană"), ("pauza_pana", "ms", "pauza progresivă după erori (0 = fără pauză)"),
          ("goluri", "nr", "întreruperi după care niciun titlu nu se suprapune cu cursorul"),
          ("gol_de", "ms", "începutul ultimului gol (cursorul)"), ("gol_pana", "ms", "cel mai vechi titlu după gol"),
          ("eroare", "text", "ultima eroare"), ("actualizat", "ms", "ultima scriere"),
@@ -929,6 +929,8 @@ def verifica(sursa, esantion: int = ESANTION) -> dict:
                 if not vals:
                     continue
                 verificate += 1
+                if "0 = " in (dict((x, d) for x, _, d in doc["coloane"]).get(c) or ""):
+                    vals = [v for v in vals if v not in (0, 0.0)]      # santinela documentată (ex. 0 = fără pauză), nu o unitate greșită
                 rau = _unitate_gresita(unit, vals)
                 if rau is not None:
                     unitati.append(f"{t}.{c}: {rau} nu e în {unit}")
