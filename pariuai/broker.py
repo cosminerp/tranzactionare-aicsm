@@ -276,6 +276,35 @@ class PaperBroker:
                        mid=mid)
         return money(pnl)
 
+    def reduce(self, symbol, qty, price, reason, spread=0.0) -> dict | None:
+        """[M16 §7] Reducere PARȚIALĂ în simulare: întâi finanțarea cantității anterioare până acum, apoi brutul realizat pe partea
+        închisă și comisionul de ieșire, în registru cu același trade_id. Identitatea poziției rămâne până la cantitate zero; o
+        reducere nu e o tranzacție închisă și nu eliberează un loc. Fără trecere prin zero: o cantitate ≥ poziția = None (folosește
+        close). Baza de cost a restului rămâne prețul mediu; noționalul și riscul se scalează. Întoarce detaliile execuției."""
+        p = self.positions.get(symbol)
+        q = D(qty)
+        if not p or q <= 0 or q >= D(p["size"]):
+            return None
+        if getattr(self, "finantare", None) is not None:
+            self._acumuleaza(symbol, p, float(p["side"]) * float(p["size"]), int(time.time() * 1000), price, "finantare", p.get("trade_id"))
+        px, mid = self._pret_executie(symbol, price, -p["side"], spread)
+        brut = D(p["side"]) * q * (px - D(p["entry"]))
+        fee = px * q * FEE_RATE
+        self.cash += brut - fee
+        rest = D(p["size"]) - q
+        frac = rest / D(p["size"])
+        p["notional"] = float(D(p.get("notional") or D(p["entry"]) * D(p["size"])) * frac)
+        p["size"] = float(rest)
+        p["reduceri"] = int(p.get("reduceri", 0)) + 1
+        p["ver"] = int(p.get("ver", 0)) + 1
+        p["risk_usd"] = self.risc_la_stop(symbol, p, spread)
+        self.store.execute("UPDATE trades SET size=? WHERE id=?", (p["size"], p.get("trade_id")))
+        self._persist()
+        self._jurnal("pnl_realizat", brut, symbol, p.get("trade_id"), f"reducere parțială: {reason}")
+        self._jurnal("comision_iesire", -fee, symbol, p.get("trade_id"), "reducere parțială")
+        self._executie("reducere", symbol, -1 if p["side"] > 0 else 1, float(q), price, px, spread, p.get("trade_id"), mid=mid)
+        return {"cantitate": float(q), "pret": float(px), "brut": float(brut), "comision": float(fee), "ramas": float(rest)}
+
     def apply_funding(self, symbol, rate, price):
         p = self.positions.get(symbol)
         if p and rate:
@@ -375,7 +404,10 @@ class LiveBroker(PaperBroker):
     """Bani reali pe Kraken: intrare la piață + stop-loss pe bursă (protejează poziția chiar dacă aplicația cade)."""
 
     mode = "real"
-    STOP_REFRESH_S = 60  # stopul de pe bursă se mută cel mult o dată pe minut (fiecare mutare costă din bugetul API)
+    STOP_REFRESH_S = 60
+
+    def reduce(self, *a, **k):   # [M16 §7] reducerea parțială există NUMAI în adaptorul de simulare
+        raise NotImplementedError("reducerea parțială nu e disponibilă pe bani reali (mecanismul mandatului 16 rulează numai în simulare)")  # stopul de pe bursă se mută cel mult o dată pe minut (fiecare mutare costă din bugetul API)
 
     def __init__(self, store, exchange):
         self.store = store

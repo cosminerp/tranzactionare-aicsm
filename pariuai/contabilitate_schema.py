@@ -1298,3 +1298,25 @@ TABELE.update({
                       _C(('tipar', 'text', 'tiparul'), ('agent', 'text', 'agentul'), ('cazuri', 'nr', 'cazuri'), ('zile', 'nr', 'zile'),
                          ('efect_mediu_usd', 'USD', 'efect'), ('actualizat', 'ms', 'actualizat'))),
 })
+
+
+# ---------------- mandatul 16 (12.12.2026): reevaluarea continuă a pozițiilor ----------------
+TABELE.update({
+    "m16_episoade": _t("AI", "Engine._reevalueaza (bară, știre, ieșire)", "adaugă", "id",
+                       "Fiecare reevaluare a unei poziții, inclusiv PĂSTREAZĂ: dovada, acțiunea, cantitățile, ΔU pe alternative, motivul.",
+                       _C(('id', 'nr', 'episodul'), ('ts', 'ms', 'momentul'), ('trade_id', 'nr', 'trades.id'), ('simbol', 'simbol', 'piața'),
+                          ('versiune_pozitie', 'nr', 'versiunea stării'), ('dovada', 'text', 'sursa:bara (identificatorul informației)'),
+                          ('actiune', 'text', 'pastreaza / mareste / reduce / inchide'), ('cantitate', 'unități', 'înainte'),
+                          ('cantitate_tinta', 'unități', 'ținta'), ('pret', 'preț', 'prețul de acum'), ('delta_u', 'json', 'U și ΔU'),
+                          ('motiv', 'text', 'explicația internă'), ('versiune', 'text', 'reevaluare-m16-1'), ('agent', 'text', 'agentul'))),
+    "m16_intentii": _t("AI", "Engine.planifica_pozitie", "adaugă; actualizează starea", "cheie",
+                       "Comanda internă unică de redimensionare, idempotentă (trade : versiune : motiv).",
+                       _C(('cheie', 'text', 'trade_id:versiune:motiv'), ('ts', 'ms', 'momentul'), ('trade_id', 'nr', 'trades.id'),
+                          ('cantitate_inainte', 'unități', 'înainte'), ('cantitate_tinta', 'unități', 'ținta'), ('stare', 'text', 'rezultatul'),
+                          ('motiv', 'text', 'motivul'))),
+    "m16_efecte": _t("AI", "reevaluare_m16.masoara_efecte (pasul periodic)", "adaugă", "episod_id",
+                     "Efectul net al fiecărei ajustări față de aceeași poziție lăsată în pace până la aceeași ieșire.",
+                     _C(('episod_id', 'nr', 'm16_episoade.id'), ('trade_id', 'nr', 'trades.id'), ('actiune', 'text', 'mareste / reduce'),
+                        ('efect_usd', 'USD', '+ = intervenția a câștigat'), ('net_tranzactie', 'USD', 'verdictul separat al tranzacției'),
+                        ('scris', 'ms', 'scris'))),
+})

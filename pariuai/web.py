@@ -636,7 +636,11 @@ def create_app(engine) -> FastAPI:
                        "inchise": inchise, "net_azi_usd": round(eq - zi0, 2), "net_de_la_pornire_usd": round(eq - cap0, 2),
                        "catalog": catalog_kraken.stare(con) if ex("kr_versiuni") else {"stare": "încă nicio citire"},
                        "portofoliu": portofoliu_m15.raport(con) if ex("m15_stare") else {"stare": "încă nicio rulare"},
-                       "reanaliza": reanaliza.raport(con) if ex("rean_cazuri") else {"stare": "încă nimic reanalizat"}}
+                       "reanaliza": reanaliza.raport(con) if ex("rean_cazuri") else {"stare": "încă nimic reanalizat"},
+                       "ajustari_m16": {"pe_actiune": dict(con.execute("SELECT actiune, COUNT(*) FROM m16_episoade GROUP BY actiune").fetchall()),
+                                        "efecte_usd": {a: round(s or 0, 2) for a, s in con.execute(
+                                            "SELECT actiune, SUM(efect_usd) FROM m16_efecte GROUP BY actiune").fetchall()} if ex("m16_efecte") else {}}
+                       if ex("m16_episoade") else {"stare": "încă nicio reevaluare"}}
                 if lista == "pozitii":
                     out["lista"] = [{"simbol": k, "sens": p["side"], "risc_usd": round(float(p.get("risk_usd") or 0), 2),
                                      "notional": round(float(p.get("notional") or 0), 2), "de_ce": str(p.get("why") or "")[:200]}

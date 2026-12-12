@@ -119,7 +119,8 @@ def _comisioane_demo(con, e: pd.DataFrame, mod: str) -> list:
         return [float("nan")] * len(e)
     j = pd.read_sql_query("SELECT ts, simbol, tip, suma_usd FROM jurnal_contabil WHERE mod = ? AND tip IN "
                           "('comision_intrare', 'comision_iesire', 'acoperire_comision')", con, params=(mod,))
-    tip = {"intrare": "comision_intrare", "adaugare": "comision_intrare", "iesire": "comision_iesire", "acoperire": "acoperire_comision"}
+    tip = {"intrare": "comision_intrare", "adaugare": "comision_intrare", "iesire": "comision_iesire", "reducere": "comision_iesire",
+           "acoperire": "acoperire_comision"}
     idx = {}
     for r in j.itertuples(index=False):
         idx.setdefault((r.simbol, r.tip), []).append((int(r.ts), float(r.suma_usd)))

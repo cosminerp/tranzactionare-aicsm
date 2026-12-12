@@ -1,5 +1,6 @@
 """Motorul: ține prețurile la zi, decide la fiecare bară, gestionează pozițiile, învață din rezultate."""
 import json
+import math
 import sqlite3
 import threading
 import time
@@ -589,6 +590,147 @@ class Engine:
                 self._catalog_ruleaza = False
         threading.Thread(target=lucreaza, daemon=True, name="catalog_kraken").start()
 
+    # ---------------------------------------------------------------- mandatul 16
+    def _expunere_bruta(self) -> float:
+        """Expunerea brută la prețurile CURENTE: toate pozițiile + acoperirile (nu noționalul de la intrare)."""
+        b = self.broker
+        g = sum(abs(float(p["size"])) * float(self.prices.get(s, p["entry"])) for s, p in b.positions.items())
+        g += sum(abs(float(h["units"])) * float(self.prices.get(s, h["entry"])) for s, h in (getattr(b, "hedges", {}) or {}).items())
+        return g + sum(float(x.get("notional") or 0) for x in (self.external or {}).values())
+
+    def _max_adaugare(self, sym, px) -> float:
+        """[M16 §1B] Cantitatea maximă care mai încape la `sym`: plafonul brut DUPĂ execuție, pe capitalul proiectat după
+        comisionul și costul ordinului (levier_global × capital), la prețurile de acum."""
+        from .broker import FEE_RATE, SLIPPAGE
+        eq = float(self.broker.equity(self.prices))
+        lev = float(self.s.get("levier_global", 1))
+        c = float(FEE_RATE) + float(SLIPPAGE) + self._spread(sym) / 2
+        # (expunere + q·px) ≤ lev · (eq − q·px·c)  →  q ≤ (lev·eq − expunere) / (px · (1 + lev·c))
+        q = (lev * eq - self._expunere_bruta()) / (float(px) * (1 + lev * c))
+        return max(0.0, q)
+
+    def planifica_pozitie(self, sym, target_qty, snapshot_id, reason_id) -> dict:
+        """[M16 §7] Comanda internă unică: ținta e cantitatea ABSOLUTĂ pe sensul curent; ordinul = diferența față de cantitatea
+        efectivă. Fotografia (versiunea poziției) depășită = respinsă; trecerea prin zero e imposibilă; o intenție cu aceeași cheie
+        nu se execută de două ori. Numai simulare (adaptorul de simulare are reducerea parțială)."""
+        b = self.broker
+        if not self._profil_m15():
+            return {"refuz": "mecanismul rulează numai în simulare (profilul M15)"}
+        p = b.positions.get(sym)
+        if p is None:
+            return {"refuz": "poziția nu mai există"}
+        if int(p.get("ver", 0)) != int(snapshot_id):
+            return {"refuz": f"fotografie depășită (v{snapshot_id} ≠ v{p.get('ver', 0)})"}
+        q0 = float(p["size"])
+        tinta = max(0.0, float(target_qty))
+        from . import reevaluare_m16 as rm
+        cheie = f"{p.get('trade_id')}:{snapshot_id}:{reason_id}"
+        with self.store._lock:
+            rm.migreaza(self.store.conn)
+            cur = self.store.conn.execute("INSERT OR IGNORE INTO m16_intentii VALUES (?,?,?,?,?,?,?)",
+                                          (cheie, int(time.time() * 1000), p.get("trade_id"), q0, tinta, "rezervat", reason_id))
+            self.store.conn.commit()
+        if cur.rowcount == 0:
+            return {"refuz": "intenție deja procesată (duplicat)"}
+        px = self.prices.get(sym, p["entry"])
+        sp = self._spread(sym)
+        rez = {"cantitate_inainte": q0, "tinta": tinta}
+        if tinta <= 1e-12:
+            b.close(sym, px, f"închisă de reevaluare ({reason_id})", spread=sp)
+            rez["executat"] = "inchis"
+        elif tinta < q0:
+            x = b.reduce(sym, q0 - tinta, px, reason_id, spread=sp)
+            rez["executat"] = "redus" if x else "refuzat"
+        elif tinta > q0:
+            d = min(tinta - q0, self._max_adaugare(sym, px))
+            # protecția trebuie să rămână validă și pe prețul mediu NOU (cu costurile tuturor loturilor): altfel pasul se micșorează
+            k = 2 * 0.0005 + sp / 2 + 0.0003
+            sens, e0, st = int(p["side"]), float(p["entry"]), float(p["stop"])
+            A = st / (1 + sens * k)                         # prețul mediu maxim (long) / minim (short) care păstrează protecția netă
+            if sens * (A - e0) < 0:
+                d = 0.0
+            elif sens * (px - A) > 0:
+                d = min(d, q0 * sens * (A - e0) / (sens * (px - A)))
+            if d <= 0:
+                rez["executat"] = "refuzat: plafonul brut după execuție"
+            else:
+                dist = abs(px - p["stop"])
+                okk = b.add(sym, d, px, d * dist, spread=sp)
+                if okk:
+                    p["ver"] = int(p.get("ver", 0)) + 1
+                rez["executat"] = "marit" if okk else "refuzat"
+                rez["adaugat"] = d if okk else 0.0
+        else:
+            rez["executat"] = "nimic"
+        with self.store._lock:
+            self.store.conn.execute("UPDATE m16_intentii SET stare = ? WHERE cheie = ?", (rez["executat"], cheie))
+            self.store.conn.commit()
+        return rez
+
+    def _reevalueaza(self, decided, candles, sursa: str) -> dict:
+        """[M16 §2–5] Fiecare poziție deschisă (inclusiv învățarea): ΔU pentru mărește / redu / închide față de păstrare, pe
+        scenariile pieței pe orizont; o singură acțiune confirmată pe poziție și pe ciclu; episodul se scrie și la PĂSTREAZĂ.
+        Întâi: dacă piața însăși a împins expunerea brută peste plafon, majorările se blochează și se reduce riscul."""
+        from . import reevaluare_m16 as rm
+        b = self.broker
+        s = self.s
+        H = int(s.get("orizont_bare", 6))
+        dmap = decided.set_index("symbol") if decided is not None and len(decided) else None
+        eq = float(b.equity(self.prices))
+        cap = float(s.get("levier_global", 1)) * eq
+        brut = self._expunere_bruta()
+        out = {"pozitii": len(b.positions), "actiuni": {}, "peste_plafon": brut > cap}
+        if brut > cap and b.positions:
+            sym = max(b.positions, key=lambda k: abs(b.positions[k]["size"]) * self.prices.get(k, b.positions[k]["entry"]))
+            p = b.positions[sym]
+            px = self.prices.get(sym, p["entry"])
+            exces_q = min(float(p["size"]) * 0.999, (brut - cap) / px * 1.01)
+            r = self.planifica_pozitie(sym, float(p["size"]) - exces_q, int(p.get("ver", 0)), f"plafon-brut:{int(time.time() // 60)}")
+            with self.store._lock:
+                rm.inregistreaza(self.store.conn, p.get("trade_id"), sym, p.get("ver"), "plafon", "reduce", float(p["size"]) + exces_q,
+                                 float(p["size"]), px, {"brut": brut, "plafon": cap}, f"piața a împins expunerea peste plafon: {r}")
+            out["actiuni"]["reduce_plafon"] = 1
+        if dmap is None:
+            return out
+        for sym, p in list(b.positions.items()):
+            if sym not in dmap.index:
+                continue
+            r = dmap.loc[sym]
+            sens = int(p["side"])
+            px = float(self.prices.get(sym, p["entry"]))
+            e_net = r.get("e_long_pb" if sens > 0 else "e_short_pb")
+            if e_net is None or not np.isfinite(e_net):
+                e_net = float(r.get("e_net_pb") or 0) if np.sign(float(r.get("semnal") or 0)) == sens else -abs(float(r.get("e_net_pb") or 0))
+            sp = self._spread(sym)
+            cost_lat = 0.0005 + 0.0003 + sp / 2
+            c = candles[candles["symbol"] == sym]["c"].to_numpy(float) if candles is not None and len(candles) else np.array([])
+            rets = np.log(c[H::H] / c[:-H:H][: len(c[H::H])]) if c.size > 4 * H else np.array([])
+            vol = float(r.get("vol24") or 0) * math.sqrt(H) or None
+            sc = rm.scenarii(rets, vol, float(e_net) / 1e4 + 2 * cost_lat)
+            ev = rm.evalueaza(sens, float(p["size"]), px, sc, cost_lat, float((self.tickers.get(sym) or {}).get("funding") or 0.0), H)
+            be_net = p["entry"] * (1 + sens * (2 * 0.0005 + sp / 2 + 0.0003))
+            protejata = sens * (p["stop"] - be_net) >= 0
+            dovada = f"{sursa}:{int(r.get('ts') or 0)}"
+            noua = dovada != p.get("dovada_marire")
+            t = self.tickers.get(sym) or {}
+            valide = bool(t.get("bid") and t.get("ask")) or bool(t.get("cotatie_bilaterala"))
+            plafon_ok = self._max_adaugare(sym, px) >= ev.get("pasi", {}).get("mareste", 0) if ev.get("valid") else False
+            act, motiv = rm.decide(ev, protejata_net=protejata, pe_pierdere=sens * (px - p["entry"]) < 0, dovada_noua=noua,
+                                   date_valide=valide, plafon_ok=plafon_ok and not out["peste_plafon"])
+            q0 = float(p["size"])
+            tinta = {"pastreaza": q0, "mareste": q0 + ev.get("pasi", {}).get("mareste", 0.0), "reduce": q0 - ev.get("pasi", {}).get("reduce", 0.0),
+                     "inchide": 0.0}[act]
+            rez = None
+            if act != "pastreaza":
+                rez = self.planifica_pozitie(sym, tinta, int(p.get("ver", 0)), f"{act}:{dovada}")
+                if act == "mareste" and rez.get("executat") == "marit" and sym in b.positions:
+                    b.positions[sym]["dovada_marire"] = dovada
+            with self.store._lock:
+                rm.inregistreaza(self.store.conn, p.get("trade_id"), sym, p.get("ver"), dovada, act, q0, tinta, px,
+                                 {k: ev.get(k) for k in ("valid", "U", "mareste", "reduce", "inchide")}, motiv + (f" | {rez}" if rez else ""))
+            out["actiuni"][act] = out["actiuni"].get(act, 0) + 1
+        return out
+
     def _profil_m15(self) -> bool:
         """Profilul nou (mandatul 15) rulează NUMAI în simulare locală, cu brokerul fictiv; în orice alt mod: oprit complet."""
         return (self.s.get("mod") == "simulare" and getattr(self, "broker", None) is getattr(self, "paper", object())
@@ -1095,7 +1237,10 @@ class Engine:
             tinere = int(s.get("tinere_max_bare", 24))
             if invatare:
                 tinere = min(tinere, int(s.get("orizont_bare", 6)))
-            if not invatare and cur * p["side"] < -thr * 0.6:
+            # [M16 §1A] în profilul nou, eticheta nu scoate poziția din reevaluare: învățare sau nu, la același semnal opus
+            # aceeași decizie (scenariul inițial de 6 h al învățării continuă în paralel, în oglinzile D_6h ale comparației)
+            reevaluata = (not invatare) or self._profil_m15()
+            if reevaluata and cur * p["side"] < -thr * 0.6:
                 self.say(f"Închis {sym.split('/')[0]}: AI-ul a schimbat direcția "
                          f"({b.close(sym, px, 'schimbare direcție', spread=self._spread(sym)):+.2f} USD)")
             elif held >= tinere and not self.fast_test:
@@ -1105,6 +1250,11 @@ class Engine:
                          f"({b.close(sym, px, 'timp expirat', spread=self._spread(sym)):+.2f} USD)")
         f = {"analizate": len(decided)}
         self.funnel = f
+        if self._profil_m15() and s.get("pornit") and not self.state.get("oprit_total") and not self.state.get("pauza_pana_la"):
+            try:   # [M16] reevaluarea continuă a TUTUROR pozițiilor deschise (păstrează / mărește / redu / închide), înainte de intrări noi
+                f["reevaluare"] = self._reevalueaza(decided, candles, "stire" if toate is not None else "bara")
+            except Exception as e:  # noqa: BLE001
+                self.store.log(f"Reevaluarea pozițiilor (M16): {e}", "warn")
         try:
             self._hedge()  # după ieșiri: acoperirea urmează cartea de poziții
         except Exception as e:
@@ -1194,7 +1344,7 @@ class Engine:
         # piramidare (Turtles, Livermore): adaugă O DATĂ la o poziție câștigătoare deja protejată pe zero pierdere,
         # dacă AI-ul o susține în continuare. Niciodată la o poziție pe pierdere (Paul Tudor Jones: „nu medii pierderile”).
         f["adaugari"] = 0
-        if s.get("piramidare", True):
+        if s.get("piramidare", True) and not self._profil_m15():   # [M16] în profilul nou: pași de mărire din reevaluare
             dmap = decided.set_index("symbol")
             for sym, p in list(b.positions.items()):
                 if p.get("adaugari", 0) >= 1 or sym not in dmap.index:
@@ -1218,7 +1368,9 @@ class Engine:
                 if res[0] == 0:
                     continue
                 risk_target = gate.equity * s["risc_pe_tranzactie_pct"] / 100 * scale * mult
-                units = min(res[0], p["size"], risk_target / dist)
+                units = min(res[0], p["size"], risk_target / dist, self._max_adaugare(sym, px))   # [M16 §1B] plafonul DUPĂ execuție
+                if units <= 0:
+                    continue
                 if b.add(sym, units, px, units * dist, spread=self._spread(sym)):
                     f["adaugari"] += 1
                     book = {**self.external, **self._hedge_book(), **b.positions}

@@ -889,6 +889,11 @@ def pas_periodic(db, interval_ms: int = 4 * 60_000) -> dict:
                 else:                                            # mandatul 15 §5: fiecare tranzacție închisă e reanalizată
                     from . import reanaliza
                     out[nume] = reanaliza.pas(con, acum)
+                    try:                                         # mandatul 16 §8: efectul fiecărei ajustări după maturizare
+                        from .. import reevaluare_m16
+                        out["efecte_m16"] = reevaluare_m16.masoara_efecte(con)
+                    except Exception as e2:                      # noqa: BLE001
+                        out["efecte_m16"] = {"eroare": repr(e2)[:200]}
             except Exception as e:                               # noqa: BLE001
                 con.rollback()
                 if _tabel(con, "acad_puls"):

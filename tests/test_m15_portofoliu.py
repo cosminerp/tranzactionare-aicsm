@@ -107,6 +107,17 @@ try:
     st2 = m.ruleaza("iesire")
     ok(len(m.paper.positions) == 100 and st2["deschise_acum"] == 0, "eveniment dublu: nicio poziție în plus, maximum 100")
 
+    # [M16 §7] 100 de poziții, reducere parțială (rămân 100), apoi închidere (99) și completare (100)
+    s_r = next(iter(m.paper.positions))
+    pr = m.paper.positions[s_r]
+    ok(m.paper.reduce(s_r, pr["size"] / 2, 100.0, "test", spread=0.0002) is not None and len(m.paper.positions) == 100,
+       "reducerea parțială nu eliberează un loc: 100")
+    m.coord.exclude_dupa_stop(s_r, pr)
+    m.paper.close(s_r, 100.0, "închisă", spread=0.0002)
+    ok(len(m.paper.positions) == 99, "după închidere: 99")
+    m.ruleaza("iesire")
+    ok(len(m.paper.positions) == 100, "completat imediat cu un înlocuitor fezabil: 100")
+
     # 3) 10, 7 și 0 piețe fezabile; revenirea lichidității
     for k in (10, 7, 0):
         mk = Motor(f"k{k}", k)

@@ -82,13 +82,17 @@ class Preturi:
 def pozitii_la(con, t: int, mod="simulare") -> list:
     """Pozițiile motorului deschise la t: din `executii` (intrare / adăugare / ieșire); trades fără execuții: din `trades`."""
     E = pd.read_sql("SELECT ts, simbol, trade_id, faza, sens, cantitate, pret_executie FROM executii WHERE mod = ? AND trade_id IS NOT NULL "
-                    "AND ts <= ? AND faza IN ('intrare', 'adaugare', 'iesire')", con, params=(mod, t)) if _t(con, "executii") else pd.DataFrame()
+                    "AND ts <= ? AND faza IN ('intrare', 'adaugare', 'reducere', 'iesire')", con, params=(mod, t)) if _t(con, "executii") else pd.DataFrame()
     out = {}
     for r in E.sort_values("ts").itertuples():
         p = out.setdefault(int(r.trade_id), {"symbol": r.simbol, "sens": int(r.sens), "unitati": 0.0, "cost": 0.0, "inchis": False})
         if r.faza in ("intrare", "adaugare"):
             p["unitati"] += float(r.cantitate)
             p["cost"] += float(r.cantitate) * float(r.pret_executie)
+        elif r.faza == "reducere" and p["unitati"] > 0:          # [M16] reducere parțială: baza de cost medie rămâne
+            f = max(0.0, 1 - float(r.cantitate) / p["unitati"])
+            p["unitati"] *= f
+            p["cost"] *= f
         else:
             p["inchis"] = True
     T = pd.read_sql("SELECT id, symbol, side, size, entry, entry_ts, exit_ts FROM trades WHERE mode = ? AND entry_ts <= ? AND "
@@ -302,10 +306,10 @@ def preturi_executabile(con, ids, mod="simulare") -> pd.DataFrame:
         return pd.DataFrame(rows)
     q = ",".join("?" * len(ids))
     E = pd.read_sql(f"SELECT trade_id, faza, sens, cantitate, mijloc, pret_executie, spread FROM executii WHERE mod = ? AND trade_id IN ({q}) "
-                    "AND faza IN ('intrare', 'adaugare', 'iesire')", con, params=[mod] + list(ids))
+                    "AND faza IN ('intrare', 'adaugare', 'reducere', 'iesire')", con, params=[mod] + list(ids))
     for tid, g in E.groupby("trade_id"):
-        ii, oo = g[g["faza"].isin(["intrare", "adaugare"])], g[g["faza"] == "iesire"]
-        if ii.empty or oo.empty:
+        ii, oo = g[g["faza"].isin(["intrare", "adaugare"])], g[g["faza"].isin(["reducere", "iesire"])]
+        if ii.empty or g[g["faza"] == "iesire"].empty:
             continue
 
         def mid(r):
@@ -317,7 +321,10 @@ def preturi_executabile(con, ids, mod="simulare") -> pd.DataFrame:
         qn = ii["cantitate"].astype(float).to_numpy()
         m_in = float(sum(m * x for (m, _), x in zip(mi, qn)) / qn.sum())
         c_in = float(sum(c * x for (_, c), x in zip(mi, qn)) / qn.sum())
-        m_out, c_out = mid(oo.iloc[0])
+        mo = [mid(r) for _, r in oo.iterrows()]
+        qo = oo["cantitate"].astype(float).to_numpy()
+        m_out = float(sum(m * x for (m, _), x in zip(mo, qo)) / qo.sum())
+        c_out = float(sum(c * x for (_, c), x in zip(mo, qo)) / qo.sum())
         rows.append({"trade_id": int(tid), "unitati": float(qn.sum()), "mid_in": m_in, "mid_out": m_out, "c_in": c_in, "c_out": c_out})
     return pd.DataFrame(rows)
 
