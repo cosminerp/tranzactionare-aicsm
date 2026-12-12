@@ -451,7 +451,29 @@ class Engine:
         self._rest_tickers, self._rest_at = self.ex.tickers(), now
         return self._rest_tickers
 
+    def _raport_lacat(self):
+        """Ținerile lungi ale lacătului bazei de date (≥ 2 s), cel mult o linie pe minut în jurnal: unde și cât."""
+        lk = getattr(self.store, "_lock", None)
+        if not hasattr(lk, "lungi") or time.time() - getattr(self, "_lacat_la", 0.0) < 60:
+            return
+        self._lacat_la = time.time()
+        ult = getattr(self, "_lacat_ult", 0.0)
+        noi = [x for x in list(lk.lungi) if x[0] > ult]
+        if not noi:
+            return
+        self._lacat_ult = max(x[0] for x in noi)
+        pe_loc = {}
+        for _, d, loc in noi:
+            n, s, m = pe_loc.get(loc, (0, 0.0, 0.0))
+            pe_loc[loc] = (n + 1, s + d, max(m, d))
+        top = sorted(pe_loc.items(), key=lambda kv: -kv[1][1])[:3]
+        self.store.log("Baza de date ținută ocupată: " + "; ".join(f"{loc} ×{n}, max {m:.1f} s" for loc, (n, s, m) in top), "warn")
+
     def tick(self):
+        try:
+            self._raport_lacat()
+        except Exception:  # noqa: BLE001 — măsura nu are voie să oprească bucla
+            pass
         self.tickers = self._get_tickers()
         self.prices = {s: t["last"] for s, t in self.tickers.items()}
         try:  # agentul de execuție: cotațiile ulterioare deciziilor, ordinele pasive, maturizarea (numai măsură, nu ordine)

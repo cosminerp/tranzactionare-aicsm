@@ -217,6 +217,9 @@ dialog h3{margin:0 0 4px} dialog h4{margin:16px 0 4px;font-size:11px;color:var(-
 #bpBody .pt td,#bpBody .pt th{white-space:nowrap} #bpBody .pt td:first-child{white-space:normal}
 #bpBody tr.bpr{cursor:pointer} #bpBody tr.bpr:hover td{background:#e6effd} #bpBody tr.uni td{color:#566275}
 #bpCh svg text{font:10px var(--mono);fill:#566275}
+/* [RADAR] r34: graficele desenate în px (#rtCh, #cpCh, #bpCh) nu ies niciodată din celula lor: până la redesenare se strâng
+   în celulă (viewBox), deci fără derulare orizontală când fereastra se mărește și grila trece pe două coloane */
+#rtCh svg,#cpCh svg,#bpCh svg{display:block;max-width:100%}
 #secComp h2.cph{font-size:11px;margin:2px 0 4px}
 .org{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:4px}
 .dk{background:var(--bg2);border:1px solid var(--line);border-radius:7px;padding:3px 6px;min-width:0;cursor:pointer;line-height:1.3}
@@ -784,6 +787,9 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
 
 <script src="/static/grafice.js"></script>
 <script>
+// limita de poziții efectivă: profilul M15 (numai simulare) folosește plafonul de 100 al coordonatorului, nu setarea
+function limPoz(s){ return (s && s.profil_m15 && s.mod==='simulare') ? 100 : (s ? s.max_pozitii : '—'); }
+
 const $ = id => document.getElementById(id);
 const fmt = (x, d=2) => x==null||isNaN(x) ? '—' : Number(x).toLocaleString('ro-RO',{minimumFractionDigits:d,maximumFractionDigits:d});
 const px = x => x==null||isNaN(x) ? '—' : (Math.abs(x)>=100 ? fmt(x,2) : Math.abs(x)>=1 ? fmt(x,4) : fmt(x,6));
@@ -866,14 +872,14 @@ function renderState(){
   $('kZi2').textContent = zi ? sg(100*dz/zi)+'% · pauză automată sub '+fmt(S.prag_stop_zi,0)+' $' : '';
   const dt = cap!=null&&start&&s.mod!=='real' ? cap-start : null;
   $('kTot').innerHTML = `<span class="${cls(dt)}">${sg(dt)} $</span>`; $('kTot2').textContent = dt!=null ? sg(100*dt/start)+'% față de '+fmt(start,0)+' $' : '';
-  $('kPoz').textContent = S.pozitii.length+' / '+s.max_pozitii; $('kPoz2').textContent = 'risc '+fmt(s.risc_pe_tranzactie_pct,2)+'% pe tranzacție';
+  $('kPoz').textContent = S.pozitii.length+' / '+limPoz(s); $('kPoz2').textContent = 'risc '+fmt(s.risc_pe_tranzactie_pct,2)+'% pe tranzacție';
   const t=S.statistici; $('kTr').textContent = t.nr;
   if(PNLK && PNLK.n===t.nr) $('kTr2').innerHTML = PNLK.html;  // netul din registrul contabil (numerarul)
   else $('kTr2').innerHTML = t.nr ? `${Math.round(100*t.castigatoare/t.nr)}% pe plus · <span class="${cls(t.pnl_total)}">${sg(t.pnl_total)} $</span>` : 'încă niciuna';
   const B=S.creier||{};
   $('kAI').innerHTML = B.validat ? '<span class="up">validat</span>' : '<span class="warn">învață</span>';
   $('kAI2').textContent = 'creier v'+(B.versiune??'—')+(B.rata_reusita!=null?' · direcție corectă '+Math.round(B.rata_reusita*100)+'%':'')+(B.in_dificultate?' · reînvață':'');
-  $('nPoz').textContent = S.pozitii.length+' / '+s.max_pozitii;
+  $('nPoz').textContent = S.pozitii.length+' / '+limPoz(s);
   $('tPoz').innerHTML = S.pozitii.map(p=>`<tr class="click" onclick="pick('${esc(p.simbol)}')" title="${esc(p.motiv)}"><td><b>${esc(p.nume)}</b></td><td class="${p.directie==='LONG'?'up':'dn'}">${p.directie==='LONG'?'▲ LONG':'▼ SHORT'}</td>
     <td class="num">${px(p.intrare)}</td><td class="num">${px(p.pret)}</td><td class="num">${px(p.stop)}</td><td class="num ${cls(p.pnl)}">${sg(p.pnl)} $</td></tr>`).join('')
     || '<tr><td colspan="6" class="empty">Nicio poziție deschisă acum.</td></tr>';
@@ -1301,7 +1307,7 @@ let RT=null;
 const rtKpi = (t, v, s, tt) => `<div title="${esc(tt||'')}"><small>${t}</small><b>${v}</b><i>${s||'&nbsp;'}</i></div>`;
 const icS = (x, d=3) => x==null ? '—' : `<span class="${x>0.02?'up':x<-0.02?'dn':''}">${sg(x,d)}</span>`;
 function reteaGrafic(){
-  const el=$('rtCh'), I=(RT&&RT.istoric)||[];
+  const el=$('rtCh'), I=(RT&&RT.istoric)||[]; urmLatime(el, ()=>{ if(RT) reteaGrafic(); });
   if(!I.length){ el.innerHTML='<div class="empty">Graficul apare după primul pas al rețelei.</div>'; el.onmousemove=null; return; }
   const W=Math.max(el.clientWidth,240), Hh=150, m={l:26,r:38,t:8,b:20}, gw=W-m.l-m.r, gh=Hh-m.t-m.b;
   const t0=I[0].ts, t1=Math.max(I[I.length-1].ts, t0+3600000), X=t=>m.l+(t-t0)/(t1-t0)*gw;
@@ -1479,13 +1485,13 @@ const pbI = st => !st||st.pb==null ? '<span class="mut">—</span>' : pbC(st.pb,
 const sensT = s => s>0 ? '<span class="vd lb">LONG</span>' : '<span class="vd ls">SHORT</span>';
 const pctW = w => w==null ? '—' : fmt(100*w, 1)+'%';
 function cpGrafic(){
-  const el=$('cpCh'); if(!el) return; const X=CP, P=(X&&X.cumulat)||[];
+  const el=$('cpCh'); if(!el) return; urmLatime(el, ()=>{ if(CP&&CP.exista) cpGrafic(); }); const X=CP, P=(X&&X.cumulat)||[];
   if(P.length<2){ el.innerHTML='<div class="empty">Se umple după primele bare evaluate.</div>'; return; }
   const W=Math.max(160, el.clientWidth||300), Hh=112, l=4, r=86, t=6, b=14;
   const v=P.flatMap(p=>[p[1],p[2],p[3]]).filter(x=>x!=null), lo=Math.min(0,...v), hi=Math.max(0,...v), sp=(hi-lo)||1;
   const t0=P[0][0], t1=P[P.length-1][0], X_=ts=>l+(W-l-r)*(t1>t0?(ts-t0)/(t1-t0):0), Y_=y=>t+(Hh-t-b)*(1-(y-lo)/sp);
   const ser=[[1,'var(--acc)','compania'],[2,'var(--warn)','generația'],[3,'#566275','aleator']];
-  let h=`<svg width="${W}" height="${Hh}"><line x1="${l}" x2="${W-r}" y1="${Y_(0)}" y2="${Y_(0)}" stroke="#d3d9e2" stroke-dasharray="3 3"/>`;
+  let h=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}"><line x1="${l}" x2="${W-r}" y1="${Y_(0)}" y2="${Y_(0)}" stroke="#d3d9e2" stroke-dasharray="3 3"/>`;
   const et=[];
   ser.forEach(([i,c,n])=>{ const pts=P.filter(p=>p[i]!=null).map(p=>`${X_(p[0]).toFixed(1)},${Y_(p[i]).toFixed(1)}`).join(' ');
     const u=P[P.length-1][i]; h+=`<polyline fill="none" stroke="${c}" stroke-width="${i===1?1.8:1.2}"${i===3?' stroke-dasharray="4 3"':''} points="${pts}"/>`;
@@ -1565,12 +1571,12 @@ const bpPb = x => x==null ? '<span class="mut">—</span>' : `<span class="${cls
 const bpCost = x => x==null ? '<span class="mut">—</span>' : `<span class="${x>0?'dn':''}">${fmt(x,1)}</span>`;
 const bpPct = x => x==null ? '—' : fmt(x,0)+'%';
 function bpGrafic(){
-  const el=$('bpCh'); if(!el) return; const P=(BP&&BP.birou&&BP.birou.cumulat)||[];
+  const el=$('bpCh'); if(!el) return; urmLatime(el, ()=>{ if(BP&&BP.birou) bpGrafic(); }); const P=(BP&&BP.birou&&BP.birou.cumulat)||[];
   if(P.length<2){ el.innerHTML='<div class="empty">Se umple după primele idei evaluate.</div>'; return; }
   const W=Math.max(160, el.clientWidth||300), Hh=96, l=4, r=108, t=6, b=14;
   const v=P.flatMap(p=>[p[1],p[2]]).filter(x=>x!=null), lo=Math.min(0,...v), hi=Math.max(0,...v), sp=(hi-lo)||1;
   const t0=P[0][0], t1=P[P.length-1][0], X_=ts=>l+(W-l-r)*(t1>t0?(ts-t0)/(t1-t0):0), Y_=y=>t+(Hh-t-b)*(1-(y-lo)/sp);
-  let h=`<svg width="${W}" height="${Hh}"><line x1="${l}" x2="${W-r}" y1="${Y_(0)}" y2="${Y_(0)}" stroke="#d3d9e2" stroke-dasharray="3 3"/>`;
+  let h=`<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}"><line x1="${l}" x2="${W-r}" y1="${Y_(0)}" y2="${Y_(0)}" stroke="#d3d9e2" stroke-dasharray="3 3"/>`;
   const et=[];
   [[1,'var(--acc)','biroul'],[2,'#566275','universul']].forEach(([i,c,n])=>{
     const pts=P.filter(p=>p[i]!=null).map(p=>`${X_(p[0]).toFixed(1)},${Y_(p[i]).toFixed(1)}`).join(' ');
@@ -1645,6 +1651,10 @@ function renderBirou(X){
       `<td>${u?`${sensT(u.sens)} <span class="${u.experiment?'mut':cls(u.mu_pb)}">${sg(u.mu_pb,1)}</span> <span class="mut">${u.p_net_pozitiv==null?'':fmt(100*u.p_net_pozitiv,0)+'% · '}${hh(u.ts)}</span>`:'<span class="mut">—</span>'}</td></tr>`; }).join('')+`</tbody></table></div>`;
   bpGrafic();
 }
+// [RADAR] r34: redesenare când se schimbă lățimea CELULEI graficului, nu numai la „resize” pe fereastră. Pe stație (12.12 12:10 UTC),
+// la 1.024 → 1.366 px, #cpCh a rămas desenat la 963 px într-o celulă de 418 px: derulare orizontală 522 px, încă după 35 s.
+function urmLatime(el, fn){ if(!el||el._urmL||!window.ResizeObserver) return; el._urmL=1; let w=el.clientWidth, tm=null;
+  new ResizeObserver(()=>{ const n=el.clientWidth; if(Math.abs(n-w)<2) return; w=n; clearTimeout(tm); tm=setTimeout(fn,150); }).observe(el); }
 let bpRes=null; window.addEventListener('resize', ()=>{ clearTimeout(bpRes); bpRes=setTimeout(()=>{ if(BP&&BP.birou) bpGrafic(); }, 200); });
 let cpRes=null; window.addEventListener('resize', ()=>{ clearTimeout(cpRes); cpRes=setTimeout(()=>{ if(CP&&CP.exista) cpGrafic(); }, 200); });
 
@@ -2553,7 +2563,7 @@ function kvUi(){
   row('Azi','Suma din card', txt('kZi'), `${sg(dz)} $`);
   row('Azi','Referința zilei (pagina = control)', fmt(zi), fmt(A.inceput_zi));
   row('De la start','Suma din card', txt('kTot'), `${sg(dt)} $`);
-  row('Poziții deschise','Numărul din card', txt('kPoz'), `${(S.pozitii||[]).length} / ${s.max_pozitii}`);
+  row('Poziții deschise','Numărul din card', txt('kPoz'), `${(S.pozitii||[]).length} / ${limPoz(s)}`);
   row('Tranzacții închise','Numărul din card', txt('kTr'), String(t.nr));
   if(A.registru_n!=null && A.registru_n===t.nr && PNLK && PNLK.n===t.nr){
     const u=txt('kTr2'), e=`${sg(A.registru_net)} $ net`; out.push({card:'Tranzacții închise',nume:'Netul din registru',ui:u,api:e,egal:u.endsWith(e)});

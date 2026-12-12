@@ -1,5 +1,8 @@
 """Memoria aplicației: SQLite (lumânări, știri, reacții la știri, predicții, tranzacții, capital)."""
+import collections
+import os
 import sqlite3
+import sys
 import threading
 import time
 from pathlib import Path
@@ -41,10 +44,73 @@ CREATE TABLE IF NOT EXISTS intentii (id TEXT PRIMARY KEY, ts INTEGER, symbol TEX
 """
 
 
+class Lacat:
+    """RLock-ul bazei de date, cu măsură: cine îl ține și cât (12.12.2026: interfața aștepta 30+ s după lacăt).
+    Se comportă exact ca threading.RLock (with / acquire / release); în plus: `owner` (firul care îl ține) și ținerile
+    lungi (≥ PRAG_S) cu locul din cod care a luat lacătul, într-o listă scurtă citită de /api/statie și de jurnal."""
+    PRAG_S = 2.0
+
+    def __init__(self):
+        self._l = threading.RLock()
+        self.owner = None
+        self._adanc = 0
+        self._t0 = 0.0
+        self._loc = ""
+        self.lungi = collections.deque(maxlen=50)
+        self.asteptari = collections.deque(maxlen=50)
+        self._de_raportat = []
+
+    @staticmethod
+    def _apelant():
+        f = sys._getframe(2)
+        while f is not None and (f.f_code.co_filename.endswith("store.py") or f.f_code.co_name in ("__enter__", "acquire")):
+            f = f.f_back
+        if f is None:
+            return "?"
+        return f"{os.path.basename(f.f_code.co_filename)}:{f.f_lineno} {f.f_code.co_name}"
+
+    def acquire(self, blocking=True, timeout=-1):
+        t = time.monotonic()
+        ok = self._l.acquire(blocking, timeout)
+        if ok:
+            if self._adanc == 0:
+                self.owner = threading.get_ident()
+                self._t0 = time.monotonic()
+                self._loc = self._apelant()
+                w = self._t0 - t
+                if w >= self.PRAG_S:
+                    self.asteptari.append((time.time(), round(w, 2), self._loc))
+            self._adanc += 1
+        return ok
+
+    def release(self):
+        self._adanc -= 1
+        if self._adanc == 0:
+            d = time.monotonic() - self._t0
+            if d >= self.PRAG_S:
+                self.lungi.append((time.time(), round(d, 2), self._loc))
+            self.owner = None
+        self._l.release()
+
+    def __enter__(self):
+        self.acquire()
+        return self
+
+    def __exit__(self, *a):
+        self.release()
+
+    def _is_owned(self):
+        return self.owner == threading.get_ident()
+
+    def locked(self):
+        return self.owner is not None
+
+
 class Store:
     def __init__(self, path: Path = None):
         self.path = Path(path or DATA_DIR / "memorie.db")
-        self._lock = threading.RLock()
+        self._lock = Lacat()
+        self._tl = threading.local()
         self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.executescript(SCHEMA)
@@ -62,11 +128,44 @@ class Store:
             self.conn.executemany(sql, rows)
             self.conn.commit()
 
+    def _citire(self):
+        """Conexiunea de citire a firului curent (numai citire, WAL: vede tot ce s-a confirmat, fără să aștepte lacătul
+        scrierilor). None = citirea trebuie să meargă pe conexiunea principală, sub lacăt (ca înainte):
+        - firul curent ține lacătul (poate citi propriile scrieri neconfirmate);
+        - nimeni nu ține lacătul, dar conexiunea principală are o tranzacție deschisă (scriere fără lacăt, neconfirmată)."""
+        own = self._lock.owner
+        if own == threading.get_ident():
+            return None
+        if own is None and self.conn.in_transaction:
+            return None
+        if str(self.path) == ":memory:":
+            return None
+        c = getattr(self._tl, "c", None)
+        if c is None:
+            try:
+                c = sqlite3.connect(Path(self.path).resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False, timeout=30)
+            except sqlite3.Error:
+                return None
+            self._tl.c = c
+        return c
+
     def query(self, sql, params=()) -> list:
+        c = self._citire()
+        if c is not None and sql.lstrip()[:6].upper() in ("SELECT", "WITH S", "WITH R", "PRAGMA", "EXPLAI"):
+            try:
+                return c.execute(sql, params).fetchall()
+            except sqlite3.OperationalError:
+                pass                     # schema nouă / bază blocată: varianta sigură, sub lacăt
         with self._lock:
             return self.conn.execute(sql, params).fetchall()
 
     def df(self, sql, params=()) -> pd.DataFrame:
+        c = self._citire()
+        if c is not None and sql.lstrip()[:6].upper() in ("SELECT", "WITH S", "WITH R"):
+            try:
+                return pd.read_sql_query(sql, c, params=params)
+            except Exception:            # noqa: BLE001 — varianta sigură, sub lacăt
+                pass
         with self._lock:
             return pd.read_sql_query(sql, self.conn, params=params)
 
