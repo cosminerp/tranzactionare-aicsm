@@ -1,0 +1,112 @@
+"""M24 · B — registrul unic al agenților: roluri ale birourilor (academia), stare, încercări, candidați ai generațiilor, versiunile
+modelelor, vocile din brain.py, rețeaua neuronală și sursele derivate ale candidatului M24.
+
+Fiecare rând separă AGENTUL (versiunea, părintele, originea) de ROLUL pe care îl joacă. Câmpuri: rol, versiune, părinte, origine,
+pondere, disponibilitate, cazuri comparabile, schimbări de decizie, USD cu / fără, delta și interval. O observație lipsă rămâne
+None (niciodată 0), cu motivul. Unde un rol nu poate fi eliminat dintr-o cale, se scrie unde se oprește măsurarea.
+Numai citire pe baza motorului; rezultatul se scrie în date/m24/agenti.json (fișier lateral, reversibil prin ștergere).
+"""
+from __future__ import annotations
+
+import json
+import time
+from pathlib import Path
+
+VOCI_BRAIN = ["trend", "revenire", "relatii", "stiri", "maestri", "ml", "kronos", "istoric"]
+OPRIRI = {
+    "R04": "costul de execuție intră în decizia coord-ctl-1 numai ca informație (I['cost']); fără test de eliminare complet: costurile reale rămân în evaluare",
+    "R05": "finanțarea intră în decizia coord-ctl-1 numai ca informație (I['fund']); fără test de eliminare complet: finanțarea reală rămâne în evaluare",
+}
+
+
+def _are(c, t):
+    return c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone() is not None
+
+
+def construieste(c, control: dict | None, m24: dict | None, acum_ms: int | None = None) -> dict:
+    """c: conexiune numai-citire la baza motorului; control: control.json (roluri cu USD cu/fără); m24: raportul invata_m24."""
+    acum_ms = int(acum_ms or time.time() * 1000)
+    rows = []
+    roluri_usd = ((control or {}).get("roluri") or {}).get("agenti") or {}
+    if _are(c, "acad_roluri"):
+        st = {}
+        if _are(c, "acad_stare"):
+            for r in c.execute("SELECT analyst_id, stare, blocaj, ultima_prognoza, ultimul_antrenament, n_prognoze, ultima_eroare FROM acad_stare"):
+                st[r[0]] = r[1:]
+        ver = {}
+        if _are(c, "acad_trials"):
+            for a, model, parinte, gen, stare in c.execute("SELECT analyst_id, model, parinte, generatie, stare FROM acad_trials ORDER BY creat_la"):
+                ver[a] = (model, parinte, gen, stare)
+        mod = {}
+        if _are(c, "acad_modele"):
+            for a, m, ts in c.execute("SELECT analyst_id, model, MAX(antrenat_ts) FROM acad_modele GROUP BY analyst_id"):
+                mod[a] = (m, ts)
+        for a, desk, rol, nume, tip, creat in c.execute("SELECT analyst_id, desk, rol, nume, tip, creat_la FROM acad_roluri"):
+            s = st.get(a)
+            u = roluri_usd.get(a) or {}
+            serii = u.get("serii") or {}
+            per = sum(x.get("perechi", 0) for x in serii.values())
+            dl = [x.get("delta_usd") for x in serii.values() if x.get("delta_usd") is not None]
+            pc = [x.get("post_cro_delta_usd") for x in serii.values() if x.get("post_cro_delta_usd") is not None]
+            row = {"agent": a, "tip_agent": "analist academie", "rol": rol, "birou": desk, "nume": nume, "categorie": tip,
+                   "versiune": (ver.get(a) or mod.get(a) or (None,))[0], "parinte": (ver.get(a) or (None, None))[1],
+                   "generatie": (ver.get(a) or (None, None, None))[2], "origine": "academie", "creat_la": creat,
+                   "pondere": "vot egal în coord-ctl-1 (1 vot)" if rol in ("R01", "R02", "R03", "R06", "R07") else None,
+                   "disponibil": None if s is None else (s[0] == "activ" or s[0] == "ok"), "stare": None if s is None else s[0],
+                   "motiv_indisponibil": None if s is None else (s[1] or s[5]),
+                   "ultima_prognoza": None if s is None else s[2], "ultimul_antrenament": None if s is None else s[3],
+                   "cazuri_comparabile": per or None, "schimbari": sum(x.get("modificate", 0) for x in serii.values()) if serii else None,
+                   "usd_cu": sum(x["cu_usd"] for x in serii.values() if x.get("cu_usd") is not None) if per else None,
+                   "usd_fara": sum(x["fara_usd"] for x in serii.values() if x.get("fara_usd") is not None) if per else None,
+                   "delta_usd_pre_cro": sum(dl) if dl else None, "delta_usd_post_cro": sum(pc) if pc else None,
+                   "interval_95": next((x.get("interval_95_delta_usd") for x in serii.values() if x.get("interval_95_delta_usd")), None),
+                   "unde_se_opreste": OPRIRI.get(rol) or u.get("motiv"),
+                   "fara_emisie": u.get("fara_emisie")}
+            if not per and row["unde_se_opreste"] is None:
+                row["motiv_fara_usd"] = "fără perechi complete (cu/fără rol) maturizate" if a in roluri_usd else "rolul nu apare în deciziile pereche"
+            rows.append(row)
+    if _are(c, "gen_candidati"):
+        for cid, fam, par, gen, ver_m, stare, coh, motiv, creat in c.execute(
+                "SELECT cand_id, familie, parinte, generatie, versiune_model, stare, cohorta, motiv, creat_la FROM gen_candidati"):
+            n_em = c.execute("SELECT COUNT(*) FROM gen_emisii WHERE cand_id = ?", (cid,)).fetchone()[0] if _are(c, "gen_emisii") else None
+            rows.append({"agent": cid, "tip_agent": "candidat generație", "rol": fam, "versiune": ver_m, "parinte": par, "generatie": gen,
+                         "origine": "generatia", "cohorta": coh, "creat_la": creat, "stare": stare, "disponibil": stare not in ("respins", "retras"),
+                         "cazuri_comparabile": n_em, "usd_cu": None, "usd_fara": None, "delta_usd_pre_cro": None,
+                         "motiv_fara_usd": "evaluat în generatia.py pe scoruri proprii; fără braț cu/fără în bani standardizați" if stare else None,
+                         "motiv": motiv})
+    voci = (m24 or {}).get("voci") or {}
+    for v in VOCI_BRAIN + ["retea", "rang"]:
+        x = voci.get(v) or {}
+        rows.append({"agent": f"voce:{v}", "tip_agent": "voce brain" if v in VOCI_BRAIN else "sursă derivată", "rol": "sursă de semnal",
+                     "versiune": (m24 or {}).get("politica"), "origine": "brain.py" if v in VOCI_BRAIN else ("neuronal.py" if v == "retea" else "rang (din voci)"),
+                     "pondere": "ponderile regimului în creier.pkl (nu în bază)" if v in VOCI_BRAIN else None,
+                     "cazuri_comparabile": x.get("termene_cu_date"), "schimbari": x.get("schimbari"),
+                     "delta_usd_coloana_m24": x.get("usd"), "delta_usd_sursa_totala": x.get("usd_total"),
+                     "nota": "coloana = numai coloana din modelul M24; sursa totală = și căile derivate care o reutilizează (rang, rețea); valorile marginale nu sunt aditive",
+                     "motiv_fara_usd": None if x.get("usd") is not None else "fără termene decontate cu date pentru această sursă"})
+    if _are(c, "neuronal_istoric"):
+        r = c.execute("SELECT ts, neuroni, acceptat, ic_validare, ic_live_24h, n_live_24h FROM neuronal_istoric ORDER BY ts DESC LIMIT 1").fetchone()
+        if r:
+            rows.append({"agent": "retea-neuronala", "tip_agent": "model", "rol": "voce retea", "versiune": f"{r[1]} neuroni @ {r[0]}",
+                         "origine": "neuronal.py", "disponibil": bool(r[2]), "ic_validare": r[3], "ic_live_24h": r[4], "cazuri_comparabile": r[5],
+                         "motiv_fara_usd": "efectul în bani: vezi voce:retea (candidatul M24)"})
+    return {"calculat_la": acum_ms, "agenti": rows, "numar": len(rows),
+            "cu_usd": sum(1 for r in rows if any(r.get(k) is not None for k in ("delta_usd_pre_cro", "delta_usd_coloana_m24"))),
+            "nota": "USD standardizați: roluri la 1.000 USD/birou, surse la 500 USD/sens (candidatul M24). Nu se adună cu soldul M15."}
+
+
+def scrie(db, dosar, m24_raport=None) -> dict:
+    from contextlib import closing
+    from .invata_m24 import ro
+    d = Path(dosar)
+    ctl = None
+    try:
+        ctl = json.loads((d / "control.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        ctl = None
+    with closing(ro(db)) as c:
+        o = construieste(c, ctl, m24_raport)
+    tmp = d / "agenti.json.tmp"
+    tmp.write_text(json.dumps(o, ensure_ascii=False, default=str), encoding="utf-8")
+    tmp.replace(d / "agenti.json")
+    return o

@@ -150,6 +150,13 @@ def decide_ctl(I: dict, fara: str | None = None, dublu: str | None = None):
     return poz, motive, refuzat
 
 
+def schimbare(poz: list, pv: list) -> int:
+    """[M24 B] 1 dacă brațul fără rol diferă de complet ca simbol, sens SAU mărime (w_cio). Înainte se comparau numai simbolul și
+    sensul: R08 reducea 10% → 5% fără ca schimbarea să fie numărată."""
+    f = lambda L: sorted((x["symbol"], int(x["sens"]), round(float(x.get("w_cio") or 0.0), 6)) for x in L)
+    return int(f(poz) != f(pv))
+
+
 class _G1:
     """Calibrarea netului așteptat pe sens, din istoricul biroului scris la decizie (`acad_coord_x`) ⋈ etichete."""
 
@@ -287,11 +294,22 @@ def pas(con, E: pd.DataFrame, acum: int, emis: int, fortat=()) -> int:
                      int(emis), prov, f"{int(T)}:{desk}", "pending", int(emis)))
                 n_dec += 1
                 if model == CTL:                    # echipa fără fiecare rol, plus controlul cu rol duplicat (nu trebuie să «ajute»)
-                    baza = sorted((p["symbol"], p["sens"]) for p in poz)
                     var = [(rol, decide_ctl(I, fara=rol)[0]) for rol in ROLURI] + [("dublu-R01", decide_ctl(I, dublu="R01")[0])]
-                    con.executemany("INSERT OR IGNORE INTO acad_decizii_fara VALUES (?,?,?,?,?,?,?,NULL)",
-                                    [(int(T), desk, model, rol, int(sorted((p["symbol"], p["sens"]) for p in pv) != baza), _eticheta(pv),
-                                      json.dumps(pv, ensure_ascii=False)) for rol, pv in var])
+                    rows_f = []
+                    for rol, pv in var:
+                        # [M24 B] post-CRO pe brațul fără rol: același control și aceleași limite, cu pierderile PROPRII ale brațului
+                        pzf = con.execute("SELECT COALESCE(SUM(CASE WHEN ts >= ? THEN net_pb END), 0), COALESCE(SUM(net_pb), 0) FROM acad_decizii_fara "
+                                          "WHERE desk = ? AND model = ? AND rol = ? AND ts + ? <= ?", (zi0, desk, model, rol, (HC + 1) * H, ceas)).fetchone()
+                        try:
+                            vf = evalueaza(PortfolioIntent(int(T), {(x["symbol"], x["sens"]): x["w_cio"] for x in pv},
+                                                           {(x["symbol"], x["sens"]): desk for x in pv}, {(x["symbol"], x["sens"]): 0.0 for x in pv}),
+                                           I["spread"], acum_ms=ceas, pierdere_zi_pct=pzf[0] / 100.0, pierdere_totala_pct=pzf[1] / 100.0)
+                            for x in pv:
+                                x["w_cro"] = float(vf.approved.get((x["symbol"], x["sens"]), 0.0))
+                        except Exception:  # noqa: BLE001 — brațul incomplet are rezultat necunoscut (fără w_cro)
+                            pass
+                        rows_f.append((int(T), desk, model, rol, schimbare(poz, pv), _eticheta(pv), json.dumps(pv, ensure_ascii=False)))
+                    con.executemany("INSERT OR IGNORE INTO acad_decizii_fara VALUES (?,?,?,?,?,?,?,NULL)", rows_f)
         con.commit()
     # maturizarea: deciziile nefinale și cele cu etichete schimbate (întârziate sau corectate) — o revizie pe schimbare
     fortat = sorted({int(t) for t in fortat})
