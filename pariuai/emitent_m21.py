@@ -76,6 +76,22 @@ def citeste_tickers(get=_get_json, ceas: Ceas | None = None):
     return out
 
 
+def urmatorul_moment(T_ultim, acum_ms: int) -> int:
+    """Ora fixă la care rulează următorul ciclu: ora de după ultimul ciclu (nu „ora de după acum”: un instantaneu care se termină
+    după ora fixă nu are voie să sară peste ea). Un ciclu întârziat rulează imediat; emiterea lui devine „ratată” dacă a trecut
+    fereastra de 60 s, nu se pierde în tăcere."""
+    if T_ultim is None:
+        return (acum_ms // H + 1) * H
+    if acum_ms - (T_ultim + H) > H:                                   # stația a dormit: se reia de la ora curentă; golul e marcat ratat
+        return (acum_ms // H) * H
+    return T_ultim + H
+
+
+def pauza_intre_ore(T: int, acum_ms: int, pas_s: float = 300.0) -> float:
+    """Secundele până la următorul instantaneu între ore: cel mult 5 minute și niciodată peste T + H − 90 s."""
+    return max(0.0, min(pas_s, (T + H - 90_000 - acum_ms) / 1000))
+
+
 def finantare_din(folder: Path):
     """Ratele relative orare pe (de_la, pana_la]; None dacă seria nu e completă (nu se completează)."""
     cache = {}
@@ -257,11 +273,11 @@ class Emitent:
                             rez["lipsa"] += 1
         return rez
 
-    def marcheaza_ratate(self, con, acum_ms: int) -> int:
+    def marcheaza_ratate(self, con, acum_ms: int, de_la_ms: int | None = None) -> int:
         """După o întrerupere: momentele eligibile trecute fără predicție devin „ratate” (nicio tranzacție inventată)."""
         n = 0
         for c in self._cohorte(con)[-COHORTE_ACTIVE:]:
-            t0 = (c["inghetat_la_ms"] // (6 * H) + 1) * 6 * H
+            t0 = (max(c["inghetat_la_ms"], de_la_ms or 0) // (6 * H) + 1) * 6 * H
             for T in range(t0, acum_ms - rg.FEREASTRA_EMITERE_MS, 6 * H):
                 for h in (6, 24):
                     if T % (h * H):
@@ -298,6 +314,7 @@ class Emitent:
                 self.cohorta_noua(con, self.ceas())
                 cs = self._cohorte(con)
             r = self.emite_moment(con, T)
+            r["ratate_marcate"] = self.marcheaza_ratate(con, self.ceas(), de_la_ms=T - 48 * H)   # orice moment sărit devine „ratat”
             if not r.get("orizonturi"):
                 self.actualizeaza()                                       # ultima bară mark la zi și în orele fără decizie (panou)
             self.instantanee(con, n=8, pauza=self.pauza_cotatii)                            # prima cotație după emitere + ieșirile scadente acum
@@ -373,11 +390,12 @@ class Emitent:
                 con.close()
         except Exception as ex:  # noqa: BLE001
             self.log(f"M21 pornire: {ex}", "warn")
+        T_ultim = None
         while not self.stop.is_set():
-            acum = self.ceas()
-            T = (acum // H + 1) * H
+            T = urmatorul_moment(T_ultim, self.ceas())
             if self.stop.wait(max(0.0, (T - self.ceas()) / 1000 + 3.0)):
                 break
+            T_ultim = T
             try:
                 r = self.ciclu(T, cont)
                 if r.get("emise") or r.get("lipsa"):
@@ -387,8 +405,9 @@ class Emitent:
                 self.stare["eroare"] = str(ex)[:300]
                 self.log(f"M21 ciclu: {ex}", "warn")
             # între ore: un instantaneu la 5 minute (cotația curentă pentru evaluarea contului la lichidare)
-            while not self.stop.is_set() and self.ceas() < T + H - 90_000:
-                if self.stop.wait(300):
+            while not self.stop.is_set():
+                p = pauza_intre_ore(T, self.ceas())
+                if p <= 0 or self.stop.wait(p):
                     break
                 try:
                     con = rg.deschide(self.db)

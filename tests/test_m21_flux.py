@@ -260,6 +260,13 @@ with tempfile.TemporaryDirectory() as td:
     fin = em.finantare_din(lt / "kraken")
     check("finanțare incompletă → None (nu se completează)", fin("PF_XBTUSD", f.acum, f.acum + 10 * H) is None)
 
+    # programarea buclei: un instantaneu terminat după ora fixă nu sare peste ea (defectul găsit pe stație la 18:00 UTC)
+    T17 = T0 + 4000 * H
+    check("după ciclul de 17:00, un instantaneu terminat la 18:01:53 nu sare peste 18:00", em.urmatorul_moment(T17, T17 + H + 113_000) == T17 + H)
+    check("pauza dintre ore nu trece niciodată de T + H − 90 s", em.pauza_intre_ore(T17, T17 + H - 200_000) == 110.0 and em.pauza_intre_ore(T17, T17 + H - 60_000) == 0.0
+          and em.pauza_intre_ore(T17, T17 + 60_000) == 300.0)
+    check("după somnul stației: reluare la ora curentă (golul devine „ratat”)", em.urmatorul_moment(T17, T17 + 5 * H + 1000) == T17 + 5 * H)
+
     # rutele panoului
     from pariuai import config, web
     config.DATA_DIR = td
