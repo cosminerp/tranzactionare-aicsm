@@ -580,7 +580,7 @@ def evalueaza(Y: pd.DataFrame, sens: dict, masca: np.ndarray, trageri: int = 200
         out[k] = m
     Yt = Y[masca].reset_index(drop=True)
     one = np.ones(len(Yt))
-    out["_martori"] = {"numerar": {"net_mediu_pb": 0.0}, "long": {"net_mediu_pb": round(float(np.nanmean(_pnl(Yt, one, "C", COST_PB))), 2)},
+    out["martori_descriptivi"] = out["_martori"] = {"numerar": {"net_mediu_pb": 0.0}, "long": {"net_mediu_pb": round(float(np.nanmean(_pnl(Yt, one, "C", COST_PB))), 2)},
                        "short": {"net_mediu_pb": round(float(np.nanmean(_pnl(Yt, -one, "C", COST_PB))), 2)},
                        "directie_comuna": {"net_mediu_pb": round(float(np.nanmean(_pnl(Yt, np.where(Yt["m_trecut"].to_numpy(float) >= 0, 1, -1), "C", COST_PB))), 2)}}
     return out
@@ -604,7 +604,7 @@ def studiu_piata(D: dict, h: int, test_de_la: str = TEST_DE_LA) -> dict:
         wf = _walk_forward(Y, cols, h, start)
         ev = evalueaza(Y, wf["sens"], wf["test"], martori_activi=(g == disp[-1]))
         rez = {k: {kk: v[kk] for kk in ("pozitii", "net_mediu_pb", "pe_decizie_zilnic_pb", "ic95_pe_decizie_pb", "net_mediu_cost50_pb")
-                   if kk in v} for k, v in ev.items() if not k.startswith("_")}
+                   if kk in v} for k, v in ev.items() if not k.startswith("_") and k != "martori_descriptivi"}
         inc = None
         if prev is not None:
             inc = {k: round(ev[k].get("pe_decizie_zilnic_pb", 0) - prev[k].get("pe_decizie_zilnic_pb", 0), 3) for k in rez}
@@ -623,7 +623,7 @@ def studiu_piata(D: dict, h: int, test_de_la: str = TEST_DE_LA) -> dict:
             wf = _walk_forward(Y, c2, h, start)
             ev = evalueaza(Y, wf["sens"], wf["test"], martori_activi=False)
             fara[g] = {k: round(o["complet"][k].get("pe_decizie_zilnic_pb", 0) - ev[k].get("pe_decizie_zilnic_pb", 0), 3)
-                       for k in ev if not k.startswith("_")}
+                       for k in ev if not k.startswith("_") and k != "martori_descriptivi"}
     o["contributia_fiecarei_surse_pb"] = fara
     return o
 
@@ -820,7 +820,7 @@ def stari(expl: dict, prosp: dict) -> dict:
         e = (expl.get(str(h)) or {}).get("complet") or {}
         v = (prosp or {}).get(str(h)) or {}
         for k in sorted(set(e) | set(v)):
-            if k.startswith("_") or not isinstance(e.get(k, v.get(k)), dict):
+            if k.startswith("_") or k == "martori_descriptivi" or not isinstance(e.get(k, v.get(k)), dict):
                 continue
             cfg = f"{k}_{h}h"
             me, mv = e.get(k) or {}, v.get(k) or {}
@@ -940,7 +940,7 @@ def explicat_piata(piata: dict) -> dict:
         if not c:
             continue
         out[h] = {k: (c.get(k) or {}).get("pe_decizie_zilnic_pb") for k in STRATEGII}
-        out[h]["martori"] = c.get("_martori")
+        out[h]["martori"] = c.get("martori_descriptivi")
     return out
 
 

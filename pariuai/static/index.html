@@ -3231,7 +3231,7 @@ async function loadM20(){
     const c = r.cercetare || {}, P = c.piata || {}, st = c.stari || {}, mi = c.model_inghetat || {}, cr = r.cronologie || {};
     const nm = {A_mereu:'A piața', B_mereu:'B activul (acoperit)', C_mereu:'C β·piață+reziduu', T_mereu:'reper audit', A_economic:'A economic', B_economic:'B economic', total_logit_economic:'logit total economic (fost „C economic”)', C_beta_reziduu:'C β·reziduu calibrat'};
     const lin = ['6','24'].filter(h => P[h] && P[h].complet).map(h => {
-      const C = P[h].complet, mt = C._martori || {};
+      const C = P[h].complet, mt = C.martori_descriptivi || C._martori || {};
       const best = Object.keys(nm).filter(k => C[k] && C[k].pe_decizie_zilnic_pb != null).sort((a,b) => C[b].pe_decizie_zilnic_pb - C[a].pe_decizie_zilnic_pb)[0];
       const el = Object.keys(st).filter(k => k.endsWith('_'+h+'h') && String((st[k]||{}).stare||'').startsWith('eliminat')).length;
       return h + ' h: cea mai bună ' + (best ? nm[best] + ' ' + sg(C[best].pe_decizie_zilnic_pb) + ' pb/decizie (IC95 la cost +50% ' + JSON.stringify(C[best].ic95_cost50_pb) + ')' : '—') +

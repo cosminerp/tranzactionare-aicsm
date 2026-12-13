@@ -298,6 +298,8 @@ class Emitent:
                 self.cohorta_noua(con, self.ceas())
                 cs = self._cohorte(con)
             r = self.emite_moment(con, T)
+            if not r.get("orizonturi"):
+                self.actualizeaza()                                       # ultima bară mark la zi și în orele fără decizie (panou)
             self.instantanee(con, n=8, pauza=self.pauza_cotatii)                            # prima cotație după emitere + ieșirile scadente acum
             if T % (6 * H) == 0:
                 self.actualizeaza_finantare()
