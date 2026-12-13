@@ -1606,7 +1606,7 @@ class Engine:
             self._m17_antrenare(newest)
             pred = None
             try:
-                if decided is not None and len(decided):
+                if decided is not None and len(decided) and int(self.bar_ms) == 3_600_000:   # M20: blocat pe alte intervale
                     pred = me.prezice(con, int(newest), list(decided["symbol"]), self.tickers)
             except Exception as ex:  # noqa: BLE001
                 self.store.log(f"Modelul economic (M17): prognoza a eșuat: {ex}", "warn")

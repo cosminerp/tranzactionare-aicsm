@@ -12,7 +12,7 @@ Validarea (praguri înghețate înaintea evaluării, nu se ajustează pe rezulta
 - antrenare cronologică, test pe ziua următoare, cu purjarea ferestrelor suprapuse (orizontul) înaintea zilei de test;
 - intrările testate = |prognoză| > MULT_COST × costul estimat (costul +50%);
 - modelul e „valid” numai dacă: ≥ MIN_ZILE zile de test, ≥ MIN_N intrări, netul mediu realizat (după costuri) > 0, limita
-  inferioară 95% din bootstrap pe ZILE > 0, iar decila superioară a prognozei aduce mai mult decât cea inferioară (ordonare);
+  inferioară 95% din bootstrap pe ZILE > 0, net mediu pozitiv la stres +50%, iar decila superioară a prognozei aduce mai mult decât cea inferioară (ordonare);
 - altfel: „fără avantaj confirmat” — contul economic se abține; modelul se reantrenează zilnic pe datele noi.
 Două modele: referința simplă (Ridge pe ansamblu + spread) și candidatul (LightGBM, dacă e instalat). Se folosește cel valid cu
 netul cel mai bun; dacă nu e niciunul valid, niciunul nu decide nimic.
@@ -29,7 +29,7 @@ import time
 import numpy as np
 import pandas as pd
 
-VERSIUNE = "model-economic-m17-1"
+VERSIUNE = "model-economic-m20-1"
 MULT_COST = 1.5          # intrare numai dacă mișcarea prognozată acoperă costul estimat + 50%
 MIN_ZILE = 3
 MIN_N = 50
@@ -75,7 +75,8 @@ def date_antrenare(con, h: int, acum: int | None = None) -> pd.DataFrame:
     D = pd.read_sql("SELECT ts, symbol, " + ", ".join(VOCI) + " FROM lab_scenarii_decizie", con)
     t0 = int(S["ts"].min()) - 30 * 3_600_000
     C = pd.read_sql("SELECT symbol, ts, c FROM candles WHERE ts >= ?", con, params=(t0,))
-    X = S.merge(D, on=["ts", "symbol"], how="inner").merge(trasaturi_lumanari(C), left_on=["symbol", "ts"], right_on=["symbol", "ts_dec"],
+    S["inchidere"] = S["ts"] + 3_600_000
+    X = S.merge(D, on=["ts", "symbol"], how="inner").merge(trasaturi_lumanari(C), left_on=["symbol", "inchidere"], right_on=["symbol", "ts_dec"],
                                                           how="left")
     if _t(con, "funding"):
         F = pd.read_sql("SELECT symbol, ts, rate AS fund_rata FROM funding WHERE ts >= ?", con, params=(t0,)).sort_values("ts")
@@ -85,9 +86,9 @@ def date_antrenare(con, h: int, acum: int | None = None) -> pd.DataFrame:
     X["dir"] = (X["net_long_pb"] - X["net_short_pb"]) / 2
     X["cost_real"] = -(X["net_long_pb"] + X["net_short_pb"]) / 2
     X["cost_est"] = COST_FIX_PB + X["sp0"].astype(float) * 1e4
-    X["zi"] = pd.to_datetime(X["ts"], unit="ms").dt.date
+    X["zi"] = pd.to_datetime(X["inchidere"], unit="ms").dt.date
     if acum is not None:
-        X = X[X["ts"] + int(h) * 3_600_000 <= int(acum)]          # numai etichete mature (fără informație din viitor)
+        X = X[X["inchidere"] + int(h) * 3_600_000 <= int(acum)]          # numai etichete mature (fără informație din viitor)
     return X.dropna(subset=["dir"]).reset_index(drop=True)
 
 
@@ -107,7 +108,7 @@ def trasaturi_live(con, ts: int, simboluri: list, tickers: dict) -> pd.DataFrame
     C = pd.read_sql("SELECT symbol, ts, c FROM candles WHERE ts >= ? AND ts <= ?", con, params=(int(ts) - 30 * 3_600_000, int(ts)))
     if len(C):
         L = trasaturi_lumanari(C)
-        L = L[L["ts_dec"] == int(ts)].set_index("symbol")
+        L = L[L["ts_dec"] == int(ts) + 3_600_000].set_index("symbol")
         for c in ("r6", "r24", "vol24"):
             X[c] = X["symbol"].map(L[c]) if len(L) else np.nan
     X["sp0"] = [float((tickers.get(s) or {}).get("spread") or np.nan) for s in X["symbol"]]
@@ -155,7 +156,7 @@ def valideaza(X: pd.DataFrame, h: int, kind: str, seed: int = 17) -> dict:
     T = []
     for k in range(2, len(zile)):
         t0 = int(pd.Timestamp(zile[k]).value // 10**6)
-        tr = X[X["ts"] < t0 - int(h) * 3_600_000]
+        tr = X[X["ts"] + 3_600_000 < t0 - int(h) * 3_600_000]
         te = X[X["zi"] == zile[k]].copy()
         if len(tr) < 1500 or te.empty:
             continue
@@ -175,6 +176,7 @@ def valideaza(X: pd.DataFrame, h: int, kind: str, seed: int = 17) -> dict:
     out = {"model": kind, "zile_test": int(T["zi"].nunique()), "randuri_test": int(len(T)), "ic_spearman": round(float(ic), 4) if ic == ic else None,
            "decila_sus_pb": round(float(dec.iloc[-1]), 2), "decila_jos_pb": round(float(dec.iloc[0]), 2),
            "intrari": int(len(sel)), "zile_cu_intrari": int(sel["zi"].nunique()) if len(sel) else 0}
+    brut = {"net": -1.0, "plus50": -1.0, "inf": -1.0, "sus": float(dec.iloc[-1]), "jos": float(dec.iloc[0])}
     if len(sel):
         rng = np.random.default_rng(seed)
         grupe = [g["net"].to_numpy(float) for _, g in sel.groupby("zi")]
@@ -183,8 +185,10 @@ def valideaza(X: pd.DataFrame, h: int, kind: str, seed: int = 17) -> dict:
                     "ic95_sup_pb": round(float(np.percentile(b, 97.5)), 2),
                     "net_cost_plus50_pb": round(float((sel["net"] - 0.5 * sel["cost_real"]).mean()), 2),
                     "pe_zile_pb": {str(z): round(float(g["net"].mean()), 1) for z, g in sel.groupby("zi")}})
-    out["valid"] = bool(out["zile_cu_intrari"] >= MIN_ZILE and out["intrari"] >= MIN_N and out.get("net_mediu_pb", -1) > 0
-                        and out.get("ic95_inf_pb", -1) > 0 and out["decila_sus_pb"] > out["decila_jos_pb"])
+        brut.update(net=float(sel["net"].mean()), plus50=float((sel["net"] - 0.5 * sel["cost_real"]).mean()), inf=float(np.percentile(b, 2.5)))
+    # M20: decizia pe valorile NEROTUNJITE (rotunjirea e numai pentru afișare; lângă zero ar putea schimba verdictul)
+    out["valid"] = bool(out["zile_cu_intrari"] >= MIN_ZILE and out["intrari"] >= MIN_N and brut["net"] > 0 and brut["plus50"] > 0
+                        and brut["inf"] > 0 and brut["sus"] > brut["jos"])
     if not out["valid"]:
         motive = []
         if out["zile_cu_intrari"] < MIN_ZILE or out["intrari"] < MIN_N:
@@ -193,6 +197,8 @@ def valideaza(X: pd.DataFrame, h: int, kind: str, seed: int = 17) -> dict:
             motive.append(f"netul mediu pe date nevăzute {out.get('net_mediu_pb')} pb ≤ 0")
         elif out.get("ic95_inf_pb", -1) <= 0:
             motive.append(f"limita inferioară 95% pe zile {out.get('ic95_inf_pb')} pb ≤ 0")
+        if out.get("net_cost_plus50_pb", -1) <= 0:
+            motive.append("net nepozitiv sau absent la stres de cost +50%")
         if out["decila_sus_pb"] <= out["decila_jos_pb"]:
             motive.append("scorurile nu ordonează rezultatul (decila de sus nu bate decila de jos)")
         out["motiv"] = "; ".join(motive)
@@ -247,11 +253,10 @@ def ultimul(con) -> dict | None:
 
 def incarca(con):
     migreaza(con)
-    r = con.execute("SELECT blob FROM m17_model WHERE stare = 'valid' AND blob IS NOT NULL ORDER BY antrenat_la DESC LIMIT 1").fetchone()
-    u = con.execute("SELECT stare FROM m17_model ORDER BY antrenat_la DESC LIMIT 1").fetchone()
-    if not r or not u or u[0] != "valid":          # numai ultimul antrenament decide: unul invalid retrage modelul vechi
+    r = con.execute("SELECT versiune, stare, blob FROM m17_model ORDER BY antrenat_la DESC LIMIT 1").fetchone()
+    if not r or r[0] != VERSIUNE or r[1] != "valid" or not r[2]:
         return None
-    return pickle.loads(r[0])
+    return pickle.loads(r[2])
 
 
 def prezice(con, ts: int, simboluri: list, tickers: dict, model=None) -> pd.DataFrame:
