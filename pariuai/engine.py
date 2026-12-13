@@ -1945,7 +1945,16 @@ class Engine:
         except Exception as e:
             self._fir_lumanari = self._fir_reactii = None
             self.store.log(f"Firele barei nu au pornit (descarc în buclă, ca înainte): {e}", "warn")
+        try:  # [13.12] paznicul buclei: stivele firelor pe disc dacă bucla stă > 3 min (numai măsură)
+            from .paznic_bucla import Paznic
+            self._paznic = Paznic(config.DATA_DIR / "fire_blocate.txt",
+                                  jurnal=lambda m: self.store.log(m, "warn")).porneste()
+        except Exception as e:
+            self._paznic = None
+            self.store.log(f"Paznicul buclei nu a pornit: {e}", "warn")
         while not self._stop.is_set():
+            if getattr(self, "_paznic", None) is not None:
+                self._paznic.bate()
             try:
                 self.s = config.load()
                 self.tick()
