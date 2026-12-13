@@ -26,6 +26,7 @@ la decizie."""
 import math
 import time
 
+import json
 import numpy as np
 import pandas as pd
 
@@ -98,7 +99,9 @@ def _baza(store, t0: int):
     d["pe_mark"] = are_mark
     d["brut_pb"] = np.where(are_mark, (d["mark_out"] / d["mark"].where(d["mark"] > 0, 1.0) - 1.0) * 1e4,
                             np.where(are_c, (d["c_out"] / d["c"].where(d["c"] > 0, 1.0) - 1.0) * 1e4, np.nan))
-    d.loc[(d["ts"] + ORIZONT * H > ultima) | (d["brut_pb"] == 0), "brut_pb"] = np.nan
+    # [M23 §4.1] universul se fixează numai din ce se știa la decizie (bară maturizată după timp, lichiditate, cost);
+    # un randament viitor zero rămâne zero, iar un rezultat absent rămâne în univers marcat, nu elimină candidatul
+    d["matur"] = d["ts"] + ORIZONT * H <= ultima
     # impulsul: numai prețuri de până la decizie (mark-ul barei și cel de acum 6 h; fără mark, închiderile)
     ant_m = (d["mark"] > 0) & (d["mark_ant"] > 0)
     ant_c = (d["c"] > 0) & (d["c_ant"] > 0)
@@ -109,13 +112,20 @@ def _baza(store, t0: int):
     s_out = d["s_out"].where(d["s_out"] >= 0).fillna(s_in)
     d["cost_pb"] = 2 * FEE_PB + 2 * SLIP_PB + (s_in + s_out) / 2 * 1e4
     d["fund_long_pb"] = -d["funding"].fillna(0.0) * ORIZONT * 1e4
-    d = d[d["brut_pb"].notna() & d["lichid"] & d["cost_pb"].notna()].copy()
+    d = d[d["matur"] & d["lichid"] & d["cost_pb"].notna()].copy()
+    d["rezultat_lipsa"] = d["brut_pb"].isna()
     med = d.groupby("ts")["brut_pb"].median()
     d["rel_pb"] = d["brut_pb"] - d["ts"].map(med)
     d["net_long"] = d["brut_pb"] - d["cost_pb"] + d["fund_long_pb"]
     d["net_short"] = -d["brut_pb"] - d["cost_pb"] - d["fund_long_pb"]
     d["ts"] = d["ts"].astype("int64")
-    return d[["ts", "symbol", "pe_mark", "brut_pb", "rel_pb", "cost_pb", "net_long", "net_short", "impuls6"]], ultima
+    return d[["ts", "symbol", "pe_mark", "brut_pb", "rel_pb", "cost_pb", "net_long", "net_short", "impuls6", "rezultat_lipsa"]], ultima
+
+
+def sha_selectie(numar_sau_chei) -> str:
+    """Amprenta selecției (chei fixe ts, simbol, sens), calculată înainte de a atașa rezultatele."""
+    import hashlib
+    return hashlib.sha256(json.dumps(sorted(numar_sau_chei), separators=(",", ":")).encode()).hexdigest()[:16]
 
 
 def _scoruri(store, t0: int, baza: pd.DataFrame) -> dict:
@@ -155,8 +165,9 @@ class _Aleator:
     def __init__(self, baza: pd.DataFrame, rep: int = REPETARI, seed: int = SEED):
         self.rep = int(rep)
         self.rng = np.random.default_rng(seed)
-        self.bare = {int(ts): (g["net_long"].to_numpy(float), g["net_short"].to_numpy(float),
-                               g["brut_pb"].to_numpy(float)) for ts, g in baza.groupby("ts")}
+        # [M23] un rezultat absent contează 0 (la fel ca la sursa comparată), ca tragerile să nu depindă de rezultat
+        self.bare = {int(ts): (g["net_long"].fillna(0.0).to_numpy(float), g["net_short"].fillna(0.0).to_numpy(float),
+                               g["brut_pb"].fillna(0.0).to_numpy(float)) for ts, g in baza.groupby("ts")}
         self._chei = {}
 
     def _ordine(self, ts: int, latura: int):
@@ -211,7 +222,7 @@ def _evalueaza(baza: pd.DataFrame, sc: pd.DataFrame, k: int, toate_long: bool = 
         d = baza.assign(scor=1.0)
     else:
         d = baza.merge(sc, on=["ts", "symbol"], how="inner")
-    tr, ics, numar = [], [], {}
+    tr, ics, numar, chei = [], [], {}, []
     for ts, g in d.groupby("ts"):
         if toate_long:
             L, S = g, g.iloc[0:0]
@@ -224,8 +235,9 @@ def _evalueaza(baza: pd.DataFrame, sc: pd.DataFrame, k: int, toate_long: bool = 
             continue
         numar[int(ts)] = (len(L), len(S))
         for sens, part in ((1, L), (-1, S)):
+            chei += [(int(ts), str(x), sens) for x in part["symbol"]]
             if len(part):
-                net = part["net_long"] if sens > 0 else part["net_short"]
+                net = (part["net_long"] if sens > 0 else part["net_short"]).fillna(0.0)
                 tr.append(pd.DataFrame({"ts": int(ts), "sens": sens, "net": net.to_numpy(float),
                                         "nimerit": (sens * part["brut_pb"] > 0).to_numpy(),
                                         "cost": part["cost_pb"].to_numpy(float)}))
@@ -252,6 +264,8 @@ def _evalueaza(baza: pd.DataFrame, sc: pd.DataFrame, k: int, toate_long: bool = 
             "pe_zi": _r(st["n"] / zile, 0) if zile else None,
             "cost_pb": _r(float(T["cost"].mean())) if len(T) else None,
             "cumulat_pct": cum, "scadere_max_pct": dd,
+            "sha_selectie": sha_selectie(chei),
+            "fara_rezultat": int(d.loc[d["ts"].isin(list(numar)), "rezultat_lipsa"].sum()) if "rezultat_lipsa" in d else 0,
             "_pe_bara": pe_bara, "_numar": numar}
 
 
