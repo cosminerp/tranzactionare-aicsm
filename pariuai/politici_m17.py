@@ -24,6 +24,10 @@ Politicile (fiecare cu 10.000 USD virtuali, același buget de risc simultan de 1
                       limita absolută `tinere_max_bare`); inversarea închide și abia bara următoare poate decide noul sens;
                       nu intră acolo unde propriul evaluator de ieșire ar închide poziția imediat (conflict înregistrat);
                       după stop / invalidare / durata maximă, reintrarea în același sens e blocată pe bara curentă și următoarea;
+- proportional      — (M18 §6) fără minim de poziții: intră numai unde avantajul net CONSERVATOR (E_net − 50% din cost) e
+                      pozitiv; riscul ∝ avantajul conservator raportat la o referință FIXĂ (REF_AVANTAJ_PB), plafonat 0,25–2× baza,
+                      în același buget total de 1,2% și cu aceleași plafoane de grup și lichiditate; altfel numerar (nu împarte
+                      bugetul la puținele poziții rămase, nu mărește levierul);
 - vol_simplu        — martor M18: regula simplă de volatilitate (cele mai volatile 10 piețe eligibile, în sensul ultimelor 6 h,
                       risc egal), ca reper pentru orice selecție „inteligentă”;
 - numerar           — reperul abținerii: 0 USD (nu are registru).
@@ -42,8 +46,9 @@ import numpy as np
 import pandas as pd
 
 VERSIUNE = "politici-m18-1"
-POLITICI = ("m16_inghetat", "corectat", "selectiv", "economic", "aleator_risc_egal", "stiri", "m18", "vol_simplu")
-CANDIDATE = ("corectat", "selectiv", "economic", "stiri", "m18")       # politicile evaluate (Holm pe toate)
+POLITICI = ("m16_inghetat", "corectat", "selectiv", "economic", "aleator_risc_egal", "stiri", "m18", "vol_simplu", "proportional")
+CANDIDATE = ("corectat", "selectiv", "economic", "stiri", "m18", "proportional")
+REF_AVANTAJ_PB = 20.0          # referința fixă a alocării proporționale (înghețată înaintea evaluării)       # politicile evaluate (Holm pe toate)
 MARTORI = ("numerar", "m16_inghetat", "aleator_risc_egal", "vol_simplu")
 BLOC_BARE = 2                 # reintrarea în același sens, după stop / invalidare / durata maximă: blocată bara curentă + următoarea
 VOL_SIMPLU_N = 10
@@ -448,6 +453,12 @@ def _pas(con, *, acum_ms: int, bara_ts: int, decided: pd.DataFrame, candles: pd.
                     dov = _dovada_stiri(float(getattr(r, "stiri", 0.0) or 0.0)) if pol == "stiri" else None
                     if _blocat(con, pol, r.symbol, sens_vrut, bara_ts, dov):
                         continue
+                if pol == "proportional":
+                    cpb = r.cost_pb if np.isfinite(r.cost_pb) else (2 * (FEE + SLIP) + r.spread) * 1e4
+                    cons = e_net - 0.5 * cpb
+                    if not (e_net > 0 and cons > 0) or getattr(r, "eticheta", "") == "neutru":
+                        continue
+                    tip = "avantaj"
                 if pol == "vol_simplu":
                     side, tip = (1 if ret6.get(r.symbol, 0.0) >= 0 else -1), "martor"
                     e_net = float(r.e_long_pb if side > 0 else r.e_short_pb)
@@ -481,6 +492,8 @@ def _pas(con, *, acum_ms: int, bara_ts: int, decided: pd.DataFrame, candles: pd.
                         risc = rmin
                 elif pol in ("aleator_risc_egal", "stiri", "vol_simplu"):
                     risc = baza
+                elif pol == "proportional":
+                    risc = max(rmin, baza * min(2.0, max(0.25, cons / REF_AVANTAJ_PB)))
                 elif pol == "economic":
                     x = pred[r.symbol]
                     med = float(np.mean([v.net_robust_pb for v in pred.values() if v.net_robust_pb > 0]) or 1.0)

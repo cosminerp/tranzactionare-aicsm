@@ -725,6 +725,18 @@ def create_app(engine) -> FastAPI:
                                             "ultima_bara": engine.last_bar_ts}
                 except Exception:  # noqa: BLE001
                     o["versiune_proces"] = {"ultima_bara": getattr(engine, "last_bar_ts", None)}
+                try:   # [M18 §7 / M19 §4] colectorul Kraken, studiul știri → piețe legate, evaluarea Chronos-2 (fișiere, nu bază)
+                    import json as _j2
+                    from .company import lucrari as _lu
+                    f1 = config.DATA_DIR / "kraken" / "colector_ultima_rulare.json"
+                    f2 = config.DATA_DIR / "studiu_stiri_m19.json"
+                    f3 = _lu.radacina() / "modele" / "rezultate_chronos_eval.json" if hasattr(_lu, "radacina") else None
+                    o["cercetare"] = {"colector_kraken": _j2.loads(f1.read_text(encoding="utf-8")) if f1.exists() else {"stare": "încă nu a rulat"},
+                                      "studiu_stiri": _j2.loads(f2.read_text(encoding="utf-8")) if f2.exists() else {"stare": "încă nu a rulat"},
+                                      "chronos": ({k: v for k, v in _j2.loads(f3.read_text(encoding="utf-8")).items() if k != "pe_simbol"}
+                                                  if f3 is not None and f3.exists() else {"stare": "evaluarea rulează sau nu a rulat"})}
+                except Exception as ex5:  # noqa: BLE001
+                    o["cercetare"] = {"stare": f"indisponibil: {ex5}"}
                 try:
                     o["amplitudine"] = amplitudine_m18.raport(con)
                 except Exception as ex3:  # noqa: BLE001

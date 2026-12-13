@@ -373,6 +373,7 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="m18R" class="sm" style="margin-top:4px"></div>
     <div id="m18A" class="sm" style="margin-top:2px"></div>
     <div id="m19S" class="sm" style="margin-top:2px"></div>
+    <div id="m19C" class="sm" style="margin-top:2px"></div>
     <div id="m19V" class="sm mut" style="margin-top:2px"></div>
   </section>
 
@@ -3125,7 +3126,7 @@ async function loadM17(){ // [M17] aceleași bare, registre separate: ce politic
     const r = await (await fetch('/api/m17')).json();
     if(!r || r.eroare || !r.politici || !r.politici.politici){ return; }
     const P = r.politici.politici, n = x => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + Number(x).toFixed(2);
-    const nume = {m16_inghetat:'M16 înghețat', corectat:'corectat', selectiv:'învățare selectivă', economic:'economic (0–100)', aleator_risc_egal:'aleator, risc egal', stiri:'știri (zecila de sus)', m18:'m18 (fără rotație)', vol_simplu:'volatilitate simplă'};
+    const nume = {m16_inghetat:'M16 înghețat', corectat:'corectat', selectiv:'învățare selectivă', economic:'economic (0–100)', aleator_risc_egal:'aleator, risc egal', stiri:'știri (zecila de sus)', m18:'m18 (fără rotație)', vol_simplu:'volatilitate simplă', proportional:'proporțional (avantaj)'};
     const m = r.model || {};
     document.getElementById('m17H').textContent = '· ' + ((r.politici.verdict||{}).stare || '—') + ' · modelul economic: ' + (m.stare === 'valid' ? 'valid (' + m.ales + ')' : 'se abține');
     document.getElementById('m17C').innerHTML = Object.keys(nume).filter(k => P[k]).map(k => {
@@ -3143,7 +3144,7 @@ async function loadM18(){ // [M18] verdictul pe capitalul întreg + statistici p
     const f = (x, d=2) => (x === null || x === undefined) ? '—' : Number(x).toFixed(d);
     const sg = x => (x === null || x === undefined) ? '—' : '<b class="' + (x >= 0 ? 'up' : 'dn') + '">' + (x >= 0 ? '+' : '') + Number(x).toFixed(2) + '</b>';
     const nume = {m18:'m18 (fără rotație)', corectat:'corectat', selectiv:'selectiv', economic:'economic', stiri:'știri', m16_inghetat:'M17 înghețat',
-                  aleator_risc_egal:'aleator', vol_simplu:'volatilitate simplă'};
+                  aleator_risc_egal:'aleator', vol_simplu:'volatilitate simplă', proportional:'proporțional (avantaj)'};
     document.getElementById('m18H').textContent = '· ' + (v.stare || '—') + (v.zile_comune !== undefined ? ' · ' + v.zile_comune + ' zile complete comune' : '');
     const cap = ['Politica','Δ capital la lichidare','Deschise','Închise: câștig median','pierdere medie','profit factor','R / risc inițial','fără top 5','reintrări bara+1','continuări fără execuție'];
     const rows = Object.keys(nume).filter(k => P[k]).map(k => { const x = P[k]; const re = x.reintrari_acelasi_sens || {}; const ev = x.evenimente_m18 || {};
@@ -3167,6 +3168,13 @@ async function loadM18(){ // [M18] verdictul pe capitalul întreg + statistici p
       Object.values(sr.excluderi || {}).reduce((x, y) => x + y, 0) + ' · egalități la decizie: ' + (fd.egalitati_neutru ?? 'necunoscut') + ' din ' + (fd.candidati ?? '—') + ' candidați')
       + (sr === sri ? ' · <i>informativ (intrări până la 60 min după bară), nu verdict</i>' : '') + lat
       : ('Sursele rezultatului (M19): ' + (sr.stare || 'date insuficiente') + lat);
+    const cc = r.cercetare || {}, ck = (cc.colector_kraken || {}).rezultat || {}, ss = cc.studiu_stiri || {}, ch = cc.chronos || {};
+    const nSer = Object.values(ck).reduce((x, v) => x + Object.values(v).filter(z => z && !z.eroare).length, 0);
+    const lips = Object.values(ck).reduce((x, v) => x + Object.values(v).reduce((y, z) => y + ((z && z.ore_lipsa) || 0), 0), 0);
+    const g6 = ((ss.grupe || {}).legate) || {};
+    document.getElementById('m19C').innerHTML = 'Cercetare (fără influență asupra ordinelor): colector Kraken ' + (nSer ? nSer + ' serii la zi, ' + lips + ' ore lipsă la furnizor' : ((cc.colector_kraken || {}).stare || '—')) +
+      ' · știri → piețe legate: ' + (ss.stare || '—') + (g6.tinta_6h_pb !== undefined ? ' (legate la 6 h ' + f(g6.tinta_6h_pb) + ' pb, după cost 39 pb ' + f(g6.net_6h_cost39_pb) + ' pb)' : '') +
+      ' · Chronos-2: ' + (ch.verdict || ch.stare || '—') + ((ch.toate || {}).brier39_chronos !== undefined ? ' (Brier 39 pb ' + ch.toate.brier39_chronos + ' vs amplitudine ' + ch.toate.brier39_amplitudine + ' vs naiv ' + ch.toate.brier39_naiv + ')' : '');
     const vp = r.versiune_proces || {};
     document.getElementById('m19V').textContent = 'Versiunea procesului: ' + (vp.cod || '—') + ' · ultima bară procesată: ' + (vp.ultima_bara ? new Date(vp.ultima_bara).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '—');
   }catch(e){}

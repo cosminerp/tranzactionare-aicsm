@@ -2045,6 +2045,7 @@ class Engine:
                 if time.time() - last_long > 24 * 3600:  # o dată pe zi: zilele noi din cei 15 ani + semnalele de azi
                     last_long = time.time()
                     threading.Thread(target=self.study_15y, daemon=True).start()
+                self._cercetare_m19()   # [M18/M19] colectorul Kraken, studiul știrilor: fire proprii, fără bază ținută
                 today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
                 if self.state.get("rutina_zi") != today and not self._daily_busy:
                     self._daily_busy = True
@@ -2083,6 +2084,40 @@ class Engine:
 
     def start(self):
         threading.Thread(target=self.run, daemon=True).start()
+
+    def _cercetare_m19(self):
+        """Colectorul Kraken Futures la 6 h și studiul știri → piețe legate o dată pe zi, fiecare în firul lui (o singură
+        instanță), numai în afara testelor. Eșecurile se scriu în jurnal; nimic de aici nu atinge ordinele."""
+        if self.fast_test:
+            return
+        acum = time.time()
+        f = getattr(self, "_fir_colector", None)
+        if (f is None or not f.is_alive()) and acum - getattr(self, "_colector_la", 0.0) > 6 * 3600:
+            self._colector_la = acum
+
+            def col():
+                try:
+                    from . import colector_kraken
+                    r = colector_kraken.ruleaza(config.DATA_DIR / "kraken")
+                    ok = sum(1 for v in r.values() for x in v.values() if "eroare" not in x)
+                    self.store.log(f"Colectorul Kraken (M18): {ok} serii la zi din {sum(len(v) for v in r.values())}", "info")
+                except Exception as ex:  # noqa: BLE001
+                    self.store.log(f"Colectorul Kraken (M18): {ex}", "warn")
+            self._fir_colector = threading.Thread(target=col, name="colector-kraken", daemon=True)
+            self._fir_colector.start()
+        g = getattr(self, "_fir_studiu_stiri", None)
+        if (g is None or not g.is_alive()) and acum - getattr(self, "_studiu_stiri_la", 0.0) > 24 * 3600:
+            self._studiu_stiri_la = acum
+
+            def st():
+                try:
+                    from . import studiu_stiri_m19
+                    r = studiu_stiri_m19.ruleaza(self.store.path, config.DATA_DIR / "studiu_stiri_m19.json")
+                    self.store.log(f"Studiul știri → piețe legate (M19): {r.get('stare')}", "info")
+                except Exception as ex:  # noqa: BLE001
+                    self.store.log(f"Studiul știri → piețe legate (M19): {ex}", "warn")
+            self._fir_studiu_stiri = threading.Thread(target=st, name="studiu-stiri-m19", daemon=True)
+            self._fir_studiu_stiri.start()
 
     def _dump_blocaj(self):
         """La „database is locked”: firul care ține tranzacția de scriere deschisă e prins în mijlocul lucrului (fișier, nu bază)."""

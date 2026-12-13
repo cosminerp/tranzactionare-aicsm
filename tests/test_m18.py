@@ -237,5 +237,23 @@ except Exception:  # noqa: BLE001
     pass
 ok(not c3.in_transaction, "eroare în pas: rollback, nicio tranzacție lăsată deschisă")
 
+# 12) alocarea proporțională: numerar fără avantaj conservator; risc ∝ avantaj, plafonat, din același buget
+c = db()
+syms = [f"P{i}/USD:USD" for i in range(6)]
+el = [60.0, 30.0, 12.0, 5.0, -10.0, 8.0]          # cost 18 pb → conservator: 51, 21, 3, −4, —, −1
+dd = pd.DataFrame({"symbol": syms, "ts": T, "e_long_pb": el, "e_short_pb": -40.0, "cost_pb": 18.0, "atr_pct": 0.01, "vol24": 0.004, "stiri": 0.0})
+tk = {s_: {"bid": 99.99, "ask": 100.01, "mid": 100.0, "spread": 0.0002, "vol24": 5e7, "ts": time.time(), "funding": 0.0} for s_ in syms}
+cs = pd.concat([pd.DataFrame({"symbol": s_, "ts": [T + k * H for k in range(-240, 0)], "c": 100 * np.exp(np.cumsum(np.random.default_rng(i).normal(0, 0.002, 240)))})
+                for i, s_ in enumerate(syms)])
+p.pas(c, acum_ms=T, bara_ts=T, decided=dd, candles=cs, tickers=tk, markets=[], s=dict(S, levier_global=3, risc_pe_tranzactie_pct=1.0))
+R_ = {r[0]: r[1] for r in c.execute("SELECT simbol, risc FROM m17_poz WHERE politica = 'proportional'").fetchall()}
+baza = p.CAPITAL0 * p.BUGET_PCT / 100 / 100
+ok(set(R_) == set(syms[:3]), f"proporțional: intră numai cu avantaj conservator pozitiv ({sorted(R_)})")
+ok(R_[syms[0]] > R_[syms[1]] > R_[syms[2]] and R_[syms[0]] <= 2 * baza + 1e-9, f"risc ∝ avantaj, plafonat la 2× baza: {[round(R_[k], 3) for k in syms[:3]]}")
+c = db()
+dd2 = dd.assign(e_long_pb=-5.0, e_short_pb=-6.0)
+o = p.pas(c, acum_ms=T, bara_ts=T, decided=dd2, candles=cs, tickers=tk, markets=[], s=S)
+ok(o["proportional"]["intrari"] == 0 and abs(p._numerar(c, "proportional") - p.CAPITAL0) < 1e-12, "proporțional: fără avantaj, numerar (0 ordine, 0 cost)")
+
 print("REZULTAT:", "TOATE OK" if OK else "EȘEC")
 sys.exit(0 if OK else 1)
