@@ -708,6 +708,23 @@ def create_app(engine) -> FastAPI:
                     o["rotatie_principal"] = audit_m18.rotatii(con)
                 except Exception as ex2:  # noqa: BLE001
                     o["rotatie_principal"] = {"eroare": str(ex2)}
+                try:   # [M19 §2] contribuția sensului față de monedă, ferestrele fără niciun sens profitabil, frecvența egalităților
+                    from . import audit_m19
+                    o["surse_rezultat"] = audit_m19.surse(con)
+                    if not (o["surse_rezultat"].get("grupe") or {}).get("toate"):
+                        # informativ: intrările până la 60 min după bară (scenariul pornește de la închiderea barei, nu de la intrare)
+                        rx = audit_m19.surse(con, 0, 3_600_000)
+                        rx["nota"] = "INFORMATIV, nu verdict: intrări până la 60 min după bară; " + rx.get("nota", "")
+                        o["surse_rezultat_informativ_60min"] = rx
+                except Exception as ex4:  # noqa: BLE001
+                    o["surse_rezultat"] = {"stare": f"indisponibil: {ex4}"}
+                try:
+                    import json as _json
+                    sv = _json.loads((config.DATA_DIR / "supraveghetor.json").read_text(encoding="utf-8"))
+                    o["versiune_proces"] = {"cod": sv.get("cod"), "versiune_buna": sv.get("versiune_buna"),
+                                            "ultima_bara": engine.last_bar_ts}
+                except Exception:  # noqa: BLE001
+                    o["versiune_proces"] = {"ultima_bara": getattr(engine, "last_bar_ts", None)}
                 try:
                     o["amplitudine"] = amplitudine_m18.raport(con)
                 except Exception as ex3:  # noqa: BLE001

@@ -31,7 +31,8 @@ import time
 import numpy as np
 import pandas as pd
 
-VERSIUNE = "m17-portofoliu-1"
+VERSIUNE = "m19-portofoliu-1"
+EPS_SENS_PB = 0.5        # M19: |E_long − E_short| sub 0,5 pb (după rotunjirea la 0,1 pb) = NEUTRU, nu LONG implicit
 PLAFON_PONDERE = 2.0           # M17: o poziție cu avantaj primește cel mult de 2 ori riscul de bază (fără concentrare pe o prognoză)
 MINIM, TINTA, PLAFON = 10, 100, 100
 BUGET_PCT = 1.2                # % din capital: riscul simultan al acestui portofoliu (ipoteză inițială configurabilă)
@@ -51,6 +52,8 @@ CREATE TABLE IF NOT EXISTS m15_intentii (cheie TEXT PRIMARY KEY, ts INTEGER, sim
   risc_usd REAL, notional REAL, tip TEXT, stare TEXT, trade_id INTEGER, motiv TEXT, versiune TEXT);
 CREATE TABLE IF NOT EXISTS m15_stare (ts INTEGER PRIMARY KEY, motiv TEXT, deschise INTEGER, tinta INTEGER, deficit INTEGER, fezabile INTEGER,
   deschise_acum INTEGER, refuzuri TEXT, buget TEXT, urmatorul_eveniment TEXT);
+CREATE TABLE IF NOT EXISTS m19_decizii (bara_ts INTEGER, simbol TEXT, ts INTEGER, e_long_pb REAL, e_short_pb REAL, e_long_rot REAL,
+  e_short_rot REAL, eticheta TEXT, sens INTEGER, grup TEXT, ales INTEGER, motiv TEXT, versiune TEXT, PRIMARY KEY (bara_ts, simbol, ts)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS m15_excluse (simbol TEXT, bara_ts INTEGER, motiv TEXT, ts INTEGER, PRIMARY KEY (simbol, bara_ts)) WITHOUT ROWID;
 """
 
@@ -95,6 +98,41 @@ def e_bursa(sym: str) -> bool:
     from .company import registry
     b = registry.birou(sym)
     return b is not None and registry.clasa(b) in ("actiuni", "indici")
+
+
+def alege_sens(el: float, es: float) -> tuple[int, float, str]:
+    """M19: sensul estimat; egalitatea după rotunjire (|E_long − E_short| < EPS_SENS_PB) → „neutru” (sens 0, de stabilit prin
+    echilibrare, NU LONG implicit). Ambele negative rămân o predicție de sens (contul economic se abține oricum)."""
+    if abs(round(el, 1) - round(es, 1)) < EPS_SENS_PB:
+        return 0, max(el, es), "neutru"
+    return (1, el, "estimat") if el > es else (-1, es, "estimat")
+
+
+def grup_risc(sym: str) -> str:
+    try:
+        from .company import registry
+        return str(registry.clasa(registry.birou(sym) or "Z"))
+    except Exception:  # noqa: BLE001
+        return "necunoscut"
+
+
+def expunere_pe_grup(pozitii: dict) -> dict:
+    out: dict = {}
+    for k, p in (pozitii or {}).items():
+        g = grup_risc(k)
+        out[g] = out.get(g, 0.0) + int(np.sign(p.get("side", 0) or 0)) * float(p.get("risk_usd") or 0.0)
+    return out
+
+
+def sens_echilibrat(dezechilibru: float, sym: str, bara_ts: int) -> int:
+    """Sensul care reduce expunerea direcțională a grupului; la echilibru, paritatea unui hash (bara, simbol) — reproductibil
+    și independent de ordinea alfabetică și de orice predicție."""
+    import zlib
+    if dezechilibru > 1e-9:
+        return -1
+    if dezechilibru < -1e-9:
+        return 1
+    return 1 if zlib.crc32(f"{int(bara_ts)}:{sym}".encode()) % 2 == 0 else -1
 
 
 def risc_tinta(tip: str, e_net_pb: float, medie_scor: float, baza: float, baza_pozitiva: float, rmin: float) -> float:
@@ -248,12 +286,12 @@ class Coordonator:
             if (sym, bara) in exc:
                 nu("predicția a atins deja stopul"); continue
             el, es = getattr(r, "e_long_pb", None), getattr(r, "e_short_pb", None)
-            if el is not None and es is not None and np.isfinite(el) and np.isfinite(es):
-                side, enet = (1, float(el)) if el >= es else (-1, float(es))
-            else:
-                sg = float(getattr(r, "semnal", 0) or 0)
-                side, enet = (1 if sg >= 0 else -1), float(getattr(r, "e_net_pb", 0) or 0)
-            rows.append({"symbol": sym, "side": side, "e_net_pb": enet, "spread": sp, "mid": mid, "vol24": vol, "bara_ts": bara,
+            # M19: o estimare absentă nu e zero (înainte: semnal 0 → LONG); egalitatea după rotunjire e NEUTRU (înainte: LONG)
+            if el is None or es is None or not (np.isfinite(float(el)) and np.isfinite(float(es))):
+                nu("estimări lipsă pe un sens (nu se confundă cu zero)"); continue
+            side, enet, et = alege_sens(float(el), float(es))
+            rows.append({"symbol": sym, "side": side, "e_net_pb": enet, "e_long_pb": float(el), "e_short_pb": float(es), "eticheta": et,
+                         "spread": sp, "mid": mid, "vol24": vol, "bara_ts": bara,
                          "atr_pct": float(getattr(r, "atr_pct", 0.01) or 0.01), "activ": activ_economic(sym),
                          "volatilitate": float(getattr(r, "vol24", 0) or 0) or None,
                          "incertitudine": 1.0 - min(1.0, abs(float(getattr(r, "semnal", 0) or 0))),
@@ -280,6 +318,17 @@ class Coordonator:
         locuri = max(0, PLAFON - principale)
         c = self.candidati(decided, refuz)
         fezabile = len(c)
+        self._ts_dec = int(time.time() * 1000)
+        if fezabile:                                       # M19: ambele estimări, la decizie, pentru TOȚI candidații (și refuzații)
+            try:
+                with e.store._lock:
+                    e.store.conn.executemany("INSERT OR IGNORE INTO m19_decizii VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", [
+                        (int(x.bara_ts), x.symbol, self._ts_dec, float(x.e_long_pb), float(x.e_short_pb), round(float(x.e_long_pb), 1),
+                         round(float(x.e_short_pb), 1), x.eticheta, int(x.side), grup_risc(x.symbol), 0, motiv, VERSIUNE)
+                        for x in c.itertuples(index=False)])
+                    e.store.conn.commit()
+            except Exception:  # noqa: BLE001
+                pass
         deschise_acum, deschise_det = 0, []
         if locuri > 0 and fezabile:
             carte = self._carte()
@@ -301,9 +350,14 @@ class Coordonator:
             medie_scor = float(top["e_net_pb"].mean()) if len(top) else 0.0
             baza_pozitiva = min(baza, ramas / max(1, len(top)))
             alese = []
+            dir_grup = expunere_pe_grup(b.positions)
             for r in c.itertuples(index=False):
                 if len(alese) >= de_umplut:
                     break
+                if r.eticheta == "neutru":
+                    # M19: exercițiu fără preferință de sens: sensul care echilibrează grupul (reproductibil, fără ordine alfabetică)
+                    sd_n = sens_echilibrat(dir_grup.get(grup_risc(r.symbol), 0.0), r.symbol, int(r.bara_ts))
+                    r = r._replace(side=sd_n, e_net_pb=float(r.e_long_pb if sd_n > 0 else r.e_short_pb))
                 tip = "avantaj" if r.e_net_pb > 0 else ("învățare impusă" if principale + len(alese) < MINIM else "explorare")
                 sd = stop_distance(r.atr_pct, r.volatilitate, int(s.get("orizont_bare", 6)), s.get("stop_mult", 1.0))
                 cost_rt = 2 * (FEE + SLIP) + r.spread
@@ -355,6 +409,14 @@ class Coordonator:
                     refuz["ordin căzut la revalidare"] = refuz.get("ordin căzut la revalidare", 0) + 1
                     continue
                 alese.append(r.symbol)
+                dir_grup[grup_risc(r.symbol)] = dir_grup.get(grup_risc(r.symbol), 0.0) + r.side * float(dz["risc"])
+                try:
+                    with e.store._lock:
+                        e.store.conn.execute("UPDATE m19_decizii SET ales = 1, sens = ?, motiv = ? WHERE bara_ts = ? AND simbol = ? AND ts = ?",
+                                             (int(r.side), tip, int(r.bara_ts), r.symbol, self._ts_dec))
+                        e.store.conn.commit()
+                except Exception:  # noqa: BLE001
+                    pass
                 deschise_det.append({"simbol": r.symbol, "sens": r.side, "tip": tip, "risc": round(dz["risc"], 4), "notional": round(dz["notional"], 2)})
                 ramas -= dz["risc"]
                 notional_disp -= dz["notional"]

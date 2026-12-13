@@ -372,6 +372,8 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div class="scroll"><table id="m18T" style="font-size:11px"></table></div>
     <div id="m18R" class="sm" style="margin-top:4px"></div>
     <div id="m18A" class="sm" style="margin-top:2px"></div>
+    <div id="m19S" class="sm" style="margin-top:2px"></div>
+    <div id="m19V" class="sm mut" style="margin-top:2px"></div>
   </section>
 
   <section class="card" id="secExe">
@@ -3156,6 +3158,17 @@ async function loadM18(){ // [M18] verdictul pe capitalul întreg + statistici p
     const a = r.amplitudine || {};
     document.getElementById('m18A').innerHTML = 'Modelul de amplitudine (umbră, influență zero, 6 contracte): ' + (a.scoruri || 0) + ' scoruri, ' + (a.maturizate || 0) + ' maturizate' +
       (a.brier_model !== undefined ? ' · Brier ' + a.brier_model + ' față de ' + a.brier_rata_constanta_in_esantion + ' (rata constantă) · peste 39 pb: ' + a.rata_peste_prag_pct + '%' : '') + ' · ' + (a.stare || '');
+    const sr0 = r.surse_rezultat || {}, sri = r.surse_rezultat_informativ_60min;
+    const sr = ((sr0.grupe || {}).toate || !sri) ? sr0 : sri, g = (sr.grupe || {}).toate, fd = sr0.frecventa_decizii || {};
+    const lat = sr0.intarziere_intrare_s ? ' · întârzierea intrării după bară: mediana ' + Math.round(sr0.intarziere_intrare_s.mediana / 60) + ' min (' + sr0.intarziere_intrare_s.sub_60s + ' din ' + sr0.intarziere_intrare_s.n + ' sub 60 s)' : '';
+    document.getElementById('m19S').innerHTML = g ? ('Sursele rezultatului (M19, virtual la 6 h, pe ' + g.n + ' intrări executate din ' + (sr.intrari_executate_total ?? '—') +
+      '): sensul ales ' + f(g.ales_pb) + ' pb · moneda pe aceeași piață și oră ' + f(g.moneda_pb) + ' pb · <b>contribuția sensului ' + sg(g.contributie_sens_pb) + ' pb</b> · ' +
+      g.niciun_sens_profitabil + ' ferestre fără niciun sens profitabil · ' + g.numai_opusul_profitabil + ' cu sensul opus profitabil · excluse ' +
+      Object.values(sr.excluderi || {}).reduce((x, y) => x + y, 0) + ' · egalități la decizie: ' + (fd.egalitati_neutru ?? 'necunoscut') + ' din ' + (fd.candidati ?? '—') + ' candidați')
+      + (sr === sri ? ' · <i>informativ (intrări până la 60 min după bară), nu verdict</i>' : '') + lat
+      : ('Sursele rezultatului (M19): ' + (sr.stare || 'date insuficiente') + lat);
+    const vp = r.versiune_proces || {};
+    document.getElementById('m19V').textContent = 'Versiunea procesului: ' + (vp.cod || '—') + ' · ultima bară procesată: ' + (vp.ultima_bara ? new Date(vp.ultima_bara).toISOString().slice(0, 16).replace('T', ' ') + ' UTC' : '—');
   }catch(e){}
 }
 loadM18(); setInterval(loadM18, 120000);

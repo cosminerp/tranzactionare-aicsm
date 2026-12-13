@@ -170,6 +170,23 @@ class Supervisor:
             time.sleep(5)
         return False
 
+    def motor_blocat(self) -> str | None:
+        """[13.12, M18/M19] Proba nu mai acceptă o versiune care servește pagina, dar al cărei motor e blocat: ≥ 5 erori
+        „database is locked” sau o cădere a buclei în ultimele 10 minute. Fără răspuns de la pagină: nicio concluzie (None)."""
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/api/stare", timeout=20) as r:
+                st = json.loads(r.read().decode("utf-8"))
+        except Exception:
+            return None
+        acum = time.time()
+        recente = [m for m in (st.get("mesaje") or []) if acum - float(m.get("ts") or 0) < 600]
+        lacat = sum("database is locked" in str(m.get("msg", "")) for m in recente)
+        if lacat >= 5:
+            return f"motorul blocat: {lacat} erori „database is locked” în ultimele 10 minute"
+        if any("Bucla motorului a căzut" in str(m.get("msg", "")) for m in recente):
+            return "bucla motorului a căzut în proba de 10 minute"
+        return None
+
     def run_tests(self):
         # suitele de bază întâi, apoi orice tests/test_*.py nou (fiecare sarcină orară își adaugă propriul fișier)
         noi = sorted(p.name for p in (ROOT / "tests").glob("test_*.py") if p.name not in TESTE)
@@ -247,6 +264,11 @@ class Supervisor:
                     self.rollback(self.state.get("versiune_buna"), "aplicația s-a oprit în primele 10 minute pe codul nou")
                     continue
                 if time.time() > self.state["proba_pana_la"]:
+                    blocaj = self.motor_blocat()
+                    if blocaj:
+                        self.state.pop("proba_pana_la", None)
+                        self.rollback(self.state.get("versiune_buna"), blocaj)
+                        continue
                     self.state.pop("proba_pana_la", None)
                     nh = self.state.get("versiune_noua") or code_hash()
                     tag = f"{time.strftime('%Y%m%d-%H%M%S')}-{nh}"

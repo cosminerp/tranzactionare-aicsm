@@ -82,3 +82,13 @@ Comparația corectă se face pe politica `m18` față de `corectat`, pe aceleaș
 Fiecare pas e un commit separat. Pentru revenire se folosește `git revert <commit>`; supraveghetorul reinstalează versiunea
 anterioară după teste. Tabelele `m18_*` și coloanele noi `mid0` / `mid1` sunt aditive: versiunea veche le ignoră. Nu se șterge
 nimic din registre.
+
+## 6. Remedieri după instalare (13.12)
+
+- **Bucla motorului** nu mai poate muri la o excepție. La 11:58, după o eroare „database is locked”, o a doua excepție apărută
+  chiar în tratarea ei a oprit firul. Acum fiecare cădere se scrie în jurnal cu stiva completă, iar bucla repornește după 5 s.
+- **Cauza lacătului:** primul stop dintre bare a încercat să scrie în tabelele și coloanele M18 înainte ca baza să fie adusă la
+  zi. DELETE-ul a reușit, INSERT-ul a eșuat, iar tranzacția a rămas deschisă. `pas_tick` aduce acum baza la zi înainte de orice
+  scriere, iar `pas` și `pas_tick` anulează scrierea începută la orice eroare.
+- **Supraveghetorul** (`run.py`) respinge o versiune dacă în proba de 10 minute apar cel puțin 5 erori „database is locked” sau o
+  cădere a buclei. Regula se aplică abia după următoarea pornire a supraveghetorului, pentru că `run.py` e procesul-părinte.

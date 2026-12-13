@@ -234,8 +234,12 @@ def candidati(decided: pd.DataFrame, tickers: dict, in_sesiune=None, acum_s: flo
         el, es = getattr(r, "e_long_pb", None), getattr(r, "e_short_pb", None)
         if el is None or es is None or not (np.isfinite(el) and np.isfinite(es)):
             continue
-        side, enet = (1, float(el)) if el >= es else (-1, float(es))
-        rows.append({"symbol": sym, "side": side, "e_net_pb": enet, "e_long_pb": float(el), "e_short_pb": float(es), "spread": sp, "mid": mid,
+        from .portofoliu_m15 import alege_sens, sens_echilibrat
+        side, enet, et = alege_sens(float(el), float(es))
+        if et == "neutru":                                 # M19: egalitate → sens reproductibil, nu LONG implicit
+            side = sens_echilibrat(0.0, sym, int(getattr(r, "ts", 0) or 0))
+            enet = float(el) if side > 0 else float(es)
+        rows.append({"symbol": sym, "side": side, "e_net_pb": enet, "eticheta": et, "e_long_pb": float(el), "e_short_pb": float(es), "spread": sp, "mid": mid,
                      "vol24_usd": float(t.get("vol24") or 0), "funding": float(t.get("funding") or 0.0),
                      "atr_pct": float(getattr(r, "atr_pct", 0.01) or 0.01), "volatilitate": float(getattr(r, "vol24", 0) or 0) or None,
                      "cost_pb": float(getattr(r, "cost_pb", np.nan)) if getattr(r, "cost_pb", None) is not None else np.nan,
