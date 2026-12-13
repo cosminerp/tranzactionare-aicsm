@@ -66,3 +66,27 @@ la costuri +50%. Rezultatul e „fără verdict” până la 7 zile complete com
 - Studiul întârzierii dintre o surpriză publică și reacția piețelor legate, cu martori fără eveniment și decalați: neînceput.
 - Analiza știrilor din interiorul barei, la prima cotație executabilă: neîncepută.
 - Segmentarea după regim: neimplementată.
+
+## Completări (13.12, după-amiază)
+
+- **GitHub:** commiturile M18 și M19 sunt urcate la cererea lui Cosmin.
+- **Blocaje „database is locked”:**
+  - la fiecare eroare, stivele tuturor firelor se scriu în `date/blocaje_baza.txt`;
+  - pasul portofoliilor paralele face câte o tranzacție scurtă pe politică;
+  - suspectul principal e academia: pasul ei durează aproximativ 125 s și ținea lacătul de scriere deschis de la primul
+    `_trial` până la sfârșitul calculului barei. Am adăugat commituri după încercări, după antrenare și după scoruri, ca
+    lacătul să nu mai fie ținut în timpul calculului. Ce arată fișierul cu stive va confirma sau va infirma acest suspect.
+- **Politica `proportional`:** fără minim de poziții; riscul crește proporțional cu avantajul net conservator, față de o
+  referință fixă de 20 pb, între 0,25 și 2 ori riscul de bază. Lipsa avantajului înseamnă numerar.
+- **`colector_kraken.py`:** rulează la 6 h și strânge pentru cele 6 contracte mark orar, OHLCV din tranzacții și finanțarea
+  efectivă, în `date/kraken/`. Manifestele, golurile, cursorul și reluarea sunt testate.
+- **`studiu_stiri_m19.py`:** rulează zilnic studiul „știre → piețe legate”. Republicările se grupează, iar știrile apărute după
+  mișcare se separă. Martorii sunt piața decalată (−24 h și −72 h) și o piață fără eveniment. Orizontul principal e fixat la
+  6 h, testul e Holm, iar verdictul poate fi doar „insuficient”, „respins” sau „candidat de validat prospectiv”.
+- **Chronos-2 (amazon/chronos-2, chronos-forecasting 2.2.2):**
+  - condiții de rulare: mediu separat, CPU, greutăți safetensors (SHA-256 `ddcda3c7…`), fără pickle, licență Apache-2.0;
+  - 2.466 de ferestre de 6 h, între 1 septembrie și 12 decembrie 2026, pe 6 contracte; latența e de 0,23 s pentru un lot de 6 serii;
+  - pinball 42,89 pb, față de 41,70 pb pentru martorul naiv (cuantile empirice pe 30 de zile): mai slab pe toate cele 6 contracte;
+  - acoperirea intervalului de 80% e 77,4%, față de 79,8% la martorul naiv;
+  - pentru |mișcare| > 39 pb, Brier e 0,2033, față de 0,1924 la modelul de amplitudine M18;
+  - **verdict: respins pentru acest rol.** Nu a fost integrat.

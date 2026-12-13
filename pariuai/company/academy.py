@@ -546,6 +546,7 @@ class Academie:
         antrenat = 0
         if self.t_antr != T0:
             antrenat = self._antreneaza(P, E, T0)
+            self.con.commit()                       # [13.12] modelele scrise; prognozele de mai jos se calculează fără lacăt
         B = P[P["ts"] == T]
         act = self._active()
         rows, stari, n_an = [], {}, 0
@@ -984,6 +985,7 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
                         for rol in ROLURI:
                             ac._trial(desk, rol, "comun-g1", None, 1, "modelul comun al rolului, învățat pe toate birourile", "generația 1", noi[0])
                             ac._trial(desk, rol, "birou-g1", None, 1, "modelul comun adaptat pe datele biroului", "generația 1", noi[0])
+                    con.commit()                    # [13.12] lacătul de scriere nu mai rămâne ținut pe durata calculului barei
                     for T in noi:
                         rez["prognoze"] += ac._bara(P, E, T, None)
                         rez["bare_noi"] += 1
@@ -996,6 +998,7 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
                             raise RezervarePierduta("rezervarea a trecut la alt worker; mă opresc fără să scriu peste el")
                         con.commit()
             rez["scoruri"] += ac.scoreaza(E, acum, fortat=schimbate)
+            con.commit()                            # [13.12] scorurile scrise; examenul se calculează fără lacătul ținut
             rez["schimbari"] += ac.examineaza(acum)
             con.execute("UPDATE acad_stare SET ultimul_rezultat = (SELECT MAX(ts) FROM acad_scor s WHERE s.analyst_id = acad_stare.analyst_id "
                         "AND s.stare = 'complete'), n_prognoze = (SELECT COUNT(*) FROM acad_prognoze p WHERE p.analyst_id = acad_stare.analyst_id)")
