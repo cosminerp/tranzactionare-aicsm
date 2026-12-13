@@ -41,6 +41,33 @@ def create_app(engine) -> FastAPI:
     def index():
         return FileResponse(STATIC / "index.html", headers=FARA_CACHE)
 
+    @app.get("/api/m24/control")
+    def m24_control():
+        path = config.DATA_DIR / "m24" / "control.json"
+        if not path.is_file():
+            return JSONResponse({"stare": "în așteptare"}, headers=FARA_CACHE)
+        return FileResponse(path, media_type="application/json", headers=FARA_CACHE)
+
+    @app.get("/api/m24/{fisier}")
+    def m24_fisier(fisier: str):
+        """[M24] stare (verificare, sănătate, progres, afișaj), agenti (registrul unic), conturi (închideri zilnice, componente, reintrări)."""
+        nume = {"stare": "stare_m24.json", "agenti": "agenti.json", "conturi": "conturi.json", "ipoteza": "ipoteza_m24.json"}.get(fisier)
+        if nume is None:
+            return JSONResponse({"stare": "necunoscut"}, status_code=404, headers=FARA_CACHE)
+        path = config.DATA_DIR / "m24" / nume
+        if not path.is_file():
+            return JSONResponse({"stare": "în așteptare"}, headers=FARA_CACHE)
+        return FileResponse(path, media_type="application/json", headers=FARA_CACHE)
+
+    @app.get("/api/m24")
+    def m24():
+        from . import invata_m24
+        try:
+            return JSONResponse(clean(invata_m24.raport(config.DATA_DIR / "m24")), headers=FARA_CACHE)
+        except Exception as exc:
+            return JSONResponse({"stare": "eroare de citire M24", "tip": type(exc).__name__, "live": False},
+                                status_code=503, headers=FARA_CACHE)
+
     @app.get("/api/stare")
     def stare():
         snap = engine.snapshot()

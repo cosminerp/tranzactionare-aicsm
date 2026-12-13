@@ -548,7 +548,20 @@ class Engine:
         tid = p.get("trade_id")
         if p.get("bara_ts") is not None and getattr(self, "_coord", None) is not None:
             self._coord.exclude_dupa_stop(sym, p)   # [M15 §3.6] după stop, aceeași predicție nu mai reintră
+        stop_v = float(p["stop"])
         pnl = b.close(sym, fill, "stop de protecție a profitului" if (est or 0) > 0 else "stop-loss", spread=sp)
+        try:   # [M24 A] declanșarea: prețul observat, ora lui, stopul, prețul de referință al execuției, cotația, întârzierea
+            from .stop_m24 import inregistreaza
+            t = self.tickers.get(sym) or {}
+            tq = int(float(t["ts"]) * 1000) if t.get("ts") else None
+            ex = self.store.query("SELECT pret_executie FROM executii WHERE trade_id = ? AND faza = 'iesire' ORDER BY ts DESC LIMIT 1", (tid,))
+            acum = int(time.time() * 1000)
+            inregistreaza(self.store, b.mode, tid, sym, "declansare", stop_inainte=stop_v, stop_dupa=stop_v,
+                          motiv="salt peste stop" if fill != stop_v else "atins", pret_observat=float(px), ts_pret=tq,
+                          pret_referinta=float(fill), bid=t.get("bid"), ask=t.get("ask"),
+                          pret_executie=float(ex[0][0]) if ex else None, intarziere_ms=(acum - tq) if tq else None)
+        except Exception:  # noqa: BLE001
+            pass
         net = None
         try:
             from .net_complet import net_tranzactie
@@ -591,7 +604,16 @@ class Engine:
                 be = be_net if side * (px - be_net) > px * 0.001 else p["stop"]
             new_stop = max(p["stop"], be, trail) if side > 0 else min(p["stop"], be, trail)
         if new_stop != p["stop"]:
+            vechi = p["stop"]
             self.broker.update_stop(sym, new_stop)
+            try:   # [M24 A] mutarea stopului, după aplicare (protecția nu așteaptă jurnalul)
+                from .stop_m24 import inregistreaza
+                t = self.tickers.get(sym) or {}
+                inregistreaza(self.store, self.broker.mode, p.get("trade_id"), sym, "mutare", stop_inainte=float(vechi),
+                              stop_dupa=float(new_stop), motiv="urmărire" if gain >= sd else "zero pierdere", pret_observat=float(px),
+                              ts_pret=int(float(t["ts"]) * 1000) if t.get("ts") else None, bid=t.get("bid"), ask=t.get("ask"))
+            except Exception:  # noqa: BLE001
+                pass
 
     def _catalog_kraken(self, motiv="interval"):
         """[M15 §2] Un singur colector al catalogului public Kraken (Spot + Derivatives): la pornire, la reconectare și apoi la
@@ -909,6 +931,12 @@ class Engine:
                 self._m23_orfane = {"eroare": str(ex)[:200], "nereconciliate": ["eroare"]}
         if self.s["mod"] == "simulare" and new_bar:  # [CONT] registrul contabil = numerarul simulării (≤ 0,01 USD)
             self.paper.reconciliaza(int(newest))
+            try:   # [M24 C] închiderea orară a contului (numerar, capital la lichidare, valoarea deschisă) pentru raportul zilnic
+                from . import conturi_m24
+                conturi_m24.fotografie(self.paper, dict(getattr(self, "prices", {}) or {}),
+                                       config.DATA_DIR / "m24")
+            except Exception:  # noqa: BLE001
+                pass
         self._funded_bar = int(newest)
         decided = self._economic(self.brain.decide(voices, self.s["orizont_bare"], self.regime_now), int(newest))
         spreads = {k: v.get("spread", 0.0005) for k, v in self.tickers.items()}
@@ -2103,6 +2131,60 @@ class Engine:
         if self.fast_test:
             return
         acum = time.time()
+        # M24 • candidat de cercetare la ore UTC fixe, un singur fir, bază auxiliară.
+        if (self.s.get("mod") == "simulare" and self.s.get("cercetare_m24", True)
+                and int(self.bar_ms) == 3_600_000 and self.s.get("orizont_bare", 6) == 6
+                and acum - getattr(self, "_puls24", 0) >= 300):
+            fir24 = getattr(self, "_fir24", None)
+            if fir24 is None or not fir24.is_alive():
+                self._puls24 = acum
+                def m24():
+                    t0 = time.time()
+                    d24 = config.DATA_DIR / "m24"
+                    rez24 = {}
+                    try:
+                        from . import invata_m24, control_m24
+                        rez24 = invata_m24.ciclu(self.store.path, d24)
+                        if rez24.get("stare") not in ("astept_ora", "astept_fotografie"):
+                            if control_m24.actualizeaza(self.store.path, d24):
+                                # o dată pe termen: rapoartele mai costisitoare (conturi zilnice, componente, reintrări)
+                                from . import conturi_m24
+                                conturi_m24.scrie(self.store.path, d24)
+                    except Exception as exc:
+                        self.store.log(f"M24, cercetare amânată: {exc}", "warn")
+                    # [M24] restul pașilor rulează independent: o eroare într-unul nu oprește ceilalți
+                    stare = {"ciclu": rez24}
+                    for nume, fn in (("compensare", lambda: __import__("pariuai.compensare_m24", fromlist=["x"]).actualizeaza(self.store.path, d24)),
+                                     ("ipoteza", lambda: __import__("pariuai.progres_m24", fromlist=["x"]).inregistreaza_ipoteza(d24))):
+                        try:
+                            stare[nume] = fn()
+                        except Exception as exc:  # noqa: BLE001
+                            stare[nume] = {"eroare": str(exc)[:200]}
+                    try:
+                        from . import invata_m24, agenti_m24, progres_m24, sanatate_m24
+                        rap = invata_m24.raport(d24)
+                        ag = agenti_m24.scrie(self.store.path, d24, rap)
+                        stare["progres"] = progres_m24.curba(rap)
+                        stare["verificare"] = sanatate_m24.verifica(d24)
+                        stare["sanatate"] = sanatate_m24.sanatate(self, d24, round(time.time() - t0, 2))
+                        try:
+                            ver = json.loads((config.DATA_DIR / "supraveghetor.json").read_text(encoding="utf-8")).get("versiune_buna")
+                        except Exception:  # noqa: BLE001
+                            ver = None
+                        stare["afisaj"] = sanatate_m24.stare_afisata(d24, rap, ag, ver)
+                        if stare["verificare"].get("cod") != getattr(self, "_cod_verif24", None):
+                            self._cod_verif24 = stare["verificare"].get("cod")
+                            self.store.log(f"M24 verificare: {stare['verificare'].get('stare')} — {stare['verificare'].get('urmatoarea_actiune')}")
+                    except Exception as exc:  # noqa: BLE001
+                        stare["eroare"] = str(exc)[:200]
+                    try:
+                        tmp = d24 / "stare_m24.json.tmp"
+                        tmp.write_text(json.dumps(stare, ensure_ascii=False, default=str), encoding="utf-8")
+                        tmp.replace(d24 / "stare_m24.json")
+                    except Exception:  # noqa: BLE001
+                        pass
+                self._fir24 = threading.Thread(target=m24, name="m24-6h", daemon=True)
+                self._fir24.start()
         f = getattr(self, "_fir_colector", None)
         if (f is None or not f.is_alive()) and acum - getattr(self, "_colector_la", 0.0) > 6 * 3600:
             self._colector_la = acum
