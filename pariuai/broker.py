@@ -286,6 +286,12 @@ class PaperBroker:
         self._persist()
         self._jurnal("comision_intrare", -notional * FEE_RATE, symbol, tid)
         self._executie("intrare", symbol, 1 if side > 0 else -1, size, price, px, spread, tid, mid=mid)
+        try:   # [M24 A] inițializarea stopului (după ce poziția e protejată; jurnalul nu blochează)
+            from .stop_m24 import inregistreaza
+            inregistreaza(self.store, self.mode, tid, symbol, "init", stop_dupa=float(stop), motiv="deschidere",
+                          pret_referinta=float(price), pret_executie=float(px))
+        except Exception:  # noqa: BLE001
+            pass
         return True
 
     def add(self, symbol, size, price, risk_add, spread=0.0) -> bool:
