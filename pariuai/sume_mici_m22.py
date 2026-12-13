@@ -55,14 +55,83 @@ def raport(con, s: dict | None = None, ore: int = 72) -> dict:
     o["limitari_pe_regula"] = dict(sorted(brut.items(), key=lambda x: -x[1])[:20])
     lev = float((s or {}).get("levier_global") or 1)
     if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'm15_intentii'").fetchone():
-        I = con.execute("SELECT COUNT(*), AVG(risc_usd), AVG(notional), SUM(risc_usd), SUM(notional) FROM m15_intentii "
-                        "WHERE ts >= ? AND stare = 'executat'", (de_la,)).fetchone()
-        o["pozitii_m15"] = {"executate": I[0] or 0, "risc_la_stop_mediu_usd": round(I[1] or 0, 3), "expunere_nominala_medie_usd": round(I[2] or 0, 2),
-                            "marja_medie_usd": round((I[2] or 0) / lev, 2), "levier": lev,
-                            "nota": "riscul la stop (cât se pierde la stop), expunerea nominală, marja (nominal/levier) și P&L-ul sunt mărimi diferite"}
-        t = con.execute("SELECT COUNT(*), COALESCE(SUM(pnl), 0), COALESCE(AVG(ABS(pnl)), 0) FROM trades WHERE exit_ts >= ? AND mode = 'simulare'",
-                        (de_la,)).fetchone()
-        o["pozitii_m15"].update({"inchise": t[0], "pnl_total_usd": round(t[1], 2), "pnl_mediu_absolut_usd": round(t[2], 3)})
-        if I[1]:
-            o["pozitii_m15"]["pnl_mediu_in_riscuri"] = round((t[2] or 0) / I[1], 2)
+        o["pozitii_m15"] = episoade_m15(con, de_la, lev)
+    else:
+        o["pozitii_m15"] = {"stare": "fara_executie", "nota": "tabela intențiilor M15 lipsește"}
+    return o
+
+
+TIPURI_JURNAL = ("pnl_realizat", "comision_intrare", "comision_iesire", "finantare")
+
+
+def episoade_m15(con, de_la: int, lev_global: float = 1.0) -> dict:
+    """[M23 P0.3] Numai episoadele M15: legate prin trade_id (simbol și sens verificate), sume din evenimentele registrului
+    contabil (inclusiv reducerile parțiale), nu SUM(trades.pnl) pe toate tranzacțiile de simulare. Pozițiile închise în
+    fereastră fără intenție M15 sunt raportate separat. Fără registru complet nu se dă rezultat final."""
+    I = con.execute("SELECT i.trade_id, i.tip, i.simbol, i.sens, i.risc_usd, i.notional, t.symbol, t.side, t.exit_ts, t.leverage "
+                    "FROM m15_intentii i LEFT JOIN trades t ON t.id = i.trade_id WHERE i.stare = 'executat' AND i.ts >= ?",
+                    (de_la,)).fetchall()
+    o = {"executate": len(I), "levier_global": lev_global,
+         "nota": "riscul la stop, expunerea nominală, marja (nominal/levierul efectiv al poziției) și rezultatul net sunt mărimi diferite"}
+    if not I:
+        rul = con.execute("SELECT COUNT(*) FROM m15_stare WHERE ts >= ?", (de_la,)).fetchone()[0] \
+            if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'm15_stare'").fetchone() else 0
+        o["stare"] = "abtinere" if rul else "fara_executie"
+        return o
+    valide, neclare = [], []
+    for tid, tip, simb, sens, risc, nom, sym, side, ex, levp in I:
+        ok = tid is not None and sym == simb and (int(sens), side) in ((1, "long"), (-1, "short"))
+        (valide if ok else neclare).append((tid, tip, risc, nom, ex, levp))
+    o["intentii_neclare"] = [x[0] for x in neclare]
+    o["risc_la_stop_mediu_usd"] = round(sum(x[2] or 0 for x in valide) / max(1, len(valide)), 6)
+    o["expunere_nominala_medie_usd"] = round(sum(x[3] or 0 for x in valide) / max(1, len(valide)), 6)
+    marje = [(x[3] or 0) / max(1.0, float(x[5] or lev_global or 1)) for x in valide]
+    o["marja_medie_usd"] = round(sum(marje) / max(1, len(marje)), 6)
+    are_jurnal = bool(con.execute("SELECT 1 FROM sqlite_master WHERE name = 'jurnal_contabil'").fetchone())
+    inchise = [x for x in valide if x[4] is not None]
+    o["inchise"], o["deschise"] = len(inchise), len(valide) - len(inchise)
+    ids = [int(x[0]) for x in inchise]
+    ev = {}
+    if are_jurnal and ids:
+        for k in range(0, len(ids), 500):
+            b = ids[k:k + 500]
+            for tid, tp, suma in con.execute("SELECT trade_id, tip, suma_usd FROM jurnal_contabil WHERE mod = 'simulare' AND trade_id IN (%s) "
+                                             "AND tip IN (%s)" % (",".join("?" * len(b)), ",".join("?" * len(TIPURI_JURNAL))),
+                                             (*b, *TIPURI_JURNAL)):
+                d = ev.setdefault(int(tid), {})
+                d[tp] = d.get(tp, 0.0) + float(suma or 0)
+    incomplete = [i for i in ids if not all(k in ev.get(i, {}) for k in ("pnl_realizat", "comision_intrare", "comision_iesire"))]
+    o["registru_incomplet"] = incomplete
+    pe_tip = {}
+    for tid, tip, risc, *_ in inchise:
+        if int(tid) in incomplete:
+            continue
+        net = sum(ev[int(tid)].values())
+        d = pe_tip.setdefault(tip or "necunoscut", {"n": 0, "net_usd": 0.0, "r": []})
+        d["n"] += 1
+        d["net_usd"] += net
+        if risc:
+            d["r"].append(net / float(risc))
+    for d in pe_tip.values():
+        d["net_usd"] = round(d["net_usd"], 6)
+        d["medie_net_pe_risc_initial"] = round(sum(d["r"]) / len(d["r"]), 4) if d["r"] else None
+        del d["r"]
+    o["pe_tip"] = pe_tip
+    if not are_jurnal:
+        o["stare"] = "date_insuficiente"
+    elif incomplete:
+        o["stare"] = "date_insuficiente"
+        o["nota_rezultat"] = f"{len(incomplete)} episoade fără registru complet: fără rezultat final"
+    elif not inchise:
+        o["stare"] = "zero_inchise"
+    else:
+        o["stare"] = "complet"
+        o["pnl_net_usd"] = round(sum(d["net_usd"] for d in pe_tip.values()), 6)
+        rs = [(sum(ev[int(t[0])].values()) / float(t[2])) for t in inchise if t[2]]
+        o["medie_net_pe_risc_initial"] = round(sum(rs) / len(rs), 4) if rs else None
+    # tranzacții de simulare închise în fereastră fără intenție M15: separat, niciodată adunate la M15
+    m15 = {int(x[0]) for x in valide if x[0] is not None}
+    straine = con.execute("SELECT id, COALESCE(pnl, 0) FROM trades WHERE mode = 'simulare' AND exit_ts >= ?", (de_la,)).fetchall()
+    st = [(i, p) for i, p in straine if int(i) not in m15]
+    o["neatribuite_m15"] = {"n": len(st), "pnl_tabel_usd": round(sum(p for _, p in st), 6)}
     return o

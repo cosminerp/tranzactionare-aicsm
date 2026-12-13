@@ -52,22 +52,34 @@ with tempfile.TemporaryDirectory() as d:
       CREATE TABLE m15_intentii (cheie TEXT PRIMARY KEY, ts INTEGER, simbol TEXT, bara_ts INTEGER, sens INTEGER, cantitate REAL, risc_usd REAL,
       notional REAL, tip TEXT, stare TEXT, trade_id INTEGER, motiv TEXT, versiune TEXT);
       CREATE TABLE trades (id INTEGER PRIMARY KEY, symbol TEXT, side TEXT, size REAL, leverage REAL, entry_ts INTEGER, entry REAL, stop REAL,
-      target REAL, exit_ts INTEGER, exit REAL, pnl REAL, reason TEXT, mode TEXT, why TEXT);""")
+      target REAL, exit_ts INTEGER, exit REAL, pnl REAL, reason TEXT, mode TEXT, why TEXT);
+      CREATE TABLE jurnal_contabil (id INTEGER PRIMARY KEY, ts INTEGER, mod TEXT, tip TEXT, trade_id INTEGER, suma_usd REAL);""")
     t = int(time.time() * 1000)
     con.execute("INSERT INTO m15_stare VALUES (?,?,?,?,?,?,?,?,?,?)", (t, "bara", 50, 100, 50, 60, 50, json.dumps(
         {"sub lotul minim / 10 USD după plafoane": 7, "grup corelat plin": 3, "bugetul de explorare e consumat": 2, "spread ≥ 1%": 4,
          "estimări lipsă pe un sens (nu se confundă cu zero)": 1}), "{}", ""))
     con.execute("INSERT INTO m15_intentii VALUES ('a',?,'X',0,1,1,1.2,40,'explorare','executat',1,'',' ')", (t,))
     con.execute("INSERT INTO trades VALUES (1,'X','long',1,2,?, 1,1,1,?,1,-0.6,'stop','simulare','')", (t, t))
+    for tp, v in (("pnl_realizat", -0.5), ("comision_intrare", -0.05), ("comision_iesire", -0.05), ("finantare", -0.028615)):
+        con.execute("INSERT INTO jurnal_contabil (ts, mod, tip, trade_id, suma_usd) VALUES (?,?,?,?,?)", (t, "simulare", tp, 1, v))
+    # [M23 P0.3] o tranzacție străină de simulare (fără intenție M15) nu are voie să mute cifra M15
+    con.execute("INSERT INTO trades VALUES (2,'Y','short',1,3,?, 1,1,1,?,1,9.87,'tp','simulare','')", (t, t))
     con.commit()
     r = sm.raport(con, {"profil_m15": True, "levier_global": 2})
+    con.execute("DELETE FROM jurnal_contabil WHERE tip = 'comision_iesire'")
+    r2 = sm.raport(con, {"profil_m15": True, "levier_global": 2})
     con.close()
+    check("M23: registru incomplet → fără rezultat final", r2["pozitii_m15"]["stare"] == "date_insuficiente" and "pnl_net_usd" not in r2["pozitii_m15"],
+          str(r2["pozitii_m15"]))
     c = r["limitari_pe_categorie"]
     check("limitările pe categorie: lot, corelație, buget, prag, lipsa avantajului", c.get("lot") == 7 and c.get("corelație") == 3 and c.get("buget") == 2
           and c.get("prag") == 4 and c.get("lipsa avantajului") == 1, str(c))
     p = r["pozitii_m15"]
-    check("risc la stop, nominal, marjă și P&L separate", p["risc_la_stop_mediu_usd"] == 1.2 and p["expunere_nominala_medie_usd"] == 40 and p["marja_medie_usd"] == 20
-          and p["pnl_total_usd"] == -0.6, str(p))
+    check("risc la stop, nominal, marjă (levierul efectiv al poziției) și net separate", p["risc_la_stop_mediu_usd"] == 1.2 and p["expunere_nominala_medie_usd"] == 40
+          and p["marja_medie_usd"] == 20 and p["stare"] == "complet", str(p))
+    check("M23: net M15 din registru (−0,628615), tranzacția străină (+9,87) separată", p["pnl_net_usd"] == -0.628615
+          and p["neatribuite_m15"] == {"n": 1, "pnl_tabel_usd": 9.87} and p["pe_tip"]["explorare"]["n"] == 1, str(p))
+    check("M23: media net / risc inițial pe episod", abs(p["medie_net_pe_risc_initial"] - round(-0.628615 / 1.2, 4)) < 1e-9, str(p))
     check("profilul M15 confirmat efectiv activ (setare + rulări recente)", r["profil_m15_efectiv_activ"])
 
 print("REZULTAT:", "TOATE OK" if all(OK) else f"{OK.count(False)} EȘECURI")

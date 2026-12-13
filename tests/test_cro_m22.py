@@ -23,6 +23,13 @@ _ns = {"__file__": str(Path(__file__).resolve().parent / "test_m15_portofoliu.py
 exec(compile(_src.replace('TMP = tempfile.mkdtemp(prefix="pariuai_m15p_")', f'TMP = {TMP!r}'), "test_m15_portofoliu", "exec"), _ns)
 Motor = _ns["Motor"]
 
+
+def MotorCRO(*a, **k):
+    """[M23] regulile CRO sunt un braț opt-in (m23_cro), implicit oprit."""
+    m = _ns["Motor"](*a, **k)
+    m.s["m23_cro"] = True
+    return m
+
 OK = []
 
 
@@ -46,7 +53,7 @@ check("impulsul pe 6 h și regimul în scădere (BTC −1%+ pe 72 h, negativ pe 
 check("regim neutru sub prag", pm.impuls_si_regim(lumanari(["A"], 0.0, "BTC", -0.0001), "BTC")[1] == 0)
 
 # 1) avantaj sub 2× cost → exercițiu (bugetul de explorare limitează)
-m = Motor("cost", 60, e_net=10.0)                    # 10 pb net < 18 pb cost dus-întors
+m = MotorCRO("cost", 60, e_net=10.0)                    # 10 pb net < 18 pb cost dus-întors
 m.candles = lumanari(list(m.tickers), 0.002)
 st = m.ruleaza()
 check("avantajul sub 2× cost devine exercițiu (nu poziție cu avantaj)", st["refuzuri"].get("CRO: avantaj sub 2× cost → exercițiu", 0) == 60
@@ -54,13 +61,13 @@ check("avantajul sub 2× cost devine exercițiu (nu poziție cu avantaj)", st["r
 check("minimul de 10 exerciții impuse rămâne", len(m.paper.positions) >= 10)
 
 # 2) AI contra impulsului 6 h → exercițiu
-m = Motor("imp", 30, e_net=40.0)
+m = MotorCRO("imp", 30, e_net=40.0)
 m.candles = lumanari(list(m.tickers), -0.002)          # piața scade: impulsul e SHORT, estimarea AI e LONG
 st = m.ruleaza()
 check("AI contra impulsului (nedovedit) → nu e tratat ca avantaj", st["refuzuri"].get("CRO: AI contra impulsului 6 h (nedovedit) → exercițiu", 0) == 30, str(st["refuzuri"]))
 
 # 3) exerciții peste minim numai pe piețe cu spread ≤ 0,15%
-m = Motor("spread", 40, e_net=-20.0)
+m = MotorCRO("spread", 40, e_net=-20.0)
 acum = time.time()
 for s in m.tickers:
     m.tickers[s] = {"bid": 99.6, "ask": 100.4, "mid": 100.0, "ts": acum, "funding": 0.0, "vol24": 5e6}   # spread 0,8%
@@ -69,13 +76,19 @@ check("exercițiile peste minim pe piețe scumpe sunt refuzate; minimul 10 răm�
       and st["refuzuri"].get("CRO: exercițiu pe piață scumpă (spread > 0,15%)", 0) > 0, f"{len(m.paper.positions)} {st['refuzuri']}")
 
 # 4) regimul: piață în scădere → nu crește expunerea netă LONG peste zero
-m = Motor("regim", 40, e_net=40.0)
+m = MotorCRO("regim", 40, e_net=40.0)
 m.candles = lumanari(list(m.tickers), 0.002, "BTCX/USD:USD", -0.002)
 m._btc = lambda: "BTCX/USD:USD"
 st = m.ruleaza()
 net = sum(np.sign(p["side"]) * p["risk_usd"] for p in m.paper.positions.values() if "învățare impusă" not in p["why"])
 check("în scădere: niciun LONG peste expunerea netă zero (în afara minimului impus)", st["refuzuri"].get("CRO: contra regimului pieței (BTC 72 h)", 0) > 0
       and net <= 1e-9, f"net {net:.2f} {st['refuzuri']}")
+
+# [M23] implicit (fără m23_cro): nicio regulă CRO nu se aplică, motorul se comportă ca înainte
+m = Motor("implicit", 30, e_net=40.0)
+m.candles = lumanari(list(m.tickers), -0.002)
+st = m.ruleaza()
+check("M23: fără opțiunea m23_cro nu apare niciun refuz CRO", not any(k.startswith("CRO") for k in st["refuzuri"]), str(st["refuzuri"]))
 
 print("REZULTAT:", "TOATE OK" if all(OK) else f"{OK.count(False)} EȘECURI")
 sys.exit(0 if all(OK) else 1)

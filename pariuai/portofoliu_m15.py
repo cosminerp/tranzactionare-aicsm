@@ -58,6 +58,8 @@ CREATE TABLE IF NOT EXISTS m15_stare (ts INTEGER PRIMARY KEY, motiv TEXT, deschi
   deschise_acum INTEGER, refuzuri TEXT, buget TEXT, urmatorul_eveniment TEXT);
 CREATE TABLE IF NOT EXISTS m19_decizii (bara_ts INTEGER, simbol TEXT, ts INTEGER, e_long_pb REAL, e_short_pb REAL, e_long_rot REAL,
   e_short_rot REAL, eticheta TEXT, sens INTEGER, grup TEXT, ales INTEGER, motiv TEXT, versiune TEXT, PRIMARY KEY (bara_ts, simbol, ts)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS m23_enet (cheie TEXT PRIMARY KEY, trade_id INTEGER, simbol TEXT, sens INTEGER, tip TEXT, e_net REAL,
+  miscare_pb REAL, taxe_pb REAL, spread_pb REAL, finantare_pb REAL, spread_intrare REAL, ts INTEGER);
 CREATE TABLE IF NOT EXISTS m15_excluse (simbol TEXT, bara_ts INTEGER, motiv TEXT, ts INTEGER, PRIMARY KEY (simbol, bara_ts)) WITHOUT ROWID;
 """
 
@@ -316,7 +318,9 @@ class Coordonator:
             if el is None or es is None or not (np.isfinite(float(el)) and np.isfinite(float(es))):
                 nu("estimări lipsă pe un sens (nu se confundă cu zero)"); continue
             side, enet, et = alege_sens(float(el), float(es))
-            rows.append({"symbol": sym, "side": side, "e_net_pb": enet, "e_long_pb": float(el), "e_short_pb": float(es), "eticheta": et,
+            raw = {k: getattr(r, k, None) for k in ("m23_e_long", "m23_e_short", "m23_miscare_pb", "m23_taxe_pb", "m23_spread_pb", "m23_finantare_long_pb")}
+            raw = {k: (float(v) if v is not None and np.isfinite(float(v)) else None) for k, v in raw.items()}
+            rows.append({"symbol": sym, "side": side, "e_net_pb": enet, "e_long_pb": float(el), "e_short_pb": float(es), "eticheta": et, **raw,
                          "spread": sp, "mid": mid, "vol24": vol, "bara_ts": bara,
                          "atr_pct": float(getattr(r, "atr_pct", 0.01) or 0.01), "activ": activ_economic(sym),
                          "volatilitate": float(getattr(r, "vol24", 0) or 0) or None,
@@ -378,12 +382,31 @@ class Coordonator:
             baza_pozitiva = min(baza, ramas / max(1, len(top)))
             alese = []
             dir_grup = expunere_pe_grup(b.positions)
+            # [M23] regulile CRO din 13.12 devin braț paralel opt-in (implicit oprit): pragurile au fost alese pe captura zilei,
+            # iar intervalul de încredere al impulsului include zero. Activarea se decide numai prin comparația A/B/C.
+            cro = bool(s.get("m23_cro", False))
             try:
                 imp, regim = impuls_si_regim(candles, e._btc() if hasattr(e, "_btc") else None, int(s.get("orizont_bare", 6)))
             except Exception:  # noqa: BLE001 — fără date: regulile nu blochează
                 imp, regim = {}, 0
             self.regim = regim
             net_dir = sum(int(np.sign(p.get("side", 0) or 0)) * float(p.get("risk_usd") or 0.0) for p in b.positions.values())
+            # M23 — opt-in, numai pe copia de simulare. O decizie veche poate fi diferită
+            # de predicția de intrare și totuși anterioară stopului care a invalidat poziția.
+            stopuri = {}
+            filtru = s.get("m23_stop_semnal_nou", False) and s.get("mod") == "simulare"
+            if filtru:
+                h_ms = int(e.bar_ms)
+                if h_ms <= 0:
+                    raise ValueError("durata barei trebuie să fie pozitivă")
+                minim_ts = int(c["bara_ts"].min()) + h_ms
+                with e.store._lock:
+                    for symbol, side, tx in e.store.conn.execute(
+                            "SELECT symbol, side, MAX(exit_ts) FROM trades WHERE mode='simulare' "
+                            "AND exit_ts>=? AND reason LIKE 'stop%' GROUP BY symbol, side", (minim_ts,)):
+                        if side in ("long", "short"):
+                            key = (activ_economic(symbol), 1 if side == "long" else -1)
+                            stopuri[key] = max(stopuri.get(key, 0), int(tx))
             for r in c.itertuples(index=False):
                 if len(alese) >= de_umplut:
                     break
@@ -391,23 +414,39 @@ class Coordonator:
                     # M19: exercițiu fără preferință de sens: sensul care echilibrează grupul (reproductibil, fără ordine alfabetică)
                     sd_n = sens_echilibrat(dir_grup.get(grup_risc(r.symbol), 0.0), r.symbol, int(r.bara_ts))
                     r = r._replace(side=sd_n, e_net_pb=float(r.e_long_pb if sd_n > 0 else r.e_short_pb))
+                if filtru:
+                    ts_bar = int(r.bara_ts)
+                    inchidere_ms = ts_bar + h_ms
+                    if ts_bar <= 0 or inchidere_ms > int(time.time() * 1000):
+                        motiv_refuz = "M23: bară absentă sau neînchisă"
+                    elif stopuri.get((activ_economic(r.symbol), int(r.side)), 0) >= inchidere_ms:
+                        motiv_refuz = "M23: stop ulterior sau simultan ultimei bare închise"
+                    else:
+                        motiv_refuz = None
+                    if motiv_refuz:
+                        refuz[motiv_refuz] = refuz.get(motiv_refuz, 0) + 1
+                        continue
                 tip = "avantaj" if r.e_net_pb > 0 else ("învățare impusă" if principale + len(alese) < MINIM else "explorare")
+                # [M23 P0.6] sursa sau pozițiile nereconciliate: nicio intrare economică nouă (ieșirile nu trec pe aici, nu se amână)
+                if tip == "avantaj" and (getattr(e, "_m23_orfane", None) or {}).get("nereconciliate"):
+                    refuz["M23: poziții nereconciliate → fără intrări economice"] = refuz.get("M23: poziții nereconciliate → fără intrări economice", 0) + 1
+                    continue
                 sd = stop_distance(r.atr_pct, r.volatilitate, int(s.get("orizont_bare", 6)), s.get("stop_mult", 1.0))
                 cost_rt = 2 * (FEE + SLIP) + r.spread
                 # CRO 1 — costul: un „avantaj” trebuie să acopere încă o dată costul dus-întors (brut ≥ 2 × cost); altfel e exercițiu
-                if tip == "avantaj" and float(r.e_net_pb) < cost_rt * 1e4:
+                if cro and tip == "avantaj" and float(r.e_net_pb) < cost_rt * 1e4:
                     refuz["CRO: avantaj sub 2× cost → exercițiu"] = refuz.get("CRO: avantaj sub 2× cost → exercițiu", 0) + 1
                     tip = "învățare impusă" if principale + len(alese) < MINIM else "explorare"
                 # CRO 2 — regula simplă câștigătoare: AI-ul poate merge contra impulsului 6 h numai după ce dovedește că îl bate
-                if tip == "avantaj" and imp.get(r.symbol) is not None and np.sign(imp[r.symbol]) != r.side and imp[r.symbol] != 0:
+                if cro and tip == "avantaj" and imp.get(r.symbol) is not None and np.sign(imp[r.symbol]) != r.side and imp[r.symbol] != 0:
                     refuz["CRO: AI contra impulsului 6 h (nedovedit) → exercițiu"] = refuz.get("CRO: AI contra impulsului 6 h (nedovedit) → exercițiu", 0) + 1
                     tip = "învățare impusă" if principale + len(alese) < MINIM else "explorare"
                 # CRO 3 — exercițiile peste minim numai pe piețe ieftine (spread ≤ 0,15%): învățarea nu mai plătește spreaduri de 1%
-                if tip == "explorare" and r.spread > SPREAD_EXERCITIU:
+                if cro and tip == "explorare" and r.spread > SPREAD_EXERCITIU:
                     refuz["CRO: exercițiu pe piață scumpă (spread > 0,15%)"] = refuz.get("CRO: exercițiu pe piață scumpă (spread > 0,15%)", 0) + 1
                     continue
                 # CRO 4 — regimul pieței: în scădere (BTC 72 h și 24 h) nu crește expunerea netă LONG peste zero; simetric în creștere
-                if regim and r.side != regim and (net_dir * regim) <= 0 and tip != "învățare impusă":
+                if cro and regim and r.side != regim and (net_dir * regim) <= 0 and tip != "învățare impusă":
                     refuz["CRO: contra regimului pieței (BTC 72 h)"] = refuz.get("CRO: contra regimului pieței (BTC 72 h)", 0) + 1
                     continue
                 fin = max(0.0, r.side * r.funding) * int(s.get("orizont_bare", 6))   # finanțarea plătită pe orizont, dacă e adversă
@@ -516,8 +555,21 @@ class Coordonator:
         except Exception as ex:  # noqa: BLE001
             why = f"eroare: {ex}"
         with e.store._lock:
+            tid = b.positions.get(sym, {}).get("trade_id") if okk else None
             e.store.conn.execute("UPDATE m15_intentii SET stare = ?, trade_id = ? WHERE cheie = ?",
-                                 ("executat" if okk else "esuat", b.positions.get(sym, {}).get("trade_id") if okk else None, cheie))
+                                 ("executat" if okk else "esuat", tid, cheie))
+            try:   # [M23 P0.2] E_net numeric nerotunjit și descompunerea lui, legate de intenție și de tranzacție
+                g = lambda k: getattr(r, k, None)
+                el_raw, es_raw = g("m23_e_long"), g("m23_e_short")
+                e_raw = (el_raw if side > 0 else es_raw)
+                if e_raw is None or not np.isfinite(float(e_raw)):
+                    e_raw = float(r.e_net_pb)
+                mis, fl = g("m23_miscare_pb"), g("m23_finantare_long_pb")
+                e.store.conn.execute("INSERT OR REPLACE INTO m23_enet VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                                     (cheie, tid, sym, side, tip, float(e_raw), None if mis is None else side * float(mis), g("m23_taxe_pb"),
+                                      g("m23_spread_pb"), None if fl is None else side * float(fl), float(r.spread), int(time.time() * 1000)))
+            except Exception:  # noqa: BLE001 — înregistrarea nu blochează execuția
+                pass
             try:   # M20 §3: cronologia deciziei (ora de referință, închiderea, calculul, cotația folosită, execuția)
                 from . import cronologie_m20 as cr
                 acum = int(time.time() * 1000)

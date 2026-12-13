@@ -64,7 +64,7 @@ async function incarca(src){
  if(src==='exercitii'){
   const r=await fetch('/api/m22/sume_mici').then(x=>x.json()).catch(()=>({}));const p=r.pozitii_m15||{},c=r.limitari_pe_categorie||{};
   el('ex').innerHTML='<h2>Exerciții de laborator (profilul M15)</h2><p>Profil M15 activ efectiv: <b>'+(r.profil_m15_efectiv_activ?'da':'nu')+'</b> · rulări în '+(r.fereastra_ore||72)+' h: '+(r.rulari_m15||0)+'</p>'+
-   '<p>Risc la stop mediu '+fmt(p.risc_la_stop_mediu_usd||0,3)+' USD · expunere nominală medie '+fmt(p.expunere_nominala_medie_usd||0)+' USD · marjă medie '+fmt(p.marja_medie_usd||0)+' USD (levier '+(p.levier||'—')+') · P&L închis '+money(p.pnl_total_usd||0)+' USD pe '+(p.inchise||0)+' poziții</p>'+
+   '<p>Risc la stop mediu '+fmt(p.risc_la_stop_mediu_usd||0,3)+' USD · expunere nominală medie '+fmt(p.expunere_nominala_medie_usd||0)+' USD · marjă medie '+fmt(p.marja_medie_usd||0)+' USD (levier global '+(p.levier_global||'—')+') · '+(p.stare==='complet'?('net M15 (registru) '+money(p.pnl_net_usd||0)+' USD pe '+(p.inchise||0)+' poziții închise'):('rezultat: '+(p.stare||'—')))+(p.neatribuite_m15&&p.neatribuite_m15.n?(' · separat, '+p.neatribuite_m15.n+' tranzacții fără intenție M15'):'')+'</p>'+
    '<table><thead><tr><th>Semnale limitate de</th><th>număr</th></tr></thead><tbody>'+Object.entries(c).map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</tbody></table>';
   rows=[];days=[];exc=[];el('pill').textContent='EXERCIȚII · LABORATOR';render();return}
  const r=await fetch(src==='istoric'?'/api/m22/istoric':'/api/m22/episoade').then(x=>x.json()).catch(()=>({rows:[],days:[],exc:[]}));

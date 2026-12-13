@@ -144,6 +144,29 @@ def control_intrari(store, mod: str = "simulare", now_ms: int = None, bar_ms: in
     return out
 
 
+def tipuri_m15_pe_trade(store, ids: list) -> dict:
+    """{trade_id: (tip, simbol, sens)} pentru intențiile M15 executate; o tranzacție cu mai multe intenții nu primește tip."""
+    out, dubluri = {}, set()
+    for k in range(0, len(ids), 500):
+        bucata = ids[k:k + 500]
+        if not bucata:
+            continue
+        try:
+            rows = store.query("SELECT trade_id, tip, simbol, sens FROM m15_intentii WHERE stare='executat' AND trade_id IN (%s)"
+                               % ",".join("?" * len(bucata)), tuple(bucata))
+        except Exception:  # noqa: BLE001 — tabela lipsește (profil M15 niciodată pornit)
+            return {}
+        for tid, tip, simb, sens in rows:
+            if tid is None:
+                continue
+            if int(tid) in out:
+                dubluri.add(int(tid))
+            out[int(tid)] = (str(tip), str(simb), int(sens))
+    for d in dubluri:
+        out.pop(d, None)
+    return out
+
+
 def _lumanare_la(store, sym: str, t_ms: int):
     """(ts, închiderea) ultimei lumânări orare încheiate până la t (fără viitor)."""
     r = store.query("SELECT ts, c FROM candles WHERE symbol=? AND ts <= ? ORDER BY ts DESC LIMIT 1",
@@ -222,6 +245,7 @@ def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: di
         return {"acum": now_ms, "ore": ore, "randuri": [], "rezumat": _rezumat([], ore),
                 "control_24h": control_fereastra(store, mod, now_ms, ore, [])}
     randuri = []
+    tipuri_m15 = tipuri_m15_pe_trade(store, [int(x) for x in sel["id"]])
     voci = _voci()
     for r in sel.itertuples(index=False):
         sym, side = str(r.symbol), (1 if str(r.side).lower() == "long" else -1)
@@ -256,11 +280,18 @@ def tranzactii_azi(store, mod: str = "simulare", now_ms: int = None, preturi: di
             b0 = b1 = None
         n_st, st = _stiri(store, sym, e_ts, t1)
         why = str(r.why or "")
-        invat = why.startswith(INVATARE)
-        motiv = why[len(INVATARE):].strip() if invat else why
+        # [M23 P0.2] tipul vine din intenția M15 legată prin trade_id (simbol și sens verificate), nu din prefix:
+        # portofoliul M15 prefixa ORICE intenție cu „[învățare]”, deci un „avantaj” apărea ca exercițiu
+        t15 = tipuri_m15.get(int(r.id))
+        if t15 is not None and t15[1] == sym and t15[2] == side:
+            invat, tip_rand = t15[0] != "avantaj", t15[0]
+        else:
+            invat = why.startswith(INVATARE)
+            tip_rand = "învățare" if invat else "peste prag"
+        motiv = why[len(INVATARE):].strip() if why.startswith(INVATARE) else why
         pnl = _f(r.pnl, 2) if not is_open else (_f(side * float(r.size) * (px - intr), 2) if (px and intr and _ok(r.size)) else None)
         rr = {"id": int(r.id), "simbol": sym, "nume": sym.split("/")[0], "sens": "LONG" if side > 0 else "SHORT",
-              "invatare": invat, "tip": "învățare" if invat else "peste prag", "vechi": bool(not (
+              "invatare": invat, "tip": tip_rand, "vechi": bool(not (
                   e_ts >= t0 or is_open or (not pd.isna(r.exit_ts) and int(r.exit_ts) >= t0))),
               "intrare_ts": e_ts, "intrare": _f(intr, 8), "iesire_ts": None if is_open else int(r.exit_ts),
               "pret": _f(px, 8), "deschisa": is_open, "pnl": pnl,

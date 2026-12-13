@@ -59,6 +59,14 @@ def scor_economic(decided: pd.DataFrame, tickers: dict, spread_out: dict | None,
     if salveaza_rata:
         d["funding_scor_ora"] = rate               # M17: rata din fotografia scorului, pentru recuperarea lui mu la reevaluare
         d["ore_scor"] = ore
+    # [M23 P0.2] estimarea nerotunjită și descompunerea ei (mișcare / taxe+alunecare / spread / finanțare), pe sensul long;
+    # pe short: mișcarea și finanțarea își schimbă semnul, costurile rămân. Coloanele rotunjite de mai jos rămân pentru afișare.
+    d["m23_miscare_pb"] = mu
+    d["m23_taxe_pb"] = np.full(len(d), 2 * FEE_PB + 2 * SLIP_PB, dtype=float)
+    d["m23_spread_pb"] = (s_in + s_out) / 2 * 1e4
+    d["m23_finantare_long_pb"] = fund_long
+    d["m23_e_long"] = e_long
+    d["m23_e_short"] = e_short
     d["cost_pb"] = cost.round(2)
     d["e_long_pb"] = e_long.round(2)
     d["e_short_pb"] = e_short.round(2)
