@@ -209,5 +209,33 @@ ra = audit_m18.rotatii(c)
 ok(ra["perechi"] == 1 and ra["in_60s"] == 1 and abs(ra["cost_consumat_usd"] - 0.10) < 1e-9,
    f"rotația principalului: o pereche în același sens, cost 0,10 USD (inversarea și reintrarea după 7 h nu se numără): {ra['perechi']}, {ra['cost_consumat_usd']}")
 
+# 11) 13.12: actualizare peste o bază cu schema veche — stopul dintre bare nu mai lasă tranzacția deschisă (database is locked)
+import tempfile, os  # noqa: E402
+fp = os.path.join(tempfile.mkdtemp(), "vechi.db")
+c = sqlite3.connect(fp)
+c.executescript(p.SCHEMA.split("CREATE TABLE IF NOT EXISTS m18_blocari")[0])
+c.execute("ALTER TABLE m17_inchise RENAME TO m17_inchise_x")
+c.execute("CREATE TABLE m17_inchise AS SELECT id, politica, simbol, sens, cant, ts0, ts1, px0, px1, brut, comisioane, finantare, net, motiv, tip, "
+          "e_net_pb, risc, notional, bara_ts FROM m17_inchise_x")
+c.execute("INSERT INTO m17_cont VALUES ('m18', 10000, 10000, 0, 'v')")
+c.execute("INSERT INTO m17_poz VALUES ('m18', 'A', 1, 1.0, 100, 100, 99, 0, 0, 1, 100, 't', 0, 0, 0, 0.05)")
+c.commit()
+p._MIGRAT.clear()
+n = p.pas_tick(c, {"A": {"bid": 98.9, "ask": 98.92, "funding": 0}}, 3_600_000)
+c2 = sqlite3.connect(fp, timeout=1)
+try:
+    c2.execute("CREATE TABLE IF NOT EXISTS proba (x)"); c2.commit(); liber = True
+except sqlite3.OperationalError:
+    liber = False
+ok(n == 1 and liber and not c.in_transaction, "schema veche + stop între bare: schema adusă la zi, stopul închis, baza liberă pentru alți scriitori")
+# o eroare în mijlocul pasului face rollback (nu ține lacătul)
+c3 = sqlite3.connect(fp)
+c3.execute("DELETE FROM m17_poz")
+try:
+    p.pas(c3, acum_ms="x")      # argument greșit → eroare după ce s-a scris
+except Exception:  # noqa: BLE001
+    pass
+ok(not c3.in_transaction, "eroare în pas: rollback, nicio tranzacție lăsată deschisă")
+
 print("REZULTAT:", "TOATE OK" if OK else "EȘEC")
 sys.exit(0 if OK else 1)

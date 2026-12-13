@@ -272,7 +272,19 @@ def _seed(bara_ts: int, sym: str) -> int:
     return (int(bara_ts) // 1000 + zlib.crc32(sym.encode())) % (2**32)
 
 
-def pas(con, *, acum_ms: int, bara_ts: int, decided: pd.DataFrame, candles: pd.DataFrame, tickers: dict, markets: list, s: dict,
+def pas(con, **kw) -> dict:
+    """13.12 (M18): o eroare la mijlocul pasului nu mai lasă tranzacția de scriere deschisă (lacătul bazei ținut la nesfârșit)."""
+    try:
+        return _pas(con, **kw)
+    except BaseException:
+        try:
+            con.rollback()
+        except Exception:  # noqa: BLE001
+            pass
+        raise
+
+
+def _pas(con, *, acum_ms: int, bara_ts: int, decided: pd.DataFrame, candles: pd.DataFrame, tickers: dict, markets: list, s: dict,
         bar_ms: int = 3_600_000, model_pred: pd.DataFrame | None = None, in_sesiune=None) -> dict:
     """Un pas pe bara închisă, pentru toate politicile. Întoarce intrările / ieșirile pe politică."""
     from .portofoliu_m15 import dimensioneaza, risc_minim_viabil, risc_tinta
@@ -538,10 +550,30 @@ def pas(con, *, acum_ms: int, bara_ts: int, decided: pd.DataFrame, candles: pd.D
     return out
 
 
+_MIGRAT: set = set()
+
+
 def pas_tick(con, tickers: dict, acum_ms: int) -> int:
+    """13.12 (M18): schema la zi înainte de orice scriere (după o actualizare, tabelele / coloanele noi lipseau până la primul
+    pas pe bară: DELETE reușit, INSERT eșuat → tranzacție deschisă → „database is locked” pentru tot motorul) și rollback la
+    orice eroare."""
+    try:
+        if not _t(con, "m17_poz"):
+            return 0
+        if id(con) not in _MIGRAT:
+            migreaza(con)
+            _MIGRAT.add(id(con))
+        return _pas_tick(con, tickers, acum_ms)
+    except BaseException:
+        try:
+            con.rollback()
+        except Exception:  # noqa: BLE001
+            pass
+        raise
+
+
+def _pas_tick(con, tickers: dict, acum_ms: int) -> int:
     """Între bare: numai stopurile de siguranță (la mijlocul cotației de acum), ca în contul principal."""
-    if not _t(con, "m17_poz"):
-        return 0
     n = 0
     for pol, sym, sens, stop in con.execute("SELECT politica, simbol, sens, stop FROM m17_poz").fetchall():
         t = tickers.get(sym) or {}
