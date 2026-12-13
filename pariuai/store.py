@@ -128,11 +128,33 @@ class Store:
             self.conn.executemany(sql, rows)
             self.conn.commit()
 
+    # 13.12.2026: citirile pe conexiune separată NUMAI în firele paginii (cererile web și încălzitorul cache-ului). Bucla
+    # motorului și firele de fundal rămân pe conexiunea principală, ca înainte de 12.12: pe conexiunea separată, o citire
+    # mare (`daily`, `uf_relatii`) a ținut bucla ore întregi (stivele paznicului, 02:39 și 03:58).
+    PREFIXE_FIRE_CITIRE = ("AnyIO worker", "web-cache")
+
+    @classmethod
+    def _fir_de_citire(cls) -> bool:
+        return threading.current_thread().name.startswith(cls.PREFIXE_FIRE_CITIRE)
+
+    def _conexiune_fir(self):
+        c = getattr(self._tl, "c", None)
+        if c is None:
+            try:
+                c = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
+                c.execute("PRAGMA query_only = 1")
+            except sqlite3.Error:
+                return None
+            self._tl.c = c
+        return c
+
     def _citire(self):
         """Conexiunea de citire a firului curent (numai citire, WAL: vede tot ce s-a confirmat, fără să aștepte lacătul
         scrierilor). None = citirea trebuie să meargă pe conexiunea principală, sub lacăt (ca înainte):
         - firul curent ține lacătul (poate citi propriile scrieri neconfirmate);
         - nimeni nu ține lacătul, dar conexiunea principală are o tranzacție deschisă (scriere fără lacăt, neconfirmată)."""
+        if not self._fir_de_citire():
+            return None
         own = self._lock.owner
         if own == threading.get_ident():
             return None
@@ -140,28 +162,14 @@ class Store:
             return None
         if str(self.path) == ":memory:":
             return None
-        c = getattr(self._tl, "c", None)
-        if c is None:
-            try:
-                c = sqlite3.connect(Path(self.path).resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False, timeout=30)
-            except sqlite3.Error:
-                return None
-            self._tl.c = c
-        return c
+        return self._conexiune_fir()
 
     def conexiune_citire(self):
         """Conexiunea de citire a firului curent pentru rapoarte care doar citesc (fără lacăt); None = nu există
         (bază în memorie / firul ține deja lacătul): apelantul folosește conexiunea principală sub lacăt."""
-        if self._lock.owner == threading.get_ident() or str(self.path) == ":memory:":
+        if self._lock.owner == threading.get_ident() or str(self.path) == ":memory:" or not self._fir_de_citire():
             return None
-        c = getattr(self._tl, "c", None)
-        if c is None:
-            try:
-                c = sqlite3.connect(Path(self.path).resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False, timeout=30)
-            except sqlite3.Error:
-                return None
-            self._tl.c = c
-        return c
+        return self._conexiune_fir()
 
     def query(self, sql, params=()) -> list:
         c = self._citire()

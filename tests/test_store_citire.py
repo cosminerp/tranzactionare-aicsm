@@ -38,10 +38,15 @@ with s._lock:
         t0 = time.monotonic()
         rez["n"] = s.query("SELECT COUNT(*) FROM log")[0][0]
         rez["t"] = time.monotonic() - t0
-    th = threading.Thread(target=citeste)
+    th = threading.Thread(target=citeste, name="AnyIO worker thread (test)")
     th.start()
     th.join(5)
     ok(not th.is_alive() and rez.get("n") == 1 and rez["t"] < 1.0, f"alt fir nu mai așteaptă lacătul: {rez}")
+    # 13.12: firul buclei / firele de fundal NU folosesc conexiunea separată (așteaptă lacătul, ca înainte)
+    rez2 = {}
+    th2 = threading.Thread(target=lambda: rez2.update(c=s._citire(), c2=s.conexiune_citire()), name="Thread-1 (run)")
+    th2.start(); th2.join(5)
+    ok(rez2.get("c") is None and rez2.get("c2") is None, "firul motorului rămâne pe conexiunea principală")
     s.conn.commit()
 ok(s.query("SELECT COUNT(*) FROM log")[0][0] == 2, "după commit, toți văd 2")
 

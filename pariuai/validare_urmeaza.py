@@ -546,8 +546,8 @@ _FUNDAL = {"fir": None, "rez": None, "pornit_la": None, "terminat_la": None, "du
 
 def _conexiune_calcul(store):
     """Conexiune proprie, numai citire, pentru calculul lung (memorie cache mare, închisă la sfârșit)."""
-    from pathlib import Path
-    c = sqlite3.connect(Path(store.path).resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False, timeout=60)
+    c = sqlite3.connect(str(store.path), check_same_thread=False, timeout=60)
+    c.execute("PRAGMA query_only = 1")
     c.execute("PRAGMA cache_size = -131072")   # 128 MB, numai pe durata calculului
     c.execute("PRAGMA temp_store = MEMORY")
     return c
