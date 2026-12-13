@@ -93,7 +93,7 @@ def tranzactii(con, S: pd.DataFrame, jos: int) -> dict:
     T["notional"] = T["entry"] * T["size"]
     T["net"] = T["net_complet"].fillna(T["pnl"])
     T["net_pb"] = T["net"] / T["notional"].replace(0, np.nan) * 1e4
-    T["clasa"] = [registry.clasa(registry.birou(s)) for s in T["symbol"]]
+    T["clasa"] = [registry.clasa(registry.birou(s) or "Z") for s in T["symbol"]]   # fără birou (monedă stabilă): „special”
     T["sesiune"] = ["deschisă" if _us_deschis(int(t)) else "închisă" for t in T["entry_ts"]]
     g = lambda d: {"n": len(d), "net_complet_usd": round(float(d["net"].sum()), 2), "net_pb_mediu": round(float(d["net_pb"].mean()), 1)}
     cf = {}

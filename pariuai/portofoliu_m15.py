@@ -89,6 +89,14 @@ def risc_minim_viabil(pret, stop_frac, cost_rt, salt, fin, pas, cant_min, contra
     return q * pret * contract * (stop_frac + cost_rt + salt + fin)
 
 
+def e_bursa(sym: str) -> bool:
+    """Acțiune / indice tokenizat (cotația urmărește activul de bază numai în sesiunea bursei). Instrumentele fără birou
+    (monede stabile) nu sunt de bursă (13.12: `clasa(None)` arunca TypeError și oprea coordonatorul în afara sesiunii)."""
+    from .company import registry
+    b = registry.birou(sym)
+    return b is not None and registry.clasa(b) in ("actiuni", "indici")
+
+
 def risc_tinta(tip: str, e_net_pb: float, medie_scor: float, baza: float, baza_pozitiva: float, rmin: float) -> float:
     """[M17 §2B] Decizia unică a riscului țintă, folosită la intrări, completare și suplimentări: învățarea impusă = lotul minim
     viabil; explorarea = riscul de bază; avantajul = ponderare moderată după scor (0,5 + 0,5 · scor / media scorurilor alese),
@@ -204,7 +212,7 @@ class Coordonator:
             acum_ms = int(acum * 1000)
             h_ms = int(e.s.get("orizont_bare", 6)) * int(e.bar_ms)
             deschis = _us_deschis(acum_ms) and _us_deschis(acum_ms + h_ms - 60_000)
-            in_sesiune = (lambda x: deschis or registry.clasa(registry.birou(x)) not in ("actiuni", "indici"))
+            in_sesiune = (lambda x: deschis or not e_bursa(x))
         except Exception:  # noqa: BLE001 — fără calendar: regula nu blochează
             in_sesiune = None
         rows = []

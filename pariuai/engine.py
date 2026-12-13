@@ -1569,7 +1569,8 @@ class Engine:
             acum_ms = int(time.time() * 1000)
             h_ms = int(self.s.get("orizont_bare", 6)) * int(self.bar_ms)
             deschis = _us_deschis(acum_ms) and _us_deschis(acum_ms + h_ms - 60_000)
-            return lambda x: deschis or registry.clasa(registry.birou(x)) not in ("actiuni", "indici")
+            from .portofoliu_m15 import e_bursa
+            return lambda x: deschis or not e_bursa(x)
         except Exception:  # noqa: BLE001
             return None
 
@@ -1670,7 +1671,8 @@ class Engine:
             h_ms = int(self.s.get("orizont_bare", 6)) * self.bar_ms
             sesiune = _us_deschis(acum) and _us_deschis(acum + h_ms - 60_000)
             if not sesiune:
-                ok &= np.array([registry.clasa(registry.birou(x)) not in ("actiuni", "indici") for x in d["symbol"]], dtype=bool)
+                from .portofoliu_m15 import e_bursa   # 13.12: o monedă stabilă (fără birou) nu mai anulează regula
+                ok &= np.array([not e_bursa(x) for x in d["symbol"]], dtype=bool)
         except Exception:  # regula nu are voie să oprească intrarea de învățare
             pass
         d = d.assign(_sp=sp)
