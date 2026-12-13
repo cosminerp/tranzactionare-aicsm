@@ -47,6 +47,16 @@ def greu():
     return {"v": STARE["v"], "calcule": STARE["calcule"]}
 
 
+GREU2 = {"calcule": 0}
+
+
+@app.get("/api/greu2")
+def greu2():
+    GREU2["calcule"] += 1
+    time.sleep(0.8)
+    return {"calcule": GREU2["calcule"]}
+
+
 @app.get("/api/stare")
 def stare():
     return {"v": STARE["v"]}
@@ -106,6 +116,15 @@ try:
     r1, _, _ = get("/api/repornire")
     r2, _, h = get("/api/repornire")
     ok(r2["rep"] == r1["rep"] + 1 and h is None, "/api/repornire nu se păstrează")
+
+    # 13.12: cereri simultane ale aceleiași adrese noi → un singur calcul
+    rez3 = []
+    fire = [threading.Thread(target=lambda: rez3.append(get("/api/greu2")[0])) for _ in range(3)]
+    for f in fire:
+        f.start()
+    for f in fire:
+        f.join(20)
+    ok(len(rez3) == 3 and GREU2["calcule"] == 1, f"trei cereri simultane, un singur calcul ({GREU2['calcule']})")
 
     import json as _j
 

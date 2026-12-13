@@ -4,12 +4,16 @@ recalculează în fundal, pe rând, cât timp cineva le cere.
 - Prima cerere a unei adrese se calculează normal și se păstrează.
 - Cererile următoare primesc imediat ultima variantă (antetul `X-Cache-Varsta` = vârsta în secunde); dacă e mai
   veche decât termenul ei, firul de fundal o recalculează (o adresă odată, ca să nu încarce stația).
-- Termenul se adaptează: cel puțin `TTL_MIN` secunde și de 4 ori durata ultimului calcul.
+- Termenul se adaptează: cel puțin `TTL_MIN` secunde și de 10 ori durata ultimului calcul; între două recalculări firul
+  face o pauză cât durata ultimului calcul (stația rămâne liberă cel puțin jumătate din timp).
+- O adresă se calculează o singură dată deodată: cererile simultane ale aceleiași adrese așteaptă același calcul
+  (13.12: trei calcule paralele ale aceleiași pagini grele încetineau baza și bucla motorului).
 - După o comandă (POST) se uită starea (/api/stare), ca butoanele să arate imediat noua setare.
 - Adresele cu efecte sau proba pe loc (`/api/repornire`) nu se păstrează niciodată.
 Numai citire: nu schimbă ce calculează aplicația, doar când se calculează."""
 from __future__ import annotations
 
+import asyncio
 import threading
 import time
 import urllib.request
@@ -34,6 +38,7 @@ class Cache:
         self.port: int | None = None
         self._fir: threading.Thread | None = None
         self._stop = False
+        self.lacate: dict = {}
 
     # ---------------------------------------------------------------- memoria
     def ia(self, cheie: str):
@@ -54,7 +59,7 @@ class Cache:
             self.d.pop(cheie, None)
 
     def termen(self, e: dict) -> float:
-        return max(TTL_MIN, 4.0 * float(e.get("durata") or 0.0))
+        return max(TTL_MIN, 10.0 * float(e.get("durata") or 0.0))
 
     # ---------------------------------------------------------------- firul de fundal
     def porneste(self, port: int | None):
@@ -83,7 +88,9 @@ class Cache:
             if k is None:
                 time.sleep(1.0)
                 continue
+            t0 = time.monotonic()
             self._cere(k)
+            time.sleep(min(60.0, max(1.0, time.monotonic() - t0)))
 
     def _cere(self, cheie: str):
         if not self.port:
@@ -132,11 +139,27 @@ def instaleaza(app, port_implicit: int | None = 8765) -> Cache:
             C.porneste(request.url.port)
         cheie = _cheie(request)
         incalzire = request.headers.get(ANTET) == "1"
-        if not incalzire:
+
+        def din_memorie():
             e = C.ia(cheie)
             if e is not None and time.time() - e["la"] < MAX_VARSTA:
                 return Response(content=e["corp"], media_type=e["tip"],
                                 headers={"X-Cache-Varsta": f"{time.time() - e['la']:.0f}", "Cache-Control": "no-store"})
+            return None
+
+        if not incalzire:
+            r = din_memorie()
+            if r is not None:
+                return r
+        lk = C.lacate.setdefault(cheie, asyncio.Lock())
+        async with lk:                       # un singur calcul deodată pe adresă
+            if not incalzire:
+                r = din_memorie()            # calculat între timp de cererea din față
+                if r is not None:
+                    return r
+            return await _calculeaza(request, call_next, cheie)
+
+    async def _calculeaza(request, call_next, cheie):
         t0 = time.monotonic()
         resp = await call_next(request)
         corp = await _corp(resp)
