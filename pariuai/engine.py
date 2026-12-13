@@ -2134,7 +2134,8 @@ class Engine:
             self._superv_m21_la = acum
             try:
                 from . import registru_m21
-                sv = registru_m21.supraveghere(config.DATA_DIR / "m21" / "registru.db", int(acum * 1000))
+                sv = registru_m21.supraveghere(config.DATA_DIR / "m21" / "registru.db", int(acum * 1000),
+                                               pornit_la_ms=int(getattr(self, "_emitent_m21_la", acum) * 1000))
                 import json as _js
                 (config.DATA_DIR / "m21").mkdir(parents=True, exist_ok=True)
                 (config.DATA_DIR / "m21" / "supraveghere_m21.json").write_text(_js.dumps(sv, ensure_ascii=False), encoding="utf-8")

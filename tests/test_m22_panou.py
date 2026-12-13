@@ -31,6 +31,20 @@ else:
 h = (ROOT / "pariuai" / "static" / "m22.html").read_text(encoding="utf-8")
 check("pagina M22 separă istoricul, simularea prospectivă și exercițiile", all(x in h for x in ('data-src="istoric"', 'data-src="prospectiv"', 'data-src="exercitii"',
                                                                                               "/api/m22/episoade", "/api/m22/publicare", "/api/m22/sume_mici")))
+from pariuai import web  # noqa: E402
+
+
+class _Eng:
+    class store:
+        path = "nu.db"
+    s, state, last_bar_ts = {}, {}, None
+
+
+routes = {x.path: x for x in web.create_app(_Eng()).routes if hasattr(x, "path")}
+check("rutele paginii M22 servesc fișierele (nu 404)", routes["/m22"].endpoint().status_code == 200 and routes["/api/m22/istoric"].endpoint().status_code == 200
+      and Path(routes["/m22"].endpoint().path).name == "m22.html")
+check("panoul trimite la /m22, pagina citește /api/m22/istoric", 'href="/m22"' in (ROOT / "pariuai" / "static" / "index.html").read_text(encoding="utf-8")
+      and "/api/m22/istoric" in h)
 with tempfile.TemporaryDirectory() as d:
     con = sqlite3.connect(Path(d) / "e.db")
     con.executescript("""CREATE TABLE m15_stare (ts INTEGER PRIMARY KEY, motiv TEXT, deschise INTEGER, tinta INTEGER, deficit INTEGER, fezabile INTEGER,

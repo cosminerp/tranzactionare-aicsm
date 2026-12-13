@@ -67,7 +67,7 @@ async function incarca(src){
    '<p>Risc la stop mediu '+fmt(p.risc_la_stop_mediu_usd||0,3)+' USD · expunere nominală medie '+fmt(p.expunere_nominala_medie_usd||0)+' USD · marjă medie '+fmt(p.marja_medie_usd||0)+' USD (levier '+(p.levier||'—')+') · P&L închis '+money(p.pnl_total_usd||0)+' USD pe '+(p.inchise||0)+' poziții</p>'+
    '<table><thead><tr><th>Semnale limitate de</th><th>număr</th></tr></thead><tbody>'+Object.entries(c).map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</tbody></table>';
   rows=[];days=[];exc=[];el('pill').textContent='EXERCIȚII · LABORATOR';render();return}
- const r=await fetch(src==='istoric'?'/static/m22_istoric.json':'/api/m22/episoade').then(x=>x.json()).catch(()=>({rows:[],days:[],exc:[]}));
+ const r=await fetch(src==='istoric'?'/api/m22/istoric':'/api/m22/episoade').then(x=>x.json()).catch(()=>({rows:[],days:[],exc:[]}));
  rows=r.rows||[];days=r.days||[];exc=r.exc||[];selected=null;prior='';
  el('pill').textContent=src==='istoric'?'SIMULARE ISTORICĂ · M22':'SIMULARE PROSPECTIVĂ · M21/M22';
  el('sub').textContent=(r.eticheta||'')+' · '+rows.length+' intrări · capital virtual fix de 10.000 USD';

@@ -4,7 +4,7 @@ const root=path.join(__dirname,'..','pariuai','static')
 const src=fs.readFileSync(path.join(root,'m22.html'),'utf8').split('<script>')[1].split('</script>')[0]
 const data=JSON.parse(fs.readFileSync(path.join(root,'m22_istoric.json'),'utf8'))
 const els={};const element=id=>els[id]??={checked:false,value:id==='dur'?24:(id==='sort'?'win':''),clientWidth:360,style:{},textContent:'',innerHTML:'',querySelectorAll:()=>[],classList:{toggle(){}},scrollIntoView(){}}
-const fetch=async u=>({json:async()=>u.includes('m22_istoric')?data:(u.includes('episoade')?{rows:[],days:[],exc:[]}:(u.includes('sume_mici')?{profil_m15_efectiv_activ:true,pozitii_m15:{risc_la_stop_mediu_usd:1.2},limitari_pe_categorie:{lot:5}}:{zile:[]}))})
+const fetch=async u=>({json:async()=>u.includes('m22/istoric')?data:(u.includes('episoade')?{rows:[],days:[],exc:[]}:(u.includes('sume_mici')?{profil_m15_efectiv_activ:true,pozitii_m15:{risc_la_stop_mediu_usd:1.2},limitari_pe_categorie:{lot:5}}:{zile:[]}))})
 const ctx=vm.createContext({document:{getElementById:element,querySelectorAll:()=>[]},window:{addEventListener(){}},fetch,innerWidth:1200,assert,console,setTimeout})
 vm.runInContext(src,ctx)
 setTimeout(()=>{vm.runInContext(`

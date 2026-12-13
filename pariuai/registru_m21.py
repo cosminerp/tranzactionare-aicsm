@@ -217,7 +217,7 @@ def termene(con, de_la_ms: int = 0) -> list:
     return out
 
 
-def supraveghere(cale, acum_ms: int, intarziere_ms: int = 5 * 60_000) -> dict:
+def supraveghere(cale, acum_ms: int, intarziere_ms: int = 5 * 60_000, pornit_la_ms: int | None = None) -> dict:
     """Supraveghetorul INDEPENDENT al programului (rulat din alt fir decât emitentul): un fir viu poate lipsi de la toate orele
     importante. Alertă dacă termenul eligibil 00/06/12/18 nu are rând în jurnal la 5 minute după oră, sau dacă nicio oră nu a fost
     onorată în ultimele 75 de minute."""
@@ -232,21 +232,26 @@ def supraveghere(cale, acum_ms: int, intarziere_ms: int = 5 * 60_000) -> dict:
             o["alerte"].append("jurnalul de termene lipsește (versiune veche a emitentului)")
             return o
         J = termene(con, int(acum_ms) - 72 * H)
+        prim = con.execute("SELECT MIN(T) FROM termen21").fetchone()[0]
+        coh = [json.loads(p)["inghetat_la_ms"] for (p,) in con.execute("SELECT payload FROM cohorta21")]
     finally:
         con.close()
+    # termenele de dinaintea jurnalului (versiune veche) nu pot fi judecate aici: se văd în reconstrucție, nu ca alertă falsă
+    start = pornit_la_ms if pornit_la_ms is not None else (prim if prim is not None else (max(coh) if coh else acum_ms))
+    o["jurnal_de_la"] = prim
     on = [j for j in J if j.get("stare") == "onorat"]
     el = [j for j in on if j["T"] % (6 * H) == 0]
     o["ultimul_termen_onorat"] = on[-1]["T"] if on else None
     o["ultimul_termen_eligibil_onorat"] = el[-1]["T"] if el else None
     o["ratate_72h"] = [j["T"] for j in J if j.get("stare") == "ratat"]
-    if acum_ms > T6 + intarziere_ms and not any(j["T"] == T6 for j in J):
+    if T6 > start and acum_ms > T6 + intarziere_ms and not any(j["T"] == T6 for j in J):
         o["alerte"].append(f"termenul eligibil {T6} (00/06/12/18 UTC) nu apare în jurnal")
     elif any(j["T"] == T6 and j.get("stare") == "ratat" for j in J):
         o["alerte"].append(f"termenul eligibil {T6} a fost ratat: {next(j.get('motiv') for j in J if j['T'] == T6)}")
     if J and acum_ms - J[-1]["T"] > 75 * 60_000:
         o["alerte"].append("nicio oră onorată în ultimele 75 de minute: firul emitentului stă")
-    if not J:
-        o["alerte"].append("niciun termen în jurnal în ultimele 72 h")
+    if not J and acum_ms - start > 75 * 60_000:
+        o["alerte"].append("niciun termen în jurnal de la pornire (peste 75 de minute)")
     return o
 
 

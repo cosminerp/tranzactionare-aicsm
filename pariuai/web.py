@@ -1176,6 +1176,14 @@ def create_app(engine) -> FastAPI:
         from . import radar_lant
         return _safe(lambda: radar_lant.lant(engine.store.path, desk, ts, bool(intrari)))
 
+    @app.get("/m22")
+    def pagina_m22():  # [M22 §5.6] pagina duratei și pozițiilor (istoric / prospectiv / exerciții)
+        return FileResponse(STATIC / "m22.html", headers=FARA_CACHE)
+
+    @app.get("/api/m22/istoric")
+    def m22_istoric_api():  # [M22] reluarea istorică a pachetului (fișier static, exploratoriu)
+        return FileResponse(STATIC / "m22_istoric.json", headers=FARA_CACHE)
+
     @app.get("/static/{nume}")
     def static_file(nume: str):
         f = (STATIC / nume).resolve()

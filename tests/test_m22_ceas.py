@@ -152,5 +152,15 @@ with tempfile.TemporaryDirectory() as d:
     check("supraveghetor: termen onorat → fără alertă; următorul termen eligibil publicat", not sv["alerte"] and sv["urmatorul_termen_eligibil"] == T6 + 6 * H
           and sv["ultimul_termen_eligibil_onorat"] == T6)
 
+with tempfile.TemporaryDirectory() as d:
+    con = rg.deschide(Path(d) / "registru.db")
+    rg.cohorta(con, {"sha_model": "m", "sha_cod": "c", "configuratie": {}, "inghetat_la_ms": (20080 * 24 + 19) * H + 25 * 60_000})
+    con.close()
+    acum = (20080 * 24 + 19) * H + 45 * 60_000
+    sv = rg.supraveghere(Path(d) / "registru.db", acum, pornit_la_ms=acum - 20 * 60_000)
+    check("supraveghetor: fără alerte false pentru termene de dinaintea pornirii / jurnalului", not sv["alerte"], str(sv["alerte"]))
+    sv = rg.supraveghere(Path(d) / "registru.db", acum + 5 * H + 20 * 60_000, pornit_la_ms=acum - 20 * 60_000)
+    check("supraveghetor: după pornire, termenul 00 UTC lipsă dă alertă", any("nu apare" in a for a in sv["alerte"]), str(sv["alerte"]))
+
 print("REZULTAT:", "TOATE OK" if all(OK) else f"{OK.count(False)} EȘECURI")
 sys.exit(0 if all(OK) else 1)
