@@ -31,7 +31,7 @@ STRATEGII_EMISE = ("total_logit_economic", "C_beta_reziduu", "A_economic", "T_me
 # „impuls”: angajatul cu regula simplă (sensul mișcării din ultimele H ore) — singura sursă peste aleator în auditul din 13.12;
 # AI-ul trebuie să-l bată pe aceleași predicții emise la timp, ca să-și câștige dreptul de a decide singur.
 REANTRENARE_ZILE = 7                 # o cohortă-provocator nouă pe săptămână (luni 00 UTC), după emitere
-COHORTE_ACTIVE = 3                   # cele mai noi 3 cohorte emit; cele vechi rămân în registru, fără emiteri noi
+COHORTE_ACTIVE = 3                   # ultimele 3 cohorte, plus referința explicită dacă este mai veche
 
 
 class Ceas:
@@ -202,6 +202,16 @@ class Emitent:
             L.append(json.loads(pl))
         return sorted(L, key=lambda c: c["inghetat_la_ms"])
 
+    def _cohorte_urmarite(self, con) -> list:
+        """Păstrează referința declarată și ultimele cohorte. Validarea fluxului rămâne obligatorie la emitere."""
+        from . import portofoliu_m21 as pm
+        toate = self._cohorte(con)
+        urmarite = toate[-COHORTE_ACTIVE:]
+        ref = (pm.citeste_referinta(self.folder) or {}).get("cohorta")
+        if ref and not any(c["id"] == ref for c in urmarite):
+            urmarite = [c for c in toate[:-COHORTE_ACTIVE] if c["id"] == ref] + urmarite
+        return urmarite
+
     def flux_valid(self, c: dict) -> bool:
         """Cohorta poate emite numai cu fluxul de predicție cu care a fost înghețată (cod + variabile)."""
         return c.get("sha_flux", c.get("sha_cod")) == (sha_flux() if "sha_flux" in c else cm.sha_cod())
@@ -272,7 +282,7 @@ class Emitent:
         rez = {"T": T, "orizonturi": hs, "emise": 0, "lipsa": 0}
         if not hs:
             return rez
-        coh = self._cohorte(con)[-COHORTE_ACTIVE:]
+        coh = self._cohorte_urmarite(con)
         coh = [c for c in coh if c["inghetat_la_ms"] < T and self.flux_valid(c)]   # cohorta cu alt cod/variabile nu mai emite
         if not coh:
             return rez
@@ -339,7 +349,7 @@ class Emitent:
     def marcheaza_ratate(self, con, acum_ms: int, de_la_ms: int | None = None) -> int:
         """După o întrerupere: momentele eligibile trecute fără predicție devin „ratate” (nicio tranzacție inventată)."""
         n = 0
-        for c in self._cohorte(con)[-COHORTE_ACTIVE:]:
+        for c in self._cohorte_urmarite(con):
             if not self.flux_valid(c):
                 continue                                                  # cohortă retrasă (alt cod): nu emite, deci nu „ratează”
             t0 = (max(c["inghetat_la_ms"], de_la_ms or 0) // (6 * H) + 1) * 6 * H
@@ -372,7 +382,7 @@ class Emitent:
         """[M22] Fiecare cohortă activă are propriul cont virtual; referința e declarată explicit (pm.citeste_referinta)."""
         from . import portofoliu_m21 as pm
         out = {}
-        for c in self._cohorte(con)[-COHORTE_ACTIVE:]:
+        for c in self._cohorte_urmarite(con):
             if c["id"] not in self._conturi:
                 self._conturi[c["id"]] = pm.Cont(self.folder, c["id"])
             out[c["id"]] = self._conturi[c["id"]]
@@ -447,11 +457,40 @@ class Emitent:
             o["decontare"] = ct.deconteaza(fin, now=self.ceas)
             ct.evalueaza(con, now=self.ceas)
             out[cid] = o
+        # [M23 P0.5] concurenții retrași (ieșiți din cohortele urmărite) nu primesc intrări noi, dar pozițiile și sumele lor
+        # nedecontate se termină independent de eligibilitate: expirare la scadența proprie, decontarea orelor rămase
+        for cid, ct in self.conturi_in_lichidare(con).items():
+            o = {"lichidare": True}
+            o["expirate"] = ct.inchide_expirate(con, fin, now=self.ceas)
+            o["decontare"] = ct.deconteaza(fin, now=self.ceas)
+            ct.evalueaza(con, now=self.ceas)
+            out[cid] = o
+        return out
+
+    def conturi_in_lichidare(self, con) -> dict:
+        """Conturile cohortelor ne-urmărite care mai au poziții deschise sau segmente închise în ultimele 48 h (decontare)."""
+        from . import portofoliu_m21 as pm
+        urm = {c["id"] for c in self._cohorte_urmarite(con)}
+        out = {}
+        for c in self._cohorte(con):
+            cid = c["id"]
+            if cid in urm or not (Path(self.folder) / f"cont_{cid}.db").exists():
+                continue
+            ct = self._conturi.get(cid) or pm.Cont(self.folder, cid)
+            k = ct._con()
+            try:
+                deschise = any(pm.Cont.pozitii(k, v) for (v,) in k.execute("SELECT DISTINCT varianta FROM tranz21"))
+                recente = k.execute("SELECT COUNT(*) FROM segf21 WHERE pana_la >= ?", (int(self.ceas()) - 48 * H,)).fetchone()[0]
+            finally:
+                k.close()
+            if deschise or recente:
+                self._conturi[cid] = ct
+                out[cid] = ct
         return out
 
     def jurnal_termen(self, con, T, inceput, etape, r, stare, motiv=None):
         hs = [h for h in (6, 24) if T % (h * H) == 0]
-        coh = [c["id"] for c in self._cohorte(con)[-COHORTE_ACTIVE:] if c["inghetat_la_ms"] < T and self.flux_valid(c)]
+        coh = [c["id"] for c in self._cohorte_urmarite(con) if c["inghetat_la_ms"] < T and self.flux_valid(c)]
         rg.jurnal_termen(con, T, {"programat": T, "inceput": inceput, "final": self.ceas(), "etape_ms": etape, "decalaj_ceas_ms": self.ceas.decalaj_ms,
                                   "orizonturi": hs, "cohorte_eligibile": coh, "emise": r.get("emise", 0), "ratate": r.get("lipsa", 0) + r.get("ratate_marcate", 0),
                                   "stare": stare, "motiv": motiv})
@@ -625,8 +664,10 @@ class Emitent:
             con = rg.deschide(self.db)
             try:
                 self.instantanee(con)
-                if not self._cohorte(con) or not any(self.flux_valid(c) for c in self._cohorte(con)[-COHORTE_ACTIVE:]):
-                    self.antreneaza_in_fundal("pornire: nicio cohortă cu fluxul curent")
+                from . import portofoliu_m21 as pm
+                ref = (pm.citeste_referinta(self.folder) or {}).get("cohorta")
+                if not any(c["id"] == ref and self.flux_valid(c) for c in self._cohorte_urmarite(con)):
+                    self.antreneaza_in_fundal("pornire: lipsește o referință validă pentru fluxul curent")
                 n = self.marcheaza_ratate(con, self.ceas(), de_la_ms=self.ceas() - 72 * H)
                 if n:
                     self.log(f"M21: {n} predicții marcate ratate după întrerupere (fără rezultat, fără tranzacții)", "warn")

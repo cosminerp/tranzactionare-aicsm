@@ -895,6 +895,18 @@ class Engine:
         self._compute_betas(candles)
         if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding)
             self._finantare_bara(int(newest))
+        if self.s["mod"] == "simulare" and new_bar:  # [M23] întâi pozițiile orfane (compensare justificată), apoi reconcilierea
+            try:
+                def _pret_la(sym, ts_ms, _c=candles):
+                    x = _c[(_c["symbol"] == sym) & (_c["ts"] <= int(ts_ms) - 3_600_000)] if _c is not None and len(_c) else None
+                    if x is None or x.empty:
+                        r = self.store.query("SELECT c FROM candles WHERE symbol = ? AND ts <= ? ORDER BY ts DESC LIMIT 1",
+                                             (sym, int(ts_ms) - 3_600_000))
+                        return float(r[0][0]) if r and r[0][0] else None
+                    return float(x.sort_values("ts")["c"].iloc[-1])
+                self._m23_orfane = self.paper.compenseaza_orfane(_pret_la)
+            except Exception as ex:  # noqa: BLE001
+                self._m23_orfane = {"eroare": str(ex)[:200], "nereconciliate": ["eroare"]}
         if self.s["mod"] == "simulare" and new_bar:  # [CONT] registrul contabil = numerarul simulării (≤ 0,01 USD)
             self.paper.reconciliaza(int(newest))
         self._funded_bar = int(newest)

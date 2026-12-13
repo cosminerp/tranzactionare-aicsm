@@ -105,6 +105,63 @@ class PaperBroker:
             self.testeaza_controale()
         return rez
 
+    def orfane(self, varsta_min_ms: int = 600_000) -> list:
+        """[M23 P0.1/P0.6] Tranzacții de simulare deschise în tabel (exit_ts NULL) care nu mai sunt în pozițiile brokerului
+        (ex. UNI #214: ținută până la 09:00 UTC pe 13.12, apoi absentă din simulare.json, rândul rămas deschis)."""
+        if self.mode != "simulare":
+            return []
+        tin = {int(p.get("trade_id")) for p in self.positions.values() if p.get("trade_id") is not None}
+        lim = int(time.time() * 1000) - int(varsta_min_ms)
+        try:
+            rows = self.store.query("SELECT id, symbol, side, size, entry, entry_ts FROM trades WHERE mode = 'simulare' AND exit_ts IS NULL "
+                                    "AND entry_ts <= ?", (lim,))
+        except Exception:  # noqa: BLE001
+            return []
+        return [dict(zip(("id", "symbol", "side", "size", "entry", "entry_ts"), r)) for r in rows if int(r[0]) not in tin]
+
+    def compenseaza_orfane(self, pret_la) -> dict:
+        """[M23] Corecție prin înregistrări compensatoare justificate, niciodată prin ștergere: o tranzacție orfană se închide la
+        momentul în care a încetat să fie ținută (ultima mișcare din registru pe acel trade_id) la închiderea orară de atunci
+        (`pret_la(simbol, ts_ms)` → preț sau None), cu brutul și comisionul de ieșire în registru și numerarul ajustat egal
+        (registru = numerar). Fără preț: rămâne nereconciliată și blochează intrările economice noi (ieșirile nu se amână)."""
+        out = {"compensate": [], "nereconciliate": []}
+        for t in self.orfane():
+            tid = int(t["id"])
+            try:
+                r = self.store.query("SELECT MAX(ts) FROM jurnal_contabil WHERE trade_id = ?", (tid,))
+                ts_fin = int(r[0][0]) if r and r[0][0] else int(t["entry_ts"])
+            except Exception:  # noqa: BLE001
+                ts_fin = int(t["entry_ts"])
+            px = None
+            try:
+                px = pret_la(t["symbol"], ts_fin)
+            except Exception:  # noqa: BLE001
+                px = None
+            if px is None or not float(px) > 0:
+                out["nereconciliate"].append(tid)
+                continue
+            side = 1 if t["side"] == "long" else -1
+            pxd = D(str(float(px)))
+            gross = D(side) * D(str(t["size"])) * (pxd - D(str(t["entry"])))
+            fee = pxd * D(str(t["size"])) * FEE_RATE
+            pnl = gross - fee
+            nota = f"M23 compensare: poziție orfană (absentă din broker după {ts_fin}); închisă la închiderea orară de atunci"
+            n = self.store.execute("UPDATE trades SET exit_ts=?, exit=?, pnl=?, reason=? WHERE id=? AND exit_ts IS NULL",
+                                   (ts_fin, float(pxd), money(pnl), "orfană: compensare M23", tid)).rowcount
+            if not n:
+                continue
+            self.cash += pnl
+            self._persist()
+            self._jurnal("pnl_realizat", gross, t["symbol"], tid, nota)
+            self._jurnal("comision_iesire", -fee, t["symbol"], tid, nota)
+            out["compensate"].append({"id": tid, "simbol": t["symbol"], "ts": ts_fin, "pret": float(pxd), "net_usd": float(pnl)})
+        try:
+            if out["compensate"] or out["nereconciliate"]:
+                self.store.log(f"M23: orfane compensate {out['compensate']}, nereconciliate {out['nereconciliate']}", "warn")
+        except Exception:  # noqa: BLE001
+            pass
+        return out
+
     def testeaza_controale(self) -> dict:
         """[CONT] P0.4: stop pe poziție, stop zilnic și total, levier, buget de risc, poarta pentru bani reali, acoperirea,
         pe datele salvate. Doar citește: nu schimbă limite, poziții sau decizii. Nu ridică excepții."""

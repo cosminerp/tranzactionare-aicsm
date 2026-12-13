@@ -252,6 +252,62 @@ def supraveghere(cale, acum_ms: int, intarziere_ms: int = 5 * 60_000, pornit_la_
         o["alerte"].append("nicio oră onorată în ultimele 75 de minute: firul emitentului stă")
     if not J and acum_ms - start > 75 * 60_000:
         o["alerte"].append("niciun termen în jurnal de la pornire (peste 75 de minute)")
+    try:
+        o["indicator"] = indicator(cale, acum_ms, J)
+    except Exception as ex:  # noqa: BLE001 — indicatorul nu oprește supravegherea
+        o["indicator"] = {"stare": "neconfirmat", "motiv": f"indicator indisponibil: {str(ex)[:120]}"}
+    return o
+
+
+COTATIE_VECHE_MS = 10 * 60_000
+
+
+def indicator(cale, acum_ms: int, J: list | None = None) -> dict:
+    """[M23 P0.4] Indicatorul ușor publicat la pornire și la fiecare ciclu: ultima cotație, ultimul termen, versiunea fluxului,
+    referința. „învechit” = cotația > 10 min sau niciun termen în 75 min; „neconfirmat” = ultimul termen eligibil onorat fără
+    nicio predicție și fără nicio abținere explicită (zero termene ≠ zero ratări; un ciclu onorat fără prognoze nu e predicție).
+    Starea curentă e separată de instantaneul de cercetare (registrul nu se modifică)."""
+    acum_ms = int(acum_ms)
+    con = sqlite3.connect(f"file:{cale}?mode=ro", uri=True, timeout=10)
+    try:
+        if J is None:
+            J = termene(con, acum_ms - 72 * H)
+        uc = con.execute("SELECT MAX(ts) FROM inst21").fetchone()[0]
+        el = [j for j in J if j.get("stare") == "onorat" and j["T"] % (6 * H) == 0]
+        ult = el[-1] if el else None
+        acop = None
+        if ult is not None:
+            T = int(ult["T"])
+            n_pred = con.execute("SELECT COUNT(*), COUNT(DISTINCT simbol) FROM pred21 WHERE t = ?", (T,)).fetchone()
+            n_lips = con.execute("SELECT COUNT(*) FROM lipsa21 WHERE t = ?", (T,)).fetchone()[0]
+            acop = {"T": T, "predictii": int(n_pred[0]), "simboluri": int(n_pred[1]), "abtineri_sau_lipsa": int(n_lips),
+                    "cohorte_eligibile": len(ult.get("cohorte_eligibile") or [])}
+    finally:
+        con.close()
+    ref = None
+    try:
+        rp = Path(cale).parent / "referinta_m21.json"
+        if rp.exists():
+            ref = (json.loads(rp.read_text(encoding="utf-8")) or {}).get("cohorta")
+    except Exception:  # noqa: BLE001
+        ref = None
+    try:
+        from .emitent_m21 import sha_flux
+        versiune = sha_flux()
+    except Exception:  # noqa: BLE001
+        versiune = None
+    o = {"ultima_cotatie_ms": uc, "ultimul_termen": J[-1]["T"] if J else None, "versiune_flux": versiune, "referinta": ref,
+         "acoperire_ultimul_eligibil": acop}
+    if uc is None or acum_ms - int(uc) > COTATIE_VECHE_MS:
+        o["stare"], o["motiv"] = "învechit", "cotație lipsă sau mai veche de 10 minute"
+    elif not J or acum_ms - int(J[-1]["T"]) > 75 * 60_000:
+        o["stare"], o["motiv"] = "învechit", "niciun termen onorat în ultimele 75 de minute"
+    elif acop is not None and acop["cohorte_eligibile"] and acop["predictii"] + acop["abtineri_sau_lipsa"] == 0:
+        o["stare"], o["motiv"] = "neconfirmat", "ultimul termen eligibil onorat fără predicții și fără abțineri explicite"
+    elif not ref:
+        o["stare"], o["motiv"] = "neconfirmat", "fără referință declarată"
+    else:
+        o["stare"], o["motiv"] = "ok", "cotație proaspătă, termene onorate, fiecare cohortă eligibilă a prezis sau s-a abținut explicit"
     return o
 
 
