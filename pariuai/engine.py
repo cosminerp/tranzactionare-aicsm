@@ -1923,15 +1923,35 @@ class Engine:
         self.progress = {"etapa": "activ", "pct": 100}
 
     def run(self):
+        """[13.12, M18] Firul buclei nu mai are voie să moară: 13.12 11:58 o eroare „database is locked”, urmată de o a doua
+        excepție în tratarea ei (scrierea pe stderr), a oprit definitiv firul — fără bare, fără decizii, cu pagina în viață.
+        Orice excepție scăpată din buclă se înregistrează (cu stiva) și bucla repornește după 5 s, fără un nou bootstrap."""
         while not self._stop.is_set():
             try:
+                self._run_impl()
+                return
+            except BaseException as e:  # noqa: BLE001
+                try:
+                    self.store.log(f"Bucla motorului a căzut și repornește: {e!r} — {traceback.format_exc()[-1500:]}", "error")
+                except Exception:  # noqa: BLE001
+                    pass
+                if self._stop.wait(5):
+                    return
+
+    def _run_impl(self):
+        while not self._stop.is_set() and not getattr(self, "_bootstrap_ok", False):
+            try:
                 self.bootstrap()
+                self._bootstrap_ok = True
                 break
             except Exception as e:
                 self.progress = {"etapa": "aștept conexiunea la Kraken", "pct": 0}
                 self.say(f"Nu mă pot conecta la Kraken: {e}. Reîncerc în 30 s.", "error")
                 self._stop.wait(30)
-        last_news = 0; last_react = 0; last_long = time.time()
+        if getattr(self, "_bucla_pregatita", False):
+            self._bucla()
+            return
+        self._bucla_pregatita = True
         try:  # [CONT] A8: cronometrul buclei (stopuri neverificate, p50/p95 pe pași, CPU/RAM); doar măsoară
             from .contabilitate_performanta import instaleaza
             instaleaza(self)
@@ -1959,6 +1979,10 @@ class Engine:
         except Exception as e:
             self._paznic = None
             self.store.log(f"Paznicul buclei nu a pornit: {e}", "warn")
+        self._bucla()
+
+    def _bucla(self):
+        last_news = 0; last_react = 0; last_long = time.time()
         while not self._stop.is_set():
             if getattr(self, "_paznic", None) is not None:
                 self._paznic.bate()
@@ -2036,8 +2060,15 @@ class Engine:
                     threading.Thread(target=self.train, args=("(programat)" if retrain else "(AI-ul greșește, reînvăț)",),
                                      daemon=True).start()
             except Exception as e:
-                self.say(f"Eroare temporară: {e}", "warn")
-                traceback.print_exc()
+                try:   # [13.12] tratarea erorii nu are voie să arunce (stderr lipsă sub pythonw, baza ocupată la scriere)
+                    self.say(f"Eroare temporară: {e}", "warn")
+                    self.store.log("Stiva erorii temporare: " + traceback.format_exc()[-1500:], "warn")
+                except Exception:  # noqa: BLE001
+                    pass
+                try:
+                    traceback.print_exc()
+                except Exception:  # noqa: BLE001
+                    pass
                 time.sleep(5)
             fl = getattr(self, "_fir_lumanari", None)
             if fl is not None and fl.in_curs():
