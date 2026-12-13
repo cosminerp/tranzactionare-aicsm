@@ -285,6 +285,21 @@ class Supervisor:
                     time.sleep(900); restarts = []
                 self.log(f"Aplicația s-a oprit (cod {code}). O repornesc.")
                 self.start_child(False)
+            # 2b) [M24 §6] verificarea minimă M24 la 10 minute (numai citire). Codul 2 = dovezi în acumulare: fără repornire.
+            if time.time() - getattr(self, "_verif24_la", 0) > 600 and (DATA / "m24").is_dir():
+                self._verif24_la = time.time()
+                try:
+                    r = subprocess.run([sys.executable, str(ROOT / "pariuai" / "verifica_statie24.py"), str(DATA / "m24")], cwd=str(ROOT),
+                                       capture_output=True, text=True, timeout=120, encoding="utf-8", errors="replace")
+                    v = json.loads(r.stdout or "{}")
+                    v.update(cod=r.returncode, verificat_la=int(time.time()))
+                    if v.get("cod") != (self.state.get("m24_verificare") or {}).get("cod"):
+                        self.log(f"M24: verificarea stației {'observată' if r.returncode == 0 else 'în acumulare de dovezi'}"
+                                 + (f" ({'; '.join(v.get('probleme', [])[:2])})" if v.get("probleme") else ""))
+                    self.state["m24_verificare"] = v
+                    self._save()
+                except Exception as e:  # noqa: BLE001
+                    self.state["m24_verificare"] = {"cod": 2, "probleme": [f"verificarea nu a rulat: {e}"], "verificat_la": int(time.time())}
             # 3) cod nou: așteptăm să se termine scrierea fișierelor (două citiri identice la 15 s distanță)
             try:
                 h = code_hash()

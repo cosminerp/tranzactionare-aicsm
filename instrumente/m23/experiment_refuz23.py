@@ -82,24 +82,29 @@ def candidati(mark, q):
         brut = r.units * (m1 - r.m0)
         net.append((brut, cost, r.units * f, brut - cost - r.units * f))
     d[["brut", "cost", "finantare", "net"]] = pd.DataFrame(net, index=d.index)
-    d = d[np.isfinite(d["net"])].reset_index(drop=True)
+    # [M24] deciziile se îngheață pe TOȚI candidații eligibili la T; un rezultat lipsă se marchează după, nu elimină candidatul
+    d["rezultat_lipsa"] = ~np.isfinite(d["net"])
     return d, sel_sha
 
 
 FEATS = ["f_imp", "f_spread", "f_fund", "f_vol", "f_r24", "f_btc"]
 
 
-def model_b(d: pd.DataFrame, lam: float = 10.0) -> np.ndarray:
-    """Refuz walk-forward: regresie ridge pe netul în USD; la termenul T se folosesc numai intrările cu ieșirea ≤ T.
-    Prag 0 fixat dinainte. Fără etichete suficiente: nicio intrare refuzată (B = A)."""
+def model_b(d: pd.DataFrame, lam: float = 10.0, intoarce_incalzire: bool = False):
+    """Refuz walk-forward: regresie ridge pe netul în USD; la termenul T se folosesc numai intrările cu ieșirea ≤ T și cu
+    rezultat cunoscut (un rezultat necunoscut schimbă numai antrenările ulterioare, niciodată deciziile deja emise).
+    Prag 0 fixat dinainte. Fără etichete suficiente = ÎNCĂLZIRE (raportată separat, nu „acceptare” a modelului)."""
     refuz = np.zeros(len(d), bool)
+    incalzire = np.zeros(len(d), bool)
     X = d[FEATS].to_numpy(float)
     y = d["net"].to_numpy(float)
+    cunoscut = np.isfinite(y)
     iesire = (d["t"] + 6 * H).to_numpy()
     for t in d["t"].unique():
         idx = np.where(d["t"].to_numpy() == t)[0]
-        tr = iesire <= t
+        tr = (iesire <= t) & cunoscut
         if tr.sum() < MIN_ETICHETE:
+            incalzire[idx] = True
             continue
         mu, sd = X[tr].mean(0), X[tr].std(0) + 1e-9
         Z = (X[tr] - mu) / sd
@@ -107,7 +112,7 @@ def model_b(d: pd.DataFrame, lam: float = 10.0) -> np.ndarray:
         w = np.linalg.solve(Z1.T @ Z1 + lam * np.eye(Z1.shape[1]) * np.r_[0, np.ones(Z.shape[1])], Z1.T @ y[tr])
         p = np.c_[np.ones(len(idx)), (X[idx] - mu) / sd] @ w
         refuz[idx] = p < 0
-    return refuz
+    return (refuz, incalzire) if intoarce_incalzire else refuz
 
 
 def interval_zilnic(net: pd.Series, seed=23):
@@ -121,8 +126,12 @@ def interval_zilnic(net: pd.Series, seed=23):
 
 def ruleaza(dosar: Path) -> dict:
     mark, q = citeste(dosar)
-    d, sha = candidati(mark, q)
-    rb = model_b(d)
+    d_tot, sha = candidati(mark, q)
+    rb_tot, inc_tot = model_b(d_tot, intoarce_incalzire=True)
+    # evaluarea: numai rezultatele cunoscute; deciziile au fost luate înainte, pe toți candidații
+    ok = ~d_tot["rezultat_lipsa"].to_numpy()
+    d = d_tot[ok].reset_index(drop=True)
+    rb, inc = rb_tot[ok], inc_tot[ok]
     A = d.set_index("t")["net"]
     B = d.assign(net=np.where(rb, 0.0, d["net"])).set_index("t")["net"]
     zi = d["t"].dt.floor("D")
@@ -155,6 +164,22 @@ def ruleaza(dosar: Path) -> dict:
         "numerar": 0.0,
         "martor_expunere_egala_sens_aleator": {"net_mediu_usd": round(float(W.mean()), 2)},
     }
+    # [M24] încălzirea separată în raport, în antrenare și în numărătoarea de validare
+    tr_ = ~inc
+    rez["B_incalzire"] = {"executate": int((inc & ~rb).sum()), "net_usd": round(float(d.loc[inc, "net"].sum()), 2),
+                          "nota": "înainte de primele etichete: nicio decizie a modelului (nu e merit și nu e vină a selecției)"}
+    rez["B_dupa_antrenare"] = {"executate": int((tr_ & ~rb).sum()), "refuzate": int((tr_ & rb).sum()),
+                               "net_usd": round(float(d.loc[tr_ & ~rb, "net"].sum()), 2),
+                               "net_refuzate_daca_executate": round(float(d.loc[tr_ & rb, "net"].sum()), 2)}
+    x = d[tr_].assign(b=~rb[tr_], zi=d.loc[tr_, "t"].dt.floor("D"))
+    g = x.groupby(["zi", "sens"])["b"]
+    x["p"] = g.transform("sum") / g.transform("size")
+    martor = float((x["p"] * x["net"]).sum())
+    dif_z = (x["b"] * x["net"] - x["p"] * x["net"]).groupby(x["zi"]).sum()
+    rez["martor_exact_k_pe_n_dupa_antrenare"] = {"net_usd": round(martor, 2), "B_minus_martor": round(float(d.loc[tr_ & ~rb, "net"].sum()) - martor, 2),
+                                                "zile_cu_alegere": int(x.loc[(x.p > 0) & (x.p < 1), "zi"].nunique()),
+                                                "interval_zilnic_95": interval_zilnic(dif_z.set_axis(pd.to_datetime(dif_z.index)))}
+    rez["rezultate_lipsa_marcate"] = int((~ok).sum())
     ci = rez["B_refuz_calibrat"]["interval_zilnic_95"]
     dov = rez["C_refuz_aleator_acelasi_numar"]["percentila_B"] >= 97.5 and ci[0] > 0
     rez["verdict"] = "dovedit" if dov else "nedovedit"
