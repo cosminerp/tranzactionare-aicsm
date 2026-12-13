@@ -27,7 +27,9 @@ H = rg.H
 CONTRACTE = ck.CONTRACTE
 URL_TICKERS = "https://futures.kraken.com/derivatives/api/v3/tickers"
 # strategiile emise prospectiv (B, acoperită, are două picioare și rămâne în cercetare); coșul concurează cu C
-STRATEGII_EMISE = ("total_logit_economic", "C_beta_reziduu", "A_economic", "T_mereu", "C_mereu", "cos_total_logit")
+STRATEGII_EMISE = ("total_logit_economic", "C_beta_reziduu", "A_economic", "T_mereu", "C_mereu", "cos_total_logit", "impuls")
+# „impuls”: angajatul cu regula simplă (sensul mișcării din ultimele H ore) — singura sursă peste aleator în auditul din 13.12;
+# AI-ul trebuie să-l bată pe aceleași predicții emise la timp, ca să-și câștige dreptul de a decide singur.
 REANTRENARE_ZILE = 7                 # o cohortă-provocator nouă pe săptămână (luni 00 UTC), după emitere
 COHORTE_ACTIVE = 3                   # cele mai noi 3 cohorte emit; cele vechi rămân în registru, fără emiteri noi
 
@@ -301,6 +303,8 @@ class Emitent:
                     Y = Y.merge(zz, on="sym", how="left")
                     sens, det = cm.decide(mod["orizonturi"][str(h)], Y, detalii=True)
                     sens["cos_total_logit"] = np.full(len(Y), float(np.mean(sens["total_logit_economic"])))
+                    sens["impuls"] = np.sign(np.nan_to_num(Y[f"trend{h}"].to_numpy(float))).astype(int)
+                    det["impuls"] = {"p": None, "v_long": [None] * len(Y), "v_short": [None] * len(Y), "cost": [cm.COST_PB] * len(Y)}
                     det["cos_total_logit"] = {"p": None, "v_long": [None] * len(Y), "v_short": [None] * len(Y), "cost": [cm.COST_PB] * len(Y)}
                 surse = {"mark_ultima_inchidere_ms": ultim, "decalaj_ceas_ms": self.ceas.decalaj_ms}
                 for s in c["configuratie"].get("strategii", STRATEGII_EMISE):
@@ -425,7 +429,7 @@ class Emitent:
                         self.stare["eroare_publicare"] = str(ex)[:200]
         finally:
             con.close()
-        if T % (6 * H) == 0 or not (self.folder / "stare_m21.json").exists():
+        if True:                                                          # starea panoului: la fiecare oră (nu doar la 6 h)
             try:
                 self.scrie_stare(cont)
             except Exception as ex:  # noqa: BLE001

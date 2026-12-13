@@ -41,7 +41,7 @@ ok(pm.dimensioneaza(0.10, 100.0, 0.02, 0.0018) is None, "sub 10 USD noțional du
 
 # 2) un motor fals, izolat: brokerul fictiv real, cotații bilaterale, decizii pe N piețe
 class Motor:
-    def __init__(self, nume, n_piete, e_net=5.0, capital=10_000.0):
+    def __init__(self, nume, n_piete, e_net=40.0, capital=10_000.0):
         self.store = Store(os.path.join(TMP, f"{nume}.db"))
         self.paper = PaperBroker(self.store, capital)
         self.paper.file = Path(TMP) / f"{nume}.json"
@@ -53,7 +53,7 @@ class Motor:
         self.tickers, self.say = {}, (lambda *a, **k: None)
         self.piete(n_piete, e_net)
 
-    def piete(self, k, e_net=5.0, bilaterale=True):
+    def piete(self, k, e_net=40.0, bilaterale=True):
         acum = time.time()
         syms = [f"S{i:03d}/USD:USD" for i in range(k)]
         self.tickers = {s: ({"bid": 99.99, "ask": 100.01, "mid": 100.0, "ts": acum, "funding": 0.0, "vol24": 5e6} if bilaterale else
@@ -62,7 +62,8 @@ class Motor:
         self.decided = pd.DataFrame({"symbol": syms, "ts": 1_797_000_000_000, "semnal": 0.1, "vol24": 0.01, "atr_pct": 0.01,
                                      "e_long_pb": [e_net - i * 0.01 for i in range(k)], "e_short_pb": -50.0})
         ts = np.arange(400) * 3_600_000
-        self.candles = pd.concat([pd.DataFrame({"symbol": s, "ts": ts, "c": 100 * np.exp(np.cumsum(rng.normal(0, 0.01, 400)))}) for s in syms]) \
+        # [M22+] ușor crescătoare: impulsul pe 6 h confirmă sensul LONG al estimărilor (regula CRO „AI contra impulsului”)
+        self.candles = pd.concat([pd.DataFrame({"symbol": s, "ts": ts, "c": 100 * np.exp(np.cumsum(0.002 + rng.normal(0, 0.001, 400)))}) for s in syms]) \
             if k else pd.DataFrame(columns=["symbol", "ts", "c"])
 
     def _hedge_book(self):

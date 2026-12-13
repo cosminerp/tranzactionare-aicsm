@@ -131,7 +131,9 @@ class Store:
     # 13.12.2026: citirile pe conexiune separată NUMAI în firele paginii (cererile web și încălzitorul cache-ului). Bucla
     # motorului și firele de fundal rămân pe conexiunea principală, ca înainte de 12.12: pe conexiunea separată, o citire
     # mare (`daily`, `uf_relatii`) a ținut bucla ore întregi (stivele paznicului, 02:39 și 03:58).
-    PREFIXE_FIRE_CITIRE = ("AnyIO worker", "web-cache")
+    # 13.12 seara: și firul reacțiilor la știri (citește 400 de zile de lumânări, ~2 mil. rânduri): sub lacăt ținea baza până la
+    # 279 s (paznicul, 21:28) și bucla rata stopurile. Firul doar citește lumânările; scrierile lui merg tot pe lacăt.
+    PREFIXE_FIRE_CITIRE = ("AnyIO worker", "web-cache", "pariuai-reactii")
 
     @classmethod
     def _fir_de_citire(cls) -> bool:

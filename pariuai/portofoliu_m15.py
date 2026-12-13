@@ -31,7 +31,7 @@ import time
 import numpy as np
 import pandas as pd
 
-VERSIUNE = "m19-portofoliu-1"
+VERSIUNE = "m22-portofoliu-cro-1"
 EPS_SENS_PB = 0.5        # M19: |E_long − E_short| sub 0,5 pb (după rotunjirea la 0,1 pb) = NEUTRU, nu LONG implicit
 PLAFON_PONDERE = 2.0           # M17: o poziție cu avantaj primește cel mult de 2 ori riscul de bază (fără concentrare pe o prognoză)
 MINIM, TINTA, PLAFON = 10, 100, 100
@@ -45,6 +45,10 @@ FEE, SLIP = 0.0005, 0.0003
 REZERVA_SALT = 0.002           # 0,2% din noțional: rezerva pentru execuția stopului după un salt
 LICHIDITATE_FRACTIE = 0.001    # noționalul ≤ 0,1% din volumul pe 24 h
 ETICHETA = "[învățare] [portofoliu]"
+# [M22+ 13.12] regulile CRO-ului companiei, din auditul zilei (costul mediu 29–37 pb/tranzacție, ansamblul sub aleator la 6 h,
+# „Impuls 6 h” singurul peste aleator, 290 LONG −295 USD într-o piață în scădere). Nu schimbă limitele proprietarului.
+SPREAD_EXERCITIU = 0.0015      # exercițiile de învățare (peste minimul de 10) numai pe piețe cu spread ≤ 0,15%
+REGIM_PRAG = 0.01              # BTC ±1% pe 72 h (și același semn pe 24 h) = regim de piață; altfel neutru
 NORMALIZARE = {"XBT": "BTC", "XDG": "DOGE"}
 
 SCHEMA = """
@@ -145,6 +149,28 @@ def risc_tinta(tip: str, e_net_pb: float, medie_scor: float, baza: float, baza_p
         pond = min(PLAFON_PONDERE, 0.5 + 0.5 * float(e_net_pb) / medie_scor)
         return max(rmin, baza_pozitiva * pond)
     return baza
+
+
+def impuls_si_regim(candles: pd.DataFrame, btc: str | None, h: int = 6) -> tuple:
+    """Impulsul pe h bare al fiecărei piețe (numai prețuri până la decizie) și regimul pieței din BTC: −1 în scădere (72 h și 24 h
+    sub −1% / negativ), +1 în creștere, 0 altfel."""
+    if candles is None or candles.empty:
+        return {}, 0
+    piv = candles.pivot_table(index="ts", columns="symbol", values="c").sort_index()
+    imp = {}
+    if len(piv) > h:
+        x = piv.iloc[-1] / piv.iloc[-1 - h] - 1.0
+        imp = {k: float(v) for k, v in x.items() if np.isfinite(v)}
+    regim = 0
+    if btc and btc in piv and len(piv) > 72:
+        b = piv[btc].dropna()
+        if len(b) > 72:
+            r72, r24 = float(b.iloc[-1] / b.iloc[-73] - 1), float(b.iloc[-1] / b.iloc[-25] - 1)
+            if r72 <= -REGIM_PRAG and r24 < 0:
+                regim = -1
+            elif r72 >= REGIM_PRAG and r24 > 0:
+                regim = 1
+    return imp, regim
 
 
 class Coordonator:
@@ -352,6 +378,12 @@ class Coordonator:
             baza_pozitiva = min(baza, ramas / max(1, len(top)))
             alese = []
             dir_grup = expunere_pe_grup(b.positions)
+            try:
+                imp, regim = impuls_si_regim(candles, e._btc() if hasattr(e, "_btc") else None, int(s.get("orizont_bare", 6)))
+            except Exception:  # noqa: BLE001 — fără date: regulile nu blochează
+                imp, regim = {}, 0
+            self.regim = regim
+            net_dir = sum(int(np.sign(p.get("side", 0) or 0)) * float(p.get("risk_usd") or 0.0) for p in b.positions.values())
             for r in c.itertuples(index=False):
                 if len(alese) >= de_umplut:
                     break
@@ -362,6 +394,22 @@ class Coordonator:
                 tip = "avantaj" if r.e_net_pb > 0 else ("învățare impusă" if principale + len(alese) < MINIM else "explorare")
                 sd = stop_distance(r.atr_pct, r.volatilitate, int(s.get("orizont_bare", 6)), s.get("stop_mult", 1.0))
                 cost_rt = 2 * (FEE + SLIP) + r.spread
+                # CRO 1 — costul: un „avantaj” trebuie să acopere încă o dată costul dus-întors (brut ≥ 2 × cost); altfel e exercițiu
+                if tip == "avantaj" and float(r.e_net_pb) < cost_rt * 1e4:
+                    refuz["CRO: avantaj sub 2× cost → exercițiu"] = refuz.get("CRO: avantaj sub 2× cost → exercițiu", 0) + 1
+                    tip = "învățare impusă" if principale + len(alese) < MINIM else "explorare"
+                # CRO 2 — regula simplă câștigătoare: AI-ul poate merge contra impulsului 6 h numai după ce dovedește că îl bate
+                if tip == "avantaj" and imp.get(r.symbol) is not None and np.sign(imp[r.symbol]) != r.side and imp[r.symbol] != 0:
+                    refuz["CRO: AI contra impulsului 6 h (nedovedit) → exercițiu"] = refuz.get("CRO: AI contra impulsului 6 h (nedovedit) → exercițiu", 0) + 1
+                    tip = "învățare impusă" if principale + len(alese) < MINIM else "explorare"
+                # CRO 3 — exercițiile peste minim numai pe piețe ieftine (spread ≤ 0,15%): învățarea nu mai plătește spreaduri de 1%
+                if tip == "explorare" and r.spread > SPREAD_EXERCITIU:
+                    refuz["CRO: exercițiu pe piață scumpă (spread > 0,15%)"] = refuz.get("CRO: exercițiu pe piață scumpă (spread > 0,15%)", 0) + 1
+                    continue
+                # CRO 4 — regimul pieței: în scădere (BTC 72 h și 24 h) nu crește expunerea netă LONG peste zero; simetric în creștere
+                if regim and r.side != regim and (net_dir * regim) <= 0 and tip != "învățare impusă":
+                    refuz["CRO: contra regimului pieței (BTC 72 h)"] = refuz.get("CRO: contra regimului pieței (BTC 72 h)", 0) + 1
+                    continue
                 fin = max(0.0, r.side * r.funding) * int(s.get("orizont_bare", 6))   # finanțarea plătită pe orizont, dacă e adversă
                 m = next((x for x in (e.markets or []) if x.get("symbol") == r.symbol), {})
                 pas = float(m.get("pas_cantitate") or 0.0001)
@@ -411,6 +459,7 @@ class Coordonator:
                     continue
                 alese.append(r.symbol)
                 dir_grup[grup_risc(r.symbol)] = dir_grup.get(grup_risc(r.symbol), 0.0) + r.side * float(dz["risc"])
+                net_dir += r.side * float(dz["risc"])
                 try:
                     with e.store._lock:
                         e.store.conn.execute("UPDATE m19_decizii SET ales = 1, sens = ?, motiv = ? WHERE bara_ts = ? AND simbol = ? AND ts = ?",
