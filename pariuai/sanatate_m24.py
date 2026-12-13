@@ -46,6 +46,33 @@ def verifica(dosar, acum_ms: int | None = None) -> dict:
     return r
 
 
+_CPU_PREV = None
+
+
+def _memorie_mb():
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class PMC(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD), ("PeakWorkingSetSize", ctypes.c_size_t),
+                        ("WorkingSetSize", ctypes.c_size_t), ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+                        ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+                        ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t)]
+        c = PMC()
+        c.cb = ctypes.sizeof(PMC)
+        h = ctypes.windll.kernel32.GetCurrentProcess()
+        if ctypes.windll.psapi.GetProcessMemoryInfo(h, ctypes.byref(c), c.cb):
+            return round(c.WorkingSetSize / 1e6, 1)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        import resource
+        return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e3, 1)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def sanatate(engine=None, dosar=None, durata_ciclu_s: float | None = None) -> dict:
     o = {"ts": int(time.time() * 1000)}
     try:
@@ -53,9 +80,14 @@ def sanatate(engine=None, dosar=None, durata_ciclu_s: float | None = None) -> di
         p = psutil.Process(os.getpid())
         o["cpu_pct"] = p.cpu_percent(interval=None)
         o["memorie_mb"] = round(p.memory_info().rss / 1e6, 1)
-    except Exception:  # noqa: BLE001
-        o["cpu_pct"] = o["memorie_mb"] = None
-        o["nota_proces"] = "psutil indisponibil"
+    except Exception:  # noqa: BLE001 — fără psutil: CPU din timpul de proces, memoria din API-ul Windows (psapi)
+        global _CPU_PREV
+        acum, cpu = time.monotonic(), time.process_time()
+        prev = _CPU_PREV
+        _CPU_PREV = (acum, cpu)
+        o["cpu_pct"] = round(100.0 * (cpu - prev[1]) / max(1e-6, acum - prev[0]) / max(1, os.cpu_count() or 1), 1) if prev else None
+        o["memorie_mb"] = _memorie_mb()
+        o["nota_proces"] = "fără psutil: CPU = timp de proces / timp real între cicluri (toate firele, raportat la numărul de nuclee)"
     o["durata_ciclu_m24_s"] = durata_ciclu_s
     try:
         lungi = list(getattr(engine.store._lock, "lungi", []) or [])[-5:] if engine is not None else []

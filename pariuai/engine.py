@@ -2148,8 +2148,9 @@ class Engine:
                         if rez24.get("stare") not in ("astept_ora", "astept_fotografie"):
                             if control_m24.actualizeaza(self.store.path, d24):
                                 # o dată pe termen: rapoartele mai costisitoare (conturi zilnice, componente, reintrări)
-                                from . import conturi_m24
+                                from . import conturi_m24, agenti_m24
                                 conturi_m24.scrie(self.store.path, d24)
+                                agenti_m24.scrie(self.store.path, d24, invata_m24.raport(d24))
                     except Exception as exc:
                         self.store.log(f"M24, cercetare amânată: {exc}", "warn")
                     # [M24] restul pașilor rulează independent: o eroare într-unul nu oprește ceilalți
@@ -2163,7 +2164,10 @@ class Engine:
                     try:
                         from . import invata_m24, agenti_m24, progres_m24, sanatate_m24
                         rap = invata_m24.raport(d24)
-                        ag = agenti_m24.scrie(self.store.path, d24, rap)
+                        try:   # registrul agenților se recalculează o dată pe termen (mai sus); aici doar se citește
+                            ag = json.loads((d24 / "agenti.json").read_text(encoding="utf-8"))
+                        except Exception:  # noqa: BLE001
+                            ag = agenti_m24.scrie(self.store.path, d24, rap)
                         stare["progres"] = progres_m24.curba(rap)
                         stare["verificare"] = sanatate_m24.verifica(d24)
                         stare["sanatate"] = sanatate_m24.sanatate(self, d24, round(time.time() - t0, 2))

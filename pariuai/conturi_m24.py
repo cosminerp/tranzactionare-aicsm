@@ -210,7 +210,9 @@ def componente_episoade(c, start: int, end: int, orizont_h: int = 6) -> dict:
             "nota": "Ordinea intervențiilor e înghețată în cod. Piață = mediana universului pe fereastra planificată; selecție = activul față "
                     "de piață; moment = intrarea efectivă față de închiderea barei de decizie; durată = ieșirea efectivă față de orizontul "
                     "planificat; execuție = prețurile de execuție față de mijloc; alocarea arată partea din rezultat datorată mărimii față "
-                    "de mediana zilei (reîmpărțire, nu termen aditiv). Prețurile de referință sunt închideri orare (aproximare declarată)."}
+                    "de mediana zilei (reîmpărțire, nu termen aditiv). Prețurile de referință sunt închideri orare (aproximare declarată). "
+                    "Interacțiunile dintre componentele de preț sunt exact 0 (diferențe de preț aditive); interacțiunea reală e cea a alocării "
+                    "(multiplicativă), raportată separat."}
 
 
 def scrie(db, dosar, acum_ms: int | None = None) -> dict:

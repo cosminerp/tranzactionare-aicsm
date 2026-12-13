@@ -107,6 +107,23 @@ class TestRoluri(unittest.TestCase):
         self.assertTrue(r["voce:trend"]["motiv_fara_usd"])
 
 
+class TestGeneratii(unittest.TestCase):
+    def test_bani_candidat_si_abtinere(self):
+        from pariuai.company import generatia
+        con = sqlite3.connect(":memory:")
+        con.executescript(generatia.SCHEMA)
+        con.execute(experiment_scenarii.SCHEMA_SCENARII)
+        con.execute("INSERT INTO gen_candidati (cand_id, familie, parinte, generatie, versiune_model, semnatura, stare, creat_la) "
+                    "VALUES ('G9','directie','R1',9,'gen-9','s','activ_umbra',0)")
+        for k, (sens, act, net_l, net_s) in enumerate(((1, "intra", 40.0, -60.0), (-1, "intra", 10.0, -30.0), (1, "abtinere", 99.0, 0.0))):
+            t = T0 + k * H
+            con.execute("INSERT INTO gen_emisii (cand_id, cheie, symbol, h, ts_bara, sens, actiune) VALUES ('G9', ?, 'A', 6, ?, ?, ?)", (str(k), t, sens, act))
+            con.execute("INSERT INTO lab_scenarii VALUES (?,?,?,?,?,?,?,?,?)", (t + 2 * H, "A", 6, 0, 0, 0, 0, net_l, net_s))
+        r = {x["agent"]: x for x in agenti_m24.construieste(con, None, None)["agenti"]}["G9"]
+        self.assertEqual(r["cazuri_comparabile"], 2)                    # abținerea nu intră în bani
+        self.assertAlmostEqual(r["delta_usd_vs_numerar"], (40.0 - 30.0) * 500 / 1e4)
+
+
 class FakeReg:
     def __init__(self, sold):
         self.s = sold

@@ -23,6 +23,29 @@ def _are(c, t):
     return c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone() is not None
 
 
+def _bani_generatie(c, cid: str) -> dict:
+    """Banii standardizați ai unui candidat de generație: fiecare emisie cu sens (±1) la orizontul de 6 h, pe scenariul de intrare
+    la ts_bara + 2 h (decizia la închiderea barei, intrarea amânată o oră), 500 USD; numerarul = 0. Abținerile nu se adună."""
+    H = 3_600_000
+    pa = {a: n for a, n in c.execute("SELECT COALESCE(actiune, '—'), COUNT(*) FROM gen_emisii WHERE cand_id = ? AND h = 6 GROUP BY actiune", (cid,))}
+    rows = c.execute("SELECT e.ts_bara, CASE WHEN e.sens = 1 THEN s.net_long_pb ELSE s.net_short_pb END FROM gen_emisii e JOIN lab_scenarii s "
+                     "ON s.symbol = e.symbol AND s.h = 6 AND s.ts = e.ts_bara + ? WHERE e.cand_id = ? AND e.h = 6 AND e.sens IN (1, -1) "
+                     "AND COALESCE(e.actiune, '') NOT IN ('abtinere', 'abținere', 'refuz', 'cash', 'nimic')", (2 * H, cid)).fetchall()
+    v = [(t, x) for t, x in rows if x is not None]
+    if not v:
+        return {"pe_actiune": pa, "intrari": 0, "usd": None}
+    zile = {}
+    for t, x in v:
+        zile[t // (24 * H)] = zile.get(t // (24 * H), 0.0) + x * 500 / 1e4
+    iv = None
+    try:
+        from .control_m24 import interval_zile
+        iv = interval_zile({str(k): z for k, z in zile.items()})
+    except Exception:  # noqa: BLE001
+        iv = None
+    return {"pe_actiune": pa, "intrari": len(v), "usd": round(sum(x for _, x in v) * 500 / 1e4, 4), "interval_95": iv}
+
+
 def construieste(c, control: dict | None, m24: dict | None, acum_ms: int | None = None) -> dict:
     """c: conexiune numai-citire la baza motorului; control: control.json (roluri cu USD cu/fără); m24: raportul invata_m24."""
     acum_ms = int(acum_ms or time.time() * 1000)
@@ -52,7 +75,7 @@ def construieste(c, control: dict | None, m24: dict | None, acum_ms: int | None 
                    "versiune": (ver.get(a) or mod.get(a) or (None,))[0], "parinte": (ver.get(a) or (None, None))[1],
                    "generatie": (ver.get(a) or (None, None, None))[2], "origine": "academie", "creat_la": creat,
                    "pondere": "vot egal în coord-ctl-1 (1 vot)" if rol in ("R01", "R02", "R03", "R06", "R07") else None,
-                   "disponibil": None if s is None else (s[0] == "activ" or s[0] == "ok"), "stare": None if s is None else s[0],
+                   "disponibil": None if s is None else s[0] in ("lucreaza", "activ", "ok"), "stare": None if s is None else s[0],
                    "motiv_indisponibil": None if s is None else (s[1] or s[5]),
                    "ultima_prognoza": None if s is None else s[2], "ultimul_antrenament": None if s is None else s[3],
                    "cazuri_comparabile": per or None, "schimbari": sum(x.get("modificate", 0) for x in serii.values()) if serii else None,
@@ -68,11 +91,16 @@ def construieste(c, control: dict | None, m24: dict | None, acum_ms: int | None 
     if _are(c, "gen_candidati"):
         for cid, fam, par, gen, ver_m, stare, coh, motiv, creat in c.execute(
                 "SELECT cand_id, familie, parinte, generatie, versiune_model, stare, cohorta, motiv, creat_la FROM gen_candidati"):
-            n_em = c.execute("SELECT COUNT(*) FROM gen_emisii WHERE cand_id = ?", (cid,)).fetchone()[0] if _are(c, "gen_emisii") else None
+            ec = _bani_generatie(c, cid) if _are(c, "gen_emisii") and _are(c, "lab_scenarii") else None
             rows.append({"agent": cid, "tip_agent": "candidat generație", "rol": fam, "versiune": ver_m, "parinte": par, "generatie": gen,
-                         "origine": "generatia", "cohorta": coh, "creat_la": creat, "stare": stare, "disponibil": stare not in ("respins", "retras"),
-                         "cazuri_comparabile": n_em, "usd_cu": None, "usd_fara": None, "delta_usd_pre_cro": None,
-                         "motiv_fara_usd": "evaluat în generatia.py pe scoruri proprii; fără braț cu/fără în bani standardizați" if stare else None,
+                         "origine": "generatia", "cohorta": coh, "creat_la": creat, "stare": stare,
+                         "disponibil": stare not in ("respins", "retras", "indisponibil"),
+                         "cazuri_comparabile": (ec or {}).get("intrari"), "pe_actiune": (ec or {}).get("pe_actiune"),
+                         "usd_cu": (ec or {}).get("usd"), "usd_fara": 0.0 if ec and ec.get("usd") is not None else None,
+                         "delta_usd_vs_numerar": (ec or {}).get("usd"), "delta_usd_pre_cro": None,
+                         "interval_95": (ec or {}).get("interval_95"),
+                         "motiv_fara_usd": None if ec and ec.get("usd") is not None else "fără emisii cu sens la 6 h potrivite cu scenariile maturizate",
+                         "nota": "emisiile cu sens la 6 h, intrare la T+1h (convenția scenariilor), 500 USD/sens, comparat cu numerarul; fără CRO",
                          "motiv": motiv})
     voci = (m24 or {}).get("voci") or {}
     for v in VOCI_BRAIN + ["retea", "rang"]:
@@ -91,7 +119,7 @@ def construieste(c, control: dict | None, m24: dict | None, acum_ms: int | None 
                          "origine": "neuronal.py", "disponibil": bool(r[2]), "ic_validare": r[3], "ic_live_24h": r[4], "cazuri_comparabile": r[5],
                          "motiv_fara_usd": "efectul în bani: vezi voce:retea (candidatul M24)"})
     return {"calculat_la": acum_ms, "agenti": rows, "numar": len(rows),
-            "cu_usd": sum(1 for r in rows if any(r.get(k) is not None for k in ("delta_usd_pre_cro", "delta_usd_coloana_m24"))),
+            "cu_usd": sum(1 for r in rows if any(r.get(k) is not None for k in ("delta_usd_pre_cro", "delta_usd_coloana_m24", "delta_usd_vs_numerar"))),
             "nota": "USD standardizați: roluri la 1.000 USD/birou, surse la 500 USD/sens (candidatul M24). Nu se adună cu soldul M15."}
 
 

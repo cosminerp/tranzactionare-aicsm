@@ -84,10 +84,12 @@
     try{
       const d=await (await fetch('/api/m24/agenti',{cache:'no-store'})).json();
       el('notaagenti24').textContent=[stamp(d.calculat_la),(d.numar??0)+' agenți, '+(d.cu_usd??0)+' cu efect în USD',d.nota||''].join(' · ');
-      tabel('agenti24',['Agent','Tip','Rol','Versiune','Disponibil','Cazuri','Schimbări','Δ USD pre-CRO','Δ USD post-CRO','Δ USD coloană','Δ USD sursă totală','Interval 95%','Motiv / unde se oprește'],
-        (d.agenti||[]).map(a=>[a.agent,a.tip_agent,a.rol,a.versiune,a.disponibil==null?'—':(a.disponibil?'da':'nu'),a.cazuri_comparabile,a.schimbari,
-          bani(a.delta_usd_pre_cro),bani(a.delta_usd_post_cro),bani(a.delta_usd_coloana_m24),bani(a.delta_usd_sursa_totala),
-          a.interval_95?a.interval_95.join(' … '):'—',a.unde_se_opreste||a.motiv_fara_usd||a.motiv_indisponibil||'']));
+      const scurt=n=>Number.isFinite(n)?n.toFixed(2):'—';
+      tabel('agenti24',['Agent · rol','Versiune','Disp.','Cazuri','Schimb.','Δ pre / post CRO','Δ coloană / sursă / numerar','Interval 95%','Notă'],
+        (d.agenti||[]).map(a=>[a.agent+' · '+(a.rol||''),a.versiune,a.disponibil==null?'—':(a.disponibil?'da':'nu'),a.cazuri_comparabile,a.schimbari,
+          scurt(a.delta_usd_pre_cro)+' / '+scurt(a.delta_usd_post_cro),
+          scurt(a.delta_usd_coloana_m24)+' / '+scurt(a.delta_usd_sursa_totala)+' / '+scurt(a.delta_usd_vs_numerar),
+          a.interval_95?a.interval_95.join(' … '):'—',(a.unde_se_opreste||a.motiv_fara_usd||a.motiv_indisponibil||'').slice(0,60)]));
     }catch{el('notaagenti24').textContent='Registrul agenților indisponibil';}
   }
   el('conturiM24').addEventListener('toggle',conturi);
