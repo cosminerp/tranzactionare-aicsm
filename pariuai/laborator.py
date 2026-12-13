@@ -704,7 +704,11 @@ class Laborator:
         mutate, ținte permutate în familie), zile întregi la reeșantionare, Holm pe examen și pe fiecare versiune de relații.
         Numai citire din `uf_*`, `candles`, `news`; scrie doar rândul U1 din `acad_experimente`. Nu schimbă nicio decizie."""
         try:
-            self._u1 = validare_urmeaza.pas(self.store, int(ts) + H)
+            # 13.12: în fir propriu când baza e pe disc (calculul lung nu mai ține bara); altfel ca înainte
+            if hasattr(self.store, "conexiune_citire") and hasattr(self.store, "_lock") and str(getattr(self.store, "path", ":memory:")) != ":memory:":
+                self._u1 = validare_urmeaza.pas_fundal(self.store, int(ts) + H)
+            else:
+                self._u1 = validare_urmeaza.pas(self.store, int(ts) + H)
         except Exception as e:
             if "_u1" not in self._erori:
                 self._erori.add("_u1")

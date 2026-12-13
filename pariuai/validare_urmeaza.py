@@ -36,6 +36,9 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import sqlite3
+import threading
+import time
 
 import numpy as np
 import pandas as pd
@@ -513,6 +516,80 @@ def pas(store, acum: int) -> dict:
             return _pas(_db(store), acum)
     # 12.12.2026: calculul (până la 174 s) ținea toată baza ocupată; acum doar scrierile scurte sunt sub lacăt,
     # calculul citește pe conexiunea de citire (WAL: vede tot ce s-a confirmat)
+    with lacat:
+        con = _db(store)
+        for t in ("uf_prognoze", "uf_rezultate", "uf_evenimente", "uf_baze", "uf_versiuni", "uf_relatii", "candles"):
+            if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone():
+                return {"stare": "fara_tabele", "lipsa": t}
+        creat = preinregistreaza(con, acum)
+        con.commit()
+        c = con.execute("SELECT COUNT(*), MAX(scris_la) FROM uf_rezultate").fetchone()
+    cheie = (id(con), c[0], c[1], creat)
+    if _CACHE.get("cheie") == cheie:
+        return _CACHE["rez"]
+    rez = calculeaza(citire, acum, creat)
+    with lacat:
+        vechi = con.execute("SELECT rezultat FROM acad_experimente WHERE id = ?", (ID,)).fetchone()
+        try:
+            v = json.loads(vechi[0]) if vechi and vechi[0] else {}
+        except Exception:                                # noqa: BLE001
+            v = {}
+        if v.get("date_sha") != rez.get("date_sha") or v.get("versiune") != VERSIUNE:
+            con.execute("UPDATE acad_experimente SET rezultat = ? WHERE id = ?", (json.dumps(rez, ensure_ascii=False, default=str), ID))
+        con.commit()
+    _CACHE.update(cheie=cheie, rez=rez)
+    return rez
+
+
+_FUNDAL = {"fir": None, "rez": None, "pornit_la": None, "terminat_la": None, "durata_s": None, "eroare": None}
+
+
+def _conexiune_calcul(store):
+    """Conexiune proprie, numai citire, pentru calculul lung (memorie cache mare, închisă la sfârșit)."""
+    from pathlib import Path
+    c = sqlite3.connect(Path(store.path).resolve().as_uri() + "?mode=ro", uri=True, check_same_thread=False, timeout=60)
+    c.execute("PRAGMA cache_size = -131072")   # 128 MB, numai pe durata calculului
+    c.execute("PRAGMA temp_store = MEMORY")
+    return c
+
+
+def pas_fundal(store, acum: int) -> dict:
+    """13.12.2026: examenul U1 nu mai rulează în calea barei. La 12.12, după repornirea de la 18:52, `pas` pe bara reluată
+    a ținut bucla motorului (decizii, tranzacții, jurnal) ore întregi; paznicul buclei a arătat stiva în `calculeaza`.
+    Acum: un singur calcul deodată, într-un fir propriu, pe o conexiune proprie de citire; scrierile scurte rămân sub
+    lacăt. Întoarce ultimul rezultat terminat (sau starea „în calcul”), imediat. Nu schimbă nicio decizie."""
+    f = _FUNDAL["fir"]
+    if f is not None and f.is_alive():
+        return _FUNDAL["rez"] or {"stare": "in_calcul", "pornit_la": _FUNDAL["pornit_la"]}
+
+    def lucru():
+        t0 = time.time()
+        c = None
+        try:
+            c = _conexiune_calcul(store)
+            _FUNDAL["rez"] = _pas_citire(store, c, acum)
+            _FUNDAL["eroare"] = None
+        except Exception as e:                           # noqa: BLE001 — umbra nu are voie să strice nimic
+            _FUNDAL["eroare"] = repr(e)[:300]
+        finally:
+            if c is not None:
+                try:
+                    c.close()
+                except Exception:                        # noqa: BLE001
+                    pass
+            _FUNDAL["terminat_la"] = time.time()
+            _FUNDAL["durata_s"] = round(time.time() - t0, 1)
+
+    _FUNDAL["pornit_la"] = time.time()
+    th = threading.Thread(target=lucru, name="u1-cine-urmeaza", daemon=True)
+    _FUNDAL["fir"] = th
+    th.start()
+    return _FUNDAL["rez"] or {"stare": "in_calcul", "pornit_la": _FUNDAL["pornit_la"]}
+
+
+def _pas_citire(store, citire, acum: int) -> dict:
+    """Ca `pas` cu lacăt, dar calculul pe conexiunea dată (numai citire)."""
+    lacat = store._lock
     with lacat:
         con = _db(store)
         for t in ("uf_prognoze", "uf_rezultate", "uf_evenimente", "uf_baze", "uf_versiuni", "uf_relatii", "candles"):
