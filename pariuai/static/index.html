@@ -506,15 +506,25 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     </div>
   </section>
   <section class="g84">
-    <div class="card">
-      <h2>Evoluția capitalului, oră cu oră <span class="tabs-hint">rotița mouse-ului = zoom · trage = mută · treci cu mouse-ul peste o oră = ce s-a întâmplat</span></h2>
-      <div id="chCap" class="chart" style="height:340px"></div>
-      <div id="capHover" class="hover">Treci cu mouse-ul peste grafic: vezi capitalul din ora aceea, pozițiile deschise/închise, știrile importante și ce a decis AI-ul.</div>
-      <h2 style="margin-top:14px">Câștig / pierdere pe zile</h2>
-      <div id="chZile" class="chart" style="height:130px"></div>
-      <div class="scroll" style="max-height:200px;margin-top:8px"><table>
-        <thead><tr><th>Ziua</th><th>Început</th><th>Sfârșit</th><th>Rezultat</th><th>Maxim</th><th>Minim</th><th>Tranzacții</th></tr></thead>
-        <tbody id="tZile"></tbody></table></div>
+    <div style="display:grid;gap:14px;align-content:start">  <!-- 13.12: P&L sub grafic, coloanele echilibrate (fără gol de ~2.600 px în stânga) -->
+      <div class="card">
+        <h2>Evoluția capitalului, oră cu oră <span class="tabs-hint">rotița mouse-ului = zoom · trage = mută · treci cu mouse-ul peste o oră = ce s-a întâmplat</span></h2>
+        <div id="chCap" class="chart" style="height:340px"></div>
+        <div id="capHover" class="hover">Treci cu mouse-ul peste grafic: vezi capitalul din ora aceea, pozițiile deschise/închise, știrile importante și ce a decis AI-ul.</div>
+        <h2 style="margin-top:14px">Câștig / pierdere pe zile</h2>
+        <div id="chZile" class="chart" style="height:130px"></div>
+        <div class="scroll" style="max-height:200px;margin-top:8px"><table>
+          <thead><tr><th>Ziua</th><th>Început</th><th>Sfârșit</th><th>Rezultat</th><th>Maxim</th><th>Minim</th><th>Tranzacții</th></tr></thead>
+          <tbody id="tZile"></tbody></table></div>
+      </div>
+        <div class="card">
+          <h2>Situația P&amp;L <span id="pnlSub" class="mut"></span></h2>
+          <div class="scroll"><table style="font-size:11.5px"><thead><tr><th>USD</th><th id="pnlH0">Azi</th><th id="pnlH1">Ieri</th><th>Săpt.</th><th>Total</th></tr></thead><tbody id="tPnl"></tbody></table></div>
+          <div class="scroll"><table style="font-size:11.5px;margin-top:4px"><thead><tr><th title="Net realizat pe tip de tranzacție; în paranteză, câte s-au închis în perioadă">Pe tip</th><th id="pnlT0">Azi</th><th id="pnlT1">Ieri</th><th>Săpt.</th><th>Total</th></tr></thead><tbody id="tPnlTip"></tbody></table></div>
+          <div id="pnlTxt" class="mut" style="font-size:12px;white-space:normal;margin-top:4px"></div>
+          <div class="scroll" style="max-height:420px"><table style="font-size:11px;margin-top:6px"><thead><tr><th style="white-space:normal" title="Producția și brațele laboratorului cu cel puțin 5 tranzacții închise (30 de zile), pe aceeași bază: netul cu comisionul de intrare, în pb din noționalul de intrare; brutul împărțit în factor (β × BTC) și selecție">Pe aceeași bază</th><th>n</th><th title="pb din noționalul de intrare">Net</th><th>Factor</th><th>Selecție</th><th title="Selecția brațului minus selecția controlului aleator; p = percentila față de aleator la același număr de tranzacții">vs aleator</th></tr></thead><tbody id="tPnlLab"></tbody></table></div>
+          <div id="pnlLabTxt" class="mut" style="font-size:12px;white-space:normal;margin-top:4px"></div>
+        </div>
     </div>
     <div style="display:grid;gap:14px;align-content:start">
       <div class="card">
@@ -531,14 +541,6 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
       <div class="card">
         <h2>Poziții deschise <span id="nPoz" class="mut"></span></h2>
         <div class="scroll"><table id="tPozT"><thead><tr><th>Piață</th><th>Direcție</th><th>Intrare</th><th>Acum</th><th>Stop</th><th>Profit</th></tr></thead><tbody id="tPoz"></tbody></table></div>
-      </div>
-      <div class="card">
-        <h2>Situația P&amp;L <span id="pnlSub" class="mut"></span></h2>
-        <div class="scroll"><table style="font-size:11.5px"><thead><tr><th>USD</th><th id="pnlH0">Azi</th><th id="pnlH1">Ieri</th><th>Săpt.</th><th>Total</th></tr></thead><tbody id="tPnl"></tbody></table></div>
-        <div class="scroll"><table style="font-size:11.5px;margin-top:4px"><thead><tr><th title="Net realizat pe tip de tranzacție; în paranteză, câte s-au închis în perioadă">Pe tip</th><th id="pnlT0">Azi</th><th id="pnlT1">Ieri</th><th>Săpt.</th><th>Total</th></tr></thead><tbody id="tPnlTip"></tbody></table></div>
-        <div id="pnlTxt" class="mut" style="font-size:12px;white-space:normal;margin-top:4px"></div>
-        <div class="scroll"><table style="font-size:11px;margin-top:6px"><thead><tr><th style="white-space:normal" title="Producția și brațele laboratorului cu cel puțin 5 tranzacții închise (30 de zile), pe aceeași bază: netul cu comisionul de intrare, în pb din noționalul de intrare; brutul împărțit în factor (β × BTC) și selecție">Pe aceeași bază</th><th>n</th><th title="pb din noționalul de intrare">Net</th><th>Factor</th><th>Selecție</th><th title="Selecția brațului minus selecția controlului aleator; p = percentila față de aleator la același număr de tranzacții">vs aleator</th></tr></thead><tbody id="tPnlLab"></tbody></table></div>
-        <div id="pnlLabTxt" class="mut" style="font-size:12px;white-space:normal;margin-top:4px"></div>
       </div>
     </div>
   </section>
