@@ -2118,6 +2118,18 @@ class Engine:
                     self.store.log(f"Studiul știri → piețe legate (M19): {ex}", "warn")
             self._fir_studiu_stiri = threading.Thread(target=st, name="studiu-stiri-m19", daemon=True)
             self._fir_studiu_stiri.start()
+        # [M21] emitentul prospectiv: un fir permanent, cu ceasul serverului Kraken; predicții înaintea rezultatului, cont virtual M21
+        em21 = getattr(self, "_fir_emitent_m21", None)
+        if (em21 is None or not em21.is_alive()) and acum - getattr(self, "_emitent_m21_la", 0.0) > 600:
+            self._emitent_m21_la = acum
+            try:
+                from . import emitent_m21, portofoliu_m21
+                self.emitent_m21 = emitent_m21.Emitent(config.DATA_DIR / "m21", log=lambda m, n="info": self.store.log(m, n))
+                self.cont_m21 = portofoliu_m21.Cont(config.DATA_DIR / "m21")
+                self._fir_emitent_m21 = threading.Thread(target=self.emitent_m21.ruleaza, args=(self.cont_m21,), name="emitent-m21", daemon=True)
+                self._fir_emitent_m21.start()
+            except Exception as ex:  # noqa: BLE001
+                self.store.log(f"Emitentul M21 nu a pornit: {ex}", "warn")
         # [M20] cercetarea zilnică: piață / reziduu / combinat la 6 h și 24 h, martori, surse și voci, model înghețat, selecție
         k = getattr(self, "_fir_cercetare_m20", None)
         if ((k is None or not k.is_alive()) and acum - getattr(self, "_cercetare_m20_la", 0.0) > 24 * 3600
@@ -2128,7 +2140,7 @@ class Engine:
                 try:
                     from . import cercetare_m20
                     r = cercetare_m20.ruleaza(config.DATA_DIR / "kraken", config.DATA_DIR / "m20", self.store.path)
-                    el = sum(1 for v in (r.get("stari") or {}).values() if v.startswith("eliminat"))
+                    el = sum(1 for v in (r.get("stari") or {}).values() if str((v or {}).get("stare", "")).startswith("eliminat"))
                     self.store.log(f"Cercetarea M20: {len(r.get('stari') or {})} configurații, {el} eliminate, "
                                    f"model înghețat {(r.get('model_inghetat') or {}).get('sha_model', '—')} ({r.get('durata_s')} s)", "info")
                 except Exception as ex:  # noqa: BLE001

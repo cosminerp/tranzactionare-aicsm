@@ -109,7 +109,9 @@ def trasaturi(D: dict) -> pd.DataFrame:
         x[f"btc{k}"] = pd.DataFrame({s: x[f"trend{k}"][COMUN] for s in P.columns})
     x["volz"] = np.log(vol).sub(np.log(vol).rolling(720, min_periods=240).mean())
     if "F" in D:
-        F = D["F"] * 1e4
+        # [M21] numai ratele publicate STRICT înainte de decizie (cea marcată la T poate apărea după T): aceeași definiție la
+        # antrenare și la emiterea prospectivă
+        F = D["F"].shift(1) * 1e4
         x["fund1"] = F.ffill(limit=2)
         x["fund24"] = F.rolling(24, min_periods=20).sum()
         x["fundz"] = (x["fund24"] - x["fund24"].rolling(720, min_periods=240).mean()) / x["fund24"].rolling(720, min_periods=240).std()
@@ -154,6 +156,17 @@ def etichete(D: dict, X: pd.DataFrame, h: int) -> pd.DataFrame:
     Y = Y[(Y["t"].dt.hour % h == 0) & Y["complet"]].copy()
     Y["e"] = Y["r"] - Y["beta"] * Y["m"]
     return Y.reset_index(drop=True)
+
+
+def etichete_context(D: dict, h: int, T_ms: int) -> pd.DataFrame:
+    """Contextul cunoscut la decizie (fără viitor): direcția comună trecută m_trecut = log BTC(T) − log BTC(T − h)."""
+    z = np.log(D["P"][COMUN])
+    T = pd.Timestamp(T_ms, unit="ms", tz="UTC")
+    try:
+        m = float(z.loc[T] - z.loc[T - pd.Timedelta(hours=h)])
+    except KeyError:
+        m = float("nan")
+    return pd.DataFrame({"sym": list(D["P"].columns), "m_trecut": m})
 
 
 # ---------------------------------------------------------------- modele (numpy, deterministe)
@@ -203,12 +216,12 @@ def _clip(y):
     return np.clip(y, lo, hi)
 
 
-def antreneaza(tr: pd.DataFrame, cols: list) -> dict:
+def antreneaza(tr: pd.DataFrame, cols: list, h: int = 6) -> dict:
     """Modelele unei variante pe setul de trăsături `cols` (numai rândurile antrenării)."""
     tr = tr.dropna(subset=["r", "e", "m", "vol", "beta"])
     tb = tr[tr["sym"] == COMUN]
     to = tr[tr["sym"] != COMUN]
-    M = {"cols": cols, "n_ore": int(tr["t"].nunique())}
+    M = {"cols": cols, "n_ore": int(tr["t"].nunique()), "h": int(h)}
     M["A_p"] = logit_fit(tb[cols].to_numpy(float), (tb["m"] > 0).to_numpy(float))
     M["A_mu"] = ridge_fit(tb[cols].to_numpy(float), _clip(tb["m"].to_numpy(float)))
     M["B_p"] = logit_fit(to[cols].to_numpy(float), (to["e"] > 0).to_numpy(float))
@@ -230,11 +243,73 @@ def antreneaza(tr: pd.DataFrame, cols: list) -> dict:
             mag[tinta][str(k)] = {"G_long": float(np.mean(yy[yy > 0])) if (yy > 0).any() else 0.0,
                              "L_long": float(-np.mean(yy[yy < 0])) if (yy < 0).any() else 0.0}
     M["mag"] = mag
+    M["calib"] = calibreaza_beta_reziduu(tr, cols, h)
     return M
 
 
+def _mu_beta_reziduu(mA, mB, A, beta, is_b, t):
+    """mu_i = beta_i × mu_BTC + mu_reziduu_i (BTC: numai mu_BTC); semnul beta e păstrat, inclusiv beta negativ."""
+    ma_row = aplica(mA, A)
+    ma = pd.Series(np.where(is_b, ma_row, np.nan)).groupby(np.asarray(t)).transform("max").to_numpy()
+    me = np.where(is_b, 0.0, aplica(mB, A))
+    return np.nan_to_num(beta) * ma + me
+
+
+def calibreaza_beta_reziduu(tr: pd.DataFrame, cols: list, h: int, k: int = 4, prior_zile: float = 20.0) -> dict:
+    """Distribuția erorilor din predicții cronologice ÎN AFARA antrenării: trecutul se împarte în k blocuri; fiecare bloc (de la al
+    doilea) e prezis de modelele antrenate numai pe blocurile anterioare (purjare h). Pe benzi de scor (cvintile mu) × regim
+    (terțila volatilității): media zilnică a randamentului realizat, eroarea standard pe ZILE (nu pe rânduri), cu regularizare
+    spre banda comună și apoi spre zero când lipsesc zilele."""
+    t = np.sort(tr["t"].unique())
+    if len(t) < 40:
+        return {}
+    taieturi = [t[int(len(t) * i / k)] for i in range(1, k)]
+    oos = []
+    for i, c0 in enumerate(taieturi):
+        c1 = taieturi[i + 1] if i + 1 < len(taieturi) else t[-1] + np.timedelta64(1, "h")
+        a = tr[tr["t"] + pd.Timedelta(hours=h) < c0]
+        b = tr[(tr["t"] >= c0) & (tr["t"] < c1)]
+        if a["t"].nunique() < 20 or b.empty:
+            continue
+        ab, ao = a[a["sym"] == COMUN], a[a["sym"] != COMUN]
+        mA = ridge_fit(ab[cols].to_numpy(float), _clip(ab["m"].to_numpy(float)))
+        mB = ridge_fit(ao[cols].to_numpy(float), _clip(ao["e"].to_numpy(float)))
+        mu = _mu_beta_reziduu(mA, mB, b[cols].to_numpy(float), b["beta"].to_numpy(float), (b["sym"] == COMUN).to_numpy(), b["t"])
+        oos.append(pd.DataFrame({"mu": mu, "r": b["r"].to_numpy(float), "vol": b["vol"].to_numpy(float), "zi": b["t"].dt.date.to_numpy()}))
+    if not oos:
+        return {}
+    O = pd.concat(oos, ignore_index=True).dropna()
+    if len(O) < 60:
+        return {}
+    benzi = np.nanpercentile(O["mu"], [20, 40, 60, 80]).tolist()
+    vq = np.nanpercentile(O["vol"], [33.3, 66.7]).tolist()
+    O["b"] = np.digitize(O["mu"], benzi)
+    O["g"] = np.digitize(O["vol"], vq)
+
+    def stat(d):
+        z = d.groupby("zi")["r"].mean()
+        n = len(z)
+        m = float(z.mean()) if n else 0.0
+        se = float(z.std(ddof=1) / math.sqrt(n)) if n > 1 else float("inf")
+        return m, se, n
+    celule = {}
+    for b in range(5):
+        mb, seb, nb = stat(O[O["b"] == b])
+        wb = nb / (nb + prior_zile)
+        mb_r = wb * mb                                                   # banda comună, regularizată spre zero
+        seb_r = seb if math.isfinite(seb) else 1e4
+        for g in range(3):
+            mc, sec, nc = stat(O[(O["b"] == b) & (O["g"] == g)])
+            w = nc / (nc + prior_zile)
+            m = w * mc + (1 - w) * mb_r
+            se = math.sqrt((w * (sec if math.isfinite(sec) else 1e4)) ** 2 + ((1 - w) * seb_r) ** 2)
+            celule[f"{b}_{g}"] = {"medie_pb": round(m, 3), "se_pb": round(se, 3), "zile": int(nc)}
+    return {"benzi": benzi, "vol_q": vq, "celule": celule, "n_oos": int(len(O)), "zile_oos": int(O["zi"].nunique())}
+
+
 def _pnl(Y, sens, var, cost):
-    """Netul în pb pe poziție, la cotația deciziei (mark), cu costul fix pe ambele laturi și finanțarea efectivă."""
+    """Netul în pb pe poziție, la cotația deciziei (mark), cu costul fix pe ambele laturi și finanțarea efectivă.
+    Sensul poate fi fracționar (coșul cu aceeași expunere netă): costul e proporțional cu |pondere|."""
     s = np.asarray(sens, float)
     if var == "B":
         brut = s * Y["e"].to_numpy(float)
@@ -245,39 +320,46 @@ def _pnl(Y, sens, var, cost):
         c = np.full(len(Y), cost)
         fin = s * Y["fin"].to_numpy(float)
     fin = np.where(np.isfinite(fin), fin, np.nan)
-    return np.where(s == 0, 0.0, brut - c - fin)
+    return np.where(s == 0, 0.0, brut - np.abs(s) * c - fin)
 
 
-def decide(M, Y: pd.DataFrame) -> dict:
-    """Sensurile pe variante (mereu / economic) pentru rândurile Y (aceleași trăsături ca la antrenare)."""
+STRATEGII = ("A_mereu", "B_mereu", "C_mereu", "T_mereu", "A_economic", "B_economic", "total_logit_economic", "C_beta_reziduu")
+# [M21] „C_economic” din M20 era de fapt logitul pe randamentul total + magnitudini (nu descompunerea piață/reziduu)
+ALIAS = {"C_economic": "total_logit_economic"}
+VARIANTA_PNL = {k: ("B" if k.startswith("B_") else "C") for k in STRATEGII}
+
+
+def decide(M, Y: pd.DataFrame, detalii: bool = False):
+    """Sensurile pe strategii pentru rândurile Y (aceleași trăsături ca la antrenare). Cu detalii=True întoarce și probabilitatea,
+    valorile anticipate pe ambele laturi și costul folosit (pentru registrul prospectiv)."""
     cols = M["cols"]
     A = Y[cols].to_numpy(float)
-    beta = Y["beta"].to_numpy(float)
+    beta = np.nan_to_num(Y["beta"].to_numpy(float))
     is_b = (Y["sym"] == COMUN).to_numpy()
+    tt = Y["t"].to_numpy()
     # A: probabilitatea pieței din rândul BTC al aceleiași ore, aplicată tuturor activelor
     pa_row = aplica(M["A_p"], A)
-    ma_row = aplica(M["A_mu"], A)
-    pa = pd.Series(np.where(is_b, pa_row, np.nan)).groupby(Y["t"].to_numpy()).transform("max").to_numpy()
-    ma = pd.Series(np.where(is_b, ma_row, np.nan)).groupby(Y["t"].to_numpy()).transform("max").to_numpy()
+    pa = pd.Series(np.where(is_b, pa_row, np.nan)).groupby(tt).transform("max").to_numpy()
     pb = aplica(M["B_p"], A)
-    me = np.where(is_b, 0.0, aplica(M["B_mu"], A))
     pc = aplica(M["C_p"], A)
+    mu = _mu_beta_reziduu(M["A_mu"], M["B_mu"], A, beta, is_b, tt)
     out = {"A_mereu": np.where(np.isfinite(pa), np.where(pa >= .5, 1, -1), 0),
            "B_mereu": np.where(is_b, 0, np.where(pb >= .5, 1, -1)),
-           "C_mereu": np.nan_to_num(np.sign(np.nan_to_num(beta * np.nan_to_num(ma) + me))).astype(int),
+           "C_mereu": np.nan_to_num(np.sign(np.nan_to_num(mu))).astype(int),   # semnul β·mu_BTC + mu_reziduu
            "T_mereu": np.where(pc >= .5, 1, -1)}      # reperul auditului: logit pe semnul randamentului total, toate activele
+    det = {}
     b = np.digitize(Y["vol"].to_numpy(float), M["vol_q"])
     n_eff = max(30, M["n_ore"])
     fl = np.nan_to_num(Y["fund24"].to_numpy(float)) if "fund24" in Y else np.zeros(len(Y))
     fb = np.nan_to_num(Y["fund24"].where(Y["sym"] == COMUN).groupby(Y["t"]).transform("max").to_numpy(float)) if "fund24" in Y else np.zeros(len(Y))
-    h = int(Y.attrs.get("h", 6))
+    h = int(Y.attrs.get("h", M.get("h", 6)))
     fin_ant = fl * h / 24.0                                            # finanțarea anticipată din ultimele 24 h (cunoscută la decizie)
     fin_ant_b = (fl - beta * fb) * h / 24.0
     for var, p, tinta, cost, fa in (("A", pa, "m", np.full(len(Y), COST_PB), fin_ant), ("B", pb, "e", COST_PB * (1 + np.abs(beta)), fin_ant_b),
                                     ("C", pc, "r", np.full(len(Y), COST_PB), fin_ant)):
         p = np.nan_to_num(p, nan=.5)
-        se = np.sqrt(p * (1 - p) / n_eff)
-        pl, ps = p - se, (1 - p) - se                                   # probabilitatea conservatoare a fiecărei laturi
+        se = np.sqrt(p * (1 - p) / n_eff)                                # aproximația M20, păstrată neschimbată pentru comparație
+        pl, ps = p - se, (1 - p) - se
         G = np.array([M["mag"][tinta][str(int(k))]["G_long"] for k in b])
         L = np.array([M["mag"][tinta][str(int(k))]["L_long"] for k in b])
         if var == "A":
@@ -287,8 +369,27 @@ def decide(M, Y: pd.DataFrame) -> dict:
         s = np.where((v_long > 0) & (v_long >= v_short), 1, np.where(v_short > 0, -1, 0))
         if var == "B":
             s = np.where(is_b, 0, s)
-        out[f"{var}_economic"] = s
-    return out
+        nume = "total_logit_economic" if var == "C" else f"{var}_economic"
+        out[nume] = s
+        det[nume] = {"p": p, "v_long": v_long, "v_short": v_short, "cost": cost}
+    # [M21] C_beta_reziduu: estimarea continuă + incertitudinea calibrată din predicții cronologice în afara antrenării
+    cal = M.get("calib") or {}
+    if cal.get("celule"):
+        bb = np.digitize(mu, cal["benzi"])
+        gg = np.digitize(Y["vol"].to_numpy(float), cal["vol_q"])
+        m = np.array([cal["celule"][f"{x}_{y}"]["medie_pb"] for x, y in zip(bb, gg)])
+        sd = np.array([cal["celule"][f"{x}_{y}"]["se_pb"] for x, y in zip(bb, gg)])
+        z = 1.645
+        v_long = (m - z * sd) - COST_PB - fin_ant                       # limita conservatoare a câștigului LONG după cost și finanțare
+        v_short = (-m - z * sd) - COST_PB + fin_ant
+        s = np.where((v_long > 0) & (v_long >= v_short), 1, np.where(v_short > 0, -1, 0))
+        out["C_beta_reziduu"] = s
+        det["C_beta_reziduu"] = {"p": None, "mu": mu, "medie_celula": m, "se_celula": sd, "v_long": v_long, "v_short": v_short,
+                                 "cost": np.full(len(Y), COST_PB)}
+    else:
+        out["C_beta_reziduu"] = np.zeros(len(Y), int)                   # informație insuficientă → abținere
+        det["C_beta_reziduu"] = {"p": None, "v_long": np.full(len(Y), np.nan), "v_short": np.full(len(Y), np.nan), "cost": np.full(len(Y), COST_PB)}
+    return (out, det) if detalii else out
 
 
 # ---------------------------------------------------------------- statistici
@@ -340,6 +441,7 @@ def metrici(Y: pd.DataFrame, net: np.ndarray, net50: np.ndarray, sens: np.ndarra
     tot = P.groupby("zi")["net"].sum()
     conc = float(tot.abs().nlargest(3).sum() / tot.abs().sum()) if tot.abs().sum() > 0 else None
     return {"pozitii": int(poz.sum()), "abtineri": int((ok & (sens == 0)).sum()), "lipsa_date": int((~ok).sum()), "zile": int(len(zi)),
+            "zile_cu_pozitii": int(P["zi"].nunique()),
             "long_pct": round(float((sens[poz] > 0).mean() * 100), 1), "sens_corect_pct": round(float((P["net"] + COST_PB > 0).mean() * 100), 1),
             "net_mediu_pb": round(float(P["net"].mean()), 2), "net_median_pb": round(float(P["net"].median()), 2),
             "p5_pb": round(float(P["net"].quantile(.05)), 2), "net_mediu_cost50_pb": round(float(P["net50"].mean()), 2),
@@ -349,18 +451,56 @@ def metrici(Y: pd.DataFrame, net: np.ndarray, net50: np.ndarray, sens: np.ndarra
             "pe_simbol_pb": {k: round(float(v), 2) for k, v in P.groupby("sym")["net"].mean().items()}, "_zi": zi["net"]}
 
 
-def martori(Y: pd.DataFrame, mix_long: float, seed=7) -> dict:
-    """Martorii pe aceleași decizii, cu același cost și aceeași finanțare (fiecare tranzacționează mereu)."""
+def _permuta(sens: np.ndarray, grup: np.ndarray, rng) -> np.ndarray:
+    """O permutare aleatoare a sensurilor ÎN INTERIORUL fiecărui grup (aceleași numere LONG/SHORT/abțineri pe grup)."""
+    ordine = np.argsort(grup, kind="stable")
+    perm = np.lexsort((rng.random(len(sens)), grup))
+    out = np.empty_like(sens)
+    out[perm] = sens[ordine]
+    return out
+
+
+def grupuri_risc(Y: pd.DataFrame) -> np.ndarray:
+    """La fiecare moment, activele împărțite în 3 grupuri apropiate după volatilitate și beta (ranguri în secțiune)."""
+    t = Y["t"].to_numpy()
+    rv = Y.groupby("t")["vol"].rank(method="first").to_numpy()
+    rb = Y.groupby("t")["beta"].rank(method="first").to_numpy()
+    sc = pd.Series(rv + rb).groupby(t).rank(method="first").to_numpy()
+    n = Y.groupby("t")["sym"].transform("size").to_numpy()
+    g = np.minimum(2, ((sc - 1) * 3 // np.maximum(n, 1)).astype(int))
+    codes = pd.factorize(t)[0]
+    return codes * 3 + g
+
+
+def martori(Y: pd.DataFrame, sens: np.ndarray, var: str = "C", seed=7, trageri: int = 200) -> dict:
+    """Martorii pe aceleași decizii, cu același cost și aceeași finanțare.
+    - descriptivi (nu strategii de adoptat): numerar, LONG permanent, SHORT permanent, direcția comună trecută;
+    - coș cu aceeași expunere netă la fiecare moment (aceeași sincronizare, fără selecție de active);
+    - expunere constantă (media expunerii nete, la fiecare moment): reperul sincronizării;
+    - selecție condiționată: aceleași numere exacte LONG/SHORT/abțineri la fiecare moment, permutate între active, și varianta
+      permutată numai în grupuri apropiate de volatilitate și beta."""
+    s = np.asarray(sens, float)
+    t = Y["t"].to_numpy()
     o = {"numerar": np.zeros(len(Y))}
     one = np.ones(len(Y))
-    o["long"] = _pnl(Y, one, "C", COST_PB)
-    o["short"] = _pnl(Y, -one, "C", COST_PB)
-    o["directie_comuna"] = _pnl(Y, np.where(Y["m_trecut"].to_numpy(float) >= 0, 1, -1), "C", COST_PB)
+    o["long"] = _pnl(Y, one, var, COST_PB)
+    o["short"] = _pnl(Y, -one, var, COST_PB)
+    o["directie_comuna"] = _pnl(Y, np.where(Y["m_trecut"].to_numpy(float) >= 0, 1, -1), var, COST_PB)
+    w = pd.Series(s).groupby(t).transform("mean").to_numpy()
+    o["cos_expunere_neta"] = _pnl(Y, w, var, COST_PB)
+    o["expunere_constanta"] = _pnl(Y, np.full(len(Y), float(np.mean(s)) if len(s) else 0.0), var, COST_PB)
     rng = np.random.default_rng(seed)
-    al = [_pnl(Y, np.where(rng.random(len(Y)) < mix_long, 1, -1), "C", COST_PB) for _ in range(200)]
-    o["aleator"] = np.mean(al, axis=0)
-    o["_aleator_trageri"] = al
+    gm = pd.factorize(t)[0]
+    gr = grupuri_risc(Y)
+    tm = [_pnl(Y, _permuta(s, gm, rng), var, COST_PB) for _ in range(trageri)]
+    tg = [_pnl(Y, _permuta(s, gr, rng), var, COST_PB) for _ in range(trageri)]
+    o["selectie_moment"] = np.mean(tm, axis=0)
+    o["selectie_grup_risc"] = np.mean(tg, axis=0)
+    o["_trageri_selectie"] = tg
     return o
+
+
+DESCRIPTIVI = ("long", "short", "directie_comuna")
 
 
 def _zilnic(Y, v):
@@ -369,7 +509,7 @@ def _zilnic(Y, v):
 
 
 def compara(Y, net, zm: dict) -> dict:
-    """Diferențe zilnice pereche varianta − martor (aceleași zile), media și intervalul 95%."""
+    """Diferențe zilnice PERECHE strategie − martor pe aceeași populație (zilele cu ambele valori), media, intervalul 95% și p."""
     a = _zilnic(Y, np.where(np.isfinite(net), net, np.nan))
     out = {}
     for k, v in zm.items():
@@ -378,18 +518,32 @@ def compara(Y, net, zm: dict) -> dict:
         b = _zilnic(Y, v)
         j = a.index.intersection(b.index)
         dd = (a[j] - b[j]).to_numpy()
-        out[k] = {"dif_pb": round(float(dd.mean()), 2) if len(dd) else None, "ic95": _bootstrap_ic(dd), "zile": int(len(dd))}
-    al = zm.get("_aleator_trageri")
-    if al is not None:
+        out[k] = {"dif_pb": round(float(dd.mean()), 3) if len(dd) else None, "ic95": _bootstrap_ic(dd), "zile": int(len(dd)),
+                  "p": _p_unilateral(dd), "descriptiv": k in DESCRIPTIVI}
+    tg = zm.get("_trageri_selectie")
+    if tg is not None:
         ma = float(np.nanmean(np.where(np.isfinite(net), net, np.nan)))
-        out["aleator"]["procent_trageri_batute"] = round(float(np.mean([ma > np.nanmean(x) for x in al]) * 100), 1)
+        out["selectie_grup_risc"]["procent_trageri_batute"] = round(float(np.mean([ma > np.nanmean(x) for x in tg]) * 100), 1)
+    # sincronizarea: coșul cu aceeași expunere netă față de expunerea constantă (fără selecție de active)
+    c1, c0 = _zilnic(Y, zm["cos_expunere_neta"]), _zilnic(Y, zm["expunere_constanta"])
+    j = c1.index.intersection(c0.index)
+    dd = (c1[j] - c0[j]).to_numpy()
+    out["sincronizare"] = {"dif_pb": round(float(dd.mean()), 3) if len(dd) else None, "ic95": _bootstrap_ic(dd), "zile": int(len(dd)),
+                            "p": _p_unilateral(dd)}
+    # risc comparabil: aceeași scalare cunoscută la decizie (1 / volatilitatea de 168 h), strategia față de coșul cu aceeași expunere
+    sc = (np.nanmedian(Y["vol"]) / Y["vol"]).to_numpy(float)
+    r1, r0 = _zilnic(Y, np.where(np.isfinite(net), net * sc, np.nan)), _zilnic(Y, zm["cos_expunere_neta"] * sc)
+    j = r1.index.intersection(r0.index)
+    dd = (r1[j] - r0[j]).to_numpy()
+    out["risc_comparabil"] = {"dif_pb": round(float(dd.mean()), 3) if len(dd) else None, "ic95": _bootstrap_ic(dd), "zile": int(len(dd)),
+                               "p": _p_unilateral(dd)}
     return out
 
 
 # ---------------------------------------------------------------- studiul 1
 def _walk_forward(Y: pd.DataFrame, cols: list, h: int, start: pd.Timestamp, pas_zile=7) -> dict:
     """Reantrenare săptămânală pe tot trecutul matur (eticheta t + h < începutul blocului), predicții pe blocul următor."""
-    rez = {k: np.zeros(len(Y), int) for k in ("A_mereu", "B_mereu", "C_mereu", "T_mereu", "A_economic", "B_economic", "C_economic")}
+    rez = {k: np.zeros(len(Y), int) for k in STRATEGII}
     test = np.zeros(len(Y), bool)
     t = start
     tmax = Y["t"].max()
@@ -398,7 +552,7 @@ def _walk_forward(Y: pd.DataFrame, cols: list, h: int, start: pd.Timestamp, pas_
         tr = Y[Y["t"] + pd.Timedelta(hours=h) < t].dropna(subset=["r", "e", "m"])
         ix = np.where((Y["t"] >= t) & (Y["t"] < t1))[0]
         if len(tr) > 200 and len(ix):
-            M = antreneaza(tr, cols)
+            M = antreneaza(tr, cols, h)
             Yb = Y.iloc[ix]
             Yb.attrs["h"] = h
             d = decide(M, Yb)
@@ -409,24 +563,26 @@ def _walk_forward(Y: pd.DataFrame, cols: list, h: int, start: pd.Timestamp, pas_
     return {"sens": rez, "test": test}
 
 
-def evalueaza(Y: pd.DataFrame, sens: dict, masca: np.ndarray) -> dict:
+def evalueaza(Y: pd.DataFrame, sens: dict, masca: np.ndarray, trageri: int = 200, martori_activi: bool = True) -> dict:
     out = {}
     for k, s in sens.items():
-        var = k[0]
+        var = VARIANTA_PNL.get(k, "C")
         mk = masca & ((Y["sym"] != COMUN).to_numpy() if var == "B" else True)   # B nu are reziduu pe BTC: rândurile lui nu contează
         Yt = Y[mk].reset_index(drop=True)
         s = np.asarray(s)[mk]
         net = _pnl(Yt, s, var, COST_PB)
         net50 = _pnl(Yt, s, var, COST_PB * STRES)
         m = metrici(Yt, net, net50, s)
-        zi = m.pop("_zi", None)
-        if m.get("pozitii"):
-            zm = martori(Yt, m["long_pct"] / 100)
+        m.pop("_zi", None)
+        if m.get("pozitii") and martori_activi:
+            zm = martori(Yt, s, var, trageri=trageri)
             m["fata_de_martori"] = compara(Yt, net, zm)
         out[k] = m
     Yt = Y[masca].reset_index(drop=True)
-    zm = martori(Yt, 0.5)
-    out["_martori"] = {k: {"net_mediu_pb": round(float(np.nanmean(v)), 2)} for k, v in zm.items() if not k.startswith("_")}
+    one = np.ones(len(Yt))
+    out["_martori"] = {"numerar": {"net_mediu_pb": 0.0}, "long": {"net_mediu_pb": round(float(np.nanmean(_pnl(Yt, one, "C", COST_PB))), 2)},
+                       "short": {"net_mediu_pb": round(float(np.nanmean(_pnl(Yt, -one, "C", COST_PB))), 2)},
+                       "directie_comuna": {"net_mediu_pb": round(float(np.nanmean(_pnl(Yt, np.where(Yt["m_trecut"].to_numpy(float) >= 0, 1, -1), "C", COST_PB))), 2)}}
     return out
 
 
@@ -446,7 +602,7 @@ def studiu_piata(D: dict, h: int, test_de_la: str = TEST_DE_LA) -> dict:
     for g in disp:
         cols = cols + GRUPE[g]
         wf = _walk_forward(Y, cols, h, start)
-        ev = evalueaza(Y, wf["sens"], wf["test"])
+        ev = evalueaza(Y, wf["sens"], wf["test"], martori_activi=(g == disp[-1]))
         rez = {k: {kk: v[kk] for kk in ("pozitii", "net_mediu_pb", "pe_decizie_zilnic_pb", "ic95_pe_decizie_pb", "net_mediu_cost50_pb")
                    if kk in v} for k, v in ev.items() if not k.startswith("_")}
         inc = None
@@ -465,7 +621,7 @@ def studiu_piata(D: dict, h: int, test_de_la: str = TEST_DE_LA) -> dict:
         for g in disp:
             c2 = [c for g2 in disp if g2 != g for c in GRUPE[g2]]
             wf = _walk_forward(Y, c2, h, start)
-            ev = evalueaza(Y, wf["sens"], wf["test"])
+            ev = evalueaza(Y, wf["sens"], wf["test"], martori_activi=False)
             fara[g] = {k: round(o["complet"][k].get("pe_decizie_zilnic_pb", 0) - ev[k].get("pe_decizie_zilnic_pb", 0), 3)
                        for k in ev if not k.startswith("_")}
     o["contributia_fiecarei_surse_pb"] = fara
@@ -476,7 +632,7 @@ def _episoade(Y: pd.DataFrame, sens: dict, h: int, n: int = 200) -> list:
     """Episoadele pentru panou: cât a venit din piață (β·m), cât din activ (reziduu), cât a adăugat AI-ul față de direcția comună."""
     if Y.empty:
         return []
-    sc = np.asarray(sens["C_economic"])
+    sc = np.asarray(sens["total_logit_economic"])
     sm = np.asarray(sens["C_mereu"])
     sd = np.where(Y["m_trecut"].to_numpy(float) >= 0, 1, -1)
     E = pd.DataFrame({"t": Y["t"].astype(str).str[:16], "simbol": Y["sym"].str.replace("PF_", "").str.replace("USD", ""), "h": h,
@@ -592,91 +748,110 @@ def studiu_voci(con, h: int = 6, test_de_la: str = TEST_DE_LA) -> dict:
 
 
 # ---------------------------------------------------------------- înghețare, validare viitoare, selecție
-def ingheata(D: dict, folder_rez: Path, acum: pd.Timestamp) -> dict:
-    f = Path(folder_rez) / "m20_model_inghetat.json"
-    if f.exists():
-        return json.loads(f.read_text(encoding="utf-8"))
+def antreneaza_inghetat(D: dict, acum: pd.Timestamp) -> dict:
+    """Modelele antrenate numai pe etichete maturizate STRICT înainte de momentul exact `acum` (fără rotunjire la oră)."""
     X = trasaturi(D)
-    disp = None
-    mod = {"versiune": VERSIUNE, "sha_cod": sha_cod(), "inghetat_la": str(acum.floor("1h")), "orizonturi": {}}
+    mod = {"versiune": VERSIUNE, "sha_cod": sha_cod(), "inghetat_la": acum.isoformat(), "inghetat_la_ms": int(acum.value // 1_000_000),
+           "orizonturi": {}}
     for h in ORIZONTURI:
         Y = etichete(D, X, h)
         disp = [g for g in SURSE if all(c in Y.columns for c in GRUPE[g])]
         cols = [c for g in disp for c in GRUPE[g]]
-        tr = Y[Y["t"] + pd.Timedelta(hours=h) < acum.floor("1h")]
-        mod["orizonturi"][str(h)] = antreneaza(tr, cols)
+        tr = Y[Y["t"] + pd.Timedelta(hours=h) < acum]
+        mod["orizonturi"][str(h)] = antreneaza(tr, cols, h)
     raw = json.dumps(mod["orizonturi"], sort_keys=True).encode()
     mod["sha_model"] = hashlib.sha256(raw).hexdigest()[:12]
+    return mod
+
+
+def ingheata(D: dict, folder_rez: Path, acum: pd.Timestamp) -> dict:
+    """[M20, păstrat ca reper exploratoriu] Înghețarea studiului zilnic. [M21] ora exactă e păstrată (nu se mai rotunjește la oră)."""
+    f = Path(folder_rez) / "m20_model_inghetat.json"
+    if f.exists():
+        return json.loads(f.read_text(encoding="utf-8"))
+    mod = antreneaza_inghetat(D, pd.Timestamp(acum))
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(mod), encoding="utf-8")
     return mod
 
 
-def valideaza_viitor(D: dict, mod: dict, folder_rez: Path) -> dict:
-    """Predicțiile modelului ÎNGHEȚAT pe deciziile apărute după înghețare; registrul predicțiilor virtuale e doar adăugat."""
+def reluare_dupa_inghetare(D: dict, mod: dict) -> dict:
+    """[M21] RELUARE recalculată cu modelul înghețat pe deciziile de după înghețare — EXPLORATORIE. Nu dovedește ce semnal a fost
+    emis la ora respectivă (datele și codul se pot schimba retroactiv); validarea prospectivă vine numai din registrul M21.
+    `m20_umbra.csv` rămâne ca arhivă exploratorie și nu mai e completat."""
     X = trasaturi(D)
     t0 = pd.Timestamp(mod["inghetat_la"])
     out = {}
-    reg = Path(folder_rez) / "m20_umbra.csv"
-    vechi = set()
-    if reg.exists():
-        try:
-            v = pd.read_csv(reg)
-            vechi = set(zip(v["t"].astype(str), v["sym"], v["h"].astype(int)))
-        except Exception:  # noqa: BLE001
-            vechi = set()
-    noi = []
     for h in ORIZONTURI:
         M = mod["orizonturi"][str(h)]
-        Yall = X.copy()
-        # predicțiile se înregistrează la fiecare decizie nouă, chiar înainte de maturizare (nicio informație din viitor)
-        Pd = Yall[(Yall["t"] >= t0) & (Yall["t"].dt.hour % h == 0)].dropna(subset=["trend1"]).copy()
-        if len(Pd):
-            Pd.attrs["h"] = h
-            d = decide(M, Pd)
-            for i, (t, s) in enumerate(zip(Pd["t"], Pd["sym"])):
-                k = (str(t), s, h)
-                if k not in vechi:
-                    noi.append({"t": str(t), "sym": s, "h": h, "sha_model": mod["sha_model"], **{kk: int(v[i]) for kk, v in d.items()}})
         Y = etichete(D, X, h)
-        Y = Y[Y["t"] >= t0].reset_index(drop=True)
+        Y = Y[Y["t"] > t0].reset_index(drop=True)                       # strict după înghețare
         if Y.empty:
-            out[str(h)] = {"stare": "nicio decizie maturizată după înghețare"}
+            out[str(h)] = {"stare": "nicio decizie maturizată după înghețare", "eticheta": "reluare recalculată (exploratorie)"}
             continue
         Y.attrs["h"] = h
         d = decide(M, Y)
         ev = evalueaza(Y, d, np.ones(len(Y), bool))
-        out[str(h)] = {"zile": int(Y["t"].dt.date.nunique()), "eticheta": "validare viitoare (model înghețat)", **ev,
+        out[str(h)] = {"zile": int(Y["t"].dt.date.nunique()), "eticheta": "reluare recalculată (exploratorie, NU validare prospectivă)", **ev,
                        "episoade": _episoade(Y, d, h)}
-    if noi:
-        df = pd.DataFrame(noi)
-        df.to_csv(reg, mode="a", header=not reg.exists(), index=False)
     return out
 
 
-def stari(expl: dict, viit: dict) -> dict:
-    """Selecția și eliminarea: pe configurație (variantă × orizont)."""
-    st, pv = {}, {}
+ETICHETE = ("profit pozitiv", "avantaj de sincronizare", "avantaj de selecție", "superior la risc comparabil")
+
+
+def zile_independente(m: dict) -> int:
+    """Zile cu cel puțin o poziție: un orizont de 24 h cu șase poziții corelate valorează o singură zi de dovezi."""
+    return int(m.get("zile_cu_pozitii", m.get("zile", 0)) or 0)
+
+
+def stari(expl: dict, prosp: dict) -> dict:
+    """[M21] Etichete separate pe configurație (strategie × orizont), nu o singură „candidată”:
+    - profit pozitiv: netul zilnic la cost +50% > 0 (Holm pe familie);
+    - avantaj de sincronizare: coșul cu aceeași expunere netă bate expunerea constantă (Holm);
+    - avantaj de selecție: strategia bate martorul cu aceleași numere LONG/SHORT/abțineri permutate în grupuri de risc (Holm);
+    - superior la risc comparabil: cu scalare cunoscută la decizie (1/vol 168 h), strategia bate coșul cu aceeași expunere (Holm);
+    - insuficient: sub 90 de zile independente sau 620 de poziții prospective.
+    Un martor (inclusiv LONG/SHORT descriptivi) cu diferența pereche sigur negativă blochează orice candidatură.
+    Candidată = prospectiv suficient + profit + (selecție sau sincronizare) + nicio inferioritate. Fără promovare automată."""
+    st = {}
+    fam = {e: {} for e in ETICHETE}
     for h in ORIZONTURI:
         e = (expl.get(str(h)) or {}).get("complet") or {}
-        v = viit.get(str(h)) or {}
-        for k, m in e.items():
-            if k.startswith("_"):
+        v = (prosp or {}).get(str(h)) or {}
+        for k in sorted(set(e) | set(v)):
+            if k.startswith("_") or not isinstance(e.get(k, v.get(k)), dict):
                 continue
             cfg = f"{k}_{h}h"
-            mv = v.get(k) or {}
-            ic = m.get("ic95_cost50_pb") or [None, None]
-            if ic[1] is not None and ic[1] < 0:
-                st[cfg] = "eliminată (intervalul la cost +50% sub zero)"
-            elif mv.get("zile", 0) >= ZILE_CANDIDAT and mv.get("pozitii", 0) >= POZITII_CANDIDAT:
-                pv[cfg] = mv.get("p_cost50", 1.0)
-                st[cfg] = "în probă"
-            else:
-                st[cfg] = "în probă"
-    ok = holm(pv) if pv else {}
-    for cfg, trece in ok.items():
-        if trece:
-            st[cfg] = "candidată (fără promovare automată)"
+            me, mv = e.get(k) or {}, v.get(k) or {}
+            ic = me.get("ic95_cost50_pb") or [None, None]
+            icv = mv.get("ic95_cost50_pb") or [None, None]
+            suf = (mv.get("zile", 0) >= ZILE_CANDIDAT and mv.get("pozitii", 0) >= POZITII_CANDIDAT
+                   and zile_independente(mv) >= ZILE_CANDIDAT)
+            fd = mv.get("fata_de_martori") or {}
+            inferior = sorted(n for n, x in fd.items() if n not in ("numerar", "sincronizare", "risc_comparabil", "expunere_constanta")
+                              and (x.get("ic95") or [None, None])[1] is not None and x["ic95"][1] < 0)
+            st[cfg] = {"baza": "prospectiv" if mv else "exploratoriu", "suficient": bool(suf), "inferior_fata_de": inferior, "etichete": []}
+            if (icv[1] is not None and icv[1] < 0) or (ic[1] is not None and ic[1] < 0):
+                st[cfg]["stare"] = "eliminată (intervalul la cost +50% sub zero)"
+                continue
+            if suf:
+                fam["profit pozitiv"][cfg] = mv.get("p_cost50", 1.0)
+                fam["avantaj de sincronizare"][cfg] = (fd.get("sincronizare") or {}).get("p", 1.0)
+                fam["avantaj de selecție"][cfg] = (fd.get("selectie_grup_risc") or {}).get("p", 1.0)
+                fam["superior la risc comparabil"][cfg] = (fd.get("risc_comparabil") or {}).get("p", 1.0)
+            st[cfg]["stare"] = "în probă"
+    trec = {e: holm(p) if p else {} for e, p in fam.items()}
+    for cfg, x in st.items():
+        if x["stare"].startswith("eliminat"):
+            continue
+        if not x["suficient"]:
+            x["etichete"] = ["insuficient"]
+            continue
+        x["etichete"] = [e for e in ETICHETE if trec[e].get(cfg)] or ["insuficient"]
+        if ("profit pozitiv" in x["etichete"] and ({"avantaj de selecție", "avantaj de sincronizare"} & set(x["etichete"]))
+                and not x["inferior_fata_de"]):
+            x["stare"] = "candidată (fără promovare automată)"
     return st
 
 
@@ -707,8 +882,13 @@ def ruleaza(folder_kraken: Path, folder_rez: Path, cale_db=None, acum=None) -> d
         o["piata"] = {str(h): studiu_piata(D, h) for h in ORIZONTURI}
         mod = ingheata(D, folder_rez, acum)
         o["model_inghetat"] = {"sha_model": mod["sha_model"], "inghetat_la": mod["inghetat_la"], "sha_cod_la_inghetare": mod["sha_cod"]}
-        o["validare_viitoare"] = valideaza_viitor(D, mod, folder_rez)
-        o["stari"] = stari(o["piata"], o["validare_viitoare"])
+        o["reluare_dupa_inghetare"] = reluare_dupa_inghetare(D, mod)
+        o["alias"] = {k: v + " (denumirea veche din M20)" for k, v in ALIAS.items()}
+        try:
+            o["stari"] = stari(o["piata"], prospectiv_m21(folder_rez))
+        except Exception as ex:  # noqa: BLE001 — registru corupt sau ilizibil: verdictul e blocat, nu „registru gol”
+            o["stari"] = {}
+            o["verdict_blocat"] = f"registrul M21 nu poate fi citit sigur: {ex}"
         o["explicat_de_piata"] = explicat_piata(o["piata"])
     if cale_db is not None:
         import sqlite3
@@ -742,6 +922,16 @@ def ruleaza(folder_kraken: Path, folder_rez: Path, cale_db=None, acum=None) -> d
     return o
 
 
+def prospectiv_m21(folder_rez: Path) -> dict:
+    """Metricile prospective din registrul M21 (predicții emise la timp, punctate numai pe verdictul original). Registru corupt →
+    excepție (verdictul e blocat, nu se tratează ca registru gol)."""
+    f = Path(folder_rez).parent / "m21" / "registru.db"
+    if not f.exists():
+        return {}
+    from . import registru_m21
+    return registru_m21.metrici_prospective(f)
+
+
 def explicat_piata(piata: dict) -> dict:
     """„Cât a explicat piața?”: netul variantei A (numai direcția comună) față de C (piață + activ) și B (numai activul)."""
     out = {}
@@ -749,7 +939,7 @@ def explicat_piata(piata: dict) -> dict:
         c = (p or {}).get("complet") or {}
         if not c:
             continue
-        out[h] = {k: (c.get(k) or {}).get("pe_decizie_zilnic_pb") for k in ("A_mereu", "B_mereu", "C_mereu", "T_mereu", "A_economic", "B_economic", "C_economic")}
+        out[h] = {k: (c.get(k) or {}).get("pe_decizie_zilnic_pb") for k in STRATEGII}
         out[h]["martori"] = c.get("_martori")
     return out
 

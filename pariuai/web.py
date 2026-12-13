@@ -760,7 +760,7 @@ def create_app(engine) -> FastAPI:
                 for h in (c.get("piata") or {}).values():
                     if isinstance(h, dict):
                         h.pop("episoade", None)
-                for h in (c.get("validare_viitoare") or {}).values():
+                for h in (c.get("reluare_dupa_inghetare") or {}).values():
                     if isinstance(h, dict):
                         h.pop("episoade", None)
                 o["cercetare"] = c
@@ -811,14 +811,55 @@ def create_app(engine) -> FastAPI:
                         "surse": {h: p.get("contributia_fiecarei_surse_pb") for h, p in (c.get("piata") or {}).items() if isinstance(p, dict)}}
             ep, et = [], ""
             for h in ("6", "24"):
-                v = (c.get("validare_viitoare") or {}).get(h) or {}
+                v = (c.get("reluare_dupa_inghetare") or {}).get(h) or {}
                 if v.get("episoade"):
                     ep += v["episoade"]
-                    et = "validare viitoare (model înghețat)"
+                    et = "reluare recalculată după înghețare (exploratorie)"
                 else:
                     ep += ((c.get("piata") or {}).get(h) or {}).get("episoade") or []
                     et = et or "exploratoriu (reluare walk-forward)"
             return {"q": q, "eticheta": et, "episoade": ep}
+        return _safe(f)
+
+    @app.get("/api/m21")
+    def m21_api():  # [M21] registrul prospectiv, contul virtual M21 — calculate de emitent o dată pe oră (fișier), nimic recalculat aici
+        import json as _j
+
+        def f():
+            fr = config.DATA_DIR / "m21" / "stare_m21.json"
+            o = _j.loads(fr.read_text(encoding="utf-8")) if fr.exists() else {"stare": "emitentul M21 pornește (prima scriere la următoarea oră fixă)"}
+            o.pop("ultimele_predictii", None)
+            em = getattr(engine, "emitent_m21", None)
+            o["emitent_viu"] = bool(getattr(engine, "_fir_emitent_m21", None) and engine._fir_emitent_m21.is_alive())
+            if em is not None:
+                o["emitent_acum"] = {k: v for k, v in em.stare.items() if k != "rezultat"}
+            try:
+                sv = _j.loads((config.DATA_DIR / "supraveghetor.json").read_text(encoding="utf-8"))
+                o["sha_efectiv"] = sv.get("cod")
+            except Exception:  # noqa: BLE001
+                o["sha_efectiv"] = None
+            return o
+        return _safe(f)
+
+    @app.get("/api/m21/episoade")
+    def m21_episoade_api(q: str = "predictii"):  # [M21] episoadele sursă: predicțiile cu starea lor, tranzacțiile contului
+        import json as _j
+        import sqlite3 as _sq
+
+        def f():
+            if q == "cont":
+                fc = config.DATA_DIR / "m21" / "cont.db"
+                if not fc.exists():
+                    return {"q": q, "episoade": []}
+                c = _sq.connect(f"file:{fc}?mode=ro", uri=True, timeout=5)
+                try:
+                    rows = c.execute("SELECT varianta, T, simbol, faza, qty, pret, mid, comision + alunecare, motiv FROM tranz21 ORDER BY T DESC, varianta, simbol LIMIT 300").fetchall()
+                finally:
+                    c.close()
+                return {"q": q, "episoade": [dict(zip(("varianta", "T", "simbol", "faza", "cantitate", "pret", "mid", "comisioane", "motiv"), r)) for r in rows]}
+            fr = config.DATA_DIR / "m21" / "stare_m21.json"
+            o = _j.loads(fr.read_text(encoding="utf-8")) if fr.exists() else {}
+            return {"q": q, "episoade": o.get("ultimele_predictii") or []}
         return _safe(f)
 
     @app.get("/api/executie")

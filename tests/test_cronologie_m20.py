@@ -33,6 +33,16 @@ ok(abs(t["inchidere_la_scadenta"] - math.log(102 / 100) * 1e4) < 0.01 and abs(t[
 ok(abs(R["consumat_inainte_de_intrare_pb"] - (math.log(102 / 100) - math.log(102 / 101)) * 1e4) < 0.01, f"consumat înainte de intrare: {R['consumat_inainte_de_intrare_pb']} pb")
 ok(abs(R["costul_executiei_pb"] - math.log(101.1 / 101) * 1e4) < 0.01 and t["cotatie_orizont_intreg"] is not None, f"costul execuției {R['costul_executiei_pb']} pb; orizont întreg din cotații")
 ok("15–30 min" in R["randamente"]["pe_intarziere"] and R["refuzate"] == 1, "grupa de întârziere 15–30 min; refuzul înregistrat")
+# [M21] prima cotație DUPĂ momentul cerut, nu cea mai apropiată în valoare absolută
+ts_tot = B + H + 20 * 60_000 + 6 * H
+con.execute("DELETE FROM exec_cotatii")
+con.execute("INSERT INTO exec_cotatii VALUES ('X', ?, 90.0, 90.0)", (ts_tot - 30_000,))          # cu 30 s înainte: mai apropiată, dar interzisă
+con.execute("INSERT INTO exec_cotatii VALUES ('X', ?, 104.0, 104.0)", (ts_tot + 90_000,))        # prima după
+R3 = cr.raport(con)
+ok(abs(R3["randamente"]["toate_pb"]["cotatie_orizont_intreg"] - math.log(104 / 101) * 1e4) < 0.01, "prima cotație după scadență (nu cea dinainte)")
+ok(R3["consumat_inainte_de_intrare"]["n"] == 1 and R3["miscarea_pietei_pana_la_intrare_pb"]["n"] == 1 and R3["latenta"]["din_care_calcul_ms_mediana"] == 1200,
+   "diferențe pereche pe aceeași populație; mișcarea pieței separată de latența calculului")
+ok(R3["cost_intrare_pb"]["n"] == 1 and R3["cost_episod_intreg_pb"]["lipsa_finantare"] == 1, "costul intrării separat; episodul întreg fără finanțare → lipsă, nu zero")
 con.execute("DELETE FROM exec_cotatii")
 R2 = cr.raport(con)
 ok(R2["randamente"]["lipsa"]["cotatie_orizont_intreg"] == 1, "fără cotația de la orizontul întreg: lipsă marcată, nu împrumutată")

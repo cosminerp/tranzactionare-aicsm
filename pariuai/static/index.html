@@ -372,6 +372,18 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="m20V" class="sm mut" style="margin-top:2px"></div>
   </section>
 
+  <section class="card" id="secM21">
+    <h2>Portofoliul prospectiv (M21) — predicții scrise înaintea rezultatului <span id="m21H" class="mut"></span> <a href="/api/m21" target="_blank" class="sm">datele complete</a></h2>
+    <div class="scroll"><table id="m21T" style="font-size:11px"></table></div>
+    <div id="m21S" class="sm" style="margin-top:4px"></div>
+    <div id="m21P" class="sm" style="margin-top:2px"></div>
+    <div class="sm" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 12px">
+      <a href="#" data-m21="predictii">Predicțiile emise și starea lor</a><a href="#" data-m21="cont">Tranzacțiile contului M21</a>
+    </div>
+    <div id="m21D" class="sm" style="margin-top:4px"></div>
+    <div id="m21V" class="sm mut" style="margin-top:2px"></div>
+  </section>
+
   <section class="card" id="secM15">
     <h2>Pe scurt <span id="m15H" class="mut"></span></h2>
     <div id="m15C" class="sm" style="display:flex;flex-wrap:wrap;gap:6px 14px"></div>
@@ -3217,18 +3229,18 @@ async function loadM20(){
     if(!r || r.eroare) return;
     m20Lab(); m20Econ();
     const c = r.cercetare || {}, P = c.piata || {}, st = c.stari || {}, mi = c.model_inghetat || {}, cr = r.cronologie || {};
-    const nm = {A_mereu:'A piața', B_mereu:'B activul (acoperit)', C_mereu:'C combinat', T_mereu:'reper audit', A_economic:'A economic', B_economic:'B economic', C_economic:'C economic'};
+    const nm = {A_mereu:'A piața', B_mereu:'B activul (acoperit)', C_mereu:'C β·piață+reziduu', T_mereu:'reper audit', A_economic:'A economic', B_economic:'B economic', total_logit_economic:'logit total economic (fost „C economic”)', C_beta_reziduu:'C β·reziduu calibrat'};
     const lin = ['6','24'].filter(h => P[h] && P[h].complet).map(h => {
       const C = P[h].complet, mt = C._martori || {};
       const best = Object.keys(nm).filter(k => C[k] && C[k].pe_decizie_zilnic_pb != null).sort((a,b) => C[b].pe_decizie_zilnic_pb - C[a].pe_decizie_zilnic_pb)[0];
-      const el = Object.keys(st).filter(k => k.endsWith('_'+h+'h') && st[k].startsWith('eliminat')).length;
+      const el = Object.keys(st).filter(k => k.endsWith('_'+h+'h') && String((st[k]||{}).stare||'').startsWith('eliminat')).length;
       return h + ' h: cea mai bună ' + (best ? nm[best] + ' ' + sg(C[best].pe_decizie_zilnic_pb) + ' pb/decizie (IC95 la cost +50% ' + JSON.stringify(C[best].ic95_cost50_pb) + ')' : '—') +
         ' · martori: LONG ' + sg((mt.long||{}).net_mediu_pb) + ', SHORT ' + sg((mt.short||{}).net_mediu_pb) + ', direcția comună ' + sg((mt.directie_comuna||{}).net_mediu_pb) +
         ' · ' + el + ' configurații eliminate';
     });
-    const vv = c.validare_viitoare || {}, v6 = vv['6'] || {};
+    const vv = c.reluare_dupa_inghetare || {}, v6 = vv['6'] || {};
     document.getElementById('m20R').innerHTML = 'Cercetarea zilnică (fără ordine; reluare <i>exploratorie</i>): ' + (lin.join(' · ') || (c.stare || '—')) +
-      ' · validare viitoare: ' + (v6.zile ? v6.zile + ' zile' : (v6.stare || 'începe după înghețare')) +
+      ' · reluare după înghețare (exploratorie): ' + (v6.zile ? v6.zile + ' zile' : (v6.stare || '—')) + ' · validarea prospectivă: în M21' +
       (cr.intarziere_min ? ' · întârzierea deciziei după bară: mediana ' + cr.intarziere_min.mediana + ' min' : '');
     const t = r.ultima_ora_completa ? new Date(r.ultima_ora_completa).toISOString().slice(0,16).replace('T',' ') + ' UTC' : '—';
     document.getElementById('m20V').textContent = 'SHA efectiv ' + (r.sha_efectiv || '—') + ' · model ' + r.model_economic + ' · model M20 înghețat ' + (mi.sha_model || '—') +
@@ -3266,6 +3278,57 @@ async function m20Ep(q){
 }
 document.addEventListener('click', ev => { const a = ev.target.closest('[data-m20]'); if(a){ ev.preventDefault(); m20Ep(a.dataset.m20); } });
 loadM20(); setInterval(loadM20, 300000);
+
+async function loadM21(){ // [M21] conturile separate, registrul prospectiv, acoperirea, durata până la prag
+  try{
+    const r = await (await fetch('/api/m21')).json();
+    if(!r || r.eroare) return;
+    const n = (x,d=2) => x==null ? '—' : Number(x).toFixed(d);
+    const s2 = x => x==null ? '—' : '<b class="' + (x>=0?'up':'dn') + '">' + (x>=0?'+':'') + Number(x).toFixed(2) + '</b>';
+    const C = r.cont || {}, ro = C.rotatie || {}, di = C.diferenta || {}, mg = C.marginal || {};
+    const m18 = window._m18 || {}, ec = ((m18.politici||{}).economic) || {};
+    const rows = [
+      ['Laborator (contul principal)', ($('kCap').textContent||'—'), ($('kTot').textContent||'—'), '—', '—', '—', '—', 'exerciții de învățare, nu rezultat economic'],
+      ['Economic M17 (martor)', n(ec.capital_lichidare), s2(ec.variatie_lichidare_usd), '—', '—', '—', '—', 'politica paralelă M17'],
+      ['M21 rotație (referință)', n(ro.capital_lichidare_usd), s2(ro.variatie_usd), n(ro.cost_executie_usd), '—', n(ro.scadere_maxima_intraperioada_pct)+'% / '+n(ro.scadere_maxima_la_evaluare_pct)+'%', n(ro.expunere_bruta_medie_pct)+'%', (ro.termene||0)+' termene, '+(ro.divergente_risc||0)+' divergențe de risc'],
+      ['M21 diferență', n(di.capital_lichidare_usd), s2(di.variatie_usd), n(di.cost_executie_usd), (C.economie_executie_pct!=null ? n(C.economie_executie_pct,1)+'%' : '—'), n(di.scadere_maxima_intraperioada_pct)+'% / '+n(di.scadere_maxima_la_evaluare_pct)+'%', n(di.expunere_bruta_medie_pct)+'%', (di.termene||0)+' termene'],
+      ['M21 beneficiu marginal', n(mg.capital_lichidare_usd), s2(mg.variatie_usd), n(mg.cost_executie_usd), (C.marginal_economie_executie_pct!=null ? n(C.marginal_economie_executie_pct,1)+'%' : '—'), n(mg.scadere_maxima_intraperioada_pct)+'% / '+n(mg.scadere_maxima_la_evaluare_pct)+'%', n(mg.expunere_bruta_medie_pct)+'%', 'față de diferență: cost evitat ' + n((C.marginal_fata_de_diferenta||{}).cost_evitat_usd) + ' USD, variație ' + n((C.marginal_fata_de_diferenta||{}).variatie_suplimentara_usd) + ' USD']];
+    const cap = ['Cont','Capital la lichidare','Variație USD','Cost execuție USD','Economie execuție','Scădere max. (în perioadă / la evaluare)','Expunere brută','Note'];
+    $('m21T').innerHTML = '<thead><tr>' + cap.map(c => '<th style="white-space:normal">' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.map(x => '<tr>' + x.map(v => '<td>' + v + '</td>').join('') + '</tr>').join('') + '</tbody>';
+    const P = r.prospectiv || {}, integ = r.integritate || {};
+    const lin = ['24','6'].filter(h => P[h]).map(h => {
+      const o = P[h], t = o.total_logit_economic || {}, a = t.acoperire || {};
+      const z = t.zile_cu_pozitii || 0, poz = t.pozitii || 0;
+      const ritm = z ? poz / z : 0, zrest = Math.max(0, 90 - z), prest = Math.max(0, 620 - poz);
+      const est = ritm ? Math.max(zrest, Math.ceil(prest / ritm)) : null;
+      return h + ' h: ' + (a.emise||0) + ' emise la timp · ' + (a.maturizate||0) + ' maturizate · ' + (a.in_asteptare||0) + ' în așteptare · ' + (a.ratate||0) + ' ratate · ' + (a.lipsa_cotatie||0) + ' fără cotație' +
+        (t.pe_decizie_zilnic_pb!=null ? ' · net ' + s2(t.pe_decizie_zilnic_pb) + ' pb/decizie, IC95 cost +50% ' + JSON.stringify(t.ic95_cost50_pb) : '') +
+        (h==='24' ? ' · prag de evaluare: ' + z + '/90 zile independente, ' + poz + '/620 poziții' + (est!=null ? ' (≈' + est + ' zile la ritmul actual)' : '') : '');
+    });
+    $('m21S').innerHTML = (integ.ok === false ? '<b class="dn">Verdict blocat: registrul nu trece verificarea (' + (integ.probleme||[]).slice(0,2).join('; ') + ')</b> · ' : '') +
+      (lin.join('<br>') || (r.stare || 'primele predicții apar la următoarea oră eligibilă (00/06/12/18 UTC)')) ;
+    $('m21P').innerHTML = '<span class="mut">Un orizont de 24 h cu 6 poziții corelate valorează o singură zi de dovezi; de aceea pragul de 90 de zile și 620 de poziții cere luni de date. Nicio promovare automată spre bani reali.</span>';
+    const co = (r.cohorte || []).slice(-1)[0] || {}, em = r.emitent_acum || r.emitent || {};
+    const fd = x => x ? new Date(x).toISOString().slice(0,16).replace('T',' ') + ' UTC' : '—';
+    $('m21V').textContent = 'Emitent ' + (r.emitent_viu ? 'pornit' : 'oprit') + ' · cohortă ' + (co.id||'—') + ' (model ' + (co.sha_model||'—') + ', cod ' + (co.sha_cod||'—') + ', înghețat ' + fd(co.inghetat_la_ms) + ')' +
+      ' · ultima bară mark ' + fd(r.ultima_bara_mark_ms) + ' · ultima cotație ' + fd(r.ultima_cotatie_ms) + ' · decalaj ceas ' + (em.decalaj_ceas_ms ?? '—') + ' ms · SHA rulat ' + (r.sha_efectiv||'—');
+    $('m21H').textContent = r.scris ? '· ' + fd(r.scris) : '';
+  }catch(e){}
+}
+async function m21Ep(q){
+  const el = $('m21D');
+  if(el.dataset.q === q){ el.innerHTML = ''; el.dataset.q = ''; return; }
+  el.dataset.q = q; el.textContent = 'se încarcă…';
+  try{
+    const r = await (await fetch('/api/m21/episoade?q=' + q)).json(), E = r.episoade || [];
+    const fd = x => x ? new Date(x).toISOString().slice(5,16).replace('T',' ') : '—';
+    const cols = q === 'cont' ? ['varianta','T','simbol','faza','cantitate','pret','comisioane','motiv'] : ['t','h','strategie','simbol','pondere','stare','net_pb'];
+    el.innerHTML = (E.length ? '' : 'încă nimic înregistrat') + '<div class="scroll" style="max-height:300px"><table style="font-size:11px"><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') +
+      '</tr></thead><tbody>' + E.map(x => '<tr>' + cols.map(k => '<td>' + ((k==='t'||k==='T') ? fd(x[k]) : (typeof x[k]==='number' ? Number(x[k]).toFixed(k==='cantitate'?4:2) : (x[k] ?? '—'))) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
+  }catch(e){ el.textContent = 'indisponibil'; }
+}
+document.addEventListener('click', ev => { const a = ev.target.closest('[data-m21]'); if(a){ ev.preventDefault(); m21Ep(a.dataset.m21); } });
+loadM21(); setInterval(loadM21, 300000);
 loadM18(); setInterval(loadM18, 120000);
 loadRec(); setInterval(loadRec, 120000); loadInf(); setInterval(loadInf, 300000);
 loadCiclu(); setInterval(loadCiclu, 60000); loadExt(); setInterval(loadExt, 300000);

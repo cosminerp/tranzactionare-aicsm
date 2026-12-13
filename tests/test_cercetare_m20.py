@@ -86,20 +86,21 @@ with tempfile.TemporaryDirectory() as td:
     B = p6["complet"]["B_mereu"]
     check("reziduul plantat e găsit de B (net pozitiv după cost)", B["net_mediu_pb"] > 0, f"({B['net_mediu_pb']} pb)")
     check("B nu tranzacționează BTC (nu există reziduu)", "PF_XBTUSD" not in B["pe_simbol_pb"])
-    check("martorii pe aceleași decizii", set(B["fata_de_martori"]) >= {"numerar", "long", "short", "directie_comuna", "aleator"})
-    check("abținerea există în forma economică", p6["complet"]["C_economic"]["abtineri"] > 0)
+    check("martorii pe aceleași decizii (inclusiv selecția condiționată)", set(B["fata_de_martori"]) >= {"numerar", "long", "short", "directie_comuna",
+          "cos_expunere_neta", "selectie_moment", "selectie_grup_risc", "sincronizare", "risc_comparabil"})
+    check("LONG/SHORT marcați descriptivi", B["fata_de_martori"]["short"]["descriptiv"] and not B["fata_de_martori"]["selectie_grup_risc"]["descriptiv"])
+    check("abținerea există în forma economică", p6["complet"]["total_logit_economic"]["abtineri"] > 0)
+    check("C_economic redenumit total_logit_economic, aliasul marcat", "C_economic" not in p6["complet"] and "C_economic" in o["alias"])
+    check("C_beta_reziduu există ca strategie separată", "C_beta_reziduu" in p6["complet"])
     check("eticheta reluării: exploratoriu", "exploratoriu" in p6["eticheta"])
-    check("stări pe configurație", len(o["stari"]) == 2 * 7 and all(isinstance(v, str) for v in o["stari"].values()))
-    check("nicio candidată fără 90 de zile de validare viitoare", not any("candidată" in v for v in o["stari"].values()))
+    check("stări pe configurație, cu etichete", len(o["stari"]) == 2 * len(c.STRATEGII) and all("stare" in v and "etichete" in v for v in o["stari"].values()))
+    check("nicio candidată fără registru prospectiv", not any("candidată" in v["stare"] for v in o["stari"].values()))
     sha1 = o["model_inghetat"]["sha_model"]
-    f_umbra = rez / "m20_umbra.csv"
-    n1 = len(pd.read_csv(f_umbra))
     o2 = c.ruleaza(kr, rez, acum="2026-05-13 00:00")
-    n2 = len(pd.read_csv(f_umbra))
     check("modelul rămâne înghețat între rulări", o2["model_inghetat"]["sha_model"] == sha1)
-    check("registrul predicțiilor virtuale e doar adăugat (fără dubluri)", n2 == n1, f"({n1} → {n2})")
-    v6 = o2["validare_viitoare"]["6"]
-    check("validarea viitoare pe date după înghețare", "validare viitoare" in v6.get("eticheta", "") and v6["zile"] > 0)
+    check("m20_umbra.csv nu mai e completat (reluarea nu e registru prospectiv)", not (rez / "m20_umbra.csv").exists())
+    v6 = o2["reluare_dupa_inghetare"]["6"]
+    check("reluarea după înghețare etichetată exploratorie", "exploratorie" in v6.get("eticheta", "") and v6["zile"] > 0)
     reg = (rez / "m20_registru.jsonl").read_text(encoding="utf-8").strip().splitlines()
     check("registrul încercărilor: o linie pe rulare", len(reg) == 2)
     j = json.loads((rez / "cercetare_m20.json").read_text(encoding="utf-8"))

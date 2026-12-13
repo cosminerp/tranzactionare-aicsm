@@ -17,6 +17,7 @@ from __future__ import annotations
 import math
 import time
 
+import numpy as np
 import pandas as pd
 
 H = 3_600_000
@@ -89,14 +90,26 @@ def raport(con, de_la_ms: int = 0) -> dict:
     ch = {s: dict(zip(g["ts"], g["c"])) for s, g in C.groupby("symbol")}
 
     def pret(sym, t):
+        """[M21] PRIMA cotație la sau după momentul cerut, în toleranța fixată (nu cea mai apropiată în valoare absolută)."""
         for src, tol in ((cq, 300_000), (c1, 120_000)):
             g = src.get(sym)
             if g is None or g.empty:
                 continue
-            i = (g["ts"] - t).abs().idxmin()
-            if abs(int(g.loc[i, "ts"]) - t) <= tol and float(g.loc[i, "m"]) > 0:
-                return float(g.loc[i, "m"])
+            x = g[(g["ts"] >= t) & (g["ts"] <= t + tol) & (g["m"] > 0)]
+            if len(x):
+                return float(x["m"].iloc[0])
         return None
+    try:
+        Fd = pd.read_sql(f"SELECT symbol, ts, rate FROM funding WHERE symbol IN ({q}) AND ts >= ?", con, params=(*syms, t_min))
+    except Exception:  # noqa: BLE001
+        Fd = pd.DataFrame(columns=["symbol", "ts", "rate"])
+    fd = {s_: g.sort_values("ts") for s_, g in Fd.groupby("symbol")}
+
+    def finantare(sym, a, b):
+        g = fd.get(sym)
+        if g is None or g.empty or g["ts"].max() < b - H:
+            return None                                                     # serie incompletă: lipsă, nu zero
+        return float(g[(g["ts"] > a) & (g["ts"] <= b)]["rate"].sum()) * 1e4
     rows = []
     for r in E.itertuples(index=False):
         hh = int(r.orizont_h or 6)
@@ -107,11 +120,16 @@ def raport(con, de_la_ms: int = 0) -> dict:
         p_tot = pret(r.simbol, int(r.decizie_ts) + hh * H)
         s = int(r.sens)
         f = lambda a, b: s * math.log(b / a) * 1e4 if a and b else None  # noqa: E731
+        fin = finantare(r.simbol, int(r.decizie_ts), int(r.decizie_ts) + hh * H)
+        c_in = (s * (float(r.px_executie) - p_cot) / p_cot * 1e4 + 5.0) if (p_cot and r.px_executie) else None   # spread/alunecare + comision
         rows.append({"decizie_ts": int(r.decizie_ts), "simbol": r.simbol, "sens": s, "intarziere_min": round(float(r.intarziere_min), 1),
+                     "calcul_ms": float(r.calcul_ms) if r.calcul_ms is not None and np.isfinite(r.calcul_ms) else None,
                      "grupa": _grupa(float(r.intarziere_min)), "origine": r.origine,
                      "inchidere_la_scadenta": f(p_inch, p_scad), "cotatie_la_scadenta": f(p_cot, p_scad),
                      "executie_la_scadenta": f(r.px_executie, p_scad), "cotatie_orizont_intreg": f(p_cot, p_tot),
-                     "executie_orizont_intreg": f(r.px_executie, p_tot)})
+                     "executie_orizont_intreg": f(r.px_executie, p_tot), "miscare_pana_la_intrare_pb": f(p_inch, p_cot),
+                     "cost_intrare_pb": c_in, "finantare_pb": (s * fin) if fin is not None else None,
+                     "cost_episod_pb": (c_in + 5.0 + 3.0 + s * fin) if (c_in is not None and fin is not None) else None})
     X = pd.DataFrame(rows)
     o["_episoade"] = X
     cols = ["inchidere_la_scadenta", "cotatie_la_scadenta", "executie_la_scadenta", "cotatie_orizont_intreg", "executie_orizont_intreg"]
@@ -119,11 +137,24 @@ def raport(con, de_la_ms: int = 0) -> dict:
                        "toate_pb": {c: round(float(X[c].mean()), 2) if X[c].notna().any() else None for c in cols},
                        "pe_intarziere": {g: {"n": int(len(G)), **{c: round(float(G[c].mean()), 2) if G[c].notna().any() else None for c in cols}}
                                          for g, G in X.groupby("grupa")}}
-    t = o["randamente"]["toate_pb"]
-    if t["inchidere_la_scadenta"] is not None and t["cotatie_la_scadenta"] is not None:
-        o["consumat_inainte_de_intrare_pb"] = round(t["inchidere_la_scadenta"] - t["cotatie_la_scadenta"], 2)
-    if t["cotatie_la_scadenta"] is not None and t["executie_la_scadenta"] is not None:
-        o["costul_executiei_pb"] = round(t["cotatie_la_scadenta"] - t["executie_la_scadenta"], 2)
+
+    def pereche(a, b):
+        """Media diferențelor PERECHE pe aceeași populație (numai episoadele cu ambele valori), nu diferența mediilor."""
+        d = (X[a] - X[b]).dropna()
+        return {"medie_pb": round(float(d.mean()), 2), "n": int(len(d))} if len(d) else None
+    o["consumat_inainte_de_intrare"] = pereche("inchidere_la_scadenta", "cotatie_la_scadenta")
+    o["costul_executiei"] = pereche("cotatie_la_scadenta", "executie_la_scadenta")
+    o["consumat_inainte_de_intrare_pb"] = (o["consumat_inainte_de_intrare"] or {}).get("medie_pb")
+    o["costul_executiei_pb"] = (o["costul_executiei"] or {}).get("medie_pb")
+    m = X["miscare_pana_la_intrare_pb"].dropna()
+    o["miscarea_pietei_pana_la_intrare_pb"] = {"medie": round(float(m.mean()), 2), "n": int(len(m))} if len(m) else None
+    o["latenta"] = {"intarziere_decizie_min_mediana": round(float(X["intarziere_min"].median()), 1),
+                    "din_care_calcul_ms_mediana": round(float(X["calcul_ms"].dropna().median()), 0) if X["calcul_ms"].notna().any() else None}
+    ci, ce = X["cost_intrare_pb"].dropna(), X["cost_episod_pb"].dropna()
+    o["cost_intrare_pb"] = {"medie": round(float(ci.mean()), 2), "n": int(len(ci))} if len(ci) else None
+    o["cost_episod_intreg_pb"] = ({"medie": round(float(ce.mean()), 2), "n": int(len(ce)), "lipsa_finantare": int(X["finantare_pb"].isna().sum()),
+                                   "nota": "intrare (spread+alunecare față de mijloc, comision) + ieșire estimată (comision 5 + alunecare 3 pb) + finanțarea înregistrată"}
+                                  if len(ce) else {"lipsa_finantare": int(X["finantare_pb"].isna().sum())})
     return o
 
 
