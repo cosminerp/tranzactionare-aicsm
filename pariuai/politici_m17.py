@@ -550,6 +550,7 @@ def _pas(con, *, acum_ms: int, bara_ts: int, decided: pd.DataFrame, candles: pd.
         con.execute("INSERT OR REPLACE INTO m18_capital VALUES (?,?,?,?,?,?)", (pol, int(bara_ts), cap_lich, int(complet), n_desc, _numerar(con, pol)))
         out[pol] = {"intrari": intrate, "iesiri": n_iesiri, "deschise": n_desc, "capital": round(cap_acum, 2),
                     "capital_lichidare": round(cap_lich, 2), "pastrate_fara_executie": pastrate, "conflicte_abtinute": conflicte}
+        con.commit()                  # 13.12: o tranzacție scurtă pe politică (nu ține lacătul bazei pe tot pasul celor 8 politici)
     con.commit()
     return out
 

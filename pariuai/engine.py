@@ -2060,6 +2060,11 @@ class Engine:
                     threading.Thread(target=self.train, args=("(programat)" if retrain else "(AI-ul greșește, reînvăț)",),
                                      daemon=True).start()
             except Exception as e:
+                if "database is locked" in str(e):
+                    try:   # [13.12] cine ține baza: stivele TUTUROR firelor în clipa erorii (cel mult o dată la 10 min)
+                        self._dump_blocaj()
+                    except Exception:  # noqa: BLE001
+                        pass
                 try:   # [13.12] tratarea erorii nu are voie să arunce (stderr lipsă sub pythonw, baza ocupată la scriere)
                     self.say(f"Eroare temporară: {e}", "warn")
                     self.store.log("Stiva erorii temporare: " + traceback.format_exc()[-1500:], "warn")
@@ -2078,6 +2083,15 @@ class Engine:
 
     def start(self):
         threading.Thread(target=self.run, daemon=True).start()
+
+    def _dump_blocaj(self):
+        """La „database is locked”: firul care ține tranzacția de scriere deschisă e prins în mijlocul lucrului (fișier, nu bază)."""
+        if time.time() - getattr(self, "_blocaj_dump_la", 0.0) < 600:
+            return
+        self._blocaj_dump_la = time.time()
+        from .paznic_bucla import stive
+        with open(config.DATA_DIR / "blocaje_baza.txt", "a", encoding="utf-8") as f:
+            f.write(f"===== {time.strftime('%Y-%m-%d %H:%M:%S')} database is locked =====\n" + stive() + "\n")
 
     # ---------- creșterea zilnică ----------
     def _neuronal(self):
