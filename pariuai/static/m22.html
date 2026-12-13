@@ -1,0 +1,78 @@
+<!doctype html><html lang="ro"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Electric Wall TAI · Ce se schimbă în 24 de ore</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f6;color:#172135;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}main{width:min(1090px,94%);margin:24px auto}.brand,header,.line,.tabs{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.brand{font-size:13px;font-weight:850;letter-spacing:1.6px}.brand b{color:#bd2236}.pill{padding:5px 10px;background:#ffe9eb;color:#9e1931;font:bold 11px system-ui;letter-spacing:1px;border-radius:4px}h1{margin:23px 0 5px;line-height:1.1;font-size:clamp(29px,4vw,47px);letter-spacing:-.04em}h2{font-size:19px;letter-spacing:-.02em;margin:0}p{margin:4px 0 15px;color:#516174}section,.card{background:white;border:1px solid #dfe4eb;border-radius:14px;padding:20px;margin-top:14px}.controls{background:#152134;color:white}.controls button{border:1px solid #59697f;background:transparent;color:white}.controls button.on{background:#fff;color:#152134}.line label{font-size:14px}input{accent-color:#e93c51}input[type=range]{width:100%;margin:16px 0 3px}input[type=checkbox]{vertical-align:middle}button,select{cursor:pointer;padding:7px 12px;border:1px solid #d8dfe8;background:white;border-radius:7px;font:inherit;color:inherit}button:hover,tr:hover{background:#f4f6fa}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f49b26}.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.kpi strong{display:block;font-size:clamp(21px,2.2vw,30px);letter-spacing:-.04em}.card{padding:14px 18px;font-size:13px;color:#44536a}.pos{color:#006e59}.neg{color:#bb2438}.note{font-size:13px;color:#52637c;margin-top:8px}svg{display:block;width:100%;margin-top:8px;overflow:visible}.split{display:grid;grid-template-columns:1.04fr 1fr;gap:14px}.split>section{min-width:0}.scroll{max-height:333px;overflow:auto}table{border-collapse:collapse;font-size:13px;width:100%;text-align:right;white-space:nowrap}td,th{padding:8px 6px;border-bottom:1px solid #e6eaf0}td:first-child,th:first-child{text-align:left}th{position:sticky;top:0;background:white;z-index:1}td button{border:0;padding:1px 3px;font-weight:680;min-width:87px;text-align:left;background:transparent}tr.sel{background:#ffecef}.hero{font-size:28px;letter-spacing:-.04em;font-weight:780}.tabs{gap:6px;justify-content:start}summary{cursor:pointer;font-weight:650}footer{margin:20px 3px 40px;color:#59667b;font-size:13px}#selInfo{margin:8px 0 0}#hours{font-size:23px;font-weight:bold}#myline{font-size:13px;color:#617187}select{font-size:13px;max-width:100%}.sub{color:#d0dbe9;font-size:12px}#empty{margin:10px 0} @media(max-width:800px){.split{display:block}.kpi{grid-template-columns:1fr 1fr;gap:0 10px}.card{padding:10px}.line{gap:6px}section{padding:14px}.hero{font-size:23px}.brand{font-size:11px}td,th{padding:8px 3px}.scroll{max-height:245px}main{margin:16px auto}body{font-size:14px}}
+</style>
+<main><header><div class="brand"><b>ϟ ELECTRIC</b> WALL TAI</div><span class="pill" id="pill">SIMULARE · M22</span></header>
+<h1>Cât valorează timpul într-o poziție?</h1>
+<p id="sub">Capital virtual fix de 10.000 USD · maximum 1/6 pe activ · după costuri și finanțare</p>
+<section class="tabs" style="padding:12px 16px"><button data-src="istoric" class="on">Istoric (reluare)</button><button data-src="prospectiv">Simulare prospectivă (predicții emise la timp)</button><button data-src="exercitii">Exerciții (laborator)</button><a href="/" style="margin-left:auto;font-size:13px">← înapoi la panou</a></section>
+<section id="ex" style="display:none"></section>
+<section id="pub" class="card"></section>
+<noscript><section>La 6 ore au rezultat 155 de câștiguri și +185,18 USD net. La 24 de ore au rezultat 149 de câștiguri și +3.818,56 USD net. Fără cele mai bune 5 zile la 24 de ore, rezultatul scade la −354,21 USD. Pentru analiza interactivă deschide fișierul în browser cu JavaScript activat.</section></noscript>
+<section class="controls"><div class="line"><div class="tabs"><span id="hours">24 h</span><button data-h="6">6 h</button><button data-h="12">12 h</button><button data-h="24">24 h</button></div><label><input id="omit" type="checkbox"> Exclude cele mai bune 5 zile la 24 h</label></div>
+<input aria-label="Durata până la închidere în ore" id="dur" type="range" min="1" max="24" value="24"><div class="line sub"><span>1 oră</span><span id="cnt"></span><span>24 ore</span></div></section>
+<div class="kpi" id="kpi" aria-live="polite"></div>
+<section><div class="line"><h2>Profit net cumulat</h2><span id="myline">USD · după costuri și finanțare</span></div>
+<div id="curve"></div><div class="note" id="caption"></div></section>
+<div class="split"><section><div class="line"><h2>Tranzacții simulate</h2><select id="sort" aria-label="Ordonează pozițiile"><option value="win">Câștiguri mari</option><option value="loss">Pierderi mari</option><option value="date">Cele mai recente</option><option value="miss">Plus la 6 h, minus la 24 h</option><option value="back">Minus la 6 h, plus la 24 h</option></select></div>
+<div class="note">Selectează un instrument pentru evoluția orară.</div><div class="scroll"><table><thead><tr><th>Contract</th><th>Data UTC</th><th>6 h</th><th>24 h</th><th id="dynamic">Net</th></tr></thead><tbody id="list"></tbody></table></div></section>
+<section><div id="drill"></div></section></div>
+<section><details><summary>Ce am calculat și ce limite au datele</summary>
+<p>Semnalele de 24 h sunt aceleași în toate scenariile. Se schimbă doar ora ieșirii. Fiecare poziție activă pleacă de la cel mult 1.666,67 USD, cu rotunjire în jos la lot. Se folosesc cotații orare agregate, o intrare aproximată la o oră după semnal, prețuri bid/ask, comision de 5 puncte de bază și alunecare de 3 puncte pe latură, plus finanțare orară. Se închide fiecare episod separat. Nu se compensează ordinele consecutive.</p>
+<p>Data este cea a semnalului. Zilele cu abținere au rezultat zero. 30 octombrie lipsește din eșantion din cauza finanțării incomplete. Sumele afișate sunt rotunjite după calcul. Curba include închideri zilnice. Nu simulează ordine stop intrabar, lichidări forțate sau adâncimea disponibilă. Cele cinci zile se aleg retrospectiv, exclusiv pentru verificarea concentrării. Alegerea unei durate după inspectarea graficului nu validează strategia.</p></details></section>
+<footer>Electric Wall TAI · Istoricul: semnalele reconstruite la c7e69bb (reluare, exploratoriu). Prospectivul: numai predicțiile scrise în registrul M21 înaintea rezultatului, cu cotațiile înghețate atunci. Exercițiile: laboratorul (nu rezultat economic). Pagina nu trimite ordine.</footer></main>
+<script>
+let rows=[], days=[], exc=[], sursa="istoric";
+const el=id=>document.getElementById(id),fmt=(x,n=2)=>Number(x).toLocaleString('ro-RO',{minimumFractionDigits:n,maximumFractionDigits:n}),money=x=>(x>0?'+':'')+fmt(x),sum=a=>a.reduce((x,y)=>x+y,0),tint=x=>x>=0?'pos':'neg',dte=t=>t.slice(8)+'.'+t.slice(5,7);
+let selected=null,prior='',h=24;
+function chart(id,x,labels,mark){
+ const W=Math.max(280,el(id).clientWidth),H=mark==null?(W<500?180:206):155,L=56,R=W-12,T=14,B=H-24,ma=Math.max(0,...x),mi=Math.min(0,...x),c=x.at(-1)>=0?'#007765':'#bd2236';
+ const X=i=>L+(R-L)*i/(x.length-1),Y=y=>B-(B-T)*(y-mi)/(ma-mi||1);
+ let s='<svg role="img" aria-label="Evoluție în USD" viewBox="0 0 '+W+' '+H+'">';
+ for(const y of [ma,0,mi].filter((v,i,a)=>a.indexOf(v)===i)){let yy=Y(y);s+='<path stroke="'+(y===0?'#aab5c5':'#e5e9ef')+'" d="M'+L+' '+yy+' H'+R+'"/>';if(y===0||Math.abs(yy-Y(0))>16)s+='<text x="'+(L-8)+'" y="'+(yy+4)+'" fill="#62738b" font-size="11" text-anchor="end">'+fmt(y,Math.abs(y)<10?1:0)+'</text>'}
+ let path=x.map((v,i)=>(i?'L':'M')+X(i)+' '+Y(v)).join(' ');
+ s+='<path fill="'+c+'" opacity="0.07" d="'+path+' L'+R+' '+Y(0)+' L'+L+' '+Y(0)+' Z"/><path fill="none" stroke="'+c+'" stroke-width="2.4" d="'+path+'"/>';
+ for(const i of [0,Math.floor((x.length-1)/2),x.length-1])s+='<text x="'+X(i)+'" y="'+(H-5)+'" text-anchor="'+(i===0?'start':i===x.length-1?'end':'middle')+'" font-size="11" fill="#617187">'+labels[i]+'</text>';
+ if(mark!=null)s+='<path d="M'+X(mark)+' '+T+' V'+B+'" stroke="#b42538" stroke-dasharray="3,3"/><circle cx="'+X(mark)+'" cy="'+Y(x[mark])+'" r="4.5" fill="#bc2034"/>';
+ el(id).innerHTML=s+'</svg>';
+}
+function render(){
+ h=+el('dur').value;el('hours').textContent=h+' h';
+ document.querySelectorAll('button[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===h));
+ if(!rows.length){el('kpi').innerHTML='<div class="card">'+(sursa==='prospectiv'?'Încă nicio predicție economică de 24 h maturizată în registrul prospectiv. Prima decizie de 24 h e la 00:00 UTC; rezultatul apare la +24 h.':'Fără date.')+'</div>';el('list').innerHTML='';el('drill').innerHTML='';el('curve').innerHTML='';el('caption').textContent='';return}
+ const d=days.filter(t=>!el('omit').checked||!exc.includes(t)),a=rows.filter(r=>d.includes(r[0])),v=a.map(r=>r[4][h]),w=v.filter(y=>y>0).sort((a,b)=>a-b),mid=(w[(w.length-1)>>1]+w[w.length>>1])/2;
+ el('cnt').textContent=a.length+' intrări · '+d.length+' zile';
+ el('kpi').innerHTML=[['Profit net, USD',money(sum(v)),tint(sum(v))],['Câștigătoare',w.length+' / '+v.length,''],['Câștig median, USD',fmt(mid),''],['Câștiguri ≥ 100 USD',v.filter(y=>y>=100).length,'']].map(([l,x,c])=>'<div class="card">'+l+'<strong class="'+c+'">'+x+'</strong></div>').join('');
+ let path=[0];for(const day of d)path.push(path.at(-1)+sum(a.filter(r=>r[0]===day).map(r=>r[4][h])));
+ chart('curve',path,['Start',...d.map(dte)],null);el('caption').textContent='Cel mai mare câștig '+money(Math.max(...v))+' USD · Cea mai mare pierdere '+money(Math.min(...v))+' USD · '+v.filter(y=>y<=-100).length+' pierderi de cel puțin 100 USD.';
+ let mode=el('sort').value;const value=r=>r[4][h];
+ let b=a.filter(r=>mode==='miss'?r[4][6]>0&&r[4][24]<0:mode==='back'?r[4][6]<0&&r[4][24]>0:true).sort((i,j)=>mode==='date'?j[0].localeCompare(i[0]):mode==='loss'||mode==='miss'?value(i)-value(j):value(j)-value(i));
+ if(prior!==mode||!b.includes(selected))selected=b[0];prior=mode;
+ const td=x=>'<td class="'+tint(x)+'">'+money(x)+'</td>';
+ el('dynamic').textContent='La '+h+' h';el('dynamic').style.display=[6,24].includes(h)?'none':'';
+ el('list').innerHTML=b.map((r,i)=>'<tr class="'+(r===selected?'sel':'')+'"><td><button data-id="'+i+'">'+r[1]+(r[2]>0?' ↑':' ↓')+'</button></td><td>'+dte(r[0])+'</td>'+td(r[4][6])+td(r[4][24])+([6,24].includes(h)?'':td(value(r)))+'</tr>').join('');
+ el('list').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{selected=b[+btn.dataset.id];render();if(innerWidth<801)el('drill').scrollIntoView({block:'nearest'})});
+ let r=selected; if(!r)return;
+ el('drill').innerHTML='<div class="line"><h2>'+r[1]+' / USD · '+(r[2]>0?'LONG':'SHORT')+'</h2><span>'+dte(r[0])+'.2026</span></div><div class="note">Expunere inițială '+fmt(r[3])+' USD</div><div class="hero '+tint(value(r))+'">'+money(value(r))+' USD la '+h+' h</div><div id="trail"></div><p id="selInfo">'+money(100*value(r)/r[3])+'% din poziție · '+money(value(r)/100)+'% din cont</p><div class="note">Punctul roșu arată ora aleasă. Fiecare valoare include costul ieșirii în ora respectivă.</div>';
+ chart('trail',r[4],r[4].map((x,i)=>i+' h'),h);
+}
+document.querySelectorAll('button[data-h]').forEach(b=>b.onclick=()=>{el('dur').value=b.dataset.h;render()});
+el('dur').oninput=el('omit').onchange=el('sort').onchange=render;window.addEventListener('resize',render);
+async function incarca(src){
+ sursa=src;document.querySelectorAll('button[data-src]').forEach(b=>b.classList.toggle('on',b.dataset.src===src));
+ el('ex').style.display=src==='exercitii'?'':'none';
+ if(src==='exercitii'){
+  const r=await fetch('/api/m22/sume_mici').then(x=>x.json()).catch(()=>({}));const p=r.pozitii_m15||{},c=r.limitari_pe_categorie||{};
+  el('ex').innerHTML='<h2>Exerciții de laborator (profilul M15)</h2><p>Profil M15 activ efectiv: <b>'+(r.profil_m15_efectiv_activ?'da':'nu')+'</b> · rulări în '+(r.fereastra_ore||72)+' h: '+(r.rulari_m15||0)+'</p>'+
+   '<p>Risc la stop mediu '+fmt(p.risc_la_stop_mediu_usd||0,3)+' USD · expunere nominală medie '+fmt(p.expunere_nominala_medie_usd||0)+' USD · marjă medie '+fmt(p.marja_medie_usd||0)+' USD (levier '+(p.levier||'—')+') · P&L închis '+money(p.pnl_total_usd||0)+' USD pe '+(p.inchise||0)+' poziții</p>'+
+   '<table><thead><tr><th>Semnale limitate de</th><th>număr</th></tr></thead><tbody>'+Object.entries(c).map(([k,v])=>'<tr><td>'+k+'</td><td>'+v+'</td></tr>').join('')+'</tbody></table>';
+  rows=[];days=[];exc=[];el('pill').textContent='EXERCIȚII · LABORATOR';render();return}
+ const r=await fetch(src==='istoric'?'/static/m22_istoric.json':'/api/m22/episoade').then(x=>x.json()).catch(()=>({rows:[],days:[],exc:[]}));
+ rows=r.rows||[];days=r.days||[];exc=r.exc||[];selected=null;prior='';
+ el('pill').textContent=src==='istoric'?'SIMULARE ISTORICĂ · M22':'SIMULARE PROSPECTIVĂ · M21/M22';
+ el('sub').textContent=(r.eticheta||'')+' · '+rows.length+' intrări · capital virtual fix de 10.000 USD';
+ render()}
+document.querySelectorAll('button[data-src]').forEach(b=>b.onclick=()=>incarca(b.dataset.src));
+fetch('/api/m22/publicare').then(x=>x.json()).then(p=>{const z=(p.zile||[]).slice(-1)[0];el('pub').innerHTML=z?('<b>Publicarea zilnică '+z.zi+'</b>: '+z.ferestre_onorate+' / '+z.ferestre_programate+' ferestre onorate · direcție '+money(z.directie_usd??0)+' USD · selecție '+money(z.selectie_usd??0)+' USD · durată (24 h față de 6 h) '+money(z.durata_usd??0)+' USD · dimensionare (rang − 2/3) '+money(z.dimensionare_usd??0)+' USD · economii de execuție '+money(z.executie_usd??0)+' USD <span class="note">(componente separate, nu se adună între ele)</span>'):'Publicarea zilnică apare după prima zi cu rezultate prospective mature.'}).catch(()=>{});
+incarca('istoric');
+</script></html>

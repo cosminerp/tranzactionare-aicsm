@@ -379,6 +379,7 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="m21P" class="sm" style="margin-top:2px"></div>
     <div class="sm" style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 12px">
       <a href="#" data-m21="predictii">Predicțiile emise și starea lor</a><a href="#" data-m21="cont">Tranzacțiile contului M21</a>
+      <a href="/static/m22.html" target="_blank">Durata și pozițiile (istoric / prospectiv / exerciții)</a>
     </div>
     <div id="m21D" class="sm" style="margin-top:4px"></div>
     <div id="m21V" class="sm mut" style="margin-top:2px"></div>
@@ -3285,15 +3286,21 @@ async function loadM21(){ // [M21] conturile separate, registrul prospectiv, aco
     if(!r || r.eroare) return;
     const n = (x,d=2) => x==null ? '—' : Number(x).toFixed(d);
     const s2 = x => x==null ? '—' : '<b class="' + (x>=0?'up':'dn') + '">' + (x>=0?'+':'') + Number(x).toFixed(2) + '</b>';
-    const C = r.cont || {}, ro = C.rotatie || {}, di = C.diferenta || {}, mg = C.marginal || {};
-    const m18 = window._m18 || {}, ec = ((m18.politici||{}).economic) || {};
+    const C = r.cont || {}, m18 = window._m18 || {}, ec = ((m18.politici||{}).economic) || {};
+    const ind = x => x==null ? '<span class="mut">indisponibil</span>' : n(x);
+    const nume = {rotatie:'M21 rotație (referință)', diferenta:'M21 diferență', marginal:'M21 beneficiu marginal', doua_treimi:'M21 2/3 din limită (martor)', rang:'M21 alocare pe rang (ipoteză)'};
+    const prov = C.provizoriu ? ' <span class="mut">(provizoriu: ' + C.ore_finantare_nedecontate + ' ore nedecontate)</span>' : '';
     const rows = [
-      ['Laborator (contul principal)', ($('kCap').textContent||'—'), ($('kTot').textContent||'—'), '—', '—', '—', '—', 'exerciții de învățare, nu rezultat economic'],
-      ['Economic M17 (martor)', n(ec.capital_lichidare), s2(ec.variatie_lichidare_usd), '—', '—', '—', '—', 'politica paralelă M17'],
-      ['M21 rotație (referință)', n(ro.capital_lichidare_usd), s2(ro.variatie_usd), n(ro.cost_executie_usd), '—', n(ro.scadere_maxima_intraperioada_pct)+'% / '+n(ro.scadere_maxima_la_evaluare_pct)+'%', n(ro.expunere_bruta_medie_pct)+'%', (ro.termene||0)+' termene, '+(ro.divergente_risc||0)+' divergențe de risc'],
-      ['M21 diferență', n(di.capital_lichidare_usd), s2(di.variatie_usd), n(di.cost_executie_usd), (C.economie_executie_pct!=null ? n(C.economie_executie_pct,1)+'%' : '—'), n(di.scadere_maxima_intraperioada_pct)+'% / '+n(di.scadere_maxima_la_evaluare_pct)+'%', n(di.expunere_bruta_medie_pct)+'%', (di.termene||0)+' termene'],
-      ['M21 beneficiu marginal', n(mg.capital_lichidare_usd), s2(mg.variatie_usd), n(mg.cost_executie_usd), (C.marginal_economie_executie_pct!=null ? n(C.marginal_economie_executie_pct,1)+'%' : '—'), n(mg.scadere_maxima_intraperioada_pct)+'% / '+n(mg.scadere_maxima_la_evaluare_pct)+'%', n(mg.expunere_bruta_medie_pct)+'%', 'față de diferență: cost evitat ' + n((C.marginal_fata_de_diferenta||{}).cost_evitat_usd) + ' USD, variație ' + n((C.marginal_fata_de_diferenta||{}).variatie_suplimentara_usd) + ' USD']];
-    const cap = ['Cont','Capital la lichidare','Variație USD','Cost execuție USD','Economie execuție','Scădere max. (în perioadă / la evaluare)','Expunere brută','Note'];
+      ['Laborator (contul principal)', ($('kCap').textContent||'—'), ($('kTot').textContent||'—'), '—', '—', '—', '—', '—', 'exerciții de învățare, nu rezultat economic'],
+      ['Economic M17 (martor)', ind(ec.capital_lichidare), s2(ec.variatie_lichidare_usd), '—', '—', '—', '—', '—', 'politica paralelă M17']]
+      .concat(Object.keys(nume).filter(v => C[v]).map(v => { const x = C[v];
+        return ['<a href="#" data-m21="cont">' + nume[v] + '</a>', ind(x.capital_lichidare_usd), s2(x.variatie_usd), ind(x.realizat_usd) + ' / ' + ind(x.latent_usd),
+          ind(x.comisioane_usd!=null ? x.comisioane_usd + x.alunecare_usd : null), ind(x.finantare_decontata_usd) + (v==='rotatie' ? prov : ''), ind(x.cost_iesire_ipotetica_usd),
+          (x.scadere_maxima_intraperioada_pct!=null ? n(x.scadere_maxima_intraperioada_pct)+'% / '+ind(x.scadere_maxima_la_evaluare_pct)+'%' : '—'),
+          (x.termene||0) + ' termene · ' + (x.economie_executie_fata_de_rotatie_pct!=null ? 'economie execuție ' + n(x.economie_executie_fata_de_rotatie_pct,1) + '% · ' : '') +
+          (v==='marginal' ? (x.pastrari_marginale||0) + ' păstrări / ' + (x.refuzuri_marginale||0) + ' refuzuri · ' : '') + (x.divergente_risc||0) + ' divergențe de risc'];
+      }));
+    const cap = ['Cont','Capital la lichidare','Variație USD','Realizat / latent','Comisioane + alunecare','Finanțare decontată','Cost ieșire ipotetică','Scădere max. (în perioadă / la evaluare)','Note'];
     $('m21T').innerHTML = '<thead><tr>' + cap.map(c => '<th style="white-space:normal">' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.map(x => '<tr>' + x.map(v => '<td>' + v + '</td>').join('') + '</tr>').join('') + '</tbody>';
     const P = r.prospectiv || {}, integ = r.integritate || {};
     const lin = ['24','6'].filter(h => P[h]).map(h => {
@@ -3307,7 +3314,12 @@ async function loadM21(){ // [M21] conturile separate, registrul prospectiv, aco
     });
     $('m21S').innerHTML = (integ.ok === false ? '<b class="dn">Verdict blocat: registrul nu trece verificarea (' + (integ.probleme||[]).slice(0,2).join('; ') + ')</b> · ' : '') +
       (lin.join('<br>') || (r.stare || 'primele predicții apar la următoarea oră eligibilă (00/06/12/18 UTC)')) ;
-    $('m21P').innerHTML = '<span class="mut">Un orizont de 24 h cu 6 poziții corelate valorează o singură zi de dovezi; de aceea pragul de 90 de zile și 620 de poziții cere luni de date. Nicio promovare automată spre bani reali.</span>';
+    const sv = r.supraveghere || {}, fdt = x => x ? new Date(x).toISOString().slice(0,16).replace('T',' ') + ' UTC' : '—';
+    $('m21P').innerHTML = 'Program: următorul termen eligibil ' + fdt(sv.urmatorul_termen_eligibil) + ' · ultimul termen eligibil onorat ' + fdt(sv.ultimul_termen_eligibil_onorat) +
+      ' · ratate în 72 h: ' + ((sv.ratate_72h||[]).length) + ' · <a href="#" data-m21="termene">jurnalul termenelor</a>' +
+      ((sv.alerte||[]).length ? ' · <b class="dn">Alertă: ' + sv.alerte.join('; ') + '</b>' : ' · fără alerte') + '<br>' +
+      'Contul e condus de cohorta de referință <b>' + (r.cohorta_cont_referinta || 'nedesemnată') + '</b> (regula ' + (((r.referinta||{}).istoric||[]).slice(-1)[0]||{}).motiv + ').<br>' +
+      '<span class="mut">Un orizont de 24 h cu 6 poziții corelate valorează o singură zi de dovezi; de aceea pragul de 90 de zile și 620 de poziții cere luni de date. Nicio promovare automată spre bani reali.</span>';
     const co = (r.cohorte || []).slice(-1)[0] || {}, em = r.emitent_acum || r.emitent || {};
     const fd = x => x ? new Date(x).toISOString().slice(0,16).replace('T',' ') + ' UTC' : '—';
     $('m21V').textContent = 'Emitent ' + (r.emitent_viu ? 'pornit' : 'oprit') + ' · cohortă ' + (co.id||'—') + ' (model ' + (co.sha_model||'—') + ', cod ' + (co.sha_cod||'—') + ', înghețat ' + fd(co.inghetat_la_ms) + ')' +
@@ -3322,7 +3334,7 @@ async function m21Ep(q){
   try{
     const r = await (await fetch('/api/m21/episoade?q=' + q)).json(), E = r.episoade || [];
     const fd = x => x ? new Date(x).toISOString().slice(5,16).replace('T',' ') : '—';
-    const cols = q === 'cont' ? ['varianta','T','simbol','faza','cantitate','pret','comisioane','motiv'] : ['t','h','strategie','simbol','pondere','stare','net_pb'];
+    const cols = q === 'cont' ? ['varianta','T','simbol','faza','cantitate','pret','comisioane','motiv'] : (q === 'termene' ? ['T','stare','emise','ratate','motiv'] : ['t','h','strategie','simbol','pondere','stare','net_pb']);
     el.innerHTML = (E.length ? '' : 'încă nimic înregistrat') + '<div class="scroll" style="max-height:300px"><table style="font-size:11px"><thead><tr>' + cols.map(c => '<th>' + c + '</th>').join('') +
       '</tr></thead><tbody>' + E.map(x => '<tr>' + cols.map(k => '<td>' + ((k==='t'||k==='T') ? fd(x[k]) : (typeof x[k]==='number' ? Number(x[k]).toFixed(k==='cantitate'?4:2) : (x[k] ?? '—'))) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>';
   }catch(e){ el.textContent = 'indisponibil'; }

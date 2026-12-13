@@ -1,0 +1,60 @@
+"""Mandatul 22 §5.1/§5.6 — pagina M22 (istoric / prospectiv / exerciții) verificată cu DOM simulat în Node (dacă există), și raportul
+sumelor mici pe o bază sintetică."""
+import json
+import shutil
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from pariuai import sume_mici_m22 as sm  # noqa: E402
+
+OK = []
+
+
+def check(nume, cond, info=""):
+    OK.append(bool(cond))
+    print(("OK  " if cond else "EȘEC") + f" {nume} {info}")
+
+
+node = shutil.which("node")
+if node:
+    r = subprocess.run([node, str(ROOT / "tests" / "verifica_panou_m22.js")], capture_output=True, text=True, timeout=120)
+    check("pagina M22 (DOM simulat): istoricul reproduce 287 de poziții, 3.818,56 / −354,21 / 185,18 USD, 57 / 51; tab-urile separate",
+          r.returncode == 0 and "Panou M22 OK" in r.stdout, (r.stdout + r.stderr)[-300:])
+else:
+    print("(node indisponibil pe această mașină: verificarea DOM a paginii M22 sărită)")
+h = (ROOT / "pariuai" / "static" / "m22.html").read_text(encoding="utf-8")
+check("pagina M22 separă istoricul, simularea prospectivă și exercițiile", all(x in h for x in ('data-src="istoric"', 'data-src="prospectiv"', 'data-src="exercitii"',
+                                                                                              "/api/m22/episoade", "/api/m22/publicare", "/api/m22/sume_mici")))
+with tempfile.TemporaryDirectory() as d:
+    con = sqlite3.connect(Path(d) / "e.db")
+    con.executescript("""CREATE TABLE m15_stare (ts INTEGER PRIMARY KEY, motiv TEXT, deschise INTEGER, tinta INTEGER, deficit INTEGER, fezabile INTEGER,
+      deschise_acum INTEGER, refuzuri TEXT, buget TEXT, urmatorul_eveniment TEXT);
+      CREATE TABLE m15_intentii (cheie TEXT PRIMARY KEY, ts INTEGER, simbol TEXT, bara_ts INTEGER, sens INTEGER, cantitate REAL, risc_usd REAL,
+      notional REAL, tip TEXT, stare TEXT, trade_id INTEGER, motiv TEXT, versiune TEXT);
+      CREATE TABLE trades (id INTEGER PRIMARY KEY, symbol TEXT, side TEXT, size REAL, leverage REAL, entry_ts INTEGER, entry REAL, stop REAL,
+      target REAL, exit_ts INTEGER, exit REAL, pnl REAL, reason TEXT, mode TEXT, why TEXT);""")
+    t = int(time.time() * 1000)
+    con.execute("INSERT INTO m15_stare VALUES (?,?,?,?,?,?,?,?,?,?)", (t, "bara", 50, 100, 50, 60, 50, json.dumps(
+        {"sub lotul minim / 10 USD după plafoane": 7, "grup corelat plin": 3, "bugetul de explorare e consumat": 2, "spread ≥ 1%": 4,
+         "estimări lipsă pe un sens (nu se confundă cu zero)": 1}), "{}", ""))
+    con.execute("INSERT INTO m15_intentii VALUES ('a',?,'X',0,1,1,1.2,40,'explorare','executat',1,'',' ')", (t,))
+    con.execute("INSERT INTO trades VALUES (1,'X','long',1,2,?, 1,1,1,?,1,-0.6,'stop','simulare','')", (t, t))
+    con.commit()
+    r = sm.raport(con, {"profil_m15": True, "levier_global": 2})
+    con.close()
+    c = r["limitari_pe_categorie"]
+    check("limitările pe categorie: lot, corelație, buget, prag, lipsa avantajului", c.get("lot") == 7 and c.get("corelație") == 3 and c.get("buget") == 2
+          and c.get("prag") == 4 and c.get("lipsa avantajului") == 1, str(c))
+    p = r["pozitii_m15"]
+    check("risc la stop, nominal, marjă și P&L separate", p["risc_la_stop_mediu_usd"] == 1.2 and p["expunere_nominala_medie_usd"] == 40 and p["marja_medie_usd"] == 20
+          and p["pnl_total_usd"] == -0.6, str(p))
+    check("profilul M15 confirmat efectiv activ (setare + rulări recente)", r["profil_m15_efectiv_activ"])
+
+print("REZULTAT:", "TOATE OK" if all(OK) else f"{OK.count(False)} EȘECURI")
+sys.exit(0 if all(OK) else 1)

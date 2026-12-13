@@ -829,6 +829,9 @@ def create_app(engine) -> FastAPI:
             fr = config.DATA_DIR / "m21" / "stare_m21.json"
             o = _j.loads(fr.read_text(encoding="utf-8")) if fr.exists() else {"stare": "emitentul M21 pornește (prima scriere la următoarea oră fixă)"}
             o.pop("ultimele_predictii", None)
+            fs = config.DATA_DIR / "m21" / "supraveghere_m21.json"
+            if fs.exists():
+                o["supraveghere"] = _j.loads(fs.read_text(encoding="utf-8"))      # scris la fiecare minut de supraveghetorul independent
             em = getattr(engine, "emitent_m21", None)
             o["emitent_viu"] = bool(getattr(engine, "_fir_emitent_m21", None) and engine._fir_emitent_m21.is_alive())
             if em is not None:
@@ -847,19 +850,71 @@ def create_app(engine) -> FastAPI:
         import sqlite3 as _sq
 
         def f():
-            if q == "cont":
-                fc = config.DATA_DIR / "m21" / "cont.db"
+            if q in ("cont", "termene"):
+                fr = config.DATA_DIR / "m21" / "stare_m21.json"
+                st = _j.loads(fr.read_text(encoding="utf-8")) if fr.exists() else {}
+                if q == "termene":
+                    return {"q": q, "episoade": list(reversed(st.get("termene_72h") or []))}
+                ref = st.get("cohorta_cont_referinta")
+                fc = config.DATA_DIR / "m21" / (f"cont_{ref}.db" if ref else "cont.db")
                 if not fc.exists():
-                    return {"q": q, "episoade": []}
+                    return {"q": q, "episoade": [], "cohorta": ref}
                 c = _sq.connect(f"file:{fc}?mode=ro", uri=True, timeout=5)
                 try:
-                    rows = c.execute("SELECT varianta, T, simbol, faza, qty, pret, mid, comision + alunecare, motiv FROM tranz21 ORDER BY T DESC, varianta, simbol LIMIT 300").fetchall()
+                    rows = c.execute("SELECT varianta, T, simbol, faza, qty, pret, mid, comision + alunecare, ts_cotatie, motiv FROM tranz21 "
+                                     "ORDER BY T DESC, varianta, simbol LIMIT 400").fetchall()
                 finally:
                     c.close()
-                return {"q": q, "episoade": [dict(zip(("varianta", "T", "simbol", "faza", "cantitate", "pret", "mid", "comisioane", "motiv"), r)) for r in rows]}
+                return {"q": q, "cohorta": ref, "episoade": [dict(zip(("varianta", "T", "simbol", "faza", "cantitate", "pret", "mid", "comisioane",
+                                                                       "ts_cotatie", "motiv"), r)) for r in rows]}
             fr = config.DATA_DIR / "m21" / "stare_m21.json"
             o = _j.loads(fr.read_text(encoding="utf-8")) if fr.exists() else {}
             return {"q": q, "episoade": o.get("ultimele_predictii") or []}
+        return _safe(f)
+
+    @app.get("/api/m22/sume_mici")
+    def m22_sume_mici_api():  # [M22 §5.1] de unde vin sumele mici: limitări pe categorie, risc la stop / nominal / marjă / P&L
+        from .company import urmeaza
+        from . import sume_mici_m22
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                s = {k: v for k, v in (engine.s or {}).items() if k in ("profil_m15", "levier_global", "mod")}
+                return sume_mici_m22.raport(con, s)
+            finally:
+                con.close()
+        return _safe(f)
+
+    @app.get("/api/m22/episoade")
+    def m22_episoade_api():  # [M22 §5.6] pozițiile prospective maturizate, cu evoluția orară, pentru pagina M22
+        import json as _j
+        import sqlite3 as _sq
+        from . import durata_m22, portofoliu_m21
+
+        def f():
+            fr = config.DATA_DIR / "m21" / "registru.db"
+            if not fr.exists():
+                return {"rows": [], "days": [], "exc": [], "eticheta": "registrul prospectiv nu există încă"}
+            ref = (portofoliu_m21.citeste_referinta(config.DATA_DIR / "m21") or {}).get("cohorta")
+            c = _sq.connect(f"file:{fr}?mode=ro", uri=True, timeout=5)
+            try:
+                if not c.execute("SELECT 1 FROM sqlite_master WHERE name = 'durata22'").fetchone():
+                    return {"rows": [], "days": [], "exc": [], "eticheta": "încă nicio durată maturizată"}
+                o = durata_m22.episoade_panou(c, ref)
+            finally:
+                c.close()
+            o["cohorta"] = ref
+            return o
+        return _safe(f)
+
+    @app.get("/api/m22/publicare")
+    def m22_publicare_api():  # [M22 §5.6] publicarea zilnică automată
+        import json as _j
+
+        def f():
+            fr = config.DATA_DIR / "m21" / "publicare_m22.json"
+            return _j.loads(fr.read_text(encoding="utf-8")) if fr.exists() else {"zile": []}
         return _safe(f)
 
     @app.get("/api/executie")
