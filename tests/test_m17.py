@@ -195,6 +195,20 @@ try:
     ok(o6["economic"]["deschise"] == 2 and E6 == {syms[5]: 1, syms[6]: -1},
        f"model valid: contul economic intră numai unde netul robust (cost +50%) e pozitiv, pe sensul modelului: {E6}")
 
+    # politica „stiri” (13.12): numai |știri| ≥ prag, în sensul știrii, numai pe spread ≤ 10 pb, risc egal
+    con7 = sqlite3.connect(TMP / "p3.db"); cons.append(con7)
+    st = [0.0] * 30
+    st[10], st[11], st[12], st[13] = 0.9, -0.5, 0.1, 0.8
+    tk7 = dict(tick)
+    tk7[syms[13]] = dict(tick[syms[13]], bid=99.9, ask=100.1, spread=0.002)      # 20 pb: prea scump
+    o7 = p17.pas(con7, acum_ms=acum, bara_ts=bar, decided=dec.assign(stiri=st), candles=cs, tickers=tk7, markets=[], s=sset)
+    S7 = {r[0]: (r[1], r[2]) for r in con7.execute("SELECT simbol, sens, tip FROM m17_poz WHERE politica = 'stiri'").fetchall()}
+    ok(set(S7) == {syms[10], syms[11]} and S7[syms[10]][0] == 1 and S7[syms[11]][0] == -1 and all(v[1] == "stiri" for v in S7.values()),
+       f"politica știri: intră doar peste prag, în sensul știrii, sub 10 pb spread: {S7}")
+    o7b = p17.pas(con7, acum_ms=acum + 60_000, bara_ts=bar + 3_600_000, decided=dec, candles=cs, tickers=tick, markets=[], s=sset)
+    ok(o7b["stiri"]["intrari"] == 0, "fără coloana știri: politica se abține")
+    ok("stiri" in p17.raport(con7, {})["holm"], "politica știri intră în comparația cu Holm")
+
     # ---------------------------------------------------------------- §4 modelul economic
     def lab(con, semnal_tare: bool, seed: int):
         r = np.random.default_rng(seed)

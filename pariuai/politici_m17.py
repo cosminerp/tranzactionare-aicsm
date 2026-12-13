@@ -13,6 +13,11 @@ Politicile (fiecare cu 10.000 USD virtuali, același buget de risc simultan de 1
                       profitabile la costul +50%; fără model valid, se abține (izolează costul obligației de a ține zece poziții);
 - aleator_risc_egal — aceleași piețe ca „corectat” la aceeași bară, același risc pe poziție, direcția aleatoare (separă valoarea
                       selecției, a sensului și a mărimii);
+- stiri             — (13.12, cercetarea pe 26.110 scenarii 6–12.12) singura voce cu avantaj brut peste cost în zecila de sus:
+                      |știri| ≥ PRAG_STIRI (zecila 90%, fixată înainte de evaluare) → brut +86 pb, net +45 pb la 6 h; în rest
+                      brutul tuturor vocilor ≈ 0 față de un cost dus-întors de ~39 pb. Intră numai acolo, în sensul știrii,
+                      numai pe piețe cu spread ≤ SPREAD_STIRI, risc egal (baza); fără minim de poziții. Ipoteză de verificat
+                      prospectiv (pe 2 zile cu date suficiente: 1 pozitivă), nu un avantaj confirmat;
 - numerar           — reperul abținerii: 0 USD (nu are registru).
 Execuția: intrarea la ask (LONG) / bid (SHORT) = mijlocul × (1 ± (½ spread + alunecare)), ieșirea invers, comision 5 pb pe fiecare
 latură, finanțarea orară cu semnul brokerului (LONG plătește rata pozitivă). Ieșiri: stopul de siguranță (independent de orice
@@ -29,7 +34,9 @@ import numpy as np
 import pandas as pd
 
 VERSIUNE = "politici-m17-1"
-POLITICI = ("m16_inghetat", "corectat", "selectiv", "economic", "aleator_risc_egal")
+POLITICI = ("m16_inghetat", "corectat", "selectiv", "economic", "aleator_risc_egal", "stiri")
+PRAG_STIRI = 0.2422           # |vocea știri|, zecila 90% din deciziile laboratorului 6–12.12 (fixat înainte de evaluarea prospectivă)
+SPREAD_STIRI = 0.0010         # 10 pb: costul dus-întors rămâne sub avantajul brut măsurat
 CAPITAL0 = 10_000.0
 BUGET_PCT = 1.2
 MINIM, PLAFON = 10, 100
@@ -159,7 +166,8 @@ def candidati(decided: pd.DataFrame, tickers: dict, in_sesiune=None, acum_s: flo
                      "vol24_usd": float(t.get("vol24") or 0), "funding": float(t.get("funding") or 0.0),
                      "atr_pct": float(getattr(r, "atr_pct", 0.01) or 0.01), "volatilitate": float(getattr(r, "vol24", 0) or 0) or None,
                      "cost_pb": float(getattr(r, "cost_pb", np.nan)) if getattr(r, "cost_pb", None) is not None else np.nan,
-                     "activ": activ_economic(sym), "bara_ts": int(getattr(r, "ts", 0) or 0)})
+                     "activ": activ_economic(sym), "bara_ts": int(getattr(r, "ts", 0) or 0),
+                     "stiri": float(getattr(r, "stiri", 0.0) or 0.0) if np.isfinite(float(getattr(r, "stiri", 0.0) or 0.0)) else 0.0})
     if not rows:
         return pd.DataFrame()
     c = pd.DataFrame(rows).sort_values(["e_net_pb", "symbol"], ascending=[False, True]).drop_duplicates("activ", keep="first")
@@ -306,6 +314,12 @@ def pas(con, *, acum_ms: int, bara_ts: int, decided: pd.DataFrame, candles: pd.D
                 elif pol == "aleator_risc_egal":
                     side = 1 if np.random.default_rng(_seed(bara_ts, r.symbol)).random() < 0.5 else -1
                     tip = "aleator"
+                elif pol == "stiri":
+                    st = float(getattr(r, "stiri", 0.0) or 0.0)
+                    if abs(st) < PRAG_STIRI or r.spread > SPREAD_STIRI:
+                        continue
+                    side, tip = (1 if st > 0 else -1), "stiri"
+                    e_net = float(r.e_long_pb if side > 0 else r.e_short_pb)
                 fin_adv = max(0.0, side * r.funding) * ore
                 rmin = risc_minim_viabil(m, sd, cost_rt, REZERVA_SALT, fin_adv, pas_q, cmin, contract)
                 # riscul țintă
@@ -313,7 +327,7 @@ def pas(con, *, acum_ms: int, bara_ts: int, decided: pd.DataFrame, candles: pd.D
                     risc = baza if tip != "avantaj" else baza + surplus_vechi * e_net / scor_total_vechi
                     if tip == "învățare impusă":
                         risc = rmin
-                elif pol == "aleator_risc_egal":
+                elif pol in ("aleator_risc_egal", "stiri"):
                     risc = baza
                 elif pol == "economic":
                     x = pred[r.symbol]
@@ -428,9 +442,9 @@ def raport(con, mids: dict | None = None) -> dict:
             r["variatie_capital_usd"] = round(cap - float(cap0), 2)
         out["politici"][pol] = r
         zil[pol] = _zilnic(con, pol)
-    # comparațiile (pe zile) față de referința veche și de martorul aleator; corecție Holm pe cele 3 politici candidate
+    # comparațiile (pe zile) față de referința veche și de martorul aleator; corecție Holm pe cele 4 politici candidate
     comp = {}
-    for pol in ("corectat", "selectiv", "economic"):
+    for pol in ("corectat", "selectiv", "economic", "stiri"):
         if pol in zil:
             comp[pol] = {"fata_de_m16_inghetat": _diferenta_ci(zil[pol], zil.get("m16_inghetat", pd.Series(dtype=float))),
                          "fata_de_aleator": _diferenta_ci(zil[pol], zil.get("aleator_risc_egal", pd.Series(dtype=float))),

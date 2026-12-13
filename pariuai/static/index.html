@@ -3116,7 +3116,7 @@ async function loadM17(){ // [M17] aceleași bare, registre separate: ce politic
     const r = await (await fetch('/api/m17')).json();
     if(!r || r.eroare || !r.politici || !r.politici.politici){ return; }
     const P = r.politici.politici, n = x => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + Number(x).toFixed(2);
-    const nume = {m16_inghetat:'M16 înghețat', corectat:'corectat', selectiv:'învățare selectivă', economic:'economic (0–100)', aleator_risc_egal:'aleator, risc egal'};
+    const nume = {m16_inghetat:'M16 înghețat', corectat:'corectat', selectiv:'învățare selectivă', economic:'economic (0–100)', aleator_risc_egal:'aleator, risc egal', stiri:'știri (zecila de sus)'};
     const m = r.model || {};
     document.getElementById('m17H').textContent = '· ' + ((r.politici.verdict||{}).stare || '—') + ' · modelul economic: ' + (m.stare === 'valid' ? 'valid (' + m.ales + ')' : 'se abține');
     document.getElementById('m17C').innerHTML = Object.keys(nume).filter(k => P[k]).map(k => {
