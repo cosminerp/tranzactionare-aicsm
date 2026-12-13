@@ -1612,6 +1612,11 @@ class Engine:
                 self.store.log(f"Modelul economic (M17): prognoza a eșuat: {ex}", "warn")
             out = pm17.pas(con, acum_ms=int(time.time() * 1000), bara_ts=int(newest), decided=decided, candles=candles, tickers=self.tickers,
                            markets=self.markets, s=self.s, bar_ms=int(self.bar_ms), model_pred=pred, in_sesiune=self._m17_sesiune())
+            try:   # [M18 §4] modelul de amplitudine, numai jurnal (influență zero)
+                from . import amplitudine_m18 as am
+                out["amplitudine"] = am.pas(con, candles, int(newest), int(self.bar_ms))
+            except Exception as ex:  # noqa: BLE001
+                self.store.log(f"Modelul de amplitudine (M18): {ex}", "warn")
             if int(newest // self.bar_ms) % 6 == 0:
                 mids = {k: float(v.get("mid") or v.get("last") or 0) for k, v in self.tickers.items() if v}
                 pm17.salveaza_verdict(con, int(time.time() * 1000), mids)

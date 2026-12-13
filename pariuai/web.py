@@ -681,6 +681,42 @@ def create_app(engine) -> FastAPI:
                 con.close()
         return _safe(f)
 
+    @app.get("/api/m18")
+    def m18_api():  # [M18] verdictul pe capitalul la lichidare, statistici, rotația contului principal, modelul de amplitudine
+        from .company import urmeaza
+        from . import politici_m17, amplitudine_m18, audit_m18
+
+        def f():
+            con = urmeaza._ro(engine.store.path)
+            try:
+                o = {"versiune": politici_m17.VERSIUNE}
+                try:
+                    o["verdict"] = politici_m17.verdict_capital(con)
+                except Exception as ex:  # noqa: BLE001
+                    o["verdict"] = {"stare": f"eroare: {ex}"}
+                o["politici"] = {}
+                ex = con.execute("SELECT 1 FROM sqlite_master WHERE name = 'm17_cont'").fetchone() is not None
+                if ex:
+                    for pol, cap0, creat in con.execute("SELECT politica, capital0, creat FROM m17_cont").fetchall():
+                        r = con.execute("SELECT capital_lichidare, complet, deschise, ts FROM m18_capital WHERE politica = ? ORDER BY ts DESC LIMIT 1",
+                                        (pol,)).fetchone() if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'm18_capital'").fetchone() else None
+                        x = {"de_la": creat, "capital_lichidare": round(r[0], 2) if r else None, "variatie_lichidare_usd": round(r[0] - cap0, 2) if r else None,
+                             "complet": bool(r[1]) if r else None, "deschise": r[2] if r else None, "la": r[3] if r else None}
+                        x.update(politici_m17.statistici_inchise(con, pol))
+                        o["politici"][pol] = x
+                try:
+                    o["rotatie_principal"] = audit_m18.rotatii(con)
+                except Exception as ex2:  # noqa: BLE001
+                    o["rotatie_principal"] = {"eroare": str(ex2)}
+                try:
+                    o["amplitudine"] = amplitudine_m18.raport(con)
+                except Exception as ex3:  # noqa: BLE001
+                    o["amplitudine"] = {"stare": f"indisponibil: {ex3}"}
+                return o
+            finally:
+                con.close()
+        return _safe(f)
+
     @app.get("/api/executie")
     def executie_api():  # agentul de execuție: imediat / limită / numerar pe aceeași cantitate, cu rezultatele alternativelor
         from .company import urmeaza

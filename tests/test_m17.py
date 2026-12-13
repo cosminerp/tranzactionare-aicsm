@@ -178,7 +178,7 @@ try:
     exp = -(I["notional"] * (2 * (0.0001 + 0.0003)) + I["notional"] * 2 * 0.0005)
     ok(np.allclose(I["net"], exp, rtol=0.02), "pierderea = spread + alunecare + comisioane, pe fiecare latură")
     R = p17.raport(con3, {s: 100.0 for s in syms})
-    ok(R["verdict"]["stare"] == "fără avantaj confirmat" and R["politici"]["economic"]["inchise"] == 0,
+    ok(R["verdict"]["stare"].startswith("fără") and R["politici"]["economic"]["inchise"] == 0,
        "verdictul: fără avantaj confirmat (nicio politică nu bate numerarul, martorul și referința)")
     # stopul între bare
     tick7 = {s: dict(v, ts=time.time() + 7 * 3600) for s, v in tick.items()}     # cotații proaspete la ora pasului

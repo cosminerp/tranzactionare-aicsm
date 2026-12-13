@@ -367,6 +367,13 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
     <div id="m17C" class="sm" style="display:flex;flex-wrap:wrap;gap:4px 14px"></div>
   </section>
 
+  <section class="card" id="secM18">
+    <h2>Progresul economic (M18) — capitalul la lichidare, la același buget <span id="m18H" class="mut"></span> <a href="/api/m18" target="_blank" class="sm">datele complete</a></h2>
+    <div class="scroll"><table id="m18T" style="font-size:11px"></table></div>
+    <div id="m18R" class="sm" style="margin-top:4px"></div>
+    <div id="m18A" class="sm" style="margin-top:2px"></div>
+  </section>
+
   <section class="card" id="secExe">
     <h2>Execuție — acum, la limită sau numerar <span id="exH" class="mut"></span> <a href="/api/executie" target="_blank" class="sm">datele complete</a></h2>
     <div id="exS" class="sm" style="margin:4px 0"></div>
@@ -3116,7 +3123,7 @@ async function loadM17(){ // [M17] aceleași bare, registre separate: ce politic
     const r = await (await fetch('/api/m17')).json();
     if(!r || r.eroare || !r.politici || !r.politici.politici){ return; }
     const P = r.politici.politici, n = x => (x === null || x === undefined) ? '—' : (x >= 0 ? '+' : '') + Number(x).toFixed(2);
-    const nume = {m16_inghetat:'M16 înghețat', corectat:'corectat', selectiv:'învățare selectivă', economic:'economic (0–100)', aleator_risc_egal:'aleator, risc egal', stiri:'știri (zecila de sus)'};
+    const nume = {m16_inghetat:'M16 înghețat', corectat:'corectat', selectiv:'învățare selectivă', economic:'economic (0–100)', aleator_risc_egal:'aleator, risc egal', stiri:'știri (zecila de sus)', m18:'m18 (fără rotație)', vol_simplu:'volatilitate simplă'};
     const m = r.model || {};
     document.getElementById('m17H').textContent = '· ' + ((r.politici.verdict||{}).stare || '—') + ' · modelul economic: ' + (m.stare === 'valid' ? 'valid (' + m.ales + ')' : 'se abține');
     document.getElementById('m17C').innerHTML = Object.keys(nume).filter(k => P[k]).map(k => {
@@ -3126,6 +3133,32 @@ async function loadM17(){ // [M17] aceleași bare, registre separate: ce politic
   }catch(e){}
 }
 loadM17(); setInterval(loadM17, 120000);
+async function loadM18(){ // [M18] verdictul pe capitalul întreg + statistici pe închideri + rotația contului principal + amplitudinea
+  try{
+    const r = await (await fetch('/api/m18')).json();
+    if(!r || r.eroare){ return; }
+    const v = r.verdict || {}, P = r.politici || {};
+    const f = (x, d=2) => (x === null || x === undefined) ? '—' : Number(x).toFixed(d);
+    const sg = x => (x === null || x === undefined) ? '—' : '<b class="' + (x >= 0 ? 'up' : 'dn') + '">' + (x >= 0 ? '+' : '') + Number(x).toFixed(2) + '</b>';
+    const nume = {m18:'m18 (fără rotație)', corectat:'corectat', selectiv:'selectiv', economic:'economic', stiri:'știri', m16_inghetat:'M17 înghețat',
+                  aleator_risc_egal:'aleator', vol_simplu:'volatilitate simplă'};
+    document.getElementById('m18H').textContent = '· ' + (v.stare || '—') + (v.zile_comune !== undefined ? ' · ' + v.zile_comune + ' zile complete comune' : '');
+    const cap = ['Politica','Δ capital la lichidare','Deschise','Închise: câștig median','pierdere medie','profit factor','R / risc inițial','fără top 5','reintrări bara+1','continuări fără execuție'];
+    const rows = Object.keys(nume).filter(k => P[k]).map(k => { const x = P[k]; const re = x.reintrari_acelasi_sens || {}; const ev = x.evenimente_m18 || {};
+      return '<tr><td>' + nume[k] + '</td><td>' + sg(x.variatie_lichidare_usd) + (x.complet === false ? ' ⚠' : '') + '</td><td>' + (x.deschise ?? '—') + '</td><td>' + f(x.castig_median_usd, 3) +
+        '</td><td>' + f(x.pierdere_medie_usd, 3) + '</td><td>' + f(x.profit_factor) + '</td><td>' + f(x.net_pe_risc_initial_R, 3) + '</td><td>' + sg(x.net_fara_top5_usd) +
+        '</td><td>' + ((re.aceeasi_bara || 0) + (re.bara_urmatoare || 0)) + '</td><td>' + (ev['continuare fără execuție'] || 0) + '</td></tr>'; });
+    document.getElementById('m18T').innerHTML = '<thead><tr>' + cap.map(c => '<th style="white-space:normal">' + c + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody>';
+    const rp = r.rotatie_principal || {};
+    document.getElementById('m18R').innerHTML = 'Contul principal (martor neschimbat): ' + (rp.perechi || 0) + ' ieșiri urmate de reintrare în același sens (' + (rp.in_60s || 0) +
+      ' în 60 s, ' + (rp.aceeasi_bara || 0) + ' în aceeași bară, ' + (rp.bara_urmatoare || 0) + ' la bara următoare) · cost consumat în pereche <b class="dn">' + f(rp.cost_consumat_usd) +
+      ' USD</b> (comisioane ' + f(rp.comisioane_usd) + ', spread + alunecare ' + f(rp.spread_alunecare_usd) + ') — m18 păstrează poziția fără execuție.';
+    const a = r.amplitudine || {};
+    document.getElementById('m18A').innerHTML = 'Modelul de amplitudine (umbră, influență zero, 6 contracte): ' + (a.scoruri || 0) + ' scoruri, ' + (a.maturizate || 0) + ' maturizate' +
+      (a.brier_model !== undefined ? ' · Brier ' + a.brier_model + ' față de ' + a.brier_rata_constanta_in_esantion + ' (rata constantă) · peste 39 pb: ' + a.rata_peste_prag_pct + '%' : '') + ' · ' + (a.stare || '');
+  }catch(e){}
+}
+loadM18(); setInterval(loadM18, 120000);
 loadRec(); setInterval(loadRec, 120000); loadInf(); setInterval(loadInf, 300000);
 loadCiclu(); setInterval(loadCiclu, 60000); loadExt(); setInterval(loadExt, 300000);
 
