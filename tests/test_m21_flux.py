@@ -59,9 +59,10 @@ with tempfile.TemporaryDirectory() as td:
     con.close()
     check("înghețarea păstrează ora exactă (nu rotunjită)", c["inghetat_la_ms"] == F0 + 400 * 0 + (c["inghetat_la_ms"] - F0) and c["inghetat_la_ms"] % H != 0,
           str(pd.Timestamp(c["inghetat_la_ms"], unit="ms", tz="UTC")))
-    cont = pm.Cont(folder)
     T1 = (F0 // H + 1) * H
-    rez = ruleaza_ore(e, f, cont, T1, 24 * 10)
+    rez = ruleaza_ore(e, f, True, T1, 24 * 10)
+    cont = pm.Cont(folder, cid)                                   # contul cohortei (singura, deci și referința)
+    check("referința declarată explicit = cohorta creată", pm.citeste_referinta(folder)["cohorta"] == cid)
     con = rg.deschide(e.db)
     P = pd.read_sql("SELECT k, t, h, strategie, simbol, payload FROM pred21", con)
     P["emis"] = [json.loads(x)["emis"] for x in P["payload"]]
@@ -85,7 +86,9 @@ with tempfile.TemporaryDirectory() as td:
     v = rg.verifica(con, e.man)
     check("registrul trece verificarea de integritate", v["ok"], str(v["probleme"][:2]))
     con.close()
-    r = cont.raport()
+    con_ = rg.deschide(e.db)
+    r = cont.raport(con_, f.acum)
+    con_.close()
     check("contul M21: ambele variante au tranzacții", r["rotatie"]["tranzactii"] > 0 and r["diferenta"]["tranzactii"] > 0,
           f"(rotație {r['rotatie']['tranzactii']}, diferență {r['diferenta']['tranzactii']})")
     check("diferența nu costă mai mult decât rotația", r["diferenta"]["cost_executie_usd"] <= r["rotatie"]["cost_executie_usd"] + 1e-9,
@@ -101,6 +104,18 @@ with tempfile.TemporaryDirectory() as td:
     check("contul tranzacționează numai la termenele de 24 h", (t24 % (24 * H) == 0).all())
     cc.close()
 
+    # [M22 §5.2/§5.4] instantaneul +6 h (scris înaintea rezultatului) și durata la maturizare
+    con = rg.deschide(e.db)
+    np6 = con.execute("SELECT COUNT(*) FROM post22").fetchone()[0]
+    nd = con.execute("SELECT COUNT(*) FROM durata22").fetchone()[0]
+    x6 = [json.loads(a) for (a,) in con.execute("SELECT payload FROM post22 LIMIT 50")]
+    from pariuai import durata_m22
+    dr = durata_m22.raport(con)
+    con.close()
+    check("instantanee +6 h înregistrate în timp real, fără informații ulterioare", np6 > 0 and all(x["la"] >= x["intrare_ts"] + 6 * H and x["la"] <= x["intrare_ts"] + 8 * H for x in x6),
+          f"({np6})")
+    check("durata la maturizare: ieșire la 6 h vs 24 h, MFE/MAE, profit cedat", nd > 0 and "verzi_la_6h_rosii_la_24h" in dr, str(dr)[:160])
+
     # reîncercare duplicată: același ciclu rulat din nou nu dublează nimic
     con = rg.deschide(e.db)
     n_p, n_o = con.execute("SELECT COUNT(*) FROM pred21").fetchone()[0], con.execute("SELECT COUNT(*) FROM out21").fetchone()[0]
@@ -110,7 +125,7 @@ with tempfile.TemporaryDirectory() as td:
     n_t = cc.execute("SELECT COUNT(*) FROM tranz21").fetchone()[0]
     cc.close()
     f.acum = Tl + 2000
-    e.ciclu(Tl, cont)
+    e.ciclu(Tl, True)
     con = rg.deschide(e.db)
     cc = sqlite3.connect(cont.db)
     check("reîncercarea nu dublează predicții, rezultate sau tranzacții",
@@ -203,7 +218,7 @@ with tempfile.TemporaryDirectory() as td:
     rep = td / "repornire"
     shutil.copytree(folder, rep)
     e3 = emitent(rep, f)
-    cont3 = pm.Cont(rep)
+    cont3 = pm.Cont(rep, cid)
     Tg = T1 + 240 * H
     f.acum = Tg + 36 * H + 5 * 60_000                     # 36 h fără stație
     con = rg.deschide(e3.db)
@@ -217,14 +232,14 @@ with tempfile.TemporaryDirectory() as td:
     check("momentele din intervalul ratat devin „ratate”, fără predicții retrodatate", gol == 0 and lip == nr > 0, f"({nr} ratate)")
     check("niciun rezultat inventat pentru intervalul ratat", ex_out == 0)
     cc = sqlite3.connect(cont3.db)
-    tg = cc.execute("SELECT COUNT(*) FROM tranz21 WHERE T > ? AND T < ? ", (Tg, Tg + 36 * H)).fetchone()[0]
-    fz = [r[0] for r in cc.execute("SELECT faza FROM tranz21 WHERE T >= ?", (Tg + 36 * H,))]
+    tg = cc.execute("SELECT COUNT(*) FROM tranz21 WHERE ts_cotatie > ? AND ts_cotatie < ? ", (Tg + 5 * 60_000, Tg + 36 * H)).fetchone()[0]
+    fz = {r[0] for r in cc.execute("SELECT faza FROM tranz21 WHERE ts_cotatie >= ?", (Tg + 36 * H,))}
     cc.close()
-    check("nicio tranzacție în interval; pozițiile expirate se închid la prima cotație", tg == 0 and (not any(inch.values()) or set(fz) == {"inchidere_durata_maxima"}),
+    check("nicio tranzacție în interval; pozițiile expirate se închid la prima cotație de după scadență", tg == 0 and (not any(inch.values()) or fz == {"inchidere_scadenta"}),
           str(inch))
     T2 = (f.acum // H + 1) * H
     f.acum = T2 - 3 * 60_000
-    ruleaza_ore(e3, f, cont3, T2, 30)
+    ruleaza_ore(e3, f, True, T2, 30)
     con = rg.deschide(e3.db)
     check("după repornire emiterea continuă la timp", con.execute("SELECT COUNT(*) FROM pred21 WHERE t >= ?", (T2,)).fetchone()[0] > 0)
     con.close()
@@ -287,6 +302,12 @@ with tempfile.TemporaryDirectory() as td:
     for q in ("predictii", "cont"):
         ep = json.loads(routes["/api/m21/episoade"].endpoint(q=q).body)
         check(f"episoade M21 „{q}”", len(ep.get("episoade") or []) > 0)
+    ep = json.loads(routes["/api/m22/episoade"].endpoint().body)
+    check("/api/m22/episoade: poziții prospective cu 25 de puncte orare", len(ep["rows"]) > 0 and all(len(r[4]) == 25 for r in ep["rows"]), str(ep.get("eticheta")))
+    pub = json.loads(routes["/api/m22/publicare"].endpoint().body)
+    z = (pub.get("zile") or [{}])[-1]
+    check("publicarea zilnică automată: ferestre onorate și componente separate", pub.get("zile") and z["ferestre_programate"] == 4
+          and abs(z["directie_usd"] + z["selectie_usd"] - z["net_strategie_usd"]) < 0.02, str(z)[:200])
     html = (Path(__file__).resolve().parents[1] / "pariuai" / "static" / "index.html").read_text(encoding="utf-8")
     check("panoul: conturile separate și stările predicțiilor", all(x in html for x in ('id="m21T"', "Laborator (contul principal)", "Economic M17", "M21 rotație",
                                                                                          "M21 diferență", "emise la timp", "ratate", "în așteptare", "maturizate",
