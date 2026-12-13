@@ -746,6 +746,81 @@ def create_app(engine) -> FastAPI:
                 con.close()
         return _safe(f)
 
+    @app.get("/api/m20")
+    def m20_api():  # [M20] cercetarea automată, cronologia deciziilor, modelul înghețat, versiunea efectivă — fișiere + citire
+        from .company import urmeaza
+        from . import cronologie_m20, model_economic, cercetare_m20
+        import json as _j
+
+        def f():
+            o = {"versiune_cercetare": cercetare_m20.VERSIUNE, "model_economic": model_economic.VERSIUNE}
+            fr = config.DATA_DIR / "m20" / "cercetare_m20.json"
+            if fr.exists():
+                c = _j.loads(fr.read_text(encoding="utf-8"))
+                for h in (c.get("piata") or {}).values():
+                    if isinstance(h, dict):
+                        h.pop("episoade", None)
+                for h in (c.get("validare_viitoare") or {}).values():
+                    if isinstance(h, dict):
+                        h.pop("episoade", None)
+                o["cercetare"] = c
+            else:
+                o["cercetare"] = {"stare": "prima rulare zilnică nu s-a încheiat încă"}
+            con = urmeaza._ro(engine.store.path)
+            try:
+                try:
+                    r = cronologie_m20.raport(con)
+                    r.pop("_episoade", None)
+                    o["cronologie"] = r
+                except Exception as ex:  # noqa: BLE001
+                    o["cronologie"] = {"stare": f"indisponibil: {ex}"}
+                try:
+                    row = con.execute("SELECT MAX(ts) FROM candles WHERE ts <= ?", (int(time.time() * 1000) - 3_600_000,)).fetchone()
+                    o["ultima_ora_completa"] = row[0] + 3_600_000 if row and row[0] else None
+                except Exception:  # noqa: BLE001
+                    o["ultima_ora_completa"] = None
+            finally:
+                con.close()
+            try:
+                sv = _j.loads((config.DATA_DIR / "supraveghetor.json").read_text(encoding="utf-8"))
+                o["sha_efectiv"] = sv.get("cod")
+            except Exception:  # noqa: BLE001
+                o["sha_efectiv"] = None
+            return o
+        return _safe(f)
+
+    @app.get("/api/m20/episoade")
+    def m20_episoade_api(q: str = "piata"):  # [M20 §6] episoadele din spatele celor cinci întrebări
+        from .company import urmeaza
+        from . import cronologie_m20
+        import json as _j
+
+        def f():
+            if q in ("asteptare", "executie"):
+                con = urmeaza._ro(engine.store.path)
+                try:
+                    return {"q": q, "episoade": cronologie_m20.episoade(con)}
+                finally:
+                    con.close()
+            fr = config.DATA_DIR / "m20" / "cercetare_m20.json"
+            if not fr.exists():
+                return {"q": q, "episoade": [], "stare": "prima rulare zilnică nu s-a încheiat încă"}
+            c = _j.loads(fr.read_text(encoding="utf-8"))
+            if q == "voce":
+                return {"q": q, "voci": c.get("voci"), "voce_ultima_versiune": c.get("voce_ultima_versiune"),
+                        "surse": {h: p.get("contributia_fiecarei_surse_pb") for h, p in (c.get("piata") or {}).items() if isinstance(p, dict)}}
+            ep, et = [], ""
+            for h in ("6", "24"):
+                v = (c.get("validare_viitoare") or {}).get(h) or {}
+                if v.get("episoade"):
+                    ep += v["episoade"]
+                    et = "validare viitoare (model înghețat)"
+                else:
+                    ep += ((c.get("piata") or {}).get(h) or {}).get("episoade") or []
+                    et = et or "exploratoriu (reluare walk-forward)"
+            return {"q": q, "eticheta": et, "episoade": ep}
+        return _safe(f)
+
     @app.get("/api/executie")
     def executie_api():  # agentul de execuție: imediat / limită / numerar pe aceeași cantitate, cu rezultatele alternativelor
         from .company import urmeaza

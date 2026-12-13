@@ -2118,6 +2118,23 @@ class Engine:
                     self.store.log(f"Studiul știri → piețe legate (M19): {ex}", "warn")
             self._fir_studiu_stiri = threading.Thread(target=st, name="studiu-stiri-m19", daemon=True)
             self._fir_studiu_stiri.start()
+        # [M20] cercetarea zilnică: piață / reziduu / combinat la 6 h și 24 h, martori, surse și voci, model înghețat, selecție
+        k = getattr(self, "_fir_cercetare_m20", None)
+        if ((k is None or not k.is_alive()) and acum - getattr(self, "_cercetare_m20_la", 0.0) > 24 * 3600
+                and (config.DATA_DIR / "kraken" / "PF_XBTUSD_mark_1h.csv").exists()):
+            self._cercetare_m20_la = acum
+
+            def cm():
+                try:
+                    from . import cercetare_m20
+                    r = cercetare_m20.ruleaza(config.DATA_DIR / "kraken", config.DATA_DIR / "m20", self.store.path)
+                    el = sum(1 for v in (r.get("stari") or {}).values() if v.startswith("eliminat"))
+                    self.store.log(f"Cercetarea M20: {len(r.get('stari') or {})} configurații, {el} eliminate, "
+                                   f"model înghețat {(r.get('model_inghetat') or {}).get('sha_model', '—')} ({r.get('durata_s')} s)", "info")
+                except Exception as ex:  # noqa: BLE001
+                    self.store.log(f"Cercetarea M20: {ex}", "warn")
+            self._fir_cercetare_m20 = threading.Thread(target=cm, name="cercetare-m20", daemon=True)
+            self._fir_cercetare_m20.start()
 
     def _dump_blocaj(self):
         """La „database is locked”: firul care ține tranzacția de scriere deschisă e prins în mijlocul lucrului (fișier, nu bază)."""

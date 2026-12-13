@@ -316,6 +316,7 @@ class Coordonator:
         principale = len(b.positions)
         bug = self.buget(gate)
         locuri = max(0, PLAFON - principale)
+        self._t0_wall, self._t0_mono = int(time.time() * 1000), time.monotonic()   # M20: începutul calculului
         c = self.candidati(decided, refuz)
         fezabile = len(c)
         self._ts_dec = int(time.time() * 1000)
@@ -468,6 +469,19 @@ class Coordonator:
         with e.store._lock:
             e.store.conn.execute("UPDATE m15_intentii SET stare = ?, trade_id = ? WHERE cheie = ?",
                                  ("executat" if okk else "esuat", b.positions.get(sym, {}).get("trade_id") if okk else None, cheie))
+            try:   # M20 §3: cronologia deciziei (ora de referință, închiderea, calculul, cotația folosită, execuția)
+                from . import cronologie_m20 as cr
+                acum = int(time.time() * 1000)
+                pz = b.positions.get(sym, {}) if okk else {}
+                cr.inregistreaza(e.store.conn, decizie_id=cheie, simbol=sym, sens=side, bara_ts=int(r.bara_ts), inchidere_ts=int(r.bara_ts) + 3_600_000,
+                                 ultim_input_ts=int(r.bara_ts) + 3_600_000, stire_ts=None, calcul_start_ts=getattr(self, "_t0_wall", None),
+                                 calcul_ms=(time.monotonic() - self._t0_mono) * 1000 if getattr(self, "_t0_mono", None) else None,
+                                 decizie_ts=acum, origine=cr.origine(motiv, int(r.bara_ts), acum),
+                                 cotatie_ts=int(float(t["ts"]) * 1000) if t.get("ts") else None, bid=float(t["bid"]), ask=float(t["ask"]),
+                                 px_executie=float(pz.get("entry")) if pz.get("entry") else None, trade_id=pz.get("trade_id"),
+                                 stare="executat" if okk else "esuat", motiv=None if okk else why[:200], orizont_h=int(e.s.get("orizont_bare", 6)))
+            except Exception:  # noqa: BLE001 — măsura nu are voie să oprească execuția
+                pass
             e.store.conn.commit()
         if okk:
             e._agent_executie(sym, side, dz["cantitate"], {"vol24": r.vol24, "atr_pct": r.atr_pct}, r.e_net_pb, "portofoliu", "executat",
