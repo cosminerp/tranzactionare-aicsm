@@ -2123,13 +2123,27 @@ class Engine:
         if (em21 is None or not em21.is_alive()) and acum - getattr(self, "_emitent_m21_la", 0.0) > 600:
             self._emitent_m21_la = acum
             try:
-                from . import emitent_m21, portofoliu_m21
+                from . import emitent_m21
                 self.emitent_m21 = emitent_m21.Emitent(config.DATA_DIR / "m21", log=lambda m, n="info": self.store.log(m, n))
-                self.cont_m21 = portofoliu_m21.Cont(config.DATA_DIR / "m21")
-                self._fir_emitent_m21 = threading.Thread(target=self.emitent_m21.ruleaza, args=(self.cont_m21,), name="emitent-m21", daemon=True)
+                self._fir_emitent_m21 = threading.Thread(target=self.emitent_m21.ruleaza, args=(True,), name="emitent-m21", daemon=True)
                 self._fir_emitent_m21.start()
             except Exception as ex:  # noqa: BLE001
                 self.store.log(f"Emitentul M21 nu a pornit: {ex}", "warn")
+        # [M22 §1.3] supraveghetorul independent al programului M21 (alt fir decât emitentul): alertă la termen lipsă
+        if acum - getattr(self, "_superv_m21_la", 0.0) > 60:
+            self._superv_m21_la = acum
+            try:
+                from . import registru_m21
+                sv = registru_m21.supraveghere(config.DATA_DIR / "m21" / "registru.db", int(acum * 1000))
+                import json as _js
+                (config.DATA_DIR / "m21").mkdir(parents=True, exist_ok=True)
+                (config.DATA_DIR / "m21" / "supraveghere_m21.json").write_text(_js.dumps(sv, ensure_ascii=False), encoding="utf-8")
+                for a in sv.get("alerte", []):
+                    if a not in getattr(self, "_alerte_m21", set()):
+                        self.store.log(f"Supraveghere M21: {a}", "warn")
+                self._alerte_m21 = set(sv.get("alerte", []))
+            except Exception:  # noqa: BLE001
+                pass
         # [M20] cercetarea zilnică: piață / reziduu / combinat la 6 h și 24 h, martori, surse și voci, model înghețat, selecție
         k = getattr(self, "_fir_cercetare_m20", None)
         if ((k is None or not k.is_alive()) and acum - getattr(self, "_cercetare_m20_la", 0.0) > 24 * 3600

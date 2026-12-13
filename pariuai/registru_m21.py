@@ -35,7 +35,7 @@ FEREASTRA_EMITERE_MS = 60_000          # ipoteză operațională înghețată pe
 TOLERANTA_COTATIE_MS = 120_000         # prima cotație bilaterală validă după momentul cerut, în cel mult 120 s
 COMISION_PB, ALUNECARE_PB = 5.0, 3.0   # pe fiecare latură
 STRES = 1.5
-TABELE = ("cohorta21", "pred21", "lipsa21", "exec21", "out21", "rev21", "inst21")
+TABELE = ("cohorta21", "pred21", "lipsa21", "exec21", "out21", "rev21", "inst21", "termen21")
 
 
 class Ratat(ValueError):
@@ -93,6 +93,7 @@ def init(con):
     CREATE TABLE IF NOT EXISTS exec21 (k TEXT NOT NULL, faza TEXT NOT NULL, payload TEXT NOT NULL, sha TEXT NOT NULL, PRIMARY KEY (k, faza));
     CREATE TABLE IF NOT EXISTS out21 (k TEXT PRIMARY KEY, payload TEXT NOT NULL, sha TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS rev21 (id INTEGER PRIMARY KEY AUTOINCREMENT, k TEXT NOT NULL, payload TEXT NOT NULL, sha TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS termen21 (k TEXT PRIMARY KEY, T INTEGER NOT NULL, payload TEXT NOT NULL, sha TEXT NOT NULL);
     """)
     for t in TABELE:
         for op in ("UPDATE", "DELETE"):
@@ -198,6 +199,57 @@ def lipsa(con, *, cohorta_id, strategie, simbol, t, h, motiv, now=ceas) -> str:
     return k
 
 
+# ---------------------------------------------------------------- jurnalul termenelor (M22 §1.3)
+def jurnal_termen(con, T: int, payload: dict) -> bool:
+    """Un rând per termen orar UTC: programat, început, final, durata pe etape, decalajul ceasului, cohortele eligibile, emise,
+    ratate, starea și motivul. Doar adăugare; prima înregistrare a termenului rămâne."""
+    k = str(int(T))
+    raw = encode(_curat({**payload, "k": k, "T": int(T)}))
+    return bool(_scrie(con, "INSERT OR IGNORE INTO termen21 VALUES (?,?,?,?)", (k, int(T), raw, digest(raw))))
+
+
+def termene(con, de_la_ms: int = 0) -> list:
+    out = []
+    for k, pl, sha in con.execute("SELECT k, payload, sha FROM termen21 WHERE T >= ? ORDER BY T", (int(de_la_ms),)):
+        if digest(pl) != sha:
+            raise ValueError("jurnal de termene modificat")
+        out.append(json.loads(pl))
+    return out
+
+
+def supraveghere(cale, acum_ms: int, intarziere_ms: int = 5 * 60_000) -> dict:
+    """Supraveghetorul INDEPENDENT al programului (rulat din alt fir decât emitentul): un fir viu poate lipsi de la toate orele
+    importante. Alertă dacă termenul eligibil 00/06/12/18 nu are rând în jurnal la 5 minute după oră, sau dacă nicio oră nu a fost
+    onorată în ultimele 75 de minute."""
+    T6 = int(acum_ms) // (6 * H) * (6 * H)
+    o = {"verificat_la": int(acum_ms), "urmatorul_termen_eligibil": T6 + 6 * H, "alerte": []}
+    if not Path(cale).exists():
+        o["alerte"].append("registrul M21 lipsește")
+        return o
+    con = sqlite3.connect(f"file:{cale}?mode=ro", uri=True, timeout=10)
+    try:
+        if not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'termen21'").fetchone():
+            o["alerte"].append("jurnalul de termene lipsește (versiune veche a emitentului)")
+            return o
+        J = termene(con, int(acum_ms) - 72 * H)
+    finally:
+        con.close()
+    on = [j for j in J if j.get("stare") == "onorat"]
+    el = [j for j in on if j["T"] % (6 * H) == 0]
+    o["ultimul_termen_onorat"] = on[-1]["T"] if on else None
+    o["ultimul_termen_eligibil_onorat"] = el[-1]["T"] if el else None
+    o["ratate_72h"] = [j["T"] for j in J if j.get("stare") == "ratat"]
+    if acum_ms > T6 + intarziere_ms and not any(j["T"] == T6 for j in J):
+        o["alerte"].append(f"termenul eligibil {T6} (00/06/12/18 UTC) nu apare în jurnal")
+    elif any(j["T"] == T6 and j.get("stare") == "ratat" for j in J):
+        o["alerte"].append(f"termenul eligibil {T6} a fost ratat: {next(j.get('motiv') for j in J if j['T'] == T6)}")
+    if J and acum_ms - J[-1]["T"] > 75 * 60_000:
+        o["alerte"].append("nicio oră onorată în ultimele 75 de minute: firul emitentului stă")
+    if not J:
+        o["alerte"].append("niciun termen în jurnal în ultimele 72 h")
+    return o
+
+
 # ---------------------------------------------------------------- cotații
 def instantaneu(con, randuri: list) -> int:
     """randuri: (ts_receptie, simbol, bid, ask, bid_size, ask_size, mark, funding_rel, sursa, server_ts)."""
@@ -277,7 +329,10 @@ def maturizeaza(con, finantare, now=ceas) -> dict:
         if rate is None or len(rate) < p["h"]:
             st["lipsa_finantare"] += 1                                    # rămâne neevaluat; se reîncearcă la următoarea rulare
             continue
-        r = rezultat(p, e, x, sum(rate))
+        m0 = (float(e["bid"]) + float(e["ask"])) / 2
+        # [M22] convenția unică: costul orar pe unitate = rata orei × referința orei; în pb față de mijlocul intrării
+        fin = sum(r[1] * r[2] for r in rate) / m0 if isinstance(rate[0], (tuple, list)) else sum(rate)
+        r = rezultat(p, e, x, fin)
         raw = encode(_curat(r))
         _scrie(con, "INSERT OR IGNORE INTO out21 VALUES (?,?,?)", (k, raw, digest(raw)))
         st["rezultate"] += 1
@@ -317,7 +372,7 @@ def verifica(con, folder_manifeste=None) -> dict:
         for op in ("UPDATE", "DELETE"):
             if f"ban_{op}_{t}" not in trig:
                 prob.append(f"lipsește protecția {op} pe {t}")
-    for t, kc in (("cohorta21", "id"), ("pred21", "k"), ("lipsa21", "k"), ("exec21", "k"), ("out21", "k"), ("rev21", "k")):
+    for t, kc in (("cohorta21", "id"), ("pred21", "k"), ("lipsa21", "k"), ("exec21", "k"), ("out21", "k"), ("rev21", "k"), ("termen21", "k")):
         for k, pl, sha in con.execute(f"SELECT {kc}, payload, sha FROM {t}"):
             if digest(pl) != sha:
                 prob.append(f"{t}: amprentă greșită la {str(k)[:12]}")
@@ -325,6 +380,11 @@ def verifica(con, folder_manifeste=None) -> dict:
             d = json.loads(pl)
             if t != "cohorta21" and d.get("k") != k:
                 prob.append(f"{t}: cheie diferită la {str(k)[:12]}")
+    for t in ("post22", "durata22"):                                     # [M22] tabelele duratei, dacă există
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (t,)).fetchone():
+            for k, pl, sha in con.execute(f"SELECT k, payload, sha FROM {t}"):
+                if digest(pl) != sha or json.loads(pl).get("k") != k:
+                    prob.append(f"{t}: amprentă greșită la {str(k)[:12]}")
     orfane = con.execute("SELECT COUNT(*) FROM out21 o LEFT JOIN pred21 p ON p.k = o.k WHERE p.k IS NULL").fetchone()[0]
     if orfane:
         prob.append(f"{orfane} rezultate fără predicție inițială")
@@ -452,27 +512,34 @@ def evalueaza_strategie(G: pd.DataFrame, seed=7, trageri=200) -> dict:
     return m
 
 
-def metrici_prospective(cale, folder_manifeste=None) -> dict:
-    """Pe orizont și strategie, numai din predicțiile emise la timp și maturizate. Registru corupt → excepție (verdict blocat)."""
+def metrici_prospective(cale, folder_manifeste=None, cohorta: str | None = None) -> dict:
+    """Pe orizont și strategie, numai din predicțiile emise la timp și maturizate. Cu `cohorta` (ID complet): numai acea cohortă,
+    cu chei simple (fără amestec). Fără: cohortele multiple primesc chei „strategie@id6”. Registru corupt → excepție."""
     con = sqlite3.connect(f"file:{cale}?mode=ro", uri=True, timeout=15)
     try:
         v = verifica(con, folder_manifeste)
         if not v["ok"]:
             raise ValueError("registru corupt: " + "; ".join(v["probleme"][:5]))
         T = tabel(con)
-        lip = pd.read_sql("SELECT strategie, h, COUNT(*) AS n FROM lipsa21 GROUP BY strategie, h", con)
+        lip = pd.read_sql("SELECT cohorta, strategie, h, COUNT(*) AS n FROM lipsa21 GROUP BY cohorta, strategie, h", con)
     finally:
         con.close()
     out = {}
     if T.empty:
         return out
+    if cohorta is not None:
+        T = T[T["cohorta"] == cohorta].copy()
+        lip = lip[lip["cohorta"] == cohorta]
+        if T.empty:
+            return out
     ncoh = T.groupby(["h", "strategie"])["cohorta"].transform("nunique")
     T["cheie_strategie"] = np.where(ncoh > 1, T["strategie"] + "@" + T["cohorta"].str[:6], T["strategie"])   # cohortele nu se amestecă
-    for (h, s), G in T.groupby(["h", "cheie_strategie"]):
+    for (h, s, co), G in T.groupby(["h", "cheie_strategie", "cohorta"]):
         o = out.setdefault(str(int(h)), {})
-        acop = {"emise": int(len(G)), "maturizate": int((G["stare"] == "maturizată").sum()), "in_asteptare": int((G["stare"] == "în așteptare").sum()),
-                "lipsa_cotatie": int((G["stare"] == "lipsă cotație").sum()),
-                "ratate": int(lip[(lip["h"] == h) & (lip["strategie"] == s.split("@")[0])]["n"].sum()) if len(lip) else 0}
+        L = lip[(lip["h"] == h) & (lip["strategie"] == s.split("@")[0]) & (lip["cohorta"] == co)] if len(lip) else lip
+        acop = {"cohorta": co, "emise": int(len(G)), "maturizate": int((G["stare"] == "maturizată").sum()),
+                "in_asteptare": int((G["stare"] == "în așteptare").sum()), "lipsa_cotatie": int((G["stare"] == "lipsă cotație").sum()),
+                "ratate": int(L["n"].sum()) if len(L) else 0}
         M = G[G["stare"] == "maturizată"]
         r = evalueaza_strategie(M) if len(M) else {"pozitii": 0, "zile": 0}
         r["acoperire"] = acop
