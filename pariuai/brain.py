@@ -1851,7 +1851,8 @@ def directie_calculata(ens, zile: int = 7) -> dict:
     d = d[d["ts"] >= int(d["ts"].max()) - zile * 24 * H]
     d = d.assign(ok=(_np.sign(d["expected"]) == _np.sign(d["realized"])).astype(float))
     pb = d.groupby("ts").agg(acc=("ok", "mean"), e_med=("expected", "median"), r_med=("realized", "median"))
-    o = {"zile": zile, "momente": int(len(pb)), "predictii": int(len(d))}
+    o = {"zile": round((int(pb.index.max()) - int(pb.index.min())) / (24 * H) + 1 / 24, 1) if len(pb) else 0,
+         "momente": int(len(pb)), "predictii": int(len(d))}
     if len(pb) < 24:
         o["stare"] = "insuficient (sub 24 de momente)"
         return o

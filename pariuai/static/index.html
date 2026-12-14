@@ -960,7 +960,7 @@ function renderState(){
   $('kAI').innerHTML = B.validat ? '<span class="up">validat</span>' : '<span class="warn">învață</span>';
   const DIR=B.directie||{};
   $('kAI2').textContent = 'creier v'+(B.versiune??'—')+(DIR.stare==='ok'
-      ? ' · direcție calculată corect '+Math.round(DIR.directie_pct*100)+'% (7 zile, '+DIR.momente+' momente)'
+      ? ' · direcție calculată corect '+Math.round(DIR.directie_pct*100)+'% ('+String(DIR.zile).replace('.',',')+' zile, '+DIR.momente+' momente)'
       : (DIR.momente!=null ? ' · direcție: date insuficiente ('+DIR.momente+' momente)' : ''))+(B.in_dificultate?' · reînvață':'');
   $('kAI2').title = DIR.stare==='ok' ? ('Piața (direcția generală): '+Math.round(DIR.piata_pct*100)+'% · alegerea monedei față de celelalte: '
       +(DIR.alegere_pct!=null?Math.round(DIR.alegere_pct*100)+'%':'—')+(DIR.interval_95?' · interval 95%: '+DIR.interval_95.map(v=>Math.round(v*100)+'%').join('–'):'')
