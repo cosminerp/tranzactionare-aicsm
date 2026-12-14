@@ -138,10 +138,11 @@ check("fișele episoadelor (cohorta 00) cu tip, cauză și ipoteze", sum(rc["epi
 check("alertele la secundă sunt emise și evaluate pe porțiunea rămasă", st["alerte"] > 0 and rc["reactie"]["alerte_evaluate"] > 0,
       (st["alerte"], rc["reactie"]))
 # ora lipsă a pieței X3: prognozele imediat după sunt „date insuficiente”
-c = sqlite3.connect(next((Path(d1) / "zi").glob("*.db")))
 lipsa = []
-for minut, cal, mot in c.execute("SELECT minut, calitate, motiv FROM prognoza WHERE minut BETWEEN ? AND ?", (T0 + 21 * 3600 + 600, T0 + 21 * 3600 + 700)):
-    lipsa.append((np.frombuffer(zlib.decompress(cal), np.int8)[4], np.frombuffer(zlib.decompress(mot), np.int8)[4]))
+for fz in sorted((Path(d1) / "zi").glob("*.db")):          # toate partițiile (ordinea fișierelor diferă între sisteme)
+    c = sqlite3.connect(fz)
+    for minut, cal, mot in c.execute("SELECT minut, calitate, motiv FROM prognoza WHERE minut BETWEEN ? AND ?", (T0 + 21 * 3600 + 600, T0 + 21 * 3600 + 700)):
+        lipsa.append((np.frombuffer(zlib.decompress(cal), np.int8)[4], np.frombuffer(zlib.decompress(mot), np.int8)[4]))
 check("ora lipsă: calitate 0, refuz „date insuficiente” (nicio predicție inventată)", lipsa and all(q == 0 and m == 3 for q, m in lipsa), lipsa[:3])
 
 d2 = tempfile.mkdtemp(prefix="m26b_")
@@ -164,7 +165,7 @@ check("după cădere: zero dubluri, fiecare etichetă învățată o dată", o4.
 # finanțarea decontată sosită târziu: revizie nouă, aceleași prețuri și ore
 o1.finantare = lambda s, a, b: [(b, 2e-5, 1.0)]
 nrev = o1.revizuieste_finantare(T0 + ORE * 3600 + 3600)
-rv = sqlite3.connect(next((Path(d1) / "zi").glob("*.db"))).execute(
+rv = sqlite3.connect(sorted((Path(d1) / "zi").glob("*.db"))[0]).execute(
     "SELECT a.first_executable_at = b.first_executable_at AND a.iesire_la = b.iesire_la, b.finantare FROM economic a JOIN economic b "
     "ON a.forecast_id = b.forecast_id AND b.revizie = a.revizie + 1 LIMIT 5").fetchall()
 check("finanțarea sosită târziu: revizie append-only, aceleași prețuri și ore", nrev > 0 and rv and all(x[0] == 1 and x[1].startswith("orară") for x in rv), nrev)

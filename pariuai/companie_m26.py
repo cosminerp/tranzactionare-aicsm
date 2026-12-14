@@ -21,6 +21,7 @@ from contextlib import closing
 from pathlib import Path
 
 from . import config
+from .legaturi import FISIERE
 
 
 def _scrie(f: Path, d):
@@ -103,7 +104,7 @@ class CompanieM26:
         st.update(sursa=("WebSocket" if (f is not None and f.healthy()) else "REST (rezervă)"), flux=f.status() if f else None,
                   cotatii=getattr(self.e, "cotatii_contor", None), urmatorul_termen=slot + 21600, erori=dict(self.erori),
                   lucrator=(self.lucru.name if self.lucru is not None and self.lucru.is_alive() else None), scris_la=int(acum))
-        _scrie(self.d / "stare_m26.json", st)
+        _scrie(self.d / FISIERE["stare"], st)
         ora = int(acum) // 3600
         if slot != self.ult_slot and int(acum) % 21600 > 90:
             if self._lucreaza("generatie", lambda: self._termen(slot)):
@@ -127,7 +128,7 @@ class CompanieM26:
         reg = metode_m26.registru(act)
         rap["metode"] = dict(sumar=metode_m26.sumar(reg), lista=reg)
         rap["calculat_la"] = int(time.time())
-        _scrie(self.d / "raport_m26.json", rap)
+        _scrie(self.d / FISIERE["raport"], rap)
         try:   # cartea de ordine pentru primele 10 piețe după volum (E26-M22: colectare)
             f = getattr(self.e, "feed", None)
             if f is not None:
@@ -144,9 +145,9 @@ class CompanieM26:
         if st.get("ultima_invatare"):
             act["prognoze"] = st["ultima_invatare"]
         for nume, f, k in (("continuare", config.DATA_DIR / "m25" / "stare_m25.json", "calculat_la"),
-                           ("generatii", self.d / "generatii_raport.json", "calculat_la"),
-                           ("voci", self.d / "voci_m49.json", "calculat_la"),
-                           ("studiu_stiri", self.d / "studiu_stiri.json", "calculat_la")):
+                           ("generatii", self.d / FISIERE["generatii"], "calculat_la"),
+                           ("voci", self.d / FISIERE["voci"], "calculat_la"),
+                           ("studiu_stiri", self.d / FISIERE["studiu_stiri"], "calculat_la")):
             try:
                 v = json.loads(f.read_text(encoding="utf-8")).get(k)
                 if v:
@@ -172,23 +173,23 @@ class CompanieM26:
         rap["ultimul_termen"] = {k: v for k, v in rez.items() if k != "antrenari"}
         rap["antrenari"] = rez.get("antrenari")
         rap["calculat_la"] = int(time.time())
-        _scrie(self.d / "generatii_raport.json", rap)
+        _scrie(self.d / FISIERE["generatii"], rap)
         v = voci_m49.calculeaza(self.e.store.path)
         v["calculat_la"] = int(time.time())
-        _scrie(self.d / "voci_m49.json", v)
+        _scrie(self.d / FISIERE["voci"], v)
         zi = time.strftime("%Y-%m-%d", time.gmtime())
         if zi != self.ult_zi:
             s = stiri_m26.studiu_durata(self.e.store.path, self.d)
             s["calculat_la"] = int(time.time())
-            _scrie(self.d / "studiu_stiri.json", s)
+            _scrie(self.d / FISIERE["studiu_stiri"], s)
             self.ult_zi = zi
         self._ora()
 
 
 def stare_api(dosar: Path) -> dict:
+    from .legaturi import FISIERE                    # un singur loc pentru numele fișierelor de stare
     out = {}
-    for k, f in (("stare", "stare_m26.json"), ("raport", "raport_m26.json"), ("generatii", "generatii_raport.json"),
-                 ("voci", "voci_m49.json"), ("studiu_stiri", "studiu_stiri.json")):
+    for k, f in FISIERE.items():
         try:
             out[k] = json.loads((dosar / f).read_text(encoding="utf-8"))
         except Exception:  # noqa: BLE001

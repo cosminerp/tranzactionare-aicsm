@@ -19,7 +19,8 @@
     el('rez26').textContent=[viu?'rulează':'oprit (ultima stare '+ora(s.scris_la)+')',
       s.piete+' piețe verificate la secundă ('+s.sursa+')',
       'ultima învățare '+ora(s.ultima_invatare),'versiune '+(s.versiune||'—'),
-      'următorul termen de 6 h '+ora(s.urmatorul_termen)].join(' · ');
+      'următorul termen de 6 h '+ora(s.urmatorul_termen),
+      Object.keys(s.erori||{}).filter(k=>!k.endsWith('_durata_s')).length?('erori: '+Object.entries(s.erori).filter(([k])=>!k.endsWith('_durata_s')).map(([k,v])=>k+': '+v).join('; ')):'fără erori'].join(' · ');
     deschise();
   }
   function deschise(){
@@ -37,7 +38,7 @@
         'stocare azi '+nr((s.octeti_azi||0)/1e6,1)+' MB'].join(' · ');
     }
     if(el('m26prog').open){
-      el('prog26').textContent=['prognoze în așteptarea etichetei: '+(s.prognoze_in_asteptare??0),
+      el('prog26').textContent=['prognoze în așteptarea etichetei: '+(s.prognoze_in_asteptare??0),'ultima emitere notată '+ora(s.cursor),
         'execuții virtuale în curs (cohorta 00): '+(s.executii_virtuale_in_curs??0),
         'Brier pe 3 clase: mai mic = mai bun; martorul creșterii = frecvența cumulată'].join(' · ');
       const C=R.calitate||{},rows=[];
