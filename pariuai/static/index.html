@@ -365,7 +365,16 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
       <div class="scroll"><table id="voci24"></table></div><div class="scroll"><table id="zile24"></table></div><div class="scroll"><table id="gen24"></table></div>
     </details>
     <div id="stare24" class="sm"></div>
+    <details id="continuareM25"><summary>Durata profitabilă · continuare după 6 ore (M25, simulare paralelă)</summary>
+      <div class="sm" id="rez25c"></div>
+      <div class="scroll"><table id="brate25"></table></div>
+      <div class="scroll"><table id="gen25"></table></div>
+      <div class="scroll"><table id="dec25"></table></div>
+    </details>
     <details id="conturiM24"><summary>Conturile zilnice, componentele, reintrările și compensarea la expirare</summary>
+      <h3>De la mișcarea pieței la profitul net · M15</h3>
+      <div class="sm" id="nota25"></div><div class="scroll"><table id="profit25"></table></div>
+      <div class="sm" id="notaintr25"></div><div class="scroll"><table id="intr25"></table></div>
       <div class="sm mut" id="notaconturi24"></div>
       <div class="scroll"><table id="rec24"></table></div><div class="scroll"><table id="comp24"></table></div><div class="scroll"><table id="reintr24"></table></div>
     </details>
@@ -958,13 +967,13 @@ function renderState(){
   else $('kTr2').innerHTML = t.nr ? `${Math.round(100*t.castigatoare/t.nr)}% pe plus · <span class="${cls(t.pnl_total)}">${sg(t.pnl_total)} $</span>` : 'încă niciuna';
   const B=S.creier||{};
   $('kAI').innerHTML = B.validat ? '<span class="up">validat</span>' : '<span class="warn">învață</span>';
-  const DIR=B.directie||{};
+  const DIR=B.directie_calculata||{};
   $('kAI2').textContent = 'creier v'+(B.versiune??'—')+(DIR.stare==='ok'
-      ? ' · direcție calculată corect '+Math.round(DIR.directie_pct*100)+'% ('+String(DIR.zile).replace('.',',')+' zile, '+DIR.momente+' momente)'
+      ? ' · direcție calculată corect la 6h: '+Math.round(DIR.directie_pct*100)+'% ('+DIR.momente+' din 168 ore)'
       : (DIR.momente!=null ? ' · direcție: date insuficiente ('+DIR.momente+' momente)' : ''))+(B.in_dificultate?' · reînvață':'');
   $('kAI2').title = DIR.stare==='ok' ? ('Piața (direcția generală): '+Math.round(DIR.piata_pct*100)+'% · alegerea monedei față de celelalte: '
       +(DIR.alegere_pct!=null?Math.round(DIR.alegere_pct*100)+'%':'—')+(DIR.interval_95?' · interval 95%: '+DIR.interval_95.map(v=>Math.round(v*100)+'%').join('–'):'')
-      +' · 50% = cât ar da întâmplarea') : '';
+      +' · Media pe ore, înainte de costuri. Orizonturi suprapuse. Mișcare zero exclusă') : '';
   $('nPoz').textContent = S.pozitii.length+' / '+limPoz(s);
   $('tPoz').innerHTML = S.pozitii.map(p=>`<tr class="click" onclick="pick('${esc(p.simbol)}')" title="${esc(p.motiv)}"><td><b>${esc(p.nume)}</b></td><td class="${p.directie==='LONG'?'up':'dn'}">${p.directie==='LONG'?'▲ LONG':'▼ SHORT'}</td>
     <td class="num">${px(p.intrare)}</td><td class="num">${px(p.pret)}</td><td class="num">${px(p.stop)}</td><td class="num ${cls(p.pnl)}">${sg(p.pnl)} $</td></tr>`).join('')
@@ -981,7 +990,7 @@ function renderState(){
   $('labSum').title = 'Un braț devine noile setări numai cu Holm/SPA, câștig zilnic peste zero (95%) și DSR ≥ 0,95.';
   if(!LAB) $('tLab').innerHTML = '<tr><td colspan="8" class="empty">Se calculează clasamentul…</td></tr>';
   const L=S.istoric15||{}, RR=L.raport||{};
-  $('lmInfo').innerHTML = RR.ok ? `Studiul pe 15 ani: ${RR.piete} piețe, ${esc(RR.ani)} · direcție calculată corect pe ani nevăzuți, AUC ${fmt(RR.auc,3)} · stresul pieței acum ${L.stres_piata_pct}% din maximul istoric` : 'Studiul pe 15 ani: '+esc(L.progres||'în lucru');
+  $('lmInfo').innerHTML = RR.ok ? `Studiul pe 15 ani: ${RR.piete} piețe, ${esc(RR.ani)} · direcție 6h, toate predicțiile evaluate cu mișcare pe ani nevăzuți, AUC ${fmt(RR.auc,3)} · stresul pieței acum ${L.stres_piata_pct}% din maximul istoric` : 'Studiul pe 15 ani: '+esc(L.progres||'în lucru');
   const PS=S.piete_studiu||[];
   $('labPiete').textContent = PS.length ? `Piețe de studiu (posibili lideri): ${PS.map(p=>p.nume).join(', ')}` : 'Piețe de studiu: prima se adaugă azi';
   $('log').innerHTML = (S.mesaje||[]).map(m=>`<div class="${m.nivel}">${new Date(m.ts*1000).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}  ${esc(m.msg)}</div>`).join('');

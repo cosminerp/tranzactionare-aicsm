@@ -68,6 +68,7 @@ class Engine:
             self.ex.store = self.store  # jurnalul ordinelor (scris înainte de trimitere)
         self.paper = PaperBroker(self.store, self.s["capital_simulare"])
         self.paper.mijloc_fn = lambda s: (self.tickers.get(s) or {}).get("mid")  # [CONT] P0.2: mijlocul la execuție
+        self.paper.cotatie_fn = lambda s: self.tickers.get(s)  # [M25 §2.6] cotația folosită la execuție (ora, bid, ask)
         try:  # [CONT] r21: fundingul pe perioada lui, continuu (contabilitate_finantare.py)
             from .contabilitate_finantare import RateFinantare
             self.paper.finantare = RateFinantare(self.store)
@@ -2155,6 +2156,25 @@ class Engine:
                         self.store.log(f"M24, cercetare amânată: {exc}", "warn")
                     # [M24] restul pașilor rulează independent: o eroare într-unul nu oprește ceilalți
                     stare = {"ciclu": rez24}
+                    try:   # [M25 §2.6] specificația contractelor (pasul și minimul cantității) pentru loturile compensării
+                        spec = {m["symbol"]: {k: m.get(k) for k in ("pas_cantitate", "min_cantitate", "contract")} for m in (self.markets or [])}
+                        if spec:
+                            (d24 / "specificatii.json").write_text(json.dumps(spec), encoding="utf-8")
+                    except Exception:  # noqa: BLE001
+                        pass
+                    try:   # [M25 §3] politica de continuare după 6 h, paralelă, pe intrările înghețate ale registrului M21
+                        from . import continuare_m25, emitent_m21
+                        d25 = config.DATA_DIR / "m25"
+                        c25 = continuare_m25.ciclu(config.DATA_DIR / "m21" / "registru.db", d25,
+                                                   emitent_m21.finantare_din(config.DATA_DIR / "m21" / "kraken"))
+                        stare["continuare"] = {k: v for k, v in c25.items() if k != "raport"}
+                        d25.mkdir(parents=True, exist_ok=True)
+                        tmp = d25 / "stare_m25.json.tmp"
+                        tmp.write_text(json.dumps({"calculat_la": int(time.time() * 1000), "continuare": c25.get("raport") or c25},
+                                                  ensure_ascii=False, default=str), encoding="utf-8")
+                        tmp.replace(d25 / "stare_m25.json")
+                    except Exception as exc:  # noqa: BLE001
+                        stare["continuare"] = {"eroare": str(exc)[:200]}
                     for nume, fn in (("compensare", lambda: __import__("pariuai.compensare_m24", fromlist=["x"]).actualizeaza(self.store.path, d24)),
                                      ("ipoteza", lambda: __import__("pariuai.progres_m24", fromlist=["x"]).inregistreaza_ipoteza(d24))):
                         try:
