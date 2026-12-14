@@ -30,7 +30,7 @@ CAPITOLE = {
     "voci": ["pariuai.voci_m49"],
     "verificari": ["pariuai.verificare_m26", "pariuai.metode_m26", "pariuai.raport_m26"],
     "companie": ["pariuai.companie_m26"],
-    "panou": ["pariuai.web", "pariuai/static/m26.js", "pariuai/static/m24.js"],
+    "panou": ["pariuai.monitor", "pariuai/static/monitor.js", "pariuai.web", "pariuai/static/m26.js", "pariuai/static/m24.js"],
 }
 
 # (capitol-sursă, capitol-destinație, modul, funcție, parametrii obligatorii în ordine)
@@ -111,7 +111,8 @@ CHEI = {
     "metode.registru -> panou(m26.js)": ["id", "nume", "stare", "modul", "motiv"],
 }
 
-RUTE = {"/api/m26": "companie_m26.stare_api", "/api/m25": "date/m25/stare_m25.json"}
+RUTE = {"/api/monitor/puls": "monitor.Monitor.puls", "/api/monitor/piete": "monitor.Monitor.piete",
+        "/api/m26": "companie_m26.stare_api", "/api/m25": "date/m25/stare_m25.json"}
 
 # fișierele de stare scrise de companie și citite de /api/m26
 FISIERE = {"stare": "stare_m26.json", "raport": "raport_m26.json", "generatii": "generatii_raport.json",

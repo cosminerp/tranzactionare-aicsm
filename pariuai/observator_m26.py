@@ -182,6 +182,9 @@ class Observator:
         self.histo = np.zeros(200)                  # histograma maximelor de scor pe simbol-minut (sesiunea curentă)
         self.max_min = np.zeros(n)
         self.fmin = None
+        # Diagnostic în RAM. Un singur scriitor. Prognozele și etichetele publicate sunt imuabile.
+        self.monitor_pasi = deque(maxlen=60)
+        self.monitor_prognoza = self.monitor_notare = None
         self._ckpt_f = self.dosar / "model_curent.json"
         self.stare_ckpt = self._incarca_checkpoint()
         self._reincarca_bare()
@@ -361,6 +364,7 @@ class Observator:
         d = time.perf_counter() - t0
         self.durate.append(d)
         self.intarzieri.append(max(0.0, time.time() - acum) if abs(time.time() - acum) < 3600 else 0.0)
+        self.monitor_pasi.append((sec, n, int(noi.sum()), round(d * 1000, 3), len(alerte)))
         return {"alerte": alerte, "durata_s": d}
 
     def _anomalii(self, sec, mid, spr, noi):
@@ -483,6 +487,7 @@ class Observator:
         self._etichete(m_nou)
         self._eval_alerte(m_nou)
         self.fmin = time.perf_counter() - t1
+        self.monitor_prognoza = (self.sym, self.prog.get(m_nou))
 
     def _matrice(self):
         """Barele ultimelor 24 h ca tablou (T × n × NB), cu închiderile reportate înainte (fără tranzacții inventate)."""
@@ -601,6 +606,12 @@ class Observator:
         self.prog[E] = dict(minut=E, versiune=self.stare_ckpt["versiune"], F=F, out=out, alegere=a, motiv=mot, prag=prag, calitate=cal)
         for k in [k for k in self.prog if k < E - 7200]:
             self.prog.pop(k)
+        # Parametri la emitere, înaintea învățării. Doar pentru atribuirea locală a medianei.
+        # Fereastra self.prog este deja limitată la două ore. Nu salvăm greutăți în registrul SQL.
+        self.prog[E]["monitor_model"] = dict(cfg={"trasaturi": tuple(m["cfg"]["trasaturi"]),
+                                                  "lider": m["cfg"].get("lider")},
+                                             mu=tuple(m["mu"]), var=tuple(m["var"]),
+                                             wq=tuple(tuple(w) for w in m["wq"]))
         if E % COHORTA == 0:                                              # execuția virtuală a cohortei fără suprapunere
             for i, s in enumerate(self.sym):
                 if cal[i]:
@@ -691,6 +702,7 @@ class Observator:
                 c.commit()
             self.stare_ckpt["cursor"] = L
             self._scrie_checkpoint()
+            self.monitor_notare = (self.sym, P, mv)
 
     def _fise(self, L, P, v, mv, cls, mfe, mae, c0, mins, A):
         """Fișele episoadelor (numai cohorta 00, fără ferestre suprapuse): cauza verificabilă întâi, apoi ipoteze concurente."""

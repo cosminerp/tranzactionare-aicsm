@@ -1,0 +1,666 @@
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '—').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const show = (id, html) => { if ($(id).innerHTML !== html) $(id).innerHTML = html; };
+const txt = (id, value) => { if ($(id).textContent !== value) $(id).textContent = value; };
+const num = (v, d=0) => Number.isFinite(v) ? v.toLocaleString('ro-RO',{maximumFractionDigits:d,minimumFractionDigits:d}) : '—';
+const signed = (v, d=1) => (v>0?'+':'') + num(v,d);
+const pct = v => Number.isFinite(v) ? num(v*100,1)+'%' : '—';
+const tone = n => n>0?'up':n<0?'down':'';
+const value = (n, d=1, unit='') => n==null?'—':'<span class="'+tone(n)+'">'+signed(n,d)+unit+'</span>';
+const date = t => t ? new Date(t<1e11?t*1000:t) : null;
+const time = t => date(t)?.toLocaleTimeString('ro-RO',{hour12:false}) ?? '—';
+const when = t => t ? date(t).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
+const normalized = t => String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const state = s => ({asteapta_date:'așteaptă date',lucreaza:'lucrează',activ_umbra:'activ în simulare',in_coada:'în coadă',in_examinare:'în examinare',propus:'propus',ipoteza_noua:'ipoteză nouă',salt_ratat:'salt ratat',promovat_cercetare:'promovat în cercetare'})[s]||String(s||'—').replaceAll('_',' ');
+const tag = (s,cl='') => '<span class="tag '+cl+'">'+esc(s)+'</span>';
+const note = s => '<p class="note">'+esc(s)+'</p>';
+const empty = s => '<div class="empty">'+esc(s)+'</div>';
+const lead = s => '<p class="lead">'+esc(s)+'</p>';
+const fact = (k,v) => '<div class="fact"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>';
+const event = (t,s) => '<div class="event"><small>'+esc(when(t))+'</small>'+esc(s)+'</div>';
+const iconPaths = {
+  monitor:'M3 12h4l3-9 4 18 3-9h4',piete:'M5 4v3m0 9v4m-2-13h4v9H3zM12 2v3m0 7v7m-2-14h4v7h-4zM19 6v4m0 8v4m-2-12h4v8h-4z',
+  companie:'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4m-6 4v-4h12v4',
+  modele:'M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5',
+  portofoliu:'M3 6h18v14H3zM9 6V3h6v3M3 12h18m-10 0v2h2v-2',
+  jurnal:'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4',
+  search:'M18 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M16 15l5 6',
+  agent:'M8 11a4 4 0 1 1 8 0 4 4 0 1 1-8 0M5 22a7 5 0 0 1 14 0M4 13H2V3h8v2M14 5V3h8v10h-2',
+  history:'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l4 2',
+  group:'M9 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M1 19v-2a5 5 0 0 1 10 0v2M16 4a3 3 0 1 1 0 6m-2 2h3a5 5 0 0 1 5 5v2',
+  grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+  building:'M3 21h18M5 21V3h9v18m0-14h5v14M8 7h3m-3 4h3m-3 4h3',
+  arrow:'M4 12h16m-6-6 6 6-6 6',
+  external:'M12 5H4v15h15v-8M14 3h7v7M21 3 10 14',
+  pause:'M8 5v14M16 5v14',play:'M6 4l13 8-13 8z',
+  scan:'M12 3a9 9 0 1 0 9 9M12 7a5 5 0 1 0 5 5M12 12l8-8',
+  check:'M21 12a9 9 0 1 1-9-9m-4 9 4 4 9-11',
+  settings:'M3 6h6m4 0h8M3 12h10m4 0h4M3 18h4m4 0h10M9 4h4v4H9zM13 10h4v4h-4zM7 16h4v4H7z'
+};
+const icon = k => '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+iconPaths[k]+'"/></svg>';
+const stats = rows => rows.map(([k,v,s,ic])=>'<div class="stat"><div class="k">'+(ic?icon(ic):'')+esc(k)+'</div><b>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>').join('');
+const pages = {monitor:'Privire de ansamblu',piete:'Piețe',companie:'Companie AI',modele:'Modele AI',portofoliu:'Portofoliu',jurnal:'Jurnal'};
+const groups = {
+  companie:{birouri:'Birouri',analisti:'Analiști',arbore:'Genealogia agenților',unitati:'Birouri virtuale și departamente',istorie:'Evoluție'},
+  modele:{fluxuri:'Ce învață',voci:'Vocile AI',variante:'Generații M26',episoade:'Mișcări ratate'},
+  portofoliu:{pozitii:'Poziții deschise',inchise:'Ultimele închideri',semnale:'Semnale principale'},
+  jurnal:{mesaje:'Motor',evenimente:'Academie'}
+};
+const demo = null; // furnizat exclusiv de demonstrația offline
+let page='', tab='', pulse=null, lots={}, chosen='', lot='acum', order='net', pg=0, series=2;
+let paused=false, timer, live=false, lastData='', loading=false, requested='', offline=false;
+let cache={}, rows=[], items=[], columns=[], detailId='', detailToken=0, requestToken=0, sourceLabel='', activeItem=null;
+const buttonText = (id, ic, label) => show(id,icon(ic)+label);
+document.querySelectorAll('.find span').forEach(el=>{el.innerHTML=icon('search')});
+buttonText('pause','pause','Pauză afișaj');
+if (demo) $('classic').hidden=true;
+else show('classic',icon('external')+'Panou complet');
+async function get(path, ms=25000){
+  if (demo) return demo[path]??{};
+  const controller=new AbortController(), id=setTimeout(()=>controller.abort(),ms);
+  try{
+    const r=await fetch('/api/'+path,{cache:'no-store',signal:controller.signal,headers:{'X-Panou':'monitor'}});
+    if(!r.ok) throw Error('HTTP '+r.status);
+    const data=await r.json();
+    if(data.eroare && path!=='monitor/puls') throw Error('Raport indisponibil');
+    return data;
+  } finally {clearTimeout(id)}
+}
+const isMarket=()=>page==='monitor'||page==='piete';
+function badge(id,label,cls=''){
+  $(id).className=(id==='observer'?'badge ':id==='mode'?'mode ':'')+cls;
+  txt(id,label);
+}
+function status(){
+  if(paused) badge('sync','Afișaj înghețat','warn');
+  else if(demo) badge('sync','Exemplu offline','');
+  else if(offline) badge('sync','Deconectat','down');
+  else badge('sync',pulse?'Conectat':'Conectare',pulse?'up':'');
+  if(offline) badge('observer','Deconectat','down');
+  else if(paused) badge('observer','În pauză pe ecran','warn');
+  let s='';
+  if(offline) s='Conexiune întreruptă. Ultimele valori sunt păstrate, cu ora citirii.';
+  else if(paused) s='Actualizarea ecranului este suspendată. Motorul nu a primit nicio comandă.';
+  else if(pulse){
+    const p=pulse, age=p.ts-(p.pasi.at(-1)?.[0]||0);
+    if(p.mod==='real') s='Cont în modul real. Comenzile sunt în Panou complet. M26 este o simulare separată.';
+    else if(p.stop||p.pauza) s=p.stop?'Stop total activ.':'Tranzacționare în pauză până la '+p.pauza+'.';
+    else if(p.eroare) s='Observatorul a raportat o eroare ('+p.eroare+'). Verifică jurnalul.';
+    else if(p.activ && p.pasi.length && age>4) s='Observator întârziat. Ultimul pas a fost acum '+num(age)+' s. Valorile sunt istorice.';
+    else if(!p.activ && p.pasi.length) s='Observator oprit. Sunt afișate ultimele măsurători.';
+    else if(p.erori.length) s='Erori la procesare în M26 · '+p.erori.join(', ');
+    else if(p.tic && p.ts-p.tic>30) s='Ultima verificare reușită a buclei principale a fost acum '+num(p.ts-p.tic)+' s.';
+    if(isMarket() && p.emis && p.ts-p.emis>125) s+=' Prognoza afișată este veche.';
+  }
+  $('notice').hidden=!s;
+  txt('notice',s);
+}
+function graph(p){
+  const steps=p.pasi, last=steps.at(-1);
+  if(!last){ show('graph',empty('Graficul începe la prima verificare a piețelor.'));return; }
+  const hi=series===2?Math.max(4,4*Math.ceil(Math.max(...steps.map(x=>x[1]))/4)):Math.max(1,Math.ceil(Math.max(...steps.map(x=>x[3]))));
+  const end=last[0], dx=800/59, points=steps.filter(x=>x[0]>end-60);
+  let lines='',areas='',marks='',current='',start=0,prev;
+  function flush(){
+    if(!current)return;
+    lines+=current;
+    areas+=current+'L'+prev.x+' 120H'+start+'Z';
+    current='';
+  }
+  for(const s of points){
+    const x=Math.round((s[0]-end+59)*dx*10)/10, y=+(120-120*s[series]/hi).toFixed(2);
+    if(!prev || s[0]!==prev.t+1) flush();
+    if(!current){start=x;marks+='<circle cx="'+x+'" cy="'+y+'" r="2" fill="var(--a)"/>';}
+    current+=(current?'L':'M')+x+' '+y;
+    prev={x,y,t:s[0]};
+  }
+  flush();
+  const ticks=[0,1,2,3,4];
+  show('graph','<div class="plot"><svg role="img" aria-label="'+esc(series===2?'Piețe cu date noi pe secundă':'Durata verificării în milisecunde')+'" viewBox="0 0 800 120" preserveAspectRatio="none">'+
+    '<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#1989f5" stop-opacity=".29"/><stop offset="1" stop-color="#1989f5" stop-opacity=".01"/></linearGradient></defs>'+
+    '<path d="'+ticks.map(t=>'M0 '+t*30+'H800').join('')+'" stroke="#d7dde6" stroke-dasharray="3 4" fill="none"/>'+
+    '<path d="'+areas+'" fill="url(#fade)"/><path d="'+lines+'" fill="none" stroke="var(--a)" stroke-width="2.3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+marks+
+    '<circle cx="800" cy="'+prev.y+'" r="4" fill="var(--a)"/></svg>'+
+    ticks.map(t=>'<span class="axis" style="top:'+t*25+'%">'+num(hi*(4-t)/4,hi%4!==0?2:0)+'</span>').join('')+'</div>'+
+    '<div class="axis x">'+ticks.map(t=>'<span>'+time(end-Math.round(59*(4-t)/4))+'</span>').join('')+'</div>');
+}
+function machine(p){
+  const r=p.pc, g=r.gpu||{};
+  txt('cores',r.nuclee?num(r.nuclee)+' nuclee logice':'Fără citire');
+  const meter=(name,v,label,extra)=>'<div class="meter"><div class="line"><b>'+name+'</b><span class="muted">'+esc(extra)+'</span><b class="right">'+esc(label)+'</b></div>'+
+     '<div class="track"><i style="width:'+Math.min(100,Math.max(0,Number(v)||0))+'%"></i></div></div>';
+  show('meters',meter('CPU',r.cpu,r.cpu==null?'—':num(r.cpu,1)+'%',r.proces==null?'':'TAI '+num(r.proces,1)+'%')+
+    meter('RAM',r.ram?100*r.ocupat/r.ram:0,r.ram?num(r.ocupat,1)+' / '+num(r.ram,1)+' GiB':'—',r.rss==null?'':'TAI '+num(r.rss,2)+' GiB')+
+    meter('GPU',g.util,g.util==null?'—':num(g.util)+'%',g.temp==null?'':num(g.temp)+' °C')+
+    meter('VRAM',g.vram_total_mb?100*g.vram_folosit_mb/g.vram_total_mb:0,g.vram_folosit_mb==null?'—':num(g.vram_folosit_mb/1024,1)+' / '+num(g.vram_total_mb/1024,1)+' GiB',''));
+  show('machine',note((g.model?g.model+' · '+time(g.ts)+(p.ts-g.ts>120?' · citire veche':''):'GPU indisponibil')+' · '+num(r.disc,1)+' GiB liberi')+
+    note('TAI · proces principal · '+num(r.fire)+' fire · GPU la 1 min'));
+}
+function updatePulse(){
+  const p=pulse;
+  if(!p)return;
+  badge('mode',demo?'Date sintetice':p.mod==='simulare'?'Simulare':p.mod==='real'?'Bani reali':'Mod necunoscut',p.mod==='real'?'down':'');
+  txt('clock',time(p.ts));
+  txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?'tranzacționare activată':'tranzacționare dezactivată')+' · ultimul ciclu reușit '+time(p.tic));
+  show('jobs',icon('monitor')+'<b>Activități raportate</b><span>'+esc([p.activ?'Observator M26':'',...p.sarcini].filter(Boolean).join('  ·  ')||'Niciun proces raportat')+'</span><a class="right" href="#modele">Ce învață AI-ul '+icon('arrow')+'</a>');
+  if(page!=='monitor')return;
+  const last=p.pasi.at(-1), active=p.activ && last && p.ts-last[0]<=4 && !p.eroare;
+  const stage=p.eroare?'Eroare':!p.activ?(p.configurat?'În așteptare':'Dezactivat'):!last?'Așteaptă date':!active?'Întârziere':last[2]?'Verifică piețele':'Fără cotații noi';
+  badge('observer',stage,active&&last[2]?'up':'warn');
+  show('reading','<strong>'+(last?(series===2?num(last[2]):num(last[3],2)+' ms'):'—')+'</strong><span>'+
+    (series===2?'din '+num(last?.[1])+' piețe cu date noi':'durata ultimului pas')+'</span><span class="right">'+
+    (series===2?num(last?.[3],2)+' ms / pas':num(last?.[2])+' cotații noi')+' · ultimele 60 s</span>');
+  graph(p);
+  show('steps',stats([['Ultimul pas',time(last?.[0])],['Prognoză la 1 h',time(p.emis)],
+    ['Ultima învățare',time(p.invatat)],['Exemple învățate',num(p.actualizari)]]));
+  $('steps').children[3].title='Ultima actualizare a modelului la '+when(p.invatat);
+  machine(p);
+}
+async function tick(){
+  clearTimeout(timer);
+  if(paused||document.hidden||live)return;
+  live=true;
+  try{
+    const p=await get('monitor/puls',4000);
+    if(paused||document.hidden)return;
+    pulse=p;offline=false;
+    updatePulse();
+    if(isMarket()) loadMarkets();
+  }catch{offline=true}
+  finally{
+    live=false;status();
+    if(!demo&&!paused&&!document.hidden) timer=setTimeout(tick,offline?4000:page==='monitor'?1000:3000);
+  }
+}
+function pause(){
+  paused=!paused;
+  buttonText('pause',paused?'play':'pause',paused?'Reia afișajul':'Pauză afișaj');
+  $('pause').setAttribute('aria-pressed',String(paused));
+  if(paused) clearTimeout(timer);
+  else tick();
+  status();
+}
+$('pause').onclick=pause;
+document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden)tick()});
+
+
+// Prognoze fixe la emitere. Netul este estimat, rezultatul la o oră este mișcarea brută.
+const verdict = r => r.motiv===3?'Date insuficiente':r.sens===1?'LONG':r.sens===-1?'SHORT':'Refuz';
+const net = r => r.net_long==null||r.net_short==null?null:Math.max(r.net_long,r.net_short);
+const reasons = [null,
+  'După costuri, niciun sens nu are net estimat pozitiv.',
+  'Probabilitățile salturilor nu confirmă sensul cu net estimat pozitiv.',
+  'Istoricul sau cotațiile sunt insuficiente. Modelul nu a emis probabilități valide.'];
+function table(head,body){
+  return '<div class="scroller"><table><thead><tr>'+head.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table></div>';
+}
+const tr = (key, selected, title, cells, sub='', level=0) => '<tr class="'+(selected?'selected':'')+'" data-key="'+esc(key)+'"><td style="padding-left:'+(7+Math.min(level,6)*15)+'px"><button aria-pressed="'+selected+'">'+esc(title)+'</button>'+
+  (sub?'<span class="desc muted">'+esc(sub)+'</span>':'')+'</td>'+cells.map(c=>'<td>'+c+'</td>').join('')+'</tr>';
+const simple = (head,arr) => arr?.length?table(head,arr.map(row=>'<tr>'+row.map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('')):'';
+function pickRow(id,key){
+  const prev=$(id).querySelector('tr.selected');
+  if(prev){prev.classList.remove('selected');prev.querySelector('button').setAttribute('aria-pressed','false')}
+  const row=Array.from($(id).querySelectorAll('tr[data-key]')).find(el=>el.dataset.key===key);
+  if(row){row.classList.add('selected');row.querySelector('button').setAttribute('aria-pressed','true')}
+}
+const featureNames={
+  r5:'Variație la 5 min',r15:'Variație la 15 min',r60:'Variație la 1 h',rv60:'Volatilitate la 1 h',
+  compresie:'Volatilitate relativă',spread_pb:'Spread',spread_rel:'Spread relativ',activ:'Activitatea pieței',
+  vol_rel:'Volum relativ',piata_r60:'Mediana celorlalte piețe',dispersie:'Dispersia piețelor',btc_r60:'Variația BTC',
+  rel_btc:'Diferență față de BTC',ctx_sigma:'Volatilitate de referință',anomalii_1h:'Alerte la 1 h',
+  stiri_n:'Număr de știri',stiri_ton:'Tonul știrilor',carte:'Dezechilibrul ordinelor',lider_r15_lag:'BTC la 15 min, decalat'
+};
+function influences(r,batch){
+  const m=r.mediana;
+  if(!m)return note('Contribuțiile la această estimare nu sunt disponibile pentru lotul păstrat.');
+  const parts=Object.entries(m.factori);
+  const max=Math.max(.01,...parts.map(([,v])=>Math.abs(v)));
+  const feature=k=>k==='lider_r15_lag' && batch.permutat?'Lider permutat':featureNames[k]||k;
+  const bars=parts.map(([k,v])=>'<div class="factor"><span>'+esc(feature(k))+'</span><div aria-hidden="true"><i style="width:'+
+    49*Math.abs(v)/max+'%;'+(v>0?'left:50%':'right:50%')+'"></i></div><b>'+signed(v,2)+' pb</b></div>').join('');
+  return '<h3>Ce a influențat estimarea</h3>'+(bars||note('Niciun factor cu aport măsurabil.'))+
+    fact('Bază / alți factori',signed(m.baza,2)+' / '+signed(m.rest,2)+' pb')+
+    fact('Variație mediană estimată',signed(r.q50,2)+' pb')+fact('Cost estimat',num(r.q50-r.net_long,2)+' pb')+
+    note('Contribuții la estimarea modelului, în puncte de bază. 100 pb = 1%.');
+}
+function explain(r){
+  const expanded=activeItem?.simbol===r?.simbol && $('why').querySelector('details')?.open;
+  activeItem=r;
+  if(!r){show('why',empty('Selectează o piață pentru a urmări analiza.'));return;}
+  const batch=lots[lot], then=lot==='anterior';
+  const why=r.motiv===0?'După costuri, estimarea pentru '+verdict(r)+' este '+signed(net(r))+' pb. Probabilitatea unui salt '+(r.sens>0?'în sus':'în jos')+' este '+pct(r.sens>0?r.p_sus_mare:r.p_jos_mare)+', față de '+pct(r.sens>0?r.p_jos_mare:r.p_sus_mare)+' în sens opus.':reasons[r.motiv];
+  let html='<div class="line"><h2>'+esc(r.simbol.split(':')[0])+'</h2>'+tag(verdict(r),tone(r.sens))+'<span class="right muted">Simulare · 1 h</span></div>'+
+    '<h3>De ce '+(r.sens?verdict(r):'se abține')+'?</h3>'+lead(why||'Motiv neînregistrat.')+
+    note('Emisă '+when(batch.ts)+' · termen '+when(batch.ts+3600)+' · '+batch.versiune);
+  if(then) html+=fact('Mișcare brută la 60 min',r.realizat==null?'Fără rezultat valid':signed(r.realizat)+' pb');
+  if(r.motiv!==3){
+    html+=influences(r,batch)+'<h3>Ce a observat</h3>'+fact('Mișcare 5 / 15 / 60 min',[r.r5,r.r15,r.r60].map(n=>signed(n)).join(' / ')+' pb')+
+      fact('Spread mediu pe 5 min',num(r.spread_pb,2)+' pb')+
+      '<h3>Probabilități la termen</h3><div class="probs">'+[r.p_sus_mare,r.p_rest,r.p_jos_mare].map(v=>'<i style="width:'+Math.max(0,100*v)+'%"></i>').join('')+'</div>'+
+      '<div class="legend"><span class="up">Salt ↑ '+pct(r.p_sus_mare)+'</span><span>Sub prag '+pct(r.p_rest)+'</span><span class="down">Salt ↓ '+pct(r.p_jos_mare)+'</span></div>'+
+      note('Prag de salt ±'+num(r.prag,1)+' pb · 100 pb = 1%')+
+      fact('Net LONG / SHORT',signed(r.net_long)+' / '+signed(r.net_short)+' pb')+
+      '<details'+(expanded?' open':'')+'><summary>Alte date și intervalul prognozei</summary>'+
+      fact('Piață, mediană 60 min',signed(r.piata_r60)+' pb')+fact('Volatilitate 60 min',num(r.rv60,1)+' pb')+
+      fact('Activitate',pct(r.activ))+fact('Știri / ton',num(r.stiri_n)+' / '+num(r.stiri_ton,2))+
+      fact('Dezechilibru în carte',num(r.carte,2))+fact('Probabilitate creștere',pct(r.p_crestere))+
+      fact('P10 / mediană / P90',[r.q10,r.q50,r.q90].map(n=>signed(n)).join(' / ')+' pb')+
+      note('Date disponibile la emitere. Unele valori pot fi folosite doar de alte versiuni.')+
+      (batch.intrari?'<h3>Intrările versiunii '+esc(batch.versiune)+'</h3>'+chips(batch.intrari.map(k=>featureNames[k]||k)):'')+'</details>';
+  }
+  show('why',html+note('Simulare M26, fără ordine. Netul afișat este estimativ.'));
+}
+function markets(keep=false){
+  const batch=lots[lot], verified=lot==='anterior', q=normalized($('query').value.trim()), side=$('side').value;
+  const list=(batch?.randuri||[]).filter(r=>normalized(r.simbol).includes(q)&&(!side||side===verdict(r)));
+  const score=r=>order==='jump'?(r.p_rest==null?null:1-r.p_rest):order==='move'?(r.r60==null?null:Math.abs(r.r60)):net(r);
+  list.sort((a,b)=>(order==='symbol'?0:(score(b)??-Infinity)-(score(a)??-Infinity))||a.simbol.localeCompare(b.simbol));
+  const size=page==='monitor'?6:20, pages=Math.max(1,Math.ceil(list.length/size));
+  if(keep && chosen){
+    const idx=list.findIndex(r=>r.simbol===chosen);
+    if(idx>=0)pg=Math.floor(idx/size);
+  }
+  pg=Math.min(pages-1,Math.max(0,pg));
+  const part=list.slice(pg*size,(pg+1)*size);
+  const selected=part.find(r=>r.simbol===chosen)||part[0];
+  chosen=selected?.simbol||'';
+  txt('emitted',batch?when(batch.ts)+' · M26':'M26');
+  const msg=batch?'Nicio piață pentru filtrele alese.':verified?'Nu există o evaluare în sesiunea curentă. Prima necesită o prognoză ajunsă la termen.':'Nu există încă un lot M26 în sesiunea curentă.';
+  show('markets',part.length?table(['Piață','Decizie','Variație 1 h','P(creștere)','Net estimat',verified?'Realizat':'Spread'],
+    part.map(r=>tr(r.simbol,r.simbol===chosen,r.simbol.split(':')[0],[
+      tag(verdict(r),tone(r.sens)),value(r.r60,1,' pb'),pct(r.p_crestere),value(net(r),1,' pb'),
+      verified?value(r.realizat,1,' pb'):r.spread_pb==null?'—':num(r.spread_pb,1)+' pb'])).join('')):empty(msg));
+  txt('count',num(list.length)+' din '+num(batch?.randuri.length||0)+' piețe · 100 pb = 1%');
+  $('prev').disabled=pg===0;$('next').disabled=pg===pages-1;txt('page',(pg+1)+' / '+pages);
+  explain(selected);
+}
+async function loadMarkets(){
+  const key=[pulse.emis,pulse.notat].join('/');
+  if(loading||key===lastData)return;
+  loading=true;
+  try{
+    const b=key==='/'?{}:await get('monitor/piete',10000);
+    if(paused||document.hidden||!isMarket())return;
+    lots=b;lastData=key;markets(true);
+  }catch{
+    lastData='';lots={};markets();show('markets',empty('Prognozele nu pot fi citite. Reîncerc automat.'));
+  }finally{loading=false}
+}
+function focusSelection(id){
+  if(matchMedia('(max-width: 1030px)').matches){
+    $(id).focus({preventScroll:true});
+    $(id).scrollIntoView({block:'start'});
+  }
+}
+$('markets').onclick=e=>{
+  const k=e.target.closest('tr[data-key]')?.dataset.key;
+  if(!k||window.getSelection()?.toString())return;
+  chosen=k;pickRow('markets',k);explain(lots[lot].randuri.find(r=>r.simbol===k));
+  focusSelection('why');
+};
+$('query').oninput=$('order').onchange=$('side').onchange=()=>{order=$('order').value;pg=0;markets()};
+$('prev').onclick=()=>{pg--;markets()};$('next').onclick=()=>{pg++;markets()};
+function switches(attr,fn){
+  const all=document.querySelectorAll('[data-'+attr+']');
+  all.forEach(b=>b.onclick=()=>{all.forEach(a=>a.setAttribute('aria-pressed',String(a===b)));fn(b.dataset[attr])});
+}
+switches('lot',v=>{lot=v;pg=0;markets(true)});
+switches('series',v=>{series=Number(v);updatePulse()});
+
+
+// Fiecare registru se citește la cerere. Rolurile fixe, ipotezele și unitățile au numărători diferite.
+const records = {
+  birouri:'academie',analisti:'m24/agenti',arbore:'radar/arbore',unitati:'radar/organizare',
+  istorie:'radar/organizare',fluxuri:'radar/invata',voci:'stare',variante:'m26',episoade:'m26',
+  pozitii:'stare',inchise:'stare',semnale:'stare',mesaje:'stare',evenimente:'academie/evenimente?pagina=0&pe_pagina=100'
+};
+const indicators=s=>['activ','lucreaza','calificat','promovat_cercetare','activ_umbra'].includes(s)?'up':
+  ['oprit','eroare','respins','retras','arhivat','error'].includes(s)?'down':'';
+const label=s=>tag(state(s),indicators(s));
+const link=(to,id,name)=>'<button class="link" data-go="'+esc(to)+'" data-id="'+esc(id)+'">'+esc(name)+'</button>';
+const chips=a=>(a||[]).map(x=>'<span class="chip">'+esc(x)+'</span>').join('')||'—';
+const pair=(n,t)=>num(n)+' / '+num(t);
+const nameVoice=k=>({trend:'Trend',revenire:'Revenire',relatii:'Relații',stiri:'Știri',maestri:'Maeștri',ml:'Model complet',istoric:'Istoric',kronos:'Kronos',retea:'Rețea'})[k]||k;
+function growth(units){
+  const events=units.filter(x=>x.creat_la).map(x=>[+date(x.creat_la),x.tip]).sort((a,b)=>a[0]-b[0]);
+  if(!events.length)return '';
+  const days=[];
+  let offices=0,depts=0;
+  for(const [t,type] of events){
+    const stamp=new Date(t).toLocaleDateString('ro-RO',{day:'2-digit',month:'2-digit',year:'2-digit'});
+    if(type==='departament')depts++;else offices++;
+    if(days.at(-1)?.stamp===stamp)days.pop();
+    days.push({stamp,offices,depts});
+  }
+  const sample=days.length>8?Array.from({length:8},(_,i)=>days[Math.round(i*(days.length-1)/7)]):days;
+  return '<h3>Unități create până la fiecare dată</h3><div class="growth">'+sample.map(x=>
+    '<div><strong>'+num(x.offices+x.depts)+'</strong><div class="bar" aria-label="'+x.offices+' birouri virtuale și '+x.depts+' departamente">'+
+    '<i style="height:'+x.depts*78/events.length+'px"></i><i style="height:'+x.offices*78/events.length+'px"></i></div>'+
+    '<small>'+x.stamp+'</small></div>').join('')+'</div><div class="growth-key"><span>Birouri virtuale</span><span>Departamente</span></div>'+
+    note('Total cumulativ pentru unitățile din registru, inclusiv cele inactive. Sunt marcate numai date de înființare.');
+}
+function build(d){
+  let summary=[], list=[], visual='', info='', filterLabel='Toate stările', reason=d.mesaj||d.motiv, stamp=d.as_of||d.calculat_la||d.acum;
+  const row=(x,id,title,sub,group,cells,level=0)=>list.push({x,id:String(id),title,sub,group:state(group),cells,level});
+  const a=d.astazi||{}, n=d.numaratori||{}, l=d.locuri||{}, b=d.creier||{}, g=d.generatii||{}, r=d.raport||{};
+  switch(tab){
+    case 'birouri':
+      columns=['Birou','Lucrează','În așteptare','În examen','Piețe'];
+      summary=[['Birouri de bază',d.birouri?.length],['Roluri definite',num(a.definiti)],['Au emis la ultima închidere',num(a.au_emis_la_ultima_bara)],['Cu model antrenat',num(a.cu_model_antrenat_la_ultima_bara)]];
+      info='Academie · ultimul interval închis la '+when(a.ultima_bara)+' · '+(a.urmatorul_job||'Se așteaptă raportul.');
+      for(const x of d.birouri||[]) row(x,x.desk,x.nume,x.desk,x.blocaj?'Cu blocaj':x.asteapta?'Așteaptă date':'Fără blocaj semnalat',
+        [pair(x.lucreaza,x.definite),num(x.asteapta),num(x.in_examinare),num(x.instrumente_la_ultima_bara)]);
+      break;
+    case 'analisti':{
+      const data=(d.agenti||[]).filter(x=>x.tip_agent==='analist academie');
+      columns=['Analist','Birou','Stare','Generație','Schimbări'];
+      summary=[['Roluri în registru',num(data.length)],['Lucrează',num(data.filter(x=>x.stare==='lucreaza').length)],['Indisponibili',num(data.filter(x=>x.disponibil===false).length)],['Cu generație nouă',num(data.filter(x=>x.generatie>1).length)]];
+      info='Registrul M24 · rolurile unui birou pot testa mai multe ipoteze. Poți căuta și după codul biroului.';
+      for(const x of data) row(x,x.agent,x.nume,x.agent,x.stare,[esc(x.birou),label(x.stare),num(x.generatie),num(x.schimbari)]);
+      reason='Registrul M24 nu are încă analiști. Poți deschide un rol direct din Birouri.';break;
+    }
+    case 'arbore':
+      columns=['Agent și părinte','Gen.','Stare','Prognoze','Verificate'];
+      summary=[['Agenți unici',num(n.agenti_unici)],['Activi în simulare',num(n.activi_umbra)],['Generații',num(n.generatii)],['Locuri de calcul libere',pair(l.libere,l.total)]];
+      info='Ultimul pas '+when(d.ultimul_pas)+' · limita de descendenți '+num(l.max_descendenti)+' · agenții sunt politici evaluate în lot, fără ordine.';
+      for(const x of d.noduri||[]) if(x.tip==='agent') row(x,x.id,x.nume||x.id,'din '+x.parinte,x.stare,
+        [num(x.generatie),label(x.stare),num(x.emisii),num(x.mature)],Math.max(0,x.nivel-1));
+      break;
+    case 'unitati':
+    case 'istorie':{
+      const units=[...(d.departamente||[]),...(d.birouri_virtuale||[])];
+      summary=[['Ipoteze automate',num(n.nascute_automat)],['Birouri virtuale',num(n.birouri_virtuale)],['Departamente',num(n.departamente)],['Calificate',num(n.departamente_calificate)]];
+      info=d.conditie_departament?.text||'Registrul unităților create de companie.';
+      reason=reason||'Încă nu sunt unități în registru. Pentru un departament sunt necesare cel puțin două birouri virtuale calificate din aceeași familie.';
+      if(tab==='unitati'){
+        columns=['Misiune','Tip','Membri','Stare'];filterLabel='Toate tipurile';
+        for(const x of units) row(x,x.unitate_id,x.misiune,x.unitate_id,x.tip,[esc(state(x.tip)),num(x.membri.length),label(x.stare)]);
+      }else{
+        visual=growth(units);
+        columns=['Activitate','Dată','Stare'];
+        const changes=units.flatMap(u=>(u.istoric||[]).map(x=>({...x,u})));
+        for(const x of d.refuzuri||[]) changes.push({ts:x.zi*86400000,stare:'refuzat',motiv:x.motiv,u:{unitate_id:x.candidat,misiune:x.misiune}});
+        changes.sort((a,b)=>b.ts-a.ts).forEach((x,i)=>row(x,i,x.u.misiune,x.u.unitate_id,x.stare,[when(x.ts),label(x.stare)]));
+        info='Istoricul stărilor unităților și ultimele refuzuri. În Jurnal găsești și evenimentele analiștilor.';
+      }
+      break;
+    }
+    case 'fluxuri':
+      columns=['Model sau sarcină','Stare','Piețe','Obs. / min','Goluri'];
+      summary=[['Fluxuri active',pair(d.activ,d.randuri?.length)],['Sarcini în curs',num(d.lucrari?.in_lucru?.length)],['În coadă',num(d.lucrari?.coada)],['GPU mediu · 1 h',d.gpu_1h?.util_medie==null?'—':num(d.gpu_1h.util_medie,1)+'%']];
+      info='Activitatea este stabilită pentru fiecare flux după propriul interval. Observații pe minut = rânduri valide în ultima oră împărțite la 60.';
+      (d.randuri||[]).forEach((x,i)=>row(x,x.id+':'+i,x.sarcina,x.dispozitiv?.text,x.stare,
+        [label(x.stare),num(x.simboluri?.procesate??x.simboluri?.urmarite),num(x.obs_min?.valoare,1),pct(x.goluri?.rata)]));
+      break;
+    case 'voci':{
+      columns=['Voce','Pondere','AUC','Stare'];
+      const w=Object.entries(b.ponderi||{}), sum=w.reduce((s,[,v])=>s+v,0);
+      summary=[['Model principal',b.versiune],['Voci',w.length],['Ultima antrenare',when(b.ultima_antrenare)],['Validare',b.validat?'Trecută':'Neconfirmată']];
+      info='Ponderi normalizate pentru regimul curent · '+(d.regim||'—')+'. Semnalele principale se văd în Portofoliu.';
+      for(const [k,v] of w){
+        const x=b.experti?.[k]||{}, s=x.motiv?'Fără vot':v?'Cu pondere':'Pondere zero';
+        row({k,v,x,b,sum},k,nameVoice(k),k,s,[pct(sum?v/sum:null),num(x.auc,3),tag(s)]);
+      }break;
+    }
+    case 'variante':
+      stamp=g.calculat_la;
+      columns=['Versiune și părinte','Stare','Exemple','Brier','Alegeri'];
+      summary=[['Variante încercate',num(g.variante_incercate)],['Active la termen',num(g.ultimul_termen?.active)],['Actualizări online',num(d.stare?.actualizari_online)],['Următorul termen',when(d.stare?.urmatorul_termen)]];
+      for(const x of g.candidati||[])row(x,x.id,x.id,x.parinte?'din '+x.parinte:x.tip,x.stare,[label(x.stare),num(x.exemple),num(x.brier,4),num(x.alegeri)]);
+      info='Ultimii 40 de candidați M26. Scor Brier mai mic înseamnă o prognoză mai bună pe exemple comparabile.';break;
+    case 'episoade':
+      stamp=r.calculat_la;
+      columns=['Piață','La emitere','Mișcare','P(salt)'];
+      (r.episoade?.ratate||[]).forEach((x,i)=>row(x,i,x.simbol,state(x.tip),x.tip,[when(x.minut),value(x.miscare_pb,1,' pb'),pct(x.p_salt)]));
+      info='Episoade din prognozele de la minutul 00, cu ore care nu se suprapun.';break;
+    case 'pozitii':
+    case 'inchise':
+    case 'semnale':{
+      const s=d.setari||{};
+      summary=[['Capital',num(d.capital,2)+' USD'],['De azi',d.capital!=null&&d.inceput_zi!=null?signed(d.capital-d.inceput_zi,2)+' USD':'—'],['Poziții',num(d.pozitii?.length)],['Închise total',num(d.statistici?.nr)]];
+      info='Cont principal · '+state(s.mod)+' · ultima bară '+when(d.ultima_bara)+'. '+(tab==='semnale'?'Primele 30 de oportunități din ultimul ciclu. Un semnal nu confirmă o execuție.':tab==='inchise'?'Ultimele 30 de închideri. Registrul integral se află în Panou complet.':'Rezultatul deschis variază cu prețul de marcare.');
+      columns=tab==='semnale'?['Instrument','Semnal','Consens','Net estimat','Cost']:['Instrument','Sens','Intrare',tab==='inchise'?'Ieșire':'Preț','P&L USD'];
+      filterLabel='Toate sensurile';
+      const data=(tab==='pozitii'?d.pozitii:tab==='inchise'?d.tranzactii:d.oportunitati)||[];
+      data.forEach((x,i)=>{
+        const dir=tab==='semnale'?Math.sign(x.semnal):x.side??(x.directie==='LONG'?1:-1);
+        const side=dir>0?'LONG':dir<0?'SHORT':'Neutru';
+        row(x,i,x.simbol||x.symbol,tab==='inchise'?when(x.exit_ts):x.clasa,side,tab==='semnale'?[value(x.semnal,3),num(x.consens),value(x.e_net_pb,1,' pb'),num(x.cost_pb,1)+' pb']:[tag(side,tone(dir)),num(x.intrare??x.entry,5),num(x.pret??x.exit,5),value(x.pnl,2)]);
+      });break;
+    }
+    case 'mesaje':
+    case 'evenimente':
+      columns=['Eveniment','Ora locală','Tip'];filterLabel='Toate tipurile';
+      info=tab==='mesaje'?'Ultimele 40 de mesaje ale motorului, de la cel mai recent.':'Ultimele 100 de evenimente ale academiei din '+num(d.total)+' înregistrări.';
+      (d.mesaje||d.evenimente||[]).forEach((x,i)=>row(x,i,x.msg||x.text,x.analyst_id,x.tip||x.nivel,[when(x.ts),label(x.tip||x.nivel)]));break;
+  }
+  rows=list;
+  show('summary',(summary.length?'<div class="stats">'+stats(summary)+'</div>':'')+(info?'<p class="note" style="margin-top:'+(summary.length?12:0)+'px">'+esc(info)+'</p>':'')+visual);
+  sourceLabel=stamp?'Raport '+when(stamp):'Citit la '+time(cache[records[tab]]?.ts);
+  txt('source',sourceLabel);
+  const old=$('filter').value;
+  const types=[...new Set(rows.map(r=>r.group))];
+  $('filter').replaceChildren(new Option(filterLabel,''),...types.map(s=>new Option(s,s)));
+  if(types.includes(old))$('filter').value=old;
+  $('filter').hidden=types.length<2;
+  if(!rows.length&&requested&&tab==='analisti'){openAnalyst(requested);return;}
+  if(!rows.length){show('list',empty(reason||'Nu sunt înregistrări în acest raport.'));show('details',note('Nicio selecție.'));return;}
+  renderList();
+}
+
+function analyst(f){
+  if(!f.pornita)return empty(f.mesaj||'Analistul nu are încă fișă în academie.');
+  const s=f.stare||{},ex=f.exemplu, trials=f.incercari||[];
+  const results=trials.slice(-10).reverse().map(t=>[num(t.generatie),t.model,state(t.stare),signed(t.rezultat?.diferenta,3),num(t.rezultat?.bare)]);
+  const last=trials.at(-1), now=f.acum;
+  return '<div class="line"><h2>'+esc(f.nume)+'</h2>'+label(s.stare)+'</div>'+note(f.analyst_id+' · '+f.birou+' · '+when(f.as_of))+
+    (s.blocaj?lead('Blocaj · '+s.blocaj):'')+lead(f.ce_produce)+'<h3>Intrări urmărite</h3>'+chips(f.ce_observa)+
+    note('Comparație cu '+f.martor)+fact('Orizonturi',(f.orizonturi||[]).join(' / ')+' h')+
+    fact('Ultima prognoză',when(s.ultima_prognoza))+fact('Ultima antrenare',when(s.ultimul_antrenament))+
+    (now?'<h3>Ultimele previziuni</h3>'+simple(['Piață','Model','Sens','Ore'],now.prognoze.slice(0,8).map(x=>[x.symbol,x.model,x.tip==='abtinere'?'Refuz':x.sens>0?'LONG':x.sens<0?'SHORT':state(x.tip),x.h])):'')+
+    '<h3>Istoric de testare</h3>'+(last?fact('Părinte',last.parinte)+note(last.ipoteza||last.motiv||'Ipoteză nespecificată')+
+      simple(['Gen.','Model','Stare','Δ reper','Bare'],results)+note(f.unitate)+note(last.decizie||'Fără verdict înregistrat.'):note('Încă nu există încercări.'))+
+    (ex?'<h3>Ultimul rezultat verificat</h3>'+note(when(ex.ts)+' → '+when(ex.maturizat_la))+
+      simple(['Model','Scor','Etichete'],(ex.scor||[]).map(x=>[x.model,num(x.valoare,4),num(x.n_etichete)]))+
+      simple(['Piață','Model','Net observat'],(ex.prognoze||[]).filter(x=>x.tip==='idee'&&x.sens).slice(0,6).map(x=>[x.symbol,x.model,signed(x.sens>0?x.net_long_pb:x.net_short_pb)+' pb'])):note('Fără exemplu ajuns la termen.'))+
+    (f.evenimente||[]).slice(0,3).map(x=>event(x.ts,x.text)).join('')+link('birouri',f.desk,'Vezi biroul '+f.desk);
+}
+async function inspect(item){
+  const x=item.x;
+  switch(tab){
+    case 'birouri':{
+      const data=await get('academie/birou/'+encodeURIComponent(x.desk));
+      return '<h2>'+esc(x.nume)+'</h2>'+note(x.desk+' · '+num(x.lucreaza)+' din '+num(x.definite)+' lucrează · '+when(data.ultima_bara))+
+        (x.blocaj?lead(x.blocaj):'')+'<h3>Roluri și generații</h3>'+
+        ((data.analisti||[]).map(a=>'<div class="fact"><div>'+link('analisti',a.analyst_id,a.nume)+'</div><b>'+esc('G'+num(a.generatie))+' · '+esc(state(a.stare))+'</b></div>').join('')||note('Niciun rol raportat.'))+
+        '<h3>Piețe eligibile</h3>'+chips(data.instrumente_eligibile)+fact('Candidați retrași',num(x.retrase));
+    }
+    case 'analisti':{
+      const f=await get('academie/analist/'+encodeURIComponent(x.agent));
+      return analyst(f)+(x.cazuri_comparabile?'<h3>Contribuție în simulare</h3>'+
+        fact('Decizii schimbate',pair(x.schimbari,x.cazuri_comparabile))+fact('Δ după controlul riscului',signed(x.delta_usd_post_cro,2)+' USD')+
+        note('Comparație cu / fără rol, la 1.000 USD pe birou.'):note(x.motiv_fara_usd||x.unde_se_opreste||'Nu există comparație de contribuție.'));
+    }
+    case 'arbore':{
+      const f=await get('radar/agent?id='+encodeURIComponent(x.id));
+      const b=f.nastere||{}, u=f.examen||{}, c=f.contraexemplu;
+      const person=k=>{
+        const agent=rows.find(y=>y.id===k);
+        return agent?link('arbore',k,agent.title===k?k:k+' · '+agent.title):esc(k);
+      };
+      return '<h2>'+esc(x.nume)+'</h2>'+note(x.id+' · generația '+x.generatie+' · '+when(x.creat_la))+
+        lead(b.ipoteza||x.motiv||f.motiv||'Ipoteză nedisponibilă.')+
+        '<div class="line">'+label(x.stare)+'</div><h3>Linie de origine</h3><div class="family">'+person(x.parinte)+
+        '<div><strong>'+esc(x.id)+'</strong>'+((f.copii||[]).map(k=>'<div>'+person(k)+'</div>').join('')||note('Niciun descendent înregistrat.'))+'</div></div>'+
+        fact('Model',b.model)+fact('Date',b.date)+fact('Prognoze verificate',pair(x.mature,x.emisii))+
+        fact('Zile prospective',pair(u.zile_prospective??x.zile_prospective,u.zile_cerute))+
+        '<h3>Condiție de respingere</h3>'+note(b.criteriu_respingere||'—')+lead(u.text||'Niciun examen programat.')+
+        simple(['Piață','P estimată','Net','Tip'],(f.predictii||[]).map(y=>[y.symbol,pct(y.p),y.matur?signed(y.net_pb)+' pb':'Așteaptă',state(y.provenienta)]))+
+        (c?'<h3>Contraexemplu</h3>'+event(c.emis_la,c.symbol+' · '+pct(c.p)+' · '+state(c.actiune)+' · '+signed(c.net_pb)+' pb')+note(c.regula):'')+note('Rezultate din simulare. Reluările istorice sunt separate de prognozele prospective.');
+    }
+    case 'istorie':
+      return '<h2>'+esc(x.u.misiune)+'</h2>'+event(x.ts,state(x.stare))+lead(x.motiv||'Fără explicație consemnată.')+
+        (x.u.tip?link('unitati',x.u.unitate_id,'Deschide unitatea'):note(x.u.unitate_id));
+    case 'unitati':{
+      const c=x.coordonare?.de_la_infiintare?.shadow_prospectiv;
+      return '<h2>'+esc(x.misiune)+'</h2>'+note(x.unitate_id+' · '+state(x.tip))+
+        fact('Creat la',when(x.creat_la))+fact('Părinte',x.parinte)+fact('Stare',state(x.stare))+lead(x.motiv||'Fără verdict.')+
+        '<h3>Componență</h3>'+(x.membri||[]).map(k=>'<div>'+link(x.tip==='departament'?'unitati':'analisti',k.split('|')[0],k)+'</div>').join('')+
+        (c?'<h3>De la înființare · prospectiv</h3>'+fact('Decizii schimbate',pair(c.schimbate,c.perechi))+fact('Mai bune / mai slabe',pair(c.mai_bune,c.mai_proaste))+
+          fact('Diferență simulată',c.schimbate_mature?signed(c.dif_pb)+' pb':'Fără rezultate'):fact('Zile cu decizie diferită',pair(x.zile_diferite,x.zile?.length)))+
+        '<h3>Istoricul unității</h3>'+(x.istoric||[]).slice(-12).reverse().map(y=>event(y.ts,state(y.stare)+' · '+(y.motiv||'—'))).join('');
+    }
+    case 'fluxuri':{
+      const c=x.comparat, p=x.prognoza, u=x.urmatoarea;
+      return '<h2>'+esc(x.sarcina)+'</h2>'+lead(x.ce_invata||x.eroare)+note(x.dispozitiv?.text||'Dispozitiv necunoscut')+
+        fact('Ultimul pas',x.durata_s==null?'—':num(x.durata_s,2)+' s')+fact('Observații valide în 1 h',num(x.obs_min?.n))+
+        note(x.goluri?.definitie||x.nota||'')+fact('Ultima prognoză verificată',when(p?.ts))+
+        (p?.cu_sens?fact('Direcții corecte',pair(p.nimerite,p.cu_sens)):'')+
+        (c?'<h3>Ce a testat</h3>'+event(c.ts,c.ce)+(c.neuroni!=null?fact('Neuroni / încercări',pair(c.neuroni,c.incercari))+
+          fact('Neuron nou',c.acceptat?'Păstrat':'Respins')+fact('IC validare / 24 h',num(c.ic_validare,3)+' / '+num(c.ic_live_24h,3)):'')+
+          (c.analist?link('analisti',c.analist,c.analist+' · '+state(c.stare))+note(c.decizie||c.model):'')+
+          (c.specialist?fact('Specialist',c.specialist)+fact('Brier / reper',num(c.brier,4)+' / '+num(c.brier_reper,4)):''):note('Fără comparații consecutive.'))+
+        fact('Următoarea rulare',when(u?.ts))+note(u?.cum||'Moment neprecizat.');
+    }
+    case 'voci':
+      return '<h2>'+esc(nameVoice(x.k))+'</h2>'+lead(x.x.motiv||'Pondere în combinația modelului principal · '+pct(x.sum?x.v/x.sum:null))+
+        fact('AUC',num(x.x.auc,4))+fact('Sharpe',num(x.x.sr,3))+fact('Pondere brută',num(x.v,3))+
+        '<h3>Versiuni ale ansamblului</h3>'+simple(['Model','Antrenare','Exemple','AUC'],(x.b.modele||[]).map(m=>[m.version,when(m.ts),num(m.n_rows),num(m.auc,3)]))+
+        note('Ponderea arată influența relativă în model. Acuratețea și profitul se verifică separat.');
+    case 'variante':
+      return '<h2>'+esc(x.id)+'</h2>'+note('Creat '+when(x.nascut)+' · '+state(x.tip))+lead(x.ipoteza||x.motiv||'Versiune de referință')+
+        fact('Părinte',x.parinte)+fact('Stare',state(x.stare))+fact('Ore de calcul',num(x.ore_calcul,3))+
+        fact('Net estimat',x.alegeri?signed(x.net_estimat_pb)+' pb':'Fără alegeri')+note('Estimare pe cohorta 00, la mijlocul cotației, fără execuție.')+
+        '<h3>Ce s-a modificat</h3>'+(Object.entries(x.schimbat||{}).map(([k,v])=>fact(k,JSON.stringify(v))).join('')||note('Nu există modificări declarate.'))+note(x.motiv||'');
+    case 'episoade':
+      return '<h2>'+esc(x.simbol)+'</h2>'+lead(state(x.tip))+fact('Prag',num(x.prag_pb,1)+' pb')+fact('Prima alertă',when(x.prima_alerta))+
+        fact('Prima atingere',when(x.prima_atingere))+fact('Cauză verificată',x.cauza||'Necunoscută')+'<h3>Ipoteze de verificat</h3>'+chips(x.ipoteze);
+    case 'semnale':
+      return '<h2>'+esc(x.simbol)+'</h2>'+fact('Semnal combinat',signed(x.semnal,3))+fact('Mișcare estimată',signed(x.miscare_pct,2)+'%')+
+        fact('Cost',num(x.cost_pb,2)+' pb')+fact('Net estimat',signed(x.e_net_pb,2)+' pb')+'<h3>Semnalele vocilor</h3>'+
+        Object.entries(x.voci||{}).map(([k,v])=>fact(nameVoice(k),signed(v,2))).join('');
+    case 'pozitii':
+    case 'inchise':
+      return '<h2>'+esc(x.simbol||x.symbol)+'</h2>'+lead(x.motiv||x.reason||'Motiv neînregistrat.')+
+        fact('Levier',num(x.levier??x.leverage)+'×')+fact('Rezultat',signed(x.pnl,2)+' USD')+
+        (tab==='pozitii'?fact('Stop',num(x.stop,5)):fact('Închidere',when(x.exit_ts)));
+    default:
+      return '<h2>'+esc(state(x.tip||x.nivel))+'</h2>'+event(x.ts,x.text||x.msg)+
+        (x.analyst_id?link('analisti',x.analyst_id,x.analyst_id):'');
+  }
+}
+
+async function openAnalyst(id){
+  const token=++detailToken;
+  show('list',note('Fișă individuală din academie · registrul agregat nu conține acest rol.')+link('birouri',id.split('-')[0],'Înapoi la birou'));
+  show('details',note('Se citește fișa…'));
+  try{
+    const f=await get('academie/analist/'+encodeURIComponent(id));
+    if(token===detailToken)show('details',analyst(f));
+  }catch{if(token===detailToken)show('details',empty('Fișă indisponibilă.'))}
+}
+async function choose(item){
+  const token=++detailToken;
+  activeItem=item;
+  detailId=item?.id||'';
+  if(!item){show('details',empty('Selectează o înregistrare.'));return;}
+  pickRow('list',detailId);
+  show('details',note('Se citește fișa…'));
+  try{
+    const html=await inspect(item);
+    if(token===detailToken) show('details',html);
+  }catch{if(token===detailToken)show('details',empty('Fișa nu este disponibilă. Reîncearcă selectând rândul.'))}
+}
+function renderList(){
+  const q=normalized($('search').value.trim()),type=$('filter').value;
+  items=rows.filter(r=>(!type||r.group===type)&&normalized([r.id,r.title,r.sub,r.group,r.x.birou,r.x.parinte,r.x.motiv].join(' ')).includes(q));
+  const pick=items.find(r=>r.id===(requested||detailId))||items[0];
+  const direct=requested;
+  requested='';
+  show('list',items.length?table(columns,items.map(r=>tr(r.id,r===pick,r.title,r.cells,r.sub,r.level)).join(''))+note(num(items.length)+' din '+num(rows.length)+' înregistrări'):empty('Niciun rezultat. Schimbă filtrul sau termenul căutat.'));
+  if(direct&&tab==='analisti'&&!items.some(r=>r.id===direct)){openAnalyst(direct);return;}
+  if(pick===activeItem&&pick)return;
+  choose(pick).then(()=>{if(direct && pick===activeItem)focusSelection('details')});
+  if(direct) {
+    const row=$('list').querySelector('.selected');
+    if(row)row.closest('.scroller').scrollTop=Math.max(0,row.offsetTop-row.closest('table').offsetTop-48);
+  }
+}
+async function readReport(force=false){
+  const key=records[tab],token=++requestToken;
+  const old=cache[key];
+  activeItem=null;
+  ++detailToken;
+  show('source','');show('list',empty('Se citește raportul…'));show('details','');show('summary','');
+  $('filter').disabled=$('search').disabled=$('refresh').disabled=true;
+  rows=[];items=[];
+  try{
+    if(!old||force||Date.now()-old.ts>60000){
+      const data=await get(key);
+      if(token!==requestToken)return;
+      cache[key]={data,ts:demo?demo['monitor/puls'].ts*1000:Date.now()};
+    }
+    build(cache[key].data);
+  }catch{
+    if(token===requestToken){
+      if(tab==='analisti'&&requested)openAnalyst(requested);
+      else show('list',empty('Raport indisponibil. Încearcă din nou folosind Actualizează.'));
+    }
+  }finally{if(token===requestToken)$('filter').disabled=$('search').disabled=$('refresh').disabled=false}
+}
+$('list').addEventListener('click',e=>{
+  const id=e.target.closest('tr[data-key]')?.dataset.key;
+  if(id&&!window.getSelection()?.toString())choose(items.find(x=>x.id===id)).then(()=>focusSelection('details'));
+});
+$('explore').addEventListener('click',e=>{
+  const b=e.target.closest('[data-go]');
+  if(!b)return;
+  const target='#companie/'+b.dataset.go+'/'+encodeURIComponent(b.dataset.id);
+  if(location.hash===target)navigate();else location.hash=target;
+});
+$('refresh').onclick=()=>readReport(true);
+let debounce;
+$('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(renderList,180)};
+$('filter').onchange=renderList;
+function navigate(){
+  const [name,view,key]=location.hash.slice(1).split('/');
+  page=Object.hasOwn(pages,name)?name:'monitor';
+  ++requestToken;++detailToken;clearTimeout(debounce);
+  detailId='';requested='';
+  if(key){try{requested=decodeURIComponent(key)}catch{}}
+  const sub=groups[page];
+  tab=sub?(Object.hasOwn(sub,view)?view:Object.keys(sub)[0]):'';
+  const menu=[
+    ['Monitorizare'],['monitor','Ansamblu','grid'],['piete','Piețe'],['portofoliu','Portofoliu'],
+    ['Companie AI'],['companie/birouri','Birouri','building'],['companie/analisti','Analiști','group'],
+    ['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Evoluție','history'],
+    ['Cercetare'],['modele','Modele AI'],['jurnal','Jurnal']
+  ];
+  const route=page==='companie'?page+'/'+tab:page;
+  show('compact',menu.map(([k,v])=>v?'<option value="'+k+'" '+(route===k?'selected':'')+'>'+v+'</option>':'<option disabled>— '+k+' —</option>').join(''));
+  $('compact').value=route;
+  show('nav',menu.map(([k,v,i])=>v?'<a href="#'+k+'" '+(route===k?'aria-current="page"':'')+'>'+icon(i||k)+v+'</a>':'<div>'+k+'</div>').join(''));
+  txt('title',page==='companie'?sub[tab]:pages[page]);
+  $('overview').hidden=page!=='monitor';
+  $('market').hidden=!isMarket();
+  $('explore').hidden=isMarket();
+  if(isMarket()){
+    txt('marketTitle',page==='monitor'?'Prognoze pe piețe':'Toate prognozele');
+    markets(true);
+  }else{
+    $('subnav').hidden=page==='companie';
+    show('subnav',Object.entries(sub).map(([k,v])=>'<button data-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+esc(v)+'</button>').join(''));
+    $('search').value='';$('filter').value='';
+    txt('listTitle',({birouri:'Birouri de bază',analisti:'Registrul analiștilor',arbore:'Agenți și generații',unitati:'Structura companiei',istorie:'Istoricul schimbărilor'})[tab]||sub[tab]);
+    readReport();
+  }
+  updatePulse();status();tick();
+  window.scrollTo(0,0);
+}
+$('compact').onchange=e=>{location.hash=e.target.value};
+$('subnav').onclick=e=>{if(e.target.dataset.tab)location.hash=page+'/'+e.target.dataset.tab};
+window.addEventListener('hashchange',navigate);
+navigate();
+})();

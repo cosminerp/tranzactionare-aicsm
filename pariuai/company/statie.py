@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS st_funding_oficial (symbol TEXT, ts INTEGER, absolut 
 """
 _pornit = threading.Lock()
 _fir = None
+ultima_placa = None  # publicare atomică pentru monitor, fără apeluri nvidia-smi suplimentare
 WIN = os.name == "nt"
 _FARA_FEREASTRA = 0x08000000 if WIN else 0
 _SUB_NORMAL = 0x00004000 if WIN else 0
@@ -61,7 +62,8 @@ def _cpu_timpi():
         v = lambda f: (f.hi << 32) | f.lo
         return v(i), v(k) + v(u)
     try:
-        p = [int(x) for x in open("/proc/stat").readline().split()[1:8]]
+        with open("/proc/stat") as f:
+            p = [int(x) for x in f.readline().split()[1:8]]
         return p[3] + p[4], sum(p)
     except Exception:                                   # noqa: BLE001
         return 0, 0
@@ -80,7 +82,8 @@ def _memorie():
         ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m))
         return m.ullAvailPhys / 2**30, m.ullTotalPhys / 2**30, (m.ullTotalPageFile - m.ullAvailPageFile) / 2**30
     try:
-        d = {l.split(":")[0]: int(l.split()[1]) for l in open("/proc/meminfo")}
+        with open("/proc/meminfo") as f:
+            d = {l.split(":")[0]: int(l.split()[1]) for l in f}
         return d["MemAvailable"] / 2**20, d["MemTotal"] / 2**20, d.get("Committed_AS", 0) / 2**20
     except Exception:                                   # noqa: BLE001
         return None, None, None
@@ -219,6 +222,7 @@ def funding_oficial(con, acum, cere=None) -> dict:
 
 
 def _bucla(db_path):
+    global ultima_placa
     acum = lambda: int(time.time() * 1000)
 
     def cu_baza(f):                                     # conexiune scurtă la fiecare scriere: fișierul nu rămâne ținut deschis
@@ -250,6 +254,7 @@ def _bucla(db_path):
             i0, t0, a0, w0 = i1, t1, a1, w1
             liber, total, ang = _memorie()
             g = _gpu()
+            ultima_placa = (time.time(), g)
             disc = shutil.disk_usage(str(Path(db_path).parent)).free / 2**30
             rand = (acum() // 60000 * 60000, cpu_tot, cpu_app, liber, total, ang, _ram_app_mb(), disc, g.get("util"), g.get("vram_folosit_mb"), g.get("vram_total_mb"),
                     g.get("temp"), threading.active_count())
