@@ -102,11 +102,11 @@ class MonitorTest(unittest.TestCase):
         try:
             from fastapi.testclient import TestClient
         except (ImportError, RuntimeError):
-            self.skipTest("Testul HTTP are nevoie de clientul de test FastAPI")
+            TestClient = None                       # stația nu are httpx: același test pe un server uvicorn real (nu se omite)
         from pariuai.web import create_app
         app = create_app(NS())
         cache = app.state.web_cache
-        with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        with (TestClient(app, base_url="http://127.0.0.1:8765") if TestClient else _ServerReal(app)) as client:
             self.assertIn("monitor.js", client.get("/").text)
             self.assertIn("Monitor AI", client.get("/clasic").text)
             self.assertNotIn("clipboard", client.get("/static/monitor.js").text.lower())
@@ -119,6 +119,45 @@ class MonitorTest(unittest.TestCase):
             client.get("/api/m25", headers={"X-Panou": "monitor"})
             self.assertEqual(cache.d["/api/m25"]["cerut_la"], 0.)
             self.assertIsNone(cache._fir)
+
+
+class _ServerReal:
+    """Client minimal (urllib) pentru un server uvicorn pe 127.0.0.1, cu aceeași interfață folosită de test_rute."""
+
+    def __init__(self, app):
+        import socket
+        with socket.socket() as s:
+            s.bind(("127.0.0.1", 0))
+            self.port = s.getsockname()[1]
+        import uvicorn
+        self.srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="error"))
+
+    def __enter__(self):
+        import socket
+        import threading
+        import time
+        threading.Thread(target=self.srv.run, daemon=True).start()
+        for _ in range(200):
+            try:
+                socket.create_connection(("127.0.0.1", self.port), timeout=.2).close()
+                break
+            except OSError:
+                time.sleep(.05)
+        return self
+
+    def __exit__(self, *a):
+        self.srv.should_exit = True
+
+    def get(self, path, headers=None):
+        import urllib.error
+        import urllib.request
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", headers=headers or {})
+        try:
+            r = urllib.request.urlopen(req, timeout=20)
+            corp, cod, hdr = r.read(), r.status, r.headers
+        except urllib.error.HTTPError as e:
+            corp, cod, hdr = e.read(), e.code, e.headers
+        return NS(status_code=cod, text=corp.decode("utf-8", "replace"), headers={k: v for k, v in hdr.items()})
 
 
 if __name__ == "__main__":

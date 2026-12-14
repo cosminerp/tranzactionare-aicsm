@@ -77,16 +77,15 @@ srv.should_exit = True
 
 from pariuai.web import create_app  # noqa: E402
 from pariuai import config  # noqa: E402
-from fastapi.testclient import TestClient  # noqa: E402
 
 (config.DATA_DIR / "m25").mkdir(parents=True, exist_ok=True)
 f25 = config.DATA_DIR / "m25" / "stare_m25.json"
 f25.write_text('{"calculat_la": 1, "continuare": {"versiune": "m25-continuare-2"}}', encoding="utf-8")
-with TestClient(create_app(NS()), base_url="http://testserver") as cl:
-    r = cl.get("/api/m25")
-    ok1 = r.status_code == 200 and r.json()["continuare"]["versiune"] == "m25-continuare-2" and r.headers.get("cache-control") == "no-cache"
-    f25.write_bytes(b"")
-    r2 = cl.get("/api/m25")
+ep = {r.path: r.endpoint for r in create_app(NS()).routes if hasattr(r, "path")}
+r = ep["/api/m25"]()                                    # funcția rutei direct (fără httpx, disponibil și pe stație)
+ok1 = r.status_code == 200 and json.loads(r.body)["continuare"]["versiune"] == "m25-continuare-2" and r.headers.get("cache-control") == "no-cache"
+f25.write_bytes(b"")
+r2 = ep["/api/m25"]()
 check("fișierele de stare se servesc citite întregi; un fișier gol dă 503, nu un 200 gol", ok1 and r2.status_code == 503, r2.status_code)
 
 
