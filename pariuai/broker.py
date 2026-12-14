@@ -93,6 +93,18 @@ class PaperBroker:
             self._reg().inregistreaza_executie(self.mode, symbol, trade_id, faza, sens, qty, ref, mid, px, spread)
         except Exception:
             pass
+        try:   # [M25 §2.6] identificatorul cotației folosite (ora de pe bursă + bid/ask), ca „aceeași cotație” să fie dovedibilă
+            q = (getattr(self, "cotatie_fn", None) or (lambda _s: None))(symbol) or {}
+            ts_q = int(float(q["ts"]) * 1000) if q.get("ts") else None
+            with self.store._lock:
+                self.store.conn.execute("CREATE TABLE IF NOT EXISTS executii_cotatie (ts INTEGER, mod TEXT, trade_id INTEGER, faza TEXT, "
+                                        "simbol TEXT, ts_cotatie INTEGER, bid REAL, ask REAL, cantitate REAL, pret_executie REAL)")
+                self.store.conn.execute("INSERT INTO executii_cotatie VALUES (?,?,?,?,?,?,?,?,?,?)",
+                                        (int(time.time() * 1000), self.mode, trade_id, faza, symbol, ts_q, q.get("bid"), q.get("ask"),
+                                         float(qty), float(px)))
+                self.store.conn.commit()
+        except Exception:  # noqa: BLE001
+            pass
 
     def reconciliaza(self, ts=None, salveaza=True) -> dict:
         """Σ registru = numerarul simulării (abatere ≤ 0,01 USD), o dată pe bară. Nu ridică excepții.

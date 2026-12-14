@@ -206,7 +206,7 @@ class TestCompensare(unittest.TestCase):
         self.con = baza(str(self.db))
         self.n = 0
 
-    def pereche(self, motiv="timp expirat", q2=1.0, side2="long", gol=10_000, e=5.0, bara2=1):
+    def pereche(self, motiv="timp expirat", q2=1.0, side2="long", gol=10_000, e=5.0, bara2=1, cotatie=True):
         i = self.n * 10 + 1
         self.n += 1
         tx = T0 + 6 * H + self.n * 24 * H
@@ -214,8 +214,15 @@ class TestCompensare(unittest.TestCase):
                          "(?, 'A', 'long', 1.0, ?, 100, 95, ?, 101, ?, 'simulare')", (i, tx - 6 * H, tx, motiv))
         self.con.execute("INSERT INTO trades (id, symbol, side, size, entry_ts, entry, stop, mode) VALUES (?, 'A', ?, ?, ?, 101.2, 97, 'simulare')",
                          (i + 1, side2, q2, tx + gol))
-        self.con.execute("INSERT INTO m15_intentii (cheie, trade_id, stare, bara_ts, tip) VALUES (?, ?, 'executat', 0, 'avantaj')", (f"v{i}", i))
-        self.con.execute("INSERT INTO m15_intentii (cheie, trade_id, stare, bara_ts, tip) VALUES (?, ?, 'executat', ?, 'avantaj')", (f"n{i}", i + 1, bara2))
+        self.con.execute("INSERT INTO m15_intentii (cheie, trade_id, stare, bara_ts, tip, risc_usd) VALUES (?, ?, 'executat', 0, 'avantaj', 1)", (f"v{i}", i))
+        self.con.execute("INSERT INTO m15_intentii (cheie, trade_id, stare, bara_ts, tip, risc_usd) VALUES (?, ?, 'executat', ?, 'avantaj', 1)", (f"n{i}", i + 1, bara2))
+        self.con.execute("CREATE TABLE IF NOT EXISTS executii_cotatie (ts INTEGER, mod TEXT, trade_id INTEGER, faza TEXT, simbol TEXT, "
+                         "ts_cotatie INTEGER, bid REAL, ask REAL, cantitate REAL, pret_executie REAL)")
+        if cotatie:
+            q = tx if gol <= 120_000 else None
+            self.con.execute("INSERT INTO executii_cotatie VALUES (?,?,?,?,?,?,?,?,?,?)", (tx, "simulare", i, "iesire", "A", tx, 101, 101.1, 1, 101))
+            self.con.execute("INSERT INTO executii_cotatie VALUES (?,?,?,?,?,?,?,?,?,?)", (tx + gol, "simulare", i + 1, "intrare", "A",
+                                                                                          tx if q else tx + gol, 101, 101.1, q2, 101.2))
         self.con.execute("INSERT INTO m23_enet (cheie, trade_id, e_net) VALUES (?, ?, ?)", (f"n{i}", i + 1, e))
         self.con.execute("INSERT INTO executii (ts, mod, trade_id, faza, sens, cantitate, mijloc, pret_executie, cost_usd) VALUES (?,?,?,'iesire',-1,1,101.05,101,0.05)",
                          (tx, "simulare", i))
@@ -227,6 +234,7 @@ class TestCompensare(unittest.TestCase):
         return i
 
     def rez(self):
+        (Path(self.d) / "specificatii.json").write_text(json.dumps({"A": {"pas_cantitate": 0.001}}), encoding="utf-8")
         r = compensare_m24.actualizeaza(self.db, self.d)
         with closing(sqlite3.connect(Path(self.d) / "compensare.db")) as w:
             return r, {a: (b, c, e) for a, b, c, e in w.execute("SELECT vechi, actiune, comun, economie_cost FROM pereche")}
@@ -239,10 +247,13 @@ class TestCompensare(unittest.TestCase):
         e = self.pereche(motiv="stop-loss")                 # stop: protecția are prioritate
         f = self.pereche(gol=200_000)                       # cotație veche
         g = self.pereche(bara2=0)                           # fără informație nouă
+        h = self.pereche(cotatie=False)                     # fără identificatorul cotației: economie nerecunoscută
         r, x = self.rez()
+        self.assertEqual(x[h][0], "necunoscut")
         self.assertEqual(x[a][0], "diferenta")
         self.assertAlmostEqual(x[a][1], 1.0)
-        self.assertAlmostEqual(x[a][2], 0.05 + 0.1 + 0.05 + 0.05, places=9)
+        from pariuai.broker import FEE_RATE
+        self.assertAlmostEqual(x[a][2], 0.05 + 0.1 + float(FEE_RATE) * (101 + 101.2), places=9)   # comisionul ACESTOR execuții
         self.assertEqual((x[b][0], round(x[b][1], 9)), ("diferenta", 1.0))
         self.assertEqual((x[c][0], round(x[c][1], 9)), ("diferenta", 0.5))
         for k in (d_, e, f, g):
