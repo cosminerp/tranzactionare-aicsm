@@ -41,3 +41,5 @@ Paralel cu M22, pe intrările înghețate ale registrului M21 (predicții econom
 ## 4. Pe stație
 
 Vezi `MANDAT_25_manifest.json` (SHA testat, SHA instalat, observat). Reîntoarcere: supraveghetorul revine automat la versiunea bună anterioară; manual `git revert` pe commiturile M25; tabelele noi (`brain_invatate`, `executii_cotatie`) și fișierele din `date/m25/` sunt doar adăugate.
+
+Rezultat: commitul `36971fe` a trecut suita completă locală (252/252) și pe stație; supraveghetorul l-a instalat la 19:20 UTC (14.12, cod `d1454ad47408`) și l-a declarat „merge bine” la 19:30 UTC. `date/m25/stare_m25.json` se scrie la 5 minute (19:37 UTC: 0 rezultate, cohortă M21 nouă după schimbarea emitentului). Verdictul economic: nedovedit. Constatările din Mandatul 26 §1 asupra acestui motor (decizie scrisă târziu evaluată la +6 h, stop numai după ora 6, etichete fără finanțare permanentizate) sunt reparate în `m25-continuare-2` (vezi MANDAT_26.md); v1 rămâne în bază ca istoric.

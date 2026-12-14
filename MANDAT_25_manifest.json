@@ -1,0 +1,17 @@
+{
+  "mandat": 25,
+  "sha_testat": "36971fe",
+  "cod_supraveghetor_instalat": "d1454ad47408",
+  "instalat_utc": "2026-12-14T19:20:00Z",
+  "merge_bine_utc": "2026-12-14T19:30:00Z",
+  "suita_locala": "252/252",
+  "cerinte": [
+    {"id": "2.1-2.3,2.5", "fisiere": ["pariuai/brain.py", "pariuai/progres_m24.py", "pariuai/conversie_m25.py"], "teste": ["test_m25", "test_m25_probe"], "stare": "instalat", "commit": "826d953"},
+    {"id": "2.4", "fisiere": ["pariuai/brain.py"], "teste": ["test_m25_invatare"], "stare": "instalat", "commit": "323ad1f"},
+    {"id": "2.6", "fisiere": ["pariuai/compensare_m24.py", "pariuai/broker.py"], "teste": ["test_m24_rest"], "stare": "instalat", "commit": "76f0556"},
+    {"id": "2.7", "fisiere": ["pariuai/durata_m22.py", "pariuai/emitent_m21.py"], "teste": ["test_m25"], "stare": "instalat", "commit": "fd3e6cd"},
+    {"id": "3", "fisiere": ["pariuai/continuare_m25.py", "pariuai/web.py", "pariuai/static/m24.js"], "teste": ["test_m25_continuare"], "stare": "instalat și observat (stare_m25.json scris la 5 min, 0 rezultate: cohortă nouă)", "commit": "36971fe"}
+  ],
+  "validat_economic": "nedovedit",
+  "reintoarcere": "supraveghetorul revine automat; manual git revert pe commiturile M25; tabelele noi sunt numai adăugate"
+}
