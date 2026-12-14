@@ -137,6 +137,7 @@ class Observator:
         self.stiri = stiri
         self.log = log or (lambda m, n="info": None)
         self.pastreaza_zile = pastreaza_zile
+        self.lacat = threading.RLock()              # firul secundei și lucrătorul (revizii, generații) nu scriu simultan
         self.meta = sqlite3.connect(str(self.dosar / "observator.db"), timeout=10, check_same_thread=False)
         self.meta.executescript("""
         CREATE TABLE IF NOT EXISTS simboluri (v INTEGER PRIMARY KEY, ts INTEGER, lista TEXT);
@@ -220,6 +221,10 @@ class Observator:
         """Folosit de generații la termenul fix (sau la restaurare): ponderile noi, același cursor (nicio etichetă refolosită)."""
         if not MM.sanatos(model):
             return False
+        with self.lacat:
+            return self._inlocuieste(model, versiune, parinte, motiv)
+
+    def _inlocuieste(self, model, versiune, parinte, motiv):
         self.stare_ckpt.update(model=model, versiune=versiune, parinte=parinte, motiv_versiune=motiv)
         self._scrie_checkpoint()
         return True
@@ -275,6 +280,10 @@ class Observator:
 
     # ------------------------------------------------------------------ secunda
     def pas(self, tickers: dict, acum: float, tranzactii: dict | None = None, carte: dict | None = None) -> dict:
+        with self.lacat:
+            return self._pas(tickers, acum, tranzactii, carte)
+
+    def _pas(self, tickers, acum, tranzactii=None, carte=None) -> dict:
         t0 = time.perf_counter()
         sec = int(acum)
         self._t = float(acum)                       # ceasul (real sau virtual): toate orele scrise vin din el, nu din time.time()
@@ -842,14 +851,15 @@ class Observator:
         self.p.con(_zi(e["E"])).commit()
 
     def revizuieste_finantare(self, acum_s: int) -> int:
-        """Revizii append-only: finanțarea decontată (sursa motorului) înlocuiește pe cea anunțată; aceleași prețuri și ore."""
+        """Revizii append-only: finanțarea orară înregistrată de motor înlocuiește pe cea anunțată; aceleași prețuri și ore.
+        Citirea și calculul se fac pe o conexiune proprie, fără lacăt; numai scrierea, scurtă, ține lacătul firului secundei."""
         if self.finantare is None:
             return 0
-        n = 0
+        noi = []
         for z in self.p.zile()[-3:]:
-            c = self.p.con(z)
-            rows = c.execute("SELECT e.* FROM economic e WHERE e.revizie = (SELECT MAX(revizie) FROM economic x WHERE x.forecast_id = e.forecast_id) "
-                             "AND e.finantare NOT LIKE 'orară%' AND e.first_executable_at IS NOT NULL AND e.iesire_la < ?", (acum_s - 600,)).fetchall()
+            with closing(sqlite3.connect(str(self.p.dosar / f"{z}.db"), timeout=10)) as c:
+                rows = c.execute("SELECT e.* FROM economic e WHERE e.revizie = (SELECT MAX(revizie) FROM economic x WHERE x.forecast_id = e.forecast_id) "
+                                 "AND e.finantare NOT LIKE 'orară%' AND e.first_executable_at IS NOT NULL AND e.iesire_la < ?", (acum_s - 600,)).fetchall()
             for r in rows:
                 fid, rv, s, E, t_in, le, t_out, a, nl, ns, na, r60, fin, costs, dq, ver, _ = r
                 rate = self.finantare(s, int(t_in * 1000), int(t_out * 1000))
@@ -860,15 +870,21 @@ class Observator:
                 f_old = old.get("finantare_pb") or 0.0
                 nl2, ns2 = nl - (fpb - f_old), ns + (fpb - f_old)
                 old["finantare_pb"] = fpb
-                c.execute("INSERT OR IGNORE INTO economic VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                          (fid, rv + 1, s, E, t_in, le, t_out, a, nl2, ns2, nl2 if a == 1 else (ns2 if a == -1 else 0.0), r60,
-                           "orară înregistrată (aceleași prețuri și ore)", json.dumps(old), "complet", ver, float(acum_s)))
-                n += 1
-            c.commit()
-        return n
+                noi.append((z, (fid, rv + 1, s, E, t_in, le, t_out, a, nl2, ns2, nl2 if a == 1 else (ns2 if a == -1 else 0.0), r60,
+                                "orară înregistrată (aceleași prețuri și ore)", json.dumps(old), "complet", ver, float(acum_s))))
+        with self.lacat:
+            for z, row in noi:
+                self.p.con(z).execute("INSERT OR IGNORE INTO economic VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", row)
+            for z in {z for z, _ in noi}:
+                self.p.con(z).commit()
+        return len(noi)
 
     # ------------------------------------------------------------------ stare pentru panou
     def stare(self) -> dict:
+        with self.lacat:
+            return self._stare()
+
+    def _stare(self) -> dict:
         d = np.array(self.durate) if self.durate else np.zeros(1)
         lag = np.array(self.intarzieri) if self.intarzieri else np.zeros(1)
         k = [(self.ult_sec - j) % SEC for j in range(60)] if self.ult_sec else []

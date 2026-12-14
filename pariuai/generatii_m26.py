@@ -465,7 +465,8 @@ class Generatii:
                 if self.obs is not None:
                     vid = f"inghetat@{slot}"
                     w.execute("UPDATE candidat SET stare = 'arhivat', motiv = 'înlocuit de înghețatul nou', inchis = ? WHERE tip = 'inghetat' AND stare = 'activ'", (slot,))
-                    m = json.loads(json.dumps(self.obs.stare_ckpt["model"]))
+                    with self.obs.lacat:
+                        m = json.loads(json.dumps(self.obs.stare_ckpt["model"]))
                     cfg = dict(m["cfg"], memorie="inghetat")
                     w.execute("INSERT OR IGNORE INTO candidat VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                               (vid, "campion", slot, json.dumps(cfg), _hash([cfg, slot]), "activ", None, "inghetat", slot + 2 * 86400, "{}",
