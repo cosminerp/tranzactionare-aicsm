@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Electric Wall TAI · Monitor AI</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2046%2040%22%20fill%3D%22none%22%20aria-hidden%3D%22true%22%3E%20%3Cpath%20fill%3D%22%23035bc7%22%20d%3D%22M1%207h10l10%2027h-7a4%204%200%200%201-3.8-2.7Z%22%2F%3E%20%3Cpath%20fill%3D%22%2316a8ed%22%20d%3D%22M11%2032%2019%209a4%204%200%200%201%204-3h6L19%2034h-5a3.5%203.5%200%200%201-3-2Z%22%2F%3E%20%3Cpath%20fill%3D%22%232439a8%22%20d%3D%22M20%207.5A4%204%200%200%201%2023%206h6l9%2023-2%205h-4a4%204%200%200%201-4-3Z%22%2F%3E%20%3Cpath%20fill%3D%22%23087be6%22%20d%3D%22M30%2033.5%2039%205a4%204%200%200%201%204-3h3L37%2031a4%204%200%200%201-4%203h-1Z%22%2F%3E%20%3C%2Fsvg%3E">
+  <link rel="stylesheet" href="/static/monitor.css">
+  <script defer src="/static/monitor.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Sari la conținut</a>
+  <header>
+    <a class="brand" href="#monitor"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 46 40" fill="none" aria-hidden="true">
+        <path fill="#035bc7" d="M1 7h10l10 27h-7a4 4 0 0 1-3.8-2.7Z"/>
+        <path fill="#16a8ed" d="M11 32 19 9a4 4 0 0 1 4-3h6L19 34h-5a3.5 3.5 0 0 1-3-2Z"/>
+        <path fill="#2439a8" d="M20 7.5A4 4 0 0 1 23 6h6l9 23-2 5h-4a4 4 0 0 1-4-3Z"/>
+        <path fill="#087be6" d="M30 33.5 39 5a4 4 0 0 1 4-3h3L37 31a4 4 0 0 1-4 3h-1Z"/>
+      </svg>Electric Wall <span>TAI</span></a>
+    <div class="tools right">
+      <span class="mode" id="mode">Conectare</span>
+      <span id="sync" role="status"></span><time id="clock"></time>
+    </div>
+  </header>
+  <aside>
+    <nav aria-label="Secțiuni" id="nav"></nav>
+    <select id="compact" aria-label="Alege secțiunea"></select>
+    <a href="/clasic" class="classic" id="classic">Panou complet</a>
+  </aside>
+  <main id="main">
+    <div class="titlebar">
+      <h1 id="title">Privire de ansamblu</h1>
+      <button class="right" id="pause" title="Suspendă doar actualizarea ecranului. Motorul continuă să funcționeze.">Pauză afișaj</button>
+    </div>
+    <div role="alert" id="notice" hidden></div>
+    <section id="overview">
+      <div class="columns">
+        <article class="panel activity">
+          <div class="line"><h2>Activitate AI</h2><span id="observer"></span>
+            <div class="right switch" id="series" aria-label="Indicatorul din grafic">
+              <button data-series="2" aria-pressed="true">Cotații</button>
+              <button data-series="3" aria-pressed="false">Latență</button>
+            </div>
+          </div>
+          <div id="reading"></div>
+          <div id="graph"></div>
+          <div id="steps"></div>
+        </article>
+        <article class="panel system">
+          <div class="line"><h2>Resurse calculator</h2><span class="right muted" id="cores"></span></div>
+          <div id="meters"></div>
+          <div id="machine"></div>
+        </article>
+      </div>
+      <div class="work" id="jobs"></div>
+    </section>
+    <section id="market" class="columns" hidden>
+      <article class="panel">
+        <div class="line"><h2 id="marketTitle">Prognoze</h2><span class="muted" id="emitted"></span>
+          <div class="right switch"><button data-lot="acum" aria-pressed="true">Ultimele</button>
+            <button data-lot="anterior" aria-pressed="false">Verificate</button></div>
+        </div>
+        <div class="filters">
+          <label class="find"><span aria-hidden="true"></span><input id="query" type="search" placeholder="Caută o piață" aria-label="Caută o piață"></label>
+          <select id="side" aria-label="Filtrează deciziile"><option value="">Toate deciziile</option><option>LONG</option><option>SHORT</option><option>Refuz</option><option>Date insuficiente</option></select>
+          <select id="order" aria-label="Sortează piețele"><option value="net">Net estimat</option><option value="symbol">Piață A–Z</option><option value="jump">Prob. salt</option><option value="move">Mișcare 60 min</option></select>
+        </div>
+        <div id="markets"></div>
+        <div class="line foot"><span id="count"></span><div class="right">
+          <button id="prev" aria-label="Pagina precedentă">‹</button><span id="page"></span><button id="next" aria-label="Pagina următoare">›</button>
+        </div></div>
+      </article>
+      <article id="why" tabindex="-1" class="panel" aria-label="Explicația deciziei"></article>
+    </section>
+    <section id="explore" hidden>
+      <div class="line tabs" id="subnav"></div>
+      <div id="summary"></div>
+      <div class="columns">
+        <article class="panel">
+          <div class="line"><h2 id="listTitle"></h2><span class="right muted" id="source"></span></div>
+          <div class="filters">
+            <label class="find"><span aria-hidden="true"></span><input id="search" type="search" placeholder="Caută" aria-label="Caută în listă"></label>
+            <select id="filter" aria-label="Filtrează lista"></select><button id="refresh">Actualizează</button>
+          </div>
+          <div id="list"></div>
+        </article>
+        <article class="panel" id="details" tabindex="-1" aria-label="Fișa selecției"></article>
+      </div>
+    </section>
+    <footer id="engine"></footer>
+  </main>
+</body>
+</html>

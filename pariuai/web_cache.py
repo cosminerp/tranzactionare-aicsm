@@ -25,7 +25,7 @@ TTL_MIN = 15.0
 PAUZA_START = 5.0
 MAX_VARSTA = 600.0          # peste 10 minute fără recalculare reușită: se calculează din nou, pe loc
 ACTIV_S = 900.0             # o adresă se ține caldă cât a fost cerută în ultimele 15 minute
-NU_PASTRA = ("/api/repornire",)
+NU_PASTRA = ("/api/repornire", "/api/monitor/")
 ANTET = "x-incalzire"
 CALDE_LA_PORNIRE = ("/api/stare", "/api/m15", "/api/capital", "/api/pnl", "/api/astazi", "/api/executie",
                     "/api/tranzactii", "/api/pozitii", "/api/radar", "/api/statie")
@@ -41,18 +41,18 @@ class Cache:
         self.lacate: dict = {}
 
     # ---------------------------------------------------------------- memoria
-    def ia(self, cheie: str):
+    def ia(self, cheie: str, activ=True):
         with self.lock:
             e = self.d.get(cheie)
-            if e is not None:
+            if activ and e is not None:
                 e["cerut_la"] = time.time()
             return e
 
-    def pune(self, cheie: str, corp: bytes, tip: str | None, durata: float):
+    def pune(self, cheie: str, corp: bytes, tip: str | None, durata: float, activ=True):
         with self.lock:
             vechi = self.d.get(cheie) or {}
             self.d[cheie] = {"corp": corp, "tip": tip or "application/json", "la": time.time(), "durata": durata,
-                             "cerut_la": vechi.get("cerut_la", time.time())}
+                             "cerut_la": vechi.get("cerut_la", time.time() if activ else 0.)}
 
     def uita(self, cheie: str):
         with self.lock:
@@ -135,14 +135,19 @@ def instaleaza(app, port_implicit: int | None = 8765) -> Cache:
             return await call_next(request)
         if request.url.hostname not in ("127.0.0.1", "localhost") or not request.url.port:
             return await call_next(request)     # numai aplicația reală (testele cu TestClient văd calculul direct)
-        if C.port != request.url.port:
+        # Monitorul deschide numai raportul selectat. Nu preîncărcăm panoul clasic.
+        doar_la_cerere = request.headers.get("x-panou") == "monitor"
+        if not doar_la_cerere and C.port != request.url.port:
             C.porneste(request.url.port)
         cheie = _cheie(request)
         incalzire = request.headers.get(ANTET) == "1"
 
         def din_memorie():
-            e = C.ia(cheie)
-            if e is not None and time.time() - e["la"] < MAX_VARSTA:
+            e = C.ia(cheie, activ=not (doar_la_cerere or incalzire))
+            if e is None:
+                return None
+            limita = min(MAX_VARSTA, C.termen(e)) if doar_la_cerere else MAX_VARSTA
+            if time.time() - e["la"] < limita:
                 return Response(content=e["corp"], media_type=e["tip"],
                                 headers={"X-Cache-Varsta": f"{time.time() - e['la']:.0f}", "Cache-Control": "no-store"})
             return None
@@ -165,7 +170,8 @@ def instaleaza(app, port_implicit: int | None = 8765) -> Cache:
         corp = await _corp(resp)
         durata = time.monotonic() - t0
         if resp.status_code == 200:
-            C.pune(cheie, corp, resp.media_type or resp.headers.get("content-type"), durata)
+            C.pune(cheie, corp, resp.media_type or resp.headers.get("content-type"), durata,
+                   activ=request.headers.get("x-panou") != "monitor")
         hdr = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length",)}
         return Response(content=corp, status_code=resp.status_code, headers=hdr, media_type=resp.media_type)
 

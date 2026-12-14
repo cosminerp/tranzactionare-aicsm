@@ -37,7 +37,22 @@ def create_app(engine) -> FastAPI:
     # versiunea nouă (fără antet, păstra din cache istoric.js vechi lângă index.html nou: pe stație, 12.12 06:40, fișa fără blocul nou).
     FARA_CACHE = {"Cache-Control": "no-cache"}
 
+    from .monitor import Monitor
+    monitor = Monitor(engine)
+
     @app.get("/")
+    def monitor_ui():
+        return FileResponse(STATIC / "monitor.html", headers=FARA_CACHE)
+
+    @app.get("/api/monitor/puls")
+    def monitor_puls():
+        return JSONResponse(monitor.puls(), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/monitor/piete")
+    def monitor_piete():
+        return JSONResponse(monitor.piete(), headers={"Cache-Control": "no-store"})
+
+    @app.get("/clasic")
     def index():
         return FileResponse(STATIC / "index.html", headers=FARA_CACHE)
 
