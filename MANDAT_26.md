@@ -201,3 +201,16 @@ Restul metodelor sunt „propus”, cu dependențele lor.
 - `date/m26/` se poate șterge;
 - tabelele noi din `date/m25/continuare.db` (`decizie2`, `executie2`, `rezultat_rev`, `model2`) se pot șterge, iar v1 rămâne;
 - `cercetare_m26: false` în setări oprește firul. Aceasta nu e o limită a proprietarului: e un comutator nou de cercetare, implicit pornit.
+
+## 7. Capitole și legături (cererea proprietarului, 14.12, 23:17)
+
+Toată partea M26 e împărțită în 10 capitole: cotații, observator, model, generații, știri, continuare, voci, verificări, companie, panou. Capitolele comunică numai prin contractele scrise într-un singur modul: `pariuai/legaturi.py`. Contractele acoperă:
+- funcțiile, cu parametrii lor;
+- tabelele, cu coloanele lor;
+- cheile fiecărui fișier de stare;
+- rutele HTTP;
+- cheile citite de panou.
+
+`tests/test_legaturi.py` rulează un ciclu scurt real și verifică faptic fiecare legătură. Verifică și în ambele sensuri dacă panoul citește exact cheile declarate. Supraveghetorul îl rulează înaintea oricărei instalări, așa că o legătură ruptă nu ajunge la stație.
+
+Instalarea din 14.12, 20:42 UTC a fost respinsă corect de supraveghetor. Cauza: un test citea „primul” fișier zilnic, iar ordinea fișierelor diferă între Linux și Windows. Testul citește acum toate partițiile, și a fost verificat pe stație într-o copie separată.
