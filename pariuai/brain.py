@@ -1176,6 +1176,7 @@ class Brain:
         self.S = {}                # scorul Brier netezit: (voce, regim) -> valoare
         self.calib = 1.0
         self.hit_rate = None
+        self.directie = {}
         self.struggling = False
         self.ph = {"m": 0.0, "M": 0.0, "n": 0, "mean": 0.5}
         self.ood_q = None
@@ -1763,8 +1764,16 @@ class Brain:
         if len(ens) >= 50:
             ratio = float((ens["expected"] * ens["realized"]).sum() / ((ens["expected"] ** 2).sum() + 1e-12))
             self.calib = float(np.clip(0.8 * self.calib + 0.2 * ratio, 0.25, 1.5))
+            # [14.12] direcția calculată corect pe 7 zile, cu fiecare MOMENT (bară) cântărit egal: ~200 de piețe evaluate la aceeași oră
+            # se mișcă împreună, deci ultimele 300 de predicții erau de fapt 1–2 decizii (cifra sărea 26% → 84% într-o zi)
+            try:
+                self.directie = directie_calculata(ens)
+            except Exception as ex:  # noqa: BLE001
+                self.directie = {"stare": f"eroare: {str(ex)[:80]}"}
             last = ens.head(300)
-            self.hit_rate = float((np.sign(last["expected"]) == np.sign(last["realized"])).mean())
+            # rata brută (pentru compatibilitate internă); panoul afișează numai `directie` (pe momente, 7 zile)
+            self.hit_rate = self.directie.get("directie_pct") if self.directie.get("stare") == "ok" else \
+                float((np.sign(last["expected"]) == np.sign(last["realized"])).mean())
         # detectorul Page-Hinkley: crește constant rata de greșeli a ansamblului? -> piața s-a schimbat
         en = new[(new["voice"] == "ansamblu") & (new["signal"].abs() > 0.1)]
         if not en.empty:
@@ -1812,7 +1821,7 @@ class Brain:
                           "ORDER BY version DESC LIMIT 5")
         return {"versiune": self.version, "validat": self.validated,
                 "ponderi": {k: round(v, 3) for k, v in self.current_weights(regime).items()},
-                "calibrare_marime": round(self.calib, 3), "rata_reusita": self.hit_rate, "in_dificultate": self.struggling,
+                "calibrare_marime": round(self.calib, 3), "rata_reusita": self.hit_rate, "directie": getattr(self, "directie", {}), "in_dificultate": self.struggling,
                 "situatie_noua_pct": round(self.ood_now * 100), "experti": self.report,
                 "umbra_rang": {"kappa": {n: round(float(self.kappa.get(n, KAPPA_IMPLICIT[n])), 3) for n in RANG_EXPERTI},
                                "comparatie_7_zile": self.umbra},
@@ -1827,3 +1836,34 @@ class Brain:
                                       "motiv": "orizont 5 zile, AUC 0,505 pe ani nevăzuți; rămâne în umbră și pentru stres"}
                                   for v in FARA_VOT_ORAR},
                 "ultima_antrenare": int(self.last_train), "modele": m.to_dict("records"), "test_istoric": self.backtest}
+
+
+
+def directie_calculata(ens, zile: int = 7) -> dict:
+    """Direcția calculată corect de ansamblu pe ultimele `zile`: media pe momente (fiecare bară cântărește la fel), direcția pieței
+    (mediana prezisă vs mediana realizată) și alegerea relativă (activul față de mediana momentului), cu numărul de momente
+    independente și intervalul 95% pe zile (bootstrap). Sub 24 de momente: insuficient, fără procent."""
+    import numpy as _np
+    H = 3_600_000
+    d = ens.dropna(subset=["expected", "realized"])
+    if d.empty:
+        return {"stare": "fără date"}
+    d = d[d["ts"] >= int(d["ts"].max()) - zile * 24 * H]
+    d = d.assign(ok=(_np.sign(d["expected"]) == _np.sign(d["realized"])).astype(float))
+    pb = d.groupby("ts").agg(acc=("ok", "mean"), e_med=("expected", "median"), r_med=("realized", "median"))
+    o = {"zile": zile, "momente": int(len(pb)), "predictii": int(len(d))}
+    if len(pb) < 24:
+        o["stare"] = "insuficient (sub 24 de momente)"
+        return o
+    x = d.join(pb[["e_med", "r_med"]], on="ts")
+    x = x[(x["expected"] != x["e_med"]) & (x["realized"] != x["r_med"])]
+    o["directie_pct"] = round(float(pb["acc"].mean()), 4)
+    o["piata_pct"] = round(float((_np.sign(pb["e_med"]) == _np.sign(pb["r_med"])).mean()), 4)
+    o["alegere_pct"] = round(float((_np.sign(x["expected"] - x["e_med"]) == _np.sign(x["realized"] - x["r_med"])).mean()), 4) if len(x) else None
+    z = pb["acc"].groupby(pb.index // (24 * H)).mean().to_numpy()
+    if len(z) >= 3:
+        rng = _np.random.default_rng(14)
+        m = z[rng.integers(len(z), size=(2000, len(z)))].mean(axis=1)
+        o["interval_95"] = [round(float(v), 4) for v in _np.percentile(m, [2.5, 97.5])]
+    o["stare"] = "ok"
+    return o

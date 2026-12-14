@@ -18,10 +18,11 @@
       const g=d.generatii[0];
       const stare=d.control.stare==='deja_rulat' ? g?.stare : d.control.stare;
       el('rez24').textContent=[d.stare, 'Ultimul control '+stamp(d.puls),stare,
-        'Următorul termen '+stamp(d.urmator),'Poziții evaluate '+d.pozitii,
+        'Următorul termen '+stamp(d.urmator),
+        'Poziții evaluate '+d.pozitii+(d.termene&&!d.pozitii?' ('+d.termene+(d.termene===1?' termen evaluat, rămas':' termene evaluate, rămase')+' în numerar: nicio idee peste 0 după costuri)':''),
         'Net experimental '+bani(d.net),'Alegerea pieței față de selecția uniformă '+bani(d.selectie),
         d.comparabile+' din '+d.termene+' termene comparabile',
-        'Decontări incomplete '+Object.keys(d.control.incomplete||{}).length].join(' · ');
+        (()=>{const inc=d.control.incomplete||{},k=Object.keys(inc);return k.length?'Decontări în așteptare: '+k.map(t=>stamp(+t)+' ('+inc[t]+' rezultate încă nematurizate)').join(', '):'Decontări în așteptare: niciuna';})()].join(' · ');
       tabel('voci24',['Voce','Termene cu date','Decizii schimbate','Cu voce minus fără voce'],
         Object.entries(d.voci).map(([v,x])=>[v,x.termene_cu_date,x.schimbari,bani(x.usd)]));
       tabel('zile24',['Zi de maturizare UTC','Termene','Poziții','Direcție cu finanțare','Componentă comună LONG și SHORT','Net'],
