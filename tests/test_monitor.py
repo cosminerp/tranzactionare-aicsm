@@ -157,7 +157,7 @@ class _ServerReal:
             corp, cod, hdr = r.read(), r.status, r.headers
         except urllib.error.HTTPError as e:
             corp, cod, hdr = e.read(), e.code, e.headers
-        return NS(status_code=cod, text=corp.decode("utf-8", "replace"), headers={k: v for k, v in hdr.items()})
+        return NS(status_code=cod, text=corp.decode("utf-8", "replace"), headers=hdr)   # HTTPMessage: nume de antet fără majuscule obligatorii
 
 
 if __name__ == "__main__":

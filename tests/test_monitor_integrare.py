@@ -111,7 +111,8 @@ def obs_cu_istoric(d, cfg=None):
 
 
 cfg = dict(mm.config_baza(), trasaturi=list(mm.BAZA) + ["lider_r15_lag"], lider="permutat")
-with tempfile.TemporaryDirectory() as d:
+if True:                                                    # mkdtemp: pe Windows, bazele SQLite deschise nu se pot șterge la ieșire
+    d = tempfile.mkdtemp(prefix="monint_c_")
     o, t = obs_cu_istoric(d, cfg)
     o._t = t
     o._prognoza(t)
