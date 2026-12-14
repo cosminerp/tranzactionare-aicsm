@@ -1,18 +1,222 @@
-{"mandat": 24, "baza": "232b3db", "sha_testat_local": "vezi git log (main)", "sha_instalat": "eafcdbbbadd0 (supraveghetor)", "data_utc": "2026-12-14",
- "stari": ["implementat", "testat_local", "instalat", "observat", "validat_economic"],
+{
+ "mandat": 24,
+ "baza": "232b3db",
+ "sha_testat_local": "vezi git log (main)",
+ "sha_instalat": "f2c9a8d422ec (a doua livrare); 9f23e65 în testare",
+ "data_utc": "2026-12-14",
+ "stari": [
+  "implementat",
+  "testat_local",
+  "instalat",
+  "observat",
+  "validat_economic"
+ ],
  "cerinte": [
-  {"id": "6h-invatare", "fisiere": ["pariuai/invata_m24.py", "pariuai/engine.py"], "teste": ["tests/test_m24_6h.py"], "implementat": true, "testat_local": true, "instalat": true, "observat": "parțial: termenul 18:00 marcat ratat corect; primul termen emis așteptat la 00:00 UTC", "validat_economic": false, "blocaj": "dovezile cer patru termene (24 h)"},
-  {"id": "efect-total-surse", "fisiere": ["pariuai/invata_m24.py"], "teste": ["tests/test_m24_rest.py::TestVoci"], "implementat": true, "testat_local": true, "instalat": true, "observat": false, "validat_economic": false},
-  {"id": "martor-refuz-aleator", "fisiere": ["pariuai/invata_m24.py", "pariuai/progres_m24.py"], "teste": ["tests/test_m24_rest.py"], "implementat": true, "testat_local": true, "instalat": true, "observat": false, "validat_economic": false},
-  {"id": "A-stopuri", "fisiere": ["pariuai/stop_m24.py", "pariuai/broker.py", "pariuai/engine.py"], "teste": ["tests/test_m24_rest.py::TestStop"], "implementat": true, "testat_local": true, "instalat": true, "observat": "reintrări pe copia veche și nouă (job m24_diag)", "validat_economic": "refuzul reintrării după stop ar fi costat 2,74 USD pe fereastra veche"},
-  {"id": "B-R08-marime", "fisiere": ["pariuai/company/coordinator.py"], "teste": ["tests/test_m24_rest.py::TestRoluri", "tests/test_m24_control.py"], "implementat": true, "testat_local": true, "instalat": true, "observat": false, "validat_economic": false},
-  {"id": "B-post-CRO", "fisiere": ["pariuai/company/coordinator.py", "pariuai/control_m24.py"], "teste": ["tests/test_m24_control.py"], "implementat": true, "testat_local": true, "instalat": true, "observat": "deciziile noi au w_cro pe brațele fără rol de la instalare", "validat_economic": false},
-  {"id": "B-registru-agenti", "fisiere": ["pariuai/agenti_m24.py"], "teste": ["tests/test_m24_rest.py::TestRoluri", "tests/test_m24_rest.py::TestGeneratii"], "implementat": true, "testat_local": true, "instalat": "prima versiune; banii generațiilor în a doua livrare", "observat": "216 agenți, 112 cu USD", "validat_economic": false},
-  {"id": "C-reconciliere-zilnica", "fisiere": ["pariuai/conturi_m24.py", "pariuai/engine.py"], "teste": ["tests/test_m24_rest.py::TestConturi"], "implementat": true, "testat_local": true, "instalat": true, "observat": "închideri orare de la 23:00 UTC; prima zi completă 15.12", "validat_economic": false},
-  {"id": "C-componente", "fisiere": ["pariuai/conturi_m24.py"], "teste": ["tests/test_m24_rest.py::TestConturi"], "implementat": true, "testat_local": true, "instalat": true, "observat": "12–13.12 calculate în panou", "validat_economic": false},
-  {"id": "D-compensare-expirare", "fisiere": ["pariuai/compensare_m24.py", "pariuai/control_m24.py"], "teste": ["tests/test_m24_rest.py::TestCompensare", "tests/test_m24_control.py"], "implementat": true, "testat_local": true, "instalat": true, "observat": "219 perechi evaluate, 0 eligibile", "validat_economic": false},
-  {"id": "experiment-m23-corectat", "fisiere": ["instrumente/m23/experiment_refuz23.py"], "teste": ["tests/test_m24_rest.py::TestExperiment"], "implementat": true, "testat_local": true, "instalat": true, "observat": "reproduce −87,27 / −521,35 / −406,16 / −115,19", "validat_economic": "nedovedit"},
-  {"id": "ipoteza-progres", "fisiere": ["pariuai/progres_m24.py"], "teste": ["tests/test_m24_rest.py::TestProgresReceptie"], "implementat": true, "testat_local": true, "instalat": true, "observat": "verdict nedovedit (0 zile)", "validat_economic": false},
-  {"id": "receptie-verificare", "fisiere": ["pariuai/sanatate_m24.py", "pariuai/verifica_statie24.py", "run.py"], "teste": ["tests/test_m24_rest.py::TestProgresReceptie"], "implementat": true, "testat_local": true, "instalat": "în motor: da; în run.py: activ la următoarea repornire a supraveghetorului", "observat": "cod 2, acumulare, fără reporniri", "validat_economic": false},
-  {"id": "conventie-finantare", "fisiere": [], "teste": ["job m24_fund pe stație"], "implementat": "verificare", "observat": "inst21.funding_rel e absolut; rata live 22–23 UTC = rândul 21:00", "blocaj": "decalaj de o oră posibil în scenarii, de confirmat pe un ciclu de decontare"}
- ]}
+  {
+   "id": "6h-invatare",
+   "fisiere": [
+    "pariuai/invata_m24.py",
+    "pariuai/engine.py"
+   ],
+   "teste": [
+    "tests/test_m24_6h.py"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "primul termen emis 14.12 00:00 UTC (22 bare, 174 piețe, 3863 rânduri)",
+   "validat_economic": false,
+   "blocaj": "dovezile cer patru termene (24 h)"
+  },
+  {
+   "id": "efect-total-surse",
+   "fisiere": [
+    "pariuai/invata_m24.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestVoci"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": false,
+   "validat_economic": false
+  },
+  {
+   "id": "martor-refuz-aleator",
+   "fisiere": [
+    "pariuai/invata_m24.py",
+    "pariuai/progres_m24.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": false,
+   "validat_economic": false
+  },
+  {
+   "id": "A-stopuri",
+   "fisiere": [
+    "pariuai/stop_m24.py",
+    "pariuai/broker.py",
+    "pariuai/engine.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestStop"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "reintrări pe copia veche și nouă (job m24_diag)",
+   "validat_economic": "refuzul reintrării după stop ar fi costat 2,74 USD pe fereastra veche"
+  },
+  {
+   "id": "B-R08-marime",
+   "fisiere": [
+    "pariuai/company/coordinator.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestRoluri",
+    "tests/test_m24_control.py"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": false,
+   "validat_economic": false
+  },
+  {
+   "id": "B-post-CRO",
+   "fisiere": [
+    "pariuai/company/coordinator.py",
+    "pariuai/control_m24.py"
+   ],
+   "teste": [
+    "tests/test_m24_control.py"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "deciziile noi au w_cro pe brațele fără rol de la instalare",
+   "validat_economic": false
+  },
+  {
+   "id": "B-registru-agenti",
+   "fisiere": [
+    "pariuai/agenti_m24.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestRoluri",
+    "tests/test_m24_rest.py::TestGeneratii"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "216 agenți; generații în bani: G1-DIR −2147,87 USD (521), G1-EXE +70,40 (4)",
+   "validat_economic": false
+  },
+  {
+   "id": "C-reconciliere-zilnica",
+   "fisiere": [
+    "pariuai/conturi_m24.py",
+    "pariuai/engine.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestConturi"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "prima reconciliere orară blocată (+0,0123 USD, ora rotunjită) → corectat în 9f23e65",
+   "validat_economic": false,
+   "blocaj": "abatere constantă registru−numerar −1,054675 USD de la repornirea din 13.12 09:19 UTC; cauza stării încărcate neconfirmată"
+  },
+  {
+   "id": "C-componente",
+   "fisiere": [
+    "pariuai/conturi_m24.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestConturi"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "12–13.12 calculate în panou",
+   "validat_economic": false
+  },
+  {
+   "id": "D-compensare-expirare",
+   "fisiere": [
+    "pariuai/compensare_m24.py",
+    "pariuai/control_m24.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestCompensare",
+    "tests/test_m24_control.py"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "219 perechi evaluate, 0 eligibile",
+   "validat_economic": false
+  },
+  {
+   "id": "experiment-m23-corectat",
+   "fisiere": [
+    "instrumente/m23/experiment_refuz23.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestExperiment"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "reproduce −87,27 / −521,35 / −406,16 / −115,19",
+   "validat_economic": "nedovedit"
+  },
+  {
+   "id": "ipoteza-progres",
+   "fisiere": [
+    "pariuai/progres_m24.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestProgresReceptie"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": true,
+   "observat": "verdict nedovedit (0 zile)",
+   "validat_economic": false
+  },
+  {
+   "id": "receptie-verificare",
+   "fisiere": [
+    "pariuai/sanatate_m24.py",
+    "pariuai/verifica_statie24.py",
+    "run.py"
+   ],
+   "teste": [
+    "tests/test_m24_rest.py::TestProgresReceptie"
+   ],
+   "implementat": true,
+   "testat_local": true,
+   "instalat": "în motor: da; în run.py: activ la următoarea repornire a supraveghetorului",
+   "observat": "cod 2, 2 termene, CPU 3,4%, ciclu 0,07 s, ceas 16 ms",
+   "validat_economic": false
+  },
+  {
+   "id": "conventie-finantare",
+   "fisiere": [],
+   "teste": [
+    "job m24_fund pe stație"
+   ],
+   "implementat": "verificare",
+   "observat": "inst21.funding_rel e absolut; rata live 22–23 UTC = rândul 21:00",
+   "blocaj": "decalaj de o oră posibil în scenarii, de confirmat pe un ciclu de decontare"
+  }
+ ]
+}
