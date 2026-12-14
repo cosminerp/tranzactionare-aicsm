@@ -56,6 +56,12 @@ def create_app(engine) -> FastAPI:
             return JSONResponse({"stare": "în așteptare"}, headers=FARA_CACHE)
         return FileResponse(path, media_type="application/json", headers=FARA_CACHE)
 
+    @app.get("/api/m26")
+    def m26():
+        """[M26] ciclul 60 → 60: fluxul la secundă, prognoze, etichete, episoade, generații, voci, metode, verificări."""
+        from .companie_m26 import stare_api
+        return JSONResponse(stare_api(config.DATA_DIR / "m26"), headers=FARA_CACHE)
+
     @app.get("/api/m24/{fisier}")
     def m24_fisier(fisier: str):
         """[M24] stare (verificare, sănătate, progres, afișaj), agenti (registrul unic), conturi (închideri zilnice, componente, reintrări)."""

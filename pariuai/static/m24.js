@@ -112,21 +112,25 @@
     if(!el('continuareM25').open)return;
     try{
       const d=await (await fetch('/api/m25',{cache:'no-store'})).json();
-      const c=d.continuare||{},um=(c.ultimul_model||{}),mo=um.model;
+      const c=d.continuare||{},mo=c.model||{},st=c.stari||{};
       el('rez25c').textContent=[c.versiune||d.stare||'în așteptare',stamp(d.calculat_la),
-        'rezultate '+(c.rezultate??0)+' ('+(c.complete??0)+' complete, '+(c.fara_finantare??0)+' cu finanțare lipsă)',
-        mo?('model '+mo.sha+' antrenat pe '+mo.n+' etichete mature'):('încălzire: '+(um.antrenat_pe??0)+' din 60 de etichete mature'),
-        'decizii cu model '+(c.cu_model??0),'verdict '+(c.verdict||'nedovedit'),c.nota||''].join(' · ');
-      const B=c.brate_toate||{},nume={'6h_fix':'6 h fix','24h_fix':'24 h fix','jumatate':'jumătate','durata_aleatoare_pe_zi_si_sens':'durată aleatoare (zi, sens)','adaptiv':'adaptiv'};
-      tabel('brate25',['Braț','Intrări','Net','Fără 5 zile','Cost +50%','Pierdere extremă','USD-ore','Net / 1.000 USD-ore','Capital eliberat (USD-ore)'],
+        'decizii '+(c.decizii??0)+' ('+(c.decizii_tardive??0)+' tardive, executate după scriere)',
+        'rezultate '+(c.rezultate??0)+': '+Object.entries(st).map(([k,v])=>v+' '+k).join(', ')+' · revizii '+(c.revizii??0),
+        mo.m25?('modele M25 '+mo.m25+(mo.m10?', M10 '+mo.m10:'')+(mo.m13?', M13 '+mo.m13:'')+' pe '+mo.antrenat_pe+' etichete'):
+          ('încălzire: '+(mo.antrenat_pe??0)+' din 60 de etichete mature'),
+        'verdict '+(c.verdict||'nedovedit'),c.nota||''].join(' · ');
+      const B=c.brate||{},nume={'6h_fix':'6 h fix','24h_fix':'24 h fix','jumatate':'jumătate','durata_aleatoare_pe_zi_si_sens':'durată aleatoare',
+        'adaptiv_M25':'M25 (martor)','E26_M10':'M10 logistic','E26_M13':'M13 negative','iesi_din_negative':'ieși din negative'};
+      tabel('brate25',['Braț','Intrări','Net','Fără 5 zile','Cost +50%','Pierdere extremă','Net / 1.000 USD-ore'],
         Object.entries(B).map(([k,x])=>[nume[k]||k,x.n,bani(x.net),bani(x.fara_5_zile_proprii),bani(x.cost_plus_50),bani(x.pierdere_extrema),
-          x.usd_ore,x.net_la_1000_usd_ore??'—',x.capital_eliberat_usd_ore]));
-      tabel('gen25',['Generație (model)','Intrări','Adaptiv','24 h fix','6 h fix','Aleator','Adăugat față de 24 h','Adăugat față de aleator','Autoritate'],
-        Object.entries(c.pe_generatie||{}).map(([g,x])=>[g,x.intrari,bani(x.adaptiv),bani(x.fix_24h),bani(x.fix_6h),bani(x.aleator),
-          bani(x.adaugat_fata_de_24h),bani(x.adaugat_fata_de_aleator),x.autoritate]));
-      tabel('dec25',['Decizie la +6 h','Activ','Sens','Latent (pb)','Păstrează','Motiv'],
+          x.net_la_1000_usd_ore??'—']));
+      const N=c.brate_negative_la_decizie||{},R=c.brate_retro||{};
+      tabel('gen25',['Braț','Net (numai negative la ora 6)','Net retrospectiv la +6 h (nu se folosește)'],
+        Object.keys(B).map(k=>[nume[k]||k,bani((N[k]||{}).net),bani((R[k]||{}).net)]));
+      tabel('dec25',['Decizie la +6 h','Activ','Sens','Latent (pb)','M25','M10','M13','Execuție','Știri'],
         (c.ultimele_decizii||[]).map(x=>[stamp(x.decizie_ts),x.simbol,x.sens>0?'LONG':'SHORT',x.latent_pb,
-          x.pastreaza==null?'—':(x.pastreaza===1?'tot':x.pastreaza===0?'închide':'jumătate'),x.motiv||'']));
+          x.pastreaza==null?'—':(x.pastreaza===1?'tot':x.pastreaza===0?'închide':'jumătate'),x.m10??'—',x.m13??'—',
+          (x.la_timp?'la timp ':'tardiv ')+stamp(x.executie_ts),x.stiri??'—']));
     }catch{el('rez25c').textContent='Indisponibil';}
   }
   el('continuareM25').addEventListener('toggle',continuare);

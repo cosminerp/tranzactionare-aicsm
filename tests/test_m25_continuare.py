@@ -72,7 +72,7 @@ dosar = Path(TMP) / "m25"
 ultima = None
 for pas in range(0, zile * 24 * 4 + 120):
     acum = T0 + pas * 15 * 60_000
-    ultima = cm.ciclu(reg, dosar, fin, acum)
+    ultima = cm.ciclu_v1(reg, dosar, fin, acum)
 w = sqlite3.connect(dosar / "continuare.db")
 nd = w.execute("SELECT COUNT(*) FROM decizie").fetchone()[0]
 nr = w.execute("SELECT COUNT(*) FROM rezultat").fetchone()[0]
@@ -87,7 +87,7 @@ inc = [d for d in dec if d["decizie"]["pastreaza"] is None]
 cu = [d for d in dec if d["decizie"]["pastreaza"] is not None]
 check("încălzire până la 60 de etichete mature, apoi model", len(inc) >= 30 and len(cu) > 0, (len(inc), len(cu)))
 check("finanțarea lipsă rămâne lipsă (rezultat fără net, nu zero)", any(r["finantare"].startswith("lipsă") and r["net24"] is None for r in rez.values()))
-rap = cm.raport(dosar)
+rap = cm.raport_v1(dosar)
 b = rap["brate_toate"]
 check("brațele pe aceleași intrări: 6 h, 24 h, jumătate, aleator pe zi și sens, adaptiv",
       all(k in b for k in ("6h_fix", "24h_fix", "jumatate", "durata_aleatoare_pe_zi_si_sens", "adaptiv")) and b["6h_fix"]["n"] == b["24h_fix"]["n"])
@@ -99,11 +99,11 @@ check("cost +50% sub net la fiecare braț", all(v["cost_plus_50"] < v["net"] for
 check("raportul pe generație compară cu 24 h fix și cu aleatorul, fără autoritate",
       all("adaugat_fata_de_24h" in g and g["autoritate"].startswith("niciuna") for g in rap["pe_generatie"].values()) and rap["pe_generatie"])
 # repornire: alt ciclu, nimic nou, nimic dublat
-d0 = cm.ciclu(reg, dosar, fin, acum)
+d0 = cm.ciclu_v1(reg, dosar, fin, acum)
 check("repornire / ciclu repetat: nicio decizie sau rezultat dublat", d0["decizii_noi"] == 0 and d0["rezultate_noi"] == 0)
 # fereastra trecută: o intrare văzută prima dată la +12 h nu primește decizie retroactivă
 dosar2 = Path(TMP) / "m25b"
-cm.ciclu(reg, dosar2, fin, T0 + 12 * H)
+cm.ciclu_v1(reg, dosar2, fin, T0 + 12 * H)
 check("fără decizie retroactivă după fereastra de +6…+9 h", sqlite3.connect(dosar2 / "continuare.db").execute("SELECT COUNT(*) FROM decizie").fetchone()[0] == 0)
 # stopul comun: un salt advers mare după decizie închide toate brațele la stop
 st = [r for r in rez.values() if r.get("stop")]

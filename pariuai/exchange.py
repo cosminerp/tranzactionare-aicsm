@@ -103,6 +103,7 @@ class KrakenExchange:
 
     def tickers(self) -> dict:
         raw = self.ccxt.fetch_tickers()
+        primit = time.time()
         out = {}
         for sym, t in raw.items():
             info = t.get("info") or {}
@@ -127,6 +128,10 @@ class KrakenExchange:
                 # [LAB] D4 (B06): baza perp–index = ln(mijlocul cotației / indexul spot Kraken)
                 "mid": (float(bid) + float(ask)) / 2 if (bid and ask) else float(last),
                 "index": float(info.get("indexPrice") or t.get("indexPrice") or 0),
+                # [M26 §1] ora serverului (ccxt „timestamp”) separată de ora recepției; alegerea pe pereche le compară separat
+                "ts": primit, "ts_primit": primit,
+                "ts_server": (float(t["timestamp"]) / 1000.0) if t.get("timestamp") else None,
+                "sursa_cotatie": "rest",
             }
         return out
 

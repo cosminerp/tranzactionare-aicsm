@@ -1,0 +1,578 @@
+[
+  {
+    "id": "E26-M01",
+    "grupa": "Detectarea mișcării",
+    "nume": "Prag în funcție de volatilitate",
+    "invatare": "Din randamentele trecute estimează volatilitatea pe orizont. Pe antrenare ajustează multiplicatorul pentru o frecvență țintă de evenimente mari. Îngheață pragul înaintea prognozei.",
+    "verificare": "Compară stabilitatea frecvenței pe monede cu pragul fix. Păstrează eticheta oficială separată pentru a nu muta ținta.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M02",
+    "grupa": "Detectarea mișcării",
+    "nume": "Probabilitate de salt",
+    "invatare": "O regresie logistică regularizată învață din compresie, volum relativ, spread și randamente probabilitatea depășirii pragului în oricare sens, inclusiv pe active refuzate.",
+    "verificare": "Compară aria precizie–recall și scorul Brier cu frecvența istorică pe regim. Verifică și zilele fără salturi.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M03",
+    "grupa": "Detectarea mișcării",
+    "nume": "Sens condiționat",
+    "invatare": "Pe evenimentele mature învață probabilitatea unei creșteri condiționat de salt. Combină cu probabilitatea de salt pentru trei rezultate exhaustive, sus, jos, neutru.",
+    "verificare": "Compară pierderea logaritmică pe toate oportunitățile cu modelul direct în trei clase. Interzis filtrul pe salturi viitoare la inferență.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M04",
+    "grupa": "Detectarea mișcării",
+    "nume": "Clasament între piețe",
+    "invatare": "Grupează candidații după ora deciziei. Antrenează un model de ordonare pe perechi cu diferența de randament executabil după costuri.",
+    "verificare": "Măsoară precizia primelor cinci alegeri și netul la risc egal față de impulsul simplu. Păstrează grupurile temporale întregi.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M05",
+    "grupa": "Detectarea mișcării",
+    "nume": "Compresie urmată de expansiune",
+    "invatare": "Învață relația dintre percentila amplitudinii pe 6 ore, volumul față de aceeași oră și expansiunea din următoarele 24 de ore prin arbori puțin adânci.",
+    "verificare": "Compară alarmele false pe zi cu o regulă fixă de străpungere la aceeași acoperire.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M06",
+    "grupa": "Detectarea mișcării",
+    "nume": "Detectarea schimbării de nivel",
+    "invatare": "Actualizează secvențial probabilitatea unei rupturi a distribuției volumului și randamentului. Învață rata schimbărilor din trecut.",
+    "verificare": "Măsoară avansul alertei față de prima atingere și alarmele pe săptămână. Alertele după atingere sunt tardive.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M07",
+    "grupa": "Detectarea mișcării",
+    "nume": "Orizonturi multiple",
+    "invatare": "Antrenează ieșiri separate la 1, 6, 12 și 24 de ore cu aceleași date inițiale. Învață ponderile din erori deja mature pentru fiecare orizont.",
+    "verificare": "Compară cu 24 de ore fix. Interzice selectarea retrospectivă a orizontului câștigător.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M08",
+    "grupa": "Detectarea mișcării",
+    "nume": "Sezonalitatea lichidității",
+    "invatare": "Învață o bază robustă pentru fiecare oră UTC și zi a săptămânii din volumul și spreadul trecut. Transformă abaterile în surprize normalizate.",
+    "verificare": "Verifică îmbunătățirea față de volum brut pe săptămâni viitoare. Pentru instrumentele noi folosește baza grupei.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M09",
+    "grupa": "Valorificare și ieșire",
+    "nume": "Distribuția câștigului",
+    "invatare": "Antrenează regresii cuantile pentru percentilele 10, 50 și 90 ale randamentului net pe sens și orizont. Corectează cuantilele care se intersectează.",
+    "verificare": "Compară pierderea pinball și acoperirea intervalului cu distribuția istorică. Percentila 90 nu reprezintă profit așteptat.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M10",
+    "grupa": "Valorificare și ieșire",
+    "nume": "Valoarea continuării",
+    "invatare": "La fiecare punct de decizie învață diferența netă între păstrare și ieșire la următoarea cotație executabilă. Folosește retragerea, vârsta, impulsul și costul rămas.",
+    "verificare": "Compară pe aceleași intrări cu 6 ore, 24 de ore și M25. Penalizează inclusiv câștigătorii tăiați devreme.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M11",
+    "grupa": "Valorificare și ieșire",
+    "nume": "Atingerea primei bariere",
+    "invatare": "Un model cu riscuri concurente estimează care survine mai întâi, ținta, stopul sau expirarea. Folosește timpii de atingere și observațiile cenzurate.",
+    "verificare": "Verifică probabilitățile pe intervale. Dacă ordinea intrabar este necunoscută raportează limite pesimiste și optimiste.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M12",
+    "grupa": "Valorificare și ieșire",
+    "nume": "Persistență după impuls",
+    "invatare": "După prima atingere observabilă a unui prag, învață din volumul rămas și participarea pieței dacă următorul segment continuă.",
+    "verificare": "Compară păstrarea după atingere cu închiderea imediat executabilă. Include inversările totale.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M13",
+    "grupa": "Valorificare și ieșire",
+    "nume": "Recuperare din minus",
+    "invatare": "Pentru pozițiile încă deschise și negative la ora șase estimează diferența păstrare–ieșire după adâncimea pierderii, spread și context.",
+    "verificare": "Compară cu ieșirea tuturor celor negative și păstrarea tuturor. Nicio estimare nu anulează un stop.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M14",
+    "grupa": "Valorificare și ieșire",
+    "nume": "Protecția profitului acumulat",
+    "invatare": "Învață distribuția retragerii viitoare din maximul observat până acum. Propune în simulator distanțe de urmărire dependente de volatilitate.",
+    "verificare": "Compară netul și pierderile extreme cu ieșirea fixă. Nu folosi maximul întregii tranzacții ca intrare.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M15",
+    "grupa": "Valorificare și ieșire",
+    "nume": "Reducere fracționată",
+    "invatare": "Învață valoarea acțiunilor 0%, 50%, 100% rămas din poziție pe trasee identice, cu fiecare comision și volum disponibil.",
+    "verificare": "Cere un avantaj față de cea mai bună regulă fixă validată anterior. Nu permite mărirea expunerii prin această politică.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M16",
+    "grupa": "Valorificare și ieșire",
+    "nume": "Costul așteptării",
+    "invatare": "Estimează pe orizonturi scurte costurile viitoare de finanțare și ieșire din spread, adâncime și istoric de funding publicat.",
+    "verificare": "Compară eroarea costului și netul cu estimatorul constant. Dacă finanțarea lipsește, rezultatul rămâne provizoriu.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M17",
+    "grupa": "Relații între piețe",
+    "nume": "Mișcare independentă de BTC",
+    "invatare": "Ajustează recursiv sensibilitatea fiecărui activ la BTC și la un indice fără activul analizat. Antrenează un predictor separat al reziduului.",
+    "verificare": "Compară cu semnalul brut la aceeași expunere BTC. Nu atribui automat întregul trend agentului.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M18",
+    "grupa": "Relații între piețe",
+    "nume": "Lider și urmăritor",
+    "invatare": "Testează întârzieri prestabilite între randamente reziduale sincronizate. Reține legături care îmbunătățesc predicția față de istoricul propriu.",
+    "verificare": "Aplică teste cu timp deplasat și corecție pentru multe perechi. Elimină efectul cotațiilor stale.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M19",
+    "grupa": "Relații între piețe",
+    "nume": "Rețea de active",
+    "invatare": "Recalculează comunitățile din corelații regularizate pe date deja închise. Folosește impulsul vecinilor fără contribuția activului propriu.",
+    "verificare": "Compară cu media întregii piețe. Dezactivează grupurile instabile între ferestre.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M20",
+    "grupa": "Relații între piețe",
+    "nume": "Participarea pieței",
+    "invatare": "Învață efectul proporției de active în creștere, dispersiei și ponderii volumului care confirmă trendul.",
+    "verificare": "Compară cu BTC singur și raportează acoperirea universului la fiecare oră. Nu folosi doar monedele supraviețuitoare.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M21",
+    "grupa": "Relații între piețe",
+    "nume": "Regimuri latente",
+    "invatare": "Un model Markov ascuns estimează în timp real regimul din volatilitate, corelație și spread. Folosește filtrarea numai pe trecut.",
+    "verificare": "Compară cu împărțirea simplă volatilitate mică sau mare. Interzice netezirea cu observații viitoare.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M22",
+    "grupa": "Relații între piețe",
+    "nume": "Dezechilibrul registrului de ordine",
+    "invatare": "Dacă există instantanee sincronizate, învață din volumele pe niveluri și anulări cât persistă presiunea de cumpărare sau vânzare.",
+    "verificare": "Testează după latență și spread față de bid–ask simplu. Fără adâncime autentică marchează indisponibil.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M23",
+    "grupa": "Relații între piețe",
+    "nume": "Presiunea pe contracte perpetue",
+    "invatare": "Combină baza față de spot, funding anunțat și variația interesului deschis pentru a estima probabilitatea unei mișcări accelerate.",
+    "verificare": "Compară cu randamentul recent singur. Nu introduce funding decontat ulterior sau volume inventate.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M24",
+    "grupa": "Relații între piețe",
+    "nume": "Transfer către piețe noi",
+    "invatare": "Învață un model comun pe familii de lichiditate și variație. Adaugă o corecție locală care crește odată cu istoricul activului.",
+    "verificare": "Testează pe instrumente excluse complet din antrenare. Revino la modelul comun dacă eroarea locală crește.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M25",
+    "grupa": "Citirea știrilor",
+    "nume": "Identificarea entităților",
+    "invatare": "Din titlu, corp și metadate învață legături între aliasuri și identificatori valabili la data publicării. Folosește exemple ambigue ca negative.",
+    "verificare": "Măsoară precizia pe simboluri omonime și surse noi. Încrederea mică produce entitate necunoscută.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M26",
+    "grupa": "Citirea știrilor",
+    "nume": "Gruparea aceleiași povești",
+    "invatare": "Ajustează pragul de similitudine semantică folosind perechi de articole confirmate drept copii sau evenimente distincte.",
+    "verificare": "Măsoară precizia și acoperirea grupării. Zece republicări nu devin zece confirmări.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M27",
+    "grupa": "Citirea știrilor",
+    "nume": "Detectarea noutății",
+    "invatare": "Compară afirmațiile cu versiunea anterioară disponibilă. Învață ce modificări de cifră, actor sau statut aduc o informație nouă.",
+    "verificare": "Testează pe actualizări și titluri reformulate. Nu rescrie retrospectiv textul inițial.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M28",
+    "grupa": "Citirea știrilor",
+    "nume": "Clasificarea evenimentelor",
+    "invatare": "Antrenează un clasificator multietichetă pentru listări, incidente, reglementări, rezultate și alte categorii pe exemple cu proveniență.",
+    "verificare": "Compară F1 macro cu regulile existente pe familii de povești separate. Păstrează clasa necunoscut.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M29",
+    "grupa": "Citirea știrilor",
+    "nume": "Negații și stadiu factual",
+    "invatare": "Învață diferența dintre zvon, propunere, aprobare, negare și anulare folosind perechi de fragmente și surse primare.",
+    "verificare": "Testează inversarea sensului la schimbarea negației. Izolează conflictele nerezolvate.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M30",
+    "grupa": "Citirea știrilor",
+    "nume": "Extracție numerică",
+    "invatare": "Convertește sume, procente, perioade și monede în câmpuri tipizate. Învață să aleagă valoarea relevantă din exemple verificate.",
+    "verificare": "Compară potrivirea exactă cu extragerea prin expresii regulate. Respinge unități incompatibile.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M31",
+    "grupa": "Citirea știrilor",
+    "nume": "Aliniere multilingvă",
+    "invatare": "Apropie reprezentările relatărilor aceluiași eveniment în limbi diferite și separă textele similare despre alte entități.",
+    "verificare": "Măsoară regăsirea primului rezultat corect pe fiecare limbă. Nu trata traducerile aceleiași surse drept independente.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M32",
+    "grupa": "Citirea știrilor",
+    "nume": "Fiabilitatea sursei",
+    "invatare": "Actualizează o rată bayesiană de confirmare factuală din rectificări și verificări independente. Sursele cu puține cazuri pornesc de la media familiei.",
+    "verificare": "Verifică predicția confirmărilor viitoare. Evoluția prețului nu decide dacă o știre este adevărată.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M33",
+    "grupa": "Impactul informației",
+    "nume": "Surpriza față de așteptări",
+    "invatare": "Pentru evenimente programate, standardizează diferența dintre cifra publicată și consensul arhivat înainte. Învață răspunsul pe clasă de eveniment.",
+    "verificare": "Compară cu folosirea cifrei brute. Fără consens datat, marchează surpriza necunoscută.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M34",
+    "grupa": "Impactul informației",
+    "nume": "Durata informației",
+    "invatare": "Estimează curba randamentului rezidual la 1, 6, 12 și 24 de ore de la disponibilitatea efectivă a știrii și ajustează rata de decădere.",
+    "verificare": "Compară cu expirarea fixă la șase ore. Nu atribui modelului mișcarea anterioară recepției.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M35",
+    "grupa": "Impactul informației",
+    "nume": "Reacție deja consumată",
+    "invatare": "Învață din modificarea prețului și volumului dintre publicare și procesare dacă mai există câștig după momentul deciziei.",
+    "verificare": "Compară cu folosirea tuturor știrilor proaspete. Respinge analiza dacă ceasurile surselor sunt nesigure.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M36",
+    "grupa": "Impactul informației",
+    "nume": "Impact indirect",
+    "invatare": "Construiește legături datate între proiecte, platforme și furnizori. Învață efectul evenimentelor vecinilor asupra randamentului rezidual.",
+    "verificare": "Compară cu referințe directe și cu legături permutate. Nu prezenta asocierea drept cauzalitate.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M37",
+    "grupa": "Impactul informației",
+    "nume": "Conflict între relatări",
+    "invatare": "Învață din perechi contradictorii probabilitatea unei clarificări și efectul incertitudinii asupra dispersiei viitoare.",
+    "verificare": "Compară calibrarea cu media tonurilor. Micșorează influența textului cât timp conflictul persistă.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M38",
+    "grupa": "Impactul informației",
+    "nume": "Șocuri succesive",
+    "invatare": "Modelează frecvența apariției unor evenimente independente după primul incident. Învață separat intensitatea pe tipuri de evenimente.",
+    "verificare": "Compară prognoza unui nou eveniment cu frecvența obișnuită. Exclude copiile și buclele de republicare.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M39",
+    "grupa": "Impactul informației",
+    "nume": "Contextul schimbă sensul",
+    "invatare": "Un model cu interacțiuni învață când același tip de știre produce efecte diferite în regim de stres sau lichiditate bună.",
+    "verificare": "Compară cu efectul mediu pe eveniment. Pentru celule rare revino la estimarea agregată.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M40",
+    "grupa": "Impactul informației",
+    "nume": "Contribuția textului",
+    "invatare": "Antrenează în paralel un model de piață și același model cu text. Învață un selector al ramurii folosind numai diferențe istorice în afara antrenării.",
+    "verificare": "Cere net suplimentar după latență și cost de inferență. Testează și cu texte deplasate temporal.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M41",
+    "grupa": "Învățare continuă",
+    "nume": "Actualizare cu rezultat întârziat",
+    "invatare": "Înregistrează probabilitatea la emitere. După maturizare evaluează întâi predicția și abia apoi actualizează o regresie online cu exemplul respectiv.",
+    "verificare": "Compară cu versiunea înghețată. O singură actualizare pentru fiecare etichetă și versiune validă.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M42",
+    "grupa": "Învățare continuă",
+    "nume": "Memorie echilibrată",
+    "invatare": "Menține un eșantion din regimuri vechi, zile normale și șocuri. Amestecă experiențele noi cu istoricul și corectează ponderile de eșantionare.",
+    "verificare": "Compară uitarea pe perioade vechi rezervate și performanța recentă cu reantrenarea doar pe ultima fereastră.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M43",
+    "grupa": "Învățare continuă",
+    "nume": "Schimbarea distribuției erorii",
+    "invatare": "Monitorizează secvențial eroarea calibrată și costurile cu un detector de derivă. La alertă pornește un concurent cu memorie scurtă.",
+    "verificare": "Testează pe schimbări simulate și numără alertele false. O alertă nu promovează automat modelul.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M44",
+    "grupa": "Învățare continuă",
+    "nume": "Alegerea memoriei temporale",
+    "invatare": "Menține predictori cu ferestre scurtă, medie și lungă. Ajustează ponderile din erori trecute pe zile complete.",
+    "verificare": "Compară cu o fereastră fixă predefinită. Limitează viteza schimbării pentru a evita urmărirea zgomotului.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M45",
+    "grupa": "Învățare continuă",
+    "nume": "Recalibrare probabilistică",
+    "invatare": "Ajustează o transformare logistică pe prognoze deja evaluate în afara antrenării, separat pe sens când există suficiente date.",
+    "verificare": "Urmărește scorul Brier și diagrama de calibrare. Păstrează transformarea identică dacă eșantionul este prea mic.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M46",
+    "grupa": "Învățare continuă",
+    "nume": "Intervale de incertitudine",
+    "invatare": "Folosește cuantile recente ale erorilor absolute pentru a recalibra intervalele estimate pe regim și orizont.",
+    "verificare": "Măsoară acoperirea efectivă și lățimea pe zile noi. În schimbări rapide nu presupune o garanție de acoperire.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M47",
+    "grupa": "Învățare continuă",
+    "nume": "Învățare din confuzii",
+    "invatare": "Extrage alarme false cu scor mare și salturi ratate. Construiește perechi cu cazuri similare și rezultate opuse pentru antrenare contrastivă.",
+    "verificare": "Compară la același buget de alerte pe date cu prevalență naturală. Exclude contaminarea cu setul final.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M48",
+    "grupa": "Învățare continuă",
+    "nume": "Reprezentări fără etichete",
+    "invatare": "Maschează porțiuni din ferestre trecute de preț, volum și spread. Învață să le reconstruiască și transferă reprezentarea către predictorul de salt.",
+    "verificare": "Compară cu indicatori simpli la același buget de calcul. Nicio preantrenare pe intervalul de test.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M49",
+    "grupa": "Agenți și colaborare",
+    "nume": "Contribuție marginală în bani",
+    "invatare": "Reia aceleași decizii cu și fără fiecare voce, realocând după aceeași regulă. Actualizează scorul din diferențe nete zilnice pereche.",
+    "verificare": "Afișează dolari, puncte de bază, incertitudine și număr de decizii schimbate. Nu aduna contribuțiile dependente.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M50",
+    "grupa": "Agenți și colaborare",
+    "nume": "Specialiști pe regim",
+    "invatare": "Învață un selector care distribuie ponderi agenților în funcție de volatilitate, lichiditate și oră folosind predicții istorice emise la timp.",
+    "verificare": "Compară cu ponderi egale și agentul generalist. În regim necunoscut revino la baza comună.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M51",
+    "grupa": "Agenți și colaborare",
+    "nume": "Penalizarea redundanței",
+    "invatare": "Grupează agenții după corelația erorilor lor pe aceleași oportunități. Ajustează ponderea totală a grupului în funcție de aportul suplimentar.",
+    "verificare": "Inserează o clonă identică în test. Decizia agregată trebuie să rămână neschimbată în toleranța declarată.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M52",
+    "grupa": "Agenți și colaborare",
+    "nume": "Profesor și elev",
+    "invatare": "Un elev compact învață atât rezultatele observate cât și distribuțiile profesorilor înregistrate înaintea rezultatului.",
+    "verificare": "Compară calitatea, memoria și latența cu profesorii și elevul antrenat doar pe etichete. Respinge elevul care copiază erori sistematice.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M53",
+    "grupa": "Agenți și colaborare",
+    "nume": "Agent critic",
+    "invatare": "Un al doilea model învață când semnalul inițial are rezultat net negativ din dezacord, spread și context la decizie.",
+    "verificare": "Compară cu refuzul aleator la același volum și risc. Reducerea frecvenței singură nu justifică influență.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M54",
+    "grupa": "Agenți și colaborare",
+    "nume": "Arbitru al dezacordului",
+    "invatare": "Învață pe situații în care vocile diferă ce agent are eroarea condiționată mai mică. Regularizează către votul comun când sunt puține cazuri.",
+    "verificare": "Măsoară câștigul pe conflicte și pe total. Interzice selectarea retrospectivă a expertului.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M55",
+    "grupa": "Agenți și colaborare",
+    "nume": "Agent de căutare a contraexemplelor",
+    "invatare": "Un model auxiliar identifică regiuni de date în care ansamblul este foarte sigur și greșește repetat. Generează cozi de cazuri similare pentru studiu.",
+    "verificare": "Verifică reproducerea defectului în perioade ulterioare. Nu multiplică aceeași pierdere prin copii.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M56",
+    "grupa": "Agenți și colaborare",
+    "nume": "Învățarea costului unui expert",
+    "invatare": "Estimează valoarea marginală a consultării unui agent lent din context și latențele anterioare. Solicită expertul selectiv în simulator.",
+    "verificare": "Compară cu consultarea tuturor la aceeași limită de timp. Păstrează un eșantion aleator de audit pentru agenții omiși.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M57",
+    "grupa": "Dezvoltarea agenților",
+    "nume": "Naștere din erori recurente",
+    "invatare": "Grupurile stabile de erori independente creează o propunere de specialist cu ipoteză, date, părinte și termen de expirare.",
+    "verificare": "Cere repetare pe zile diferite și avantaj față de părinte pe exemple noi. O singură zi nu creează un birou.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M58",
+    "grupa": "Dezvoltarea agenților",
+    "nume": "Mutație controlată",
+    "invatare": "Copiază configurația unui părinte și schimbă un singur element permis, de exemplu orizontul sau regularizarea. Salvează diferența exactă.",
+    "verificare": "Testează pereche cu părintele pe aceeași perioadă. Blochează parametrii de risc, costurile și evaluatorul.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M59",
+    "grupa": "Dezvoltarea agenților",
+    "nume": "Antrenare pe populații",
+    "invatare": "La intervale fixe transferă ponderi între modele compatibile din laborator și perturbă rata de învățare în limite prestabilite.",
+    "verificare": "Compară cu antrenări independente la același timp CPU. Nu reutiliza scorul de selecție drept dovadă finală.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M60",
+    "grupa": "Dezvoltarea agenților",
+    "nume": "Optimizare bayesiană",
+    "invatare": "Învață o aproximare a relației dintre hiperparametri, calitatea pe validare și durata rulării. Propune următorul test cu buget finit.",
+    "verificare": "Compară cu o căutare aleatorie la buget egal. Contorizează inclusiv experimentele abandonate.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M61",
+    "grupa": "Dezvoltarea agenților",
+    "nume": "Portofoliu de specializări",
+    "invatare": "Păstrează candidați diferiți pe axe precum orizont, expunere BTC și reacție la volatilitate. Înlocuiește doar un candidat inferior din aceeași celulă.",
+    "verificare": "Compară ansamblul cu selecția exclusiv după scor. Nu aloca influență pentru simpla diversitate.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M62",
+    "grupa": "Dezvoltarea agenților",
+    "nume": "Învățarea transferului",
+    "invatare": "Estimează din istoricul încercărilor ce părinte oferă un punct de pornire bun pentru o piață sau un regim nou.",
+    "verificare": "Compară timpul până la același scor cu inițializarea de la zero. Revino la zero dacă transferul dăunează.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M63",
+    "grupa": "Dezvoltarea agenților",
+    "nume": "Retragere și reactivare",
+    "invatare": "Actualizează aportul estimat al fiecărui agent după costul său. Arhivează specialiștii slabi și retestează-i periodic pe regimul lor.",
+    "verificare": "Compară economia de calcul și pierderea de oportunități. Reactivarea cere o probă nouă în umbră.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M64",
+    "grupa": "Dezvoltarea agenților",
+    "nume": "Învățarea metodei de dezvoltare",
+    "invatare": "Din toate familiile încercate estimează ce intervenție a produs îmbunătățiri ulterioare per oră de calcul. Alocă un buget exploratoriu metodelor rare.",
+    "verificare": "Testează pe generații ulterioare față de planificare uniformă. Include eșecurile și filiația pentru a evita selecția supraviețuitorilor.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M65",
+    "grupa": "Execuție și portofoliu",
+    "nume": "Alunecare condiționată",
+    "invatare": "Învață din cotația la decizie și execuția observată diferența pe sens, mărime și adâncime. Simulările rămân etichetate separat.",
+    "verificare": "Compară eroarea mediană și percentila 95 cu estimarea fixă. Nu prezenta o execuție simulată drept reală.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M66",
+    "grupa": "Execuție și portofoliu",
+    "nume": "Probabilitate de executare",
+    "invatare": "Învață din traseele ordinelor simulate și datele de coadă disponibile șansa unei execuții înainte de expirare.",
+    "verificare": "Compară cu execuția imediată incluzând oportunitățile ratate. Atingerea prețului nu garantează umplerea.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M67",
+    "grupa": "Execuție și portofoliu",
+    "nume": "Selecție adversă",
+    "invatare": "Estimează deplasarea prețului după o execuție la intervale fixe, condiționat de spread, flux și latență.",
+    "verificare": "Compară costul total cu o politică simplă folosind aceleași momente. Separă intervalele fără date.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M68",
+    "grupa": "Execuție și portofoliu",
+    "nume": "Risc comun",
+    "invatare": "Actualizează covarianța regularizată a activelor și expunerea la factori comuni. Propune alocări cu risc agregat controlat în umbră.",
+    "verificare": "Compară pierderea extremă și concentrarea cu alocarea egală la risc total egal. Respectă toate plafoanele.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M69",
+    "grupa": "Execuție și portofoliu",
+    "nume": "Dimensionare după incertitudine",
+    "invatare": "Învață o mapare monotonă din avantajul net estimat și eroarea lui către fracții de buget permise. Reduce mărimea când incertitudinea crește.",
+    "verificare": "Compară cu risc uniform și aceleași intrări. Raportează dependența de poziția dominantă.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M70",
+    "grupa": "Execuție și portofoliu",
+    "nume": "Bandă de nerebalansare",
+    "invatare": "Învață câtă schimbare a prognozei justifică un nou ordin după costul marginal și durata probabilă a semnalului.",
+    "verificare": "Compară cu rebalansare la fiecare ciclu și portofoliu nemodificat. Măsoară rotația și netul.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M71",
+    "grupa": "Execuție și portofoliu",
+    "nume": "Reintrare după expirare",
+    "invatare": "Învață din episoade legate dacă semnalul persistă după expirare. Compară continuarea virtuală permisă, pauza și reintrarea cu toate costurile.",
+    "verificare": "Nu uni episoade separate de stop. Raportează separat costul economisit și riscul suplimentar.",
+    "stare": "propus"
+  },
+  {
+    "id": "E26-M72",
+    "grupa": "Execuție și portofoliu",
+    "nume": "Valoarea activității suplimentare",
+    "invatare": "Învață câștigul marginal al rangurilor 1–10, 11–30 și 31–100 din portofolii simultane la același buget de risc.",
+    "verificare": "Compară cu numerar și selecție aleatorie de același volum. Exercițiile obligatorii rămân separate de performanța economică.",
+    "stare": "propus"
+  }
+]

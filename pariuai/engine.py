@@ -438,19 +438,26 @@ class Engine:
     # ---------- la fiecare secundă ----------
     def _get_tickers(self) -> dict:
         """Prețuri din fluxul WebSocket când e sănătos (actualizare continuă); altfel REST la fiecare ciclu.
-        REST se citește oricum o dată pe minut, ca rezervă și pentru piețele fără mesaje recente."""
+        REST se citește oricum o dată pe minut, ca rezervă și pentru piețele fără mesaje recente.
+        [M26 §1] Pe FIECARE pereche câștigă cea mai nouă cotație coerentă (cotatii_m26.alege), nu fluxul peste REST orbește;
+        REST se reîmprospătează mai des (15 s) cât timp există perechi cu cotația aleasă mai veche de 30 s."""
+        from .cotatii_m26 import alege
         now = time.time()
         if self.feed is not None and self.feed.healthy():
-            if now - self._rest_at > 60:
+            ws = self.feed.snapshot("motor")
+            vechi = sum(1 for x in ws.values() if now - (x.get("ts") or 0) > 30)
+            if now - self._rest_at > 60 or (vechi and now - self._rest_at > 15):
                 try:
                     self._rest_tickers, self._rest_at = self.ex.tickers(), now
                 except Exception:
                     pass
             self.price_source = "WebSocket (flux continuu)"
-            return {**self._rest_tickers, **self.feed.snapshot()}
+            out, self.cotatii_contor = alege(self._rest_tickers, ws, now, round(now - self.feed.last_msg, 2))
+            return out
         self.price_source = "REST (rezervă)" if self.feed is not None else "REST"
         self._rest_tickers, self._rest_at = self.ex.tickers(), now
-        return self._rest_tickers
+        out, self.cotatii_contor = alege(self._rest_tickers, {}, now, None)
+        return out
 
     def _raport_lacat(self):
         """Ținerile lungi ale lacătului bazei de date (≥ 2 s), cel mult o linie pe minut în jurnal: unde și cât."""
@@ -2132,6 +2139,17 @@ class Engine:
         if self.fast_test:
             return
         acum = time.time()
+        # [M26] ciclul permanent 60 → 60: firul observatorului la secundă și lucrătorul lui (numai simulare, fără ordine)
+        if self.s.get("mod") == "simulare" and self.s.get("cercetare_m26", True):
+            try:
+                if getattr(self, "_m26", None) is None:
+                    from .companie_m26 import CompanieM26
+                    self._m26 = CompanieM26(self)
+                self._m26.porneste()
+            except Exception as ex:  # noqa: BLE001
+                if str(ex) != getattr(self, "_m26_err", None):
+                    self._m26_err = str(ex)
+                    self.store.log(f"M26 nu a pornit: {ex}", "warn")
         # M24 • candidat de cercetare la ore UTC fixe, un singur fir, bază auxiliară.
         if (self.s.get("mod") == "simulare" and self.s.get("cercetare_m24", True)
                 and int(self.bar_ms) == 3_600_000 and self.s.get("orizont_bare", 6) == 6
@@ -2165,8 +2183,11 @@ class Engine:
                     try:   # [M25 §3] politica de continuare după 6 h, paralelă, pe intrările înghețate ale registrului M21
                         from . import continuare_m25, emitent_m21
                         d25 = config.DATA_DIR / "m25"
+                        from . import stiri_m26
+                        d26 = config.DATA_DIR / "m26"
                         c25 = continuare_m25.ciclu(config.DATA_DIR / "m21" / "registru.db", d25,
-                                                   emitent_m21.finantare_din(config.DATA_DIR / "m21" / "kraken"))
+                                                   emitent_m21.finantare_din(config.DATA_DIR / "m21" / "kraken"),
+                                                   stiri=lambda sym, a, b: stiri_m26.numara(d26, sym, a, b))   # [M26 §1] instantaneul știrilor
                         stare["continuare"] = {k: v for k, v in c25.items() if k != "raport"}
                         d25.mkdir(parents=True, exist_ok=True)
                         tmp = d25 / "stare_m25.json.tmp"
