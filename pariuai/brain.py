@@ -1176,7 +1176,7 @@ class Brain:
         self.S = {}                # scorul Brier netezit: (voce, regim) -> valoare
         self.calib = 1.0
         self.hit_rate = None
-        self.directie = {}
+        self.directie_calc = {}
         self.struggling = False
         self.ph = {"m": 0.0, "M": 0.0, "n": 0, "mean": 0.5}
         self.ood_q = None
@@ -1711,14 +1711,15 @@ class Brain:
                 self.retea_poarta = poarta_retea(self.store, int(now), int(bar_ms))
             except Exception as e:
                 self.retea_poarta = {"deschisa": False, "eroare": str(e)}
-        new = self.store.df("SELECT id, ts, symbol, voice, signal, expected, realized, regime FROM predictions "
-                            "WHERE evaluated=1 AND id > ? ORDER BY ts, id", (self._last_eval_id,))
+        # [M25 §2.4] coadă persistentă: o predicție veche evaluată DUPĂ una mai nouă (ID-uri evaluate în ordine inversă) nu mai
+        # e sărită de pragul _last_eval_id; fiecare predicție originală se învață o singură dată, și după repornire.
+        new = coada_invatare(self.store, int(now), int(self._last_eval_id))
         if new.empty:
             return
-        self._last_eval_id = int(new["id"].max())
+        self._last_eval_id = max(int(self._last_eval_id), int(new["id"].max()))
         # copiile vechi ale aceleiași bare (salvate la repornire, uneori de alt model: 7.12 09:00, știri cu semn opus pe
-        # toate piețele) nu mai intră în învățare: o predicție = o bară × o piață × o voce, prima salvată
-        new = new.drop_duplicates(["ts", "symbol", "voice"], keep="first")
+        # toate piețele) nu mai intră în învățare: o predicție = o bară × o piață × o voce × un orizont, prima salvată
+        new = new.sort_values(["ts", "id"]).drop_duplicates(["ts", "symbol", "voice", "horizon"], keep="first")
         # piață fără nicio tranzacție în cele 6 ore (preț identic la final: GBP, CHF, USDT, EUR, USDC...) = fără verdict.
         # Înainte, „neschimbat” era numărat „a scăzut”: vocile SHORT primeau scor Brier bun gratis (0,210 vs 0,272 la
         # LONG), toate vocile păreau cu ~1,6 puncte mai slabe, iar detectorul „piața s-a schimbat” vedea greșeli în plus.
@@ -1767,12 +1768,14 @@ class Brain:
             # [14.12] direcția calculată corect pe 7 zile, cu fiecare MOMENT (bară) cântărit egal: ~200 de piețe evaluate la aceeași oră
             # se mișcă împreună, deci ultimele 300 de predicții erau de fapt 1–2 decizii (cifra sărea 26% → 84% într-o zi)
             try:
-                self.directie = directie_calculata(ens)
+                # M25. Eșantionul de calibrare rămâne separat. Panoul folosește
+                # toate predicțiile pe 6h pentru o fereastră de 168 de ore.
+                self.directie_calc = directie_6h(self.store, int(now), int(bar_ms))
             except Exception as ex:  # noqa: BLE001
-                self.directie = {"stare": f"eroare: {str(ex)[:80]}"}
+                self.directie_calc = {"stare": f"eroare: {str(ex)[:80]}"}
             last = ens.head(300)
             # rata brută (pentru compatibilitate internă); panoul afișează numai `directie` (pe momente, 7 zile)
-            self.hit_rate = self.directie.get("directie_pct") if self.directie.get("stare") == "ok" else \
+            self.hit_rate = self.directie_calc.get("directie_pct") if self.directie_calc.get("stare") == "ok" else \
                 float((np.sign(last["expected"]) == np.sign(last["realized"])).mean())
         # detectorul Page-Hinkley: crește constant rata de greșeli a ansamblului? -> piața s-a schimbat
         en = new[(new["voice"] == "ansamblu") & (new["signal"].abs() > 0.1)]
@@ -1821,7 +1824,7 @@ class Brain:
                           "ORDER BY version DESC LIMIT 5")
         return {"versiune": self.version, "validat": self.validated,
                 "ponderi": {k: round(v, 3) for k, v in self.current_weights(regime).items()},
-                "calibrare_marime": round(self.calib, 3), "rata_reusita": self.hit_rate, "directie": getattr(self, "directie", {}), "in_dificultate": self.struggling,
+                "calibrare_marime": round(self.calib, 3), "rata_reusita": self.hit_rate, "directie_calculata": getattr(self, "directie_calc", {}), "in_dificultate": self.struggling,
                 "situatie_noua_pct": round(self.ood_now * 100), "experti": self.report,
                 "umbra_rang": {"kappa": {n: round(float(self.kappa.get(n, KAPPA_IMPLICIT[n])), 3) for n in RANG_EXPERTI},
                                "comparatie_7_zile": self.umbra},
@@ -1839,16 +1842,32 @@ class Brain:
 
 
 
+def directie_6h(store, now, bar_ms):
+    H=3_600_000
+    if bar_ms!=H:
+        return {"stare":"necesită bare orare"}
+    end=now-6*H
+    q=store.df("""SELECT id,ts,symbol,expected,realized FROM predictions
+        WHERE evaluated=1 AND voice='ansamblu' AND horizon=6 AND ts>? AND ts<=?
+        ORDER BY id""",(end-168*H,end))
+    q=q.drop_duplicates(["ts","symbol"],keep="first").dropna(subset=["expected","realized"])
+    active=q[q.expected!=0]
+    out=directie_calculata(active[active.realized!=0])
+    out.update(orizont_ore=6,ore_posibile=168,neschimbate=int((active.realized==0).sum()),
+               fara_semnal=int((q.expected==0).sum()),pana_la_bara=end)
+    return out
+
+
 def directie_calculata(ens, zile: int = 7) -> dict:
     """Direcția calculată corect de ansamblu pe ultimele `zile`: media pe momente (fiecare bară cântărește la fel), direcția pieței
     (mediana prezisă vs mediana realizată) și alegerea relativă (activul față de mediana momentului), cu numărul de momente
-    independente și intervalul 95% pe zile (bootstrap). Sub 24 de momente: insuficient, fără procent."""
+    observate și intervalul 95% pe zile (bootstrap). Sub 24 de momente: insuficient, fără procent."""
     import numpy as _np
     H = 3_600_000
     d = ens.dropna(subset=["expected", "realized"])
     if d.empty:
         return {"stare": "fără date"}
-    d = d[d["ts"] >= int(d["ts"].max()) - zile * 24 * H]
+    d = d[d["ts"] > int(d["ts"].max()) - zile * 24 * H]
     d = d.assign(ok=(_np.sign(d["expected"]) == _np.sign(d["realized"])).astype(float))
     pb = d.groupby("ts").agg(acc=("ok", "mean"), e_med=("expected", "median"), r_med=("realized", "median"))
     o = {"zile": round((int(pb.index.max()) - int(pb.index.min())) / (24 * H) + 1 / 24, 1) if len(pb) else 0,
@@ -1860,7 +1879,8 @@ def directie_calculata(ens, zile: int = 7) -> dict:
     x = x[(x["expected"] != x["e_med"]) & (x["realized"] != x["r_med"])]
     o["directie_pct"] = round(float(pb["acc"].mean()), 4)
     o["piata_pct"] = round(float((_np.sign(pb["e_med"]) == _np.sign(pb["r_med"])).mean()), 4)
-    o["alegere_pct"] = round(float((_np.sign(x["expected"] - x["e_med"]) == _np.sign(x["realized"] - x["r_med"])).mean()), 4) if len(x) else None
+    potrivire = _np.sign(x["expected"] - x["e_med"]) == _np.sign(x["realized"] - x["r_med"])
+    o["alegere_pct"] = round(float(potrivire.groupby(x["ts"]).mean().mean()),4) if len(x) else None
     z = pb["acc"].groupby(pb.index // (24 * H)).mean().to_numpy()
     if len(z) >= 3:
         rng = _np.random.default_rng(14)
@@ -1868,3 +1888,29 @@ def directie_calculata(ens, zile: int = 7) -> dict:
         o["interval_95"] = [round(float(v), 4) for v in _np.percentile(m, [2.5, 97.5])]
     o["stare"] = "ok"
     return o
+
+
+
+FEREASTRA_COADA_MS = 14 * 86_400_000
+ASTEPTARE_BARA_MS = 12 * 3_600_000
+
+
+def coada_invatare(store, now: int, last_eval_id: int = 0):
+    """Predicțiile evaluate încă neînvățate (orice ordine a evaluării), în ordine cronologică, marcate imediat ca învățate.
+    Prima rulare: ID-urile ≤ last_eval_id din fereastră sunt considerate deja învățate (fără reînvățare dublă)."""
+    nou = not store.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='brain_invatate'")
+    store.execute("CREATE TABLE IF NOT EXISTS brain_invatate (id INTEGER PRIMARY KEY, ts_invatat INTEGER)")
+    lim = int(now) - FEREASTRA_COADA_MS
+    if nou and last_eval_id:
+        store.execute("INSERT OR IGNORE INTO brain_invatate SELECT id, ? FROM predictions WHERE evaluated=1 AND id <= ? AND ts >= ?",
+                      (int(now), int(last_eval_id), lim))
+    df = store.df("SELECT p.id, p.ts, p.symbol, p.voice, p.horizon, p.signal, p.expected, p.realized, p.regime FROM predictions p "
+                  "WHERE p.evaluated=1 AND p.ts >= ? AND NOT EXISTS (SELECT 1 FROM brain_invatate b WHERE b.id = p.id) "
+                  # bara se învață întreagă (o actualizare per bară, ca în reluarea cronologică); după 12 h nu se mai așteaptă
+                  "AND (p.ts < ? OR NOT EXISTS (SELECT 1 FROM predictions q WHERE q.ts = p.ts AND q.evaluated = 0)) ORDER BY p.ts, p.id",
+                  (lim, int(now) - ASTEPTARE_BARA_MS))
+    if not df.empty:
+        store.executemany("INSERT OR IGNORE INTO brain_invatate VALUES (?, ?)", [(int(i), int(now)) for i in df["id"]])
+    store.execute("DELETE FROM brain_invatate WHERE id IN (SELECT id FROM brain_invatate WHERE ts_invatat < ? LIMIT 50000)",
+                  (int(now) - 2 * FEREASTRA_COADA_MS,))
+    return df
