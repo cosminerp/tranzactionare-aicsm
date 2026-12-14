@@ -422,7 +422,7 @@ class Emitent:
                 fm = self.folder / "model_continuare.json"
                 mod_c = json.loads(fm.read_text(encoding="utf-8")) if fm.exists() else None
                 r["post6"] = etapa("post6", durata_m22.inregistreaza_post, con, self.ceas(), mod_c)
-                r["durata"] = etapa("durata", durata_m22.maturizeaza_durata, con)
+                r["durata"] = etapa("durata", durata_m22.maturizeaza_durata, con, fin)
             except Exception as ex:  # noqa: BLE001
                 self.stare["eroare_durata"] = str(ex)[:200]
             if cont:

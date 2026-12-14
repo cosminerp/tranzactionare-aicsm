@@ -60,19 +60,25 @@ def inregistreaza_post(con, acum_ms: int, model: dict | None = None) -> int:
             continue
         if acum_ms > e["ts"] + 8 * H:
             continue                                                     # instantaneul trebuia luat la +6 h; nu se retrodatează
-        a, qa = _mid_la(con, p["simbol"], acum_ms) or (None, None)
-        b0, _ = _mid_la(con, "PF_XBTUSD", e["ts"]) or (None, None)
-        b1, _ = _mid_la(con, "PF_XBTUSD", acum_ms) or (None, None)
-        if a is None or b0 is None or b1 is None or qa["ts"] < acum_ms - 10 * 60_000:
+        # [M25 §2.7] toate opțiunile se aliniază la PRIMA cotație executabilă de după intrare + 6 h (aceeași ca ieșirea ipotetică
+        # din maturizeaza_durata); informațiile sunt luate „la acea oră”, nu la ora rulării (care poate fi până la +8 h)
+        q6 = rg.cotatie_dupa(con, p["simbol"], e["ts"] + 6 * H - 1)
+        if q6 is None or q6["ts"] > acum_ms:
             continue
+        a, qa = (q6["bid"] + q6["ask"]) / 2, q6
+        b0, _ = _mid_la(con, "PF_XBTUSD", e["ts"]) or (None, None)
+        b1, qb = _mid_la(con, "PF_XBTUSD", q6["ts"]) or (None, None)
+        if b0 is None or b1 is None or qb["ts"] < q6["ts"] - 10 * 60_000:
+            continue                                                     # fără cotația BTC la aceeași oră: fără instantaneu
         m0 = (e["bid"] + e["ask"]) / 2
         tr = p.get("trasaturi") or {}
-        beta = tr.get("beta") or 1.0
+        beta = tr.get("beta")                                            # beta = 0 rămâne 0; beta lipsă rămâne lipsă (nu 1)
         sens = int(np.sign(p["pondere"]))
         btc = (b1 / b0 - 1) * 1e4
         mv = (a / m0 - 1) * 1e4
-        x = {"sens": sens, "vol": tr.get("vol"), "beta": beta, "btc_pb": btc, "rezidual_pb": mv - beta * btc,
-             "spread_pb": (qa["ask"] - qa["bid"]) / a * 1e4, "latent_pb": sens * mv}
+        x = {"sens": sens, "vol": tr.get("vol"), "beta": beta, "btc_pb": btc,
+             "rezidual_pb": (mv - beta * btc) if beta is not None else None,
+             "spread_pb": (qa["ask"] - qa["bid"]) / a * 1e4, "latent_pb": sens * mv, "ora_informatiei": int(q6["ts"])}
         rec = None
         if model and sens != 0 and all(x.get(v) is not None for v in VARIABILE):
             z = (np.array([x[v] for v in VARIABILE], float) - np.array(model["mu"])) / np.array(model["sd"])
@@ -91,7 +97,7 @@ def inregistreaza_post(con, acum_ms: int, model: dict | None = None) -> int:
     return n
 
 
-def maturizeaza_durata(con) -> int:
+def maturizeaza_durata(con, finantare=None) -> int:
     """La maturizarea unei predicții economice de 24 h: traiectoria orară din cotații, ieșirea la +6 h vs 24 h, MFE/MAE, profit cedat."""
     init(con)
     n = 0
@@ -110,12 +116,19 @@ def maturizeaza_durata(con) -> int:
         net6 = None
         if x6 is not None:
             q6 = x6[1]
-            fin6 = o.get("finantare_long_pb", 0.0) * 6 / 24                # aproximare: finanțarea primelor 6 h din cele 24 decontate
+            # [M25 §2.7] finanțarea reală a orelor (intrare, ieșire la +6 h], aceeași convenție ca maturizarea; fără serie completă:
+            # ieșirea la +6 h rămâne neevaluată (nu un sfert din finanțarea pe 24 h)
+            fin6 = None
+            if finantare is not None:
+                rate = finantare(p["simbol"], int(e["ts"]), int(q6["ts"]))
+                if rate is not None:
+                    fin6 = (sum(r[1] * r[2] for r in rate) / m0 if rate and isinstance(rate[0], (tuple, list)) else sum(rate or [])) * 1e4
             brut6 = (x6[0] - m0) / m0 * 1e4
             cl = ((e["ask"] - m0) + (x6[0] - q6["bid"])) / m0 * 1e4 + FX * (e["ask"] + q6["bid"]) / m0 * 1e4
             cs = ((m0 - e["bid"]) + (q6["ask"] - x6[0])) / m0 * 1e4 + FX * (e["bid"] + q6["ask"]) / m0 * 1e4
-            L6, S6 = brut6 - cl - fin6, -brut6 - cs + fin6
-            net6 = {"L_pb": L6, "S_pb": S6}
+            if fin6 is not None:
+                L6, S6 = brut6 - cl - fin6, -brut6 - cs + fin6
+                net6 = {"L_pb": L6, "S_pb": S6, "finantare_long_pb": fin6, "ora_iesire": int(q6["ts"])}
         t = [v for v in traiect if v is not None]
         r = {"k": k, "sens": sens, "traiectorie_pb": traiect, "acoperire_ore": len(t),
              "L24_pb": o["L_pb"], "S24_pb": o["S_pb"], "iesire6": net6,
