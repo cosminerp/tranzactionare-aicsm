@@ -3339,9 +3339,9 @@ async function loadM21(){ // [M21] conturile separate, registrul prospectiv, aco
     $('m21S').innerHTML = (integ.ok === false ? '<b class="dn">Verdict blocat: registrul nu trece verificarea (' + (integ.probleme||[]).slice(0,2).join('; ') + ')</b> · ' : '') +
       (lin.join('<br>') || (r.stare || 'primele predicții apar la următoarea oră eligibilă (00/06/12/18 UTC)')) ;
     const sv = r.supraveghere || {}, fdt = x => x ? new Date(x).toISOString().slice(0,16).replace('T',' ') + ' UTC' : '—';
-    const ind = sv.indicator || {};
-    $('m21P').innerHTML = 'Indicator: <b class="' + (ind.stare==='ok' ? 'up' : 'dn') + '">' + (ind.stare || 'neconfirmat') + '</b>' + (ind.motiv ? ' (' + ind.motiv + ')' : '') +
-      ' · versiune ' + (ind.versiune_flux || '—') + ' · referință ' + (ind.referinta || '—') + '<br>' + 'Program: următorul termen eligibil ' + fdt(sv.urmatorul_termen_eligibil) + ' · ultimul termen eligibil onorat ' + fdt(sv.ultimul_termen_eligibil_onorat) +
+    const indM21 = sv.indicator || {};
+    $('m21P').innerHTML = 'Indicator: <b class="' + (indM21.stare==='ok' ? 'up' : 'dn') + '">' + (indM21.stare || 'neconfirmat') + '</b>' + (indM21.motiv ? ' (' + indM21.motiv + ')' : '') +
+      ' · versiune ' + (indM21.versiune_flux || '—') + ' · referință ' + (indM21.referinta || '—') + '<br>' + 'Program: următorul termen eligibil ' + fdt(sv.urmatorul_termen_eligibil) + ' · ultimul termen eligibil onorat ' + fdt(sv.ultimul_termen_eligibil_onorat) +
       ' · ratate în 72 h: ' + ((sv.ratate_72h||[]).length) + ' · <a href="#" data-m21="termene">jurnalul termenelor</a>' +
       ((sv.alerte||[]).length ? ' · <b class="dn">Alertă: ' + sv.alerte.join('; ') + '</b>' : ' · fără alerte') + '<br>' +
       'Contul e condus de cohorta de referință <b>' + (r.cohorta_cont_referinta || 'nedesemnată') + '</b> (regula ' + (((r.referinta||{}).istoric||[]).slice(-1)[0]||{}).motiv + ').<br>' +
