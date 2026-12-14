@@ -13,7 +13,7 @@ const date = t => t ? new Date(t<1e11?t*1000:t) : null;
 const time = t => date(t)?.toLocaleTimeString('ro-RO',{hour12:false}) ?? '—';
 const when = t => t ? date(t).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '—';
 const normalized = t => String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const state = s => ({asteapta_date:'așteaptă date',lucreaza:'lucrează',activ_umbra:'activ în simulare',in_coada:'în coadă',in_examinare:'în examinare',propus:'propus',ipoteza_noua:'ipoteză nouă',salt_ratat:'salt ratat',promovat_cercetare:'promovat în cercetare'})[s]||String(s||'—').replaceAll('_',' ');
+const state = s => ({fara_date:'fără date',oprit:'oprit',activ:'activ',eroare:'eroare',warn:'avertisment',info:'informare',error:'eroare',asteapta_date:'așteaptă date',lucreaza:'lucrează',activ_umbra:'activ în simulare',in_coada:'în coadă',in_examinare:'în examinare',propus:'propus',ipoteza_noua:'ipoteză nouă',salt_ratat:'salt ratat',promovat_cercetare:'promovat în cercetare'})[s]||String(s||'—').replaceAll('_',' ');
 const tag = (s,cl='') => '<span class="tag '+cl+'">'+esc(s)+'</span>';
 const note = s => '<p class="note">'+esc(s)+'</p>';
 const empty = s => '<div class="empty">'+esc(s)+'</div>';
@@ -65,6 +65,8 @@ async function get(path, ms=25000){
     if(!r.ok) throw Error('HTTP '+r.status);
     const data=await r.json();
     if(data.eroare && path!=='monitor/puls') throw Error('Raport indisponibil');
+    const v=Number(r.headers.get('X-Cache-Varsta'));
+    if(Number.isFinite(v)&&data&&typeof data==='object'&&!Array.isArray(data)) Object.defineProperty(data,'_varsta',{value:v,enumerable:false});
     return data;
   } finally {clearTimeout(id)}
 }
@@ -214,7 +216,7 @@ const featureNames={
 };
 function influences(r,batch){
   const m=r.mediana;
-  if(!m)return note('Contribuțiile la această estimare nu sunt disponibile pentru lotul păstrat.');
+  if(!m)return '<h3>Contribuții indisponibile</h3>'+note('Parametrii de la emitere nu mai sunt în memorie (lot restaurat după repornire sau sumă nevalidată). Restul fișei rămâne valabil.');
   const parts=Object.entries(m.factori);
   const max=Math.max(.01,...parts.map(([,v])=>Math.abs(v)));
   const feature=k=>k==='lider_r15_lag' && batch.permutat?'Lider permutat':featureNames[k]||k;
@@ -387,13 +389,16 @@ function build(d){
       }
       break;
     }
-    case 'fluxuri':
+    case 'fluxuri':{
       columns=['Model sau sarcină','Stare','Piețe','Obs. / min','Goluri'];
+      const P=pulse, ps=(P?.pasi||[]).filter(x=>P.ts-x[0]<=60);
+      if(P&&(P.activ||P.pasi?.length)) row({m26:true,P},'m26','Observator M26 · secundă → oră','procesor',P.activ?'activ':'oprit',
+        [label(P.activ?'activ':'oprit'),num(ps.at(-1)?.[1]),num(ps.reduce((a,x)=>a+x[2],0)),pct(1-Math.min(60,ps.length)/60)]);
       summary=[['Fluxuri active',pair(d.activ,d.randuri?.length)],['Sarcini în curs',num(d.lucrari?.in_lucru?.length)],['În coadă',num(d.lucrari?.coada)],['GPU mediu · 1 h',d.gpu_1h?.util_medie==null?'—':num(d.gpu_1h.util_medie,1)+'%']];
       info='Activitatea este stabilită pentru fiecare flux după propriul interval. Observații pe minut = rânduri valide în ultima oră împărțite la 60.';
       (d.randuri||[]).forEach((x,i)=>row(x,x.id+':'+i,x.sarcina,x.dispozitiv?.text,x.stare,
         [label(x.stare),num(x.simboluri?.procesate??x.simboluri?.urmarite),num(x.obs_min?.valoare,1),pct(x.goluri?.rata)]));
-      break;
+      break;}
     case 'voci':{
       columns=['Voce','Pondere','AUC','Stare'];
       const w=Object.entries(b.ponderi||{}), sum=w.reduce((s,[,v])=>s+v,0);
@@ -420,7 +425,7 @@ function build(d){
     case 'semnale':{
       const s=d.setari||{};
       summary=[['Capital',num(d.capital,2)+' USD'],['De azi',d.capital!=null&&d.inceput_zi!=null?signed(d.capital-d.inceput_zi,2)+' USD':'—'],['Poziții',num(d.pozitii?.length)],['Închise total',num(d.statistici?.nr)]];
-      info='Cont principal · '+state(s.mod)+' · ultima bară '+when(d.ultima_bara)+'. '+(tab==='semnale'?'Primele 30 de oportunități din ultimul ciclu. Un semnal nu confirmă o execuție.':tab==='inchise'?'Ultimele 30 de închideri. Registrul integral se află în Panou complet.':'Rezultatul deschis variază cu prețul de marcare.');
+      info='Contul principal: pozițiile și închiderile sunt execuții înregistrate în registrul contabil; semnalele sunt intenții ale modelului principal, neexecutate; alegerile M26 (Piețe) sunt virtuale, fără ordine. · '+state(s.mod)+' · ultima bară '+when(d.ultima_bara)+'. '+(tab==='semnale'?'Primele 30 de oportunități din ultimul ciclu. Un semnal nu confirmă o execuție.':tab==='inchise'?'Ultimele 30 de închideri. Registrul integral se află în Panou complet.':'Rezultatul deschis variază cu prețul de marcare.');
       columns=tab==='semnale'?['Instrument','Semnal','Consens','Net estimat','Cost']:['Instrument','Sens','Intrare',tab==='inchise'?'Ieșire':'Preț','P&L USD'];
       filterLabel='Toate sensurile';
       const data=(tab==='pozitii'?d.pozitii:tab==='inchise'?d.tranzactii:d.oportunitati)||[];
@@ -438,7 +443,8 @@ function build(d){
   }
   rows=list;
   show('summary',(summary.length?'<div class="stats">'+stats(summary)+'</div>':'')+(info?'<p class="note" style="margin-top:'+(summary.length?12:0)+'px">'+esc(info)+'</p>':'')+visual);
-  sourceLabel=stamp?'Raport '+when(stamp):'Citit la '+time(cache[records[tab]]?.ts);
+  const age=d._varsta;
+  sourceLabel=(stamp?'Raport '+when(stamp):'Citit la '+time(cache[records[tab]]?.ts))+(Number.isFinite(age)&&age>=60?' · din memorie, de acum '+num(age/60)+' min':'');
   txt('source',sourceLabel);
   const old=$('filter').value;
   const types=[...new Set(rows.map(r=>r.group))];
@@ -513,6 +519,14 @@ async function inspect(item){
         '<h3>Istoricul unității</h3>'+(x.istoric||[]).slice(-12).reverse().map(y=>event(y.ts,state(y.stare)+' · '+(y.motiv||'—'))).join('');
     }
     case 'fluxuri':{
+      if(x.m26){
+        const P=x.P;
+        return '<h2>Observator M26</h2>'+lead('Verifică toate piețele în fiecare secundă, prezice ora următoare în fiecare minut și învață din fiecare prognoză ajunsă la termen (o singură actualizare pe etichetă). Simulare, fără ordine.')+
+          note('Procesor · '+(P.sursa||'sursă necunoscută'))+fact('Ultimul pas',time(P.pasi?.at(-1)?.[0]))+fact('Ultima prognoză emisă',when(P.emis))+
+          fact('Ultima prognoză notată',when(P.notat))+fact('Ultima învățare',when(P.invatat))+fact('Exemple învățate',num(P.actualizari))+
+          fact('Versiunea modelului',P.versiune||'—')+fact('Secunde fără verificare (total)',num(P.ratate))+
+          note('Obs. / min = cotații noi în ultimele 60 s; goluri = secunde fără pas în ultimele 60 s.')+'<a class="link" href="#modele/variante">Generații M26 '+icon('arrow')+'</a>';
+      }
       const c=x.comparat, p=x.prognoza, u=x.urmatoarea;
       return '<h2>'+esc(x.sarcina)+'</h2>'+lead(x.ce_invata||x.eroare)+note(x.dispozitiv?.text||'Dispozitiv necunoscut')+
         fact('Ultimul pas',x.durata_s==null?'—':num(x.durata_s,2)+' s')+fact('Observații valide în 1 h',num(x.obs_min?.n))+
@@ -593,12 +607,12 @@ async function readReport(force=false){
   const old=cache[key];
   activeItem=null;
   ++detailToken;
-  show('source','');show('list',empty('Se citește raportul…'));show('details','');show('summary','');
+  show('source','');show('list',empty('Se citește raportul… La primul acces, calculul poate dura până la un minut.'));show('details','');show('summary','');
   $('filter').disabled=$('search').disabled=$('refresh').disabled=true;
   rows=[];items=[];
   try{
     if(!old||force||Date.now()-old.ts>60000){
-      const data=await get(key);
+      const data=await get(key,75000);
       if(token!==requestToken)return;
       cache[key]={data,ts:demo?demo['monitor/puls'].ts*1000:Date.now()};
     }

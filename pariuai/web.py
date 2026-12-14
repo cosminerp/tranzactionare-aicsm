@@ -4,7 +4,7 @@ import time
 from pathlib import Path
 
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 
 from . import config
 
@@ -37,6 +37,19 @@ def create_app(engine) -> FastAPI:
     # versiunea nouă (fără antet, păstra din cache istoric.js vechi lângă index.html nou: pe stație, 12.12 06:40, fișa fără blocul nou).
     FARA_CACHE = {"Cache-Control": "no-cache"}
 
+    def _json_fisier(path):
+        """Fișierele de stare JSON se citesc întregi în memorie (nu FileResponse): pe Windows, un fișier înlocuit atomic în timpul
+        transmiterii putea da un corp gol (15.12: /api/m25 servea 0 octeți din memoria web), care apoi era păstrat."""
+        for _ in range(3):
+            try:
+                corp = path.read_bytes()
+                if corp:
+                    return Response(content=corp, media_type="application/json", headers=FARA_CACHE)
+            except OSError:
+                pass
+            time.sleep(0.05)
+        return JSONResponse({"stare": "fișier indisponibil momentan"}, status_code=503, headers=FARA_CACHE)
+
     from .monitor import Monitor
     monitor = Monitor(engine)
 
@@ -61,7 +74,7 @@ def create_app(engine) -> FastAPI:
         path = config.DATA_DIR / "m24" / "control.json"
         if not path.is_file():
             return JSONResponse({"stare": "în așteptare"}, headers=FARA_CACHE)
-        return FileResponse(path, media_type="application/json", headers=FARA_CACHE)
+        return _json_fisier(path)
 
     @app.get("/api/m25")
     def m25():
@@ -69,7 +82,7 @@ def create_app(engine) -> FastAPI:
         path = config.DATA_DIR / "m25" / "stare_m25.json"
         if not path.is_file():
             return JSONResponse({"stare": "în așteptare"}, headers=FARA_CACHE)
-        return FileResponse(path, media_type="application/json", headers=FARA_CACHE)
+        return _json_fisier(path)
 
     @app.get("/api/m26")
     def m26():
@@ -86,7 +99,7 @@ def create_app(engine) -> FastAPI:
         path = config.DATA_DIR / "m24" / nume
         if not path.is_file():
             return JSONResponse({"stare": "în așteptare"}, headers=FARA_CACHE)
-        return FileResponse(path, media_type="application/json", headers=FARA_CACHE)
+        return _json_fisier(path)
 
     @app.get("/api/m24")
     def m24():

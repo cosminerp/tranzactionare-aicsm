@@ -169,7 +169,7 @@ def instaleaza(app, port_implicit: int | None = 8765) -> Cache:
         resp = await call_next(request)
         corp = await _corp(resp)
         durata = time.monotonic() - t0
-        if resp.status_code == 200:
+        if resp.status_code == 200 and corp:          # un corp gol nu se păstrează (ar fi servit apoi ca răspuns valid)
             C.pune(cheie, corp, resp.media_type or resp.headers.get("content-type"), durata,
                    activ=request.headers.get("x-panou") != "monitor")
         hdr = {k: v for k, v in resp.headers.items() if k.lower() not in ("content-length",)}

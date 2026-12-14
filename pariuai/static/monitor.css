@@ -171,6 +171,7 @@ footer{padding:20px 0 32px;gap:8px}
  .titlebar{padding:14px 0}#pause{margin:0 0 0 auto}#pause .icon{display:none}
  #markets th:nth-child(3),#markets td:nth-child(3),#markets th:last-child,#markets td:last-child{display:none}
  .work a{font-size:.82rem}.work svg{width:16px}.work{font-size:.87rem}
+ #list table{white-space:normal}#list td,#list th{padding:8px 4px}#list td button{max-width:150px}
 }
 @media(max-width:389px){.titlebar{flex-wrap:wrap}h1{font-size:1.17rem}.brand{font-size:.97rem}.brand svg{width:26px}.tools #clock{display:none}.work a{margin:0}}
 
