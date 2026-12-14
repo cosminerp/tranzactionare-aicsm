@@ -134,7 +134,9 @@ class Test24(unittest.TestCase):
             endpoints={r.path:r.endpoint for r in app.routes}
             self.assertEqual(json.loads(endpoints["/api/m24"]().body)["generatii"][0]["stare"],"emis")
             self.assertTrue(Path(endpoints['/static/{nume}']("m24.js").path).is_file())
-            self.assertIn('id="secM24"',Path(endpoints['/']().path).read_text(encoding="utf-8"))
+            # [monitor AI, 15.12] panoul clasic (cu secțiunea M24) a trecut la /clasic; / deschide monitorul
+            self.assertIn('id="secM24"',Path(endpoints['/clasic']().path).read_text(encoding="utf-8"))
+            self.assertIn('monitor.js',Path(endpoints['/']().path).read_text(encoding="utf-8"))
     def test_nu_se_intoarce_ceasul(self):
         self.run24(T+10*M)
         self.assertRaises(ValueError,self.run24,T-PAS)
