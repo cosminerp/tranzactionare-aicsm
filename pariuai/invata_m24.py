@@ -162,13 +162,16 @@ def invata(c,t):
 def _decont(c,p):
     # Netul cere toate alegerile cu și fără voci. Martorul cere universul integral.
     start=p["intrare_la"]
-    q=c.execute("""SELECT symbol,net_long_pb,net_short_pb FROM lab_scenarii s WHERE h=6 AND ts=?
+    q=c.execute("""SELECT symbol,net_long_pb,net_short_pb,brut_pb,fund_pb FROM lab_scenarii s WHERE h=6 AND ts=?
         AND (SELECT COUNT(*) FROM funding f WHERE f.symbol=s.symbol AND f.ts>? AND f.ts<=?
         AND f.ts % ?=0 AND f.rate IS NOT NULL)=6
         AND abs(s.fund_pb-1e4*(SELECT SUM(f.rate) FROM funding f WHERE f.symbol=s.symbol AND f.ts>?
         AND f.ts<=? AND f.ts % ?=0)) < 0.00001""",(start,start,start+PAS,H,start,start+PAS,H))
-    ys={s:{"long":l,"short":r} for s,l,r in q if l is not None and r is not None
+    q=list(q)
+    ys={s:{"long":l,"short":r} for s,l,r,_b,_f in q if l is not None and r is not None
         and math.isfinite(l) and math.isfinite(r)}
+    # [M25 §2.2] costul de execuție al fiecărui scenariu (bid/ask, taxe, alunecare), fără finanțare: net = ±brut − cost ∓ fin
+    cost={s:{"long":(b-f)-l,"short":(-b+f)-r} for s,l,r,b,f in q if s in ys and b is not None and f is not None}
     lipsa=[s for s in p["univers"] if s not in ys]
     necesare={s for a in p["brat"].values() for s in a.values()}
     if necesare.intersection(lipsa):
@@ -183,7 +186,22 @@ def _decont(c,p):
     comun=sum((ys[s]["long"]+ys[s]["short"])*NOMINAL/2e4 for s in b.values())
     if abs(net-directie-comun)>1e-7:
         raise ValueError("descompunere inconsistentă")
-    return dict(net=net,n=len(b),activ_uniform=martor,selectie=net-martor if martor is not None else None,
+    net150=(net-sum(0.5*cost[s][k]*NOMINAL/1e4 for k,s in b.items())) if all(s in cost for s in b.values()) else None
+    # [M25 §2.2] riscul ex ante: volatilitatea orară pe 24 h ÎNAINTE de decizie (numai date trecute), ales față de universul eligibil
+    def _vol(sym):
+        v=[r_[0] for r_ in c.execute("SELECT c FROM candles WHERE symbol=? AND ts>=? AND ts<? ORDER BY ts",(sym,start-26*H,start-H))]
+        if len(v)<12:
+            return None
+        rr=[math.log(v[i+1]/v[i]) for i in range(len(v)-1) if v[i]>0 and v[i+1]>0]
+        return (sum(x*x for x in rr)/len(rr))**.5 if rr else None
+    try:
+        vu=sorted(x for x in (_vol(s_) for s_ in p["univers"]) if x)
+        va=[_vol(s_) for s_ in b.values()]
+        risc=dict(ales=[x for x in va],univers_median=vu[len(vu)//2] if vu else None)
+        risc["raport"]=(max(va)/risc["univers_median"]) if (va and all(va) and risc["univers_median"]) else None
+    except Exception:  # noqa: BLE001
+        risc=dict(raport=None)
+    return dict(net=net,n=len(b),activ_uniform=martor,selectie=net-martor if martor is not None else None,net_cost150=net150,risc_ex_ante=risc,
                 directie_cu_finantare=directie,componenta_comuna=comun,
                 lipsa_martor=lipsa,
                 voce={v:dict(fara=bani(p["brat"][v]),delta=net-bani(p["brat"][v]),
@@ -255,7 +273,7 @@ def raport(dosar,acum=None):
         if not pulse:
             return dict(stare="fără puls",live=False)
         out=dict(stare="întârziat" if ms-pulse[0]>20*60_000 else "simulare",live=False,
-                 puls=pulse[0],control=json.loads(pulse[1]),generatii=[],urmator=(ms//PAS+1)*PAS,
+                 puls=pulse[0],control=json.loads(pulse[1]),generatii=[],istoric_evaluare=[],urmator=(ms//PAS+1)*PAS,
                  politica=VERS,verdict="experimental, fără promovare")
         spec="SELECT a.t,a.scris,a.stare,a.sha,a.corp,b.corp,b.sha FROM sloturi a LEFT JOIN scoruri b ON a.t=b.t ORDER BY a.t DESC"
         voci={v:dict(usd=0.,schimbari=0,termene_cu_date=0,usd_total=None) for v in VOCI}
@@ -274,6 +292,13 @@ def raport(dosar,acum=None):
                 if _sha(r)!=hr:
                     raise ValueError("amprentă decontare invalidă")
                 g.update(net=r["net"],n=r["n"],selectie=r["selectie"],stare="evaluat",voci=r["voce"])
+                # M25. Istoricul compact al evaluării este independent de pagina ultimelor 100.
+                if (ms//ZI-90)*ZI <= p["matur_la"] <= ms:
+                    out["istoric_evaluare"].append(dict(t=t,stare="evaluat",matur_la=p["matur_la"],
+                        net=r["net"],n=r["n"],selectie=r["selectie"],medii=r.get("medii_univers"),
+                        sensuri=list((g.get("intrari") or {}).keys()),net150=r.get("net_cost150"),
+                        risc_raport=(r.get("risc_ex_ante") or {}).get("raport"),lipsa_martor=len(r.get("lipsa_martor") or []),
+                        sha_slot=h,sha_scor=hr))
                 zi=datetime.fromtimestamp(p["matur_la"]/1000,timezone.utc).date().isoformat()
                 z=out["pe_zi_de_maturizare"].setdefault(zi,dict(termene=0,pozitii=0,net=0.,directie_cu_finantare=0.,componenta_comuna=0.))
                 z["termene"]+=1
@@ -300,6 +325,8 @@ def raport(dosar,acum=None):
                     voci[v]["termene_cu_date"]+=int(vals["prezenta"]>0)
             elif status=="emis" and p["matur_la"]<ms:
                 g["stare"]="decontare în așteptare"
+            if status=="ratat":
+                out.setdefault("termene_ratate",[]).append(dict(t=t,scris=stamp,motiv=p.get("motiv") or "fereastra de publicare depășită (pornire/repornire/blocaj)"))
             if len(out["generatii"])<100:
                 out["generatii"].append(g)
         for v in voci.values():

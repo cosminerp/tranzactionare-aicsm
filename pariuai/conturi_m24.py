@@ -150,7 +150,7 @@ def reconciliere_zilnica(c, dosar, acum_ms: int | None = None, zile: int = 14) -
 
 
 def _pret(c, sym, ts):
-    r = c.execute("SELECT c FROM candles WHERE symbol = ? AND ts <= ? ORDER BY ts DESC LIMIT 1", (sym, int(ts) - H)).fetchone()
+    r = c.execute("SELECT c FROM candles WHERE symbol = ? AND ts = ? ORDER BY ts DESC LIMIT 1", (sym, (int(ts)//H-1)*H)).fetchone()
     return float(r[0]) if r and r[0] else None
 
 
@@ -174,7 +174,11 @@ def componente_episoade(c, start: int, end: int, orizont_h: int = 6) -> dict:
             cache[k] = _pret(c, s, t)
         return cache[k]
 
+    complexe=[]
     for tid, sym, side, size, te, pe, tx, px, bara, nom, risc in tr:
+        if c.execute("SELECT 1 FROM executii WHERE trade_id=? AND mod='simulare' AND faza IN ('adaugare','reducere') LIMIT 1",(tid,)).fetchone():
+            complexe.append(tid)
+            continue
         s = 1 if side == "long" else -1
         ex = {f: (m, p) for f, m, p in c.execute("SELECT faza, mijloc, pret_executie FROM executii WHERE trade_id = ?", (tid,))}
         pd_ = pr(sym, bara + H) if bara is not None else None             # închiderea barei de decizie
@@ -217,11 +221,11 @@ def componente_episoade(c, start: int, end: int, orizont_h: int = 6) -> dict:
         for k in z:
             if k != "episoade":
                 z[k] = round(z[k], 6)
-    return {"episoade": len(toate), "fara_date_pret": lipsa, "zile": zile, "ordine": ORDINE, "notional_mediana": n_eq,
+    return {"episoade": len(toate), "complexe_in_conversie": complexe, "fara_date_pret": lipsa, "zile": zile, "ordine": ORDINE, "notional_mediana": n_eq,
             "nota": "Ordinea intervențiilor e înghețată în cod. Piață = mediana universului pe fereastra planificată; selecție = activul față "
                     "de piață; moment = intrarea efectivă față de închiderea barei de decizie; durată = ieșirea efectivă față de orizontul "
-                    "planificat; execuție = prețurile de execuție față de mijloc; alocarea arată partea din rezultat datorată mărimii față "
-                    "de mediana zilei (reîmpărțire, nu termen aditiv). Prețurile de referință sunt închideri orare (aproximare declarată). "
+                    "planificat; execuție = prețurile de execuție față de mijloc; episoadele redimensionate sunt analizate separat în M25. Alocarea e raportată față "
+                    "de mediana ferestrei (reîmpărțire, nu termen aditiv). Prețurile de referință sunt închideri orare (aproximare declarată). "
                     "Interacțiunile dintre componentele de preț sunt exact 0 (diferențe de preț aditive); interacțiunea reală e cea a alocării "
                     "(multiplicativă), raportată separat."}
 
@@ -233,6 +237,12 @@ def scrie(db, dosar, acum_ms: int | None = None) -> dict:
         o = {"calculat_la": acum_ms,
              "reconciliere": reconciliere_zilnica(c, dosar, acum_ms),
              "componente": componente_episoade(c, (acum_ms // ZI - 7) * ZI, acum_ms)}
+        try:
+            from . import conversie_m25
+            o["conversie"]=conversie_m25.raport(c,acum_ms-7*ZI,acum_ms)
+            o["intrari_m15"]=conversie_m25.intrari_m15(c,acum_ms-8*ZI,acum_ms)
+        except Exception as exc:
+            o["conversie"]={"eroare":str(exc)[:180]}
         try:
             from .stop_m24 import compara_reintrari
             o["reintrari"] = compara_reintrari(c, (acum_ms // ZI - 7) * ZI, acum_ms)
