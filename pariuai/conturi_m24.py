@@ -36,6 +36,9 @@ def _db(dosar):
     w = sqlite3.connect(str(Path(dosar) / "inchideri.db"), timeout=5)
     w.execute("CREATE TABLE IF NOT EXISTS inchidere (ts INTEGER PRIMARY KEY, mod TEXT, numerar REAL, capital REAL, deschis_pozitii REAL, "
               "deschis_hedge REAL, pozitii INTEGER, sold_registru REAL, preturi_lipsa INTEGER)")
+    # [M24] ora reală a fotografiei: fluxurile din registru se iau până la ea, nu până la ora rotunjită (migrare reversibilă)
+    if "ts_real" not in [r[1] for r in w.execute("PRAGMA table_info(inchidere)")]:
+        w.execute("ALTER TABLE inchidere ADD COLUMN ts_real INTEGER")
     return w
 
 
@@ -63,11 +66,13 @@ def fotografie(broker, preturi: dict, dosar, acum_ms: int | None = None) -> dict
     except Exception:  # noqa: BLE001
         sold = None
     cash = float(broker.cash)
-    rec = (t, broker.mode, cash, cash + dp + dh, dp, dh, len(broker.positions or {}), sold, lipsa)
+    rec = (t, broker.mode, cash, cash + dp + dh, dp, dh, len(broker.positions or {}), sold, lipsa, acum_ms)
     with closing(_db(dosar)) as w:
-        w.execute("INSERT OR IGNORE INTO inchidere VALUES (?,?,?,?,?,?,?,?,?)", rec)
+        w.execute("INSERT OR IGNORE INTO inchidere (ts, mod, numerar, capital, deschis_pozitii, deschis_hedge, pozitii, sold_registru, "
+                  "preturi_lipsa, ts_real) VALUES (?,?,?,?,?,?,?,?,?,?)", rec)
         w.commit()
-    return dict(zip(("ts", "mod", "numerar", "capital", "deschis_pozitii", "deschis_hedge", "pozitii", "sold_registru", "preturi_lipsa"), rec))
+    return dict(zip(("ts", "mod", "numerar", "capital", "deschis_pozitii", "deschis_hedge", "pozitii", "sold_registru", "preturi_lipsa",
+                     "ts_real"), rec))
 
 
 def reconciliere_zilnica(c, dosar, acum_ms: int | None = None, zile: int = 14) -> dict:
@@ -77,8 +82,9 @@ def reconciliere_zilnica(c, dosar, acum_ms: int | None = None, zile: int = 14) -
     if not f.exists():
         return {"stare": "fără închideri înregistrate încă", "zile": []}
     with closing(sqlite3.connect(f.resolve().as_uri() + "?mode=ro", uri=True)) as w:
-        I = w.execute("SELECT ts, numerar, capital, deschis_pozitii, deschis_hedge, pozitii, sold_registru, preturi_lipsa FROM inchidere "
-                      "WHERE mod = 'simulare' ORDER BY ts").fetchall()
+        cols = [r[1] for r in w.execute("PRAGMA table_info(inchidere)")]
+        I = w.execute("SELECT ts, numerar, capital, deschis_pozitii, deschis_hedge, pozitii, sold_registru, preturi_lipsa, "
+                      + ("COALESCE(ts_real, ts)" if "ts_real" in cols else "ts") + " FROM inchidere WHERE mod = 'simulare' ORDER BY ts").fetchall()
     zi0 = (acum_ms // ZI - zile) * ZI
     out = []
     primele = {}
@@ -98,7 +104,7 @@ def reconciliere_zilnica(c, dosar, acum_ms: int | None = None, zile: int = 14) -
             b = nxt
         fl = {}
         for tip, s in c.execute("SELECT tip, COALESCE(SUM(suma_usd), 0) FROM jurnal_contabil WHERE mod = 'simulare' AND ts > ? AND ts <= ? "
-                                "GROUP BY tip", (a[0], b[0])):
+                                "GROUP BY tip", (a[8], b[8])):
             fl[tip] = float(s)
         comp = {
             "realizat_la_executie": fl.get("pnl_realizat", 0.0),
@@ -115,7 +121,12 @@ def reconciliere_zilnica(c, dosar, acum_ms: int | None = None, zile: int = 14) -
         dcap = b[2] - a[2]
         rez = dcap - sum(comp.values())
         lips = (a[7] or 0) + (b[7] or 0)
-        d = {"zi": _zi(z), "de_la": a[0], "pana_la": b[0], "variatie_capital": round(dcap, 6),
+        # abaterea constantă registru–numerar (moștenită) nu explică o variație; schimbarea ei, da: e raportată separat
+        drn = None if (a[6] is None or b[6] is None) else (b[1] - b[6]) - (a[1] - a[6])
+        if drn is not None:
+            comp["variatie_abatere_registru_numerar"] = drn
+            rez -= drn
+        d = {"zi": _zi(z), "de_la": a[8], "pana_la": b[8], "variatie_capital": round(dcap, 6),
              **{k: round(v, 6) for k, v in comp.items()}, "reziduu": round(rez, 6),
              "pozitii_la_inceput": a[5], "pozitii_la_sfarsit": b[5], "partiala": partial,
              "fara_pozitii": a[5] == 0 and b[5] == 0 and not fl, "alte_tipuri": necunoscute or None,

@@ -166,6 +166,20 @@ class TestConturi(unittest.TestCase):
         self.assertAlmostEqual(r["zile"][1]["reziduu"], 1.0)
         self.assertTrue(r["zile"][-1]["partiala"] or len(r["zile"]) == 2)
 
+    def test_abatere_constanta_si_ora_reala(self):
+        d = tempfile.mkdtemp()
+        con = baza(":memory:")
+        z = T0
+        # numerarul e cu 1,05 sub registru tot timpul (abatere moștenită); fotografia se face la :00:40, nu la :00
+        conturi_m24.fotografie(FakeBroker(1000.0, sold=1001.05), {}, d, z + 40_000)
+        con.execute("INSERT INTO jurnal_contabil (ts, mod, tip, suma_usd) VALUES (?,?,?,?)", (z + 20_000, "simulare", "comision_intrare", -0.3))
+        con.execute("INSERT INTO jurnal_contabil (ts, mod, tip, suma_usd) VALUES (?,?,?,?)", (z + 24 * H + 20_000, "simulare", "comision_intrare", -0.2))
+        conturi_m24.fotografie(FakeBroker(999.8, sold=1000.85), {}, d, z + 24 * H + 40_000)
+        r = conturi_m24.reconciliere_zilnica(con, d, z + 25 * H)["zile"][0]
+        self.assertEqual(r["verdict"], "reconciliat", r)
+        self.assertAlmostEqual(r["comisioane"], -0.2)
+        self.assertAlmostEqual(r["registru_vs_numerar_sfarsit"], -1.05)
+
     def test_componente_identitate(self):
         con = baza(":memory:")
         bara = T0
