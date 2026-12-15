@@ -692,6 +692,13 @@ class Generatii:
             gen = [dict(slot=s, **{k: v for k, v in json.loads(c).items() if k in ("verdicte", "nasteri", "promovari", "antrenare", "variante_incercate",
                                                                                    "active", "evaluator_sha", "notate", "holm")})
                    for s, c in w.execute("SELECT slot, corp FROM generatie ORDER BY slot DESC LIMIT 8")]
-        return dict(candidati=cand[:40], generatii=gen, variante_incercate=len(cand) - 1,
+            # [audit §2] istoricul posibil afectat, marcat explicit (nu înlocuit în tăcere): scoruri fără mască (perechile vechi pe
+            # zile calendaristice) și versiuni fără ora publicării (notate după termen, nu după publicare)
+            pre = dict(scoruri_fara_masca=w.execute("SELECT COUNT(*) FROM scor WHERE masca IS NULL").fetchone()[0],
+                       versiuni_fara_publicare=w.execute("SELECT COUNT(*) FROM versiune WHERE publicat_la IS NULL").fetchone()[0],
+                       nota="Notate înainte de corecțiile din 15.12: rămân în registru, marcate „retrospectiv/pre-audit”; nu intră în "
+                            "perechile pe minute comune decât cu n egal; versiunile fără ora publicării sunt notate după `creat` "
+                            "(ora reală a scrierii), nu după termen. Nu se recalculează: lipsește masca exactă a exemplelor.")
+        return dict(candidati=cand[:40], generatii=gen, variante_incercate=len(cand) - 1, istoric_pre_audit=pre,
                     nota="Brier pe 3 clase pe exemplu (mai mic = mai bun); netul estimat pe cohorta 00 la mijloc (nu executabil) — "
                          "numai pentru comparația între candidați. Promovarea: numai la termenul fix săptămânal, Holm.")
