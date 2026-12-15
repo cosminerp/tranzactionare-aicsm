@@ -294,8 +294,8 @@ class Generatii:
         """[audit §5] Lotul brut al unei ferestre, citit O SINGURĂ DATĂ pe termen și reutilizat de toate configurațiile cu aceeași
         fereastră (cheia: dosarul sursă, fereastra, termenul = limita informațiilor, pasul). Imuabil; eliberat după termen."""
         cache = getattr(self, "_cache_lot", None)
-        if cache is None or cache[0] != slot:
-            cache = self._cache_lot = (slot, {})
+        if cache is None or cache[0] != slot:           # cache-ul există numai în timpul unui termen (_antreneaza_toate)
+            return _citeste(self.obs.dosar if self.obs else self.dosar, slot - zile * 86400, slot - H, pas=PAS_ESANTION, limita=slot)
         k = (str(self.obs.dosar if self.obs else self.dosar), int(zile), int(slot), PAS_ESANTION)
         if k not in cache[1]:
             cache[1][k] = _citeste(self.obs.dosar if self.obs else self.dosar, slot - zile * 86400, slot - H, pas=PAS_ESANTION, limita=slot)
@@ -334,6 +334,13 @@ class Generatii:
     def _antreneaza_toate(self, w, lista, slot):
         """Lotul comun încărcat ÎNAINTE de paralelizare (o singură citire SQLite pe fereastră), apoi calculul în paralel;
         scrierile — secvențial, în ordinea id-urilor (rezultat identic cu rularea serială)."""
+        self._cache_lot = (slot, {})
+        try:
+            return self._antreneaza_toate_(w, lista, slot)
+        finally:
+            self._cache_lot = None                       # lotul e eliberat după termen
+
+    def _antreneaza_toate_(self, w, lista, slot):
         for _, cfg in lista:
             self._lot(2 if cfg.get("memorie") == "scurta" else int(cfg.get("fereastra_zile", 7)), slot)
         if self.lucratori > 1 and len(lista) > 1:

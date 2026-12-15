@@ -73,7 +73,7 @@ def inainte():
 
 def dupa(n):
     g = G.Generatii(d, o, lucratori=n)
-    g._cache_lot = None
+    g._cache_lot = (slot, {})                        # ca în _antreneaza_toate: lotul comun pe durata termenului
     for _, cfg in lista:
         g._lot(int(cfg.get("fereastra_zile", 7)), slot)
     if n > 1:
