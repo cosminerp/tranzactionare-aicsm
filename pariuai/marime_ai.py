@@ -1,21 +1,22 @@
-"""[AI] Mărimea pozițiilor decisă de AI (Cosmin, 15.12.2026: „tot pe bază de AI vom mări pozițiile … învață, aplică,
-multiplică, execută”).
+"""[AI][M15] Factorul mărimii portofoliului simulat M15 (Cosmin, 15.12.2026: „tot pe bază de AI vom mări pozițiile”).
 
-Ce face: un singur factor k (1 … K_MAX) care înmulțește bugetul de risc simultan al portofoliului simulat (M15,
-`m15_buget_pct`, 1,2% din capital la k = 1). AI-ul îl mărește singur numai după ce rezultatele închise ale contului
-dovedesc un câștig net după costuri, și îl coboară singur când dovada dispare sau contul scade.
+Regulă DETERMINISTĂ, separată de învățarea M26 (nu e o măsură a învățării). Un factor k (1 … K_MAX) înmulțește bugetul de
+risc simultan al portofoliului simulat M15 (`m15_buget_pct`). Plafoanele lui Cosmin (risc pe tranzacție, levier global,
+stopuri) rămân aplicate de coordonator; în orice alt mod decât simularea locală, k = 1.
 
-Ce NU face: nu schimbă limitele lui Cosmin. Riscul pe tranzacție (risc_pe_tranzactie_pct), levierul global, stopul zilnic
-și cel total rămân plafoane aplicate în continuare de coordonator (`limita_ordin`, `notional_disponibil`, `loc_zi`,
-`loc_total`). Funcționează doar în simularea locală (profilul M15); nu atinge modul real.
-
-Regula (fixă, scrisă înaintea rezultatelor, fără reglaj retrospectiv):
-- R = pnl / riscul inițial (mărime × distanța până la stop), pe tranzacțiile închise din ultimele ZILE zile;
-- dovadă = cel puțin N_MIN tranzacții și limita inferioară a intervalului de 95% (medie − 2 × eroarea standard) > 0;
-- cu dovadă: k crește cu PAS_CRESTERE pe zi UTC (cel mult o dată pe zi), până la K_MAX;
-- media ≤ 0: k revine la 1; între: k rămâne pe loc (se așteaptă date);
-- scăderea contului față de vârf ≥ SCADERE_RESET din capital: k = 1 imediat (frâna, verificată la fiecare apel).
-Decizia, cifrele și motivul se scriu în `date/marime_ai.json` (și sunt arătate în panou prin /api/marime_ai)."""
+Versiunea 2 (audit 15.12):
+- **dovadă nouă pentru fiecare creștere**: o creștere cere un BLOC de cel puțin N_MIN tranzacții eligibile ÎNCHISE DUPĂ
+  creșterea precedentă (id > ultimul id folosit și exit_ts > momentul creșterii), cu limita inferioară a intervalului de 95%
+  > 0 pe blocul nou. Aceleași tranzacții nu pot justifica două creșteri; schimbarea zilei, ieșirea pierderilor din fereastră,
+  restartul sau dublurile nu creează dovadă;
+- **eligibilitate**: numai pozițiile deschise de coordonatorul M15 (`m15_intentii.trade_id`), cu riscul INIȚIAL imuabil
+  (`m15_intentii.risc_usd`) și cantitatea neschimbată (fără suplimentări / închideri parțiale); `exit_ts ≤ acum`; un id o
+  singură dată; restul sunt numărate ca neeligibile, cu motiv;
+- **coborâre**: media pe fereastra de ZILE ≤ 0 (cu ≥ N_MIN) sau media blocului nou ≤ 0 → k = 1;
+- **vârful** capitalului se actualizează și se persistă la FIECARE apel (nu doar la recalculare); scădere ≥ SCADERE_RESET
+  → k = 1 imediat; după frână, vârful pornește din nou de la capitalul curent;
+- starea (k, motiv, ultimul id, momentul creșterii, eșantioane, vechime) în `date/marime_ai.json`; aplicată = `engine._marime_ai`.
+"""
 from __future__ import annotations
 
 import json
@@ -30,7 +31,7 @@ K_MAX = 8.0
 PAS_CRESTERE = 1.5
 SCADERE_RESET = 0.05
 FISIER = "marime_ai.json"
-VERSIUNE = "marime-ai-1"
+VERSIUNE = "marime-ai-2"
 
 
 def statistica(R: list[float]) -> dict:
@@ -44,27 +45,33 @@ def statistica(R: list[float]) -> dict:
     return {"n": n, "medie": m, "se": se, "limita_inf": (m - 2 * se) if se is not None else None}
 
 
-def decide(st: dict, k_prec: float, zi_prec: str | None, zi: str, scadere: float) -> tuple[float, str, str | None]:
-    """Funcție pură: (k nou, motiv, ziua ultimei creșteri)."""
+def decide(fereastra: dict, nou: dict, k_prec: float, scadere: float) -> tuple[float, str, bool]:
+    """Funcție pură: (k nou, motiv, a_crescut). `fereastra` = statistica pe ZILE zile; `nou` = statistica blocului închis
+    după ultima creștere (dovada nouă)."""
     k_prec = min(K_MAX, max(1.0, float(k_prec or 1.0)))
     if scadere >= SCADERE_RESET:
-        return 1.0, f"frână: contul e cu {scadere * 100:.1f}% sub vârf (≥ {SCADERE_RESET * 100:.0f}%) → mărimea de bază", zi_prec
-    n, m, lo = st.get("n", 0), st.get("medie"), st.get("limita_inf")
+        return 1.0, f"frână: contul e cu {scadere * 100:.1f}% sub vârf (≥ {SCADERE_RESET * 100:.0f}%) → mărimea de bază", False
+    fm = fereastra.get("medie")
+    if fereastra.get("n", 0) >= N_MIN and fm is not None and fm <= 0:
+        return 1.0, f"fără câștig: media {fm:+.3f} R pe {fereastra['n']} tranzacții în {ZILE} zile → mărimea de bază", False
+    n, m, lo = nou.get("n", 0), nou.get("medie"), nou.get("limita_inf")
+    if n >= N_MIN and m is not None and m <= 0:
+        return 1.0, f"blocul nou e pe pierdere: media {m:+.3f} R pe {n} tranzacții → mărimea de bază", False
     if n < N_MIN or m is None:
-        return k_prec, f"se adună date: {n} din {N_MIN} tranzacții închise în {ZILE} zile", zi_prec
-    if m <= 0:
-        return 1.0, f"fără câștig dovedit: media {m:+.3f} R pe {n} tranzacții → mărimea de bază", zi_prec
-    if lo is not None and lo > 0:
-        if zi_prec == zi:
-            return k_prec, f"câștig dovedit (limita inferioară {lo:+.3f} R); s-a mărit deja azi", zi_prec
+        return k_prec, f"se adună dovezi noi: {n} din {N_MIN} tranzacții eligibile închise după ultima creștere", False
+    if lo is not None and lo > 0 and k_prec < K_MAX:
         k = min(K_MAX, k_prec * PAS_CRESTERE)
-        return k, f"câștig dovedit pe {n} tranzacții (medie {m:+.3f} R, limita inferioară {lo:+.3f} R) → ×{k:.2f}", zi
-    return k_prec, f"media {m:+.3f} R e pozitivă, dar încă nesigură (limita inferioară {lo:+.3f} R) → rămâne ×{k_prec:.2f}", zi_prec
+        return k, (f"dovadă nouă: {n} tranzacții închise după ultima creștere, medie {m:+.3f} R, limita inferioară "
+                   f"{lo:+.3f} R → ×{k:.2f}"), True
+    if lo is not None and lo > 0:
+        return k_prec, f"dovadă nouă, dar factorul e deja la plafonul ×{K_MAX:g}", False
+    return k_prec, f"blocul nou: medie {m:+.3f} R, încă nesigură (limita inferioară {lo:+.3f} R) → rămâne ×{k_prec:.2f}", False
 
 
 def _citeste(f: Path) -> dict:
     try:
-        return json.loads(f.read_text(encoding="utf-8"))
+        d = json.loads(f.read_text(encoding="utf-8"))
+        return d if isinstance(d, dict) else {}
     except Exception:
         return {}
 
@@ -75,49 +82,109 @@ def _scrie(f: Path, d: dict):
     os.replace(tmp, f)
 
 
-def R_inchise(store, acum_ms: int, mod: str = "simulare") -> list[float]:
+def exemple(store, acum_ms: int, mod: str = "simulare") -> tuple[list[tuple], dict]:
+    """[(id, exit_ts, R)] eligibile, ordonate după id, și numărul celor neeligibile pe motiv. Fără viitor (exit_ts ≤ acum)."""
     de_la = int(acum_ms) - ZILE * 86_400_000
-    rows = store.query("SELECT size, entry, stop, pnl FROM trades WHERE mode = ? AND exit_ts IS NOT NULL AND exit_ts >= ? "
-                       "AND pnl IS NOT NULL", (mod, de_la))
-    out = []
-    for size, entry, stop, pnl in rows:
-        try:
-            risc = abs(float(size)) * abs(float(entry) - float(stop))
-        except Exception:
+    nel = {}
+    try:
+        rows = store.query(
+            "SELECT t.id, t.exit_ts, t.size, t.pnl, i.risc_usd, i.cantitate FROM trades t "
+            "LEFT JOIN m15_intentii i ON i.trade_id = t.id AND i.stare = 'executat' "
+            "WHERE t.mode = ? AND t.exit_ts IS NOT NULL AND t.exit_ts >= ? AND t.exit_ts <= ? AND t.pnl IS NOT NULL "
+            "ORDER BY t.id", (mod, de_la, int(acum_ms)))
+    except Exception:
+        return [], {"registrul M15 indisponibil": 1}
+    out, vazute = [], set()
+    for tid, ex, size, pnl, risc, cant in rows:
+        if tid in vazute:
+            nel["dublură"] = nel.get("dublură", 0) + 1
             continue
-        if risc > 0:
-            out.append(float(pnl) / risc)
-    return out
+        vazute.add(tid)
+        if risc is None:
+            nel["nu e o poziție M15"] = nel.get("nu e o poziție M15", 0) + 1
+            continue
+        try:
+            risc, size, cant, pnl = float(risc), abs(float(size)), abs(float(cant)), float(pnl)
+        except Exception:
+            nel["date invalide"] = nel.get("date invalide", 0) + 1
+            continue
+        if not (risc > 0 and math.isfinite(pnl)):
+            nel["risc inițial necunoscut"] = nel.get("risc inițial necunoscut", 0) + 1
+            continue
+        if cant <= 0 or abs(size - cant) > 1e-9 * max(1.0, cant):
+            nel["cantitate schimbată (suplimentare sau închidere parțială)"] = nel.get(
+                "cantitate schimbată (suplimentare sau închidere parțială)", 0) + 1
+            continue
+        out.append((int(tid), int(ex), pnl / risc))
+    return out, nel
+
+
+def _stare_initiala() -> dict:
+    # ultim_id None = încă nicio linie de start: la primul calcul, dovada începe de la tranzacțiile închise DUPĂ acel moment
+    # (prospectiv; un fișier lipsă, corupt sau vechi nu transformă istoricul în dovadă nouă)
+    return {"versiune": VERSIUNE, "k": 1.0, "ultim_id": None, "crestere_ts": None, "varf": None}
 
 
 def factor(engine, data_dir: Path, interval_s: float = 300.0) -> float:
-    """k curent, recalculat cel mult o dată la `interval_s` (frâna de scădere: la fiecare apel). Orice eroare → 1."""
+    """k aplicat acum. Vârful și frâna: la fiecare apel; statistica: cel mult o dată la `interval_s`. Orice eroare → 1."""
     try:
         s = engine.s or {}
         if s.get("mod") != "simulare" or not s.get("marime_ai", True):
             return 1.0
         f = Path(data_dir) / FISIER
-        d = getattr(engine, "_marime_ai", None) or _citeste(f)
+        d = getattr(engine, "_marime_ai", None)
+        if not d:
+            d = _citeste(f)
+            if d.get("versiune") != VERSIUNE:      # stare veche (v1), coruptă sau absentă: pornire de la bază
+                d = {**_stare_initiala(), "motiv": "stare nouă (versiunea anterioară sau fișier lipsă/corupt)"}
         eq = float(engine.broker.equity(engine.prices))
+        acum = time.time()
         varf = max(float(d.get("varf") or 0.0), eq)
         scadere = (varf - eq) / varf if varf > 0 else 0.0
-        acum = time.time()
-        if scadere >= SCADERE_RESET and float(d.get("k") or 1.0) > 1.0:
-            d.update({"k": 1.0, "motiv": f"frână: contul e cu {scadere * 100:.1f}% sub vârf → mărimea de bază",
-                      "ts": int(acum * 1000), "varf": eq})
-            engine._marime_ai = d
-            _scrie(f, d)
-            return 1.0
-        if acum - float(d.get("calculat", 0)) >= interval_s:
-            st = statistica(R_inchise(engine.store, int(acum * 1000)))
-            zi = time.strftime("%Y-%m-%d", time.gmtime(acum))
-            k, motiv, zi_c = decide(st, d.get("k", 1.0), d.get("zi_crestere"), zi, scadere)
-            # vârful se resetează după o frână, ca frâna să nu rămână pusă pentru totdeauna
-            d = {"versiune": VERSIUNE, "k": round(k, 4), "motiv": motiv, "zi_crestere": zi_c, "statistica": st,
-                 "varf": varf, "capital": eq, "scadere": round(scadere, 4), "calculat": acum, "ts": int(acum * 1000),
-                 "k_max": K_MAX, "n_min": N_MIN, "zile": ZILE}
-            engine._marime_ai = d
+        schimbat = varf != d.get("varf")
+        d["varf"], d["capital"], d["scadere"] = varf, eq, round(scadere, 6)
+        if scadere >= SCADERE_RESET:
+            if float(d.get("k") or 1.0) > 1.0 or schimbat:
+                d.update({"k": 1.0, "motiv": f"frână: contul e cu {scadere * 100:.1f}% sub vârf → mărimea de bază",
+                          "frana_ts": int(acum * 1000), "varf": eq, "ultim_id": d.get("ultim_id_vazut", d.get("ultim_id") or 0),
+                          "crestere_ts": int(acum * 1000)})
+                schimbat = True
+        elif acum - float(d.get("calculat", 0)) >= interval_s:
+            ex, nel = exemple(engine.store, int(acum * 1000))
+            fer = statistica([r for _, _, r in ex])
+            if d.get("ultim_id") is None:
+                d["ultim_id"] = max([x[0] for x in ex], default=0)
+                d["crestere_ts"] = int(acum * 1000)
+                d["start_ts"] = int(acum * 1000)
+            ultim, cts = int(d.get("ultim_id") or 0), int(d.get("crestere_ts") or 0)
+            nou = [x for x in ex if x[0] > ultim and x[1] > cts]
+            st_nou = statistica([r for _, _, r in nou])
+            k, motiv, crescut = decide(fer, st_nou, d.get("k", 1.0), scadere)
+            d.update({"versiune": VERSIUNE, "k": round(k, 4), "motiv": motiv, "fereastra": fer, "bloc_nou": st_nou,
+                      "neeligibile": nel, "calculat": acum, "ts": int(acum * 1000), "k_max": K_MAX, "n_min": N_MIN,
+                      "zile": ZILE, "ultim_id_vazut": max([x[0] for x in ex], default=ultim)})
+            if crescut:
+                d["ultim_id"] = max(x[0] for x in nou)
+                d["crestere_ts"] = int(acum * 1000)
+            elif k == 1.0:
+                # la revenirea la bază, dovada pentru o nouă creștere începe după ultimele tranzacții deja văzute
+                d["ultim_id"] = d["ultim_id_vazut"]
+                d["crestere_ts"] = max(cts, max([x[1] for x in ex], default=cts))
+            schimbat = True
+        engine._marime_ai = d
+        if schimbat:
             _scrie(f, d)
         return min(K_MAX, max(1.0, float(d.get("k") or 1.0)))
     except Exception:
         return 1.0
+
+
+def stare_api(engine, data_dir: Path) -> dict:
+    """Pentru /api/marime_ai: factorul APLICAT acum (din motor), proveniența și vechimea; numai în simulare."""
+    s = getattr(engine, "s", None) or {}
+    d = dict(getattr(engine, "_marime_ai", None) or _citeste(Path(data_dir) / FISIER) or {})
+    aplicat = 1.0 if s.get("mod") != "simulare" or not s.get("marime_ai", True) else min(K_MAX, max(1.0, float(d.get("k") or 1.0)))
+    ts = d.get("ts")
+    return {**d, "k_aplicat": aplicat, "mod": s.get("mod"), "sursa": "motor" if getattr(engine, "_marime_ai", None) else "fișier",
+            "varsta_s": round(time.time() - ts / 1000, 1) if ts else None,
+            "regula": "M15 deterministă (nu e o măsură a învățării M26)"}

@@ -79,10 +79,8 @@ def create_app(engine) -> FastAPI:
     @app.get("/api/marime_ai")
     def marime_ai_api():
         """[AI] mărimea pozițiilor decisă de AI: factorul curent, motivul și cifrele pe care s-a bazat."""
-        path = config.DATA_DIR / "marime_ai.json"
-        if not path.is_file():
-            return JSONResponse({"k": 1.0, "motiv": "încă necalculat"}, headers=FARA_CACHE)
-        return _json_fisier(path)
+        from . import marime_ai
+        return JSONResponse(marime_ai.stare_api(engine, config.DATA_DIR), headers=FARA_CACHE)
 
     @app.get("/api/m25")
     def m25():

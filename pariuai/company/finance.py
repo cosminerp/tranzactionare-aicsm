@@ -61,8 +61,29 @@ CREATE TRIGGER IF NOT EXISTS comp_registru_cand_fara_stergere BEFORE DELETE ON c
 
 
 def asigura(con) -> None:
+    """Migrarea schemei: DOAR pe căile de scriere (inregistreaza*). Căile de citire nu emit DDL (audit 15.12: CREATE TRIGGER
+    IF NOT EXISTS pe o conexiune mode=ro a eșuat cu SQLite 3.55)."""
     con.executescript(SCHEMA)
     con.executescript(SCHEMA_CANDIDATI)
+
+
+_COLOANE: dict = {}
+
+
+def _gol(tabel: str, motiv: str) -> pd.DataFrame:
+    """Registru gol cu coloanele schemei, fără nicio scriere în baza citită (schema e construită într-o bază în memorie)."""
+    if tabel not in _COLOANE:
+        import sqlite3
+        m = sqlite3.connect(":memory:")
+        try:
+            m.executescript(SCHEMA)
+            m.executescript(SCHEMA_CANDIDATI)
+            _COLOANE[tabel] = [r[1] for r in m.execute(f"PRAGMA table_info({tabel})")]
+        finally:
+            m.close()
+    df = pd.DataFrame(columns=_COLOANE[tabel])
+    df.attrs["indisponibil"] = motiv
+    return df
 
 
 def transa() -> float:
@@ -120,9 +141,12 @@ def inregistreaza(con, acum_ms: int | None = None) -> dict:
 
 
 def registru(con, pana_la_ms: int | None = None, model: str = MODEL) -> pd.DataFrame:
-    """Registrul unui cont: `companie-v1` din comp_registru, o politică candidată din comp_registru_candidati."""
-    asigura(con)
-    q = "SELECT * FROM %s WHERE model = ?" % ("comp_registru" if model == MODEL else "comp_registru_candidati")
+    """Registrul unui cont: `companie-v1` din comp_registru, o politică candidată din comp_registru_candidati.
+    Numai citire: tabel lipsă → registru gol cu `attrs["indisponibil"]` (motivul), fără DDL."""
+    tabel = "comp_registru" if model == MODEL else "comp_registru_candidati"
+    if not _tabel(con, tabel):
+        return _gol(tabel, f"date indisponibile: tabelul {tabel} nu există încă")
+    q = "SELECT * FROM %s WHERE model = ?" % tabel
     p = [model]
     if pana_la_ms is not None:
         q += " AND ts_realizare <= ?"
@@ -214,9 +238,10 @@ def verifica_candidat(con, model: str) -> dict:
 
 
 def verifica(con) -> dict:
-    """Identitățile CFO. Fiecare: valoarea, toleranța, ok."""
-    asigura(con)
+    """Identitățile CFO. Fiecare: valoarea, toleranța, ok. Numai citire (fără DDL); schema lipsă → „date indisponibile”."""
     r = registru(con)
+    if r.attrs.get("indisponibil"):
+        return {"indisponibil": r.attrs["indisponibil"], "ok": None}
     out = {}
     tot = float(r["suma_usd"].sum()) if len(r) else 0.0
     pe_birou = r.groupby("desk")["suma_usd"].sum() if len(r) else pd.Series(dtype=float)
