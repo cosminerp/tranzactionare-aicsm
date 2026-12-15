@@ -199,7 +199,7 @@ class Coordonator:
         rezervat = self._rezervat()
         loc_zi = eq - gate.day_start * (1 - float(s["stop_zilnic_pct"]) / 100.0) - risc_tot - rezervat
         loc_total = eq - gate.peak * (1 - float(s["stop_total_pct"]) / 100.0) - risc_tot - rezervat
-        pct = float(s.get("m15_buget_pct", BUGET_PCT))
+        pct = float(s.get("m15_buget_pct", BUGET_PCT)) * self._k_ai()   # [AI] mărimea decisă de AI (marime_ai.py)
         port = eq * pct / 100.0 - risc_port - rezervat
         ramas = max(0.0, min(port, loc_zi, loc_total))
         if gate.preventive_scale() < 1:
@@ -209,12 +209,21 @@ class Coordonator:
                 "loc_zi": loc_zi, "loc_total": loc_total, "notional_disponibil": max(0.0, eq * int(s["levier_global"]) - notional_folosit),
                 "scara_preventiva": gate.preventive_scale()}
 
+    def _k_ai(self) -> float:
+        """[AI] Factorul mărimii decis de AI (1 … 8): crește doar după câștig dovedit pe tranzacțiile închise; plafoanele lui
+        Cosmin (risc pe tranzacție, levier, stopuri) rămân aplicate mai jos. Orice eroare → 1 (mărimea de bază)."""
+        try:
+            from . import config, marime_ai
+            return marime_ai.factor(self.e, config.DATA_DIR)
+        except Exception:  # noqa: BLE001
+            return 1.0
+
     def max_adaugare_risc(self, p: dict, px: float, sp: float) -> float:
         """[M17 §2B] Cantitatea maximă a unei suplimentări din bugetul GLOBAL al portofoliului (inclusiv intențiile rezervate) și
         din plafonul pe poziție (PLAFON_PONDERE × riscul de bază), la riscul pe unitate = distanța până la stop + costul dus-întors."""
         s = self.e.s
         eq = float(self.e.broker.equity(self.e.prices))
-        pct = float(s.get("m15_buget_pct", BUGET_PCT))
+        pct = float(s.get("m15_buget_pct", BUGET_PCT)) * self._k_ai()   # [AI] mărimea decisă de AI (marime_ai.py)
         b = self.e.broker
         risc_port = float(sum(float(x.get("risk_usd") or 0) for x in b.positions.values()))
         ramas = eq * pct / 100.0 - risc_port - self._rezervat()

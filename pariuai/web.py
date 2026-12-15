@@ -76,6 +76,14 @@ def create_app(engine) -> FastAPI:
             return JSONResponse({"stare": "în așteptare"}, headers=FARA_CACHE)
         return _json_fisier(path)
 
+    @app.get("/api/marime_ai")
+    def marime_ai_api():
+        """[AI] mărimea pozițiilor decisă de AI: factorul curent, motivul și cifrele pe care s-a bazat."""
+        path = config.DATA_DIR / "marime_ai.json"
+        if not path.is_file():
+            return JSONResponse({"k": 1.0, "motiv": "încă necalculat"}, headers=FARA_CACHE)
+        return _json_fisier(path)
+
     @app.get("/api/m25")
     def m25():
         """[M25] politica de continuare după 6 h (brațe, generații, ultimele decizii)."""
