@@ -214,3 +214,18 @@ Toată partea M26 e împărțită în 10 capitole: cotații, observator, model, 
 `tests/test_legaturi.py` rulează un ciclu scurt real și verifică faptic fiecare legătură. Verifică și în ambele sensuri dacă panoul citește exact cheile declarate. Supraveghetorul îl rulează înaintea oricărei instalări, așa că o legătură ruptă nu ajunge la stație.
 
 Instalarea din 14.12, 20:42 UTC a fost respinsă corect de supraveghetor. Cauza: un test citea „primul” fișier zilnic, iar ordinea fișierelor diferă între Linux și Windows. Testul citește acum toate partițiile, și a fost verificat pe stație într-o copie separată.
+
+## 8. Pe stație, cu date reale (15.12, 00:20 UTC)
+
+Versiunea `b30257b` a fost instalată la 22:06 UTC și declarată „merge bine” la 22:16 UTC. Observatorul verifică 195 de piețe la fiecare secundă prin WebSocket, cu p99 de aproximativ 117 ms. Starea de la 00:20 UTC:
+- **Prognoze și învățare:** au fost notate prognozele emise până la 23:20 UTC (cele mature). Au rezultat 1.940 de actualizări online, ultima la 00:20 UTC.
+- **Alerte:** 280 de alerte la nivel de secundă.
+- **Generația de la 00:00 UTC:** a rulat și a născut 2 copii. Nu s-a antrenat nimic, pentru că nicio etichetă nu se încheiase înainte de 23:00 UTC; așa funcționează corect purjarea. Prima antrenare reală va fi la 06:00 UTC.
+- **Metode:** 14 sunt active în umbră.
+- **Contribuția vocilor (M49):** calculată.
+- **Verificări active:**
+  - abaterea registru–broker (−1,05 USD, cunoscută);
+  - întreruperile de la repornirile supraveghetorului;
+  - blocaje SQLite.
+
+Verdictul economic: nedovedit. Detaliile sunt în `MANDAT_26_manifest.json`.

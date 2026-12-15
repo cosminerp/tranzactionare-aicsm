@@ -1,0 +1,31 @@
+{
+  "mandat": 26,
+  "sha_testat": "b30257b",
+  "cod_supraveghetor_instalat": "50bda7880059",
+  "instalari": [
+    {"utc": "2026-12-14T20:42:00Z", "rezultat": "respins (test_m26_ciclu: ordinea fișierelor zilnice pe Windows); revenire automată"},
+    {"utc": "2026-12-14T22:06:00Z", "rezultat": "instalat; „merge bine” la 22:16 UTC"}
+  ],
+  "proces_pornit": "observatorul M26 rulează la secundă pe 195 de piețe (WebSocket), p99 ≈ 117 ms",
+  "ciclu_observat_cu_date_reale": {
+    "la_utc": "2026-12-15T00:20:00Z",
+    "etichete_notate_pana_la": "2026-12-14T23:20:00Z",
+    "actualizari_online": 1940,
+    "ultima_invatare_utc": "2026-12-15T00:20:00Z",
+    "alerte_la_secunda": 280,
+    "generatie_00_utc": "rulată: 2 copii noi (fereastră, trăsături), antrenare „date insuficiente” — nicio etichetă încheiată înainte de 23:00 UTC (purjarea corectă); prima antrenare reală la 06:00 UTC",
+    "variante_incercate": 6,
+    "metode": {"activ în umbră": 14, "testat": 5, "lipsă date": 5, "propus": 48},
+    "voci_m49": "calculat (știri +11.317 USD, trend +4.475 USD, relații +4.451 USD; contribuții dependente, nu se adună)",
+    "verificari_active": ["registru_broker (abaterea −1,05 USD cunoscută)", "intreruperi (reporniri ale supraveghetorului)", "blocaje_sqlite"],
+    "executie_virtuala": "încă nicio oră din cohorta 00 maturizată la raportul orar"
+  },
+  "cerinte": [
+    {"id": "1", "fisiere": ["pariuai/wsfeed.py", "pariuai/cotatii_m26.py", "pariuai/engine.py", "pariuai/exchange.py", "pariuai/continuare_m25.py", "pariuai/stiri_m26.py", "pariuai/verificare_m26.py"], "teste": ["test_m26_cotatii", "test_m26_continuare", "test_m26_stiri", "test_m26_generatii"], "stare": "instalat și observat"},
+    {"id": "2", "fisiere": ["pariuai/observator_m26.py", "pariuai/model_m26.py", "pariuai/companie_m26.py"], "teste": ["test_m26_ciclu", "test_m26_sarcina"], "stare": "instalat și observat (prognoze, etichete, învățare online)"},
+    {"id": "3-4", "fisiere": ["pariuai/generatii_m26.py", "pariuai/metode_m26.py", "pariuai/voci_m49.py", "pariuai/raport_m26.py"], "teste": ["test_m26_generatii", "test_m26_ciclu"], "stare": "instalat; prima generație rulată, prima antrenare la 06:00 UTC"},
+    {"id": "5", "fisiere": ["pariuai/raport_m26.py"], "teste": ["test_m26_ciclu"], "stare": "instalat; verdict economic nedovedit (cere 90 de zile și 620 de poziții)"},
+    {"id": "6-7", "fisiere": ["pariuai/static/m26.js", "pariuai/static/index.html", "pariuai/legaturi.py", "MANDAT_26.md"], "teste": ["test_legaturi", "test_sintaxa_pagina"], "stare": "instalat"}
+  ],
+  "validat_economic": "nedovedit"
+}
