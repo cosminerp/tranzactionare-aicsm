@@ -325,3 +325,30 @@ h2.sectiune{font-size:1rem;color:var(--muted);font-weight:600;margin:calc(var(--
   aside .classic{display:none}
 }
 @media (max-width:900px){.hero{display:flex;flex-direction:column}.hero .erou-sus{display:contents}.hero .gdir,.hero>small{order:2}.hero .erou-kpi{order:3;margin-top:12px}}
+
+/* Monitor lat (1920×1080): numărul și cifrele în stânga, graficul în dreapta — totul într-o singură privire */
+@media (min-width:1500px){
+  .hero{display:grid;grid-template-columns:minmax(380px,460px) minmax(0,1fr);column-gap:28px;align-items:start}
+  .hero .erou-sus{grid-column:1;grid-row:1/3;grid-template-columns:1fr;gap:14px}
+  .hero .erou-kpi{grid-template-columns:1fr}
+  .hero .kpi{flex-direction:row;align-items:baseline;gap:10px;flex-wrap:wrap}.hero .kpi small:first-child{min-width:170px}
+  .hero .gdir{grid-column:2;grid-row:1;margin-top:0}.hero>small{grid-column:2;grid-row:2}
+  .erou-nr b{font-size:3.6rem}
+  .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* [UX desktop] meniul: numai sus–jos, fără derulare stânga–dreapta; mai compact, ca să încapă întreg pe 1080 px */
+aside{overflow-x:hidden;overflow-y:auto}
+nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
+@media (min-width:1101px){
+  :root{--rail:228px}
+  nav a,.classic{padding:6px 12px;margin:1px 0;font-size:.92rem;gap:11px}
+  nav>div{margin:13px 0 3px;font-size:.75rem;padding-left:12px}
+  .classic{margin-top:8px}
+  h1{font-size:1.5rem}.titlebar{padding:14px 0 12px}
+}
+@media (min-width:1500px){
+  #hero{display:grid;grid-template-columns:minmax(380px,440px) minmax(0,1fr);column-gap:28px;align-items:start}
+  #hero .erou-sus{grid-column:1;grid-row:1/3;display:grid;grid-template-columns:1fr;gap:14px}
+  #hero .gdir{grid-column:2;grid-row:1;margin-top:0;max-height:330px}#hero>small{grid-column:2;grid-row:2}
+}
+@media (min-width:1500px){#hero{display:grid!important}.simplu svg{max-width:1400px}}

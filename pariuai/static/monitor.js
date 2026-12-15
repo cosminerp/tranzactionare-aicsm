@@ -229,7 +229,7 @@ function card(titlu,valoare,sub,grafic){
 // Graficul mare al direcției: axă cu procente, linia de 50%, câte un punct cu valoare pe zi, verde peste 50% și roșu sub.
 function graficDirectie(zile){
   const z=zile.filter(x=>Number.isFinite(x.corect_pct)); if(!z.length)return '<p class="muted">Încă nu există decizii verificate.</p>';
-  const ing=innerWidth<700, W=ing?360:640,H=ing?230:210,st=40,dr=26,sus=22,jos=30, v=z.map(x=>x.corect_pct);
+  const ing=innerWidth<700, lat=innerWidth>=1500, W=ing?360:lat?900:640,H=ing?230:lat?290:210,st=40,dr=26,sus=22,jos=30, v=z.map(x=>x.corect_pct);
   const lo=Math.min(40,Math.floor((Math.min(...v)-3)/5)*5), hi=Math.max(60,Math.ceil((Math.max(...v)+3)/5)*5);
   const X=i=>z.length===1?(st+W-dr)/2:st+i*(W-st-dr)/(z.length-1), Y=p=>sus+(hi-p)/(hi-lo)*(H-sus-jos);
   let g='';
@@ -309,6 +309,7 @@ async function loadStats(force){
     const d_=(v.corect_inainte_pct!=null)?v.corect_pct-v.corect_inainte_pct:null;
     return '<tr><td>'+esc(v.nume)+'</td><td class="num">'+num(v.corect_pct,1)+'%</td><td class="num '+(d_==null?'':d_>=0?'up':'down')+'">'+(d_==null?'—':(d_>=0?'▲ +':'▼ ')+num(d_,1))+'</td><td class="num">'+num(v.n)+'</td></tr>'}).join('');
   c.push('<div class="scard wide"><small>Vocile: direcția corectă acum (24 h) față de cele 24 h dinainte</small><table class="vtab"><thead><tr><th>Voce</th><th class="num">Corect</th><th class="num">Evoluție</th><th class="num">Cazuri</th></tr></thead><tbody>'+(vv||'<tr><td colspan="4" class="muted">încă fără date</td></tr>')+'</tbody></table></div>');
+  c.sort((x,y)=>x.includes('scard wide')-y.includes('scard wide'));   // căsuțele mici întâi, pe un rând plin; cele late dedesubt (fără goluri)
   show('stats',c.join(''));
   txt('statsAge','actualizat '+when(d.calculat_la));
 }
