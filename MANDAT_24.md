@@ -84,3 +84,14 @@ Identic cu verificarea independentă din mandat. Verdict: **nedovedit**; inversa
 ## 8. Migrare și revenire
 
 Toate adăugările sunt reversibile: tabela `stop_ev` (DROP TABLE), fișierele din `date/m24/` (ștergere), câmpul `w_cro` adăugat în JSON-ul brațelor fără rol (ignorat de consumatorii vechi). Revenire: supraveghetorul revine automat la versiunea bună anterioară (456c1acc352d, M23) dacă testele sau proba de 10 minute pică; manual, `git revert` pe cele 5 commituri M24. Cercetarea se oprește cu `cercetare_m24 = false`.
+
+## 9. Observat în funcționare (15.12.2026, 00:55 UTC)
+
+- `verificare.cod = 0` — minim tehnic observat: 4 termene, 2 evaluate, 4 amprente de date distincte, fără probleme deschise.
+- Progres cohorta m24-r1: 3 termene, 1 poziție maturizată, net −32,13 USD (costuri incluse), 2 abțineri explicite, 1 termen ratat („în afara ferestrei”). `refuz_aleator` și diferența față de uniform: încă nedisponibile (0 zile cu martor).
+- Voci (USD pe termenele cu date): ml +4,50; maeștri −0,86; relații −30,36; trend/revenire/rang −32,13; știri −58,20; kronos fără date.
+- Agenți: C01-R01 (trend) 3 schimbări de decizie, efect post-CRO −10,03 USD; C01-R02 (revenire) −11,26 USD post-CRO.
+- Compensare: brațul „diferență” 3 acțiuni, economie de cost +0,13 USD față de rotația integrală.
+- Conturi: 13.12 și 14.12 reconciliate pe componente, dar **blocate** cu reziduu +0,0123 USD și −0,0336 USD (> toleranța 0,01). Soldurile nu se ajustează; abaterea registru–numerar este constantă (−1,0547 USD) pe ambele zile, deci reziduul nu vine din ea. De investigat: rotunjirea hedge-ului deschis la preț live.
+- Studiul convenției finanțării (ts T vs rata live la T+1h…T+2h): neexecutat în această verificare.
+- Verdict economic: nedovedit (necesită 90 de zile și pragurile din ipoteza_m24.json).
