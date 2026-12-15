@@ -174,6 +174,8 @@ function learning(p){
   const m=v.marime_m15;
   const rows=[['Generația de 6 h',ult],['Următorul termen',v.urmator?when(v.urmator):'—',motiv?'Așteaptă: '+motiv:''],
     ['Concurenți / martori',(v.concurenti??'—')+' / '+(v.martori??'—')]];
+  const sp=v.spot;
+  if(sp)rows.push(['Spot (doar observare)',num(sp.piete)+' piețe',(num(sp.legate)+' legate de cele 195 · '+num(sp.invatat)+' exemple învățate'+(sp.interval>1?' · rărit la '+sp.interval+' s':'')+(sp.eroare?' · '+sp.eroare:''))]);
   if(m)rows.push(['Mărime M15 (simulare)','×'+num(m.k,2),(m.motiv||'')+(m.varsta_s!=null?' · calculat acum '+num(m.varsta_s/60,0)+' min':'')]);
   show('learn',stats(rows));
 }

@@ -213,6 +213,15 @@ class Monitor:
                                          bloc_nou=(m.get("bloc_nou") or {}).get("n"), sursa=m.get("sursa"))
         except Exception:  # noqa: BLE001
             pass
+        try:
+            sp = getattr(co, "spot", None) if co is not None else None
+            if sp is not None:
+                x = sp.stare()
+                o = x.get("observator") or {}
+                out["spot"] = dict(piete=o.get("piete"), legate=x.get("legate_de_perpetue"), invatat=o.get("actualizari_online"),
+                                   interval=x.get("interval_s"), eroare=x.get("eroare") or (x.get("flux") or {}).get("eroare"))
+        except Exception:  # noqa: BLE001
+            pass
         self._inv_cache = (t, out)
         return out
 

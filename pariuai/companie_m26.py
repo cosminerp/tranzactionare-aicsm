@@ -61,6 +61,7 @@ class CompanieM26:
         self.ult_stiri = 0.0
         self.ult_zi = None
         self.erori = {}
+        self.spot = None
 
     def porneste(self):
         from .observator_m26 import Fir, Observator
@@ -71,6 +72,15 @@ class CompanieM26:
         if self.fir is None or self.fir.th is None or not self.fir.th.is_alive():
             self.fir = Fir(self.obs, self._sursa, self._dupa_minut, log=self.e.store.log)
             self.fir.porneste()
+        # [M27] departamentul spot (numai observare), pornit doar lângă fluxul real Kraken (nu în teste / mod rapid)
+        if getattr(self.e, "feed", None) is not None and not getattr(self.e, "fast_test", False):
+            try:
+                from .companie_spot import DepartamentSpot
+                if getattr(self, "spot", None) is None:
+                    self.spot = DepartamentSpot(self.e, self.obs)
+                self.spot.porneste()
+            except Exception as ex:  # noqa: BLE001
+                self.erori["spot"] = f"{type(ex).__name__}: {ex}"[:300]
 
     def _sursa(self):
         f = getattr(self.e, "feed", None)

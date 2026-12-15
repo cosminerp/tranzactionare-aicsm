@@ -1,4 +1,5 @@
 """Interfața locală: http://127.0.0.1:8765"""
+import json
 import threading
 import time
 from pathlib import Path
@@ -95,6 +96,21 @@ def create_app(engine) -> FastAPI:
         """[M26] ciclul 60 → 60: fluxul la secundă, prognoze, etichete, episoade, generații, voci, metode, verificări."""
         from .companie_m26 import stare_api
         return JSONResponse(stare_api(config.DATA_DIR / "m26"), headers=FARA_CACHE)
+
+    @app.get("/api/spot")
+    def spot_api():
+        """[M27] departamentul spot: stare în timp real (din motor) sau ultimul raport orar (legături, conducere)."""
+        co = getattr(engine, "_m26", None)
+        dep = getattr(co, "spot", None) if co is not None else None
+        d = {}
+        try:
+            d = json.loads((config.DATA_DIR / "m26_spot" / "stare_spot.json").read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            pass
+        if dep is not None:
+            d.update(dep.stare())
+            d["sursa"] = "motor"
+        return JSONResponse(d or {"activ": False, "nota": "departamentul spot nu rulează încă"}, headers=FARA_CACHE)
 
     @app.get("/api/m24/{fisier}")
     def m24_fisier(fisier: str):
