@@ -38,7 +38,7 @@ PAS_MIN = 5                      # o prognoză la 5 minute (cele vecine sunt apr
 SUPORT_ANTRENARE, SUPORT_TEST = 50, 30
 PONDERE_POZITIV = 0.7            # în ≥ 70% din ferestrele dinainte greșeala a fost mai mare cu motivul prezent
 TESTE_MIN, ALFA = 12, 0.05
-VERSIUNE = "autopsie-1"
+VERSIUNE = "autopsie-2"
 
 NUME = {"r60": "mișcarea din ultima oră", "r15": "mișcarea din ultimele 15 minute", "r5": "mișcarea din ultimele 5 minute",
         "rv60": "agitația prețului din ultima oră", "compresie": "strângerea prețului într-un interval îngust",
@@ -89,7 +89,8 @@ def _rad(rad: Path | None = None) -> Path:
 
 def _db(rad: Path) -> sqlite3.Connection:
     rad.mkdir(parents=True, exist_ok=True)
-    c = sqlite3.connect(str(rad / "autopsie.db"), timeout=30)
+    # Reconstruim din observații. Rezultatele vechi nu pot dovedi ce se știa la t0.
+    c = sqlite3.connect(str(rad / "autopsie_v2.db"), timeout=30)
     c.executescript("""
         CREATE TABLE IF NOT EXISTS bloc(set_piete TEXT, t0 INTEGER, n INTEGER, corecte REAL, brier REAL, optimism REAL, top TEXT,
                                         versiune TEXT, PRIMARY KEY(set_piete, t0));
@@ -101,11 +102,11 @@ def _db(rad: Path) -> sqlite3.Connection:
     return c
 
 
-def incarca(dosar: Path, t0: int):
+def incarca(dosar: Path, t0: int, *, limita: int):
     """Fereastra [t0, t0+6h): ce a prognozat compania și ce s-a întâmplat. None dacă nu sunt destule date."""
     from .generatii_m26 import _citeste
     F, p, y, minut, mare, ps, mvs = [], [], [], [], [], [], []
-    for r in _citeste(dosar, t0, t0 + FEREASTRA, pas=PAS_MIN):
+    for r in _citeste(dosar, t0, t0 + FEREASTRA, pas=PAS_MIN, limita=limita):
         if r["lab"] is None:
             continue
         mv = r["lab"][:, 0]
@@ -174,7 +175,7 @@ def masca(b: dict, m: dict, prag_sigur=None) -> np.ndarray:
     if i == "nesigur":
         return np.abs(b["p"] - 0.5) < 0.02
     if i == "weekend":
-        return ((b["minut"] // 86400 + 4) % 7) >= 5          # 1970-01-01 a fost joi
+        return ((b["minut"] // 86400 + 3) % 7) >= 5          # luni=0, 1970-01-01 a fost joi
     a, z = {"ora_asia": (0, 8), "ora_europa": (8, 14), "ora_sua": (14, 21), "ora_noapte": (21, 24)}[i]
     return (ora >= a) & (ora < z)
 
@@ -213,12 +214,17 @@ def ruleaza(dosar: Path, rad: Path | None = None, acum: float | None = None, lim
     blocuri = [t for t in range(start, int(acum - FEREASTRA - MATURITATE) + 1, FEREASTRA)]
     t_stop, noi, memo = time.monotonic() + limita_s, 0, {}
 
-    def get(t):
-        if t not in memo:
-            memo[t] = incarca(dosar, t)
-            for vechi in sorted(memo)[:-(ANTRENARE_MAX + 2)]:
+    def get(t, la):
+        # Evaluare la termen fix (sfârșitul blocului + 70 min). Pentru selecția
+        # ipotezelor la ora 'la', niciun rezultat ulterior acestei ore nu există.
+        # Blocul imediat precedent are deci două versiuni în memoria temporară.
+        limita = min(la, t + FEREASTRA + MATURITATE)
+        cheie = t, limita
+        if cheie not in memo:
+            memo[cheie] = incarca(dosar, t, limita=limita)
+            for vechi in [k for k in memo if k[0] < la - (ANTRENARE_MAX + 2) * FEREASTRA]:
                 memo.pop(vechi)
-        return memo[t]
+        return memo[cheie]
 
     with closing(_db(rad)) as w:
         facute = {t for (t,) in w.execute("SELECT t0 FROM bloc WHERE set_piete = ?", (sp,))}
@@ -227,12 +233,12 @@ def ruleaza(dosar: Path, rad: Path | None = None, acum: float | None = None, lim
                 continue
             if time.monotonic() > t_stop:
                 break
-            b = get(t0)
+            b = get(t0, t0 + FEREASTRA + MATURITATE)
             if b is None or len(b["err"]) < 200:
                 w.execute("INSERT OR IGNORE INTO bloc VALUES (?,?,?,?,?,?,?,?)", (sp, t0, 0, None, None, None, "[]", VERSIUNE))
                 w.commit()
                 continue
-            inainte = [x for x in (get(t) for t in blocuri if t0 - ANTRENARE_MAX * FEREASTRA <= t < t0) if x is not None and len(x["err"]) >= 200]
+            inainte = [x for x in (get(t, t0) for t in blocuri if t0 - ANTRENARE_MAX * FEREASTRA <= t < t0) if x is not None and len(x["err"]) >= 200]
             Q = cuantile([x["F"] for x in inainte] or [b["F"]])       # fără istorie: numai descriere, fără teste
             with np.errstate(all="ignore"):
                 ps = float(np.quantile(np.abs(np.concatenate([x["p"] for x in inainte] or [b["p"]]) - 0.5), 0.9))
@@ -330,7 +336,7 @@ def rezumat(w, sp: str, rad: Path) -> dict:
              candidate=len(texte), ultimul=dict(t0=ultim[0], top=json.loads(ultim[1])) if ultim else None,
              reguli=dict(fereastra_ore=FEREASTRA // 3600, teste_min=TESTE_MIN, alfa=ALFA, pondere_pozitiv=PONDERE_POZITIV,
                          nota="Pragurile și descoperirea vin numai din ferestrele dinainte; testul e pe fereastra următoare, nevăzută."))
-    f = rad / f"autopsie_{sp}.json"
+    f = rad / f"autopsie_v2_{sp}.json"
     tmp = f.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, ensure_ascii=False, default=float), encoding="utf-8")
     tmp.replace(f)
@@ -339,7 +345,7 @@ def rezumat(w, sp: str, rad: Path) -> dict:
 
 def citeste(sp: str = "m26", rad: Path | None = None) -> dict | None:
     try:
-        return json.loads((_rad(rad) / f"autopsie_{sp}.json").read_text(encoding="utf-8"))
+        return json.loads((_rad(rad) / f"autopsie_v2_{sp}.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return None
 

@@ -57,19 +57,38 @@ def directie_zile(con, acum_ms: int) -> list[dict]:
 
 
 def rezultat_zile(con, acum_ms: int, mod: str) -> list[dict]:
+    """Episoade închise, după ziua ieșirii. Toate fluxurile jurnalizate până la citire.
+    Nu se confundă cu fluxurile de numerar ale zilei sau cu profitul total al contului.
+    """
+    import math
     a = (acum_ms // ZI_MS - ZILE + 1) * ZI_MS
     out = {}
-    for ex, side, pnl in con.execute("SELECT exit_ts, side, pnl FROM trades WHERE mode = ? AND exit_ts >= ? AND pnl IS NOT NULL",
-                                     (mod, a)):
-        z = out.setdefault(_zi(ex), dict(net=0.0, n=0, long=0, short=0, castig=0, plus=0.0, minus=0.0))
-        z["net"] += float(pnl)
+    sql = """SELECT t.exit_ts, t.side, SUM(j.suma_usd),
+           COUNT(CASE WHEN j.tip='comision_intrare' THEN 1 END),
+           COUNT(CASE WHEN j.tip='pnl_realizat' THEN 1 END),
+           COUNT(CASE WHEN j.tip='comision_iesire' THEN 1 END),
+           COUNT(j.trade_id), COUNT(j.suma_usd),
+           COUNT(CASE WHEN j.simbol IS NOT t.symbol OR typeof(j.suma_usd) NOT IN ('real','integer') THEN 1 END)
+        FROM trades t LEFT JOIN jurnal_contabil j
+          ON j.trade_id=t.id AND j.mod=t.mode AND j.ts<=?
+          AND j.tip IN ('pnl_realizat','finantare','comision_intrare','comision_iesire')
+        WHERE t.mode=? AND t.exit_ts BETWEEN ? AND ? GROUP BY t.id ORDER BY t.exit_ts, t.id"""
+    for ex, side, pnl, intr, inch, com, total, valide, gresite in con.execute(sql, (acum_ms, mod, a, acum_ms)):
+        z = out.setdefault(_zi(ex), dict(net=0.0, n=0, long=0, short=0, castig=0, egal=0, lipsa=0, plus=0.0, minus=0.0))
+        if not intr or not inch or inch != com or total != valide or gresite or pnl is None or not math.isfinite(pnl):
+            z["lipsa"] += 1
+            continue
+        pnl = round(float(pnl), 10)
+        z["net"] += pnl
         z["n"] += 1
         z["long" if str(side).lower() in ("long", "buy", "1") else "short"] += 1
-        z["castig"] += float(pnl) > 0
-        z["plus" if float(pnl) > 0 else "minus"] += float(pnl)
-    return [dict(zi=z, net_usd=round(v["net"], 2), tranzactii=v["n"], long=v["long"], short=v["short"], castigatoare=v["castig"],
-                 suma_castiguri=round(v["plus"], 2), suma_pierderi=round(v["minus"], 2),
-                 castigatoare_pct=round(100 * v["castig"] / v["n"], 1) if v["n"] else None) for z, v in sorted(out.items())]
+        z["castig"] += pnl > 0
+        z["egal"] += pnl == 0
+        z["plus" if pnl > 0 else "minus"] += pnl
+    return [dict(zi=z, net_usd=round(v["net"], 10) if v["n"] else None, tranzactii=v["n"], long=v["long"], short=v["short"],
+                 castigatoare=v["castig"], zero=v["egal"], excluse_jurnal=v["lipsa"],
+                 suma_castiguri=round(v["plus"], 10), suma_pierderi=round(v["minus"], 10),
+                 castigatoare_pct=round(100 * v["castig"] / v["n"], 2) if v["n"] else None) for z, v in sorted(out.items())]
 
 
 def capital_zile(con, acum_ms: int, mod: str) -> list[dict]:

@@ -248,21 +248,22 @@ function erou(d,L){
   const rez=L(d.rezultat), cap=L(d.capital), dir=L(d.directie);
   const n=rez.reduce((a,x)=>a+(x.tranzactii||0),0), ok=rez.reduce((a,x)=>a+(x.castigatoare??Math.round((x.tranzactii||0)*(x.castigatoare_pct||0)/100)),0), pct=n?100*ok/n:null;
   const plus=rez.reduce((a,x)=>a+(x.suma_castiguri||0),0), minus=-rez.reduce((a,x)=>a+(x.suma_pierderi||0),0), net=rez.reduce((a,x)=>a+(x.net_usd||0),0);
-  const cm=ok?plus/ok:null, pm=(n-ok)?minus/(n-ok):null, prag=cm!=null&&pm!=null&&cm+pm>0?100*pm/(cm+pm):null;   // pragul de la care procentul aduce profit
-  const marja=n?98/Math.sqrt(n):null, azi=rez[rez.length-1], ieri=rez[rez.length-2];
-  const stare=pct==null?['neutru','încă fără tranzacții închise']:prag==null?['neutru','încă nu se poate calcula pragul de profit']:
-    pct>prag?['bun','peste pragul de profit ('+num(prag,0)+'%)']:['rau','sub pragul de profit ('+num(prag,0)+'%)'];
+  const zero=rez.reduce((a,x)=>a+(x.zero||0),0), excl=rez.reduce((a,x)=>a+(x.excluse_jurnal||0),0), pierd=n-ok-zero;
+  const cm=ok?plus/ok:null, pm=pierd?minus/pierd:null;
+  const prag=cm!=null&&pm!=null&&cm+pm>0?100*(n-zero)/n*pm/(cm+pm):null;
+  const stare=!n?['neutru','fără episoade verificabile']:net>0?['bun','net pozitiv']:net<0?['rau','net negativ']:['neutru','rezultat zero'];
   const nd=dir.reduce((a,x)=>a+(x.n||0),0), pd_=nd?100*dir.reduce((a,x)=>a+(x.n||0)*(x.corect_pct||0)/100,0)/nd:null, c1=cap[cap.length-1]?.capital, c0=cap[0]?.capital;
   const kpi=(t,v,s,cls)=>'<div class="kpi"><small>'+t+'</small><b class="'+(cls||'')+'">'+v+'</b><small class="muted">'+s+'</small></div>';
-  show('hero','<div class="erou-sus"><div><small>Câte tranzacții au ieșit pe plus (tranzacții închise în simulare, ultimele '+num(d.zile||rez.length)+' zile)</small>'+
+  show('hero','<div class="erou-sus"><div><small>Episoade închise pe plus în registru · '+esc(d.mod||'')+' · ultimele '+num(d.zile||rez.length)+' zile</small>'+
       '<div class="erou-nr"><b class="'+stare[0]+'">'+(pct==null?'—':num(pct,1)+'%')+'</b><span class="eticheta '+stare[0]+'">'+stare[1]+'</span></div>'+
-      '<small class="muted">'+(n?num(ok)+' pe plus și '+num(n-ok)+' pe minus, din '+num(n)+' tranzacții · marjă ±'+num(marja,0)+' puncte':'apare după primele tranzacții închise')+
-        (azi?' · azi '+num(azi.castigatoare_pct,0)+'% ('+num(azi.tranzactii)+')':'')+(ieri?' · ieri '+num(ieri.castigatoare_pct,0)+'% ('+num(ieri.tranzactii)+')':'')+'</small></div>'+
-    '<div class="erou-kpi">'+kpi('Rezultat simulat',(net>=0?'+':'')+num(net,2)+' USD',c1!=null?'capital '+num(c1,0)+' USD'+(c0?' ('+(c1>=c0?'+':'')+num((c1/c0-1)*100,2)+'%)':''):'',net>=0?'bun':'rau')+
+      '<small class="muted">'+(n?num(ok)+' pe plus, '+num(pierd)+' pe minus, '+num(zero)+' la zero din '+num(n)+' episoade':'Fără rezultate disponibile')+
+        ' · excluse cu jurnal incomplet '+num(excl)+(prag==null?'':' · prag retrospectiv '+num(prag,1)+'%')+
+        ' · toate strategiile din acest mod, fără acoperire. Include finanțarea înregistrată până la citire.</small></div>'+
+    '<div class="erou-kpi">'+kpi('Net pe episoade',n?(net>=0?'+':'')+num(net,2)+' USD':'—','După costurile înregistrate',!n?'neutru':net>=0?'bun':'rau')+
       kpi('Câștig mediu / pierdere medie',cm!=null&&pm!=null?num(cm,2)+' / '+num(pm,2)+' USD':'—',cm!=null&&pm!=null?(cm>=pm?'câștigurile sunt mai mari decât pierderile':'pierderile sunt mai mari decât câștigurile'):'apare după primele câștiguri și pierderi',cm!=null&&pm!=null?(cm>=pm?'bun':'rau'):'')+
       kpi('Prognoze: direcția ghicită',pd_!=null?num(pd_,1)+'%':'—',pd_!=null?'din '+num(nd)+' prognoze verificate (50% = la întâmplare)':'apare după primele verificări',pd_==null?'':pd_>50?'bun':'rau')+'</div></div>'+
     graficDirectie(rez.map(x=>({zi:x.zi,corect_pct:x.castigatoare_pct,n:x.tranzactii})),prag??50,
-      'Fiecare punct = cât la sută din tranzacțiile zilei au ieșit pe plus. Linia întreruptă = '+(prag!=null?'pragul de profit ('+num(prag,0)+'%): peste el, câștigurile acoperă pierderile, la mărimea medie de acum a câștigului și a pierderii':'50%')+'. Verde = zi peste prag, roșu = sub.'));
+      prag==null?'Procent pe zile UTC. Linia de 50% este doar un reper.':'Procent pe zile UTC. Linia folosește câștigul, pierderea și proporția de rezultate zero din perioada afișată.'));
 }
 
 async function loadStats(force){
