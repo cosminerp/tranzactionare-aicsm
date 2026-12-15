@@ -219,7 +219,9 @@ class Monitor:
                 x = sp.stare()
                 o = x.get("observator") or {}
                 out["spot"] = dict(piete=o.get("piete"), legate=x.get("legate_de_perpetue"), invatat=o.get("actualizari_online"),
-                                   interval=x.get("interval_s"), eroare=x.get("eroare") or (x.get("flux") or {}).get("eroare"))
+                                   interval=x.get("interval_s"), eroare=x.get("eroare") or (x.get("flux") or {}).get("eroare"),
+                                   portofoliu={k: (x.get("portofoliu") or {}).get(k) for k in ("deschise", "inchise", "net_usd", "taxe_usd")}
+                                   if x.get("portofoliu") else None)
         except Exception:  # noqa: BLE001
             pass
         self._inv_cache = (t, out)

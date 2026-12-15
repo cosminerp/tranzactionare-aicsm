@@ -1,6 +1,6 @@
-"""[M27] Departamentul „Spot”: observă la secundă piețele spot Kraken (crypto și xStocks cotate în USD, cu volum suficient),
+"""[M27] Departamentul „Spot”: (+ portofoliul spot SIMULAT, fără levier, numai LONG — portofoliu_spot.py) observă la secundă piețele spot Kraken (crypto și xStocks cotate în USD, cu volum suficient),
 emite prognoze la minut, le verifică la 60 de minute și învață online — exact mecanismul M26, cu date separate în
-`date/m26_spot`. NUMAI observare și învățare: fără execuții, fără ordine, fără legătură cu contul.
+`date/m26_spot`. Tranzacțiile sunt NUMAI simulate (portofoliu_spot.py): fără ordine, fără legătură cu contul real.
 
 Interconectarea cu cele 195 de contracte perpetue: fiecare pereche spot e legată de contractul cu aceeași monedă
 (`legaturi_spot.json`). Prima întrebare măsurată, la oră: când spot-ul și perpetuul aceleiași monede se mișcă diferit
@@ -43,6 +43,12 @@ class DepartamentSpot:
         self.eroare = None
         self.ult_raport = 0.0
         self.pasi = 0
+        self.port = None                               # portofoliul spot simulat (M27), dacă e activ
+
+    def tranzactioneaza(self) -> bool:
+        """Tranzacționarea SIMULATĂ pe spot: numai în modul simulare și cât timp setarea `m27_spot_tranzactii` nu e oprită."""
+        s = getattr(self.e, "s", None) or {}
+        return s.get("mod") == "simulare" and bool(s.get("m27_spot_tranzactii", True))
 
     def activ(self) -> bool:
         s = getattr(self.e, "s", None) or {}
@@ -58,6 +64,9 @@ class DepartamentSpot:
             self.feed.start()
         if self.obs is None:
             self.obs = Observator(self.d, finantare=None, stiri=None, log=getattr(self.e.store, "log", None))
+        if self.port is None and self.tranzactioneaza():
+            from .portofoliu_spot import PortofoliuSpot
+            self.port = PortofoliuSpot(self.d, self.e)
         if self.th is None or not self.th.is_alive():
             self.th = threading.Thread(target=self._bucla, name="m27-spot", daemon=True)
             self.th.start()
@@ -96,6 +105,7 @@ class DepartamentSpot:
                 tk = self.feed.snapshot()
                 if tk:
                     self.obs.pas(tk, time.time())
+                    self._portofoliu(tk)
                 self.pasi += 1
                 if time.time() - self.ult_raport > 3600:
                     self.ult_raport = time.time()
@@ -103,6 +113,19 @@ class DepartamentSpot:
                 self.eroare = None
             except Exception as e:  # noqa: BLE001 — departamentul spot nu are voie să oprească nimic altceva
                 self.eroare = f"{type(e).__name__}: {e}"[:300]
+
+    def _portofoliu(self, tk):
+        if self.port is None or not self.tranzactioneaza():
+            return
+        acum = time.time()
+        self.port.pas(acum, tk)
+        E = int(acum) // 3600 * 3600
+        if E > self.port.ult_decizie and acum - E < 300:
+            with self.obs.lacat:
+                P = self.obs.prog.get(E)
+                sym = list(self.obs.sym)
+            if P is not None:
+                self.ult_decizie_spot = self.port.decide(E, P, sym, tk)
 
     # ---------- interconectare ----------
     def legaturi(self) -> dict:
@@ -151,6 +174,7 @@ class DepartamentSpot:
         st = self.obs.stare() if self.obs is not None else {}
         leg = self.legaturi() if self.feed is not None else {}
         return dict(activ=self.activ(), interval_s=self.interval, eroare=self.eroare, flux=self.feed.stare() if self.feed else None,
+                    portofoliu=self.port.raport() if self.port is not None else None,
                     observator={k: st.get(k) for k in ("piete", "p99_ms", "intarziere_p99_s", "secunde_ratate", "actualizari_online",
                                                        "ultima_invatare", "prognoze_in_asteptare", "versiune")},
                     legate_de_perpetue=sum(1 for v in leg.values() if v), doar_spot=sum(1 for v in leg.values() if not v),
