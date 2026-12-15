@@ -62,6 +62,24 @@ def create_app(engine) -> FastAPI:
     def monitor_puls():
         return JSONResponse(monitor.puls(), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/statistici")
+    def monitor_statistici():
+        """Statisticile primei pagini (direcția pe zile, vocile acum vs. ieri, rezultatul și capitalul pe zile, eroarea M26)."""
+        from . import statistici_monitor
+        return JSONResponse(statistici_monitor.calculeaza(engine, config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/monitor/retea")
+    def monitor_retea():
+        """Rețelele neuronale („ora”, „minut”): structura desenabilă, importanța intrărilor și evoluția (neuroni, IC)."""
+        from . import vizual_monitor
+        return JSONResponse(vizual_monitor.retea(config.DATA_DIR, engine.store.path), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/monitor/organigrama")
+    def monitor_organigrama():
+        """Cifrele vii ale organigramei (voci, observator, generații, portofoliu, spot, cercetare)."""
+        from . import vizual_monitor
+        return JSONResponse(vizual_monitor.organigrama(engine, config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/piete")
     def monitor_piete():
         return JSONResponse(monitor.piete(), headers={"Cache-Control": "no-store"})
