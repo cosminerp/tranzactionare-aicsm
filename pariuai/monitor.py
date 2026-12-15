@@ -96,7 +96,7 @@ def _contributii(p):
     cap = np.argsort(q, axis=1, kind="stable")[:, 1]
     parti = x * w[cap]
     ordine = np.argsort(-np.abs(parti[:, 1:]), axis=1, kind="stable")[:, :3]
-    chei = m["cfg"]["trasaturi"]
+    chei = list(m["cfg"]["trasaturi"]) + ["motiv: " + str(q.get("text") or q["id"]) for q in (m["cfg"].get("motive") or [])]
     rezultat = {}
     for i in np.flatnonzero(p["calitate"]):
         mediana = p["out"][i, mm.IE["q50"]]

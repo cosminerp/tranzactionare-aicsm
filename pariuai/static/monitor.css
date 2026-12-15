@@ -273,3 +273,15 @@ body.cu-panou footer{display:none}
 .st-det{border:1px solid var(--edge);border-radius:12px;padding:12px 14px;background:var(--base);max-width:760px;margin:0 auto;font-size:1rem}
 .st-det h3{margin:0 0 6px}
 @media (prefers-reduced-motion:reduce){.simplu .drum,.simplu .st.puls rect{animation:none}}
+
+/* Rețeaua neuronală în stil „documentar”: fond întunecat, neuroni luminoși, impulsuri pe legături */
+.net.cine{background:radial-gradient(ellipse at 50% 40%,#17203f 0%,#0a0f20 70%,#060912 100%);border-radius:14px;padding:10px 8px 8px}
+.net.cine svg{width:100%;height:auto;display:block}
+.net.cine .lbl{fill:#d7e4ff;font-size:12px}
+.net.cine .strat{fill:#7f93c4;font-size:11px;letter-spacing:.12em}
+.net.cine small{display:block;color:#9fb0d6;margin-top:6px}
+.net.cine .nrn{transform-box:fill-box;transform-origin:center}
+.net.cine .nrn.puls{animation:nrn .75s ease-out}
+@keyframes nrn{0%{transform:scale(1.45);fill:#fff}100%{transform:scale(1)}}
+.net.cine .particule .pt{filter:none}
+@media (prefers-reduced-motion:reduce){.net.cine .nrn.puls{animation:none}}

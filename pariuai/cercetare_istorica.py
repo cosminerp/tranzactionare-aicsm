@@ -319,6 +319,13 @@ def ruleaza(date_dir: Path, rad: Path, lucratori: int, minute: float, log=print,
         lim = contextlib.nullcontext()
     facute = 0
     with closing(_db(rad)) as w, lim:
+        for sp in SETURI:                                 # [M29] autopsia greșelilor: rapidă, înaintea experimentelor
+            if (date_dir / sp / "zi").exists():
+                try:
+                    from . import autopsie_m26
+                    autopsie_m26.ruleaza(date_dir / sp, rad, limita_s=min(600.0, minute * 20), log=log)
+                except Exception as e:  # noqa: BLE001
+                    log(f"autopsie {sp}: {e!r}")
         vazute = {k for (k,) in w.execute("SELECT cheie FROM rezultat")}
         lista = []
         for sp in SETURI:

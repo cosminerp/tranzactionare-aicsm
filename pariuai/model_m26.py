@@ -45,7 +45,8 @@ IE = {n: i for i, n in enumerate(IESIRI)}
 COST_PB_LATURA = 8.0          # 5 pb comision + 3 pb alunecare pe latură (aceeași convenție ca registrul M21)
 PRAG_K = 1.5                  # eticheta OFICIALĂ: |mișcare| ≥ max(50 pb, 1,5 × volatilitatea orară din ultimele 24 h)
 PRAG_MIN_PB = 50.0
-MUTABILE = {"l2", "lr", "fereastra_zile", "trasaturi", "segment", "lider", "text", "carte", "memorie"}
+MUTABILE = {"l2", "lr", "fereastra_zile", "trasaturi", "segment", "lider", "text", "carte", "memorie", "motive"}
+OPERATORI = (">", "<")
 INTERZISE = {"cost", "cost_pb", "prag", "prag_k", "risc", "levier", "mod", "evaluator", "istoric", "permisiuni", "plafon"}
 
 
@@ -89,6 +90,12 @@ def valideaza_config(cfg: dict) -> list:
     for t in cfg.get("trasaturi", []):
         if t not in IDX:
             err.append(f"trăsătură necunoscută: {t}")
+    for mo in cfg.get("motive") or []:
+        if not (isinstance(mo, dict) and mo.get("id") and 1 <= len(mo.get("cond") or []) <= 3 and all(
+                len(c) == 3 and c[0] in IDX and c[1] in OPERATORI and math.isfinite(float(c[2])) for c in mo["cond"])):
+            err.append(f"motiv invalid: {mo!r}"[:120])
+    if len(cfg.get("motive") or []) > 8:
+        err.append("prea multe motive (cel mult 8)")
     if not (1e-4 <= float(cfg.get("l2", 1.0)) <= 1e3):
         err.append("l2 în afara limitelor")
     if not (1e-4 <= float(cfg.get("lr", 0.02)) <= 0.5):
@@ -104,15 +111,37 @@ def config_baza() -> dict:
 
 # ---- modelul ---------------------------------------------------------------------------------------------------------
 def model_nou(cfg: dict) -> dict:
-    k = len(cfg["trasaturi"]) + 1
+    k = len(cfg["trasaturi"]) + len(cfg.get("motive") or []) + 1
     z = [0.0] * k
     return dict(cfg=cfg, mu=[0.0] * (k - 1), var=[1.0] * (k - 1), n_scaler=0, wj=list(z), wd=list(z), wu=list(z),
                 wq=[list(z), list(z), list(z)], n_upd=0, n_dir=0)
 
 
+def masca_motiv(F, cond) -> np.ndarray:
+    """Un „motiv” (autopsia greșelilor) = ȘI între cel mult 3 condiții pe trăsăturile de la emitere, cu praguri fixe scrise în
+    configurație. Valoare lipsă = condiție neîndeplinită. Folosește numai informații disponibile în momentul prognozei."""
+    F = np.asarray(F, float)
+    ok = np.ones(len(F), bool)
+    with np.errstate(invalid="ignore"):
+        for t, op, prag in cond:
+            v = F[:, IDX[t]]
+            ok &= np.isfinite(v) & ((v > float(prag)) if op == ">" else (v < float(prag)))
+    return ok
+
+
+def _brut(cfg, F):
+    """Coloanele brute ale modelului: trăsăturile alese + câte un indicator 0/1 pentru fiecare motiv confirmat (dacă există).
+    Fără „motive” în configurație rezultatul e identic cu cel dinainte."""
+    F = np.asarray(F, float)
+    X = F[:, [IDX[t] for t in cfg["trasaturi"]]]
+    mo = cfg.get("motive") or []
+    if mo:
+        X = np.c_[X, np.column_stack([masca_motiv(F, q["cond"]).astype(float) for q in mo])]
+    return X
+
+
 def _X(m, F):
-    idx = [IDX[t] for t in m["cfg"]["trasaturi"]]
-    X = np.asarray(F, float)[:, idx]
+    X = _brut(m["cfg"], F)
     if m["cfg"].get("lider") == "permutat":                # martorul E26-M18: același lider, ordine permutată determinist
         j = m["cfg"]["trasaturi"].index("lider_r15_lag") if "lider_r15_lag" in m["cfg"]["trasaturi"] else None
         if j is not None and len(X) > 1:
@@ -187,8 +216,7 @@ def actualizeaza(m, F, miscare, prag, l2=None, lr=None):
             g = (1.0 if miscare[i] < pred else 0.0) - qq
             m["wq"][j] = (w - 2.0 * g * x * np.r_[1.0, [0.1] * (len(w) - 1)]).tolist()
         # scalerul: medie și varianță cumulative (Welford), numai pe trăsăturile acestui exemplu (deja în trecut)
-        idx = [IDX[t] for t in cfg["trasaturi"]]
-        xr = F[i, idx]
+        xr = _brut(cfg, F[i:i + 1])[0]
         m["n_scaler"] += 1
         k = m["n_scaler"]
         mu = np.asarray(m["mu"])
@@ -245,8 +273,7 @@ def antreneaza_lot(cfg, F, miscare, prag):
     F, miscare, prag = F[ok], miscare[ok], prag[ok]
     if len(F) < 50:
         return m
-    idx = [IDX[t] for t in cfg["trasaturi"]]
-    Xr = F[:, idx]
+    Xr = _brut(cfg, F)
     with np.errstate(all="ignore"), __import__("warnings").catch_warnings():
         __import__("warnings").simplefilter("ignore")
         mu = np.nan_to_num(np.nanmean(Xr, 0))

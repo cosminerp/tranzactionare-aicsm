@@ -441,6 +441,16 @@ class Generatii:
                 out.append(("trasaturi-", t))
         if cfg.get("memorie") != "scurta":
             out.append(("memorie", "scurta"))
+        # autopsia greșelilor: motivele CONFIRMATE în afara eșantionului se propun ca intrări noi; trec prin aceeași competiție
+        try:
+            from . import autopsie_m26
+            avute = {q["id"] for q in cfg.get("motive") or []}
+            if len(avute) < 8:
+                for q in autopsie_m26.motive_reale(getattr(self, "dosar", None))[:3]:
+                    if q["id"] not in avute:
+                        out.append(("motiv+", dict(id=q["id"], text=q["text"], cond=q["cond"])))
+        except Exception:  # noqa: BLE001
+            pass
         return out
 
     def _aplica(self, cfg, mut):
@@ -455,6 +465,9 @@ class Generatii:
             if v == "carte":
                 c["carte"] = True
             return c, {"trasaturi": f"+{v}"}
+        if k == "motiv+":
+            c["motive"] = list(c.get("motive") or []) + [v]
+            return c, {"motive": f"+{v['id']}"}
         if k == "trasaturi-":
             c["trasaturi"] = [t for t in c["trasaturi"] if t != v]
             return c, {"trasaturi": f"-{v}"}

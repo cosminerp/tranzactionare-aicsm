@@ -127,5 +127,20 @@ def calculeaza(engine, data_dir: Path, acum: float | None = None, forteaza: bool
             d[k] = m26_zile(Path(data_dir) / sub, int(acum))
         except Exception as e:  # noqa: BLE001
             d[k] = {"eroare": str(e)[:200]}
+    try:                                                       # [M29] autopsia greșelilor (calculată de procesul de cercetare)
+        from . import autopsie_m26
+        d["autopsie"] = {}
+        for sp in ("m26", "m26_spot"):
+            a = autopsie_m26.citeste(sp)
+            if a:
+                d["autopsie"][sp] = dict(calculat_la=a.get("calculat_la"), candidate=a.get("candidate"), reguli=a.get("reguli"),
+                                         blocuri=[dict(t0=b["t0"], corect_pct=100 * b["corecte"], n=b["n"], optimism=b["optimism"])
+                                                  for b in a.get("blocuri", [])[-60:]],
+                                         ultimul=a.get("ultimul"),
+                                         motive=[{k: m.get(k) for k in ("id", "text", "teste", "confirmate", "p_holm", "real", "intrare",
+                                                                        "optimism")} for m in a.get("motive", [])[:12]],
+                                         testate=len(a.get("motive", [])), reale=sum(1 for m in a.get("motive", []) if m.get("real")))
+    except Exception as e:  # noqa: BLE001
+        d["autopsie"] = {"eroare": str(e)[:200]}
     _cache["v"] = (acum, d)
     return d

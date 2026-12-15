@@ -669,7 +669,7 @@ class Observator:
         # Parametri la emitere, înaintea învățării. Doar pentru atribuirea locală a medianei.
         # Fereastra self.prog este deja limitată la două ore. Nu salvăm greutăți în registrul SQL.
         self.prog[E]["monitor_model"] = dict(cfg={"trasaturi": tuple(m["cfg"]["trasaturi"]),
-                                                  "lider": m["cfg"].get("lider")},
+                                                  "lider": m["cfg"].get("lider"), "motive": m["cfg"].get("motive")},
                                              mu=tuple(m["mu"]), var=tuple(m["var"]),
                                              wq=tuple(tuple(w) for w in m["wq"]))
         if E % COHORTA == 0:                                              # execuția virtuală a cohortei fără suprapunere
