@@ -66,7 +66,7 @@ def create_app(engine) -> FastAPI:
     def monitor_statistici():
         """Statisticile primei pagini (direcția pe zile, vocile acum vs. ieri, rezultatul și capitalul pe zile, eroarea M26)."""
         from . import statistici_monitor
-        return JSONResponse(statistici_monitor.calculeaza(engine, config.DATA_DIR), headers={"Cache-Control": "no-store"})
+        return JSONResponse(statistici_monitor.raspuns(engine, config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
     @app.get("/api/monitor/lectii")
     def monitor_lectii():

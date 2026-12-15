@@ -78,6 +78,15 @@ def retea(data_dir: Path, store_path: Path) -> dict:
     return d
 
 
+def _sens(v) -> int:
+    """Sensul unei poziții din broker: număr (+1 / −1) sau text (long / short)."""
+    try:
+        return 1 if float(v) > 0 else -1 if float(v) < 0 else 0
+    except (TypeError, ValueError):
+        t = str(v).lower()
+        return 1 if t in ("long", "buy") else -1 if t in ("short", "sell") else 0
+
+
 def organigrama(engine, data_dir: Path) -> dict:
     """Cifrele vii pentru organigramă (structura și fluxul sunt desenate în pagină)."""
     t, d = _cache.get("org", (0, None))
@@ -105,8 +114,8 @@ def organigrama(engine, data_dir: Path) -> dict:
     try:
         b = engine.broker
         poz = list((b.positions or {}).values())
-        out["portofoliu"] = dict(pozitii=len(poz), long=sum(1 for p in poz if str(p.get("side", "")).lower() in ("long", "buy")),
-                                 short=sum(1 for p in poz if str(p.get("side", "")).lower() in ("short", "sell")))
+        out["portofoliu"] = dict(pozitii=len(poz), long=sum(1 for p in poz if _sens(p.get("side")) > 0),
+                                 short=sum(1 for p in poz if _sens(p.get("side")) < 0))
     except Exception:  # noqa: BLE001
         out["portofoliu"] = None
     try:

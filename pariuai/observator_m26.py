@@ -152,6 +152,7 @@ class Partitii:
 
 
 class Observator:
+    prag_sesiune = PRAG_ALERTA_INITIAL   # valoare de pornire până la prima înghețare a pragului zilei (observatorul spot nu trece prin _sesiune)
     def __init__(self, dosar, finantare=None, stiri=None, log=None, pastreaza_zile: int = 21):
         self.dosar = Path(dosar)
         self.dosar.mkdir(parents=True, exist_ok=True)

@@ -271,6 +271,7 @@ async function loadStats(force){
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
   let d; try{d=await get('monitor/statistici',30000)}catch{return}
+  if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   let lc=null; try{lc=await get('monitor/lectii',30000)}catch{}
   const L=a=>Array.isArray(a)?a:[];
   const dir=L(d.directie), rez=L(d.rezultat), cap=L(d.capital), m26=L(d.m26), voci=L(d.voci);

@@ -31,29 +31,18 @@ def _zi(ms: int) -> str:
 
 
 def directie_zile(con, acum_ms: int) -> list[dict]:
+    """Direcția prognozelor verificate, pe zile. Agregată în SQL (baza are milioane de rânduri): decizia AI („ansamblu”) când
+    există, altfel toate vocile; o singură prognoză pe (moment, piață, voce). Orizonturile sunt la un loc — descriptiv."""
     a = (acum_ms // ZI_MS - ZILE + 1) * ZI_MS
-    rows = con.execute("SELECT ts, symbol, voice, signal, realized FROM predictions WHERE evaluated = 1 AND ts >= ? AND "
-                       "realized IS NOT NULL AND signal IS NOT NULL ORDER BY id", (a,)).fetchall()
-    vazut, zile = set(), {}
-    if any(v == "ansamblu" for _, _, v, _, _ in rows):       # decizia AI (ansamblul) când există; altfel toate vocile la un loc
-        rows = [x for x in rows if x[2] == "ansamblu"]
-    for ts, sym, voc, sig, r in rows:
-        k = (ts, sym, voc)
-        if k in vazut:
-            continue
-        vazut.add(k)
-        try:
-            sig, r = float(sig), float(r)
-        except (TypeError, ValueError):
-            continue
-        if sig == 0 or r == 0 or sig != sig or r != r:
-            continue
-        z = zile.setdefault(_zi(ts), [0, 0, 0])
-        z[0] += 1
-        z[1] += (sig > 0) == (r > 0)
-        z[2] += r > 0
-    return [dict(zi=z, n=v[0], corect_pct=round(100 * v[1] / v[0], 1), toate_long_pct=round(100 * v[2] / v[0], 1))
-            for z, v in sorted(zile.items())]
+    are = con.execute("SELECT 1 FROM predictions WHERE evaluated = 1 AND ts >= ? AND voice = 'ansamblu' LIMIT 1", (a,)).fetchone()
+    filtru = " AND voice = 'ansamblu'" if are else ""
+    rows = con.execute(
+        "SELECT zi, COUNT(*), SUM((s > 0) = (r > 0)), SUM(r > 0) FROM ("
+        " SELECT ts / 86400000 AS zi, MIN(id), signal AS s, realized AS r FROM predictions WHERE evaluated = 1 AND ts >= ?"
+        " AND realized IS NOT NULL AND signal IS NOT NULL AND signal != 0 AND realized != 0" + filtru +
+        " GROUP BY ts, symbol, voice) GROUP BY zi ORDER BY zi", (a,)).fetchall()
+    return [dict(zi=_zi(int(z) * ZI_MS), n=int(n), corect_pct=round(100 * ok / n, 1), toate_long_pct=round(100 * sus / n, 1))
+            for z, n, ok, sus in rows if n]
 
 
 def rezultat_zile(con, acum_ms: int, mod: str) -> list[dict]:
@@ -94,8 +83,10 @@ def rezultat_zile(con, acum_ms: int, mod: str) -> list[dict]:
 def capital_zile(con, acum_ms: int, mod: str) -> list[dict]:
     a = (acum_ms // ZI_MS - ZILE + 1) * ZI_MS
     out = {}
-    for ts, eq in con.execute("SELECT ts, equity FROM equity WHERE mode = ? AND ts >= ? ORDER BY ts", (mod, a)):
-        out[_zi(ts)] = float(eq)                                   # ultima valoare a zilei
+    # în tabelul equity timpul poate fi în secunde (în trades e în milisecunde): se acceptă ambele
+    for ts, eq in con.execute("SELECT ts, equity FROM equity WHERE mode = ? AND (ts >= ? OR (ts < 100000000000 AND ts >= ?)) ORDER BY ts",
+                              (mod, a, a // 1000)):
+        out[_zi(ts if ts >= 100000000000 else ts * 1000)] = float(eq)   # ultima valoare a zilei
     return [dict(zi=z, capital=round(v, 2)) for z, v in sorted(out.items())]
 
 
@@ -111,6 +102,31 @@ def m26_zile(dosar: Path, acum_s: int) -> list[dict]:
             z[0] += n
             z[1] += br
     return [dict(zi=z, exemple=v[0], brier=round(v[1] / v[0], 4)) for z, v in sorted(out.items()) if v[0]]
+
+
+_fir = {"t": None, "pornit": 0.0, "durata_s": None}
+
+
+def raspuns(engine, data_dir: Path) -> dict:
+    """Pentru pagină: întoarce IMEDIAT ultimul rezultat (sau „se calculează”), iar calculul rulează într-un fir de fundal, cel
+    mult unul odată. Pe baza mare calculul poate dura zeci de secunde; pagina și firele serverului nu mai așteaptă după el."""
+    import threading
+    acum = time.time()
+    t, d = _cache.get("v", (0.0, None))
+    f = _fir["t"]
+    if (d is None or acum - t >= CACHE_S) and (f is None or not f.is_alive()):
+        def lucru():
+            t0 = time.time()
+            try:
+                calculeaza(engine, data_dir, forteaza=True)
+            finally:
+                _fir["durata_s"] = round(time.time() - t0, 1)
+        _fir["pornit"] = acum
+        _fir["t"] = threading.Thread(target=lucru, name="statistici-monitor", daemon=True)
+        _fir["t"].start()
+    if d is None:
+        return dict(se_calculeaza=True, pornit_la=_fir["pornit"], calculat_la=None, zile=ZILE)
+    return dict(d, durata_calcul_s=_fir["durata_s"], se_calculeaza=bool(_fir["t"] is not None and _fir["t"].is_alive()))
 
 
 def calculeaza(engine, data_dir: Path, acum: float | None = None, forteaza: bool = False) -> dict:
