@@ -174,14 +174,14 @@ function learning(p){
   const motiv=v.amanat||v.asteapta||'';
   const m=v.marime_m15;
   const rows=[['Generația de 6 h',ult],['Următorul termen',v.urmator?when(v.urmator):'—',motiv?'Așteaptă: '+motiv:''],
-    ['Concurenți / martori',(v.concurenti??'—')+' / '+(v.martori??'—')]];
+    ['Creiere în concurs / de control',(v.concurenti??'—')+' / '+(v.martori??'—')]];
   const sp=v.spot;
   if(sp)rows.push(['Spot (doar observare)',num(sp.piete)+' piețe',(num(sp.legate)+' legate de cele 195 · '+num(sp.invatat)+' exemple învățate'+(sp.interval>1?' · rărit la '+sp.interval+' s':'')+(sp.eroare?' · '+sp.eroare:''))]);
   const pt=sp&&sp.portofoliu;
   if(pt)rows.push(['Portofoliu spot (simulare)',num(pt.deschise)+' deschise',num(pt.inchise)+' închise · net '+num(pt.net_usd,2)+' USD după '+num(pt.taxe_usd,2)+' USD taxe · fără levier, numai LONG']);
   const cs=v.cercetare;
   if(cs)rows.push(['Cercetare pe istoric',num(cs.experimente)+' experimente',num(cs.cpu_ore,1)+' ore de procesor · '+num(cs.promitatoare)+' variante promițătoare (încă de confirmat pe date noi)'+(cs.lucratori?' · '+cs.lucratori+'/'+cs.maxim+' lucrători, aleși de AI'+(cs.decizie?' ('+cs.decizie+')':''):'')+(cs.calculat?' · '+when(cs.calculat):'')]);
-  if(m)rows.push(['Mărime M15 (simulare)','×'+num(m.k,2),(m.motiv||'')+(m.varsta_s!=null?' · calculat acum '+num(m.varsta_s/60,0)+' min':'')]);
+  if(m)rows.push(['Mărimea pozițiilor aleasă de AI','×'+num(m.k,2),(m.motiv||'')+(m.varsta_s!=null?' · calculat acum '+num(m.varsta_s/60,0)+' min':'')]);
   show('learn',stats(rows));
 }
 function updatePulse(){
@@ -213,7 +213,9 @@ function linie(vals,{min,max,ref,culoare='var(--a)',h=70}={}){
   const lo=min??Math.min(...v), hi=max??Math.max(...v), span=(hi-lo)||1, W=300;
   const pts=vals.map((x,i)=>Number.isFinite(x)?[i*W/(vals.length-1),h-4-(x-lo)/span*(h-8)]:null).filter(Boolean);
   const r=Number.isFinite(ref)?'<line x1="0" x2="'+W+'" y1="'+(h-4-(ref-lo)/span*(h-8))+'" y2="'+(h-4-(ref-lo)/span*(h-8))+'" stroke="var(--edge)" stroke-dasharray="4 4"/>':'';
-  return '<svg viewBox="0 0 '+W+' '+h+'" preserveAspectRatio="none" class="mini">'+r+'<polyline fill="none" stroke="'+culoare+'" stroke-width="2" points="'+pts.map(p=>p.join(',')).join(' ')+'"/></svg>';
+  const u=pts[pts.length-1];
+  return '<svg viewBox="0 0 '+W+' '+h+'" preserveAspectRatio="none" class="mini">'+r+'<polyline fill="none" stroke="'+culoare+'" stroke-width="2" vector-effect="non-scaling-stroke" points="'+pts.map(p=>p.join(',')).join(' ')+'"/></svg>'+
+    '<div class="mini-ax"><span>min '+num(Math.min(...v),v.every(x=>Math.abs(x)<10)?3:1)+'</span><span>max '+num(Math.max(...v),v.every(x=>Math.abs(x)<10)?3:1)+'</span></div>';
 }
 function bare(vals,h=70){
   const v=vals.filter(Number.isFinite); if(!v.length)return '<div class="muted small">fără tranzacții închise</div>';
@@ -221,7 +223,43 @@ function bare(vals,h=70){
   return '<svg viewBox="0 0 '+W+' '+h+'" preserveAspectRatio="none" class="mini"><line x1="0" x2="'+W+'" y1="'+h/2+'" y2="'+h/2+'" stroke="var(--edge)"/>'+
     vals.map((x,i)=>{if(!Number.isFinite(x))return '';const hh=Math.abs(x)/m*(h/2-3);return '<rect x="'+(i*w+1)+'" width="'+Math.max(1,w-2)+'" y="'+(x>=0?h/2-hh:h/2)+'" height="'+hh+'" fill="'+(x>=0?'var(--ok,#1a7f37)':'var(--bad,#c62828)')+'"/>'}).join('')+'</svg>';
 }
-function card(titlu,valoare,sub,grafic){return '<div class="scard"><small>'+esc(titlu)+'</small><b>'+valoare+'</b>'+grafic+'<small class="muted">'+sub+'</small></div>'}
+function card(titlu,valoare,sub,grafic){
+  if(valoare==='—')return '<div class="scard gol"><small>'+esc(titlu)+'</small><small class="muted">încă fără date · '+sub+'</small></div>';   // fără căsuțe goale mari
+  return '<div class="scard"><small>'+esc(titlu)+'</small><b>'+valoare+'</b>'+grafic+'<small class="muted">'+sub+'</small></div>'}
+// Graficul mare al direcției: axă cu procente, linia de 50%, câte un punct cu valoare pe zi, verde peste 50% și roșu sub.
+function graficDirectie(zile){
+  const z=zile.filter(x=>Number.isFinite(x.corect_pct)); if(!z.length)return '<p class="muted">Încă nu există decizii verificate.</p>';
+  const ing=innerWidth<700, W=ing?360:640,H=ing?230:210,st=40,dr=26,sus=22,jos=30, v=z.map(x=>x.corect_pct);
+  const lo=Math.min(40,Math.floor((Math.min(...v)-3)/5)*5), hi=Math.max(60,Math.ceil((Math.max(...v)+3)/5)*5);
+  const X=i=>z.length===1?(st+W-dr)/2:st+i*(W-st-dr)/(z.length-1), Y=p=>sus+(hi-p)/(hi-lo)*(H-sus-jos);
+  let g='';
+  for(let p=lo;p<=hi;p+=(hi-lo)>40?10:5)g+='<line x1="'+st+'" x2="'+(W-dr)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" class="'+(p===50?'ref':'grila')+'"/><text x="'+(st-6)+'" y="'+(Y(p)+4)+'" text-anchor="end" class="ax">'+p+'%</text>';
+  g+='<rect x="'+st+'" y="'+Y(hi)+'" width="'+(W-st-dr)+'" height="'+(Y(50)-Y(hi))+'" class="zona-buna"/>';
+  if(z.length>1)g+='<polyline fill="none" class="lin" points="'+z.map((x,i)=>X(i)+','+Y(x.corect_pct)).join(' ')+'"/>';
+  const pas=Math.max(1,Math.ceil(z.length/(ing?4:10)));
+  z.forEach((x,i)=>{const bun=x.corect_pct>=50, et=i%pas===0||i===z.length-1;
+    g+='<circle cx="'+X(i)+'" cy="'+Y(x.corect_pct)+'" r="'+(i===z.length-1?6:4)+'" class="'+(bun?'pb':'pr')+'"><title>'+esc(x.zi)+': '+num(x.corect_pct,1)+'% din '+num(x.n)+' decizii</title></circle>';
+    if(et)g+='<text x="'+X(i)+'" y="'+(Y(x.corect_pct)-9)+'" text-anchor="middle" class="val '+(bun?'b':'r')+'">'+num(x.corect_pct,0)+'%</text><text x="'+X(i)+'" y="'+(H-10)+'" text-anchor="middle" class="ax">'+esc(String(x.zi).slice(8,10)+'.'+String(x.zi).slice(5,7))+'</text>'});
+  return '<svg viewBox="0 0 '+W+' '+H+'" class="gdir" role="img" aria-label="Direcția ghicită corect pe zile, față de 50%">'+g+'</svg>'+
+    '<small class="muted">Linia întreruptă = 50% (cât ai nimeri dând cu banul). Punct verde = zi peste 50%, roșu = zi sub 50%.</small>';
+}
+function erou(d,L){
+  const dir=L(d.directie), rez=L(d.rezultat), cap=L(d.capital);
+  const n=dir.reduce((a,x)=>a+(x.n||0),0), ok=dir.reduce((a,x)=>a+(x.n||0)*(x.corect_pct||0)/100,0), pct=n?100*ok/n:null;
+  const marja=n?98/Math.sqrt(n):null, azi=dir[dir.length-1], ieri=dir[dir.length-2];
+  const stare=pct==null?['neutru','încă fără decizii verificate']:Math.abs(pct-50)<=marja?['neutru','la limită: încă nu se poate spune că e peste 50%']:pct>50?['bun','peste 50%']:['rau','sub 50%'];
+  const net=rez.reduce((a,x)=>a+(x.net_usd||0),0), nt=rez.reduce((a,x)=>a+(x.tranzactii||0),0), c1=cap[cap.length-1]?.capital, c0=cap[0]?.capital;
+  const bl=L(d.autopsie?.m26?.blocuri), nb=bl.reduce((a,x)=>a+(x.n||0),0), pb=nb?bl.reduce((a,x)=>a+(x.n||0)*(x.corect_pct||0),0)/nb:null;
+  const kpi=(t,v,s,cls)=>'<div class="kpi"><small>'+t+'</small><b class="'+(cls||'')+'">'+v+'</b><small class="muted">'+s+'</small></div>';
+  show('hero','<div class="erou-sus"><div><small>Cât de des a ghicit AI-ul direcția (decizii verificate, ultimele '+num(d.zile||dir.length)+' zile)</small>'+
+      '<div class="erou-nr"><b class="'+stare[0]+'">'+(pct==null?'—':num(pct,1)+'%')+'</b><span class="eticheta '+stare[0]+'">'+stare[1]+'</span></div>'+
+      '<small class="muted">'+(n?num(Math.round(ok))+' corecte din '+num(n)+' decizii · marjă de eroare ±'+num(marja,1)+' puncte':'apare după primele decizii verificate')+
+        (azi?' · azi '+num(azi.corect_pct,1)+'% ('+num(azi.n)+')':'')+(ieri?' · ieri '+num(ieri.corect_pct,1)+'% ('+num(ieri.n)+')':'')+'</small></div>'+
+    '<div class="erou-kpi">'+kpi('Rezultat simulat',(net>=0?'+':'')+num(net,2)+' USD',num(nt)+' tranzacții închise',net>=0?'bun':'rau')+
+      kpi('Capital simulat',c1!=null?num(c1,0)+' USD':'—',c0!=null&&c1!=null?(c1>=c0?'+':'')+num((c1/c0-1)*100,2)+'% față de început':'')+
+      kpi('Prognozele pe 60 de minute',pb!=null?num(pb,1)+'%':'—',pb!=null?'direcție corectă, '+num(nb)+' verificate':'apar după prima zi',pb==null?'':pb>50?'bun':'rau')+'</div></div>'+
+    graficDirectie(dir));
+}
 async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
@@ -231,6 +269,7 @@ async function loadStats(force){
   const L=a=>Array.isArray(a)?a:[];
   const dir=L(d.directie), rez=L(d.rezultat), cap=L(d.capital), m26=L(d.m26), voci=L(d.voci);
   const ult=dir[dir.length-1]||{};
+  erou(d,L);
   const c=[];
   // [M29] autopsia: cum a ghicit compania direcția, fereastră cu fereastră, și de ce s-a înșelat
   const au=(d.autopsie||{}).m26, bl=L(au?.blocuri), ub=bl[bl.length-1]||{};
@@ -255,18 +294,15 @@ async function loadStats(force){
       '<p class="small" style="margin:8px 0 4px"><b>Ultimele tranzacții și ce am învățat din fiecare</b></p><table class="vtab"><tbody>'+ut+'</tbody></table>'+
       '<small class="muted">Și câștigurile sunt judecate: noroc, ieșire prea devreme, bani lăsați pe masă. '+(lc.remedii?num(lc.remedii.corectii_validate||0)+' corecții validate și active în simulare, '+num(lc.remedii.lectii_folosite||0)+' decizii schimbate de o lecție.':'')+'</small></div>');
   }
-  c.push(card('Direcția corectă pe zile',ult.corect_pct!=null?num(ult.corect_pct,1)+'%':'—',
-    (ult.n?num(ult.n)+' prognoze ieri/azi · martor „toate LONG” '+num(ult.toate_long_pct,1)+'%':'încă fără prognoze verificate')+' · linia punctată = 50%',
-    linie(dir.map(x=>x.corect_pct),{min:30,max:70,ref:50})));
   const net=rez.reduce((a,x)=>a+(x.net_usd||0),0), nt=rez.reduce((a,x)=>a+(x.tranzactii||0),0);
   const nl=rez.reduce((a,x)=>a+(x.long||0),0), ns=rez.reduce((a,x)=>a+(x.short||0),0);
   c.push(card('Rezultat simulat pe zile',(net>=0?'+':'')+num(net,2)+' USD',num(nt)+' tranzacții în '+rez.length+' zile · LONG '+num(nl)+' / SHORT '+num(ns),bare(rez.map(x=>x.net_usd))));
   const c0=cap[0]?.capital, c1=cap[cap.length-1]?.capital;
   c.push(card('Capital simulat',c1!=null?num(c1,0)+' USD':'—',c0!=null&&c1!=null?'de la '+num(c0,0)+' USD ('+((c1-c0)>=0?'+':'')+num((c1/c0-1)*100,2)+'%)':'—',linie(cap.map(x=>x.capital))));
   const mu=m26[m26.length-1]||{};
-  c.push(card('Eroarea prognozelor M26',mu.brier!=null?num(mu.brier,3):'—',(mu.exemple?num(mu.exemple)+' exemple notate în ultima zi · mai mic = mai bine':'încă fără scoruri'),linie(m26.map(x=>x.brier),{culoare:'var(--b,#7a4cc2)'})));
+  c.push(card('Eroarea prognozelor pe 60 de minute',mu.brier!=null?num(mu.brier,3):'—',(mu.exemple?num(mu.exemple)+' exemple notate în ultima zi · mai mic = mai bine':'încă fără scoruri'),linie(m26.map(x=>x.brier),{culoare:'var(--b,#7a4cc2)'})));
   const cr=L(d.creiere), crA=cr.filter(x=>Number.isFinite(x.auc)), cu=crA[crA.length-1]||{};
-  c.push(card('Evoluția creierelor (modelul principal)',cu.auc!=null?'AUC '+num(cu.auc,3):'—',num(cr.length)+' versiuni'+(cu.versiune!=null?' · ultima v'+cu.versiune+' ('+esc(cu.stare||'')+')':'')+' · 0,5 = hazard',linie(crA.map(x=>x.auc),{ref:0.5,culoare:'var(--b,#7a4cc2)'})));
+  c.push(card('Calitatea creierului principal',cu.auc!=null?num(cu.auc,3):'—',num(cr.length)+' versiuni'+(cu.versiune!=null?' · ultima v'+cu.versiune+' ('+esc(cu.stare||'')+')':'')+' · 0,5 = la întâmplare, 1 = perfect',linie(crA.map(x=>x.auc),{ref:0.5,culoare:'var(--b,#7a4cc2)'})));
   const sp=L(d.m26_spot), su=sp[sp.length-1]||{};
   if(sp.length)c.push(card('Eroarea prognozelor spot',num(su.brier,3),num(su.exemple)+' exemple notate în ultima zi',linie(sp.map(x=>x.brier))));
   const vv=voci.filter(v=>v.corect_pct!=null).slice(0,10).map(v=>{

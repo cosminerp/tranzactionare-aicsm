@@ -294,3 +294,34 @@ body.cu-panou footer{display:none}
 .net-bar button[aria-pressed="true"]{background:#24345f;border-color:#5b7bd6;color:#fff}
 .net-diag{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px;font-size:.92rem}
 .net-diag .warn{color:#874706}.net-diag .down{color:#b3263c}.net-diag .up{color:#00744f}
+
+/* [UX 15.12] Prima pagină: întâi răspunsul („ghicește peste 50%?”), apoi statisticile, la urmă partea tehnică */
+.hero{margin-bottom:var(--gap)}
+.erou-sus{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.6fr);gap:16px;align-items:start}
+.erou-nr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0}
+.erou-nr b{font-size:3rem;line-height:1;font-weight:700}
+.hero b.bun{color:var(--up)}.hero b.rau{color:var(--down)}.hero b.neutru{color:var(--text)}
+.eticheta{border-radius:999px;padding:5px 12px;font-weight:600;font-size:.92rem}
+.eticheta.bun{background:#e3f5ec;color:var(--up)}.eticheta.rau{background:#fde8ec;color:var(--down)}.eticheta.neutru{background:#fff4d6;color:var(--warning)}
+.erou-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{border:1px solid var(--edge);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.kpi b{font-size:1.3rem}
+.gdir{width:100%;height:auto;display:block;margin-top:12px}
+.gdir .grila{stroke:var(--edge);stroke-width:1}.gdir .ref{stroke:#526278;stroke-width:1.6;stroke-dasharray:6 5}
+.gdir .zona-buna{fill:#00744f;opacity:.06}
+.gdir .lin{stroke:#526278;stroke-width:2}
+.gdir .pb{fill:var(--up)}.gdir .pr{fill:var(--down)}
+.gdir .ax{font-size:12px;fill:var(--muted)}.gdir .ax.b{fill:var(--up)}
+.gdir .val{font-size:13px;font-weight:700}.gdir .val.b{fill:var(--up)}.gdir .val.r{fill:var(--down)}
+h2.sectiune{font-size:1rem;color:var(--muted);font-weight:600;margin:calc(var(--gap) + 4px) 0 10px}
+#statsPanel{margin-bottom:0}
+.scard.gol{padding:8px 10px;gap:2px}
+.mini-ax{display:flex;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-top:-2px}
+.org-det{overflow-wrap:anywhere}.org-det table{width:100%}
+@media (max-width:900px){.erou-sus{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .erou-nr b{font-size:2.5rem}.erou-kpi{grid-template-columns:1fr 1fr}.erou-kpi .kpi:last-child{grid-column:1/-1}
+  main button,main select,.switch button,.vtab-tabs button{min-height:40px}
+  aside .classic{display:none}
+}
+@media (max-width:900px){.hero{display:flex;flex-direction:column}.hero .erou-sus{display:contents}.hero .gdir,.hero>small{order:2}.hero .erou-kpi{order:3;margin-top:12px}}

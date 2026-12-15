@@ -34,6 +34,12 @@
     </div>
     <div role="alert" id="notice" hidden></div>
     <section id="overview">
+      <article class="panel hero" id="hero" aria-live="polite"></article>
+      <article class="panel" id="statsPanel">
+        <div class="line"><h2>Statistici</h2><span class="right muted" id="statsAge"></span></div>
+        <div id="stats" class="stats-grid"></div>
+      </article>
+      <h2 class="sectiune">Ce face calculatorul acum</h2>
       <div class="columns">
         <article class="panel activity">
           <div class="line"><h2>Activitate AI</h2><span id="observer"></span>
@@ -54,10 +60,6 @@
           <div id="machine"></div>
         </article>
       </div>
-      <article class="panel" id="statsPanel">
-        <div class="line"><h2>Statistici</h2><span class="right muted" id="statsAge"></span></div>
-        <div id="stats" class="stats-grid"></div>
-      </article>
       <div class="work" id="jobs"></div>
     </section>
     <section id="market" class="columns" hidden>
