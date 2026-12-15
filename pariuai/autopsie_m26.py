@@ -93,6 +93,7 @@ def _db(rad: Path) -> sqlite3.Connection:
     c.executescript("""
         CREATE TABLE IF NOT EXISTS bloc(set_piete TEXT, t0 INTEGER, n INTEGER, corecte REAL, brier REAL, optimism REAL, top TEXT,
                                         versiune TEXT, PRIMARY KEY(set_piete, t0));
+        CREATE TABLE IF NOT EXISTS selectie(set_piete TEXT, t0 INTEGER, tabel TEXT, PRIMARY KEY(set_piete, t0));
         CREATE TABLE IF NOT EXISTS ratari(set_piete TEXT, t0 INTEGER, n_mari INTEGER, anuntate INTEGER, directie_buna INTEGER, top TEXT,
                                           PRIMARY KEY(set_piete, t0));
         CREATE TABLE IF NOT EXISTS test(set_piete TEXT, t0 INTEGER, motiv TEXT, exces_antrenare REAL, exces_test REAL, n_test INTEGER,
@@ -103,7 +104,7 @@ def _db(rad: Path) -> sqlite3.Connection:
 def incarca(dosar: Path, t0: int):
     """Fereastra [t0, t0+6h): ce a prognozat compania și ce s-a întâmplat. None dacă nu sunt destule date."""
     from .generatii_m26 import _citeste
-    F, p, y, minut, mare, ps = [], [], [], [], [], []
+    F, p, y, minut, mare, ps, mvs = [], [], [], [], [], [], []
     for r in _citeste(dosar, t0, t0 + FEREASTRA, pas=PAS_MIN):
         if r["lab"] is None:
             continue
@@ -117,12 +118,13 @@ def incarca(dosar: Path, t0: int):
         minut.append(np.full(int(ok.sum()), r["minut"]))
         mare.append(r["lab"][ok, 1] != 0)                    # mișcare MARE: a trecut pragul de salt (în orice sens)
         ps.append(r["out"][ok, MM.IE["p_salt"]])
+        mvs.append(mv[ok])
     if not F:
         return None
     F, p, y, minut = np.vstack(F), np.concatenate(p), np.concatenate(y), np.concatenate(minut)
     # „Greșeala” = cât a greșit PESTE propria nesiguranță declarată: (p − y)² − p(1 − p). O prognoză nehotărâtă (50%) nu e
     # o greșeală; una sigură și falsă este. Media e 0 pentru un model bine calibrat, pozitivă unde se înșală sistematic.
-    return dict(F=F, p=p, y=y, minut=minut, mare=np.concatenate(mare), p_salt=np.concatenate(ps), err=(p - y) ** 2 - p * (1 - p), brier=(p - y) ** 2)
+    return dict(F=F, p=p, y=y, minut=minut, mv=np.concatenate(mvs), mare=np.concatenate(mare), p_salt=np.concatenate(ps), err=(p - y) ** 2 - p * (1 - p), brier=(p - y) ** 2)
 
 
 def cuantile(Fs: list) -> dict:
@@ -267,6 +269,15 @@ def ruleaza(dosar: Path, rad: Path | None = None, acum: float | None = None, lim
                 w.execute("INSERT OR REPLACE INTO ratari VALUES (?,?,?,?,?,?)", (sp, t0, int(mr.sum()), int((mr & anunt).sum()),
                           int(((b["p"] > 0.5) == (b["y"] > 0.5))[mr].sum()),
                           json.dumps(sorted(tr_, key=lambda x: -x["de_cate_ori"] * math.sqrt(x["n"]))[:5], ensure_ascii=False)))
+            # [decizii profitabile] prognozele ferestrei, împărțite în 10 trepte după cât de sigur era AI-ul (|p − 50%|): pe fiecare
+            # treaptă, câte au fost corecte și cât ar fi adus o intrare în sensul prognozat, în puncte de bază, înainte și după
+            # costul dus-întors din evaluatorul imuabil (2 × COST_PB_LATURA). Treapta 10 = cele mai sigure 10%.
+            sig = np.abs(b["p"] - 0.5)
+            rang = np.argsort(np.argsort(sig, kind="stable"), kind="stable") * 10 // len(sig)
+            sens = np.where(b["p"] > 0.5, 1.0, -1.0)
+            brut = sens * b["mv"]
+            tab = [[int((rang == k).sum()), int((brut[rang == k] > 0).sum()), float(brut[rang == k].sum())] for k in range(10)]
+            w.execute("INSERT OR REPLACE INTO selectie VALUES (?,?,?)", (sp, t0, json.dumps(tab)))
             top = sorted(top, key=lambda x: -x["scor"])[:8]
             w.execute("INSERT OR REPLACE INTO bloc VALUES (?,?,?,?,?,?,?,?)",
                       (sp, t0, len(b["err"]), float(np.mean((b["p"] > 0.5) == (b["y"] > 0.5))), float(b["brier"].mean()),
@@ -306,7 +317,16 @@ def rezumat(w, sp: str, rad: Path) -> dict:
                   n_mari=nm, anuntate_pct=100 * sum(r[2] for r in rt) / nm if nm else None,
                   directie_pct=100 * sum(r[3] for r in rt) / nm if nm else None, reper_orb_pct=20.0,
                   ultimele_motive=json.loads(rt[-1][4]) if rt else [])
-    d = dict(versiune=VERSIUNE, set_piete=sp, calculat_la=time.time(), blocuri=blocuri, motive=motive, ratari=ratari,
+    acc = np.zeros((10, 3))
+    nf = 0
+    for (tb,) in w.execute("SELECT tabel FROM selectie WHERE set_piete = ? ORDER BY t0 DESC LIMIT 60", (sp,)):
+        acc += np.array(json.loads(tb), float)
+        nf += 1
+    cost = 2 * MM.COST_PB_LATURA
+    selectie = dict(ferestre=nf, cost_pb=cost, trepte=[dict(treapta=k + 1, n=int(acc[k, 0]), corect_pct=100 * acc[k, 1] / acc[k, 0],
+                                                         brut_pb=acc[k, 2] / acc[k, 0], net_pb=acc[k, 2] / acc[k, 0] - cost)
+                                                    for k in range(10) if acc[k, 0] > 0])
+    d = dict(versiune=VERSIUNE, set_piete=sp, calculat_la=time.time(), blocuri=blocuri, motive=motive, ratari=ratari, selectie=selectie,
              candidate=len(texte), ultimul=dict(t0=ultim[0], top=json.loads(ultim[1])) if ultim else None,
              reguli=dict(fereastra_ore=FEREASTRA // 3600, teste_min=TESTE_MIN, alfa=ALFA, pondere_pozitiv=PONDERE_POZITIV,
                          nota="Pragurile și descoperirea vin numai din ferestrele dinainte; testul e pe fereastra următoare, nevăzută."))

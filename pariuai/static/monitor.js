@@ -284,6 +284,17 @@ async function loadStats(force){
       (mot.length?'<table class="vtab"><thead><tr><th>Motiv</th><th class="num">Confirmat pe ferestre nevăzute</th><th>Stare</th></tr></thead><tbody>'+mot.slice(0,8).map(rand).join('')+'</tbody></table>'
         :'<p class="muted small">Motivele se pun la probă după primele 4 ferestre (o zi) de istorie și se confirmă după cel puțin '+num(au.reguli?.teste_min||12)+' teste.</p>')+
       '<small class="muted">Un motiv e găsit pe trecut, apoi verificat pe următoarea fereastră, pe care nu a văzut-o. Numai cele confirmate ajung la model.</small></div>');
+    const sl=au.selectie, tr=L(sl?.trepte);
+    if(tr.length){
+      const bune=tr.filter(x=>x.net_pb>0), sus=tr[tr.length-1], toate_n=tr.reduce((a,x)=>a+x.n,0), toate_net=tr.reduce((a,x)=>a+x.n*x.net_pb,0)/toate_n;
+      c.push('<div class="scard wide"><small>Unde sunt deciziile profitabile — prognozele pe 60 de minute, împărțite în 10 trepte după cât de sigur era AI-ul (treapta 10 = cele mai sigure)</small>'+
+        '<p class="small" style="margin:4px 0">'+(bune.length?'<b class="up">Profitabile după costuri: treptele '+bune.map(x=>x.treapta).join(', ')+'.</b> ':'<b class="down">Deocamdată nicio treaptă nu e profitabilă după costuri.</b> ')+
+          'Toate la un loc: '+(toate_net>=0?'+':'')+num(toate_net,1)+' pb pe decizie. Cele mai sigure 10%: '+num(sus.corect_pct,1)+'% direcție corectă, '+(sus.net_pb>=0?'+':'')+num(sus.net_pb,1)+' pb pe decizie.</p>'+
+        '<table class="vtab"><thead><tr><th>Treapta</th>'+tr.map(x=>'<th class="num">'+x.treapta+'</th>').join('')+'</tr></thead><tbody>'+
+        '<tr><td>Direcție corectă</td>'+tr.map(x=>'<td class="num '+(x.corect_pct>=50?'up':'down')+'">'+num(x.corect_pct,0)+'%</td>').join('')+'</tr>'+
+        '<tr><td>Câștig după costuri (pb)</td>'+tr.map(x=>'<td class="num '+(x.net_pb>0?'up':'down')+'">'+(x.net_pb>0?'+':'')+num(x.net_pb,1)+'</td>').join('')+'</tr></tbody></table>'+
+        '<small class="muted">100 pb = 1%. Costul scăzut: '+num(sl.cost_pb,0)+' pb dus-întors. Calcul pe '+num(toate_n)+' prognoze verificate din ultimele '+num(sl.ferestre)+' ferestre de 6 ore; e o măsurătoare, nu tranzacții făcute.</small></div>');
+    }
     const rt=au.ratari;
     if(rt&&rt.n_mari){
       const ratate=100-rt.anuntate_pct;
