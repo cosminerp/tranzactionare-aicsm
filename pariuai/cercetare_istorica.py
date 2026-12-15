@@ -189,9 +189,125 @@ def prioritati(rad: Path | None = None) -> dict:
     return out
 
 
-def ruleaza(date_dir: Path, rad: Path, lucratori: int, minute: float, log=print) -> int:
+def _scrie_json(f: Path, d):
+    tmp = f.with_suffix(".tmp")
+    tmp.write_text(json.dumps(d, ensure_ascii=False, default=str), encoding="utf-8")
+    tmp.replace(f)
+
+
+class Dozator:
+    """[M28] AI-ul își alege singur câți lucrători folosește (Cosmin, 15.12: „decizia de a trece de la 4 la 6 și la 8 să aparțină
+    AI-ului”). Regula, fixă: la fiecare FEREASTRA_S se citește starea observatorului principal (stare_m26.json, scrisă de aplicație
+    în fiecare minut): întârzierea p99 și secundele ratate.
+    - crește cu PAS lucrători dacă p99 < PRAG_CRESTERE și nu s-a ratat nicio secundă nouă în fereastră (până la `maxim`);
+    - scade imediat cu PAS dacă p99 ≥ PRAG_SCADERE sau s-au ratat secunde (până la 1);
+    - stare veche / lipsă (aplicația nu scrie) → nu crește (prudență).
+    Fiecare decizie, cu cifrele ei, se păstrează în `dozator.json` (istoric) — vizibilă în monitor."""
+    FEREASTRA_S = 600
+    PAS = 2
+    PRAG_CRESTERE = 0.7
+    PRAG_SCADERE = 0.85
+
+    def __init__(self, date_dir: Path, start: int, maxim: int | None = None, log=print, citeste=None, ceas=time.time):
+        self.f = Path(date_dir) / "m26" / "stare_m26.json"
+        self.limita = max(1, int(start))
+        self.maxim = max(self.limita, int(maxim or max(1, (os.cpu_count() or 2) - 2)))
+        self.log, self.ceas = log, ceas
+        self._citeste = citeste or self._din_fisier
+        self.istoric = []
+        self._ref = None
+        self._lacat = threading.Condition()
+        self.iesire = None
+
+    def _din_fisier(self):
+        try:
+            d = json.loads(self.f.read_text(encoding="utf-8"))
+            return float(d.get("intarziere_p99_s") or 0), int(d.get("secunde_ratate") or 0), float(d.get("scris_la") or 0)
+        except Exception:  # noqa: BLE001
+            return None
+
+    def decide(self):
+        x = self._citeste()
+        acum = self.ceas()
+        vechi = self.limita
+        if x is None or acum - x[2] > 180:
+            motiv, nou = "starea observatorului lipsește sau e veche: nu cresc", self.limita
+        else:
+            p99, ratate, _ = x
+            noi = 0 if self._ref is None else max(0, ratate - self._ref)
+            self._ref = ratate
+            if p99 >= self.PRAG_SCADERE or noi > 0:
+                nou = max(1, self.limita - self.PAS)
+                motiv = f"scad: p99 {p99:.2f} s, {noi} secunde ratate noi"
+            elif p99 < self.PRAG_CRESTERE and self.limita < self.maxim:
+                nou = min(self.maxim, self.limita + self.PAS)
+                motiv = f"cresc: p99 {p99:.2f} s < {self.PRAG_CRESTERE} s, 0 secunde ratate"
+            else:
+                nou = self.limita
+                motiv = f"rămân: p99 {p99:.2f} s" + (" (la maxim)" if self.limita >= self.maxim else "")
+        with self._lacat:
+            self.limita = nou
+            self._lacat.notify_all()
+        self.istoric.append(dict(ts=acum, de_la=vechi, la=nou, motiv=motiv))
+        if nou != vechi:
+            self.log(f"cercetare: lucrători {vechi} → {nou} ({motiv})")
+        if self.iesire is not None:
+            try:
+                _scrie_json(self.iesire, self.stare())
+            except OSError:
+                pass
+        return nou
+
+    def ruleaza(self, lista, calcul, scrie, t_end):
+        """`maxim` fire; firul i ia sarcini numai cât timp i < limita. Scrierea: în firul apelant, în ordinea sosirii."""
+        import queue
+        q, rez = queue.Queue(), queue.Queue()
+        for x in lista:
+            q.put(x)
+        gata = threading.Event()
+
+        def fir(i):
+            while not gata.is_set():
+                with self._lacat:
+                    while i >= self.limita and not gata.is_set() and not q.empty():
+                        self._lacat.wait(1.0)
+                if gata.is_set() or q.empty() or self.ceas() > t_end:
+                    return                                     # firele în așteptare ies și ele când coada s-a golit
+                try:
+                    x = q.get_nowait()
+                except queue.Empty:
+                    return
+                try:
+                    rez.put((x, calcul(x)))
+                except Exception as e:  # noqa: BLE001
+                    rez.put((x, {"eroare": str(e)[:200]}))
+        th = [threading.Thread(target=fir, args=(i,), daemon=True) for i in range(self.maxim)]
+        for t in th:
+            t.start()
+        facute, urm = 0, self.ceas() + self.FEREASTRA_S
+        while any(t.is_alive() for t in th) or not rez.empty():
+            try:
+                x, r = rez.get(timeout=1.0)
+                if r is not None and "eroare" not in r:
+                    scrie(x, r)
+                    facute += 1
+            except queue.Empty:
+                pass
+            if self.ceas() >= urm:
+                self.decide()
+                urm = self.ceas() + self.FEREASTRA_S
+        gata.set()
+        with self._lacat:
+            self._lacat.notify_all()
+        return facute
+
+    def stare(self):
+        return dict(limita=self.limita, maxim=self.maxim, reguli=dict(fereastra_s=self.FEREASTRA_S, pas=self.PAS,
+                    creste_sub_p99_s=self.PRAG_CRESTERE, scade_de_la_p99_s=self.PRAG_SCADERE), istoric=self.istoric[-50:])
+
+
+def ruleaza(date_dir: Path, rad: Path, lucratori: int, minute: float, log=print, maxim: int | None = None) -> int:
     import contextlib
-    from concurrent.futures import ThreadPoolExecutor
     from .generatii_m26 import _hash
     t_end = time.time() + minute * 60
     cod = _sha_cod()
@@ -214,27 +330,28 @@ def ruleaza(date_dir: Path, rad: Path, lucratori: int, minute: float, log=print)
                 if any(k.startswith(cheie_partiala + "|") for k in vazute):
                     continue
                 lista.append((sp, dosar, zi, cb, cc, et, cheie_partiala))
-        log(f"cercetare: {len(lista)} experimente noi, {lucratori} lucrători")
+        log(f"cercetare: {len(lista)} experimente noi, pornire cu {lucratori} lucrători")
 
-        def unul(x):
-            if time.time() > t_end:
-                return x, None
-            try:
-                return x, _scor(x[1], x[2], x[3], x[4])
-            except Exception as e:  # noqa: BLE001
-                return x, {"eroare": str(e)[:200]}
-        with ThreadPoolExecutor(lucratori) as ex:
-            for x, r in ex.map(unul, lista):
-                if r is None or "eroare" in r:
-                    continue
-                sp, _, zi, _, cc, et, chp = x
-                w.execute("INSERT OR IGNORE INTO rezultat VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                          (f"{chp}|{r['versiune']}", sp, cod, _hash(cc), et, zi, r["versiune"], r["n"], r["brier_b"], r["brier_c"],
-                           r["ll_b"], r["ll_c"], r["brier_b"] - r["brier_c"], r["durata"], r["cpu"], time.time()))
-                w.commit()
-                facute += 1
-        w.execute("INSERT OR REPLACE INTO sesiune VALUES (?,?,?,?,?)", (start, time.time(), facute, lucratori, cod))
+        def scrie(x, r):
+            sp, _, zi, _, cc, et, chp = x
+            w.execute("INSERT OR IGNORE INTO rezultat VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (f"{chp}|{r['versiune']}", sp, cod, _hash(cc), et, zi, r["versiune"], r["n"], r["brier_b"], r["brier_c"],
+                       r["ll_b"], r["ll_c"], r["brier_b"] - r["brier_c"], r["durata"], r["cpu"], time.time()))
+            w.commit()
+
+        try:                                              # se continuă de la ultima limită aleasă de dozator (nu de la zero)
+            prec = json.loads((rad / "dozator.json").read_text(encoding="utf-8"))
+            lucratori = int(prec.get("limita") or lucratori)
+            ist = prec.get("istoric") or []
+        except Exception:  # noqa: BLE001
+            ist = []
+        ctl = Dozator(date_dir, lucratori, maxim, log=log)
+        ctl.istoric, ctl.iesire = ist, rad / "dozator.json"
+        _scrie_json(ctl.iesire, ctl.stare())
+        facute = ctl.ruleaza(lista, lambda x: _scor(x[1], x[2], x[3], x[4]), scrie, t_end)
+        w.execute("INSERT OR REPLACE INTO sesiune VALUES (?,?,?,?,?)", (start, time.time(), facute, ctl.limita, cod))
         w.commit()
+    _scrie_json(rad / "dozator.json", ctl.stare())
     rezumat(rad)
     return facute
 
@@ -244,10 +361,11 @@ def main(argv=None):
     ap.add_argument("--date", required=True)
     ap.add_argument("--iesire", default=None)
     ap.add_argument("--lucratori", type=int, default=max(1, (os.cpu_count() or 2) // 2 - 2))   # 12 logice → 4 (prudent; se mărește după măsurare)
+    ap.add_argument("--maxim", type=int, default=max(1, (os.cpu_count() or 2) - 2))   # plafonul dozatorului: 12 logice → 10
     ap.add_argument("--minute", type=float, default=340)
     a = ap.parse_args(argv)
     rad = Path(a.iesire) if a.iesire else Path(os.environ.get("AITRADING_LUCRU", Path(a.date).resolve().parents[1] / "AITrading_lucru")) / "cercetare"
-    n = ruleaza(Path(a.date), rad, a.lucratori, a.minute)
+    n = ruleaza(Path(a.date), rad, a.lucratori, a.minute, maxim=a.maxim)
     print(f"cercetare: {n} experimente terminate")
     return 0
 

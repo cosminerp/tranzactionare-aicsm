@@ -231,6 +231,12 @@ class Monitor:
             out["cercetare"] = dict(experimente=rz.get("experimente_total"), cpu_ore=rz.get("cpu_ore_total"),
                                     promitatoare=sum(1 for c in cf if str(c.get("stare", "")).startswith("promițător")),
                                     sesiune=(rz.get("ultima_sesiune") or {}).get("experimente"), calculat=rz.get("calculat_la"))
+            try:
+                dz = json.loads((radacina() / "cercetare" / "dozator.json").read_text(encoding="utf-8"))
+                ult = (dz.get("istoric") or [{}])[-1]
+                out["cercetare"].update(lucratori=dz.get("limita"), maxim=dz.get("maxim"), decizie=ult.get("motiv"))
+            except Exception:  # noqa: BLE001
+                pass
         except Exception:  # noqa: BLE001
             pass
         self._inv_cache = (t, out)
