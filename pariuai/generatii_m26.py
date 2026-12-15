@@ -222,9 +222,10 @@ def comparatie_pereche(zile_c: dict, zile_p: dict, bloc=1) -> dict:
 
 # ---------------------------------------------------------------------------------------------- generația
 class Generatii:
-    def __init__(self, dosar, obs=None, log=None, ceas=None):
+    def __init__(self, dosar, obs=None, log=None, ceas=None, lucratori=1):
         self.dosar = Path(dosar)
         self.ceas = ceas or time.time            # [audit §2] ora efectivă a publicării (injectabilă în simulări)
+        self.lucratori = max(1, int(lucratori))  # [audit §5] lucrători de antrenare (măsurat: 2 pe lotul de probă)
         self.obs = obs
         self.log = log or (lambda m, n="info": None)
         with closing(_db(self.dosar)) as w:
@@ -289,11 +290,22 @@ class Generatii:
         return out
 
     # ---- antrenarea pe lot
+    def _lot(self, zile, slot):
+        """[audit §5] Lotul brut al unei ferestre, citit O SINGURĂ DATĂ pe termen și reutilizat de toate configurațiile cu aceeași
+        fereastră (cheia: dosarul sursă, fereastra, termenul = limita informațiilor, pasul). Imuabil; eliberat după termen."""
+        cache = getattr(self, "_cache_lot", None)
+        if cache is None or cache[0] != slot:
+            cache = self._cache_lot = (slot, {})
+        k = (str(self.obs.dosar if self.obs else self.dosar), int(zile), int(slot), PAS_ESANTION)
+        if k not in cache[1]:
+            cache[1][k] = _citeste(self.obs.dosar if self.obs else self.dosar, slot - zile * 86400, slot - H, pas=PAS_ESANTION, limita=slot)
+        return cache[1][k]
+
     def _date_antrenare(self, cfg, slot):
         zile = int(cfg.get("fereastra_zile", 7))
         if cfg.get("memorie") == "scurta":
             zile = 2
-        rows = _citeste(self.obs.dosar if self.obs else self.dosar, slot - zile * 86400, slot - H, pas=PAS_ESANTION, limita=slot)
+        rows = self._lot(zile, slot)
         F, mv, pr = [], [], []
         for r in rows:
             if r["lab"] is None or r["minut"] + H > slot:        # purjare: ținta trebuie să se fi încheiat înainte de termen
@@ -307,6 +319,41 @@ class Generatii:
         if not F:
             return None
         return np.vstack(F), np.concatenate(mv), np.concatenate(pr)
+
+    def _calcul(self, cid, cfg, slot):
+        """Numai calcul (fără scriere): (cid, cfg, model sau None, motiv, n, start, durata, cpu_fir)."""
+        t0, m0, start = time.thread_time(), time.monotonic(), self.ceas()
+        d = self._date_antrenare(cfg, slot)
+        if d is None or len(d[0]) < MIN_EXEMPLE_ANTRENARE:
+            return cid, cfg, None, f"date insuficiente ({0 if d is None else len(d[0])} exemple)", 0, start, time.monotonic() - m0, time.thread_time() - t0
+        m = MM.antreneaza_lot(cfg, *d)
+        if not MM.sanatos(m):
+            return cid, cfg, None, "model nesănătos (NaN)", len(d[0]), start, time.monotonic() - m0, time.thread_time() - t0
+        return cid, cfg, m, f"antrenat pe {len(d[0])} exemple", len(d[0]), start, time.monotonic() - m0, time.thread_time() - t0
+
+    def _antreneaza_toate(self, w, lista, slot):
+        """Lotul comun încărcat ÎNAINTE de paralelizare (o singură citire SQLite pe fereastră), apoi calculul în paralel;
+        scrierile — secvențial, în ordinea id-urilor (rezultat identic cu rularea serială)."""
+        for _, cfg in lista:
+            self._lot(2 if cfg.get("memorie") == "scurta" else int(cfg.get("fereastra_zile", 7)), slot)
+        if self.lucratori > 1 and len(lista) > 1:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(self.lucratori, thread_name_prefix="m26-antrenare") as ex:
+                rez = list(ex.map(lambda x: self._calcul(x[0], x[1], slot), lista))
+        else:
+            rez = [self._calcul(c, cfg, slot) for c, cfg in lista]
+        out = []
+        for cid, cfg, m, mot, n, start, dur, cpu in rez:
+            if m is not None:
+                vid = f"{cid}@{slot}"
+                par = w.execute("SELECT parinte FROM candidat WHERE id = ?", (cid,)).fetchone()
+                fin = start + dur
+                w.execute("INSERT OR IGNORE INTO versiune (version_id, cand_id, parent_id, slot, model, sha, creat, n_antrenare, limita_info, "
+                          "calc_start, calc_end, publicat_la) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                          (vid, cid, par[0] if par else None, slot, json.dumps(m), MM.sha_model(m), fin, n, slot, start, fin, self.ceas()))
+            w.execute("UPDATE candidat SET ore_calcul = ore_calcul + ? WHERE id = ?", (cpu / 3600, cid))
+            out.append((cid, mot))
+        return out
 
     def _antreneaza(self, w, cid, cfg, slot):
         t0, m0, start = time.thread_time(), time.monotonic(), self.ceas()
@@ -598,10 +645,15 @@ class Generatii:
                     w.execute("INSERT OR IGNORE INTO versiune (version_id, cand_id, parent_id, slot, model, sha, creat, n_antrenare, limita_info, "
                               "calc_start, calc_end, publicat_la) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                               (f"{vid}@{slot}", vid, "campion", slot, json.dumps(m), MM.sha_model(m), pub, m.get("n_upd", 0), slot, pub, pub, pub))
-                # reantrenarea candidaților activi (un singur antrenament concurent: secvențial, în acest fir)
-                for cid, cfgj, tip in w.execute("SELECT id, config, tip FROM candidat WHERE stare = 'activ' AND tip != 'inghetat'").fetchall():
-                    m, mot = self._antreneaza(w, cid, json.loads(cfgj), slot)
+                # reantrenarea candidaților activi: lotul comun pe fereastră (citit o dată), calculul în LUCRATORI fire (NumPy
+                # eliberează GIL-ul în algebra liniară), un singur coordonator scrie în ordine deterministă
+                lista = w.execute("SELECT id, config, tip FROM candidat WHERE stare = 'activ' AND tip != 'inghetat' ORDER BY id").fetchall()
+                t_ant = time.monotonic()
+                for cid, mot in self._antreneaza_toate(w, [(c, json.loads(j)) for c, j, _ in lista], slot):
                     rez["antrenari"][cid] = mot
+                rez["antrenare_s"] = round(time.monotonic() - t_ant, 3)
+                rez["lucratori"] = self.lucratori
+                self._cache_lot = None
             rez["variante_incercate"] = w.execute("SELECT COUNT(*) FROM candidat WHERE id != 'campion'").fetchone()[0]
             rez["active"] = w.execute("SELECT COUNT(*) FROM candidat WHERE stare = 'activ'").fetchone()[0]
             rez["active_concurenti"] = w.execute("SELECT COUNT(*) FROM candidat WHERE stare = 'activ' AND tip NOT IN ('control', 'inghetat')").fetchone()[0]
