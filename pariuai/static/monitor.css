@@ -285,3 +285,12 @@ body.cu-panou footer{display:none}
 @keyframes nrn{0%{transform:scale(1.45);fill:#fff}100%{transform:scale(1)}}
 .net.cine .particule .pt{filter:none}
 @media (prefers-reduced-motion:reduce){.net.cine .nrn.puls{animation:none}}
+
+/* Rețeaua în 3D + diagnostic */
+.net.cine canvas.net3d{width:100%;display:block;touch-action:none;cursor:grab;border-radius:10px}
+.net.cine.m3d svg{display:none}.net.cine:not(.m3d) canvas.net3d{display:none}
+.net-bar{display:flex;gap:6px;margin:0 0 6px}
+.net-bar button{background:transparent;color:#cfe0ff;border:1px solid #33416b;border-radius:8px;padding:5px 10px;font-size:.85rem}
+.net-bar button[aria-pressed="true"]{background:#24345f;border-color:#5b7bd6;color:#fff}
+.net-diag{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px;font-size:.92rem}
+.net-diag .warn{color:#874706}.net-diag .down{color:#b3263c}.net-diag .up{color:#00744f}

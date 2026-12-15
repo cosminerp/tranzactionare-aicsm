@@ -45,6 +45,19 @@ def retea(data_dir: Path, store_path: Path) -> dict:
                      importanta=[round(float(x), 4) for x in imp], desenati=[int(i) for i in ordine],
                      W=[[round(float(W[i, j]), 3) for j in ordine] for i in range(W.shape[0])],
                      a=[round(float(a[j]), 3) for j in ordine], incercari=int(getattr(net, "incercari", 0)))
+            # diagnostic pe TOȚI neuronii: pe unde nu trece semnalul și unde trece prea mult printr-un singur drum
+            amax = float(np.abs(a).max()) if a.size else 0.0
+            drum = np.abs(W) * np.abs(a)[None, :]
+            tot = float(drum.sum())
+            i0, j0 = np.unravel_index(int(np.argmax(drum)), drum.shape) if tot > 0 else (0, 0)
+            nume_in = r["intrari"]
+            r["diagnostic"] = dict(
+                neuroni_fara_efect=int((np.abs(a) < 0.02 * amax).sum()) if amax > 0 else int(a.size),
+                neuroni_fara_intrare=int((np.abs(W).max(0) < 1e-6).sum()),
+                intrari_nefolosite=[nume_in[i] for i in range(len(nume_in)) if imp[i] < 0.01],
+                drum_dominant=dict(intrare=nume_in[int(i0)] if int(i0) < len(nume_in) else f"x{int(i0)}", neuron=int(j0),
+                                   pondere_pct=round(100 * float(drum[i0, j0]) / tot, 1) if tot > 0 else 0.0),
+                valori_stricate=int((~np.isfinite(W)).sum() + (~np.isfinite(a)).sum()))
         except Exception as e:  # noqa: BLE001
             r["eroare"] = f"rețeaua nu poate fi citită: {e}"[:200]
         try:

@@ -227,6 +227,7 @@ async function loadStats(force){
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
   let d; try{d=await get('monitor/statistici',30000)}catch{return}
+  let lc=null; try{lc=await get('monitor/lectii',30000)}catch{}
   const L=a=>Array.isArray(a)?a:[];
   const dir=L(d.directie), rez=L(d.rezultat), cap=L(d.capital), m26=L(d.m26), voci=L(d.voci);
   const ult=dir[dir.length-1]||{};
@@ -244,6 +245,15 @@ async function loadStats(force){
       (mot.length?'<table class="vtab"><thead><tr><th>Motiv</th><th class="num">Confirmat pe ferestre nevăzute</th><th>Stare</th></tr></thead><tbody>'+mot.slice(0,8).map(rand).join('')+'</tbody></table>'
         :'<p class="muted small">Motivele se pun la probă după primele 4 ferestre (o zi) de istorie și se confirmă după cel puțin '+num(au.reguli?.teste_min||12)+' teste.</p>')+
       '<small class="muted">Un motiv e găsit pe trecut, apoi verificat pe următoarea fereastră, pe care nu a văzut-o. Numai cele confirmate ajung la model.</small></div>');
+  }
+  if(lc&&lc.n){
+    const bune=new Set(['curata','iesire_buna','stop_a_salvat']);
+    const rl=a=>'<tr><td><b>'+esc(a.titlu)+'</b><br><span class="muted small">'+esc(a.explicatie)+'</span></td><td class="num">'+num(a.cazuri)+'<br><span class="muted small">'+num(a.pondere_pct,0)+'%</span></td><td class="num '+(bune.has(a.id)?'up':'down')+'">'+num(a.efect_usd,0)+' USD</td></tr>';
+    const ut=L(lc.tranzactii).slice(0,6).map(t=>'<tr><td>'+esc(t.simbol)+' '+(t.sens>0?'LONG':'SHORT')+'<br><span class="muted small">'+when(t.ts_iesire/1000)+'</span></td><td class="num '+(t.net>=0?'up':'down')+'">'+(t.net>=0?'+':'')+num(t.net,2)+'</td><td class="small">'+(L(t.unghiuri).map(u=>esc(u.titlu)).join(' · ')||'<span class="muted">nimic de reproșat, nimic de lăudat</span>')+'</td></tr>').join('');
+    c.push('<div class="scard wide"><small>Lecții din tranzacții — '+num(lc.n)+' tranzacții închise privite din '+num(lc.unghiuri_urmarite)+' unghiuri ('+num(lc.castiguri)+' câștiguri, '+num(lc.n-lc.castiguri)+' pierderi)</small>'+
+      '<table class="vtab"><thead><tr><th>Lecția</th><th class="num">De câte ori</th><th class="num">Cât a însemnat</th></tr></thead><tbody>'+L(lc.lectii).slice(0,7).map(rl).join('')+'</tbody></table>'+
+      '<p class="small" style="margin:8px 0 4px"><b>Ultimele tranzacții și ce am învățat din fiecare</b></p><table class="vtab"><tbody>'+ut+'</tbody></table>'+
+      '<small class="muted">Și câștigurile sunt judecate: noroc, ieșire prea devreme, bani lăsați pe masă. '+(lc.remedii?num(lc.remedii.corectii_validate||0)+' corecții validate și active în simulare, '+num(lc.remedii.lectii_folosite||0)+' decizii schimbate de o lecție.':'')+'</small></div>');
   }
   c.push(card('Direcția corectă pe zile',ult.corect_pct!=null?num(ult.corect_pct,1)+'%':'—',
     (ult.n?num(ult.n)+' prognoze ieri/azi · martor „toate LONG” '+num(ult.toate_long_pct,1)+'%':'încă fără prognoze verificate')+' · linia punctată = 50%',
@@ -467,7 +477,7 @@ function evLive(text,cheie){
 // Un val prin rețea: intrările se aprind, pachetele pleacă pe legături (mai des pe cele puternice), neuronii se aprind la sosire,
 // apoi semnalul ajunge la ieșire. `tare` = val mare, la prognoze noi reale.
 function unda(tare){
-  document.querySelectorAll('#vizCorp .net.cine svg').forEach(svg=>{
+  document.querySelectorAll('#vizCorp .net.cine:not(.m3d) svg').forEach(svg=>{
     const alege=(sel,n)=>{const L=[...svg.querySelectorAll(sel)];const out=[];
       for(let k=0;k<n&&L.length;k++){const tot=L.reduce((a,e)=>a+(+e.dataset.w||0.05),0);let r=Math.random()*tot,i=0;while(i<L.length-1&&(r-=(+L[i].dataset.w||0.05))>0)i++;out.push(L.splice(i,1)[0])}return out};
     const cul=e=>e.dataset.s==='1'?'#8ff3ff':'#ff9cc0';
@@ -483,7 +493,7 @@ function evenimente(){
   if(ANIM.tip==='retea'){
     const nou=p.emis&&p.emis!==u.emis&&u.emis!==undefined;
     ANIM.nr=(ANIM.nr||0)+1;
-    if(nou){unda(true);evLive('val de prognoze noi: semnalul trece prin rețea ('+when(p.emis)+')')}else if(ANIM.nr%3===0)unda(false);
+    if(nou){unda(true);Object.values(N3).forEach(n=>val3D(n,true));evLive('val de prognoze noi: semnalul trece prin rețea ('+when(p.emis)+')')}else if(ANIM.nr%3===0)unda(false);
     ANIM.ult={...u,emis:p.emis};return;
   }
   if(p.tic&&p.tic!==u.tic){salva('tic',2);}
@@ -509,6 +519,87 @@ function animatie(tip){
   if(!ANIM.raf)ANIM.raf=requestAnimationFrame(cadru);
   if(!ANIM.ev.length)evLive('urmăresc circulația informației în timp real');else evLive('vedere: '+({org:'arhitectură',harta:'rețeaua companiei',retea:'rețeaua neuronală'})[tip]);
 }
+// ---------------------------------------------------------------- Rețeaua în 3D (desenată direct, fără biblioteci externe)
+// Intrările stau pe un cerc în stânga, neuronii ascunși pe o sferă în mijloc, prognoza în dreapta. Se rotește cu degetul /
+// mouse-ul, se apropie cu rotița sau cu două degete. Legăturile, grosimea și culoarea sunt cele reale. Neuronii prin care
+// semnalul NU ajunge la prognoză sunt gri cu contur roșu; intrările nefolosite sunt gri.
+const N3={};
+function diagRetea(r){
+  const g=r.diagnostic; if(!g)return '';
+  const p=[];
+  if(g.valori_stricate)p.push(['down','<b>'+num(g.valori_stricate)+' valori stricate</b> în rețea (trebuie reantrenată)']);
+  if(g.neuroni_fara_efect)p.push(['warn','<b>'+num(g.neuroni_fara_efect)+' neuroni</b> din '+num(r.neuroni)+' aproape nu ajung la prognoză (semnalul se pierde pe drum)']);
+  if(g.neuroni_fara_intrare)p.push(['down','<b>'+num(g.neuroni_fara_intrare)+' neuroni</b> nu primesc nimic de la intrări']);
+  if((g.intrari_nefolosite||[]).length)p.push(['warn','intrări aproape nefolosite: <b>'+g.intrari_nefolosite.map(esc).join(', ')+'</b>']);
+  if(g.drum_dominant&&g.drum_dominant.pondere_pct>=25)p.push(['warn','un singur drum duce <b>'+num(g.drum_dominant.pondere_pct,0)+'%</b> din semnal ('+esc(g.drum_dominant.intrare)+' → un neuron → prognoză): rețeaua depinde prea mult de el']);
+  return '<div class="net-diag">'+(p.length?p.map(([c,t])=>'<span class="'+c+'">⚠ '+t+'</span>').join(''):'<span class="up">✓ Nicio problemă: toate intrările sunt folosite și semnalul ajunge la prognoză pe multe drumuri.</span>')+'</div>';
+}
+function porneste3D(retele){
+  Object.keys(N3).forEach(k=>delete N3[k]);
+  document.querySelectorAll('#vizCorp .net.cine[data-retea]').forEach(box=>{
+    const r=retele[box.dataset.retea], cv=box.querySelector('canvas'); if(!r||r.eroare||!cv)return;
+    const ni=r.intrari.length, nh=r.a.length, P=[], E=[];
+    const mi=Math.max(...r.importanta)||1, ma=Math.max(...r.a.map(Math.abs))||1, mx=Math.max(...r.W.flat().map(Math.abs))||1;
+    for(let i=0;i<ni;i++){const u=i/ni*2*Math.PI;P.push({x:-1.25,y:0.85*Math.cos(u),z:0.85*Math.sin(u),r:3+6*r.importanta[i]/mi,c:'#4aa3ff',t:r.intrari[i]+' · '+num(r.importanta[i]*100,0)+'%',mort:r.importanta[i]<0.01,g:0})}
+    for(let j=0;j<nh;j++){const y=1-2*(j+0.5)/nh, q=Math.sqrt(1-y*y), u=j*2.399963;P.push({x:0.42*q*Math.cos(u),y:0.9*y,z:0.9*q*Math.sin(u),r:3.5+3*Math.abs(r.a[j])/ma,c:'#b388ff',mort:Math.abs(r.a[j])<0.02*ma,g:0})}
+    P.push({x:1.35,y:0,z:0,r:11,c:'#ffb347',t:'Prognoza',g:0});
+    for(let i=0;i<ni;i++)for(let j=0;j<nh;j++){const w=r.W[i][j];if(Math.abs(w)>=mx*0.2)E.push({a:i,b:ni+j,w:Math.abs(w)/mx,s:w>0})}
+    for(let j=0;j<nh;j++)E.push({a:ni+j,b:ni+nh,w:Math.abs(r.a[j])/ma,s:r.a[j]>0,ies:1});
+    const n={cv,box,P,E,ni,nh,yaw:-0.5,pitch:0.18,zoom:1,auto:true,pk:[],tval:0};
+    N3[box.dataset.retea]=n;
+    let d0=null, pin=null; const pts=new Map();
+    cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);n.auto=false;d0=[e.clientX,e.clientY];
+      if(pts.size===2){const [a,b]=[...pts.values()];pin=Math.hypot(a[0]-b[0],a[1]-b[1])}};
+    cv.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+      if(pts.size===2&&pin){const [a,b]=[...pts.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);n.zoom=Math.min(3,Math.max(0.5,n.zoom*q/pin));pin=q;return}
+      n.yaw+=(e.clientX-d0[0])*0.008;n.pitch=Math.max(-1.4,Math.min(1.4,n.pitch+(e.clientY-d0[1])*0.008));d0=[e.clientX,e.clientY]};
+    cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);pin=null};
+    cv.onwheel=e=>{e.preventDefault();n.zoom=Math.min(3,Math.max(0.5,n.zoom*(e.deltaY<0?1.1:0.9)))};
+    cv.ondblclick=()=>{n.auto=true;n.zoom=1;n.pitch=0.18};
+  });
+  if(!porneste3D.raf)porneste3D.raf=requestAnimationFrame(cadru3D);
+}
+function val3D(n,tare){
+  const now=performance.now(), intr=n.E.filter(e=>!e.ies), k=tare?60:24, alese=new Set();
+  const tot=intr.reduce((a,e)=>a+e.w,0);
+  for(let q=0;q<k;q++){let r=Math.random()*tot,i=0;while(i<intr.length-1&&(r-=intr[i].w)>0)i++;alese.add(intr[i])}
+  alese.forEach(e=>{n.P[e.a].g=1;n.pk.push({e,t0:now+Math.random()*150,dur:900})});
+  const tinte=new Set([...alese].map(e=>e.b));
+  n.E.filter(e=>e.ies&&tinte.has(e.a)&&!n.P[e.a].mort).forEach(e=>n.pk.push({e,t0:now+1050+Math.random()*150,dur:800}));
+}
+function cadru3D(now){
+  if(page!=='vizual'||tab!=='retea'||!Object.keys(N3).length){porneste3D.raf=0;return}
+  const redus=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const n of Object.values(N3)){
+    const cv=n.cv; if(!cv.isConnected||!n.box.classList.contains('m3d')||document.hidden)continue;
+    const w=cv.clientWidth, h=Math.round(Math.min(600,Math.max(320,w*(w<600?0.95:0.6)))), dpr=Math.min(2,devicePixelRatio||1);
+    if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px'}
+    const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
+    if(n.auto&&!redus)n.yaw+=0.0025;
+    if(!redus&&now-n.tval>2600){n.tval=now;val3D(n,false)}
+    const cy=Math.cos(n.yaw), sy=Math.sin(n.yaw), cp=Math.cos(n.pitch), sp=Math.sin(n.pitch), S=Math.min(w/3.6,h/2.5)*n.zoom;
+    const pr=p=>{const x=p.x*cy+p.z*sy, z0=-p.x*sy+p.z*cy, y=p.y*cp-z0*sp, z=p.y*sp+z0*cp, f=3.2/(3.2+z);return [w/2+x*S*f,h/2-y*S*f,z,f]};
+    const Q=n.P.map(pr);
+    g.lineCap='round';
+    for(const e of n.E){const a=Q[e.a], b=Q[e.b], ad=(a[3]+b[3])/2, mort=n.P[e.a].mort||n.P[e.b].mort;
+      g.strokeStyle=mort?'rgba(140,150,170,'+(0.10*ad)+')':(e.s?'rgba(57,213,255,':'rgba(255,92,147,')+Math.min(0.75,(0.10+0.42*e.w)*ad)+')';
+      g.lineWidth=(0.4+2.1*e.w)*ad;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
+    n.pk=n.pk.filter(q=>{const k=(now-q.t0)/q.dur;if(k<0)return true;if(k>=1){n.P[q.e.b].g=1;return false}
+      const a=Q[q.e.a], b=Q[q.e.b], x=a[0]+(b[0]-a[0])*k, y=a[1]+(b[1]-a[1])*k, f=a[3]+(b[3]-a[3])*k;
+      g.fillStyle=q.e.s?'#b9f6ff':'#ffc2d8';g.shadowColor=q.e.s?'#39d5ff':'#ff5c93';g.shadowBlur=10;g.beginPath();g.arc(x,y,2.6*f,0,6.283);g.fill();g.shadowBlur=0;return true});
+    const ord=n.P.map((p,i)=>i).sort((a,b)=>Q[b][2]-Q[a][2]);
+    g.font='12px system-ui,sans-serif';g.textBaseline='middle';
+    for(const i of ord){const p=n.P[i], q=Q[i], rr=p.r*q[3]*(1+0.9*p.g);
+      g.shadowColor=p.mort?'transparent':p.c;g.shadowBlur=p.mort?0:8+22*p.g;
+      g.fillStyle=p.mort?'#5d6679':p.g>0.05?'#ffffff':p.c;g.beginPath();g.arc(q[0],q[1],rr,0,6.283);g.fill();g.shadowBlur=0;
+      if(p.mort){g.strokeStyle='#ff5c5c';g.lineWidth=1.4;g.beginPath();g.arc(q[0],q[1],rr+2,0,6.283);g.stroke()}
+      if(p.t){g.fillStyle=p.mort?'#8a93a6':'rgba(215,228,255,'+Math.min(1,0.45+0.6*(q[3]-0.7))+')';const st=q[0]<w/2&&i<n.ni;g.textAlign=st?'right':'left';g.fillText(p.t+(p.mort?' (nefolosită)':''),q[0]+(st?-rr-6:rr+6),q[1])}
+      p.g*=0.93}
+  }
+  porneste3D.raf=requestAnimationFrame(cadru3D);
+}
+$('vizCorp').addEventListener('click',e=>{const b=e.target.closest('[data-net3d]');if(!b)return;const box=b.closest('.net.cine');
+  box.classList.toggle('m3d',b.dataset.net3d==='1');box.querySelectorAll('[data-net3d]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 async function vizRetea(){
   let d;try{d=await get('monitor/retea',30000)}catch{show('vizCorp','<p class="muted">Rețeaua nu poate fi citită acum.</p>');return}
   const html=Object.values(d.retele||{}).map(r=>{
@@ -525,7 +616,8 @@ async function vizRetea(){
     const hs=r.a.map((a,j)=>'<circle class="nrn" data-n="h'+j+'" cx="'+xh+'" cy="'+yh(j)+'" r="5.5" fill="#b388ff"/>').join('');
     const ist=r.istoric||[], u=ist[ist.length-1]||{};
     return '<article class="panel"><div class="line"><h2>Rețeaua „'+esc(r.nume)+'” · prezice '+esc(r.orizont)+'</h2><span class="right muted">'+num(r.neuroni)+' neuroni ascunși'+(nh<r.neuroni?' (desenați cei mai importanți '+nh+')':'')+'</span></div>'+
-      '<div class="net cine"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Rețeaua neuronală '+esc(r.nume)+'">'+
+      diagRetea(r)+'<div class="net cine m3d" data-retea="'+esc(r.nume)+'"><div class="net-bar"><button data-net3d="1" aria-pressed="true">3D · rotește cu degetul</button><button data-net3d="0" aria-pressed="false">Plat</button></div>'+
+      '<canvas class="net3d" aria-label="Rețeaua neuronală '+esc(r.nume)+' în 3D"></canvas><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Rețeaua neuronală '+esc(r.nume)+'">'+
       '<defs><filter id="glow'+esc(r.nume)+'" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>'+
       '<text x="'+xi+'" y="14" text-anchor="middle" class="strat">CE VEDE</text><text x="'+xh+'" y="14" text-anchor="middle" class="strat">CUM GÂNDEȘTE</text><text x="'+xo+'" y="14" text-anchor="middle" class="strat">CE SPUNE</text>'+
       l+'<g filter="url(#glow'+esc(r.nume)+')">'+ins+hs+'<circle class="nrn" data-n="o" cx="'+xo+'" cy="'+yo+'" r="13" fill="#ffb347"/><g class="particule"></g></g>'+
@@ -536,7 +628,7 @@ async function vizRetea(){
       card('Calitatea live, 24 h (IC)',u.ic_live!=null?num(u.ic_live,3):'—','pe prognozele deja verificate',linie(ist.map(x=>x.ic_live),{ref:0,culoare:'var(--b,#7a4cc2)'}))+
       card('Direcția corectă live, 24 h',u.directie_live!=null?num(u.directie_live*(u.directie_live<=1?100:1),1)+'%':'—','linia punctată = 50%',linie(ist.map(x=>x.directie_live!=null?x.directie_live*(x.directie_live<=1?100:1):null),{ref:50}))+'</div></article>'}).join('');
   show('vizCorp','<p class="muted small">'+esc(d.nota||'')+'</p><div class="flux-live" id="fluxLive"></div>'+html);
-  setTimeout(()=>animatie('retea'),0);
+  setTimeout(()=>{animatie('retea');porneste3D(d.retele||{})},0);
 }
 async function tick(){
   clearTimeout(timer);
