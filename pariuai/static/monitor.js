@@ -166,6 +166,17 @@ function machine(p){
   show('machine',note((g.model?g.model+' · '+time(g.ts)+(p.ts-g.ts>120?' · citire veche':''):'GPU indisponibil')+' · '+num(r.disc,1)+' GiB liberi')+
     note('TAI · proces principal · '+num(r.fire)+' fire · GPU la 1 min'));
 }
+function learning(p){
+  // [audit §6] ce se execută, ce așteaptă date, ultima învățare confirmată, următorul termen și motivul întârzierii
+  const v=p.invatare||{};
+  const ult=v.termen?when(v.termen)+' · '+num(v.antrenate)+' antrenate'+(v.fara_date?' · '+num(v.fara_date)+' fără date':'')+(v.nasteri?' · '+num(v.nasteri)+' variante noi':''):'încă niciun termen';
+  const motiv=v.amanat||v.asteapta||'';
+  const m=v.marime_m15;
+  const rows=[['Generația de 6 h',ult],['Următorul termen',v.urmator?when(v.urmator):'—',motiv?'Așteaptă: '+motiv:''],
+    ['Concurenți / martori',(v.concurenti??'—')+' / '+(v.martori??'—')]];
+  if(m)rows.push(['Mărime M15 (simulare)','×'+num(m.k,2),(m.motiv||'')+(m.varsta_s!=null?' · calculat acum '+num(m.varsta_s/60,0)+' min':'')]);
+  show('learn',stats(rows));
+}
 function updatePulse(){
   const p=pulse;
   if(!p)return;
@@ -184,6 +195,7 @@ function updatePulse(){
   show('steps',stats([['Ultimul pas',time(last?.[0])],['Prognoză la 1 h',time(p.emis)],
     ['Ultima învățare',time(p.invatat)],['Exemple învățate',num(p.actualizari)]]));
   $('steps').children[3].title='Ultima actualizare a modelului la '+when(p.invatat);
+  learning(p);
   machine(p);
 }
 async function tick(){

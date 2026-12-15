@@ -175,9 +175,46 @@ class Monitor:
                 alerte=getattr(obs, "alerte_noi", None), invatat=ck.get("ultima_invatare"),
                 actualizari=ck.get("n_up", 0) if obs else None,
                 emis=prog[1]["minut"] if prog and prog[1] else None, notat=nota[1]["minut"] if nota else None,
-                ultima_bara=getattr(e, "last_bar_ts", None))
+                ultima_bara=getattr(e, "last_bar_ts", None), invatare=self._invatare(e, co, t))
             self.t0 = t
             return self.ultim
+
+    def _invatare(self, e, co, t):
+        """[audit §6] Starea învățării în limbaj simplu, din fișierele de stare deja scrise (citite cel mult o dată la 60 s):
+        ultimul termen de 6 h și ce a făcut, următorul termen, de ce așteaptă, câte versiuni noi; factorul M15 (numai simulare)."""
+        c = getattr(self, "_inv_cache", None)
+        if c is not None and t - c[0] < 60:
+            return c[1]
+        import json
+        from .legaturi import FISIERE
+        d = config.DATA_DIR / "m26"
+        out = {}
+        try:
+            g = json.loads((d / FISIERE["generatii"]).read_text(encoding="utf-8"))
+            u = g.get("ultimul_termen") or {}
+            ant = g.get("antrenari") or {}
+            out.update(termen=u.get("slot"), antrenate=sum(1 for x in ant.values() if str(x).startswith("antrenat")),
+                       fara_date=sum(1 for x in ant.values() if str(x).startswith("date insuficiente")), nasteri=len([x for x in u.get("nasteri") or []
+                       if x.get("rezultat") == "născut"]), asteapta=u.get("nasteri_amanate") or u.get("antrenare"),
+                       concurenti=u.get("active_concurenti"), martori=u.get("active_martori"), promovari=u.get("promovari") or [],
+                       antrenare_s=u.get("antrenare_s"), calculat=g.get("calculat_la"))
+        except Exception:  # noqa: BLE001
+            out["termen"] = None
+        try:
+            st = json.loads((d / FISIERE["stare"]).read_text(encoding="utf-8"))
+            out.update(urmator=st.get("urmatorul_termen"), amanat=(st.get("erori") or {}).get("generatie_amanata"))
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            from . import marime_ai
+            if (getattr(e, "s", {}) or {}).get("mod") == "simulare":
+                m = marime_ai.stare_api(e, config.DATA_DIR)
+                out["marime_m15"] = dict(k=m.get("k_aplicat"), motiv=m.get("motiv"), varsta_s=m.get("varsta_s"),
+                                         bloc_nou=(m.get("bloc_nou") or {}).get("n"), sursa=m.get("sursa"))
+        except Exception:  # noqa: BLE001
+            pass
+        self._inv_cache = (t, out)
+        return out
 
     def piete(self):
         # Doar citim tablourile deja publicate. Nu ținem lacătul observatorului pe durata conversiei.

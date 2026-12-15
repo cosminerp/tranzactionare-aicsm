@@ -337,8 +337,17 @@ class Generatii:
         for _, cfg in lista:
             self._lot(2 if cfg.get("memorie") == "scurta" else int(cfg.get("fereastra_zile", 7)), slot)
         if self.lucratori > 1 and len(lista) > 1:
+            import contextlib
+            import os
             from concurrent.futures import ThreadPoolExecutor
-            with ThreadPoolExecutor(self.lucratori, thread_name_prefix="m26-antrenare") as ex:
+            # buget comun de fire BLAS/OpenMP: lucrători × fire ≤ jumătate din procesoarele logice (restul: observator, motor)
+            fire = max(1, (os.cpu_count() or 2) // (2 * self.lucratori))
+            try:
+                from threadpoolctl import threadpool_limits
+                lim = threadpool_limits(limits=fire)
+            except Exception:  # noqa: BLE001
+                lim = contextlib.nullcontext()
+            with lim, ThreadPoolExecutor(self.lucratori, thread_name_prefix="m26-antrenare") as ex:
                 rez = list(ex.map(lambda x: self._calcul(x[0], x[1], slot), lista))
         else:
             rez = [self._calcul(c, cfg, slot) for c, cfg in lista]

@@ -16,6 +16,7 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import os
 import time
 from contextlib import closing
 from pathlib import Path
@@ -169,7 +170,10 @@ class CompanieM26:
         from .generatii_m26 import Generatii
         from . import voci_m49, stiri_m26
         p99 = (self.obs.stare() or {}).get("intarziere_p99_s") or 0.0
-        g = Generatii(self.d, self.obs, log=self.e.store.log, ceas=time.time)
+        # [audit §5] concurența se reduce automat înaintea limitei: 2 lucrători numai cu latența observatorului sub 0,5 s (histerezis
+        # față de pragul de amânare de 1 s); altfel 1. Buget de fire: fiecare lucrător folosește algebra liniară a procesului.
+        lucr = 2 if p99 < 0.5 and (os.cpu_count() or 1) >= 4 else 1
+        g = Generatii(self.d, self.obs, log=self.e.store.log, ceas=time.time, lucratori=lucr)
         rez = g.ciclu(slot + 60, p99)
         if rez.get("stare") == "amânat":
             self._urm_termen = time.time() + float(rez.get("urmatoarea_incercare_s") or 60)
