@@ -224,6 +224,15 @@ class Monitor:
                                    if x.get("portofoliu") else None)
         except Exception:  # noqa: BLE001
             pass
+        try:
+            from .company.lucrari import radacina
+            rz = json.loads((radacina() / "cercetare" / "rezumat.json").read_text(encoding="utf-8"))
+            cf = rz.get("configuratii") or []
+            out["cercetare"] = dict(experimente=rz.get("experimente_total"), cpu_ore=rz.get("cpu_ore_total"),
+                                    promitatoare=sum(1 for c in cf if str(c.get("stare", "")).startswith("promițător")),
+                                    sesiune=(rz.get("ultima_sesiune") or {}).get("experimente"), calculat=rz.get("calculat_la"))
+        except Exception:  # noqa: BLE001
+            pass
         self._inv_cache = (t, out)
         return out
 

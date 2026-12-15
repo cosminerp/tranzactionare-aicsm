@@ -178,6 +178,8 @@ function learning(p){
   if(sp)rows.push(['Spot (doar observare)',num(sp.piete)+' piețe',(num(sp.legate)+' legate de cele 195 · '+num(sp.invatat)+' exemple învățate'+(sp.interval>1?' · rărit la '+sp.interval+' s':'')+(sp.eroare?' · '+sp.eroare:''))]);
   const pt=sp&&sp.portofoliu;
   if(pt)rows.push(['Portofoliu spot (simulare)',num(pt.deschise)+' deschise',num(pt.inchise)+' închise · net '+num(pt.net_usd,2)+' USD după '+num(pt.taxe_usd,2)+' USD taxe · fără levier, numai LONG']);
+  const cs=v.cercetare;
+  if(cs)rows.push(['Cercetare pe istoric',num(cs.experimente)+' experimente',num(cs.cpu_ore,1)+' ore de procesor · '+num(cs.promitatoare)+' variante promițătoare (încă de confirmat pe date noi)'+(cs.calculat?' · '+when(cs.calculat):'')]);
   if(m)rows.push(['Mărime M15 (simulare)','×'+num(m.k,2),(m.motiv||'')+(m.varsta_s!=null?' · calculat acum '+num(m.varsta_s/60,0)+' min':'')]);
   show('learn',stats(rows));
 }

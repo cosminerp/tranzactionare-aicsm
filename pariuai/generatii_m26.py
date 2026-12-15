@@ -484,7 +484,17 @@ class Generatii:
             p = 0.8 * p + 0.2 / len(pos)
             idx = rng.choice(len(pos), size=min(k, len(pos)), replace=False, p=p)
         else:
-            idx = rng.choice(len(pos), size=min(k, len(pos)), replace=False)
+            # [M28] cercetarea istorică dă PRIORITATE (nu promovare): promițător × 2, mai slab × 0,5, restul × 1
+            try:
+                from .cercetare_istorica import prioritati
+                pr = prioritati()
+            except Exception:  # noqa: BLE001
+                pr = {}
+            if pr:
+                p = np.array([pr.get(json.dumps(list(m)), 1.0) for m in pos], float)
+                idx = rng.choice(len(pos), size=min(k, len(pos)), replace=False, p=p / p.sum())
+            else:
+                idx = rng.choice(len(pos), size=min(k, len(pos)), replace=False)
         return [pos[i] for i in sorted(idx)]
 
     def _specialisti(self, w, slot):

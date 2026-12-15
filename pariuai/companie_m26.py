@@ -133,6 +133,7 @@ class CompanieM26:
 
     def _ora(self):
         from . import metode_m26, raport_m26, verificare_m26, stiri_m26
+        self._cercetare_istorica()
         self.obs.revizuieste_finantare(int(time.time()))
         rap = raport_m26.complet(self.d)
         rap["verificare"] = verificare_m26.verifica(self.e.store.path, config.DATA_DIR / "simulare.json")
@@ -151,6 +152,25 @@ class CompanieM26:
                 f.set_carte([inv[s] for s in top if s in inv])
         except Exception:  # noqa: BLE001
             pass
+
+    def _cercetare_istorica(self):
+        """[M28] Ține pornită cercetarea istorică (proces separat, prioritate scăzută, prin executantul de lucrări). Nu în teste."""
+        if getattr(self.e, "fast_test", False) or not (getattr(self.e, "s", None) or {}).get("m28_cercetare", True):
+            return
+        try:
+            import sys
+            from .company import lucrari
+            from .cercetare_istorica import asigura_lansator
+            rad = lucrari.radacina()
+            if not rad.exists():
+                return
+            asigura_lansator(rad / "modele", Path(__file__).resolve().parents[1], config.DATA_DIR, sys.executable)
+            self.erori.pop("cercetare", None)
+            r = lucrari.asigura_serviciu("cercetare_ist", "cercetare_istorica.py", "sistem", "cercetare", 360)
+            if r.get("stare") == "oprit_dupa_esecuri":
+                self.erori["cercetare"] = f"cercetarea istorică oprită după eșecuri: {r.get('ultimul_motiv')}"
+        except Exception as ex:  # noqa: BLE001
+            self.erori["cercetare"] = f"{type(ex).__name__}: {ex}"[:300]
 
     def _activitate(self):
         act = {}
@@ -198,6 +218,20 @@ class CompanieM26:
         rap["antrenari"] = rez.get("antrenari")
         rap["calculat_la"] = int(time.time())
         _scrie(self.d / FISIERE["generatii"], rap)
+        # [M27] aceleași generații (născut → antrenat → notat prospectiv → verdict) și pentru departamentul spot
+        sp = getattr(self, "spot", None)
+        if sp is not None and sp.obs is not None:
+            try:
+                p2 = (sp.obs.stare() or {}).get("intarziere_p99_s") or 0.0
+                g2 = Generatii(sp.d, sp.obs, log=self.e.store.log, ceas=time.time, lucratori=lucr)
+                r2 = g2.ciclu(slot + 60, max(p99, p2))
+                if r2.get("stare") != "amânat":
+                    rp2 = g2.raport()
+                    rp2["ultimul_termen"] = {k: v for k, v in r2.items() if k != "antrenari"}
+                    rp2["calculat_la"] = int(time.time())
+                    _scrie(sp.d / FISIERE["generatii"], rp2)
+            except Exception as ex:  # noqa: BLE001
+                self.erori["generatie_spot"] = f"{type(ex).__name__}: {ex}"[:300]
         v = voci_m49.calculeaza(self.e.store.path)
         v["calculat_la"] = int(time.time())
         _scrie(self.d / FISIERE["voci"], v)
