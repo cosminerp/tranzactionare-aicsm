@@ -170,9 +170,11 @@ class CompanieM26:
         from .generatii_m26 import Generatii
         from . import voci_m49, stiri_m26
         p99 = (self.obs.stare() or {}).get("intarziere_p99_s") or 0.0
-        # [audit §5] concurența se reduce automat înaintea limitei: 2 lucrători numai cu latența observatorului sub 0,5 s (histerezis
-        # față de pragul de amânare de 1 s); altfel 1. Buget de fire: fiecare lucrător folosește algebra liniară a procesului.
-        lucr = 2 if p99 < 0.5 and (os.cpu_count() or 1) >= 4 else 1
+        # [audit §5] lucrătorii, măsurați pe stație 15.12 (12 procesoare, 195 piețe, 390.780 exemple, 4 configurații, aceleași amprente):
+        # 31,2 s serial → 19,6 s cu 2 → 15,7 s cu 4 lucrători; p99 al observatorului 0,51–0,52 s cu și fără lucrare. Concurența
+        # scade automat ÎNAINTEA pragului de amânare (1 s): 4 sub 0,8 s, 2 sub 0,9 s, altfel 1.
+        n = os.cpu_count() or 1
+        lucr = 4 if (p99 < 0.8 and n >= 8) else 2 if (p99 < 0.9 and n >= 4) else 1
         g = Generatii(self.d, self.obs, log=self.e.store.log, ceas=time.time, lucratori=lucr)
         rez = g.ciclu(slot + 60, p99)
         if rez.get("stare") == "amânat":
