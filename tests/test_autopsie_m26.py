@@ -55,6 +55,8 @@ v("rv60_q80" in reale or "rv60_q95" in reale, f"motivul plantat (agitație mare)
 m = next(m for m in d["motive"] if m["id"] in ("rv60_q80", "rv60_q95") and m["real"])
 v(m["teste"] >= A.TESTE_MIN and m["confirmate"] / m["teste"] > 0.9 and m["p_holm"] < 0.05, f"scor {m['confirmate']}/{m['teste']}, p corectat {m['p_holm']:.2g}")
 v(all(b["corecte"] is not None for b in d["blocuri"]) and d["ultimul"]["top"], "evoluția direcției ghicite pe ferestre + topul motivelor ultimei ferestre")
+rt = d["ratari"]
+v(rt["n_mari"] > 0 and 0 <= rt["anuntate_pct"] <= 100 and rt["ferestre"], f"mișcările mari: {rt['n_mari']}, anunțate {rt['anuntate_pct']:.1f}% (reper orb 20%), direcție bună {rt['directie_pct']:.1f}%")
 A.ruleaza(date / "m26_spot", rad)
 d0 = A.citeste("m26_spot", rad)
 v(not [m for m in d0["motive"] if m["real"] and m["intrare"]], f"fără niciun motiv în date nu se declară nimic real ({len(d0['motive'])} testate)")

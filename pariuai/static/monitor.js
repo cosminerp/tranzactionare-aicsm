@@ -284,6 +284,14 @@ async function loadStats(force){
       (mot.length?'<table class="vtab"><thead><tr><th>Motiv</th><th class="num">Confirmat pe ferestre nevăzute</th><th>Stare</th></tr></thead><tbody>'+mot.slice(0,8).map(rand).join('')+'</tbody></table>'
         :'<p class="muted small">Motivele se pun la probă după primele 4 ferestre (o zi) de istorie și se confirmă după cel puțin '+num(au.reguli?.teste_min||12)+' teste.</p>')+
       '<small class="muted">Un motiv e găsit pe trecut, apoi verificat pe următoarea fereastră, pe care nu a văzut-o. Numai cele confirmate ajung la model.</small></div>');
+    const rt=au.ratari;
+    if(rt&&rt.n_mari){
+      const ratate=100-rt.anuntate_pct;
+      c.push('<div class="scard wide"><small>Mișcări mari ratate — din '+num(rt.n_mari)+' mișcări mari, AI-ul anunțase dinainte <b class="'+(rt.anuntate_pct>rt.reper_orb_pct?'up':'down')+'">'+num(rt.anuntate_pct,1)+'%</b> (un model care ghicește orbește ar anunța '+num(rt.reper_orb_pct,0)+'%) și a ratat <b>'+num(ratate,1)+'%</b>; la cele mari a nimerit direcția în '+num(rt.directie_pct,1)+'% din cazuri</small>'+
+        linie(L(rt.ferestre).map(x=>x.anuntate_pct),{ref:rt.reper_orb_pct})+
+        (L(rt.ultimele_motive).length?'<p class="small"><b>Ce aveau în comun mișcările ratate din ultima fereastră:</b> '+rt.ultimele_motive.map(m=>esc(m.text)+' (de '+num(m.de_cate_ori,1)+'× mai des)').join(' · ')+'</p>':'')+
+        '<small class="muted">Linia = cât la sută din mișcările mari fuseseră anunțate, pe ferestre de 6 ore. Motivele mișcărilor ratate intră în aceeași probă ca motivele greșelilor.</small></div>');
+    }
   }
   if(lc&&lc.n){
     const bune=new Set(['curata','iesire_buna','stop_a_salvat']);

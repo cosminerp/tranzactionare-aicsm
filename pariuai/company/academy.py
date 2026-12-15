@@ -41,14 +41,15 @@ MIN_BARE_ANTR = 12
 
 # Regulile examenului, înghețate ÎNAINTEA rulării (se schimbă numai cu versiune nouă; rezultatele vechi rămân pe a lor)
 REGULI = {
-    "versiune": "examen-1",
+    "versiune": "examen-2",   # examen-2 (15.12): 4 ipoteze în paralel pe analist (era 2) și pornire fără a aștepta prima retragere
     "metrica": "valoarea rolului pe bară (mai mare = mai bine), candidat − martor pe aceleași bare complete",
     "min_bare_verdict_provizoriu": 48,
     "min_zile_promovare": 14,
     "alfa": 0.05,
     "corectie": "Bonferroni pe numărul de încercări ale analistului",
     "marja": {"selectie": 2.0, "cost": 0.5, "prob": 0.002},   # pb/idee; pb de eroare; puncte Brier
-    "max_candidati_activi": 2,
+    "max_candidati_activi": 4,
+    "min_bare_ipoteza_noua": 24,   # o ipoteză nouă pornește și fără nicio retragere, după 24 de bare măsurate ale primilor candidați
     "expirare_eticheta_h": 48,
 }
 
@@ -80,6 +81,11 @@ VARIANTE = [   # ipotezele generațiilor următoare; fiecare atacă o eroare mă
     ("tare", {"ridge": 0.5}, "încredere excesivă: regularizare de 10 ori mai puternică"),
     ("fereastra24", {"fereastra_h": 24}, "inversare rapidă: învață numai din ultimele 24 h"),
     ("slab", {"ridge": 0.005}, "semnal subestimat: regularizare de 10 ori mai slabă"),
+    # examen-2: mai multe ipoteze, ca analiștii să nu rămână fără ce încerca (fiecare tot o singură schimbare față de bază)
+    ("fereastra72", {"fereastra_h": 72}, "regim de câteva zile: învață numai din ultimele 72 h"),
+    ("fereastra168", {"fereastra_h": 168}, "regim săptămânal: învață numai din ultima săptămână"),
+    ("foarte_tare", {"ridge": 5.0}, "zgomot mult: regularizare de 100 de ori mai puternică (semnal aproape de reper)"),
+    ("foarte_slab", {"ridge": 0.0005}, "semnal puternic subestimat: regularizare de 100 de ori mai slabă"),
 ]
 # [AI] A2: ipoteze care pornesc NUMAI dintr-o eroare măsurată a candidatului retras (descompunerea diferenței față de martor
 # pe aceleași bare: mișcare / funding / cost, și pe sesiunea bursei americane la acțiuni). Nu intră în ordinea fixă a VARIANTE.
@@ -807,9 +813,14 @@ class Academie:
             # ipoteza următoare: un loc liber și variante neîncercate; baza = cea mai bună dintre comun/birou
             ta2 = pd.read_sql("SELECT model, stare, generatie, trial_id, rezultat FROM acad_trials WHERE analyst_id = ?", self.con, params=(a,))
             activi = int((ta2["stare"] == "in_examinare").sum())
-            if activi < REGULI["max_candidati_activi"] and (ta2["stare"].isin(["retras", "respins"])).any():
+            esuate = ta2[ta2["stare"].isin(["retras", "respins"])]
+            if esuate.empty:   # examen-2: fără nicio retragere, pornim de la candidatul cel mai slab care are deja destule bare măsurate
+                masurati = [(json.loads(x), i) for i, x in zip(ta2.index, ta2["rezultat"]) if isinstance(x, str) and x]
+                masurati = [(r_["diferenta"], i) for r_, i in masurati if r_.get("bare", 0) >= REGULI["min_bare_ipoteza_noua"]]
+                esuate = ta2.loc[[min(masurati)[1]]] if masurati else esuate
+            if activi < REGULI["max_candidati_activi"] and not esuate.empty:
                 incercate = {v for m in ta2["model"] for v in m.split("-")[2:]}
-                ult = ta2[ta2["stare"].isin(["retras", "respins"])].iloc[-1]
+                ult = esuate.iloc[-1]
                 ru = json.loads(ult["rezultat"]) if ult["rezultat"] else {}
                 ordine = list(VARIANTE)
                 jm = ru.get("jumatati")

@@ -136,7 +136,7 @@ def calculeaza(engine, data_dir: Path, acum: float | None = None, forteaza: bool
                 d["autopsie"][sp] = dict(calculat_la=a.get("calculat_la"), candidate=a.get("candidate"), reguli=a.get("reguli"),
                                          blocuri=[dict(t0=b["t0"], corect_pct=100 * b["corecte"], n=b["n"], optimism=b["optimism"])
                                                   for b in a.get("blocuri", [])[-60:]],
-                                         ultimul=a.get("ultimul"),
+                                         ultimul=a.get("ultimul"), ratari=a.get("ratari"),
                                          motive=[{k: m.get(k) for k in ("id", "text", "teste", "confirmate", "p_holm", "real", "intrare",
                                                                         "optimism")} for m in a.get("motive", [])[:12]],
                                          testate=len(a.get("motive", [])), reale=sum(1 for m in a.get("motive", []) if m.get("real")))
