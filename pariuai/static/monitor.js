@@ -227,39 +227,44 @@ function card(titlu,valoare,sub,grafic){
   if(valoare==='—')return '<div class="scard gol"><small>'+esc(titlu)+'</small><small class="muted">încă fără date · '+sub+'</small></div>';   // fără căsuțe goale mari
   return '<div class="scard"><small>'+esc(titlu)+'</small><b>'+valoare+'</b>'+grafic+'<small class="muted">'+sub+'</small></div>'}
 // Graficul mare al direcției: axă cu procente, linia de 50%, câte un punct cu valoare pe zi, verde peste 50% și roșu sub.
-function graficDirectie(zile){
+function graficDirectie(zile,ref=50,nota='Linia întreruptă = 50% (cât ai nimeri dând cu banul). Punct verde = zi peste 50%, roșu = zi sub 50%.'){
   const z=zile.filter(x=>Number.isFinite(x.corect_pct)); if(!z.length)return '<p class="muted">Încă nu există decizii verificate.</p>';
   const ing=innerWidth<700, lat=innerWidth>=1500, W=ing?360:lat?900:640,H=ing?230:lat?290:210,st=40,dr=26,sus=22,jos=30, v=z.map(x=>x.corect_pct);
-  const lo=Math.min(40,Math.floor((Math.min(...v)-3)/5)*5), hi=Math.max(60,Math.ceil((Math.max(...v)+3)/5)*5);
+  const lo=Math.max(0,Math.min(40,Math.floor((Math.min(...v,ref)-3)/5)*5)), hi=Math.min(100,Math.max(60,Math.ceil((Math.max(...v,ref)+3)/5)*5));
   const X=i=>z.length===1?(st+W-dr)/2:st+i*(W-st-dr)/(z.length-1), Y=p=>sus+(hi-p)/(hi-lo)*(H-sus-jos);
   let g='';
-  for(let p=lo;p<=hi;p+=(hi-lo)>40?10:5)g+='<line x1="'+st+'" x2="'+(W-dr)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" class="'+(p===50?'ref':'grila')+'"/><text x="'+(st-6)+'" y="'+(Y(p)+4)+'" text-anchor="end" class="ax">'+p+'%</text>';
-  g+='<rect x="'+st+'" y="'+Y(hi)+'" width="'+(W-st-dr)+'" height="'+(Y(50)-Y(hi))+'" class="zona-buna"/>';
+  for(let p=lo;p<=hi;p+=(hi-lo)>40?10:5)g+='<line x1="'+st+'" x2="'+(W-dr)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" class="grila"/><text x="'+(st-6)+'" y="'+(Y(p)+4)+'" text-anchor="end" class="ax">'+p+'%</text>';
+  g+='<rect x="'+st+'" y="'+Y(hi)+'" width="'+(W-st-dr)+'" height="'+(Y(ref)-Y(hi))+'" class="zona-buna"/><line x1="'+st+'" x2="'+(W-dr)+'" y1="'+Y(ref)+'" y2="'+Y(ref)+'" class="ref"/>';
   if(z.length>1)g+='<polyline fill="none" class="lin" points="'+z.map((x,i)=>X(i)+','+Y(x.corect_pct)).join(' ')+'"/>';
   const pas=Math.max(1,Math.ceil(z.length/(ing?4:10)));
-  z.forEach((x,i)=>{const bun=x.corect_pct>=50, et=i%pas===0||i===z.length-1;
-    g+='<circle cx="'+X(i)+'" cy="'+Y(x.corect_pct)+'" r="'+(i===z.length-1?6:4)+'" class="'+(bun?'pb':'pr')+'"><title>'+esc(x.zi)+': '+num(x.corect_pct,1)+'% din '+num(x.n)+' decizii</title></circle>';
+  z.forEach((x,i)=>{const bun=x.corect_pct>=ref, et=i%pas===0||i===z.length-1;
+    g+='<circle cx="'+X(i)+'" cy="'+Y(x.corect_pct)+'" r="'+(i===z.length-1?6:4)+'" class="'+(bun?'pb':'pr')+'"><title>'+esc(x.zi)+': '+num(x.corect_pct,1)+'% din '+num(x.n)+'</title></circle>';
     if(et)g+='<text x="'+X(i)+'" y="'+(Y(x.corect_pct)-9)+'" text-anchor="middle" class="val '+(bun?'b':'r')+'">'+num(x.corect_pct,0)+'%</text><text x="'+X(i)+'" y="'+(H-10)+'" text-anchor="middle" class="ax">'+esc(String(x.zi).slice(8,10)+'.'+String(x.zi).slice(5,7))+'</text>'});
   return '<svg viewBox="0 0 '+W+' '+H+'" class="gdir" role="img" aria-label="Direcția ghicită corect pe zile, față de 50%">'+g+'</svg>'+
-    '<small class="muted">Linia întreruptă = 50% (cât ai nimeri dând cu banul). Punct verde = zi peste 50%, roșu = zi sub 50%.</small>';
+    '<small class="muted">'+nota+'</small>';
 }
 function erou(d,L){
-  const dir=L(d.directie), rez=L(d.rezultat), cap=L(d.capital);
-  const n=dir.reduce((a,x)=>a+(x.n||0),0), ok=dir.reduce((a,x)=>a+(x.n||0)*(x.corect_pct||0)/100,0), pct=n?100*ok/n:null;
-  const marja=n?98/Math.sqrt(n):null, azi=dir[dir.length-1], ieri=dir[dir.length-2];
-  const stare=pct==null?['neutru','încă fără decizii verificate']:Math.abs(pct-50)<=marja?['neutru','la limită: încă nu se poate spune că e peste 50%']:pct>50?['bun','peste 50%']:['rau','sub 50%'];
-  const net=rez.reduce((a,x)=>a+(x.net_usd||0),0), nt=rez.reduce((a,x)=>a+(x.tranzactii||0),0), c1=cap[cap.length-1]?.capital, c0=cap[0]?.capital;
-  const bl=L(d.autopsie?.m26?.blocuri), nb=bl.reduce((a,x)=>a+(x.n||0),0), pb=nb?bl.reduce((a,x)=>a+(x.n||0)*(x.corect_pct||0),0)/nb:null;
+  // „Direcția corectă” în înțelesul proprietarului: câte dintre tranzacțiile închise au ieșit pe plus.
+  const rez=L(d.rezultat), cap=L(d.capital), dir=L(d.directie);
+  const n=rez.reduce((a,x)=>a+(x.tranzactii||0),0), ok=rez.reduce((a,x)=>a+(x.castigatoare??Math.round((x.tranzactii||0)*(x.castigatoare_pct||0)/100)),0), pct=n?100*ok/n:null;
+  const plus=rez.reduce((a,x)=>a+(x.suma_castiguri||0),0), minus=-rez.reduce((a,x)=>a+(x.suma_pierderi||0),0), net=rez.reduce((a,x)=>a+(x.net_usd||0),0);
+  const cm=ok?plus/ok:null, pm=(n-ok)?minus/(n-ok):null, prag=cm!=null&&pm!=null&&cm+pm>0?100*pm/(cm+pm):null;   // pragul de la care procentul aduce profit
+  const marja=n?98/Math.sqrt(n):null, azi=rez[rez.length-1], ieri=rez[rez.length-2];
+  const stare=pct==null?['neutru','încă fără tranzacții închise']:prag==null?['neutru','încă nu se poate calcula pragul de profit']:
+    pct>prag?['bun','peste pragul de profit ('+num(prag,0)+'%)']:['rau','sub pragul de profit ('+num(prag,0)+'%)'];
+  const nd=dir.reduce((a,x)=>a+(x.n||0),0), pd_=nd?100*dir.reduce((a,x)=>a+(x.n||0)*(x.corect_pct||0)/100,0)/nd:null, c1=cap[cap.length-1]?.capital, c0=cap[0]?.capital;
   const kpi=(t,v,s,cls)=>'<div class="kpi"><small>'+t+'</small><b class="'+(cls||'')+'">'+v+'</b><small class="muted">'+s+'</small></div>';
-  show('hero','<div class="erou-sus"><div><small>Cât de des a ghicit AI-ul direcția (decizii verificate, ultimele '+num(d.zile||dir.length)+' zile)</small>'+
+  show('hero','<div class="erou-sus"><div><small>Câte tranzacții au ieșit pe plus (tranzacții închise în simulare, ultimele '+num(d.zile||rez.length)+' zile)</small>'+
       '<div class="erou-nr"><b class="'+stare[0]+'">'+(pct==null?'—':num(pct,1)+'%')+'</b><span class="eticheta '+stare[0]+'">'+stare[1]+'</span></div>'+
-      '<small class="muted">'+(n?num(Math.round(ok))+' corecte din '+num(n)+' decizii · marjă de eroare ±'+num(marja,1)+' puncte':'apare după primele decizii verificate')+
-        (azi?' · azi '+num(azi.corect_pct,1)+'% ('+num(azi.n)+')':'')+(ieri?' · ieri '+num(ieri.corect_pct,1)+'% ('+num(ieri.n)+')':'')+'</small></div>'+
-    '<div class="erou-kpi">'+kpi('Rezultat simulat',(net>=0?'+':'')+num(net,2)+' USD',num(nt)+' tranzacții închise',net>=0?'bun':'rau')+
-      kpi('Capital simulat',c1!=null?num(c1,0)+' USD':'—',c0!=null&&c1!=null?(c1>=c0?'+':'')+num((c1/c0-1)*100,2)+'% față de început':'')+
-      kpi('Prognozele pe 60 de minute',pb!=null?num(pb,1)+'%':'—',pb!=null?'direcție corectă, '+num(nb)+' verificate':'apar după prima zi',pb==null?'':pb>50?'bun':'rau')+'</div></div>'+
-    graficDirectie(dir));
+      '<small class="muted">'+(n?num(ok)+' pe plus și '+num(n-ok)+' pe minus, din '+num(n)+' tranzacții · marjă ±'+num(marja,0)+' puncte':'apare după primele tranzacții închise')+
+        (azi?' · azi '+num(azi.castigatoare_pct,0)+'% ('+num(azi.tranzactii)+')':'')+(ieri?' · ieri '+num(ieri.castigatoare_pct,0)+'% ('+num(ieri.tranzactii)+')':'')+'</small></div>'+
+    '<div class="erou-kpi">'+kpi('Rezultat simulat',(net>=0?'+':'')+num(net,2)+' USD',c1!=null?'capital '+num(c1,0)+' USD'+(c0?' ('+(c1>=c0?'+':'')+num((c1/c0-1)*100,2)+'%)':''):'',net>=0?'bun':'rau')+
+      kpi('Câștig mediu / pierdere medie',cm!=null&&pm!=null?num(cm,2)+' / '+num(pm,2)+' USD':'—',cm!=null&&pm!=null?(cm>=pm?'câștigurile sunt mai mari decât pierderile':'pierderile sunt mai mari decât câștigurile'):'apare după primele câștiguri și pierderi',cm!=null&&pm!=null?(cm>=pm?'bun':'rau'):'')+
+      kpi('Prognoze: direcția ghicită',pd_!=null?num(pd_,1)+'%':'—',pd_!=null?'din '+num(nd)+' prognoze verificate (50% = la întâmplare)':'apare după primele verificări',pd_==null?'':pd_>50?'bun':'rau')+'</div></div>'+
+    graficDirectie(rez.map(x=>({zi:x.zi,corect_pct:x.castigatoare_pct,n:x.tranzactii})),prag??50,
+      'Fiecare punct = cât la sută din tranzacțiile zilei au ieșit pe plus. Linia întreruptă = '+(prag!=null?'pragul de profit ('+num(prag,0)+'%): peste el, câștigurile acoperă pierderile, la mărimea medie de acum a câștigului și a pierderii':'50%')+'. Verde = zi peste prag, roșu = sub.'));
 }
+
 async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;

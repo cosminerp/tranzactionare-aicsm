@@ -61,12 +61,14 @@ def rezultat_zile(con, acum_ms: int, mod: str) -> list[dict]:
     out = {}
     for ex, side, pnl in con.execute("SELECT exit_ts, side, pnl FROM trades WHERE mode = ? AND exit_ts >= ? AND pnl IS NOT NULL",
                                      (mod, a)):
-        z = out.setdefault(_zi(ex), dict(net=0.0, n=0, long=0, short=0, castig=0))
+        z = out.setdefault(_zi(ex), dict(net=0.0, n=0, long=0, short=0, castig=0, plus=0.0, minus=0.0))
         z["net"] += float(pnl)
         z["n"] += 1
         z["long" if str(side).lower() in ("long", "buy", "1") else "short"] += 1
         z["castig"] += float(pnl) > 0
-    return [dict(zi=z, net_usd=round(v["net"], 2), tranzactii=v["n"], long=v["long"], short=v["short"],
+        z["plus" if float(pnl) > 0 else "minus"] += float(pnl)
+    return [dict(zi=z, net_usd=round(v["net"], 2), tranzactii=v["n"], long=v["long"], short=v["short"], castigatoare=v["castig"],
+                 suma_castiguri=round(v["plus"], 2), suma_pierderi=round(v["minus"], 2),
                  castigatoare_pct=round(100 * v["castig"] / v["n"], 1) if v["n"] else None) for z, v in sorted(out.items())]
 
 
