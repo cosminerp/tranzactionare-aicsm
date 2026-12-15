@@ -38,8 +38,14 @@ from . import model_m26 as MM
 
 H = 3600
 SLOT = 6 * H
-MAX_CONCURENTI = 8
+MAX_CONCURENTI = 8                   # concurenți propriu-ziși (mutații, specialiști, derivă); martorii au buget separat
+MAX_MARTORI = 3                      # control (lider permutat) + campionul înghețat
 COPII_PE_CICLU = 2
+MAX_AMANARI = 6                      # [audit §4] reîncercări ale unui termen amânat (pauză progresivă), apoi rulare fără antrenare
+PAUZA_AMANARE_S = 60
+MIN_MINUTE_ZI_PERECHE = 360          # [audit §2] o zi intră în comparație doar cu ≥ 6 h de minute COMUNE (aceeași mască)
+MIN_EXEMPLE_ANTRENARE = 200
+MARTORI = ("control", "inghetat")
 MIN_ZILE_VERDICT = 3
 MIN_ZILE_TERMEN = 5
 EXPIRA_ZILE = 14
@@ -65,13 +71,23 @@ def _db(dosar):
         PRIMARY KEY (cand_id, minut));
     CREATE TABLE IF NOT EXISTS generatie (slot INTEGER PRIMARY KEY, rulat_la REAL, corp TEXT);
     CREATE TABLE IF NOT EXISTS ph (k TEXT PRIMARY KEY, v TEXT);
+    CREATE TABLE IF NOT EXISTS etapa (slot INTEGER, etapa TEXT, stare TEXT, incercari INTEGER, motiv TEXT, ult_incercare REAL,
+        PRIMARY KEY (slot, etapa));
     """)
+    # [audit §2] migrare reversibilă (coloane noi, NULL pe rândurile vechi): cronologia fiecărei versiuni și masca perechilor
+    for tabel, col, tip in (("versiune", "limita_info", "INTEGER"), ("versiune", "calc_start", "REAL"), ("versiune", "calc_end", "REAL"),
+                            ("versiune", "publicat_la", "REAL"), ("scor", "masca", "INTEGER")):
+        if col not in [r[1] for r in w.execute(f"PRAGMA table_info({tabel})")]:
+            w.execute(f"ALTER TABLE {tabel} ADD COLUMN {col} {tip}")
     return w
 
 
 # ---------------------------------------------------------------------------------------------- date din partiții
-def _citeste(obs_dosar, de_la, pana_la, pas=1, cu_etichete=True):
-    """(minute, F, out, alegere, prag, calitate, mișcare, clasă, versiune) pentru emiterile din [de_la, pana_la)."""
+def _citeste(obs_dosar, de_la, pana_la, pas=1, cu_etichete=True, limita=None):
+    """(minute, F, out, alegere, prag, calitate, mișcare, clasă, versiune) pentru emiterile din [de_la, pana_la).
+    [audit §2] `limita` = data-limită a informațiilor: o etichetă intră numai dacă label_end ≤ limita ȘI label_available_at ≤ limita
+    (altfel rândul apare fără etichetă), iar prognoza numai dacă a fost emisă (emis_la) ≤ limita. Aceeași regulă pentru toate
+    sursele: antrenare, notare, selecție de specialiști."""
     from .observator_m26 import _arr
     d = Path(obs_dosar) / "zi"
     rez = []
@@ -81,9 +97,12 @@ def _citeste(obs_dosar, de_la, pana_la, pas=1, cu_etichete=True):
         if z0 + 86400 <= de_la or z0 >= pana_la:
             continue
         with closing(sqlite3.connect(str(f), timeout=10)) as c:
+            lim = float("inf") if limita is None else float(limita)
+            cond = "" if limita is None else " AND e.label_end <= :lim AND e.label_available_at <= :lim"
             q = ("SELECT p.minut, p.f_forma, p.f, p.o_forma, p.o, p.alegere, p.prag, p.calitate, p.versiune, e.forma, e.blob FROM prognoza p "
-                 + ("JOIN" if cu_etichete else "LEFT JOIN") + " eticheta e ON e.minut = p.minut WHERE p.minut >= ? AND p.minut < ? ORDER BY p.minut")
-            for m, ff, fb, of, ob, a, pr, ca, ver, ef, eb in c.execute(q, (de_la, pana_la)):
+                 + ("JOIN" if cu_etichete else "LEFT JOIN") + " eticheta e ON e.minut = p.minut" + cond
+                 + " WHERE p.minut >= :a AND p.minut < :b" + ("" if limita is None else " AND p.emis_la <= :lim") + " ORDER BY p.minut")
+            for m, ff, fb, of, ob, a, pr, ca, ver, ef, eb in c.execute(q, {"a": de_la, "b": pana_la, "lim": lim}):
                 if (m // 60) % pas:
                     continue
                 F = _arr(fb, ff).astype(float)
@@ -119,19 +138,24 @@ def segment_masca(seg, F):
 
 # ---------------------------------------------------------------------------------------------- statistică
 def _p_unilateral(t, df):
-    """p unilateral pentru t (aproximare normală pentru df ≥ 3; conservator: Student cu corecție Cornish-Fisher simplă)."""
-    if not math.isfinite(t):
+    """p unilateral P(T ≥ t) pentru Student cu df grade (SciPy, exact); t nefinit sau df < 1 → 1 (conservator)."""
+    if t is None or not math.isfinite(t) or df is None or df < 1:
         return 1.0
-    z = t * (1 - 1 / (4 * max(df, 1))) / math.sqrt(1 + t * t / (2 * max(df, 1)))
-    return 0.5 * math.erfc(z / math.sqrt(2))
+    try:
+        from scipy import stats
+        return float(stats.t.sf(t, df))
+    except Exception:  # noqa: BLE001 — rezervă: normală (mai puțin conservatoare la df mic → folosită numai fără SciPy)
+        return 0.5 * math.erfc(t / math.sqrt(2))
 
 
 def holm(pv: dict, alfa=0.05) -> dict:
+    """Holm–Bonferroni: valori ajustate MONOTONE (maxim cumulat), plafonate la 1; trece până la prima ajustată > alfa."""
     ordine = sorted(pv.items(), key=lambda kv: kv[1])
     m = len(ordine)
-    out, stop = {}, False
+    out, stop, prec = {}, False, 0.0
     for j, (k, p) in enumerate(ordine):
-        adj = min(1.0, p * (m - j))
+        adj = max(prec, min(1.0, p * (m - j)))
+        prec = adj
         if stop or adj > alfa:
             stop = True
             out[k] = dict(p=p, p_holm=adj, trece=False)
@@ -140,7 +164,49 @@ def holm(pv: dict, alfa=0.05) -> dict:
     return out
 
 
+def pereche_minute(w, cid, par, pana_la) -> dict:
+    """[audit §2] Perechile candidat/părinte pe INTERSECȚIA EXACTĂ de minute notate, cu aceeași mască de exemple eligibile
+    (aceleași simboluri, aceeași calitate): zi -> (n, brier_cand, brier_par, minute_comune). Zilele cu acoperire comună sub
+    MIN_MINUTE_ZI_PERECHE (și ziua în curs) sunt excluse și numărate. Fără suprapunere → zero zile ⇒ „date comune insuficiente”."""
+    rows = w.execute("SELECT a.minut, a.n, a.brier, b.brier FROM scor a JOIN scor b ON b.minut = a.minut AND b.cand_id = ? "
+                     "WHERE a.cand_id = ? AND a.minut < ? AND a.n > 0 AND a.n = b.n "
+                     "AND (a.masca IS NULL OR b.masca IS NULL OR a.masca = b.masca)", (par, cid, pana_la)).fetchall()
+    zile, excl = {}, {}
+    for m, n, bc, bp in rows:
+        z = _zi(m)
+        x = zile.get(z, [0, 0.0, 0.0, 0])
+        x[0] += n
+        x[1] += bc
+        x[2] += bp
+        x[3] += 1
+        zile[z] = x
+    azi = _zi(pana_la)
+    for z in list(zile):
+        if z == azi or zile[z][3] < MIN_MINUTE_ZI_PERECHE:
+            excl[z] = zile.pop(z)[3]
+    return {"zile": zile, "excluse": excl, "minute_comune": len(rows)}
+
+
+def comparatie_minute(pe: dict, bloc=1) -> dict:
+    """Diferența pe exemplu (părinte − candidat; pozitiv = candidatul e mai bun), o observație = o zi cu minute comune."""
+    zz = sorted(pe["zile"])
+    d = [pe["zile"][z][2] / pe["zile"][z][0] - pe["zile"][z][1] / pe["zile"][z][0] for z in zz]
+    if bloc > 1:
+        d = [sum(d[i:i + bloc]) / len(d[i:i + bloc]) for i in range(0, len(d), bloc)]
+    n = len(d)
+    out = dict(zile=n, minute_comune=pe["minute_comune"], zile_excluse=len(pe["excluse"]))
+    if n < 2:
+        return dict(out, medie=None, t=None, motiv="date comune insuficiente")
+    m = sum(d) / n
+    sd = math.sqrt(sum((x - m) ** 2 for x in d) / (n - 1))
+    if sd == 0:
+        return dict(out, medie=m, t=None, motiv="dispersie zero: fără test")
+    return dict(out, medie=m, t=m / (sd / math.sqrt(n)), se=sd / math.sqrt(n))
+
+
 def comparatie_pereche(zile_c: dict, zile_p: dict, bloc=1) -> dict:
+    """[vechi, păstrat pentru compatibilitate] Pe zile calendaristice comune: NU garantează minute comune — nu se mai
+    folosește pentru verdicte (audit 15.12: 5 zile comune cu zero minute comune dădeau t ≈ 38)."""
     """zile: zi -> (n, brier_sum). Diferența pe exemplu (părinte − candidat; pozitiv = candidatul e mai bun), pe zile comune."""
     comune = sorted(set(zile_c) & set(zile_p))
     d = [zile_p[z][1] / zile_p[z][0] - zile_c[z][1] / zile_c[z][0] for z in comune if zile_c[z][0] and zile_p[z][0]]
@@ -156,8 +222,9 @@ def comparatie_pereche(zile_c: dict, zile_p: dict, bloc=1) -> dict:
 
 # ---------------------------------------------------------------------------------------------- generația
 class Generatii:
-    def __init__(self, dosar, obs=None, log=None):
+    def __init__(self, dosar, obs=None, log=None, ceas=None):
         self.dosar = Path(dosar)
+        self.ceas = ceas or time.time            # [audit §2] ora efectivă a publicării (injectabilă în simulări)
         self.obs = obs
         self.log = log or (lambda m, n="info": None)
         with closing(_db(self.dosar)) as w:
@@ -174,10 +241,10 @@ class Generatii:
         start = min([max(ult[c], nas) for c, _, nas, _ in cand] or [pana_la])
         if start >= pana_la:
             return 0
-        rows = _citeste(self.obs.dosar if self.obs else self.dosar, max(start, pana_la - 8 * 86400), pana_la)
+        rows = _citeste(self.obs.dosar if self.obs else self.dosar, max(start, pana_la - 8 * 86400), pana_la, limita=pana_la)
         vers = {}
-        for cid, vid, slot, mj in w.execute("SELECT cand_id, version_id, slot, model FROM versiune ORDER BY slot"):
-            vers.setdefault(cid, []).append((slot, json.loads(mj)))
+        for cid, vid, slot, mj, pub in w.execute("SELECT cand_id, version_id, slot, model, COALESCE(publicat_la, creat) FROM versiune ORDER BY slot"):
+            vers.setdefault(cid, []).append((slot, json.loads(mj), pub))
         n = 0
         for r in rows:
             lab = r["lab"]
@@ -193,7 +260,8 @@ class Generatii:
                 if cid == "campion":
                     out = r["out"]
                 else:
-                    vv = [m for s, m in vers.get(cid, []) if s <= r["minut"]]
+                    # punctaj prospectiv numai pentru prognoze emise DUPĂ publicarea efectivă a versiunii (nu după termenul ei)
+                    vv = [m for s, m, pub in vers.get(cid, []) if s <= r["minut"] and pub is not None and pub <= r["minut"]]
                     if not vv:
                         continue
                     out = _prezice_cand(vv[-1], r["F"], r["out"])
@@ -203,8 +271,9 @@ class Generatii:
                 else:
                     a, _ = MM.alegere(out[ok])
                 net = float((a * mv[ok] - np.where(a != 0, MM.cost_pb(r["F"][ok, MM.IDX["spread_pb"]]), 0.0)).sum()) if r["minut"] % 3600 == 0 else 0.0
-                w.execute("INSERT OR IGNORE INTO scor VALUES (?,?,?,?,?,?,?,?)",
-                          (cid, r["minut"], int(ok.sum()), float(br.sum()), float(ll.sum()), float(bu.sum()), net, int((a != 0).sum()) if r["minut"] % 3600 == 0 else 0))
+                w.execute("INSERT OR IGNORE INTO scor (cand_id, minut, n, brier, ll, bu, net_est, n_alese, masca) VALUES (?,?,?,?,?,?,?,?,?)",
+                          (cid, r["minut"], int(ok.sum()), float(br.sum()), float(ll.sum()), float(bu.sum()), net,
+                           int((a != 0).sum()) if r["minut"] % 3600 == 0 else 0, zlib.crc32(np.packbits(ok).tobytes())))
                 n += 1
         w.commit()
         return n
@@ -224,7 +293,7 @@ class Generatii:
         zile = int(cfg.get("fereastra_zile", 7))
         if cfg.get("memorie") == "scurta":
             zile = 2
-        rows = _citeste(self.obs.dosar if self.obs else self.dosar, slot - zile * 86400, slot - H, pas=PAS_ESANTION)
+        rows = _citeste(self.obs.dosar if self.obs else self.dosar, slot - zile * 86400, slot - H, pas=PAS_ESANTION, limita=slot)
         F, mv, pr = [], [], []
         for r in rows:
             if r["lab"] is None or r["minut"] + H > slot:        # purjare: ținta trebuie să se fi încheiat înainte de termen
@@ -240,18 +309,21 @@ class Generatii:
         return np.vstack(F), np.concatenate(mv), np.concatenate(pr)
 
     def _antreneaza(self, w, cid, cfg, slot):
-        t0 = time.process_time()
+        t0, m0, start = time.thread_time(), time.monotonic(), self.ceas()
         d = self._date_antrenare(cfg, slot)
-        if d is None or len(d[0]) < 200:
+        if d is None or len(d[0]) < MIN_EXEMPLE_ANTRENARE:
             return None, f"date insuficiente ({0 if d is None else len(d[0])} exemple)"
         m = MM.antreneaza_lot(cfg, *d)
         if not MM.sanatos(m):
             return None, "model nesănătos (NaN)"
         vid = f"{cid}@{slot}"
         par = w.execute("SELECT parinte FROM candidat WHERE id = ?", (cid,)).fetchone()
-        w.execute("INSERT OR IGNORE INTO versiune VALUES (?,?,?,?,?,?,?,?)", (vid, cid, par[0] if par else None, slot, json.dumps(m),
-                                                                              MM.sha_model(m), time.time(), len(d[0])))
-        w.execute("UPDATE candidat SET ore_calcul = ore_calcul + ? WHERE id = ?", ((time.process_time() - t0) / 3600, cid))
+        fin = start + (time.monotonic() - m0)
+        w.execute("INSERT OR IGNORE INTO versiune (version_id, cand_id, parent_id, slot, model, sha, creat, n_antrenare, limita_info, "
+                  "calc_start, calc_end, publicat_la) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (vid, cid, par[0] if par else None, slot, json.dumps(m), MM.sha_model(m), fin, len(d[0]), slot, start, fin, fin))
+        # CPU atribuit corect: numai firul acestui calcul (nu tot procesul, care include observatorul)
+        w.execute("UPDATE candidat SET ore_calcul = ore_calcul + ? WHERE id = ?", ((time.thread_time() - t0) / 3600, cid))
         return m, f"antrenat pe {len(d[0])} exemple"
 
     # ---- copii
@@ -259,7 +331,24 @@ class Generatii:
         return json.loads(w.execute("SELECT config FROM candidat WHERE id = 'campion'").fetchone()[0])
 
     def _incercat(self, w, cfg):
-        return w.execute("SELECT id, stare FROM candidat WHERE cfg_hash = ?", (_hash(cfg),)).fetchone()
+        """O configurație e consumată numai după un rezultat autentic; „fara_date” (niciodată antrenată) rămâne disponibilă."""
+        return w.execute("SELECT id, stare FROM candidat WHERE cfg_hash = ? AND stare != 'fara_date'", (_hash(cfg),)).fetchone()
+
+    def _date_disponibile(self, slot, zile=7) -> int:
+        """Numărul de minute cu etichetă disponibilă până la termen (cheap, fără încărcarea tablourilor)."""
+        d = Path(self.obs.dosar if self.obs else self.dosar) / "zi"
+        n = 0
+        for f in sorted(d.glob("*.db")):
+            z0 = int(datetime.fromisoformat(f.stem).replace(tzinfo=timezone.utc).timestamp())
+            if z0 + 86400 <= slot - zile * 86400 or z0 >= slot:
+                continue
+            try:
+                with closing(sqlite3.connect(f.as_uri() + "?mode=ro", uri=True, timeout=10)) as c:
+                    n += c.execute("SELECT COUNT(*) FROM prognoza p JOIN eticheta e ON e.minut = p.minut WHERE p.minut >= ? AND "
+                                   "e.label_end <= ? AND e.label_available_at <= ?", (slot - zile * 86400, slot, slot)).fetchone()[0]
+            except sqlite3.Error:
+                continue
+        return n
 
     def _adauga(self, w, cid, parinte, slot, cfg, tip, schimbat, ipoteza=None):
         err = MM.valideaza_config(dict(cfg, schimbat=schimbat))
@@ -343,7 +432,7 @@ class Generatii:
         for f in sorted(d.glob("*.db"))[-14:]:
             with closing(sqlite3.connect(str(f), timeout=10)) as c:
                 for tip, ip, minut in c.execute("SELECT tip, ipoteze, minut FROM episod WHERE tip IN ('salt_ratat', 'sens_invers', 'semnal_tardiv', 'semnal_fals') "
-                                                "AND minut < ?", (slot,)):
+                                                "AND minut + 3600 <= ?", (slot,)):   # fișa există abia după maturizarea orizontului de 60 min
                     for h in json.loads(ip or "[]"):
                         k = h.split(":")[0]
                         cnt[k] += 1
@@ -355,6 +444,9 @@ class Generatii:
             if cnt[k] >= 10 and len(zile[k]) >= 3 and k in harta:
                 out.append((k, harta[k], cnt[k], len(zile[k])))
         return out
+
+    def _martori(self, w) -> int:
+        return w.execute("SELECT COUNT(*) FROM candidat WHERE stare = 'activ' AND tip IN ('control', 'inghetat')").fetchone()[0]
 
     # ---- derivă (E26-M43)
     def _deriva(self, w, pana_la):
@@ -389,26 +481,45 @@ class Generatii:
         with closing(_db(self.dosar)) as w:
             if w.execute("SELECT 1 FROM generatie WHERE slot = ?", (slot,)).fetchone():
                 return dict(stare="termen deja rulat", slot=slot)
-            rez = dict(slot=slot, evaluator_sha=MM.sha_evaluator(), nasteri=[], verdicte={}, antrenari={}, promovari=[])
+            # [audit §4] amânarea NU consumă termenul: stare persistentă pe etapă, reîncercare cu pauză progresivă, limită
+            et = w.execute("SELECT stare, incercari, ult_incercare FROM etapa WHERE slot = ? AND etapa = 'generatie'", (slot,)).fetchone()
+            inc = et[1] if et else 0
+            fara_antrenare = False
+            if intarziere_p99_s > 1.0:
+                if inc < MAX_AMANARI:
+                    pauza = PAUZA_AMANARE_S * 2 ** inc
+                    motiv = f"amânat: întârzierea p99 {intarziere_p99_s:.2f} s > 1 s (încercarea {inc + 1}/{MAX_AMANARI}, următoarea peste {pauza} s)"
+                    w.execute("INSERT OR REPLACE INTO etapa VALUES (?,?,?,?,?,?)", (slot, "generatie", "amânat", inc + 1, motiv, self.ceas()))
+                    w.commit()
+                    return dict(stare="amânat", slot=slot, antrenare=motiv, urmatoarea_incercare_s=pauza, incercari=inc + 1)
+                fara_antrenare = True
+            rez = dict(slot=slot, evaluator_sha=MM.sha_evaluator(), nasteri=[], verdicte={}, antrenari={}, promovari=[],
+                       incercari=inc + 1, limita_date=slot)
             rez["notate"] = self.noteaza(w, slot)
             campion_z = self._zile(w, "campion", slot)
             # 1. verdicte (respingere oricând la regresie clară; promovare numai la termenul fix săptămânal)
             fix = datetime.fromtimestamp(slot, timezone.utc).weekday() == 0 and slot % 86400 == 0
             familie = {}
             for cid, par, cfgj, tip, exp, nas in w.execute("SELECT id, parinte, config, tip, expira, nascut FROM candidat WHERE stare = 'activ'").fetchall():
-                zc = self._zile(w, cid, slot)
-                zp = self._zile(w, par or "campion", slot) if par != "campion" else campion_z
-                c1 = comparatie_pereche(zc, zp, 1)
-                c2 = comparatie_pereche(zc, zp, 2)
-                v = dict(zile=c1["zile"], diferenta_brier=c1["medie"], t=c1["t"], t_bloc2=c2["t"], tip=tip)
+                pe = pereche_minute(w, cid, par or "campion", slot)
+                c1 = comparatie_minute(pe, 1)
+                c2 = comparatie_minute(pe, 2)
+                antrenat = w.execute("SELECT 1 FROM versiune WHERE cand_id = ? LIMIT 1", (cid,)).fetchone() is not None
+                v = dict(zile=c1["zile"], minute_comune=c1["minute_comune"], zile_excluse=c1["zile_excluse"], diferenta_brier=c1["medie"],
+                         t=c1["t"], t_bloc2=c2["t"], tip=tip, motiv_date=c1.get("motiv"))
                 if c1["zile"] >= MIN_ZILE_VERDICT and c1["t"] is not None and c1["t"] < -3:
                     w.execute("UPDATE candidat SET stare = 'respins', motiv = ?, inchis = ? WHERE id = ?",
                               (f"regresie clară față de părinte (t = {c1['t']:.2f})", slot, cid))
                     v["verdict"] = "respins (regresie)"
+                elif exp and slot >= exp and not antrenat and tip not in MARTORI:
+                    # lipsa datelor nu e un rezultat negativ: ipoteza rămâne disponibilă și se reia când datele ajung
+                    w.execute("UPDATE candidat SET stare = 'fara_date', motiv = 'expirat fără nicio antrenare (date insuficiente); se reia', "
+                              "inchis = ? WHERE id = ?", (slot, cid))
+                    v["verdict"] = "fără date (nu e rezultat negativ; ipoteza se reia)"
                 elif exp and slot >= exp:
                     w.execute("UPDATE candidat SET stare = 'arhivat', motiv = 'expirat fără avantaj dovedit', inchis = ? WHERE id = ?", (slot, cid))
                     v["verdict"] = "arhivat (expirat)"
-                elif c1["zile"] >= MIN_ZILE_TERMEN and c1["t"] is not None and tip not in ("inghetat", "control"):
+                elif c1["zile"] >= MIN_ZILE_TERMEN and c1["t"] is not None and tip not in MARTORI:
                     familie[cid] = _p_unilateral(c1["t"], c1["zile"] - 1)
                     v["verdict"] = "la termen" if fix else "în probă (promovare numai la termenul fix)"
                 else:
@@ -418,6 +529,12 @@ class Generatii:
                 h = holm(familie)
                 rez["holm"] = h
                 castig = [c for c, x in h.items() if x["trece"]]
+                # [audit §2] un specialist pe segment nu se promovează cât observatorul nu aplică același mecanism
+                # specialist/părinte ca evaluarea: rămâne în evaluare (paritate)
+                for c in list(castig):
+                    if json.loads(w.execute("SELECT config FROM candidat WHERE id = ?", (c,)).fetchone()[0]).get("segment"):
+                        castig.remove(c)
+                        rez["verdicte"][c]["verdict"] = "trece Holm, dar rămâne în evaluare (specialist: paritate evaluare/observator)"
                 if castig:
                     best = max(castig, key=lambda c: rez["verdicte"][c]["diferenta_brier"] or 0)
                     vv = w.execute("SELECT model FROM versiune WHERE cand_id = ? ORDER BY slot DESC LIMIT 1", (best,)).fetchone()
@@ -432,11 +549,17 @@ class Generatii:
                 rez["nasteri"].append(dict(id=f"deriva@{slot}", rezultat=self._adauga(w, f"deriva@{slot}", "campion", slot, cfg, "mutatie",
                                                                                      {"memorie": "scurta"}, "E26-M43 derivă")))
             # 3. operațional: întârziere mare → antrenarea se amână (monitorizarea are prioritate)
-            if intarziere_p99_s > 1.0:
-                rez["antrenare"] = f"amânată: întârzierea p99 {intarziere_p99_s:.2f} s > 1 s"
+            disp = self._date_disponibile(slot)
+            rez["minute_cu_eticheta_7z"] = disp
+            if fara_antrenare:
+                rez["antrenare"] = f"rulat fără antrenare după {MAX_AMANARI} amânări (întârzierea p99 {intarziere_p99_s:.2f} s)"
             else:
-                active = w.execute("SELECT COUNT(*) FROM candidat WHERE stare = 'activ'").fetchone()[0]
+                active = w.execute("SELECT COUNT(*) FROM candidat WHERE stare = 'activ' AND tip NOT IN ('control', 'inghetat')").fetchone()[0]
                 loc = max(0, min(COPII_PE_CICLU, MAX_CONCURENTI - active))
+                if disp * 195 // PAS_ESANTION < MIN_EXEMPLE_ANTRENARE and disp < MIN_EXEMPLE_ANTRENARE:
+                    # [audit §4] fără date nu se consumă ipoteze: nașterile se amână (motiv vizibil), nu se arhivează
+                    rez["nasteri_amanate"] = f"date insuficiente pentru antrenare ({disp} minute etichetate în 7 zile): ipotezele așteaptă"
+                    loc = 0
                 for k, (tipm, val), n, nz in self._specialisti(w, slot)[:loc]:
                     cfg0 = self._cfg_campion(w)
                     if tipm == "segment":
@@ -448,7 +571,7 @@ class Generatii:
                     rez["nasteri"].append(dict(id=cid, rezultat=r, ipoteza=k))
                     if r == "născut":
                         loc -= 1
-                        if val == "lider_r15_lag":               # martorul E26-M18: lider permutat, aceeași structură
+                        if val == "lider_r15_lag" and self._martori(w) < MAX_MARTORI:   # martorul E26-M18, buget separat
                             cfgc = dict(cfg, lider="permutat")
                             rez["nasteri"].append(dict(id=f"ctrl-lider-permutat@{slot}",
                                                        rezultat=self._adauga(w, f"ctrl-lider-permutat@{slot}", cid, slot, cfgc, "control", {"lider": "permutat"})))
@@ -457,7 +580,7 @@ class Generatii:
                     cid = f"mut-{list(sch)[0]}-{_hash(sch)[:6]}@{slot}"
                     r = self._adauga(w, cid, "campion", slot, cfg, "mutatie", sch)
                     rez["nasteri"].append(dict(id=cid, rezultat=r, schimbat=sch))
-                    if r == "născut" and mut == ("trasaturi+", "lider_r15_lag"):
+                    if r == "născut" and mut == ("trasaturi+", "lider_r15_lag") and self._martori(w) < MAX_MARTORI:
                         cfgc = dict(cfg, lider="permutat")
                         rez["nasteri"].append(dict(id=f"ctrl-lider-permutat@{slot}",
                                                    rezultat=self._adauga(w, f"ctrl-lider-permutat@{slot}", cid, slot, cfgc, "control", {"lider": "permutat"})))
@@ -471,14 +594,19 @@ class Generatii:
                     w.execute("INSERT OR IGNORE INTO candidat VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                               (vid, "campion", slot, json.dumps(cfg), _hash([cfg, slot]), "activ", None, "inghetat", slot + 2 * 86400, "{}",
                                "E26-M41: campionul înghețat la termen", None, 0))
-                    w.execute("INSERT OR IGNORE INTO versiune VALUES (?,?,?,?,?,?,?,?)", (f"{vid}@{slot}", vid, "campion", slot, json.dumps(m),
-                                                                                          MM.sha_model(m), time.time(), m.get("n_upd", 0)))
+                    pub = self.ceas()                       # înghețat ACUM (după o repornire: mai târziu decât termenul) — fără retrodatare
+                    w.execute("INSERT OR IGNORE INTO versiune (version_id, cand_id, parent_id, slot, model, sha, creat, n_antrenare, limita_info, "
+                              "calc_start, calc_end, publicat_la) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                              (f"{vid}@{slot}", vid, "campion", slot, json.dumps(m), MM.sha_model(m), pub, m.get("n_upd", 0), slot, pub, pub, pub))
                 # reantrenarea candidaților activi (un singur antrenament concurent: secvențial, în acest fir)
                 for cid, cfgj, tip in w.execute("SELECT id, config, tip FROM candidat WHERE stare = 'activ' AND tip != 'inghetat'").fetchall():
                     m, mot = self._antreneaza(w, cid, json.loads(cfgj), slot)
                     rez["antrenari"][cid] = mot
             rez["variante_incercate"] = w.execute("SELECT COUNT(*) FROM candidat WHERE id != 'campion'").fetchone()[0]
             rez["active"] = w.execute("SELECT COUNT(*) FROM candidat WHERE stare = 'activ'").fetchone()[0]
+            rez["active_concurenti"] = w.execute("SELECT COUNT(*) FROM candidat WHERE stare = 'activ' AND tip NOT IN ('control', 'inghetat')").fetchone()[0]
+            rez["active_martori"] = self._martori(w)
+            w.execute("INSERT OR REPLACE INTO etapa VALUES (?,?,?,?,?,?)", (slot, "generatie", "rulat", inc + 1, rez.get("antrenare"), self.ceas()))
             w.execute("INSERT OR IGNORE INTO generatie VALUES (?,?,?)", (slot, time.time(), json.dumps(rez, default=str)))
             w.commit()
             return rez

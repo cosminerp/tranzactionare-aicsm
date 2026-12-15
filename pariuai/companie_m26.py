@@ -56,6 +56,7 @@ class CompanieM26:
         self.lucru = None
         self.ult_ora = None
         self.ult_slot = None
+        self._urm_termen = 0.0                      # [audit §4] reîncercarea unui termen amânat (pauză progresivă)
         self.ult_stiri = 0.0
         self.ult_zi = None
         self.erori = {}
@@ -106,9 +107,10 @@ class CompanieM26:
                   lucrator=(self.lucru.name if self.lucru is not None and self.lucru.is_alive() else None), scris_la=int(acum))
         _scrie(self.d / FISIERE["stare"], st)
         ora = int(acum) // 3600
-        if slot != self.ult_slot and int(acum) % 21600 > 90:
+        if slot != self.ult_slot and int(acum) % 21600 > 90 and acum >= self._urm_termen:
+            # termenul se consumă numai când generația a rulat (nu la lansare): o amânare se reîncearcă, cu aceeași limită a datelor
             if self._lucreaza("generatie", lambda: self._termen(slot)):
-                self.ult_slot = slot
+                self._urm_termen = acum + 300               # după o eroare: reîncercare peste 5 min, nu la fiecare minut
             return
         if ora != self.ult_ora and int(acum) % 3600 > 120:
             if self._lucreaza("ora", self._ora):
@@ -167,8 +169,14 @@ class CompanieM26:
         from .generatii_m26 import Generatii
         from . import voci_m49, stiri_m26
         p99 = (self.obs.stare() or {}).get("intarziere_p99_s") or 0.0
-        g = Generatii(self.d, self.obs, log=self.e.store.log)
+        g = Generatii(self.d, self.obs, log=self.e.store.log, ceas=time.time)
         rez = g.ciclu(slot + 60, p99)
+        if rez.get("stare") == "amânat":
+            self._urm_termen = time.time() + float(rez.get("urmatoarea_incercare_s") or 60)
+            self.erori["generatie_amanata"] = rez.get("antrenare")
+            return
+        self.ult_slot = slot
+        self.erori.pop("generatie_amanata", None)
         rap = g.raport()
         rap["ultimul_termen"] = {k: v for k, v in rez.items() if k != "antrenari"}
         rap["antrenari"] = rez.get("antrenari")

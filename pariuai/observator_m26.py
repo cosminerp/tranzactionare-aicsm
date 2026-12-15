@@ -40,6 +40,9 @@ from . import model_m26 as MM
 SEC = 3600
 MIN_BARE_ORA = 45
 LATENTA_S = 2
+INTRARE_TOLERANTA_S = 30       # [audit §1] prima cotație după emitere + 2 s; mai târziu de atât → intrare incertă (fără preț inventat)
+IESIRE_TOLERANTA_S = 300       # ieșirea la prima cotație după termen; mai târziu de 5 min → rezultat incert
+SPATIU_MINIM_GB = 2.0          # sub acest spațiu liber pe discul datelor: cercetarea grea se oprește și se semnalează
 COHORTA = 3600
 NB = 9                      # o, h, l, c, spread_mediu, n_noi, n_verificate, vol_usd, n_tranzactii
 PRAG_ALERTA_INITIAL = 9.0
@@ -99,6 +102,7 @@ class Partitii:
                     PRIMARY KEY (forecast_id, revizie));
                 CREATE TABLE IF NOT EXISTS episod (id TEXT PRIMARY KEY, minut INTEGER, simbol TEXT, tip TEXT, cauza TEXT,
                     ipoteze TEXT, corp TEXT);
+                CREATE TABLE IF NOT EXISTS econ_viu (fid TEXT PRIMARY KEY, E INTEGER, corp TEXT, intrare TEXT);
                 """)
                 self._con[zi] = c
                 for k in sorted(self._con)[:-3]:            # cel mult 3 zile deschise
@@ -114,9 +118,27 @@ class Partitii:
     def octeti(self, zi: str) -> int:
         return sum(f.stat().st_size for f in self.dosar.glob(f"{zi}.db*") if f.exists())
 
-    def sterge_vechi(self, pastreaza_zile: int, azi: str):
+    def sterge_vechi(self, pastreaza_zile: int, azi: str, log=None) -> dict:
+        """Curăță telemetria brută veche NUMAI după importul verificat al rezultatelor economice în registrul durabil
+        (registru_m26). Import eșuat → partiția rămâne și se semnalează."""
+        from . import registru_m26
+        rez = {"sterse": [], "pastrate": []}
         for z in self.zile():
             if z < azi and (datetime.fromisoformat(azi) - datetime.fromisoformat(z)).days > pastreaza_zile:
+                with self._lock:
+                    c = self._con.get(z)
+                    if c is not None:
+                        try:
+                            c.commit()
+                        except Exception:  # noqa: BLE001
+                            pass
+                imp = registru_m26.importa_zi(self.dosar.parent, self.dosar / f"{z}.db")
+                if not imp["ok"]:
+                    rez["pastrate"].append({"zi": z, "motiv": imp["motiv"]})
+                    if log:
+                        log(f"M26: partiția {z} NU a fost ștearsă — {imp['motiv']}", "warn")
+                    continue
+                rez["sterse"].append(z)
                 with self._lock:
                     c = self._con.pop(z, None)
                     if c is not None:
@@ -126,6 +148,7 @@ class Partitii:
                         f.unlink()
                     except OSError:
                         pass
+        return rez
 
 
 class Observator:
@@ -224,6 +247,11 @@ class Observator:
         """Folosit de generații la termenul fix (sau la restaurare): ponderile noi, același cursor (nicio etichetă refolosită)."""
         if not MM.sanatos(model):
             return False
+        if (model.get("cfg") or {}).get("segment"):
+            # [audit §2] observatorul aplică un singur model pe toate piețele; un specialist pe segment ar decide și în afara
+            # segmentului altfel decât la evaluare (unde în afara lui răspunde părintele) → refuzat până la paritate
+            self.log(f"M26: specialistul {versiune} nu înlocuiește campionul (paritate evaluare/observator)", "warn")
+            return False
         with self.lacat:
             return self._inlocuieste(model, versiune, parinte, motiv)
 
@@ -274,6 +302,37 @@ class Observator:
             for row in c.execute("SELECT minut, versiune, f_forma, f, o_forma, o, alegere, motiv, prag, calitate FROM prognoza "
                                  "ORDER BY minut DESC LIMIT 70"):
                 self.prog[row[0]] = self._prog_din(row)
+        self._reincarca_econ()
+
+    def _reincarca_econ(self):
+        """[audit §1] Execuțiile virtuale în curs la repornire: aceleași identificatoare și ore originale, fiecare caz
+        reconciliat o singură dată (numai cele fără rând `economic`). Intrarea pierdută / ieșirea târzie → incert, în _econ_pas."""
+        for z in self.p.zile()[-2:]:
+            c = self.p.con(z)
+            for fid, E, corp, intr in c.execute("SELECT fid, E, corp, intrare FROM econ_viu v WHERE NOT EXISTS "
+                                                "(SELECT 1 FROM economic x WHERE x.forecast_id = v.fid)"):
+                try:
+                    e = json.loads(corp)
+                    e["intrare"] = json.loads(intr) if intr else None
+                    e["restaurat"] = True
+                    if e.get("s") in self.ix:
+                        e["i"] = self.ix[e["s"]]
+                        self.econ[fid] = e
+                except Exception:  # noqa: BLE001
+                    continue
+
+    def _verifica_spatiu(self) -> bool:
+        """[audit §1] Lipsă de spațiu: oprește întâi cercetarea grea (suspendat_antrenare) și semnalează."""
+        import shutil
+        try:
+            liber = shutil.disk_usage(str(self.dosar)).free / 2**30
+        except OSError:
+            return True
+        self.spatiu_critic = liber < SPATIU_MINIM_GB
+        if self.spatiu_critic:
+            self.suspendat_antrenare = True
+            self.log(f"M26: spațiu liber {liber:.1f} GiB < {SPATIU_MINIM_GB:g} GiB — cercetarea grea e oprită", "warn")
+        return not self.spatiu_critic
 
     def _prog_din(self, row):
         minut, ver, ff, f, of, o, a, m, p, q = row
@@ -481,7 +540,8 @@ class Observator:
         self.bara_min = m_nou
         if _zi(m_nou) != _zi(m0):
             self._sesiune(m_nou)
-            self.p.sterge_vechi(self.pastreaza_zile, _zi(m_nou))
+            self.p.sterge_vechi(self.pastreaza_zile, _zi(m_nou), self.log)
+            self._verifica_spatiu()
         t1 = time.perf_counter()
         self._prognoza(m_nou)
         self._etichete(m_nou)
@@ -617,6 +677,10 @@ class Observator:
                 if cal[i]:
                     self.econ[f"{E}:{s}"] = dict(i=i, s=s, E=E, a=int(a[i]), r60=float(F[i, MM.IDX["r60"]]), intrare=None,
                                                  versiune=self.stare_ckpt["versiune"], sm=int(np.sign(out[i, MM.IE["q50"]])))
+            vii = [(f, e["E"], json.dumps({k: v for k, v in e.items() if k != "intrare"})) for f, e in self.econ.items() if e["E"] == E]
+            if vii:                                   # [audit §1] evenimentul de emitere persistat: supraviețuiește repornirii
+                c.executemany("INSERT OR IGNORE INTO econ_viu (fid, E, corp) VALUES (?,?,?)", vii)
+                c.commit()
 
     def _inchideri(self, L, E, mins, A):
         """Închiderea mijlocului la L și la E (bare închise), excursiile intre ele, numărul de bare cu date."""
@@ -815,7 +879,7 @@ class Observator:
     def _econ_pas(self, sec, tickers, mid, spr, noi):
         if not self.econ:
             return
-        gata = []
+        gata, intrari = [], []
         for fid, e in self.econ.items():
             i = e["i"]
             if i >= len(noi) or not noi[i]:
@@ -825,17 +889,40 @@ class Observator:
             if not b or not a:
                 continue
             if e["intrare"] is None and sec >= e["E"] + LATENTA_S:
+                if sec > e["E"] + LATENTA_S + INTRARE_TOLERANTA_S:
+                    gata.append((fid, "incert: momentul executabil al intrării s-a pierdut (prima cotație la "
+                                      f"+{int(sec - e['E'])} s{', după repornire' if e.get('restaurat') else ''})"))
+                    continue
                 e["intrare"] = dict(t=sec, bid=b, ask=a, funding=q.get("funding"))
+                intrari.append((json.dumps(e["intrare"]), fid))
             elif e["intrare"] is not None and sec > e["E"] + 3600:
-                gata.append((fid, dict(t=sec, bid=b, ask=a)))
+                if sec > e["E"] + 3600 + IESIRE_TOLERANTA_S:
+                    gata.append((fid, f"incert: prima cotație de ieșire la +{int(sec - e['E'] - 3600)} s după termen"
+                                      f"{' (după repornire)' if e.get('restaurat') else ''}"))
+                else:
+                    gata.append((fid, dict(t=sec, bid=b, ask=a)))
+        if intrari:
+            c = self.p.con(_zi(self.econ[intrari[0][1]]["E"]))
+            c.executemany("UPDATE econ_viu SET intrare = ? WHERE fid = ?", intrari)
+            c.commit()
         for fid, ies in gata:
             e = self.econ.pop(fid)
-            self._scrie_econ(fid, e, ies)
+            if isinstance(ies, str):
+                self._econ_incert(fid, e, ies)
+            else:
+                self._scrie_econ(fid, e, ies)
         for fid in [f for f, e in self.econ.items() if sec > e["E"] + 3 * 3600]:
             e = self.econ.pop(fid)                                         # fără cotație: incert, nu inventat
-            self.p.con(_zi(e["E"])).execute("INSERT OR IGNORE INTO economic VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                                            (fid, 0, e["s"], e["E"], None, e["E"] + 3600, None, e["a"], None, None, None, e["r60"],
-                                             "lipsă", None, "incert: fără cotație executabilă", e["versiune"], self._t))
+            self._econ_incert(fid, e, "incert: fără cotație executabilă")
+
+    def _econ_incert(self, fid, e, motiv):
+        """Rezultat incert, fără preț inventat: rândul economic păstrează identitatea și orele originale, net = NULL."""
+        c = self.p.con(_zi(e["E"]))
+        x = e.get("intrare")
+        c.execute("INSERT OR IGNORE INTO economic VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (fid, 0, e["s"], e["E"], x["t"] if x else None, e["E"] + 3600, None, e["a"], None, None, None, e["r60"],
+                   "lipsă", None, motiv, e["versiune"], self._t))
+        c.commit()
 
     def _scrie_econ(self, fid, e, ies, finantare_pb=None, revizie=0, sursa_fin=None):
         x = e["intrare"]
