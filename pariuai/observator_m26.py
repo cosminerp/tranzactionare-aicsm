@@ -105,7 +105,7 @@ class Partitii:
                 CREATE TABLE IF NOT EXISTS econ_viu (fid TEXT PRIMARY KEY, E INTEGER, corp TEXT, intrare TEXT);
                 """)
                 self._con[zi] = c
-                for k in sorted(self._con)[:-3]:            # cel mult 3 zile deschise
+                for k in [k for k in sorted(self._con) if k != zi][:-2]:   # cel mult 3 zile deschise, niciodată cea cerută acum
                     try:
                         self._con.pop(k).close()
                     except Exception:  # noqa: BLE001

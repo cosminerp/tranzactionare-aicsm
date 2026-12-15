@@ -120,8 +120,11 @@ check("o prognoză pe fiecare minut (cu bare închise), pe toate piețele", prog
 n_val = sum(sqlite3.connect(f).execute("SELECT COALESCE(SUM(n),0) FROM scor_minut").fetchone()[0] for f in (Path(d1) / "zi").glob("*.db"))
 check("fiecare etichetă notată e învățată o singură dată (actualizări = exemple notate)", st["actualizari_online"] == n_val, (st["actualizari_online"], n_val))
 check("cel puțin opt termene de 6 h rulate, fiecare o dată", len([r for r in gen1 if "slot" in r and r.get("stare") is None]) >= 8, len(gen1))
-check("cel mult 2 copii noi pe ciclu și cel mult 8 concurenți", all(sum(1 for x in r.get("nasteri", []) if x["rezultat"] == "născut"
-                                                                       and not x["id"].startswith("ctrl")) <= 2 and r.get("active", 0) <= 9 for r in gen1))
+# [audit 15.12 §4] bugete separate: ≤ 8 concurenți (mutații, specialiști, derivă) și ≤ 3 martori (control, înghețat)
+check("cel mult 2 copii noi pe ciclu, cel mult 8 concurenți și 3 martori", all(sum(1 for x in r.get("nasteri", []) if x["rezultat"] == "născut"
+                                                                       and not x["id"].startswith("ctrl")) <= 2 and r.get("active_concurenti", 0) <= 8
+                                                                       and r.get("active_martori", 0) <= 3 for r in gen1),
+      [(len([x for x in r.get("nasteri", []) if x["rezultat"] == "născut"]), r.get("active"), r.get("active_concurenti"), r.get("active_martori")) for r in gen1])
 check("evaluatorul imuabil: același SHA la fiecare termen", len({r.get("evaluator_sha") for r in gen1 if "evaluator_sha" in r}) == 1)
 rap = g1.raport()
 check("candidații sunt notați pe aceleași minute, cu părinte și diferența exactă salvate",
@@ -179,7 +182,8 @@ check("checkpoint stricat → restaurat automat ultimul candidat sănătos", o5.
 # întârziere operațională → antrenarea se amână înaintea monitorizării
 g6 = Generatii(d1, o5)
 r6 = g6.ciclu(T0 + (ORE + 6) * 3600, intarziere_p99_s=2.5)
-check("regresie de latență: antrenarea amânată (monitorizarea are prioritate)", str(r6.get("antrenare", "")).startswith("amânată"), r6.get("antrenare"))
+check("regresie de latență: antrenarea amânată (monitorizarea are prioritate; termenul nu se consumă — audit 15.12 §4)",
+      r6.get("stare") == "amânat" and str(r6.get("antrenare", "")).startswith("amânat"), r6.get("antrenare"))
 # validarea evaluatorului imuabil
 err = MM.valideaza_config(dict(MM.config_baza(), cost_pb=1.0, schimbat={"cost_pb": 1.0}))
 check("o mutație care atinge costurile e respinsă", any("interzisă" in e for e in err) and any("nepermisă" in e for e in err), err)

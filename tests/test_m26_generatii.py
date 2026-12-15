@@ -32,6 +32,8 @@ T0 = 1_800_000_000 // DAY * DAY
 d = Path(TMP) / "m26"
 o = Observator(d)
 g = Generatii(d, o)
+# [audit 15.12 §4] nașterile cer date etichetate disponibile; aici testăm logica nașterilor, disponibilitatea e în test_audit_m26
+g._date_disponibile = lambda slot, zile=7: 10 ** 6
 for zi in range(4):
     c = o.p.con(__import__("pariuai.observator_m26", fromlist=["x"])._zi(T0 + zi * DAY))
     for k in range(4):
@@ -63,7 +65,7 @@ mut = g._alege_mutatii(w, slot + 12 * 3600, 2)
 check("E26-M64 activ după 20 de candidați încheiați (alege 2 mutații ponderat, cu explorare)", len(mut) == 2, mut)
 # E26-M43: Brier orar care crește brusc → alertă de derivă
 for h in range(120):
-    w.execute("INSERT OR IGNORE INTO scor VALUES (?,?,?,?,?,?,?,?)", ("campion", T0 + h * 3600, 100, 100 * (0.5 if h < 80 else 0.9), 0, 0, 0, 0))
+    w.execute("INSERT OR IGNORE INTO scor (cand_id, minut, n, brier, ll, bu, net_est, n_alese) VALUES (?,?,?,?,?,?,?,?)", ("campion", T0 + h * 3600, 100, 100 * (0.5 if h < 80 else 0.9), 0, 0, 0, 0))
 w.commit()
 check("E26-M43: derivă detectată după schimbarea distribuției erorii", g._deriva(w, T0 + 121 * 3600))
 
