@@ -41,13 +41,39 @@ const iconPaths = {
 };
 const icon = k => '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+iconPaths[k]+'"/></svg>';
 const stats = rows => rows.map(([k,v,s,ic])=>'<div class="stat"><div class="k">'+(ic?icon(ic):'')+esc(k)+'</div><b>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>').join('');
-const pages = {monitor:'Privire de ansamblu',piete:'Piețe',companie:'Companie AI',modele:'Modele AI',portofoliu:'Portofoliu',jurnal:'Jurnal'};
+const pages = {monitor:'Privire de ansamblu',piete:'Piețe',companie:'Companie AI',modele:'Modele AI',portofoliu:'Portofoliu',jurnal:'Jurnal',panou:'Panou complet'};
+// Panou complet: fiecare secțiune a paginii clasice are un loc fix aici (testat în tests/test_monitor_panou.py).
+const PANOU = {
+  economie:['Economie și capital',{rezumat:['Pe scurt',['secKpi','jDet','secM15']],capital:['Capital, P&L, poziții',['secCapital']],progres:['Progres economic',['secM18']],paralele:['Portofolii paralele',['secM17']],azi:['Astăzi',['secAzi']],executie:['Execuție',['secExe']],pozitii:['De ce e deschisă fiecare poziție',['secPoz']],control:['CRO · CFO · Audit',['secCtl']]}],
+  decizii:['Decizii și direcție',{ciclu:['Ultimul ciclu de decizie',['secCiclu']],directie:['Tranzacții și direcția pe voce',['secTrz']],radar:['Radarul piețelor',['secRadar','detaliu']],miscari:['Ce a mișcat piața',['secMiscari']],probabilitate:['Probabilitate și știri',['secProb']]}],
+  invatare:['Învățare, creiere, rețea',{m24:['Învățare la 6 ore (M24)',['secM24']],m26:['Observă la secundă (M26)',['secM26']],retea:['Rețeaua neuronală',['secRetea']],generatii:['Generațiile care concurează',['secGen']],creier:['Cum învață · creierul · laborator',['secInvata']],m20:['Laborator M20',['secM20']],m21:['Portofoliu prospectiv M21',['secM21']]}],
+  firma:['Compania completă',{academie:['Academia și cei 200',['secAcad']],ceo:['Pagina CEO',['secCeo']],umbra:['Compania în umbră',['secComp']],receptie:['Recepția 24 h',['secRecp']],lipsa:['Cine lipsește din 200',['secRec']]}]
+};
 const groups = {
   companie:{birouri:'Birouri',analisti:'Analiști',arbore:'Genealogia agenților',unitati:'Birouri virtuale și departamente',istorie:'Evoluție'},
   modele:{fluxuri:'Ce învață',voci:'Vocile AI',variante:'Generații M26',episoade:'Mișcări ratate'},
   portofoliu:{pozitii:'Poziții deschise',inchise:'Ultimele închideri',semnale:'Semnale principale'},
-  jurnal:{mesaje:'Motor',evenimente:'Academie'}
+  jurnal:{mesaje:'Motor',evenimente:'Academie'},
+  panou:Object.fromEntries(Object.entries(PANOU).map(([k,v])=>[k,v[0]]))
 };
+let panouTab='', panouGata=false;
+function panouIds(){const g=PANOU[tab];if(!g)return [];const t=g[1][panouTab]||Object.values(g[1])[0];return t[1]}
+function panou(view2){
+  const g=PANOU[tab][1];
+  panouTab=Object.hasOwn(g,view2)?view2:Object.keys(g)[0];
+  show('panouTabs',Object.entries(g).map(([k,v])=>'<button data-ptab="'+k+'" aria-pressed="'+(k===panouTab)+'">'+esc(v[0])+'</button>').join(''));
+  const f=$('panouCadru');
+  if(!f.getAttribute('src')){panouGata=false;f.src='/clasic?incorporat=1&arata='+panouIds().join(',');}
+  else if(panouGata)f.contentWindow.postMessage({tip:'tai-arata',ids:panouIds()},location.origin);
+}
+function panouInchide(){const f=$('panouCadru');if(f.getAttribute('src')){f.src='about:blank';f.removeAttribute('src');panouGata=false}}
+$('panouTabs').onclick=e=>{const k=e.target.closest('[data-ptab]')?.dataset.ptab;if(k)location.hash='panou/'+tab+'/'+k};
+window.addEventListener('message',e=>{
+  if(e.origin!==location.origin||!e.data||e.data.tip!=='tai-clasic')return;
+  if(e.data.gata){panouGata=true;if(page==='panou')$('panouCadru').contentWindow.postMessage({tip:'tai-arata',ids:panouIds()},location.origin);return}
+  if(e.data.mergi){for(const [g,v] of Object.entries(PANOU))for(const [k,t] of Object.entries(v[1]))if(t[1].includes(e.data.mergi)){
+    location.hash='panou/'+g+'/'+k;setTimeout(()=>{if(panouGata)$('panouCadru').contentWindow.postMessage({tip:'tai-arata',ids:t[1],tinta:e.data.tinta},location.origin)},80);return}}
+});
 const demo = null; // furnizat exclusiv de demonstrația offline
 let page='', tab='', pulse=null, lots={}, chosen='', lot='acum', order='net', pg=0, series=2;
 let paused=false, timer, live=false, lastData='', loading=false, requested='', offline=false;
@@ -56,7 +82,7 @@ const buttonText = (id, ic, label) => show(id,icon(ic)+label);
 document.querySelectorAll('.find span').forEach(el=>{el.innerHTML=icon('search')});
 buttonText('pause','pause','Pauză afișaj');
 if (demo) $('classic').hidden=true;
-else show('classic',icon('external')+'Panou complet');
+else show('classic',icon('external')+'Pagina veche, separat');
 async function get(path, ms=25000){
   if (demo) return demo[path]??{};
   const controller=new AbortController(), id=setTimeout(()=>controller.abort(),ms);
@@ -650,17 +676,23 @@ function navigate(){
     ['Monitorizare'],['monitor','Ansamblu','grid'],['piete','Piețe'],['portofoliu','Portofoliu'],
     ['Companie AI'],['companie/birouri','Birouri','building'],['companie/analisti','Analiști','group'],
     ['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Evoluție','history'],
-    ['Cercetare'],['modele','Modele AI'],['jurnal','Jurnal']
+    ['Cercetare'],['modele','Modele AI'],['jurnal','Jurnal'],
+    ['Panou complet'],['panou/economie','Economie','portofoliu'],['panou/decizii','Decizii și direcție','piete'],['panou/invatare','Învățare și creiere','modele'],['panou/firma','Compania completă','companie']
   ];
-  const route=page==='companie'?page+'/'+tab:page;
+  const route=page==='companie'||page==='panou'?page+'/'+tab:page;
   show('compact',menu.map(([k,v])=>v?'<option value="'+k+'" '+(route===k?'selected':'')+'>'+v+'</option>':'<option disabled>— '+k+' —</option>').join(''));
   $('compact').value=route;
   show('nav',menu.map(([k,v,i])=>v?'<a href="#'+k+'" '+(route===k?'aria-current="page"':'')+'>'+icon(i||k)+v+'</a>':'<div>'+k+'</div>').join(''));
-  txt('title',page==='companie'?sub[tab]:pages[page]);
+  txt('title',page==='companie'||page==='panou'?sub[tab]:pages[page]);
   $('overview').hidden=page!=='monitor';
   $('market').hidden=!isMarket();
-  $('explore').hidden=isMarket();
-  if(isMarket()){
+  $('explore').hidden=isMarket()||page==='panou';
+  $('panou').hidden=page!=='panou';
+  document.body.classList.toggle('cu-panou',page==='panou');
+  if(page==='panou')panou(key||'');
+  else panouInchide();
+  if(page==='panou'){}
+  else if(isMarket()){
     txt('marketTitle',page==='monitor'?'Prognoze pe piețe':'Toate prognozele');
     markets(true);
   }else{

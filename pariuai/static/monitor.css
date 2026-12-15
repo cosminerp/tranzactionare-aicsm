@@ -197,3 +197,10 @@ footer{padding:20px 0 32px;gap:8px}
 .growth-key{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0 6px;font-size:.875rem}
 .growth-key span:before{display:inline-block;content:"";width:10px;height:10px;background:var(--a);border-radius:2px;margin-right:6px}
 .growth-key span+span:before{background:#00867a}
+/* Panou complet: pagina clasică, secțiune cu secțiune, în tema nouă */
+#panou .tabs{flex-wrap:wrap;gap:6px;margin:0 0 10px}
+#panou .tabs button{min-height:32px;padding:5px 11px}
+#panou .tabs button[aria-pressed="true"]{background:#e6f1ff;border-color:#9cc4f2;color:#075cae;font-weight:600}
+#panouCadru{display:block;width:100%;height:calc(100vh - var(--head) - 150px);min-height:420px;border:1px solid var(--edge);border-radius:8px;background:var(--base)}
+body.cu-panou footer{display:none}
+@media (max-width:550px){#panouCadru{height:calc(100vh - var(--head) - 190px)}}
