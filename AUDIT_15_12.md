@@ -80,7 +80,15 @@ concurenți/martori, factorul M15 (simulare).
 - Instalarea pe stație: neactivată (mandatul o interzice fără acordul proprietarului).
 - Coada de cercetare istorică (§4 ultimul punct) și comparația CPU/GPU pe Quadro M4000 (§5): neimplementate.
 - Alertele în curs și ferestrele de etichetare după o întrerupere lungă: neverificate separat.
-- Suita completă înainte/după pe stație: vezi secțiunea de mai jos (completată după rulare).
 
-## Suita completă
-(se completează cu `D:\AITrading_lucru\auditsuita\rezultat_suita.json`)
+## Suita completă (verificat pe stație, copii izolate, 4 procese simultane)
+
+| Copie | Scripturi | Trecute | Durată |
+|---|---|---|---|
+| înainte (codul instalat) | 263 | 263 | 867 s |
+| după (codul instalat + ramura audit) | 265 | 265 | 836 s |
+
+Cele două scripturi noi: `test_audit_m26.py`, `test_audit_finance_citire.py` (`test_marime_ai.py` rescris). Pe stație SQLite 3.49.1
+nu reproduce eșecul `test_radar_17/19` din auditul Linux (SQLite 3.55); testul cu trasare SQL dovedește că pe calea de citire nu mai
+există nicio scriere, indiferent de versiune. `test_comp_08` trece pe stație (spațiu liber suficient; rezerva de 20 GiB neschimbată).
+Probele după corecții (`instrumente/audit/probe_tai.py`) rulate pe stație: toate scenariile au rezultatul corect din tabelul de sus.
