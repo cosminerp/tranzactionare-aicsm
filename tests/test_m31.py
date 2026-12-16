@@ -99,6 +99,16 @@ def test_public():
     from unittest.mock import patch
     with patch.object(k,"citeste",return_value=({"result":{"P":[[0,0,0,0,100],[3600,0,0,0,200]],"last":3600}},0)):
         assert k.istoric(dict(tip="Spot",cod="P"),10000)==[(0,100.)]
+    with patch.object(k,"citeste",return_value=({"result":{"P:BTNL":{"altname":"P:BTNL","status":"online"}}},0)) as api:
+        m=k.catalog("Bitnomial")
+        assert "execution_venue=bitnomial_exchange" in api.call_args.args[0]
+        assert m["P:BTNL"]["id"]=="Bitnomial:P:BTNL"
+    try:
+        k.cadru_local(D/"test.db", "alta_tabela", 0)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Seriile necunoscute trebuie respinse")
     try:
         k.citeste("https://api.kraken.com/0/private/Balance")
     except ValueError:

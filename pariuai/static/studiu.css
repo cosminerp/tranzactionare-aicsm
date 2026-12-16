@@ -1,4 +1,16 @@
 html{scroll-padding-top:80px}
+#vizCorp aside.org-det{position:static;inset:auto;width:auto;height:auto;display:block;overflow:auto;z-index:auto;background:var(--panel);padding:16px;max-height:440px}
+#vizCorp .org{grid-template-columns:minmax(0,1fr);gap:10px}
+#vizCorp .org-graf{min-width:0;overflow:auto;border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:8px}
+#vizCorp .org-graf svg{min-width:870px;max-width:1340px;margin:auto}
+#vizCorp .org-graf.harta svg{min-width:1130px}
+#debit31{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+#debit31>div{min-width:0;padding:10px 12px;border-left:2px solid var(--a);background:var(--panel)}
+#debit31 small,#debit31 p{font-size:.77rem;color:var(--muted)}
+#debit31 b{display:block;font-size:.95rem;font-weight:600;margin-top:3px}
+#debit31 p{grid-column:1/-1}
+@media(max-width:1300px){#debit31{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){#debit31{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #studio.catalog31 #firma31,#studio.catalog31 .kpi31{display:none}
 .catalog31 .analiza31{position:sticky;top:calc(var(--head) + 12px);align-self:start}
 .flux31{border:1px solid var(--edge);background:var(--panel);overflow:hidden;border-radius:16px}

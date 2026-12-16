@@ -184,6 +184,16 @@ function learning(p){
   if(m)rows.push(['Mărimea pozițiilor aleasă de AI','×'+num(m.k,2),(m.motiv||'')+(m.varsta_s!=null?' · calculat acum '+num(m.varsta_s/60,0)+' min':'')]);
   show('learn',stats(rows));
 }
+function debit31(p){
+  const v=p.cercetare31||{}, pasi=p.pasi||[], ultim=pasi.at(-1), proaspat=p.activ&&ultim&&p.ts-ultim[0]<=4;
+  const sec=pasi.filter(x=>x[0]>p.ts-60), nr=sec.reduce((a,x)=>a+x[2],0), pc=p.pc||{}, gpu=pc.gpu||{};
+  const box=(label,val)=>'<div><small>'+label+'</small><b>'+esc(val)+'</b></div>';
+  show('debit31',box('Cotații noi / s',proaspat?num(ultim[2]):'În așteptare')+
+    box('Ultimele 60 s',num(nr)+' cotații')+box('Istoric recuperat',num(v.bare)+' bare')+
+    box('Învățare online',num(p.actualizari)+' exemple')+box('CPU · GPU',(pc.cpu==null?'—':num(pc.cpu)+'%')+' · '+(gpu.util==null?'—':num(gpu.util)+'%'))+
+    box('Rețea · runda '+num(v.ciclu||v.runda),v.stare||'Se inițializează')+
+    '<p>Pe liniile albastre, un punct grupează până la 10 cotații noi din ultima secundă observată. Celelalte culori indică evenimente de prognoză, decizie și învățare. Traseele sunt ilustrative.</p>');
+}
 function updatePulse(){
   const p=pulse;
   if(!p)return;
@@ -191,6 +201,7 @@ function updatePulse(){
   txt('clock',time(p.ts));
   txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?(p.mod==='simulare'?'simulare activă':'tranzacționare activată'):'intrări dezactivate')+' · ultimul ciclu reușit '+time(p.tic));
   show('jobs',icon('monitor')+'<b>Activități raportate</b><span>'+esc([p.activ?'Observator M26':'',...p.sarcini].filter(Boolean).join('  ·  ')||'Niciun proces raportat')+'</span><a class="right" href="#modele">Ce învață AI-ul '+icon('arrow')+'</a>');
+  if(page==='vizual')debit31(p);
   if(page!=='monitor')return;
   const last=p.pasi.at(-1), active=p.activ && last && p.ts-last[0]<=4 && !p.eroare;
   const stage=p.eroare?'Eroare':!p.activ?(p.configurat?'În așteptare':'Dezactivat'):!last?'Așteaptă date':!active?'Întârziere':last[2]?'Verifică piețele':'Fără cotații noi';
@@ -362,12 +373,14 @@ const FLUX=[['surse','obs'],['surse','spot'],['obs','retea'],['obs','birouri'],[
   ['gen','cerc'],['inv','obs'],['gen','obs'],['cerc','gen']];
 let vizSel='ceo';
 async function vizual(t){
+  show('vizCorp','<p class="panel muted" role="status">Se citesc indicatorii companiei…</p>');
   show('vizTabs',Object.entries(groups.vizual).map(([k,v])=>'<button data-vtab="'+k+'" aria-pressed="'+(k===t)+'">'+esc(v)+'</button>').join(''));
   if(t==='simplu')return vizSimplu();
   if(t==='retea')return vizRetea();
   if(t==='harta')return vizHarta();
   let o={},ac={};
   try{[o,ac]=await Promise.all([get('monitor/organigrama',20000),get('academie',30000).catch(()=>({}))])}catch{}
+  if(page!=='vizual'||tab!=='organigrama')return;
   const vie={surse:(o.observator?.piete!=null?num(o.observator.piete)+' observate':'Kraken')+(o.spot?.piete?' + '+o.spot.piete+' spot':''),
     obs:o.observator?num(o.observator.piete)+' piețe · '+num(o.observator.actualizari_online)+' exemple învățate':'',
     spot:o.spot?num(o.spot.piete)+' piețe · '+num(o.spot.legate)+' legate':'nepornit încă',
@@ -472,6 +485,7 @@ setInterval(()=>{if(!paused&&!document.hidden&&page==='vizual'&&tab==='simplu'&&
 async function vizHarta(){
   let o={},ac={},ag={};
   try{[o,ac,ag]=await Promise.all([get('monitor/organigrama',20000).catch(()=>({})),get('academie',30000).catch(()=>({})),get('m24/agenti',30000).catch(()=>({}))])}catch{}
+  if(page!=='vizual'||tab!=='harta')return;
   const birouri=(ac.birouri||[]).map(b=>({id:'B:'+b.desk,t:b.desk+' · '+b.nume,d:num(b.lucreaza)+' din '+num(b.definite)+' analiști lucrează'+(b.blocaj?' · blocaj: '+b.blocaj:''),x:b}));
   const agenti=(ag.agenti||[]).map(a=>({id:'A:'+a.agent,t:a.agent+' · '+(a.nume||''),birou:a.birou,stare:a.stare,x:a,
     d:(a.tip_agent||'agent')+' · generația '+(a.generatie??'—')+' · '+(a.stare||'')+(a.delta_usd_post_cro!=null?' · efect '+num(a.delta_usd_post_cro,2)+' USD':'')}));
@@ -542,7 +556,7 @@ function trimite(fx,culoare,durata){
   const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
   c.setAttribute('r',fx.closest('.net')?2.6:3.6);c.setAttribute('fill',culoare);c.setAttribute('class','pt');g.appendChild(c);
   if(ANIM.tip==='retea'){c.setAttribute('r',3.2)}
-  if(ANIM.tip==='simplu'){c.setAttribute('r',4);c.setAttribute('fill',ST_CUL[fx.dataset.g]||culoare);durata=2200}
+  if(ANIM.tip==='simplu'){c.setAttribute('r',3);c.setAttribute('fill',ST_CUL[fx.dataset.g]||culoare);durata=fx.dataset.g==='tic'?610:1150}
   ANIM.part.push({el:c,fx,L,t0:performance.now(),dur:durata||1400});
 }
 function salva(grup,n,tipMuchie){
@@ -573,21 +587,33 @@ function unda(tare){
   });
 }
 function evenimente(){
+  if(paused||offline||document.hidden)return;
   const p=pulse||{}, u=ANIM.ult, mare=ANIM.tip==='harta'?8:ANIM.tip==='retea'?14:4;
   if(ANIM.tip==='retea'){
     const nou=p.emis&&p.emis!==u.emis&&u.emis!==undefined;
     ANIM.nr=(ANIM.nr||0)+1;
-    if(nou){unda(true);Object.values(N3).forEach(n=>val3D(n,true));evLive('val de prognoze noi: semnalul trece prin rețea ('+when(p.emis)+')')}else if(ANIM.nr%3===0)unda(false);
+    if(nou){unda(true);Object.values(N3).forEach(n=>val3D(n,true));evLive('val de prognoze noi: semnalul trece prin rețea ('+when(p.emis)+')')}else if(p.pasi?.at(-1)?.[2]&&p.ts-p.pasi.at(-1)[0]<=4&&ANIM.nr%3===0)unda(false);
     ANIM.ult={...u,emis:p.emis};return;
   }
-  if(p.tic&&p.tic!==u.tic){salva('tic',2);}
+  const pas=p.pasi?.at(-1);
+  if(p.activ&&pas&&p.ts-pas[0]<=4&&Date.now()/1000-pas[0]<=6&&pas[0]!==ANIM.secunda){
+    ANIM.secunda=pas[0];
+    const linii=[...document.querySelectorAll('#vizCorp .fx')].filter(e=>
+      ANIM.tip==='harta'?e.dataset.a==='S:perp':
+      ANIM.tip==='org'?e.dataset.a==='surse'&&e.dataset.b==='obs':grupaEv(ANIM.tip,e.dataset.a)==='tic');
+    const cnt=Math.min(65,Math.ceil(pas[2]/10));
+    for(let i=0;i<cnt&&linii.length;i++){
+      const linie=linii[i%linii.length];
+      setTimeout(()=>{if(!paused&&!offline&&linie.isConnected&&page==='vizual'&&!document.hidden)trimite(linie,'#4ab6ff',750)},i*900/cnt);
+    }
+  }
   if(p.emis&&p.emis!==u.emis&&u.emis!==undefined){salva('emis',mare*2);evLive('prognoze noi emise pentru minutul '+when(p.emis),'emis');}
   if(p.ultima_bara&&p.ultima_bara!==u.bara&&u.bara!==undefined){salva('bara',mare);evLive('decizie la bara de '+when(p.ultima_bara/1000),'bara');}
   const inv=(p.actualizari??p.invatat);
   if(inv!=null&&inv!==u.inv&&u.inv!==undefined){salva('invat',mare,'i');salva('invat',2);evLive('modelul a învățat din exemple noi ajunse la verificare','invat');}
   if(p.notat&&p.notat!==u.notat&&u.notat!==undefined){salva('invat',3);evLive('prognoze verificate la maturitate (60 min)','notat');}
   ANIM.ult={tic:p.tic,emis:p.emis,bara:p.ultima_bara,inv,notat:p.notat};
-  if(Math.random()<0.85)salva(['tic','emis','bara','invat'][Math.floor(Math.random()*4)],1);   // fluxul de fond
+  // Fără puncte aleatorii de fundal. Doar evenimentele noi produc trafic.
 }
 function cadru(now){
   ANIM.part=ANIM.part.filter(q=>{const k=(now-q.t0)/q.dur;if(k>=1||!q.el.isConnected){q.el.remove();if(k>=1&&q.fx.ownerSVGElement){const n=q.fx.ownerSVGElement.querySelector('[data-st="'+q.fx.dataset.b+'"],[data-n="'+q.fx.dataset.b+'"]');if(n){n.classList.remove('puls');void n.getBBox();n.classList.add('puls')}}return false}
@@ -686,6 +712,7 @@ $('vizCorp').addEventListener('click',e=>{const b=e.target.closest('[data-net3d]
   box.classList.toggle('m3d',b.dataset.net3d==='1');box.querySelectorAll('[data-net3d]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
 async function vizRetea(){
   let d;try{d=await get('monitor/retea',30000)}catch{show('vizCorp','<p class="muted">Rețeaua nu poate fi citită acum.</p>');return}
+  if(page!=='vizual'||tab!=='retea')return;
   const html=Object.values(d.retele||{}).map(r=>{
     if(r.eroare)return '<article class="panel"><h2>Rețeaua „'+esc(r.nume)+'”</h2><p class="muted">'+esc(r.eroare)+'</p></article>';
     const ni=r.intrari.length, nh=r.a.length, W=900, H=Math.max(360,ni*30+40), xi=170, xh=470, xo=800;
@@ -728,7 +755,7 @@ async function tick(){
   }catch{offline=true}
   finally{
     live=false;status();
-    if(!demo&&!paused&&!document.hidden) timer=setTimeout(tick,offline?4000:page==='monitor'?1000:3000);
+    if(!demo&&!paused&&!document.hidden) timer=setTimeout(tick,offline?4000:(page==='monitor'||page==='vizual')?1000:3000);
   }
 }
 function pause(){
@@ -740,7 +767,13 @@ function pause(){
   status();
 }
 $('pause').onclick=pause;
-document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden)tick()});
+document.addEventListener('visibilitychange',()=>{
+  clearTimeout(timer);
+  if(!document.hidden){
+    tick();
+    if(page==='vizual'&&ANIM.tip&&!ANIM.raf)animatie(ANIM.tip);
+  }
+});
 
 
 // Prognoze fixe la emitere. Netul este estimat, rezultatul la o oră este mișcarea brută.

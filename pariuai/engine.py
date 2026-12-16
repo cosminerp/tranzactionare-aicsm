@@ -248,12 +248,19 @@ class Engine:
         except Exception as e:
             return str(e)
 
+    def _istoric_preturi(self, since=None):
+        """Separă lecturile mari de scrierile motorului, inclusiv la antrenarea pe tot istoricul."""
+        if config.DOAR_SIMULARE and not self.fast_test and str(self.store.path) != ":memory:":
+            from .kraken_public_m31 import cadru_local
+            return cadru_local(self.store.path, "lumanari", since or 0)
+        return self.store.candles(since_ts=since)
+
     def recent_candles(self, bars=FEATURE_BARS) -> pd.DataFrame:
         since = None
         r = self.store.query("SELECT MAX(ts) FROM candles")
         if r and r[0][0]:
             since = r[0][0] - bars * self.bar_ms
-        df = self.store.candles(since_ts=since)
+        df = self._istoric_preturi(since)
         syms = {m["symbol"] for m in self.markets}
         return df[df["symbol"].isin(syms)]
 
@@ -261,7 +268,12 @@ class Engine:
         grid = candles[["symbol", "ts"]]
         live_now = None if with_target else int(time.time() * 1000)  # la decizia de acum: și știrile de după închiderea barei
         nf = self.news.features(grid, self.classes(), self.bar_ms, live_now)
-        fund = self.store.df("SELECT symbol, ts, rate FROM funding WHERE ts >= ?", (int(candles["ts"].min()) - 8 * 86400_000,))
+        de_la = int(candles["ts"].min()) - 8 * 86400_000
+        if config.DOAR_SIMULARE and not self.fast_test and str(self.store.path) != ":memory:":
+            from .kraken_public_m31 import cadru_local
+            fund = cadru_local(self.store.path, "finantare", de_la)
+        else:
+            fund = self.store.df("SELECT symbol, ts, rate FROM funding WHERE ts >= ?", (de_la,))
         harta = []
         macro = None
         if self.store.query("SELECT name FROM sqlite_master WHERE name='macro'"):
@@ -284,7 +296,7 @@ class Engine:
             return
         try:
             self.say(f"Antrenez creierul pe tot istoricul {reason}".strip())
-            candles = self.store.candles()
+            candles = self._istoric_preturi()
             candles = candles[candles["symbol"].isin({m["symbol"] for m in self.markets})]
             df = self.build_features(candles, True)
             was_valid = self.brain.validated
@@ -1151,12 +1163,26 @@ class Engine:
     def _evalueaza_profil_spread(self):
         """Profilul Kraken față de mediana de acum, pe cotațiile live din `inregistrari` (eroarea în pb)."""
         acum = int(time.time() * 1000)
+        # Analiza statistică nu se pune la coadă pe conexiunea motorului. Conversia în DataFrame
+        # ținea lacătul partajat până la 158 de secunde, inclusiv în timpul verificării stopurilor.
+        import sqlite3
+        from contextlib import closing
+        from pathlib import Path
+        cale = getattr(self.store, "path", None)
+        def citeste(sql, param):
+            if self.fast_test or not cale or str(cale) == ":memory:":
+                return self.store.df(sql, param)
+            if config.DOAR_SIMULARE:
+                from .kraken_public_m31 import cadru_local
+                return cadru_local(cale, "spread" if "spread_istoric" in sql else "cotatii", param[0])
+            with closing(sqlite3.connect(Path(cale).resolve().as_uri() + "?mode=ro", uri=True, timeout=3)) as con:
+                return pd.read_sql_query(sql, con, params=param)
         try:
-            kr = self.store.df("SELECT symbol, ts, spread FROM spread_istoric WHERE ts >= ?",
-                               (acum - (cost.ZILE_PROFIL_KRAKEN + 7) * 86_400_000,))
-        except Exception:
+            kr = citeste("SELECT symbol, ts, spread FROM spread_istoric WHERE ts >= ?",
+                         (acum - (cost.ZILE_PROFIL_KRAKEN + 7) * 86_400_000,))
+        except (sqlite3.Error, pd.errors.DatabaseError):
             kr = pd.DataFrame(columns=["symbol", "ts", "spread"])
-        iv = self.store.df("SELECT ts, symbol, spread FROM inregistrari WHERE ts >= ?", (acum - 30 * 86_400_000,))
+        iv = citeste("SELECT ts, symbol, spread FROM inregistrari WHERE ts >= ?", (acum - 30 * 86_400_000,))
         rez = cost.evalueaza_profil(kr, iv, int(self.s.get("orizont_bare", 6)) * self.bar_ms)
         rez["actualizat"] = int(time.time())
         self.profil_spread = rez
@@ -1965,14 +1991,14 @@ class Engine:
         try:
             n = self.news.collect(backfill=True)
             self.say(f"{n} știri noi în memorie")
-            self.news.update_reactions(self.store.candles(), self.classes(), self.leaders())
+            self.news.update_reactions(self._istoric_preturi(), self.classes(), self.leaders())
         except Exception as e:
             self.say(f"Știri indisponibile momentan: {e}", "warn")
         if not self.state.get("arhiva_gdelt") and not self.fast_test:
             def _arhiva():
                 n = self.news.backfill_gdelt(days=90, stop_event=self._stop)
                 self.state["arhiva_gdelt"] = True; self._save_state()
-                self.news.update_reactions(self.store.candles(), self.classes(), self.leaders())
+                self.news.update_reactions(self._istoric_preturi(), self.classes(), self.leaders())
                 self.say(f"Arhiva de știri GDELT (90 de zile): {n} știri adăugate în memoria evenimentelor")
             threading.Thread(target=_arhiva, daemon=True).start()
         if not self.fast_test:
@@ -2043,7 +2069,7 @@ class Engine:
             from .contabilitate_fir import FirSecundar
             self._fir_lumanari = FirSecundar("lumanari", lambda: self.update_candles(), float("inf"))
             self._fir_reactii = FirSecundar("reactii", lambda: self.news.update_reactions(
-                self.store.candles(since_ts=int(time.time() * 1000) - 400 * 86400_000), self.classes(), self.leaders()),
+                self._istoric_preturi(int(time.time() * 1000) - 400 * 86400_000), self.classes(), self.leaders()),
                 float("inf"))
         except Exception as e:
             self._fir_lumanari = self._fir_reactii = None
@@ -2113,7 +2139,7 @@ class Engine:
                     if getattr(self, "_fir_reactii", None) is not None:  # [CONT] A8 pasul 3: în firul lor (1,6–6,5 s)
                         self._fir_reactii.porneste()
                     else:
-                        self.news.update_reactions(self.store.candles(since_ts=int(time.time() * 1000) - 400 * 86400_000),
+                        self.news.update_reactions(self._istoric_preturi(int(time.time() * 1000) - 400 * 86400_000),
                                                    self.classes(), self.leaders())
                 for reusit, r, _d, _la in (self._fir_reactii.pas() if getattr(self, "_fir_reactii", None) else ()):
                     if not reusit:

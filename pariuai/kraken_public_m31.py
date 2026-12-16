@@ -9,7 +9,7 @@ from urllib.parse import quote, urlencode
 SPOT = "https://api.kraken.com/0/public/"
 FUT = "https://futures.kraken.com/derivatives/api/v3/"
 CHART = "https://futures.kraken.com/api/charts/v1/trade/"
-CLASE = {"Spot": "currency", "Tokenizat": "tokenized_asset", "Sintetic": "synthetic_pair"}
+CLASE = {"Spot": "currency", "Tokenizat": "tokenized_asset", "Bitnomial": "currency"}
 
 
 class FaraRedirectionare(urllib.request.HTTPRedirectHandler):
@@ -35,6 +35,8 @@ def catalog(clasa):
         return {r["symbol"]: dict(id=r["symbol"], nume=r["symbol"], tip=clasa, marja=bool(r.get("marginLevels")),
                 activ=bool(r.get("tradeable")) and not r.get("isExpired"), cod=r["symbol"]) for r in rows}
     opt = "" if clasa == "Spot" else "?aclass_base=" + CLASE[clasa]
+    if clasa == "Bitnomial":
+        opt += "&execution_venue=bitnomial_exchange"
     rows = citeste(SPOT + "AssetPairs" + opt)[0]["result"]
     return {k: dict(id=clasa + ":" + k, nume=r.get("wsname", k), tip=clasa, cod=r.get("altname", k),
                     marja=bool(r.get("leverage_buy") or r.get("leverage_sell")), activ=r.get("status") == "online")
@@ -44,6 +46,8 @@ def catalog(clasa):
 def cotatii(clasa, instrumente):
     deriv = clasa == "Derivate"
     opt = "" if clasa == "Spot" or deriv else "?asset_class=" + CLASE[clasa]
+    if clasa == "Bitnomial":
+        opt = "?execution_venue=bitnomial_exchange"
     data, ts = citeste(FUT + "tickers" if deriv else SPOT + "Ticker" + opt)
     rows = {r["symbol"]: r for r in data["tickers"]} if deriv else data["result"]
     iesire = []
@@ -91,10 +95,45 @@ def istoric(m, acum=None):
         perechi = [(int(r["time"]) // 1000, float(r["close"])) for r in rows]
     else:
         params = dict(pair=m["cod"], interval=60)
-        if m["tip"] != "Spot":
+        if m["tip"] == "Tokenizat":
             params["asset_class"] = CLASE[m["tip"]]
         rows = citeste(SPOT + "OHLC?" + urlencode(params))[0]["result"]
         serie = next(v for k, v in rows.items() if k != "last")
         perechi = [(int(r[0]), float(r[4])) for r in serie[:-1]]
     valori = {t: v for t, v in perechi if t < limita and t % 3600 == 0 and math.isfinite(v) and v > 0}
     return sorted(valori.items())[-2000:]
+
+
+# Citirile voluminoase nu concurează cu firele Python ale motorului la fiecare rând SQLite.
+SELECTII = {
+    "lumanari": "SELECT symbol,ts,o,h,l,c,v FROM candles WHERE ts>=? ORDER BY symbol,ts",
+    "spread": "SELECT symbol,ts,spread FROM spread_istoric WHERE ts>=?",
+    "cotatii": "SELECT ts,symbol,spread FROM inregistrari WHERE ts>=?",
+    "finantare": "SELECT symbol,ts,rate FROM funding WHERE ts>=?",
+}
+
+
+def cadru_local(cale, tip, inceput):
+    import pandas as pd
+    import os
+    import subprocess
+    import sys
+    if tip not in SELECTII:
+        raise ValueError("serie locală necunoscută")
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", __file__, str(cale), tip, str(int(inceput))],
+                       stdout=subprocess.PIPE, check=True, timeout=45,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0)
+    cols, rows = json.loads(r.stdout)
+    return pd.DataFrame.from_records(rows, columns=cols)
+
+
+if __name__ == "__main__":
+    import sqlite3
+    import sys
+    from contextlib import closing
+    from pathlib import Path
+    fisier, tip, prag = sys.argv[1:]
+    with closing(sqlite3.connect(Path(fisier).resolve().as_uri() + "?mode=ro", uri=True, timeout=4)) as db:
+        cursor = db.execute(SELECTII[tip], (int(prag),))
+        rezultat = [list(c[0] for c in cursor.description), cursor.fetchall()]
+    sys.stdout.buffer.write(json.dumps(rezultat, separators=(",", ":"), allow_nan=False).encode("utf-8"))

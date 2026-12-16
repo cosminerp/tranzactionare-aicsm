@@ -289,7 +289,7 @@ class Studiu(threading.Thread):
                 self.e._stop.wait(30)
 
     def bucla(self, db, pool):
-        clase = ["Spot", "Derivate", "Tokenizat", "Sintetic"]
+        clase = ["Spot", "Derivate", "Tokenizat", "Bitnomial"]
         cataloage, liste, rezultate, incercate = {}, {}, {}, {}
         ceas = actualizare = 0
         reper = {}
@@ -326,6 +326,8 @@ class Studiu(threading.Thread):
             # Rotație completă. Începem cu reperul și piețele lichide în USD.
             piete.sort(key=lambda m: (m["nume"] not in ("XBT/USD", "BTC/USD"), not m.get("usd"), -m.get("vol", 0)))
             rand = [m for m in piete if incercate.get(m["id"]) != ora]
+            # Previne înfometarea piețelor rămase la schimbarea orei.
+            rand.sort(key=lambda m: incercate.get(m["id"],0))
             lot = []
             for m in rand[:12]:
                 cheie = m["id"]

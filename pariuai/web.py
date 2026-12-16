@@ -65,7 +65,14 @@ def create_app(engine) -> FastAPI:
 
     @app.get("/api/monitor/puls")
     def monitor_puls():
-        return JSONResponse(monitor.puls(), headers={"Cache-Control": "no-store"})
+        p = dict(monitor.puls())
+        studiu = getattr(engine, "studiu", None)
+        if studiu:
+            s = studiu.stare
+            p["cercetare31"] = dict(istorice=s.get("istorice"), analizate=s.get("analizate"),
+                                   bare=studiu.arhiva.get("bare"), runda=studiu.gpu.get("runda"),
+                                   stare=studiu.gpu.get("stare"), ciclu=studiu.gpu.get("ciclu"))
+        return JSONResponse(p, headers={"Cache-Control": "no-store"})
 
     @app.get("/api/monitor/statistici")
     def monitor_statistici():
