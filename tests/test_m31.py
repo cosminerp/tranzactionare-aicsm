@@ -166,6 +166,12 @@ def test_control_intermediar():
     e.s={"mod":"simulare"}
     e.fast_test=False
     e.last_bar_ts=None
+    e._stiri_initiale=True
+    cereri=[]
+    e.news=SimpleNamespace(collect=lambda **kw:cereri.append(kw) or 3)
+    e.say=lambda *args:None
+    assert e._colectare_stiri()==0 and e._colectare_stiri()==3
+    assert cereri==[{"backfill":True},{}]
     e._pornit_la=time.monotonic()
     assert not e._gata_pentru_rapoarte()
     e._pornit_la-=121

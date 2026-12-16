@@ -2006,15 +2006,19 @@ class Engine:
     def bootstrap(self):
         self.progress = {"etapa": "încarc piețele", "pct": 0}
         self.load_markets()
+        if config.DOAR_SIMULARE and not self.fast_test and self.feed is not None:
+            self._porneste_observator()
         self.progress = {"etapa": "descarc istoric", "pct": 0}
         self.update_candles()
-        self.progress = {"etapa": "citesc știrile", "pct": 100}
-        try:
-            n = self.news.collect(backfill=True)
-            self.say(f"{n} știri noi în memorie")
-            self.news.update_reactions(self._istoric_preturi(), self.classes(), self.leaders())
-        except Exception as e:
-            self.say(f"Știri indisponibile momentan: {e}", "warn")
+        self._stiri_initiale = bool(config.DOAR_SIMULARE and not self.fast_test and self.feed is not None)
+        if not self._stiri_initiale:
+            self.progress = {"etapa": "citesc știrile", "pct": 100}
+            try:
+                n = self.news.collect(backfill=True)
+                self.say(f"{n} știri noi în memorie")
+                self.news.update_reactions(self._istoric_preturi(), self.classes(), self.leaders())
+            except Exception as e:
+                self.say(f"Știri indisponibile momentan: {e}", "warn")
         if not self.state.get("arhiva_gdelt") and not self.fast_test:
             def _arhiva():
                 n = self.news.backfill_gdelt(days=90, stop_event=self._stop)
@@ -2061,12 +2065,17 @@ class Engine:
                 if self._stop.wait(5):
                     return
 
+    def _colectare_stiri(self):
+        if not getattr(self, "_stiri_initiale", False):
+            return self.news.collect()
+        # Același fir serial pentru prima citire și cele periodice. Istoricul importat
+        # nu este o știre în timp real și nu declanșează o decizie suplimentară.
+        self._stiri_initiale = False
+        n = self.news.collect(backfill=True)
+        self.say(f"{n} știri noi în memorie")
+        return 0
+
     def _run_impl(self):
-        if config.DOAR_SIMULARE and not self.fast_test:
-            # SQLite eliberează GIL pe rând. Un fir de cercetare ocupat nu trebuie să rețină
-            # repetat bucla de risc pentru întreg intervalul implicit de 5 ms.
-            import sys
-            sys.setswitchinterval(min(sys.getswitchinterval(), .0007))
         while not self._stop.is_set() and not getattr(self, "_bootstrap_ok", False):
             try:
                 self.bootstrap()
@@ -2087,7 +2096,7 @@ class Engine:
             self.store.log(f"Cronometrul buclei nu a pornit: {e}", "warn")
         try:  # [CONT] A8 pasul 2: știrile (12 s / citire) în firul lor; stopurile nu mai așteaptă după ele
             from .contabilitate_fir import FirSecundar
-            self._fir_stiri = FirSecundar("stiri", lambda: self.news.collect(), 120.0)
+            self._fir_stiri = FirSecundar("stiri", self._colectare_stiri, 120.0)
         except Exception as e:
             self._fir_stiri = None
             self.store.log(f"Firul știrilor nu a pornit (citesc în buclă, ca înainte): {e}", "warn")
@@ -2149,7 +2158,7 @@ class Engine:
                             self.check_important_news()  # știre importantă: decizie imediată pe piețele afectate
                 elif time.time() - last_news > 120:
                     last_news = time.time()
-                    n = self.news.collect()
+                    n = self._colectare_stiri()
                     if n:
                         self.say(f"{n} știri noi")
                         self.check_important_news()  # știre importantă: decizie imediată pe piețele afectate
@@ -2225,12 +2234,7 @@ class Engine:
         return (not config.DOAR_SIMULARE or self.fast_test or self.last_bar_ts is not None
                 or time.monotonic()-getattr(self, "_pornit_la", -1e9) >= 120)
 
-    def _cercetare_m19(self):
-        """Colectorul Kraken Futures la 6 h și studiul știri → piețe legate o dată pe zi, fiecare în firul lui (o singură
-        instanță), numai în afara testelor. Eșecurile se scriu în jurnal; nimic de aici nu atinge ordinele."""
-        if self.fast_test:
-            return
-        acum = time.time()
+    def _porneste_observator(self):
         # [M26] ciclul permanent 60 → 60: firul observatorului la secundă și lucrătorul lui (numai simulare, fără ordine)
         if self.s.get("mod") == "simulare" and self.s.get("cercetare_m26", True):
             try:
@@ -2245,6 +2249,14 @@ class Engine:
                 if str(ex) != getattr(self, "_m26_err", None):
                     self._m26_err = str(ex)
                     self.store.log(f"M26 nu a pornit: {ex}", "warn")
+
+    def _cercetare_m19(self):
+        """Colectorul Kraken Futures la 6 h și studiul știri → piețe legate o dată pe zi, fiecare în firul lui (o singură
+        instanță), numai în afara testelor. Eșecurile se scriu în jurnal; nimic de aici nu atinge ordinele."""
+        if self.fast_test:
+            return
+        acum = time.time()
+        self._porneste_observator()
         # M24 • candidat de cercetare la ore UTC fixe, un singur fir, bază auxiliară.
         if (self.s.get("mod") == "simulare" and self.s.get("cercetare_m24", True)
                 and int(self.bar_ms) == 3_600_000 and self.s.get("orizont_bare", 6) == 6
