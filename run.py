@@ -96,7 +96,7 @@ class Supervisor:
         print(line, flush=True)
         self.state["evenimente"] = ([{"ts": int(time.time()), "msg": msg}] + self.state["evenimente"])[:100]
         self._save()
-        if phone:
+        if phone and os.environ.get("EWT_SIMULARE") != "1":
             try:
                 s = json.loads((DATA / "setari.json").read_text(encoding="utf-8"))
                 if s.get("notificari", True) and s.get("ntfy_subiect"):
@@ -331,6 +331,9 @@ def main():
     ap.add_argument("--copil", action="store_true", help="(intern) aplicația pornită de supraveghetor")
     ap.add_argument("--fara-supraveghetor", action="store_true", help="pornește aplicația direct, fără actualizări automate")
     a = ap.parse_args()
+    # Profilul instalat se declară printr-un fișier separat, fără a deschide setările private.
+    if (ROOT / "SIMULARE_M31").is_file() or (DATA / "simulare_m31.json").is_file():
+        os.environ["EWT_SIMULARE"] = "1"
     if a.copil or a.sintetic or a.fara_supraveghetor:
         run_app(a)
     else:

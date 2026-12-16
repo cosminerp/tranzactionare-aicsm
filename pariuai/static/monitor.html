@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Electric Wall TAI · Monitor AI</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2046%2040%22%20fill%3D%22none%22%20aria-hidden%3D%22true%22%3E%20%3Cpath%20fill%3D%22%23035bc7%22%20d%3D%22M1%207h10l10%2027h-7a4%204%200%200%201-3.8-2.7Z%22%2F%3E%20%3Cpath%20fill%3D%22%2316a8ed%22%20d%3D%22M11%2032%2019%209a4%204%200%200%201%204-3h6L19%2034h-5a3.5%203.5%200%200%201-3-2Z%22%2F%3E%20%3Cpath%20fill%3D%22%232439a8%22%20d%3D%22M20%207.5A4%204%200%200%201%2023%206h6l9%2023-2%205h-4a4%204%200%200%201-4-3Z%22%2F%3E%20%3Cpath%20fill%3D%22%23087be6%22%20d%3D%22M30%2033.5%2039%205a4%204%200%200%201%204-3h3L37%2031a4%204%200%200%201-4%203h-1Z%22%2F%3E%20%3C%2Fsvg%3E">
-  <link rel="stylesheet" href="/static/monitor.css">
-  <script defer src="/static/monitor.js"></script>
+  <link rel="stylesheet" href="/static/monitor.css?v=m31">
+  <link rel="stylesheet" href="/static/studiu.css">
+  <script defer src="/static/monitor.js?v=m31"></script>
+  <script defer src="/static/studiu.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">Sari la conținut</a>
@@ -18,6 +20,7 @@
         <path fill="#087be6" d="M30 33.5 39 5a4 4 0 0 1 4-3h3L37 31a4 4 0 0 1-4 3h-1Z"/>
       </svg>Electric Wall <span>TAI</span></a>
     <div class="tools right">
+      <button id="tema" aria-label="Schimbă tema" type="button">Temă luminoasă</button>
       <span class="mode" id="mode">Conectare</span>
       <span id="sync" role="status"></span><time id="clock"></time>
     </div>
@@ -34,6 +37,23 @@
     </div>
     <div role="alert" id="notice" hidden></div>
     <section id="overview">
+      <section id="studio" aria-label="Analiză Kraken">
+        <div id="kpi31" class="kpi31"></div>
+        <div id="firma31" aria-label="Departamentele implicate în decizii"></div>
+        <div class="radar31">
+          <article class="card31">
+            <div class="linie31"><div><small>PIEȚE KRAKEN · 6 ORE</small><h2>Direcția calculată</h2></div>
+              <span id="ora31" class="right muted">Se conectează…</span></div>
+            <div class="filtru31"><input type="search" id="cauta31" aria-label="Caută o piață" placeholder="Caută o piață">
+              <select id="clasa31" aria-label="Tipul pieței"><option>Toate piețele</option><option>Spot</option><option>Cu marjă</option><option>Derivate</option><option>Tokenizat</option><option>Sintetic</option></select>
+              <span class="right muted" id="nr31"></span></div>
+            <div id="tabel31" class="tabel31"></div>
+            <div class="linie31 sub31"><span id="stare31" class="muted"></span><button id="inapoi31" class="right" aria-label="Pagina precedentă">‹</button><button id="dupa31" aria-label="Pagina următoare">›</button></div>
+          </article>
+          <article class="card31 analiza31" id="detaliu31"><h2>Analiza pieței</h2><p>Se încarcă istoricul public Kraken.</p></article>
+        </div>
+        <div class="note31" id="note31"></div>
+      </section>
       <article class="panel hero" id="hero" aria-live="polite"></article>
       <article class="panel" id="statsPanel">
         <div class="line"><h2>Statistici</h2><span class="right muted" id="statsAge"></span></div>

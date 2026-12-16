@@ -8,6 +8,7 @@ verdictul rămâne „nedovedit”.
 from __future__ import annotations
 
 import json
+import math
 import sqlite3
 from collections import defaultdict
 from contextlib import closing
@@ -38,7 +39,7 @@ def calitate(dosar, zile=14) -> dict:
 
 def _categorie_finantare(fin: str | None) -> str:
     f = str(fin or "")
-    if f.startswith("orară") or "decontat" in f:
+    if f in ("orară înregistrată (aceleași prețuri și ore)", "orară decontată", "decontată"):
         return "decontată"
     if f.startswith("anunțată"):
         return "anunțată (provizorie)"
@@ -57,17 +58,21 @@ def economic(dosar, zile=None) -> dict:
     if zile:
         lim = max((r[1] for r in rows), default=0) // 86400 - int(zile) + 1
         rows = [r for r in rows if r[1] // 86400 >= lim]
-    ok = [r for r in rows if r[3] is not None and r[4] is not None]
+
+    def valide(r):
+        return r[2] in (-1, 0, 1) and all(isinstance(v, (int, float)) and math.isfinite(v) for v in r[3:6])
+
+    ok = [r for r in rows if valide(r)]
     incerte = defaultdict(int)
     for r in rows:
-        if not (r[3] is not None and r[4] is not None):
+        if not valide(r):
             incerte[str(r[9] or "fără motiv")] += 1
     fin = defaultdict(int)
     for r in ok:
         fin[_categorie_finantare(r[7])] += 1
     if not ok:
         return dict(stare="nicio execuție virtuală maturizată", incerte=sum(incerte.values()), incerte_pe_cauza=dict(incerte),
-                    stare_evaluare="date insuficiente")
+                    stare_evaluare="date insuficiente", date_suficiente=False, verdict="nedovedit")
     ore = defaultdict(list)
     for r in ok:
         ore[r[1]].append(r)
@@ -75,6 +80,7 @@ def economic(dosar, zile=None) -> dict:
     nl = ns = 0
     zile_set = set()
     pe_zi = defaultdict(lambda: dict(model=0.0, selectie=0.0, refuz=0.0, cost=0.0, n=0))
+    ore_provizorii = costuri_incomplete = 0
     for E, L in ore.items():
         z = E // 86400
         zile_set.add(z)
@@ -90,28 +96,43 @@ def economic(dosar, zile=None) -> dict:
         ms = sum(r[4] for r in L) / len(L)
         sa = kl * ml + ks * ms
         sel_aleator += sa
-        sm = [json.loads(r[8] or "{}").get("sens_model", 0) for r in L]
+        detalii = []
+        for r in L:
+            try:
+                c = json.loads(r[8] or "{}")
+            except (TypeError, ValueError):
+                c = {}
+            detalii.append(c if isinstance(c, dict) else {})
+        sm = [c.get("sens_model") if c.get("sens_model") in (-1, 1) else 0 for c in detalii]
         mm = sum((r[3] if s > 0 else r[4]) for r, s in zip(L, sm) if s) / max(sum(1 for s in sm if s), 1)
         ra = (kl + ks) * mm
         ref_aleator += ra
+        # Păstrăm totalurile descriptive, dar nu selectăm numai piețele cu finanțare cunoscută
+        # dintr-o oră. Altfel s-ar modifica universul din care aleg cei doi martori.
+        if any(_categorie_finantare(r[7]) != "decontată" for r in L):
+            ore_provizorii += 1
+            continue
         cost = 0.0
-        for r in L:
+        for r, c in zip(L, detalii):
             if r[2]:
-                c = json.loads(r[8] or "{}")
-                cost += 2 * float(c.get("comision_pb_latura") or 0) + float(c.get("spread_intrare_pb") or 0) / 2 + \
-                    float(c.get("spread_iesire_pb") or 0) / 2
+                valori = [c.get(k) for k in ("comision_pb_latura", "spread_intrare_pb", "spread_iesire_pb")]
+                if not all(isinstance(x, (int, float)) and math.isfinite(x) and x >= 0 for x in valori):
+                    costuri_incomplete += 1
+                    continue
+                cost += 2 * valori[0] + (valori[1] + valori[2]) / 2
         d = pe_zi[z]
         d["model"] += a_
         d["selectie"] += sa
         d["refuz"] += ra
         d["cost"] += cost
         d["n"] += kl + ks
-    n_poz = nl + ns
-    suficiente = len(zile_set) >= ZILE_REFERINTA and n_poz >= POZITII_REFERINTA
-    motiv = f"{len(zile_set)} zile și {n_poz} poziții mature (referința cere ≥ {ZILE_REFERINTA} zile și ≥ {POZITII_REFERINTA} poziții)"
-    evaluare = evalueaza(pe_zi) if suficiente else None
-    if not suficiente:
-        stare_ev, verdict = "date insuficiente", "nedovedit"
+    n_poz = sum(d["n"] for d in pe_zi.values())
+    suficiente = len(pe_zi) >= ZILE_REFERINTA and n_poz >= POZITII_REFERINTA
+    motiv = (f"{len(pe_zi)} zile și {n_poz} poziții în ore complet decontate (referința cere ≥ {ZILE_REFERINTA} zile "
+             f"și ≥ {POZITII_REFERINTA} poziții). Ore provizorii excluse: {ore_provizorii}. Costuri incomplete: {costuri_incomplete}.")
+    evaluare = evalueaza(pe_zi) if suficiente and not costuri_incomplete else None
+    if evaluare is None:
+        stare_ev, verdict = ("date insuficiente" if not suficiente else "costuri incomplete"), "nedovedit"
     else:
         stare_ev = "evaluat"
         verdict = evaluare["verdict"]
@@ -125,10 +146,11 @@ def economic(dosar, zile=None) -> dict:
                 usd_la_1000=dict(model=round(ales / 10, 2), selectie_aleatoare=round(sel_aleator / 10, 2)),
                 finantare=dict(fin), finantare_provizorie=sum(v for k, v in fin.items() if k != "decontată"),
                 incerte=sum(incerte.values()), incerte_pe_cauza=dict(incerte), stare_evaluare=stare_ev,
-                date_suficiente=suficiente, evaluare=evaluare, verdict=verdict, motiv=motiv,
+                zile_evaluabile=len(pe_zi), pozitii_evaluabile=n_poz, ore_provizorii=ore_provizorii,
+                costuri_incomplete=costuri_incomplete, date_suficiente=suficiente, evaluare=evaluare, verdict=verdict, motiv=motiv,
                 nota="pb însumate pe poziții (1.000 USD/poziție ⇒ 1 pb = 0,10 USD); intrare la prima cotație după emitere + 2 s, "
                      "ieșire la prima cotație după sfârșitul orei; comision 8 pb/latură, spread real, finanțare anunțată → decontată. "
-                     "Incertele sunt excluse din verdict. Trecerea pragului de date nu dovedește un avantaj.")
+                     "Totalurile includ estimări provizorii. Verdictul folosește doar orele decontate, fără execuții incerte.")
 
 
 def _zi_iso(z: int) -> str:
@@ -141,7 +163,6 @@ def evalueaza(pe_zi: dict) -> dict:
     activitate; numerar), test unilateral pe zile (o observație independentă = o zi UTC), corecția Holm pe cele trei
     comparații; robustețe: costuri +50% și fără cele mai bune 5 zile ale modelului. Avantaj = toate trei trec după Holm ȘI
     robustețea păstrează semnul. Nicio autorizare de execuție."""
-    import math
     zile = sorted(pe_zi)
     M = [pe_zi[z]["model"] for z in zile]
     comp = {"selectie_aleatoare": [pe_zi[z]["selectie"] for z in zile], "refuz_aleator": [pe_zi[z]["refuz"] for z in zile],
@@ -153,14 +174,14 @@ def evalueaza(pe_zi: dict) -> dict:
             return None, None
         m = sum(x) / n
         v = sum((a - m) ** 2 for a in x) / (n - 1)
-        if v <= 0:
-            return m, (0.0 if m > 0 else 1.0)
+        if v <= 0 or not math.isfinite(v):
+            return m, None  # fără dispersie nu putem estima eroarea standard
         t = m / math.sqrt(v / n)
         try:
             from scipy import stats
             p = float(stats.t.sf(t, n - 1))
-        except Exception:  # noqa: BLE001
-            p = 0.5 * math.erfc(t / math.sqrt(2))
+        except ImportError:
+            return m, None
         return m, p
 
     rez = {}
@@ -177,9 +198,12 @@ def evalueaza(pe_zi: dict) -> dict:
     dif_f5 = [M[i] - comp["selectie_aleatoare"][i] for i in sorted(ord_)]
     m_f, p_f = t_unilateral(dif_f5)
     trece = all(v["p_holm"] is not None and v["p_holm"] < 0.05 for v in rez.values())
-    robust = (m_c is not None and m_c > 0) and (m_f is not None and m_f > 0)
-    return {"comparatii": rez, "cost_plus_50": {"dif_medie_pb_pe_zi": None if m_c is None else round(m_c, 3), "p": p_c},
-            "fara_top5_zile": {"dif_medie_pb_pe_zi": None if m_f is None else round(m_f, 3), "p": p_f},
+    # A depăși o selecție aleatoare care pierde bani nu este suficient.
+    net_stres = sum(a - 0.5 * pe_zi[z]["cost"] for a, z in zip(M, zile))
+    net_f5 = sum(M[i] for i in ord_)
+    robust = (m_c is not None and m_c > 0) and (m_f is not None and m_f > 0) and net_stres > 0 and net_f5 > 0
+    return {"comparatii": rez, "cost_plus_50": {"net_model_pb": round(net_stres, 3), "dif_medie_pb_pe_zi": None if m_c is None else round(m_c, 3), "p": p_c},
+            "fara_top5_zile": {"net_model_pb": round(net_f5, 3), "dif_medie_pb_pe_zi": None if m_f is None else round(m_f, 3), "p": p_f},
             "zile": len(zile), "verdict": "avantaj confirmat statistic (cercetare; nu autorizează execuția)" if trece and robust
             else "avantaj nedovedit"}
 

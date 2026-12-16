@@ -67,6 +67,12 @@ class Engine:
         if hasattr(self.ex, "store"):
             self.ex.store = self.store  # jurnalul ordinelor (scris înainte de trimitere)
         self.paper = PaperBroker(self.store, self.s["capital_simulare"])
+        from .paznic_m31 import Plafon
+        self.paper.plafon = Plafon(config.DATA_DIR)
+        # Reproducerile istorice pot reconstitui vechea politică de explorare.
+        self.paper.selectiv = not fast_test
+        if not fast_test:
+            self.paper.plafon.preia_ziua(self.store)
         self.paper.mijloc_fn = lambda s: (self.tickers.get(s) or {}).get("mid")  # [CONT] P0.2: mijlocul la execuție
         self.paper.cotatie_fn = lambda s: self.tickers.get(s)  # [M25 §2.6] cotația folosită la execuție (ora, bid, ask)
         try:  # [CONT] r21: fundingul pe perioada lui, continuu (contabilitate_finantare.py)
@@ -112,6 +118,23 @@ class Engine:
     # ---------- utilitare ----------
     def _make_exchange(self):
         from .exchange import KrakenExchange
+        if config.DOAR_SIMULARE:
+            ex = KrakenExchange("", "", False)
+            import sys
+            if sys.platform == "win32":
+                # CCXT dezactivează trust_env. Folosim explicit rădăcinile verificate de Windows.
+                import ssl
+                import os
+                ca = config.DATA_DIR / "ca_public_m31.pem"
+                certificate = ssl.create_default_context().get_ca_certs(binary_form=True)
+                if certificate:
+                    tmp = ca.with_suffix(".tmp")
+                    tmp.write_text("".join(ssl.DER_cert_to_PEM_cert(c) for c in certificate), encoding="ascii")
+                    os.replace(tmp, ca)
+                    ex.ccxt.validateServerSsl = str(ca)
+                    os.environ["REQUESTS_CA_BUNDLE"] = str(ca)
+                    os.environ["WEBSOCKET_CLIENT_CA_BUNDLE"] = str(ca)
+            return ex
         return KrakenExchange(self.s.get("kraken_api_key", ""), self.s.get("kraken_api_secret", ""),
                               self.s.get("kraken_demo", False))
 
@@ -153,6 +176,8 @@ class Engine:
 
     @property
     def broker(self):
+        if config.DOAR_SIMULARE:
+            return self.paper
         if self.s["mod"] == "real":
             if self.live is None:
                 self.live = LiveBroker(self.store, self.ex)
@@ -1794,6 +1819,9 @@ class Engine:
         piață activă, fără poziție deschisă. Mărimea: RiskGate.size cu 25% din riscul normal (limitele neschimbate).
         Întoarce 1 dacă a deschis, altfel 0; motivul apare în `funnel["invatare"]`."""
         s, b = self.s, self.broker
+        if getattr(b, "selectiv", False):
+            f["invatare"] = "studiu în umbră, fără intrare sub prag"
+            return 0
         try:
             if s.get("mod") != "simulare" or getattr(b, "mode", None) != "simulare":
                 return 0  # în mod real nu se schimbă nimic
@@ -2132,6 +2160,10 @@ class Engine:
 
     def start(self):
         threading.Thread(target=self.run, daemon=True).start()
+        if not self.fast_test and self.s.get("mod") == "simulare":
+            from .studiu_m31 import Studiu
+            self.studiu = Studiu(self, config.DATA_DIR)
+            self.studiu.start()
 
     def _cercetare_m19(self):
         """Colectorul Kraken Futures la 6 h și studiul știri → piețe legate o dată pe zi, fiecare în firul lui (o singură

@@ -237,6 +237,12 @@ class Generatii:
 
     # ---- notarea candidaților pe minutele etichetate (idempotent)
     def noteaza(self, w, pana_la):
+        spot = self.dosar.name == "m26_spot"
+        if spot:
+            from .selectie_istorica import economic
+            # Nu amestecăm vechile diagnostice LONG/SHORT cu noile diagnostice spot.
+            w.execute("INSERT OR IGNORE INTO ph SELECT 'spot_v2_dupa', COALESCE(MAX(minut), -1) FROM scor")
+            w.commit()
         cand = w.execute("SELECT id, config, nascut, tip FROM candidat WHERE stare IN ('activ', 'campion')").fetchall()
         ult = {cid: (w.execute("SELECT MAX(minut) FROM scor WHERE cand_id = ?", (cid,)).fetchone()[0] or 0) for cid, *_ in cand}
         start = min([max(ult[c], nas) for c, _, nas, _ in cand] or [pana_la])
@@ -267,14 +273,19 @@ class Generatii:
                         continue
                     out = _prezice_cand(vv[-1], r["F"], r["out"])
                 br, ll, bu = MM.scoruri(out[ok], cls[ok], mv[ok])
-                if cid == "campion":
-                    a = r["alegere"][ok]
-                else:
-                    a, _ = MM.alegere(out[ok])
-                net = float((a * mv[ok] - np.where(a != 0, MM.cost_pb(r["F"][ok, MM.IDX["spread_pb"]]), 0.0)).sum()) if r["minut"] % 3600 == 0 else 0.0
+                net, alese = 0.0, 0
+                if r["minut"] % 3600 == 0:
+                    sp = r["F"][:, MM.IDX["spread_pb"]]
+                    if spot:
+                        k = ok & np.isfinite(sp) & (sp >= 0)
+                        net, _, alese = economic(out[k], mv[k], sp[k], True)
+                    else:
+                        a = r["alegere"][ok] if cid == "campion" else MM.alegere(out[ok])[0]
+                        net = float((a * mv[ok] - np.where(a != 0, MM.cost_pb(sp[ok]), 0.0)).sum())
+                        alese = int((a != 0).sum())
                 w.execute("INSERT OR IGNORE INTO scor (cand_id, minut, n, brier, ll, bu, net_est, n_alese, masca) VALUES (?,?,?,?,?,?,?,?,?)",
                           (cid, r["minut"], int(ok.sum()), float(br.sum()), float(ll.sum()), float(bu.sum()), net,
-                           int((a != 0).sum()) if r["minut"] % 3600 == 0 else 0, zlib.crc32(np.packbits(ok).tobytes())))
+                           alese, zlib.crc32(np.packbits(ok).tobytes())))
                 n += 1
         w.commit()
         return n
@@ -423,7 +434,7 @@ class Generatii:
                   (cid, parinte, slot, json.dumps(cfg), _hash(cfg), "activ", None, tip, slot + EXPIRA_ZILE * 86400, json.dumps(schimbat), ipoteza, None, 0))
         return "născut"
 
-    def _mutatii_posibile(self, cfg):
+    def _mutatii_posibile(self, cfg, *, cu_motive=True):
         out = []
         for f in ("l2",):
             for mult in (3.0, 1 / 3):
@@ -441,6 +452,9 @@ class Generatii:
                 out.append(("trasaturi-", t))
         if cfg.get("memorie") != "scurta":
             out.append(("memorie", "scurta"))
+        # În replay nu cunoaștem constatările descoperite ulterior de autopsia M29.
+        if not cu_motive:
+            return out
         # autopsia greșelilor: motivele CONFIRMATE în afara eșantionului se propun ca intrări noi; trec prin aceeași competiție
         try:
             from . import autopsie_m26
@@ -500,7 +514,8 @@ class Generatii:
             # [M28] cercetarea istorică dă PRIORITATE (nu promovare): promițător × 2, mai slab × 0,5, restul × 1
             try:
                 from .cercetare_istorica import prioritati
-                pr = prioritati()
+                # Cercetarea pornește din configurația de bază. Nu extrapolăm la un alt părinte sau altă piață.
+                pr = prioritati(set_piete=self.dosar.name, limita=slot) if cfg == MM.config_baza() else {}
             except Exception:  # noqa: BLE001
                 pr = {}
             if pr:
@@ -705,10 +720,15 @@ class Generatii:
     def raport(self) -> dict:
         with closing(_db(self.dosar)) as w:
             cand = []
+            prag_net = -1
+            if self.dosar.name == "m26_spot":
+                prag = w.execute("SELECT v FROM ph WHERE k='spot_v2_dupa'").fetchone()
+                prag_net = int(prag[0]) if prag else 2**62
             for cid, par, nas, cfgj, st, mot, tip, sch, ip, ore in w.execute(
                     "SELECT id, parinte, nascut, config, stare, motiv, tip, schimbat, ipoteza, ore_calcul FROM candidat ORDER BY nascut DESC, id"):
                 n, b = w.execute("SELECT COALESCE(SUM(n),0), COALESCE(SUM(brier),0) FROM scor WHERE cand_id = ?", (cid,)).fetchone()
-                ne, na = w.execute("SELECT COALESCE(SUM(net_est),0), COALESCE(SUM(n_alese),0) FROM scor WHERE cand_id = ?", (cid,)).fetchone()
+                ne, na = w.execute("SELECT COALESCE(SUM(net_est),0), COALESCE(SUM(n_alese),0) FROM scor "
+                                   "WHERE cand_id = ? AND minut > ?", (cid, prag_net)).fetchone()
                 cand.append(dict(id=cid, parinte=par, nascut=nas, stare=st, motiv=mot, tip=tip, schimbat=json.loads(sch or "{}"), ipoteza=ip,
                                  exemple=n, brier=round(b / n, 5) if n else None, net_estimat_pb=round(ne, 1), alegeri=na,
                                  ore_calcul=round(ore or 0, 4)))
@@ -723,5 +743,6 @@ class Generatii:
                             "perechile pe minute comune decât cu n egal; versiunile fără ora publicării sunt notate după `creat` "
                             "(ora reală a scrierii), nu după termen. Nu se recalculează: lipsește masca exactă a exemplelor.")
         return dict(candidati=cand[:40], generatii=gen, variante_incercate=len(cand) - 1, istoric_pre_audit=pre,
+                    regim_net=("spot LONG, costuri implicite M27, numai scoruri v2" if self.dosar.name == "m26_spot" else "perpetue"),
                     nota="Brier pe 3 clase pe exemplu (mai mic = mai bun); netul estimat pe cohorta 00 la mijloc (nu executabil) — "
                          "numai pentru comparația între candidați. Promovarea: numai la termenul fix săptămânal, Holm.")

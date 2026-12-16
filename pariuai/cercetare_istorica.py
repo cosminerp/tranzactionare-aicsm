@@ -6,11 +6,10 @@ Ce face, pe datele deja observate (perpetue `m26` și spot `m26_spot`), numai ci
 - „walk-forward”: pentru fiecare zi UTC d: antrenare pe [d − 7 z, d) cu limita informațiilor = d (aceeași purjare ca la
   generații), test pe prognozele zilei d; configurația de bază și fiecare mutație propusă, pe ACELEAȘI exemple de test;
 - perioada finală neatinsă: ultimele ZILE_REZERVATE zile încheiate nu se folosesc niciodată aici (rămân pentru testul prospectiv);
-- deduplicare: cheia (set de piețe, cod, configurație, zi, versiunea datelor = numărul de minute etichetate în fereastră);
-  un experiment făcut nu se repetă; datele noi creează chei noi;
+- primul rezultat reușit este înghețat pe (set, cod, configurație, zi); nu combinăm revizii ale aceleiași zile.
 - paralel pe LUCRATORI fire (implicit procesoare − 2), cu algebra liniară limitată la 1 fir pe lucrător;
 - rezultat: `AITrading_lucru/cercetare/cercetare.db` + `rezumat.json` (pe configurație: zile, Δ Brier medie, t, stare).
-  „Promițător” = t ≥ 2 pe ≥ 5 zile: primește PRIORITATE la propunerile generațiilor; NU se promovează nimic de aici.
+  Prioritate doar pe setul propriu, cu Holm, log-loss și diagnostic net orar la costuri normale și +50%. Fără promovări.
 Separare: istoria (aici), testele sintetice și viitorul prospectiv (generații) nu se amestecă.
 Rulare: python -m pariuai.cercetare_istorica --date D:\\AITrading\\date [--lucratori N] [--minute 340]
 """
@@ -25,6 +24,8 @@ import sqlite3
 import sys
 import threading
 import time
+from collections import Counter
+from concurrent.futures import Future
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -33,12 +34,11 @@ ZILE_REZERVATE = 2
 ZI = 86400
 PAS_TEST = 5
 SETURI = ("m26", "m26_spot")
-_MEMO, _MEMO_VAL, _MEMO_LACAT = {}, {}, threading.Lock()
 
 
 def _sha_cod() -> str:
     h = hashlib.sha256()
-    for f in ("model_m26.py", "generatii_m26.py", "cercetare_istorica.py"):
+    for f in ("model_m26.py", "generatii_m26.py", "cercetare_istorica.py", "selectie_istorica.py", "portofoliu_spot.py"):
         h.update((Path(__file__).parent / f).read_bytes())
     return h.hexdigest()[:12]
 
@@ -50,6 +50,7 @@ def _db(rad: Path) -> sqlite3.Connection:
     CREATE TABLE IF NOT EXISTS rezultat (cheie TEXT PRIMARY KEY, set_piete TEXT, cod TEXT, cfg_hash TEXT, config TEXT, zi TEXT,
         versiune_date INTEGER, n_test INTEGER, brier_baza REAL, brier_cand REAL, ll_baza REAL, ll_cand REAL, dif_brier REAL,
         durata_s REAL, cpu_s REAL, ts REAL);
+    CREATE TABLE IF NOT EXISTS diagnostic_orar (cheie TEXT PRIMARY KEY, n INTEGER, baza REAL, cand REAL, stres REAL, alese INTEGER);
     CREATE TABLE IF NOT EXISTS sesiune (start REAL PRIMARY KEY, sfarsit REAL, experimente INTEGER, lucratori INTEGER, cod TEXT);""")
     return w
 
@@ -74,10 +75,9 @@ def zile_disponibile(dosar: Path) -> list[str]:
 def experimente(dosar: Path) -> list[tuple]:
     """[(zi, cfg_baza, cfg_cand, eticheta)] pentru toate zilele cu ≥ 7 zile de istorie înainte."""
     from . import model_m26 as MM
-    from .generatii_m26 import Generatii
     g = _gen(dosar)
     baza = MM.config_baza()
-    cfgs = [(json.dumps(m), g._aplica(baza, m)[0]) for m in g._mutatii_posibile(baza)]
+    cfgs = [(json.dumps(m), g._aplica(baza, m)[0]) for m in g._mutatii_posibile(baza, cu_motive=False)]
     cfgs = [(e, c) for e, c in cfgs if not c.get("segment")]          # specialiștii: numai în generații (paritate)
     zile = zile_disponibile(dosar)
     out = []
@@ -85,93 +85,121 @@ def experimente(dosar: Path) -> list[tuple]:
         if i < 7:
             continue
         for et, c in cfgs:
-            out.append((z, baza, c, et))
+            # Numai ferestre complete. Nu prezentăm șapte zile de istoric drept o probă pe 14.
+            necesare = max(7, int(c.get("fereastra_zile", 7)))
+            if i >= necesare and (datetime.fromisoformat(z) - datetime.fromisoformat(zile[i - necesare])).days == necesare:
+                out.append((z, baza, c, et))
     return out
 
 
-def _scor(dosar, zi, cfg_b, cfg_c):
+class _LotZi:
+    """Partajare doar pe zi și sesiune. Primul fir produce lotul; inclusiv o eroare îi trezește pe toți."""
+    def __init__(self, dosar, zi):
+        self.dosar = dosar
+        self.d0 = int(datetime.fromisoformat(zi).replace(tzinfo=timezone.utc).timestamp())
+        self.g = _gen(dosar)
+        self._lacat = threading.Lock()
+        self._date = {}
+
+    def o_data(self, cheie, calcul):
+        with self._lacat:
+            primul = cheie not in self._date
+            if primul:
+                self._date[cheie] = Future()
+            f = self._date[cheie]
+        if primul:
+            try:
+                f.set_result(calcul())
+            except BaseException as exc:
+                f.set_exception(exc)
+                raise
+        return f.result()
+
+    def antrenare(self, cfg):
+        # Configurațiile fără segment diferă numai prin fereastră la construirea lotului brut.
+        zile = 2 if cfg.get("memorie") == "scurta" else int(cfg.get("fereastra_zile", 7))
+        return self.o_data(("antrenare", zile, cfg.get("segment")), lambda: self.g._date_antrenare(cfg, self.d0))
+
+    def baza(self, cfg):
+        from . import model_m26 as MM
+        from .generatii_m26 import _citeste
+        tr = self.antrenare(cfg)
+        if tr is None or len(tr[0]) < 200:
+            return None
+        # Ultima oră este purjată dacă rezultatele ei ajung în ziua următoare, chiar la marginea rezervei.
+        sfarsit = self.d0 + ZI
+        rows = _citeste(self.dosar, self.d0, sfarsit, pas=PAS_TEST, limita=sfarsit - 1)
+        return MM.antreneaza_lot(cfg, *tr), len(tr[0]), rows
+
+
+def _scor(dosar, zi, cfg_b, cfg_c, lot=None):
     import numpy as np
     from . import model_m26 as MM
-    from .generatii_m26 import Generatii, _citeste
+    from .selectie_istorica import economic
     t0, c0 = time.monotonic(), time.thread_time()
-    d0 = int(datetime.fromisoformat(zi).replace(tzinfo=timezone.utc).timestamp())
-    g = _gen(dosar)
-    # baza și lotul de test, calculate O dată pe (set, zi) și refolosite de toate mutațiile zilei (lista e ordonată pe zile)
-    k = (str(dosar), zi)
-    with _MEMO_LACAT:
-        ev = _MEMO.setdefault(k, threading.Event())
-        primul = k not in _MEMO_VAL and not getattr(ev, "_luat", False)
-        if primul:
-            ev._luat = True
-    if primul:
-        tr_b = g._date_antrenare(cfg_b, d0)
-        val = None
-        if tr_b is not None and len(tr_b[0]) >= 200:
-            val = (MM.antreneaza_lot(cfg_b, *tr_b), len(tr_b[0]), _citeste(dosar, d0, d0 + ZI, pas=PAS_TEST))
-        with _MEMO_LACAT:
-            _MEMO_VAL[k] = val
-            for vechi in list(_MEMO_VAL)[:-6]:
-                _MEMO_VAL.pop(vechi, None)
-                _MEMO.pop(vechi, None)
-        ev.set()
-    else:
-        ev.wait()
-    val = _MEMO_VAL.get(k)
+    lot = lot or _LotZi(dosar, zi)
+    val = lot.o_data("baza", lambda: lot.baza(cfg_b))
     if val is None:
         return None
     mb, versiune, rows = val
-    tr_c = g._date_antrenare(cfg_c, d0)
+    tr_c = lot.antrenare(cfg_c)
     if tr_c is None or len(tr_c[0]) < 200:
         return None
     mc = MM.antreneaza_lot(cfg_c, *tr_c)
     acc = np.zeros(4)
-    n = 0
+    n = ore = alese = 0
+    net_b = net_c = stres = 0.0
+    spot = Path(dosar).name == "m26_spot"
     for r in rows:
         if r["lab"] is None:
             continue
-        mv, cls = r["lab"][:, 0], r["lab"][:, 1].astype(int)
-        ok = np.isfinite(mv) & (r["calitate"] > 0)
+        mv, cls = r["lab"][:, 0], r["lab"][:, 1]
+        ok = np.isfinite(mv) & np.isin(cls, [0, 1, 2]) & (r["calitate"] > 0)
         if not ok.any():
             continue
         sp = r["F"][:, MM.IDX["spread_pb"]]
         ob, oc = MM.prezice(mb, r["F"], sp), MM.prezice(mc, r["F"], sp)
-        bb, lb, _ = MM.scoruri(ob[ok], cls[ok], mv[ok])
-        bc, lc, _ = MM.scoruri(oc[ok], cls[ok], mv[ok])
+        bb, lb, _ = MM.scoruri(ob[ok], cls[ok].astype(int), mv[ok])
+        bc, lc, _ = MM.scoruri(oc[ok], cls[ok].astype(int), mv[ok])
         acc += [float(np.sum(bb)), float(np.sum(bc)), float(np.sum(lb)), float(np.sum(lc))]
         n += int(ok.sum())
+        if r["minut"] % 3600 == 0:
+            k = ok & np.isfinite(sp) & (sp >= 0)
+            ore += int(k.sum())
+            net_b += economic(ob[k], mv[k], sp[k], spot)[0]
+            net, risc, active = economic(oc[k], mv[k], sp[k], spot)
+            net_c += net
+            stres += risc
+            alese += active
     if n == 0:
         return None
+    if not np.isfinite(acc).all() or not all(math.isfinite(x) for x in (net_b, net_c, stres)):
+        raise ValueError("scor istoric nefinit")
     return dict(n=n, versiune=versiune, brier_b=acc[0] / n, brier_c=acc[1] / n, ll_b=acc[2] / n, ll_c=acc[3] / n,
-                durata=time.monotonic() - t0, cpu=time.thread_time() - c0)
+                economie=(ore, net_b, net_c, stres, alese), durata=time.monotonic() - t0, cpu=time.thread_time() - c0)
 
 
 def rezumat(rad: Path) -> dict:
+    from .selectie_istorica import clasifica
+    cod = _sha_cod()
     with closing(_db(rad)) as w:
-        rows = w.execute("SELECT set_piete, cfg_hash, config, dif_brier, n_test FROM rezultat WHERE cod = ?", (_sha_cod(),)).fetchall()
+        rows = w.execute("""SELECT r.set_piete, r.cfg_hash, r.config, r.zi, r.dif_brier, r.ll_baza - r.ll_cand,
+                            d.n, d.baza, d.cand, d.stres, d.alese FROM rezultat r
+                            LEFT JOIN diagnostic_orar d ON d.cheie = r.cheie WHERE r.cod = ? ORDER BY r.ts, r.cheie""", (cod,)).fetchall()
         ses = w.execute("SELECT start, sfarsit, experimente, lucratori FROM sesiune ORDER BY start DESC LIMIT 1").fetchone()
         tot = w.execute("SELECT COUNT(*), COALESCE(SUM(cpu_s), 0) FROM rezultat").fetchone()
-    grup = {}
-    for sp, h, cfg, dif, n in rows:
-        grup.setdefault((sp, h, cfg), []).append(dif)
-    out = []
-    for (sp, h, cfg), d in grup.items():
-        m = sum(d) / len(d)
-        sd = math.sqrt(sum((x - m) ** 2 for x in d) / (len(d) - 1)) if len(d) > 1 else 0.0
-        t = m / (sd / math.sqrt(len(d))) if sd > 0 else None
-        stare = ("promițător (istoric; trebuie confirmat prospectiv)" if t is not None and t >= 2 and len(d) >= 5 else
-                 "mai slab decât baza (istoric)" if t is not None and t <= -2 and len(d) >= 5 else "neconcludent")
-        out.append(dict(set_piete=sp, cfg_hash=h, mutatie=cfg, zile=len(d), dif_brier_medie=m, t=t, stare=stare))
-    out.sort(key=lambda x: -(x["t"] or -99))
-    r = dict(calculat_la=time.time(), cod=_sha_cod(), experimente_total=tot[0], cpu_ore_total=round(tot[1] / 3600, 2),
+    out = clasifica(rows)
+    r = dict(calculat_la=time.time(), cod=cod, experimente_total=tot[0], cpu_ore_total=round(tot[1] / 3600, 2),
              configuratii=out, ultima_sesiune=dict(zip(("start", "sfarsit", "experimente", "lucratori"), ses)) if ses else None,
-             nota="Δ Brier = baza − candidat pe aceleași exemple (pozitiv = candidatul e mai bun). Nimic nu se promovează de aici.")
+             nota="Δ Brier = baza − candidat. Net estimat în pb/oportunitate la ore fixe, cu refuzuri, spread și costurile "
+                  "implicite ale fiecărui set, fără finanțare sau execuții. Doar prioritizare, nicio promovare.")
     tmp = rad / "rezumat.tmp"
     tmp.write_text(json.dumps(r, ensure_ascii=False, default=str), encoding="utf-8")
     tmp.replace(rad / "rezumat.json")
     return r
 
 
-def prioritati(rad: Path | None = None) -> dict:
+def prioritati(rad: Path | None = None, set_piete="m26", limita=None) -> dict:
     """Pentru generații: {mutație (json): factor} — 2 pentru „promițător”, 0,5 pentru „mai slab”; restul 1."""
     try:
         if rad is None:
@@ -180,12 +208,15 @@ def prioritati(rad: Path | None = None) -> dict:
         r = json.loads((rad / "rezumat.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
         return {}
+    if (set_piete not in SETURI or r.get("cod") != _sha_cod()
+            or (limita is not None and not 0 < float(r.get("calculat_la") or 0) <= limita)):
+        return {}
     out = {}
     for c in r.get("configuratii", []):
-        if c.get("set_piete") != "m26":
+        if c.get("set_piete") != set_piete:
             continue
-        f = 2.0 if c["stare"].startswith("promițător") else 0.5 if c["stare"].startswith("mai slab") else 1.0
-        out[c["mutatie"]] = f
+        f = c.get("factor")
+        out[c["mutatie"]] = f if f in (0.5, 1.0, 2.0) else 1.0
     return out
 
 
@@ -210,8 +241,9 @@ class Dozator:
 
     def __init__(self, date_dir: Path, start: int, maxim: int | None = None, log=print, citeste=None, ceas=time.time):
         self.f = Path(date_dir) / "m26" / "stare_m26.json"
-        self.limita = max(1, int(start))
-        self.maxim = max(self.limita, int(maxim or max(1, (os.cpu_count() or 2) - 2)))
+        self.maxim = max(1, int(maxim if maxim is not None else (os.cpu_count() or 2) - 2))
+        self.limita = min(self.maxim, max(1, int(start)))
+        self.erori = 0
         self.log, self.ceas = log, ceas
         self._citeste = citeste or self._din_fisier
         self.istoric = []
@@ -222,7 +254,7 @@ class Dozator:
     def _din_fisier(self):
         try:
             d = json.loads(self.f.read_text(encoding="utf-8"))
-            return float(d.get("intarziere_p99_s") or 0), int(d.get("secunde_ratate") or 0), float(d.get("scris_la") or 0)
+            return float(d["intarziere_p99_s"]), int(d["secunde_ratate"]), float(d["scris_la"])
         except Exception:  # noqa: BLE001
             return None
 
@@ -230,7 +262,7 @@ class Dozator:
         x = self._citeste()
         acum = self.ceas()
         vechi = self.limita
-        if x is None or acum - x[2] > 180:
+        if x is None or not all(math.isfinite(v) and v >= 0 for v in x) or not 0 <= acum - x[2] <= 180:
             motiv, nou = "starea observatorului lipsește sau e veche: nu cresc", self.limita
         else:
             p99, ratate, _ = x
@@ -269,9 +301,9 @@ class Dozator:
         def fir(i):
             while not gata.is_set():
                 with self._lacat:
-                    while i >= self.limita and not gata.is_set() and not q.empty():
+                    while i >= self.limita and not gata.is_set() and not q.empty() and self.ceas() < t_end:
                         self._lacat.wait(1.0)
-                if gata.is_set() or q.empty() or self.ceas() > t_end:
+                if gata.is_set() or q.empty() or self.ceas() >= t_end:
                     return                                     # firele în așteptare ies și ele când coada s-a golit
                 try:
                     x = q.get_nowait()
@@ -281,28 +313,35 @@ class Dozator:
                     rez.put((x, calcul(x)))
                 except Exception as e:  # noqa: BLE001
                     rez.put((x, {"eroare": str(e)[:200]}))
-        th = [threading.Thread(target=fir, args=(i,), daemon=True) for i in range(self.maxim)]
+        th = [threading.Thread(target=fir, args=(i,), daemon=True) for i in range(min(self.maxim, q.qsize()))]
         for t in th:
             t.start()
         facute, urm = 0, self.ceas() + self.FEREASTRA_S
-        while any(t.is_alive() for t in th) or not rez.empty():
-            try:
-                x, r = rez.get(timeout=1.0)
-                if r is not None and "eroare" not in r:
-                    scrie(x, r)
-                    facute += 1
-            except queue.Empty:
-                pass
-            if self.ceas() >= urm:
-                self.decide()
-                urm = self.ceas() + self.FEREASTRA_S
-        gata.set()
-        with self._lacat:
-            self._lacat.notify_all()
+        try:
+            while any(t.is_alive() for t in th) or not rez.empty():
+                try:
+                    x, r = rez.get(timeout=1.0)
+                    if r is not None and "eroare" in r:
+                        self.erori += 1
+                        self.log(f"experiment nereușit: {r['eroare']}")
+                    elif r is not None:
+                        scrie(x, r)
+                        facute += 1
+                except queue.Empty:
+                    pass
+                if self.ceas() >= urm:
+                    self.decide()
+                    urm = self.ceas() + self.FEREASTRA_S
+        finally:
+            gata.set()
+            with self._lacat:
+                self._lacat.notify_all()
+            for t in th:
+                t.join()
         return facute
 
     def stare(self):
-        return dict(limita=self.limita, maxim=self.maxim, reguli=dict(fereastra_s=self.FEREASTRA_S, pas=self.PAS,
+        return dict(limita=self.limita, maxim=self.maxim, erori=self.erori, reguli=dict(fereastra_s=self.FEREASTRA_S, pas=self.PAS,
                     creste_sub_p99_s=self.PRAG_CRESTERE, scade_de_la_p99_s=self.PRAG_SCADERE), istoric=self.istoric[-50:])
 
 
@@ -326,7 +365,7 @@ def ruleaza(date_dir: Path, rad: Path, lucratori: int, minute: float, log=print,
                     autopsie_m26.ruleaza(date_dir / sp, rad, limita_s=min(600.0, minute * 20), log=log)
                 except Exception as e:  # noqa: BLE001
                     log(f"autopsie {sp}: {e!r}")
-        vazute = {k for (k,) in w.execute("SELECT cheie FROM rezultat")}
+        vazute = {k.rsplit("|", 1)[0] for (k,) in w.execute("SELECT cheie FROM rezultat WHERE cod=?", (cod,))}
         lista = []
         for sp in SETURI:
             dosar = date_dir / sp
@@ -334,16 +373,33 @@ def ruleaza(date_dir: Path, rad: Path, lucratori: int, minute: float, log=print,
                 continue
             for zi, cb, cc, et in experimente(dosar):
                 cheie_partiala = f"{sp}|{cod}|{_hash(cc)}|{zi}"
-                if any(k.startswith(cheie_partiala + "|") for k in vazute):
+                if cheie_partiala in vazute:
                     continue
                 lista.append((sp, dosar, zi, cb, cc, et, cheie_partiala))
         log(f"cercetare: {len(lista)} experimente noi, pornire cu {lucratori} lucrători")
+
+        # Nicio memorie globală între rulări. Eliberăm loturile când ultimul calcul al zilei s-a terminat.
+        ramase = Counter((x[1], x[2]) for x in lista)
+        loturi = {k: _LotZi(*k) for k in ramase}
+        lacat = threading.Lock()
+
+        def calcul(x):
+            k = (x[1], x[2])
+            try:
+                return _scor(*x[1:5], lot=loturi[k])
+            finally:
+                with lacat:
+                    ramase[k] -= 1
+                    if not ramase[k]:
+                        del loturi[k]
 
         def scrie(x, r):
             sp, _, zi, _, cc, et, chp = x
             w.execute("INSERT OR IGNORE INTO rezultat VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                       (f"{chp}|{r['versiune']}", sp, cod, _hash(cc), et, zi, r["versiune"], r["n"], r["brier_b"], r["brier_c"],
                        r["ll_b"], r["ll_c"], r["brier_b"] - r["brier_c"], r["durata"], r["cpu"], time.time()))
+            w.execute("INSERT OR IGNORE INTO diagnostic_orar VALUES (?,?,?,?,?,?)",
+                      (f"{chp}|{r['versiune']}", *r["economie"]))
             w.commit()
 
         try:                                              # se continuă de la ultima limită aleasă de dozator (nu de la zero)
@@ -355,7 +411,7 @@ def ruleaza(date_dir: Path, rad: Path, lucratori: int, minute: float, log=print,
         ctl = Dozator(date_dir, lucratori, maxim, log=log)
         ctl.istoric, ctl.iesire = ist, rad / "dozator.json"
         _scrie_json(ctl.iesire, ctl.stare())
-        facute = ctl.ruleaza(lista, lambda x: _scor(x[1], x[2], x[3], x[4]), scrie, t_end)
+        facute = ctl.ruleaza(lista, calcul, scrie, t_end)
         w.execute("INSERT OR REPLACE INTO sesiune VALUES (?,?,?,?,?)", (start, time.time(), facute, ctl.limita, cod))
         w.commit()
     _scrie_json(rad / "dozator.json", ctl.stare())

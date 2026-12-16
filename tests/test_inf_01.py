@@ -138,7 +138,13 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
        "nota din sumar e calculată (nu text fix); „cu influență” = ordin simulat + politică simulată")
     ok(q("SELECT COUNT(*) FROM inf_pol_decizii WHERE versiune = 0 AND schimbat = 1")[0][0] == 0, "politica v0 (fără ponderi) = firma de bază pe fiecare bară")
     S = influenta.sumar(con, ACUM)
-    ok(S["examinati"] == cand and S["trec"] == 0 and S["criterii_picate"], f"niciun candidat nu trece fără 14 zile prospective: {S['criterii_picate']}")
+    # Examen-2 pornește și ipoteze noi în ultimele ore. Ele apar în cand, dar nu au încă o pereche matură.
+    mature = set(q("SELECT DISTINCT c.analyst_id, c.model FROM inf_decizii c JOIN inf_decizii b ON b.ts=c.ts AND b.desk=c.desk "
+                   "WHERE c.varianta='cu' AND b.varianta='baza' AND c.stare='complete' AND b.stare='complete' "
+                   "AND c.ts+?<=? AND c.emis_la<=? AND b.emis_la<=? AND c.provenienta=b.provenienta", 7 * H, ACUM, ACUM, ACUM))
+    examinate = set(q("SELECT analyst_id, model FROM inf_examen WHERE zi=?", ACUM // ZI))
+    ok(examinate == mature and S["examinati"] == len(mature) > 0 and S["trec"] == 0 and S["criterii_picate"],
+       f"toate perechile mature sunt examinate, niciuna nu trece fără 14 zile prospective: {len(mature)} din {cand}")
     pr = {(a, m) for a, m in q("SELECT analyst_id, model FROM inf_examen WHERE duplicat LIKE 'este deja versiunea principală%'")}
     ok(pr and all(influenta._principale(con, ACUM).get(a) == m for a, m in pr), "candidatul care e deja versiunea principală nu e numărat drept vot nou")
     ok(S["poarta_bani_reali"]["inchisa"] in (True, None), "poarta de bani reali verificată separat")

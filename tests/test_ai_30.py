@@ -162,7 +162,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     academy.migreaza(con)
     a, desk, rol = "C01-R01", "C01", "R01"
     T1 = T0 + 60 * H
-    modele = ["comun-g1", "comun-g2-tare", "comun-g3-slab", "comun-g4-fereastra48", "comun-g5-regim", "comun-g6-fereastra24"]
+    # Examen-2 a extins catalogul. Exercităm fiecare variantă reală înainte de semnalul de epuizare.
+    nume = [v[0] for v in academy.VARIANTE]
+    assert len(set(nume)) == len(nume) >= 9
+    modele = ["comun-g1"] + [f"comun-g{i}-{n}" for i, n in enumerate(nume, 2)]
     for k, mdl in enumerate(modele):
         con.execute("INSERT INTO acad_trials VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (f"t{k:011d}", a, desk, rol, mdl, None, k + 1, "x", "x", "{}", "{}", k, T0, T0,
@@ -178,8 +181,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
     ac.examineaza(T1 + H)
     ev = con.execute("SELECT COUNT(*), MAX(text) FROM acad_evenimente WHERE tip = 'variante_epuizate' AND analyst_id = ?", (a,)).fetchone()
     st = con.execute("SELECT stare FROM acad_trials WHERE model = ?", (modele[-1],)).fetchone()[0]
-    ok(st == "retras" and ev[0] == 1 and "5 variante" in ev[1],
-       "toate cele 5 variante încercate și retrase: «variante_epuizate» semnalat o singură dată, fără încercare nouă")
+    ok(st == "retras" and ev[0] == 1 and f"{len(nume)} variante" in ev[1],
+       f"toate cele {len(nume)} variante încercate și retrase: «variante_epuizate» semnalat o singură dată, fără încercare nouă")
     ok(con.execute("SELECT COUNT(*) FROM acad_trials WHERE analyst_id = ?", (a,)).fetchone()[0] == len(modele),
        "nicio variantă repetată după epuizare")
     con.close()

@@ -62,9 +62,13 @@ class RiskGate:
         return 0.5 if self.drawdown_pct() >= 0.7 * self.s["stop_total_pct"] else 1.0
 
     def room_left(self, open_positions: dict) -> float:
-        """Cât risc mai încape azi: distanța până la stopul zilnic minus riscul pozițiilor deja deschise."""
-        room = self.equity - self.day_start * (1 - self.s["stop_zilnic_pct"] / 100.0)
-        return room - sum(p["risk_usd"] for p in open_positions.values())
+        """Protejează și maximul istoric, inclusiv înainte de atingerea stopului total."""
+        from .paznic_m31 import buget
+        riscuri = [p.get("risk_usd") for p in open_positions.values()]
+        if any(r is None or not np.isfinite(r) or r < 0 for r in riscuri):
+            return 0.0
+        return buget(self.equity, self.day_start, self.peak, sum(riscuri),
+                     self.s["stop_zilnic_pct"], self.s["stop_total_pct"])
 
     def size(self, symbol: str, price: float, atr_pct: float, max_exchange: float, open_positions: dict,
              corr: pd.DataFrame, side: int, risk_scale: float = 1.0, vol: float = None, horizon: int = 6,
@@ -80,8 +84,10 @@ class RiskGate:
         sd = stop_distance(atr_pct, vol, horizon, self.s.get("stop_mult", 1.0))
         risk_pct = self.s["risc_pe_tranzactie_pct"] / 100.0 * risk_scale
         # riscul rămas până la stopul zilnic: poziția nouă nu poate risca mai mult decât a mai rămas din bugetul zilei
-        open_risk = sum(p["risk_usd"] for p in open_positions.values())
-        room = self.equity - self.day_start * (1 - self.s["stop_zilnic_pct"] / 100.0) - open_risk
+        room = self.room_left(open_positions)
+        if room <= 0 or not np.isfinite(risk_pct) or risk_pct <= 0 or not np.isfinite(price) or price <= 0:
+            return 0, "buget de risc epuizat sau date invalide"
+        risk_pct = min(risk_pct, self.s["risc_pe_tranzactie_pct"] / 100.0)
         trade_risk = min(self.equity * risk_pct, room)
         if trade_risk < self.equity * 0.001:
             return 0, "bugetul de risc al zilei e consumat"

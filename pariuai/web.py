@@ -58,6 +58,11 @@ def create_app(engine) -> FastAPI:
     def monitor_ui():
         return FileResponse(STATIC / "monitor.html", headers=FARA_CACHE)
 
+    @app.get("/api/monitor/studiu")
+    def studiu_m31():
+        from .studiu_m31 import vedere
+        return JSONResponse(clean(vedere(engine)), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/puls")
     def monitor_puls():
         return JSONResponse(monitor.puls(), headers={"Cache-Control": "no-store"})
@@ -1309,6 +1314,8 @@ def create_app(engine) -> FastAPI:
     @app.post("/api/setari")
     async def setari(req: Request):
         body = await req.json()
+        if config.DOAR_SIMULARE and (body.get("mod", "simulare") != "simulare" or any(k in body for k in config.SECRETE)):
+            return JSONResponse({"eroare": "Profil exclusiv de simulare. Conturile reale sunt blocate."}, 403)
         s = config.load()
         ch = {}
         if "levier_global" in body:

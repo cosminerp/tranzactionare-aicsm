@@ -118,14 +118,16 @@ class DepartamentSpot:
         if self.port is None or not self.tranzactioneaza():
             return
         acum = time.time()
+        # Fluxul poate rămâne activ în timp ce o anumită pereche nu mai este actualizată.
+        tk = {s: t for s, t in tk.items() if t.get("ts_primit") is not None}
         self.port.pas(acum, tk)
         E = int(acum) // 3600 * 3600
-        if E > self.port.ult_decizie and acum - E < 300:
+        if E > self.port.ult_decizie and acum - E <= 30:
             with self.obs.lacat:
                 P = self.obs.prog.get(E)
                 sym = list(self.obs.sym)
             if P is not None:
-                self.ult_decizie_spot = self.port.decide(E, P, sym, tk)
+                self.ult_decizie_spot = self.port.decide(E, P, sym, tk, acum=acum)
 
     # ---------- interconectare ----------
     def legaturi(self) -> dict:

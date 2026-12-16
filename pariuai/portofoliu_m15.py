@@ -200,6 +200,10 @@ class Coordonator:
         loc_zi = eq - gate.day_start * (1 - float(s["stop_zilnic_pct"]) / 100.0) - risc_tot - rezervat
         loc_total = eq - gate.peak * (1 - float(s["stop_total_pct"]) / 100.0) - risc_tot - rezervat
         pct = float(s.get("m15_buget_pct", BUGET_PCT)) * self._k_ai()   # [AI] mărimea decisă de AI (marime_ai.py)
+        if getattr(b, "selectiv", False):
+            # La scădere consumăm gradual mai puțin, fără să eliminăm stopurile ferme.
+            dd = max(0.0, gate.drawdown_pct()) / max(.01, float(s["stop_total_pct"]))
+            pct = min(pct, float(s["stop_zilnic_pct"])) * max(.25, 1 - dd ** 2)
         port = eq * pct / 100.0 - risc_port - rezervat
         ramas = max(0.0, min(port, loc_zi, loc_total))
         if gate.preventive_scale() < 1:
@@ -357,6 +361,12 @@ class Coordonator:
         locuri = max(0, PLAFON - principale)
         self._t0_wall, self._t0_mono = int(time.time() * 1000), time.monotonic()   # M20: începutul calculului
         c = self.candidati(decided, refuz)
+        expert = getattr(e, "studiu", None)
+        if expert and not c.empty:
+            # Fără majorarea E_net sau a riscului. Penalizarea se învață din prognoze deja verificate.
+            c = c.copy()
+            c["prioritate_m31"] = [expert.prioritate(r.symbol, r.side, r.e_net_pb) for r in c.itertuples()]
+            c = c.sort_values("prioritate_m31", ascending=False, kind="stable")
         fezabile = len(c)
         self._ts_dec = int(time.time() * 1000)
         if fezabile:                                       # M19: ambele estimări, la decizie, pentru TOȚI candidații (și refuzații)
@@ -450,6 +460,10 @@ class Coordonator:
                 if cro and tip == "avantaj" and imp.get(r.symbol) is not None and np.sign(imp[r.symbol]) != r.side and imp[r.symbol] != 0:
                     refuz["CRO: AI contra impulsului 6 h (nedovedit) → exercițiu"] = refuz.get("CRO: AI contra impulsului 6 h (nedovedit) → exercițiu", 0) + 1
                     tip = "învățare impusă" if principale + len(alese) < MINIM else "explorare"
+                if getattr(b, "selectiv", False) and (tip != "avantaj" or not np.isfinite(r.e_net_pb)
+                                                      or getattr(r, "prioritate_m31", r.e_net_pb) <= 0):
+                    refuz["studiu în umbră"] = refuz.get("studiu în umbră", 0) + 1
+                    continue
                 # CRO 3 — exercițiile peste minim numai pe piețe ieftine (spread ≤ 0,15%): învățarea nu mai plătește spreaduri de 1%
                 if cro and tip == "explorare" and r.spread > SPREAD_EXERCITIU:
                     refuz["CRO: exercițiu pe piață scumpă (spread > 0,15%)"] = refuz.get("CRO: exercițiu pe piață scumpă (spread > 0,15%)", 0) + 1
@@ -492,6 +506,8 @@ class Coordonator:
                 loc_grup = max(0.0, bug["buget_portofoliu"] * GRUP_FRACTIE - g_risc)
                 limita_ordin = gate.equity * float(s["risc_pe_tranzactie_pct"]) / 100 * gate.preventive_scale()
                 risc = min(risc, loc_grup, limita_ordin)
+                if expert and tip == "avantaj":
+                    risc *= expert.factor_risc(r.side)
                 if risc < rmin:
                     motiv_risc = "grup corelat plin" if loc_grup < rmin else "risc per ordin sub lotul minim"
                     refuz[motiv_risc] = refuz.get(motiv_risc, 0) + 1

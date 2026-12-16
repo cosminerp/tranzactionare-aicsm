@@ -603,7 +603,8 @@ def context() -> dict:
     except Exception:                                   # noqa: BLE001
         pass
     try:
-        out["levier_global"] = json.loads((DATA_DIR / "setari.json").read_text(encoding="utf-8")).get("levier_global")
+        from .config import SETTINGS_FILE
+        out["levier_global"] = json.loads(SETTINGS_FILE.read_text(encoding="utf-8")).get("levier_global")
     except Exception:                                   # noqa: BLE001
         pass
     return out

@@ -75,8 +75,8 @@ def _principale(con, acum: int) -> dict:
     if not _tabel(con, "acad_decizii"):
         return {}
     out = {}
-    for desk, surse in con.execute("SELECT desk, surse FROM acad_decizii WHERE model = 'coord-ctl-1' AND desk != '-' AND ts >= ? ORDER BY ts",
-                                   (int(acum) - ZI,)):
+    for desk, surse in con.execute("SELECT desk, surse FROM acad_decizii WHERE model = 'coord-ctl-1' AND desk != '-' AND ts BETWEEN ? AND ? ORDER BY ts",
+                                   (int(acum) - ZI, int(acum))):
         try:
             for rol, m in (json.loads(surse or "{}").get("folosite") or {}).items():
                 out[f"{desk}-{rol}"] = m
@@ -94,14 +94,18 @@ def _ponderi_active(con) -> tuple[int, dict]:
     return int(r[0]), json.loads(r[1] or "{}")
 
 
-def _amesteca(Ib: dict, cand: list) -> dict:
+def _amesteca(Ib: dict, cand: dict) -> dict:
     """Intrările politicii: valorile rolului amestecate liniar între versiunea principală (1 − Σw) și candidați (w)."""
     if not cand:
         return Ib
     I = copy.deepcopy(Ib)
     for rol, lst in cand.items() if isinstance(cand, dict) else []:
-        sw = min(1.0, sum(w for _, w in lst))
-        wb = 1.0 - sw
+        # Examen-2 acceptă mai multe ipoteze pe rol. Suma voturilor nu poate depăși 100%.
+        lst = [(ic, w) for ic, w in lst if np.isfinite(w) and w > 0]
+        total = sum(w for _, w in lst)
+        if total > 1:
+            lst = [(ic, w / total) for ic, w in lst]
+        wb = max(0.0, 1.0 - total)
         if rol in co.SELECTIE:
             t = {sy: wb * se for sy, se in Ib["voturi"].get(rol, {}).items()}
             for Ic, w in lst:
@@ -206,11 +210,17 @@ def _maturizeaza(con, acum):
     return n
 
 
-def _pereche(con, prov=("shadow_prospectiv",)) -> pd.DataFrame:
+def _pereche(con, prov=("shadow_prospectiv",), *, acum=None) -> pd.DataFrame:
     q = ("SELECT c.ts, c.desk, c.analyst_id, c.model, c.decizie AS d_cu, b.decizie AS d_baza, c.pozitii AS p_cu, b.pozitii AS p_baza, "
          "c.net_pb AS cu, b.net_pb AS baza, c.provenienta FROM inf_decizii c JOIN inf_decizii b ON b.ts = c.ts AND b.desk = c.desk AND "
          "b.varianta = 'baza' WHERE c.varianta = 'cu' AND c.stare = 'complete' AND b.stare = 'complete'")
-    d = pd.read_sql(q, con)
+    q += " AND b.provenienta = c.provenienta AND c.net_pb IS NOT NULL AND b.net_pb IS NOT NULL"
+    params = ()
+    if acum is not None:
+        q += " AND c.ts <= ? AND c.emis_la <= ? AND b.emis_la <= ?"
+        params = (int(acum) - (HC + 1) * H, int(acum), int(acum))
+    d = pd.read_sql(q, con, params=params)
+    d = d[np.isfinite(d["cu"].astype(float)) & np.isfinite(d["baza"].astype(float))]
     return d[d["provenienta"].isin(prov)] if prov else d
 
 
@@ -227,7 +237,7 @@ def examineaza(con, acum: int) -> dict:
         return {"sarit": "examenul zilei există"}
     v0, pond = _ponderi_active(con)
     princ = _principale(con, acum)
-    toate = _pereche(con, prov=None)
+    toate = _pereche(con, prov=None, acum=acum)
     d = toate[toate["provenienta"] == "shadow_prospectiv"].copy()
     rez = []
     for (a, m), g in toate.groupby(["analyst_id", "model"]):
@@ -265,6 +275,7 @@ def examineaza(con, acum: int) -> dict:
         mx = max(mx, min(1.0, (k - i) * r["p"]))
         r["p_holm"] = mx
     nou = dict(pond)
+    trec = 0
     motive = []
     for r in rez:
         cheie = f"{r['analyst_id']}|{r['model']}"
@@ -286,12 +297,19 @@ def examineaza(con, acum: int) -> dict:
             motive.append(f"revenire {cheie}: {w:.2f} → {nou[cheie]:.2f} (ultimele {REGULI['regresie_zile']} zile sub firmă)")
         elif picat is None:
             ultima = con.execute("SELECT MAX(creat_la) FROM inf_politica WHERE ponderi LIKE ?", (f'%"{cheie}"%',)).fetchone()[0]
-            if not ultima or acum - int(ultima) >= REGULI["reevaluare_zile"] * ZI:
+            # Trecerea timpului nu este o nouă dovadă. Între două creșteri cerem zile noi,
+            # deja mature, în care aportul pereche a rămas pozitiv.
+            noi = gp[gp["ts"] > int(ultima or 0)]
+            zile_noi = (noi["ts"] // ZI).nunique()
+            if ultima and (zile_noi < REGULI["reevaluare_zile"] or (noi["cu"] - noi["baza"]).sum() <= 0):
+                picat, urm = f"aport nou insuficient după ultima creștere ({zile_noi} zile)", (zi + 1) * ZI
+            elif not ultima or acum - int(ultima) >= REGULI["reevaluare_zile"] * ZI:
                 nou[cheie] = min(REGULI["pondere_max"], w + REGULI["pas_pondere"])
                 motive.append(f"pondere {cheie}: {w:.2f} → {nou[cheie]:.2f} ({r['zile']} zile, IC [{r['ci'][0]:+.2f}, {r['ci'][1]:+.2f}] pb/zi, "
                               f"p Holm {r['p_holm']:.3f})")
             else:
                 picat, urm = "așteaptă termenul de reevaluare al pasului anterior", int(ultima) + REGULI["reevaluare_zile"] * ZI
+        trec += int(picat is None)
         con.execute("INSERT OR IGNORE INTO inf_examen VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     (zi, r["analyst_id"], r["model"], r["zile"], r["dif"], r["ci"][0], r["ci"][1], r["p"], r.get("p_holm"), r["duplicat"], picat,
                      urm, float(nou.get(cheie, 0.0))))
@@ -301,7 +319,7 @@ def examineaza(con, acum: int) -> dict:
         con.execute("INSERT INTO inf_politica VALUES (?,?,?,?,?,?, 'activa')",
                     (v0 + 1, acum, v0, json.dumps(nou), "; ".join(motive), acum + REGULI["reevaluare_zile"] * ZI))
     con.commit()
-    return {"examinati": len(rez), "trec": sum(1 for r in rez if r.get("p_holm", 1) <= REGULI["alfa"] and not r["duplicat"]), "versiune_noua": nou != pond}
+    return {"examinati": len(rez), "trec": trec, "versiune_noua": nou != pond}
 
 
 def actualizeaza_nivel(con, acum: int) -> dict:

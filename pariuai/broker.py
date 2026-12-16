@@ -228,6 +228,12 @@ class PaperBroker:
         u0, d = D(cur["units"]), D(target_units) - D(cur["units"])
         if abs(d) * D(price) < 1:
             return 0.0
+        if self.mode == "simulare" and getattr(self, "plafon", None):
+            tinta = D(target_units)
+            if (abs(tinta) > abs(u0) or tinta * u0 < 0) and not self.plafon.admite("acoperire", symbol):
+                if tinta * u0 >= 0:
+                    return 0.0
+                d = -u0  # permite închiderea chiar când inversarea este interzisă
         acum_ms = int(time.time() * 1000)
         if getattr(self, "finantare", None) is not None and symbol in self.hedges:  # [CONT] r21: fundingul până acum
             self._acumuleaza(symbol, self.hedges[symbol], cur["units"], acum_ms, price, "acoperire_finantare")
@@ -282,6 +288,8 @@ class PaperBroker:
         if symbol in self.positions:   # [M15 §3.7] o deschidere nu suprascrie niciodată o poziție existentă
             return False
         px, mid = self._pret_executie(symbol, price, side, spread)
+        if self.mode == "simulare" and getattr(self, "plafon", None) and not self.plafon.admite("intrare", symbol):
+            return False
         notional = px * D(size)
         self.cash -= notional * FEE_RATE
         self.positions[symbol] = {"side": side, "size": float(size), "entry": float(px), "stop": float(stop),
@@ -310,6 +318,8 @@ class PaperBroker:
         """Piramidare (Turtles, Livermore): o singură adăugare, doar la o poziție deja protejată pe zero pierdere."""
         p = self.positions.get(symbol)
         if not p or size <= 0:
+            return False
+        if self.mode == "simulare" and getattr(self, "plafon", None) and not self.plafon.admite("suplimentare", symbol):
             return False
         if getattr(self, "finantare", None) is not None:  # [CONT] r21: fundingul cantității vechi, până acum
             self._acumuleaza(symbol, p, float(p["side"]) * float(p["size"]), int(time.time() * 1000), price,
@@ -485,6 +495,9 @@ class LiveBroker(PaperBroker):
         raise NotImplementedError("reducerea parțială nu e disponibilă pe bani reali (mecanismul mandatului 16 rulează numai în simulare)")  # stopul de pe bursă se mută cel mult o dată pe minut (fiecare mutare costă din bugetul API)
 
     def __init__(self, store, exchange):
+        from .config import DOAR_SIMULARE
+        if DOAR_SIMULARE:
+            raise RuntimeError("Profil exclusiv de simulare")
         self.store = store
         self.ex = exchange
         self.file = DATA_DIR / "real.json"

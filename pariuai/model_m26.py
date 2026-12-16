@@ -195,38 +195,57 @@ def actualizeaza(m, F, miscare, prag, l2=None, lr=None):
     lr = cfg.get("lr", 0.02) if lr is None else lr
     F = np.asarray(F, float)
     ok = np.isfinite(miscare) & np.isfinite(prag)
+    indici = np.flatnonzero(ok)
+    if not len(indici):
+        return 0
+    # Numai extragerea coloanelor e comună. Normalizarea și pașii SGD rămân strict secvențiali.
+    # Evităm două selecții de coloane, conversiile listă ↔ ndarray și concatenările pe fiecare piață.
+    brut = _brut(cfg, F)
+    mu, var = np.asarray(m["mu"]), np.asarray(m["var"])
+    wv = {k: np.asarray(m[k]) for k in ("wj", "wu", "wd")}
+    wq = np.asarray(m["wq"], dtype=float)
+    x = np.ones(len(mu) + 1)
+    pas_q = np.full(len(x), 0.1)
+    pas_q[0] = 1.0
     n = 0
-    for i in np.nonzero(ok)[0]:
-        x = _X(m, F[i:i + 1])[0]
+    for i in indici:
+        xr = brut[i]
+        z = (xr - mu) / np.sqrt(np.maximum(var, 1e-12))
+        z[~np.isfinite(z)] = 0.0
+        x[1:] = np.clip(z, -8, 8)
         y_j = 1.0 if abs(miscare[i]) >= prag[i] else 0.0
         y_u = 1.0 if miscare[i] > 0 else 0.0
         for key, y in (("wj", y_j), ("wu", y_u)):
-            w = np.asarray(m[key])
+            w = wv[key]
             p = float(_sig(x @ w))
-            w = w - lr * ((p - y) * x + l2 * 1e-3 * np.r_[0.0, w[1:]])
-            m[key] = w.tolist()
+            reg = l2 * 1e-3 * w
+            reg[0] = 0.0
+            wv[key] = w - lr * ((p - y) * x + reg)
         if y_j:
-            w = np.asarray(m["wd"])
+            w = wv["wd"]
             p = float(_sig(x @ w))
-            m["wd"] = (w - lr * ((p - y_u) * x + l2 * 1e-3 * np.r_[0.0, w[1:]])).tolist()
+            reg = l2 * 1e-3 * w
+            reg[0] = 0.0
+            wv["wd"] = w - lr * ((p - y_u) * x + reg)
             m["n_dir"] += 1
         for j, qq in enumerate((0.1, 0.5, 0.9)):
-            w = np.asarray(m["wq"][j])
+            w = wq[j]
             pred = float(x @ w)
             g = (1.0 if miscare[i] < pred else 0.0) - qq
-            m["wq"][j] = (w - 2.0 * g * x * np.r_[1.0, [0.1] * (len(w) - 1)]).tolist()
+            wq[j] = w - 2.0 * g * x * pas_q
         # scalerul: medie și varianță cumulative (Welford), numai pe trăsăturile acestui exemplu (deja în trecut)
-        xr = _brut(cfg, F[i:i + 1])[0]
         m["n_scaler"] += 1
         k = m["n_scaler"]
-        mu = np.asarray(m["mu"])
-        var = np.asarray(m["var"])
         fin = np.isfinite(xr)
         d = np.where(fin, xr - mu, 0.0)
         mu2 = mu + d / k
         var2 = np.where(fin, var + (d * np.where(fin, xr - mu2, 0.0) - var) / k, var) if k > 1 else np.where(fin, np.maximum(d * d, 1.0), var)
-        m["mu"], m["var"] = mu2.tolist(), np.maximum(var2, 1e-6).tolist()
+        mu, var = mu2, np.maximum(var2, 1e-6)
         n += 1
+    for key, w in wv.items():
+        m[key] = w.tolist()
+    m["wq"] = wq.tolist()
+    m["mu"], m["var"] = mu.tolist(), var.tolist()
     m["n_upd"] += n
     return n
 

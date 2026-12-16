@@ -205,7 +205,8 @@ def _load_run(root: Path):
 
 def test_supervisor():
     root = Path(TMP) / "copie_app"
-    shutil.copytree(APP, root, ignore=shutil.ignore_patterns("__pycache__", ".venv", "date", ".versiuni", ".git"))
+    # Rapoartele sunt rezultate locale ignorate de Git. Un TEMP sub rapoarte/ nu trebuie copiat în el însuși.
+    shutil.copytree(APP, root, ignore=shutil.ignore_patterns("__pycache__", ".venv", "date", ".versiuni", ".git", "rapoarte"))
     (root / "date").mkdir()
     run = _load_run(root)
     sup = run.Supervisor(8799, False)

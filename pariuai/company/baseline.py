@@ -66,7 +66,8 @@ def asigura(db, data_dir, radacina=None) -> dict | None:
     la_fel = all(restaurat.get(t) is None or sursa.get(t) is None or restaurat[t]["randuri"] <= sursa[t]["randuri"] for t in TABELE)
     setari = {}
     try:
-        s = json.loads((Path(data_dir) / "setari.json").read_text(encoding="utf-8"))
+        from ..config import SETTINGS_FILE
+        s = json.loads((Path(data_dir) / SETTINGS_FILE.name).read_text(encoding="utf-8"))
         setari = {k: s.get(k) for k in CHEI_PUBLICE if k in s}
     except Exception:                                # noqa: BLE001
         pass
