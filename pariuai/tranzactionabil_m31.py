@@ -71,6 +71,14 @@ def alegeri(p, brut):
     return np.where((p[:,2]>.5)&(brut>COST),1,np.where((p[:,0]>.5)&(brut < -COST),-1,0))
 
 
+def pe_momente(ore, profit):
+    """Fiecare moment de intrare are același buget teoretic, împărțit între semnale."""
+    if not len(ore):
+        return None
+    _, ix = np.unique(ore,return_inverse=True)
+    return float(np.mean(np.bincount(ix, weights=profit)/np.bincount(ix)))
+
+
 def studiaza(ist, la):
     e = esantioane(ist, la)
     if e is None:
@@ -108,7 +116,7 @@ def studiaza(ist, la):
     medie = float(np.mean(profit)) if n else None
     return dict(ora=int(la),probe=len(verificari),precizie=float(np.mean(observatii)),
                 brier=float(np.mean(verificari)),reper=float(np.mean(baza)),cost=COST,
-                selectate=n,momente=len(set(ore)),ferestre=ferestre,
+                selectate=n,momente=len(set(ore)),ferestre=ferestre,pe_moment_pb=pe_momente(ore,profit),
                 medie_pb=medie,stres_pb=medie-COST if n else None,
                 pozitive=int(np.sum(np.array(profit)>0)),estimari=proiectii)
 

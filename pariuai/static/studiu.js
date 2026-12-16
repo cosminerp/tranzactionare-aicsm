@@ -82,9 +82,9 @@ async function actualizeaza(){
     el('testNet31').hidden=!test.probe;
     if(test.probe){
       const medie=x=>Number.isFinite(x)?cifra(x,2)+' pb':'—';
-      el('rezumatNet31').innerHTML='Test după costuri · 4 săptămâni &nbsp; '+n(test.selectate)+' selecții din '+n(test.probe)+' cazuri · medie '+medie(test.medie_pb)+' · în evaluare';
+      el('rezumatNet31').innerHTML='Test după costuri · 4 săptămâni &nbsp; '+n(test.selectate)+' selecții din '+n(test.probe)+' cazuri · pe selecție '+medie(test.medie_pb)+' · pe moment '+medie(test.pe_moment_pb)+' · în evaluare';
       el('rezultatNet31').innerHTML='<div class="sapt31">'+test.ferestre.map((x,i)=>'<div>S'+(i+1)+' · '+n(x.selectate)+' selecții &nbsp; '+medie(x.net_pb)+'</div>').join('')+'</div>'+
-        '<p>Contracte perpetue USD · '+n(test.momente)+' momente distincte · Brier pe trei clase '+n(test.brier,4)+' față de '+n(test.reper,4)+' pentru frecvențele istorice. Un scor mai mic este mai bun.</p>'+
+        '<p>Contracte perpetue USD · '+n(test.momente)+' momente distincte, fiecare cu buget egal împărțit între semnalele simultane. Brier pe trei clase '+n(test.brier,4)+' față de '+n(test.reper,4)+' pentru frecvențele istorice. Un scor mai mic este mai bun.</p>'+
         '<p>Verificare pe date noi · '+n(probe.verificate)+' din '+n(probe.total)+' prognoze verificate, inclusiv '+n(probe.abtineri)+' abțineri · '+n(probe.lipsa)+' fără cotații la timp · medie pe selecții '+medie(probe.medie_pb)+'.</p>'+
         '<p class="muted">În testul istoric intrarea este decalată cu o oră, deținerea durează 6 ore. La cost dublu, media devine '+medie(test.stres_pb)+'. Valorile sunt pe selecție, fără reinvestire. 100 pb = 1%. Pe date noi folosim bid și ask plus 20 pb. Nu se trimit ordine.</p>';
     }

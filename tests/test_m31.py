@@ -156,6 +156,36 @@ def test_tranzactionabil():
     db.close()
 
 
+def test_control_intermediar():
+    from pariuai.engine import Engine
+    from pariuai.tranzactionabil_m31 import pe_momente
+    from unittest.mock import patch
+    assert pe_momente([],[]) is None
+    assert pe_momente([1,1,1,2],[8,8,8,-10])==-1
+    e=Engine.__new__(Engine)
+    e.s={"mod":"simulare"}
+    e.fast_test=False
+    e.last_bar_ts=None
+    e._pornit_la=time.monotonic()
+    assert not e._gata_pentru_rapoarte()
+    e._pornit_la-=121
+    assert e._gata_pentru_rapoarte()
+    e._ultim_control=time.monotonic()-13
+    valori=[]
+    e.tick=lambda:valori.append(e._protectie_intermediara)
+    with patch.object(config,"load",return_value=e.s):
+        e._verifica_intre_etape()
+        e._verifica_intre_etape()
+        assert valori==[True] and not e._protectie_intermediara
+        e._ultim_control-=20
+        e.tick=lambda: 1/0
+        try:
+            e._verifica_intre_etape()
+        except ZeroDivisionError:
+            pass
+        assert not e._protectie_intermediara
+
+
 def test_rapid():
     from pariuai.tranzactionabil_m31 import UrmatorulPas
     with tempfile.TemporaryDirectory() as loc:
@@ -211,5 +241,6 @@ if __name__=="__main__":
     test_public()
     test_tranzactionabil()
     test_rapid()
+    test_control_intermediar()
     test_blocaj()
     print("M31 OK")

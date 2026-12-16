@@ -575,7 +575,7 @@ class Engine:
             self._save_state()
             self.say(f"Stop zilnic de {self.s['stop_zilnic_pct']}% atins: pauză până mâine.", "warn")
         self._catalog_kraken()
-        if closed_any and self._profil_m15() and self.s.get("pornit") and not self.state.get("oprit_total") \
+        if closed_any and not getattr(self, "_protectie_intermediara", False) and self._profil_m15() and self.s.get("pornit") and not self.state.get("oprit_total") \
                 and not self.state.get("pauza_pana_la"):
             self._coordonator_dupa_iesire()   # [M15 §3] o închidere declanșează imediat căutarea înlocuitorului
         now = int(time.time())
@@ -915,6 +915,19 @@ class Engine:
             self.say("Poziții verificate cu Kraken: intrările sunt deblocate.")
 
     # ---------- la fiecare bară nouă ----------
+    def _verifica_intre_etape(self):
+        """Reverifică prețurile și stopurile pe același fir, fără reintrare în timpul deciziei."""
+        if (not config.DOAR_SIMULARE or self.fast_test or self.s.get("mod") != "simulare"
+                or not hasattr(self, "_ultim_control") or time.monotonic()-self._ultim_control < 12):
+            return
+        self._protectie_intermediara = True
+        try:
+            self.s = config.load()
+            self.tick()
+            self._ultim_control = time.monotonic()
+        finally:
+            self._protectie_intermediara = False
+
     def on_bar(self):
         self.s = config.load()
         if getattr(self, "_lumanari_descarcate", False):  # [CONT] A8 pasul 3: descărcate deja în firul lor, iar bucla
@@ -931,7 +944,9 @@ class Engine:
             self._record_funding(int(candles["ts"].max()))
         except Exception as e:
             self.store.log(f"Rata de funding a barei nu a putut fi înregistrată: {e}", "warn")
+        self._verifica_intre_etape()
         df = self.build_features(candles, with_target=False)
+        self._verifica_intre_etape()
         rows = features.latest_rows(df).dropna(subset=["vol24"])
         newest = rows["ts"].max()
         rows = rows[rows["ts"] >= newest - self.bar_ms]  # doar piețe cu date la zi
@@ -962,6 +977,7 @@ class Engine:
                 self._funded_bar = None
         new_bar = self._funded_bar != int(newest)
         self._compute_betas(candles)
+        self._verifica_intre_etape()
         if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding)
             self._finantare_bara(int(newest))
         if self.s["mod"] == "simulare" and new_bar:  # [M23] întâi pozițiile orfane (compensare justificată), apoi reconcilierea
@@ -985,6 +1001,7 @@ class Engine:
             except Exception:  # noqa: BLE001
                 pass
         self._funded_bar = int(newest)
+        self._verifica_intre_etape()
         decided = self._economic(self.brain.decide(voices, self.s["orizont_bare"], self.regime_now), int(newest))
         spreads = {k: v.get("spread", 0.0005) for k, v in self.tickers.items()}
         if new_bar:  # o decizie forțată de o știre nu se mai înregistrează a doua oară pentru aceeași bară
@@ -993,6 +1010,7 @@ class Engine:
             self.meta.log(decided, self.regime_now, spreads, self.s["orizont_bare"])
             self._record(int(newest))
         closes = {s: (int(g["ts"].max()), dict(zip(g["ts"].astype(int), g["c"]))) for s, g in candles.groupby("symbol")}
+        self._verifica_intre_etape()
         self.brain.learn_from_outcomes(closes, self.bar_ms)
         self.meta.evaluate(closes, self.bar_ms)
         self._catalog(rows, newest)
@@ -1015,6 +1033,7 @@ class Engine:
             # predicțiile care nu mai pot fi evaluate (aplicația a fost oprită prea mult) expiră
             self.store.execute("UPDATE predictions SET evaluated=2 WHERE evaluated=0 AND ts < ?",
                                (int(newest) - (FEATURE_BARS - 10) * self.bar_ms,))
+        self._verifica_intre_etape()
         self.trade(decided, candles)
         if new_bar and not self.fast_test:              # mandatul 11 §4B: trei conturi virtuale (scanare / plafon), aceleași prețuri
             self._m11_pas(decided, voices, top, candles, int(newest))
@@ -2043,6 +2062,11 @@ class Engine:
                     return
 
     def _run_impl(self):
+        if config.DOAR_SIMULARE and not self.fast_test:
+            # SQLite eliberează GIL pe rând. Un fir de cercetare ocupat nu trebuie să rețină
+            # repetat bucla de risc pentru întreg intervalul implicit de 5 ms.
+            import sys
+            sys.setswitchinterval(min(sys.getswitchinterval(), .0007))
         while not self._stop.is_set() and not getattr(self, "_bootstrap_ok", False):
             try:
                 self.bootstrap()
@@ -2087,12 +2111,14 @@ class Engine:
 
     def _bucla(self):
         last_news = 0; last_react = 0; last_long = time.time()
+        self._pornit_la = time.monotonic()
         while not self._stop.is_set():
             if getattr(self, "_paznic", None) is not None:
                 self._paznic.bate()
             try:
                 self.s = config.load()
                 self.tick()
+                self._ultim_control = time.monotonic()
                 cur_bar = int(time.time() * 1000) // self.bar_ms * self.bar_ms - self.bar_ms
                 behind = self.last_bar_ts is None or cur_bar > self.last_bar_ts
                 # [CONT] A8 pasul 3: lumânările barei se descarcă în firul lor; bucla verifică stopurile între timp, iar
@@ -2127,13 +2153,15 @@ class Engine:
                     if n:
                         self.say(f"{n} știri noi")
                         self.check_important_news()  # știre importantă: decizie imediată pe piețele afectate
-                if time.time() - getattr(self, "_last_1m", 0) > 300 and not self.fast_test:  # prețurile la minut
+                # M26 și M31 continuă imediat. Rapoartele grele așteaptă prima decizie (max. 120 s).
+                pregatit = self._gata_pentru_rapoarte()
+                if pregatit and time.time() - getattr(self, "_last_1m", 0) > 300 and not self.fast_test:  # prețurile la minut
                     self._last_1m = time.time()
                     threading.Thread(target=self._neuronal_minut, daemon=True).start()
-                if time.time() - getattr(self, "_last_acad", 0) > 300 and not self.fast_test:  # academia companiei (umbră)
+                if pregatit and time.time() - getattr(self, "_last_acad", 0) > 300 and not self.fast_test:  # academia companiei (umbră)
                     self._last_acad = time.time()
                     threading.Thread(target=self._academie, daemon=True).start()
-                if time.time() - last_react > 3600:
+                if pregatit and time.time() - last_react > 3600:
                     last_react = time.time()
                     threading.Thread(target=self._safe, args=(self.universe.update_all,), daemon=True).start()
                     threading.Thread(target=self._neuronal, daemon=True).start()  # rețeaua care crește singură (umbră)
@@ -2192,6 +2220,10 @@ class Engine:
             from .studiu_m31 import Studiu
             self.studiu = Studiu(self, config.DATA_DIR)
             self.studiu.start()
+
+    def _gata_pentru_rapoarte(self):
+        return (not config.DOAR_SIMULARE or self.fast_test or self.last_bar_ts is not None
+                or time.monotonic()-getattr(self, "_pornit_la", -1e9) >= 120)
 
     def _cercetare_m19(self):
         """Colectorul Kraken Futures la 6 h și studiul știri → piețe legate o dată pe zi, fiecare în firul lui (o singură
@@ -2349,7 +2381,7 @@ class Engine:
                 pass
         # [M20] cercetarea zilnică: piață / reziduu / combinat la 6 h și 24 h, martori, surse și voci, model înghețat, selecție
         k = getattr(self, "_fir_cercetare_m20", None)
-        if ((k is None or not k.is_alive()) and acum - getattr(self, "_cercetare_m20_la", 0.0) > 24 * 3600
+        if (self._gata_pentru_rapoarte() and (k is None or not k.is_alive()) and acum - getattr(self, "_cercetare_m20_la", 0.0) > 24 * 3600
                 and (config.DATA_DIR / "kraken" / "PF_XBTUSD_mark_1h.csv").exists()):
             self._cercetare_m20_la = acum
 
