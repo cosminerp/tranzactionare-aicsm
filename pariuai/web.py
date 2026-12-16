@@ -66,6 +66,10 @@ def create_app(engine) -> FastAPI:
     @app.get("/api/monitor/puls")
     def monitor_puls():
         p = dict(monitor.puls())
+        obs = getattr(getattr(engine, "_m26", None), "obs", None)
+        rapid = getattr(getattr(obs, "rapid", None), "stare", {})
+        p["rapid"] = {k:v for k,v in rapid.items() if k != "prognoze"}
+        p["rapid"]["exemple"] = dict(list(rapid.get("prognoze", {}).items())[:3])
         studiu = getattr(engine, "studiu", None)
         if studiu:
             s = studiu.stare

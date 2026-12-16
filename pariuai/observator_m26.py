@@ -399,6 +399,12 @@ class Observator:
         self.mid[k] = mid
         self.spr[k] = spr
         self.flag[k] = noi
+        rapid = getattr(self, "rapid", None)
+        if rapid is not None:
+            try:
+                rapid.pas(sec, self.sym, mid, spr, noi, self.ult_t)
+            except Exception as exc:  # Cercetarea scurtă nu oprește observatorul de o oră.
+                rapid.stare = dict(ts=sec, eroare=type(exc).__name__)
         B = self.bara
         if B.shape[0] < n:
             self.bara = B = np.r_[B, self._bara_goala(n - B.shape[0])]
@@ -703,8 +709,8 @@ class Observator:
         c0 = ult(sel0 & (mins >= L - 3600))
         c1 = ult(sel1 | sel0 & (mins >= L - 3600))
         with np.errstate(all="ignore"):
-            hi = np.nanmax(A[sel1, :, 1], 0)
-            lo = np.nanmin(A[sel1, :, 2], 0)
+            hi = np.fmax.reduce(A[sel1, :, 1], axis=0, initial=np.nan)
+            lo = np.fmin.reduce(A[sel1, :, 2], axis=0, initial=np.nan)
             nb = np.isfinite(C[sel1]).sum(0)
             mv = np.log(c1 / c0) * 1e4
             mfe = np.log(hi / c0) * 1e4

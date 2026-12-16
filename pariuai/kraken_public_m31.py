@@ -106,6 +106,18 @@ def istoric(m, acum=None):
 
 # Citirile voluminoase nu concurează cu firele Python ale motorului la fiecare rând SQLite.
 SELECTII = {
+    "voci_pret": "SELECT id, ts, symbol, voice, signal, horizon, price, realized FROM predictions WHERE evaluated=1 "
+                 "AND realized IS NOT NULL AND realized != 0 AND ts >= ? ORDER BY id",
+    "bid_ask": "SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ? AND ts <= ?",
+    "pret_interval": "SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts BETWEEN ? AND ?",
+    "mark_interval": "SELECT ts, symbol, mark, spread FROM inregistrari WHERE ts BETWEEN ? AND ?",
+    "voci_semnal": "SELECT id, ts, symbol, voice, signal, horizon, realized FROM predictions WHERE evaluated=1 "
+                 "AND realized IS NOT NULL AND ts >= ? AND ts <= ? ORDER BY id",
+    "context": "SELECT ts, symbol, voice, signal, horizon, realized, regime FROM predictions WHERE evaluated=1 "
+                 "AND realized IS NOT NULL AND horizon=? AND ts >= ? AND ts + horizon * ? <= ? ORDER BY id",
+    "pret_context": "SELECT symbol, ts, c FROM candles WHERE ts BETWEEN ? AND ?",
+    "bid_ask_recent": "SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ?",
+    "spread_medie": "SELECT symbol, spread FROM inregistrari WHERE spread >= 0",
     "lumanari": "SELECT symbol,ts,o,h,l,c,v FROM candles WHERE ts>=? ORDER BY symbol,ts",
     "spread": "SELECT symbol,ts,spread FROM spread_istoric WHERE ts>=?",
     "cotatii": "SELECT ts,symbol,spread FROM inregistrari WHERE ts>=?",
@@ -113,14 +125,20 @@ SELECTII = {
 }
 
 
-def cadru_local(cale, tip, inceput):
+def istoric_local(store, tip, param=()):
+    if getattr(store, "izolare_istoric", False) is True:
+        return cadru_local(store.path, tip, *param)
+    return store.df(SELECTII[tip], param)
+
+
+def cadru_local(cale, tip, *param):
     import pandas as pd
     import os
     import subprocess
     import sys
     if tip not in SELECTII:
         raise ValueError("serie locală necunoscută")
-    r = subprocess.run([sys.executable, "-I", "-X", "utf8", __file__, str(cale), tip, str(int(inceput))],
+    r = subprocess.run([sys.executable, "-I", "-X", "utf8", __file__, str(cale), tip, *map(str, map(int, param))],
                        stdout=subprocess.PIPE, check=True, timeout=45,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0)
     cols, rows = json.loads(r.stdout)
@@ -132,8 +150,8 @@ if __name__ == "__main__":
     import sys
     from contextlib import closing
     from pathlib import Path
-    fisier, tip, prag = sys.argv[1:]
+    fisier, tip, *param = sys.argv[1:]
     with closing(sqlite3.connect(Path(fisier).resolve().as_uri() + "?mode=ro", uri=True, timeout=4)) as db:
-        cursor = db.execute(SELECTII[tip], (int(prag),))
+        cursor = db.execute(SELECTII[tip], tuple(map(int, param)))
         rezultat = [list(c[0] for c in cursor.description), cursor.fetchall()]
     sys.stdout.buffer.write(json.dumps(rezultat, separators=(",", ":"), allow_nan=False).encode("utf-8"))

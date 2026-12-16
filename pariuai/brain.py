@@ -11,6 +11,7 @@ import pandas as pd
 from scipy.stats import norm
 
 from . import cost
+from .kraken_public_m31 import istoric_local
 from .config import DATA_DIR
 from .features import FEATURES, INTARZIERE_ETICHETA, MAESTRI
 
@@ -203,16 +204,13 @@ def ic_live_pe_mijloc(store, now_ms: int, zile: int = 7, bar: int = 3_600_000) -
     """IC pe bară al fiecărei voci, live (predicții verificate din ultimele `zile`), pe închidere și pe mijlocul cotației
     Kraken (`spread_istoric`), pe aceleași rânduri. Doar trecutul: mijlocul de la ts și de la ts + orizont, ambele ≤ now.
     Nu decide nimic. Fără cotații: {}."""
-    p = store.df("SELECT id, ts, symbol, voice, signal, horizon, price, realized FROM predictions WHERE evaluated=1 "
-                 "AND realized IS NOT NULL AND realized != 0 AND ts >= ? ORDER BY id",
-                 (int(now_ms) - int(zile) * 86_400_000,))
+    p = istoric_local(store, "voci_pret", (int(now_ms) - int(zile) * 86_400_000,))
     if p is None or p.empty:
         return {}
     p = p.drop_duplicates(["ts", "symbol", "voice"], keep="first")
     h = int(pd.to_numeric(p["horizon"], errors="coerce").median())
     try:
-        mq = store.df("SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ? AND ts <= ?",
-                      (int(p["ts"].min()), int(now_ms)))
+        mq = istoric_local(store, "bid_ask", (int(p["ts"].min()), int(now_ms)))
     except Exception:  # fără tabelul de cotații (prima pornire, test): nimic de verificat
         return {}
     if mq is None or mq.empty:
@@ -287,11 +285,11 @@ def _preturi_fara_salt(store, t0: int, t1: int):
     gol = pd.DataFrame()
     mid = gol
     if _tabel_exista(store, "spread_istoric"):
-        mq = store.df("SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts BETWEEN ? AND ?", (int(t0), int(t1)))
+        mq = istoric_local(store, "pret_interval", (int(t0), int(t1)))
         if mq is not None and len(mq):
             mq = mq.assign(mid=(mq["bid"].astype(float) + mq["ask"].astype(float)) / 2)
             mid = mq.pivot_table(index="ts", columns="symbol", values="mid", aggfunc="last")
-    ir = store.df("SELECT ts, symbol, mark, spread FROM inregistrari WHERE ts BETWEEN ? AND ?", (int(t0), int(t1)))
+    ir = istoric_local(store, "mark_interval", (int(t0), int(t1)))
     if ir is None or not len(ir):
         return mid, gol, gol
     mark = ir.pivot_table(index="ts", columns="symbol", values="mark", aggfunc="last")
@@ -326,9 +324,7 @@ def directie_voci(store, now_ms: int, bar: int = 3_600_000, ferestre=FERESTRE_DI
     Doar trecutul. Nu decide nimic."""
     now_ms = int(now_ms)
     W = int(max(ferestre))
-    p = store.df("SELECT id, ts, symbol, voice, signal, horizon, realized FROM predictions WHERE evaluated=1 "
-                 "AND realized IS NOT NULL AND ts >= ? AND ts <= ? ORDER BY id",
-                 (now_ms - (W + 24) * int(bar), now_ms))
+    p = istoric_local(store, "voci_semnal", (now_ms - (W + 24) * int(bar), now_ms))
     out = {"ferestre_ore": [int(f) for f in ferestre], "prag": PRAG_DIRECTIE, "cost_pb": COST_VIRTUAL_PB, "voci": {},
            "piata": {}, "studiu": {}, "tranzactii": {}}
     if p is not None and len(p):
@@ -875,9 +871,7 @@ def precizie_context(store, t_ms: int, clase: dict = None, horizon: int = 6, bar
     (ts + orizont ≤ t). Doar trecutul. Întoarce {"bare", "voci": {voce: {"g", "n", "dims": {dim: {categorie: p}}}}}."""
     t_ms, bar = int(t_ms), int(bar)
     voci_vot = [v for v in VOCI if v not in FARA_VOT_ORAR]
-    p = store.df("SELECT ts, symbol, voice, signal, horizon, realized, regime FROM predictions WHERE evaluated=1 "
-                 "AND realized IS NOT NULL AND horizon=? AND ts >= ? AND ts + horizon * ? <= ? ORDER BY id",
-                 (int(horizon), t_ms - int(zile) * 86_400_000, bar, t_ms))
+    p = istoric_local(store, "context", (int(horizon), t_ms - int(zile) * 86_400_000, bar, t_ms))
     if p is None or not len(p):
         return {"bare": 0, "voci": {}}
     p = p.drop_duplicates(["ts", "symbol", "voice"], keep="first")
@@ -897,8 +891,7 @@ def precizie_context(store, t_ms: int, clase: dict = None, horizon: int = 6, bar
     if not len(P):
         return {"bare": 0, "voci": {}}
     # contextul fiecărei (bare, piețe), calculat ca la decizie: BTC pe 24 h și volatilitatea pe 24 h din lumânări
-    c = store.df("SELECT symbol, ts, c FROM candles WHERE ts BETWEEN ? AND ?",
-                 (int(P["ts"].min()) - 30 * bar, int(P["ts"].max())))
+    c = istoric_local(store, "pret_context", (int(P["ts"].min()) - 30 * bar, int(P["ts"].max())))
     W = c.pivot_table(index="ts", columns="symbol", values="c", aggfunc="last") if c is not None and len(c) else pd.DataFrame()
     if len(W):
         W = W.reindex(np.arange(int(W.index.min()), int(W.index.max()) + 1, bar))
@@ -1252,7 +1245,7 @@ class Brain:
         """Mijlocul cotației Kraken din oră în oră (`spread_istoric`, rularea 13), tabel lat ts × piață, pentru
         verificarea fără saltul bid/ask. Fără tabel sau fără cotații: None (antrenarea merge ca înainte)."""
         try:
-            mq = self.store.df("SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ?", (int(de_la),))
+            mq = istoric_local(self.store, "bid_ask_recent", (int(de_la),))
             if mq is None or not len(mq):
                 return None
             mq = mq.assign(mid=(mq["bid"].astype(float) + mq["ask"].astype(float)) / 2)
@@ -1330,7 +1323,7 @@ class Brain:
                 res[name]["centru"] = float(np.average(y.values[mask], weights=w.values[mask]))
             oos_all[name] = oos
         try:  # frontiera frecvență–avantaj pe predicțiile nevăzute (o măsură; nu schimbă nimic din antrenare sau decizie)
-            sp = self.store.df("SELECT symbol, spread FROM inregistrari WHERE spread >= 0")
+            sp = istoric_local(self.store, "spread_medie")
             sp = sp.groupby("symbol")["spread"].median().astype(float).to_dict() if len(sp) else {}
             self.studiu_oof = studiu_oof(data, y.values, w.values, oos_all, [te for _, te in folds], horizon, bar, sp,
                                          self._mijloace(int(data["ts"].min())), INTARZIERE_ETICHETA)

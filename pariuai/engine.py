@@ -46,6 +46,8 @@ class Engine:
         self.store = store or Store()
         self.s = config.load()
         self.fast_test = fast_test
+        if config.DOAR_SIMULARE and isinstance(self.store, Store):
+            self.store.izolare_istoric = not fast_test and str(self.store.path) != ":memory:"
         self.ex = exchange or self._make_exchange()
         self.news = NewsBrain(self.store, config.load)
         self.brain = Brain(self.store, config.load)
@@ -2204,6 +2206,9 @@ class Engine:
                     from .companie_m26 import CompanieM26
                     self._m26 = CompanieM26(self)
                 self._m26.porneste()
+                if config.DOAR_SIMULARE and getattr(self._m26, "obs", None) is not None and not hasattr(self._m26.obs, "rapid"):
+                    from .tranzactionabil_m31 import UrmatorulPas
+                    self._m26.obs.rapid = UrmatorulPas(config.DATA_DIR / "urmatorul_pas_m31.json")
             except Exception as ex:  # noqa: BLE001
                 if str(ex) != getattr(self, "_m26_err", None):
                     self._m26_err = str(ex)

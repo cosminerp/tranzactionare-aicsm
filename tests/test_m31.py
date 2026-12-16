@@ -117,6 +117,66 @@ def test_public():
         raise AssertionError("ruta privată trebuie respinsă")
 
 
+def test_tranzactionabil():
+    from pariuai.tranzactionabil_m31 import esantioane, studiaza, urmareste, SCHEMA_EXECUTIE, ORA
+    la = 5000*ORA
+    rng = np.random.default_rng(42)
+    ist = {"PF_%dUSD"%k:dict(zip(np.arange(1000,5000)*ORA,100*np.exp(np.cumsum(
+        rng.normal(0,.01,4000))))) for k in range(8)}
+    t, _, f, y = esantioane(ist, la)
+    assert np.isfinite(f).all() and np.isnan(y[t==la]).all()
+    # Modificarea prețurilor viitoare nu trebuie să schimbe trăsăturile deja disponibile.
+    alterat = {k:{u:c*(50 if u>=la-24*ORA else 1) for u,c in v.items()} for k,v in ist.items()}
+    f2 = esantioane(alterat,la)[2]
+    assert np.array_equal(f[t<=la-24*ORA],f2[t<=la-24*ORA])
+    proba = studiaza(ist,la)
+    assert len(proba["ferestre"])==4 and len(proba["estimari"])==8
+    for v in proba["estimari"].values():
+        assert abs(v["sus"]+v["neutru"]+v["jos"]-1)<1e-10
+    db=sqlite3.connect(":memory:")
+    db.executescript(SCHEMA_EXECUTIE)
+    m={"ora":la, "estimari":{"PF_XUSD":dict(sus=.7,jos=.1,neutru=.2,brut=78,sens=1)}}
+    with db:
+        urmareste(db,m,[],la+5)
+        m["estimari"]["PF_XUSD"]["sens"]=-1
+        urmareste(db,m,[],la+50)
+        assert db.execute("SELECT sens FROM proba_6h").fetchone()==(1,)
+        q=dict(id="PF_XUSD",tip="Derivate",activ=True,ts=la+ORA-1,bid=99,ask=100)
+        urmareste(db,m,[q],la+ORA+1)
+        assert db.execute("SELECT intrare FROM proba_6h").fetchone()==(None,)
+        q.update(ts=la+ORA+5)
+        urmareste(db,m,[q],la+ORA+6)
+        q.update(ts=la+7*ORA+4,bid=101,ask=102)
+        r=urmareste(db,m,[q],la+7*ORA+6)
+        assert r["verificate"]==1 and abs(r["medie_pb"]-80)<1e-9
+        m["ora"]=la+8*ORA
+        urmareste(db,m,[],la+8*ORA+2)
+        r=urmareste(db,m,[],la+10*ORA)
+        assert r["lipsa"]==1 and r["verificate"]==1
+    db.close()
+
+
+def test_rapid():
+    from pariuai.tranzactionabil_m31 import UrmatorulPas
+    with tempfile.TemporaryDirectory() as loc:
+        cale=Path(loc)/"rapid.json"
+        m=UrmatorulPas(cale)
+        def pas(sec,px,ts=None):
+            m.pas(sec,["X"],np.array([px]),np.array([.0001]),np.array([True]),np.array([ts or sec]))
+        pas(100,50.)
+        pas(101,51.)
+        p=m.stare["prognoze"]["X"]
+        pas(102,51.)
+        pas(103,53.,95)
+        assert m.stare["verificate"]==0 and m.stare["prognoze"]["X"]==p
+        pas(104,52.)
+        assert m.stare["verificate"]==1 and m.stare["brier"]==(1-p)**2
+        pas(172,49.)
+        assert m.stare["verificate"]==1 and not m.stare["prognoze"]
+        nou=UrmatorulPas(cale)
+        assert nou.scor==m.scor and nou.memorie==m.memorie and not nou.ultim
+
+
 def test_blocaj():
     assert config.DOAR_SIMULARE and config.SETTINGS_FILE.name=="simulare_m31.json"
     assert not config.load()["pornit"]
@@ -149,5 +209,7 @@ if __name__=="__main__":
     test_cronologie()
     test_raport()
     test_public()
+    test_tranzactionabil()
+    test_rapid()
     test_blocaj()
     print("M31 OK")

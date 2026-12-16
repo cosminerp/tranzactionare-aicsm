@@ -188,11 +188,16 @@ function debit31(p){
   const v=p.cercetare31||{}, pasi=p.pasi||[], ultim=pasi.at(-1), proaspat=p.activ&&ultim&&p.ts-ultim[0]<=4;
   const sec=pasi.filter(x=>x[0]>p.ts-60), nr=sec.reduce((a,x)=>a+x[2],0), pc=p.pc||{}, gpu=pc.gpu||{};
   const box=(label,val)=>'<div><small>'+label+'</small><b>'+esc(val)+'</b></div>';
+  const r=p.rapid||{}, recent=r.ts&&p.ts-r.ts<=4, exemple=Object.entries(r.exemple||{});
+  const urm=recent&&!r.eroare?'<div class="instant31"><b>Următoarea mișcare · studiu</b> '+num(r.noi)+' mișcări noi · '+num(r.active)+' prognoze active · '+num(r.verificate)+' verificate · Brier '+num(r.brier,4)+' (reper 0,2500)'+
+    (r.ferme?' · medie indicativă '+num(r.net_pb,2)+' pb după costuri pe '+num(r.ferme)+' estimări cu probabilitate ≥ 60%':'')+
+    '<small>'+exemple.map(([k,v])=>esc(k)+' '+(v===.5?'echilibru':(v>.5?'↑ ':'↓ ')+num(Math.max(v,1-v)*100,1)+'%')).join('　')+' · prima schimbare observată în maximum 60 s</small></div>':
+    '<div class="instant31">Următoarea mișcare · '+esc(r.eroare||'în așteptarea cotațiilor noi')+'</div>';
   show('debit31',box('Cotații noi / s',proaspat?num(ultim[2]):'În așteptare')+
     box('Ultimele 60 s',num(nr)+' cotații')+box('Istoric recuperat',num(v.bare)+' bare')+
     box('Învățare online',num(p.actualizari)+' exemple')+box('CPU · GPU',(pc.cpu==null?'—':num(pc.cpu)+'%')+' · '+(gpu.util==null?'—':num(gpu.util)+'%'))+
     box('Rețea · runda '+num(v.ciclu||v.runda),v.stare||'Se inițializează')+
-    '<p>Pe liniile albastre, un punct grupează până la 10 cotații noi din ultima secundă observată. Celelalte culori indică evenimente de prognoză, decizie și învățare. Traseele sunt ilustrative.</p>');
+    urm+'<p>Pe liniile albastre, un punct grupează până la 10 cotații noi din ultima secundă observată. Celelalte culori indică evenimente de prognoză, decizie și învățare. Traseele sunt ilustrative.</p>');
 }
 function updatePulse(){
   const p=pulse;

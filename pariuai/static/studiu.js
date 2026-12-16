@@ -25,6 +25,10 @@ function grafic(val){
 function detaliu(r){
   if(!r){el('detaliu31').innerHTML='<h2>Analiza pieței</h2><p class="muted">Nicio piață pentru selecția curentă.</p>';return}
   let h='<small>'+esc(r.tip).toUpperCase()+(r.marja?' · MARJĂ DISPONIBILĂ':'')+'</small><div class="linie31"><h2>'+esc(r.nume)+'</h2><b class="right">'+n(r.mid,r.mid<1?6:2)+'</b></div>';
+  if(r.proba){
+    const t=r.proba;
+    h+='<div class="motiv31">Test la 6 h · '+(t.sens===1?'Creștere':t.sens===-1?'Scădere':'Așteptare')+'</div><p>Scădere '+pct(t.jos)+' · zonă de cost '+pct(t.neutru)+' · creștere '+pct(t.sus)+'</p><p class="muted">Intrare teoretică la ora următoare. Prag ±30 pb. Model în evaluare.</p>';
+  }
   if(r.p!=null){
     h+='<div class="linie31"><span class="muted">48 de închideri orare</span><span class="right">'+cifra(100*(r.traseu.at(-1)/r.traseu[0]-1),2)+'%</span></div>'+grafic(r.traseu);
     h+='<div class="linie31"><span class="up">Creștere '+pct(r.p)+'</span><span class="right down">Scădere '+pct(1-r.p)+'</span></div><div class="bal31"><i style="width:'+Math.round(r.p*100)+'%"></i></div>';
@@ -74,6 +78,21 @@ async function actualizeaza(){
       departament('vizual/organigrama','Compania AI','Vezi organigrama ↗');
     const erori=Object.keys(d.erori||{});
     el('note31').innerHTML='<div><b>Paznic de risc</b> · '+(d.pauza?'Intrări suspendate':'Limite active')+' · '+n(d.ordin,2)+'% / poziție · '+n(d.zi,1)+'% / zi · '+n(d.total,1)+'% față de maxim · levier max. '+n(d.levier)+'×</div><div>Specialistul istoric ordonează oportunitățile. Decizia finală rămâne la portofoliu. '+(erori.length?'Surse indisponibile: '+esc(erori.join(', '))+'. ':'')+(d.alerta?'Reconectare în curs.':'')+'</div>';
+    const test=d.proba||{}, probe=test.urmarire||{};
+    el('testNet31').hidden=!test.probe;
+    if(test.probe){
+      const medie=x=>Number.isFinite(x)?cifra(x,2)+' pb':'—';
+      el('rezumatNet31').innerHTML='Test după costuri · 4 săptămâni &nbsp; '+n(test.selectate)+' selecții din '+n(test.probe)+' cazuri · medie '+medie(test.medie_pb)+' · în evaluare';
+      el('rezultatNet31').innerHTML='<div class="sapt31">'+test.ferestre.map((x,i)=>'<div>S'+(i+1)+' · '+n(x.selectate)+' selecții &nbsp; '+medie(x.net_pb)+'</div>').join('')+'</div>'+
+        '<p>Contracte perpetue USD · '+n(test.momente)+' momente distincte · Brier pe trei clase '+n(test.brier,4)+' față de '+n(test.reper,4)+' pentru frecvențele istorice. Un scor mai mic este mai bun.</p>'+
+        '<p>Verificare pe date noi · '+n(probe.verificate)+' din '+n(probe.total)+' prognoze verificate, inclusiv '+n(probe.abtineri)+' abțineri · '+n(probe.lipsa)+' fără cotații la timp · medie pe selecții '+medie(probe.medie_pb)+'.</p>'+
+        '<p class="muted">În testul istoric intrarea este decalată cu o oră, deținerea durează 6 ore. La cost dublu, media devine '+medie(test.stres_pb)+'. Valorile sunt pe selecție, fără reinvestire. 100 pb = 1%. Pe date noi folosim bid și ask plus 20 pb. Nu se trimit ordine.</p>';
+    }
+    if(d.reconciliat===false){
+      const diff=document.createElement('div');diff.className='down';
+      diff.textContent='Verificare contabilă · soldul simulat diferă de registru cu '+n(d.abatere_usd,4)+' USD. Rezultatele rămân provizorii.';
+      el('note31').prepend(diff);
+    }
     const bani=d.financiar||{};
     if(bani.n){
       const perf=document.createElement('div');

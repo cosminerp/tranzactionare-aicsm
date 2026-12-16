@@ -13,6 +13,7 @@ from contextlib import closing
 from . import kraken_public_m31 as k
 from .analogii_m31 import estima, motiv, H
 from .paznic_m31 import LIMITA
+from .tranzactionabil_m31 import SCHEMA_EXECUTIE, urmareste
 
 LOG = logging.getLogger(__name__)
 SCHEMA = """
@@ -141,6 +142,7 @@ class Studiu(threading.Thread):
         self.workers = min(6, max(1, (os.cpu_count() or 2) // 2))
         self.ultim_gpu = 0
         self.gpu = {}
+        self.proba = {}
         self.runda = 0
         self.fir_gpu = None
         self.arhiva = {}
@@ -252,6 +254,7 @@ class Studiu(threading.Thread):
                     raise RuntimeError("Ciclul neuronal nu s-a încheiat")
             rez = json.loads(destinatie.read_text(encoding="utf-8"))
             rez.pop("predictii", None)
+            self.proba = rez.pop("proba", {})
             self.runda += 1
             self.gpu = rez
             with closing(sqlite3.connect(self.cale, timeout=10)) as db, db:
@@ -281,7 +284,7 @@ class Studiu(threading.Thread):
         while not self.e._stop.is_set():
             try:
                 with closing(sqlite3.connect(self.cale, timeout=5)) as db, ThreadPoolExecutor(self.workers) as pool:
-                    db.executescript("PRAGMA journal_mode=WAL;" + SCHEMA)
+                    db.executescript("PRAGMA journal_mode=WAL;" + SCHEMA + SCHEMA_EXECUTIE)
                     self.bucla(db, pool)
             except Exception as exc:
                 LOG.exception("M31 se reconectează")
@@ -323,6 +326,11 @@ class Studiu(threading.Thread):
                     actualizare = acum + 900
                 ceas = acum + 60
             piete = [m for v in liste.values() for m in v]
+            proba = self.proba
+            with db:
+                urmarire = urmareste(db, proba, liste.get("Derivate", []), time.time())
+            test_net = {k:v for k,v in proba.items() if k != "estimari"}
+            test_net["urmarire"] = urmarire
             # Rotație completă. Începem cu reperul și piețele lichide în USD.
             piete.sort(key=lambda m: (m["nume"] not in ("XBT/USD", "BTC/USD"), not m.get("usd"), -m.get("vol", 0)))
             rand = [m for m in piete if incercate.get(m["id"]) != ora]
@@ -389,6 +397,8 @@ class Studiu(threading.Thread):
                     ajustare = cost - a["cost"] + max(0., consumat)
                     a = dict(a, cost=cost, net=a["net"]-ajustare, scor=a["scor"]-ajustare)
                 r = dict(m, motiv=motiv(m, a, acum))
+                if proba.get("ora") == int(acum//3600)*3600 and m["id"] in proba.get("estimari",{}):
+                    r["proba"] = proba["estimari"][m["id"]]
                 if r["motiv"] in ("Costuri neacoperite", "Incertitudine ridicată", "Lichiditate sau spread"):
                     r["moment"] = "În așteptare · reevaluare la următoarea cotație"
                 elif r["motiv"] == "Candidat pentru verificare":
@@ -404,7 +414,7 @@ class Studiu(threading.Thread):
             self.index = index
             self.stare = dict(ora=acum, piete=rows, surse={k: len(v) for k, v in liste.items()},
                               erori=dict(self.erori), lectii=sumar(db), fire=self.workers, neuronal=self.gpu, arhiva=self.arhiva,
-                              financiar=self.financiar, istorice=db.execute("SELECT COUNT(*) FROM serii").fetchone()[0],
+                              proba=test_net, financiar=self.financiar, istorice=db.execute("SELECT COUNT(*) FROM serii").fetchone()[0],
                               analizate=sum("p" in r for r in rows), marja=sum(r["marja"] for r in rows))
             if not rand:
                 self.e._stop.wait(8)
@@ -422,7 +432,9 @@ def vedere(e):
         total = sum(canale.values())
     except (AttributeError, sqlite3.Error):
         canale, total = {}, None
-    rez.update(capital=eq, varf=varf, deschise=len(b.positions), azi=total, limita=LIMITA, canale=canale,
+    reconciliere = getattr(getattr(b,"registru",None),"ultima",None) or {}
+    rez.update(abatere_usd=reconciliere.get("abatere_usd"), reconciliat=reconciliere.get("ok"),
+               capital=eq, varf=varf, deschise=len(b.positions), azi=total, limita=LIMITA, canale=canale,
                zi=s["stop_zilnic_pct"], total=s["stop_total_pct"], ordin=s["risc_pe_tranzactie_pct"],
                levier=s["levier_global"], simulare=s["mod"] == "simulare",
                pauza=bool(e.state.get("oprit_total") or e.state.get("pauza_pana_la") or not s.get("pornit")))

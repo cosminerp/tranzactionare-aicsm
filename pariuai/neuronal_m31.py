@@ -116,10 +116,12 @@ def invata(dosar, acum, runda=0):
         if verificari:
             prob_t = prob(tensor([v[0] for v in verificari]))
             acord = [pnl for p0, (_, sens, pnl) in zip(prob_t, verificari) if (p0>=.5) == sens]
+    from pariuai.tranzactionabil_m31 import studiaza
+    proba = studiaza(ist, la)
     # Rezultate strict în umbră. Nicio creștere de levier și nicio selecție pe setul de test.
     return dict(stare="evaluat", ora=la, dispozitiv=torch.cuda.get_device_name(0) if device=="cuda" else "CPU",
                 gpu=device=="cuda", runda=runda+1, luni=luni, latime=latime,
-                piete=len(ist), bare=sum(map(len, ist.values())), antrenare=len(a), test=len(b),
+                piete=len(ist), bare=sum(map(len, ist.values())), antrenare=len(a), test=len(b), proba=proba,
                 corecte=int(((p>=.5)==y).sum()), brier=brier, reper=baza, inceput_test=limita,
                 tranzactii=len(verificari), acord=len(acord), pnl_acord=round(sum(acord),2),
                 pnl_total=round(sum(v[2] for v in verificari),2), predictii=pred,
