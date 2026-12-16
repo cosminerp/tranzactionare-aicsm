@@ -106,6 +106,12 @@ def istoric(m, acum=None):
 
 # Citirile voluminoase nu concurează cu firele Python ale motorului la fiecare rând SQLite.
 SELECTII = {
+    "prognoze_virtuale": "SELECT id, ts, symbol, voice, signal FROM predictions WHERE horizon = ? AND ts >= ? "
+                         "AND ts <= ? ORDER BY id",
+    "scenarii_virtuale": "SELECT ts, symbol, net_long_pb, net_short_pb FROM lab_scenarii WHERE h = ? "
+                         "AND ts >= ? AND ts <= ?",
+    "zilnice": "SELECT ticker, d, h, l, c FROM daily",
+    "macro": "SELECT serie, d, val FROM macro",
     "voci_pret": "SELECT id, ts, symbol, voice, signal, horizon, price, realized FROM predictions WHERE evaluated=1 "
                  "AND realized IS NOT NULL AND realized != 0 AND ts >= ? ORDER BY id",
     "bid_ask": "SELECT symbol, ts, bid, ask FROM spread_istoric WHERE ts >= ? AND ts <= ?",
@@ -128,7 +134,7 @@ SELECTII = {
 def istoric_local(store, tip, param=()):
     if getattr(store, "izolare_istoric", False) is True:
         return cadru_local(store.path, tip, *param)
-    return store.df(SELECTII[tip], param)
+    return store.df(SELECTII[tip], param) if param else store.df(SELECTII[tip])
 
 
 def cadru_local(cale, tip, *param):

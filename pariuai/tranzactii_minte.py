@@ -58,13 +58,13 @@ def incarca(store, de_la: int, pana_la: int, h: int = ORIZONT) -> tuple[pd.DataF
     gol = pd.DataFrame()
     if not (_tabel(store, "predictions") and _tabel(store, "lab_scenarii")):
         return gol, gol
-    p = store.df("SELECT id, ts, symbol, voice, signal FROM predictions WHERE horizon = ? AND ts >= ? AND ts <= ? "
-                 "ORDER BY id", (int(h), int(de_la), int(pana_la)))
+    from .kraken_public_m31 import istoric_local
+    interval = (int(h), int(de_la), int(pana_la))
+    p = istoric_local(store, "prognoze_virtuale", interval)
     if p is None or p.empty:
         return gol, gol
     p = p.drop_duplicates(["ts", "symbol", "voice"], keep="first")
-    s = store.df("SELECT ts, symbol, net_long_pb, net_short_pb FROM lab_scenarii WHERE h = ? AND ts >= ? AND ts <= ?",
-                 (int(h), int(de_la), int(pana_la)))
+    s = istoric_local(store, "scenarii_virtuale", interval)
     if s is None or s.empty:
         return p, gol
     s = s[np.isfinite(s["net_long_pb"].astype(float)) & np.isfinite(s["net_short_pb"].astype(float))]

@@ -144,12 +144,13 @@ class LongMemory:
 
     # ---------- trăsături zilnice ----------
     def _panel(self):
-        d = self.store.df("SELECT ticker, d, h, l, c FROM daily")
+        from .kraken_public_m31 import istoric_local
+        d = istoric_local(self.store, "zilnice")
         if d.empty:
             return None
         d["d"] = pd.to_datetime(d["d"])
         C = d.pivot_table(index="d", columns="ticker", values="c").sort_index()
-        m = self.store.df("SELECT serie, d, val FROM macro")
+        m = istoric_local(self.store, "macro")
         M = None
         if not m.empty:
             m["d"] = pd.to_datetime(m["d"])
