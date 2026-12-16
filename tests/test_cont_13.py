@@ -87,9 +87,10 @@ def test_invatarea_nu_deschide_poarta():
     assert "protocol" in r["cerinta"] and "primare" in r["cerinta"], r
     assert not r["ok"] and r["valoare"].startswith("0 primare") and "700 de învățare" in r["valoare"], r
     assert not g["trecut"], g["verificari"]
-    # restul poarții e îndeplinit: numai cohorta o ține închisă (vechiul cod o deschidea)
+    # U7 rămâne diagnostic al întregului cont. Atribuirea și numărul sunt independente.
     rate = [c["cerinta"] for c in g["verificari"] if not c["ok"]]
-    assert rate == [r["cerinta"]], rate
+    sursa = next(x for x in g["verificari"] if x.get("cod") == "SURSA_EQUITY")
+    assert rate == [r["cerinta"], sursa["cerinta"]], rate
     assert g["cohorta"]["primare"] == 0 and g["cohorta"]["invatare"] == 700 and g["cohorta"]["lipsesc"] == 620
     ok("700 de închideri de învățare, 100 de zile cu avantaj: rândul „620” rămâne închis (0 primare), poarta închisă; "
        "vechiul cod număra 700 și deschidea poarta")
@@ -113,7 +114,8 @@ def test_620_primare_trec_laturile_separat():
     tranz(st, 1, "short", -1.0, "   ", sym="T")                    # why cu spații = primară
     g = poarta(st)
     c, r = g["cohorta"], rand620(g)
-    assert r["ok"] and g["trecut"], g["verificari"]
+    assert r["ok"] and not g["trecut"], g["verificari"]
+    assert [x.get("cod") for x in g["verificari"] if not x["ok"]] == ["SURSA_EQUITY"]
     assert (c["primare"], c["primare_long"], c["primare_short"]) == (620, 400, 220), c
     assert (c["pnl_primare_long"], c["pnl_primare_short"]) == (800.0, -220.0), c
     assert (c["invatare"], c["invatare_short"], c["pnl_invatare"]) == (300, 300, -900.0), c
@@ -165,9 +167,22 @@ def test_modul_real_separat_si_json():
        "poarta rămâne serializabilă, cu „cohorta”")
 
 
+def test_exercitiu_deschis():
+    st = baza("deschis.db")
+    tranz(st, 620, why="strategie primară")
+    g = poarta(st)
+    assert g["trecut"] and rand620(g)["ok"]
+    tranz(st, 1, why=INV, inchisa=False, sym="ID")
+    g = poarta(st)
+    assert not g["trecut"] and rand620(g)["ok"]
+    assert [x.get("cod") for x in g["verificari"] if not x["ok"]] == ["SURSA_EQUITY"]
+    ok("620 primare, apoi 1 exercițiu deschis: numărul rămâne, atribuirea este blocată")
+
+
 if __name__ == "__main__":
     print("[CONT] 13 — poarta pentru bani reali numără numai tranzacțiile primare")
     try:
+        test_exercitiu_deschis()
         test_invatarea_nu_deschide_poarta()
         test_620_primare_trec_laturile_separat()
         test_cazul_real_10_12()

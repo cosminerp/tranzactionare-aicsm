@@ -2467,9 +2467,24 @@ class Engine:
         except (TypeError, ValueError):
             sz, stt = float("inf"), float("inf")
         lim_ok = sz <= 3.0 and stt <= 10.0
+        # Filtru conservator. Sursa equity este comună întregii simulări.
+        # Orice exercițiu cunoscut (inclusiv deschis) împiedică atribuirea ei
+        # strategiei primare. Nu scădem P&L la închidere din capitalul marcat.
+        ex_inchise = coh["invatare"]
+        ex_deschise = coh["invatare_deschise"]
+        separat = ex_inchise == 0 and ex_deschise == 0
+        atribuire = {
+            "cod": "SURSA_EQUITY",
+            "cerinta": "Istoricul de capital folosit la validare fără exerciții identificate",
+            "valoare": ("Fără exerciții identificate în trades" if separat else
+                        f"Capital comun cu {ex_inchise} exerciții închise și {ex_deschise} deschise. "
+                        "Lipsește seria distinctă a strategiei primare."),
+            "ok": separat,
+        }
         checks = [
             {"cerinta": "Minimum 90 de zile de simulare (protocol)", "valoare": f"{zile} zile", "ok": zile >= 90},
             contabilitate_poarta.rand_poarta(coh),
+            atribuire,
         ] + [{"cerinta": c["cerinta"], "valoare": c["valoare"], "ok": bool(c["ok"])} for c in st["conditii"]] + [
             {"cerinta": "Scăderea maximă sub 7%", "valoare": f"{dd:.1f}%", "ok": dd < 7 and zile > 0},
             {"cerinta": "Limitele de pierdere active (stop zilnic ≤ 3%, stop total ≤ 10%)",
@@ -2477,7 +2492,8 @@ class Engine:
              "ok": lim_ok},
         ]
         return {"trecut": all(c["ok"] for c in checks), "verificari": checks, "cohorta": coh,
-                "cat_mai_lipseste": st.get("cat_mai_lipseste"), "statistica": {k: v for k, v in st.items() if k != "conditii"}}
+                "cat_mai_lipseste": st.get("cat_mai_lipseste") if separat else atribuire["valoare"],
+                "statistica": {k: v for k, v in st.items() if k != "conditii"}}
 
     def rearm(self):
         eq = self.broker.equity(self.prices)
