@@ -88,7 +88,7 @@ async function get(path, ms=25000){
   if (demo) return demo[path]??{};
   const controller=new AbortController(), id=setTimeout(()=>controller.abort(),ms);
   try{
-    const r=await fetch('/api/'+path,{cache:'no-store',signal:controller.signal,headers:{'X-Panou':'monitor'}});
+    const r=await fetch('/api/'+path,{cache:'no-store',priority:path==='monitor/puls'?'high':'auto',signal:controller.signal,headers:{'X-Panou':'monitor'}});
     if(!r.ok) throw Error('HTTP '+r.status);
     const data=await r.json();
     if(data.eroare && path!=='monitor/puls') throw Error('Raport indisponibil');
@@ -253,6 +253,8 @@ function updatePulse(){
     }
   }
   txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?(p.mod==='simulare'?'simulare activă':'tranzacționare activată'):'intrări dezactivate')+' · control poziții '+time(p.tic)+(p.control?.p95_s!=null?' · interval p95 '+num(p.control.p95_s,2)+' s · maxim '+num(p.control.maxim_s,2)+' s · ultimele '+num(Math.min(150,p.control.cicluri-1))+' intervale':'')+(p.control?.masurari_in_asteptare?' · arhivare în așteptare '+num(p.control.masurari_in_asteptare):'')+(p.control?.eroare_masurare?' · arhivare în reîncercare la '+p.control.eroare_masurare:'')+(p.control?.reincercari_masurare?' · reîncercări arhivare '+num(p.control.reincercari_masurare):'')+(p.integritate?.stare?' · Integritate '+p.integritate.stare+' · registre '+(p.integritate.baza||'în verificare'):'')+(diag?.durata?' · ultimul blocaj '+num(diag.durata,1)+' s la '+time(diag.ts):''));
+  const ac=p.fluxuri?.academie||{};
+  if(ac.stare) $('engine').textContent+=' · Academia · '+ac.stare+' la '+time(ac.ts)+(ac.secunde!=null?' · '+num(ac.secunde,1)+' s · '+num(ac.bare)+' bare noi · '+num(ac.prognoze)+' prognoze · '+num(ac.scoruri)+' evaluări':'');
   const qw=p.fluxuri?.qwen||{};
   const qtext=qw.stare?'Qwen · '+qw.stare+' · '+num(qw.analizate||0)+' comparate, '+num(qw.diferente||0)+' dezacorduri, '+num(qw.erori||0)+' excluse · fără ordine':'';
   show('jobs',icon('monitor')+'<b>Activități raportate</b><span>'+esc([p.activ?'Observator M26':'',qtext,...p.sarcini].filter(Boolean).join('  ·  ')||'Niciun proces raportat')+'</span><a class="right" href="#modele">Ce învață AI-ul '+icon('arrow')+'</a>');

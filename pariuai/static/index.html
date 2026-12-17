@@ -911,7 +911,46 @@ const hh = ms => new Date(ms).toLocaleString('ro-RO',{day:'2-digit',month:'2-dig
 const LW = window.LightweightCharts;
 let S=null, R=null, CAP=null, P=null, SEL=null, NEWSQ='', charts={}, CAL=null;  // CAL: [RADAR] r33, /api/radar/calibrare
 
-async function get(u){ const r = await fetch(u); if(!r.ok) throw new Error(u+': '+r.status); return r.json(); }
+// În pagina încorporată zeci de rapoarte pornesc împreună. Păstrăm loc
+// pentru pulsul motorului și reunim citirile simultane ale aceluiași raport.
+const citiriPanou=new Map(), rapoartePanou=[];
+let inLucruPanou=0;
+const sectiuniPanou={
+  academie:'secAcad', ceo:'secCeo', companie:'secComp', birou:'secComp',
+  capital:'secCapital', pnl:'secCapital', pnl_lab:'secCapital', pozitii:'secPoz',
+  control:'secCtl', tranzactii:'secTrz', radar:'secRadar', piata:'detaliu',
+  ciclu:'secCiclu', miscari:'secMiscari', probabilitate:'secProb', stiri:'secProb',
+  generatii:'secGen', retea:'secRetea', laborator:'secInvata', recensamant:'secRec'
+};
+function puneInLucru(){
+  while(inLucruPanou<3 && rapoartePanou.length){
+    const activ=rapoartePanou.findIndex(x=>document.getElementById(x.sectiune)?.classList.contains('inc-on'));
+    const [job]=rapoartePanou.splice(activ<0?0:activ,1);
+    inLucruPanou++;
+    job.citeste().then(job.rezolva,job.respinge).finally(()=>{
+      inLucruPanou--;citiriPanou.delete(job.u);puneInLucru();
+    });
+  }
+}
+async function get(u){
+  const inc=document.documentElement.classList.contains('inc');
+  const citeste=async()=>{
+    const r=await fetch(u,{priority:inc && u!=='/api/stare'?'low':'auto'});
+    if(!r.ok)throw new Error(u+': '+r.status);
+    return r.json();
+  };
+  if(!inc)return citeste();
+  if(!citiriPanou.has(u)){
+    const sectiune=sectiuniPanou[u.split(/[/?]/)[2]];
+    const p=u==='/api/stare'?citeste().finally(()=>citiriPanou.delete(u)):
+      new Promise((rezolva,respinge)=>{
+        rapoartePanou.push({u,sectiune,citeste,rezolva,respinge});
+        setTimeout(puneInLucru,0);
+      });
+    citiriPanou.set(u,p);
+  }
+  return citiriPanou.get(u);
+}
 async function post(url, body){
   const r = await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j = await r.json().catch(()=>({})); if(!r.ok && j.eroare) alert(j.eroare); return j;

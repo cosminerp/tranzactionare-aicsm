@@ -942,6 +942,33 @@ class RezervarePierduta(RuntimeError):
     pass
 
 
+def _verifica_rezervare(rz, emis_ms):
+    acum = int(time.time()*1000) if emis_ms is None else int(emis_ms)
+    if not rz.reinnoieste(acum):
+        rz.con.rollback()
+        raise RezervarePierduta("rezervarea a trecut la alt worker")
+    rz.con.commit()
+
+
+def _examen_istoric(ac, E, T, rz, emis_ms, rez):
+    """Închide scrierea barei înaintea citirilor mari. Marcajul rămâne după o întrerupere."""
+    con = ac.con
+    con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('examen_in_curs',?,?)", (str(int(T)),ac.acum))
+    _verifica_rezervare(rz, emis_ms)
+    rez["scoruri"] += ac.scoreaza(E[E["ts"] + E["h"] * H <= T], T)
+    _verifica_rezervare(rz, emis_ms)
+    rez["schimbari"] += ac.examineaza(T)
+    con.execute("DELETE FROM acad_puls WHERE cheie='examen_in_curs'")
+    _verifica_rezervare(rz, emis_ms)
+
+
+def _totaluri_analisti(con):
+    # O trecere prin prognoze și una prin scoruri. Nu ținem scrierea în timpul citirilor.
+    n = dict(con.execute("SELECT analyst_id, COUNT(*) FROM acad_prognoze GROUP BY analyst_id"))
+    t = dict(con.execute("SELECT analyst_id, MAX(ts) FROM acad_scor WHERE stare='complete' GROUP BY analyst_id"))
+    return [(t.get(a), n.get(a, 0), a) for (a,) in con.execute("SELECT analyst_id FROM acad_stare")]
+
+
 def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None = None) -> dict:
     """Un pas al academiei: barele noi (în ordine cauzală), scorul barelor maturizate, examenul, coordonatorii de birou,
     pulsul. Idempotent. `acum_ms` = până unde se citesc datele; `emis_ms` = ceasul emiterii (implicit ceasul real; în
@@ -981,16 +1008,25 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
         rez = {"bare_noi": 0, "prognoze": 0, "scoruri": 0, "schimbari": 0, "decizii": 0}
         ac = Academie(con, real)
         if toate:
+            ramas = con.execute("SELECT valoare FROM acad_puls WHERE cheie='examen_in_curs'").fetchone()
+            bara_restanta = int(ramas[0]) if ramas else None
+            if ramas and (bara_restanta not in facute or bara_restanta > acum):
+                raise ValueError("bară indisponibilă pentru reluarea examenului")
             r = con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'scor_de_la'").fetchone()
             scor_de_la = int(r[0]) if r else toate[0]
             e0 = max(toate[0], min((min(noi) if noi else acum) - FEREASTRA_MAX_H * H - 2 * ZI, scor_de_la, acum - 40 * ZI))
+            if ramas:
+                e0 = min(e0, bara_restanta - FEREASTRA_MAX_H * H - 2 * ZI)
             E = _etichete(con, e0, acum)
             ac.cu_eticheta = set(zip(E["ts"].astype("int64"), E["h"].astype(int)))
             schimbate = _semnaturi(con, E)
             con.commit()                            # [AI] r31: scrierea etichetelor se încheie aici; panoul se citește fără blocare
-            if not noi and not schimbate and facute:
+            if ramas:
+                _examen_istoric(ac, E, bara_restanta, rz, emis_ms, rez)
+            if not noi and not schimbate and facute and not ramas:
                 p0 = con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'puls'").fetchone()
-                if p0:                              # nimic nou: doar pulsul (programul e pornit)
+                # O oprire între ultima bară și publicarea bilanțului lasă o evaluare de reluat.
+                if p0 and (json.loads(p0[0]).get("ultima_bara") or 0) >= toate[-1]:
                     pj = json.loads(p0[0]); pj["ultimul_pas"] = real; pj["durata_ms"] = int((time.time() - t_start) * 1000)
                     con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('puls', ?, ?)", (json.dumps(pj), real))
                     con.commit()
@@ -1009,8 +1045,8 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
                         rez["bare_noi"] += 1
                         if ac._prov(T, H_PRINCIPAL) == "replay" and (T // H) % REANTRENARE == REANTRENARE - 1:
                             # reluare cauzală: înaintea fiecărei reantrenări, scor și examen numai cu ce era cunoscut la T
-                            rez["scoruri"] += ac.scoreaza(E[E["ts"] + E["h"] * H <= T], T)
-                            rez["schimbari"] += ac.examineaza(T)
+                            _examen_istoric(ac, E, T, rz, emis_ms, rez)
+                            continue
                         if not rz.reinnoieste(real if emis_ms is not None else int(time.time() * 1000)):
                             con.rollback()
                             raise RezervarePierduta("rezervarea a trecut la alt worker; mă opresc fără să scriu peste el")
@@ -1018,9 +1054,10 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
             rez["scoruri"] += ac.scoreaza(E, acum, fortat=schimbate)
             con.commit()                            # [13.12] scorurile scrise; examenul se calculează fără lacătul ținut
             rez["schimbari"] += ac.examineaza(acum)
-            con.execute("UPDATE acad_stare SET ultimul_rezultat = (SELECT MAX(ts) FROM acad_scor s WHERE s.analyst_id = acad_stare.analyst_id "
-                        "AND s.stare = 'complete'), n_prognoze = (SELECT COUNT(*) FROM acad_prognoze p WHERE p.analyst_id = acad_stare.analyst_id)")
-            con.commit()
+            _verifica_rezervare(rz, emis_ms)
+            valori = _totaluri_analisti(con)
+            con.executemany("UPDATE acad_stare SET ultimul_rezultat=?, n_prognoze=? WHERE analyst_id=?", valori)
+            _verifica_rezervare(rz, emis_ms)
             try:                                    # coordonatorii de birou consumă prognozele din registru; o eroare a lor nu oprește academia
                 from . import coordinator
                 rez["decizii"] = coordinator.pas(con, E, acum, real, schimbate)

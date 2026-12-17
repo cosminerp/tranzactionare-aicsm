@@ -12,9 +12,10 @@ from types import SimpleNamespace
 OPERATII = ("minut", "statistici", "capital", "pnl", "pnl_lab", "directie", "miscari", "evenimente",
             "probabilitate", "generatii", "retea", "companie", "repornire", "organizatie",
             "cronologie", "decizie_control", "lant", "urmeaza_control", "birou", "tranzactii",
-            "ceo", "instrumente")
+            "ceo", "instrumente", "academie")
 _rapoarte = threading.BoundedSemaphore(2)
 _minut = threading.BoundedSemaphore(1)
+_academie = threading.BoundedSemaphore(1)
 
 
 def disponibil(e):
@@ -38,11 +39,12 @@ def _lanseaza(cale, operatie, capital, optiuni):
                PYTHON_KEYRING_BACKEND="keyring.backends.fail.Keyring",
                OPENBLAS_NUM_THREADS="2", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1")
     antrenare = operatie == "minut"
-    with (_minut if antrenare else _rapoarte):
+    limita = {"academie": 900, "minut": 360, "decizie_control": 180}.get(operatie, 65)
+    with (_academie if operatie == "academie" else _minut if antrenare else _rapoarte):
         r = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(Path(__file__).resolve()), operatie],
                            input=json.dumps([capital, optiuni], allow_nan=False).encode(), env=env,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                           timeout=360 if antrenare else (180 if operatie=="decizie_control" else 65),
+                           timeout=limita,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) |
                                          getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
     if r.returncode:
@@ -63,6 +65,11 @@ class Citire:
 
 
 def calculeaza(cale, operatie, capital, optiuni):
+    if operatie == "academie":
+        from pariuai.company import academy
+        # Rezervarea existentă din Academie exclude o a doua rulare după repornire.
+        rez = academy.pas(cale)
+        return {k:rez[k] for k in ("bare_noi","prognoze","scoruri","schimbari","durata_ms","sarit","nimic_nou") if k in rez}
     if operatie == "minut":
         from pariuai import neuronal
         # Un singur antrenament la un moment dat, inclusiv după repornirea motorului.

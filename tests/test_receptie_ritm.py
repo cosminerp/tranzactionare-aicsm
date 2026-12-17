@@ -235,7 +235,86 @@ def test_statie():
             con.close()
 
 
+def test_reia_examen():
+    from pariuai.company import academy as a
+    import pandas as pd
+    from types import SimpleNamespace
+    with tempfile.TemporaryDirectory() as loc:
+        db = Path(loc)/"ac.db"
+        c = sqlite3.connect(db, isolation_level="IMMEDIATE")
+        try:
+            a.migreaza(c)
+            rz = a._Rezervare(c)
+            T = 23*a.H
+            assert rz.ia(T)
+            c.execute("CREATE TABLE probe(val)")
+            c.execute("INSERT INTO probe VALUES(1)")
+            def scrie():
+                assert not c.in_transaction
+                alt = sqlite3.connect(db, timeout=.2)
+                try:
+                    alt.execute("INSERT INTO probe VALUES(2)")
+                    alt.commit()
+                finally:
+                    alt.close()
+            def calc(e,t):
+                assert list(e["ts"])==[T-a.H]
+                scrie()
+                c.execute("INSERT INTO probe VALUES(3)")
+                return 1
+            def intrerupe(t):
+                scrie()
+                raise InterruptedError()
+            E = pd.DataFrame(dict(ts=[T-a.H,T], h=[1,1]))
+            ac = SimpleNamespace(con=c,acum=T,scoreaza=calc,examineaza=intrerupe)
+            rez = dict(scoruri=0, schimbari=0)
+            try:
+                a._examen_istoric(ac,E,T,rz,T,rez)
+                raise AssertionError("întrerupere nedetectată")
+            except InterruptedError:
+                c.rollback()
+            assert c.execute("SELECT valoare FROM acad_puls WHERE cheie='examen_in_curs'").fetchone()==(str(T),)
+            ac.examineaza = lambda t: 1
+            a._examen_istoric(ac,E,T,rz,T,rez)
+            assert not c.execute("SELECT 1 FROM acad_puls WHERE cheie='examen_in_curs'").fetchone()
+            assert not c.in_transaction and rez["schimbari"]==1
+            rz.elibereaza(T)
+            print("OK reluare examen, două scrieri concurente, viitor exclus")
+        finally:
+            c.close()
+
+
+def test_mesaj_in_blocaj():
+    from collections import deque
+    with tempfile.TemporaryDirectory() as loc:
+        db = Path(loc)/"jurnal.db"
+        s = Store(db)
+        c = sqlite3.connect(db)
+        try:
+            s._jurnal_simulare = deque(maxlen=4096)
+            c.execute("BEGIN IMMEDIATE")
+            t = time.monotonic()
+            s.log("mesaj de probă","warn")
+            assert time.monotonic()-t < 1
+            try:
+                s.goleste_jurnal_simulare()
+                raise AssertionError("trebuia sa fie ocupata")
+            except sqlite3.OperationalError as ex:
+                assert ex.sqlite_errorname == "SQLITE_BUSY"
+            assert len(s._jurnal_simulare)==1
+            c.rollback()
+            s.goleste_jurnal_simulare()
+            s.goleste_jurnal_simulare()
+            assert not s._jurnal_simulare
+            assert c.execute("SELECT COUNT(*) FROM log").fetchone()==(1,)
+        finally:
+            c.close()
+            s.conn.close()
+
+
 if __name__=="__main__":
+    test_mesaj_in_blocaj()
+    test_reia_examen()
     test_statie()
     test_fara_cotatii()
     test_reduceri()

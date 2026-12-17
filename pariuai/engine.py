@@ -552,6 +552,9 @@ class Engine:
             if not hasattr(self, "_masurari") and hasattr(self.store,"path") and str(self.store.path) != ":memory:":
                 from queue import Queue
                 self._masurari = Queue(maxsize=2880)
+                if hasattr(self.store, "goleste_jurnal_simulare"):
+                    from collections import deque
+                    self.store._jurnal_simulare = deque(maxlen=4096)
                 threading.Thread(target=self._arhiveaza_masurari, daemon=True, name="arhivare-control").start()
             self._rezerva = FirSecundar("rezerva-control", lambda: self.ex.tickers(), 12.)
             self._fir_control = threading.Thread(target=self._control_continuu, daemon=True, name="control-pozitii")
@@ -2685,7 +2688,14 @@ class Engine:
                     self._kronos_svc = lucrari.asigura_serviciu("kronos_svc", "kronos_serviciu.py", "kronos", "gpu_kronos", 24 * 60)
             except Exception as e:
                 self.store.log(f"Executantul de lucrări: {e}", "warn")
-            r = academy.pas(self.store.path)
+            from . import calcul_simulare
+            inceput = time.time()
+            self.stare_academie = dict(ts=inceput, stare="Evaluare în curs")
+            r = (calcul_simulare.ruleaza(self, "academie") if calcul_simulare.disponibil(self)
+                 else academy.pas(self.store.path))
+            self.stare_academie = dict(ts=time.time(), secunde=round(time.time()-inceput,2),
+                stare="Rezervare ocupată" if r.get("sarit") else "Așteaptă date noi" if r.get("nimic_nou") else "Evaluare încheiată",
+                bare=r.get("bare_noi",0), prognoze=r.get("prognoze",0), scoruri=r.get("scoruri",0))
             try:                                    # mandatul 10: generația și învățarea au pasul lor la ~5 minute (nu doar la bare noi)
                 from .company import generatia
                 g = generatia.pas_periodic(self.store.path)
@@ -2698,6 +2708,7 @@ class Engine:
                 self.say(f"Academia: {r.get('bare_noi', 0)} bare noi, {r.get('prognoze', 0)} prognoze, "
                          f"{r.get('schimbari', 0)} schimbări la examen ({r.get('durata_ms', 0) / 1000:.1f} s).")
         except Exception as e:
+            self.stare_academie = dict(ts=time.time(), stare="Reîncercare", eroare=type(e).__name__)
             self.store.log(f"Academia (umbră): {e}", "warn")
 
     def _arhiveaza_masurari(self):
@@ -2705,6 +2716,11 @@ class Engine:
         from queue import Empty
         from contextlib import closing
         while not self._stop.is_set():
+            if getattr(self.store, "_jurnal_simulare", None):
+                try:
+                    self.store.goleste_jurnal_simulare()
+                except sqlite3.Error:
+                    pass  # se reia tot lotul, arhivarea capitalului are prioritate
             try:
                 punct = self._masurari.get(timeout=1)
             except Empty:

@@ -111,6 +111,7 @@ class Store:
         self.path = Path(path or DATA_DIR / "memorie.db")
         self._lock = Lacat()
         self._tl = threading.local()
+        self._jurnal_simulare = None
         self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.executescript(SCHEMA)
@@ -195,8 +196,29 @@ class Store:
             return pd.read_sql_query(sql, self.conn, params=params)
 
     def log(self, msg: str, level: str = "info"):
-        self.execute("INSERT INTO log VALUES (?,?,?)", (int(time.time()), level, msg))
-        print(time.strftime("%H:%M:%S"), level.upper(), msg, flush=True)
+        rand = (int(time.time()), level, msg)
+        if self._jurnal_simulare is None:
+            self.execute("INSERT INTO log VALUES (?,?,?)", rand)
+        else:
+            # Un diagnostic despre baza ocupată nu trebuie să blocheze din nou motorul.
+            self._jurnal_simulare.append(rand)
+        try:
+            print(time.strftime("%H:%M:%S"), level.upper(), msg, flush=True)
+        except (OSError,ValueError):
+            pass
+
+    def goleste_jurnal_simulare(self):
+        # Un singur consumator. Nu scoatem nimic înainte de confirmarea salvării.
+        q = self._jurnal_simulare
+        if not q:
+            return
+        lot = list(q)[:100]
+        from contextlib import closing
+        with closing(sqlite3.connect(self.path,timeout=.1)) as db, db:
+            db.executemany("INSERT INTO log VALUES (?,?,?)",lot)
+        for rand in lot:
+            if q and q[0] is rand:
+                q.popleft()
 
     # ---------- lumânări ----------
     def save_candles(self, symbol: str, rows: list):
