@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Electric Wall TAI · Evaluarea M32</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#142d37;font:15px/1.53 'Segoe UI',system-ui,sans-serif}
+header{background:#102e36;color:white;border-bottom:4px solid #42cbb1}main,header>div{max-width:1320px;padding:27px clamp(16px,4vw,55px);margin:auto}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(28px,3vw,42px);line-height:1.15;letter-spacing:-1.1px;margin:17px 0}
+h2{font-size:19px;line-height:1.25}h3{font-size:16px}header p{max-width:940px;color:#d4e4e6;font-size:16px}
+.brand,label,small,.kicker{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
+.brand,.controls,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.brand{color:#93e5d8}.brand span{color:#f9ddad;border:1px solid #9a886a;border-radius:20px;padding:4px 11px}
+.controls{justify-content:flex-start;gap:15px;margin-bottom:16px}
+label{color:#4d6570}select{font:600 15px 'Segoe UI',sans-serif;color:#142d37;display:block;padding:9px 26px 9px 10px;margin-top:3px;border:1px solid #c1d0d4;background:white;border-radius:7px;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:14px 0}
+article,section,details,.notice{background:#fff;border:1px solid #d5e0df;border-radius:11px;padding:20px;min-width:0}
+article{border-top:3px solid #2a877c}article h2{font-size:16px;min-height:40px}
+main section,details{margin:15px 0}.value{font-weight:680;letter-spacing:-.7px;font-size:clamp(23px,2.4vw,32px);font-variant-numeric:tabular-nums;line-height:1.25;margin:6px 0 9px}
+.sub,figcaption,.muted,td small{color:#526a73;font-size:14px;letter-spacing:0;text-transform:none;font-weight:400}.sub{margin-top:7px}
+.red{color:#aa3e31}.green{color:#08685d}.notice{background:#fffaee;border:1px solid #e4d7b4;margin:12px 0}
+.table{overflow:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid #e3ebea;padding:9px 12px;white-space:nowrap}th{background:#f1f6f5;font-weight:600;color:#405c64}td:first-child,th:first-child{text-align:left;padding-left:9px}
+.chosen{background:#e2f6ef;font-weight:650}.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}
+svg{display:block;width:100%;height:auto}.sub b{color:#133c4c}summary{cursor:pointer;font-size:17px;font-weight:640}details[open] summary{margin-bottom:14px}
+.stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e5edeb;padding:7px 0}.stat b{text-align:right;font-variant-numeric:tabular-nums}
+code{overflow-wrap:anywhere;font-size:13px}li{margin:5px 0}footer{margin:25px 0 40px;color:#4f666b;font-size:13px}.line{margin-bottom:10px}
+@media(max-width:980px){.grid{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}}
+@media(max-width:550px){.grid{grid-template-columns:1fr}article h2{min-height:0}article,section,details{padding:15px}.controls label,.controls select{width:100%}header>div{padding-bottom:22px}}
+@media print{body{background:white}header{color:#132d36;background:white}header p,.brand,.brand span{color:#132d36}details,article,section{break-inside:avoid}table{font-size:11px}td,th{padding:4px}}
+</style></head>
+<body><header><div><div class="brand">Electric Wall TAI &nbsp; / &nbsp; M32 · E1<span>Test sintetic · fără promovare</span></div>
+<h1>M32 a rămas integral în numerar</h1>
+<p>În 28 de zile artificiale, filtrul a refuzat toate cele 4.132 de propuneri M31. A încheiat cu 829,36 USD peste reper și la egalitate cu numerarul. Capacitatea de a alege tranzacții profitabile rămâne nedovedită.</p></div></header>
+<main><div class="controls">
+<label>Fereastra de decizie<select id="interval"><option value="28">28 zile · test complet</option><option value="1">24 ore</option><option value="3">72 ore</option><option value="14">14 zile</option></select></label>
+<label>Cohortă<select id="cohorta"><option value="selectiv">Cont selectiv · sintetic</option><option>Impuse</option><option>Explorări</option><option>Avantaj</option><option>Acoperire BTC</option><option>Spot</option></select></label>
+<label>Versiune sau martor<select id="versiune"><option value="M32">M32 · E1</option><option value="M31">M31 · reper</option><option value="Prag">Prag fix</option><option value="Numerar">Numerar</option><option value="Aleator">Selecție aleatoare</option><option value="Refuz">Refuz aleator</option><option value="Marime">M32 · mărime ½</option><option value="Iesire">M32 · stop 90 pb</option></select></label>
+</div><div id="rez" aria-live="polite"></div>
+<section><h2>De ce s-a oprit selecția</h2><p class="muted">Diagnosticul acoperă testul complet, indiferent de fereastra aleasă.</p>
+<div class="split"><div id="blocaje"></div><div id="costuri"></div></div>
+<p class="notice">În testul de control separat am introdus intenționat un semnal favorabil. Filtrul a luat 4 din 12 propuneri. Această probă verifică ramura de acceptare. Nu intră în performanța M32.</p></section>
+<section><h2>Cât de repede a lucrat</h2><div id="viteza"></div></section>
+<details open><summary>Ce am verificat înainte de decizie</summary><div id="audit"></div></details>
+<details><summary>Protocol, incertitudine și limite</summary>
+<p>Am separat 28 de zile pentru instruire, 7 pentru calibrare și 28 pentru evaluare, cu pauze de 8 ore. Testul a folosit 12 instrumente artificiale. Ecuația selecției este p × câștigul mediu net − (1 − p) × pierderea medie absolută condiționată de un rezultat nepozitiv. Zero rămâne în numitor. Acceptăm doar propuneri M31 cu p peste 50% și valoare estimată pozitivă. M31 a primit probabilități sintetice prin funcția sa de selecție. Lipsesc istoricul autorizat și voturile reale ale birourilor.</p>
+<p>Fiecare cont pornește separat cu 10.000 USD. Noționalul comun este 90 USD pe poziție, cu prag de protecție de 120 pb, plafon de expunere de 90% și risc planificat cumulat de 1,2%. Aceleași limite se verifică la fiecare marcaj. Prețurile la oră nu reproduc ordinea mișcărilor din interiorul orei și nu garantează limita de pierdere.</p>
+<p>Intrăm după o oră și verificăm ieșirea până la ora a șaptea. Prețurile bid/ask au 3 secunde de întârziere. Scădem o singură dată taxele de 10 pb, alunecarea de 4 pb și finanțarea semnată. Spreadul este deja inclus în preț. Un punct de bază este 0,01%. Sensul fiecărui refuz rămâne cel propus la decizie.</p>
+<p>Ferestrele grupează deciziile după momentul emiterii și includ până la 7 ore pentru închidere. Curbele pornesc separat, cu aceeași sumă. Comparația precedentă folosește o fereastră de lungime egală. Ferestrele se suprapun între filtre și nu sunt probe independente.</p>
+<p>Intervalele de 95% sunt descriptive, calculate prin 2.000 de reeșantionări în blocuri mobile de trei zile. Nu sunt raportate sub cinci zile. Fără tranzacții, o diferență zero față de numerar nu este o estimare a preciziei. Testele Holm sunt neconcludente în absența variației. Stresul de cost de +50% și eliminarea celor mai bune cinci zile lasă M32 la 0.</p>
+<p>Traseul urmărit merge de la date, analist și voturi la coordonator, risc, selecție, rezultat și actualizare. Cele două semnale artificiale sunt scorul de direcție și spreadul. Am neutralizat pe rând fiecare trăsătură din filtru, păstrând propunerea M31. Nicio decizie nu s-a schimbat. Nu putem deduce contribuția birourilor instalate din acest rezultat.</p>
+<p>Mandatul M26 la o oră, M31 la șase ore și semnalele la secundă sunt separate. M26 cere minimum 90 de zile prospective evaluabile și 620 de poziții mature cu costuri complete, comparații Holm și probe de robustețe. Poarta de execuție verifică separat 90 de zile, cel puțin 620 de poziții primare, scădere sub 7%, statistici, regimuri de piață și limitele active. Poarta și istoria mixtă sunt intacte.</p>
+</details>
+<section><h2>Următorul experiment · costul realist la intrare</h2>
+<p>Pe o perioadă nouă, înghețăm semnalele și ieșirile. Comparăm rezerva de cost existentă cu o estimare făcută la decizie din spread, adâncime, comisioane și finanțare cunoscută. Măsurăm eroarea față de decontări și netul față de numerar și refuzul aleator la aceeași activitate. Un avantaj pe date artificiale nu autorizează instalarea.</p>
+<h3>Exportul anonimizat necesar</h3><ul><li>Manifestul rulării cu SHA, versiunea politicii, fus orar, interval, acoperire și ultimul eveniment decontat.</li><li>Momentele deciziei și recepției, universul eligibil, bid/ask, volum și secvența pragurilor, inclusiv perioadele cu date absente.</li><li>Propuneri, sensuri, voturi, veto, abțineri, expuneri și identificatori stabili pe episod, cohortă și orizont.</li><li>Execuții simulate, costuri, finanțare, numerar și marcaje ale pozițiilor primare, separat de exerciții și de acoperire. Fără chei ori identificatori personali.</li></ul>
+<p><b>25 decembrie 2026</b> · prima evaluare dacă există observații verificabile. <b>26 decembrie</b> · verificare independentă cu export nou și bilanț. Data minimă eligibilă rămâne necunoscută.</p></section>
+<footer id="subsol"></footer></main>
+<script type="application/json" id="date">__DATE_M32__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const d=JSON.parse($("date").textContent);
+const num=(x,n=2)=>x==null?"—":Number(x).toLocaleString("ro-RO",{minimumFractionDigits:n,maximumFractionDigits:n});
+const usd=x=>x==null?"—":num(x)+" USD",nr=x=>num(x,0),pct=x=>x==null?"—":num(100*x,1)+"%";
+const cul=x=>x>0?"green":x<0?"red":"";
+const data=t=>new Date(t*1000).toISOString().slice(0,16).replace("T"," ");
+const rand=(t,v)=>`<div class="stat"><span>${t}</span><b>${v}</b></div>`;
+const nume={M31:"M31 · reper",M32:"M32 · E1",Prag:"Prag fix 60 pb",Aleator:"Selecție aleatoare",Refuz:"Refuz aleator",Numerar:"Numerar",Marime:"Jumătate din mărime",Iesire:"Stop 90 pb",FaraDirectie:"Fără scor de direcție",FaraLichiditate:"Fără spread în filtru"};
+const tabel=(cap,r)=>`<div class="table"><table><thead><tr>${cap.map(k=>"<th>"+k+"</th>").join("")}</tr></thead><tbody>${r.join("")}</tbody></table></div>`;
+const tr=(a,cl="")=>`<tr class="${cl}">${a.map(v=>"<td>"+v+"</td>").join("")}</tr>`;
+const card=(t,v,desc,col="")=>`<article><h2>${t}</h2><div class="value ${col}">${v}</div><div class="sub">${desc}</div></article>`;
+function grafic(f,k){
+ const l=[...new Set(["M31","M32",k])],a=l.flatMap(n=>f.curbe[n]),lo=Math.min(...a)-1,hi=Math.max(...a)+1;
+ const y=v=>16+(hi-v)*172/(hi-lo);
+ const color=n=>n==="M31"?"#c55c43":n==="M32"?"#087b70":"#5457ad";
+ const repere=[hi,(hi+lo)/2,lo].map(v=>`<text x="0" y="${y(v)+4}" fill="#506974" font-size="12">${nr(v)}</text><path d="M56 ${y(v)} H632" stroke="#d8e6e5" />`).join("");
+ const linii=l.map(n=>`<polyline fill="none" stroke="${color(n)}" stroke-width="2.4" points="${f.curbe[n].map((v,i,c)=>(56+i*576/(c.length-1)).toFixed(2)+","+y(v).toFixed(2)).join(" ")}"/>`).join("");
+ return `<svg role="img" aria-label="Capital marcat în USD, inclusiv perioadele în numerar" viewBox="0 0 640 203">${repere}${linii}</svg><div class="sub">${l.map(n=>'<b style="color:'+color(n)+'">● '+nume[n]+' · '+usd(f.conturi[n].capital_final)+'</b>').join(" &nbsp; ")}</div>`;
+}
+function arata(){
+ const z=$("interval").value,k=$("versiune").value;
+ if($("cohorta").value!=="selectiv"){
+  $("rez").innerHTML='<div class="notice"><b>Lipsește exportul acestei cohorte.</b> Nu există rezultate verificabile pentru această combinație. Conturile se păstrează separat. Secțiunile de mai jos descriu exclusiv testul sintetic selectiv.</div>';
+  return;
+ }
+ const grup=z==="28"?{curent:d.total}:d.ferestre[z],f=grup.curent,c=f.conturi[k],a=f.atrib,h=grup.anterior?.conturi[k],r=f.conturi.M31;
+ const precedent=h?`Anterior · ${usd(h.net)} din ${nr(h.n)} închideri. Diferență ${usd(c.net-h.net)}.`:"Lipsesc 28 de zile anterioare comparabile.";
+ const cifra=c.n?`${nr(c.castigatoare)} / ${nr(c.n)}`:"0 / 0";
+ const cards=card("Ce am ales?",cifra,`${nume[k]} · câștigătoare din totalul închis, inclusiv ${c.zero} la zero. ${c.n?pct(c.rata):"Rată nedefinită."}`)+
+ card("Cât a rămas după costuri?",usd(c.net),`Costuri ${usd(c.cost)}. ${precedent}`,cul(c.net))+
+ card("Ce am evitat și ce am ratat?",usd(a.diferenta_reconciliata),`M32 față de M31 · ${nr(a.evitate[0])} pierderi evitate de ${usd(a.evitate[1])} și ${nr(a.ratate[0])} câștiguri ratate de ${usd(a.ratate[1])}. Intrări noi ${a.noi[0]} · ${usd(a.noi[1])}.`)+
+ card("Ce a învățat AI-ul?",nr(d.meta.exemple)+" exemple",`${nr(d.meta.instruire_acceptate)} acceptate și ${nr(d.meta.instruire_refuzate)} refuzate la instruire. Alte ${nr(d.meta.calibrare)} pentru calibrare. Nicio propunere cu valoare netă pozitivă estimată în test.`);
+ let comp=Object.keys(nume).map(n=>{
+   const v=f.conturi[n],b=f.comparatii[n],ci=b?.interval95;
+   return tr([nume[n],nr(v.n),pct(v.rata),usd(v.net),usd(v.cost),pct(v.scadere_max),usd(b?.delta),ci&&ci[0]!==ci[1]?num(ci[0])+" … "+num(ci[1]):"—"],n===k?"chosen":"")
+ });
+ $("rez").innerHTML=`<div class="sub">${data(f.start)} – ${data(f.final)} UTC · capăt exclusiv · ${nr(f.univers)} oportunități artificiale · acoperire ${pct(f.acoperire)}</div>
+ <div class="grid">${cards}</div>
+ <section class="split"><div><h2>Capital marcat · USD</h2>${grafic(f,k)}
+ <p class="sub">Decizii la oră, plus timpul până la închidere. Curbele cu aceeași valoare se suprapun. Fiecare cont pornește la 10.000 USD.</p></div>
+ <div><h2>${nume[k]}</h2>${rand("Câștig mediu / pierdere medie",usd(c.castig_mediu)+" / "+usd(c.pierdere_medie))}
+ ${rand("Net pe poziție",usd(c.pe_pozitie))}${rand("Risc planificat maxim",usd(c.risc_max))}${rand("Expunere medie / maximă",usd(c.exp_medie)+" / "+usd(c.exp_max))}
+ ${rand("Scădere maximă",pct(c.scadere_max))}${rand("Deschise la final / rezultate lipsă",f.deschise+" / "+f.lipsa)}
+ ${rand("Net estimat la decizie · M32",usd(f.estimat))}${rand("Decontat în jurnalul aplicației","Necunoscut")}</div></section>
+ <section><h2>Rezultate pe conturi independente</h2><p class="muted">Diferențele folosesc întotdeauna M32 minus martorul din rând. Unitatea intervalului este USD. Linia evidențiată urmează versiunea selectată.</p>
+ ${tabel(["Politică","Închise","Câștig","Net","Costuri","Scădere","Δ M32","Interval 95%"],comp)}
+ <p class="sub">Fără ordine M32, martorii cu activitate egală rămân și ei în numerar. Mărimea, ieșirea și contribuția voturilor nu pot fi departajate economic. „—” indică date insuficiente sau variație nulă.</p></section>`;
+}
+const a=d.diagnostic,s=d.sensibilitate_costuri.M31,b=d.total.conturi.M31.costuri;
+$("blocaje").innerHTML=rand("Probabilitate de profit ≤ 50%",nr(a.motive["probabilitate insuficientă"]))+
+rand("Probabilitate > 50%, valoare netă ≤ 0",nr(a.p_peste_jumatate))+rand("Cel mai bun scor net",num(a.ev_max)+" pb")+
+rand("Probabilitate medie / frecvență observată",pct(a.media_p)+" / "+pct(a.rata_efectiva))+
+rand("Valoare estimată / rezultat mediu",num(a.medie_ev)+" / "+num(a.medie_net)+" pb")+
+rand("Scor Brier",num(a.brier,4))+'<p class="sub">Cifre pentru toate propunerile M31 eligibile. În restul universului au existat '+nr(a.motive["abținere M31"])+' abțineri și '+nr(a.motive["volum insuficient"])+' veto-uri de lichiditate.</p>';
+$("costuri").innerHTML=rand("M31 brut înainte de costuri",usd(a.brut_inainte_de_costuri_usd))+rand("Spread / comisioane",usd(b.spread_pb)+" / "+usd(b.taxe_pb))+rand("Alunecare / finanțare",usd(b.alunecare_pb)+" / "+usd(b.finantare_pb))+rand("Rezultat cu costuri explicite",usd(s.simulat_usd))+rand("Aceleași ieșiri, cost istoric 30 pb",usd(s.istoric_30_usd))+rand("Aceleași ieșiri, bid/ask + 20 pb",usd(s.bilateral_20_usd))+'<p class="sub">La termenul M31 original, fără stopul E1, estimarea bid/ask + 20 pb este '+usd(a.M31_termen_fara_stop_rezerva_20)+'. Lipsește jurnalul anonim pentru comparația cu decontările.</p>';
+const v=d.viteza,pz=d.paznic,fl=d.flux;
+$("viteza").innerHTML=tabel(["Fire CPU","Exemple/s","Simulări/oră*","CPU · 1 nucleu","RAM MiB","Coadă p95","Lot p99","Paznic max."],v.mediane.slice(1).map(x=>tr([x.lucratori,nr(x.unice_s),nr(x.simulari_ora),num(x.cpu_pct_un_nucleu,1)+"%",num(x.rss_mib,1),num(x.coada.p95_ms)+" ms",num(x.lot.p99_ms)+" ms",num(x.interval_max_toate_ms)+" ms"])))+
+`<p class="sub">* Debit extrapolat din măsurători scurte. Mediană din trei treceri a câte 8.064 de trasee distincte pe configurație, trăsături precalculate, loturi de 48. Rezultatele au aceeași amprentă. Numărul de exemple unice nu se multiplică prin repetiție. GPU, VRAM, temperatura și impactul asupra instalației rămân necunoscute. I/O și percentilele complete sunt în JSON.</p>
+<p>Într-un test separat, paznicul fictiv a verificat la cel mult ${num(pz.proces_separat.max_ms)} ms în timpul validării, față de ${num(pz.repaus.max_ms)} ms în repaus. Secunde întregi ratate · ${pz.proces_separat.secunde_ratate}. Interogarea pe 30 de zile și 195 de instrumente artificiale a parcurs ${nr(v.sql.randuri)} de rânduri în ${num(v.sql.p50_ms)} ms la mediană.</p>`;
+$("audit").innerHTML=`<p><b>Măsurarea M31.</b> Înainte lipsea media cu buget egal pe oră. După corecție, 10 selecții în 2 ore au dat +24 pb pe selecție și −40 pb pe oră. Ambele sunt estimări. Niciuna nu descrie capitalul contului. Interfața marchează orele parțiale și afișează separat orele complete.</p>
+<p><b>Atribuire.</b> SURSA_EQUITY rămâne activ. În proba A, −310 USD la primare și +2.782,09 USD la exerciții au făcut contul mixt să pară profitabil. Ambele conturi mixte au fost respinse. Am verificat un registru primar marcat separat pe un exemplu controlat. Politica M31 a avut o scădere maximă de 8,56% în testul artificial, peste reperul de 7% al porții. Acest test nu este evaluarea oficială a porții.</p>
+<p><b>Paritate.</b> Nicio diferență în ${nr(d.meta.verificari_paritate)} de comparații aritmetice și ${nr(a.verificari_adaptor_M31)} de rezultate cu adaptorul M31 la termen. Paritatea integrală cu politica executabilă instalată rămâne necunoscută și blochează promovarea.</p>
+<p><b>Învățare în umbră.</b> Test separat cu ceas comprimat, ${nr(fl.dupa_ultimul_lot.total)} decizii, 84 încă în așteptare la ora 240, apoi toate maturizate după 7 ore și 3 secunde de la decizie. ${fl.actualizari} actualizări ale candidatului, o repornire, ${fl.verificari_integrale} comparații cu recalcularea completă. Nicio activare în aplicație.</p>
+<p><b>Proveniență.</b> HEAD local și audit/invatare la 1350c095 au același conținut Git. Am păstrat ${d.versiuni.modificari.length} modificări locale anterioare. Versiunea procesului Windows este necunoscută. Amprentele modulelor și celelalte patru repere sunt în JSON.</p>`;
+$("subsol").innerHTML="Politică "+d.politica+" · test înghețat la <code>"+d.sha_evaluare+"</code><br>Rulare UTC "+d.data_rularii_utc+" · ultimul eveniment decontat al M32 lipsește, deoarece nu s-a deschis nicio poziție. Fără publicare sau tranzacții reale.";
+["interval","cohorta","versiune"].forEach(id=>$(id).addEventListener("change",arata));arata();
+</script></body></html>
