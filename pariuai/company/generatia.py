@@ -557,6 +557,7 @@ def _maturizeaza_uf(con, acum: int) -> int:
             rows.append((x.cand_id, x.cheie, x.symbol, int(x.h), T + int(x.h) * H, y, int(x.clasa), float(x.r_pb) if x.r_pb is not None else None,
                          net, net_i, int(acum)))
         con.executemany("INSERT OR IGNORE INTO gen_rezultate VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
+        con.commit()  # fiecare specialist este idempotent, următorul calculează fără rezervare
         n += len(rows)
     return n
 
@@ -602,38 +603,62 @@ def _brier(p, y):
 
 
 def evaluare(con, provenienta: str | None = None) -> dict:
-    """Brier, calibrare și acoperire pe fiecare specialist, separat pe proveniență; observațiile în așteptare și mature."""
+    """Aceleași statistici pe agregate. Nu materializăm în pandas un milion de observații."""
     out = {}
-    for cid in [s["cand_id"] for s in SPECIALISTI]:
-        cond = "AND g.provenienta = ?" if provenienta else ""
+    for spec in SPECIALISTI:
+        cid = spec["cand_id"]
+        conditie = " AND g.provenienta=?" if provenienta else ""
         par = [cid, provenienta] if provenienta else [cid]
-        d = pd.read_sql(f"SELECT g.h, g.p, g.ref_r2, g.ref_flux, g.actiune, g.provenienta, g.ts_bara, r.y, r.net_pb, r.net_intarziat_pb FROM gen_emisii g "
-                        f"LEFT JOIN gen_rezultate r ON r.cand_id = g.cand_id AND r.cheie = g.cheie AND r.symbol = g.symbol AND r.h = g.h "
-                        f"WHERE g.cand_id = ? AND g.h > 0 {cond}", con, params=par)
-        e = {"emisii": int(len(d)), "mature": int(d["y"].notna().sum()) if len(d) else 0,
-             "in_asteptare": int(d["y"].isna().sum()) if len(d) else 0,
-             "provenienta": d["provenienta"].value_counts().to_dict() if len(d) else {}}
-        if len(d):
-            e["zile"] = int((d["ts_bara"] // ZI).nunique())
-            pe_h = {}
-            for h, g in d[d["y"].notna() & d["p"].notna()].groupby("h"):
-                r = {"n": int(len(g)), "brier": round(_brier(g["p"], g["y"]), 4), "rata": round(float(g["y"].mean()), 4)}
-                if g["ref_r2"].notna().all():
-                    r["brier_r2"] = round(_brier(g["ref_r2"], g["y"]), 4)
-                if g["ref_flux"].notna().all():
-                    r["brier_flux"] = round(_brier(g["ref_flux"], g["y"]), 4)
-                b = pd.cut(g["p"], [0, .2, .4, .6, .8, 1.0], include_lowest=True)
-                r["calibrare"] = [{"interval": str(k), "n": int(len(v)), "p_medie": round(float(v["p"].mean()), 3), "observat": round(float(v["y"].mean()), 3)}
-                                  for k, v in g.groupby(b, observed=True)]
-                pe_h[int(h)] = r
-            e["pe_orizont"] = pe_h
-            pr = d[d["actiune"].str.startswith("propune") | (d["actiune"] == "executa")]
-            if len(pr):
-                m = pr[pr["net_pb"].notna()]
-                e["propuneri"] = {"n": int(len(pr)), "mature": int(len(m)), "net_mediu_pb": round(float(m["net_pb"].mean()), 1) if len(m) else None,
-                                  "net_intarziat_mediu_pb": round(float(m["net_intarziat_pb"].mean()), 1) if m["net_intarziat_pb"].notna().any() else None,
-                                  "usd_la_1000": round(float(m["net_pb"].sum()) * 0.1, 2) if len(m) else 0.0}
-            e["abtineri"] = int((d["actiune"] == "abtinere").sum())
+        # Ziua și proveniența rămân explicite pentru numărarea acoperirii.
+        sql = """WITH date AS (
+            SELECT g.ts_bara/86400000 zi, g.provenienta src, g.h h, g.p p, g.ref_r2 a, g.ref_flux b,
+                   g.actiune='abtinere' abst, (g.actiune GLOB 'propune*' OR g.actiune='executa') pr,
+                   r.y y, r.net_pb net, r.net_intarziat_pb intarziat
+            FROM gen_emisii g LEFT JOIN gen_rezultate r
+            ON r.cand_id=g.cand_id AND r.cheie=g.cheie AND r.symbol=g.symbol AND r.h=g.h
+            WHERE g.cand_id=? AND g.h>0""" + conditie + """)
+            SELECT zi,src,h,CASE WHEN p IS NULL OR y IS NULL THEN -1 WHEN p<=.2 THEN 0
+                WHEN p<=.4 THEN 1 WHEN p<=.6 THEN 2 WHEN p<=.8 THEN 3 ELSE 4 END,
+                COUNT(*),COUNT(y),SUM(abst),SUM(pr),COUNT(CASE WHEN pr THEN net END),
+                SUM(CASE WHEN pr THEN net END),COUNT(CASE WHEN pr AND net IS NOT NULL THEN intarziat END),
+                SUM(CASE WHEN pr AND net IS NOT NULL THEN intarziat END),
+                SUM(p),SUM(y),SUM((p-y)*(p-y)),COUNT(a),SUM((a-y)*(a-y)),COUNT(b),SUM((b-y)*(b-y))
+            FROM date GROUP BY 1,2,3,4"""
+        grupe, zile, surse = {}, set(), {}
+        total = gata = abt = prop = mat = ni = 0
+        net = intarz = 0.
+        for zi, src, h, k, n, m, ab, pr, ok, val, cnt, val_i, ps, ys, err, na, ea, nb, eb in con.execute(sql, par):
+            zile.add(zi)
+            surse[src] = surse.get(src, 0) + n
+            total += n
+            gata += m
+            abt += ab or 0
+            prop += pr or 0
+            mat += ok
+            net += val or 0.
+            ni += cnt
+            intarz += val_i or 0.
+            if k < 0:
+                continue
+            a = grupe.setdefault(h, np.zeros((5, 8)))
+            a[k] += [n, ps, ys, err, na, ea or 0., nb, eb or 0.]
+        e = dict(emisii=total, mature=gata, in_asteptare=total-gata, provenienta=surse)
+        if total:
+            e.update(zile=len(zile), pe_orizont={}, abtineri=abt)
+            for h, a in sorted(grupe.items()):
+                n, _, y, err, na, ea, nb, eb = a.sum(axis=0).tolist()
+                v = dict(n=int(n), brier=round(err/n,4), rata=round(y/n,4))
+                if na==n:
+                    v["brier_r2"]=round(ea/n,4)
+                if nb==n:
+                    v["brier_flux"]=round(eb/n,4)
+                labels = ("(-0.001, 0.2]", "(0.2, 0.4]", "(0.4, 0.6]", "(0.6, 0.8]", "(0.8, 1.0]")
+                v["calibrare"] = [dict(interval=labels[j],n=int(r[0]),p_medie=round(float(r[1]/r[0]),3),
+                                        observat=round(float(r[2]/r[0]),3)) for j,r in enumerate(a) if r[0]]
+                e["pe_orizont"][h] = v
+            if prop:
+                e["propuneri"]=dict(n=prop,mature=mat,net_mediu_pb=round(net/mat,1) if mat else None,
+                    net_intarziat_mediu_pb=round(intarz/ni,1) if ni else None,usd_la_1000=round(net*.1,2))
         out[cid] = e
     return out
 
@@ -681,18 +706,25 @@ def pas(con, acum: int, emis: int) -> dict:
     n = {}
     if "G1-ACT" in activi:
         n["G1-ACT"] = specialist_activitate(con, emis)
+        con.commit()
     if "G1-DIR" in activi:
         n["G1-DIR"] = specialist_directie(con, emis)
+        con.commit()
     if "G1-STI" in activi:
         n["G1-STI"] = specialist_stire(con, emis, acum)
+        con.commit()
     if "G1-EXE" in activi:
         n["G1-EXE"] = specialist_executie(con, emis)
+        con.commit()
     con.commit()
-    mat = _maturizeaza_uf(con, acum) + _maturizeaza_stiri(con, acum)
+    mat = _maturizeaza_uf(con, acum)
+    con.commit()
+    mat += _maturizeaza_stiri(con, acum)
     con.commit()
     puls = {"versiune": VERSIUNE, "ultimul_pas": int(emis), "emise_acum": n, "maturizate_acum": mat, "activi": activi,
             "durata_ms": int((time.time() - t0) * 1000)}
     con.execute("INSERT OR REPLACE INTO gen_puls VALUES ('puls', ?, ?)", (json.dumps(puls), int(emis)))
+    con.commit()  # eliberăm singurul scriitor ÎNAINTE de evaluarea completă
     zi_curenta = int(emis) // ZI
     r = con.execute("SELECT valoare, scris_la FROM gen_puls WHERE cheie = 'evaluare'").fetchone()
     if r is None or json.loads(r[0]).get("zi") != zi_curenta or (mat and int(emis) - int(r[1]) >= H):
@@ -710,6 +742,7 @@ def pas(con, acum: int, emis: int) -> dict:
             con.rollback()
             dpl = {"zi": zi_curenta, "eroare": repr(e)[:300], "identic": False, "scris_la": int(emis)}
         con.execute("INSERT OR REPLACE INTO gen_puls VALUES ('duplicare', ?, ?)", (json.dumps(dpl, default=str), int(emis)))
+        con.commit()
         try:
             con.execute("INSERT OR REPLACE INTO gen_puls VALUES ('directie_inversa', ?, ?)", (json.dumps(directie_inversa(con), default=str), int(emis)))
         except Exception:                                        # noqa: BLE001
@@ -825,11 +858,15 @@ def duplicare_campion(con, cand_id: str = "G1-ACT", n_ev: int = 10) -> dict:
     try:
         q = ",".join("?" * len(ev))
         # dublura vede numai aceleași evenimente; modelele ei se antrenează din aceleași date, la aceleași momente
+        # Reantrenarea dublurii scrie exclusiv în tabele temporare. Nu rezervă baza motorului.
+        for tabel in ("gen_emisii","gen_modele"):
+            ddl=con.execute("SELECT sql FROM main.sqlite_master WHERE type='table' AND name=?",(tabel,)).fetchone()[0]
+            con.execute(ddl.replace("CREATE TABLE", "CREATE TEMP TABLE", 1))
         con.execute(f"CREATE TEMP TABLE _gen_ascunse AS SELECT event_id FROM uf_evenimente WHERE event_id NOT IN ({q})", ev)
         con.execute("INSERT INTO gen_emisii SELECT ?, event_id, '-', 0, 0, NULL, 0, 'test', NULL, NULL, NULL, 0, 'ascuns', '{}', NULL FROM _gen_ascunse", (dup,))
         while fn(con, 0, cand_id=dup):
             pass
-        a = pd.read_sql("SELECT cheie, symbol, h, p, sens, actiune FROM gen_emisii WHERE cand_id = ? AND h > 0 AND cheie IN (%s)" % q, con, params=[cand_id, *ev])
+        a = pd.read_sql("SELECT cheie, symbol, h, p, sens, actiune FROM main.gen_emisii WHERE cand_id = ? AND h > 0 AND cheie IN (%s)" % q, con, params=[cand_id, *ev])
         b = pd.read_sql("SELECT cheie, symbol, h, p, sens, actiune FROM gen_emisii WHERE cand_id = ? AND h > 0 AND cheie IN (%s)" % q, con, params=[dup, *ev])
         m = a.merge(b, on=["cheie", "symbol", "h"], how="outer", suffixes=("", "_dup"), indicator=True)
         same = m["_merge"] == "both"

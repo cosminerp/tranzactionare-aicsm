@@ -116,6 +116,8 @@ function status(){
     const p=pulse, age=p.ts-(p.pasi.at(-1)?.[0]||0);
     if(p.mod==='real') s='Cont în modul real. Comenzile sunt în Panou complet. M26 este o simulare separată.';
     else if(p.stop||p.pauza) s=p.stop?'Stop total activ.':'Tranzacționare în pauză până la '+p.pauza+'.';
+    else if(p.integritate?.baza==='anomalie') s='Integritate · anomalie în registrele simulării. Verifică jurnalul.';
+    else if(p.mod==='simulare' && p.tic && p.ts-p.tic>12) s='Controlul pozițiilor întârzie de '+num(p.ts-p.tic)+' s. '+(p.control?.cauza==='SQLITE_BUSY'||p.control?.eroare_masurare?'Baza este ocupată. ':'')+'Intrările noi așteaptă verificarea.';
     else if(p.control?.eroare) s='Control incomplet · '+num(p.control.lipsa)+' poziții sau acoperiri fără preț recent · ultimul control complet '+time(p.tic)+'. Intrările noi așteaptă.';
     else if(p.eroare) s='Observatorul a raportat o eroare ('+p.eroare+'). Verifică jurnalul.';
     else if(p.activ && p.pasi.length && age>4) s='Observator întârziat. Ultimul pas a fost acum '+num(age)+' s. Valorile sunt istorice.';
@@ -238,7 +240,7 @@ function updatePulse(){
   badge('mode',demo?'Date sintetice':p.mod==='simulare'?'Simulare':p.mod==='real'?'Bani reali':'Mod necunoscut',p.mod==='real'?'down':'');
   txt('clock',time(p.ts));
   const diag=p.fluxuri?.diagnostic;
-  txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?(p.mod==='simulare'?'simulare activă':'tranzacționare activată'):'intrări dezactivate')+' · control poziții '+time(p.tic)+(p.control?.p95_s!=null?' · interval p95 '+num(p.control.p95_s,2)+' s · maxim '+num(p.control.maxim_s,2)+' s · ultimele '+num(Math.min(150,p.control.cicluri-1))+' intervale':'')+(p.control?.masurari_in_asteptare?' · arhivare în așteptare '+num(p.control.masurari_in_asteptare):'')+(p.control?.eroare_masurare?' · eroare arhivare':'')+(diag?.durata?' · ultimul blocaj '+num(diag.durata,1)+' s la '+time(diag.ts):''));
+  txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?(p.mod==='simulare'?'simulare activă':'tranzacționare activată'):'intrări dezactivate')+' · control poziții '+time(p.tic)+(p.control?.p95_s!=null?' · interval p95 '+num(p.control.p95_s,2)+' s · maxim '+num(p.control.maxim_s,2)+' s · ultimele '+num(Math.min(150,p.control.cicluri-1))+' intervale':'')+(p.control?.masurari_in_asteptare?' · arhivare în așteptare '+num(p.control.masurari_in_asteptare):'')+(p.control?.eroare_masurare?' · eroare arhivare':'')+(p.integritate?.stare?' · Integritate '+p.integritate.stare+' · registre '+(p.integritate.baza||'în verificare'):'')+(diag?.durata?' · ultimul blocaj '+num(diag.durata,1)+' s la '+time(diag.ts):''));
   const qw=p.fluxuri?.qwen||{};
   const qtext=qw.stare?'Qwen · '+qw.stare+' · '+num(qw.analizate||0)+' comparate, '+num(qw.diferente||0)+' dezacorduri, '+num(qw.erori||0)+' excluse · fără ordine':'';
   show('jobs',icon('monitor')+'<b>Activități raportate</b><span>'+esc([p.activ?'Observator M26':'',qtext,...p.sarcini].filter(Boolean).join('  ·  ')||'Niciun proces raportat')+'</span><a class="right" href="#modele">Ce învață AI-ul '+icon('arrow')+'</a>');

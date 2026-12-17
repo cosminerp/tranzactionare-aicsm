@@ -568,7 +568,7 @@ class Engine:
                 precedent = final
                 self._ultim_control = final
                 self._control_gata.set()
-                self.control = dict(self.control, ts=time.time(), eroare=None, erori=erori,
+                self.control = dict(self.control, ts=time.time(), eroare=None, cauza=None, erori=erori,
                                     cicluri=self.control.get("cicluri", 0) + 1,
                                     record_s=round(max(self.control.get("record_s", 0.), intervale[-1] if intervale else 0.),3),
                                     masurari_in_asteptare=self._masurari.qsize() if hasattr(self,"_masurari") else 0,
@@ -577,7 +577,8 @@ class Engine:
                                     p95_s=round(sorted(intervale)[math.ceil(.95 * len(intervale))-1], 3) if intervale else None)
             except Exception as exc:
                 erori += 1
-                self.control = dict(self.control, incercare=time.time(), eroare=type(exc).__name__, erori=erori)
+                self.control = dict(self.control, incercare=time.time(), eroare=type(exc).__name__, erori=erori,
+                                    cauza=getattr(exc, "sqlite_errorname", None))
             # Nicio rafală de recuperare după o întârziere.
             self._stop.wait(max(.05, interval - (time.monotonic() - start)))
 
@@ -1110,6 +1111,7 @@ class Engine:
         new_bar = self._funded_bar != int(newest)
         self._compute_betas(candles)
         self._verifica_intre_etape()
+        audit_pozitii = None
         with getattr(self, "_portofoliu_lock", None) or nullcontext():
             if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding)
                 self._finantare_bara(int(newest))
@@ -1126,13 +1128,21 @@ class Engine:
                 except Exception as ex:  # noqa: BLE001
                     self._m23_orfane = {"eroare": str(ex)[:200], "nereconciliate": ["eroare"]}
             if self.s["mod"] == "simulare" and new_bar:  # [CONT] registrul contabil = numerarul simulării (≤ 0,01 USD)
-                self.paper.reconciliaza(int(newest))
+                if config.DOAR_SIMULARE and getattr(self,"_fir_control",None) and self.broker is self.paper:
+                    from copy import deepcopy
+                    self.paper.reconciliaza_registrul(int(newest))
+                    audit_pozitii = deepcopy((self.paper.positions, self.paper.hedges))
+                else:
+                    self.paper.reconciliaza(int(newest))
                 try:   # [M24 C] închiderea orară a contului (numerar, capital la lichidare, valoarea deschisă) pentru raportul zilnic
                     from . import conturi_m24
                     conturi_m24.fotografie(self.paper, dict(getattr(self, "prices", {}) or {}),
                                            config.DATA_DIR / "m24")
                 except Exception:  # noqa: BLE001
                     pass
+        # Același audit obligatoriu înainte de orice decizie. Stopurile continuă între timp.
+        if audit_pozitii is not None:
+            self.paper.testeaza_controale(audit_pozitii)
         self._funded_bar = int(newest)
         self._verifica_intre_etape()
         decided = self._economic(self.brain.decide(voices, self.s["orizont_bare"], self.regime_now), int(newest))

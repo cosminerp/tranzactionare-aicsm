@@ -325,12 +325,14 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
             p = net.prezice(X[acumX])
             con.executemany(f"INSERT OR IGNORE INTO neuronal_pred{SUF} (ts, symbol, pred) VALUES (?,?,?)",
                             [(ultim, str(s), float(q)) for s, q in zip(sym[acumX], p)])
+            con.commit()  # eliberăm scrierea înainte de a construi etichetele în memorie
             # verificarea prezicerilor vechi pe prețul real (aceeași etichetă ca la antrenare)
             real = {(int(a), str(b)): float(q) for a, b, q in zip(ts[cunoscut], sym[cunoscut], y[cunoscut])}
             de_verificat = con.execute(f"SELECT ts, symbol FROM neuronal_pred{SUF} WHERE realizat IS NULL AND ts <= ?",
                                        (ultim - OR_ * BAR,)).fetchall()
             con.executemany(f"UPDATE neuronal_pred{SUF} SET realizat = ? WHERE ts = ? AND symbol = ?",
                             [(real[k], k[0], k[1]) for k in de_verificat if k in real])
+            con.commit()
             live = pd.read_sql(f"SELECT ts, pred, realizat FROM neuronal_pred{SUF} WHERE realizat IS NOT NULL AND ts >= ?", con,
                                params=(ultim - int(cfg["live_ms"]),))
             ic_live = ic(live["pred"].to_numpy(), live["realizat"].to_numpy(), live["ts"].to_numpy()) if len(live) else float("nan")

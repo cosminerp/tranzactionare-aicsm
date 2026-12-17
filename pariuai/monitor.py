@@ -21,6 +21,17 @@ def _pct(x):
     return _num(min(100., max(0., x)), 1)
 
 
+def _integritate():
+    import json
+    try:
+        d=json.loads((config.DATA_DIR/"integritate_m32.json").read_text(encoding="utf-8"))
+        if time.time()-d["ts"]>60:
+            return {"stare":"semnal vechi"}
+        return {k:d.get(k) for k in ("ts","stare","prag_s","baza","verificat","varsta_s","esecuri")}
+    except (OSError,ValueError,TypeError,KeyError):
+        return {}
+
+
 def _placa():
     """Reutilizează serviciul stației. Nu rulează un proces pentru fiecare client."""
     citire = statie.ultima_placa
@@ -191,7 +202,7 @@ class Monitor:
             self.ultim = dict(
                 ts=time.time(), mod=s.get("mod"), pornit=s.get("pornit"), stop=bool(st.get("oprit_total")),
                 pauza=st.get("pauza_pana_la"), etapa=(getattr(e, "progress", {}) or {}).get("etapa"),
-                control=dict(getattr(e, "control", {})), tic=tic[0] if tic else None, activ=bool(th and th.is_alive()),
+                integritate=_integritate(), control=dict(getattr(e, "control", {})), tic=tic[0] if tic else None, activ=bool(th and th.is_alive()),
                 configurat=s.get("mod") == "simulare" and s.get("cercetare_m26", True),
                 eroare=type(err).__name__ if err else ("pornire M26" if not obs and getattr(e, "_m26_err", None) else None),
                 sarcini=_sarcini(e, co), fluxuri=_fluxuri(e, co, obs, pasi),

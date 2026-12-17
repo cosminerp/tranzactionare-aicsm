@@ -109,13 +109,16 @@ class PaperBroker:
     def reconciliaza(self, ts=None, salveaza=True) -> dict:
         """Σ registru = numerarul simulării (abatere ≤ 0,01 USD), o dată pe bară. Nu ridică excepții.
         [CONT] P0.4: după reconcilierea de pe bară se testează și controalele (contabilitate_controale.py)."""
-        try:
-            rez = self._reg().reconciliaza(self.mode, self.cash, ts, salveaza)
-        except Exception as e:
-            rez = {"ok": None, "eroare": str(e)}
+        rez = self.reconciliaza_registrul(ts, salveaza)
         if salveaza:
             self.testeaza_controale()
         return rez
+
+    def reconciliaza_registrul(self, ts=None, salveaza=True):
+        try:
+            return self._reg().reconciliaza(self.mode, self.cash, ts, salveaza)
+        except Exception as e:
+            return {"ok": None, "eroare": str(e)}
 
     def orfane(self, varsta_min_ms: int = 600_000) -> list:
         """[M23 P0.1/P0.6] Tranzacții de simulare deschise în tabel (exit_ts NULL) care nu mai sunt în pozițiile brokerului
@@ -174,7 +177,7 @@ class PaperBroker:
             pass
         return out
 
-    def testeaza_controale(self) -> dict:
+    def testeaza_controale(self, instantaneu=None) -> dict:
         """[CONT] P0.4: stop pe poziție, stop zilnic și total, levier, buget de risc, poarta pentru bani reali, acoperirea,
         pe datele salvate. Doar citește: nu schimbă limite, poziții sau decizii. Nu ridică excepții."""
         try:
@@ -182,8 +185,8 @@ class PaperBroker:
             t = getattr(self, "controale", None)
             if t is None:
                 t = self.controale = TesterControale(self.store)
-            return t.testeaza(self.mode, setari_controale(), stare_controale(), self.positions,
-                              getattr(self, "hedges", {}) or {})
+            poz, hedge = instantaneu if instantaneu is not None else (self.positions, getattr(self, "hedges", {}) or {})
+            return t.testeaza(self.mode, setari_controale(), stare_controale(), poz, hedge)
         except Exception as e:
             return {"eroare": str(e)}
 

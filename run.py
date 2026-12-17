@@ -255,6 +255,10 @@ class Supervisor:
         self.log(f"Pornit. Versiunea de acum: {h}. Aplicația: http://127.0.0.1:{self.port}")
         self.start_child(self.browser)
         restarts = []
+        integritate = None
+        if (ROOT / "SIMULARE_M31").is_file() and os.environ.get("EWT_SIMULARE")=="1":
+            from pariuai.integritate_m32 import Integritate
+            integritate = Integritate(ROOT, DATA, self.port)
         pending, seen_at = None, 0.0
         while True:
             time.sleep(15)
@@ -300,6 +304,15 @@ class Supervisor:
                     self._save()
                 except Exception as e:  # noqa: BLE001
                     self.state["m24_verificare"] = {"cod": 2, "probleme": [f"verificarea nu a rulat: {e}"], "verificat_la": int(time.time())}
+            if integritate and self.child and self.child.poll() is None and not self.state.get("proba_pana_la"):
+                try:
+                    if integritate.pas(self.started_at):
+                        self.log("Simulare blocată confirmată. Repornire limitată prin supraveghetor.")
+                        self.stop_child()
+                        self.start_child(False)
+                        continue
+                except Exception as exc:
+                    print("Monitor de integritate:", type(exc).__name__, flush=True)
             # 3) cod nou: așteptăm să se termine scrierea fișierelor (două citiri identice la 15 s distanță)
             try:
                 h = code_hash()

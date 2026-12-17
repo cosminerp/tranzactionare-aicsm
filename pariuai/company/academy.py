@@ -754,6 +754,8 @@ class Academie:
         schimbari = 0
         piv = {a: g.pivot(index="ts", columns="model", values="valoare") for a, g in S.groupby("analyst_id")}
         for a, ta in tr.groupby("analyst_id"):
+            if self.con.in_transaction:
+                self.con.commit()  # nu rezervăm scrierea în timpul analizei următorului rol
             W = piv.get(a)
             desk, rol = a.split("-")
             if W is not None and rol == "R10":                      # reperul SHORT: prevalența din antrenare, nu inversarea LONG
@@ -1027,14 +1029,18 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
                 con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_coordonator', ?, ?)", (repr(e)[:500], real))
             try:                                    # [AI] A1b: experimentul E1 „cost sau selecție?” pe deciziile maturizate
                 from . import experiment_e1
+                con.commit()
                 e1 = experiment_e1.pas(con, acum)
+                con.commit()
                 rez["e1"] = bool(e1)
             except Exception as e:                  # noqa: BLE001
                 con.rollback()
                 con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_e1', ?, ?)", (repr(e)[:500], real))
             try:                                    # [AI] N4: experimentul C01 (regulă / învățat / ablații pe rol / familie / duplicat)
                 from . import experiment_c01
+                con.commit()
                 c01 = experiment_c01.pas(con, acum)
+                con.commit()
                 rez["c01"] = bool(c01)
             except Exception as e:                  # noqa: BLE001
                 con.rollback()
