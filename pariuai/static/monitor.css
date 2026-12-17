@@ -370,3 +370,10 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
   #hero .gdir{grid-column:2;grid-row:1;margin-top:0;max-height:330px}#hero>small{grid-column:2;grid-row:2}
 }
 @media (min-width:1500px){#hero{display:grid!important}.simplu svg{max-width:1400px}}
+/* Corecție M32 mobil */
+@media(max-width:700px){
+  body main :is(.stats-grid,.stats-grid .scard,.columns,.panel,.activity,#statsPanel,#stats,#overview,#studio,.plot){min-width:0;max-width:100%;box-sizing:border-box}
+  body main :is(.scard,.panel,#statsPanel,.plot,.radar31,.card31,.org-graf,.testNet31){overflow-x:auto}
+  body main .stats-grid .wide{grid-column:1/-1}
+  body main :is(.scard small,.scard b,.note){overflow-wrap:anywhere;white-space:normal}
+}
