@@ -1,0 +1,26 @@
+{
+  "id": "M32-E2-v1",
+  "timp": "UTC",
+  "limita": "2026-12-16T20:00:00Z",
+  "inceput_test": "2026-12-02T12:00:00Z",
+  "sfarsit_exclusiv": "2026-12-16T12:00:00Z",
+  "date": "Kraken Futures USD din memoria simulării. Nicio poziție deschisă, etichetă incompletă sau exercițiu nu devine dovadă de profit. Jurnalul se raportează separat.",
+  "ipoteza": "Pe aceleași semnale M31 la 6 h, comparăm cost fix 30 pb cu spread cunoscut și estimat, taxe, alunecare și finanțare. Cerem valoare netă estimată pozitivă. Clasăm cel mult 5 propuneri pe oră. Nicio cotă minimă.",
+  "plan": "Reestimare M31 săptămânală pe maximum 120 zile, separat pe cele 6 faze orare. Antrenare E2 pe cele 35 zile încheiate înaintea celor 7 zile de calibrare. Eliminăm ultimele 8 ore din fiecare lot înaintea celui următor. Controale cu informația disponibilă la timp. Ultimele 14 zile păstrate pentru evaluare.",
+  "politica": "Regresie regularizată pentru mișcarea brută la ieșire, combinată cu analogii de volatilitate, direcție, amplitudine, trend, încredere și lichiditate. Calibrare pe lot separat. M31 de bază ordonat după amplitudine. Aceeași valoare brută pentru variantele fixă și dinamică. Estimare la T, intrare T+1 h. Cost E2 = 16 pb + media dintre spreadul curent și mediana ultimelor 24 h + finanțarea semnată din trecutul recent. Fără recalibrare după evaluare.",
+  "capital": 10000,
+  "slot": 90,
+  "top": 5,
+  "stop_pb": 120,
+  "comision_latura_pb": 5,
+  "alunecare_latura_pb": 3,
+  "preturi": "Bid și ask la închiderea orei. Primul stop observabil la oră sau T+7 h. Finanțarea din intervalul deținut. Fără completarea golurilor. Maximum 30 poziții simultane din 6 loturi, inclusiv poziții separate pe același simbol. Fără levier suplimentar.",
+  "martori": [
+    "numerar",
+    "M31 plafonat la 5",
+    "rezervă fixă 30 pb",
+    "refuz aleator din aceleași propuneri cu aceleași ore și sensuri, 200 repetări"
+  ],
+  "seed": 321217,
+  "decizie": "Raportăm rezultate inclusiv zero, net, pierderi evitate, câștiguri ratate, costuri +50%, fără primele 5 zile și incertitudine pe blocuri. Un istoric reconstituit nu autorizează promovarea automată sau ordine reale. Eventuala învățare în aplicație este exclusiv în umbră."
+}
