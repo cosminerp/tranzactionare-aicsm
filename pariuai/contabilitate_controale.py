@@ -479,6 +479,22 @@ class TesterControale:
         k = bisect.bisect_right(chei, t - H_MS) - 1
         return serie[chei[k]] if k >= 0 else None
 
+    def _serii_c9(self, simboluri, t0, t1):
+        if getattr(self.store, "izolare_istoric", False) is True:
+            from .kraken_public_m31 import istoric_local
+            import subprocess
+            try:
+                date = istoric_local(self.store, "control_btc", (int(t0), int(t1)))
+            except (OSError, subprocess.SubprocessError, ValueError):
+                pass  # Reia citirea directă, fără a interpreta un eșec ca lipsă de prețuri.
+            else:
+                serii = {sym: {} for sym in simboluri}
+                for sym, t, c in date.itertuples(index=False, name=None):
+                    if sym in serii:
+                        serii[sym][int(t)] = float(c)
+                return serii
+        return {sym: self._inchideri(sym, t0, t1) for sym in simboluri}
+
     def _c9(self, mod, s, st, poz, acop, trades, acum):
         """[CONT] R6 (9.12): acoperirea se compară cu ținta motorului (`Engine.hedge_target`): −Σ latură × noțional × beta,
         beta pe 600 h plafonată 0,3–2, de la intrare (motorul acoperă în aceeași bară). Controlul vechi compara cu
@@ -492,7 +508,7 @@ class TesterControale:
             return _rez("C9", 0, 0)
         start = min(int(t[5]) for t in crypto)
         t_beta = start - (BETA_BARE + 26) * H_MS
-        serii = {sym: self._inchideri(sym, t_beta, acum) for sym in {str(t[1]) for t in crypto} | {btc}}
+        serii = self._serii_c9({str(t[1]) for t in crypto} | {btc}, t_beta, acum)
         chei = {sym: sorted(v) for sym, v in serii.items()}
         rec = [r + H_MS for r in self._lipsa["reconciliate"] if r + H_MS >= start]
         momente = ([b + EVAL_DUPA_BARA_MS for b in rec] if rec else

@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import math
+import sqlite3
 import time
 
 import numpy as np
@@ -363,11 +364,33 @@ class Coordonator:
         self._t0_wall, self._t0_mono = int(time.time() * 1000), time.monotonic()   # M20: începutul calculului
         c = self.candidati(decided, refuz)
         expert = getattr(e, "studiu", None)
+        from . import alocare_m32 as al
+        adaptiv = (getattr(b, "selectiv", False) and getattr(e, "_fir_control", None) is not None
+                   and b is getattr(e, "paper", None) and s.get("mod") == "simulare")
+        probe = {}
+        if adaptiv:
+            try:
+                probe = al.probe(e.store.path, self._t0_wall)
+            except (OSError, ValueError, TypeError, sqlite3.Error):
+                probe = {}  # Fără jurnal verificabil nu se suplimentează niciodată riscul.
+            e.alocare_m32 = dict(ts=time.time(), baza=bug["buget_portofoliu"]/TINTA,
+                                  buget=bug["buget_portofoliu"], ramas=bug["ramas"],
+                                  long=probe.get(1), short=probe.get(-1), virtuale=0, eligibile=0, marite=0)
         if expert and not c.empty:
             # Fără majorarea E_net sau a riscului. Penalizarea se învață din prognoze deja verificate.
             c = c.copy()
             c["prioritate_m31"] = [expert.prioritate(r.symbol, r.side, r.e_net_pb) for r in c.itertuples()]
             c = c.sort_values("prioritate_m31", ascending=False, kind="stable")
+        if adaptiv and not c.empty:
+            c = c.copy()
+            def robust(r):
+                credit = getattr(r, "m23_finantare_long_pb", None)
+                if credit is None or not np.isfinite(credit):
+                    credit = -r.funding * int(s.get("orizont_bare",6)) * 10000
+                return al.marja(min(r.e_net_pb, getattr(r,"prioritate_m31",r.e_net_pb)),
+                                r.spread, r.side * credit)
+            c["robust_pb"] = [robust(r) for r in c.itertuples()]
+            c = c.sort_values("robust_pb", ascending=False, kind="stable")
         fezabile = len(c)
         self._ts_dec = int(time.time() * 1000)
         if fezabile:                                       # M19: ambele estimări, la decizie, pentru TOȚI candidații (și refuzații)
@@ -397,6 +420,10 @@ class Coordonator:
             avantaj = c[c["e_net_pb"] > 0]
             # Ipoteză de test. Redistribuie și atunci când sunt 100 de candidați.
             # Nu consuma soldul nefolosit pe o singură prognoză pozitivă.
+            if adaptiv:
+                avantaj = avantaj[avantaj["robust_pb"] > 0]
+                e.alocare_m32["eligibile"] = len(avantaj)
+                e.alocare_m32["virtuale"] = int((c["e_net_pb"] > 0).sum()) - len(avantaj)
             top = avantaj.head(de_umplut)
             medie_scor = float(top["e_net_pb"].mean()) if len(top) else 0.0
             baza_pozitiva = min(baza, ramas / max(1, len(top)))
@@ -484,6 +511,17 @@ class Coordonator:
                     refuz["M17: exclusiv studiu peste minim"] = refuz.get("M17: exclusiv studiu peste minim", 0) + 1
                     continue
                 risc = risc_tinta(tip, float(r.e_net_pb), medie_scor, baza, baza_pozitiva, rmin)
+                multiplu = 1.
+                if adaptiv and tip == "avantaj":
+                    if not (r.robust_pb is not None and math.isfinite(r.robust_pb) and r.robust_pb > 0):
+                        motiv_marja = "M32: marjă insuficientă la costuri majorate, doar studiu"
+                        refuz[motiv_marja] = refuz.get(motiv_marja, 0) + 1
+                        continue
+                    validat = (probe.get(int(r.side), {}).get("validat") and gate.preventive_scale() >= 1
+                               and bug["scara_preventiva"] >= 1 and e._control_actual())
+                    multiplu = al.factor(r.robust_pb, cost_rt*10000, principale+len(top), validat)
+                    if multiplu > 1:
+                        risc = max(risc, min(3*baza, risc*multiplu))
                 if tip != "avantaj":
                     if explorare < rmin and principale + len(alese) >= MINIM:
                         refuz["bugetul de explorare e consumat"] = refuz.get("bugetul de explorare e consumat", 0) + 1
@@ -508,7 +546,7 @@ class Coordonator:
                 limita_ordin = gate.equity * float(s["risc_pe_tranzactie_pct"]) / 100 * gate.preventive_scale()
                 risc = min(risc, loc_grup, limita_ordin)
                 if expert and tip == "avantaj":
-                    risc *= expert.factor_risc(r.side)
+                    risc *= min(1., max(0., expert.factor_risc(r.side)))
                 if risc < rmin:
                     motiv_risc = "grup corelat plin" if loc_grup < rmin else "risc per ordin sub lotul minim"
                     refuz[motiv_risc] = refuz.get(motiv_risc, 0) + 1
@@ -518,11 +556,35 @@ class Coordonator:
                 if dz is None:
                     refuz["sub lotul minim / 10 USD după plafoane"] = refuz.get("sub lotul minim / 10 USD după plafoane", 0) + 1
                     continue
+                if adaptiv:
+                    if not e._control_actual():
+                        refuz["M32: control întârziat"] = 1
+                        break
+                    # Revalidăm spreadul și mișcarea de preț. Un preț mai mare nu poate crește riscul.
+                    t = e.tickers.get(r.symbol) or {}
+                    bid, ask = float(t.get("bid") or 0), float(t.get("ask") or 0)
+                    ts = t.get("ts_primit") or t.get("ts")
+                    if not (0 < bid <= ask and math.isfinite(ask) and ts
+                            and -5 <= time.time()-float(ts) <= 30):
+                        refuz["M32: cotație neconfirmată"] = refuz.get("M32: cotație neconfirmată",0)+1
+                        continue
+                    mid = (bid+ask)/2
+                    sp = (ask-bid)/mid
+                    if sp >= SPREAD_MAX or r.robust_pb <= max(0., sp-r.spread)*12500:
+                        refuz["M32: spread modificat"] = refuz.get("M32: spread modificat",0)+1
+                        continue
+                    r = r._replace(mid=mid,spread=sp)
+                    dz = dimensioneaza(risc, mid, sd, 2*(FEE+SLIP)+sp, REZERVA_SALT, fin, pas, cmin, cap, contract)
+                    if dz is None or dz["risc"] > risc+1e-8 or dz["notional"] > cap+1e-8:
+                        refuz["M32: lot invalidat"] = refuz.get("M32: lot invalidat",0)+1
+                        continue
                 ok = self._executa(r, dz, sd, lev, tip, motiv)
                 if not ok:
                     refuz["ordin căzut la revalidare"] = refuz.get("ordin căzut la revalidare", 0) + 1
                     continue
                 alese.append(r.symbol)
+                if adaptiv and multiplu > 1:
+                    e.alocare_m32["marite"] += 1
                 dir_grup[grup_risc(r.symbol)] = dir_grup.get(grup_risc(r.symbol), 0.0) + r.side * float(dz["risc"])
                 net_dir += r.side * float(dz["risc"])
                 try:

@@ -63,9 +63,19 @@ def create_app(engine) -> FastAPI:
         from .studiu_m31 import vedere
         return JSONResponse(clean(vedere(engine)), headers={"Cache-Control": "no-store"})
 
+    from .alocare_m32 import EDITIE, portofoliu as raport_portofoliu
+
+    @app.get("/api/monitor/portofoliu")
+    def monitor_portofoliu():
+        if not calcul_simulare.disponibil(engine):
+            return JSONResponse({"eroare": "Disponibil numai în simularea locală"}, 403)
+        return JSONResponse(clean(raport_portofoliu(engine)), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/puls")
     def monitor_puls():
         p = dict(monitor.puls())
+        p["editie"] = EDITIE
+        p["alocare"] = getattr(engine, "alocare_m32", {})
         obs = getattr(getattr(engine, "_m26", None), "obs", None)
         rapid = getattr(getattr(obs, "rapid", None), "stare", {})
         p["rapid"] = {k:v for k,v in rapid.items() if k != "prognoze"}
@@ -337,7 +347,16 @@ def create_app(engine) -> FastAPI:
         b = getattr(engine, "broker", None)
         mod = getattr(b, "mode", None) or (getattr(engine, "s", None) or {}).get("mod", "simulare")
         cap = float((getattr(engine, "s", None) or {}).get("capital_simulare", 10000.0))
-        v = radar_laborator.clasament(engine.store, strat, getattr(lab, "state", None) or {}, mod, cap)
+        stari = getattr(lab, "state", None) or {}
+        if mod == "simulare" and calcul_simulare.disponibil(engine):
+            # Raportul folosește doar numărul pozițiilor, nu identitatea acestora.
+            sumar = {k: {"pos": [None] * len(a.get("pos") or {}), "m8_de_la": a.get("m8_de_la")}
+                     for k, a in list(stari.items()) if isinstance(a, dict)}
+            campuri = ("id", "nume", "zile", "rezultat_pct", "validare")
+            scurt = [{k: s.get(k) for k in campuri} for s in strat]
+            v = calcul_simulare.ruleaza(engine, "laborator", strategii=scurt, stari=sumar)
+        else:
+            v = radar_laborator.clasament(engine.store, strat, stari, mod, cap)
         _lab_cache["v"] = (time.time(), v)
         return v
 
@@ -593,8 +612,14 @@ def create_app(engine) -> FastAPI:
             poarta = engine.gate_real()
         except Exception:  # fără poartă: pagina o arată lipsă, restul rămâne
             poarta = None
-        v = radar_control.pagina(engine.store.path, getattr(b, "mode", None) or s.get("mod", "simulare"), poarta,
-                                 dict(getattr(engine, "state", None) or {}), Path(engine.store.path).parent / "supraveghetor.json")
+        mod = getattr(b, "mode", None) or s.get("mod", "simulare")
+        stare = dict(getattr(engine, "state", None) or {})
+        if mod == "simulare" and calcul_simulare.disponibil(engine):
+            rezumat = {k: poarta.get(k) for k in ("trecut","verificari","cohorta","cat_mai_lipseste")} if poarta else None
+            v = calcul_simulare.ruleaza(engine, "control", poarta=rezumat,
+                    stare={k:stare.get(k) for k in ("oprit_total","pauza_pana_la")})
+        else:
+            v = radar_control.pagina(engine.store.path, mod, poarta, stare, Path(engine.store.path).parent / "supraveghetor.json")
         _ctl_cache["v"] = (time.time(), v)
         return v
 

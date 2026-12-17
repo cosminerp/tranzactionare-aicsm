@@ -338,10 +338,16 @@ class Supervisor:
 def _deja_pornita(port: int) -> bool:
     """True dacă pe port răspunde deja aplicația (o altă fereastră Porneste.bat e deschisă)."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/stare", timeout=3) as r:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/monitor/puls", timeout=3) as r:
             return r.status == 200
     except Exception:
-        return False
+        # La prima pornire motorul poate încă inițializa datele. Nu lansa un al doilea supraveghetor.
+        import socket
+        try:
+            with socket.create_connection(("127.0.0.1", port), timeout=.5):
+                return True
+        except OSError:
+            return False
 
 
 def main():
@@ -362,7 +368,13 @@ def main():
             # A doua fereastră (de ex. pornirea cu Windows + dublu clic pe Porneste.bat) s-ar bate cu prima pe același
             # port: aplicația ei cade cu cod 3, iar supraveghetorul ei respinge și șterge actualizările bune (9.12.2026).
             print(f"Aplicația rulează deja (http://127.0.0.1:{a.port}). Nu pornesc a doua oară. Poți închide fereastra asta.")
-            time.sleep(15)
+            if not a.fara_browser:
+                try:
+                    with urllib.request.urlopen(f"http://127.0.0.1:{a.port}/api/monitor/puls", timeout=4) as r:
+                        if json.load(r).get("editie") == "M32-E2.7":
+                            webbrowser.open(f"http://127.0.0.1:{a.port}/#monitor")
+                except (OSError, ValueError):
+                    print("Panoul încă se încarcă.")
             return
         Supervisor(a.port, not a.fara_browser).loop()
 

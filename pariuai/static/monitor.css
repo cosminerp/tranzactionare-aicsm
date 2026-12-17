@@ -22,6 +22,15 @@ header{height:var(--head);background:light-dark(#fff,#121d2c);border-bottom:1px 
 .brand{font-size:1.26rem;letter-spacing:-.6px;font-weight:650;gap:0;white-space:nowrap}
 .brand svg{height:34px;width:39px;margin-right:10px}
 .brand span{margin-left:5px;color:light-dark(#0762b9,#6ab9ff)}
+#expunere32{margin:10px 0;font-variant-numeric:tabular-nums;line-height:1.55}
+#expunere32 label,#indicatii32{display:inline-block;margin:8px 8px 8px 0}
+#indicatii32{display:block;color:light-dark(#415875,#b3c9df)}
+#expunere32 a{color:light-dark(#07559e,#86c6ff);font-weight:600}
+#expunere32 #impact32{margin:8px 0 12px}
+#expunere32 #impact32 p{margin:5px 0}
+.brand #editie{border:1px solid light-dark(#b4d7f6,#305476);color:light-dark(#085795,#99d3ff);background:light-dark(#f0f8ff,#192e43);font:650 .76rem/1.35 system-ui;letter-spacing:.025em;border-radius:6px;margin-left:10px;padding:3px 7px}
+@media(max-width:700px){.brand #editie{font-size:.68rem;margin-left:5px;padding:1px 3px}}
+@media(max-width:550px){.brand{position:relative;padding-bottom:15px}.brand #editie{position:absolute;bottom:-2px;left:36px;margin:0}}
 aside{position:fixed;top:var(--head);left:0;bottom:0;width:var(--rail);background:light-dark(#fff,#121d2c);border-right:1px solid var(--edge);padding:0 12px 12px;display:flex;flex-direction:column;overflow:auto;z-index:3}
 nav{flex:1}
 nav a,.classic{font-size:.955rem;font-weight:500;white-space:nowrap;color:light-dark(#344359,#c6d3e6);gap:13px;border-radius:6px;padding:11px 15px;position:relative;margin:2px 0}

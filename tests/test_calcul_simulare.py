@@ -32,7 +32,17 @@ def test_calcul():
                 st.izolare_istoric = True
                 separat = istoric_local(st, nume, (1,3))
                 assert separat.equals(direct) and sorted(separat["ts"]) == ore
-            print("OK ferestre temporale",flush=True)
+            from pariuai.contabilitate_controale import TesterControale
+            tc = TesterControale(st)
+            st.execute("INSERT INTO candles(symbol,ts,c) VALUES('IGNORAT',1,70)")
+            st.execute("INSERT INTO candles(symbol,ts,c) VALUES('Z',5,NULL)")
+            for sfarsit in (3,6):
+                ref = {s:tc._inchideri(s,1,sfarsit) for s in ("Z","X")}
+                with patch.object(tc, "_inchideri", side_effect=AssertionError("citire individuală")):
+                    assert tc._serii_c9({"Z","X"},1,sfarsit) == ref
+                with patch("pariuai.kraken_public_m31.istoric_local", side_effect=OSError):
+                    assert tc._serii_c9({"Z","X"},1,sfarsit) == ref
+            print("OK ferestre temporale si control BTC",flush=True)
             st.execute(neuronal.SCHEMA_1M)
             m = now//300*300000
             st.executemany("INSERT INTO candles_1m(symbol,ts,c,v) VALUES(?,?,?,?)", [

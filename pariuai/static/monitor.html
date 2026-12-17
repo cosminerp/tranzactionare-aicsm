@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Electric Wall TAI · Monitor AI</title>
+  <title>Electric Wall TAI · M32-E2.7 · Monitor AI</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2046%2040%22%20fill%3D%22none%22%20aria-hidden%3D%22true%22%3E%20%3Cpath%20fill%3D%22%23035bc7%22%20d%3D%22M1%207h10l10%2027h-7a4%204%200%200%201-3.8-2.7Z%22%2F%3E%20%3Cpath%20fill%3D%22%2316a8ed%22%20d%3D%22M11%2032%2019%209a4%204%200%200%201%204-3h6L19%2034h-5a3.5%203.5%200%200%201-3-2Z%22%2F%3E%20%3Cpath%20fill%3D%22%232439a8%22%20d%3D%22M20%207.5A4%204%200%200%201%2023%206h6l9%2023-2%205h-4a4%204%200%200%201-4-3Z%22%2F%3E%20%3Cpath%20fill%3D%22%23087be6%22%20d%3D%22M30%2033.5%2039%205a4%204%200%200%201%204-3h3L37%2031a4%204%200%200%201-4%203h-1Z%22%2F%3E%20%3C%2Fsvg%3E">
-  <link rel="stylesheet" href="/static/monitor.css?v=m31">
+  <link rel="stylesheet" href="/static/monitor.css?v=m32e2.7">
   <link rel="stylesheet" href="/static/studiu.css?v=m32.1">
-<script defer src="/static/monitor.js?v=m32e2.6"></script>
+<script defer src="/static/monitor.js?v=m32e2.7"></script>
   <script defer src="/static/studiu.js?v=m32.e1"></script>
 </head>
 <body>
@@ -18,7 +18,7 @@
         <path fill="#16a8ed" d="M11 32 19 9a4 4 0 0 1 4-3h6L19 34h-5a3.5 3.5 0 0 1-3-2Z"/>
         <path fill="#2439a8" d="M20 7.5A4 4 0 0 1 23 6h6l9 23-2 5h-4a4 4 0 0 1-4-3Z"/>
         <path fill="#087be6" d="M30 33.5 39 5a4 4 0 0 1 4-3h3L37 31a4 4 0 0 1-4 3h-1Z"/>
-      </svg>Electric Wall <span>TAI</span></a>
+      </svg>Electric Wall <span>TAI</span><small id="editie" title="Versiunea interfeței · se verifică motorul">M32-E2.7</small></a>
     <div class="tools right">
       <button id="tema" aria-label="Schimbă tema" type="button">Temă luminoasă</button>
       <span class="mode" id="mode">Conectare</span>
@@ -39,6 +39,14 @@
     <section id="overview">
       <section id="studio" aria-label="Analiză Kraken">
         <div id="kpi31" class="kpi31"></div>
+        <details id="expunere32" class="testNet31">
+          <summary id="rezumatExpunere">Portofoliu · valoarea pozițiilor și rezultatul net</summary>
+          <div id="indicatii32" aria-live="polite"></div>
+          <label for="scara32">Expunere ipotetică față de pozițiile curente</label>
+          <select id="scara32"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select>
+          <div id="impact32"></div>
+          <a href="#portofoliu/inchise">Vezi valorile și costurile pe tranzacție →</a>
+        </details>
         <div id="firma31" aria-label="Departamentele implicate în decizii"></div>
         <details id="testNet31" class="testNet31" hidden><summary id="rezumatNet31">Test după costuri</summary><div id="rezultatNet31"></div></details>
         <details id="ritm32" class="testNet31" hidden>

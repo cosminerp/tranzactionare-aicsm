@@ -236,9 +236,41 @@ function debit31(p){
     box('Rețea · runda '+num(v.ciclu||v.runda),v.stare||'Se inițializează')+
     surse+urm+'<p>Albastru · Futures　Verde · Spot　Portocaliu · știri indexate. Un punct de piață grupează până la 10 cotații. Legăturile interne ilustrează etapele, fără a număra mesaje individuale.</p>');
 }
+let port32=null,cerere32=false,citit32=0;
+function impact32(){
+  if(!port32)return;
+  const m=Number($('scara32').value),v=port32.notional*m;
+  const net=port32.net;
+  show('impact32','<p>La '+num(v,2)+' USD valoare totală, o mișcare de ±1% față de intrări ar fi însemnat ±'+num(v*.01,2)+' USD brut, dacă toate pozițiile se mișcau simultan în favoarea sau împotriva lor.</p>'+
+    (net==null?'':'<p>La aceeași scară, rezultatul celor '+num(port32.confirmate)+' închideri confirmate ar fi fost <b>'+signed(net*m,2)+' USD</b> net, cu costuri proporționale.</p>')+
+    '<small>Exercițiu de sensibilitate. Nu trimite ordine și nu modifică levierul. Exclude acoperirea BTC, modificarea lichidității, cerințele de marjă și lichidarea forțată.</small>');
+}
+if($('scara32'))$('scara32').onchange=impact32;
+async function expunere32(p){
+  if(!$('expunere32'))return;
+  $('expunere32').hidden=!!demo||p.mod!=='simulare'||!p.editie;
+  if($('expunere32').hidden||page!=='monitor'||cerere32||Date.now()-citit32<15000)return;
+  cerere32=true;citit32=Date.now();
+  try{
+    const d=await get('monitor/portofoliu',7000);
+    port32=d;
+    txt('rezumatExpunere',num(d.pozitii.length)+' poziții · '+num(d.notional,2)+' USD la intrare · '+(d.net==null?'în verificare':signed(d.net,2)+' USD net la ultimele '+num(d.confirmate)+' închideri'));
+    const a=d.alocare||{};
+    txt('indicatii32','Calcul la '+time(d.ts)+' · expunere la intrare / capital '+(d.levier_intrari==null?'—':num(d.levier_intrari,3)+'×')+
+        (a.baza==null?' · se așteaptă prima selecție.':' · risc de bază '+num(a.baza,2)+' USD pe loc · semnale după stres '+num(a.eligibile)+' · doar la studiu '+num(a.virtuale)+'.')+
+        (Math.abs(d.abatere)>.01?' Diferență de registru '+signed(d.abatere,4)+' USD. Creșterea automată a riscului este suspendată.':''));
+    impact32();
+  }catch{txt('rezumatExpunere','Portofoliu · citire întârziată, reîncerc automat')}
+  finally{cerere32=false}
+}
 function updatePulse(){
   const p=pulse;
   if(!p)return;
+  expunere32(p);
+  if(p.editie && $('editie')){
+    txt('editie',p.editie==='M32-E2.7'?p.editie:'Reîncarcă pagina');
+    $('editie').title='Motor '+p.editie+' · interfață M32-E2.7 · '+location.host;
+  }
   badge('mode',demo?'Date sintetice':p.mod==='simulare'?'Simulare':p.mod==='real'?'Bani reali':'Mod necunoscut',p.mod==='real'?'down':'');
   txt('clock',time(p.ts));
   const diag=p.fluxuri?.diagnostic;
@@ -1097,13 +1129,23 @@ function build(d){
       const s=d.setari||{};
       summary=[['Capital',num(d.capital,2)+' USD'],['De azi',d.capital!=null&&d.inceput_zi!=null?signed(d.capital-d.inceput_zi,2)+' USD':'—'],['Poziții',num(d.pozitii?.length)],['Închise total',num(d.statistici?.nr)]];
       info='Contul principal: pozițiile și închiderile sunt execuții înregistrate în registrul contabil; semnalele sunt intenții ale modelului principal, neexecutate; alegerile M26 (Piețe) sunt virtuale, fără ordine. · '+state(s.mod)+' · ultima bară '+when(d.ultima_bara)+'. '+(tab==='semnale'?'Primele 30 de oportunități din ultimul ciclu. Un semnal nu confirmă o execuție.':tab==='inchise'?'Ultimele 30 de închideri. Registrul integral se află în Panou complet.':'Rezultatul deschis variază cu prețul de marcare.');
-      columns=tab==='semnale'?['Instrument','Semnal','Consens','Net estimat','Cost']:['Instrument','Sens','Intrare',tab==='inchise'?'Ieșire':'Preț','P&L USD'];
+      if(d.editie && tab!=='semnale'){
+        summary=[['Capital simulat',num(d.capital,2)+' USD'],['Intrări deschise',num(d.notional,2)+' USD'],
+          ['Expunere / capital',num(d.levier_intrari,3)+'×'],['Net · '+num(d.confirmate)+' închideri',d.net==null?'—':signed(d.net,2)+' USD']];
+        const a=d.alocare||{},nr=d.tranzactii.length;
+        info=(tab==='inchise'?'Ultimele '+nr+' închideri · netul include comisioanele, finanțarea înregistrată și ieșirile parțiale. Suma de la intrare include adăugările.':'Valoarea la intrare a pozițiilor rămase, fără acoperirea BTC. Rezultatul deschis este brut, la ultimul preț.')+
+          ' O mișcare de 1% în favoarea sau împotriva fiecărei poziții deschise înseamnă aproximativ ±'+num(d.valoare_1pct,2)+' USD la valoarea de intrare, înainte de costuri.'+
+          (d.confirmate<nr?' Închideri cu date incomplete, excluse din netul de mai sus · '+(nr-d.confirmate)+'.':'')+
+          (Math.abs(d.abatere)>.01?' Diferență numerar față de registru '+signed(d.abatere,4)+' USD. Majorarea riscului este blocată.':'')+
+          (a.buget!=null?' Buget de risc '+num(a.buget,2)+' USD · bază pe loc '+num(a.baza,2)+' USD · ultima evaluare '+time(a.ts)+' · '+num(a.eligibile)+' semnale rezistă la costuri majorate · '+num(a.virtuale)+' rămân la studiu.':'');
+      }
+      columns=tab==='semnale'?['Instrument','Semnal','Consens','Net estimat','Cost']:['Instrument','Sens','Intrare',tab==='inchise'?'Ieșire':'Preț','Valoare USD',d.editie?(tab==='inchise'?'Net USD':'Brut USD'):'P&L USD'];
       filterLabel='Toate sensurile';
       const data=(tab==='pozitii'?d.pozitii:tab==='inchise'?d.tranzactii:d.oportunitati)||[];
       data.forEach((x,i)=>{
-        const dir=tab==='semnale'?Math.sign(x.semnal):x.side??(x.directie==='LONG'?1:-1);
+        const dir=tab==='semnale'?Math.sign(x.semnal):typeof x.side==='number'?x.side:String(x.side||x.directie).toUpperCase()==='LONG'?1:-1;
         const side=dir>0?'LONG':dir<0?'SHORT':'Neutru';
-        row(x,i,x.simbol||x.symbol,tab==='inchise'?when(x.exit_ts):x.clasa,side,tab==='semnale'?[value(x.semnal,3),num(x.consens),value(x.e_net_pb,1,' pb'),num(x.cost_pb,1)+' pb']:[tag(side,tone(dir)),num(x.intrare??x.entry,5),num(x.pret??x.exit,5),value(x.pnl,2)]);
+        row(x,i,x.simbol||x.symbol,tab==='inchise'?when(x.exit_ts):x.clasa,side,tab==='semnale'?[value(x.semnal,3),num(x.consens),value(x.e_net_pb,1,' pb'),num(x.cost_pb,1)+' pb']:[tag(side,tone(dir)),num(x.intrare??x.entry,5),num(x.pret??x.exit,5),x.notional==null?'—':num(x.notional,2),x.pnl==null?'—':value(x.pnl,2)]);
       });break;
     }
     case 'mesaje':
@@ -1237,7 +1279,11 @@ async function inspect(item){
     case 'pozitii':
     case 'inchise':
       return '<h2>'+esc(x.simbol||x.symbol)+'</h2>'+lead(x.motiv||x.reason||'Motiv neînregistrat.')+
-        fact('Levier',num(x.levier??x.leverage)+'×')+fact('Rezultat',signed(x.pnl,2)+' USD')+
+        fact('Levier indicat',num(x.levier??x.leverage)+'×')+
+        (x.notional!=null?fact('Valoare la intrare',num(x.notional,2)+' USD'):'')+
+        (x.risc!=null?fact('Risc planificat',num(x.risc,2)+' USD'):'')+
+        (x.complet?fact('Comisioane',signed(x.comisioane,4)+' USD')+fact('Finanțare',signed(x.finantare,4)+' USD')+fact('Ieșiri parțiale',num(x.partiale)):'')+
+        fact(x.complet?'Net în registru':'Rezultat',x.pnl==null?'Date incomplete':signed(x.pnl,4)+' USD')+
         (tab==='pozitii'?fact('Stop',num(x.stop,5)):fact('Închidere',when(x.exit_ts)));
     default:
       return '<h2>'+esc(state(x.tip||x.nivel))+'</h2>'+event(x.ts,x.text||x.msg)+
@@ -1282,7 +1328,8 @@ function renderList(){
   }
 }
 async function readReport(force=false){
-  const key=records[tab],token=++requestToken;
+  const rapid=!demo&&['pozitii','inchise'].includes(tab)&&pulse?.mod!=='real';
+  const key=rapid?'monitor/portofoliu':records[tab],token=++requestToken;
   const old=cache[key];
   activeItem=null;
   ++detailToken;
@@ -1290,8 +1337,8 @@ async function readReport(force=false){
   $('filter').disabled=$('search').disabled=$('refresh').disabled=true;
   rows=[];items=[];
   try{
-    if(!old||force||Date.now()-old.ts>60000){
-      const data=await get(key,75000);
+    if(!old||force||rapid||Date.now()-old.ts>60000){
+      const data=await get(key,rapid?8000:75000);
       if(token!==requestToken)return;
       cache[key]={data,ts:demo?demo['monitor/puls'].ts*1000:Date.now()};
     }

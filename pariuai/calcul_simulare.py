@@ -12,7 +12,7 @@ from types import SimpleNamespace
 OPERATII = ("minut", "statistici", "capital", "pnl", "pnl_lab", "directie", "miscari", "evenimente",
             "probabilitate", "generatii", "retea", "companie", "repornire", "organizatie",
             "cronologie", "decizie_control", "lant", "urmeaza_control", "birou", "tranzactii",
-            "ceo", "instrumente", "academie")
+            "ceo", "instrumente", "academie", "laborator", "control")
 _rapoarte = threading.BoundedSemaphore(2)
 _minut = threading.BoundedSemaphore(1)
 _academie = threading.BoundedSemaphore(1)
@@ -45,8 +45,9 @@ def _lanseaza(cale, operatie, capital, optiuni):
                            input=json.dumps([capital, optiuni], allow_nan=False).encode(), env=env,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                            timeout=limita,
-                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) |
-                                         getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
+                           # Când stația encodează video, prioritatea redusă poate înfometa chiar și
+                           # citirile scurte. Concurența rămâne limitată prin semafoare și firele BLAS.
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if r.returncode:
         raise RuntimeError(f"Calcul {operatie} întrerupt ({r.returncode})")
     return json.loads(r.stdout)
@@ -123,6 +124,13 @@ def calculeaza(cale, operatie, capital, optiuni):
         if operatie == "instrumente":
             from pariuai import radar_ceo_instrument
             return radar_ceo_instrument.lista(cale, "simulare", dict.fromkeys(optiuni.get("simboluri", [])))
+        if operatie == "laborator":
+            from pariuai import radar_laborator
+            return radar_laborator.clasament(st, optiuni.get("strategii"), optiuni.get("stari"), "simulare", capital)
+        if operatie == "control":
+            from pariuai import radar_control
+            return radar_control.pagina(cale, "simulare", optiuni.get("poarta"), optiuni.get("stare"),
+                                       cale.parent/"supraveghetor.json")
         if operatie == "miscari":
             from pariuai import stiri_miscari as m
             return m.raport(st, None, optiuni["ore"], m.VOL_MIN, m.PRAG_Z, optiuni["clase"])

@@ -86,6 +86,33 @@ class Motor:
 
 
 try:
+    # M32-E2.7. Ramura selectivă a simulatorului și netul complet, inclusiv reducerea.
+    from pariuai import alocare_m32 as al
+    from unittest.mock import patch
+    for et,scor,validat in (("sub",.7,False),("baza",60.,False),("valid",60.,True)):
+        mt=Motor("alocare_"+et,1,scor)
+        mt._fir_control=True
+        mt._control_actual=lambda:True
+        mt.paper.selectiv=True
+        mt.prices={"S000/USD:USD":100.}
+        mt.last_bar_ts=None
+        with patch.object(al,"probe",return_value={1:{"validat":validat}}):
+            rezultat=mt.ruleaza()
+        if et=="sub":
+            ok(not mt.paper.positions and mt.alocare_m32["virtuale"]==1, "Semnalul fragil rămâne pentru studiu")
+            continue
+        sym="S000/USD:USD"
+        riscat=mt.paper.positions[sym]["risk_usd"]
+        ok(0 < riscat <= (3.60001 if validat else 1.20001), "Plafonul pe poziție se aplică după alocare")
+        if validat:
+            ok(riscat>2.4,"Doar dovada confirmată permite concentrarea")
+        initial=mt.paper.positions[sym]["size"]
+        mt.paper.reduce(sym,initial*.35,101.,"parțial",spread=.0002)
+        mt.paper.close(sym,99.,"final",spread=.0002)
+        rap=al.portofoliu(mt)
+        t=rap["tranzactii"][0]
+        ok(t["complet"] and t["partiale"]==1 and t["notional"]>10 and abs(rap["net"]-(float(mt.paper.cash)-10000))<1e-5, "Netul include prima taxă și reducerea")
+        mt.store.conn.close()
     m = Motor("a", 120)
     st = m.ruleaza()
     ok(len(m.paper.positions) == 100 and st["afisaj"] == "100/100", f"120 de piețe fezabile: {st['afisaj']}, refuzuri {st['refuzuri']}")

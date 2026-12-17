@@ -552,6 +552,8 @@ class Engine:
             if not hasattr(self, "_masurari") and hasattr(self.store,"path") and str(self.store.path) != ":memory:":
                 from queue import Queue
                 self._masurari = Queue(maxsize=2880)
+                from collections import deque
+                self._mutari_stop = deque()
                 if hasattr(self.store, "goleste_jurnal_simulare"):
                     from collections import deque
                     self.store._jurnal_simulare = deque(maxlen=4096)
@@ -577,6 +579,7 @@ class Engine:
                 self._control_gata.set()
                 self.control = dict(self.control, ts=time.time(), eroare=None, cauza=None, erori=erori,
                                     cicluri=self.control.get("cicluri", 0) + 1,
+                                    mutari_in_asteptare=len(getattr(self,"_mutari_stop",())),
                                     record_s=round(max(self.control.get("record_s", 0.), intervale[-1] if intervale else 0.),3),
                                     masurari_in_asteptare=(self._masurari.qsize() + int(getattr(self,"_punct_in_lucru",None) is not None)
                                                           if hasattr(self,"_masurari") else 0),
@@ -612,7 +615,7 @@ class Engine:
 
     def _control_actual(self):
         return (not getattr(self, "_fir_control", None) or
-                (self._fir_control.is_alive() and not self.control.get("eroare") and
+                (self._fir_control.is_alive() and not self.control.get("eroare") and not getattr(self,"_hedge_amanat",False) and
                  time.monotonic() - getattr(self, "_ultim_control", -1e9) < 12))
 
     def _auxiliare_tick(self):
@@ -722,8 +725,12 @@ class Engine:
                 self._hedge_amanat = True
             raise CotatiiInsuficiente("acoperire incompletă")
         if closed_any or getattr(self, "_hedge_amanat", False):
-            self._hedge()  # o poziție închisă de stop: acoperirea ei se scoate imediat, nu la bara următoare
-            self._hedge_amanat = False
+            if separat and hasattr(getattr(self,"store",None),"incearca_stop_simulat"):
+                self._hedge_amanat = not self.store.incearca_stop_simulat(self._hedge)
+                self.control = dict(self.control, acoperire_in_asteptare=self._hedge_amanat)
+            else:
+                self._hedge()
+                self._hedge_amanat = False
         gate = self._risk_gate()
         if gate.total_breached() and not self.state.get("oprit_total"):
             self.close_all("pierdere totală maximă atinsă")
@@ -828,9 +835,14 @@ class Engine:
             try:   # [M24 A] mutarea stopului, după aplicare (protecția nu așteaptă jurnalul)
                 from .stop_m24 import inregistreaza
                 t = self.tickers.get(sym) or {}
-                inregistreaza(self.store, self.broker.mode, p.get("trade_id"), sym, "mutare", stop_inainte=float(vechi),
-                              stop_dupa=float(new_stop), motiv="urmărire" if gain >= sd else "zero pierdere", pret_observat=float(px),
-                              ts_pret=int(float(t["ts"]) * 1000) if t.get("ts") else None, bid=t.get("bid"), ask=t.get("ask"))
+                args = (self.broker.mode, p.get("trade_id"), sym, "mutare")
+                kw = dict(stop_inainte=float(vechi), stop_dupa=float(new_stop), ts=int(time.time()*1000),
+                          motiv="urmărire" if gain >= sd else "zero pierdere", pret_observat=float(px),
+                          ts_pret=int(float(t["ts"]) * 1000) if t.get("ts") else None, bid=t.get("bid"), ask=t.get("ask"))
+                if getattr(self,"_fir_control",None) and self.broker is self.paper and hasattr(self,"_mutari_stop"):
+                    self._mutari_stop.append((args,kw))
+                else:
+                    inregistreaza(self.store,*args,**kw)
             except Exception:  # noqa: BLE001
                 pass
 
@@ -2344,7 +2356,9 @@ class Engine:
                     if not self._control_gata.wait(2):
                         continue
                     self._auxiliare_tick()
-                    if self._inlocuire.is_set() and self._control_actual():
+                    if (self._inlocuire.is_set() and self._control_actual() and not getattr(self,"_hedge_amanat",False)
+                            and (not hasattr(self.store,"incearca_stop_simulat")
+                                 or self.store.incearca_stop_simulat(lambda: None))):
                         self._inlocuire.clear()
                         with self._portofoliu_lock:
                             if self._profil_m15() and self.s.get("pornit") and not self.state.get("oprit_total") and not self.state.get("pauza_pana_la"):
@@ -2715,6 +2729,9 @@ class Engine:
             self.stare_academie = dict(ts=time.time(), secunde=round(time.time()-inceput,2),
                 stare="Rezervare ocupată" if r.get("sarit") else "Așteaptă date noi" if r.get("nimic_nou") else "Evaluare încheiată",
                 bare=r.get("bare_noi",0), prognoze=r.get("prognoze",0), scoruri=r.get("scoruri",0))
+            if r.get("sarit") and calcul_simulare.disponibil(self):
+                # Nu dublăm studiile unui alt deținător și nu întârziem următoarea cerere de rezervare.
+                return
             try:                                    # mandatul 10: generația și învățarea au pasul lor la ~5 minute (nu doar la bare noi)
                 from .company import generatia
                 g = generatia.pas_periodic(self.store.path)
@@ -2741,6 +2758,19 @@ class Engine:
                 except sqlite3.Error:
                     pass  # se reia tot lotul, arhivarea capitalului are prioritate
             try:
+                mutari = getattr(self, "_mutari_stop", None)
+                if mutari:
+                    from .stop_m24 import inregistreaza
+                    for _ in range(min(len(mutari), 16)):
+                        args, kw = mutari[0]
+                        confirmare = []
+                        try:
+                            self.store.incearca_stop_simulat(lambda: confirmare.append(inregistreaza(self.store,*args,**kw)))
+                        except sqlite3.Error:
+                            break
+                        if not confirmare or not confirmare[0]:
+                            break
+                        mutari.popleft()
                 punct = self._masurari.get(timeout=1)
             except Empty:
                 continue
