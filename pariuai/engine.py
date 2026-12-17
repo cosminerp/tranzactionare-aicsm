@@ -623,8 +623,21 @@ class Engine:
             if self.s.get("mod") == "simulare":
                 from . import agent_executie
                 with self.store._lock:
-                    agent_executie.pas(self.store.conn, self.tickers)
+                    pas_agent = agent_executie.pas(self.store.conn, self.tickers)
+                # Istoricul se citește înaintea selecției, în afara ambelor încuietori.
+                # După o eroare păstrăm ultima sinteză completă și reluăm citirea.
+                if config.DOAR_SIMULARE and getattr(self, "_fir_control", None):
+                    if pas_agent["maturizate"] or pas_agent["expirate"]:
+                        self._refa_sinteza = True
+                    if (getattr(self, "_refa_sinteza", True) or
+                            self._sinteza_agent[0] > time.time()*1000):
+                        self._sinteza_agent = agent_executie.citeste_sinteza(self.store.path)
+                        self._refa_sinteza = False
+                        la, grupe = self._sinteza_agent
+                        self.stare_sinteza = dict(ts=la/1000, cazuri=grupe.get("toate", [0])[0], stare="actuală")
         except Exception as e:  # măsura nu are voie să oprească bucla
+            self._refa_sinteza = True
+            self.stare_sinteza = dict(getattr(self, "stare_sinteza", {}), stare="reîncercare")
             if not getattr(self, "_agent_err", None):
                 self._agent_err = True
                 self.store.log(f"Agentul de execuție: {e}", "warn")
@@ -1982,12 +1995,20 @@ class Engine:
             st = None
             if decided is not None and "ts" in decided:
                 st = int(pd.to_numeric(decided["ts"], errors="coerce").max()) + int(self.bar_ms)
+            rezumat = None
+            if config.DOAR_SIMULARE and getattr(self, "_fir_control", None):
+                # La o citire eșuată fără istoric valid, marcăm estimarea de pornire.
+                # Nu reluăm parcurgerea istoricului sub încuietorile portofoliului.
+                rezumat = getattr(self, "_sinteza_agent", (0, {}))
+                if rezumat[0] > time.time()*1000:
+                    rezumat = (0, {})
             with self.store._lock:
                 agent_executie.inregistreaza(
                     self.store.conn, symbol=sym, sens=int(side), cantitate=float(units), ticker=self.tickers.get(sym) or {},
                     e_net_pb=e_net_pb, spread_pb=self._spread(sym) * 1e4, marja_pb=marja_pb, motor=motor, sursa=sursa,
                     trade_id=trade_id, de_ce_acum=de_ce, vol24=r.get("vol24"), atr_pct=r.get("atr_pct"), semnal_ts=st,
-                    orizont_ms=int(self.s.get("orizont_bare", 6)) * int(self.bar_ms))
+                    orizont_ms=int(self.s.get("orizont_bare", 6)) * int(self.bar_ms),
+                    rezumat=rezumat)
         except Exception as e:  # măsura nu are voie să oprească decizia
             self.store.log(f"Agentul de execuție nu a putut înregistra decizia: {e}", "warn")
 

@@ -100,6 +100,13 @@ def fake_kraken(fake):
 def test_live_broker():
     st = Store(os.path.join(TMP, "live.db"))
     fake = fake_kraken(FakeCCXT(portfolio=12345.0))
+    if config.DOAR_SIMULARE:
+        from unittest import TestCase
+        with TestCase().assertRaisesRegex(RuntimeError, "Profil exclusiv de simulare"):
+            LiveBroker(st, fake)
+        assert not fake.ccxt.sent
+        ok("profilul de simulare refuză brokerul real înaintea oricărui ordin")
+        return
     lb = LiveBroker(st, fake)
     # valoarea contului vine din portfolioValue, nu din „USD total” (care ignoră pozițiile deschise)
     assert lb.equity({}) == 12345.0
@@ -411,6 +418,13 @@ def test_piramidare():
 def test_live_pyramid_safe():
     st = Store(os.path.join(TMP, "livepyr.db"))
     fake = fake_kraken(FakeCCXT())
+    if config.DOAR_SIMULARE:
+        from unittest import TestCase
+        with TestCase().assertRaisesRegex(RuntimeError, "Profil exclusiv de simulare"):
+            LiveBroker(st, fake)
+        assert not fake.ccxt.sent and not fake.ccxt.open_orders
+        ok("piramidarea nu poate crea poziții reale în simulare")
+        return
     lb = LiveBroker(st, fake)
     lb.file = lb.file.with_name("real_pyr.json")
     lb.open("SOL/USD:USD", 1, 1.0, 100.0, 97.0, 2, "test", 3.0)

@@ -109,6 +109,10 @@ def test_hedge_off_and_real():
     ok("butonul „Acoperire cu BTC” oprit: acoperirea existentă se închide")
     eng.s = {**eng.s, "mod": "real", "acoperire_btc": True}
     ex.has_keys = True
+    if config.DOAR_SIMULARE:
+        assert eng.broker is eng.paper and eng.live is None and not eng.broker.hedges
+        ok("o setare reală injectată în memorie nu poate schimba brokerul simulat")
+        return
     assert eng.broker.set_hedge(btc, -1.0, 100.0) == 0.0 and not eng.broker.hedges
     ok("pe bani reali acoperirea nu trimite ordine (încă nu are stop pe bursă și reconciliere proprie)")
 

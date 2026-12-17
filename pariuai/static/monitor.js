@@ -335,9 +335,10 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  let d; try{d=await get('monitor/statistici',30000)}catch{return}
+  const [d,lc]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null)]);
+  if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
-  let lc=null; try{lc=await get('monitor/lectii',30000)}catch{}
+  if(d.se_calculeaza||!lc||lc.se_calculeaza||lc.eroare_actualizare)statsT=Date.now()-285000;
   const L=a=>Array.isArray(a)?a:[];
   const dir=L(d.directie), rez=L(d.rezultat), cap=L(d.capital), m26=L(d.m26), voci=L(d.voci);
   const ult=dir[dir.length-1]||{};
@@ -375,6 +376,10 @@ async function loadStats(force){
         (L(rt.ultimele_motive).length?'<p class="small"><b>Ce aveau în comun mișcările ratate din ultima fereastră:</b> '+rt.ultimele_motive.map(m=>esc(m.text)+' (de '+num(m.de_cate_ori,1)+'× mai des)').join(' · ')+'</p>':'')+
         '<small class="muted">Linia = cât la sută din mișcările mari fuseseră anunțate, pe ferestre de 6 ore. Motivele mișcărilor ratate intră în aceeași probă ca motivele greșelilor.</small></div>');
     }
+  }
+  if(!lc||lc.eroare_actualizare||lc.se_calculeaza){
+    const mesaj=lc?.se_calculeaza?'Se actualizează lecțiile din tranzacții.':'Actualizarea lecțiilor nu a reușit. Se reîncearcă automat.';
+    c.push('<div class="scard wide"><small>'+mesaj+(lc?.calculat_la?' Ultimul calcul a început la '+time(lc.calculat_la)+'.':'')+'</small></div>');
   }
   if(lc&&lc.n){
     const bune=new Set(['curata','iesire_buna','stop_a_salvat']);

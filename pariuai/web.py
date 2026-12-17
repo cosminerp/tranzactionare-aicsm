@@ -90,7 +90,7 @@ def create_app(engine) -> FastAPI:
     def monitor_lectii():
         """[M30] Fiecare tranzacție închisă privită din toate unghiurile + lecțiile adunate (numai citire)."""
         from . import lectii_tranzactii
-        return JSONResponse(lectii_tranzactii.calculeaza(engine.store.path), headers={"Cache-Control": "no-store"})
+        return JSONResponse(lectii_tranzactii.raspuns(engine.store.path), headers={"Cache-Control": "no-store"})
 
     @app.get("/api/monitor/retea")
     def monitor_retea():

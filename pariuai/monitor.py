@@ -91,6 +91,7 @@ def _fluxuri(e, co, obs, pasi):
                       reconectari=getattr(flux, "reconnects", 0), eroare=bool(getattr(sp, "eroare", None)))
     return dict(futures=rezumat(obs, pasi), spot=date_spot, stiri=getattr(co, "monitor_stiri", {}),
                 minut=getattr(e, "minut33", {}).copy(), birouri=getattr(e, "birouri33", {}),
+                sinteza_executie=getattr(e, "stare_sinteza", {}),
                 diagnostic=getattr(e, "diagnostic_control", {}), qwen=getattr(e, "qwen_umbra", {}), colectare=getattr(e, "_citire_stiri", {}),
                 etapa=getattr(e, "_faza_motor", None))
 

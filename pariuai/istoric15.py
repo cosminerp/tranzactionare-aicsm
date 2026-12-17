@@ -3,7 +3,10 @@
 și dă AI-ului o a șasea voce: direcția probabilă pe 5 zile pentru fiecare piață Kraken cu istoric lung."""
 import io
 import math
+import sqlite3
 import time
+from contextlib import closing, nullcontext
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -91,6 +94,30 @@ class LongMemory:
                 progress(done, len(tickers))
             time.sleep(1.0)
 
+    def _serie_macro(self, sid, rows, sursa):
+        """Publică o serie și sursa atomic. Pregătirea nu blochează scrierile motorului."""
+        if not rows or any(k != sid for k, _, _ in rows):
+            raise ValueError("serie macro incompletă")
+        path = getattr(self.store, "path", None)
+        separat = path is not None and str(path) != ":memory:"
+        conexiune = (closing(sqlite3.connect(Path(path).resolve().as_uri() + "?mode=rw", uri=True, timeout=15))
+                     if separat else nullcontext(self.store.conn))
+        with (nullcontext() if separat else self.store._lock), conexiune as c:
+            if c.in_transaction:
+                raise RuntimeError("tranzacție deja deschisă")
+            with c:
+                c.execute("CREATE TEMP TABLE IF NOT EXISTS lot_macro(d TEXT PRIMARY KEY, val REAL) WITHOUT ROWID")
+                c.execute("DELETE FROM temp.lot_macro")
+                c.executemany("INSERT OR REPLACE INTO temp.lot_macro VALUES (?,?)", ((d, v) for _, d, v in rows))
+            # Diferența se calculează în SQLite. Nu rescriem 15 ani când s-a schimbat o zi.
+            with c:
+                c.execute("BEGIN IMMEDIATE")
+                c.execute("DELETE FROM macro WHERE serie=? AND d NOT IN (SELECT d FROM temp.lot_macro)", (sid,))
+                c.execute("""INSERT INTO macro(serie,d,val) SELECT ?,d,val FROM temp.lot_macro WHERE 1
+                             ON CONFLICT(serie,d) DO UPDATE SET val=excluded.val WHERE macro.val IS NOT excluded.val""", (sid,))
+                c.execute("""INSERT INTO macro_sursa VALUES (?,?) ON CONFLICT(serie) DO UPDATE SET sursa=excluded.sursa
+                             WHERE macro_sursa.sursa IS NOT excluded.sursa""", (sid, sursa))
+
     def download_fred(self) -> dict:
         """Seriile macro de la Fed. Întoarce {serie: motiv} pentru cele care nu au putut fi descărcate
         (înainte eșecul era tăcut: tabelul macro rămânea gol și regulile care depind de el nu funcționau)."""
@@ -109,9 +136,7 @@ class LongMemory:
                 rows = [(sid, str(d)[:10], float(v)) for d, v in zip(df[dcol], vals) if v == v]
                 if not rows:
                     raise ValueError("nicio valoare")
-                self.store.execute("DELETE FROM macro WHERE serie=?", (sid,))  # o serie vine dintr-o singură sursă
-                self.store.executemany("INSERT OR REPLACE INTO macro VALUES (?,?,?)", rows)
-                self.store.execute("INSERT OR REPLACE INTO macro_sursa VALUES (?, 'fed')", (sid,))
+                self._serie_macro(sid, rows, "fed")
             except Exception as e:
                 failed[sid] = str(e)[:120]
                 self.fallback_macro_yahoo(sid)
@@ -137,9 +162,7 @@ class LongMemory:
         last = self.store.query("SELECT MAX(d) FROM macro WHERE serie=?", (sid,))[0][0]
         if src and src[0][0] == "fed" and last and pd.Timestamp(last) >= pd.Timestamp.now("UTC").tz_localize(None) - pd.Timedelta(days=7):
             return 0
-        self.store.execute("DELETE FROM macro WHERE serie=?", (sid,))
-        self.store.executemany("INSERT OR REPLACE INTO macro VALUES (?,?,?)", [(sid, d, float(c)) for d, c in rows])
-        self.store.execute("INSERT OR REPLACE INTO macro_sursa VALUES (?, 'yahoo')", (sid,))
+        self._serie_macro(sid, [(sid, d, float(c)) for d, c in rows], "yahoo")
         return len(rows)
 
     # ---------- trăsături zilnice ----------

@@ -85,6 +85,60 @@ def _cheie(gr: dict, nivel: int) -> str:
     return "|".join(f"{x}={gr[x]}" for x in k) or "toate"
 
 
+def sinteza(con, pana_la: int):
+    """Un rând pe grupa înscrisă la decizie, fără a materializa toate alternativele în Python.
+
+    Se publică numai după citirea completă. Nu se păstrează conexiunea sau date pe simbol.
+    Ponderea nivelurilor mai largi se calculează din sume și numărători, nu din medii.
+    """
+    grupe = {}
+    rows = con.execute("""
+        SELECT d.grupa, count(*),
+            count(CASE WHEN i.evaluabil THEN i.rezultat_pb - d.e_net_pb END),
+            total(CASE WHEN i.evaluabil THEN i.rezultat_pb - d.e_net_pb END),
+            count(CASE WHEN i.evaluabil AND l.evaluabil THEN 1 END),
+            count(CASE WHEN i.evaluabil AND l.evaluabil AND l.cantitate_exec>0 THEN 1 END),
+            total(CASE WHEN i.evaluabil AND l.evaluabil AND l.cantitate_exec>0
+                       THEN l.rezultat_pb*l.cantitate_ceruta/l.cantitate_exec-i.rezultat_pb END)
+        FROM exec_decizii d
+        LEFT JOIN exec_rezultate i ON i.decizie_id=d.id AND i.alternativa='imediat'
+        LEFT JOIN exec_rezultate l ON l.decizie_id=d.id AND l.alternativa='limita'
+        WHERE d.stare='maturata' AND d.final_ms<=?
+          AND (i.decizie_id IS NOT NULL OR l.decizie_id IS NOT NULL OR EXISTS
+              (SELECT 1 FROM exec_rezultate n WHERE n.decizie_id=d.id))
+        GROUP BY d.grupa""", (int(pana_la),))
+    for cheie, *valori in rows:
+        # Aceeași descompunere ca _cheie(gr, nivel), de la specific la general.
+        for k in (cheie, cheie.split("|volatilitate=", 1)[0], "toate"):
+            total = grupe.setdefault(k, [0]*6)
+            for j, v in enumerate(valori):
+                total[j] += v
+    return int(pana_la), grupe
+
+
+def citeste_sinteza(cale):
+    import sqlite3
+    from contextlib import closing
+    from pathlib import Path
+    with closing(sqlite3.connect(Path(cale).resolve().as_uri() + "?mode=ro", uri=True, timeout=2)) as con:
+        return sinteza(con, int(time.time()*1000))
+
+
+def din_sinteza(rezumat, gr: dict, acum: int) -> dict:
+    pana_la, grupe = rezumat
+    if pana_la > acum:
+        raise ValueError("Sinteza este ulterioară deciziei")
+    for nivel in range(3):
+        k = _cheie(gr, nivel)
+        n, ni, si, nl, ne, se = grupe.get(k, (0,)*6)
+        if nl >= MIN_OBS or nivel == 2:
+            return {"grupa_folosita": k, "nivel": nivel,
+                    "imediat": {"n": ni, "abatere_fata_de_semnal_pb": si/ni if ni else None},
+                    "limita": {"n": nl, "p_executare": ne/nl if nl else None,
+                               "castig_fata_de_imediat_daca_executat_pb": se/ne if ne else None},
+                    "numerar": {"n": n, "medie_pb": 0.0}}
+
+
 def estimari(con, gr: dict, inainte_de: int) -> dict:
     """Din observațiile maturizate ANTERIOARE momentului `inainte_de` (pb din noționalul cerut). [M15 §7] Se învață EFECTUL
     EXECUȚIEI față de semnalul de atunci, nu rezultatul mediu al pieței: abaterea execuției imediate față de E_net-ul deciziei,
@@ -155,7 +209,7 @@ def alege(e_net_pb, spread_pb, est: dict) -> tuple[str, str, dict]:
 # ---------------------------------------------------------------- decizia
 def inregistreaza(con, *, symbol, sens, cantitate, ticker: dict, e_net_pb, spread_pb, marja_pb=None, motor="executat",
                   sursa="normal", trade_id=None, de_ce_acum="", vol24=None, atr_pct=None, semnal_ts=None, orizont_ms=6 * 3_600_000,
-                  acum_ms: int | None = None) -> dict | None:
+                  acum_ms: int | None = None, rezumat=None) -> dict | None:
     migreaza(con)
     acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
     bid, ask = _f((ticker or {}).get("bid")), _f((ticker or {}).get("ask"))
@@ -169,7 +223,9 @@ def inregistreaza(con, *, symbol, sens, cantitate, ticker: dict, e_net_pb, sprea
         return None
     varsta = (acum - int(semnal_ts)) / 60_000 if semnal_ts else None
     gr = grupa(vol24, spread_pb, atr_pct, varsta)
-    est = estimari(con, gr, acum)
+    est = din_sinteza(rezumat, gr, acum) if rezumat is not None else estimari(con, gr, acum)
+    if rezumat is not None:
+        est["istoric_pana_la_ms"] = rezumat[0] or None
     alt, txt, asteptat = alege(e_net_pb, spread_pb, est)
     did = f"{symbol}:{acum}"
     con.execute("INSERT OR IGNORE INTO exec_decizii VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -324,7 +380,7 @@ def pas(con, tickers: dict | None = None, acum_ms: int | None = None) -> dict:
     D = [dict(zip(col, r)) for r in con.execute(f"SELECT {', '.join(col)} FROM exec_decizii WHERE stare = 'deschisa'").fetchall()]
     pc = ["decizie_id", "pret_limita", "plasat_ts", "termen_ts", "cantitate", "executat", "ramas", "executii", "in_incrucisare",
           "ultim_ts", "stare", "motiv"]
-    mat = 0
+    mat = expirate = 0
     for d in D:
         p = dict(zip(pc, con.execute(f"SELECT {', '.join(pc)} FROM exec_pasiv WHERE decizie_id = ?", (d["id"],)).fetchone()))
         if p["stare"] == "activ":
@@ -333,12 +389,13 @@ def pas(con, tickers: dict | None = None, acum_ms: int | None = None) -> dict:
         if acum >= d["final_ms"] and p["stare"] != "activ" and _maturizeaza(con, d, p):
             mat += 1
         elif acum >= d["final_ms"] + 30 * 60_000:           # nicio cotație la ora finală: rămâne neevaluabil, nu se inventează
+            expirate += 1
             con.execute("UPDATE exec_decizii SET stare = 'maturata' WHERE id = ?", (d["id"],))
             for a in ALTERNATIVE:
                 con.execute("INSERT OR IGNORE INTO exec_rezultate (decizie_id, alternativa, evaluabil, cantitate_ceruta, motiv) "
                             "VALUES (?,?,0,?,?)", (d["id"], a, d["cantitate"], "nicio cotație la ora finală"))
     con.commit()
-    return {"cotatii": n_cot, "deschise": len(D), "maturizate": mat}
+    return {"cotatii": n_cot, "deschise": len(D), "maturizate": mat, "expirate": expirate}
 
 
 # ---------------------------------------------------------------- raportul

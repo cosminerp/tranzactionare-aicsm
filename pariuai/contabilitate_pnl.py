@@ -29,6 +29,7 @@ selecție, spread + alunecare, comisioane, funding, intrări, închise, câștig
 realizat (≤ 0,01 USD). `pe_tip_total` (de la start) și `deschise_pe_tip` (nerealizat la ultima închidere orară).
 """
 import math
+from bisect import bisect_left, bisect_right
 import time
 import unicodedata
 from datetime import datetime, timedelta, timezone
@@ -101,6 +102,31 @@ class SituatiePnL:
         from .broker import FEE_RATE, SLIPPAGE
         self.fee, self.slip = float(FEE_RATE), float(SLIPPAGE)
         self._px = {}
+        self._serii = {}
+
+    def _pregateste_serii(self, rows, btc):
+        """Citește o dată ferestrele suprapuse. Un calcul nou nu moștenește prețuri vechi."""
+        self._serii.clear()
+        self._px.clear()
+        if not btc or not rows:
+            return
+        inceput = (min(int(row[4]) for row in rows) // H_MS - FEREASTRA_BETA - 1) * H_MS
+        final = max(int(row[6]) for row in rows)
+        if final - inceput > 180 * 24 * H_MS:
+            return
+        self._limite = (inceput, final)
+        simboluri = sorted({row[1] for row in rows} | {btc})
+        for i in range(0, len(simboluri), 40):
+            grup = simboluri[i:i+40]
+            locuri = ",".join("?" for _ in grup)
+            for sym in grup:
+                self._serii[sym] = ([], [])
+            for sym, ts, c in self.store.query(
+                    f"SELECT symbol,ts,c FROM candles WHERE symbol IN ({locuri}) AND ts BETWEEN ? AND ? ORDER BY symbol,ts",
+                    (*grup, inceput, final)):
+                momente, valori = self._serii[sym]
+                momente.append(ts)
+                valori.append(c)
 
     # ---------- date ----------
     def _tabel(self, nume) -> bool:
@@ -113,6 +139,10 @@ class SituatiePnL:
     def _inchideri(self, sym, t0, t1):
         """Închiderile orare (ts = începutul barei; prețul e cunoscut la ts + 1 h)."""
         key = (sym, t0, t1)
+        if sym in self._serii and self._limite[0] <= t0 <= t1 <= self._limite[1]:
+            ts, v = self._serii[sym]
+            i, j = bisect_left(ts, t0), bisect_right(ts, t1)
+            return list(zip(ts[i:j], v[i:j]))
         if key not in self._px:
             self._px[key] = self.store.query("SELECT ts, c FROM candles WHERE symbol=? AND ts BETWEEN ? AND ? ORDER BY ts",
                                              (sym, int(t0), int(t1)))
@@ -120,8 +150,13 @@ class SituatiePnL:
 
     def _pret_la(self, sym, t):
         """Ultimul preț cunoscut la momentul t: închiderea barei care s-a terminat la sau înainte de t."""
-        r = self.store.query("SELECT c FROM candles WHERE symbol=? AND ts + ? <= ? ORDER BY ts DESC LIMIT 1",
-                             (sym, H_MS, int(t)))
+        if sym in self._serii and int(t) - H_MS <= self._limite[1]:
+            ts, v = self._serii[sym]
+            j = bisect_right(ts, int(t) - H_MS)
+            if j:
+                return float(v[j-1])
+        r = self.store.query("SELECT c FROM candles WHERE symbol=? AND ts <= ? ORDER BY ts DESC LIMIT 1",
+                             (sym, int(t) - H_MS))
         return float(r[0][0]) if r else None
 
     def beta(self, sym, t, btc):
@@ -179,6 +214,7 @@ class SituatiePnL:
             reg.setdefault(tid, {})[tip] = float(s or 0.0)
         ex = self._executii()
         btc = self._btc()
+        self._pregateste_serii(rows, btc)
         out = {}
         for tid, sym, side, size, ets, entry, xts, xpx, why in rows:
             d = 1 if side == "long" else -1
@@ -216,6 +252,7 @@ class SituatiePnL:
                         "intrare_ts": ets, "iesire_ts": xts,
                         "beta": round(b, 3), "r_btc_pct": round(100 * r_btc, 3),
                         "cost_intrare": c_in, "cost_iesire": c_out, "estimat": ", ".join(estimat) or None, **dec}
+        self._serii.clear()
         return out
 
     def _capital_la(self, t_ms):
@@ -292,12 +329,12 @@ class SituatiePnL:
             d -= timedelta(days=d.weekday())
         return d
 
-    def perioade(self, perioada="zi", n=7, acum_ms=None) -> list:
+    def perioade(self, perioada="zi", n=7, acum_ms=None, *, tranzactii=None) -> list:
         acum_ms = int(acum_ms or time.time() * 1000)
         pas = timedelta(days=7 if perioada == "saptamana" else 1)
         start = self._inceput(acum_ms, perioada)
         limite = [(start - k * pas, start - (k - 1) * pas) for k in range(n - 1, -1, -1)]
-        tr = self.tranzactii()
+        tr = self.tranzactii() if tranzactii is None else tranzactii
         side = {tid: s for tid, s in self.store.query("SELECT id, side FROM trades WHERE mode=?", (self.mod,))}
         reg = self.store.query("SELECT ts, tip, suma_usd, trade_id FROM jurnal_contabil WHERE mod=?", (self.mod,))
         deschise = self.store.query("SELECT entry_ts FROM trades WHERE mode=?", (self.mod,))
@@ -397,9 +434,10 @@ class SituatiePnL:
                 "cauza_principala": principala}
 
     def situatie(self, n_zile=7, n_sapt=4, acum_ms=None) -> dict:
-        zile = self.perioade("zi", n_zile, acum_ms)
-        sapt = self.perioade("saptamana", n_sapt, acum_ms)
         trd = self.tranzactii()
+        acum_ms = int(acum_ms or time.time() * 1000)
+        zile = self.perioade("zi", n_zile, acum_ms, tranzactii=trd)
+        sapt = self.perioade("saptamana", n_sapt, acum_ms, tranzactii=trd)
         tr = sorted(trd.values(), key=lambda t: t["iesire_ts"] or 0, reverse=True)
         tot = {k: 0.0 for k in ("brut_mijloc", "factor", "selectie", "spread_alunecare", "comisioane", "finantare", "net")}
         for t in tr:

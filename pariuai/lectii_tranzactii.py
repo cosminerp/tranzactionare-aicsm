@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import threading
 import time
 from contextlib import closing
 
@@ -53,10 +54,12 @@ def _dupa_iesire(con, sym, sens, t1, pret, q):
     """USD câștigați (+) sau pierduți (−) de aceeași poziție dacă mai rămânea DUPA_MIN minute. None fără lumânări de 1 minut."""
     if not pret or not q or not _t(con, "candles_1m"):
         return None
-    r = con.execute("SELECT c FROM candles_1m WHERE symbol = ? AND ts > ? AND ts <= ? ORDER BY ts", (sym, t1, t1 + DUPA_MIN * 60_000)).fetchall()
-    if len(r) < DUPA_MIN // 2:
+    params = (sym, t1, t1 + DUPA_MIN * 60_000)
+    r = con.execute("""SELECT count(*), max(ts), c FROM candles_1m
+                       WHERE symbol = ? AND ts > ? AND ts <= ?""", params).fetchone()
+    if r[0] < DUPA_MIN // 2 or r[2] is None:
         return None
-    return float(sens * q * (float(r[-1][0]) - pret))
+    return float(sens * q * (float(r[2]) - pret))
 
 
 def unghiuri(c: dict) -> list:
@@ -107,13 +110,15 @@ def unghiuri(c: dict) -> list:
 
 
 def calculeaza(store_path, limita: int = 2000, forteaza: bool = False) -> dict:
-    t, d = _cache.get("v", (0, None))
+    cheie = (str(store_path), limita)
+    t, d = _cache.get(cheie, (0, None))
     if d is not None and not forteaza and time.time() - t < 300:
         return d
     d = dict(versiune=VERSIUNE, calculat_la=time.time(), tranzactii=[], lectii=[], n=0)
     with closing(_ro(store_path)) as con:
         if not _t(con, "rean_cazuri"):
             d["stare"] = "încă nicio tranzacție reanalizată"
+            _cache[cheie] = (time.time(), d)
             return d
         rows = con.execute(
             "SELECT r.trade_id, r.simbol, r.sens, r.ts_intrare, r.ts_iesire, r.net_usd, r.brut, r.comision_intrare, r.comision_iesire, r.finantare, "
@@ -150,5 +155,34 @@ def calculeaza(store_path, limita: int = 2000, forteaza: bool = False) -> dict:
         except Exception:  # noqa: BLE001
             d["remedii"] = None
     d["unghiuri_urmarite"] = len(UNGHIURI)
-    _cache["v"] = (time.time(), d)
+    _cache[cheie] = (time.time(), d)
     return d
+
+
+_lock = threading.Lock()
+_lucru = {}
+_esec = {}
+
+
+def raspuns(store_path):
+    """Cel mult un calcul per istoric. Vizitatorii primesc ultimul lot complet, cu vârsta lui."""
+    key = (str(store_path), 2000)
+    def actualizeaza():
+        try:
+            calculeaza(store_path, forteaza=True)
+            with _lock:
+                _esec.pop(key, None)
+        except Exception as exc:
+            with _lock:
+                _esec[key] = (time.time(), type(exc).__name__)
+    with _lock:
+        t, d = _cache.get(key, (0, None))
+        esec, cod = _esec.get(key, (0, None))
+        fir = _lucru.get(key)
+        acum = time.time()
+        if acum - t >= 300 and acum - esec >= 20 and (not fir or not fir.is_alive()):
+            fir = threading.Thread(target=actualizeaza, name="lectii-monitor", daemon=True)
+            _lucru[key] = fir
+            fir.start()
+        return dict(d or {}, se_calculeaza=bool(fir and fir.is_alive()), actualizat_la=t or None,
+                    eroare_actualizare=cod)

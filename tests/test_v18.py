@@ -180,13 +180,16 @@ def test_daily_growth():
     n0 = eng.store.query("SELECT COUNT(*) FROM lab_strategii")[0][0]
     eng.daily("2026-12-08")
     s1 = config.load()
-    assert s1["max_pozitii"] == s0 + 1
+    assert s1["max_pozitii"] == (s0 if config.DOAR_SIMULARE else s0 + 1)
+    if config.DOAR_SIMULARE:
+        assert not s1["pozitie_in_plus_zilnic"]
     assert eng.store.query("SELECT COUNT(*) FROM lab_strategii")[0][0] == n0 + 1
     assert len(eng.universe.symbols()) == 1 and eng.state["rutina_zi"] == "2026-12-08"
     ok(f"creșterea zilnică: poziții maxime {s0} -> {s1['max_pozitii']}, o strategie nouă, o piață nouă")
     config.save({"max_pozitii": 200}); eng.daily("2026-12-09")
-    assert config.load()["max_pozitii"] == 200
-    ok("numărul de poziții nu trece de plafon (200)")
+    plafon = 100 if config.DOAR_SIMULARE else 200
+    assert config.load()["max_pozitii"] == plafon
+    ok(f"numărul de poziții nu trece de plafon ({plafon})")
     config.save({"stop_mult": 1.5})
     g = RiskGate(config.load(), 10000.0, 10000.0, 10000.0)
     u1, lev, sd = g.size("Z", 100.0, 0.01, 50, {}, None, 1, 1.0, 0.005)

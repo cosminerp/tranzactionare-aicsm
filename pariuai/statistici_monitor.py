@@ -12,6 +12,7 @@ Toate se citesc pe o conexiune SEPARATĂ, numai pentru citire (mode=ro), la baza
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
 from contextlib import closing
 from pathlib import Path
@@ -107,7 +108,15 @@ def m26_zile(dosar: Path, acum_s: int) -> list[dict]:
 _fir = {"t": None, "pornit": 0.0, "durata_s": None}
 
 
+_pornire = threading.Lock()
+
+
 def raspuns(engine, data_dir: Path) -> dict:
+    with _pornire:
+        return _raspuns(engine, data_dir)
+
+
+def _raspuns(engine, data_dir: Path) -> dict:
     """Pentru pagină: întoarce IMEDIAT ultimul rezultat (sau „se calculează”), iar calculul rulează într-un fir de fundal, cel
     mult unul odată. Pe baza mare calculul poate dura zeci de secunde; pagina și firele serverului nu mai așteaptă după el."""
     import threading
@@ -179,5 +188,6 @@ def calculeaza(engine, data_dir: Path, acum: float | None = None, forteaza: bool
                                          testate=len(a.get("motive", [])), reale=sum(1 for m in a.get("motive", []) if m.get("real")))
     except Exception as e:  # noqa: BLE001
         d["autopsie"] = {"eroare": str(e)[:200]}
-    _cache["v"] = (acum, d)
+    # Intervalul dintre actualizări începe la terminarea lucrului. Păstrăm în d ora datelor.
+    _cache["v"] = (time.time(), d)
     return d

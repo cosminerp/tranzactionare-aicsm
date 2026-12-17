@@ -293,10 +293,14 @@ def antreneaza_lot(cfg, F, miscare, prag):
     if len(F) < 50:
         return m
     Xr = _brut(cfg, F)
-    with np.errstate(all="ignore"), __import__("warnings").catch_warnings():
-        __import__("warnings").simplefilter("ignore")
-        mu = np.nan_to_num(np.nanmean(Xr, 0))
-        var = np.maximum(np.nan_to_num(np.nanvar(Xr, 0), nan=1.0), 1e-6)
+    # O coloană complet absentă păstrează media zero și varianța unu.
+    # Nu schimbăm filtrele globale de avertismente din firele de instruire.
+    utilizabile = np.isfinite(Xr).any(axis=0)
+    mu, var = np.zeros(Xr.shape[1]), np.ones(Xr.shape[1])
+    if utilizabile.any():
+        valori = np.where(np.isfinite(Xr[:, utilizabile]), Xr[:, utilizabile], np.nan)
+        mu[utilizabile] = np.nanmean(valori, 0)
+        var[utilizabile] = np.maximum(np.nanvar(valori, 0), 1e-6)
     m["mu"], m["var"] = mu.tolist(), var.tolist()
     m["n_scaler"] = len(F)
     X = _X(m, F)

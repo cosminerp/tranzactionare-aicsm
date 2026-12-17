@@ -29,6 +29,14 @@ TESTE = ["test_v18.py", "test_v17.py", "test_v16.py", "test_ai.py", "test_audit.
 
 # ======================= aplicația propriu-zisă =======================
 def run_app(a):
+    if os.environ.get("EWT_SIMULARE") == "1" or (DATA == ROOT / "date" and (ROOT / "SIMULARE_M31").is_file()):
+        # Pe stația de simulare loturile mici concurează cu citirile SQLite.
+        # Limita se aplică numai procesului motorului, înainte de importul NumPy.
+        try:
+            fire = int(os.environ.get("OPENBLAS_NUM_THREADS", "4"))
+        except ValueError:
+            fire = 4
+        os.environ["OPENBLAS_NUM_THREADS"] = str(min(4, max(1, fire), os.cpu_count() or 1))
     from pariuai.engine import Engine
     from pariuai.web import create_app
     import uvicorn
