@@ -26,7 +26,6 @@ from __future__ import annotations
 
 import json
 import math
-import sqlite3
 import time
 
 import numpy as np
@@ -369,10 +368,7 @@ class Coordonator:
                    and b is getattr(e, "paper", None) and s.get("mod") == "simulare")
         probe = {}
         if adaptiv:
-            try:
-                probe = al.probe(e.store.path, self._t0_wall)
-            except (OSError, ValueError, TypeError, sqlite3.Error):
-                probe = {}  # Fără jurnal verificabil nu se suplimentează niciodată riscul.
+            probe = al.ultimele_probe(e)
             e.alocare_m32 = dict(ts=time.time(), baza=bug["buget_portofoliu"]/TINTA,
                                   buget=bug["buget_portofoliu"], ramas=bug["ramas"],
                                   long=probe.get(1), short=probe.get(-1), virtuale=0, eligibile=0, marite=0)

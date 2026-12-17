@@ -554,6 +554,9 @@ class Engine:
                 self._masurari = Queue(maxsize=2880)
                 from collections import deque
                 self._mutari_stop = deque()
+                from .alocare_m32 import actualizeaza
+                self._raport_m32 = None
+                threading.Thread(target=actualizeaza, args=(self,), daemon=True, name="portofoliu-m32").start()
                 if hasattr(self.store, "goleste_jurnal_simulare"):
                     from collections import deque
                     self.store._jurnal_simulare = deque(maxlen=4096)
@@ -1168,9 +1171,10 @@ class Engine:
         self._compute_betas(candles)
         self._verifica_intre_etape()
         audit_pozitii = None
+        if self.s["mod"] == "simulare" and new_bar:
+            if not self._finanteaza_fara_blocaj(int(newest)):
+                return
         with getattr(self, "_portofoliu_lock", None) or nullcontext():
-            if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding)
-                self._finantare_bara(int(newest))
             if self.s["mod"] == "simulare" and new_bar:  # [M23] întâi pozițiile orfane (compensare justificată), apoi reconcilierea
                 try:
                     def _pret_la(sym, ts_ms, _c=candles):
@@ -1413,6 +1417,23 @@ class Engine:
         rez["actualizat"] = int(time.time())
         self.profil_spread = rez
         return rez
+
+    def _finanteaza_fara_blocaj(self, newest):
+        """Așteptarea unei scrieri libere nu trebuie să împiedice verificarea stopurilor."""
+        separat = (config.DOAR_SIMULARE and getattr(self,"_fir_control",None) and self.broker is self.paper
+                   and self.s.get("mod") == "simulare" and hasattr(self.store,"incearca_stop_simulat"))
+        if not separat:
+            with getattr(self,"_portofoliu_lock",None) or nullcontext():
+                self._finantare_bara(newest)
+            return True
+        while not self._stop.is_set():
+            with self._portofoliu_lock:
+                # O singură rezervare și confirmare pentru toate pozițiile. La refuz operația
+                # nici nu începe. În pauză, un stop își poate deconta singur ultima fracțiune.
+                if self.store.incearca_stop_simulat(lambda: self._finantare_bara(newest)):
+                    return True
+            self._stop.wait(.25)
+        return False
 
     def _finantare_bara(self, newest):
         """Fundingul la bara nouă. [CONT] r21 (contabilitate_finantare.py): pozițiile și acoperirile plătesc până acum

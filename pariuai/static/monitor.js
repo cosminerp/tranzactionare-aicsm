@@ -252,7 +252,7 @@ async function expunere32(p){
   if($('expunere32').hidden||page!=='monitor'||cerere32||Date.now()-citit32<15000)return;
   cerere32=true;citit32=Date.now();
   try{
-    const d=await get('monitor/portofoliu',7000);
+    const d=await get('monitor/portofoliu',18000);
     port32=d;
     txt('rezumatExpunere',num(d.pozitii.length)+' poziții · '+num(d.notional,2)+' USD la intrare · '+(d.net==null?'în verificare':signed(d.net,2)+' USD net la ultimele '+num(d.confirmate)+' închideri'));
     const a=d.alocare||{};
@@ -1338,7 +1338,7 @@ async function readReport(force=false){
   rows=[];items=[];
   try{
     if(!old||force||rapid||Date.now()-old.ts>60000){
-      const data=await get(key,rapid?8000:75000);
+      const data=await get(key,rapid?20000:75000);
       if(token!==requestToken)return;
       cache[key]={data,ts:demo?demo['monitor/puls'].ts*1000:Date.now()};
     }

@@ -96,7 +96,7 @@ try:
         mt.paper.selectiv=True
         mt.prices={"S000/USD:USD":100.}
         mt.last_bar_ts=None
-        with patch.object(al,"probe",return_value={1:{"validat":validat}}):
+        with patch.object(al,"ultimele_probe",return_value={1:{"validat":validat}}):
             rezultat=mt.ruleaza()
         if et=="sub":
             ok(not mt.paper.positions and mt.alocare_m32["virtuale"]==1, "Semnalul fragil rămâne pentru studiu")

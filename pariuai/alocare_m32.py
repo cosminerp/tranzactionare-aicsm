@@ -74,9 +74,15 @@ def inchideri(db):
     cur = db.execute("""SELECT id,symbol,side,entry,exit,leverage,exit_ts,reason,ABS(size*entry)
         FROM trades WHERE mode='simulare' AND exit_ts IS NOT NULL ORDER BY exit_ts DESC,id DESC LIMIT 30""")
     lista = [dict(zip(("id","symbol","side","entry","exit","leverage","exit_ts","reason","ultimul_lot"), x)) for x in cur]
-    j = {k:(net,com,fin,i,u,p) for k,net,com,fin,i,u,p in db.execute(JURNAL)}
+    if not lista:
+        return []
+    ids = tuple(t["id"] for t in lista)
+    locuri = ",".join("?" for _ in ids)
+    sql = JURNAL.replace("GROUP BY trade_id", "AND trade_id IN ("+locuri+") GROUP BY trade_id")
+    j = {k:(net,com,fin,i,u,p) for k,net,com,fin,i,u,p in db.execute(sql,ids)}
     executii = dict(db.execute("""SELECT trade_id,SUM(ABS(cantitate*pret_executie)) FROM executii
-        WHERE mod='simulare' AND faza IN ('intrare','adaugare') GROUP BY trade_id"""))
+        WHERE mod='simulare' AND faza IN ('intrare','adaugare') AND trade_id IN ("""
+        +locuri+") GROUP BY trade_id",ids))
     for t in lista:
         net,com,fin,i,u,p = j.get(t["id"], (None,None,None,0,0,0))
         complet = bool(i and u and p and u==p and net is not None)
@@ -111,3 +117,29 @@ def portofoliu(e):
                 pozitii=poz,tranzactii=inc,notional=total,levier_intrari=total/cap if cap and cap>0 else None,
                 valoare_1pct=total*.01, net=sum(nets) if nets else None, confirmate=len(nets),
                 abatere=rec[0] if rec else None,alocare=getattr(e,"alocare_m32",{}))
+
+
+def actualizeaza(e):
+    """Un singur cititor de fundal pentru toate filele. Nicio agregare în firul de decizie."""
+    urmator = 0.
+    while not e._stop.is_set():
+        try:
+            raport = portofoliu(e)
+            e._raport_m32 = raport
+            if time.monotonic() >= urmator:
+                date = probe(e.store.path, int(time.time()*1000))
+                e._dovezi_m32 = (time.monotonic(), date)
+                urmator = time.monotonic()+60
+            e._eroare_raport_m32 = None
+        except Exception as exc:
+            e._eroare_raport_m32 = type(exc).__name__
+        e._stop.wait(4)
+
+
+def ultimele_probe(e):
+    t, dovezi = getattr(e, "_dovezi_m32", (0., {}))
+    v = getattr(e,"_raport_m32",{}) or {}
+    if (time.monotonic()-t > 120 or time.time()-v.get("ts",0)>30 or v.get("abatere") is None
+            or abs(v["abatere"])>.01 or getattr(e,"_eroare_raport_m32",None)):
+        return {}
+    return dovezi

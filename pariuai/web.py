@@ -69,7 +69,10 @@ def create_app(engine) -> FastAPI:
     def monitor_portofoliu():
         if not calcul_simulare.disponibil(engine):
             return JSONResponse({"eroare": "Disponibil numai în simularea locală"}, 403)
-        return JSONResponse(clean(raport_portofoliu(engine)), headers={"Cache-Control": "no-store"})
+        d = getattr(engine, "_raport_m32", None)
+        if not d or time.time()-d["ts"]>30:
+            d = raport_portofoliu(engine)
+        return JSONResponse(clean(d), headers={"Cache-Control": "no-store"})
 
     @app.get("/api/monitor/puls")
     def monitor_puls():

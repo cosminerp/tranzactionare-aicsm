@@ -28,6 +28,15 @@ header{height:var(--head);background:light-dark(#fff,#121d2c);border-bottom:1px 
 #expunere32 a{color:light-dark(#07559e,#86c6ff);font-weight:600}
 #expunere32 #impact32{margin:8px 0 12px}
 #expunere32 #impact32 p{margin:5px 0}
+@media(max-width:550px){
+  body>header{gap:4px;padding-inline:8px;justify-content:space-between}
+  body>header .brand{font-size:.92rem;line-height:1;letter-spacing:-.4px}
+  body>header .tools{min-width:0;gap:3px}
+  body>header #clock{display:none}
+  body main{max-width:100vw;min-width:0}
+  #expunere32, #overview, #studio, #kpi31, #firma31{min-width:0;max-width:100%;overflow-wrap:anywhere}
+  #overview .card31,#overview .testNet31,#list{max-width:100%;min-width:0;overflow-x:auto}
+}
 .brand #editie{border:1px solid light-dark(#b4d7f6,#305476);color:light-dark(#085795,#99d3ff);background:light-dark(#f0f8ff,#192e43);font:650 .76rem/1.35 system-ui;letter-spacing:.025em;border-radius:6px;margin-left:10px;padding:3px 7px}
 @media(max-width:700px){.brand #editie{font-size:.68rem;margin-left:5px;padding:1px 3px}}
 @media(max-width:550px){.brand{position:relative;padding-bottom:15px}.brand #editie{position:absolute;bottom:-2px;left:36px;margin:0}}
