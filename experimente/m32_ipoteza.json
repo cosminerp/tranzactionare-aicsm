@@ -1,0 +1,13 @@
+{
+  "id":"M32-E1-v1", "baseline":"1350c09589da9f8d1f017894d9c8ddc39f8e4c1e",
+  "reper_local":"7af7c12c5e5491086970d2f7812414605611ba61",
+  "ipoteza":"Pe propunerile M31 înghețate, acceptăm numai valoarea condiționată pozitivă după costuri și probabilitate de pierdere sub 50%. Verificăm rezultatul față de numerar și refuzul aleator la aceeași activitate.",
+  "tinta":"M31 6h. Semnal la T, intrare T+1h, ieșire T+7h sau protecție stabilită la emitere. Nu transferăm rezultate M26 sau la secundă.",
+  "sursa":"Date artificiale, pentru verificarea metodei. Niciun export de piață aprobat în arhivă.",
+  "seed":321612, "capital":10000, "slot_usd":90, "stop_pb":120, "risc_max_fractie":0.012, "expunere_max_fractie":0.90,
+  "instrumente":12, "antrenare_zile":28, "calibrare_zile":7, "evaluare_zile":28, "embargo_ore":8,
+  "fix_pb":60, "probabilitate_minima":0.50, "valoare_minima_pb":0,
+  "politici":["M31","M32","Prag","Aleator","Refuz","Numerar","Marime","Iesire"],
+  "teste":"Conturi independente. Mărime la jumătate și stop 90 pb, fiecare separat față de filtrul M32. Martori pe aceleași ore și sensuri. Incertitudine pe blocuri de zile, Holm, costuri +50%, eliminarea celor mai bune cinci zile.",
+  "decizie":"Fără avantaj demonstrat dacă lipsesc datele prospective, paritatea executabilă, costurile complete sau testele la risc comun. Datele artificiale nu autorizează promovarea."
+}
