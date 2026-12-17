@@ -49,7 +49,8 @@ for t, c in zip(ts[-20:], np.linspace(1, 2, 20)):              # istoric insufic
     rows.append(("NOU/USD:USD", int(t), float(c)))
 candles = pd.DataFrame(rows, columns=["symbol", "ts", "c"])
 
-setari = {"max_pozitii": 30, "levier_global": 3, "risc_pe_tranzactie_pct": 1.0, "stop_zilnic_pct": 3.0, "levier_piete": {}, "stop_mult": 1.0}
+setari = {"max_pozitii": 30, "levier_global": 3, "risc_pe_tranzactie_pct": 1.0, "stop_zilnic_pct": 3.0,
+          "stop_total_pct": 10.0, "levier_piete": {}, "stop_mult": 1.0}
 gate = RiskGate(setari, 10_000.0, 10_000.0, 10_000.0)
 carte = {"VIU/USD:USD": {"side": 1, "risk_usd": 100.0, "notional": 3000.0}}
 # reperul vechi: candidatul C60 era pe locul 61 → în afara matricei → controlul grupului nu se făcea

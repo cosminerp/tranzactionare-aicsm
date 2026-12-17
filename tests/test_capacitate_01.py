@@ -80,7 +80,8 @@ try:
         rows += [(s, int(t), float(c)) for t, c in zip(ts, 100 * np.exp(np.cumsum(r)))]
     candles = pd.DataFrame(rows, columns=["symbol", "ts", "c"])
     corr = corelatii_pentru_dimensionare(candles, sim, {"VIU/USD:USD": 1})
-    g = RiskGate({"max_pozitii": 40, "levier_global": 3, "risc_pe_tranzactie_pct": 1.0, "stop_zilnic_pct": 3.0, "levier_piete": {}, "stop_mult": 1.0},
+    g = RiskGate({"max_pozitii": 40, "levier_global": 3, "risc_pe_tranzactie_pct": 1.0, "stop_zilnic_pct": 3.0,
+                  "stop_total_pct": 10.0, "levier_piete": {}, "stop_mult": 1.0},
                  10_000.0, 10_000.0, 10_000.0)
     carte = {"VIU/USD:USD": {"side": 1, "risk_usd": 100.0, "notional": 3000.0}}
     ok(corr.shape[0] == 361 and g.size("SY300/USD:USD", 100.0, 0.01, 50, carte, corr, 1, 1.0)[0] == 0,
@@ -106,7 +107,8 @@ try:
     ok(len(ks) == 180 and e._kronos_meta["expirate"] == 180, "lotul întârziat: 180 de predicții proaspete folosite, 180 marcate expirate")
 
     # 31 de poziții simultane distincte, în limite; a 32-a refuzată din motiv economic (bugetul de risc al zilei)
-    g2 = RiskGate({"max_pozitii": 40, "levier_global": 3, "risc_pe_tranzactie_pct": 0.1, "stop_zilnic_pct": 3.15, "levier_piete": {}, "stop_mult": 1.0},
+    g2 = RiskGate({"max_pozitii": 40, "levier_global": 3, "risc_pe_tranzactie_pct": 0.1, "stop_zilnic_pct": 3.15,
+                   "stop_total_pct": 10.0, "levier_piete": {}, "stop_mult": 1.0},
                   100_000.0, 100_000.0, 100_000.0)
     indep = [s for s in sim if s != "SY300/USD:USD"][:40]
     corr_i = corelatii_pentru_dimensionare(candles, indep, {})

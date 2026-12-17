@@ -22,6 +22,17 @@ def test_calcul():
             assert cs.disponibil(e)
             now = int(time.time())
             st.execute("INSERT INTO equity VALUES(?, 'simulare', 10000)", (now,))
+            from pariuai.kraken_public_m31 import istoric_local
+            for k in range(5):
+                st.execute("INSERT INTO candles(symbol,ts,l,c,v) VALUES('Z',?,?,?,?)",(k,99,100+k,40))
+                st.execute("INSERT INTO inregistrari(symbol,ts,spread) VALUES('Z',?,?)",(k,k/10000))
+            for nume, ore in (("profil_iesire",[1,2,3]),("clasament_lab",[2,3])):
+                st.izolare_istoric = False
+                direct = istoric_local(st, nume, (1,3))
+                st.izolare_istoric = True
+                separat = istoric_local(st, nume, (1,3))
+                assert separat.equals(direct) and sorted(separat["ts"]) == ore
+            print("OK ferestre temporale",flush=True)
             st.execute(neuronal.SCHEMA_1M)
             m = now//300*300000
             st.executemany("INSERT INTO candles_1m(symbol,ts,c,v) VALUES(?,?,?,?)", [
@@ -29,7 +40,7 @@ def test_calcul():
                 for j in range(14) for i in range(4000)])
             for op in cs.OPERATII:
                 t = time.monotonic()
-                x = cs.ruleaza(e, op, ore=24, zile=1, clase={})
+                x = cs.ruleaza(e, op, ore=24, zile=1, clase={}, desk="C01", acum=now*1000, n=14)
                 assert isinstance(x,dict) and not x.get("eroare"), (op,x.get("eroare"))
                 if op=="minut":
                     assert x.get("randuri",0)>=3000 and x["neuroni"]>0, x

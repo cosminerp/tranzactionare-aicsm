@@ -1361,9 +1361,16 @@ class Laborator:
         if elig and btc:
             # Utilizează cheia (symbol, ts), fără parcurgerea întregii arhive pentru o fereastră de 15 zile.
             instrumente = list(dict.fromkeys(elig + [btc]))
-            chei = ",".join("?" for _ in instrumente)
-            cd = self.store.df(f"SELECT symbol, ts, l, c, v FROM candles WHERE symbol IN ({chei}) AND ts > ? AND ts <= ?",
-                               (*instrumente, int(ts) - 360 * H, int(ts)))
+            if getattr(self.store, "izolare_istoric", False) is True:
+                # Aceeași fereastră (t-360h,t] și același univers, fără concurență
+                # pe interpretorul motorului la citirea fiecărei lumânări.
+                from .kraken_public_m31 import istoric_local
+                cd = istoric_local(self.store, "clasament_lab", (int(ts)-360*H, int(ts)))
+                cd = cd.loc[cd["symbol"].isin(instrumente)]
+            else:
+                chei = ",".join("?" for _ in instrumente)
+                cd = self.store.df(f"SELECT symbol, ts, l, c, v FROM candles WHERE symbol IN ({chei}) AND ts > ? AND ts <= ?",
+                                   (*instrumente, int(ts) - 360 * H, int(ts)))
             grid = np.arange(int(ts) - 359 * H, int(ts) + H, H, dtype=np.int64)
             C = cd.pivot_table(index="ts", columns="symbol", values="c").reindex(grid)
             if btc in C.columns and C[btc].notna().sum() >= 200 and np.isfinite(C[btc].iloc[-1]):

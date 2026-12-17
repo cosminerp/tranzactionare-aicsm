@@ -10,7 +10,8 @@ from pathlib import Path
 from types import SimpleNamespace
 
 OPERATII = ("minut", "statistici", "capital", "pnl", "pnl_lab", "directie", "miscari", "evenimente",
-            "probabilitate", "generatii", "retea", "companie")
+            "probabilitate", "generatii", "retea", "companie", "repornire", "organizatie",
+            "cronologie", "decizie_control", "lant", "urmeaza_control")
 _rapoarte = threading.BoundedSemaphore(2)
 _minut = threading.BoundedSemaphore(1)
 
@@ -119,6 +120,31 @@ def calculeaza(cale, operatie, capital, optiuni):
         if operatie == "companie":
             from pariuai import radar_companie
             return radar_companie.raport(st)
+        if operatie == "repornire":
+            from pariuai import contabilitate_repornire
+            return contabilitate_repornire.din_motor(e, False)
+        if operatie == "organizatie":
+            from pariuai.company import organizatie
+            return organizatie.stare_db(cale, reluare=bool(optiuni.get("reluare")))
+        if operatie == "cronologie":
+            from pariuai import cronologie_m20
+            rez = cronologie_m20.raport(db)
+            rez.pop("_episoade", None)
+            return rez
+        if operatie == "decizie_control":
+            from pariuai import radar_decizie
+            return radar_decizie.control_db(cale, "simulare")
+        if operatie == "lant":
+            from pariuai import radar_lant
+            return radar_lant.lant(cale, optiuni["desk"], optiuni.get("ts"), bool(optiuni.get("intrari")))
+        if operatie == "urmeaza_control":
+            from pariuai import radar_urmeaza
+            from pariuai.company import urmeaza
+            acum, k = optiuni["acum"], optiuni["n"]
+            api = urmeaza.sumar(cale, acum_ms=acum, n=k)
+            rez = radar_urmeaza.control_bloc(cale, api, acum, k)
+            rez["legaturi"] = radar_urmeaza.legaturi_afisate(api)
+            return rez
     raise ValueError("Operație necunoscută")
 
 

@@ -1291,7 +1291,8 @@ class Engine:
         spread la intrare + spread estimat la ieșire și funding pe orizont. O măsură, nu un filtru: nu elimină nimic."""
         try:
             if newest is not None and self._spread_out_bar != newest:
-                ist = self.store.df("SELECT ts, symbol, spread FROM inregistrari WHERE ts >= ? AND ts <= ?",
+                from .kraken_public_m31 import istoric_local
+                ist = istoric_local(self.store, "profil_iesire",
                                     (int(newest) - cost.ZILE_PROFIL * 86_400_000, int(newest)))
                 self._spread_out = cost.spread_iesire(ist, int(newest))
                 self._spread_out_bar = newest

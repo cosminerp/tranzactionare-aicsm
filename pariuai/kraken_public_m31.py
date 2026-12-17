@@ -106,6 +106,8 @@ def istoric(m, acum=None):
 
 # Citirile voluminoase nu concurează cu firele Python ale motorului la fiecare rând SQLite.
 SELECTII = {
+    "profil_iesire": "SELECT ts, symbol, spread FROM inregistrari WHERE ts >= ? AND ts <= ?",
+    "clasament_lab": "SELECT symbol, ts, l, c, v FROM candles WHERE ts > ? AND ts <= ?",
     "prognoze_virtuale": "SELECT id, ts, symbol, voice, signal FROM predictions WHERE horizon = ? AND ts >= ? "
                          "AND ts <= ? ORDER BY id",
     "scenarii_virtuale": "SELECT ts, symbol, net_long_pb, net_short_pb FROM lab_scenarii WHERE h = ? "

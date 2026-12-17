@@ -661,6 +661,8 @@ def create_app(engine) -> FastAPI:
     @app.get("/api/organizatie")
     def organizatie_api(reluare: int = 0):  # [AI] M4 (08 §2): stările candidaților (propus … arhivat), examenul pe zile, istoricul; numai citire
         from .company import organizatie
+        if calcul_simulare.disponibil(engine):
+            return _safe(lambda: calcul_simulare.ruleaza(engine, "organizatie", reluare=bool(reluare)))
         return _safe(lambda: organizatie.stare_db(engine.store.path, reluare=bool(reluare)))
 
     @app.get("/api/neuronal")
@@ -918,7 +920,8 @@ def create_app(engine) -> FastAPI:
             con = urmeaza._ro(engine.store.path)
             try:
                 try:
-                    r = cronologie_m20.raport(con)
+                    r = (calcul_simulare.ruleaza(engine, "cronologie") if calcul_simulare.disponibil(engine)
+                         else cronologie_m20.raport(con))
                     r.pop("_episoade", None)
                     o["cronologie"] = r
                 except Exception as ex:  # noqa: BLE001
@@ -1106,6 +1109,8 @@ def create_app(engine) -> FastAPI:
     @app.get("/api/repornire")
     def repornire_api(proba: int = 0):  # [CONT] 10 §4: repornirea din checkpoint pe registrele firmei; `proba=1` = proba pe loc (copie)
         from . import contabilitate_repornire
+        if not proba and calcul_simulare.disponibil(engine):
+            return _safe(calcul_simulare.ruleaza, engine, "repornire")
         return _safe(contabilitate_repornire.din_motor, engine, bool(proba))
 
     @app.get("/api/cotatie")
@@ -1185,6 +1190,8 @@ def create_app(engine) -> FastAPI:
 
         def _calc():
             acum = int(time.time() * 1000)
+            if calcul_simulare.disponibil(engine):
+                return calcul_simulare.ruleaza(engine, "urmeaza_control", acum=acum, n=k)
             api = urmeaza.sumar(engine.store.path, acum_ms=acum, n=k)
             v = radar_urmeaza.control_bloc(engine.store.path, api, acum, k)
             v["legaturi"] = radar_urmeaza.legaturi_afisate(api)
@@ -1259,7 +1266,8 @@ def create_app(engine) -> FastAPI:
             mod = engine.broker.mode
             try:
                 from . import contabilitate_pnl
-                pnl = contabilitate_pnl.situatie(engine.store, engine.paper.mode, engine.s.get("capital_simulare", 10000.0))
+                pnl = (calcul_simulare.ruleaza(engine, "pnl") if calcul_simulare.disponibil(engine)
+                       else contabilitate_pnl.situatie(engine.store, engine.paper.mode, engine.s.get("capital_simulare", 10000.0)))
             except Exception:                                          # noqa: BLE001
                 pnl = None
             liste = {f: ist.citeste(engine.store.path, mod, f, 0, 1, inst)["total"] for f in ist.FILTRE}
@@ -1281,7 +1289,8 @@ def create_app(engine) -> FastAPI:
         """[RADAR] N1 (d): pe toate pozițiile modului, legăturile fișei față de aceleași legături refăcute în SQL (DB = API)."""
         from . import radar_decizie as rd
         m = engine.broker.mode
-        return _safe(lambda: _m6(("dc", m), lambda: rd.control_db(engine.store.path, m)))
+        return _safe(lambda: _m6(("dc", m), lambda: calcul_simulare.ruleaza(engine, "decizie_control")
+                                if calcul_simulare.disponibil(engine) else rd.control_db(engine.store.path, m)))
 
     @app.get("/api/radar/calibrare")
     def radar_calibrare():
@@ -1323,6 +1332,8 @@ def create_app(engine) -> FastAPI:
         """[RADAR] A7 partea a doua: lanțul unei decizii de birou pe orice bară (analiști → coordonator → CIO → CRO →
         rezultat), cu decizia de control refăcută din prognoze și rezultatul refăcut din etichete. Numai citire."""
         from . import radar_lant
+        if calcul_simulare.disponibil(engine):
+            return _safe(lambda: calcul_simulare.ruleaza(engine, "lant", desk=desk, ts=ts, intrari=bool(intrari)))
         return _safe(lambda: radar_lant.lant(engine.store.path, desk, ts, bool(intrari)))
 
     @app.get("/m22")
