@@ -1,0 +1,1107 @@
+{
+  "versiune": "M32-E2.8",
+  "mod": "simulare",
+  "unitate": "USD",
+  "E1_sintetic": {
+    "interval_utc": [
+      "2026-02-05T16:00:00+00:00",
+      "2026-03-05T16:00:00+00:00"
+    ],
+    "strategii": {
+      "Aleator": {
+        "n": 0,
+        "lipsa": 0,
+        "castigatoare": 0,
+        "cost": 0,
+        "net": 0,
+        "scadere_max": 0.0,
+        "castig_mediu": null,
+        "pierdere_medie": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      },
+      "FaraDirectie": {
+        "n": 0,
+        "lipsa": 0,
+        "castigatoare": 0,
+        "cost": 0,
+        "net": 0,
+        "scadere_max": 0.0,
+        "castig_mediu": null,
+        "pierdere_medie": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      },
+      "FaraLichiditate": {
+        "n": 0,
+        "lipsa": 0,
+        "castigatoare": 0,
+        "cost": 0,
+        "net": 0,
+        "scadere_max": 0.0,
+        "castig_mediu": null,
+        "pierdere_medie": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      },
+      "Iesire": {
+        "n": 0,
+        "lipsa": 0,
+        "castigatoare": 0,
+        "cost": 0,
+        "net": 0,
+        "scadere_max": 0.0,
+        "castig_mediu": null,
+        "pierdere_medie": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      },
+      "M31": {
+        "n": 4132,
+        "lipsa": 0,
+        "castigatoare": 1696,
+        "cost": 894.483644119315,
+        "net": -829.3557904649211,
+        "scadere_max": 0.08555747809660519,
+        "castig_mediu": 0.7596476961909613,
+        "pierdere_medie": -0.8693424807901443,
+        "pe_pozitie": -0.2007153413516266,
+        "zero": 0,
+        "rata": 0.41045498547918685
+      },
+      "M32": {
+        "n": 0,
+        "lipsa": 0,
+        "castigatoare": 0,
+        "cost": 0,
+        "net": 0,
+        "scadere_max": 0.0,
+        "castig_mediu": null,
+        "pierdere_medie": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      },
+      "Marime": {
+        "n": 0,
+        "lipsa": 0,
+        "castigatoare": 0,
+        "cost": 0,
+        "net": 0,
+        "scadere_max": 0.0,
+        "castig_mediu": null,
+        "pierdere_medie": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      },
+      "Numerar": {
+        "n": 0,
+        "lipsa": 0,
+        "castigatoare": 0,
+        "cost": 0,
+        "net": 0,
+        "scadere_max": 0.0,
+        "castig_mediu": null,
+        "pierdere_medie": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      },
+      "Prag": {
+        "n": 2336,
+        "lipsa": 0,
+        "castigatoare": 951,
+        "cost": 505.6795304828992,
+        "net": -503.0917692053764,
+        "scadere_max": 0.05261342013637982,
+        "castig_mediu": 0.7367869424685969,
+        "pierdere_medie": -0.8691524559516333,
+        "pe_pozitie": -0.21536462722832894,
+        "zero": 0,
+        "rata": 0.4071061643835616
+      },
+      "Refuz": {
+        "n": 0,
+        "lipsa": 0,
+        "castigatoare": 0,
+        "cost": 0,
+        "net": 0,
+        "scadere_max": 0.0,
+        "castig_mediu": null,
+        "pierdere_medie": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      }
+    }
+  },
+  "E2_kraken": {
+    "interval_utc": [
+      "2026-12-02T12:00:00+00:00",
+      "2026-12-16T12:00:00+00:00"
+    ],
+    "strategii": {
+      "M31": {
+        "n": 999,
+        "emise": 1029,
+        "lipsa": 30,
+        "castig": 314,
+        "cost": 691.6674414078807,
+        "net": -928.4138261329726,
+        "medie_castig": 3.578380696416967,
+        "medie_pierdere": -2.995657466872847,
+        "pe_pozitie": -0.9293431693022749,
+        "zero": 0,
+        "rata": 0.31431431431431434
+      },
+      "Fix": {
+        "n": 54,
+        "emise": 59,
+        "lipsa": 5,
+        "castig": 8,
+        "cost": 63.86222021382802,
+        "net": -114.28906723784338,
+        "medie_castig": 7.328807449471818,
+        "medie_pierdere": -3.7591201485569115,
+        "pe_pozitie": -2.116464208108211,
+        "zero": 0,
+        "rata": 0.14814814814814814
+      },
+      "E2": {
+        "n": 26,
+        "emise": 29,
+        "lipsa": 3,
+        "castig": 5,
+        "cost": 9.854564192906905,
+        "net": -44.49325339978194,
+        "medie_castig": 6.261056329754462,
+        "medie_pierdere": -3.609454049931155,
+        "pe_pozitie": -1.71127897691469,
+        "zero": 0,
+        "rata": 0.19230769230769232
+      },
+      "Numerar": {
+        "n": 0,
+        "emise": 0,
+        "lipsa": 0,
+        "castig": 0,
+        "cost": 0,
+        "net": 0,
+        "medie_castig": null,
+        "medie_pierdere": null,
+        "pe_pozitie": null,
+        "zero": 0,
+        "rata": null
+      }
+    }
+  },
+  "E27_expunere": {
+    "toate": {
+      "n": 998,
+      "castigatoare": 466,
+      "median_usd": 38.569877410500006,
+      "net": -164.8129812560368,
+      "taxe": -108.16219168558314,
+      "finantare": 70.25149088460275,
+      "stres_liniar": {
+        "1": -164.8129812560368,
+        "2": -329.6259625120736,
+        "5": -824.064906280184,
+        "10": -1648.129812560368
+      }
+    },
+    "explorare": {
+      "n": 859,
+      "castigatoare": 399,
+      "median_usd": 37.93740828,
+      "net": -31.18302833038426,
+      "taxe": -35.62610940343359,
+      "finantare": 0.7753814753258942,
+      "stres_liniar": {
+        "1": -31.18302833038426,
+        "2": -62.36605666076852,
+        "5": -155.91514165192132,
+        "10": -311.83028330384263
+      }
+    },
+    "exercitiu": {
+      "n": 69,
+      "castigatoare": 34,
+      "median_usd": 917.2045738520288,
+      "net": -134.98269272573268,
+      "taxe": -69.44790949540277,
+      "finantare": 68.96695519311845,
+      "stres_liniar": {
+        "1": -134.98269272573268,
+        "2": -269.96538545146535,
+        "5": -674.9134636286634,
+        "10": -1349.8269272573268
+      }
+    },
+    "avantaj": {
+      "n": 57,
+      "castigatoare": 31,
+      "median_usd": 29.272213599999997,
+      "net": 2.8769505609450214,
+      "taxe": -2.940122857011428,
+      "finantare": 0.5018218682042723,
+      "stres_liniar": {
+        "1": 2.8769505609450214,
+        "2": 5.753901121890043,
+        "5": 14.384752804725107,
+        "10": 28.769505609450214
+      }
+    },
+    "impus": {
+      "n": 13,
+      "castigatoare": 2,
+      "median_usd": 10.403077615,
+      "net": -1.5242107608648996,
+      "taxe": -0.14804992973535108,
+      "finantare": 0.007332347954134177,
+      "stres_liniar": {
+        "1": -1.5242107608648996,
+        "2": -3.048421521729799,
+        "5": -7.621053804324498,
+        "10": -15.242107608648997
+      }
+    },
+    "competitie": {
+      "impuls6": {
+        "n": 173,
+        "confirmate": 163,
+        "pozitive": 60,
+        "net": -17.09190522558748,
+        "stres": -26.45483493873075
+      },
+      "impuls24": {
+        "n": 189,
+        "confirmate": 182,
+        "pozitive": 66,
+        "net": -47.3577780304434,
+        "stres": -59.0970619297922
+      },
+      "revenire6": {
+        "n": 173,
+        "confirmate": 161,
+        "pozitive": 67,
+        "net": -37.915167637545764,
+        "stres": -47.929013295094286
+      },
+      "revenire24": {
+        "n": 190,
+        "confirmate": 177,
+        "pozitive": 64,
+        "net": -59.524061886088596,
+        "stres": -70.5342193049074
+      },
+      "adaptiv": {
+        "n": 183,
+        "confirmate": 173,
+        "pozitive": 61,
+        "net": -29.50843869364038,
+        "stres": -39.555380914762026
+      },
+      "adaptiv_prudent": {
+        "n": 0,
+        "confirmate": 0,
+        "pozitive": 0,
+        "net": null,
+        "stres": null
+      }
+    },
+    "M31": {
+      "total": {
+        "semnale": 1029,
+        "confirmate": 999,
+        "pozitive": 314,
+        "net_90": -928.4138261329725,
+        "stres_90": -1092.2850707236496
+      },
+      "inceput": {
+        "semnale": 547,
+        "confirmate": 543,
+        "pozitive": 160,
+        "net_90": -511.1834328253072,
+        "stres_90": -573.1843135213303
+      },
+      "final": {
+        "semnale": 463,
+        "confirmate": 450,
+        "pozitive": 154,
+        "net_90": -407.8927627638378,
+        "stres_90": -509.33227421906315
+      }
+    },
+    "E2": {
+      "total": {
+        "semnale": 29,
+        "confirmate": 26,
+        "pozitive": 5,
+        "net_90": -44.49325339978194,
+        "stres_90": -47.03236259332062
+      },
+      "inceput": {
+        "semnale": 26,
+        "confirmate": 26,
+        "pozitive": 5,
+        "net_90": -44.49325339978194,
+        "stres_90": -47.03236259332062
+      },
+      "final": {
+        "semnale": 0,
+        "confirmate": 0,
+        "pozitive": 0,
+        "net_90": null,
+        "stres_90": null
+      }
+    },
+    "E2_fara_credit": {
+      "total": {
+        "semnale": 24,
+        "confirmate": 21,
+        "pozitive": 4,
+        "net_90": -41.464080870280114,
+        "stres_90": -43.02813807877032
+      },
+      "inceput": {
+        "semnale": 21,
+        "confirmate": 21,
+        "pozitive": 4,
+        "net_90": -41.464080870280114,
+        "stres_90": -43.02813807877032
+      },
+      "final": {
+        "semnale": 0,
+        "confirmate": 0,
+        "pozitive": 0,
+        "net_90": null,
+        "stres_90": null
+      }
+    },
+    "E2_cost_stres": {
+      "total": {
+        "semnale": 8,
+        "confirmate": 8,
+        "pozitive": 2,
+        "net_90": -11.950209871683207,
+        "stres_90": -12.40479027344823
+      },
+      "inceput": {
+        "semnale": 8,
+        "confirmate": 8,
+        "pozitive": 2,
+        "net_90": -11.950209871683207,
+        "stres_90": -12.40479027344823
+      },
+      "final": {
+        "semnale": 0,
+        "confirmate": 0,
+        "pozitive": 0,
+        "net_90": null,
+        "stres_90": null
+      }
+    },
+    "alternativa": {
+      "total": {
+        "semnale": 0,
+        "confirmate": 0,
+        "pozitive": 0,
+        "net_90": null,
+        "stres_90": null
+      },
+      "inceput": {
+        "semnale": 0,
+        "confirmate": 0,
+        "pozitive": 0,
+        "net_90": null,
+        "stres_90": null
+      },
+      "final": {
+        "semnale": 0,
+        "confirmate": 0,
+        "pozitive": 0,
+        "net_90": null,
+        "stres_90": null
+      }
+    }
+  },
+  "E28_levier": {
+    "long_toate": {
+      "n": 127,
+      "pozitive": 45,
+      "net": -106.40195675181033,
+      "gross": -144.18624190452502,
+      "fee": -42.16321994676281,
+      "fund": 79.9475050994775,
+      "vol": 40762.2370552951,
+      "frict": 64.40229501779476
+    },
+    "long_termen": {
+      "n": 85,
+      "pozitive": 38,
+      "net": 53.01821775686224,
+      "gross": 28.279362649038,
+      "fee": -34.00690769966437,
+      "fund": 58.74576280748862,
+      "vol": 32519.69200591988,
+      "frict": 43.54474329357751
+    },
+    "long_stop": {
+      "n": 26,
+      "pozitive": 0,
+      "net": -161.12623765414398,
+      "gross": -170.73431340427575,
+      "fee": -7.359323660309713,
+      "fund": 16.967399410441516,
+      "vol": 7444.690817011851,
+      "frict": 17.651647670507145
+    },
+    "long_altele": {
+      "n": 16,
+      "pozitive": 7,
+      "net": 1.7060631454713908,
+      "gross": -1.7312911492872463,
+      "fee": -0.796988586788728,
+      "fund": 4.234342881547366,
+      "vol": 797.8542323633716,
+      "frict": 3.2059040537101007
+    },
+    "long_avantaj": {
+      "n": 6,
+      "pozitive": 1,
+      "net": -2.347920847028337,
+      "gross": -2.504371003777138,
+      "fee": -0.11263934629830344,
+      "fund": 0.26908950304710416,
+      "vol": 113.89153180019201,
+      "frict": 0.45323227377713526
+    },
+    "long_explorare": {
+      "n": 87,
+      "pozitive": 32,
+      "net": -18.194343802115043,
+      "gross": -15.49416117336189,
+      "fee": -3.281471370372554,
+      "fund": 0.5812887416194015,
+      "vol": 3289.218450959235,
+      "frict": 4.88599591086188
+    },
+    "long_vechi": {
+      "n": 33,
+      "pozitive": 12,
+      "net": -85.74638200551408,
+      "gross": -126.08134095019524,
+      "fee": -38.755835220040545,
+      "fund": 79.09079416472171,
+      "vol": 37345.79987809568,
+      "frict": 59.040698055965
+    },
+    "long_învățare impusă": {
+      "n": 1,
+      "pozitive": 0,
+      "net": -0.11331009715286847,
+      "gross": -0.10636877719073867,
+      "fee": -0.01327401005140463,
+      "fund": 0.0063326900892748264,
+      "vol": 13.32719444,
+      "frict": 0.022368777190738456
+    },
+    "short_toate": {
+      "n": 929,
+      "pozitive": 428,
+      "net": -239.01454969179454,
+      "gross": -162.23281337683295,
+      "fee": -78.4511115338812,
+      "fund": 1.6693752189196207,
+      "vol": 78369.99512719279,
+      "frict": 88.52589740174048
+    },
+    "short_termen": {
+      "n": 703,
+      "pozitive": 413,
+      "net": 333.9988440248949,
+      "gross": 388.86894936451966,
+      "fee": -56.85942859745936,
+      "fund": 1.9893232578345943,
+      "vol": 57053.86307214162,
+      "frict": 58.56171862273924
+    },
+    "short_stop": {
+      "n": 208,
+      "pozitive": 1,
+      "net": -582.8078258673047,
+      "gross": -561.9274820451889,
+      "fee": -20.619469958270777,
+      "fund": -0.260873863845072,
+      "vol": 20338.50621724818,
+      "frict": 27.321507037311108
+    },
+    "short_altele": {
+      "n": 18,
+      "pozitive": 14,
+      "net": 9.794432150615291,
+      "gross": 10.825719303836257,
+      "fee": -0.9722129781510621,
+      "fund": -0.05907417506990158,
+      "vol": 977.6258378029803,
+      "frict": 2.6426717416901297
+    },
+    "short_avantaj": {
+      "n": 79,
+      "pozitive": 32,
+      "net": -17.83179323872211,
+      "gross": -14.70120391605405,
+      "fee": -3.4287473293722877,
+      "fund": 0.2981580067042284,
+      "vol": 3421.3967274142606,
+      "frict": 4.816411232303998
+    },
+    "short_explorare": {
+      "n": 795,
+      "pozitive": 371,
+      "net": -32.22797136262284,
+      "gross": 0.7448190042928252,
+      "fee": -33.21260196634699,
+      "fund": 0.2398115994313252,
+      "vol": 33212.97437584913,
+      "frict": 48.44892730320729
+    },
+    "short_vechi": {
+      "n": 43,
+      "pozitive": 23,
+      "net": -187.54388442673755,
+      "gross": -146.99930406317878,
+      "fee": -41.67498631847798,
+      "fund": 1.1304059549192076,
+      "vol": 41601.48666644639,
+      "frict": 35.09158993308625
+    },
+    "short_învățare impusă": {
+      "n": 12,
+      "pozitive": 2,
+      "net": -1.410900663712031,
+      "gross": -1.277124401892944,
+      "fee": -0.13477591968394648,
+      "fund": 0.0009996578648593507,
+      "vol": 134.137357483,
+      "frict": 0.16896893314293948
+    },
+    "pe_perioada": {
+      "arhivat": [
+        {
+          "n": 16,
+          "pozitive": 6,
+          "vol": 367.4108456236525,
+          "net": -2.3027486977899807,
+          "net_pb": -62.67503328273384,
+          "stres": -2.6561924842363145,
+          "scadere_inchisa": 4.345301816106534,
+          "levier": {
+            "3": 16
+          }
+        },
+        {
+          "n": 61,
+          "pozitive": 23,
+          "vol": 1666.6387306964,
+          "net": -14.967399350357264,
+          "net_pb": -89.80590139113819,
+          "stres": -16.01212517716183,
+          "scadere_inchisa": 24.46497170003668,
+          "levier": {
+            "3": 61
+          }
+        }
+      ],
+      "dupa_stres": [
+        {
+          "n": 1,
+          "pozitive": 1,
+          "vol": 14.698976350499999,
+          "net": 0.27844790783987244,
+          "net_pb": 189.43353686694027,
+          "stres": 0.2673623290420179,
+          "scadere_inchisa": 0.0,
+          "levier": {
+            "3": 1
+          }
+        },
+        {
+          "n": 15,
+          "pozitive": 9,
+          "vol": 575.78746419042,
+          "net": -0.08027590695039905,
+          "net_pb": -1.3941933776427409,
+          "stres": -0.36444848424775567,
+          "scadere_inchisa": 5.047644100085183,
+          "levier": {
+            "3": 15
+          }
+        }
+      ],
+      "egal_1x": [
+        {
+          "n": 1,
+          "pozitive": 1,
+          "vol": 10.0,
+          "net": 0.18943353686694026,
+          "net_pb": 189.43353686694024,
+          "stres": 0.18189180162394325,
+          "scadere_inchisa": 0.0,
+          "levier": {
+            "1": 1
+          }
+        },
+        {
+          "n": 15,
+          "pozitive": 9,
+          "vol": 294.29666497371,
+          "net": -0.09701831779971354,
+          "net_pb": -3.296616283721066,
+          "stres": -0.24267968690117017,
+          "scadere_inchisa": 2.641840814508456,
+          "levier": {
+            "1": 15
+          }
+        }
+      ],
+      "fara_carte": [
+        {
+          "n": 1,
+          "pozitive": 1,
+          "vol": 10.0,
+          "net": 0.18943353686694026,
+          "net_pb": 189.43353686694024,
+          "stres": 0.18189180162394325,
+          "scadere_inchisa": 0.0,
+          "levier": {
+            "1": 1
+          }
+        },
+        {
+          "n": 15,
+          "pozitive": 9,
+          "vol": 294.29666497371,
+          "net": -0.09701831779971354,
+          "net_pb": -3.296616283721066,
+          "stres": -0.24267968690117017,
+          "scadere_inchisa": 2.641840814508456,
+          "levier": {
+            "1": 15
+          }
+        }
+      ],
+      "carte_suficienta": [
+        {
+          "n": 1,
+          "pozitive": 1,
+          "vol": 10.0,
+          "net": 0.18943353686694026,
+          "net_pb": 189.43353686694024,
+          "stres": 0.18189180162394325,
+          "scadere_inchisa": 0.0,
+          "levier": {
+            "1": 1
+          }
+        },
+        {
+          "n": 15,
+          "pozitive": 9,
+          "vol": 294.29666497371,
+          "net": -0.09701831779971354,
+          "net_pb": -3.296616283721066,
+          "stres": -0.24267968690117017,
+          "scadere_inchisa": 2.641840814508456,
+          "levier": {
+            "1": 9,
+            "2": 6
+          }
+        }
+      ],
+      "ridicare_2x_nevalidata": [
+        {
+          "n": 1,
+          "pozitive": 1,
+          "vol": 10.0,
+          "net": 0.18943353686694026,
+          "net_pb": 189.43353686694024,
+          "stres": 0.18189180162394325,
+          "scadere_inchisa": 0.0,
+          "levier": {
+            "1": 1
+          }
+        },
+        {
+          "n": 15,
+          "pozitive": 9,
+          "vol": 386.46514867895996,
+          "net": -0.3566570677823856,
+          "net_pb": -9.228699379530955,
+          "stres": -0.5458510780991734,
+          "scadere_inchisa": 4.000535689112014,
+          "levier": {
+            "1": 9,
+            "2": 6
+          }
+        }
+      ],
+      "fara_dovada": [
+        {
+          "n": 1,
+          "pozitive": 1,
+          "vol": 10.0,
+          "net": 0.18943353686694026,
+          "net_pb": 189.43353686694024,
+          "stres": 0.18189180162394325,
+          "scadere_inchisa": 0.0,
+          "levier": {
+            "1": 1
+          }
+        },
+        {
+          "n": 15,
+          "pozitive": 9,
+          "vol": 403.87352453896,
+          "net": -1.002440946346605,
+          "net_pb": -24.82066502108394,
+          "stres": -1.1988239392535216,
+          "scadere_inchisa": 4.646319567676233,
+          "levier": {
+            "1": 9,
+            "2": 5,
+            "3": 1
+          }
+        }
+      ],
+      "triplu_neconditionat": [
+        {
+          "n": 1,
+          "pozitive": 1,
+          "vol": 44.0969290515,
+          "net": 0.8353437235196173,
+          "net_pb": 189.43353686694022,
+          "stres": 0.8020869871260536,
+          "scadere_inchisa": 0.0,
+          "levier": {
+            "3": 1
+          }
+        },
+        {
+          "n": 15,
+          "pozitive": 9,
+          "vol": 1727.36239257126,
+          "net": -0.24082772085119442,
+          "net_pb": -1.3941933776427253,
+          "stres": -1.0933454527432682,
+          "scadere_inchisa": 15.14293230025555,
+          "levier": {
+            "3": 15
+          }
+        }
+      ]
+    },
+    "comparatie": {
+      "arhivat": {
+        "n": 77,
+        "pozitive": 29,
+        "vol": 2034.0495763200524,
+        "net": -17.270148048147238,
+        "net_pb": -84.90524640698249,
+        "stres": -18.66831766139815,
+        "scadere_inchisa": 24.464971700036678,
+        "levier": {
+          "3": 77
+        }
+      },
+      "dupa_stres": {
+        "n": 16,
+        "pozitive": 10,
+        "vol": 590.48644054092,
+        "net": 0.1981720008894735,
+        "net_pb": 3.356080466605405,
+        "stres": -0.09708615520573777,
+        "scadere_inchisa": 5.047644100085183,
+        "levier": {
+          "3": 16
+        }
+      },
+      "egal_1x": {
+        "n": 16,
+        "pozitive": 10,
+        "vol": 304.29666497371,
+        "net": 0.09241521906722688,
+        "net_pb": 3.0370105789759867,
+        "stres": -0.06078788527722692,
+        "scadere_inchisa": 2.641840814508456,
+        "levier": {
+          "1": 16
+        }
+      },
+      "fara_carte": {
+        "n": 16,
+        "pozitive": 10,
+        "vol": 304.29666497371,
+        "net": 0.09241521906722688,
+        "net_pb": 3.0370105789759867,
+        "stres": -0.06078788527722692,
+        "scadere_inchisa": 2.641840814508456,
+        "levier": {
+          "1": 16
+        }
+      },
+      "carte_suficienta": {
+        "n": 16,
+        "pozitive": 10,
+        "vol": 304.29666497371,
+        "net": 0.09241521906722688,
+        "net_pb": 3.0370105789759867,
+        "stres": -0.06078788527722692,
+        "scadere_inchisa": 2.641840814508456,
+        "levier": {
+          "1": 10,
+          "2": 6
+        }
+      },
+      "ridicare_2x_nevalidata": {
+        "n": 16,
+        "pozitive": 10,
+        "vol": 396.46514867895996,
+        "net": -0.16722353091544517,
+        "net_pb": -4.217862061082585,
+        "stres": -0.3639592764752302,
+        "scadere_inchisa": 4.000535689112014,
+        "levier": {
+          "1": 10,
+          "2": 6
+        }
+      },
+      "fara_dovada": {
+        "n": 16,
+        "pozitive": 10,
+        "vol": 413.87352453896,
+        "net": -0.8130074094796647,
+        "net_pb": -19.643861258951638,
+        "stres": -1.0169321376295783,
+        "scadere_inchisa": 4.646319567676233,
+        "levier": {
+          "1": 10,
+          "2": 5,
+          "3": 1
+        }
+      },
+      "triplu_neconditionat": {
+        "n": 16,
+        "pozitive": 10,
+        "vol": 1771.45932162276,
+        "net": 0.5945160026684198,
+        "net_pb": 3.3560804666054,
+        "stres": -0.2912584656172146,
+        "scadere_inchisa": 15.142932300255548,
+        "levier": {
+          "3": 16
+        }
+      }
+    }
+  },
+  "E28_kraken": {
+    "M31": {
+      "contor": {
+        "intrari": 1029,
+        "eligibile": 3,
+        "incomplete": 30
+      },
+      "scenarii": {
+        "initial": {
+          "n": 999,
+          "pozitive": 314,
+          "vol": 89910.0,
+          "net": -928.4138261329731,
+          "net_pb": -103.26035214469726,
+          "stres": -1092.2850707236498,
+          "scadere_inchisa": 935.6642788835791,
+          "levier": {
+            "3": 999
+          }
+        },
+        "marja": {
+          "n": 3,
+          "pozitive": 0,
+          "vol": 270.0,
+          "net": -13.647580213896529,
+          "net_pb": -505.4659338480196,
+          "stres": -13.870768917123153,
+          "scadere_inchisa": 13.647580213896529,
+          "levier": {
+            "3": 3
+          }
+        },
+        "adaptiv": {
+          "n": 3,
+          "pozitive": 0,
+          "vol": 135.0,
+          "net": -6.823790106948264,
+          "net_pb": -505.4659338480196,
+          "stres": -6.935384458561576,
+          "scadere_inchisa": 6.823790106948264,
+          "levier": {
+            "2": 2,
+            "1": 1
+          }
+        },
+        "marire_fara_validare": {
+          "n": 3,
+          "pozitive": 0,
+          "vol": 225,
+          "net": -8.188173081944484,
+          "net_pb": -363.9188036419771,
+          "stres": -8.354401621927384,
+          "scadere_inchisa": 8.188173081944484,
+          "levier": {
+            "2": 2,
+            "1": 1
+          }
+        },
+        "triplu": {
+          "n": 3,
+          "pozitive": 0,
+          "vol": 810,
+          "net": -40.94274064168959,
+          "net_pb": -505.46593384801963,
+          "stres": -41.61230675136946,
+          "scadere_inchisa": 40.94274064168959,
+          "levier": {
+            "3": 3
+          }
+        }
+      }
+    },
+    "E2": {
+      "contor": {
+        "intrari": 29,
+        "eligibile": 8,
+        "incomplete": 3
+      },
+      "scenarii": {
+        "initial": {
+          "n": 26,
+          "pozitive": 5,
+          "vol": 2340.0,
+          "net": -44.493253399781935,
+          "net_pb": -190.14210854607666,
+          "stres": -47.03236259332063,
+          "scadere_inchisa": 59.565748205275796,
+          "levier": {
+            "3": 26
+          }
+        },
+        "marja": {
+          "n": 8,
+          "pozitive": 2,
+          "vol": 720.0,
+          "net": -11.950209871683207,
+          "net_pb": -165.9751371067112,
+          "stres": -12.40479027344823,
+          "scadere_inchisa": 21.151182736355285,
+          "levier": {
+            "3": 8
+          }
+        },
+        "adaptiv": {
+          "n": 8,
+          "pozitive": 2,
+          "vol": 360.0,
+          "net": -5.975104935841603,
+          "net_pb": -165.9751371067112,
+          "stres": -6.202395136724115,
+          "scadere_inchisa": 10.575591368177642,
+          "levier": {
+            "1": 5,
+            "2": 3
+          }
+        },
+        "marire_fara_validare": {
+          "n": 8,
+          "pozitive": 2,
+          "vol": 495,
+          "net": -9.31748832631716,
+          "net_pb": -188.23208740034667,
+          "stres": -9.619365113518475,
+          "scadere_inchisa": 13.9179747586532,
+          "levier": {
+            "1": 5,
+            "2": 3
+          }
+        },
+        "triplu": {
+          "n": 8,
+          "pozitive": 2,
+          "vol": 2160,
+          "net": -35.85062961504962,
+          "net_pb": -165.9751371067112,
+          "stres": -37.2143708203447,
+          "scadere_inchisa": 63.45354820906586,
+          "levier": {
+            "3": 8
+          }
+        }
+      }
+    }
+  },
+  "E28_calibrare": {
+    "short": {
+      "cazuri": 101,
+      "ore": 32,
+      "corectie_pb": -20.67092780046109,
+      "examene": 88,
+      "ore_test": 28,
+      "eroare_pb": 249.68721491209593,
+      "ajustat_pb": 246.24770099918805,
+      "net": -20.595485652855327,
+      "prognozat": 2.592741503639299,
+      "pastrate": 24,
+      "castiguri_omise": 25,
+      "pierderi_evitate": 39,
+      "net_test": -21.286624774737465,
+      "net_pas": -18.7302624510396
+    },
+    "long": {
+      "cazuri": 6,
+      "ore": 1,
+      "corectie_pb": null,
+      "examene": 0,
+      "ore_test": 0,
+      "eroare_pb": null,
+      "ajustat_pb": null,
+      "net": -2.347920847028337,
+      "prognozat": 0.692706861609486,
+      "pastrate": 0,
+      "castiguri_omise": 0,
+      "pierderi_evitate": 0,
+      "net_test": 0.0,
+      "net_pas": 0.0
+    }
+  },
+  "E28_verificare": {
+    "control": {
+      "cicluri": 171,
+      "erori": 2,
+      "eroare": null,
+      "p95_s": 2.047,
+      "record_s": 10.375,
+      "lipsa": 0
+    },
+    "prognoze": {
+      "spot": 7,
+      "futures": 194
+    },
+    "sectiuni": 24,
+    "raspunsuri": 156,
+    "abatere": 0.0
+  }
+}

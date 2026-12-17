@@ -1,4 +1,10 @@
-# Tranzacționare AI (PariuAI)
+# Electric Wall TAI · M32-E2.8
+
+**Simulare · 17 decembrie 2026** · [Versiune și rezultate](docs/M32-E2.8/README.md) · [Rezultate agregate JSON](docs/M32-E2.8/rezultate.json)
+
+Panoul local de la [127.0.0.1:8765](http://127.0.0.1:8765/) afișează ediția lângă logo. Această versiune adaugă levier adaptiv pentru intrările simulate, verificarea costurilor pe sens, recuperarea decontărilor și evaluarea separată a prognozelor. Profitabilitatea pe date viitoare rămâne nedemonstrată.
+
+## Documentație istorică · PariuAI
 
 Aplicație locală (Windows, Python 3.12) care tranzacționează în **simulare** pe Kraken Futures (~178 de piețe: crypto, acțiuni tokenizate, câteva tradiționale), cu 10.000 USD virtuali și prețuri reale. Bani reali: niciodată până nu trece poarta statistică din `PLAN_CERCETARE.md` (U7).
 
