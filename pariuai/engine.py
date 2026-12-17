@@ -83,7 +83,18 @@ class Engine:
         self.fast_ms = None
         if hasattr(self.ex, "store"):
             self.ex.store = self.store  # jurnalul ordinelor (scris înainte de trimitere)
+        sigur_m32=config.DOAR_SIMULARE and not fast_test and self.s.get("mod")=="simulare"
+        if sigur_m32:
+            from .decontare_m32 import recupereaza
+            from .stop_m24 import migreaza
+            recupereaza(self.store,config.DATA_DIR/"simulare.json")
+            migreaza(self.store.conn)
+            self.store._stop_ev_ok=True
         self.paper = PaperBroker(self.store, self.s["capital_simulare"])
+        if sigur_m32:
+            self.paper.atomic_m32=True
+            # Un control nou păstrează abaterile istorice fără să le rescrie.
+            self.paper.reconciliaza_registrul()
         from .paznic_m31 import Plafon
         self.paper.plafon = Plafon(config.DATA_DIR)
         # Reproducerile istorice pot reconstitui vechea politică de explorare.

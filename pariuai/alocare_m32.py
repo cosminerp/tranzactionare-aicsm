@@ -1,4 +1,4 @@
-"""M32-E2.7. Măsurători contabile și alocare numai pentru simularea locală."""
+"""M32-E2.8. Măsurători contabile și alocare numai pentru simularea locală."""
 import math
 import sqlite3
 import statistics
@@ -7,7 +7,7 @@ from collections import defaultdict
 from contextlib import closing
 from pathlib import Path
 
-EDITIE = "M32-E2.7"
+EDITIE = "M32-E2.8"
 ZI = 86_400_000
 
 
@@ -61,13 +61,28 @@ def probe(cale, acum):
         rec = db.execute("SELECT ts,ok,abatere FROM reconciliere WHERE mod='simulare' ORDER BY ts DESC LIMIT 1").fetchone()
         ok = rec and rec[1] and abs(rec[2]) <= .01 and 0 <= acum-rec[0] <= 2*3600000
         # Fără suplimentări, închideri parțiale, tranzacții încă active sau alte sisteme.
-        j = {k:net for k,net,_,_,i,u,p in db.execute(JURNAL) if i == u == p == 1}
+        # Testul de creștere folosește numai costuri măsurate la ambele execuții.
+        bilant = list(db.execute(JURNAL))
+        j = {k:(net,com,fin) for k,net,com,fin,i,u,p in bilant if i == u == p == 1}
+        impact = dict(db.execute("""SELECT trade_id,SUM(MAX(cost_usd,0)) FROM executii
+            WHERE mod='simulare' AND trade_id IS NOT NULL AND faza IN ('intrare','iesire')
+            GROUP BY trade_id HAVING COUNT(*)=2 AND SUM(faza='intrare')=1
+            AND COUNT(cost_usd)=2 AND SUM(sursa_mijloc='cotatie')=2"""))
+        # Nicio majorare pe baza unei finanțări favorabile ocazionale.
+        stres = {k:net-max(0.,fin)-.25*(abs(com)+impact[k]) for k,(net,com,fin) in j.items() if k in impact}
         date = list(db.execute("""SELECT t.id,t.exit_ts,i.risc_usd,i.sens FROM trades t
             JOIN m15_intentii i ON i.trade_id=t.id AND i.stare='executat' AND i.tip='avantaj'
             WHERE t.mode='simulare' AND t.exit_ts BETWEEN ? AND ? AND i.risc_usd>0
             AND ABS(i.cantitate-t.size)<1e-9 GROUP BY t.id HAVING COUNT(*)=1""", (acum-31*ZI,acum)))
-        return {sens:dovada([(ts,j[k],r) for k,ts,r,s in date if s==sens and k in j],acum,ok)
+        rez = {sens:dovada([(ts,stres[k],r) for k,ts,r,s in date if s==sens and k in stres],acum,ok)
                 for sens in (-1,1)}
+        from .levier_m32 import presiune
+        total = {k:net for k,net,_,_,i,u,p in bilant if i and u and u==p}
+        inchise = db.execute("""SELECT id,exit_ts,side,reason LIKE 'stop-loss%' FROM trades
+            WHERE mode='simulare' AND exit_ts BETWEEN ? AND ?""",(acum-21600000,acum)).fetchall()
+        for sens,nume in ((-1,'short'),(1,'long')):
+            rez[sens]['recent']=presiune([(t,total[k],stop) for k,t,s,stop in inchise if s==nume and k in total],acum)
+        return rez
 
 
 def inchideri(db):
@@ -102,6 +117,7 @@ def portofoliu(e):
         px=prices.get(simbol)
         poz.append(dict(simbol=simbol, directie="LONG" if p["side"]>0 else "SHORT",
                         intrare=p["entry"], pret=px, stop=p["stop"], levier=p["leverage"], motiv=p["why"],
+                        plan=p.get("levier_m32"),
                         notional=abs(p["size"]*p["entry"]), risc=p.get("risk_usd"),
                         pnl=p["side"]*p["size"]*(px-p["entry"]) if px else None))
     with closing(citire(e.store.path)) as db:
@@ -112,7 +128,10 @@ def portofoliu(e):
     cap=b.equity(prices) if prices else None
     total=sum(x["notional"] for x in poz)
     nets=[v["pnl"] for v in inc if v["complet"]]
-    return dict(editie=EDITIE, ts=time.time(), setari={"mod":"simulare"}, capital=cap,
+    distributie={str(v):sum(1 for p in poz if p["levier"]==v) for v in sorted({p["levier"] for p in poz})}
+    garantie=sum(p["notional"]/max(1,p["levier"]) for p in poz)
+    return dict(leviere=distributie,garantie=garantie,adaptive=sum(1 for p in poz if p.get("plan")),
+                editie=EDITIE, ts=time.time(), setari={"mod":"simulare"}, capital=cap,
                 inceput_zi=e.state.get("capital_inceput_zi"), ultima_bara=e.last_bar_ts, statistici={"nr":nr},
                 pozitii=poz,tranzactii=inc,notional=total,levier_intrari=total/cap if cap and cap>0 else None,
                 valoare_1pct=total*.01, net=sum(nets) if nets else None, confirmate=len(nets),

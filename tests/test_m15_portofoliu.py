@@ -94,9 +94,15 @@ try:
         mt._fir_control=True
         mt._control_actual=lambda:True
         mt.paper.selectiv=True
+        mt.paper.atomic_m32=True
+        from pariuai import stop_m24
+        stop_m24.migreaza(mt.store.conn)
+        mt.store._stop_ev_ok=True
         mt.prices={"S000/USD:USD":100.}
         mt.last_bar_ts=None
-        with patch.object(al,"ultimele_probe",return_value={1:{"validat":validat}}):
+        mt.markets=[dict(symbol="S000/USD:USD",levier_cunoscut=True,max_levier=3)]
+        mt.tickers["S000/USD:USD"].update(bid_size=500.,ask_size=500.,funding_cunoscut=True)
+        with patch.object(al,"ultimele_probe",return_value={1:{"validat":validat,"reconciliat":True}}):
             rezultat=mt.ruleaza()
         if et=="sub":
             ok(not mt.paper.positions and mt.alocare_m32["virtuale"]==1, "Semnalul fragil rămâne pentru studiu")
@@ -105,7 +111,9 @@ try:
         riscat=mt.paper.positions[sym]["risk_usd"]
         ok(0 < riscat <= (3.60001 if validat else 1.20001), "Plafonul pe poziție se aplică după alocare")
         if validat:
-            ok(riscat>2.4,"Doar dovada confirmată permite concentrarea")
+            ok(1.79<riscat<=1.8 and mt.paper.positions[sym]["leverage"]==3,"Levier 3 numai după validare, cel mult 1,5 ori baza pe semnal")
+        else:
+            ok(mt.paper.positions[sym]["leverage"]==2 and riscat<=.6,"2× fără dovadă nu crește riscul")
         initial=mt.paper.positions[sym]["size"]
         mt.paper.reduce(sym,initial*.35,101.,"parțial",spread=.0002)
         mt.paper.close(sym,99.,"final",spread=.0002)

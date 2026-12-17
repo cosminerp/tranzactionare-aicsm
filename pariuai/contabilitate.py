@@ -75,6 +75,8 @@ class Registru:
                 (int(ts or _now_ms()), mod, simbol, tip, float(suma), trade_id, nota))
             self._cache = (0.0, None)
         except Exception as e:
+            if mod=="simulare" and getattr(self.store,"_salvare_m32",None) is not None:
+                raise
             try:
                 self.store.log(f"Registrul contabil: rândul {tip} {simbol or ''} {float(suma):+.4f} USD nu a fost scris ({e})",
                                "warn")
@@ -102,6 +104,8 @@ class Registru:
                 (int(ts or _now_ms()), mod, simbol, trade_id, faza, int(sens), q, ref, m, sursa, px,
                  None if spread is None else float(spread), int(sens) * (px - m) * q, int(sens) * (px - ref) * q))
         except Exception as e:
+            if mod=="simulare" and getattr(self.store,"_salvare_m32",None) is not None:
+                raise
             try:
                 self.store.log(f"Registrul contabil: execuția {faza} {simbol or ''} nu a fost scrisă ({e})", "warn")
             except Exception:

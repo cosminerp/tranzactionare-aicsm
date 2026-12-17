@@ -237,6 +237,16 @@ function debit31(p){
     surse+urm+'<p>Albastru · Futures　Verde · Spot　Portocaliu · știri indexate. Un punct de piață grupează până la 10 cotații. Legăturile interne ilustrează etapele, fără a număra mesaje individuale.</p>');
 }
 let port32=null,cerere32=false,citit32=0;
+function rezumatLevier(d){
+  if(!d.leviere)return '';
+  const lot=Object.entries(d.leviere).map(([v,n])=>n+' la '+num(Number(v))+'×').join(', ');
+  const a=d.alocare||{},frane=[['long','creștere'],['short','scădere']].filter(([k])=>a[k]?.recent?.frana).map(([,s])=>s);
+  return 'Levier automat la intrări noi · '+num(d.adaptive)+' poziții adaptive'+(lot?' · toate pozițiile deschise, '+lot:'')+
+    ' · marjă estimată la intrare '+num(d.garantie,2)+' USD.'+
+    (d.abatere!=null&&Math.abs(d.abatere)<=.01?' Numerar reconciliat.':'')+
+    (frane.length?' Expunere redusă pe '+frane.join(' și ')+'.':'')+
+    (a.marite!=null?' Ultima selecție · '+num(a.marite)+' majorate, '+num(a.reduse)+' reduse.':'');
+}
 function impact32(){
   if(!port32)return;
   const m=Number($('scara32').value),v=port32.notional*m;
@@ -256,7 +266,7 @@ async function expunere32(p){
     port32=d;
     txt('rezumatExpunere',num(d.pozitii.length)+' poziții · '+num(d.notional,2)+' USD la intrare · '+(d.net==null?'în verificare':signed(d.net,2)+' USD net la ultimele '+num(d.confirmate)+' închideri'));
     const a=d.alocare||{};
-    txt('indicatii32','Calcul la '+time(d.ts)+' · expunere la intrare / capital '+(d.levier_intrari==null?'—':num(d.levier_intrari,3)+'×')+
+    txt('indicatii32',rezumatLevier(d)+' Calcul la '+time(d.ts)+' · expunere la intrare / capital '+(d.levier_intrari==null?'—':num(d.levier_intrari,3)+'×')+
         (a.baza==null?' · se așteaptă prima selecție.':' · risc de bază '+num(a.baza,2)+' USD pe loc · semnale după stres '+num(a.eligibile)+' · doar la studiu '+num(a.virtuale)+'.')+
         (Math.abs(d.abatere)>.01?' Diferență de registru '+signed(d.abatere,4)+' USD. Creșterea automată a riscului este suspendată.':''));
     impact32();
@@ -274,8 +284,8 @@ function updatePulse(){
     if(lipsesc.length)txt('fereastra26','M26 · '+lipsesc.join(' și ')+' · Fără prognoze eligibile. Pentru fiecare piață sunt necesare minimum 45 de minute valide din ultima oră, o referință de preț și un spread recent. Cercetarea E2 este măsurată separat.');
   }
   if(p.editie && $('editie')){
-    txt('editie',p.editie==='M32-E2.7'?p.editie:'Reîncarcă pagina');
-    $('editie').title='Motor '+p.editie+' · interfață M32-E2.7 · '+location.host;
+    txt('editie',p.editie==='M32-E2.8'?p.editie:'Reîncarcă pagina');
+    $('editie').title='Motor '+p.editie+' · interfață M32-E2.8 · '+location.host;
   }
   badge('mode',demo?'Date sintetice':p.mod==='simulare'?'Simulare':p.mod==='real'?'Bani reali':'Mod necunoscut',p.mod==='real'?'down':'');
   txt('clock',time(p.ts));
@@ -1141,7 +1151,7 @@ function build(d){
         const a=d.alocare||{},nr=d.tranzactii.length;
         info=(tab==='inchise'?'Ultimele '+nr+' închideri · netul include comisioanele, finanțarea înregistrată și ieșirile parțiale. Suma de la intrare include adăugările.':'Valoarea la intrare a pozițiilor rămase, fără acoperirea BTC. Rezultatul deschis este brut, la ultimul preț.')+
           ' O mișcare de 1% în favoarea sau împotriva fiecărei poziții deschise înseamnă aproximativ ±'+num(d.valoare_1pct,2)+' USD la valoarea de intrare, înainte de costuri.'+
-          (d.confirmate<nr?' Închideri cu date incomplete, excluse din netul de mai sus · '+(nr-d.confirmate)+'.':'')+
+          ' '+rezumatLevier(d)+ (d.confirmate<nr?' Închideri cu date incomplete, excluse din netul de mai sus · '+(nr-d.confirmate)+'.':'')+
           (Math.abs(d.abatere)>.01?' Diferență numerar față de registru '+signed(d.abatere,4)+' USD. Majorarea riscului este blocată.':'')+
           (a.buget!=null?' Buget de risc '+num(a.buget,2)+' USD · bază pe loc '+num(a.baza,2)+' USD · ultima evaluare '+time(a.ts)+' · '+num(a.eligibile)+' semnale rezistă la costuri majorate · '+num(a.virtuale)+' rămân la studiu.':'');
       }
@@ -1151,7 +1161,7 @@ function build(d){
       data.forEach((x,i)=>{
         const dir=tab==='semnale'?Math.sign(x.semnal):typeof x.side==='number'?x.side:String(x.side||x.directie).toUpperCase()==='LONG'?1:-1;
         const side=dir>0?'LONG':dir<0?'SHORT':'Neutru';
-        row(x,i,x.simbol||x.symbol,tab==='inchise'?when(x.exit_ts):x.clasa,side,tab==='semnale'?[value(x.semnal,3),num(x.consens),value(x.e_net_pb,1,' pb'),num(x.cost_pb,1)+' pb']:[tag(side,tone(dir)),num(x.intrare??x.entry,5),num(x.pret??x.exit,5),x.notional==null?'—':num(x.notional,2),x.pnl==null?'—':value(x.pnl,2)]);
+        row(x,i,x.simbol||x.symbol,tab==='inchise'?when(x.exit_ts):x.clasa,side,tab==='semnale'?[value(x.semnal,3),num(x.consens),value(x.e_net_pb,1,' pb'),num(x.cost_pb,1)+' pb']:[tag(side+((x.levier??x.leverage)?' · '+num(x.levier??x.leverage)+'×':''),tone(dir)),num(x.intrare??x.entry,5),num(x.pret??x.exit,5),x.notional==null?'—':num(x.notional,2),x.pnl==null?'—':value(x.pnl,2)]);
       });break;
     }
     case 'mesaje':
@@ -1285,7 +1295,9 @@ async function inspect(item){
     case 'pozitii':
     case 'inchise':
       return '<h2>'+esc(x.simbol||x.symbol)+'</h2>'+lead(x.motiv||x.reason||'Motiv neînregistrat.')+
-        fact('Levier indicat',num(x.levier??x.leverage)+'×')+
+        fact('Levier la intrare',num(x.levier??x.leverage)+'×')+
+          (x.plan?fact('Decizia automată',x.plan.motiv)+fact('Avantaj după stres',num(x.plan.avantaj_pb,2)+' pb')+
+          fact('Plafon după lichiditate și risc',num(x.plan.plafon_usd,2)+' USD'):'')+
         (x.notional!=null?fact('Valoare la intrare',num(x.notional,2)+' USD'):'')+
         (x.risc!=null?fact('Risc planificat',num(x.risc,2)+' USD'):'')+
         (x.complet?fact('Comisioane',signed(x.comisioane,4)+' USD')+fact('Finanțare',signed(x.finantare,4)+' USD')+fact('Ieșiri parțiale',num(x.partiale)):'')+

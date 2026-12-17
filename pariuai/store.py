@@ -142,13 +142,22 @@ class Store:
                         return False
                     raise
                 self._in_stop_simulat = True
+                self._salvare_m32 = None
                 try:
                     operatie()
+                    if self._salvare_m32 is not None:
+                        self._salvare_m32.pregateste()
                     self.conn.commit()
                 except BaseException:
                     self.conn.rollback()
+                    if self._salvare_m32 is not None:
+                        self._salvare_m32.anuleaza()
                     raise
+                else:
+                    if self._salvare_m32 is not None:
+                        self._salvare_m32.confirma()
                 finally:
+                    self._salvare_m32 = None
                     self._in_stop_simulat = False
                 return True
             finally:

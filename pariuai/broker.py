@@ -4,6 +4,7 @@ import time
 from decimal import Decimal, ROUND_HALF_UP
 
 from .config import DATA_DIR
+from .decontare_m32 import atomic
 from .contabilitate import Registru
 
 FEE_RATE = Decimal("0.0005")     # comision taker Kraken Futures (aprox.)
@@ -92,7 +93,8 @@ class PaperBroker:
         try:
             self._reg().inregistreaza_executie(self.mode, symbol, trade_id, faza, sens, qty, ref, mid, px, spread)
         except Exception:
-            pass
+            if getattr(self.store,"_salvare_m32",None) is not None:
+                raise
         try:   # [M25 §2.6] identificatorul cotației folosite (ora de pe bursă + bid/ask), ca „aceeași cotație” să fie dovedibilă
             q = (getattr(self, "cotatie_fn", None) or (lambda _s: None))(symbol) or {}
             ts_q = int(float(q["ts"]) * 1000) if q.get("ts") else None
@@ -102,7 +104,8 @@ class PaperBroker:
                 self.store.conn.execute("INSERT INTO executii_cotatie VALUES (?,?,?,?,?,?,?,?,?,?)",
                                         (int(time.time() * 1000), self.mode, trade_id, faza, symbol, ts_q, q.get("bid"), q.get("ask"),
                                          float(qty), float(px)))
-                self.store.conn.commit()
+                if not getattr(self.store,"_in_stop_simulat",False):
+                    self.store.conn.commit()
         except Exception:  # noqa: BLE001
             pass
 
@@ -201,6 +204,10 @@ class PaperBroker:
             return {"eroare": str(e)}
 
     def _persist(self):
+        salvare=getattr(self.store,"_salvare_m32",None)
+        if salvare is not None and salvare.b is self:
+            salvare.scrie=True
+            return
         tmp = self.file.with_suffix(".tmp")
         tmp.write_text(json.dumps({"cash": str(self.cash), "positions": self.positions, "acoperire": self.hedges},
                                   ensure_ascii=False), encoding="utf-8")
@@ -225,6 +232,7 @@ class PaperBroker:
         """Prețul real de execuție la piață: cumperi la ask, vinzi la bid (jumătate de spread) + alunecare."""
         return D(price) * (1 + (SLIPPAGE + D(spread or 0) / 2) * D(side))
 
+    @atomic
     def set_hedge(self, symbol, target_units, price, spread=0.0) -> float:
         """Aduce acoperirea pe `symbol` la `target_units` (+ long / - short). Întoarce profitul realizat."""
         cur = self.hedges.get(symbol, {"units": 0.0, "entry": float(price)})
@@ -287,6 +295,7 @@ class PaperBroker:
             net -= D(p["entry"]) * D(p["size"]) * FEE_RATE
         return float(net)
 
+    @atomic
     def open(self, symbol, side, size, price, stop, leverage, why, risk_usd, extra=None, spread=0.0) -> bool:
         if symbol in self.positions:   # [M15 §3.7] o deschidere nu suprascrie niciodată o poziție existentă
             return False
@@ -317,6 +326,7 @@ class PaperBroker:
             pass
         return True
 
+    @atomic
     def add(self, symbol, size, price, risk_add, spread=0.0) -> bool:
         """Piramidare (Turtles, Livermore): o singură adăugare, doar la o poziție deja protejată pe zero pierdere."""
         p = self.positions.get(symbol)
@@ -343,6 +353,7 @@ class PaperBroker:
                        mid=mid)
         return True
 
+    @atomic
     def close(self, symbol, price, reason, spread=0.0):
         p = self.positions.pop(symbol, None)
         if not p:
@@ -364,6 +375,7 @@ class PaperBroker:
                        mid=mid)
         return money(pnl)
 
+    @atomic
     def reduce(self, symbol, qty, price, reason, spread=0.0) -> dict | None:
         """[M16 §7] Reducere PARȚIALĂ în simulare: întâi finanțarea cantității anterioare până acum, apoi brutul realizat pe partea
         închisă și comisionul de ieșire, în registru cu același trade_id. Identitatea poziției rămâne până la cantitate zero; o
@@ -393,6 +405,7 @@ class PaperBroker:
         self._executie("reducere", symbol, -1 if p["side"] > 0 else 1, float(q), price, px, spread, p.get("trade_id"), mid=mid)
         return {"cantitate": float(q), "pret": float(px), "brut": float(brut), "comision": float(fee), "ramas": float(rest)}
 
+    @atomic
     def apply_funding(self, symbol, rate, price):
         p = self.positions.get(symbol)
         if p and rate:
@@ -434,6 +447,7 @@ class PaperBroker:
             self._jurnal(tip, D(f), symbol, trade_id)
         return f
 
+    @atomic
     def acumuleaza_finantare(self, pana_la_ms, preturi: dict) -> float:
         """La bara nouă: fundingul tuturor pozițiilor și acoperirilor până la închiderea barei (`pana_la_ms`), la rata
         perioadei în care au fost ținute (nu rata orei care abia începe), proporțional cu timpul ținut."""

@@ -46,7 +46,8 @@ def inregistreaza(store, mod, trade_id, simbol, faza, *, stop_inainte=None, stop
                                "ts_pret, pret_referinta, bid, ask, pret_executie, intarziere_ms, cheie) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                                (ts, mod, trade_id, simbol, faza, stop_inainte, stop_dupa, motiv, pret_observat, ts_pret, pret_referinta,
                                 bid, ask, pret_executie, intarziere_ms, cheie))
-            store.conn.commit()
+            if not getattr(store,"_in_stop_simulat",False):
+                store.conn.commit()
         return True
     except Exception:  # noqa: BLE001
         return False

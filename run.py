@@ -371,7 +371,7 @@ def main():
             if not a.fara_browser:
                 try:
                     with urllib.request.urlopen(f"http://127.0.0.1:{a.port}/api/monitor/puls", timeout=4) as r:
-                        if json.load(r).get("editie") == "M32-E2.7":
+                        if json.load(r).get("editie") == "M32-E2.8":
                             webbrowser.open(f"http://127.0.0.1:{a.port}/#monitor")
                 except (OSError, ValueError):
                     print("Panoul încă se încarcă.")
