@@ -50,28 +50,18 @@ def rezultat_zile(con, acum_ms: int, mod: str) -> list[dict]:
     """Episoade închise, după ziua ieșirii. Toate fluxurile jurnalizate până la citire.
     Nu se confundă cu fluxurile de numerar ale zilei sau cu profitul total al contului.
     """
-    import math
+    from . import net_episod                                    # [M34 §02] aceeași definiție ca la mărirea M15
     a = (acum_ms // ZI_MS - ZILE + 1) * ZI_MS
     out = {}
-    sql = """SELECT t.exit_ts, t.side, SUM(j.suma_usd),
-           COUNT(CASE WHEN j.tip='comision_intrare' THEN 1 END),
-           COUNT(CASE WHEN j.tip='pnl_realizat' THEN 1 END),
-           COUNT(CASE WHEN j.tip='comision_iesire' THEN 1 END),
-           COUNT(j.trade_id), COUNT(j.suma_usd),
-           COUNT(CASE WHEN j.simbol IS NOT t.symbol OR typeof(j.suma_usd) NOT IN ('real','integer') THEN 1 END)
-        FROM trades t LEFT JOIN jurnal_contabil j
-          ON j.trade_id=t.id AND j.mod=t.mode AND j.ts<=?
-          AND j.tip IN ('pnl_realizat','finantare','comision_intrare','comision_iesire')
-        WHERE t.mode=? AND t.exit_ts BETWEEN ? AND ? GROUP BY t.id ORDER BY t.exit_ts, t.id"""
-    for ex, side, pnl, intr, inch, com, total, valide, gresite in con.execute(sql, (acum_ms, mod, a, acum_ms)):
-        z = out.setdefault(_zi(ex), dict(net=0.0, n=0, long=0, short=0, castig=0, egal=0, lipsa=0, plus=0.0, minus=0.0))
-        if not intr or not inch or inch != com or total != valide or gresite or pnl is None or not math.isfinite(pnl):
+    for e in net_episod.episoade(con.execute, mod, a, acum_ms, acum_ms):
+        z = out.setdefault(_zi(e["exit_ts"]), dict(net=0.0, n=0, long=0, short=0, castig=0, egal=0, lipsa=0, plus=0.0, minus=0.0))
+        if not e["complet"]:
             z["lipsa"] += 1
             continue
-        pnl = round(float(pnl), 10)
+        pnl = e["net"]
         z["net"] += pnl
         z["n"] += 1
-        z["long" if str(side).lower() in ("long", "buy", "1") else "short"] += 1
+        z["long" if str(e["side"]).lower() in ("long", "buy", "1") else "short"] += 1
         z["castig"] += pnl > 0
         z["egal"] += pnl == 0
         z["plus" if pnl > 0 else "minus"] += pnl

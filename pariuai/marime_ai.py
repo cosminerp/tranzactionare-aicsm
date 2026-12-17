@@ -31,7 +31,7 @@ K_MAX = 8.0
 PAS_CRESTERE = 1.5
 SCADERE_RESET = 0.05
 FISIER = "marime_ai.json"
-VERSIUNE = "marime-ai-2"
+VERSIUNE = "marime-ai-3"   # v3 (M34): netul din registru; starea v2, calculată pe trades.pnl, nu se mai folosește
 
 
 def statistica(R: list[float]) -> dict:
@@ -87,35 +87,49 @@ def exemple(store, acum_ms: int, mod: str = "simulare") -> tuple[list[tuple], di
     de_la = int(acum_ms) - ZILE * 86_400_000
     nel = {}
     try:
+        from . import net_episod
+        # [M34 §02] netul vine din registrul contabil (închidere + comision de intrare + comision de ieșire + finanțare),
+        # nu din trades.pnl, care nu conține comisionul de intrare și finanțarea: un câștig aparent nu mai mărește bugetul
+        ep = net_episod.episoade(store.query, mod, de_la, int(acum_ms), int(acum_ms))
         rows = store.query(
-            "SELECT t.id, t.exit_ts, t.size, t.pnl, i.risc_usd, i.cantitate FROM trades t "
+            "SELECT t.id, t.size, i.risc_usd, i.cantitate FROM trades t "
             "LEFT JOIN m15_intentii i ON i.trade_id = t.id AND i.stare = 'executat' "
-            "WHERE t.mode = ? AND t.exit_ts IS NOT NULL AND t.exit_ts >= ? AND t.exit_ts <= ? AND t.pnl IS NOT NULL "
-            "ORDER BY t.id", (mod, de_la, int(acum_ms)))
+            "WHERE t.mode = ? AND t.exit_ts IS NOT NULL AND t.exit_ts >= ? AND t.exit_ts <= ? ORDER BY t.id",
+            (mod, de_la, int(acum_ms)))
     except Exception:
-        return [], {"registrul M15 indisponibil": 1}
-    out, vazute = [], set()
-    for tid, ex, size, pnl, risc, cant in rows:
-        if tid in vazute:
-            nel["dublură"] = nel.get("dublură", 0) + 1
+        return [], {"registrul M15 sau jurnalul contabil indisponibil": 1}
+    m15, dubluri = {}, set()
+    for tid, size, risc, cant in rows:
+        if tid in m15:
+            dubluri.add(tid)
+        m15[tid] = (size, risc, cant)
+    out = []
+    def nu(motiv):
+        nel[motiv] = nel.get(motiv, 0) + 1
+    for e in sorted(ep, key=lambda x: x["id"]):
+        tid = e["id"]
+        if tid in dubluri:
+            nu("dublură")
             continue
-        vazute.add(tid)
+        size, risc, cant = m15.get(tid, (None, None, None))
         if risc is None:
-            nel["nu e o poziție M15"] = nel.get("nu e o poziție M15", 0) + 1
+            nu("nu e o poziție M15")
+            continue
+        if not e["complet"]:
+            nu("jurnal contabil incomplet: " + str(e["motiv"]))
             continue
         try:
-            risc, size, cant, pnl = float(risc), abs(float(size)), abs(float(cant)), float(pnl)
+            risc, size, cant, net = float(risc), abs(float(size)), abs(float(cant)), float(e["net"])
         except Exception:
-            nel["date invalide"] = nel.get("date invalide", 0) + 1
+            nu("date invalide")
             continue
-        if not (risc > 0 and math.isfinite(pnl)):
-            nel["risc inițial necunoscut"] = nel.get("risc inițial necunoscut", 0) + 1
+        if not (risc > 0 and math.isfinite(net)):
+            nu("risc inițial necunoscut")
             continue
-        if cant <= 0 or abs(size - cant) > 1e-9 * max(1.0, cant):
-            nel["cantitate schimbată (suplimentare sau închidere parțială)"] = nel.get(
-                "cantitate schimbată (suplimentare sau închidere parțială)", 0) + 1
+        if cant <= 0 or abs(size - cant) > 1e-9 * max(1.0, cant) or e["inchideri"] != 1:
+            nu("cantitate schimbată (suplimentare sau închidere parțială)")
             continue
-        out.append((int(tid), int(ex), pnl / risc))
+        out.append((tid, e["exit_ts"], net / risc))
     return out, nel
 
 

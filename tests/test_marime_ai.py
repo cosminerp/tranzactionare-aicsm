@@ -19,10 +19,16 @@ base = Path(tempfile.mkdtemp())
 db = sqlite3.connect(":memory:")
 db.execute("create table trades(id integer primary key, mode text, exit_ts integer, size real, entry real, stop real, pnl real)")
 db.execute("create table m15_intentii(trade_id integer, risc_usd real, cantitate real, stare text)")
+db.execute("alter table trades add column symbol text")
+db.execute("alter table trades add column side text")
+db.execute("create table jurnal_contabil(id integer primary key, ts integer, mod text, simbol text, tip text, suma_usd real, trade_id integer, nota text)")
 nid = [0]
 def inchide(ex_s, pnl, risc=1.0, size=1.0, cant=1.0, m15=True):
     nid[0] += 1
-    db.execute("insert into trades values(?,?,?,?,?,?,?)", (nid[0], "simulare", ex_s * 1000, size, 100, 99, pnl))
+    db.execute("insert into trades(id,mode,exit_ts,size,entry,stop,pnl,symbol,side) values(?,?,?,?,?,?,?,?,?)", (nid[0], "simulare", ex_s * 1000, size, 100, 99, pnl, "S", "long"))
+    if pnl is not None:
+        for tip, suma in (("comision_intrare", 0.0), ("pnl_realizat", pnl), ("comision_iesire", 0.0)):
+            db.execute("insert into jurnal_contabil(ts,mod,simbol,tip,suma_usd,trade_id) values(?,?,?,?,?,?)", (ex_s * 1000, "simulare", "S", tip, suma, nid[0]))
     if m15:
         db.execute("insert into m15_intentii values(?,?,?,?)", (nid[0], risc, cant, "executat"))
 eq = [100.0]
