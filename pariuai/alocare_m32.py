@@ -130,7 +130,7 @@ def portofoliu(e):
     nets=[v["pnl"] for v in inc if v["complet"]]
     distributie={str(v):sum(1 for p in poz if p["levier"]==v) for v in sorted({p["levier"] for p in poz})}
     garantie=sum(p["notional"]/max(1,p["levier"]) for p in poz)
-    return dict(leviere=distributie,garantie=garantie,adaptive=sum(1 for p in poz if p.get("plan")),
+    return dict(calibrare=getattr(e,"_calibrare_m32",None),leviere=distributie,garantie=garantie,adaptive=sum(1 for p in poz if p.get("plan")),
                 editie=EDITIE, ts=time.time(), setari={"mod":"simulare"}, capital=cap,
                 inceput_zi=e.state.get("capital_inceput_zi"), ultima_bara=e.last_bar_ts, statistici={"nr":nr},
                 pozitii=poz,tranzactii=inc,notional=total,levier_intrari=total/cap if cap and cap>0 else None,
@@ -149,6 +149,14 @@ def actualizeaza(e):
                 date = probe(e.store.path, int(time.time()*1000))
                 e._dovezi_m32 = (time.monotonic(), date)
                 urmator = time.monotonic()+60
+                # Măsurarea rămâne independentă de semnal și de ordine.
+                try:
+                    from .calibrare_m32 import din_registru
+                    with closing(citire(e.store.path)) as db:
+                        acum=int(time.time()*1000)
+                        e._calibrare_m32=dict(ts=acum/1000,**din_registru(db,acum))
+                except Exception as exc:
+                    e._calibrare_m32=dict(eroare=type(exc).__name__)
             e._eroare_raport_m32 = None
         except Exception as exc:
             e._eroare_raport_m32 = type(exc).__name__

@@ -237,6 +237,33 @@ function debit31(p){
     surse+urm+'<p>Albastru · Futures　Verde · Spot　Portocaliu · știri indexate. Un punct de piață grupează până la 10 cotații. Legăturile interne ilustrează etapele, fără a număra mesaje individuale.</p>');
 }
 let port32=null,cerere32=false,citit32=0;
+function compara32(d){
+  const box=$('calibrare32');
+  if(!box)return;
+  box.hidden=false;
+  if(!d || d.eroare || !d.short || !d.long){
+    txt('titluCalibrare32',d?.eroare?'Prognoze · evaluare indisponibilă, reîncerc automat':'Prognoze · calculez rezultatele după costuri');
+    show('detaliiCalibrare32','');
+    return;
+  }
+  const bani=v=>signed(v,2)+' USD';
+  const rand=(n,v)=>'<div><span>'+esc(n)+'</span><strong>'+esc(v)+'</strong></div>';
+  const sectiune=(n,t)=>{
+    let rez=rand('Estimare cumulată',bani(t.prognozat))+rand('Net înregistrat',bani(t.net));
+    if(t.examene){
+      rez+=rand('Eroare medie absolută',num(t.eroare_pb,1)+' → '+num(t.ajustat_pb,1)+' pb')+
+        rand('Închideri comparate',num(t.examene)+' din '+num(t.ore_test)+' ore')+
+        rand('Net pe lotul comparat',bani(t.net_test))+
+        rand('Net dacă păstram doar estimările pozitive',t.pastrate?bani(t.net_pas):'Nicio selecție')+
+        rand('Câștiguri omise / pierderi evitate',num(t.castiguri_omise)+' / '+num(t.pierderi_evitate));
+    }
+    const actual=t.corectie_pb==null?'Așteaptă date · '+num(t.ore)+' din 8 ore eligibile':'Ajustare în studiu · '+signed(t.corectie_pb,1)+' pb';
+    return '<section><h3>'+n+' · '+num(t.cazuri)+' închideri</h3>'+rez+'<p>'+esc(actual)+'</p></section>';
+  };
+  txt('titluCalibrare32','Prognoză și rezultat net · '+num(d.short.cazuri+d.long.cazuri)+' închideri · studiu');
+  show('detaliiCalibrare32','<div class="pereche32">'+sectiune('Scădere',d.short)+sectiune('Creștere',d.long)+'</div>'+
+    '<p>Intrări cu avantaj estimat și costuri înregistrate din ultimele 30 de zile. Fiecare oră are aceeași pondere la învățare. Săgeata arată eroarea înainte și după ajustare. 100 pb înseamnă 1%. Studiul nu trimite ordine. Calcul la '+esc(time(d.ts))+'.</p>');
+}
 function rezumatLevier(d){
   if(!d.leviere)return '';
   const lot=Object.entries(d.leviere).map(([v,n])=>n+' la '+num(Number(v))+'×').join(', ');
@@ -264,6 +291,7 @@ async function expunere32(p){
   try{
     const d=await get('monitor/portofoliu',18000);
     port32=d;
+    compara32(d.calibrare);
     txt('rezumatExpunere',num(d.pozitii.length)+' poziții · '+num(d.notional,2)+' USD la intrare · '+(d.net==null?'în verificare':signed(d.net,2)+' USD net la ultimele '+num(d.confirmate)+' închideri'));
     const a=d.alocare||{};
     txt('indicatii32',rezumatLevier(d)+' Calcul la '+time(d.ts)+' · expunere la intrare / capital '+(d.levier_intrari==null?'—':num(d.levier_intrari,3)+'×')+

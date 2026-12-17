@@ -408,7 +408,13 @@ def create_app(engine) -> FastAPI:
     from . import radar_companie
     _comp_cache = {}
 
+    _bloc_companie = threading.Lock()
     def _companie():
+        # Cererile simultane din panou și din raportul CEO împart același calcul.
+        with _bloc_companie:
+            return _companie_unica()
+
+    def _companie_unica():
         """[RADAR] K5: panoul companiei, numai din registrele ei (comp_*), numai citite: total față de generația existentă
         și aleator, organigrama cu starea și rezultatul fiecărui birou, ideile ultimei bare cu ce au făcut CIO și CRO.
         Recalculat cel mult o dată pe minut (compania face un ciclu pe oră)."""
@@ -448,7 +454,12 @@ def create_app(engine) -> FastAPI:
     from . import radar_ceo
     _ceo_cache = {}
 
+    _bloc_ceo = threading.Lock()
     def _ceo():
+        with _bloc_ceo:
+            return _ceo_unic()
+
+    def _ceo_unic():
         """[RADAR] pagina CEO (MANDAT_COMPANIE §11): scăderea, costurile, executate față de evaluate, expunerea, riscul,
         poarta pe cohorta primară, birourile, problemele, experimentele și vârsta fiecărui registru. Numai citire
         (conexiune read-only); cel mult o dată pe minut. Din setări ia numai cele 5 câmpuri de risc (nicio cheie)."""

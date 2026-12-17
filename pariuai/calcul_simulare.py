@@ -14,6 +14,8 @@ OPERATII = ("minut", "statistici", "capital", "pnl", "pnl_lab", "directie", "mis
             "cronologie", "decizie_control", "lant", "urmeaza_control", "birou", "tranzactii",
             "ceo", "instrumente", "academie", "laborator", "control")
 _rapoarte = threading.BoundedSemaphore(2)
+# Fără așteptare în spatele tuturor rapoartelor lansate de pagina clasică.
+_conducere = threading.BoundedSemaphore(1)
 _minut = threading.BoundedSemaphore(1)
 _academie = threading.BoundedSemaphore(1)
 
@@ -40,7 +42,8 @@ def _lanseaza(cale, operatie, capital, optiuni):
                OPENBLAS_NUM_THREADS="2", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1", NUMEXPR_NUM_THREADS="1")
     antrenare = operatie == "minut"
     limita = {"academie": 900, "minut": 360, "decizie_control": 180}.get(operatie, 65)
-    with (_academie if operatie == "academie" else _minut if antrenare else _rapoarte):
+    with (_academie if operatie == "academie" else _minut if antrenare
+          else _conducere if operatie in ("companie","ceo") else _rapoarte):
         r = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(Path(__file__).resolve()), operatie],
                            input=json.dumps([capital, optiuni], allow_nan=False).encode(), env=env,
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE,

@@ -377,3 +377,10 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
   body main .stats-grid .wide{grid-column:1/-1}
   body main :is(.scard small,.scard b,.note){overflow-wrap:anywhere;white-space:normal}
 }
+
+#calibrare32 .pereche32{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,315px),1fr));gap:16px;margin:12px 0}
+.pereche32 section{min-width:0;padding:14px 16px;border:1px solid light-dark(#c7d2df,#36465d);border-radius:10px;background:light-dark(#f5f8fc,#162334)}
+.pereche32 h3{margin:0 0 10px;font-size:15px}
+.pereche32 section>div{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid light-dark(#dae2ed,#304056);font-size:13px}
+.pereche32 strong{font-variant-numeric:tabular-nums}
+#detaliiCalibrare32 p{font-size:13px;line-height:1.55;margin:9px 0 0;color:light-dark(#415875,#b3c9df)}
