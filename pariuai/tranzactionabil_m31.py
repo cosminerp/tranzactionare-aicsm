@@ -126,6 +126,7 @@ CREATE TABLE IF NOT EXISTS proba_6h(
  intrare REAL, bid0 REAL, ask0 REAL, iesire REAL, bid1 REAL, ask1 REAL, lung REAL, scurt REAL,
  stare TEXT NOT NULL DEFAULT 'programat', PRIMARY KEY(id,ora));
 CREATE INDEX IF NOT EXISTS proba_scadenta ON proba_6h(stare,ora);
+CREATE INDEX IF NOT EXISTS proba_pe_ora_m32 ON proba_6h(ora,stare,sens,lung,scurt);
 """
 
 
@@ -156,14 +157,31 @@ def urmareste(db, model, piete, acum):
                 scurt = (1-a/b0)*1e4 - REZERVA
                 db.execute("""UPDATE proba_6h SET stare='inchis',iesire=?,bid1=?,ask1=?,lung=?,scurt=?
                            WHERE id=? AND ora=?""",(m["ts"],b,a,lung,scurt,k,t))
-    # Aceeași perioadă pentru intrări și abțineri. Nu adunăm randamente de poziții simultane.
-    n, gata, omise, ratate, alese, medie, evitate = db.execute("""
-        SELECT COUNT(*), SUM(stare='inchis'), SUM(stare='inchis' AND sens=0), SUM(stare='ratat'),
-        SUM(stare='inchis' AND sens<>0), AVG(CASE WHEN sens=1 THEN lung WHEN sens=-1 THEN scurt END),
-        SUM(stare='inchis' AND sens=0 AND lung<=0 AND scurt<=0)
-        FROM proba_6h WHERE ora>=?""",(acum-30*ZI,)).fetchone()
-    return dict(total=n, verificate=gata or 0, abtineri=omise or 0, lipsa=ratate or 0,
-                selectate=alese or 0, medie_pb=medie, fara_miscare=evitate or 0)
+    # Un singur parcurs pe ore. Ambele medii au exact aceleași selecții decontabile.
+    return sumar_proba(db, acum)
+
+
+def sumar_proba(db, acum):
+    rand = db.execute("""
+        WITH pe_ora AS (
+          SELECT ora,COUNT(*) n,SUM(stare='inchis') gata,SUM(stare='inchis' AND sens=0) abt,
+                 SUM(stare='ratat') ratate,SUM(stare IN ('deschis','programat')) in_curs,
+                 SUM(stare='inchis' AND sens=0 AND lung<=0 AND scurt<=0) fara,
+                 SUM(stare='inchis' AND sens IN (-1,1)) alese,
+                 SUM(CASE WHEN stare='inchis' THEN CASE sens WHEN 1 THEN lung WHEN -1 THEN scurt END END) suma,
+                 COUNT(CASE WHEN stare='inchis' THEN CASE sens WHEN 1 THEN lung WHEN -1 THEN scurt END END) valide
+          FROM proba_6h WHERE ora BETWEEN ? AND ? GROUP BY ora)
+        SELECT SUM(n), SUM(gata), SUM(abt), SUM(ratate), SUM(valide), SUM(suma)*1.0/NULLIF(SUM(valide),0),
+               SUM(fara), SUM(valide>0), AVG(suma*1.0/NULLIF(valide,0)), SUM(in_curs),
+               SUM(valide>0 AND (in_curs+ratate+alese-valide)>0), SUM(alese-valide),
+               SUM(valide>0 AND in_curs+ratate+alese-valide=0),
+               AVG(CASE WHEN in_curs+ratate+alese-valide=0 THEN suma*1.0/NULLIF(valide,0) END)
+        FROM pe_ora""", (acum-30*ZI,acum)).fetchone()
+    chei = ("total","verificate","abtineri","lipsa","selectate","medie_pb","fara_miscare","momente",
+            "pe_moment_pb","in_curs","ore_partiale","net_lipsa","ore_complete","pe_ora_completa_pb")
+    r = {k:(v if k.endswith("_pb") else int(v or 0)) for k,v in zip(chei,rand)}
+    return dict(r, provizoriu=bool(r["in_curs"] or r["lipsa"] or r["net_lipsa"]),
+                interval_zile=30, rezerva_pb=REZERVA, tip="estimare bid/ask", unitate="pb")
 
 
 class UrmatorulPas:
