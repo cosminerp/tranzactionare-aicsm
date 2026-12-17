@@ -116,6 +116,7 @@ function status(){
     const p=pulse, age=p.ts-(p.pasi.at(-1)?.[0]||0);
     if(p.mod==='real') s='Cont în modul real. Comenzile sunt în Panou complet. M26 este o simulare separată.';
     else if(p.stop||p.pauza) s=p.stop?'Stop total activ.':'Tranzacționare în pauză până la '+p.pauza+'.';
+    else if(p.control?.eroare) s='Control incomplet · '+num(p.control.lipsa)+' poziții sau acoperiri fără preț recent · ultimul control complet '+time(p.tic)+'. Intrările noi așteaptă.';
     else if(p.eroare) s='Observatorul a raportat o eroare ('+p.eroare+'). Verifică jurnalul.';
     else if(p.activ && p.pasi.length && age>4) s='Observator întârziat. Ultimul pas a fost acum '+num(age)+' s. Valorile sunt istorice.';
     else if(!p.activ && p.pasi.length) s='Observator oprit. Sunt afișate ultimele măsurători.';
@@ -147,13 +148,34 @@ function graph(p){
   }
   flush();
   const ticks=[0,1,2,3,4];
+  const acoperire=series===2?points.map((s,i)=>((i&&s[0]===points[i-1][0]+1)?'L':'M')+((s[0]-end+59)*dx).toFixed(2)+' '+(120-120*s[1]/hi).toFixed(2)).join(''):'';
   show('graph','<div class="plot"><svg role="img" aria-label="'+esc(series===2?'Piețe cu date noi pe secundă':'Durata verificării în milisecunde')+'" viewBox="0 0 800 120" preserveAspectRatio="none">'+
     '<defs><linearGradient id="fade" x2="0" y2="1"><stop stop-color="#1989f5" stop-opacity=".29"/><stop offset="1" stop-color="#1989f5" stop-opacity=".01"/></linearGradient></defs>'+
     '<path d="'+ticks.map(t=>'M0 '+t*30+'H800').join('')+'" stroke="#d7dde6" stroke-dasharray="3 4" fill="none"/>'+
+    '<path d="'+acoperire+'" stroke="#36b99b" stroke-width="2.4" fill="none" vector-effect="non-scaling-stroke"/>'+
     '<path d="'+areas+'" fill="url(#fade)"/><path d="'+lines+'" fill="none" stroke="var(--a)" stroke-width="2.3" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+marks+
     '<circle cx="800" cy="'+prev.y+'" r="4" fill="var(--a)"/></svg>'+
     ticks.map(t=>'<span class="axis" style="top:'+t*25+'%">'+num(hi*(4-t)/4,hi%4!==0?2:0)+'</span>').join('')+'</div>'+
     '<div class="axis x">'+ticks.map(t=>'<span>'+time(end-Math.round(59*(4-t)/4))+'</span>').join('')+'</div>');
+}
+let istoricPlaca=[];
+function graficPlaca(g,acum){
+  if(g.ts && g.vram_folosit_mb!=null && g.ts<=acum+2 && g.ts> (istoricPlaca.at(-1)?.ts||0))istoricPlaca.push(g);
+  istoricPlaca=istoricPlaca.filter(x=>x.ts>=acum-180);
+  if(istoricPlaca.length<2)return note('Istoric GPU · așteptăm două citiri distincte');
+  const v=istoricPlaca.map(x=>x.vram_folosit_mb), min=Math.min(...v), max=Math.max(...v);
+  const traseu=(culoare,functie)=>{
+    let ultim=0;
+    const d=istoricPlaca.map(g=>{
+      const y=functie(g);if(y==null){ultim=0;return ''}
+      const pas=(ultim && g.ts-ultim<=9?'L':'M')+Math.min(360,360+2*(g.ts-acum)).toFixed(1)+' '+(46-42*y).toFixed(2);
+      ultim=g.ts;return pas;
+    }).join('');
+    return '<path d="'+d+'" stroke="'+culoare+'" stroke-width="1.8" fill="none" vector-effect="non-scaling-stroke"/>';
+  };
+  return '<svg viewBox="0 0 360 50" role="img" aria-label="Încărcarea GPU și memoria video ocupată în ultimele trei minute" style="width:100%;height:50px" preserveAspectRatio="none"><path d="M0 4H360M0 25H360M0 46H360" stroke="var(--edge)" stroke-dasharray="4 4"/>'+
+    traseu('#26bc92',g=>g.util==null?null:g.util/100)+traseu('#518ff8',g=>min===max ? .5 : (g.vram_folosit_mb-min)/(max-min))+
+    '</svg>'+note('3 min · verde GPU 0–100% · albastru VRAM '+num(min)+(min===max?' constant':'–'+num(max))+' MiB');
 }
 function machine(p){
   const r=p.pc, g=r.gpu||{};
@@ -163,9 +185,9 @@ function machine(p){
   show('meters',meter('CPU',r.cpu,r.cpu==null?'—':num(r.cpu,1)+'%',r.proces==null?'':'TAI '+num(r.proces,1)+'%')+
     meter('RAM',r.ram?100*r.ocupat/r.ram:0,r.ram?num(r.ocupat,1)+' / '+num(r.ram,1)+' GiB':'—',r.rss==null?'':'TAI '+num(r.rss,2)+' GiB')+
     meter('GPU',g.util,g.util==null?'—':num(g.util)+'%',g.temp==null?'':num(g.temp)+' °C')+
-    meter('VRAM',g.vram_total_mb?100*g.vram_folosit_mb/g.vram_total_mb:0,g.vram_folosit_mb==null?'—':num(g.vram_folosit_mb/1024,1)+' / '+num(g.vram_total_mb/1024,1)+' GiB',''));
-  show('machine',note((g.model?g.model+' · '+time(g.ts)+(p.ts-g.ts>120?' · citire veche':''):'GPU indisponibil')+' · '+num(r.disc,1)+' GiB liberi')+
-    note('TAI · proces principal · '+num(r.fire)+' fire · GPU la 1 min'));
+    meter('VRAM',g.vram_total_mb?100*g.vram_folosit_mb/g.vram_total_mb:0,g.vram_folosit_mb==null?'—':num(g.vram_folosit_mb)+' / '+num(g.vram_total_mb)+' MiB',''));
+  show('machine',note((g.model?g.model+' · '+time(g.ts)+(p.ts-g.ts>12?' · citire veche':''):'GPU indisponibil')+' · '+num(r.disc,1)+' GiB liberi')+
+    note('TAI · proces principal · '+num(r.fire)+' fire · GPU la 3 s')+graficPlaca(g,p.ts));
 }
 function learning(p){
   // [audit §6] ce se execută, ce așteaptă date, ultima învățare confirmată, următorul termen și motivul întârzierii
@@ -193,26 +215,40 @@ function debit31(p){
     (r.ferme?' · medie indicativă '+num(r.net_pb,2)+' pb după costuri pe '+num(r.ferme)+' estimări cu probabilitate ≥ 60%':'')+
     '<small>'+exemple.map(([k,v])=>esc(k)+' '+(v===.5?'echilibru':(v>.5?'↑ ':'↓ ')+num(Math.max(v,1-v)*100,1)+'%')).join('　')+' · prima schimbare observată în maximum 60 s</small></div>':
     '<div class="instant31">Următoarea mișcare · '+esc(r.eroare||'în așteptarea cotațiilor noi')+'</div>';
-  show('debit31',box('Cotații noi / s',proaspat?num(ultim[2]):'În așteptare')+
-    box('Ultimele 60 s',num(nr)+' cotații')+box('Istoric recuperat',num(v.bare)+' bare')+
-    box('Învățare online',num(p.actualizari)+' exemple')+box('CPU · GPU',(pc.cpu==null?'—':num(pc.cpu)+'%')+' · '+(gpu.util==null?'—':num(gpu.util)+'%'))+
+  const flux=p.fluxuri||{}, sp=flux.spot||{}, st=flux.stiri||{}, ft=flux.futures||{}, lot=sp.pasi||[];
+  const secSpot=lot.filter(x=>x[0]>p.ts-60), nrSpot=secSpot.reduce((a,x)=>a+x[2],0);
+  const c=p.control||{}, varsta=p.tic?p.ts-p.tic:null, m=v.tendinte||{};
+  const gpuVechi=gpu.ts&&p.ts-gpu.ts>12, citire=gpuVechi?' · vechi':'';
+  const surse='<div class="instant31"><b>Kraken Futures</b> '+num(nr)+' cotații noi în 60 s · '+num(ft.prognoze)+' estimări la 1 h　'+
+    '<b>Kraken Spot</b> '+num(nrSpot)+' cotații noi în 60 s · '+num(sp.prognoze)+' estimări la 1 h · ultimul pas '+time(lot.at(-1)?.[0])+
+    '<small>Știri · '+(st.ts?num(st.noi)+' noi și '+num(st.corectii)+' corectate în lotul de la '+time(st.ts):'așteptăm prima indexare')+
+    (flux.colectare?.ts?' · ultima colectare '+time(flux.colectare.ts):'')+(flux.qwen?.stare?' · Qwen în evaluare · '+esc(flux.qwen.stare)+' · '+num(flux.qwen.analizate||0)+' comparate · '+num(flux.qwen.diferente||0)+' dezacorduri':'')+' · Analiză pe toate clasele · '+num(m.active)+' estimări la următoarea citire · '+num(m.n)+' verificate</small></div>';
+  show('debit31',box('Control poziții',varsta==null?'Pornire':num(varsta,1)+' s în urmă')+
+    box('Verificate · Futures',proaspat?num(ultim[1])+' piețe':'În așteptare')+
+    box('Istoric recuperat',v.bare==null?num(v.istorice)+' serii':num(v.bare)+' bare')+
+    box('Învățare online',num(p.actualizari)+' exemple')+box('CPU · GPU'+citire,(pc.cpu==null?'—':num(pc.cpu)+'%')+' · '+(gpu.util==null?'—':num(gpu.util)+'%'))+
+    box('VRAM'+citire,gpu.vram_folosit_mb==null?'Aștept citirea':num(gpu.vram_folosit_mb)+' / '+num(gpu.vram_total_mb)+' MiB')+
+    box('Control · p95',c.p95_s==null?'Se măsoară':num(c.p95_s,2)+' s')+
     box('Rețea · runda '+num(v.ciclu||v.runda),v.stare||'Se inițializează')+
-    urm+'<p>Pe liniile albastre, un punct grupează până la 10 cotații noi din ultima secundă observată. Celelalte culori indică evenimente de prognoză, decizie și învățare. Traseele sunt ilustrative.</p>');
+    surse+urm+'<p>Albastru · Futures　Verde · Spot　Portocaliu · știri indexate. Un punct de piață grupează până la 10 cotații. Legăturile interne ilustrează etapele, fără a număra mesaje individuale.</p>');
 }
 function updatePulse(){
   const p=pulse;
   if(!p)return;
   badge('mode',demo?'Date sintetice':p.mod==='simulare'?'Simulare':p.mod==='real'?'Bani reali':'Mod necunoscut',p.mod==='real'?'down':'');
   txt('clock',time(p.ts));
-  txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?(p.mod==='simulare'?'simulare activă':'tranzacționare activată'):'intrări dezactivate')+' · ultimul ciclu reușit '+time(p.tic));
-  show('jobs',icon('monitor')+'<b>Activități raportate</b><span>'+esc([p.activ?'Observator M26':'',...p.sarcini].filter(Boolean).join('  ·  ')||'Niciun proces raportat')+'</span><a class="right" href="#modele">Ce învață AI-ul '+icon('arrow')+'</a>');
+  const diag=p.fluxuri?.diagnostic;
+  txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?(p.mod==='simulare'?'simulare activă':'tranzacționare activată'):'intrări dezactivate')+' · control poziții '+time(p.tic)+(p.control?.p95_s!=null?' · interval p95 '+num(p.control.p95_s,2)+' s · maxim '+num(p.control.maxim_s,2)+' s · ultimele '+num(Math.min(150,p.control.cicluri-1))+' intervale':'')+(p.control?.masurari_in_asteptare?' · arhivare în așteptare '+num(p.control.masurari_in_asteptare):'')+(p.control?.eroare_masurare?' · eroare arhivare':'')+(diag?.durata?' · ultimul blocaj '+num(diag.durata,1)+' s la '+time(diag.ts):''));
+  const qw=p.fluxuri?.qwen||{};
+  const qtext=qw.stare?'Qwen · '+qw.stare+' · '+num(qw.analizate||0)+' comparate, '+num(qw.diferente||0)+' dezacorduri, '+num(qw.erori||0)+' excluse · fără ordine':'';
+  show('jobs',icon('monitor')+'<b>Activități raportate</b><span>'+esc([p.activ?'Observator M26':'',qtext,...p.sarcini].filter(Boolean).join('  ·  ')||'Niciun proces raportat')+'</span><a class="right" href="#modele">Ce învață AI-ul '+icon('arrow')+'</a>');
   if(page==='vizual')debit31(p);
   if(page!=='monitor')return;
   const last=p.pasi.at(-1), active=p.activ && last && p.ts-last[0]<=4 && !p.eroare;
   const stage=p.eroare?'Eroare':!p.activ?(p.configurat?'În așteptare':'Dezactivat'):!last?'Așteaptă date':!active?'Întârziere':last[2]?'Verifică piețele':'Fără cotații noi';
   badge('observer',stage,active&&last[2]?'up':'warn');
   show('reading','<strong>'+(last?(series===2?num(last[2]):num(last[3],2)+' ms'):'—')+'</strong><span>'+
-    (series===2?'din '+num(last?.[1])+' piețe cu date noi':'durata ultimului pas')+'</span><span class="right">'+
+    (series===2?'cu date noi din '+num(last?.[1])+' urmărite · verde = total urmărit':'durata ultimului pas')+'</span><span class="right">'+
     (series===2?num(last?.[3],2)+' ms / pas':num(last?.[2])+' cotații noi')+' · ultimele 60 s</span>');
   graph(p);
   show('steps',stats([['Ultimul pas',time(last?.[0])],['Prognoză la 1 h',time(p.emis)],
@@ -445,14 +481,14 @@ let fluxDate={}, fluxSec=0, fluxLoading=false;
 async function vizSimplu(){
   const o=fluxDate.o||{}, d=fluxDate.d||{}, ob=o.observator||{}, net=d.neuronal||{}, l=d.lectii||{};
   const nume=['Piețe Kraken','Observare','Prognoză AI','Selecție','Control de risc','Portofoliu','Verificare','Învățare'];
-  const subt=['Instrumente în catalog','Serii orare indexate','Estimări pe 6 ore','După costuri și risc','Intrări în ziua UTC','Poziții principale','Prognoze verificate','Runde neuronale'];
+  const subt=['Instrumente în catalog','Serii orare indexate','Estimări pe 6 ore','Candidați după filtre','Intrări în ziua UTC','Poziții principale','Prognoze verificate','Runde neuronale'];
   const cifre=[num(d.piete?.length),num(d.istorice),num(d.analizate),num(d.piete?.filter(x=>x.motiv==='Candidat pentru verificare').length),
     d.azi!=null?num(d.azi)+' / '+num(d.limita):'—',num(d.deschise),num(l.n),num(net.runda||net.ciclu)];
   const detalii=[
     'Catalogul include piețele spot, activele tokenizate și derivatele. Instrumentele fără cotații rămân vizibile pentru studiu.',
     'Colectorul verifică prețurile, ecartul dintre cumpărare și vânzare și continuitatea seriilor. O oră neîncheiată nu intră în istoric.',
     'Analistul compară impulsul, volatilitatea și mișcarea Bitcoin cu situații trecute. Modelul la o oră și cel la șase ore se evaluează separat.',
-    'Estimarea netă include costurile și partea din mișcare deja consumată. Un candidat din această listă nu este încă o tranzacție.',
+    'Selecție la 6 h. '+Object.entries(d.motive||{}).filter(([k])=>k!=='Candidat pentru verificare').sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k,n])=>k+' · '+num(n)).join('　'),
     'Paznicul poate refuza intrări și creșteri de expunere. Opririle, reducerile și ieșirile de protecție rămân disponibile.',
     'Motorul urmărește pozițiile simulate. Registrul de închideri separă rezultatul de comisioane și finanțare.',
     'Comparăm rezultatul observat la scadență cu prognoza fixată înainte. Păstrăm și cazurile refuzate de specialistul istoric.',
@@ -476,7 +512,7 @@ async function vizSimplu(){
     '<div class="schema31"><svg viewBox="0 0 1105 458" role="group" aria-label="Cum lucrează firma: opt etape conectate"><defs><marker id="sageata31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--muted)"/></marker></defs>'+
     fire+'<text x="381" y="222" class="camp31" text-anchor="middle">Recalibrare pe rezultate verificate</text>'+etape+'<g class="particule"></g></svg></div>'+
     '<div class="explic31"><div><small>ETAPA 0'+(sel+1)+' / 08</small><h2>'+nume[sel]+'</h2></div><p>'+esc(detalii[sel])+'</p><a href="#'+tinta[sel]+'">Deschide detaliile ↗</a></div></div>'+
-    '<div class="rez31"><span>Ultima actualizare '+time(d.ora)+'</span><span>Observator la 1 h · '+num(ob.actualizari_online)+' exemple învățate</span><span>Orizont 6 h · '+num(l.asteptare)+' în așteptare</span><span>'+esc(net.dispozitiv||'Calcul neuronal')+' · '+esc(net.stare||'se inițializează')+'</span></div>';
+    '<div class="rez31"><span>Ultima actualizare '+time(d.ora)+'</span><span>Rotația orară · '+num(d.procesate)+' / '+num(d.piete?.length)+'</span><span>Observator la 1 h · '+num(ob.actualizari_online)+' exemple învățate</span><span>Orizont 6 h · '+num(l.asteptare)+' în așteptare</span><span>'+esc(net.dispozitiv||'Calcul neuronal')+' · '+esc(net.stare||'se inițializează')+'</span></div>';
   if(page!=='vizual'||tab!=='simplu')return;
   show('vizCorp',html);setTimeout(()=>animatie('simplu'),0);
   if(!fluxLoading&&Date.now()-fluxSec>12000){
@@ -600,17 +636,30 @@ function evenimente(){
     if(nou){unda(true);Object.values(N3).forEach(n=>val3D(n,true));evLive('val de prognoze noi: semnalul trece prin rețea ('+when(p.emis)+')')}else if(p.pasi?.at(-1)?.[2]&&p.ts-p.pasi.at(-1)[0]<=4&&ANIM.nr%3===0)unda(false);
     ANIM.ult={...u,emis:p.emis};return;
   }
-  const pas=p.pasi?.at(-1);
-  if(p.activ&&pas&&p.ts-pas[0]<=4&&Date.now()/1000-pas[0]<=6&&pas[0]!==ANIM.secunda){
-    ANIM.secunda=pas[0];
+  const flux=p.fluxuri||{}, st=flux.stiri||{};
+  const anim=(sursa,n,culoare)=>{
+    if(!n)return;
+    const dest=sursa==='spot'?'spot':'obs', cod=sursa==='perp'?'O:m26':sursa==='spot'?'O:spot':'O:m26';
     const linii=[...document.querySelectorAll('#vizCorp .fx')].filter(e=>
-      ANIM.tip==='harta'?e.dataset.a==='S:perp':
-      ANIM.tip==='org'?e.dataset.a==='surse'&&e.dataset.b==='obs':grupaEv(ANIM.tip,e.dataset.a)==='tic');
-    const cnt=Math.min(65,Math.ceil(pas[2]/10));
+      ANIM.tip==='harta'?e.dataset.a==='S:'+sursa&&e.dataset.b===cod:
+      ANIM.tip==='org'?e.dataset.a==='surse'&&e.dataset.b===dest:e.dataset.a==='piata'&&e.dataset.b==='ochi');
+    const cnt=Math.min(60,Math.ceil(n/(sursa==='stiri'?1:10)));
     for(let i=0;i<cnt&&linii.length;i++){
       const linie=linii[i%linii.length];
-      setTimeout(()=>{if(!paused&&!offline&&linie.isConnected&&page==='vizual'&&!document.hidden)trimite(linie,'#4ab6ff',750)},i*900/cnt);
+      setTimeout(()=>{if(!paused&&!offline&&linie.isConnected&&page==='vizual'&&!document.hidden)trimite(linie,culoare,890)},i*900/cnt);
     }
+  };
+  for(const [src,liste,teinta] of [['perp',p.pasi,'#4ab6ff'],['spot',flux.spot?.pasi,'#39d8b5']]){
+    const fereastra=src==='spot'?Math.max(4,(flux.spot?.interval||1)+2):4;
+    const noi=(liste||[]).filter(x=>x[0]>(ANIM[src]||p.ts-fereastra)&&p.ts-x[0]<=fereastra&&Date.now()/1000-x[0]<=fereastra+2);
+    if(noi.length){
+      ANIM[src]=noi.at(-1)[0];
+      anim(src,noi.reduce((s,x)=>s+x[2],0),teinta);
+    }
+  }
+  if(st.ts&&st.ts!==ANIM.stiri){
+    if(ANIM.stiri!==undefined&&p.ts-st.ts<10)anim('stiri',st.noi+st.corectii,'#ffb347');
+    ANIM.stiri=st.ts;
   }
   if(p.emis&&p.emis!==u.emis&&u.emis!==undefined){salva('emis',mare*2);evLive('prognoze noi emise pentru minutul '+when(p.emis),'emis');}
   if(p.ultima_bara&&p.ultima_bara!==u.bara&&u.bara!==undefined){salva('bara',mare);evLive('decizie la bara de '+when(p.ultima_bara/1000),'bara');}
@@ -643,7 +692,7 @@ function diagRetea(r){
   const g=r.diagnostic; if(!g)return '';
   const p=[];
   if(g.valori_stricate)p.push(['down','<b>'+num(g.valori_stricate)+' valori stricate</b> în rețea (trebuie reantrenată)']);
-  if(g.neuroni_fara_efect)p.push(['warn','<b>'+num(g.neuroni_fara_efect)+' neuroni</b> din '+num(r.neuroni)+' aproape nu ajung la prognoză (semnalul se pierde pe drum)']);
+  if(g.neuroni_fara_efect)p.push(['warn','<b>'+num(g.neuroni_fara_efect)+' neuroni</b> din '+num(r.neuroni)+' au o pondere de ieșire sub 2% din maxim. Efectul depinde și de activare.']);
   if(g.neuroni_fara_intrare)p.push(['down','<b>'+num(g.neuroni_fara_intrare)+' neuroni</b> nu primesc nimic de la intrări']);
   if((g.intrari_nefolosite||[]).length)p.push(['warn','intrări aproape nefolosite: <b>'+g.intrari_nefolosite.map(esc).join(', ')+'</b>']);
   if(g.drum_dominant&&g.drum_dominant.pondere_pct>=25)p.push(['warn','un singur drum duce <b>'+num(g.drum_dominant.pondere_pct,0)+'%</b> din semnal ('+esc(g.drum_dominant.intrare)+' → un neuron → prognoză): rețeaua depinde prea mult de el']);
@@ -676,11 +725,12 @@ function porneste3D(retele){
 }
 function val3D(n,tare){
   const now=performance.now(), intr=n.E.filter(e=>!e.ies), k=tare?60:24, alese=new Set();
+  if(!intr.length)return;
   const tot=intr.reduce((a,e)=>a+e.w,0);
   for(let q=0;q<k;q++){let r=Math.random()*tot,i=0;while(i<intr.length-1&&(r-=intr[i].w)>0)i++;alese.add(intr[i])}
   alese.forEach(e=>{n.P[e.a].g=1;n.pk.push({e,t0:now+Math.random()*150,dur:900})});
   const tinte=new Set([...alese].map(e=>e.b));
-  n.E.filter(e=>e.ies&&tinte.has(e.a)&&!n.P[e.a].mort).forEach(e=>n.pk.push({e,t0:now+1050+Math.random()*150,dur:800}));
+  n.E.filter(e=>e.ies&&tinte.has(e.a)&&e.w>0).forEach(e=>n.pk.push({e,t0:now+1050+Math.random()*150,dur:800}));
 }
 function cadru3D(now){
   if(page!=='vizual'||tab!=='retea'||!Object.keys(N3).length){porneste3D.raf=0;return}
@@ -691,7 +741,7 @@ function cadru3D(now){
     if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);cv.style.height=h+'px'}
     const g=cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,w,h);
     if(n.auto&&!redus)n.yaw+=0.0025;
-    if(!redus&&now-n.tval>2600){n.tval=now;val3D(n,false)}
+    // Impulsurile sunt declanșate numai de evenimente observate.
     const cy=Math.cos(n.yaw), sy=Math.sin(n.yaw), cp=Math.cos(n.pitch), sp=Math.sin(n.pitch), S=Math.min(w/3.6,h/2.5)*n.zoom;
     const pr=p=>{const x=p.x*cy+p.z*sy, z0=-p.x*sy+p.z*cy, y=p.y*cp-z0*sp, z=p.y*sp+z0*cp, f=3.2/(3.2+z);return [w/2+x*S*f,h/2-y*S*f,z,f]};
     const Q=n.P.map(pr);
@@ -708,7 +758,7 @@ function cadru3D(now){
       g.shadowColor=p.mort?'transparent':p.c;g.shadowBlur=p.mort?0:8+22*p.g;
       g.fillStyle=p.mort?'#5d6679':p.g>0.05?'#ffffff':p.c;g.beginPath();g.arc(q[0],q[1],rr,0,6.283);g.fill();g.shadowBlur=0;
       if(p.mort){g.strokeStyle='#ff5c5c';g.lineWidth=1.4;g.beginPath();g.arc(q[0],q[1],rr+2,0,6.283);g.stroke()}
-      if(p.t){g.fillStyle=p.mort?'#8a93a6':'rgba(215,228,255,'+Math.min(1,0.45+0.6*(q[3]-0.7))+')';const st=q[0]<w/2&&i<n.ni;g.textAlign=st?'right':'left';g.fillText(p.t+(p.mort?' (nefolosită)':''),q[0]+(st?-rr-6:rr+6),q[1])}
+      if(p.t){g.fillStyle=p.mort?'#8a93a6':'rgba(215,228,255,'+Math.min(1,0.45+0.6*(q[3]-0.7))+')';const st=q[0]<w/2&&i<n.ni;g.textAlign=st?'right':'left';g.fillText(p.t+(p.mort?' (pondere mică)':''),q[0]+(st?-rr-6:rr+6),q[1])}
       p.g*=0.93}
   }
   porneste3D.raf=requestAnimationFrame(cadru3D);
@@ -942,11 +992,15 @@ function build(d){
   const a=d.astazi||{}, n=d.numaratori||{}, l=d.locuri||{}, b=d.creier||{}, g=d.generatii||{}, r=d.raport||{};
   switch(tab){
     case 'birouri':
-      columns=['Birou','Lucrează','În așteptare','În examen','Piețe'];
+      columns=['Birou','Futures','Așteaptă','Candidați','Predicții noi'];
       summary=[['Birouri de bază',d.birouri?.length],['Roluri definite',num(a.definiti)],['Au emis la ultima închidere',num(a.au_emis_la_ultima_bara)],['Cu model antrenat',num(a.cu_model_antrenat_la_ultima_bara)]];
       info='Academie · ultimul interval închis la '+when(a.ultima_bara)+' · '+(a.urmatorul_job||'Se așteaptă raportul.');
-      for(const x of d.birouri||[]) row(x,x.desk,x.nume,x.desk,x.blocaj?'Cu blocaj':x.asteapta?'Așteaptă date':'Fără blocaj semnalat',
-        [pair(x.lucreaza,x.definite),num(x.asteapta),num(x.in_examinare),num(x.instrumente_la_ultima_bara)]);
+      info+=' · Cercetarea pe Kraken Spot și active tokenizate estimează separat mișcarea dintre orele următoare. Transferul folosește piețe înrudite.';
+      for(const x of d.birouri||[]){
+        const studiu=pulse?.fluxuri?.birouri?.birouri?.[x.desk];
+        row(x,x.desk,x.nume,x.desk+(studiu?' · '+(studiu.transfer||studiu.stare):''),x.blocaj?'Fără Futures eligibile':x.asteapta?'Așteaptă date':'Futures active',
+        [pair(x.lucreaza,x.definite),num(x.asteapta),num(x.in_examinare),num(studiu?.prognoze)]);
+      }
       break;
     case 'analisti':{
       const data=(d.agenti||[]).filter(x=>x.tip_agent==='analist academie');
@@ -989,6 +1043,8 @@ function build(d){
         [label(P.activ?'activ':'oprit'),num(ps.at(-1)?.[1]),num(ps.reduce((a,x)=>a+x[2],0)),pct(1-Math.min(60,ps.length)/60)]);
       summary=[['Fluxuri active',pair(d.activ,d.randuri?.length)],['Sarcini în curs',num(d.lucrari?.in_lucru?.length)],['În coadă',num(d.lucrari?.coada)],['GPU mediu · 1 h',d.gpu_1h?.util_medie==null?'—':num(d.gpu_1h.util_medie,1)+'%']];
       info='Activitatea este stabilită pentru fiecare flux după propriul interval. Observații pe minut = rânduri valide în ultima oră împărțite la 60.';
+      const mn=P?.fluxuri?.minut;
+      if(mn?.stare)info+=' · Rețeaua la minut · '+mn.stare+' · '+when(mn.ts)+' · '+num(mn.lumanari_noi)+' lumânări · '+num(mn.exemple)+' exemple.';
       (d.randuri||[]).forEach((x,i)=>row(x,x.id+':'+i,x.sarcina,x.dispozitiv?.text,x.stare,
         [label(x.stare),num(x.simboluri?.procesate??x.simboluri?.urmarite),num(x.obs_min?.valoare,1),pct(x.goluri?.rata)]));
       break;}
@@ -1071,8 +1127,16 @@ async function inspect(item){
   switch(tab){
     case 'birouri':{
       const data=await get('academie/birou/'+encodeURIComponent(x.desk));
-      return '<h2>'+esc(x.nume)+'</h2>'+note(x.desk+' · '+num(x.lucreaza)+' din '+num(x.definite)+' lucrează · '+when(data.ultima_bara))+
-        (x.blocaj?lead(x.blocaj):'')+'<h3>Roluri și generații</h3>'+
+      const f=pulse?.fluxuri?.birouri?.birouri?.[x.desk];
+      const cercetare=f?'<h3>Modelul biroului · studiu 1 h</h3>'+note((f.transfer||'Instrumente proprii')+' · '+f.stare+' · '+when(f.ora))+
+        fact('Piețe cu istoric',num(f.piete))+fact('Exemple de antrenare',num(f.exemple))+fact('Rezultate istorice separate',num(f.test))+
+        fact('Brier istoric · model / reper',f.brier==null?'—':num(f.brier,4)+' / '+num(f.reper,4))+
+        fact('Prognoze salvate în această oră',num(f.prognoze))+fact('Verificate ulterior',num(f.verificate))+
+        (f.verificate?fact('Brier ulterior · model / reper',num(f.scor_nou,4)+' / '+num(f.reper_nou,4)):'')+
+        (f.exemple_azi?.length?simple(['Instrument','Șansă de creștere'],f.exemple_azi.map(([k,p])=>[esc(k),pct(p)])):'')+
+        note('Estimare pentru ora care începe la '+when(f.ora+3600)+'. Sunt evaluate separat mișcările cu preț schimbat. Un Brier mai mic este mai bun. Cercetare fără ordine.'):'';
+      return '<h2>'+esc(x.nume)+'</h2>'+cercetare+note(x.desk+' · '+num(x.lucreaza)+' din '+num(x.definite)+' lucrează · '+when(data.ultima_bara))+
+        (x.blocaj?lead(x.blocaj):'')+'<h3>Roluri și generații</h3>'+note('G indică ultima ipoteză încercată. Promovarea cere minimum 14 zile și un avantaj măsurat pe aceleași perioade.')+
         ((data.analisti||[]).map(a=>'<div class="fact"><div>'+link('analisti',a.analyst_id,a.nume)+'</div><b>'+esc('G'+num(a.generatie))+' · '+esc(state(a.stare))+'</b></div>').join('')||note('Niciun rol raportat.'))+
         '<h3>Piețe eligibile</h3>'+chips(data.instrumente_eligibile)+fact('Candidați retrași',num(x.retrase));
     }

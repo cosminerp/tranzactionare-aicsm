@@ -11,7 +11,7 @@ def pregateste(serii, reper):
     if not (np.all(np.isfinite(c)) and np.all(c > 0) and np.all(np.diff(t) > 0)):
         raise ValueError("serie nevalidă")
     ok = np.zeros(len(c), dtype=bool)
-    ok[24:] = t[24:] - t[:-24] == 24 * 3600
+    ok[24:] = np.convolve((np.diff(t) == 3600).astype(int), np.ones(24), mode="valid") == 24 if len(t) >= 25 else False
     x = np.log(c)
     r = np.diff(x, prepend=x[0])
     vol = np.sqrt(np.convolve(r * r, np.ones(24) / 24, mode="full")[:len(c)]).clip(1e-5)
@@ -24,6 +24,37 @@ def pregateste(serii, reper):
     X = np.column_stack((rand(1), rand(6), rand(24), np.log(vol / .005), context, valid.astype(float)))
     X[~ok] = 0  # primele 24 de rânduri și golurile nu pot depinde de capătul seriei prin roll
     return t, c, X.clip(-8, 8), ok
+
+
+def compara_forme(t, c, q, ii, y, dist, ret, valid, pv):
+    """Studiu paralel. Nici măcar rezultatul analogului nu se suprapune ultimelor 24 de ore."""
+    ind = np.arange(24, -1, -1)
+    preturi = c[np.arange(len(c))[:, None] - ind]
+    trasee = np.log(preturi / preturi[:, :1])
+    scara = np.maximum(1e-5, np.sqrt(np.sum(np.diff(trasee, axis=1)**2, axis=1)))
+    forme = (trasee / scara[:, None]).clip(-5, 5)
+    # Distanța păstrează și contextul de piață și volatilitatea din modelul de referință.
+    a, b = forme[q], forme[ii]
+    delta = (a*a).sum(1)[:, None] + (b*b).sum(1)[None, :] - 2 * a @ b.T
+    metric = dist + 4 * np.maximum(0., delta) / len(ind)
+    metric[ii[None, :] + H >= q[:, None]-24] = np.inf
+    idx = np.argsort(metric, axis=1, kind="stable")[:, :32]
+    d = np.take_along_axis(metric, idx, axis=1)
+    n = np.isfinite(d).sum(1)
+    if n[-1] < 20:
+        return None
+    w = 1/(1+d)
+    z = y[idx]
+    p = .5 + .8 * ((w * ((z > 0) + .5*(z == 0))).sum(1) / np.maximum(w.sum(1), 1e-12) - .5)
+    comun = n[:-1][valid] >= 20
+    obs = ret[valid][comun] > 0
+    def scor(prob):
+        return float(np.mean((prob[comun] - obs)**2)) if len(obs) else None
+    i = ii[idx[-1, 0]]
+    return dict(p=float(p[-1]), n=len(obs), brier=scor(p[:-1][valid]), reper=scor(pv),
+                ora=int(t[i])+3600, ulterior=float(y[idx[-1, 0]]/100),
+                trecut=np.round(100*np.expm1(trasee[i]), 4).tolist(),
+                acum=np.round(100*np.expm1(trasee[-1]), 4).tolist())
 
 
 def estima(serii, reper, cost, corectie=0.0):
@@ -69,6 +100,7 @@ def estima(serii, reper, cost, corectie=0.0):
     eroare = float(sigma[-1] * np.sqrt(np.sum(w[-1] ** 2)))
     best = ii[vecini[-1, :3]]
     return dict(p=proba, brut=float(mu[-1]), sens=sens, net=net, scor=net - 1.64 * eroare,
+                forma24=compara_forme(t, c, q, ii, y, dist, ret, valid, pv),
                 n=int(n[-1]), verificari=len(yv), brier=brier, corectie=float(corectie),
                 corecte=int(np.sum((pv >= .5) == (yv > 0))), cost=float(cost),
                 istoric=[[int(t[i]) + 3600, float((c[i + H] / c[i] - 1) * 100)] for i in best],

@@ -5,6 +5,8 @@ import sqlite3
 import threading
 import time
 import traceback
+from contextlib import nullcontext
+from functools import wraps
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -39,6 +41,15 @@ INVATARE_PAS_ORE = 1            # cel mult una pe oră (înainte: una la 3 ore)
 INVATARE_RISC = 0.25            # din riscul pe tranzacție (1% → 0,25%); într-o zi proastă oprește stopul zilnic de 3% al lui Cosmin
 INVATARE_SPREAD_MAX = 0.01      # spread < 1%
 INVATARE_VOLUM_MIN = 250_000.0  # volum 24 h (USD, Kraken quoteVolume): ~84 din ~225 de piețe pe bară, pe 6–8.12
+
+
+def _serial_portofoliu(fn):
+    """Numai secțiunile care folosesc sau modifică împreună numerarul și pozițiile."""
+    @wraps(fn)
+    def apel(self, *args, **kwargs):
+        with getattr(self, "_portofoliu_lock", None) or nullcontext():
+            return fn(self, *args, **kwargs)
+    return apel
 
 
 class Engine:
@@ -92,6 +103,11 @@ class Engine:
         self.messages = []
         self.state_file = config.DATA_DIR / "stare.json"
         self._state_lock = threading.RLock()
+        self._portofoliu_lock = threading.RLock()
+        self._fir_control = None
+        self._control_gata = threading.Event()
+        self._inlocuire = threading.Event()
+        self.control = {}
         self.state = self._load_state()
         self._bar_attempt = 0.0
         self._funded_bar = None
@@ -358,6 +374,7 @@ class Engine:
             self.say(f"Studiul pe 15 ani: {e}", "warn")
 
     # ---------- risc pe zi ----------
+    @_serial_portofoliu
     def _risk_gate(self):
         eq = self.broker.equity(self.prices)
         today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -403,6 +420,7 @@ class Engine:
             c = 2 * (cost.FEE_PB + cost.SLIP_PB) / 1e4 + self._spread(sym)
         return float(min(c, COST_MAX))  # același plafon ca în RiskGate.size, ca `risk_usd` să fie exact pierderea la stop
 
+    @_serial_portofoliu
     def close_all(self, reason):
         for sym in list(self.broker.positions.keys()):
             px = self.prices.get(sym, self.broker.positions[sym]["entry"])
@@ -446,6 +464,7 @@ class Engine:
         px = self.prices.get(btc)
         return n / px if px else 0.0
 
+    @_serial_portofoliu
     def _hedge(self):
         b = self.broker
         btc = self._btc()
@@ -516,13 +535,78 @@ class Engine:
         top = sorted(pe_loc.items(), key=lambda kv: -kv[1][1])[:3]
         self.store.log("Baza de date ținută ocupată: " + "; ".join(f"{loc} ×{n}, max {m:.1f} s" for loc, (n, s, m) in top), "warn")
 
-    def tick(self):
+    def _porneste_control(self):
+        """Un singur controlor al simulării. Analiza și descărcările au alte fire."""
+        if self.fast_test or not config.DOAR_SIMULARE or self.s.get("mod") != "simulare":
+            return
+        from .contabilitate_fir import FirSecundar
+        from .contabilitate_performanta import instaleaza
+        with self._portofoliu_lock:
+            if self._fir_control is not None and self._fir_control.is_alive():
+                return
+            instaleaza(self)
+            if not hasattr(self, "_masurari") and hasattr(self.store,"path") and str(self.store.path) != ":memory:":
+                from queue import Queue
+                self._masurari = Queue(maxsize=2880)
+                threading.Thread(target=self._arhiveaza_masurari, daemon=True, name="arhivare-control").start()
+            self._rezerva = FirSecundar("rezerva-control", lambda: self.ex.tickers(), 12.)
+            self._fir_control = threading.Thread(target=self._control_continuu, daemon=True, name="control-pozitii")
+            self._fir_control.start()
+
+    def _control_continuu(self, interval=2.):
+        from collections import deque
+        intervale = deque(maxlen=150)
+        precedent = None
+        erori = 0
+        while not self._stop.is_set():
+            start = time.monotonic()
+            try:
+                self.tick()
+                final = time.monotonic()
+                if precedent is not None:
+                    intervale.append(final - precedent)
+                precedent = final
+                self._ultim_control = final
+                self._control_gata.set()
+                self.control = dict(self.control, ts=time.time(), eroare=None, erori=erori,
+                                    cicluri=self.control.get("cicluri", 0) + 1,
+                                    record_s=round(max(self.control.get("record_s", 0.), intervale[-1] if intervale else 0.),3),
+                                    masurari_in_asteptare=self._masurari.qsize() if hasattr(self,"_masurari") else 0,
+                                    eroare_masurare=getattr(self,"_eroare_masurare",None),
+                                    maxim_s=round(max(intervale), 3) if intervale else None,
+                                    p95_s=round(sorted(intervale)[math.ceil(.95 * len(intervale))-1], 3) if intervale else None)
+            except Exception as exc:
+                erori += 1
+                self.control = dict(self.control, incercare=time.time(), eroare=type(exc).__name__, erori=erori)
+            # Nicio rafală de recuperare după o întârziere.
+            self._stop.wait(max(.05, interval - (time.monotonic() - start)))
+
+    def _cotatii_control(self):
+        """Fără rețea sincronă. Folosim și perechile WS valide în timpul unei reconectări parțiale."""
+        from .cotatii_m26 import alege
+        now = time.time()
+        ws = self.feed.snapshot("motor") if self.feed is not None else {}
+        for ok, raspuns, durata, la in self._rezerva.pas():
+            if ok and raspuns:
+                self._rest_tickers, self._rest_at = raspuns, la - durata
+        def recente(sursa, rezerva=0.):
+            return {k:v for k, v in sursa.items()
+                    if -5 <= now - (v.get("ts_primit") or v.get("ts") or rezerva) <= 30}
+        out, self.cotatii_contor = alege(recente(self._rest_tickers, self._rest_at), recente(ws), now,
+                                          round(now - self.feed.last_msg, 2) if self.feed is not None else None)
+        self.price_source = "WebSocket + REST" if self.cotatii_contor["ws"] else "REST (rezervă)"
+        return out
+
+    def _control_actual(self):
+        return (not getattr(self, "_fir_control", None) or
+                (self._fir_control.is_alive() and not self.control.get("eroare") and
+                 time.monotonic() - getattr(self, "_ultim_control", -1e9) < 12))
+
+    def _auxiliare_tick(self):
         try:
             self._raport_lacat()
-        except Exception:  # noqa: BLE001 — măsura nu are voie să oprească bucla
+        except Exception:
             pass
-        self.tickers = self._get_tickers()
-        self.prices = {s: t["last"] for s, t in self.tickers.items()}
         if self._profil_m15() and time.time() - getattr(self, "_m17_tick_la", 0.0) >= 60:
             self._m17_tick_la = time.time()
             try:   # [M17] stopurile de siguranță ale portofoliilor paralele, între bare
@@ -541,6 +625,32 @@ class Engine:
             if not getattr(self, "_agent_err", None):
                 self._agent_err = True
                 self.store.log(f"Agentul de execuție: {e}", "warn")
+        self._catalog_kraken()
+
+    def tick(self):
+        separat = getattr(self, "_fir_control", None) is not None
+        cotatii = self._cotatii_control() if separat else self._get_tickers()
+        if not separat:
+            self.tickers = cotatii
+            self.prices = {s: t["last"] for s, t in cotatii.items()}
+            self._auxiliare_tick()
+        self._controleaza(cotatii, separat)
+
+    @_serial_portofoliu
+    def _controleaza(self, cotatii, separat):
+        if separat:
+            if self.s.get("mod") != "simulare" or self.broker is not self.paper:
+                raise RuntimeError("control rezervat simulării")
+            acum = time.time()
+            cotatii = {k:v for k,v in cotatii.items()
+                        if -5 <= acum - (v.get("ts_primit") or v.get("ts") or self._rest_at) <= 30}
+            lipsa = (set(self.paper.positions) | set(self.paper.hedges)) - cotatii.keys()
+            self.control = dict(self.control, pozitii=len(self.paper.positions), lipsa=len(lipsa), cotatii=len(cotatii))
+            if not cotatii:
+                raise LookupError("fără cotații recente")
+            self.tickers = cotatii
+            self.prices = {s: t["last"] for s, t in cotatii.items()}
+            self._control_gata.set()
         b = self.broker
         closed_any = False
         if b.mode == "simulare":
@@ -560,8 +670,15 @@ class Engine:
                 px = self.prices.get(sym)
                 if px is not None:
                     self._trail(sym, p, px)
-        if closed_any:
+        if separat and lipsa:
+            # Au fost controlate doar piețele cu preț actual. Nu marcăm un control integral.
+            if closed_any:
+                self._inlocuire.set()
+                self._hedge_amanat = True
+            raise LookupError("acoperire incompletă")
+        if closed_any or getattr(self, "_hedge_amanat", False):
             self._hedge()  # o poziție închisă de stop: acoperirea ei se scoate imediat, nu la bara următoare
+            self._hedge_amanat = False
         gate = self._risk_gate()
         if gate.total_breached() and not self.state.get("oprit_total"):
             self.close_all("pierdere totală maximă atinsă")
@@ -574,14 +691,24 @@ class Engine:
             self.state["pauza_pana_la"] = (datetime.now(timezone.utc) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
             self._save_state()
             self.say(f"Stop zilnic de {self.s['stop_zilnic_pct']}% atins: pauză până mâine.", "warn")
-        self._catalog_kraken()
-        if closed_any and not getattr(self, "_protectie_intermediara", False) and self._profil_m15() and self.s.get("pornit") and not self.state.get("oprit_total") \
+        if closed_any and separat:
+            self._inlocuire.set()
+        if closed_any and not separat and not getattr(self, "_protectie_intermediara", False) and self._profil_m15() and self.s.get("pornit") and not self.state.get("oprit_total") \
                 and not self.state.get("pauza_pana_la"):
             self._coordonator_dupa_iesire()   # [M15 §3] o închidere declanșează imediat căutarea înlocuitorului
         now = int(time.time())
         if now // 60 != getattr(self, "_equity_minut", None):  # [CONT] A8: un rând în fiecare minut (înainte: doar dacă
             self._equity_minut = now // 60                       # bucla nimerea primele 3 s; 59 din 1.180 de minute lipseau)
-            self.store.execute("INSERT OR REPLACE INTO equity VALUES (?,?,?)", (now // 60 * 60, self.s["mod"], gate.equity))
+            punct = (now // 60 * 60, self.s["mod"], gate.equity)
+            if separat and hasattr(self, "_masurari"):
+                from queue import Full
+                try:
+                    self._masurari.put_nowait(punct)
+                except Full:
+                    self._eroare_masurare = "Coada de măsurări este plină"
+                    self._equity_minut = None
+            else:
+                self.store.execute("INSERT OR REPLACE INTO equity VALUES (?,?,?)", punct)
 
     def _stop_atins(self, sym, p, px):
         """[M15 §5.1] Închiderea pe stop cu eticheta din NETUL COMPLET (registrul), nu din semnul stop − intrare: un stop peste
@@ -859,8 +986,12 @@ class Engine:
             self._rean_param_t = now
             try:
                 from .company import reanaliza
-                with self.store._lock:
-                    self._rean_param = reanaliza.parametri_activi(self.store.conn)
+                citire = self.store.conexiune_citire() if hasattr(self.store, "conexiune_citire") else None
+                if citire is not None:
+                    self._rean_param = reanaliza.parametri_activi(citire)
+                else:
+                    with self.store._lock:
+                        self._rean_param = reanaliza.parametri_activi(self.store.conn)
             except Exception:  # noqa: BLE001
                 self._rean_param = {}
         prm = (getattr(self, "_rean_param", None) or {}).get("protectie_castig")
@@ -917,7 +1048,8 @@ class Engine:
     # ---------- la fiecare bară nouă ----------
     def _verifica_intre_etape(self):
         """Reverifică prețurile și stopurile pe același fir, fără reintrare în timpul deciziei."""
-        if (not config.DOAR_SIMULARE or self.fast_test or self.s.get("mod") != "simulare"
+        if (getattr(self, "_fir_control", None) is not None or not config.DOAR_SIMULARE
+                or self.fast_test or self.s.get("mod") != "simulare"
                 or not hasattr(self, "_ultim_control") or time.monotonic()-self._ultim_control < 12):
             return
         self._protectie_intermediara = True
@@ -978,28 +1110,29 @@ class Engine:
         new_bar = self._funded_bar != int(newest)
         self._compute_betas(candles)
         self._verifica_intre_etape()
-        if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding)
-            self._finantare_bara(int(newest))
-        if self.s["mod"] == "simulare" and new_bar:  # [M23] întâi pozițiile orfane (compensare justificată), apoi reconcilierea
-            try:
-                def _pret_la(sym, ts_ms, _c=candles):
-                    x = _c[(_c["symbol"] == sym) & (_c["ts"] <= int(ts_ms) - 3_600_000)] if _c is not None and len(_c) else None
-                    if x is None or x.empty:
-                        r = self.store.query("SELECT c FROM candles WHERE symbol = ? AND ts <= ? ORDER BY ts DESC LIMIT 1",
-                                             (sym, int(ts_ms) - 3_600_000))
-                        return float(r[0][0]) if r and r[0][0] else None
-                    return float(x.sort_values("ts")["c"].iloc[-1])
-                self._m23_orfane = self.paper.compenseaza_orfane(_pret_la)
-            except Exception as ex:  # noqa: BLE001
-                self._m23_orfane = {"eroare": str(ex)[:200], "nereconciliate": ["eroare"]}
-        if self.s["mod"] == "simulare" and new_bar:  # [CONT] registrul contabil = numerarul simulării (≤ 0,01 USD)
-            self.paper.reconciliaza(int(newest))
-            try:   # [M24 C] închiderea orară a contului (numerar, capital la lichidare, valoarea deschisă) pentru raportul zilnic
-                from . import conturi_m24
-                conturi_m24.fotografie(self.paper, dict(getattr(self, "prices", {}) or {}),
-                                       config.DATA_DIR / "m24")
-            except Exception:  # noqa: BLE001
-                pass
+        with getattr(self, "_portofoliu_lock", None) or nullcontext():
+            if self.s["mod"] == "simulare" and new_bar:  # costul de finanțare (funding)
+                self._finantare_bara(int(newest))
+            if self.s["mod"] == "simulare" and new_bar:  # [M23] întâi pozițiile orfane (compensare justificată), apoi reconcilierea
+                try:
+                    def _pret_la(sym, ts_ms, _c=candles):
+                        x = _c[(_c["symbol"] == sym) & (_c["ts"] <= int(ts_ms) - 3_600_000)] if _c is not None and len(_c) else None
+                        if x is None or x.empty:
+                            r = self.store.query("SELECT c FROM candles WHERE symbol = ? AND ts <= ? ORDER BY ts DESC LIMIT 1",
+                                                 (sym, int(ts_ms) - 3_600_000))
+                            return float(r[0][0]) if r and r[0][0] else None
+                        return float(x.sort_values("ts")["c"].iloc[-1])
+                    self._m23_orfane = self.paper.compenseaza_orfane(_pret_la)
+                except Exception as ex:  # noqa: BLE001
+                    self._m23_orfane = {"eroare": str(ex)[:200], "nereconciliate": ["eroare"]}
+            if self.s["mod"] == "simulare" and new_bar:  # [CONT] registrul contabil = numerarul simulării (≤ 0,01 USD)
+                self.paper.reconciliaza(int(newest))
+                try:   # [M24 C] închiderea orară a contului (numerar, capital la lichidare, valoarea deschisă) pentru raportul zilnic
+                    from . import conturi_m24
+                    conturi_m24.fotografie(self.paper, dict(getattr(self, "prices", {}) or {}),
+                                           config.DATA_DIR / "m24")
+                except Exception:  # noqa: BLE001
+                    pass
         self._funded_bar = int(newest)
         self._verifica_intre_etape()
         decided = self._economic(self.brain.decide(voices, self.s["orizont_bare"], self.regime_now), int(newest))
@@ -1011,6 +1144,7 @@ class Engine:
             self._record(int(newest))
         closes = {s: (int(g["ts"].max()), dict(zip(g["ts"].astype(int), g["c"]))) for s, g in candles.groupby("symbol")}
         self._verifica_intre_etape()
+        self._faza_motor = "Calibrare"
         self.brain.learn_from_outcomes(closes, self.bar_ms)
         self.meta.evaluate(closes, self.bar_ms)
         self._catalog(rows, newest)
@@ -1034,10 +1168,13 @@ class Engine:
             self.store.execute("UPDATE predictions SET evaluated=2 WHERE evaluated=0 AND ts < ?",
                                (int(newest) - (FEATURE_BARS - 10) * self.bar_ms,))
         self._verifica_intre_etape()
+        self._faza_motor = "Decizie"
         self.trade(decided, candles)
         if new_bar and not self.fast_test:              # mandatul 11 §4B: trei conturi virtuale (scanare / plafon), aceleași prețuri
+            self._faza_motor = "Comparație M11"
             self._m11_pas(decided, voices, top, candles, int(newest))
         if new_bar and self._profil_m15():              # mandatul 17 §3: portofoliile paralele de politică (registre separate)
+            self._faza_motor = "Portofolii M17"
             self._m17_pas(decided, candles, int(newest))
         self._stress(candles)
         if new_bar or reluat:  # lab.step sare singur peste o bară deja procesată (ultima_bara în laborator.json)
@@ -1048,6 +1185,7 @@ class Engine:
                 inactive = features.piete_inactive(candles, self.tickers, int(newest), bar_ms=self.bar_ms)
                 self.catalog["inactive_excluse_studiu"] = len(inactive)
                 dec_lab = decided[~decided["symbol"].isin(inactive)] if inactive else decided
+                self._faza_motor = "Laborator"
                 self.lab.step(bar, dec_lab, self.s, {k: v.get("spread", 0.0005) for k, v in self.tickers.items()},
                               self.betas, self._btc(), {k: v.get("funding") or 0.0 for k, v in self.tickers.items()},
                               self.regime_now, tickers=self._rest_tickers or self.tickers)  # [LAB] D4: baza perp–index (REST)
@@ -1385,10 +1523,14 @@ class Engine:
             except Exception as ex:                      # contorul nu are voie să oprească tranzacționarea
                 self.store.log(f"Ciclul de decizie nu a putut fi înregistrat: {ex}", "warn")
 
+    @_serial_portofoliu
     def _trade_impl(self, decided: pd.DataFrame, candles: pd.DataFrame, toate: pd.DataFrame | None, cy):
         """`toate`: toate piețele decise, când `decided` e doar o parte (calea rapidă la știri). Ieșirile și intrările
         peste prag folosesc `decided`, ca până acum; intrarea de învățare (U1) alege din `toate`."""
         from .ciclu import cauza_refuz
+        if not self._control_actual():
+            self.funnel = {"blocat": "controlul prețurilor este incomplet sau întârziat"}
+            return
         s = self.s
         b = self.broker
         thr = float(s["prag_semnal"])
@@ -2007,6 +2149,7 @@ class Engine:
         self.progress = {"etapa": "încarc piețele", "pct": 0}
         self.load_markets()
         if config.DOAR_SIMULARE and not self.fast_test and self.feed is not None:
+            self._porneste_control()
             self._porneste_observator()
         self.progress = {"etapa": "descarc istoric", "pct": 0}
         self.update_candles()
@@ -2067,11 +2210,14 @@ class Engine:
 
     def _colectare_stiri(self):
         if not getattr(self, "_stiri_initiale", False):
-            return self.news.collect()
+            n = self.news.collect()
+            self._citire_stiri = dict(ts=time.time(), noi=int(n or 0), arhiva=False)
+            return n
         # Același fir serial pentru prima citire și cele periodice. Istoricul importat
         # nu este o știre în timp real și nu declanșează o decizie suplimentară.
         self._stiri_initiale = False
         n = self.news.collect(backfill=True)
+        self._citire_stiri = dict(ts=time.time(), noi=int(n or 0), arhiva=True)
         self.say(f"{n} știri noi în memorie")
         return 0
 
@@ -2126,8 +2272,20 @@ class Engine:
                 self._paznic.bate()
             try:
                 self.s = config.load()
-                self.tick()
-                self._ultim_control = time.monotonic()
+                if self._fir_control is None:
+                    self.tick()
+                    self._ultim_control = time.monotonic()
+                else:
+                    if not self._fir_control.is_alive():
+                        self._porneste_control()
+                    if not self._control_gata.wait(2):
+                        continue
+                    self._auxiliare_tick()
+                    if self._inlocuire.is_set() and self._control_actual():
+                        self._inlocuire.clear()
+                        with self._portofoliu_lock:
+                            if self._profil_m15() and self.s.get("pornit") and not self.state.get("oprit_total") and not self.state.get("pauza_pana_la"):
+                                self._coordonator_dupa_iesire()
                 cur_bar = int(time.time() * 1000) // self.bar_ms * self.bar_ms - self.bar_ms
                 behind = self.last_bar_ts is None or cur_bar > self.last_bar_ts
                 # [CONT] A8 pasul 3: lumânările barei se descarcă în firul lor; bucla verifică stopurile între timp, iar
@@ -2150,7 +2308,7 @@ class Engine:
                         self._force_decide.clear()
                         self.on_bar()
                 if self._fir_stiri is not None:  # [CONT] A8: rezultatul citirii, efectele rămân în firul buclei
-                    for reusit, n, _durata, _la in self._fir_stiri.pas():
+                    for reusit, n, _durata, _la in self._fir_stiri.pas(0. if config.DOAR_SIMULARE and self._fir_control else None):
                         if not reusit:
                             self.say(f"Eroare temporară (știri): {n}", "warn")
                         elif n:
@@ -2164,10 +2322,10 @@ class Engine:
                         self.check_important_news()  # știre importantă: decizie imediată pe piețele afectate
                 # M26 și M31 continuă imediat. Rapoartele grele așteaptă prima decizie (max. 120 s).
                 pregatit = self._gata_pentru_rapoarte()
-                if pregatit and time.time() - getattr(self, "_last_1m", 0) > 300 and not self.fast_test:  # prețurile la minut
+                if (not config.DOAR_SIMULARE or self._fir_control is None) and pregatit and time.time() - getattr(self, "_last_1m", 0) > 300 and not self.fast_test:  # prețurile la minut
                     self._last_1m = time.time()
                     threading.Thread(target=self._neuronal_minut, daemon=True).start()
-                if pregatit and time.time() - getattr(self, "_last_acad", 0) > 300 and not self.fast_test:  # academia companiei (umbră)
+                if (not config.DOAR_SIMULARE or self._fir_control is None) and pregatit and time.time() - getattr(self, "_last_acad", 0) > 300 and not self.fast_test:  # academia companiei (umbră)
                     self._last_acad = time.time()
                     threading.Thread(target=self._academie, daemon=True).start()
                 if pregatit and time.time() - last_react > 3600:
@@ -2186,6 +2344,7 @@ class Engine:
                 if time.time() - last_long > 24 * 3600:  # o dată pe zi: zilele noi din cei 15 ani + semnalele de azi
                     last_long = time.time()
                     threading.Thread(target=self.study_15y, daemon=True).start()
+                self._faza_motor = "Cercetare"
                 self._cercetare_m19()   # [M18/M19] colectorul Kraken, studiul știrilor: fire proprii, fără bază ținută
                 today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
                 if self.state.get("rutina_zi") != today and not self._daily_busy:
@@ -2224,9 +2383,21 @@ class Engine:
                 self._stop.wait(2)
 
     def start(self):
-        threading.Thread(target=self.run, daemon=True).start()
+        self._fir_analiza = threading.Thread(target=self.run, daemon=True, name="analiza-piete")
+        self._fir_analiza.start()
         if not self.fast_test and self.s.get("mod") == "simulare":
+            from .company import statie
             from .studiu_m31 import Studiu
+            statie.porneste_placa(self._stop)
+            if config.DOAR_SIMULARE:
+                from .companie_m26 import compara_stiri
+                from .company import cercetare_m33
+                threading.Thread(target=self._servicii_studiu, daemon=True, name="planificator-studiu").start()
+                threading.Thread(target=self._veghe_control, daemon=True, name="masurare-control").start()
+                threading.Thread(target=cercetare_m33.urmareste, args=(self,config.DATA_DIR), daemon=True,
+                                 name="cercetare-birouri").start()
+                threading.Thread(target=compara_stiri, args=(self, config.DATA_DIR), daemon=True,
+                                 name="qwen-evaluare").start()
             self.studiu = Studiu(self, config.DATA_DIR)
             self.studiu.start()
 
@@ -2485,18 +2656,99 @@ class Engine:
         except Exception as e:
             self.store.log(f"Academia (umbră): {e}", "warn")
 
+    def _arhiveaza_masurari(self):
+        """Datele de monitorizare pot aștepta discul. Execuțiile și pozițiile rămân sincrone."""
+        from queue import Empty
+        from contextlib import closing
+        while not self._stop.is_set():
+            try:
+                punct = self._masurari.get(timeout=1)
+            except Empty:
+                continue
+            while not self._stop.is_set():
+                try:
+                    with closing(sqlite3.connect(self.store.path, timeout=3)) as db, db:
+                        db.execute("INSERT OR REPLACE INTO equity VALUES (?,?,?)", punct)
+                    self._cronometru.scrie()
+                    self._eroare_masurare = None
+                    break
+                except Exception as exc:
+                    self._eroare_masurare = type(exc).__name__
+                    self._stop.wait(2)
+
+    def _servicii_studiu(self):
+        """Un singur planificator. Niciun studiu nu așteaptă închiderea analizei principale."""
+        from .contabilitate_fir import FirSecundar
+        servicii = [FirSecundar("antrenare-minut", self._neuronal_minut, 300.),
+                    FirSecundar("academie-periodica", self._academie, 300.)]
+        while not self._stop.is_set():
+            if self._control_gata.wait(1):
+                stiri = getattr(self, "_fir_stiri", None)
+                if stiri and not stiri.in_curs() and time.time()-stiri.ultima_pornire>stiri.interval_s:
+                    stiri.porneste()
+                for serviciu in servicii:
+                    for ok, _, _, _ in serviciu.pas():
+                        if not ok:
+                            self.store.log(f"Pas nereușit în {serviciu.nume}. Reîncerc la termen.", "warn")
+                self._stop.wait(1)
+
+    def _veghe_control(self):
+        """Localizează așteptările fără să citească variabile, argumente sau conținut financiar."""
+        import sys
+        while not self._stop.wait(1):
+            fir = self._fir_control
+            if not fir or not fir.ident or not getattr(self,"_ultim_control",None):
+                continue
+            durata = time.monotonic() - self._ultim_control
+            if durata < 5:
+                continue
+            def locuri(frame):
+                nume = []
+                while frame and len(nume) < 8:
+                    if "pariuai" in frame.f_code.co_filename:
+                        nume.append(frame.f_code.co_name)
+                    frame = frame.f_back
+                return nume
+            stive = sys._current_frames()
+            self.diagnostic_control = dict(ts=time.time(), durata=round(durata,1),
+                control=locuri(stive.get(fir.ident)), analiza=locuri(stive.get(self._fir_analiza.ident)),
+                baza=locuri(stive.get(getattr(self.store._lock,"owner",None))))
+            del stive
+
     def _neuronal_minut(self):
-        """La 5 minute: lumânările de 1 minut pentru piețele lichide; la 10 minute: un pas al rețelei la minut (în umbră)."""
+        """O singură rulare pe fereastră nouă, inclusiv imediat după repornire."""
+        from . import neuronal
+        inceput = time.time()
+        self.minut33 = dict(stare="Colectare", ts=inceput)
         try:
-            from . import neuronal
-            r = neuronal.colecteaza_1m(self.ex, self.store.path, self.tickers)
-            self._n1m = getattr(self, "_n1m", 0) + 1
-            if self._n1m == 1:
-                self.say(f"Prețuri la minut: {r['lumanari_noi']} lumânări pentru {r['piete']} piețe lichide ({r['erori']} erori).")
-            if self._n1m % 2 == 0:
-                neuronal.pas(self.store.path, config.DATA_DIR, self.say if self._n1m % 12 == 0 else None, cfg=neuronal.MINUT)
-        except Exception as e:
-            self.store.log(f"Rețeaua la minut: {e}", "warn")
+            r = neuronal.colecteaza_1m(self.ex, self.store.path, dict(self.tickers))
+            self.minut33 = dict(stare="Verificare", ts=inceput, **r)
+            ultime = max((x[0] for x in self.store.query(
+                "SELECT MAX(ts) FROM candles_1m GROUP BY symbol")), default=None)
+            anterior = None
+            if self.store.query("SELECT 1 FROM sqlite_master WHERE name='neuronal_istoric_1m'"):
+                anterior = self.store.query("SELECT MAX(ts) FROM neuronal_istoric_1m")[0][0]
+            grup = neuronal.MINUT["grup_ms"]
+            complet = ((ultime+60_000)//grup-1)*grup if ultime else None
+            if not complet or time.time()*1000-complet > 15*60_000:
+                self.minut33.update(stare="Lipsesc prețuri recente", ultima=anterior)
+                return
+            if anterior and complet <= anterior:
+                self.minut33.update(stare="Așteaptă o bară nouă", ultima=anterior)
+                return
+            self.minut33.update(stare="Antrenare", ultima=anterior)
+            rez = neuronal.pas(self.store.path, config.DATA_DIR, cfg=neuronal.MINUT)
+            ultim = self.store.query("SELECT MAX(ts) FROM neuronal_istoric_1m")[0][0] if not (
+                rez.get("eroare") or rez.get("sarit")) else anterior
+            stare = ("Eroare de antrenare" if rez.get("eroare") else rez.get("sarit") or
+                     ("Predicții salvate" if ultim and ultim != anterior else "Așteaptă date complete"))
+            self.minut33 = dict(stare=stare, ts=time.time(), ultima=ultim, neuroni=rez.get("neuroni"),
+                                exemple=rez.get("randuri"), secunde=rez.get("secunde"), **r)
+            if rez.get("eroare"):
+                self.store.log("Rețeaua la minut · "+str(rez["eroare"]).split(":")[0][:60], "warn")
+        except Exception as exc:
+            self.minut33 = dict(stare="Reîncercare · "+type(exc).__name__, ts=time.time())
+            self.store.log("Rețeaua la minut · "+type(exc).__name__, "warn")
 
     def daily(self, today: str):
         """O dată pe zi (UTC): +1 loc de poziție, o piață nouă de studiu, o strategie nouă în laborator,
@@ -2602,6 +2854,7 @@ class Engine:
                 "cat_mai_lipseste": st.get("cat_mai_lipseste") if separat else atribuire["valoare"],
                 "statistica": {k: v for k, v in st.items() if k != "conditii"}}
 
+    @_serial_portofoliu
     def rearm(self):
         eq = self.broker.equity(self.prices)
         self.state.update({"oprit_total": False, "pauza_pana_la": None, f"maxim_{self.s['mod']}": eq})

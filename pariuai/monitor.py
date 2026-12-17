@@ -60,6 +60,30 @@ class Resurse:
                     rss=_num(rss * 1e6 / 2**30, 3) if rss is not None else None, disc=self.disc, gpu=_placa())
 
 
+def _fluxuri(e, co, obs, pasi):
+    """Numai măsurători efectuate de colectori. Nu solicităm date în numele paginii."""
+    sp = getattr(co, "spot", None)
+    spot = getattr(sp, "obs", None)
+    flux = getattr(sp, "feed", None)
+
+    def rezumat(o, lot):
+        prog = getattr(o, "monitor_prognoza", None)
+        pred = prog[1] if prog and prog[1] else {}
+        calitate = np.asarray(pred.get("calitate", ()))
+        sens = np.asarray(pred.get("alegere", ()))
+        return dict(pasi=[list(p[:3]) for p in lot], emis=pred.get("minut"),
+                    prognoze=int(np.count_nonzero(calitate)), selectate=int(np.count_nonzero(sens)),
+                    invatate=getattr(o, "stare_ckpt", {}).get("n_up"))
+
+    date_spot = rezumat(spot, list(getattr(spot, "monitor_pasi", ())))
+    date_spot.update(interval=getattr(sp, "interval", None), mesaj=getattr(flux, "last_msg", None),
+                      reconectari=getattr(flux, "reconnects", 0), eroare=bool(getattr(sp, "eroare", None)))
+    return dict(futures=rezumat(obs, pasi), spot=date_spot, stiri=getattr(co, "monitor_stiri", {}),
+                minut=getattr(e, "minut33", {}).copy(), birouri=getattr(e, "birouri33", {}),
+                diagnostic=getattr(e, "diagnostic_control", {}), qwen=getattr(e, "qwen_umbra", {}), colectare=getattr(e, "_citire_stiri", {}),
+                etapa=getattr(e, "_faza_motor", None))
+
+
 def _sarcini(e, companie):
     lucrari = []
     for attr, titlu in (("_m17_fir", "Model economic"), ("_fir24", "Ciclu la 6 h"),
@@ -68,6 +92,8 @@ def _sarcini(e, companie):
         fir = getattr(e, attr, None)
         if fir is not None and fir.is_alive():
             lucrari.append(titlu)
+    if getattr(getattr(e, "lab", None), "_validare_activa", False):
+        lucrari.append("Validări istorice")
     train = getattr(e, "_train_lock", None)
     if train is not None and train.locked():
         lucrari.append("Antrenare model principal")
@@ -165,10 +191,10 @@ class Monitor:
             self.ultim = dict(
                 ts=time.time(), mod=s.get("mod"), pornit=s.get("pornit"), stop=bool(st.get("oprit_total")),
                 pauza=st.get("pauza_pana_la"), etapa=(getattr(e, "progress", {}) or {}).get("etapa"),
-                tic=tic[0] if tic else None, activ=bool(th and th.is_alive()),
+                control=dict(getattr(e, "control", {})), tic=tic[0] if tic else None, activ=bool(th and th.is_alive()),
                 configurat=s.get("mod") == "simulare" and s.get("cercetare_m26", True),
                 eroare=type(err).__name__ if err else ("pornire M26" if not obs and getattr(e, "_m26_err", None) else None),
-                sarcini=_sarcini(e, co),
+                sarcini=_sarcini(e, co), fluxuri=_fluxuri(e, co, obs, pasi),
                 erori=[k for k in dict(getattr(co, "erori", {})) if not k.endswith("_durata_s")],
                 pasi=pasi, sursa=getattr(e, "price_source", None), pc=res,
                 ratate=getattr(obs, "secunde_ratate", None), versiune=ck.get("versiune"),

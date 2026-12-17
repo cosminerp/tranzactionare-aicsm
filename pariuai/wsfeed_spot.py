@@ -181,6 +181,7 @@ class SpotFeed:
         if bid > ask:
             self.respinse["incrucisat"] += 1
             return
+        self.last_error = ""  # Ultima eroare nu descrie un flux recuperat.
         x = self.data.setdefault(sym, {})
         x.update(bid=bid, ask=ask, last=float(last) if last else x.get("last"), vol24=vol, ts_primit=primit, ts=primit)
         if ts_server is not None and ts_server <= primit + 5:          # ceasul imposibil (în viitor) nu se folosește

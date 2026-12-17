@@ -1752,7 +1752,8 @@ class Brain:
             if sum(1 for k in self.S if k[1] == rg) >= 2:
                 self.weights_regime[rg] = self._weights_from_scores(rg, self.weights_regime.get(rg, dict(self.weights)))
         # „am prezis 5, a venit 4”: corectăm mărimea așteptată
-        ens = self.store.df("SELECT ts, symbol, expected, realized FROM predictions WHERE evaluated=1 AND voice='ansamblu' "
+        # Ultimele id-uri, în ordine inversă. Indexul (evaluated,ts) ar sorta întreg istoricul.
+        ens = self.store.df("SELECT ts, symbol, expected, realized FROM predictions NOT INDEXED WHERE evaluated=1 AND voice='ansamblu' "
                             "AND expected IS NOT NULL AND expected != 0 AND realized != 0 ORDER BY id DESC LIMIT 20000")
         ens = ens.drop_duplicates(["ts", "symbol"], keep="last")  # ordinea e descrescătoare: „last” = prima salvată
         if len(ens) >= 50:

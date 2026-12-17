@@ -74,6 +74,8 @@ def create_app(engine) -> FastAPI:
         if studiu:
             s = studiu.stare
             p["cercetare31"] = dict(istorice=s.get("istorice"), analizate=s.get("analizate"),
+                                   ora=s.get("ora"), tendinte=s.get("tendinte"), motive=s.get("motive"),
+                                   procesate=s.get("procesate"), catalog=len(s.get("piete", [])),
                                    bare=studiu.arhiva.get("bare"), runda=studiu.gpu.get("runda"),
                                    stare=studiu.gpu.get("stare"), ciclu=studiu.gpu.get("ciclu"))
         return JSONResponse(p, headers={"Cache-Control": "no-store"})
@@ -1404,7 +1406,8 @@ def create_app(engine) -> FastAPI:
         elif tip == "antreneaza":
             threading.Thread(target=engine.train, args=("(cerut de tine)",), daemon=True).start()
         elif tip == "reset_simulare":
-            engine.paper.reset(engine.s["capital_simulare"])
+            with engine._portofoliu_lock:
+                engine.paper.reset(engine.s["capital_simulare"])
             engine.state.update({"maxim_simulare": engine.s["capital_simulare"], "oprit_total": False,
                                  "pauza_pana_la": None, "capital_inceput_zi": engine.s["capital_simulare"]})
             engine._save_state(); engine.say("Simulare repornită de la zero.")

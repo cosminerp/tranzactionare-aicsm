@@ -5,7 +5,7 @@
   • la zece minute: primele procese după CPU consumat — aplicația separată de restul calculatorului;
   • din oră în oră: finanțarea OFICIALĂ Kraken (publică, fără chei) pentru instrumentele suspecte, alături de ce are
     aplicația în tabela `funding`. Ratele din afara limitei publicate de Kraken (±0,50 % pe oră) sunt marcate.
-Nu instalează nimic, nu schimbă drivere, nu atinge contul, cheile sau setările. Un singur fir, pornit o singură dată."""
+Nu instalează nimic, nu schimbă drivere, nu atinge contul, cheile sau setările. Colectorul GPU este independent de arhivarea la minut."""
 from __future__ import annotations
 
 import calendar
@@ -36,6 +36,7 @@ CREATE TABLE IF NOT EXISTS st_funding_oficial (symbol TEXT, ts INTEGER, absolut 
 """
 _pornit = threading.Lock()
 _fir = None
+_fir_placa = None
 ultima_placa = None  # publicare atomică pentru monitor, fără apeluri nvidia-smi suplimentare
 WIN = os.name == "nt"
 _FARA_FEREASTRA = 0x08000000 if WIN else 0
@@ -98,12 +99,44 @@ def _ram_app_mb():
 
 
 def _gpu():
-    c, o, e = _run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total,memory.used,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"], 15)
+    c, o, e = _run(["nvidia-smi", "--query-gpu=name,driver_version,memory.total,memory.used,utilization.gpu,temperature.gpu", "--format=csv,noheader,nounits"], 5)
     if c != 0 or not o:
         return {"exista": False, "motiv": e or "nvidia-smi nu răspunde"}
     p = [x.strip() for x in o.splitlines()[0].split(",")]
+    if len(p) != 6:
+        return {"exista": False, "motiv": "răspuns GPU incomplet"}
     f = lambda x: float(x) if x.replace(".", "", 1).isdigit() else None
     return {"exista": True, "model": p[0], "driver": p[1], "vram_total_mb": f(p[2]), "vram_folosit_mb": f(p[3]), "util": f(p[4]), "temp": f(p[5])}
+
+
+def _masoara_placa():
+    """Un eșec nu mută ora ultimei citiri valide și nu șterge valorile."""
+    global ultima_placa
+    try:
+        g = _gpu()
+        if (g.get("exista") and 0 <= g["util"] <= 100 and g["vram_total_mb"] > 0
+                and 0 <= g["vram_folosit_mb"] <= g["vram_total_mb"]):
+            ultima_placa = (time.time(), g)
+            return True
+    except Exception:  # driver absent, date incomplete sau expirarea comenzii
+        pass
+    return False
+
+
+def _bucla_placa(stop):
+    while not stop.is_set():
+        ok = _masoara_placa()
+        if stop.wait(3 if ok else 10):
+            return
+
+
+def porneste_placa(stop):
+    global _fir_placa
+    with _pornit:
+        if _fir_placa is None or not _fir_placa.is_alive():
+            _fir_placa = threading.Thread(target=_bucla_placa, args=(stop,), name="monitor-gpu", daemon=True)
+            _fir_placa.start()
+        return _fir_placa
 
 
 _PROBA_TORCH = r"""
@@ -222,7 +255,6 @@ def funding_oficial(con, acum, cere=None) -> dict:
 
 
 def _bucla(db_path):
-    global ultima_placa
     acum = lambda: int(time.time() * 1000)
 
     def cu_baza(f):                                     # conexiune scurtă la fiecare scriere: fișierul nu rămâne ținut deschis
@@ -253,8 +285,10 @@ def _bucla(db_path):
             cpu_app = 100 * (a1 - a0) / max(1e-6, (w1 - w0) * n)
             i0, t0, a0, w0 = i1, t1, a1, w1
             liber, total, ang = _memorie()
-            g = _gpu()
-            ultima_placa = (time.time(), g)
+            if _fir_placa is None or not _fir_placa.is_alive():
+                _masoara_placa()
+            citire = ultima_placa
+            g = citire[1] if citire and time.time() - citire[0] <= 12 else {}
             disc = shutil.disk_usage(str(Path(db_path).parent)).free / 2**30
             rand = (acum() // 60000 * 60000, cpu_tot, cpu_app, liber, total, ang, _ram_app_mb(), disc, g.get("util"), g.get("vram_folosit_mb"), g.get("vram_total_mb"),
                     g.get("temp"), threading.active_count())

@@ -60,6 +60,13 @@ def test_cronologie():
     x2 = pregateste(serie,dict(serie))[2]
     assert np.allclose(x1, x2[:500])
     a = estima(serie,dict(serie),20)
+    f = a["forma24"]
+    assert f["n"] == 48 and f["ora"] + 30*3600 < a["inchidere"]
+    assert f["trecut"][0] == f["acum"][0] == 0 and len(f["acum"]) == 25
+    assert 0 <= f["p"] <= 1 and 0 <= f["brier"] <= 1 and f["reper"] == a["brier"]
+    ir = serie.copy()
+    ir[-10] = ir[-10][0]+2, ir[-10][1]
+    assert estima(ir, dict(ir), 20) is None
     assert a["verificari"] == 48 and 0 <= a["p"] <= 1
     assert all(t + 6*3600 < a["inchidere"] for t,_ in a["istoric"])
     assert estima(serie[:-2]+serie[-1:],dict(serie),20) is None
@@ -213,6 +220,146 @@ def test_rapid():
         assert nou.scor==m.scor and nou.memorie==m.memorie and not nou.ultim
 
 
+def test_validari_independente():
+    import threading
+    import sqlite3
+    from unittest.mock import patch
+    from pariuai import laborator as lab
+    l = lab.Laborator.__new__(lab.Laborator)
+    l._paza_validari = threading.Lock()
+    l._validare_ceruta = None
+    l._validare_activa = False
+    a, b, gata = threading.Event(), threading.Event(), threading.Event()
+    ore = []
+    def test(con, ts):
+        assert con.isolation_level is None
+        ore.append(ts)
+        a.set()
+        b.wait(4)
+        if len(ore)==6:
+            gata.set()
+        return {"stare":"ok"}
+    with tempfile.TemporaryDirectory() as dosar:
+        l.store = SimpleNamespace(path=Path(dosar)/"lab.db")
+        with patch.object(lab.validare_examen,"pas",test), patch.object(lab.validare_n3,"pas",test), patch.object(lab.validare_n3c,"pas",test):
+            l._planifica_validari(10)
+            assert a.wait(2)
+            l._planifica_validari(20)
+            l._planifica_validari(30)
+            con = sqlite3.connect(l.store.path, timeout=.2)
+            con.execute("create table control(t integer)")
+            con.close()
+            b.set()
+            assert gata.wait(3)
+            for _ in range(100):
+                if not l._validare_activa:
+                    break
+                time.sleep(.01)
+            assert not l._validare_activa and ore == [lab.H+10]*3 + [lab.H+30]*3
+
+
+def test_control_continuu():
+    import threading
+    from unittest.mock import patch
+    from pariuai.engine import Engine
+    from pariuai.contabilitate_performanta import instaleaza
+
+    e = Engine.__new__(Engine)
+    e.s = {"mod": "simulare", "pornit": True}
+    e.fast_test = False
+    e._stop = threading.Event()
+    e._portofoliu_lock = threading.RLock()
+    e._control_gata = threading.Event()
+    e._inlocuire = threading.Event()
+    e._rest_tickers = {}
+    e._rest_at = 0.
+    e.control = {}
+    e._fir_control = None
+    e._equity_minut = int(time.time())//60
+    e.state = {}
+    e._risk_gate = lambda: SimpleNamespace(total_breached=lambda:False, daily_breached=lambda:False)
+    e._trail = lambda *a: None
+    e._hedge = lambda: None
+    e.store = SimpleNamespace(query=lambda *a:[(None,)], execute=lambda *a:None)
+    stopuri = []
+    e.paper = SimpleNamespace(mode="simulare", positions={"X":{"side":1, "stop":90.}}, hedges={})
+    def inchide(sym, p, pret):
+        stopuri.append((sym, pret))
+        e.paper.positions.pop(sym)
+    e._stop_atins = inchide
+    # Analiza orară și rezervarea REST nu se termină până după controlul pragului.
+    elibereaza = threading.Event()
+    inceput = threading.Event()
+    def lent():
+        inceput.set()
+        elibereaza.wait(5)
+        return {}
+    e.ex = SimpleNamespace(tickers=lent)
+    citiri = []
+    def preturi(_):
+        citiri.append(time.time())
+        if len(citiri) == 1:
+            raise TimeoutError("probă")
+        return {"X":dict(last=89. if len(citiri)>=3 else 100., ts=time.time(), bid=88., ask=90.)}
+    e.feed = SimpleNamespace(snapshot=preturi, last_msg=time.time())
+    e.on_bar = lent
+    e._control_continuu_original = e._control_continuu
+    e._control_continuu = lambda:e._control_continuu_original(.08)
+    instaleaza(e)
+    t = threading.Thread(target=e.on_bar, daemon=True)
+    t.start()
+    try:
+        assert inceput.wait(2)
+        e._porneste_control()
+        fir = e._fir_control
+        e._porneste_control()
+        assert e._fir_control is fir
+        assert e._inlocuire.wait(3)
+        assert t.is_alive() and e._rezerva.in_curs()
+        assert stopuri == [("X", 89.)]
+        assert e.control["erori"] == 1 and e._cronometru._ultim_ok
+        assert e._control_actual()
+    finally:
+        e._stop.set()
+        elibereaza.set()
+        t.join(2)
+        if e._fir_control:
+            e._fir_control.join(2)
+    assert not e._control_actual()
+    e.paper.positions = {"X":{"side":1,"stop":90.}}
+    try:
+        e._controleaza({"X":dict(last=80., ts=time.time()-60)}, True)
+    except LookupError:
+        pass
+    else:
+        raise AssertionError("o cotație veche nu trebuie să confirme verificarea")
+    assert len(stopuri) == 1
+
+
+def test_tendinte():
+    from pariuai.studiu_m31 import Tendinte
+    from sqlite3 import connect
+    db = connect(":memory:")
+    t = Tendinte(db)
+    def lot(ts, p):
+        return [dict(id=k, tip="Spot", activ=k!="X", ts=ts, mid=x, spread=5)
+                for k, x in [("A", p), ("B", 2.), ("X", 7.)]]
+    t.pas(db, lot(100, 1.), 100)
+    assert t.rezumat["active"] == 2 and t.rezumat["n"] == 0
+    t.pas(db, lot(100, 9.), 110)
+    assert t.rezumat["noi"] == 0 and t.ultime["A"][1] == 1.
+    t.pas(db, lot(160, 1.1), 161)
+    assert t.rezumat["brier"] == .25 and t.rezumat["n"] == t.rezumat["stationare"] == 1
+    t2 = Tendinte(db)
+    t2.pas(db, lot(160, 1.1), 162)
+    assert t2.rezumat["n"] == 1 and t2.rezumat["noi"] == 0
+    t2.pas(db, lot(350, 1.2), 350)
+    assert t2.rezumat["n"] == 1
+    t2.pas(db, lot(400, 1.3), 650)
+    assert t2.rezumat["active"] == 0 and t2.rezumat["n"] == 1
+    db.close()
+
+
 def test_blocaj():
     assert config.DOAR_SIMULARE and config.SETTINGS_FILE.name=="simulare_m31.json"
     assert not config.load()["pornit"]
@@ -240,13 +387,90 @@ def test_blocaj():
     e.store.conn.close()
 
 
+def test_birouri_anticipare():
+    from pariuai.company import cercetare_m33 as c, academy
+    import pandas as pd
+    import json
+    from unittest.mock import patch
+    from pariuai.companie_m26 import _citeste_qwen
+    for v in ("asimetrie","interactiuni"):
+        spec=academy._spec("birou-g7-"+v)
+        assert spec[v] is True
+        d=pd.DataFrame({"a":[1.,2.,3.],"b":[0.,np.nan,1.]})
+        x,stat=academy._matrice(d,["a","b"],False,spec=spec)
+        y,_=academy._matrice(d.iloc[:1],["a","b"],False,stat,spec=spec)
+        assert x.shape[1]>3 and np.isfinite(x).all() and np.allclose(x[0],y[0])
+    src=sqlite3.connect(":memory:")
+    db=sqlite3.connect(":memory:")
+    src.execute("CREATE TABLE serii(id TEXT PRIMARY KEY, bare TEXT)")
+    m=[dict(id="ab",tip="Tokenizat",nume="LLYx/USD",activ=True)]
+    assert c.destinatie(m[0])=="E06" and c.destinatie(dict(m[0],nume="LLYSPV/USD")) is None
+    ore=[(i*3600,100.+float(np.sin(i/5))) for i in range(302)]
+    t=300*3600
+    src.execute("insert into serii values('ab',?)",(json.dumps(ore[:300]),))
+    a=c.pas(src,db,m,t,lambda:t+10)
+    assert a["E06"]["prognoze"]==1 and not a["E06"]["transfer"] and a["E05"]["transfer"]
+    assert a["E06"]["verificate"]==0 and a["E06"]["test"]>10
+    q="select p,emis,rezultat from estimari where desk='E06' and ora=?"
+    p=db.execute(q,(t,)).fetchone()
+    c.pas(src,db,m,t+20,lambda:t+25)
+    assert p==db.execute(q,(t,)).fetchone()
+    src.execute("update serii set bare=?",(json.dumps(ore),))
+    c.pas(src,db,m,t+3600,lambda:t+3650)
+    assert db.execute(q,(t,)).fetchone()[2] is None
+    c.pas(src,db,m,t+7200,lambda:t+7250)
+    assert db.execute(q,(t,)).fetchone()==(p[0],t+10,int(np.sign(ore[301][1]-ore[300][1])))
+    assert c.exemple(ore,t) is None
+    db.close()
+    src.close()
+    with patch("subprocess.run") as ruleaza:
+        ruleaza.return_value.stdout=json.dumps(dict(tip="prognoza",decizie="niciuna",dovada="by March"))
+        assert _citeste_qwen("Expected by March",D/"m",D/"exe")["tip"]=="prognoza"
+        assert not ruleaza.call_args.kwargs.get("shell")
+        try:
+            _citeste_qwen("Expected by April",D/"m",D/"exe")
+            raise AssertionError("citat inventat")
+        except ValueError:
+            pass
+
+
+def test_minut_dupa_repornire():
+    from pariuai.engine import Engine
+    from unittest.mock import patch
+    from pariuai import neuronal
+    e=Engine.__new__(Engine)
+    e.tickers={}
+    e.ex=SimpleNamespace()
+    e.store=SimpleNamespace(path=D/"fara_date",log=lambda *a:None)
+    t=int(time.time()//300)*300000
+    retea=[t-3600000]
+    def citire(q):
+        if "sqlite_master" in q:return [(1,)]
+        return [(t-60000 if "candles_1m" in q else retea[0],)]
+    e.store.query=citire
+    def invata(*a,**kw):
+        retea[0]=t-300000
+        return dict(neuroni=14,randuri=1000)
+    with patch.object(neuronal,"colecteaza_1m",return_value=dict(piete=2,lumanari_noi=10,erori=0)), patch.object(
+            neuronal,"pas",side_effect=invata) as pas:
+        e._neuronal_minut()
+        assert e.minut33["stare"]=="Predicții salvate" and pas.call_count==1, e.minut33
+        e._neuronal_minut()
+        assert e.minut33["stare"]=="Așteaptă o bară nouă" and pas.call_count==1
+
+
 if __name__=="__main__":
+    test_minut_dupa_repornire()
+    test_birouri_anticipare()
     test_plafon()
     test_cronologie()
     test_raport()
     test_public()
     test_tranzactionabil()
     test_rapid()
+    test_tendinte()
     test_control_intermediar()
+    test_control_continuu()
+    test_validari_independente()
     test_blocaj()
     print("M31 OK")

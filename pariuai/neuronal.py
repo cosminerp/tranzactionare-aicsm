@@ -76,8 +76,9 @@ def _pret(db: Path, acum_ms: int, cfg: dict = None) -> tuple[pd.DataFrame, pd.Da
     if G != int(cfg["bar_ms"]):   # lumânări de 1 minut -> bare de 5 minute; doar barele complete (ultimul minut prezent)
         df["g"] = df["ts"] // G * G
         df = df.sort_values("ts")
-        a = df.groupby(["symbol", "g"]).agg(c=("c", "last"), v=("v", "sum"), u=("ts", "max")).reset_index()
-        a = a[a["u"] >= a["g"] + G - int(cfg["bar_ms"])]
+        a = df.groupby(["symbol", "g"]).agg(c=("c", "last"), v=("v", "sum"), u=("ts", "max"),
+                                              n=("c", "count")).reset_index()
+        a = a[(a["u"] == a["g"] + G - int(cfg["bar_ms"])) & (a["n"] == G // int(cfg["bar_ms"]))]
         df = a.rename(columns={"g": "ts"})[["symbol", "ts", "c", "v"]]
         if df.empty:
             return pd.DataFrame(), pd.DataFrame()
@@ -237,6 +238,8 @@ def pas(db: Path, data_dir: Path, spune=None, acum_ms: int | None = None, zile_v
         if not len(ts):
             return {"sarit": "prea puține rânduri"}
         ultim = int(ts.max())
+        if SUF == "_1m" and acum_ms is None and acum-ultim > 3*BAR:
+            return {"sarit": "ultima bară de antrenare este veche"}
         cunoscut = np.isfinite(y)
         val_ms = min(zile_validare * 24 * H, int(0.25 * (ultim - int(ts.min()))))   # istoric scurt: ultimul sfert
         prag_val = ultim - val_ms
@@ -408,7 +411,12 @@ def colecteaza_1m(ex, db: Path, tickers: dict, n: int = PIETE_1M, acum_ms: int |
                     noi += len(r)
             except Exception:
                 erori += 1
-        con.execute("DELETE FROM candles_1m WHERE ts < ?", (acum - 45 * 24 * H,))   # păstrează 45 de zile
+        # Citește primul minut indexat pentru fiecare simbol înainte de a lua rezervarea de scriere.
+        prag = acum - 45 * 24 * H
+        vechi = [(s, prag) for s in ultim if con.execute(
+            "SELECT 1 FROM candles_1m WHERE symbol=? AND ts<? LIMIT 1", (s,prag)).fetchone()]
+        if vechi:
+            con.executemany("DELETE FROM candles_1m WHERE symbol=? AND ts<?", vechi)
         con.commit()
     finally:
         con.close()

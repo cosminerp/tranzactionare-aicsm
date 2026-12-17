@@ -348,7 +348,7 @@ def instaleaza(engine):
     orig_tick = engine.tick
 
     def tick(*a, **k):
-        if not c._al_buclei():
+        if not c._al_buclei() and threading.current_thread() is not getattr(engine, "_fir_control", None):
             return orig_tick(*a, **k)
         t0, ok = perf(), False
         try:
@@ -359,7 +359,8 @@ def instaleaza(engine):
             try:
                 ue = _ultim_equity() if (ok and c._prima) else None
                 c.tick_terminat(ok, _pozitii(), (perf() - t0) * 1000.0, ultim_equity_s=ue)
-                c.scrie()
+                if not hasattr(engine, "_masurari"):
+                    c.scrie()
             except Exception:
                 pass
     tick._cronometrat = True

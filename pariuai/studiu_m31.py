@@ -131,6 +131,76 @@ def sumar(db):
     return dict(n=n, corecte=bune or 0, brier=brier, refuzuri=excluse or 0, asteptare=ramase or 0)
 
 
+class Tendinte:
+    """Studiu pe toate clasele. Învață din două fotografii consecutive, fără să deschidă ordine.
+
+    Estimăm P(sus | mișcare nenulă) pe următoarea citire. Frecvențe regularizate,
+    cu memorie exponențială pe tip de instrument, impuls și ecart. Păstrăm și
+    eroarea martorului pe exact aceleași observații. Nu învățăm din goluri.
+    """
+    def __init__(self, db):
+        db.execute("CREATE TABLE IF NOT EXISTS tendinte31(id INTEGER PRIMARY KEY, stare TEXT NOT NULL)")
+        row = db.execute("SELECT stare FROM tendinte31 WHERE id=1").fetchone()
+        date = json.loads(row[0]) if row else {}
+        self.reguli = date.get("reguli", {})
+        self.scor = date.get("scor", dict(n=0, brier=0., martor=0., stationare=0))
+        self.ultime = date.get("ultime", {})
+        self.rezumat = {}
+
+    def pas(self, db, piete, acum):
+        actuale = {}
+        for m in piete:
+            t, p = m.get("ts"), m.get("mid")
+            if m.get("activ") and t and p and p > 0 and -5 <= acum-t <= 90 and "spread" in m:
+                actuale[m["id"]] = m
+        # Faza 1. Închidem prognozele fixate înainte de citirea curentă.
+        noi, grupe = {}, {}
+        for k, m in actuale.items():
+            t, p = m["ts"], m["mid"]
+            vechi = self.ultime.get(k)
+            if vechi and t <= vechi[0]:
+                continue
+            context = "start"
+            if vechi and 30 <= t-vechi[0] <= 150:
+                _, p0, grupa, probabilitate, martor, emis = vechi
+                if t <= emis:
+                    continue
+                sens = (p > p0) - (p < p0)
+                context = str(sens)
+                if sens:
+                    y = int(sens > 0)
+                    self.scor["n"] += 1
+                    self.scor["brier"] += (probabilitate-y)**2
+                    self.scor["martor"] += (martor-y)**2
+                    for nume in (grupa, m["tip"]):
+                        c = grupe.setdefault(nume, [0, 0])
+                        c[0] += y
+                        c[1] += 1
+                else:
+                    self.scor["stationare"] += 1
+            noi[k] = m["tip"] + "/" + context + ("/larg" if m["spread"] > 15 else "/strans")
+        for nume, (sus, n) in grupe.items():
+            s, total = self.reguli.get(nume, (0., 0.))
+            self.reguli[nume] = [.98*s + sus, .98*total + n]
+        # Faza 2. Aceeași stare pentru întreg lotul, indiferent de ordinea piețelor.
+        for k, grupa in noi.items():
+            m = actuale[k]
+            s, total = self.reguli.get(m["tip"], (0., 0.))
+            reper = (s + 50) / (total + 100)
+            s, total = self.reguli.get(grupa, (0., 0.))
+            prob = (s + 100*reper) / (total + 100)
+            self.ultime[k] = [m["ts"], m["mid"], grupa, prob, reper, acum]
+        self.ultime = {k:v for k,v in self.ultime.items() if acum-v[0] <= 150}
+        if noi:
+            stare = dict(reguli=self.reguli, scor=self.scor, ultime=self.ultime)
+            db.execute("INSERT OR REPLACE INTO tendinte31 VALUES(1,?)", (json.dumps(stare, allow_nan=False),))
+        n = self.scor["n"]
+        self.rezumat = dict(ts=max((v[5] for v in self.ultime.values()), default=None),
+                            active=sum(k in self.ultime and self.ultime[k][0] == m["ts"] for k,m in actuale.items()),
+                            noi=len(noi), n=n, stationare=self.scor["stationare"],
+                            brier=self.scor["brier"]/n if n else None, reper=self.scor["martor"]/n if n else None)
+
+
 class Studiu(threading.Thread):
     def __init__(self, engine, dosar):
         super().__init__(daemon=True, name="Kraken-M31")
@@ -296,6 +366,9 @@ class Studiu(threading.Thread):
         cataloage, liste, rezultate, incercate = {}, {}, {}, {}
         ceas = actualizare = 0
         reper = {}
+        tendinte = Tendinte(db)
+        reincearca, esecuri = {}, {}
+        curenta, gata = None, set()
         while not self.e._stop.is_set():
             acum = time.time()
             ora = int(acum // 3600) * 3600
@@ -308,7 +381,14 @@ class Studiu(threading.Thread):
             if not getattr(self,"fir_arhiva",None) or not self.fir_arhiva.is_alive():
                 self.fir_arhiva = threading.Thread(target=self.retroactiv, daemon=True, name="Istoric-Kraken")
                 self.fir_arhiva.start()
-            if acum >= ceas:
+            if ora != curenta:
+                curenta = ora
+                # La repornire recalculăm întâi seriile deja descărcate pentru ora curentă.
+                gata = {r[0] for r in db.execute("SELECT id FROM serii WHERE ora=?", (ora,))}
+                reincearca.clear()
+                esecuri.clear()
+            schimbare = acum >= ceas
+            if schimbare:
                 schimb = acum >= actualizare
                 def sursa(c):
                     cat = k.catalog(c) if schimb or c not in cataloage else cataloage[c]
@@ -326,6 +406,9 @@ class Studiu(threading.Thread):
                     actualizare = acum + 900
                 ceas = acum + 60
             piete = [m for v in liste.values() for m in v]
+            if schimbare:
+                with db:
+                    tendinte.pas(db, piete, time.time())
             proba = self.proba
             with db:
                 urmarire = urmareste(db, proba, liste.get("Derivate", []), time.time())
@@ -333,14 +416,15 @@ class Studiu(threading.Thread):
             test_net["urmarire"] = urmarire
             # Rotație completă. Începem cu reperul și piețele lichide în USD.
             piete.sort(key=lambda m: (m["nume"] not in ("XBT/USD", "BTC/USD"), not m.get("usd"), -m.get("vol", 0)))
-            rand = [m for m in piete if incercate.get(m["id"]) != ora]
+            rand = [m for m in piete if incercate.get(m["id"]) != ora and reincearca.get(m["id"], 0) <= acum]
             # Previne înfometarea piețelor rămase la schimbarea orei.
-            rand.sort(key=lambda m: incercate.get(m["id"],0))
+            rand.sort(key=lambda m: (m["id"] not in gata, incercate.get(m["id"], 0)))
             lot = []
             for m in rand[:12]:
                 cheie = m["id"]
                 incercate[cheie] = ora
                 row = db.execute("SELECT bare FROM serii WHERE id=? AND ora=?", (cheie, ora)).fetchone()
+                pornit = time.monotonic()
                 try:
                     if row:
                         serie = json.loads(row[0])
@@ -352,14 +436,22 @@ class Studiu(threading.Thread):
                                 serie = sorted({**dict(json.loads(vechi[0])), **dict(serie)}.items())
                             with db:
                                 db.execute("INSERT OR REPLACE INTO serii VALUES(?,?,?)", (cheie, ora, json.dumps(serie)))
+                    esecuri.pop(cheie, None)
                 except Exception as exc:
                     m["eroare_serie"] = type(exc).__name__
+                    esecuri[cheie] = esecuri.get(cheie, 0) + 1
+                    if esecuri[cheie] < 3:
+                        incercate[cheie] = ora - 1
+                        reincearca[cheie] = time.time() + 90 * esecuri[cheie]
                     continue
                 finally:
                     if not row:
-                        self.e._stop.wait(1.05)
+                        # Distanță minimă între începuturile cererilor, inclusiv timpul de rețea.
+                        self.e._stop.wait(max(0., 1.05 - (time.monotonic()-pornit)))
                 if self.e._stop.is_set():
                     return
+                if time.time() >= ora + 3600:
+                    break
                 if m["nume"] in ("XBT/USD", "BTC/USD"):
                     reper = dict(serie)
                 with db:
@@ -397,6 +489,16 @@ class Studiu(threading.Thread):
                     ajustare = cost - a["cost"] + max(0., consumat)
                     a = dict(a, cost=cost, net=a["net"]-ajustare, scor=a["scor"]-ajustare)
                 r = dict(m, motiv=motiv(m, a, acum))
+                curent = tendinte.ultime.get(m["id"])
+                if curent and m.get("activ") and m.get("ts") == curent[0] and -5 <= acum-curent[0] <= 90:
+                    r["tendinta"] = curent[3]
+                if r["motiv"] == "Istoric insuficient sau în curs":
+                    if m["id"] in esecuri:
+                        r["motiv"] = "Eroare de istoric · reîncercare programată"
+                    elif incercate.get(m["id"]) != int(acum//3600)*3600:
+                        r["motiv"] = "În așteptarea barei închise"
+                    else:
+                        r["motiv"] = "Istoric insuficient sau discontinuu"
                 if proba.get("ora") == int(acum//3600)*3600 and m["id"] in proba.get("estimari",{}):
                     r["proba"] = proba["estimari"][m["id"]]
                 if r["motiv"] in ("Costuri neacoperite", "Incertitudine ridicată", "Lichiditate sau spread"):
@@ -412,7 +514,13 @@ class Studiu(threading.Thread):
                 rows.append(r)
             rows.sort(key=lambda r: (r["motiv"] != "Candidat pentru verificare", -r.get("scor", -1e10)))
             self.index = index
-            self.stare = dict(ora=acum, piete=rows, surse={k: len(v) for k, v in liste.items()},
+            frecvente = {}
+            for r in rows:
+                frecvente[r["motiv"]] = frecvente.get(r["motiv"], 0) + 1
+            self.stare = dict(ora=acum, piete=rows, motive=frecvente,
+                              tendinte=dict(tendinte.rezumat, active=sum("tendinta" in r for r in rows)),
+                              procesate=sum(incercate.get(m["id"]) == int(acum//3600)*3600 for m in piete),
+                              surse={k: len(v) for k, v in liste.items()},
                               erori=dict(self.erori), lectii=sumar(db), fire=self.workers, neuronal=self.gpu, arhiva=self.arhiva,
                               proba=test_net, financiar=self.financiar, istorice=db.execute("SELECT COUNT(*) FROM serii").fetchone()[0],
                               analizate=sum("p" in r for r in rows), marja=sum(r["marja"] for r in rows))

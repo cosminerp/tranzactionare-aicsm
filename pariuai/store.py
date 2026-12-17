@@ -133,7 +133,8 @@ class Store:
     # mare (`daily`, `uf_relatii`) a ținut bucla ore întregi (stivele paznicului, 02:39 și 03:58).
     # 13.12 seara: și firul reacțiilor la știri (citește 400 de zile de lumânări, ~2 mil. rânduri): sub lacăt ținea baza până la
     # 279 s (paznicul, 21:28) și bucla rata stopurile. Firul doar citește lumânările; scrierile lui merg tot pe lacăt.
-    PREFIXE_FIRE_CITIRE = ("AnyIO worker", "web-cache", "pariuai-reactii")
+    PREFIXE_FIRE_CITIRE = ("AnyIO worker", "web-cache", "pariuai-reactii", "analiza-piete", "control-pozitii", "pariuai-stiri",
+                            "pariuai-antrenare-minut", "pariuai-academie-periodica")
 
     @classmethod
     def _fir_de_citire(cls) -> bool:

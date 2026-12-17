@@ -17,6 +17,9 @@ finanțare."""
 import json
 import math
 import random
+import sqlite3
+import threading
+from contextlib import closing
 import time
 import uuid
 
@@ -367,6 +370,9 @@ def params_from_settings(s: dict) -> dict:
 class Laborator:
     def __init__(self, store):
         self.store = store
+        self._paza_validari = threading.Lock()
+        self._validare_ceruta = None
+        self._validare_activa = False
         self.file = DATA_DIR / "laborator.json"
         store.execute("""CREATE TABLE IF NOT EXISTS lab_strategii (id TEXT PRIMARY KEY, nume TEXT, params TEXT,
                          adaugat INTEGER, activ INTEGER DEFAULT 1, sursa TEXT)""")
@@ -567,12 +573,17 @@ class Laborator:
         self._step_study(B, D, ts, settings, spreads, regime)
         self._scenarii_pas(ts)
         self._oportunitati_pas(ts, D, spreads, btc, strats)
-        self._examen_pas(ts)
+        separat = getattr(self.store, "izolare_istoric", False) is True
+        if separat:
+            self._planifica_validari(ts)
+        else:
+            self._examen_pas(ts)
         self._k3_pas(ts)
         self._m9_pas(ts)
         self._p4_pas(ts)
-        self._n3_pas(ts)
-        self._n3c_pas(ts)
+        if not separat:
+            self._n3_pas(ts)
+            self._n3c_pas(ts)
         self._u1_pas(ts)
         try:
             self._cot = validare_cotatii.raport(self.store)
@@ -626,6 +637,39 @@ class Laborator:
             if "_opp" not in self._erori:
                 self._erori.add("_opp")
                 self.store.log(f"Laboratorul: raportul oportunităților pereche lipsește la bara aceasta: {e}", "warn")
+
+    def _planifica_validari(self, ts):
+        """Un singur lucrător pentru rapoarte cumulative. Nu ține lacătul portofoliului."""
+        with self._paza_validari:
+            self._validare_ceruta = max(ts, self._validare_ceruta or ts)
+            if self._validare_activa:
+                return
+            self._validare_activa = True
+            try:
+                threading.Thread(target=self._validari, name="validari-istorice", daemon=True).start()
+            except Exception:
+                self._validare_activa = False
+                raise
+
+    def _validari(self):
+        while True:
+            with self._paza_validari:
+                ts, self._validare_ceruta = self._validare_ceruta, None
+                if ts is None:
+                    self._validare_activa = False
+                    return
+            for nume, modul in (("_ex2", validare_examen), ("_n3", validare_n3), ("_n3c", validare_n3c)):
+                try:
+                    # Fără tranzacție implicită păstrată peste calcule de câteva minute.
+                    with closing(sqlite3.connect(self.store.path, timeout=5, isolation_level=None)) as con:
+                        rezultat = modul.pas(con, int(ts) + H)
+                    setattr(self, nume, rezultat)
+                except Exception as exc:
+                    setattr(self, nume, {"eroare": type(exc).__name__})
+                    try:
+                        self.store.log(f"Validare {nume} amânată ({type(exc).__name__})", "warn")
+                    except Exception:
+                        pass
 
     def _examen_pas(self, ts: int):
         """[LAB] A3 (rularea 20): examenul 2 al academiei, o dată pe bară și numai când scorurile ei s-au schimbat.
@@ -1315,9 +1359,11 @@ class Laborator:
         cls = D["clasa"] if "clasa" in D.columns else pd.Series("crypto", index=D.index)
         elig = [s for s in D.index if str(cls.get(s, "crypto")) == "crypto" and _alt(s) and s != btc]
         if elig and btc:
-            cd = self.store.df("SELECT symbol, ts, l, c, v FROM candles WHERE ts > ? AND ts <= ?",
-                               (int(ts) - 360 * H, int(ts)))
-            cd = cd[cd["symbol"].isin(elig + [btc])]
+            # Utilizează cheia (symbol, ts), fără parcurgerea întregii arhive pentru o fereastră de 15 zile.
+            instrumente = list(dict.fromkeys(elig + [btc]))
+            chei = ",".join("?" for _ in instrumente)
+            cd = self.store.df(f"SELECT symbol, ts, l, c, v FROM candles WHERE symbol IN ({chei}) AND ts > ? AND ts <= ?",
+                               (*instrumente, int(ts) - 360 * H, int(ts)))
             grid = np.arange(int(ts) - 359 * H, int(ts) + H, H, dtype=np.int64)
             C = cd.pivot_table(index="ts", columns="symbol", values="c").reindex(grid)
             if btc in C.columns and C[btc].notna().sum() >= 200 and np.isfinite(C[btc].iloc[-1]):

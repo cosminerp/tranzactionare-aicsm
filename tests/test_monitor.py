@@ -44,6 +44,41 @@ class MonitorTest(unittest.TestCase):
             self.assertNotIn("driver", p["gpu"])
             self.assertIsNone(r.citeste(50)["cpu"])
 
+    def test_placa_imediat_zero_si_intrare_invalida(self):
+        s = monitor.statie
+        raspuns = (0, "GPU, 123, 8192, 0, 0, [N/A]", "")
+        asteptari = []
+        stop = NS(is_set=lambda: False, wait=lambda timp: asteptari.append(timp) or True)
+        with patch.object(s, "ultima_placa", None), patch.object(s, "_run", side_effect=[
+                raspuns, (0, "GPU, 123", ""), (0, "GPU, 123, 8192, 100, N/A, 50", ""), TimeoutError()]):
+            s._bucla_placa(stop)
+            self.assertEqual(asteptari, [3])
+            citire = monitor._placa()
+            self.assertEqual((citire["util"], citire["vram_folosit_mb"], citire["temp"]), (0, 0, None))
+            for _ in range(3):
+                self.assertFalse(s._masoara_placa())
+                self.assertEqual(monitor._placa(), citire)
+            self.assertNotIn("driver", citire)
+
+    def test_placa_un_singur_fir(self):
+        s = monitor.statie
+        with patch.object(s, "_fir_placa", None), patch.object(s.threading, "Thread") as fir:
+            oprire = object()
+            self.assertIs(s.porneste_placa(oprire), s.porneste_placa(oprire))
+            fir.return_value.start.assert_called_once()
+
+    def test_fluxuri_independente(self):
+        prog = (["BTC", "ETH"], dict(minut=120, calitate=[1, 0], alegere=[0, 0]))
+        sp = NS(obs=NS(monitor_pasi=[(124, 2, 1, .2, 0)], monitor_prognoza=prog),
+                interval=5, feed=NS(last_error="mesaj privat", last_msg=124))
+        co = NS(spot=sp, monitor_stiri=dict(ts=123, noi=0, corectii=1))
+        f = monitor._fluxuri(NS(), co, None, [(124, 210, 80, 2, 0)])
+        self.assertEqual(f["spot"]["pasi"], [[124, 2, 1]])
+        self.assertEqual(f["futures"]["pasi"], [[124, 210, 80]])
+        self.assertEqual((f["spot"]["prognoze"], f["spot"]["selectate"]), (1, 0))
+        self.assertEqual(f["stiri"]["noi"], 0)
+        self.assertNotIn("privat", json.dumps(f))
+
     def test_date_incomplete(self):
         p = dict(minut=120, versiune="test", calitate=[0], alegere=[0], motiv=[3])
         r = monitor._lot((["AAA"], p), [float("nan")])

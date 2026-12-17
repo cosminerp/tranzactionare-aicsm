@@ -29,7 +29,7 @@ from . import registry
 
 H = 3_600_000
 ZI = 24 * H
-VERSIUNE = "academie-2"
+VERSIUNE = "academie-3"
 TRASATURI_V = "tr-2"          # tr-2: spreadul de la decizie e cotația barei ANTERIOARE (cunoscută la T), nu a barei T
 ETICHETE_V = "lab_scenarii-1"  # etichetele: netul pe mijloc după costuri, din motorul de scenarii (M3)
 H_PRINCIPAL = 6
@@ -82,6 +82,8 @@ VARIANTE = [   # ipotezele generațiilor următoare; fiecare atacă o eroare mă
     ("fereastra24", {"fereastra_h": 24}, "inversare rapidă: învață numai din ultimele 24 h"),
     ("slab", {"ridge": 0.005}, "semnal subestimat: regularizare de 10 ori mai slabă"),
     # examen-2: mai multe ipoteze, ca analiștii să nu rămână fără ce încerca (fiecare tot o singură schimbare față de bază)
+    ("asimetrie", {"asimetrie": True}, "învață separat efectele mișcărilor pozitive și negative și ale valorilor extreme"),
+    ("interactiuni", {"interactiuni": True}, "combină trăsăturile rolului în perechi, cu regularizare pentru relații neliniare"),
     ("fereastra72", {"fereastra_h": 72}, "regim de câteva zile: învață numai din ultimele 72 h"),
     ("fereastra168", {"fereastra_h": 168}, "regim săptămânal: învață numai din ultima săptămână"),
     ("foarte_tare", {"ridge": 5.0}, "zgomot mult: regularizare de 100 de ori mai puternică (semnal aproape de reper)"),
@@ -338,7 +340,7 @@ def frac_sesiune(ts_ms, h: int = H_PRINCIPAL) -> np.ndarray:
     return np.array([cache[int(t)] for t in ts], dtype=float)
 
 
-def _matrice(D: pd.DataFrame, cols, regim: bool, stat=None, sesiune: bool = False):
+def _matrice(D: pd.DataFrame, cols, regim: bool, stat=None, sesiune: bool = False, spec=None):
     X = D[cols].to_numpy(float)
     X = np.where(np.isfinite(X), X, np.nan)
     if stat is None:
@@ -347,6 +349,11 @@ def _matrice(D: pd.DataFrame, cols, regim: bool, stat=None, sesiune: bool = Fals
         stat = (mu, sd)
     Z = np.clip((np.nan_to_num(X, nan=0.0) - stat[0]) / stat[1], -5, 5)
     Z = np.where(np.isnan(X), 0.0, Z)
+    if (spec or {}).get("asimetrie"):
+        Z = np.hstack((Z, np.abs(Z), np.maximum(0.,np.abs(Z)-1.5)))
+    if (spec or {}).get("interactiuni"):
+        i, j = np.triu_indices(Z.shape[1])
+        Z = np.hstack((Z, np.clip(Z[:,i]*Z[:,j], -6, 6)))
     if regim:
         Z = np.hstack([Z, Z * np.sign(D["mr24"].fillna(0).to_numpy(float))[:, None]])
     if sesiune:                                      # [AI] A2: pante separate după partea orizontului cu bursa deschisă
@@ -369,9 +376,9 @@ class _Model:
         TR = TR[np.isfinite(y)] if len(TR) else TR
         y = y[np.isfinite(y)] if len(TR) else y
         self.n, self.bare = int(len(TR)), int(TR["ts"].nunique()) if len(TR) else 0
-        if self.n < MIN_RANDURI or self.bare < MIN_BARE_ANTR:
+        if self.n < (60 if self.rol == "R08" else MIN_RANDURI) or self.bare < MIN_BARE_ANTR:
             return
-        X, self.stat = _matrice(TR, self.cols, self.spec["regim"], sesiune=self.spec["sesiune"])
+        X, self.stat = _matrice(TR, self.cols, self.spec["regim"], sesiune=self.spec["sesiune"], spec=self.spec)
         fit = (lambda A, b: _logit(A, b, self.spec["ridge"])) if self.tip in ("prob", "regim") else (lambda A, b: _ridge(A, b, self.spec["ridge"]))
         self.w = fit(X, y)
         dk = TR["desk"].to_numpy()
@@ -403,7 +410,7 @@ class _Model:
         return TR["rel_pb"].clip(-500, 500).to_numpy(float)
 
     def prezice(self, D: pd.DataFrame, desk: str):
-        X, _ = _matrice(D, self.cols, self.spec["regim"], self.stat, sesiune=self.spec["sesiune"])
+        X, _ = _matrice(D, self.cols, self.spec["regim"], self.stat, sesiune=self.spec["sesiune"], spec=self.spec)
         z = X @ self.wd.get(desk, self.w)
         if self.spec["cost"] and self.tip == "selectie" and len(z):
             z = _pe_cost(z, D)
@@ -530,12 +537,7 @@ class Academie:
 
     def _mic(self, rol, model, h, D):
         """Regimul are un rând pe (bară, birou): pragul de rânduri e mai mic."""
-        global MIN_RANDURI
-        vechi, MIN_RANDURI = MIN_RANDURI, 60
-        try:
-            return _Model(rol, model, h, D)
-        finally:
-            MIN_RANDURI = vechi
+        return _Model(rol, model, h, D)
 
     # -- prognozele unei bare
     def _prov(self, T, h):
@@ -811,7 +813,7 @@ class Academie:
                                            f"{r['candidat']:+.2f}, martor {r['martor']:+.2f}, diferență {r['diferenta']:+.2f} pe {r['bare']} bare / {r['zile']} zile")
                     schimbari += 1
             # ipoteza următoare: un loc liber și variante neîncercate; baza = cea mai bună dintre comun/birou
-            ta2 = pd.read_sql("SELECT model, stare, generatie, trial_id, rezultat FROM acad_trials WHERE analyst_id = ?", self.con, params=(a,))
+            ta2 = pd.read_sql("SELECT model, stare, generatie, trial_id, rezultat FROM acad_trials WHERE analyst_id = ? ORDER BY generatie,trial_id", self.con, params=(a,))
             activi = int((ta2["stare"] == "in_examinare").sum())
             esuate = ta2[ta2["stare"].isin(["retras", "respins"])]
             if esuate.empty:   # examen-2: fără nicio retragere, pornim de la candidatul cel mai slab care are deja destule bare măsurate
@@ -826,6 +828,9 @@ class Academie:
                 jm = ru.get("jumatati")
                 if not (jm and jm[0] * jm[1] < 0):                  # fără inversare măsurată: întâi regularizarea
                     ordine = [v for v in VARIANTE if v[0] in ("tare", "slab")] + [v for v in VARIANTE if v[0] not in ("tare", "slab")]
+                if len(incercate) >= 3 and ru.get("diferenta", 0) < 0:
+                    # După eșecuri repetate, testăm forma răspunsului înaintea altor ferestre.
+                    ordine.sort(key=lambda v: v[0] not in ("asimetrie", "interactiuni"))
                 urm = next((v for v in ordine if v[0] not in incercate), None)
                 # [AI] A2: întâi ipoteza care atacă eroarea MĂSURATĂ a candidatului retras (dacă există și n-a fost încercată)
                 diag = None

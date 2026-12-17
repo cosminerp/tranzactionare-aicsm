@@ -22,15 +22,25 @@ function grafic(val){
   const pts=val.map((v,i)=>x(i).toFixed(2)+','+(max===min?50:90-80*(v-min)/(max-min)).toFixed(2)).join(' ');
   return '<svg viewBox="0 0 390 102" role="img" aria-label="Prețuri de închidere în ultimele 48 de ore" class="liniePret"><defs><linearGradient id="sp31" x1="0" x2="0" y1="0" y2="1"><stop stop-color="currentColor" stop-opacity=".28"/><stop offset="1" stop-color="currentColor" stop-opacity=".01"/></linearGradient></defs><path d="M0 10H390 M0 50H390 M0 90H390" stroke="var(--edge)" stroke-dasharray="4 5"/><polygon points="0,102 '+pts+' 390,102" fill="url(#sp31)"/><polyline points="'+pts+'" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
 }
+function suprapunere(f){
+  if(!f?.trecut?.length||!f.acum?.length)return '';
+  const val=[...f.acum,...f.trecut], lo=Math.min(...val), hi=Math.max(...val);
+  const linie=(v,c,d)=>'<polyline points="'+v.map((a,i)=>(390*i/(v.length-1)).toFixed(1)+','+(lo===hi?50:90-80*(a-lo)/(hi-lo)).toFixed(2)).join(' ')+'" fill="none" stroke="'+c+'" stroke-dasharray="'+d+'" stroke-width="2.1"/>';
+  return '<div class="linie31"><b>Suprapunere la 24 h</b><span class="right muted">Studiu</span></div>'+
+    '<svg class="liniePret" viewBox="0 0 390 102" role="img" aria-label="Evoluții procentuale cu aceeași bază de pornire"><path d="M0 10H390M0 50H390M0 90H390" stroke="var(--edge)" stroke-dasharray="4 5"/>'+linie(f.trecut,'#eea74c','5 3')+linie(f.acum,'#508fff','none')+'</svg>'+
+    '<p class="muted">Albastru · acum '+cifra(f.acum.at(-1),2)+'%　Portocaliu · '+data(f.ora)+' '+cifra(f.trecut.at(-1),2)+'%. Ambele pornesc de la 0%. În cele 6 ore următoare, exemplul istoric a variat cu '+cifra(f.ulterior,2)+'%.</p>'+
+    '<p>Probabilitate de creștere pe 6 h după forma traseului · '+pct(f.p)+'</p><p class="muted">'+(f.n?'Brier pe aceleași '+n(f.n)+' ferestre · formă '+n(f.brier,4)+' · model curent '+n(f.reper,4)+'. Mai mic este mai bun.':'Încă nu sunt ferestre comune de test.')+' Fără influență asupra ordinelor.</p>';
+}
 function detaliu(r){
   if(!r){el('detaliu31').innerHTML='<h2>Analiza pieței</h2><p class="muted">Nicio piață pentru selecția curentă.</p>';return}
   let h='<small>'+esc(r.tip).toUpperCase()+(r.marja?' · MARJĂ DISPONIBILĂ':'')+'</small><div class="linie31"><h2>'+esc(r.nume)+'</h2><b class="right">'+n(r.mid,r.mid<1?6:2)+'</b></div>';
+  if(r.tendinta!=null)h+='<div class="motiv31">Următoarea citire · studiu</div><p>Probabilitate de creștere dacă prețul se schimbă · '+pct(r.tendinta)+'. Evaluare pe cotația următoare, la 30–150 s.</p>';
   if(r.proba){
     const t=r.proba;
     h+='<div class="motiv31">Test la 6 h · '+(t.sens===1?'Creștere':t.sens===-1?'Scădere':'Așteptare')+'</div><p>Scădere '+pct(t.jos)+' · zonă de cost '+pct(t.neutru)+' · creștere '+pct(t.sus)+'</p><p class="muted">Intrare teoretică la ora următoare. Prag ±30 pb. Model în evaluare.</p>';
   }
   if(r.p!=null){
-    h+='<div class="linie31"><span class="muted">48 de închideri orare</span><span class="right">'+cifra(100*(r.traseu.at(-1)/r.traseu[0]-1),2)+'%</span></div>'+grafic(r.traseu);
+    h+='<div class="linie31"><span class="muted">48 de închideri orare</span><span class="right">'+cifra(100*(r.traseu.at(-1)/r.traseu[0]-1),2)+'%</span></div>'+grafic(r.traseu)+suprapunere(r.forma24);
     h+='<div class="linie31"><span class="up">Creștere '+pct(r.p)+'</span><span class="right down">Scădere '+pct(1-r.p)+'</span></div><div class="bal31"><i style="width:'+Math.round(r.p*100)+'%"></i></div>';
     h+='<div class="linie31"><b>Istoric similar</b><span class="right muted">'+n(r.n)+' cazuri</span></div>';
     h+=r.istoric.map(([t,v])=>'<div class="linie31"><span>'+data(t)+'</span><span class="right">'+cifra(v,2)+'% la 6 h</span></div>').join('');
@@ -72,7 +82,7 @@ async function actualizeaza(){
     const departament=(loc, nume, text)=>'<a href="#'+loc+'"><b>'+nume+'</b><span>'+esc(text)+'</span></a>';
     el('firma31').innerHTML=departament('piete','Observare',n(d.piete?.length)+' instrumente')+
       departament('vizual/retea','Cercetare AI',d.neuronal?.ciclu?'Antrenare · '+n(d.neuronal.ciclu):d.neuronal?.runda?'Runda '+n(d.neuronal.runda):'Pregătire modele')+
-      departament('panou/decizii','Selecție',n(d.analizate)+' estimări la 6 h')+
+      departament('vizual/simplu','Selecție',n(d.motive?.['Candidat pentru verificare']??0)+' din '+n(d.analizate)+' estimări la 6 h')+
       departament('panou/economie/control','Risc',d.pauza?'Pauză':n(d.azi)+' din '+n(d.limita)+' intrări')+
       departament('portofoliu','Portofoliu',n(d.deschise)+' poziții principale')+
       departament('vizual/organigrama','Compania AI','Vezi organigrama ↗');
@@ -98,6 +108,12 @@ async function actualizeaza(){
       const perf=document.createElement('div');
       perf.innerHTML='<b>Randament · 14 zile</b> · câștig / pierdere '+n(bani.raport,2)+' · prag de echilibru '+pct(bani.prag)+' · câștigătoare '+pct(bani.rata)+' · medie netă '+cifra(bani.medie,2)+' USD · net '+cifra(bani.net,2)+' USD pe '+n(bani.n)+' închideri';
       el('note31').prepend(perf);
+    }
+    const trend=d.tendinte||{};
+    if(trend.ts){
+      const nota=document.createElement('div');
+      nota.textContent='Studiu pe toate clasele · '+n(trend.active)+' estimări curente · '+n(trend.n)+' mișcări verificate · '+n(trend.stationare)+' fără schimbare · Brier '+n(trend.brier,4)+' față de '+n(trend.reper,4)+' pentru reperul pe clasă · ultima citire '+data(trend.ts);
+      el('note31').append(nota);
     }
     const gpu=d.neuronal||{};
     const info=document.createElement('div');
