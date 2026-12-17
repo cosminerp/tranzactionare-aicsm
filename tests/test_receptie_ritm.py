@@ -325,7 +325,62 @@ def test_emitere_intarziata():
     assert x._marcheaza_emitere(T,[rand])[0][0]=="replay" and x._prov(T,6)=="replay"
 
 
+def test_stop_concurent():
+    from pariuai import broker
+    from pariuai.portofoliu_m15 import Coordonator
+    from pariuai.engine import Engine
+    from unittest.mock import Mock
+    with tempfile.TemporaryDirectory() as loc, patch.object(broker, "DATA_DIR", Path(loc)):
+        db = Path(loc)/"sim.db"
+        s = Store(db)
+        c = sqlite3.connect(db)
+        try:
+            e = Engine.__new__(Engine)
+            e.store, e.s, e.control, e._rest_at = s, {"mod":"simulare"}, {}, time.time()
+            e.paper = b = broker.PaperBroker(s,10000)
+            e._coord = Coordonator(e)
+            e._control_gata, e._inlocuire = threading.Event(),threading.Event()
+            e._spread = lambda sym: .0005
+            e.say, e._hedge = Mock(),Mock()
+            e._risk_gate = Mock(side_effect=StopIteration)
+            e._trail = Mock()
+            for sym in ("A","B","C"):
+                assert b.open(sym,1,1,100,98,1,"test",2,extra={"bara_ts":10})
+            plati = b.cash
+            c.execute("BEGIN IMMEDIATE")
+            def lot(px):
+                return {k:dict(last=p,ts=time.time()) for k,p in [("A",px),("B",px),("C",103)]}
+            t = time.monotonic()
+            try:
+                e._controleaza(lot(97),True)
+                raise AssertionError("lipsă semnal de așteptare")
+            except sqlite3.OperationalError as ex:
+                assert ex.sqlite_errorname=="SQLITE_BUSY"
+            durata=time.monotonic()-t
+            assert durata<1 and b.cash==plati and len(b.positions)==3 and e._trail.call_count==1
+            assert e.control["stopuri_in_asteptare"]==2
+            assert s.conn.execute("PRAGMA busy_timeout").fetchone()==(30000,)
+            c.rollback()
+            e.paper=b=broker.PaperBroker(s,10000)
+            assert b.positions["A"]["stop_de_executat"]
+            for i in range(2):
+                try:
+                    e._controleaza(lot(101),True)
+                except StopIteration:
+                    pass
+            assert not e.control["stopuri_in_asteptare"] and list(b.positions)==["C"]
+            assert c.execute("SELECT COUNT(*) FROM trades WHERE exit_ts IS NOT NULL").fetchone()==(2,)
+            assert c.execute("SELECT COUNT(*) FROM m15_excluse").fetchone()==(2,)
+            assert c.execute("SELECT COUNT(*) FROM jurnal_contabil WHERE tip='comision_iesire'").fetchone()==(2,)
+            assert c.execute("SELECT COUNT(*) FROM executii WHERE faza='iesire'").fetchone()==(2,)
+            print("OK două stopuri, a treia poziție verificată, reluare fără dublare, secunde",round(durata,4))
+        finally:
+            c.close()
+            s.conn.close()
+
+
 if __name__=="__main__":
+    test_stop_concurent()
     test_emitere_intarziata()
     test_mesaj_in_blocaj()
     test_reia_examen()

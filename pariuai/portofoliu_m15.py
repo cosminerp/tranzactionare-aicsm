@@ -265,7 +265,8 @@ class Coordonator:
         with self.e.store._lock:
             self.e.store.conn.execute("INSERT OR IGNORE INTO m15_excluse VALUES (?,?,?,?)", (sym, int(bt), "stop atins: aceeași predicție nu reintră",
                                                                                           int(time.time() * 1000)))
-            self.e.store.conn.commit()
+            if not getattr(self.e.store,"_in_stop_simulat",False):
+                self.e.store.conn.commit()
 
     # ---------------------------------------------------------------- lista admisibilă
     def candidati(self, decided: pd.DataFrame, refuz: dict) -> pd.DataFrame:

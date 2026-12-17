@@ -121,8 +121,40 @@ class Store:
     def execute(self, sql, params=()):
         with self._lock:
             cur = self.conn.execute(sql, params)
-            self.conn.commit()
+            if not getattr(self, "_in_stop_simulat", False):
+                self.conn.commit()
             return cur
+
+    def incearca_stop_simulat(self, operatie):
+        """Rezervă scrierea înainte de a modifica poziția. Nu așteaptă zeci de secunde."""
+        if not self._lock.acquire(timeout=.015):
+            return False
+        try:
+            if self.conn.in_transaction:
+                return False
+            timeout = int(self.conn.execute("PRAGMA busy_timeout").fetchone()[0])
+            self.conn.execute("PRAGMA busy_timeout=35")
+            try:
+                try:
+                    self.conn.execute("BEGIN IMMEDIATE")
+                except sqlite3.OperationalError as ex:
+                    if getattr(ex,"sqlite_errorcode",0) & 255 in (sqlite3.SQLITE_BUSY,sqlite3.SQLITE_LOCKED):
+                        return False
+                    raise
+                self._in_stop_simulat = True
+                try:
+                    operatie()
+                    self.conn.commit()
+                except BaseException:
+                    self.conn.rollback()
+                    raise
+                finally:
+                    self._in_stop_simulat = False
+                return True
+            finally:
+                self.conn.execute(f"PRAGMA busy_timeout={timeout}")
+        finally:
+            self._lock.release()
 
     def executemany(self, sql, rows):
         with self._lock:

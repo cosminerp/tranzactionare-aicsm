@@ -680,16 +680,35 @@ class Engine:
         b = self.broker
         closed_any = False
         if b.mode == "simulare":
+            asteapta = 0
             for sym, p in list(b.positions.items()):
                 px = self.prices.get(sym)
                 if px is None:
                     continue
                 side = p["side"]
-                if (side > 0 and px <= p["stop"]) or (side < 0 and px >= p["stop"]):
-                    self._stop_atins(sym, p, px)
+                if (side > 0 and px <= p["stop"]) or (side < 0 and px >= p["stop"]) or (separat and p.get("stop_de_executat")):
+                    if separat and hasattr(getattr(self,"store",None),"incearca_stop_simulat"):
+                        if asteapta or not self.store.incearca_stop_simulat(lambda: self._stop_atins(sym, p, px)):
+                            # Reîncercăm și dacă prețul a revenit. Folosim numai o cotație proaspătă.
+                            if not p.get("stop_de_executat"):
+                                p["stop_de_executat"] = int(time.time()*1000)
+                                self.paper._persist()
+                            asteapta += 1
+                            continue
+                    else:
+                        self._stop_atins(sym, p, px)
                     closed_any = True
                     continue
                 self._trail(sym, p, px)
+            if separat:
+                self.control = dict(self.control,stopuri_in_asteptare=sum(bool(p.get("stop_de_executat")) for p in b.positions.values()))
+                if asteapta:
+                    if closed_any:
+                        self._inlocuire.set()
+                        self._hedge_amanat = True
+                    exc = sqlite3.OperationalError("stop simulat în așteptarea scrierii")
+                    exc.sqlite_errorname = "SQLITE_BUSY"
+                    raise exc
         else:
             self._reconcile_live()
             for sym, p in list(b.positions.items()):

@@ -117,6 +117,7 @@ function status(){
     if(p.mod==='real') s='Cont în modul real. Comenzile sunt în Panou complet. M26 este o simulare separată.';
     else if(p.stop||p.pauza) s=p.stop?'Stop total activ.':'Tranzacționare în pauză până la '+p.pauza+'.';
     else if(p.integritate?.baza==='anomalie') s='Integritate · anomalie în registrele simulării. Verifică jurnalul.';
+    else if(p.control?.stopuri_in_asteptare) s='Stopuri simulate declanșate în așteptarea salvării · '+num(p.control.stopuri_in_asteptare)+'. Intrările noi așteaptă.';
     else if(p.control?.eroare==='CotatiiInsuficiente' && p.ts-p.control.incercare<=6) s='Aștept cotații recente · '+num(p.control.lipsa)+' poziții sau acoperiri fără preț · ultima încercare '+time(p.control.incercare)+' · ultimul control complet '+(p.control.ts?time(p.control.ts):'în așteptare')+'. Intrările noi așteaptă.';
     else if(p.mod==='simulare' && p.tic && p.ts-p.tic>12) s='Controlul pozițiilor întârzie de '+num(p.ts-p.tic)+' s. '+(p.control?.cauza==='SQLITE_BUSY'?'Baza este ocupată. ':'')+'Intrările noi așteaptă verificarea.';
     else if(p.control?.eroare) s='Control incomplet · '+(p.control.cauza||p.control.eroare)+' · intrările noi așteaptă.';
