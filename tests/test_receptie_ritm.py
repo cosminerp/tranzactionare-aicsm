@@ -312,7 +312,21 @@ def test_mesaj_in_blocaj():
             s.conn.close()
 
 
+def test_emitere_intarziata():
+    from pariuai.company import academy as a
+    T = 120*a.H
+    x = a.Academie(None,T+1)
+    rand = ("shadow", T, "id", "m", "X", 1, 6, "d", "r", "prob", .4, None, 0, T+1)
+    assert x._prov(T,6)=="shadow_prospectiv"
+    x.ceas_emitere = lambda: T+a.H//2+1
+    y = x._marcheaza_emitere(T,[rand])[0]
+    assert y[1:-1]==rand[1:-1] and y[-1]==x.ceas_emitere() and x._prov(T,6)=="tardiv"
+    x.ceas_emitere = lambda: T+7*a.H
+    assert x._marcheaza_emitere(T,[rand])[0][0]=="replay" and x._prov(T,6)=="replay"
+
+
 if __name__=="__main__":
+    test_emitere_intarziata()
     test_mesaj_in_blocaj()
     test_reia_examen()
     test_statie()

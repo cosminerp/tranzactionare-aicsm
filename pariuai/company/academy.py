@@ -604,6 +604,12 @@ class Academie:
                     stari[a] = ("lucreaza", None)
                 else:
                     stari[a] = ("asteapta_date", f"modelul nu are încă destule etichete maturizate (minimum {MIN_RANDURI} rânduri pe {MIN_BARE_ANTR} bare); reîncearcă la următoarea reantrenare")
+        if getattr(self,"ceas_emitere",None) is not None:
+            # Un calcul lent sau o așteptare la scriere poate trece de jumătatea
+            # orei. Înregistrăm momentul real, fără a muta retrospectiv intrarea.
+            if not self.con.in_transaction:
+                self.con.execute("BEGIN IMMEDIATE")
+            rows = self._marcheaza_emitere(T, rows)
         self.con.executemany("INSERT OR IGNORE INTO acad_prognoze VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
         self.con.executemany("INSERT OR IGNORE INTO acad_emiteri VALUES (?,?,?,?)", [(int(T), h, self.acum, self._prov(T, h)) for h in (1, 6, 24)])
         self.con.executemany(
@@ -616,6 +622,11 @@ class Academie:
                          (int(T), "replay" if self._prov(T, H_PRINCIPAL) == "replay" else "shadow", self.acum, max(0, self.acum - int(T)), int(len(B)),
                           int(B["eligibil"].sum()), len(rows), n_an, int((time.time() - t0) * 1000), antrenat))
         return len(rows)
+
+    def _marcheaza_emitere(self, T, rows):
+        self.acum = max(self.acum, int(self.ceas_emitere()))
+        return [(("replay" if self._prov(T,r[6]) == "replay" else "shadow"), *r[1:-1], self.acum)
+                for r in rows]
 
     def _are_stiri(self, P, desk, T):
         m = (P["desk"] == desk) & (P["ts"] <= T) & (P["ts"] > T - 7 * ZI)
@@ -1007,6 +1018,10 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
         noi = [t for t in toate if t not in facute][:max_bare]
         rez = {"bare_noi": 0, "prognoze": 0, "scoruri": 0, "schimbari": 0, "decizii": 0}
         ac = Academie(con, real)
+        def ora_curenta():
+            return int(time.time()*1000) if emis_ms is None else real
+        if emis_ms is None:
+            ac.ceas_emitere = ora_curenta
         if toate:
             ramas = con.execute("SELECT valoare FROM acad_puls WHERE cheie='examen_in_curs'").fetchone()
             bara_restanta = int(ramas[0]) if ramas else None
@@ -1027,7 +1042,7 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
                 p0 = con.execute("SELECT valoare FROM acad_puls WHERE cheie = 'puls'").fetchone()
                 # O oprire între ultima bară și publicarea bilanțului lasă o evaluare de reluat.
                 if p0 and (json.loads(p0[0]).get("ultima_bara") or 0) >= toate[-1]:
-                    pj = json.loads(p0[0]); pj["ultimul_pas"] = real; pj["durata_ms"] = int((time.time() - t_start) * 1000)
+                    pj = json.loads(p0[0]); pj["ultimul_pas"] = ora_curenta(); pj["durata_ms"] = int((time.time() - t_start) * 1000)
                     con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('puls', ?, ?)", (json.dumps(pj), real))
                     con.commit()
                     return {"nimic_nou": True, **rez}
@@ -1060,7 +1075,7 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
             _verifica_rezervare(rz, emis_ms)
             try:                                    # coordonatorii de birou consumă prognozele din registru; o eroare a lor nu oprește academia
                 from . import coordinator
-                rez["decizii"] = coordinator.pas(con, E, acum, real, schimbate)
+                rez["decizii"] = coordinator.pas(con, E, acum, ora_curenta(), schimbate)
             except Exception as e:                  # noqa: BLE001
                 con.rollback()
                 con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_coordonator', ?, ?)", (repr(e)[:500], real))
@@ -1084,7 +1099,8 @@ def pas(db, acum_ms: int | None = None, max_bare: int = 600, emis_ms: int | None
                 con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('eroare_c01', ?, ?)", (repr(e)[:500], real))
         rez["durata_ms"] = int((time.time() - t_start) * 1000)
         ult = toate[-1] if toate else None
-        puls = {"ultimul_pas": real, "ultimul_pas_complet": real, "durata_ms": rez["durata_ms"], "ultima_bara": ult, "bare_noi": rez["bare_noi"],
+        final = ora_curenta()
+        puls = {"ultimul_pas": final, "ultimul_pas_complet": final, "durata_ms": rez["durata_ms"], "ultima_bara": ult, "bare_noi": rez["bare_noi"],
                 "urmatoarea_bara": (ult + H) if ult else None, "generatie_rezervare": rz.gen,
                 "urmatoarea_reantrenare": ((ult // (REANTRENARE * H)) + 1) * REANTRENARE * H if ult else None, "versiune": VERSIUNE}
         con.execute("INSERT OR REPLACE INTO acad_puls VALUES ('puls', ?, ?)", (json.dumps(puls), real))
