@@ -267,6 +267,12 @@ function updatePulse(){
   const p=pulse;
   if(!p)return;
   expunere32(p);
+  if($('fereastra26')){
+    const f=p.fluxuri?.futures,s=p.fluxuri?.spot;
+    const lipsesc=[f?.emis&&f.prognoze===0?'Futures':'',s?.emis&&s.prognoze===0?'Spot':''].filter(Boolean);
+    $('fereastra26').hidden=!lipsesc.length;
+    if(lipsesc.length)txt('fereastra26','M26 · '+lipsesc.join(' și ')+' · Fără prognoze eligibile. Pentru fiecare piață sunt necesare minimum 45 de minute valide din ultima oră, o referință de preț și un spread recent. Cercetarea E2 este măsurată separat.');
+  }
   if(p.editie && $('editie')){
     txt('editie',p.editie==='M32-E2.7'?p.editie:'Reîncarcă pagina');
     $('editie').title='Motor '+p.editie+' · interfață M32-E2.7 · '+location.host;
@@ -1041,7 +1047,7 @@ function growth(units){
     note('Total cumulativ pentru unitățile din registru, inclusiv cele inactive. Sunt marcate numai date de înființare.');
 }
 function build(d){
-  let summary=[], list=[], visual='', info='', filterLabel='Toate stările', reason=d.mesaj||d.motiv, stamp=d.as_of||d.calculat_la||d.acum;
+  let summary=[], list=[], visual='', info='', filterLabel='Toate stările', reason=d.mesaj||d.motiv, stamp=d.as_of||d.calculat_la||d.acum||(d.editie&&d.ts);
   const row=(x,id,title,sub,group,cells,level=0)=>list.push({x,id:String(id),title,sub,group:state(group),cells,level});
   const a=d.astazi||{}, n=d.numaratori||{}, l=d.locuri||{}, b=d.creier||{}, g=d.generatii||{}, r=d.raport||{};
   switch(tab){
