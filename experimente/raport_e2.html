@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Electric Wall TAI · Rezultatele E2 și integritatea simulării</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f4;color:#142d37;font:15px/1.53 'Segoe UI',system-ui,sans-serif}
+header{background:#102e36;color:white;border-bottom:4px solid #42cbb1}main,header>div{max-width:1320px;padding:27px clamp(16px,4vw,55px);margin:auto}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:clamp(28px,3vw,42px);line-height:1.15;letter-spacing:-1.1px;margin:17px 0}
+h2{font-size:19px;line-height:1.25}h3{font-size:16px}header p{max-width:940px;color:#d4e4e6;font-size:16px}
+.brand,label,small,.kicker{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
+.brand,.controls,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.brand{color:#93e5d8}.brand span{color:#f9ddad;border:1px solid #9a886a;border-radius:20px;padding:4px 11px}
+.controls{justify-content:flex-start;gap:15px;margin-bottom:16px}
+label{color:#4d6570}select{font:600 15px 'Segoe UI',sans-serif;color:#142d37;display:block;padding:9px 26px 9px 10px;margin-top:3px;border:1px solid #c1d0d4;background:white;border-radius:7px;max-width:100%}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:14px 0}
+article,section,details,.notice{background:#fff;border:1px solid #d5e0df;border-radius:11px;padding:20px;min-width:0}
+article{border-top:3px solid #2a877c}article h2{font-size:16px;min-height:40px}
+main section,details{margin:15px 0}.value{font-weight:680;letter-spacing:-.7px;font-size:clamp(23px,2.4vw,32px);font-variant-numeric:tabular-nums;line-height:1.25;margin:6px 0 9px}
+.sub,figcaption,.muted,td small{color:#526a73;font-size:14px;letter-spacing:0;text-transform:none;font-weight:400}.sub{margin-top:7px}
+.red{color:#aa3e31}.green{color:#08685d}.notice{background:#fffaee;border:1px solid #e4d7b4;margin:12px 0}
+.table{overflow:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%;font-size:14px}
+th,td{text-align:right;border-bottom:1px solid #e3ebea;padding:9px 12px;white-space:nowrap}th{background:#f1f6f5;font-weight:600;color:#405c64}td:first-child,th:first-child{text-align:left;padding-left:9px}
+.chosen{background:#e2f6ef;font-weight:650}.split{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}
+svg{display:block;width:100%;height:auto}.sub b{color:#133c4c}summary{cursor:pointer;font-size:17px;font-weight:640}details[open] summary{margin-bottom:14px}
+.stat{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e5edeb;padding:7px 0}.stat b{text-align:right;font-variant-numeric:tabular-nums}
+code{overflow-wrap:anywhere;font-size:13px}li{margin:5px 0}footer{margin:25px 0 40px;color:#4f666b;font-size:13px}.line{margin-bottom:10px}
+@media(max-width:980px){.grid{grid-template-columns:1fr 1fr}.split{grid-template-columns:1fr}}
+@media(max-width:550px){.grid{grid-template-columns:1fr}article h2{min-height:0}article,section,details{padding:15px}.controls label,.controls select{width:100%}header>div{padding-bottom:22px}}
+@media print{body{background:white}header{color:#132d36;background:white}header p,.brand,.brand span{color:#132d36}details,article,section{break-inside:avoid}table{font-size:11px}td,th{padding:4px}}
+
+.score{display:flex;align-items:center;gap:12px;padding:8px 0}.score label{width:128px}
+.score b{width:90px;white-space:nowrap;text-align:right}
+.track{height:12px;border-radius:4px;flex:1;background:#edf1f1;overflow:hidden}.track div{height:100%;background:#167f75}
+.score:first-child .track div{background:#bd6245}
+button,input{font:inherit;border:1px solid #becfce;border-radius:7px;background:white;padding:8px;color:#142d37}
+button{cursor:pointer;padding:7px 18px;font-weight:600}button:disabled{opacity:.42;cursor:default}
+strong{font-variant-numeric:tabular-nums}input{display:block;margin-top:3px;max-width:185px}
+input:focus,button:focus,select:focus{outline:2px solid #2a877c}article h2{min-height:0}
+</style></head>
+<body><header><div><div class="brand">Electric Wall TAI &nbsp; / &nbsp; M32-E2<span>Simulare · date Kraken</span></div>
+<h1>Costul e mai previzibil. Selecția încă pierde.</h1>
+<p>Pe 14 zile rezervate, E2 a ales 29 de intrări. Cinci dintre cele 26 evaluabile au câștigat. Alte trei nu au suficiente date. Pierderea netă pe pozițiile evaluabile a fost de 44,49 USD.</p></div></header>
+<main>
+<div class="grid" id="rezumat"></div>
+<section><h2>Motorul după actualizare</h2><div id="integritate"></div></section>
+<section><h2>Unde s-a pierdut rezultatul</h2>
+<div class="split"><div><div id="cauze"></div><p class="sub">Brutul se calculează la mijlocul cotației. Netul folosește bid/ask, alunecarea la intrare și ieșire, comisioanele și finanțarea semnată. Spreadul se deduce o singură dată.</p></div>
+<div><div id="eroare"></div><p>Eroarea medie absolută a estimării costurilor a scăzut cu <strong>63,5%</strong>. Doar una dintre cele 21 de pierderi avea rezultat brut pozitiv. Următoarea problemă de cercetare este sensul intrării și momentul în care semnalul apare.</p></div></div></section>
+<section><div class="line"><h2>Comparația pe prețurile istorice</h2>
+<label>Fereastră<select id="interval"><option value="14">14 zile</option><option value="7">7 zile</option><option value="3">72 ore</option><option value="1">24 ore</option></select></label></div>
+<div id="politici"></div><div id="concluzie"></div>
+<p class="notice">În testul complet, la același număr de intrări cu ore, sensuri și risc identice în grupurile cu prețuri complete, selecția aleatoare a pierdut în medie 32,41 USD. E2 a pierdut cu 12,08 USD mai mult. Rezultatul mai bun față de M31 provine în mare parte din reducerea activității.</p>
+<div id="sensibilitate"></div>
+</section>
+<section><h2>Registrul tranzacțiilor</h2><p>Consultă separat ce a ales E2 înainte de rezultat și ce a închis efectiv simulatorul. Cele două evidențe au reguli și intervale diferite. Toate orele sunt afișate în fusul București.</p>
+<div class="controls">
+<label>Sursă<select id="sursa"><option value="e2">E2 · test retrospectiv</option><option value="jurnal">Istoricul simulării</option></select></label>
+<label>Rezultat<select id="rezultat"><option value="toate">Toate</option><option value="plus">Profitabile</option><option value="minus">Pe pierdere</option><option value="lipsa">Neevaluabile</option></select></label>
+<label>Cohortă<select id="cohorta"><option value="toate">Toate</option><option value="avantaj">Avantaj</option><option value="explorare">Explorare</option><option value="impus">Impuse</option><option value="exercitiu">Exerciții</option><option value="neatribuit">Neatribuite</option></select></label>
+<label>Instrument<input id="cauta" type="search" placeholder="de exemplu BTC"></label>
+</div><div id="total" class="notice" role="status"></div><div id="tranzactii"></div>
+<div class="line"><button id="anterior" type="button">‹ Înapoi</button><span id="pagina"></span><button type="button" id="urmator">Înainte ›</button></div>
+<p class="sub">La E2, coloana „Cost net” include mișcarea de la mijloc la prețul de execuție. În jurnal, rezultatul la prețurile de execuție include deja spreadul și alunecarea. Ultimele coloane scad numai taxele și adaugă finanțarea semnată. „—” înseamnă rezultat neconfirmat.</p></section>
+<section><h2>Istoricul simulării · decontări verificate</h2><div id="cont"></div>
+<p>În afara celor 998 de poziții, șapte închideri au fluxuri în jurnal, dar lipsesc confirmări complete de execuție. Ele adaugă −106,92 USD. Totalul celor 1.005 închideri cu finanțare consemnată este −271,73 USD. O altă închidere nu are finanțare confirmată. Cele 36 de poziții deschise la export rămân separate.</p>
+<p class="sub">Exportul păstrează simbolurile publice, momentele și fluxurile simulate. Codurile episoadelor au fost înlocuite prin identificatori aleatori fără tabel de corespondență. Datele rămân locale. Orele și valorile ar putea permite corelarea cu un alt jurnal deținut separat.</p></section>
+<details open><summary>Ce înseamnă aceste rezultate</summary>
+<ul><li>Am folosit 195 de piețe Kraken Futures USD. 184 aveau istoric de închideri în export. În fereastra de evaluare, 174 au avut cel puțin o propunere cu trăsăturile complete. Piețele spot, acoperirile și exercițiile nu se cumulează cu portofoliul ipotetic E2.</li>
+<li>Testul a rezervat perioada 2 decembrie 2026 ora 12 UTC – 16 decembrie ora 12 UTC, capăt exclusiv. M31 a fost reestimat săptămânal din date anterioare. Filtrul E2 a avut 6.860 de exemple de instruire și 843 de calibrare. Am separat loturile printr-o pauză de opt ore.</li>
+<li>Din 61.824 de evaluări, M31 a făcut 6.009 propuneri. Au lipsit date la decizie pentru 267. Din 5.742 de propuneri eligibile, 5.681 au rezultat calculabil. Cele 26 de selecții E2 evaluabile provin din numai 15 ore de decizie, în patru zile de test. Independența observațiilor este limitată.</li>
+<li>10.000 USD capital teoretic, câte 90 USD pe poziție, până la cinci propuneri pe oră, intrare după o oră și deținere până la șase ore. Stopul de 120 pb este observat la oră. Lipsesc prețurile de execuție reale, profunzimea pieței și mișcările dintre două observații orare. Pot apărea pierderi peste prag.</li>
+<li>Costurile din test sunt 5 pb comision și 3 pb alunecare pe fiecare latură, spread observat și finanțare istorică. Sunt ipoteze ale simulatorului. 100 de puncte de bază înseamnă 1%. Niciun rezultat retrospectiv nu garantează profit.</li>
+<li>Estimarea E2 folosește ultimul spread disponibil, mediana ultimelor 24 de ore și finanțarea anterioară. Comparația cu costul fix de 30 pb păstrează același model brut. Rezultatele neobservabile nu sunt înlocuite cu zero. Curbele și netul se referă la partea evaluabilă.</li>
+<li>Pe înregistrarea celor 165 de citiri, supraveghetorul actualizat în copie nu a cerut o repornire. Pe un semnal artificial înghețat a cerut repornire la 90 s, fără a lansa sau opri procese în test. Nu intervine pe semnal necunoscut, în mod real, la anomalie de integritate sau peste cota permisă.</li><li>Probă separată cu ceas artificial pentru învățarea la 5, 15 și 60 de minute. Fiecare orizont are modelul lui. Predicțiile sunt salvate înaintea actualizării. Testul artificial nu se adună cu rezultatele istorice.</li></ul></details>
+<footer id="subsol"></footer></main>
+<script type="application/json" id="date">__DATE_E2__</script>
+<script>
+
+"use strict";
+const $=id=>document.getElementById(id);
+const d=JSON.parse($("date").textContent), m=d.masuratori, a=d.verificari, z=d.ferestre["14"].E2;
+const fmt=(n,f=2)=>n==null?"—":n.toLocaleString("ro-RO",{minimumFractionDigits:f,maximumFractionDigits:f});
+const usd=n=>n==null?"—":fmt(n)+" USD";
+const pct=n=>n==null?"—":fmt(100*n,1)+"%";
+const money=n=>`<strong class="${n>0?"green":n<0?"red":""}">${usd(n)}</strong>`;
+const ora=new Intl.DateTimeFormat("ro-RO",{timeZone:"Europe/Bucharest",dateStyle:"short",timeStyle:"medium"});
+const esc=t=>String(t).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
+const linie=(n,x)=>`<div class="stat"><span>${n}</span><b>${x}</b></div>`;
+const card=(tit,x,nota)=>`<article><h2>${tit}</h2><div class="value">${x}</div><div class="sub">${nota}</div></article>`;
+const tabel=(cap,rows)=>`<div class="table"><table><thead><tr>${cap.map(t=>"<th scope='col'>"+t+"</th>").join("")}</tr></thead><tbody>${rows.map(r=>`<tr class="${r[0]==="E2"?"chosen":""}">${r.map(t=>"<td>"+t+"</td>").join("")}</tr>`).join("")}</tbody></table></div>`;
+const martor=d.comparatii.M31;
+$("rezumat").innerHTML=card("Ce a ales E2?",z.castig+" / "+z.n,"Poziții profitabile din cele evaluabile. "+z.lipsa+" rezultate lipsă.")+
+ card("Cât a rămas după costuri?",money(z.net),"În medie "+usd(z.pe_pozitie)+" pe poziție evaluabilă.")+
+ card("Ce a evitat și ce a ratat?",martor.pierderi_evitate[0]+" / "+martor.castiguri_ratate[0],"Pierderi evitate și câștiguri ratate față de M31, în test. Efectul întârzierilor rămâne necunoscut.")+
+ card("Ce a învățat modelul?",fmt(d.diagnostic.mae_E2)+" pb","Eroare medie la costuri pe "+fmt(d.diagnostic.complete,0)+" propuneri. Direcția rămâne nesigură.");
+$("integritate").innerHTML=`<div class="split"><div>${linie("Blocaj observat înainte", "peste "+m.inainte.stagnare_observata_s+" s")}${linie("După simpla repornire",m.inainte.dupa_simpla_repornire_s+" s")}${linie("Maxim între cicluri după corecție",fmt(m.maxim_s)+" s")}${linie("Percentila 95 în ultima fereastră",fmt(m.p95_recent_s)+" s")}${linie("Percentila 95 a răspunsului paginii de stare",fmt(m.p95_raspuns_s*1000,0)+" ms")}</div>
+<div>${linie("Contor la prima și ultima probă",m.primul+" → "+m.cicluri)}${linie("Erori de control la pornire / noi",m.erori_initiale+" / "+m.crestere_erori)}${linie("Verificări de integritate reușite",m.verificari_ok)}${linie("Resetări observate ale contorului",m.reveniri_contor)}${linie("Exemple la ultima antrenare salvată",m.retea_minut?fmt(m.retea_minut.exemple,0):"necunoscut")}</div></div>
+<p class="sub">${m.raspunsuri} răspunsuri din ${m.probe} citiri între ${ora.format(m.inceput*1000)} și ${ora.format(m.sfarsit*1000)}. Este o măsurătoare trecută de ${fmt(m.interval_s,0)} secunde. Stabilitatea în restul nopții rămâne neverificată.</p>
+<p class="notice">În ${m.audit_arhivare.probe_cu_eroare_arhivare} citiri din ${m.probe} s-a semnalat o eroare temporară de arhivare, în ${m.audit_arhivare.episoade_arhivare} episoade. Contorul de control al pozițiilor a avansat. Ultima probă nu mai arăta eroarea. Nu se poate confirma retrospectiv fiecare salvare din aceste probe. În copia de test, versiunea nouă separă întârzierile de arhivare de un blocaj al buclei și evită repetarea unei scrieri deja confirmate.</p>
+<p>Evaluările lungi țineau ocupată scrierea în SQLite sau blocau accesul la portofoliu. Actualizarea separă calculele de aceste operații. Monitorul urmărește ritmul real al buclei, învață intervalul obișnuit din mediană și abateri, apoi verifică separat trei tabele. În simulare poate reporni motorul la un blocaj confirmat, cu cel mult două încercări pe oră.</p>
+<p class="sub">Este instalată corecția motorului. Filtrul E2 de șase ore și noua cercetare la 5, 15 și 60 de minute sunt doar în copia izolată. Validarea pentru bani reali rămâne blocată, inclusiv din cauza seriei de capital primar (SURSA_EQUITY).</p>`;
+const fin=d.finantare_determinanta;
+$("cauze").innerHTML=linie(a.pozitive.n+" câștigătoare",money(a.pozitive.net))+linie(a.directie.n+" în pierdere deja înainte de costuri",money(a.directie.net))+
+ linie(a.rasturnate.n+" pe plus înainte de costuri, pe minus după",money(a.rasturnate.net))+
+ linie("Rezultat brut",money(z.brut))+linie("Cost net dedus",usd(z.cost))+linie("Rămas după costuri",money(z.net))+
+ `<p class="sub">La ${fin.n} intrări, estimarea netă a fost pozitivă doar datorită finanțării anticipate. Din ${usd(fin.credit_estimat)} anticipate ca încasări s-au observat ${usd(fin.credit_observat)}. Împreună aceste poziții au produs ${money(fin.net)}. Analiză făcută după test.</p>`;
+$("eroare").innerHTML="<h3>Eroarea de estimare a costurilor</h3><div>"+[["Cost fix",d.diagnostic.mae_30],["Cost E2",d.diagnostic.mae_E2]].map(([k,v])=>`<div class="score"><label>${k}</label><div class="track"><div style="width:${100*v/d.diagnostic.mae_30}%"></div></div><b>${fmt(v)} pb</b></div>`).join("")+"</div>";
+function compara(){
+ const k=$("interval").value, f=d.ferestre[k], e=f.E2, p=d.precedente_E2[k];
+ $("politici").innerHTML=tabel(["Politică","Propuse","Cu date","Profitabile","Rată","Brut","Cost net","Net","Net / poziție","Scădere max."],Object.entries(f).map(([pol,r])=>[pol==="Fix"?"Cost fix":pol,r.emise,r.n,r.castig,pct(r.rata),usd(r.brut),usd(r.cost),money(r.net),usd(r.pe_pozitie),fmt(r.maxdd*100,2)+"%"]));
+ $("concluzie").innerHTML=`<p class="sub">${e.n?("E2 a câștigat în medie "+usd(e.medie_castig)+" la pozițiile pozitive și a înregistrat "+usd(e.medie_pierdere)+" la cele negative. Ieșiri la pragul de protecție "+e.stopuri+"."):"E2 nu are poziții evaluabile aici. Un total nul nu dovedește profitabilitate."} ${p?"În perioada imediat anterioară de aceeași durată, "+p.castig+" din "+p.n+" poziții evaluabile au câștigat, cu net total "+usd(p.net)+".":"Cele 14 zile precedente au fost utilizate la instruire sau calibrare și nu constituie o comparație independentă."}</p>`;
+ $("sensibilitate").innerHTML=`<div class="split"><div>${linie("Expunere maximă evaluabilă",usd(e.exp_max))}${linie("Risc la prag, fără depășiri",usd(e.risc_max))}${linie("Net cu costuri majorate cu 50%",money(e.cost_50))}${linie("Net fără cele mai bune 5 zile",money(e.fara_top5))}</div><div>${linie("Spread",usd(e.detaliu.spread))}${linie("Alunecare",usd(e.detaliu.alunecare))}${linie("Comisioane",usd(e.detaliu.taxe))}${linie("Finanțare încasată minus plătită",usd(e.detaliu.finantare==null?null:-e.detaliu.finantare))}</div></div>`+
+ (k==="14"?"<h3>Diferență de rezultat în 14 zile</h3>"+tabel(["E2 față de","Diferență netă","Interval de 95% pe blocuri de trei zile"],Object.entries(d.comparatii).map(([n,v])=>[n,money(v.delta),v.interval95.map(usd).join(" … ")]))+"<p class='sub'>Cele 14 zile conțin doar patru zile cu selecții E2 evaluabile. Intervalele sunt orientative. Diferența față de numerar include zero.</p>":"");
+}
+$("interval").addEventListener("change",compara);
+compara();
+const coh={avantaj:"Avantaj",exercitiu:"Exerciții",explorare:"Explorare",impus:"Impuse",neatribuit:"Neatribuite"};
+const stare={deschis:"Deschisă",executii_neconfirmate:"Execuții neconfirmate",finantare_neconfirmata:"Finanțare lipsă",date_lipsa:"Preț sau rată lipsă",decontat:"Evaluată"};
+let pg=0;
+function lista(){
+ const e=$("sursa").value==="e2", fil=$("rezultat").value, ch=$("cohorta"), q=$("cauta").value.trim().toUpperCase();
+ ch.disabled=e;
+ const v=(e?d.e2:d.istoric).filter(r=>(e||ch.value==="toate"||ch.value===r.c)&&r.k.includes(q)&&
+   (fil==="toate"||fil==="plus"&&r.net>0||fil==="minus"&&r.net<0||fil==="lipsa"&&r.net==null));
+ const ok=v.filter(r=>r.net!=null), n=Math.max(1,Math.ceil(v.length/12));
+ pg=Math.min(Math.max(0,pg),n-1);
+ $("total").innerHTML=`${v.length} poziții găsite · ${ok.filter(r=>r.net>0).length} profitabile din ${ok.length} evaluabile · net ${money(ok.length?ok.reduce((s,r)=>s+r.net,0):null)} · ${v.length-ok.length} fără rezultat confirmat`;
+ $("tranzactii").innerHTML=tabel([e?"Decizie":"Intrare","Piață","Sens",e?"Net estimat":"Cohortă",e?"Brut":"La execuție","Cost net","Net","Stare"],
+ v.slice(pg*12,pg*12+12).map(r=>[ora.format(r.t),esc(r.k),r.s===1?"LONG":"SHORT",e?usd(r.estimare):esc(coh[r.c]||r.c),usd(r.g),usd(r.cost),money(r.net),esc(stare[r.st]||r.st)]));
+ $("anterior").disabled=pg===0;$("urmator").disabled=pg+1===n;
+ $("pagina").textContent="Pagina "+(pg+1)+" din "+n;
+}
+for(const id of ["sursa","rezultat","cohorta","cauta"])$(id).addEventListener(id==="cauta"?"input":"change",()=>{pg=0;lista()});
+$("anterior").addEventListener("click",()=>{pg--;lista()});
+$("urmator").addEventListener("click",()=>{pg++;lista()});
+lista();
+$("cont").innerHTML=tabel(["Cohortă","Evaluabile","Profitabile","Rată","Înainte de taxe","Comisioane","Finanțare","Inversate","Net"],[...Object.entries(d.jurnal.cohorte),["Total",d.jurnal.total]].map(([k,v])=>[esc(coh[k]||k),v.n,v.bune,pct(v.bune/v.n),usd(v.brut_fills),usd(v.taxe),usd(v.finantare),v.inversate,money(v.net)]))+
+ "<p class='sub'>„Inversate” arată pozițiile care erau pe plus înainte de costurile de execuție, taxe și finanțare, dar au închis fără profit net.</p>";
+$("subsol").innerHTML="Ultima decontare din export a fost la "+ora.format(d.ultima)+".<br>SHA-256 al exportului &nbsp;<code>"+esc(d.sha)+"</code><br>Electric Wall TAI · M32-E2-v1 · Raport local, fără conexiuni externe";
+</script></body></html>

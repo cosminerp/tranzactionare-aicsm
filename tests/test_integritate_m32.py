@@ -77,7 +77,45 @@ def test_scriere():
             b.close()
 
 
+def test_arhivare_continua():
+    """Blochează scrierea pe un fișier artificial. Cronometrul eșuează după commit."""
+    from queue import Queue
+    from types import SimpleNamespace
+    from contextlib import closing
+    from pariuai.engine import Engine
+    with tempfile.TemporaryDirectory() as loc, closing(sqlite3.connect(Path(loc)/"sim.db")) as alte:
+        path=Path(loc)/"sim.db"
+        alte.executescript("""CREATE TABLE equity(t PRIMARY KEY,mod,v);
+            CREATE TABLE audit(t);
+            CREATE TRIGGER numara AFTER INSERT ON equity BEGIN INSERT INTO audit VALUES(new.t); END;""")
+        alte.execute("BEGIN IMMEDIATE")
+        ret=[]
+        class Control:
+            oprit=False
+            def is_set(self):
+                return self.oprit
+            def wait(self,sec):
+                ret.append((e._eroare_masurare,e._punct_in_lucru))
+                assert len(ret)<=2
+                if len(ret)==1:
+                    alte.rollback()
+            def scrie(self):
+                if len(ret)==1:
+                    raise OSError("test")
+                self.oprit=True
+        c=Control()
+        e=SimpleNamespace(store=SimpleNamespace(path=path),_masurari=Queue(),_stop=c,_cronometru=c)
+        e._masurari.put_nowait((600,"simulare",100))
+        Engine._arhiveaza_masurari(e)
+        assert ret==[("equity / SQLITE_BUSY",600),("cronometru / OSError",600)],ret
+        assert e._masurari.unfinished_tasks==0 and e._punct_in_lucru is None
+        assert e._eroare_masurare is None and e._reincercari_masurare==2
+        assert alte.execute("select * from audit").fetchall()==[(600,)]
+        assert alte.execute("select * from equity").fetchall()==[(600,"simulare",100)]
+
+
 if __name__=="__main__":
     test_paznic()
     test_scriere()
+    test_arhivare_continua()
     print("OK • control simultan cu evaluarea și duplicarea, integritate, repornire limitată")

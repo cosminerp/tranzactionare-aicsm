@@ -117,7 +117,7 @@ function status(){
     if(p.mod==='real') s='Cont în modul real. Comenzile sunt în Panou complet. M26 este o simulare separată.';
     else if(p.stop||p.pauza) s=p.stop?'Stop total activ.':'Tranzacționare în pauză până la '+p.pauza+'.';
     else if(p.integritate?.baza==='anomalie') s='Integritate · anomalie în registrele simulării. Verifică jurnalul.';
-    else if(p.mod==='simulare' && p.tic && p.ts-p.tic>12) s='Controlul pozițiilor întârzie de '+num(p.ts-p.tic)+' s. '+(p.control?.cauza==='SQLITE_BUSY'||p.control?.eroare_masurare?'Baza este ocupată. ':'')+'Intrările noi așteaptă verificarea.';
+    else if(p.mod==='simulare' && p.tic && p.ts-p.tic>12) s='Controlul pozițiilor întârzie de '+num(p.ts-p.tic)+' s. '+(p.control?.cauza==='SQLITE_BUSY'?'Baza este ocupată. ':'')+'Intrările noi așteaptă verificarea.';
     else if(p.control?.eroare) s='Control incomplet · '+num(p.control.lipsa)+' poziții sau acoperiri fără preț recent · ultimul control complet '+time(p.tic)+'. Intrările noi așteaptă.';
     else if(p.eroare) s='Observatorul a raportat o eroare ('+p.eroare+'). Verifică jurnalul.';
     else if(p.activ && p.pasi.length && age>4) s='Observator întârziat. Ultimul pas a fost acum '+num(age)+' s. Valorile sunt istorice.';
@@ -240,7 +240,18 @@ function updatePulse(){
   badge('mode',demo?'Date sintetice':p.mod==='simulare'?'Simulare':p.mod==='real'?'Bani reali':'Mod necunoscut',p.mod==='real'?'down':'');
   txt('clock',time(p.ts));
   const diag=p.fluxuri?.diagnostic;
-  txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?(p.mod==='simulare'?'simulare activă':'tranzacționare activată'):'intrări dezactivate')+' · control poziții '+time(p.tic)+(p.control?.p95_s!=null?' · interval p95 '+num(p.control.p95_s,2)+' s · maxim '+num(p.control.maxim_s,2)+' s · ultimele '+num(Math.min(150,p.control.cicluri-1))+' intervale':'')+(p.control?.masurari_in_asteptare?' · arhivare în așteptare '+num(p.control.masurari_in_asteptare):'')+(p.control?.eroare_masurare?' · eroare arhivare':'')+(p.integritate?.stare?' · Integritate '+p.integritate.stare+' · registre '+(p.integritate.baza||'în verificare'):'')+(diag?.durata?' · ultimul blocaj '+num(diag.durata,1)+' s la '+time(diag.ts):''));
+  if($('ritm32')){
+    const e=p.e2||{},gr=e.orizonturi||{},n=Object.values(gr).reduce((a,v)=>a+(v.n||0),0);
+    $('ritm32').hidden=!e.ts;
+    if(e.ts){
+      txt('status32','Cercetare E2 · '+(p.ts-e.ts>120?'Date întârziate':e.stare)+' · '+num(e.piete)+' piețe · '+num(n)+' exemple mature pe orizonturi · '+time(e.ts));
+      show('lectii32',[5,15,60].map(h=>{
+        const z=gr[h]; if(!z) return '';
+        return '<p><b>'+h+' minute</b> · '+num(z.runde)+' actualizări · '+num(z.n)+' exemple mature · direcție corectă '+(z.notate?pct(z.Corecte/z.notate):'în așteptare')+' · '+num(z.profitabile)+' din '+num(z.selectii)+' selecții virtuale pozitive · net mediu '+(z.selectii?num(z.net_pb/z.selectii,2)+' pb':'—')+' · '+num(z.necunoscute)+' fără preț · '+num(z.fara_finantare)+' cu finanțare incompletă.</p>';
+      }).join('')+'<p class="muted">Studii independente la 5, 15 și 60 de minute. Decizia se înregistrează înainte de rezultat, cu intrare după un minut. Costuri estimate din bid/ask, comisioane, alunecare și finanțarea observată. Nicio comandă către cont.</p>');
+    }
+  }
+  txt('engine','Motor · '+(p.etapa||'—')+' · '+(p.stop?'stop total':p.pauza?'pauză':p.pornit?(p.mod==='simulare'?'simulare activă':'tranzacționare activată'):'intrări dezactivate')+' · control poziții '+time(p.tic)+(p.control?.p95_s!=null?' · interval p95 '+num(p.control.p95_s,2)+' s · maxim '+num(p.control.maxim_s,2)+' s · ultimele '+num(Math.min(150,p.control.cicluri-1))+' intervale':'')+(p.control?.masurari_in_asteptare?' · arhivare în așteptare '+num(p.control.masurari_in_asteptare):'')+(p.control?.eroare_masurare?' · arhivare în reîncercare la '+p.control.eroare_masurare:'')+(p.control?.reincercari_masurare?' · reîncercări arhivare '+num(p.control.reincercari_masurare):'')+(p.integritate?.stare?' · Integritate '+p.integritate.stare+' · registre '+(p.integritate.baza||'în verificare'):'')+(diag?.durata?' · ultimul blocaj '+num(diag.durata,1)+' s la '+time(diag.ts):''));
   const qw=p.fluxuri?.qwen||{};
   const qtext=qw.stare?'Qwen · '+qw.stare+' · '+num(qw.analizate||0)+' comparate, '+num(qw.diferente||0)+' dezacorduri, '+num(qw.erori||0)+' excluse · fără ordine':'';
   show('jobs',icon('monitor')+'<b>Activități raportate</b><span>'+esc([p.activ?'Observator M26':'',qtext,...p.sarcini].filter(Boolean).join('  ·  ')||'Niciun proces raportat')+'</span><a class="right" href="#modele">Ce învață AI-ul '+icon('arrow')+'</a>');

@@ -175,6 +175,7 @@ class TickerFeed:
                 # [CONT] R6: mijlocul cotației, ca la REST (exchange.tickers)
                 "mid": (bid + ask) / 2 if bid is not None else None,
                 "funding": (fr / mark) if (fr is not None and mark) else 0.0,
+                "funding_cunoscut": fr is not None and bool(mark),
                 "oi": float(d.get("openInterest") or 0),
                 "vol24": float(d.get("volumeQuote") or 0),
                 "change24": float(d.get("change") or 0),

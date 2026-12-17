@@ -202,7 +202,7 @@ class Monitor:
             self.ultim = dict(
                 ts=time.time(), mod=s.get("mod"), pornit=s.get("pornit"), stop=bool(st.get("oprit_total")),
                 pauza=st.get("pauza_pana_la"), etapa=(getattr(e, "progress", {}) or {}).get("etapa"),
-                integritate=_integritate(), control=dict(getattr(e, "control", {})), tic=tic[0] if tic else None, activ=bool(th and th.is_alive()),
+                e2=getattr(e, "lectii_e2", {}), integritate=_integritate(), control=dict(getattr(e, "control", {})), tic=tic[0] if tic else None, activ=bool(th and th.is_alive()),
                 configurat=s.get("mod") == "simulare" and s.get("cercetare_m26", True),
                 eroare=type(err).__name__ if err else ("pornire M26" if not obs and getattr(e, "_m26_err", None) else None),
                 sarcini=_sarcini(e, co), fluxuri=_fluxuri(e, co, obs, pasi),

@@ -571,7 +571,9 @@ class Engine:
                 self.control = dict(self.control, ts=time.time(), eroare=None, cauza=None, erori=erori,
                                     cicluri=self.control.get("cicluri", 0) + 1,
                                     record_s=round(max(self.control.get("record_s", 0.), intervale[-1] if intervale else 0.),3),
-                                    masurari_in_asteptare=self._masurari.qsize() if hasattr(self,"_masurari") else 0,
+                                    masurari_in_asteptare=(self._masurari.qsize() + int(getattr(self,"_punct_in_lucru",None) is not None)
+                                                          if hasattr(self,"_masurari") else 0),
+                                    reincercari_masurare=getattr(self,"_reincercari_masurare",0),
                                     eroare_masurare=getattr(self,"_eroare_masurare",None),
                                     maxim_s=round(max(intervale), 3) if intervale else None,
                                     p95_s=round(sorted(intervale)[math.ceil(.95 * len(intervale))-1], 3) if intervale else None)
@@ -2402,6 +2404,9 @@ class Engine:
             if config.DOAR_SIMULARE:
                 from .companie_m26 import compara_stiri
                 from .company import cercetare_m33
+                from .ritm_e2 import ruleaza as studiaza_cotatii
+                threading.Thread(target=studiaza_cotatii, args=(self,config.DATA_DIR), daemon=True,
+                                 name="cercetare-cotatii-e2").start()
                 threading.Thread(target=self._servicii_studiu, daemon=True, name="planificator-studiu").start()
                 threading.Thread(target=self._veghe_control, daemon=True, name="masurare-control").start()
                 threading.Thread(target=cercetare_m33.urmareste, args=(self,config.DATA_DIR), daemon=True,
@@ -2667,7 +2672,7 @@ class Engine:
             self.store.log(f"Academia (umbră): {e}", "warn")
 
     def _arhiveaza_masurari(self):
-        """Datele de monitorizare pot aștepta discul. Execuțiile și pozițiile rămân sincrone."""
+        """Un punct în lucru rămâne vizibil până la salvare. Nicio așteptare în control."""
         from queue import Empty
         from contextlib import closing
         while not self._stop.is_set():
@@ -2675,16 +2680,26 @@ class Engine:
                 punct = self._masurari.get(timeout=1)
             except Empty:
                 continue
+            self._punct_in_lucru = punct[0]
+            salvat = False
             while not self._stop.is_set():
                 try:
-                    with closing(sqlite3.connect(self.store.path, timeout=3)) as db, db:
-                        db.execute("INSERT OR REPLACE INTO equity VALUES (?,?,?)", punct)
+                    if not salvat:
+                        with closing(sqlite3.connect(self.store.path, timeout=1)) as db, db:
+                            db.execute("INSERT OR REPLACE INTO equity VALUES (?,?,?)", punct)
+                        salvat = True
+                    # Dacă scrierea cronometrului eșuează, nu repetăm tranzacția confirmată.
                     self._cronometru.scrie()
                     self._eroare_masurare = None
+                    self._punct_in_lucru = None
+                    self._masurari.task_done()
                     break
                 except Exception as exc:
-                    self._eroare_masurare = type(exc).__name__
-                    self._stop.wait(2)
+                    etapa = "cronometru" if salvat else "equity"
+                    cod = getattr(exc, "sqlite_errorname", None) or type(exc).__name__
+                    self._eroare_masurare = etapa + " / " + cod
+                    self._reincercari_masurare = getattr(self, "_reincercari_masurare", 0) + 1
+                    self._stop.wait(.5 if cod in ("SQLITE_BUSY", "SQLITE_LOCKED") else 2.)
 
     def _servicii_studiu(self):
         """Un singur planificator. Niciun studiu nu așteaptă închiderea analizei principale."""

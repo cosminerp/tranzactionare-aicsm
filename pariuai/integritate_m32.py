@@ -44,12 +44,13 @@ class Integritate:
         median = statistics.median(self.serie) if self.serie else 2.
         mad = statistics.median(abs(x-median) for x in self.serie) if self.serie else 0.
         prag = max(6.,min(15.,median+6*max(.35,mad)))
-        suspect = varsta>prag or bool(c.get("eroare")) or bool(c.get("eroare_masurare"))
+        suspect = varsta>prag or bool(c.get("eroare"))
+        stare = "arhivare întârziată" if c.get("eroare_masurare") else "activ"
         self.esecuri = self.esecuri+1 if varsta>=60 and ident==self.vechi else 0
         self.vechi = ident
         permis = (self.esecuri>=3 and varsta>=90 and acum-pornit>=150 and len(self.reporniri)<2
                   and (not self.reporniri or acum-max(self.reporniri)>600) and self.baza!="anomalie")
-        return dict(stare="blocat" if varsta>=60 else "întârziere" if suspect else "activ",
+        return dict(stare="blocat" if varsta>=60 else "întârziere" if suspect else stare,
                     prag_s=round(prag,2),varsta_s=round(varsta,2),pulsuri=n,
                     esecuri=self.esecuri,reporneste=permis,erori=c.get("erori"),lipsa=c.get("lipsa"),
                     etapa=(d.get("fluxuri") or {}).get("etapa"),cod_eroare=c.get("eroare"))
@@ -79,7 +80,7 @@ class Integritate:
             d={}
         acum=time.time()
         st=self.proba(d,acum,pornit)
-        if acum-self.verificat>=600 and st["stare"]=="activ":
+        if acum-self.verificat>=600 and st["stare"] in ("activ","arhivare întârziată"):
             try:
                 self.baza=self.verifica_baza()
             except sqlite3.Error:
