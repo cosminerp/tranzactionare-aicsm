@@ -298,8 +298,13 @@ def create_app(engine) -> FastAPI:
         plus direcția corectă pe 24 h a fiecărei voci (recalculată cel mult o dată pe minut; se schimbă o dată pe oră)."""
         b = getattr(engine, "broker", None)
         mod = getattr(b, "mode", None) or (getattr(engine, "s", None) or {}).get("mod", "simulare")
-        T = radar_tranzactii.tranzactii_azi(engine.store, mod, preturi=dict(getattr(engine, "prices", None) or {}),
-                                            setari=dict(getattr(engine, "s", None) or {}))  # M12: mărimea, doar citită
+        preturi = dict(getattr(engine, "prices", None) or {})
+        if mod == "simulare" and calcul_simulare.disponibil(engine):
+            limite = {k: engine.s[k] for k in ("risc_pe_tranzactie_pct", "levier_global") if k in engine.s}
+            T = calcul_simulare.ruleaza(engine, "tranzactii", preturi=preturi, limite=limite)
+        else:
+            T = radar_tranzactii.tranzactii_azi(engine.store, mod, preturi=preturi,
+                                                setari=dict(getattr(engine, "s", None) or {}))
         t, D = _trz_cache.get("d", (0.0, None))
         if D is None or time.time() - t > 60:
             try:
@@ -407,7 +412,8 @@ def create_app(engine) -> FastAPI:
         t, v = _bir_cache.get(k, (0.0, None))
         if v is not None and time.time() - t < 60:
             return v
-        v = radar_birou.pagina(engine.store, k or None)
+        v = (calcul_simulare.ruleaza(engine, "birou", desk=k) if calcul_simulare.disponibil(engine)
+             else radar_birou.pagina(engine.store, k or None))
         if len(_bir_cache) > 40:
             _bir_cache.clear()
         _bir_cache[k] = (time.time(), v)
@@ -436,8 +442,17 @@ def create_app(engine) -> FastAPI:
             comp = _companie()
         except Exception:
             comp = None
-        v = radar_ceo.pagina(engine.store.path, mod, setari, dict(getattr(engine, "state", None) or {}), poz,
-                             dict(getattr(b, "hedges", None) or {}), dict(getattr(engine, "prices", None) or {}), comp)
+        stare = dict(getattr(engine, "state", None) or {})
+        acoperire = dict(getattr(b, "hedges", None) or {})
+        preturi = dict(getattr(engine, "prices", None) or {})
+        if mod == "simulare" and calcul_simulare.disponibil(engine):
+            v = calcul_simulare.ruleaza(engine, "ceo", limite=setari, preturi=preturi,
+                stare={k: stare.get(k) for k in ("capital_inceput_zi", "maxim_simulare")},
+                pozitii=[{k: p.get(k) for k in ("simbol", "side", "size", "entry", "stop")} for p in poz],
+                acoperire={s: {k: h.get(k) for k in ("entry", "units")} for s, h in acoperire.items()})
+            v["birouri"] = radar_ceo._birouri(comp)
+        else:
+            v = radar_ceo.pagina(engine.store.path, mod, setari, stare, poz, acoperire, preturi, comp)
         v["supraveghetor"] = radar_ceo.citeste_supraveghetor(Path(engine.store.path).parent / "supraveghetor.json")
         _ceo_cache["v"] = (time.time(), v)
         return v
@@ -489,7 +504,9 @@ def create_app(engine) -> FastAPI:
             if v is not None and time.time() - t < 60:
                 return v
             mod, poz = _ceo_poz()
-            v = radar_ceo_instrument.lista(engine.store.path, mod, poz)
+            v = (calcul_simulare.ruleaza(engine, "instrumente", simboluri=list(poz))
+                 if mod == "simulare" and calcul_simulare.disponibil(engine)
+                 else radar_ceo_instrument.lista(engine.store.path, mod, poz))
             _ci_cache["v"] = (time.time(), v)
             return v
         return _safe(f)

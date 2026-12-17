@@ -154,7 +154,91 @@ def test_sinteza():
             db.close()
 
 
+def test_reduceri():
+    from pariuai.contabilitate import Registru
+    with tempfile.TemporaryDirectory() as loc:
+        s = Store(Path(loc)/"jurnal.db")
+        try:
+            reg = Registru(s)
+            mod = "simulare"
+            t = 19000*24*H_MS
+            s.execute("INSERT INTO trades(id,mode,symbol,side,size,entry_ts,entry,exit_ts,exit,why)"
+                      " VALUES(1,?,'XYZ','long',1,?,100,?,98,'test')",(mod,t,t+26*H_MS))
+            for h,tip,val in ((0,"comision_intrare",-.5),(2,"pnl_realizat",6),
+                              (3,"pnl_realizat",3),(26,"pnl_realizat",-2),(26,"comision_iesire",-.5)):
+                reg.inregistreaza(mod,tip,val,"XYZ",1,ts=t+h*H_MS)
+            a = SituatiePnL(s)
+            tr = a.tranzactii()
+            assert tr[1]["net"] == 6 and tr[1]["brut_fill"] == 7
+            inainte = s.query("SELECT COUNT(*) FROM jurnal_contabil")
+            zile = a.perioade("zi", 2, t+30*H_MS)
+            assert [j["inchise"] for j in zile] == [0,1]
+            assert [j["linii"]["net_realizat"] for j in zile] == [8.5,-2.5]
+            assert all(j["control"]["ok"] for j in zile)
+            assert sum(j["pe_sens"]["LONG"]["inchise"] for j in zile)==1
+            assert sum(v["inchise"] for j in zile for v in j["pe_tip"].values())==1
+            assert s.query("SELECT COUNT(*) FROM jurnal_contabil")==inainte
+            print("OK reduceri parțiale pe două zile, fără dublarea rezultatului")
+        finally:
+            s.conn.close()
+
+
+def test_fara_cotatii():
+    from pariuai.integritate_m32 import Integritate
+    from pariuai.engine import CotatiiInsuficiente, Engine
+    from types import SimpleNamespace
+    with tempfile.TemporaryDirectory() as loc:
+        u = Integritate(Path(loc), Path(loc), 8765)
+        c = dict(ts=100, cicluri=40, p95_s=2, eroare=CotatiiInsuficiente.__name__, lipsa=31, cotatii=0)
+        e = SimpleNamespace(control=c, _fir_control=SimpleNamespace(is_alive=lambda: True), _ultim_control=time.monotonic())
+        assert not Engine._control_actual(e)
+        def verifica(t, incercare, raspuns):
+            c.update(incercare=incercare, rezerva_terminata=raspuns)
+            return u.proba(dict(ts=t, mod="simulare", control=c), t, 0)
+        for t in (110,160,175,190,205):
+            s = verifica(t, t-1, t-11)
+            assert s["stare"]=="cotații insuficiente" and not s["reporneste"] and s["varsta_s"]==t-100
+        c.update(cotatii=192, lipsa=1)
+        assert verifica(220,219,100)["stare"]=="cotații insuficiente"
+        # Colector blocat, fără prețuri și fără cereri terminate.
+        c.update(cotatii=0, lipsa=31)
+        for t in (240,255,270):
+            s = verifica(t,t-1,150)
+        assert s["reporneste"]
+        assert not verifica(280,279,278)["reporneste"]
+        # Bucla s-a oprit. O eroare veche de preț nu poate masca blocajul.
+        for t in (300,315,330):
+            s = verifica(t,279,t-1)
+        assert s["reporneste"]
+        c.update(ts=345, cicluri=41, eroare=None, lipsa=0, cotatii=208)
+        assert verifica(345,279,344)["stare"]=="activ"
+        assert Engine._control_actual(e)
+        print("OK lipsă cotații, reluare, blocaj colector sau motor")
+
+
+def test_statie():
+    from pariuai.company import statie
+    with tempfile.TemporaryDirectory() as loc:
+        db = Path(loc)/"statie.db"
+        import sqlite3
+        con = sqlite3.connect(db)
+        try:
+            con.executescript(statie.SCHEMA)
+            con.execute("INSERT INTO st_cheie VALUES('eroare',?,1000)", ('"blocaj"',))
+            con.commit()
+            assert statie.sumar(db,2000)["eroare"]["scris_la"] == 1000
+            con.execute("INSERT INTO st_masuratori(ts,cpu_total) VALUES (60000,12)")
+            con.commit()
+            x = statie.sumar(db,61000)
+            assert x["eroare"] is None and x["ultima_eroare"]["scris_la"]==1000
+        finally:
+            con.close()
+
+
 if __name__=="__main__":
+    test_statie()
+    test_fara_cotatii()
+    test_reduceri()
     test_sinteza()
     test_macro()
     test_calcul_unic()

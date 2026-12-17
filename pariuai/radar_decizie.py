@@ -340,7 +340,7 @@ WITH t0 AS (
          CASE WHEN why LIKE '[învățare]%' THEN 1 ELSE 0 END AS inv,
          (CAST(entry_ts AS INTEGER) / 3600000) * 3600000 - 3600000 AS conv
   FROM trades WHERE mode = :mod AND entry_ts IS NOT NULL),
-t1 AS (
+t1 AS MATERIALIZED (
   SELECT t0.*,
     (SELECT c.ts_bara FROM cicluri c JOIN ciclu_cauze cc ON cc.ciclu_id = c.ciclu_id AND cc.symbol = t0.symbol
       WHERE c.scris_la >= t0.e - :inainte AND c.scris_la <= t0.e + :dupa AND c.ts_bara IS NOT NULL AND cc.cauza LIKE 'deschis%'
@@ -348,8 +348,8 @@ t1 AS (
     (SELECT MAX(p.ts) FROM predictions p WHERE p.evaluated IN (0, 1, 2) AND p.symbol = t0.symbol AND p.voice = 'ansamblu'
       AND p.ts <= t0.e - 3600000 AND p.ts >= t0.e - 3600000 - :inapoi) AS t_pred
   FROM t0),
-t2 AS (SELECT t1.*, COALESCE(t_ciclu, t_pred, conv) AS T FROM t1),
-t3 AS (
+t2 AS MATERIALIZED (SELECT t1.*, COALESCE(t_ciclu, t_pred, conv) AS T FROM t1),
+t3 AS MATERIALIZED (
   SELECT t2.*,
     (SELECT p.signal FROM predictions p WHERE p.evaluated IN (0, 1, 2) AND p.ts = t2.T AND p.symbol = t2.symbol
       AND p.voice = 'ansamblu' ORDER BY p.id LIMIT 1) AS ans,
@@ -382,7 +382,10 @@ def _sql_control(con, mod):
     lips = [x for x in ("trades", "predictions", "lab_scenarii_decizie", "lab_scenarii", "cicluri", "ciclu_cauze") if not _are(con, x)]
     if lips:
         return None, lips
-    r = con.execute(SQL_CONTROL, {"mod": mod, "inainte": INAINTE_MS, "dupa": DUPA_MS, "inapoi": BARE_INAPOI * H}).fetchone()
+    # Fără materializare, SQLite putea reface subinterogările pe fiecare poziție
+    # la fiecare referință din agregările finale. Aceeași fotografie, aceleași sume.
+    sql = SQL_CONTROL if sqlite3.sqlite_version_info >= (3, 35, 0) else SQL_CONTROL.replace("AS MATERIALIZED", "AS")
+    r = con.execute(sql, {"mod": mod, "inainte": INAINTE_MS, "dupa": DUPA_MS, "inapoi": BARE_INAPOI * H}).fetchone()
     return dict(r), []
 
 

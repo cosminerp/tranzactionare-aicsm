@@ -43,6 +43,10 @@ INVATARE_SPREAD_MAX = 0.01      # spread < 1%
 INVATARE_VOLUM_MIN = 250_000.0  # volum 24 h (USD, Kraken quoteVolume): ~84 din ~225 de piețe pe bară, pe 6–8.12
 
 
+class CotatiiInsuficiente(LookupError):
+    """Control încercat fără acoperire recentă pentru toate pozițiile."""
+
+
 def _serial_portofoliu(fn):
     """Numai secțiunile care folosesc sau modifică împreună numerarul și pozițiile."""
     @wraps(fn)
@@ -580,6 +584,7 @@ class Engine:
             except Exception as exc:
                 erori += 1
                 self.control = dict(self.control, incercare=time.time(), eroare=type(exc).__name__, erori=erori,
+                                    rezerva_terminata=getattr(self, "_rezerva_terminata", None),
                                     cauza=getattr(exc, "sqlite_errorname", None))
             # Nicio rafală de recuperare după o întârziere.
             self._stop.wait(max(.05, interval - (time.monotonic() - start)))
@@ -590,6 +595,8 @@ class Engine:
         now = time.time()
         ws = self.feed.snapshot("motor") if self.feed is not None else {}
         for ok, raspuns, durata, la in self._rezerva.pas():
+            # Și un refuz de la furnizor arată că cererea s-a întors. Nu-i validăm prețul.
+            self._rezerva_terminata = la
             if ok and raspuns:
                 self._rest_tickers, self._rest_at = raspuns, la - durata
         def recente(sursa, rezerva=0.):
@@ -663,7 +670,7 @@ class Engine:
             lipsa = (set(self.paper.positions) | set(self.paper.hedges)) - cotatii.keys()
             self.control = dict(self.control, pozitii=len(self.paper.positions), lipsa=len(lipsa), cotatii=len(cotatii))
             if not cotatii:
-                raise LookupError("fără cotații recente")
+                raise CotatiiInsuficiente("fără cotații recente")
             self.tickers = cotatii
             self.prices = {s: t["last"] for s, t in cotatii.items()}
             self._control_gata.set()
@@ -691,7 +698,7 @@ class Engine:
             if closed_any:
                 self._inlocuire.set()
                 self._hedge_amanat = True
-            raise LookupError("acoperire incompletă")
+            raise CotatiiInsuficiente("acoperire incompletă")
         if closed_any or getattr(self, "_hedge_amanat", False):
             self._hedge()  # o poziție închisă de stop: acoperirea ei se scoate imediat, nu la bara următoare
             self._hedge_amanat = False

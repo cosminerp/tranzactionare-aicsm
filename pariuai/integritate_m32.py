@@ -46,11 +46,19 @@ class Integritate:
         prag = max(6.,min(15.,median+6*max(.35,mad)))
         suspect = varsta>prag or bool(c.get("eroare"))
         stare = "arhivare întârziată" if c.get("eroare_masurare") else "activ"
-        self.esecuri = self.esecuri+1 if varsta>=60 and ident==self.vechi else 0
+        # Nu modificăm ora ultimului control integral. Cerem dovadă că atât
+        # bucla cât și colectorul continuă să lucreze, inclusiv în lipsa rețelei.
+        def recent(camp, limita):
+            t = c.get(camp)
+            return isinstance(t, (int, float)) and t >= pornit and -1 <= acum-t <= limita
+        fara_pret = (c.get("eroare") == "CotatiiInsuficiente" and
+                     (c.get("lipsa") or c.get("cotatii") == 0) and recent("incercare", 6) and
+                     (recent("rezerva_terminata", 45) or (c.get("cotatii") or 0) > 0))
+        self.esecuri = self.esecuri+1 if not fara_pret and varsta>=60 and ident==self.vechi else 0
         self.vechi = ident
         permis = (self.esecuri>=3 and varsta>=90 and acum-pornit>=150 and len(self.reporniri)<2
                   and (not self.reporniri or acum-max(self.reporniri)>600) and self.baza!="anomalie")
-        return dict(stare="blocat" if varsta>=60 else "întârziere" if suspect else stare,
+        return dict(stare="cotații insuficiente" if fara_pret else "blocat" if varsta>=60 else "întârziere" if suspect else stare,
                     prag_s=round(prag,2),varsta_s=round(varsta,2),pulsuri=n,
                     esecuri=self.esecuri,reporneste=permis,erori=c.get("erori"),lipsa=c.get("lipsa"),
                     etapa=(d.get("fluxuri") or {}).get("etapa"),cod_eroare=c.get("eroare"))

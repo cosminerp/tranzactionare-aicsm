@@ -117,8 +117,9 @@ function status(){
     if(p.mod==='real') s='Cont în modul real. Comenzile sunt în Panou complet. M26 este o simulare separată.';
     else if(p.stop||p.pauza) s=p.stop?'Stop total activ.':'Tranzacționare în pauză până la '+p.pauza+'.';
     else if(p.integritate?.baza==='anomalie') s='Integritate · anomalie în registrele simulării. Verifică jurnalul.';
+    else if(p.control?.eroare==='CotatiiInsuficiente' && p.ts-p.control.incercare<=6) s='Aștept cotații recente · '+num(p.control.lipsa)+' poziții sau acoperiri fără preț · ultima încercare '+time(p.control.incercare)+' · ultimul control complet '+(p.control.ts?time(p.control.ts):'în așteptare')+'. Intrările noi așteaptă.';
     else if(p.mod==='simulare' && p.tic && p.ts-p.tic>12) s='Controlul pozițiilor întârzie de '+num(p.ts-p.tic)+' s. '+(p.control?.cauza==='SQLITE_BUSY'?'Baza este ocupată. ':'')+'Intrările noi așteaptă verificarea.';
-    else if(p.control?.eroare) s='Control incomplet · '+num(p.control.lipsa)+' poziții sau acoperiri fără preț recent · ultimul control complet '+time(p.tic)+'. Intrările noi așteaptă.';
+    else if(p.control?.eroare) s='Control incomplet · '+(p.control.cauza||p.control.eroare)+' · intrările noi așteaptă.';
     else if(p.eroare) s='Observatorul a raportat o eroare ('+p.eroare+'). Verifică jurnalul.';
     else if(p.activ && p.pasi.length && age>4) s='Observator întârziat. Ultimul pas a fost acum '+num(age)+' s. Valorile sunt istorice.';
     else if(!p.activ && p.pasi.length) s='Observator oprit. Sunt afișate ultimele măsurători.';

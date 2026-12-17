@@ -344,8 +344,11 @@ def sumar(db, acum_ms=None) -> dict:
         ult = con.execute("SELECT * FROM st_masuratori ORDER BY ts DESC LIMIT 1").fetchone()
         col = [x[1] for x in con.execute("PRAGMA table_info(st_masuratori)")]
         disc = (ult[col.index("disc_liber_gb")] if ult else None)
+        ultima_eroare = ch.get("eroare")
+        reluat = bool(ultima_eroare and ult and ult[col.index("ts")] > ultima_eroare["scris_la"])
         out = {"as_of": acum, "pornit": True, "versiune": VERSIUNE, "hardware": ch.get("hardware"), "procese": ch.get("procese"), "funding_oficial": ch.get("funding_oficial"),
-               "eroare": ch.get("eroare"), "acum": dict(zip(col, ult)) if ult else None, "ultima_ora": fereastra(3_600_000), "ultimele_24h": fereastra(86_400_000),
+               "ultima_eroare": ultima_eroare, "eroare": None if reluat else ultima_eroare,
+               "acum": dict(zip(col, ult)) if ult else None, "ultima_ora": fereastra(3_600_000), "ultimele_24h": fereastra(86_400_000),
                "disc": {"liber_gb": disc, "rezerva_minima_gb": REZERVA_DISC_GB, "sub_prag": (disc is not None and disc < REZERVA_DISC_GB)}}
     finally:
         con.close()

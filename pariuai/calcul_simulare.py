@@ -11,7 +11,8 @@ from types import SimpleNamespace
 
 OPERATII = ("minut", "statistici", "capital", "pnl", "pnl_lab", "directie", "miscari", "evenimente",
             "probabilitate", "generatii", "retea", "companie", "repornire", "organizatie",
-            "cronologie", "decizie_control", "lant", "urmeaza_control")
+            "cronologie", "decizie_control", "lant", "urmeaza_control", "birou", "tranzactii",
+            "ceo", "instrumente")
 _rapoarte = threading.BoundedSemaphore(2)
 _minut = threading.BoundedSemaphore(1)
 
@@ -40,7 +41,8 @@ def _lanseaza(cale, operatie, capital, optiuni):
     with (_minut if antrenare else _rapoarte):
         r = subprocess.run([sys.executable, "-I", "-B", "-X", "utf8", str(Path(__file__).resolve()), operatie],
                            input=json.dumps([capital, optiuni], allow_nan=False).encode(), env=env,
-                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=360 if antrenare else 65,
+                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                           timeout=360 if antrenare else (180 if operatie=="decizie_control" else 65),
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) |
                                          getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
     if r.returncode:
@@ -100,6 +102,20 @@ def calculeaza(cale, operatie, capital, optiuni):
         if operatie == "directie":
             from pariuai import radar_tranzactii
             return radar_tranzactii.directie_voci(st)
+        if operatie == "tranzactii":
+            from pariuai import radar_tranzactii
+            return radar_tranzactii.tranzactii_azi(st, "simulare", preturi=optiuni.get("preturi", {}),
+                    setari=dict(optiuni.get("limite", {}), capital_simulare=capital))
+        if operatie == "birou":
+            from pariuai import radar_birou
+            return radar_birou.pagina(st, optiuni.get("desk") or None)
+        if operatie == "ceo":
+            from pariuai import radar_ceo
+            return radar_ceo.pagina(cale, "simulare", optiuni.get("limite"), optiuni.get("stare"),
+                    optiuni.get("pozitii"), optiuni.get("acoperire"), optiuni.get("preturi"))
+        if operatie == "instrumente":
+            from pariuai import radar_ceo_instrument
+            return radar_ceo_instrument.lista(cale, "simulare", dict.fromkeys(optiuni.get("simboluri", [])))
         if operatie == "miscari":
             from pariuai import stiri_miscari as m
             return m.raport(st, None, optiuni["ore"], m.VOL_MIN, m.PRAG_Z, optiuni["clase"])

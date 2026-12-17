@@ -96,6 +96,23 @@ def descompune_tranzactie(side, cantitate, pret_intrare, pret_iesire, cost_intra
             "finantare": float(finantare), "net": brut_fill + float(comisioane) + float(finantare)}
 
 
+def _inchideri_pe_rand(reg, tr):
+    """Reducerea este un flux în ziua ei. Atribuim o singură dată factorul și
+    costurile întregii poziții, la ultimul flux, inclusiv pentru ore identice.
+    Nu rescriem jurnalul și nu compensăm abaterile față de sold."""
+    ultim, sume = {}, {}
+    for j, (ts, tip, suma, tid) in enumerate(reg):
+        if tip == "pnl_realizat" and tid in tr:
+            ultim[tid] = max((int(ts), j), ultim.get(tid, (-1, -1)))
+            sume[tid] = sume.get(tid, 0.) + float(suma or 0.)
+    alocari = {}
+    for tid, (_, j) in ultim.items():
+        partial = sume[tid] - float(reg[j][2] or 0.)
+        t = tr[tid]
+        alocari[j] = dict(t, brut_mijloc=t["brut_mijloc"]-partial, selectie=t["selectie"]-partial)
+    return alocari
+
+
 class SituatiePnL:
     def __init__(self, store, mod="simulare", capital=10000.0):
         self.store, self.mod, self.capital = store, mod, float(capital)
@@ -199,7 +216,7 @@ class SituatiePnL:
             return out
         for tid, faza, cost in self.store.query("SELECT trade_id, faza, cost_usd FROM executii WHERE mod=? AND "
                                                 "trade_id IS NOT NULL", (self.mod,)):
-            k = "iesire" if faza == "iesire" else "intrare"
+            k = "iesire" if faza in ("iesire", "reducere") else "intrare"
             out.setdefault(tid, {}).setdefault(k, 0.0)
             out[tid][k] += float(cost or 0.0)
         return out
@@ -248,6 +265,7 @@ class SituatiePnL:
             if "pnl_realizat" in g:
                 dif = g["pnl_realizat"] - dec["brut_fill"]
                 dec["brut_fill"] += dif; dec["brut_mijloc"] += dif; dec["selectie"] += dif
+                dec["net"] = dec["brut_fill"] + dec["comisioane"] + dec["finantare"]
             out[tid] = {"id": tid, "simbol": sym, "sens": "LONG" if d > 0 else "SHORT", "tip": tip_tranzactie(why),
                         "intrare_ts": ets, "iesire_ts": xts,
                         "beta": round(b, 3), "r_btc_pct": round(100 * r_btc, 3),
@@ -274,7 +292,8 @@ class SituatiePnL:
         P = {k: _gol_tip() for k in TIPURI}
         fara = 0.0
         inn = (lambda ts: True) if t0 is None else (lambda ts: t0 <= int(ts) < t1)
-        for ts, tip, suma, tid in reg:
+        alocari = _inchideri_pe_rand(reg, tr)
+        for j, (ts, tip, suma, tid) in enumerate(reg):
             if tip in ("capital_initial", "resetare") or tip.startswith("acoperire") or not inn(ts):
                 continue
             v = float(suma or 0.0)
@@ -285,14 +304,14 @@ class SituatiePnL:
             d = P[i["tip"]]
             d["net"] += v
             if tip == "pnl_realizat":
-                t = tr.get(tid)
+                t = alocari.get(j)
                 if t is not None:
                     d["inchise"] += 1
                     for k in ("brut_mijloc", "factor", "selectie", "spread_alunecare"):
                         d[k] += t[k]
                     d["net_inchise"] += t["net"]
                     d["castigatoare"] += int(t["net"] > 0)
-                    d["directie_nimerita"] += int(t["brut_mijloc"] > 0)
+                    d["directie_nimerita"] += int(tr[tid]["brut_mijloc"] > 0)
                 else:
                     d["brut_mijloc"] += v; d["selectie"] += v
             elif tip in ("comision_intrare", "comision_iesire"):
@@ -339,6 +358,7 @@ class SituatiePnL:
         reg = self.store.query("SELECT ts, tip, suma_usd, trade_id FROM jurnal_contabil WHERE mod=?", (self.mod,))
         deschise = self.store.query("SELECT entry_ts FROM trades WHERE mode=?", (self.mod,))
         info = self._info_tip()
+        alocari = _inchideri_pe_rand(reg, tr)
         out = []
         for a, b in limite:
             t0, t1 = int(a.timestamp() * 1000), int(b.timestamp() * 1000)
@@ -346,7 +366,7 @@ class SituatiePnL:
             pe_sens = {s: {"brut_mijloc": 0.0, "spread_alunecare": 0.0, "comisioane": 0.0, "finantare": 0.0, "net": 0.0,
                            "inchise": 0} for s in ("LONG", "SHORT")}
             inchise, net_tr = set(), 0.0
-            for ts, tip, suma, tid in reg:
+            for j, (ts, tip, suma, tid) in enumerate(reg):
                 if not (t0 <= int(ts) < t1) or tip in ("capital_initial", "resetare"):
                     continue
                 v = float(suma or 0.0)
@@ -355,7 +375,7 @@ class SituatiePnL:
                 if tid is not None and side.get(tid):
                     sens = "LONG" if side[tid] == "long" else "SHORT"
                 if tip == "pnl_realizat":
-                    t = tr.get(tid)
+                    t = alocari.get(j)
                     if t is not None:
                         inchise.add(tid)
                         L["brut_mijloc"] += t["brut_mijloc"]; L["factor"] += t["factor"]
@@ -363,8 +383,10 @@ class SituatiePnL:
                         if sens:
                             pe_sens[sens]["brut_mijloc"] += t["brut_mijloc"]
                             pe_sens[sens]["spread_alunecare"] += t["spread_alunecare"]
-                    else:  # fără tranzacție asociată: tot câștigul la fill rămâne în brut (selecție)
+                    else:  # reducere sau flux fără tranzacție asociată
                         L["brut_mijloc"] += v; L["selectie"] += v
+                        if sens:
+                            pe_sens[sens]["brut_mijloc"] += v
                 elif tip in ("comision_intrare", "comision_iesire"):
                     L["comisioane"] += v
                     if sens:
