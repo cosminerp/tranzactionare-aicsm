@@ -200,7 +200,8 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
 
     # starea inițială: copie prin API-ul de backup, restaurare verificată, manifest fără secrete, o singură dată
     from pariuai.company import baseline
-    (Path(d) / "setari.json").write_text('{"mod": "simulare", "capital_simulare": 10000, "api_key": "SECRET", "stop_zilnic_pct": 3}', encoding="utf-8")
+    from pariuai.config import SETTINGS_FILE
+    (Path(d) / SETTINGS_FILE.name).write_text('{"mod": "simulare", "capital_simulare": 10000, "api_key": "SECRET", "stop_zilnic_pct": 3}', encoding="utf-8")
     m = baseline.asigura(db, d)
     txt = next((Path(d) / "baseline").glob("manifest_*.json")).read_text(encoding="utf-8")
     ok(m and m["restaurare_verificata"] and m["integritate"] == "ok" and "SECRET" not in txt and "api_key" not in txt

@@ -1,0 +1,49 @@
+"""Teste locale pe o copie sintetică. Nicio cerere la aplicație sau la bursă."""
+import math
+import tempfile
+import time
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
+from pariuai import calcul_simulare as cs, config, neuronal
+from pariuai.contabilitate import Registru
+from pariuai.store import Store
+
+
+def test_calcul():
+    with tempfile.TemporaryDirectory() as loc, patch.object(config, "DATA_DIR", Path(loc)):
+        st = Store(Path(loc)/"memorie.db")
+        try:
+            Registru(st)
+            paper = SimpleNamespace(mode="simulare")
+            e = SimpleNamespace(store=st, _fir_control=True, s={"mod":"simulare"}, paper=paper, broker=object())
+            assert not cs.disponibil(e)
+            e.broker = e.paper
+            assert cs.disponibil(e)
+            now = int(time.time())
+            st.execute("INSERT INTO equity VALUES(?, 'simulare', 10000)", (now,))
+            st.execute(neuronal.SCHEMA_1M)
+            m = now//300*300000
+            st.executemany("INSERT INTO candles_1m(symbol,ts,c,v) VALUES(?,?,?,?)", [
+                (f"TEST{j}", m+(i-4000)*60000, 50+j+math.sin(i/(100+j))+math.sin(i/(5+j)), 300+i%19)
+                for j in range(14) for i in range(4000)])
+            for op in cs.OPERATII:
+                t = time.monotonic()
+                x = cs.ruleaza(e, op, ore=24, zile=1, clase={})
+                assert isinstance(x,dict) and not x.get("eroare"), (op,x.get("eroare"))
+                if op=="minut":
+                    assert x.get("randuri",0)>=3000 and x["neuroni"]>0, x
+                    assert st.query("select count(*) from neuronal_pred_1m")[0][0] == 14
+                if op=="capital":
+                    assert x["zile"][0]["sfarsit"]==10000
+                if op=="pnl":
+                    assert x["n_tranzactii"]==0 and x["mod"]=="simulare"
+                if op=="statistici":
+                    assert x["capital"] and not any(isinstance(v,dict) and v.get("eroare") for v in x.values()), list(x)
+                print("OK",op,round(time.monotonic()-t,2),flush=True)
+        finally:
+            st.conn.close()
+
+
+if __name__=="__main__":
+    test_calcul()

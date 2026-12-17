@@ -2783,7 +2783,9 @@ class Engine:
                 self.minut33.update(stare="Așteaptă o bară nouă", ultima=anterior)
                 return
             self.minut33.update(stare="Antrenare", ultima=anterior)
-            rez = neuronal.pas(self.store.path, config.DATA_DIR, cfg=neuronal.MINUT)
+            from . import calcul_simulare
+            rez = (calcul_simulare.ruleaza(self, "minut") if calcul_simulare.disponibil(self)
+                   else neuronal.pas(self.store.path, config.DATA_DIR, cfg=neuronal.MINUT))
             ultim = self.store.query("SELECT MAX(ts) FROM neuronal_istoric_1m")[0][0] if not (
                 rez.get("eroare") or rez.get("sarit")) else anterior
             stare = ("Eroare de antrenare" if rez.get("eroare") else rez.get("sarit") or

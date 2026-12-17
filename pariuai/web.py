@@ -31,7 +31,7 @@ def clean(x):
 
 def create_app(engine) -> FastAPI:
     app = FastAPI(title="Pariu AI")
-    from . import web_cache
+    from . import web_cache, calcul_simulare
     web_cache.instaleaza(app)   # 12.12.2026: pagina se încarcă instant; calculele grele rulează pe rând, în fundal
 
     # [RADAR] r32: pagina și fișierele ei cu „Cache-Control: no-cache” — după o actualizare instalată de supraveghetor, browserul ia
@@ -225,15 +225,21 @@ def create_app(engine) -> FastAPI:
 
     @app.get("/api/capital")
     def capital():
+        if calcul_simulare.disponibil(engine):
+            return _safe(calcul_simulare.ruleaza, engine, "capital")
         return _safe(panou.capital, engine)
 
     @app.get("/api/pnl")
     def pnl():  # [CONT] P0.2: situația P&L pe zi/săptămână din registrul contabil (cache 60 s)
+        if calcul_simulare.disponibil(engine):
+            return _safe(calcul_simulare.ruleaza, engine, "pnl")
         from . import contabilitate_pnl
         return _safe(contabilitate_pnl.situatie, engine.store, engine.paper.mode, engine.s.get("capital_simulare", 10000.0))
 
     @app.get("/api/pnl_lab")
     def pnl_lab():  # [CONT] M10: laboratorul pe aceeași bază (net cu comisionul de intrare, selecția fără factorul BTC)
+        if calcul_simulare.disponibil(engine):
+            return _safe(calcul_simulare.ruleaza, engine, "pnl_lab")
         from . import contabilitate_lab
         return _safe(contabilitate_lab.situatie_lab, engine.store, engine.paper.mode)
 
@@ -249,11 +255,15 @@ def create_app(engine) -> FastAPI:
 
     @app.get("/api/miscari")
     def miscari(ore: int = 72):  # [ȘTIRI] U6: ce a mișcat piața (mișcările > 2σ pe 6 h și ce le explică; cache 5 min)
+        if calcul_simulare.disponibil(engine):
+            return _safe(lambda: calcul_simulare.ruleaza(engine, "miscari", ore=max(6, min(int(ore), 168)), clase=engine.classes()))
         return _safe(stiri_miscari.raport, engine.store, None, max(6, min(int(ore), 168)), stiri_miscari.VOL_MIN,
                      stiri_miscari.PRAG_Z, engine.classes())
 
     @app.get("/api/evenimente")
     def evenimente(zile: int = 14):  # [ȘTIRI] B15: reacția anormală după știre față de controale (numai citire; cache 10 min)
+        if calcul_simulare.disponibil(engine):
+            return _safe(lambda: calcul_simulare.ruleaza(engine, "evenimente", zile=max(1, min(int(zile), 30)), clase=engine.classes()))
         from . import stiri_eveniment
         return _safe(stiri_eveniment.raport, engine.store, None, max(1, min(int(zile), 30)), engine.classes())
 
@@ -263,6 +273,8 @@ def create_app(engine) -> FastAPI:
     def _probabilitate():
         """Tabelul vechi (beculețe numărate, informativ) + probabilitatea măsurată după costuri pe beculețele radarului.
         Măsura se recalculează cel mult o dată la 5 minute (cazurile noi apar o dată pe oră, la verificarea de după 6 h)."""
+        if calcul_simulare.disponibil(engine):
+            return calcul_simulare.ruleaza(engine, "probabilitate")
         Q = panou.confluence(engine)
         t, M = _prob_cache.get("m", (0.0, None))
         if M is None or time.time() - t > 300:
@@ -291,7 +303,8 @@ def create_app(engine) -> FastAPI:
         t, D = _trz_cache.get("d", (0.0, None))
         if D is None or time.time() - t > 60:
             try:
-                D = radar_tranzactii.directie_voci(engine.store)
+                D = (calcul_simulare.ruleaza(engine, "directie") if calcul_simulare.disponibil(engine)
+                     else radar_tranzactii.directie_voci(engine.store))
             except Exception as e:  # tranzacțiile rămân vizibile chiar dacă direcția nu se poate calcula
                 D = {"eroare": str(e)[:200], "n": 0, "voci": []}
             _trz_cache["d"] = (time.time(), D)
@@ -337,7 +350,8 @@ def create_app(engine) -> FastAPI:
         t, v = _ret_cache.get("v", (0.0, None))
         if v is not None and time.time() - t < 60:
             return v
-        v = radar_retea.raport(engine.store)
+        v = (calcul_simulare.ruleaza(engine, "retea") if calcul_simulare.disponibil(engine)
+             else radar_retea.raport(engine.store))
         _ret_cache["v"] = (time.time(), v)
         return v
 
@@ -355,7 +369,8 @@ def create_app(engine) -> FastAPI:
         t, v = _gen_cache.get("v", (0.0, None))
         if v is not None and time.time() - t < 300:
             return v
-        v = radar_generatii.raport(engine.store)
+        v = (calcul_simulare.ruleaza(engine, "generatii") if calcul_simulare.disponibil(engine)
+             else radar_generatii.raport(engine.store))
         _gen_cache["v"] = (time.time(), v)
         return v
 
@@ -373,7 +388,8 @@ def create_app(engine) -> FastAPI:
         t, v = _comp_cache.get("v", (0.0, None))
         if v is not None and time.time() - t < 60:
             return v
-        v = radar_companie.raport(engine.store)
+        v = (calcul_simulare.ruleaza(engine, "companie") if calcul_simulare.disponibil(engine)
+             else radar_companie.raport(engine.store))
         _comp_cache["v"] = (time.time(), v)
         return v
 

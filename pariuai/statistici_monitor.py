@@ -127,6 +127,14 @@ def _raspuns(engine, data_dir: Path) -> dict:
         def lucru():
             t0 = time.time()
             try:
+                from . import calcul_simulare
+                if calcul_simulare.disponibil(engine):
+                    try:
+                        d = calcul_simulare.ruleaza(engine, "statistici")
+                        _cache["v"] = (time.time(), d)
+                        return
+                    except Exception:
+                        pass  # păstrăm calculul local de rezervă
                 calculeaza(engine, data_dir, forteaza=True)
             finally:
                 _fir["durata_s"] = round(time.time() - t0, 1)
