@@ -90,7 +90,7 @@ def verificat(a):
 def repara(folder,backup):
     from socket import create_connection
     try:
-        with create_connection(('127.0.0.1',8765),timeout=1):raise ValueError('simulator activ')
+        with create_connection(('127.0.0.1',8765),timeout=8):raise ValueError('simulator activ')
     except ConnectionRefusedError:pass
     folder=Path(folder).resolve()
     cere((folder.parent/'SIMULARE_M31').is_file(),'doar simulare')
