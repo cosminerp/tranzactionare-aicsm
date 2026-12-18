@@ -1,4 +1,9 @@
 """Regresia strictă cu buget egal plus limitele de maturizare și contractul API."""
+import os
+os.environ.setdefault("EWT_SIMULARE", "1")  # testul rulează numai în simulare
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # rulabil direct, ca la supraveghetor (fără PYTHONPATH)
 import os,tempfile
 from types import SimpleNamespace
 import sqlite3,sys,math,json

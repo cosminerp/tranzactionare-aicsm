@@ -1,4 +1,7 @@
 """Testele E2 nu deschid servicii și nu consultă instalația."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # rulabil direct, ca la supraveghetor (fără PYTHONPATH)
 import math
 import tempfile
 import time

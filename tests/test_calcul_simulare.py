@@ -1,4 +1,9 @@
 """Teste locale pe o copie sintetică. Nicio cerere la aplicație sau la bursă."""
+import os
+os.environ.setdefault("EWT_SIMULARE", "1")  # testul rulează numai în simulare
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # rulabil direct, ca la supraveghetor (fără PYTHONPATH)
 import math
 import tempfile
 import time

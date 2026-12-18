@@ -1,3 +1,6 @@
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # rulabil direct, ca la supraveghetor (fără PYTHONPATH)
 from pariuai import alocare_m32 as a
 from unittest.mock import patch
 now = 200*a.ZI

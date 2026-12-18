@@ -1,4 +1,7 @@
 """Teste de metodă, independente de cotațiile unei burse."""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # rulabil direct, ca la supraveghetor (fără PYTHONPATH)
 import json
 import sqlite3
 import math
