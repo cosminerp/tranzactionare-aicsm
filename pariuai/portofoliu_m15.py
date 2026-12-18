@@ -605,52 +605,73 @@ class Coordonator:
                         continue
                     mid = (bid+ask)/2
                     sp = (ask-bid)/mid
-                    if sp >= SPREAD_MAX or r.robust_pb <= max(0., sp-r.spread)*12500:
+                    if exercitiu_m35:
+                        # [M35] Exercițiu de învățare: nu are (și nu pretinde) avantaj, deci nu trece prin planul de levier M32.
+                        # Păstrează verificările de cotație și spread; fără levier, lot minim recalculat la prețul de acum.
+                        if sp >= SPREAD_MAX or not (lm.fin(fin) and lm.fin(contract) and lm.fin(sd)) or abs(contract-1.) > 1e-10:
+                            refuz["M35: exercițiu respins (spread, date sau contract)"] = refuz.get("M35: exercițiu respins (spread, date sau contract)", 0) + 1
+                            continue
+                        lev = 1
+                        cost = 2*(FEE+SLIP)+sp
+                        rmin_nou = risc_minim_viabil(mid, sd, cost, REZERVA_SALT, fin, pas, cmin, contract)
+                        cap = min(cap, gate.equity*.35)/(1.+sp/2+SLIP+sp*SLIP)
+                        r = r._replace(mid=mid, spread=sp)
+                        dz = dimensioneaza(min(max(risc, rmin_nou), ramas), mid, sd, cost, REZERVA_SALT, fin, pas, cmin, cap, contract) \
+                            if rmin_nou <= ramas else None
+                        if dz is None:
+                            refuz["M35: exercițiu sub lotul minim"] = refuz.get("M35: exercițiu sub lotul minim", 0) + 1
+                            continue
+                        multiplu = 1.
+                        dz["plan"] = dict(levier=1, scara=1., raport=0., motiv="exercițiu de învățare, direcție nedovedită", avantaj_pb=0.,
+                                          cost_pb=round((cost+fin)*10000, 3), plafon_usd=round(cap, 2), limita_carte_usd=None,
+                                          confirmat=False, validat=False, initial=initial, referinta=[bid, ask])
+                    elif sp >= SPREAD_MAX or r.robust_pb <= max(0., sp-r.spread)*12500:
                         refuz["M32: spread modificat"] = refuz.get("M32: spread modificat",0)+1
                         continue
-                    if r.eticheta=="neutru":
-                        refuz["M32: sens nediferențiat"]=refuz.get("M32: sens nediferențiat",0)+1
-                        continue
-                    avantaj = r.robust_pb - max(0.,sp-r.spread)*12500
-                    # O creștere a finanțării de plătit nu e un avantaj.
-                    orizont = int(s.get("orizont_bare",6))
-                    cunoscut = t.get("funding_cunoscut",False) and lm.fin(t.get("funding"))
-                    if cunoscut:
-                        fin=max(fin, max(0.,r.side*t["funding"])*orizont)
-                    prog = getattr(r,'m23_finantare_long_pb',None)
-                    fin_est = max(0.,-r.side*prog) if lm.fin(prog) else max(0.,r.side*r.funding)*orizont*10000
-                    avantaj -= max(0.,fin*10000-fin_est)
-                    carte_usd=lm.capacitate(t,mid,contract,time.time())
-                    proba=probe.get(int(r.side),{})
-                    frana=bool(proba.get("recent",{}).get("frana"))
-                    confirmat=bool(cunoscut and carte_usd is not None and proba.get("reconciliat")
-                                    and not getattr(b,"esec_salvare",False) and not getattr(e,"control",{}).get("lipsa") and abs(contract-1.)<1e-10)
-                    if not lm.fin(fin) or not lm.fin(contract) or not lm.fin(sd):
-                        refuz["M32: date invalide"]=refuz.get("M32: date invalide",0)+1
-                        continue
-                    limita=min(lev,int(s.get('levier_piete',{}).get(r.symbol,lev)),int(maxlev.get(r.symbol,lev) or 1))
-                    cost=2*(FEE+SLIP)+sp
-                    plan=lm.decizie(avantaj,(cost+fin)*10000,sd+cost+fin+REZERVA_SALT,
-                                    limita,validat,frana,confirmat)
-                    if plan is None or abs(contract-1.)>1e-10:
-                        refuz["M32: cost, marjă sau contract nevalidat"]=refuz.get("M32: cost, marjă sau contract nevalidat",0)+1
-                        continue
-                    lev=plan["levier"]
-                    liber=lm.marja_libera(b,gate.equity,e.prices)
-                    rmin_nou=risc_minim_viabil(mid,sd,cost,REZERVA_SALT,fin,pas,cmin,contract)
-                    risc,limitat=lm.buget(plan,risc,initial,rmin_nou,liber,carte_usd)
-                    # Includem și abaterea prețului efectiv la intrare în plafon.
-                    cap=min(cap,gate.equity*lev*.35,limitat)/(1.+sp/2+SLIP+sp*SLIP)
-                    r = r._replace(mid=mid,spread=sp)
-                    dz = dimensioneaza(risc, mid, sd, cost, REZERVA_SALT, fin, pas, cmin, cap, contract)
-                    if dz is not None:
-                        multiplu=dz["risc"]/initial if initial>0 else 0.
-                        dz["plan"]=dict(plan,avantaj_pb=round(avantaj,3),cost_pb=round((cost+fin)*10000,3),
-                                        plafon_usd=round(cap,2),limita_carte_usd=carte_usd,confirmat=confirmat,
-                                        validat=bool(validat),initial=initial,referinta=[bid,ask])
-                    if dz is None or dz["risc"] > risc+1e-8 or dz["notional"] > cap+1e-8:
-                        refuz["M32: lot invalidat"] = refuz.get("M32: lot invalidat",0)+1
-                        continue
+                    if not exercitiu_m35:
+                        if r.eticheta=="neutru":
+                            refuz["M32: sens nediferențiat"]=refuz.get("M32: sens nediferențiat",0)+1
+                            continue
+                        avantaj = r.robust_pb - max(0.,sp-r.spread)*12500
+                        # O creștere a finanțării de plătit nu e un avantaj.
+                        orizont = int(s.get("orizont_bare",6))
+                        cunoscut = t.get("funding_cunoscut",False) and lm.fin(t.get("funding"))
+                        if cunoscut:
+                            fin=max(fin, max(0.,r.side*t["funding"])*orizont)
+                        prog = getattr(r,'m23_finantare_long_pb',None)
+                        fin_est = max(0.,-r.side*prog) if lm.fin(prog) else max(0.,r.side*r.funding)*orizont*10000
+                        avantaj -= max(0.,fin*10000-fin_est)
+                        carte_usd=lm.capacitate(t,mid,contract,time.time())
+                        proba=probe.get(int(r.side),{})
+                        frana=bool(proba.get("recent",{}).get("frana"))
+                        confirmat=bool(cunoscut and carte_usd is not None and proba.get("reconciliat")
+                                        and not getattr(b,"esec_salvare",False) and not getattr(e,"control",{}).get("lipsa") and abs(contract-1.)<1e-10)
+                        if not lm.fin(fin) or not lm.fin(contract) or not lm.fin(sd):
+                            refuz["M32: date invalide"]=refuz.get("M32: date invalide",0)+1
+                            continue
+                        limita=min(lev,int(s.get('levier_piete',{}).get(r.symbol,lev)),int(maxlev.get(r.symbol,lev) or 1))
+                        cost=2*(FEE+SLIP)+sp
+                        plan=lm.decizie(avantaj,(cost+fin)*10000,sd+cost+fin+REZERVA_SALT,
+                                        limita,validat,frana,confirmat)
+                        if plan is None or abs(contract-1.)>1e-10:
+                            refuz["M32: cost, marjă sau contract nevalidat"]=refuz.get("M32: cost, marjă sau contract nevalidat",0)+1
+                            continue
+                        lev=plan["levier"]
+                        liber=lm.marja_libera(b,gate.equity,e.prices)
+                        rmin_nou=risc_minim_viabil(mid,sd,cost,REZERVA_SALT,fin,pas,cmin,contract)
+                        risc,limitat=lm.buget(plan,risc,initial,rmin_nou,liber,carte_usd)
+                        # Includem și abaterea prețului efectiv la intrare în plafon.
+                        cap=min(cap,gate.equity*lev*.35,limitat)/(1.+sp/2+SLIP+sp*SLIP)
+                        r = r._replace(mid=mid,spread=sp)
+                        dz = dimensioneaza(risc, mid, sd, cost, REZERVA_SALT, fin, pas, cmin, cap, contract)
+                        if dz is not None:
+                            multiplu=dz["risc"]/initial if initial>0 else 0.
+                            dz["plan"]=dict(plan,avantaj_pb=round(avantaj,3),cost_pb=round((cost+fin)*10000,3),
+                                            plafon_usd=round(cap,2),limita_carte_usd=carte_usd,confirmat=confirmat,
+                                            validat=bool(validat),initial=initial,referinta=[bid,ask])
+                        if dz is None or dz["risc"] > risc+1e-8 or dz["notional"] > cap+1e-8:
+                            refuz["M32: lot invalidat"] = refuz.get("M32: lot invalidat",0)+1
+                            continue
                 ok = self._executa(r, dz, sd, lev, tip, motiv)
                 if not ok:
                     refuz["ordin căzut la revalidare"] = refuz.get("ordin căzut la revalidare", 0) + 1

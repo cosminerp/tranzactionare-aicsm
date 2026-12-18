@@ -19,7 +19,7 @@ SEC = 1796803200
 T = SEC * 1000
 
 
-def ruleaza(cu_istoric: str | None, selectiv: bool = False):
+def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False):
     from test_ai_17 import _engine, TMP
     from pariuai.company import academy
     from pariuai.cost import scor_economic
@@ -31,12 +31,21 @@ def ruleaza(cu_istoric: str | None, selectiv: bool = False):
             e.fast_test = False
             if selectiv:
                 e.paper.selectiv = True          # modul de pe stație: intră numai pe „avantaj”, restul în umbră
+                # …și calea adaptivă M32 (firul de control viu), care cere altfel avantaj după stres pentru orice intrare
+                import threading
+                import time as _t
+                stop_fir = threading.Event()
+                e._fir_control = threading.Thread(target=stop_fir.wait, daemon=True)
+                e._fir_control.start()
+                e.control = {}
+                e._ultim_control = _t.monotonic() + 3600
             dd, bb = [], []
             for m in e.markets:
                 sym = m["symbol"]
                 e.tickers[sym] = dict(bid=99.98, ask=100.02, spread=.0004, vol24=10_000_000, mid=100, funding=0, ts=SEC, last=100.)
                 e.prices[sym] = 100.
-                dd.append(dict(symbol=sym, ts=T, miscare_asteptata=0.01, semnal=-0.5, atr_pct=.02, vol24=.002))
+                # „slab”: mișcarea așteptată e sub costuri, ca pe stație — nicio piață nu are avantaj după stres
+                dd.append(dict(symbol=sym, ts=T, miscare_asteptata=0.0005 if slab else 0.01, semnal=-0.5, atr_pct=.02, vol24=.002))
                 bb.extend(dict(symbol=sym, ts=T + i * H, c=100.) for i in range(-240, 0))
             if cu_istoric:
                 con = e.store.conn
@@ -58,6 +67,9 @@ def ruleaza(cu_istoric: str | None, selectiv: bool = False):
             with patch("time.time", return_value=SEC), patch.object(academy, "_us_deschis", return_value=True):
                 e._trade_impl(scor_economic(pd.DataFrame(dd), e.tickers, None, 6), pd.DataFrame(bb), None, None)
             poz = list(e.broker.positions.values())
+            if selectiv:
+                assert getattr(e, "alocare_m32", None) is not None, "calea adaptivă M32 nu a fost parcursă"
+                assert all((p.get("leverage") or 1) == 1 for p in poz), "exercițiile nu folosesc levier"
             return (Counter(int(p["side"]) for p in poz), sum("[avantaj]" in str(p.get("why")) for p in poz),
                     dict(getattr(e.portofoliu if hasattr(e, "portofoliu") else e, "dovada", None) or {}), len(poz))
     finally:
@@ -79,8 +91,8 @@ def main():
         import json
         with tempfile.TemporaryDirectory() as work:
             os.environ["AITRADING_LUCRU"] = work
-            nume = sys.argv[1].replace("+selectiv", "")
-            s, av, _, n = ruleaza(None if nume == "fara" else nume, selectiv=sys.argv[1].endswith("+selectiv"))
+            parti = sys.argv[1].split("+")
+            s, av, _, n = ruleaza(None if parti[0] == "fara" else parti[0], selectiv="selectiv" in parti, slab="slab" in parti)
         print(json.dumps(dict(sens=dict(s), avantaj=av, n=n)))
         return
     s0, av0, n0 = caz("fara")
@@ -94,7 +106,11 @@ def main():
     s3, av3, n3 = caz("nedovedit+selectiv")
     assert av3 == 0 and n3 >= 5, ("selectiv nedovedit: exerciții, niciun „avantaj”", s3, av3, n3)
     assert s3[1] > 0 and s3[-1] > 0 and abs(s3[1] - s3[-1]) <= 2, ("selectiv nedovedit: sensuri echilibrate", s3)
-    print(f"OK test_portofoliu_m35: fără istoric {dict(s0)}, nedovedit {dict(s1)}, dovedit {dict(s2)}, selectiv nedovedit {dict(s3)}")
+    # cazul real de pe stație (18.12): nicio piață cu avantaj după stres; calea adaptivă M32 respingea toate exercițiile
+    s4, av4, n4 = caz("nedovedit+selectiv+slab")
+    assert av4 == 0 and n4 >= 5, ("selectiv, semnal slab: exercițiile trebuie să intre", s4, av4, n4)
+    assert s4[1] > 0 and s4[-1] > 0 and abs(s4[1] - s4[-1]) <= 2, ("selectiv, semnal slab: sensuri echilibrate", s4)
+    print(f"OK test_portofoliu_m35: fără istoric {dict(s0)}, nedovedit {dict(s1)}, dovedit {dict(s2)}, selectiv nedovedit {dict(s3)}, selectiv slab {dict(s4)}")
 
 
 if __name__ == "__main__":
