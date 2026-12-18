@@ -24,6 +24,59 @@ from pariuai.studiu_m31 import invata, inscrie, SCHEMA, sumar, Studiu
 from pariuai.broker import LiveBroker
 
 
+
+class _ServerReal:
+    """Client minimal (urllib) către un server uvicorn pe 127.0.0.1, cu interfața folosită aici (ca în test_monitor.py)."""
+
+    def __init__(self, app):
+        import socket
+        import uvicorn
+        with socket.socket() as so:
+            so.bind(("127.0.0.1", 0))
+            self.port = so.getsockname()[1]
+        self.srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="error"))
+
+    def __enter__(self):
+        import socket
+        import threading
+        import time
+        self.fir = threading.Thread(target=self.srv.run, daemon=True)
+        self.fir.start()
+        for _ in range(400):
+            try:
+                socket.create_connection(("127.0.0.1", self.port), timeout=.2).close()
+                break
+            except OSError:
+                time.sleep(.05)
+        return self
+
+    def __exit__(self, *a):
+        self.srv.should_exit = True
+        self.fir.join(timeout=20)
+
+    def _cere(self, metoda, path, json=None):
+        import json as _json
+        import types
+        import urllib.error
+        import urllib.request
+        corp = None if json is None else _json.dumps(json).encode()
+        req = urllib.request.Request(f"http://127.0.0.1:{self.port}{path}", data=corp, method=metoda,
+                                     headers={"Content-Type": "application/json"} if corp is not None else {})
+        try:
+            r = urllib.request.urlopen(req, timeout=60)
+            txt, cod = r.read(), r.status
+        except urllib.error.HTTPError as ex:
+            txt, cod = ex.read(), ex.code
+        txt = txt.decode("utf-8", "replace")
+        return types.SimpleNamespace(status_code=cod, text=txt, json=lambda: _json.loads(txt))
+
+    def get(self, path):
+        return self._cere("GET", path)
+
+    def post(self, path, json=None):
+        return self._cere("POST", path, json)
+
+
 def test_plafon():
     import pariuai.paznic_m31 as p
     with tempfile.TemporaryDirectory() as director:
@@ -376,7 +429,12 @@ def test_blocaj():
     from pariuai.engine import Engine
     from pariuai.exchange import SyntheticExchange
     from pariuai.web import create_app
-    from fastapi.testclient import TestClient
+    try:
+        if os.environ.get("TEST_FARA_TESTCLIENT") == "1":
+            raise RuntimeError("forțat")
+        from fastapi.testclient import TestClient
+    except (ImportError, RuntimeError):   # stația nu are clientul HTTP al starlette: aceleași verificări pe un server uvicorn real
+        TestClient = _ServerReal
     e=Engine(exchange=SyntheticExchange(n_crypto=5,n_stocks=1,bars=250),fast_test=False)
     assert e.broker is e.paper and e.paper.selectiv
     with TestClient(create_app(e)) as client:
