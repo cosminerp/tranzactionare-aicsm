@@ -184,6 +184,21 @@ class Coordonator:
         self._ultim = 0.0
 
     # ---------------------------------------------------------------- bugete
+
+    def _dovada_directie(self, e, s) -> dict:
+        """[M35] O măsurătoare pe oră, numai citire. La eroare rămâne ultima cunoscută; fără niciuna, regula nu blochează."""
+        try:
+            acum = int(time.time() * 1000)
+            ora = acum // 3_600_000
+            if getattr(self, "_dov_ora", None) != ora:
+                from . import dovada_directie
+                with e.store._lock:
+                    self._dov = dovada_directie.stare(e.store.conn.execute, acum, int(s.get("orizont_bare", 6)) * int(e.bar_ms))
+                self._dov_ora = ora
+        except Exception:  # noqa: BLE001
+            pass
+        return getattr(self, "_dov", None) or {}
+
     def _carte(self):
         b = self.e.broker
         return {**self.e.external, **self.e._hedge_book(), **b.positions}
@@ -436,6 +451,10 @@ class Coordonator:
             except Exception:  # noqa: BLE001 — fără date: regulile nu blochează
                 imp, regim = {}, 0
             self.regim = regim
+            # [M35] „Avantaj” numai cu direcția dovedită pe rezultate cunoscute. Altfel: exercițiu, cu sensul ales prin echilibrare.
+            dov = self._dovada_directie(e, s)
+            nedovedit = bool(dov) and not dov.get("dovedit") and not dov.get("fara_date")
+            self.dovada = dov
             net_dir = sum(int(np.sign(p.get("side", 0) or 0)) * float(p.get("risk_usd") or 0.0) for p in b.positions.values())
             # M23 — opt-in, numai pe copia de simulare. O decizie veche poate fi diferită
             # de predicția de intrare și totuși anterioară stopului care a invalidat poziția.
@@ -460,6 +479,12 @@ class Coordonator:
                     # M19: exercițiu fără preferință de sens: sensul care echilibrează grupul (reproductibil, fără ordine alfabetică)
                     sd_n = sens_echilibrat(dir_grup.get(grup_risc(r.symbol), 0.0), r.symbol, int(r.bara_ts))
                     r = r._replace(side=sd_n, e_net_pb=float(r.e_long_pb if sd_n > 0 else r.e_short_pb))
+                elif nedovedit:
+                    sd_n = sens_echilibrat(dir_grup.get(grup_risc(r.symbol), 0.0), r.symbol, int(r.bara_ts))
+                    if float(r.e_net_pb) > 0:
+                        refuz["M35: direcție nedovedită → exercițiu echilibrat"] = refuz.get("M35: direcție nedovedită → exercițiu echilibrat", 0) + 1
+                    # estimarea se sprijinea pe o direcție nedovedită: nu mai poate face dintr-o intrare un „avantaj”
+                    r = r._replace(side=sd_n, e_net_pb=min(0.0, float(r.e_long_pb if sd_n > 0 else r.e_short_pb)))
                 if filtru:
                     ts_bar = int(r.bara_ts)
                     inchidere_ms = ts_bar + h_ms
