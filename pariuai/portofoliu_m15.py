@@ -512,8 +512,12 @@ class Coordonator:
                 if cro and tip == "avantaj" and imp.get(r.symbol) is not None and np.sign(imp[r.symbol]) != r.side and imp[r.symbol] != 0:
                     refuz["CRO: AI contra impulsului 6 h (nedovedit) → exercițiu"] = refuz.get("CRO: AI contra impulsului 6 h (nedovedit) → exercițiu", 0) + 1
                     tip = "învățare impusă" if principale + len(alese) < MINIM else "explorare"
-                if getattr(b, "selectiv", False) and (tip != "avantaj" or not np.isfinite(r.e_net_pb)
-                                                      or getattr(r, "prioritate_m31", r.e_net_pb) <= 0):
+                # [M35] Cu direcția nedovedită nu există „avantaj”, deci modul selectiv n-ar mai deschide nimic. În simulare ținem
+                # minimul de învățare al politicii selective: până la MINIM poziții, lot minim, sens echilibrat. Restul rămâne în umbră.
+                exercitiu_m35 = (nedovedit and tip == "învățare impusă" and s.get("mod") == "simulare"
+                                 and getattr(b, "mode", "simulare") == "simulare" and np.isfinite(r.e_net_pb))
+                if getattr(b, "selectiv", False) and not exercitiu_m35 and (
+                        tip != "avantaj" or not np.isfinite(r.e_net_pb) or getattr(r, "prioritate_m31", r.e_net_pb) <= 0):
                     refuz["studiu în umbră"] = refuz.get("studiu în umbră", 0) + 1
                     continue
                 # CRO 3 — exercițiile peste minim numai pe piețe ieftine (spread ≤ 0,15%): învățarea nu mai plătește spreaduri de 1%

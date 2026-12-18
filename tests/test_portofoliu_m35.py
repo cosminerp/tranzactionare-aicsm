@@ -19,7 +19,7 @@ SEC = 1796803200
 T = SEC * 1000
 
 
-def ruleaza(cu_istoric: str | None):
+def ruleaza(cu_istoric: str | None, selectiv: bool = False):
     from test_ai_17 import _engine, TMP
     from pariuai.company import academy
     from pariuai.cost import scor_economic
@@ -29,6 +29,8 @@ def ruleaza(cu_istoric: str | None):
             e.s = dict(e.s, profil_m15=True, orizont_bare=6, tinere_max_bare=24, mod="simulare", pornit=True, acoperire_btc=False)
             e.tick()
             e.fast_test = False
+            if selectiv:
+                e.paper.selectiv = True          # modul de pe stație: intră numai pe „avantaj”, restul în umbră
             dd, bb = [], []
             for m in e.markets:
                 sym = m["symbol"]
@@ -77,7 +79,8 @@ def main():
         import json
         with tempfile.TemporaryDirectory() as work:
             os.environ["AITRADING_LUCRU"] = work
-            s, av, _, n = ruleaza(None if sys.argv[1] == "fara" else sys.argv[1])
+            nume = sys.argv[1].replace("+selectiv", "")
+            s, av, _, n = ruleaza(None if nume == "fara" else nume, selectiv=sys.argv[1].endswith("+selectiv"))
         print(json.dumps(dict(sens=dict(s), avantaj=av, n=n)))
         return
     s0, av0, n0 = caz("fara")
@@ -87,7 +90,11 @@ def main():
     assert s1[1] > 0 and s1[-1] > 0 and abs(s1[1] - s1[-1]) <= 2, ("nedovedit: sensuri echilibrate", s1)
     s2, av2, n2 = caz("dovedit")
     assert n2 >= 5 and s2[1] == 0 and av2 == n2, ("dovedit: decizia rămâne a AI-ului", s2, av2, n2)
-    print(f"OK test_portofoliu_m35: fără istoric {dict(s0)}, nedovedit {dict(s1)}, dovedit {dict(s2)}")
+    # modul selectiv (cel de pe stație): cu direcția nedovedită rămâne minimul de învățare — cel mult 10 poziții, echilibrate
+    s3, av3, n3 = caz("nedovedit+selectiv")
+    assert av3 == 0 and 2 <= n3 <= 10, ("selectiv nedovedit: exerciții puține, niciun „avantaj”", s3, av3, n3)
+    assert s3[1] > 0 and s3[-1] > 0 and abs(s3[1] - s3[-1]) <= 2, ("selectiv nedovedit: sensuri echilibrate", s3)
+    print(f"OK test_portofoliu_m35: fără istoric {dict(s0)}, nedovedit {dict(s1)}, dovedit {dict(s2)}, selectiv nedovedit {dict(s3)}")
 
 
 if __name__ == "__main__":
