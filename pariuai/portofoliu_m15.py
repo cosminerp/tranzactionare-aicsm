@@ -185,6 +185,16 @@ class Coordonator:
 
     # ---------------------------------------------------------------- bugete
 
+
+    @staticmethod
+    def _control_viu(e) -> tuple[bool, float]:
+        """Firul de control al pozițiilor e pornit, fără eroare și fără acoperire amânată; plus vârsta ultimei verificări (s)."""
+        varsta = time.monotonic() - getattr(e, "_ultim_control", -1e9)
+        fir = getattr(e, "_fir_control", None)
+        viu = bool(fir is not None and fir.is_alive() and not (getattr(e, "control", None) or {}).get("eroare")
+                   and not getattr(e, "_hedge_amanat", False))
+        return viu, varsta
+
     def _dovada_directie(self, e, s) -> dict:
         """[M35] O măsurătoare pe oră, numai citire. La eroare rămâne ultima cunoscută; fără niciuna, regula nu blochează."""
         try:
@@ -593,8 +603,13 @@ class Coordonator:
                     continue
                 if adaptiv:
                     if not e._control_actual():
-                        refuz["M32: control întârziat"] = 1
-                        break
+                        # [M35] Pe stație decizia însăși ține controlul în loc peste 12 s (maxim măsurat 18–28 s), deci regula
+                        # oprea orice intrare. Pentru exercițiile fără levier, la lot minim, ajunge un control viu și fără eroare,
+                        # verificat în ultimul minut. Intrările cu avantaj și levier păstrează regula de 12 s neschimbată.
+                        viu, varsta = self._control_viu(e)
+                        if not (exercitiu_m35 and viu and 0 <= varsta < 60):
+                            refuz[f"M32: control întârziat ({'viu' if viu else 'oprit sau cu eroare'}, ultima verificare acum {min(varsta, 9999):.0f} s)"] = 1
+                            break
                     # Revalidăm spreadul și mișcarea de preț. Un preț mai mare nu poate crește riscul.
                     t = e.tickers.get(r.symbol) or {}
                     bid, ask = float(t.get("bid") or 0), float(t.get("ask") or 0)
@@ -623,6 +638,7 @@ class Coordonator:
                             continue
                         multiplu = 1.
                         dz["plan"] = dict(levier=1, scara=1., raport=0., motiv="exercițiu de învățare, direcție nedovedită", avantaj_pb=0.,
+                                          exercitiu_m35=True,
                                           cost_pb=round((cost+fin)*10000, 3), plafon_usd=round(cap, 2), limita_carte_usd=None,
                                           confirmat=False, validat=False, initial=initial, referinta=[bid, ask])
                     elif sp >= SPREAD_MAX or r.robust_pb <= max(0., sp-r.spread)*12500:
@@ -744,8 +760,12 @@ class Coordonator:
             why+=f" · {lev}×, {plan['motiv']}, avantaj după stres {plan['avantaj_pb']:.2f} pb"
         try:
             # Rezervarea poate dura. La cotație veche, renunțăm înainte de debitare.
+            control_ok = bool(plan) and e._control_actual()
+            if plan and not control_ok and plan.get("exercitiu_m35") and lev == 1:
+                viu, varsta = self._control_viu(e)      # [M35] exercițiu fără levier: control viu, verificat în ultimul minut
+                control_ok = viu and 0 <= varsta < 60
             proaspat=not plan or (-1<=time.time()-float(t.get("ts_primit") or t.get("ts") or 0)<=(5 if lev>1 else 30)
-                                  and e._control_actual() and e.tickers.get(sym)==t)
+                                  and control_ok and e.tickers.get(sym)==t)
             if proaspat:
                 okk = b.open(sym, side, dz["cantitate"], px, stop, lev, why, dz["risc"], extra=extra,
                              spread=r.spread)

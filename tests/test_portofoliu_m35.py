@@ -19,7 +19,7 @@ SEC = 1796803200
 T = SEC * 1000
 
 
-def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False):
+def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False, lent: bool = False, mort: bool = False):
     from test_ai_17 import _engine, TMP
     from pariuai.company import academy
     from pariuai.cost import scor_economic
@@ -38,7 +38,18 @@ def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False):
                 e._fir_control = threading.Thread(target=stop_fir.wait, daemon=True)
                 e._fir_control.start()
                 e.control = {}
+                # „lent”: controlul e viu, dar ultima lui verificare e de 20 s (decizia l-a ținut în loc) — cazul stației;
+                # „mort”: ultima verificare e de 5 minute — nicio intrare, nici măcar exerciții
                 e._ultim_control = _t.monotonic() + 3600
+                if lent or mort:
+                    # la începutul deciziei controlul e la zi; rămâne în urmă în timp ce portofoliul își pregătește candidații
+                    from pariuai.portofoliu_m15 import Coordonator
+                    orig = Coordonator.candidati
+
+                    def candidati_lenti(self_, *a, **k):
+                        e._ultim_control = _t.monotonic() - (300 if mort else 20)
+                        return orig(self_, *a, **k)
+                    Coordonator.candidati = candidati_lenti
             dd, bb = [], []
             for m in e.markets:
                 sym = m["symbol"]
@@ -67,7 +78,7 @@ def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False):
             with patch("time.time", return_value=SEC), patch.object(academy, "_us_deschis", return_value=True):
                 e._trade_impl(scor_economic(pd.DataFrame(dd), e.tickers, None, 6), pd.DataFrame(bb), None, None)
             poz = list(e.broker.positions.values())
-            if selectiv:
+            if selectiv and (poz or not (lent or mort)):
                 assert getattr(e, "alocare_m32", None) is not None, "calea adaptivă M32 nu a fost parcursă"
                 assert all((p.get("leverage") or 1) == 1 for p in poz), "exercițiile nu folosesc levier"
             return (Counter(int(p["side"]) for p in poz), sum("[avantaj]" in str(p.get("why")) for p in poz),
@@ -92,7 +103,8 @@ def main():
         with tempfile.TemporaryDirectory() as work:
             os.environ["AITRADING_LUCRU"] = work
             parti = sys.argv[1].split("+")
-            s, av, _, n = ruleaza(None if parti[0] == "fara" else parti[0], selectiv="selectiv" in parti, slab="slab" in parti)
+            s, av, _, n = ruleaza(None if parti[0] == "fara" else parti[0], selectiv="selectiv" in parti, slab="slab" in parti,
+                                    lent="lent" in parti, mort="mort" in parti)
         print(json.dumps(dict(sens=dict(s), avantaj=av, n=n)))
         return
     s0, av0, n0 = caz("fara")
@@ -110,6 +122,14 @@ def main():
     s4, av4, n4 = caz("nedovedit+selectiv+slab")
     assert av4 == 0 and n4 >= 5, ("selectiv, semnal slab: exercițiile trebuie să intre", s4, av4, n4)
     assert s4[1] > 0 and s4[-1] > 0 and abs(s4[1] - s4[-1]) <= 2, ("selectiv, semnal slab: sensuri echilibrate", s4)
+    # controlul întârziat de decizie (20 s): exercițiile intră; controlul oprit de 5 minute: nu intră nimic
+    s5, av5, n5 = caz("nedovedit+selectiv+slab+lent")
+    assert av5 == 0 and n5 >= 5 and abs(s5[1] - s5[-1]) <= 2, ("control lent: exercițiile intră", s5, av5, n5)
+    s6, av6, n6 = caz("nedovedit+selectiv+slab+mort")
+    assert n6 == 0, ("control oprit: nicio intrare", s6, n6)
+    # cu direcția dovedită și avantaj, un control întârziat oprește în continuare intrările (regula de 12 s rămâne)
+    s7, av7, n7 = caz("dovedit+selectiv+lent")
+    assert n7 == 0, ("avantaj cu control întârziat: nicio intrare", s7, n7)
     print(f"OK test_portofoliu_m35: fără istoric {dict(s0)}, nedovedit {dict(s1)}, dovedit {dict(s2)}, selectiv nedovedit {dict(s3)}, selectiv slab {dict(s4)}")
 
 
