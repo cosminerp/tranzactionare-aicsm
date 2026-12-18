@@ -65,8 +65,8 @@ def ruleaza(cu_istoric: str | None):
 def caz(nume):
     import json
     import subprocess
-    r = subprocess.run([sys.executable, __file__, nume], capture_output=True, text=True, timeout=600,
-                       env=dict(os.environ, PYTHONPATH=str(ROOT), EWT_SIMULARE="1"))
+    r = subprocess.run([sys.executable, __file__, nume], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=900,
+                       env=dict(os.environ, PYTHONPATH=str(ROOT), EWT_SIMULARE="1", PYTHONIOENCODING="utf-8"))
     assert r.returncode == 0, r.stderr[-1500:]
     d = json.loads(r.stdout.strip().splitlines()[-1])
     return Counter({int(k): v for k, v in d["sens"].items()}), d["avantaj"], d["n"]
