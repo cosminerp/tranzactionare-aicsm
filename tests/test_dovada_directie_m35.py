@@ -60,6 +60,19 @@ def main():
     sensuri = [sens_echilibrat(0.0, f"P{i}", 1_000) for i in range(200)]
     assert 60 < sensuri.count(1) < 140, sensuri.count(1)
     assert sens_echilibrat(5.0, "A", 1) == -1 and sens_echilibrat(-5.0, "A", 1) == 1
+    # 8. închis la eroare: dacă dovada nu poate fi citită și nu există una anterioară, direcția nu e dovedită
+    from types import SimpleNamespace as NS
+    from pariuai.portofoliu_m15 import Coordonator
+
+    class Stricat:
+        def execute(self, *a, **k):
+            raise RuntimeError("baza nu răspunde")
+
+    import threading
+    fals = NS(store=NS(_lock=threading.Lock(), conn=Stricat()), bar_ms=ORA)
+    co = Coordonator.__new__(Coordonator)
+    d = co._dovada_directie(fals, {"orizont_bare": 6})
+    assert d.get("eroare") and not d.get("dovedit") and not d.get("fara_date"), d
     print("OK test_dovada_directie_m35")
 
 

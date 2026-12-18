@@ -1893,7 +1893,7 @@ async function saveSettings(){
 async function toggleMod(){
   if(S.setari.mod==='real'){ await post('/api/setari',{mod:'simulare'}); return loadState(); }
   let body={mod:'real'};
-  if(!S.poarta_real.trecut){ const t=prompt('Dovezile din simulare NU sunt îndeplinite. Pentru a risca bani reali oricum, scrie: ACCEPT RISCUL'); if(t===null) return; body.confirmare=t.trim(); }
+  if(!S.poarta_real.trecut){ alert('Dovezile obligatorii din simulare NU sunt îndeplinite. Modul real rămâne blocat.'); return; }
   else if(!confirm('Treci pe bani reali?')) return;
   await post('/api/setari', body); loadState();
 }

@@ -193,10 +193,12 @@ class Coordonator:
             if getattr(self, "_dov_ora", None) != ora:
                 from . import dovada_directie
                 with e.store._lock:
-                    self._dov = dovada_directie.stare(e.store.conn.execute, acum, int(s.get("orizont_bare", 6)) * int(e.bar_ms))
+                    self._dov = dovada_directie.stare(e.store.conn.execute, acum, int(s.get("orizont_bare", 6)) * int(getattr(e, "bar_ms", 3_600_000)))
                 self._dov_ora = ora
         except Exception:  # noqa: BLE001
-            pass
+            # dovada nu a putut fi citită: fără o măsurătoare anterioară, direcția NU se consideră dovedită (închis la eroare)
+            if not getattr(self, "_dov", None):
+                return {"dovedit": False, "fara_date": False, "eroare": True, "motiv": "dovada direcției nu a putut fi citită"}
         return getattr(self, "_dov", None) or {}
 
     def _carte(self):
@@ -513,8 +515,9 @@ class Coordonator:
                     refuz["CRO: AI contra impulsului 6 h (nedovedit) → exercițiu"] = refuz.get("CRO: AI contra impulsului 6 h (nedovedit) → exercițiu", 0) + 1
                     tip = "învățare impusă" if principale + len(alese) < MINIM else "explorare"
                 # [M35] Cu direcția nedovedită nu există „avantaj”, deci modul selectiv n-ar mai deschide nimic. În simulare ținem
-                # minimul de învățare al politicii selective: până la MINIM poziții, lot minim, sens echilibrat. Restul rămâne în umbră.
-                exercitiu_m35 = (nedovedit and tip == "învățare impusă" and s.get("mod") == "simulare"
+                # exerciții de învățare: lot minim, sens echilibrat, cât încape în plafonul de poziții și în bugete
+                # (18.12, decizia lui Cosmin: până la 100, faza de test).
+                exercitiu_m35 = (nedovedit and tip != "avantaj" and s.get("mod") == "simulare"
                                  and getattr(b, "mode", "simulare") == "simulare" and np.isfinite(r.e_net_pb))
                 if getattr(b, "selectiv", False) and not exercitiu_m35 and (
                         tip != "avantaj" or not np.isfinite(r.e_net_pb) or getattr(r, "prioritate_m31", r.e_net_pb) <= 0):
@@ -557,6 +560,8 @@ class Coordonator:
                         refuz["bugetul de explorare e consumat"] = refuz.get("bugetul de explorare e consumat", 0) + 1
                         continue
                     risc = max(rmin, min(risc, explorare))
+                if exercitiu_m35:
+                    risc = rmin
                 risc = min(risc, ramas)
                 if risc < rmin:
                     refuz["bugetul de risc al portofoliului nu acoperă lotul minim"] = refuz.get("bugetul de risc al portofoliului nu acoperă lotul minim", 0) + 1

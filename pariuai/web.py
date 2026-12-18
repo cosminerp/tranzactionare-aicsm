@@ -29,6 +29,15 @@ def clean(x):
     return x
 
 
+def poarta_real_trecuta(engine) -> bool:
+    """Banii reali cer un verdict pozitiv explicit. Eroarea, lipsa sau un răspuns ambiguu țin poarta închisă."""
+    try:
+        verdict = engine.gate_real()
+    except Exception:
+        return False
+    return isinstance(verdict, dict) and verdict.get("trecut") is True
+
+
 def create_app(engine) -> FastAPI:
     app = FastAPI(title="Pariu AI")
     from . import web_cache, calcul_simulare
@@ -1452,15 +1461,24 @@ def create_app(engine) -> FastAPI:
         if "risc_pe_tranzactie_pct" in ch:
             ch["risc_pe_tranzactie_pct"] = max(0.05, min(ch["risc_pe_tranzactie_pct"], 1.0))  # plafonul tău: 1%
         if "stop_zilnic_pct" in ch:
-            ch["stop_zilnic_pct"] = max(0.5, min(ch["stop_zilnic_pct"], 3.0))
+            ch["stop_zilnic_pct"] = max(0.5, min(ch["stop_zilnic_pct"], config.STOP_ZILNIC_MAX_SIMULARE if config.DOAR_SIMULARE
+                                                 else config.STOP_ZILNIC_MAX_REAL))
+        if "stop_total_pct" in body and config.DOAR_SIMULARE:     # stopul total se schimbă de aici numai în profilul de test
+            try:
+                ch["stop_total_pct"] = max(1.0, min(float(body["stop_total_pct"]), config.STOP_TOTAL_MAX_SIMULARE))
+            except (TypeError, ValueError):
+                return JSONResponse({"eroare": "stop total nevalid"}, 400)
         if "mod" in body:
             if body["mod"] == "real":
                 if not (s.get("kraken_api_key") and s.get("kraken_api_secret")):
                     return JSONResponse({"eroare": "Adaugă întâi cheile API Kraken."}, 400)
-                if not engine.gate_real()["trecut"] and body.get("confirmare") != "ACCEPT RISCUL":
-                    return JSONResponse({"eroare": "Dovezile din simulare nu sunt încă îndeplinite. "
-                                                   "Scrie ACCEPT RISCUL ca să treci oricum pe bani reali."}, 400)
+                if not poarta_real_trecuta(engine):
+                    return JSONResponse({"eroare": "Dovezile obligatorii din simulare nu sunt încă îndeplinite. "
+                                                   "Modul real rămâne blocat."}, 400)
             ch["mod"] = "real" if body["mod"] == "real" else "simulare"
+            if ch["mod"] == "real":   # plafoanele de test nu trec niciodată pe bani reali
+                ch["stop_zilnic_pct"] = min(float(ch.get("stop_zilnic_pct", s["stop_zilnic_pct"])), config.STOP_ZILNIC_MAX_REAL)
+                ch["stop_total_pct"] = min(float(s["stop_total_pct"]), config.STOP_TOTAL_MAX_REAL)
         new = config.save(ch)
         engine.s = new
         if any(k in ch for k in ("kraken_api_key", "kraken_api_secret", "kraken_demo")):

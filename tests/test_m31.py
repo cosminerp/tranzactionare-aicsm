@@ -418,7 +418,8 @@ def test_blocaj():
     assert not config.load()["pornit"]
     s=config.save({"mod":"real","stop_zilnic_pct":100,"stop_total_pct":100,"levier_global":10,
                    "risc_pe_tranzactie_pct":.1})
-    assert s["mod"]=="simulare" and s["stop_zilnic_pct"]==3 and s["stop_total_pct"]==10
+    # 18.12: plafoanele profilului de test ridicate de Cosmin la 10% pe zi și 50% total (numai simulare)
+    assert s["mod"]=="simulare" and s["stop_zilnic_pct"]==10 and s["stop_total_pct"]==50
     assert s["risc_pe_tranzactie_pct"]==.1 and s["levier_global"]==3
     try:
         LiveBroker(None,None)

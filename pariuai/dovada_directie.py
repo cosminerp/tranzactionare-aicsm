@@ -81,6 +81,11 @@ def masoara(rows, orizont_ms: int) -> dict:
 
 def stare(executa, acum_ms: int, orizont_ms: int) -> dict:
     """Citește deciziile ultimelor ZILE zile din `lab_scenarii_decizie` (preț de mijloc + semnalul ansamblului)."""
-    rows = executa("SELECT ts, symbol, mid0, ansamblu FROM lab_scenarii_decizie WHERE ts >= ? AND ts <= ?",
-                   (int(acum_ms) - ZILE * 86_400_000 - int(orizont_ms), int(acum_ms))).fetchall()
+    try:
+        rows = executa("SELECT ts, symbol, mid0, ansamblu FROM lab_scenarii_decizie WHERE ts >= ? AND ts <= ?",
+                       (int(acum_ms) - ZILE * 86_400_000 - int(orizont_ms), int(acum_ms))).fetchall()
+    except Exception as ex:  # noqa: BLE001
+        if "no such table" not in str(ex):
+            raise                      # orice altă eroare de citire: apelantul ține direcția nedovedită
+        rows = []                      # bază nouă, fără tabelul de decizii: nu există ce măsura
     return masoara(rows, orizont_ms)

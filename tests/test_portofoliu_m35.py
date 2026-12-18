@@ -90,9 +90,9 @@ def main():
     assert s1[1] > 0 and s1[-1] > 0 and abs(s1[1] - s1[-1]) <= 2, ("nedovedit: sensuri echilibrate", s1)
     s2, av2, n2 = caz("dovedit")
     assert n2 >= 5 and s2[1] == 0 and av2 == n2, ("dovedit: decizia rămâne a AI-ului", s2, av2, n2)
-    # modul selectiv (cel de pe stație): cu direcția nedovedită rămâne minimul de învățare — cel mult 10 poziții, echilibrate
+    # modul selectiv (cel de pe stație): cu direcția nedovedită rămân exercițiile de învățare, echilibrate, fără „avantaj”
     s3, av3, n3 = caz("nedovedit+selectiv")
-    assert av3 == 0 and 2 <= n3 <= 10, ("selectiv nedovedit: exerciții puține, niciun „avantaj”", s3, av3, n3)
+    assert av3 == 0 and n3 >= 5, ("selectiv nedovedit: exerciții, niciun „avantaj”", s3, av3, n3)
     assert s3[1] > 0 and s3[-1] > 0 and abs(s3[1] - s3[-1]) <= 2, ("selectiv nedovedit: sensuri echilibrate", s3)
     print(f"OK test_portofoliu_m35: fără istoric {dict(s0)}, nedovedit {dict(s1)}, dovedit {dict(s2)}, selectiv nedovedit {dict(s3)}")
 
