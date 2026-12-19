@@ -42,9 +42,12 @@ CREATE TABLE IF NOT EXISTS trend_meta (cheie TEXT PRIMARY KEY, valoare TEXT);
 def inchideri_zilnice(con_citire, pana_la_zi: int) -> tuple[list[int], dict[str, list]]:
     """Ultima închidere orară a fiecărei zile UTC, pentru zilele < pana_la_zi (ziua în curs nu e încheiată)."""
     d = defaultdict(dict)
-    for sym, ts, c in con_citire.execute("SELECT symbol, ts, c FROM candles WHERE c > 0 AND ts < ? ORDER BY symbol, ts",
-                                         (int(pana_la_zi) * ZI,)):
-        d[sym][int(ts) // ZI] = float(c)
+    # Gruparea se face în SQLite (în C, fără să țină firele aplicației în loc): pe stație tabelul are milioane de lumânări,
+    # iar citirea rând cu rând în Python dura zeci de minute. Cu MAX(ts), SQLite întoarce închiderea din ultimul rând al zilei.
+    for sym, zi, c, _ in con_citire.execute(
+            "SELECT symbol, ts / 86400000 AS zi, c, MAX(ts) FROM candles WHERE c > 0 AND ts < ? GROUP BY symbol, zi",
+            (int(pana_la_zi) * ZI,)):
+        d[sym][int(zi)] = float(c)
     zile = sorted({z for v in d.values() for z in v})
     return zile, {s: [v.get(z) for z in zile] for s, v in d.items()}
 
