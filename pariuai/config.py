@@ -26,6 +26,7 @@ DEFAULTS = {
     "risc_pe_tranzactie_pct": 1.0,  # % din cont pierdut dacă se atinge stopul
     "stop_zilnic_pct": 3.0,         # oprire până a doua zi
     "stop_total_pct": 10.0,         # oprire definitivă (pierdere acceptată)
+    "m15_buget_pct": 1.2,          # % din capital: riscul simultan al portofoliului M15 (se schimbă numai în profilul de test)
     "max_pozitii": 25,
     "piramidare": True,             # o adăugare la pozițiile câștigătoare deja protejate (niciodată la cele pe pierdere)
     "acoperire_btc": True,          # pozițiile crypto sunt acoperite cu o poziție opusă pe BTC (rămâne doar avantajul AI-ului)

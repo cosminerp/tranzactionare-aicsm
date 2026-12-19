@@ -75,3 +75,36 @@ def _ruta():
 
 
 _ruta()
+
+
+# ---- bugetul portofoliului se poate schimba din rută numai în profilul de test și chiar ajunge la salvare ----
+def _buget():
+    import asyncio
+    from unittest.mock import patch
+
+    from pariuai import config
+
+    class Cerere:
+        def __init__(self, corp):
+            self.corp = corp
+
+        async def json(self):
+            return self.corp
+
+    assert "m15_buget_pct" in config.DEFAULTS and config.DEFAULTS["m15_buget_pct"] == 1.2, "cheia trebuie să existe, altfel salvarea o aruncă"
+    setari = dict(config.DEFAULTS, mod="simulare")
+    for profil_test, cerut, asteptat in ((True, 5, 5.0), (True, 50, 10.0), (False, 5, None)):
+        salvari = []
+        motor = NS(gate_real=lambda: {"trecut": False}, s=dict(setari), say=lambda *a, **k: None, _live_ok=True, live=None, state={}, store=None)
+        with patch.object(config, "DOAR_SIMULARE", profil_test), patch.object(config, "load", lambda: dict(setari)), \
+                patch.object(config, "save", lambda ch: salvari.append(dict(ch)) or dict(setari, **ch)), \
+                patch.object(config, "public_view", lambda s: {"mod": s["mod"]}):
+            app = web.create_app(motor)
+            ruta = next(r.endpoint for r in app.routes if getattr(r, "path", "") == "/api/setari" and "POST" in r.methods)
+            asyncio.run(ruta(Cerere({"m15_buget_pct": cerut})))
+        primit = (salvari[0] if salvari else {}).get("m15_buget_pct")
+        assert primit == asteptat, (profil_test, cerut, primit, asteptat)
+    print("OK bugetul portofoliului: setabil numai în profilul de test, plafonat la 10%")
+
+
+_buget()
