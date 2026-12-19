@@ -17,6 +17,7 @@ def baza(cale):
     CREATE TABLE candles_1m (symbol TEXT, ts INTEGER, o REAL, h REAL, l REAL, c REAL, v REAL, PRIMARY KEY (symbol, ts));
     CREATE TABLE predictions (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, symbol TEXT, voice TEXT, horizon INTEGER, signal REAL,
       expected REAL, price REAL, realized REAL, evaluated INTEGER DEFAULT 0, regime INTEGER DEFAULT -1);
+    CREATE TABLE neuronal_pred (ts INTEGER, symbol TEXT, pred REAL, realizat REAL, PRIMARY KEY (ts, symbol));
     CREATE TABLE trades (id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT, side TEXT, size REAL, leverage REAL, entry_ts INTEGER, entry REAL,
       stop REAL, target REAL, exit_ts INTEGER, exit REAL, pnl REAL, reason TEXT, mode TEXT, why TEXT);
     """)
@@ -35,6 +36,10 @@ def baza(cale):
             con.execute("INSERT INTO predictions (ts, symbol, voice, signal) VALUES (?,?,?,?)", (ts, sym, "trend", 0.4 if lot == 2 else -0.4))
             con.execute("INSERT INTO predictions (ts, symbol, voice, signal) VALUES (?,?,?,?)", (ts, sym, "retea", -0.2))
             con.execute("INSERT INTO predictions (ts, symbol, voice, signal) VALUES (?,?,?,?)", (ts, sym, "ansamblu", 0.1 if sym.startswith("A") else -0.1))
+            con.execute("INSERT INTO predictions (ts, symbol, voice, signal) VALUES (?,?,?,?)", (ts, sym, "ansamblu_rang", 0.3))
+    for sym, pred in (("A/USD:USD", 0.002), ("B/USD:USD", -0.001), ("Q/USD:USD", 0.004)):
+        con.execute("INSERT INTO neuronal_pred VALUES (?,?,?,NULL)", (ACUM - 1_800_000, sym, pred))
+    con.execute("INSERT INTO neuronal_pred VALUES (?,?,?,NULL)", (ACUM - 9_000_000, "C/USD:USD", 0.009))
     con.commit(); con.close()
 
 
@@ -70,6 +75,13 @@ def main():
     assert v["trend"]["semnale"] == [.4, .4, .4] and v["retea"]["semnale"] == [-.2, -.2, -.2] and r["voci"]["ansamblu"]["semnale"] == [.1, -.1, -.1]
     assert v["retea"]["jos"] == 3 and r["voci"]["ansamblu"]["sus"] == 1 and r["voci"]["ansamblu"]["jos"] == 2
     assert r["voci"]["ts"] == ACUM / 1000
+    # „ansamblu_rang” e alt fel de a aduna vocile, nu o voce: nu apare printre voci
+    assert [x["id"] for x in r["voci"]["variante_ansamblu"]] == ["ansamblu_rang"]
+    # prognoza rețelei care crește singură: citită din tabelul ei, numai ultima scriere, aliniată la piețe; „retea” e voce aici → intră în decizie
+    um = r["voci"]["umbra"]
+    assert len(um) == 1 and um[0]["id"] == "ora" and um[0]["semnale"] == [0.002, -0.001, None] and um[0]["piete_prezise"] == 3
+    assert um[0]["sus"] == 1 and um[0]["jos"] == 1 and um[0]["intra_in_decizie"] is True and um[0]["ts"] == (ACUM - 1_800_000) / 1000
+    assert not any("în umbră" in x["text"] for x in r["probleme"])
     # pozițiile: numai cele deschise, din simulare; rezultatul în USD din prețul de acum; fără preț → fără rezultat inventat
     p = {x["simbol"]: x for x in r["pozitii"]["lista"]}
     assert set(p) == {"A/USD:USD", "B/USD:USD", "C/USD:USD"}
@@ -100,6 +112,11 @@ def main():
     p20 = {"lista": [{"simbol": "X/USD:USD", "sens": 1, "intrare": 100.0, "stop": None, "pret": 101.0},
                      {"simbol": "Y/USD:USD", "sens": -1, "intrare": 100.0, "stop": 102.0, "pret": 101.9}], "total": {"fara_pret": 0}}
     pb2 = {(x["grav"], x["unde"]): x["text"] for x in viu.probleme({"retele": [], "voci": v20, "pozitii": p20}, ACUM + 3 * 3_600_000)}
+    # rețele care există, dar fără voce în ansamblu → spus pe față; rețea la plafonul de neuroni → spus pe față
+    pb3 = [(x["grav"], x["unde"], x["text"]) for x in viu.probleme({"retele": [{"id": "minut", "neuroni": 256, "incercari": 1077, "acceptata": False, "intrari": []}],
+                                                                  "voci": v20, "pozitii": {"lista": [], "total": {}}}, ACUM)]
+    assert ("rosu", "Rețelele neuronale", "lucrează în umbră: prognoza lor nu intră în decizie (la ultima bară nu există nicio voce a rețelei în ansamblu)") in pb3
+    assert any(g == "rosu" and u == "Rețeaua „minut”" and "plafonul de 256 de neuroni" in t for g, u, t in pb3)
     assert "în jos” pe 95% din piețe (19 din 20)" in pb2[("galben", "Vocea „Trend”")]
     assert "în sus” pe 100% din piețe" in pb2[("rosu", "Decizia (ansamblul)")]
     assert "ultima prognoză are 3.0 ore" in pb2[("rosu", "Vocile")]
@@ -115,6 +132,17 @@ def main():
         raise AssertionError("conexiunea trebuie să fie numai-citire")
     except sqlite3.OperationalError:
         pass
+    # pagina nu așteaptă: primul apel pornește calculul în fundal și răspunde pe loc; al doilea, după calcul, are datele
+    import time as _t
+    viu._cache.update(t=0.0, d=None)
+    r0 = viu.raspuns(mem, d)
+    assert r0.get("se_calculeaza") is True
+    for _ in range(100):
+        if viu._cache["d"] is not None:
+            break
+        _t.sleep(0.05)
+    r1 = viu.raspuns(mem, d)
+    assert "pozitii" in r1 and r1["pozitii"]["total"]["pozitii"] == 3 and "total" in r1["durate_s"], r1.get("lipsuri")
     print("OK test_viu_m40")
 
 

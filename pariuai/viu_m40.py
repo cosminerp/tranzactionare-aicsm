@@ -8,6 +8,7 @@ pozițiile din registru. Unde lipsește ceva, câmpul lipsește și vederea spun
 from __future__ import annotations
 
 import sqlite3
+import threading
 import time
 from contextlib import closing
 from pathlib import Path
@@ -90,7 +91,7 @@ def retele(date_retea: dict, legaturi: dict | None = None) -> list:
 def voci(con) -> dict:
     r = con.execute("SELECT id, ts FROM predictions ORDER BY id DESC LIMIT 1").fetchone()
     if not r:
-        return {"ts": None, "simboluri": [], "lista": []}
+        return {"ts": None, "simboluri": [], "lista": [], "umbra": [], "variante_ansamblu": []}
     ultim, ts = int(r[0]), int(r[1])
     brut = con.execute("SELECT voice, symbol, signal FROM predictions WHERE id > ? AND ts = ? ORDER BY id", (ultim - 8000, ts)).fetchall()
     simboluri = sorted({sym for _v, sym, _s in brut})
@@ -100,7 +101,7 @@ def voci(con) -> dict:
         rand = pe_voce.setdefault(v, [None] * len(simboluri))
         if rand[loc[sym]] is None and sig is not None:
             rand[loc[sym]] = round(float(sig), 3)
-    lista, ans = [], None
+    lista, ans, variante = [], None, []
     for v, semnale in pe_voce.items():
         val = [x for x in semnale if x is not None]
         n, sus, jos = len(val), sum(x > 0 for x in val), sum(x < 0 for x in val)
@@ -109,10 +110,42 @@ def voci(con) -> dict:
              "putere": round(float(putere or 0.0), 4), "semnale": semnale}
         if v == "ansamblu":
             ans = d
+        elif str(v).startswith("ansamblu"):
+            variante.append(d)                    # alte feluri de a aduna aceleași voci: nu sunt voci și nu se desenează ca voci
         else:
             lista.append(d)
     lista.sort(key=lambda x: -x["piete"])
-    return {"ts": ts / 1000, "simboluri": simboluri, "lista": lista, "ansamblu": ans}
+    return {"ts": ts / 1000, "simboluri": simboluri, "lista": lista, "ansamblu": ans, "variante_ansamblu": variante,
+            "umbra": umbra(con, simboluri, [x["id"] for x in lista])}
+
+
+def umbra(con, simboluri: list, voci_ids: list) -> list:
+    """Prognozele rețelelor neuronale care cresc singure. Motorul le rulează „în umbră”: dacă nu există o voce „retea” în ansamblu,
+    prognoza lor NU intră în decizie — vederea trebuie să arate exact asta, nu o legătură care nu există."""
+    out = []
+    loc = {s: i for i, s in enumerate(simboluri)}
+    for nume, tabel in (("ora", "neuronal_pred"), ("minut", "neuronal_pred_1m")):
+        try:
+            if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (tabel,)).fetchone():
+                continue
+            r = con.execute(f"SELECT MAX(ts) FROM {tabel}").fetchone()
+            if not r or r[0] is None:
+                continue
+            ts = int(r[0])
+            sem = [None] * len(simboluri)
+            n = 0
+            for sym, pred in con.execute(f"SELECT symbol, pred FROM {tabel} WHERE ts = ?", (ts,)):
+                n += 1
+                if sym in loc and pred is not None:
+                    sem[loc[sym]] = round(float(pred), 5)
+            val = [x for x in sem if x is not None]
+            scala = max((abs(x) for x in val), default=0.0)
+            out.append({"id": nume, "nume": f"Prognoza rețelei „{nume}”", "ts": ts / 1000, "piete": len(val), "piete_prezise": n,
+                        "sus": sum(x > 0 for x in val), "jos": sum(x < 0 for x in val), "scala": scala, "semnale": sem,
+                        "intra_in_decizie": "retea" in voci_ids})
+        except Exception as ex:  # noqa: BLE001
+            out.append({"id": nume, "eroare": str(ex)[:120], "intra_in_decizie": "retea" in voci_ids})
+    return out
 
 
 def pozitii(con, acum_ms: int) -> dict:
@@ -178,6 +211,8 @@ def probleme(out: dict, acum_ms: int) -> list:
         ic = r.get("ic_validare")
         if ic is not None and ic <= 0:
             adauga("rosu", nume, f"legătura cu realitatea pe date nevăzute este {ic:+.3f} (zero sau sub zero: prognoza ei nu urmărește piața)")
+        if r.get("neuroni") and r["neuroni"] >= MAX_NEURONI:
+            adauga("rosu", nume, f"a ajuns la plafonul de {MAX_NEURONI} de neuroni: nu mai are unde să crească")
         if r.get("acceptata") is False:
             adauga("galben", nume, f"ultima încercare de creștere a fost respinsă; rămâne la {r.get('neuroni')} neuroni după {r.get('incercari')} încercări")
         slabe = [x["nume"] for x in r.get("intrari") or [] if x["importanta"] < 0.01]
@@ -187,6 +222,16 @@ def probleme(out: dict, acum_ms: int) -> list:
         if tari:
             adauga("galben", nume, f"o singură intrare duce {100 * tari[0]['importanta']:.0f}% din greutate: {tari[0]['nume']}")
     v = out.get("voci") or {}
+    are_retele = any(not r.get("eroare") for r in out.get("retele") or [])
+    if are_retele and v.get("lista") and not any(x["id"] == "retea" for x in v["lista"]):
+        adauga("rosu", "Rețelele neuronale", "lucrează în umbră: prognoza lor nu intră în decizie (la ultima bară nu există nicio voce a rețelei în ansamblu)")
+    for u in v.get("umbra") or []:
+        if u.get("eroare"):
+            adauga("galben", f"Prognoza rețelei „{u['id']}”", f"nu poate fi citită: {u['eroare']}")
+        elif u.get("piete", 0) >= 20 and max(u["sus"], u["jos"]) >= 0.9 * u["piete"]:
+            adauga("galben", f"Prognoza rețelei „{u['id']}”", f"spune „{'în sus' if u['sus'] > u['jos'] else 'în jos'}” pe {100 * max(u['sus'], u['jos']) / u['piete']:.0f}% din piețe: nu deosebește piețele între ele")
+        if u.get("ts") and acum_ms / 1000 - u["ts"] > 3 * 3600:
+            adauga("galben", f"Prognoza rețelei „{u['id']}”", f"ultima prognoză scrisă are {(acum_ms / 1000 - u['ts']) / 3600:.1f} ore")
     if v.get("ts") and acum_ms / 1000 - v["ts"] > 2 * 3600:
         adauga("rosu", "Vocile", f"ultima prognoză are {(acum_ms / 1000 - v['ts']) / 3600:.1f} ore")
     lista = list(v.get("lista") or [])
@@ -221,12 +266,38 @@ def probleme(out: dict, acum_ms: int) -> list:
     return pr
 
 
+_fir: dict = {"f": None}
+_pornire = threading.Lock()
+
+
 def raspuns(store_path, data_dir, date_retea: dict | None = None, acum_ms: int | None = None, legaturi: dict | None = None) -> dict:
-    """Un singur răspuns pentru vedere; ținut 15 s."""
-    if _cache["d"] is not None and time.time() - _cache["t"] < 15 and acum_ms is None:
-        return _cache["d"]
+    """Pentru pagină (fără `acum_ms`): întoarce imediat ultimul calcul și îl reface în fundal cel mult o dată la 15 s — pagina nu
+    așteaptă niciodată baza de date sau motorul. Cu `acum_ms` (teste, studii): calcul pe loc."""
+    if acum_ms is not None:
+        return calculeaza(store_path, data_dir, date_retea, acum_ms, legaturi)
+    with _pornire:
+        f = _fir["f"]
+        if time.time() - _cache["t"] >= 15 and (f is None or not f.is_alive()):
+            def lucru():
+                try:
+                    d = calculeaza(store_path, data_dir)
+                    _cache.update(d=d, eroare=None)
+                except Exception as ex:  # noqa: BLE001
+                    _cache["eroare"] = str(ex)[:200]
+            _cache["t"] = time.time()
+            _fir["f"] = threading.Thread(target=lucru, name="viu-m40", daemon=True)
+            _fir["f"].start()
+    d = _cache["d"]
+    if d is None:
+        return {"se_calculeaza": True, "eroare": _cache.get("eroare")}
+    return d
+
+
+def calculeaza(store_path, data_dir, date_retea: dict | None = None, acum_ms: int | None = None, legaturi: dict | None = None) -> dict:
+    t_start = time.time()
+    durate = {}
     acum = int(time.time() * 1000) if acum_ms is None else int(acum_ms)
-    out = {"calculat_la": acum / 1000, "familii": [{"id": k, "nume": t} for k, t, _s in FAMILII], "lipsuri": []}
+    out = {"calculat_la": acum / 1000, "familii": [{"id": k, "nume": t} for k, t, _s in FAMILII], "lipsuri": [], "durate_s": durate}
     try:
         if date_retea is None:
             from . import vizual_monitor
@@ -238,18 +309,23 @@ def raspuns(store_path, data_dir, date_retea: dict | None = None, acum_ms: int |
                 legaturi = {}
                 out["lipsuri"].append(f"legăturile rețelelor: {str(ex)[:120]}")
         out["retele"] = retele(date_retea, legaturi)
+        durate["retele"] = round(time.time() - t_start, 2)
     except Exception as ex:  # noqa: BLE001
         out["retele"] = []
         out["lipsuri"].append(f"rețelele neuronale: {str(ex)[:120]}")
     try:
         with closing(_ro(store_path)) as con:
             try:
+                t1 = time.time()
                 out["voci"] = voci(con)
+                durate["voci"] = round(time.time() - t1, 2)
             except Exception as ex:  # noqa: BLE001
                 out["voci"] = {"ts": None, "lista": []}
                 out["lipsuri"].append(f"vocile: {str(ex)[:120]}")
             try:
+                t1 = time.time()
                 out["pozitii"] = pozitii(con, acum)
+                durate["pozitii"] = round(time.time() - t1, 2)
             except Exception as ex:  # noqa: BLE001
                 out["pozitii"] = {"lista": [], "desenate": [], "total": {"pozitii": 0, "long": 0, "short": 0, "expunere_usd": 0.0, "pnl_usd": 0.0, "fara_pret": 0}}
                 out["lipsuri"].append(f"pozițiile: {str(ex)[:120]}")
@@ -260,6 +336,5 @@ def raspuns(store_path, data_dir, date_retea: dict | None = None, acum_ms: int |
     except Exception as ex:  # noqa: BLE001
         out["probleme"] = []
         out["lipsuri"].append(f"lista de probleme: {str(ex)[:120]}")
-    if acum_ms is None:
-        _cache.update(t=time.time(), d=out)
+    durate["total"] = round(time.time() - t_start, 2)
     return out

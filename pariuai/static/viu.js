@@ -82,9 +82,14 @@
         const leg = []; n.items.forEach((it, k) => { if (it.retea !== ri) return; const w = r.W[it.intrare] || []; for (let j = 0; j < r.a.length; j++) { const f = w[j] * r.a[j]; if (f) leg.push([k, j, f]); } });
         if (!leg.length) return; const ro = roata(leg.map(l => Math.abs(l[2]))), mediu = ro.tot / leg.length;
         flux(n, nr[ri], 30 * ro.tot / total, () => { const l = leg[ro.ia()]; return {i: l[0], j: l[1], cul: l[2] > 0 ? C.albastru : C.roz, mare: Math.abs(l[2]) > 5 * mediu}; }, ro.tot / total); }); });
-    // neuron → vocea „Rețea neuronală”
-    const vr = vv.find(v => v.id === 'v_retea');
-    retele.forEach((r, ri) => { const a = r.a || []; if (!a.length || !vr) return; const ro = roata(a.map(Math.abs)); flux(nr[ri], vr, 9, () => { const j = ro.ia(); return {i: j, j: (rnd() * vr.items.length) | 0, cul: a[j] > 0 ? C.albastru : C.roz}; }, .45); });
+    // neuron → prognoza rețelei (un punct pe piață). Dacă rețeaua nu are voce în ansamblu, drumul se oprește aici: „în umbră”.
+    const vr = vv.find(v => v.id === 'v_retea'), rupturi = [];
+    retele.forEach((r, ri) => { const a = r.a || [], u = ((d.voci || {}).umbra || []).find(x => x.id === r.id && !x.eroare); if (!u) return;
+      const sc = u.scala || 1, nu = nod({id: 'u_' + r.id, tip: 'umbra', nume: u.nume, eticheta: 'Prognoza „' + r.id + '”' + (u.intra_in_decizie ? '' : ' · în umbră'), contur: true,
+        info: num(u.piete) + ' piețe · ' + num(u.sus) + ' în sus, ' + num(u.jos) + ' în jos · scrisă ' + when(u.ts) + (u.intra_in_decizie ? '' : ' · NU intră în decizie')}, .49, nr[ri].y / H, R * .042,
+        simb.map((sy, k) => { const x = u.semnale[k]; return {cul: semnCul(x), m: x == null ? 1 : 1.3 + 2.4 * Math.min(1, Math.abs(x) / sc), a: x == null ? .3 : .9, txt: scurt(sy) + ' · rețeaua „' + r.id + '”: ' + (x == null ? 'fără prognoză' : (x > 0 ? 'în sus' : x < 0 ? 'în jos' : 'neutru') + ', ' + num(100 * x, 3) + '%')}; }));
+      if (a.length) { const ro = roata(a.map(Math.abs)); flux(nr[ri], nu, 9, () => { const j = ro.ia(); return {i: j, j: (rnd() * nu.items.length) | 0, cul: a[j] > 0 ? C.albastru : C.roz}; }, .45); }
+      if (u.intra_in_decizie && vr) flux(nu, vr, 5, () => { const k = (rnd() * simb.length) | 0; return {i: k, j: k, cul: semnCul(u.semnale[k])}; }, .3); else rupturi.push(nu); });
     // piață → voce (celelalte voci își iau datele direct din piață): același punct-piață la plecare și la sosire
     vv.forEach(v => { if (v !== vr && simb.length) flux(piete, v, 1.6, () => { const k = (rnd() * simb.length) | 0; return {i: k, j: k, cul: C.alb}; }, .1); });
     // voce → decizie: semnalul vocii pe o piață anume ajunge la punctul aceleiași piețe din decizie
@@ -95,7 +100,7 @@
     fluxuri.forEach(e => { e.fire = []; const k = Math.max(4, Math.round(70 * Math.sqrt(Math.min(1, e.grosime)))); for (let i = 0; i < k; i++) { const u = rnd() * TAU, v = rnd() * TAU, ra = e.a.r * (.2 + .8 * rnd()), rb = e.b.r * (.2 + .8 * rnd());
       const x0 = e.a.x + Math.cos(u) * ra, y0 = e.a.y + Math.sin(u) * ra, x3 = e.b.x + Math.cos(v) * rb, y3 = e.b.y + Math.sin(v) * rb, dx = x3 - x0, cb = (rnd() - .5) * H * .2;
       e.fire.push([x0, y0, x0 + dx * (.3 + rnd() * .15), y0 + cb, x0 + dx * (.6 + rnd() * .15), y3 - cb * .6, x3, y3]); } });
-    V.nodes = nodes; V.fluxuri = fluxuri; V.parts = []; V.fire = null; V.hover = V.hoverPt = null;
+    V.nodes = nodes; V.fluxuri = fluxuri; V.parts = []; V.fire = null; V.hover = V.hoverPt = null; V.rupturi = rupturi.map(n => ({n, x: n.x + n.r + 8, y: n.y}));
     proiecteaza(0);
     fluxuri.forEach(e => { const n = Math.round(e.rata * 3); for (let i = 0; i < n && V.parts.length < 1500; i++) lanseaza(e, rnd()); });
   }
@@ -110,6 +115,10 @@
     const c = document.createElement('canvas'); c.width = V.w * V.dpr; c.height = V.h * V.dpr; const g = c.getContext('2d'); g.scale(V.dpr, V.dpr); g.lineWidth = .6;
     V.fluxuri.forEach(e => { g.strokeStyle = e.b.tip === 'pozitii' ? (e.b.culoare === C.verde ? 'rgba(53,224,138,.2)' : 'rgba(255,77,61,.22)') : e.b.tip === 'retea' || e.a.tip === 'retea' ? 'rgba(88,166,255,.17)' : e.b.tip === 'decizie' ? 'rgba(179,136,255,.16)' : 'rgba(233,241,255,.14)';
       e.fire.forEach(f => { g.beginPath(); g.moveTo(f[0], f[1]); g.bezierCurveTo(f[2], f[3], f[4], f[5], f[6], f[7]); g.stroke(); }); });
+    // legătura care lipsește: prognoza rețelei nu ajunge la decizie
+    (V.rupturi || []).forEach(q => { g.strokeStyle = 'rgba(255,184,107,.75)'; g.lineWidth = 1.4; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 34, q.y); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(q.x + 40, q.y - 6); g.lineTo(q.x + 52, q.y + 6); g.moveTo(q.x + 52, q.y - 6); g.lineTo(q.x + 40, q.y + 6); g.lineWidth = 2.2; g.strokeStyle = '#ffb86b'; g.stroke();
+      g.font = '600 11px system-ui,Segoe UI,sans-serif'; g.fillStyle = '#ffb86b'; g.textAlign = 'left'; g.fillText('nu intră în decizie', q.x - 6, q.y - 12); });
     V.fire = c;
   }
 
@@ -152,7 +161,7 @@
       g.globalAlpha = 1;
       if (n.inel) { g.save(); g.translate(n.x, n.y); g.rotate(-.3); g.scale(1, .42); g.strokeStyle = n.tip === 'pozitii' ? n.culoare : C.rosu; g.globalAlpha = .8; g.lineWidth = 2.2; g.lineCap = 'round';
         g.setLineDash([2, 10]); g.lineDashOffset = -t * 18 * Math.sign(n.vit); g.beginPath(); g.arc(0, 0, n.r * 1.3, 0, TAU); g.stroke(); g.restore(); }
-      g.font = (n.tip === 'voce' || n.tip === 'intrari' ? '500 11px' : '600 12.5px') + ' system-ui,Segoe UI,sans-serif'; g.textAlign = 'center'; g.fillStyle = V.hover === n ? '#fff' : 'rgba(214,226,246,.88)';
+      g.font = (n.tip === 'voce' || n.tip === 'intrari' || n.tip === 'umbra' ? '500 11px' : '600 12.5px') + ' system-ui,Segoe UI,sans-serif'; g.textAlign = 'center'; g.fillStyle = V.hover === n ? '#fff' : 'rgba(214,226,246,.88)';
       g.fillText(n.eticheta || n.nume, n.x, n.y + n.r * (n.inel ? 1.08 : 1) + 15);
       if (n.tip === 'pozitii') { g.font = '700 17px system-ui,Segoe UI,sans-serif'; g.fillStyle = '#fff'; g.globalAlpha = .9; g.fillText(num(n.cifra), n.x, n.y - n.r * 1.2); g.globalAlpha = 1; }
     });
@@ -161,7 +170,7 @@
     const hp = V.hoverPt, hn = hp ? hp.n : V.hover;
     if (hn) {
       if (hp) { g.strokeStyle = '#fff'; g.lineWidth = 1.4; g.beginPath(); g.arc(hp.n.px[hp.i], hp.n.py[hp.i], 6, 0, TAU); g.stroke(); }
-      const l1 = hp ? hp.n.items[hp.i].txt : hn.nume, l2 = hp ? (hn.eticheta || hn.nume) + ' — un punct = ' + ({piete: 'o piață', intrari: 'o intrare a rețelei', retea: 'un neuron', voce: 'o piață, văzută de această voce', decizie: 'o piață, după ansamblu', pozitii: 'o poziție deschisă'})[hn.tip] : (hn.info || '');
+      const l1 = hp ? hp.n.items[hp.i].txt : hn.nume, l2 = hp ? (hn.eticheta || hn.nume) + ' — un punct = ' + ({piete: 'o piață', intrari: 'o intrare a rețelei', retea: 'un neuron', voce: 'o piață, văzută de această voce', umbra: 'o piață, după prognoza rețelei', decizie: 'o piață, după ansamblu', pozitii: 'o poziție deschisă'})[hn.tip] : (hn.info || '');
       g.font = '600 12.5px system-ui,Segoe UI,sans-serif'; const w1 = g.measureText(l1).width; g.font = '12px system-ui,Segoe UI,sans-serif';
       const w = Math.max(w1, g.measureText(l2).width) + 22, ax = hp ? hp.n.px[hp.i] : hn.x, ay = hp ? hp.n.py[hp.i] : hn.y - hn.r;
       const x = Math.max(8, Math.min(V.w - w - 8, ax - w / 2)), y = ay - 60 < 8 ? ay + 14 : ay - 60;
@@ -232,6 +241,7 @@
   async function incarca() {
     let d; try { d = await get('monitor/viu', 12000); } catch { d = null; }
     if (page !== 'vizual' || tab !== 'viu') return;
+    if (d && d.se_calculeaza) { if (!V.d) show('vizCorp', '<p class="panel muted" role="status">Rețeaua vie se calculează pentru prima dată' + (d.eroare ? ' (ultima încercare: ' + esc(d.eroare) + ')' : '') + '…</p>'); setTimeout(() => { if (page === 'vizual' && tab === 'viu') incarca(); }, 2500); return; }
     if (!d) { if (!V.d) show('vizCorp', '<p class="panel muted" role="status">Rețeaua vie nu poate fi citită acum. Se reîncearcă.</p>'); return; }
     V.d = d;
     if (!document.getElementById('viuCanvas')) {
