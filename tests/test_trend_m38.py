@@ -52,6 +52,15 @@ def main():
         assert rez["prima_zi"] == (T0 // tr.ZI + 100) * 86400 and all(s["zile"] == 0 for s in rez["strategii"]), rez["prima_zi"]
         assert next(s for s in rez["strategii"] if s["id"] == "trend")["pozitii"] > 0, "pozițiile de acum se văd din prima zi"
         assert next(s for s in rez["strategii"] if s["id"] == "numerar")["pozitii"] == 0
+        # fiecare strategie ține tot capitalul în poziții
+        for s in rez["strategii"]:
+            if s["id"] != "numerar":
+                assert abs(s["expunere_usd"] - tr.CAPITAL) < 1, (s["id"], s["expunere_usd"])
+        # o versiune nouă a regulilor reface pozițiile afișate, fără să atingă zilele scrise
+        con = sqlite3.connect(reg); con.execute("UPDATE trend_meta SET valoare = 'veche' WHERE cheie = 'versiune'")
+        con.execute("UPDATE trend_ponderi SET ponderi = '{}'"); con.commit(); con.close()
+        tr.pas(mem, reg, zi(100))
+        assert next(s for s in tr.rezumat(reg)["strategii"] if s["id"] == "trend")["pozitii"] > 0
         # 2. zilele se scriu pe măsură ce se încheie; un rând scris nu se mai schimbă
         tr.pas(mem, reg, zi(101))
         a = zile_scrise(reg)

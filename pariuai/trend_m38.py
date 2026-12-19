@@ -6,8 +6,8 @@ Regulile sunt cele folosite de fondurile sistematice de trend și au fost fixate
   m14    : semnul randamentului pe 14 zile
   trend  : media celor trei (−1 … +1) — strategia urmărită
   long   : martor „mereu LONG”;   numerar: martor fără poziții
-Mărimea: invers proporțională cu volatilitatea pe 20 de zile (risc egal pe piață), plafonată la 2; capitalul virtual se împarte
-egal între piețe. Costul: 12,5 pb din suma schimbată la fiecare modificare de poziție. Finanțarea nu este inclusă.
+Mărimea: invers proporțională cu volatilitatea pe 20 de zile (risc egal pe piață), plafonată la 2; fiecare strategie ține tot
+capitalul virtual în poziții (suma mărimilor = capitalul). Costul: 12,5 pb din suma schimbată la fiecare modificare de poziție. Finanțarea nu este inclusă.
 
 Pe istoricul stației (6.06–18.12.2026, 168 de piețe, 135 de zile de probă) regulile au dat +13…+19 pb pe zi după cost, cu scor
 statistic sub 2: promițător, nedovedit. De aceea registrul numără numai zilele de DUPĂ pornire, iar un rând scris nu se mai
@@ -22,7 +22,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-VERSIUNE = "trend-m38-1"
+VERSIUNE = "trend-m38-2"
 ZI = 86_400_000
 COST = 0.00125
 TINTA = 0.02
@@ -100,8 +100,13 @@ def ponderi_la(zile: list[int], serii: dict[str, list], t: int) -> dict[str, dic
             w = max(-2.0, min(2.0, s[k] * TINTA / sd))
             if w:
                 brute[k][sym] = w
-    n_univers = max(1, len(brute["long"]))
-    return {k: {sym: w / n_univers for sym, w in v.items()} for k, v in brute.items()}
+    # 19.12, decizia lui Cosmin, înainte de prima zi înregistrată: fiecare strategie ține TOT capitalul de test în poziții
+    # (suma mărimilor = capitalul). Proporțiile dintre piețe rămân cele date de volatilitate; se schimbă numai scara.
+    out = {}
+    for k, v in brute.items():
+        total = sum(abs(w) for w in v.values())
+        out[k] = {sym: w / total for sym, w in v.items()} if total > 0 else {}
+    return out
 
 
 def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
@@ -121,6 +126,12 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
         prima = int(meta["prima_zi"])
         ultima = reg.execute("SELECT MAX(zi) FROM trend_zile").fetchone()[0]
         are_ponderi = reg.execute("SELECT COUNT(*) FROM trend_ponderi").fetchone()[0]
+        if meta.get("versiune") != VERSIUNE:             # regulile s-au schimbat: pozițiile afișate se refac; zilele scrise rămân
+            reg.execute("INSERT OR REPLACE INTO trend_meta VALUES ('versiune', ?)", (VERSIUNE,))
+            reg.execute("INSERT OR REPLACE INTO trend_meta VALUES (?, ?)",
+                        (f"schimbare_{VERSIUNE}", json.dumps({"de_la": meta.get("versiune"), "zile_scrise_inainte": 0 if ultima is None else int(ultima) - prima + 1, "ts": acum_ms / 1000})))
+            reg.commit()
+            are_ponderi = 0
         de_scris = list(range(prima if ultima is None else int(ultima) + 1, azi))     # zile încheiate, nescrise
         if not de_scris and are_ponderi:
             return {"scrise": 0, "prima_zi": prima}
