@@ -19,7 +19,8 @@ SEC = 1796803200
 T = SEC * 1000
 
 
-def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False, lent: bool = False, mort: bool = False):
+def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False, lent: bool = False, mort: bool = False,
+            buget: float | None = None):
     from test_ai_17 import _engine, TMP
     from pariuai.company import academy
     from pariuai.cost import scor_economic
@@ -27,6 +28,8 @@ def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False, 
         with redirect_stdout(io.StringIO()):
             e, ex = _engine()
             e.s = dict(e.s, profil_m15=True, orizont_bare=6, tinere_max_bare=24, mod="simulare", pornit=True, acoperire_btc=False)
+            if buget:
+                e.s["m15_buget_pct"] = buget
             e.tick()
             e.fast_test = False
             if selectiv:
@@ -82,9 +85,12 @@ def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False, 
                 assert getattr(e, "alocare_m32", None) is not None, "calea adaptivă M32 nu a fost parcursă"
                 assert all((p.get("leverage") or 1) == 1 for p in poz), "exercițiile nu folosesc levier"
             return (Counter(int(p["side"]) for p in poz), sum("[avantaj]" in str(p.get("why")) for p in poz),
-                    dict(getattr(e.portofoliu if hasattr(e, "portofoliu") else e, "dovada", None) or {}), len(poz))
+                    sorted(float(p.get("risk_usd") or 0) for p in poz)[len(poz) // 2] if poz else 0.0, len(poz))
     finally:
         shutil.rmtree(TMP, ignore_errors=True)
+
+
+RISC = {}
 
 
 def caz(nume):
@@ -94,6 +100,7 @@ def caz(nume):
                        env=dict(os.environ, PYTHONPATH=str(ROOT), EWT_SIMULARE="1", PYTHONIOENCODING="utf-8"))
     assert r.returncode == 0, r.stderr[-1500:]
     d = json.loads(r.stdout.strip().splitlines()[-1])
+    RISC[nume] = d["risc"]
     return Counter({int(k): v for k, v in d["sens"].items()}), d["avantaj"], d["n"]
 
 
@@ -103,9 +110,9 @@ def main():
         with tempfile.TemporaryDirectory() as work:
             os.environ["AITRADING_LUCRU"] = work
             parti = sys.argv[1].split("+")
-            s, av, _, n = ruleaza(None if parti[0] == "fara" else parti[0], selectiv="selectiv" in parti, slab="slab" in parti,
-                                    lent="lent" in parti, mort="mort" in parti)
-        print(json.dumps(dict(sens=dict(s), avantaj=av, n=n)))
+            s, av, risc, n = ruleaza(None if parti[0] == "fara" else parti[0], selectiv="selectiv" in parti, slab="slab" in parti,
+                                       lent="lent" in parti, mort="mort" in parti, buget=5.0 if "buget5" in parti else None)
+        print(json.dumps(dict(sens=dict(s), avantaj=av, n=n, risc=risc)))
         return
     s0, av0, n0 = caz("fara")
     assert n0 >= 5 and s0[1] == 0 and av0 == n0, ("fără istoric regula nu blochează", s0, av0, n0)
@@ -130,7 +137,11 @@ def main():
     # cu direcția dovedită și avantaj, un control întârziat oprește în continuare intrările (regula de 12 s rămâne)
     s7, av7, n7 = caz("dovedit+selectiv+lent")
     assert n7 == 0, ("avantaj cu control întârziat: nicio intrare", s7, n7)
-    print(f"OK test_portofoliu_m35: fără istoric {dict(s0)}, nedovedit {dict(s1)}, dovedit {dict(s2)}, selectiv nedovedit {dict(s3)}, selectiv slab {dict(s4)}")
+    # mărimea exercițiilor urmează bugetul portofoliului: la 5% din capital, riscul pe exercițiu e riscul de bază al unui loc
+    s8, av8, n8 = caz("nedovedit+selectiv+slab+buget5")
+    assert av8 == 0 and n8 >= 5 and abs(s8[1] - s8[-1]) <= 2, ("buget 5%: exerciții echilibrate", s8, av8, n8)
+    assert RISC["nedovedit+selectiv+slab+buget5"] > 2 * RISC["nedovedit+selectiv+slab"] > 0, RISC   # în test stopul zilnic e 3%, deci bugetul urcă la 3%
+    print(f"OK test_portofoliu_m35: fără istoric {dict(s0)}, nedovedit {dict(s1)}, dovedit {dict(s2)}, selectiv nedovedit {dict(s3)}, selectiv slab {dict(s4)}, risc median {RISC["nedovedit+selectiv+slab"]:.2f} → {RISC["nedovedit+selectiv+slab+buget5"]:.2f} USD la buget 5%")
 
 
 if __name__ == "__main__":

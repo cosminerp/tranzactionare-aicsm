@@ -1463,6 +1463,11 @@ def create_app(engine) -> FastAPI:
         if "stop_zilnic_pct" in ch:
             ch["stop_zilnic_pct"] = max(0.5, min(ch["stop_zilnic_pct"], config.STOP_ZILNIC_MAX_SIMULARE if config.DOAR_SIMULARE
                                                  else config.STOP_ZILNIC_MAX_REAL))
+        if "m15_buget_pct" in body and config.DOAR_SIMULARE:      # riscul simultan al portofoliului, numai în profilul de test
+            try:
+                ch["m15_buget_pct"] = max(0.5, min(float(body["m15_buget_pct"]), 10.0))
+            except (TypeError, ValueError):
+                return JSONResponse({"eroare": "buget de portofoliu nevalid"}, 400)
         if "stop_total_pct" in body and config.DOAR_SIMULARE:     # stopul total se schimbă de aici numai în profilul de test
             try:
                 ch["stop_total_pct"] = max(1.0, min(float(body["stop_total_pct"]), config.STOP_TOTAL_MAX_SIMULARE))

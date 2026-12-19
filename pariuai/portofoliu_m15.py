@@ -565,13 +565,16 @@ class Coordonator:
                     # Doar o rezervă de risc. Decizia finală poate doar micșora acest plafon.
                     if validat:
                         risc = max(initial,min(3*baza,1.5*initial))
-                if tip != "avantaj":
+                if tip != "avantaj" and not exercitiu_m35:
                     if explorare < rmin and principale + len(alese) >= MINIM:
                         refuz["bugetul de explorare e consumat"] = refuz.get("bugetul de explorare e consumat", 0) + 1
                         continue
                     risc = max(rmin, min(risc, explorare))
                 if exercitiu_m35:
-                    risc = rmin
+                    # 19.12, decizia lui Cosmin: exercițiile lucrează cu riscul de bază al unui loc (bugetul portofoliului / 100),
+                    # nu cu lotul minim. Cât timp direcția e nedovedită tot portofoliul e exercițiu, deci nu se aplică partea de 40%
+                    # rezervată explorării; rămân bugetul total, grupul corelat, riscul pe tranzacție și stopurile.
+                    risc = max(rmin, baza)
                 risc = min(risc, ramas)
                 if risc < rmin:
                     refuz["bugetul de risc al portofoliului nu acoperă lotul minim"] = refuz.get("bugetul de risc al portofoliului nu acoperă lotul minim", 0) + 1
