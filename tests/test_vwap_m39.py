@@ -98,6 +98,14 @@ def main():
     st = con.execute("SELECT AVG(ABS(iesire / intrare - 1)) FROM vwap_tranzactii WHERE cum = 'stop'").fetchone()[0]
     ti = con.execute("SELECT AVG(ABS(iesire / intrare - 1)) FROM vwap_tranzactii WHERE cum = 'țintă'").fetchone()[0]
     assert st and ti and abs(ti / st - 1.5) < 0.2, f"raport țintă/stop {ti / st:.2f}"
+    # cartea „pe dos, cu limită”: aceleași semnale, sens opus față de cartea cu limită
+    n_il = con.execute("SELECT COUNT(*) FROM vwap_tranzactii WHERE carte = 'invers_limita'").fetchone()[0]
+    assert n_il > 20, f"prea puține tranzacții pe dos cu limită: {n_il}"
+    for sym, sens, ts_i, intr in con.execute("SELECT simbol, sens, ts_intrare, intrare FROM vwap_tranzactii WHERE carte = 'invers_limita'").fetchall():
+        mc = sqlite3.connect(mem)
+        o, h, l = mc.execute("SELECT o, h, l FROM candles_1m WHERE symbol = ? AND ts = ?", (sym, ts_i)).fetchone()
+        mc.close()
+        assert (l < intr) if sens > 0 else (h > intr), "și pe dos, ordinul limită se execută numai dacă prețul trece de el"
     prima_clip = con.execute("SELECT simbol, sens, ts_intrare FROM vwap_tranzactii WHERE carte = 'clip' ORDER BY ts_intrare, simbol LIMIT 1").fetchone()
     prima_inv = con.execute("SELECT simbol, sens, ts_intrare FROM vwap_tranzactii WHERE carte = 'invers' ORDER BY ts_intrare, simbol LIMIT 1").fetchone()
     assert prima_clip[0] == prima_inv[0] and prima_clip[2] == prima_inv[2] and prima_clip[1] == -prima_inv[1], "martorul intră odată cu regula, pe dos"

@@ -26,7 +26,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSIUNE = "vwap-m39-2"
+VERSIUNE = "vwap-m39-3"
 MIN = 60_000
 ZI = 86_400_000
 COST = 0.00125            # pe fiecare parte, la piață, ca în restul aplicației
@@ -37,8 +37,9 @@ K_STOP, K_TINTA = 5.0, 7.5
 RISC = 0.01
 MAX_POZ = 3
 MAX_PIETE = 40
-CARTI = ("clip", "limita", "invers")
-NUME = {"clip": "Regula din clip, ordine la piață", "limita": "Regula din clip, ordine limită", "invers": "Martor: aceleași intrări, pe dos"}
+CARTI = ("clip", "limita", "invers", "invers_limita")
+CU_LIMITA = {"limita": 1, "invers_limita": -1}      # cărțile care intră cu ordin limită și sensul lor față de semnal
+NUME = {"clip": "Regula din clip, ordine la piață", "limita": "Regula din clip, ordine limită", "invers": "Pe dos, ordine la piață", "invers_limita": "Pe dos, ordine limită"}
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS vwap_meta (cheie TEXT PRIMARY KEY, valoare TEXT);
@@ -109,10 +110,12 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
         poz = {c: {} for c in CARTI}
         for c, sym, s, intr, stop, tinta, notional, ts_i, zi in reg.execute("SELECT * FROM vwap_pozitii"):
             poz[c][sym] = [int(s), intr, stop, tinta, notional, int(ts_i), int(zi)]
-        ordine = {}                                      # ordine limită de intrare, în așteptare: simbol -> [sens, preț, pus, expiră]
-        for _c, sym, s, pret, pus, expira in reg.execute("SELECT * FROM vwap_ordine WHERE carte = 'limita'"):
-            ordine[sym] = [int(s), pret, int(pus), int(expira)]
-        puse = int(meta.get("limita_puse", 0) or 0); executate = int(meta.get("limita_executate", 0) or 0)
+        ordine = {c: {} for c in CU_LIMITA}              # ordine limită de intrare, în așteptare: simbol -> [sens, preț, pus, expiră]
+        for c, sym, s, pret, pus, expira in reg.execute("SELECT * FROM vwap_ordine"):
+            if c in ordine:
+                ordine[c][sym] = [int(s), pret, int(pus), int(expira)]
+        puse = {c: int(meta.get(f"{c}_puse", 0) or 0) for c in CU_LIMITA}
+        executate = {c: int(meta.get(f"{c}_executate", 0) or 0) for c in CU_LIMITA}
         st = {sym: _Piata() for sym in date}
         idx = {sym: 0 for sym in date}
         de_intrat: dict[str, tuple] = {}                # simbol -> (sens, distanța de VWAP) hotărâte la minutul dinainte
@@ -122,7 +125,7 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
             nonlocal noi
             s, intr, _stop, _tinta, notional, ts_i, _zi = poz[c].pop(sym)
             brut = notional * s * (pret / intr - 1)
-            if c == "limita":
+            if c in CU_LIMITA:
                 cost = notional * (COST_LIMITA + (COST_LIMITA if cum == "țintă" else COST))
             else:
                 cost = notional * 2 * COST
@@ -156,22 +159,24 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
                             s, _intr, stop, tinta = poz[c][sym][:4]
                             if (l <= stop) if s > 0 else (h >= stop):
                                 inchide(c, sym, stop, ts, "stop")
-                            elif c == "limita":                      # ținta e ordin limită: prețul trebuie să treacă de ea
+                            elif c in CU_LIMITA:                     # ținta e ordin limită: prețul trebuie să treacă de ea
                                 if (h > tinta) if s > 0 else (l < tinta):
                                     inchide(c, sym, tinta, ts, "țintă")
                             elif (h >= tinta) if s > 0 else (l <= tinta):
                                 inchide(c, sym, tinta, ts, "țintă")
-                    if sym in ordine:
-                        s, pret, pus, expira = ordine[sym]
+                    for c in CU_LIMITA:
+                        if sym not in ordine[c]:
+                            continue
+                        s, pret, pus, expira = ordine[c][sym]
                         if ts > expira or not p.sig:
-                            del ordine[sym]                          # neexecutat la timp: anulat
+                            del ordine[c][sym]                       # neexecutat la timp: anulat
                         elif ts > pus and ((l < pret) if s > 0 else (h > pret)):
-                            del ordine[sym]
-                            if sym not in poz["limita"] and len(poz["limita"]) < MAX_POZ and cap["limita"] > 0:
+                            del ordine[c][sym]
+                            if sym not in poz[c] and len(poz[c]) < MAX_POZ and cap[c] > 0:
                                 d_stop, d_tinta = K_STOP * p.sig, K_TINTA * p.sig
-                                notional = min(cap["limita"], RISC * cap["limita"] / d_stop)
-                                poz["limita"][sym] = [s, pret, pret * (1 - s * d_stop), pret * (1 + s * d_tinta), notional, ts, zi]
-                                executate += 1
+                                notional = min(cap[c], RISC * cap[c] / d_stop)
+                                poz[c][sym] = [s, pret, pret * (1 - s * d_stop), pret * (1 + s * d_tinta), notional, ts, zi]
+                                executate[c] += 1
                     if sym in de_intrat and p.sig:
                         s0, _dist = de_intrat[sym]
                         for c in ("clip", "invers"):
@@ -193,19 +198,21 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
             de_intrat = {sym: (s, dist) for dist, sym, s, _c in alesi}   # valabil numai pentru minutul următor
             if activ:
                 for _dist, sym, s, pret in alesi:
-                    if sym not in poz["limita"] and sym not in ordine and len(poz["limita"]) + len(ordine) < MAX_POZ:
-                        ordine[sym] = [s, pret, ts, ts + VALABIL_MIN * MIN]
-                        puse += 1
+                    for c, semn in CU_LIMITA.items():
+                        if sym not in poz[c] and sym not in ordine[c] and len(poz[c]) + len(ordine[c]) < MAX_POZ:
+                            ordine[c][sym] = [s * semn, pret, ts, ts + VALABIL_MIN * MIN]
+                            puse[c] += 1
         reg.execute("DELETE FROM vwap_pozitii")
         for c in CARTI:
             for sym, (s, intr, stop, tinta, notional, ts_i, zi) in poz[c].items():
                 reg.execute("INSERT INTO vwap_pozitii VALUES (?,?,?,?,?,?,?,?,?)", (c, sym, s, intr, stop, tinta, notional, ts_i, zi))
             reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES (?, ?)", (f"capital_{c}", repr(cap[c])))
         reg.execute("DELETE FROM vwap_ordine")
-        for sym, (s, pret, pus, expira) in ordine.items():
-            reg.execute("INSERT INTO vwap_ordine VALUES ('limita',?,?,?,?,?)", (sym, s, pret, pus, expira))
-        reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES ('limita_puse', ?)", (str(puse),))
-        reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES ('limita_executate', ?)", (str(executate),))
+        for c in CU_LIMITA:
+            for sym, (s, pret, pus, expira) in ordine[c].items():
+                reg.execute("INSERT INTO vwap_ordine VALUES (?,?,?,?,?,?)", (c, sym, s, pret, pus, expira))
+            reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES (?, ?)", (f"{c}_puse", str(puse[c])))
+            reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES (?, ?)", (f"{c}_executate", str(executate[c])))
         reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES ('pana_la', ?)", (str(limita),))
         reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES ('piete', ?)", (str(len(date)),))
         reg.commit()
@@ -243,6 +250,8 @@ def rezumat(cale_registru) -> dict:
                 "castig_mediu_usd": round(sum(castig) / len(castig), 2) if castig else None,
                 "pierdere_medie_usd": round(sum(pierd) / len(pierd), 2) if pierd else None,
                 "brut_usd": round(sum(x[7] for x in r), 2), "cost_usd": round(sum(x[8] for x in r), 2), "net_usd": round(sum(x[9] for x in r), 2),
+                "ordine_puse": int(meta.get(f"{c}_puse", 0) or 0) if c in CU_LIMITA else None,
+                "ordine_executate": int(meta.get(f"{c}_executate", 0) or 0) if c in CU_LIMITA else None,
                 "zile": nz, "scor_t": round(t, 2) if t is not None else None, "dovedit": bool(n >= 200 and nz >= 20 and t is not None and t >= 2.0),
                 "deschise": [{"simbol": sym, "sens": s, "intrare": intr, "stop": stop, "tinta": tinta, "usd": round(notional, 2), "ts": ts_i / 1000}
                              for sym, s, intr, stop, tinta, notional, ts_i in reg.execute(
