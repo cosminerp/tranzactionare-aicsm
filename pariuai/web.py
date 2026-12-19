@@ -1496,6 +1496,9 @@ def create_app(engine) -> FastAPI:
             if ch["mod"] == "real":   # plafoanele de test nu trec niciodată pe bani reali
                 ch["stop_zilnic_pct"] = min(float(ch.get("stop_zilnic_pct", s["stop_zilnic_pct"])), config.STOP_ZILNIC_MAX_REAL)
                 ch["stop_total_pct"] = min(float(s["stop_total_pct"]), config.STOP_TOTAL_MAX_REAL)
+                lv_real = min(int(ch.get("levier_global", s["levier_global"])), config.LEVIER_MAX_REAL)   # nici treptele de test
+                ch["levier_global"] = lv_real
+                ch["levier_piete"] = {k: min(int(v), lv_real) for k, v in (ch.get("levier_piete") or s.get("levier_piete", {})).items()}
         new = config.save(ch)
         engine.s = new
         if any(k in ch for k in ("kraken_api_key", "kraken_api_secret", "kraken_demo")):

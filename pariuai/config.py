@@ -79,6 +79,8 @@ def _keyring():
 
 STOP_ZILNIC_MAX_SIMULARE, STOP_TOTAL_MAX_SIMULARE = 10.0, 50.0   # numai profilul exclusiv de simulare
 STOP_ZILNIC_MAX_REAL, STOP_TOTAL_MAX_REAL = 3.0, 10.0
+# 19.12: Cosmin a cerut trepte de levier peste 3× (numai profilul de simulare; levierul efectiv îl dă certitudinea măsurată).
+LEVIER_MAX_SIMULARE, LEVIER_MAX_REAL = 10, 3
 
 
 def limiteaza(data):
@@ -89,7 +91,7 @@ def limiteaza(data):
                     pozitie_in_plus_zilnic=False, **dict.fromkeys(SECRETE, ""))
         # 18.12: Cosmin a ridicat plafoanele de pierdere ale profilului de test (numai simulare): 10% pe zi, 50% total.
         for k, limita in (("risc_pe_tranzactie_pct", 1.0), ("stop_zilnic_pct", STOP_ZILNIC_MAX_SIMULARE),
-                          ("stop_total_pct", STOP_TOTAL_MAX_SIMULARE), ("levier_global", 3), ("max_pozitii", 100)):
+                          ("stop_total_pct", STOP_TOTAL_MAX_SIMULARE), ("levier_global", LEVIER_MAX_SIMULARE), ("max_pozitii", 100)):
             val = data.get(k)
             if not isinstance(val, (float, int)) or not math.isfinite(val) or val <= 0:
                 data["pornit"] = False

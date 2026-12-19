@@ -420,7 +420,9 @@ def test_blocaj():
                    "risc_pe_tranzactie_pct":.1})
     # 18.12: plafoanele profilului de test ridicate de Cosmin la 10% pe zi și 50% total (numai simulare)
     assert s["mod"]=="simulare" and s["stop_zilnic_pct"]==10 and s["stop_total_pct"]==50
-    assert s["risc_pe_tranzactie_pct"]==.1 and s["levier_global"]==3
+    # 19.12.2026: Cosmin a cerut trepte de levier peste 3x în profilul de test (numai simulare) → plafonul profilului e 10x;
+    # pe bani reali plafonul rămâne 3x (config.LEVIER_MAX_REAL, test_levier_trepte, test_gate_real_fara_derogare).
+    assert s["risc_pe_tranzactie_pct"]==.1 and s["levier_global"]==config.LEVIER_MAX_SIMULARE==10 and config.LEVIER_MAX_REAL==3
     try:
         LiveBroker(None,None)
     except RuntimeError:

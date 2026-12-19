@@ -35,6 +35,7 @@ VERSIUNE = "m22-portofoliu-cro-1"
 EPS_SENS_PB = 0.5        # M19: |E_long − E_short| sub 0,5 pb (după rotunjirea la 0,1 pb) = NEUTRU, nu LONG implicit
 PLAFON_PONDERE = 2.0           # M17: o poziție cu avantaj primește cel mult de 2 ori riscul de bază (fără concentrare pe o prognoză)
 MINIM, TINTA, PLAFON = 10, 100, 100
+LEVIER_BAZA_MAX = 3            # peste acest levier se urcă numai cu avantaj validat (treptele din levier_m32), nu din setare
 BUGET_PCT = 1.2                # % din capital: riscul simultan al acestui portofoliu (ipoteză inițială configurabilă)
 EXPLORARE_FRACTIE = 0.40       # din bugetul portofoliului, pentru loturile de explorare
 GRUP_FRACTIE = 0.25            # un grup corelat (> 0,7, aceeași latură): cel mult 25% din bugetul portofoliului
@@ -237,7 +238,11 @@ class Coordonator:
             ramas *= gate.preventive_scale()
         notional_folosit = float(sum(float(p.get("notional") or 0) for p in carte.values()))
         return {"capital": eq, "buget_portofoliu": eq * pct / 100.0, "ramas": ramas, "risc_portofoliu": risc_port, "rezervat": rezervat,
-                "loc_zi": loc_zi, "loc_total": loc_total, "notional_disponibil": max(0.0, eq * int(s["levier_global"]) - notional_folosit),
+                "loc_zi": loc_zi, "loc_total": loc_total,
+                # [19.12] treptele de levier peste 3× sunt numai pentru intrările cu avantaj validat; restul portofoliului
+                # (exerciții, explorare) rămâne în plafonul vechi de 3× capitalul, chiar dacă setarea e mai sus
+                "notional_disponibil": max(0.0, eq * min(int(s["levier_global"]), LEVIER_BAZA_MAX) - notional_folosit),
+                "notional_disponibil_validat": max(0.0, eq * int(s["levier_global"]) - notional_folosit),
                 "scara_preventiva": gate.preventive_scale()}
 
     def _k_ai(self) -> float:
@@ -435,6 +440,7 @@ class Coordonator:
             corr = corelatii_pentru_dimensionare(candles, list(c["symbol"]), carte)
             ramas = bug["ramas"]
             notional_disp = bug["notional_disponibil"]
+            notional_disp_validat = bug.get("notional_disponibil_validat", notional_disp)
             de_umplut = min(locuri, fezabile)
             baza = bug["buget_portofoliu"] / TINTA                      # costul minim de risc al unui loc
             explorare = bug["buget_portofoliu"] * EXPLORARE_FRACTIE - sum(
@@ -548,7 +554,8 @@ class Coordonator:
                 pas = float(m.get("pas_cantitate") or 0.0001)
                 cmin = float(m.get("min_cantitate") or 0.0)
                 contract = float(m.get("contract") or 1.0)
-                lev = int(min(int(s.get("levier_global", 1)), int(m.get("max_levier") or 1) if m.get("levier_cunoscut") else 1))
+                lev_setat = int(min(int(s.get("levier_global", 1)), int(m.get("max_levier") or 1) if m.get("levier_cunoscut") else 1))
+                lev = min(lev_setat, LEVIER_BAZA_MAX)          # peste 3× se urcă numai prin planul M32, cu avantaj validat
                 rmin = risc_minim_viabil(r.mid, sd, cost_rt, REZERVA_SALT, fin, pas, cmin, contract)
                 if tip == "explorare" and s.get("m17_doar_minim_fara_avantaj", False):
                     refuz["M17: exclusiv studiu peste minim"] = refuz.get("M17: exclusiv studiu peste minim", 0) + 1
@@ -670,10 +677,12 @@ class Coordonator:
                         if not lm.fin(fin) or not lm.fin(contract) or not lm.fin(sd):
                             refuz["M32: date invalide"]=refuz.get("M32: date invalide",0)+1
                             continue
-                        limita=min(lev,int(s.get('levier_piete',{}).get(r.symbol,lev)),int(maxlev.get(r.symbol,lev) or 1))
+                        limita=min(lev_setat,int(s.get('levier_piete',{}).get(r.symbol,lev_setat)),int(maxlev.get(r.symbol,lev_setat) or 1))
                         cost=2*(FEE+SLIP)+sp
+                        from . import config as _cfg
+                        plafon_lev=_cfg.LEVIER_MAX_SIMULARE if (_cfg.DOAR_SIMULARE and s.get("mod") == "simulare" and getattr(b, "mode", "simulare") == "simulare") else _cfg.LEVIER_MAX_REAL
                         plan=lm.decizie(avantaj,(cost+fin)*10000,sd+cost+fin+REZERVA_SALT,
-                                        limita,validat,frana,confirmat)
+                                        limita,validat,frana,confirmat,plafon_lev)
                         if plan is None or abs(contract-1.)>1e-10:
                             refuz["M32: cost, marjă sau contract nevalidat"]=refuz.get("M32: cost, marjă sau contract nevalidat",0)+1
                             continue
@@ -682,6 +691,9 @@ class Coordonator:
                         rmin_nou=risc_minim_viabil(mid,sd,cost,REZERVA_SALT,fin,pas,cmin,contract)
                         risc,limitat=lm.buget(plan,risc,initial,rmin_nou,liber,carte_usd)
                         # Includem și abaterea prețului efectiv la intrare în plafon.
+                        if lev > LEVIER_BAZA_MAX:      # treaptă înaltă, validată: plafonul total al setării, nu cel de bază
+                            cap = min(notional_disp_validat - (bug["notional_disponibil"] - notional_disp),
+                                      max(NOTIONAL_MIN, r.vol24 * LICHIDITATE_FRACTIE))
                         cap=min(cap,gate.equity*lev*.35,limitat)/(1.+sp/2+SLIP+sp*SLIP)
                         r = r._replace(mid=mid,spread=sp)
                         dz = dimensioneaza(risc, mid, sd, cost, REZERVA_SALT, fin, pas, cmin, cap, contract)
