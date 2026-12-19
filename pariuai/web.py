@@ -120,6 +120,12 @@ def create_app(engine) -> FastAPI:
         from . import trend_m38
         return JSONResponse(trend_m38.raspuns(engine.store.path, config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/vwap")
+    def monitor_vwap():
+        """[M39] Registrul „VWAP + trend, stop și țintă fixe”: simulare separată, numai citire; nu trimite ordine."""
+        from . import vwap_m39
+        return JSONResponse(vwap_m39.raspuns(engine.store.path, config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/retea")
     def monitor_retea():
         """Rețelele neuronale („ora”, „minut”): structura desenabilă, importanța intrărilor și evoluția (neuroni, IC)."""

@@ -415,7 +415,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null)]);
+  const [d,lc,tr,vw]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   if(d.se_calculeaza||!lc||lc.se_calculeaza||lc.eroare_actualizare)statsT=Date.now()-285000;
@@ -431,6 +431,18 @@ async function loadStats(force){
     c.push('<div class="scard wide"><small>Portofoliul de trend — registru separat, pornit '+(tr.prima_zi?when(tr.prima_zi):'—')+' · capital de test '+num(tr.capital_initial)+' USD · cost '+num(tr.cost_pb,1)+' pb la fiecare schimbare</small>'+
       '<table class="vtab"><thead><tr><th>Strategie</th><th class="num">Zile</th><th class="num">Total</th><th class="num">Capital USD</th><th class="num">Ultima zi USD</th><th class="num">LONG / SHORT</th><th>Dovadă</th></tr></thead><tbody>'+st.map(rt).join('')+'</tbody></table>'+
       '<p class="small muted" style="margin:6px 0 0">Poziții ținute zile, schimbate o dată pe zi, mărime după volatilitate. Se numără numai zilele de după pornire; un rând scris nu se mai schimbă. Acum: '+num(t0.pozitii)+' poziții, '+num(t0.expunere_usd,0)+' USD expunere'+(L(t0.cele_mai_mari).length?' · cele mai mari: '+L(t0.cele_mai_mari).slice(0,4).map(x=>esc(String(x.simbol).split('/')[0])+' '+(x.sens>0?'LONG':'SHORT')+' '+num(x.usd,0)).join(', '):'')+'. Nu trimite ordine.</p></div>');
+  }
+  // [M39] regula „VWAP + trend, stop și țintă fixe”: puține poziții, mari; registru separat, cu martor pe dos
+  if(vw&&L(vw.carti).length){
+    const usd=(x,z)=>x==null?'—':(x>0?'+':'')+num(x,z==null?2:z);
+    const cl=x=>x>0?'up':x<0?'down':'';
+    const rv=x=>'<tr><td><b>'+esc(x.nume)+'</b></td><td class="num">'+num(x.tranzactii)+'</td><td class="num">'+(x.castigate_pct==null?'—':num(x.castigate_pct,1)+'%')+'</td><td class="num up">'+usd(x.castig_mediu_usd)+'</td><td class="num down">'+usd(x.pierdere_medie_usd)+'</td><td class="num '+cl(x.brut_usd)+'">'+usd(x.brut_usd)+'</td><td class="num">'+num(x.cost_usd,2)+'</td><td class="num '+cl(x.net_usd)+'"><b>'+usd(x.net_usd)+'</b></td><td class="num">'+num(x.capital,2)+'</td><td>'+(x.dovedit?'<b class="up">dovedit</b>':x.scor_t==null?'prea devreme':'scor '+num(x.scor_t,2)+' din 2')+'</td></tr>';
+    const v0=L(vw.carti).find(x=>x.id==='clip')||vw.carti[0];
+    const des=L(v0.deschise).map(x=>esc(String(x.simbol).split('/')[0])+' '+(x.sens>0?'LONG':'SHORT')+' '+num(x.usd,0)+' USD').join(' · ');
+    const ult=L(v0.ultimele).slice(0,5).map(x=>esc(String(x.simbol).split('/')[0])+' '+(x.sens>0?'LONG':'SHORT')+' <b class="'+cl(x.net_usd)+'">'+usd(x.net_usd)+'</b> ('+esc(x.cum)+')').join(' · ');
+    c.push('<div class="scard wide"><small>Regula VWAP + trend, stop și țintă fixe — registru separat, pornit '+(vw.pornit?when(vw.pornit):'—')+' · capital de test '+num(vw.capital_initial)+' USD · cel mult '+num(vw.max_pozitii)+' poziții odată · cost '+num(vw.cost_pb,1)+' pb pe fiecare parte</small>'+
+      '<table class="vtab"><thead><tr><th>Carte</th><th class="num">Tranzacții</th><th class="num">Câștigate</th><th class="num">Câștig mediu</th><th class="num">Pierdere medie</th><th class="num">Brut USD</th><th class="num">Cost USD</th><th class="num">Net USD</th><th class="num">Capital</th><th>Dovadă</th></tr></thead><tbody>'+L(vw.carti).map(rv).join('')+'</tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">Peste VWAP cumpără, sub VWAP vinde, numai în sensul trendului; riscă 1 ca să câștige 1,5. Deschise acum: '+(des||'niciuna')+'.'+(ult?' Ultimele: '+ult+'.':'')+' Nu trimite ordine.</p></div>');
   }
   // [M29] autopsia: cum a calculat compania direcția, fereastră cu fereastră, și de ce s-a înșelat
   const au=(d.autopsie||{}).m26, bl=L(au?.blocuri), ub=bl[bl.length-1]||{};
