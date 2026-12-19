@@ -11,7 +11,7 @@ from pariuai import vwap_m39 as vw  # noqa: E402
 T0 = 20_000 * vw.ZI
 
 
-def baza(cale, zile, piete=8, samanta=5, trend=True, strica_de_la=None):
+def baza(cale, zile, piete=8, samanta=5, trend=True, strica_de_la=None, numai_in_sus=False):
     """Lumânări de 1 minut sintetice; cu trend=True fiecare zi are o direcție."""
     con = sqlite3.connect(cale)
     con.execute("CREATE TABLE IF NOT EXISTS candles_1m (symbol TEXT, ts INTEGER, o REAL, h REAL, l REAL, c REAL, v REAL, PRIMARY KEY (symbol, ts))")
@@ -23,8 +23,12 @@ def baza(cale, zile, piete=8, samanta=5, trend=True, strica_de_la=None):
             drift = rnd.choice((-1, 1)) * 0.00008 if trend else 0.0
             for m in range(1440):
                 o = p
-                p *= 1 + drift + rnd.gauss(0, 0.0008)
-                h, l, c = max(o, p) * 1.0002, min(o, p) * 0.9998, p
+                if numai_in_sus:                           # preț care doar urcă, fără fitile: un ordin limită de cumpărare nu se mai execută
+                    p *= 1 + 0.0005 + abs(rnd.gauss(0, 0.00005))
+                    h, l, c = p, o, p
+                else:
+                    p *= 1 + drift + rnd.gauss(0, 0.0008)
+                    h, l, c = max(o, p) * 1.0002, min(o, p) * 0.9998, p
                 ts = T0 + (d * 1440 + m) * vw.MIN
                 if strica_de_la is not None and ts >= strica_de_la:
                     o, h, l, c = o * 3, h * 3, l * 3, c * 3
@@ -98,6 +102,33 @@ def main():
     prima_inv = con.execute("SELECT simbol, sens, ts_intrare FROM vwap_tranzactii WHERE carte = 'invers' ORDER BY ts_intrare, simbol LIMIT 1").fetchone()
     assert prima_clip[0] == prima_inv[0] and prima_clip[2] == prima_inv[2] and prima_clip[1] == -prima_inv[1], "martorul intră odată cu regula, pe dos"
     con.close()
+
+    # 5b. cartea cu ordine limită: intră numai la prețul ordinului, după ce a fost pus, și plătește costul mic unde se cuvine
+    con = sqlite3.connect(a)
+    lim = con.execute("SELECT simbol, sens, ts_intrare, intrare, iesire, notional, cost_usd, cum FROM vwap_tranzactii WHERE carte = 'limita'").fetchall()
+    assert len(lim) > 20, f"prea puține tranzacții cu ordin limită: {len(lim)}"
+    mem_con = sqlite3.connect(mem)
+    for sym, sens, ts_i, intr, ies, notional, cost, cum in lim:
+        o, h, l = mem_con.execute("SELECT o, h, l FROM candles_1m WHERE symbol = ? AND ts = ?", (sym, ts_i)).fetchone()
+        assert (l < intr) if sens > 0 else (h > intr), "ordinul limită se execută numai dacă prețul trece de el"
+        semnal = mem_con.execute("SELECT 1 FROM candles_1m WHERE symbol = ? AND ts < ? AND ts >= ? AND ABS(c - ?) < 1e-9 AND (ts / 60000) % 30 = 29",
+                                 (sym, ts_i, ts_i - vw.VALABIL_MIN * vw.MIN, intr)).fetchone()
+        assert semnal, "prețul de intrare este închiderea minutului de semnal, cu cel mult 5 minute înainte"
+        asteptat = notional * (vw.COST_LIMITA + (vw.COST_LIMITA if cum == "țintă" else vw.COST))
+        assert abs(cost - asteptat) < 1e-6, "cost mic la limită, cost întreg la stop și la sfârșit de zi"
+    mem_con.close()
+    meta = dict(con.execute("SELECT cheie, valoare FROM vwap_meta").fetchall())
+    assert int(meta["limita_puse"]) >= int(meta["limita_executate"]) >= len(lim), "nu orice ordin pus se execută"
+    con.close()
+    # un preț care fuge de ordin: cartea la piață intră, cartea cu limită rămâne pe dinafară (și nu inventează execuții)
+    mem3 = d / "memorie3.db"
+    baza(mem3, 4, piete=3, numai_in_sus=True)
+    f = d / "f.db"
+    vw.pas(mem3, f, T0 + 2 * vw.ZI + 37 * vw.MIN); vw.pas(mem3, f, T0 + 4 * vw.ZI - 5 * vw.MIN)
+    rf = vw.rezumat(f)
+    assert next(x for x in rf["carti"] if x["id"] == "clip")["tranzactii"] > 0, "la piață se intră"
+    assert rf["limita_puse"] > 0 and rf["limita_executate"] == 0, (rf["limita_puse"], rf["limita_executate"])
+    assert next(x for x in rf["carti"] if x["id"] == "limita")["tranzactii"] == 0, "ordin neatins = nicio tranzacție"
 
     # 6. pe zile cu trend plantat regula iese pe plus brut, iar martorul pe minus; costul se scade
     r = vw.rezumat(a)

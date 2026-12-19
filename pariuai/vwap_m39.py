@@ -13,6 +13,10 @@ Regula, fixată înainte de prima tranzacție:
     dar nu mai mult decât cere un risc de 1% din capital la stop.
   * Dacă sunt mai mulți candidați decât locuri, intră cei mai depărtați de VWAP (în mișcări tipice).
   * Martor: aceleași intrări, pe partea opusă, cu aceeași mărime.
+  * Cartea „limită” (din 19.12.2026): aceleași semnale, dar intrarea se face cu ordin limită la prețul de la semnal, valabil 5 minute.
+    Ordinul se socotește executat numai dacă prețul TRECE de el (nu doar îl atinge); altfel se anulează și tranzacția se pierde.
+    Ținta este tot ordin limită (la fel, numai dacă prețul trece de ea). Stopul și închiderea de la sfârșitul zilei rămân la piață.
+    Cost: 2 pb la ordinele limită (comisionul de „maker” Kraken Futures, treapta de intrare), costul întreg la cele la piață.
 """
 from __future__ import annotations
 
@@ -22,17 +26,19 @@ import threading
 import time
 from pathlib import Path
 
-VERSIUNE = "vwap-m39-1"
+VERSIUNE = "vwap-m39-2"
 MIN = 60_000
 ZI = 86_400_000
-COST = 0.00125            # pe fiecare parte, ca în restul aplicației
+COST = 0.00125            # pe fiecare parte, la piață, ca în restul aplicației
+COST_LIMITA = 0.0002      # pe fiecare parte, la ordin limită executat
+VALABIL_MIN = 5           # cât stă ordinul limită de intrare
 CAPITAL = 10_000.0
 K_STOP, K_TINTA = 5.0, 7.5
 RISC = 0.01
 MAX_POZ = 3
 MAX_PIETE = 40
-CARTI = ("clip", "invers")
-NUME = {"clip": "Regula din clip (VWAP + trend)", "invers": "Martor: aceleași intrări, pe dos"}
+CARTI = ("clip", "limita", "invers")
+NUME = {"clip": "Regula din clip, ordine la piață", "limita": "Regula din clip, ordine limită", "invers": "Martor: aceleași intrări, pe dos"}
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS vwap_meta (cheie TEXT PRIMARY KEY, valoare TEXT);
@@ -41,6 +47,8 @@ CREATE TABLE IF NOT EXISTS vwap_pozitii (carte TEXT, simbol TEXT, sens INTEGER, 
 CREATE TABLE IF NOT EXISTS vwap_tranzactii (id INTEGER PRIMARY KEY AUTOINCREMENT, carte TEXT, simbol TEXT, sens INTEGER,
   ts_intrare INTEGER, ts_iesire INTEGER, intrare REAL, iesire REAL, notional REAL, brut_usd REAL, cost_usd REAL,
   net_usd REAL, cum TEXT, capital_dupa REAL);
+CREATE TABLE IF NOT EXISTS vwap_ordine (carte TEXT, simbol TEXT, sens INTEGER, pret REAL, pus INTEGER, expira INTEGER,
+  PRIMARY KEY (carte, simbol));
 """
 
 
@@ -101,6 +109,10 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
         poz = {c: {} for c in CARTI}
         for c, sym, s, intr, stop, tinta, notional, ts_i, zi in reg.execute("SELECT * FROM vwap_pozitii"):
             poz[c][sym] = [int(s), intr, stop, tinta, notional, int(ts_i), int(zi)]
+        ordine = {}                                      # ordine limită de intrare, în așteptare: simbol -> [sens, preț, pus, expiră]
+        for _c, sym, s, pret, pus, expira in reg.execute("SELECT * FROM vwap_ordine WHERE carte = 'limita'"):
+            ordine[sym] = [int(s), pret, int(pus), int(expira)]
+        puse = int(meta.get("limita_puse", 0) or 0); executate = int(meta.get("limita_executate", 0) or 0)
         st = {sym: _Piata() for sym in date}
         idx = {sym: 0 for sym in date}
         de_intrat: dict[str, tuple] = {}                # simbol -> (sens, distanța de VWAP) hotărâte la minutul dinainte
@@ -110,7 +122,10 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
             nonlocal noi
             s, intr, _stop, _tinta, notional, ts_i, _zi = poz[c].pop(sym)
             brut = notional * s * (pret / intr - 1)
-            cost = notional * 2 * COST
+            if c == "limita":
+                cost = notional * (COST_LIMITA + (COST_LIMITA if cum == "țintă" else COST))
+            else:
+                cost = notional * 2 * COST
             cap[c] += brut - cost
             reg.execute("INSERT INTO vwap_tranzactii (carte, simbol, sens, ts_intrare, ts_iesire, intrare, iesire, notional, brut_usd, cost_usd, net_usd, cum, capital_dupa) "
                         "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (c, sym, s, ts_i, ts, intr, pret, notional, brut, cost, brut - cost, cum, cap[c]))
@@ -141,11 +156,25 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
                             s, _intr, stop, tinta = poz[c][sym][:4]
                             if (l <= stop) if s > 0 else (h >= stop):
                                 inchide(c, sym, stop, ts, "stop")
+                            elif c == "limita":                      # ținta e ordin limită: prețul trebuie să treacă de ea
+                                if (h > tinta) if s > 0 else (l < tinta):
+                                    inchide(c, sym, tinta, ts, "țintă")
                             elif (h >= tinta) if s > 0 else (l <= tinta):
                                 inchide(c, sym, tinta, ts, "țintă")
+                    if sym in ordine:
+                        s, pret, pus, expira = ordine[sym]
+                        if ts > expira or not p.sig:
+                            del ordine[sym]                          # neexecutat la timp: anulat
+                        elif ts > pus and ((l < pret) if s > 0 else (h > pret)):
+                            del ordine[sym]
+                            if sym not in poz["limita"] and len(poz["limita"]) < MAX_POZ and cap["limita"] > 0:
+                                d_stop, d_tinta = K_STOP * p.sig, K_TINTA * p.sig
+                                notional = min(cap["limita"], RISC * cap["limita"] / d_stop)
+                                poz["limita"][sym] = [s, pret, pret * (1 - s * d_stop), pret * (1 + s * d_tinta), notional, ts, zi]
+                                executate += 1
                     if sym in de_intrat and p.sig:
                         s0, _dist = de_intrat[sym]
-                        for c in CARTI:
+                        for c in ("clip", "invers"):
                             if sym in poz[c] or len(poz[c]) >= MAX_POZ or cap[c] <= 0:
                                 continue
                             s = s0 if c == "clip" else -s0
@@ -159,13 +188,24 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None) -> dict:
                     vwap = p.pv / p.vv; vechi = p.inch[-61]
                     s = 1 if (c_ > vwap and c_ > vechi) else (-1 if (c_ < vwap and c_ < vechi) else 0)
                     if s:
-                        candidati.append((abs(c_ / vwap - 1) / p.sig, sym, s))
-            de_intrat = {sym: (s, dist) for dist, sym, s in sorted(candidati, reverse=True)[:MAX_POZ]}   # valabil numai pentru minutul următor
+                        candidati.append((abs(c_ / vwap - 1) / p.sig, sym, s, c_))
+            alesi = sorted(candidati, reverse=True)[:MAX_POZ]
+            de_intrat = {sym: (s, dist) for dist, sym, s, _c in alesi}   # valabil numai pentru minutul următor
+            if activ:
+                for _dist, sym, s, pret in alesi:
+                    if sym not in poz["limita"] and sym not in ordine and len(poz["limita"]) + len(ordine) < MAX_POZ:
+                        ordine[sym] = [s, pret, ts, ts + VALABIL_MIN * MIN]
+                        puse += 1
         reg.execute("DELETE FROM vwap_pozitii")
         for c in CARTI:
             for sym, (s, intr, stop, tinta, notional, ts_i, zi) in poz[c].items():
                 reg.execute("INSERT INTO vwap_pozitii VALUES (?,?,?,?,?,?,?,?,?)", (c, sym, s, intr, stop, tinta, notional, ts_i, zi))
             reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES (?, ?)", (f"capital_{c}", repr(cap[c])))
+        reg.execute("DELETE FROM vwap_ordine")
+        for sym, (s, pret, pus, expira) in ordine.items():
+            reg.execute("INSERT INTO vwap_ordine VALUES ('limita',?,?,?,?,?)", (sym, s, pret, pus, expira))
+        reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES ('limita_puse', ?)", (str(puse),))
+        reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES ('limita_executate', ?)", (str(executate),))
         reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES ('pana_la', ?)", (str(limita),))
         reg.execute("INSERT OR REPLACE INTO vwap_meta VALUES ('piete', ?)", (str(len(date)),))
         reg.commit()
@@ -181,7 +221,10 @@ def rezumat(cale_registru) -> dict:
         meta = dict(reg.execute("SELECT cheie, valoare FROM vwap_meta").fetchall())
         out = {"versiune": VERSIUNE, "pornit": int(meta["pornit_ms"]) / 1000 if "pornit_ms" in meta else None,
                "pana_la": int(meta["pana_la"]) / 1000 if "pana_la" in meta else None, "piete": int(meta.get("piete", 0) or 0),
-               "capital_initial": CAPITAL, "cost_pb": COST * 1e4, "max_pozitii": MAX_POZ, "carti": []}
+               "capital_initial": CAPITAL, "cost_pb": COST * 1e4, "cost_limita_pb": COST_LIMITA * 1e4, "max_pozitii": MAX_POZ,
+               "valabil_min": VALABIL_MIN, "limita_puse": int(meta.get("limita_puse", 0) or 0),
+               "limita_executate": int(meta.get("limita_executate", 0) or 0),
+               "limita_in_asteptare": reg.execute("SELECT COUNT(*) FROM vwap_ordine").fetchone()[0], "carti": []}
         for c in CARTI:
             r = reg.execute("SELECT simbol, sens, ts_intrare, ts_iesire, intrare, iesire, notional, brut_usd, cost_usd, net_usd, cum FROM vwap_tranzactii WHERE carte = ? ORDER BY id", (c,)).fetchall()
             cap = float(meta.get(f"capital_{c}", CAPITAL))
