@@ -126,6 +126,12 @@ def create_app(engine) -> FastAPI:
         from . import vwap_m39
         return JSONResponse(vwap_m39.raspuns(engine.store.path, config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/viu")
+    def monitor_viu():
+        """[M40] Rețeaua vie: surse → rețele neuronale → voci → decizie → poziții, plus graficele pozițiilor. Numai citire."""
+        from . import viu_m40
+        return JSONResponse(viu_m40.raspuns(engine.store.path, config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/retea")
     def monitor_retea():
         """Rețelele neuronale („ora”, „minut”): structura desenabilă, importanța intrărilor și evoluția (neuroni, IC)."""

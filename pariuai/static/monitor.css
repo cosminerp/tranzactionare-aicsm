@@ -384,3 +384,31 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .pereche32 section>div{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid light-dark(#dae2ed,#304056);font-size:13px}
 .pereche32 strong{font-variant-numeric:tabular-nums}
 #detaliiCalibrare32 p{font-size:13px;line-height:1.55;margin:9px 0 0;color:light-dark(#415875,#b3c9df)}
+
+/* [M40] Rețeaua vie */
+.viu{display:flex;flex-direction:column;gap:12px}
+.viu-cap{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.viu-k{background:#0b1220;border:1px solid #1d2a40;border-radius:8px;padding:8px 12px;min-width:0}
+.viu-k small{display:block;color:#8ea3c4;font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viu-k b{color:#eaf1ff;font-size:1.06rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.viu .plus{color:#35e08a}.viu .minus{color:#ff5a4d}
+.viu-scena{position:relative;background:#060a14;border:1px solid #1d2a40;border-radius:12px;overflow:hidden}
+#viuCanvas{display:block;width:100%;height:min(68vh,720px);min-height:420px;touch-action:pan-y}
+.viu-legenda{position:absolute;left:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px 14px;color:#9fb2d2;font-size:.76rem;pointer-events:none}
+.viu-legenda i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:baseline}
+.viu-lipsa{position:absolute;right:12px;top:10px;color:#ffb86b;font-size:.78rem;max-width:46%;text-align:right}
+.viu-titlu{margin:6px 0 0;font-size:1.05rem}
+.viu-carduri{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:12px}
+.viu-card{background:#0b1220;border:1px solid #1d2a40;border-radius:10px;padding:10px 12px 8px;color:#dbe6fa;min-width:0}
+.viu-card header{display:flex;align-items:center;gap:8px;margin-bottom:6px;min-width:0}
+.viu-card header b{font-size:1.02rem;color:#fff}
+.viu-sens{font-size:.72rem;font-weight:700;border-radius:4px;padding:2px 6px}.viu-sens.l{background:#12402b;color:#5df0a4}.viu-sens.s{background:#4a1714;color:#ff8a7e}
+.viu-mic{color:#8ea3c4;font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.viu-pnl{margin-left:auto;font-size:1.12rem;font-variant-numeric:tabular-nums;border-radius:5px;padding:1px 8px;background:#18243a;color:#dbe6fa;white-space:nowrap}
+.viu-pnl.plus{background:#0f5132;color:#7dffb9}.viu-pnl.minus{background:#5a1a16;color:#ffb0a8}
+.viu-card svg{display:block;width:100%;height:auto;background:#070c18;border-radius:6px}
+.viu-ax{font:10px system-ui,sans-serif;fill:#8ea3c4}.viu-pret{font:600 10px system-ui,sans-serif;fill:#07101f}
+.viu-card footer{display:flex;justify-content:space-between;gap:8px;color:#8ea3c4;font-size:.74rem;margin-top:6px;white-space:nowrap}
+.viu-gol,.viu-nota{color:var(--muted);font-size:.84rem;margin:4px 0}
+@media(max-width:1100px){.viu-cap{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:640px){.viu-cap{grid-template-columns:repeat(2,minmax(0,1fr))}.viu-carduri{grid-template-columns:1fr}.viu-card footer{flex-wrap:wrap}}
