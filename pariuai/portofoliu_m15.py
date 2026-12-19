@@ -196,7 +196,7 @@ class Coordonator:
         return viu, varsta
 
     def _dovada_directie(self, e, s) -> dict:
-        """[M35] O măsurătoare pe oră, numai citire. La eroare rămâne ultima cunoscută; fără niciuna, regula nu blochează."""
+        """[M35] O măsurătoare pe oră, numai citire. Numai dovada pozitivă permite eticheta de avantaj."""
         try:
             acum = int(time.time() * 1000)
             ora = acum // 3_600_000
@@ -465,7 +465,9 @@ class Coordonator:
             self.regim = regim
             # [M35] „Avantaj” numai cu direcția dovedită pe rezultate cunoscute. Altfel: exercițiu, cu sensul ales prin echilibrare.
             dov = self._dovada_directie(e, s)
-            nedovedit = bool(dov) and not dov.get("dovedit") and not dov.get("fara_date")
+            # [M37] Închis economic: lipsa tabelului, zero rezultate, un răspuns gol sau o eroare nu pot deveni „avantaj”.
+            # Numai dovada pozitivă explicită îl permite; altfel, în simulare, rămân exercițiile echilibrate.
+            nedovedit = not bool(dov.get("dovedit"))
             self.dovada = dov
             net_dir = sum(int(np.sign(p.get("side", 0) or 0)) * float(p.get("risk_usd") or 0.0) for p in b.positions.values())
             # M23 — opt-in, numai pe copia de simulare. O decizie veche poate fi diferită

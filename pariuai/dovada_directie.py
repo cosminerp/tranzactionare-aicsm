@@ -4,7 +4,8 @@ pricepere: e o singură părere, repetată. Cât timp semnalul nu bate regula �
 intrările rămân exerciții, cu sensul ales prin echilibrare (nu se mai strânge expunere pe un singur sens).
 
 Numai citire. Fără praguri alese pe rezultate: testul e unul singur, fixat dinainte (t ≥ 2 pe blocuri independente de un
-orizont, cel puțin 20 de blocuri). Fără date deloc (bază nouă, teste) regula nu blochează nimic."""
+orizont, cel puțin 20 de blocuri). Fără date deloc nu există dovadă de avantaj: în simulare pot continua numai exercițiile
+echilibrate; o intrare economică rămâne blocată."""
 from __future__ import annotations
 
 import math

@@ -115,7 +115,8 @@ def main():
         print(json.dumps(dict(sens=dict(s), avantaj=av, n=n, risc=risc)))
         return
     s0, av0, n0 = caz("fara")
-    assert n0 >= 5 and s0[1] == 0 and av0 == n0, ("fără istoric regula nu blochează", s0, av0, n0)
+    assert n0 >= 5 and av0 == 0, ("fără istoric: niciun avantaj economic", s0, av0, n0)
+    assert s0[1] > 0 and s0[-1] > 0 and abs(s0[1] - s0[-1]) <= 2, ("fără istoric: numai exerciții echilibrate", s0)
     s1, av1, n1 = caz("nedovedit")
     assert n1 >= 5 and av1 == 0, ("nedovedit: niciun „avantaj”", s1, av1, n1)
     assert s1[1] > 0 and s1[-1] > 0 and abs(s1[1] - s1[-1]) <= 2, ("nedovedit: sensuri echilibrate", s1)

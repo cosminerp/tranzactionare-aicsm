@@ -20,6 +20,11 @@ from pariuai.broker import PaperBroker  # noqa: E402
 from pariuai.risk import RiskGate  # noqa: E402
 from pariuai.store import Store  # noqa: E402
 
+# [M37] Testele de aici verifică regulile de intrare cu avantaj; premisa lor este o direcție deja dovedită.
+# (Fără dovadă pozitivă, portofoliul deschide numai exerciții echilibrate — verificat în test_portofoliu_m35.py.)
+from pariuai.portofoliu_m15 import Coordonator as _Coordonator_m37  # noqa: E402
+_Coordonator_m37._dovada_directie = lambda self, e, s: {"dovedit": True, "motiv": "premisa testului"}
+
 n = 0
 
 
