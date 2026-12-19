@@ -1,0 +1,6567 @@
+{
+ "generat": 1797714153.013967,
+ "baze": [
+  {
+   "cale": "memorie.db",
+   "mb": 1817.7,
+   "tabele": {
+    "candles": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+     ],
+     "randuri_aprox": 1104419
+    },
+    "news": {
+     "coloane": [
+      "id",
+      "ts",
+      "title",
+      "source",
+      "url",
+      "symbols",
+      "sentiment",
+      "category",
+      "importance",
+      "avail_ts",
+      "received_ts"
+     ],
+     "randuri_aprox": 11261
+    },
+    "reactions": {
+     "coloane": [
+      "news_id",
+      "symbol",
+      "category",
+      "sent_sign",
+      "asset_class",
+      "r1",
+      "r24",
+      "r168"
+     ],
+     "randuri_aprox": 2486516
+    },
+    "predictions": {
+     "coloane": [
+      "id",
+      "ts",
+      "symbol",
+      "voice",
+      "horizon",
+      "signal",
+      "expected",
+      "price",
+      "realized",
+      "evaluated",
+      "regime"
+     ],
+     "randuri_aprox": 523960
+    },
+    "trades": {
+     "coloane": [
+      "id",
+      "symbol",
+      "side",
+      "size",
+      "leverage",
+      "entry_ts",
+      "entry",
+      "stop",
+      "target",
+      "exit_ts",
+      "exit",
+      "pnl",
+      "reason",
+      "mode"
+     ],
+     "randuri_aprox": 1638
+    },
+    "equity": {
+     "coloane": [
+      "ts",
+      "mode",
+      "equity"
+     ],
+     "randuri_aprox": 18245
+    },
+    "models": {
+     "coloane": [
+      "version",
+      "ts",
+      "status",
+      "auc",
+      "sharpe",
+      "dsr",
+      "trials",
+      "n_rows",
+      "note"
+     ],
+     "randuri_aprox": 14
+    },
+    "log": {
+     "coloane": [
+      "ts",
+      "level",
+      "msg"
+     ],
+     "randuri_aprox": 11152
+    },
+    "funding": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "rate"
+     ],
+     "randuri_aprox": 922912
+    },
+    "inregistrari": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "last",
+      "mark",
+      "spread",
+      "funding",
+      "oi",
+      "vol24"
+     ],
+     "randuri_aprox": 60605
+    },
+    "intentii": {
+     "coloane": [
+      "id",
+      "ts",
+      "symbol",
+      "side",
+      "amount",
+      "type",
+      "price",
+      "status",
+      "info"
+     ],
+     "randuri_aprox": null
+    },
+    "daily": {
+     "coloane": [
+      "ticker",
+      "d",
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+     ],
+     "randuri_aprox": 229593
+    },
+    "macro": {
+     "coloane": [
+      "serie",
+      "d",
+      "val"
+     ],
+     "randuri_aprox": 2337821
+    },
+    "jurnal_ai": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "semnal",
+      "consens",
+      "vol24",
+      "atr_pct",
+      "spread",
+      "clasa_cod",
+      "regim",
+      "ora",
+      "trend",
+      "revenire",
+      "relatii",
+      "stiri"
+     ],
+     "randuri_aprox": 48378
+    },
+    "migrari": {
+     "coloane": [
+      "nume",
+      "ts"
+     ],
+     "randuri_aprox": 2
+    },
+    "macro_sursa": {
+     "coloane": [
+      "serie",
+      "sursa"
+     ],
+     "randuri_aprox": 585
+    },
+    "acoperire": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "delta",
+      "price",
+      "pnl",
+      "fee",
+      "mode"
+     ],
+     "randuri_aprox": 298
+    },
+    "lab_strategii": {
+     "coloane": [
+      "id",
+      "nume",
+      "params",
+      "adaugat",
+      "activ",
+      "sursa"
+     ],
+     "randuri_aprox": 47
+    },
+    "lab_tranzactii": {
+     "coloane": [
+      "strategie",
+      "symbol",
+      "side",
+      "t0",
+      "t1",
+      "ret",
+      "pnl",
+      "motiv"
+     ],
+     "randuri_aprox": 8313
+    },
+    "lab_capital": {
+     "coloane": [
+      "strategie",
+      "zi",
+      "equity"
+     ],
+     "randuri_aprox": 10176
+    },
+    "studiu_pozitii": {
+     "coloane": [
+      "symbol",
+      "side",
+      "t0",
+      "t1",
+      "ret",
+      "motiv",
+      "semnal",
+      "consens",
+      "vol24",
+      "atr_pct",
+      "spread",
+      "clasa",
+      "regim",
+      "ora"
+     ],
+     "randuri_aprox": 3571
+    },
+    "studiu_piete": {
+     "coloane": [
+      "symbol",
+      "sursa",
+      "nume",
+      "adaugat",
+      "ultima",
+      "eroare"
+     ],
+     "randuri_aprox": 13
+    },
+    "candles_studiu": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "c"
+     ],
+     "randuri_aprox": 189281
+    },
+    "beculete": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "semnal",
+      "verzi",
+      "rosii",
+      "lumini",
+      "pret",
+      "spread"
+     ],
+     "randuri_aprox": 46913
+    },
+    "ponderi_decizie": {
+     "coloane": [
+      "ts",
+      "regim",
+      "ponderi",
+      "jumatate",
+      "versiune"
+     ],
+     "randuri_aprox": 1797710400000
+    },
+    "jurnal_contabil": {
+     "coloane": [
+      "id",
+      "ts",
+      "mod",
+      "simbol",
+      "tip",
+      "suma_usd",
+      "trade_id",
+      "nota"
+     ],
+     "randuri_aprox": 16207
+    },
+    "reconciliere": {
+     "coloane": [
+      "ts",
+      "mod",
+      "sold_registru",
+      "numerar",
+      "abatere",
+      "inregistrari",
+      "ok"
+     ],
+     "randuri_aprox": 272
+    },
+    "surse_stiri": {
+     "coloane": [
+      "cheie",
+      "sursa",
+      "url",
+      "cereri",
+      "reusite",
+      "ultima_incercare",
+      "ultima_reusita",
+      "http",
+      "eroare",
+      "itemi",
+      "cea_mai_noua_pub",
+      "ms"
+     ],
+     "randuri_aprox": 38208
+    },
+    "stiri_vazute": {
+     "coloane": [
+      "id",
+      "sursa",
+      "ts",
+      "first_seen",
+      "titlu",
+      "simboluri",
+      "legata",
+      "rezumat"
+     ],
+     "randuri_aprox": 20175
+    },
+    "lab_baza": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "perp",
+      "idx"
+     ],
+     "randuri_aprox": 44696
+    },
+    "spread_istoric": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "bid",
+      "ask",
+      "spread"
+     ],
+     "randuri_aprox": 330835
+    },
+    "lab_incercari": {
+     "coloane": [
+      "id",
+      "ts",
+      "culoar",
+      "experiment",
+      "nume",
+      "set_date",
+      "metrica",
+      "valoare",
+      "n",
+      "sharpe_zi",
+      "zile",
+      "verdict"
+     ],
+     "randuri_aprox": 17122
+    },
+    "lab_mijloc": {
+     "coloane": [
+      "strategie",
+      "symbol",
+      "side",
+      "t0",
+      "t1",
+      "notional",
+      "pnl",
+      "pnl_mijloc",
+      "motiv"
+     ],
+     "randuri_aprox": 8256
+    },
+    "executii": {
+     "coloane": [
+      "ts",
+      "mod",
+      "simbol",
+      "trade_id",
+      "faza",
+      "sens",
+      "cantitate",
+      "pret_ref",
+      "mijloc",
+      "sursa_mijloc",
+      "pret_executie",
+      "spread",
+      "cost_usd",
+      "cost_model_usd"
+     ],
+     "randuri_aprox": 3814
+    },
+    "jurnal_ai_tranzactii": {
+     "coloane": [
+      "trade_id",
+      "ts",
+      "symbol",
+      "side",
+      "invatare",
+      "ore",
+      "miscare_pb",
+      "sursa",
+      "btc_pb",
+      "beta",
+      "factor_pb",
+      "propriu_pb",
+      "stiri_piata",
+      "stiri_macro"
+     ],
+     "randuri_aprox": 1615
+    },
+    "controale_test": {
+     "coloane": [
+      "zi",
+      "control",
+      "ts",
+      "nume",
+      "populatie",
+      "exceptii",
+      "rezultat",
+      "detalii"
+     ],
+     "randuri_aprox": 3117
+    },
+    "neuronal_pred": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "pred",
+      "realizat"
+     ],
+     "randuri_aprox": 42996
+    },
+    "neuronal_istoric": {
+     "coloane": [
+      "ts",
+      "neuroni",
+      "incercari",
+      "acceptat",
+      "ic_validare",
+      "ic_live_24h",
+      "n_live_24h",
+      "directie_live_24h",
+      "randuri",
+      "secunde"
+     ],
+     "randuri_aprox": 1797706800000
+    },
+    "candles_1m": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+     ],
+     "randuri_aprox": 1371404
+    },
+    "neuronal_pred_1m": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "pred",
+      "realizat"
+     ],
+     "randuri_aprox": 95280
+    },
+    "neuronal_istoric_1m": {
+     "coloane": [
+      "ts",
+      "neuroni",
+      "incercari",
+      "acceptat",
+      "ic_validare",
+      "ic_live_24h",
+      "n_live_24h",
+      "directie_live_24h",
+      "randuri",
+      "secunde"
+     ],
+     "randuri_aprox": 1797713700000
+    },
+    "retea_invatare": {
+     "coloane": [
+      "ts",
+      "latura",
+      "sursa",
+      "symbol",
+      "scor",
+      "spread",
+      "eligibile"
+     ],
+     "randuri_aprox": 476
+    },
+    "lab_scenarii": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "h",
+      "sp0",
+      "sp1",
+      "fund_pb",
+      "brut_pb",
+      "net_long_pb",
+      "net_short_pb"
+     ]
+    },
+    "lab_scenarii_decizie": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "mid0",
+      "ansamblu",
+      "rang",
+      "retea",
+      "trend",
+      "revenire",
+      "relatii",
+      "stiri",
+      "maestri",
+      "ml",
+      "istoric",
+      "exec_latura"
+     ]
+    },
+    "lab_univers": {
+     "coloane": [
+      "ts",
+      "univ",
+      "simboluri"
+     ]
+    },
+    "comp_instrumente": {
+     "coloane": [
+      "symbol",
+      "desk",
+      "clasa",
+      "prima_data"
+     ],
+     "randuri_aprox": 192
+    },
+    "comp_puls": {
+     "coloane": [
+      "ts",
+      "desk",
+      "stare",
+      "n_instrumente",
+      "n_eligibile",
+      "n_idei",
+      "n_experiment",
+      "evidenta",
+      "scris_la"
+     ],
+     "randuri_aprox": 6260
+    },
+    "comp_oportunitati": {
+     "coloane": [
+      "ts",
+      "desk",
+      "symbol",
+      "sens",
+      "h",
+      "mu_pb",
+      "q05_pb",
+      "q95_pb",
+      "p_net_pozitiv",
+      "incertitudine_pb",
+      "evidenta",
+      "model",
+      "experiment",
+      "spread"
+     ],
+     "randuri_aprox": 11108
+    },
+    "comp_portofoliu": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "sens",
+      "desk",
+      "mu_pb",
+      "w_cio",
+      "w_cro",
+      "realizat_pb"
+     ],
+     "randuri_aprox": 604
+    },
+    "comp_cicluri": {
+     "coloane": [
+      "ts",
+      "brut_cio",
+      "brut_cro",
+      "verdict",
+      "motive",
+      "conflicte",
+      "motiv_cio",
+      "limite",
+      "n_eligibile",
+      "scris_la",
+      "net_companie_pb",
+      "net_generatie_pb",
+      "net_aleator_pb",
+      "aleator_p"
+     ],
+     "randuri_aprox": 1797706800000
+    },
+    "levier_umbra": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "latura",
+      "mult",
+      "mu_r",
+      "risc_pb",
+      "executat",
+      "realizat_pb",
+      "realizat_r"
+     ]
+    },
+    "levier_istoric": {
+     "coloane": [
+      "ts",
+      "neuroni",
+      "incercari",
+      "acceptat",
+      "g_validare",
+      "g_fix",
+      "g_aleator",
+      "mult_mediu",
+      "intra_pct",
+      "randuri",
+      "randuri_val",
+      "secunde"
+     ],
+     "randuri_aprox": 1797706800000
+    },
+    "comp_candidati": {
+     "coloane": [
+      "ts",
+      "model",
+      "desk",
+      "symbol",
+      "sens",
+      "h",
+      "mu_pb",
+      "selectie_pb",
+      "cost_pb",
+      "funding_pb",
+      "incertitudine_pb",
+      "evidenta",
+      "experiment",
+      "spread"
+     ],
+     "randuri_aprox": 31576
+    },
+    "comp_candidati_portofoliu": {
+     "coloane": [
+      "ts",
+      "model",
+      "symbol",
+      "sens",
+      "desk",
+      "mu_pb",
+      "w_cio",
+      "w_cro",
+      "realizat_pb"
+     ],
+     "randuri_aprox": 170
+    },
+    "comp_candidati_cicluri": {
+     "coloane": [
+      "ts",
+      "model",
+      "h",
+      "prag_pb",
+      "prag_detalii",
+      "n_idei",
+      "n_peste_prag",
+      "bare_antrenare",
+      "brut_cio",
+      "brut_cro",
+      "verdict",
+      "motiv_cio",
+      "scris_la",
+      "net_pb"
+     ],
+     "randuri_aprox": 939
+    },
+    "acad_roluri": {
+     "coloane": [
+      "analyst_id",
+      "desk",
+      "rol",
+      "nume",
+      "tip",
+      "creat_la"
+     ],
+     "randuri_aprox": 200
+    },
+    "acad_bare": {
+     "coloane": [
+      "ts",
+      "mediu",
+      "scris_la",
+      "intarziere_ms",
+      "n_univers",
+      "n_eligibile",
+      "n_prognoze",
+      "n_analisti",
+      "durata_ms",
+      "antrenat"
+     ],
+     "randuri_aprox": 1797710400000
+    },
+    "acad_prognoze": {
+     "coloane": [
+      "mediu",
+      "ts",
+      "analyst_id",
+      "model",
+      "symbol",
+      "sens",
+      "h",
+      "desk",
+      "rol",
+      "tip",
+      "valoare",
+      "aux",
+      "ales",
+      "scris_la"
+     ]
+    },
+    "acad_scor": {
+     "coloane": [
+      "analyst_id",
+      "model",
+      "h",
+      "ts",
+      "valoare",
+      "aux",
+      "n_prognoze",
+      "n_etichete",
+      "stare",
+      "rev",
+      "actualizat_la"
+     ]
+    },
+    "acad_modele": {
+     "coloane": [
+      "analyst_id",
+      "model",
+      "h",
+      "antrenat_ts",
+      "n",
+      "bare",
+      "coef",
+      "scris_la"
+     ]
+    },
+    "acad_trials": {
+     "coloane": [
+      "trial_id",
+      "analyst_id",
+      "desk",
+      "rol",
+      "model",
+      "parinte",
+      "generatie",
+      "ipoteza",
+      "motiv",
+      "spec",
+      "versiuni",
+      "seed",
+      "creat_ts",
+      "creat_la"
+     ],
+     "randuri_aprox": 1509
+    },
+    "acad_stare": {
+     "coloane": [
+      "analyst_id",
+      "stare",
+      "blocaj",
+      "reincercare",
+      "prima_prognoza",
+      "ultima_prognoza",
+      "ultimul_antrenament",
+      "ultimul_rezultat",
+      "ultima_eroare",
+      "n_prognoze",
+      "influenta",
+      "actualizat_la"
+     ],
+     "randuri_aprox": 200
+    },
+    "acad_evenimente": {
+     "coloane": [
+      "id",
+      "ts",
+      "scris_la",
+      "tip",
+      "analyst_id",
+      "text"
+     ],
+     "randuri_aprox": 1995
+    },
+    "acad_puls": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 2571
+    },
+    "lab_levier": {
+     "coloane": [
+      "strategie",
+      "ts",
+      "symbol",
+      "latura",
+      "m",
+      "sursa",
+      "notional",
+      "risc",
+      "motiv"
+     ],
+     "randuri_aprox": 630
+    },
+    "comp_manifest": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "desk",
+      "sp0",
+      "ansamblu",
+      "eligibil",
+      "scris_la"
+     ],
+     "randuri_aprox": 43200
+    },
+    "comp_maturizare": {
+     "coloane": [
+      "ts",
+      "stare",
+      "n_pozitii",
+      "n_etichete",
+      "n_univers",
+      "n_univers_etichete",
+      "n_generatie",
+      "n_generatie_etichete",
+      "manifest",
+      "rev",
+      "actualizat_la"
+     ],
+     "randuri_aprox": 1797685200000
+    },
+    "acad_etichete": {
+     "coloane": [
+      "ts",
+      "h",
+      "n",
+      "suma"
+     ]
+    },
+    "acad_emiteri": {
+     "coloane": [
+      "ts",
+      "h",
+      "emis_la",
+      "provenienta"
+     ]
+    },
+    "acad_scor_0": {
+     "coloane": [
+      "analyst_id",
+      "model",
+      "h",
+      "ts",
+      "valoare_0",
+      "prov",
+      "inchis_la"
+     ]
+    },
+    "acad_decizii": {
+     "coloane": [
+      "ts",
+      "desk",
+      "model",
+      "h",
+      "decizie",
+      "pozitii",
+      "motive",
+      "surse",
+      "refuzat",
+      "cro",
+      "cro_motive",
+      "comparatie",
+      "emis_la",
+      "provenienta"
+     ]
+    },
+    "acad_decizii_fara": {
+     "coloane": [
+      "ts",
+      "desk",
+      "model",
+      "rol",
+      "schimbat",
+      "decizie",
+      "pozitii",
+      "net_pb"
+     ]
+    },
+    "acad_coord_x": {
+     "coloane": [
+      "ts",
+      "desk",
+      "symbol",
+      "voturi",
+      "pl",
+      "ps",
+      "cost",
+      "fund",
+      "pstres"
+     ]
+    },
+    "acad_experimente": {
+     "coloane": [
+      "id",
+      "ipoteza",
+      "factor",
+      "comparatie",
+      "criteriu_abandon",
+      "creat_la",
+      "stare",
+      "rezultat"
+     ],
+     "randuri_aprox": 8
+    },
+    "lab_examen2": {
+     "coloane": [
+      "trial_id",
+      "analyst_id",
+      "model",
+      "rol",
+      "versiune",
+      "amprenta",
+      "calculat_la",
+      "pana_la",
+      "zile_dezvoltare",
+      "verdict",
+      "rezultat"
+     ],
+     "randuri_aprox": 62411
+    },
+    "lab_examen2_sigiliu": {
+     "coloane": [
+      "trial_id",
+      "analyst_id",
+      "model",
+      "versiune",
+      "amprenta",
+      "consultat_la",
+      "de_la",
+      "pana_la",
+      "verdict",
+      "rezultat"
+     ],
+     "randuri_aprox": null
+    },
+    "performanta": {
+     "coloane": [
+      "fereastra",
+      "pas",
+      "n",
+      "erori",
+      "p50_ms",
+      "p95_ms",
+      "p99_ms",
+      "max_ms",
+      "total_ms",
+      "hist",
+      "detalii",
+      "scris_la"
+     ],
+     "randuri_aprox": 10024
+    },
+    "comp_trials": {
+     "coloane": [
+      "trial_id",
+      "parent_trial",
+      "model",
+      "desk",
+      "h",
+      "rol",
+      "ipoteza",
+      "hiperparametri",
+      "cod_sha",
+      "config_sha",
+      "date_def",
+      "reguli",
+      "seed",
+      "de_la"
+     ],
+     "randuri_aprox": 40
+    },
+    "comp_trial_evaluari": {
+     "coloane": [
+      "trial_id",
+      "zi",
+      "calculat_la",
+      "de_la",
+      "pana_la",
+      "zile",
+      "bare",
+      "idei",
+      "date_sha",
+      "metrici",
+      "verdict",
+      "motiv"
+     ],
+     "randuri_aprox": 400
+    },
+    "comp_audit": {
+     "coloane": [
+      "zi",
+      "calculat_la",
+      "reguli",
+      "cod_sha",
+      "date_sha",
+      "raport_sha",
+      "n_incercari",
+      "rezumat"
+     ],
+     "randuri_aprox": 10
+    },
+    "comp_registru": {
+     "coloane": [
+      "ts",
+      "ts_realizare",
+      "model",
+      "desk",
+      "symbol",
+      "sens",
+      "tip",
+      "pb",
+      "w",
+      "notional_usd",
+      "suma_usd",
+      "scris_la"
+     ],
+     "randuri_aprox": 2352
+    },
+    "comp_risc": {
+     "coloane": [
+      "ts",
+      "equity",
+      "varf",
+      "pierdere_zi_pct",
+      "pierdere_totala_pct",
+      "expunere_deschisa",
+      "expunere_noua",
+      "beta_net",
+      "stres_btc_jos_pct",
+      "stres_btc_sus_pct",
+      "stop_zi",
+      "stop_total",
+      "stop_zilnic_pct",
+      "stop_total_pct"
+     ],
+     "randuri_aprox": 1797706800000
+    },
+    "comp_trial_dezvoltare": {
+     "coloane": [
+      "trial_id",
+      "versiune",
+      "reguli",
+      "trecut_la",
+      "de_la",
+      "pana_la",
+      "zile",
+      "bare",
+      "rezultat"
+     ],
+     "randuri_aprox": null
+    },
+    "comp_trial_sigiliu": {
+     "coloane": [
+      "trial_id",
+      "versiune",
+      "reguli",
+      "consultat_la",
+      "de_la",
+      "pana_la",
+      "zile",
+      "bare",
+      "verdict",
+      "rezultat"
+     ],
+     "randuri_aprox": null
+    },
+    "reg_incercari": {
+     "coloane": [
+      "id",
+      "sursa",
+      "culoar",
+      "familie",
+      "nume",
+      "creat_la",
+      "inregistrat_la",
+      "stare",
+      "metrica",
+      "valoare"
+     ],
+     "randuri_aprox": 3346
+    },
+    "reg_audit": {
+     "coloane": [
+      "zi",
+      "versiune",
+      "calculat_la",
+      "n_total",
+      "pe_sursa",
+      "ids_sha",
+      "lant_sha"
+     ],
+     "randuri_aprox": 10
+    },
+    "pm_decizii": {
+     "coloane": [
+      "decizie_id",
+      "cont",
+      "ts",
+      "creat_la",
+      "stare_risc",
+      "rezumat"
+     ],
+     "randuri_aprox": 626
+    },
+    "pm_propuneri": {
+     "coloane": [
+      "decizie_id",
+      "desk",
+      "symbol",
+      "sens",
+      "pondere",
+      "cantitate",
+      "sursa",
+      "stare",
+      "motiv",
+      "termen_ts"
+     ]
+    },
+    "pm_idei": {
+     "coloane": [
+      "idee_id",
+      "cont",
+      "desk",
+      "symbol",
+      "cantitate",
+      "intrare_ts",
+      "termen_ts",
+      "decizie_id",
+      "stare",
+      "inchisa_la"
+     ],
+     "randuri_aprox": 553
+    },
+    "pm_tinte": {
+     "coloane": [
+      "decizie_id",
+      "symbol",
+      "pozitie_inainte",
+      "in_ordine",
+      "tinta_cio",
+      "tinta_cro",
+      "delta",
+      "de_executat",
+      "rest_rotunjire",
+      "pret_ref",
+      "verdict",
+      "motiv"
+     ]
+    },
+    "pm_ordine": {
+     "coloane": [
+      "ordin_id",
+      "decizie_id",
+      "cont",
+      "symbol",
+      "fel",
+      "cantitate",
+      "executat",
+      "stare",
+      "creat_ts",
+      "inchis_ts"
+     ],
+     "randuri_aprox": 1855
+    },
+    "pm_executii": {
+     "coloane": [
+      "exec_id",
+      "ordin_id",
+      "cont",
+      "symbol",
+      "ts",
+      "cantitate",
+      "pret",
+      "mijloc",
+      "comision_usd",
+      "pnl_realizat_usd"
+     ],
+     "randuri_aprox": 1862
+    },
+    "pm_pozitii": {
+     "coloane": [
+      "cont",
+      "symbol",
+      "cantitate",
+      "pret_mediu",
+      "actualizat_ts"
+     ]
+    },
+    "pm_jurnal": {
+     "coloane": [
+      "id",
+      "cont",
+      "ts",
+      "tip",
+      "symbol",
+      "suma_usd",
+      "ordin_id",
+      "exec_id"
+     ],
+     "randuri_aprox": 10833
+    },
+    "pm_marcaje": {
+     "coloane": [
+      "cont",
+      "ts",
+      "capital",
+      "numerar",
+      "evaluare",
+      "brut",
+      "net",
+      "stare",
+      "detalii"
+     ]
+    },
+    "comp_verdicte_risc": {
+     "coloane": [
+      "ts",
+      "model",
+      "verdict",
+      "versiune_limite",
+      "limite",
+      "stare_risc",
+      "equity",
+      "pierdere_zi_pct",
+      "pierdere_totala_pct",
+      "expunere_deschisa",
+      "cicluri_maturizate",
+      "cicluri_inregistrate",
+      "brut_cio",
+      "brut_cro"
+     ],
+     "randuri_aprox": 871
+    },
+    "comp_registru_candidati": {
+     "coloane": [
+      "ts",
+      "ts_realizare",
+      "model",
+      "h",
+      "desk",
+      "symbol",
+      "sens",
+      "tip",
+      "pb",
+      "w",
+      "notional_usd",
+      "suma_usd",
+      "scris_la"
+     ],
+     "randuri_aprox": 656
+    },
+    "lab_atributie": {
+     "coloane": [
+      "zi",
+      "date_sha",
+      "versiune",
+      "reguli",
+      "calculat_la",
+      "n_decizii",
+      "n_pozitii",
+      "zile",
+      "rezultat"
+     ],
+     "randuri_aprox": 177
+    },
+    "st_cheie": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 1512
+    },
+    "st_masuratori": {
+     "coloane": [
+      "ts",
+      "cpu_total",
+      "cpu_app",
+      "ram_liber_gb",
+      "ram_total_gb",
+      "angajat_gb",
+      "ram_app_mb",
+      "disc_liber_gb",
+      "gpu_util",
+      "vram_folosit_mb",
+      "vram_total_mb",
+      "gpu_temp",
+      "fire"
+     ],
+     "randuri_aprox": 1797714060000
+    },
+    "st_funding_oficial": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "absolut",
+      "relativ"
+     ]
+    },
+    "uf_evenimente": {
+     "coloane": [
+      "event_id",
+      "ts",
+      "t_emitere",
+      "sursa",
+      "sens",
+      "z",
+      "r_pb",
+      "factor_pb",
+      "rezidual_pb",
+      "emis_la",
+      "provenienta",
+      "versiune_relatii",
+      "n_universe",
+      "n_tinte"
+     ],
+     "randuri_aprox": 1849
+    },
+    "uf_prognoze": {
+     "coloane": [
+      "event_id",
+      "tinta",
+      "h",
+      "p_sus",
+      "p_jos",
+      "p_fara",
+      "prag_pb",
+      "ref",
+      "cu_relatie"
+     ]
+    },
+    "uf_rezultate": {
+     "coloane": [
+      "event_id",
+      "tinta",
+      "h",
+      "clasa",
+      "prima_ora",
+      "r_pb",
+      "scris_la"
+     ]
+    },
+    "uf_relatii": {
+     "coloane": [
+      "versiune",
+      "sursa",
+      "sens",
+      "tinta",
+      "h",
+      "n",
+      "zile",
+      "p_sus",
+      "p_jos",
+      "b_sus",
+      "b_jos",
+      "abatere",
+      "z",
+      "directie"
+     ]
+    },
+    "uf_baze": {
+     "coloane": [
+      "versiune",
+      "tinta",
+      "h",
+      "b_sus",
+      "b_jos",
+      "n"
+     ]
+    },
+    "uf_versiuni": {
+     "coloane": [
+      "versiune",
+      "antrenat_pana",
+      "de_la",
+      "piete",
+      "candidati",
+      "active",
+      "respinse",
+      "expira_la",
+      "creat_la",
+      "schimbari"
+     ],
+     "randuri_aprox": 23
+    },
+    "uf_puls": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 954
+    },
+    "reper_zi": {
+     "coloane": [
+      "id",
+      "zi",
+      "ts",
+      "mod",
+      "capital",
+      "numerar",
+      "evaluare_pozitii",
+      "evaluare_acoperiri",
+      "jurnal_id_max",
+      "pozitii",
+      "motiv"
+     ],
+     "randuri_aprox": 9
+    },
+    "gen_candidati": {
+     "coloane": [
+      "cand_id",
+      "familie",
+      "parinte",
+      "generatie",
+      "ipoteza",
+      "versiune_date",
+      "versiune_model",
+      "semnatura",
+      "resurse",
+      "stare",
+      "cohorta",
+      "criteriu_respingere",
+      "seed",
+      "creat_la"
+     ],
+     "randuri_aprox": 5
+    },
+    "gen_locuri": {
+     "coloane": [
+      "loc",
+      "cand_id",
+      "acordat_la"
+     ],
+     "randuri_aprox": 3
+    },
+    "gen_emisii": {
+     "coloane": [
+      "cand_id",
+      "cheie",
+      "symbol",
+      "h",
+      "ts_bara",
+      "t_receptie",
+      "emis_la",
+      "provenienta",
+      "p",
+      "ref_r2",
+      "ref_flux",
+      "sens",
+      "actiune",
+      "cunoscut"
+     ]
+    },
+    "gen_rezultate": {
+     "coloane": [
+      "cand_id",
+      "cheie",
+      "symbol",
+      "h",
+      "matur_la",
+      "y",
+      "clasa",
+      "r_pb",
+      "net_pb",
+      "net_intarziat_pb",
+      "scris_la"
+     ]
+    },
+    "gen_modele": {
+     "coloane": [
+      "cand_id",
+      "h",
+      "antrenat_ts",
+      "n",
+      "coef",
+      "scris_la"
+     ]
+    },
+    "gen_puls": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 2167
+    },
+    "pol_versiuni": {
+     "coloane": [
+      "pol_id",
+      "rol",
+      "parinte",
+      "creat_la",
+      "antrenat_pana",
+      "n_date",
+      "date_amprenta",
+      "cod",
+      "amprenta",
+      "params",
+      "motiv",
+      "promovat_la",
+      "retras_la",
+      "motiv_retragere"
+     ],
+     "randuri_aprox": 10
+    },
+    "pol_decizii": {
+     "coloane": [
+      "pol_id",
+      "cheie",
+      "symbol",
+      "h",
+      "ts_bara",
+      "emis_la",
+      "provenienta",
+      "p_miscare",
+      "p_sus",
+      "prag_pb",
+      "cost_pb",
+      "avantaj_pb",
+      "tinta",
+      "marime"
+     ]
+    },
+    "pol_rezultate": {
+     "coloane": [
+      "pol_id",
+      "cheie",
+      "symbol",
+      "h",
+      "matur_la",
+      "y_miscare",
+      "y_sus",
+      "net_pb",
+      "net_usd",
+      "cost_usd",
+      "funding_pb",
+      "estimare",
+      "scris_la"
+     ]
+    },
+    "pol_lectii": {
+     "coloane": [
+      "lectie_id",
+      "creat_la",
+      "conditie",
+      "populatie",
+      "zile",
+      "surse_comune",
+      "p_medie",
+      "observat",
+      "brier_inainte",
+      "brier_dupa",
+      "ajustare",
+      "exemple_contrare",
+      "text",
+      "pol_id"
+     ],
+     "randuri_aprox": 42
+    },
+    "pol_incidente": {
+     "coloane": [
+      "inc_id",
+      "deschis_la",
+      "tip",
+      "descriere",
+      "piata",
+      "numai_dezvoltare",
+      "stare",
+      "inchis_la",
+      "rezolvare",
+      "ultima_vedere"
+     ],
+     "randuri_aprox": 553
+    },
+    "pol_puls": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 2035
+    },
+    "surse_sanatate": {
+     "coloane": [
+      "cheie",
+      "sursa",
+      "tip",
+      "activa",
+      "interval_s",
+      "stare",
+      "motiv",
+      "erori_consecutive",
+      "ultima_incercare",
+      "ultima_reusita",
+      "ultima_noua",
+      "noi_ultima",
+      "noi_total",
+      "citiri"
+     ],
+     "randuri_aprox": 721353
+    },
+    "cicluri": {
+     "coloane": [
+      "ciclu_id",
+      "ts_bara",
+      "scris_la",
+      "cale",
+      "analizate",
+      "listate",
+      "eligibile",
+      "iesire_anticipata",
+      "rezumat"
+     ],
+     "randuri_aprox": 1218
+    },
+    "ciclu_cauze": {
+     "coloane": [
+      "ciclu_id",
+      "symbol",
+      "ts_bara",
+      "cauza",
+      "alte",
+      "valori"
+     ]
+    },
+    "rec_instantanee": {
+     "coloane": [
+      "bara",
+      "scris_la",
+      "versiune",
+      "json"
+     ],
+     "randuri_aprox": 1797710400000
+    },
+    "rec_sarcini": {
+     "coloane": [
+      "sarcina_id",
+      "cauza",
+      "bara",
+      "creat_la",
+      "termen",
+      "ids",
+      "stare",
+      "rezolvate",
+      "verificat_la",
+      "rezultat"
+     ],
+     "randuri_aprox": 28
+    },
+    "inf_decizii": {
+     "coloane": [
+      "ts",
+      "desk",
+      "analyst_id",
+      "model",
+      "varianta",
+      "decizie",
+      "pozitii",
+      "provenienta",
+      "net_pb",
+      "n_etichete",
+      "stare",
+      "emis_la"
+     ]
+    },
+    "inf_politica": {
+     "coloane": [
+      "versiune",
+      "creat_la",
+      "parinte",
+      "ponderi",
+      "motiv",
+      "reevaluare_la",
+      "stare"
+     ],
+     "randuri_aprox": 0
+    },
+    "inf_pol_decizii": {
+     "coloane": [
+      "ts",
+      "desk",
+      "versiune",
+      "decizie",
+      "pozitii",
+      "decizie_baza",
+      "schimbat",
+      "provenienta",
+      "net_pb",
+      "net_baza_pb",
+      "stare",
+      "emis_la"
+     ]
+    },
+    "inf_examen": {
+     "coloane": [
+      "zi",
+      "analyst_id",
+      "model",
+      "zile",
+      "dif_pb_zi",
+      "ci_jos",
+      "ci_sus",
+      "p",
+      "p_holm",
+      "duplicat",
+      "criteriu_picat",
+      "urmatoarea_proba",
+      "pondere"
+     ]
+    },
+    "inf_duplicate": {
+     "coloane": [
+      "ts",
+      "tip",
+      "cheie",
+      "membri"
+     ]
+    },
+    "inf_puls": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 1792
+    },
+    "org_unitati": {
+     "coloane": [
+      "unitate_id",
+      "tip",
+      "parinte",
+      "misiune",
+      "membri",
+      "creat_la",
+      "stare",
+      "stare_la",
+      "motiv",
+      "rezultat"
+     ],
+     "randuri_aprox": 25
+    },
+    "org_istoric": {
+     "coloane": [
+      "id",
+      "unitate_id",
+      "ts",
+      "stare",
+      "motiv"
+     ],
+     "randuri_aprox": 52
+    },
+    "org_refuzuri": {
+     "coloane": [
+      "zi",
+      "misiune",
+      "candidat",
+      "motiv"
+     ]
+    },
+    "m11_pozitii": {
+     "coloane": [
+      "cont",
+      "symbol",
+      "side",
+      "intrare",
+      "unitati",
+      "stop",
+      "t0",
+      "risc",
+      "notional",
+      "blocata_vechi"
+     ]
+    },
+    "m11_inchise": {
+     "coloane": [
+      "cont",
+      "symbol",
+      "side",
+      "t0",
+      "t1",
+      "intrare",
+      "iesire",
+      "notional",
+      "pnl_usd",
+      "cost_usd",
+      "motiv",
+      "blocata_vechi"
+     ]
+    },
+    "m11_bare": {
+     "coloane": [
+      "cont",
+      "ts",
+      "numerar",
+      "capital",
+      "pozitii",
+      "candidati",
+      "deschise",
+      "refuzuri"
+     ]
+    },
+    "cont_pereche": {
+     "coloane": [
+      "ts",
+      "creat_la",
+      "versiune",
+      "campion",
+      "candidat",
+      "durata_ms",
+      "raport"
+     ],
+     "randuri_aprox": 1797706800000
+    },
+    "exz_rezultate": {
+     "coloane": [
+      "zi",
+      "scris_la",
+      "versiune",
+      "json"
+     ],
+     "randuri_aprox": 20806
+    },
+    "organizatie_stari": {
+     "coloane": [
+      "cand_id",
+      "stare",
+      "de_la",
+      "motiv",
+      "dovada",
+      "versiune",
+      "verificat_la"
+     ],
+     "randuri_aprox": 6
+    },
+    "organizatie_istoric": {
+     "coloane": [
+      "cand_id",
+      "la",
+      "stare",
+      "din_stare",
+      "motiv",
+      "dovada",
+      "versiune"
+     ]
+    },
+    "organizatie_puls": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 126
+    },
+    "neuronal_profil": {
+     "coloane": [
+      "retea",
+      "ts",
+      "scris_la",
+      "secunde",
+      "etape",
+      "backend",
+      "ic_backend",
+      "randuri",
+      "neuroni",
+      "fire",
+      "versiune"
+     ],
+     "randuri_aprox": 1521
+    },
+    "neuronal_backend": {
+     "coloane": [
+      "sarcina",
+      "backend",
+      "ts",
+      "disponibil",
+      "motiv",
+      "ms_lot",
+      "ex_s",
+      "abatere",
+      "toleranta",
+      "trecut",
+      "activ",
+      "randuri",
+      "neuroni",
+      "versiune"
+     ],
+     "randuri_aprox": 145
+    },
+    "exz_arhiva": {
+     "coloane": [
+      "zi",
+      "versiune",
+      "scris_la",
+      "json"
+     ],
+     "randuri_aprox": 1
+    },
+    "rap_astazi": {
+     "coloane": [
+      "ts",
+      "versiune",
+      "json"
+     ]
+    },
+    "m11_omise": {
+     "coloane": [
+      "cont",
+      "trade_id",
+      "ts",
+      "motiv"
+     ]
+    },
+    "stiri_versiuni": {
+     "coloane": [
+      "sursa",
+      "articol",
+      "versiune",
+      "id_stire",
+      "titlu",
+      "ghid",
+      "url",
+      "pub_ts",
+      "rev_ts",
+      "receptie_ts",
+      "tip",
+      "arhiva",
+      "cheie",
+      "versiune_cod"
+     ],
+     "randuri_aprox": 14577
+    },
+    "exec_decizii": {
+     "coloane": [
+      "id",
+      "ts",
+      "symbol",
+      "sens",
+      "cantitate",
+      "pret_ref",
+      "bid0",
+      "ask0",
+      "e_net_pb",
+      "spread_pb",
+      "marja_pb",
+      "motor",
+      "sursa",
+      "trade_id"
+     ],
+     "randuri_aprox": 1576
+    },
+    "exec_cotatii": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "bid",
+      "ask",
+      "bid_size",
+      "ask_size",
+      "bid_max",
+      "bid_max_size",
+      "ask_min",
+      "ask_min_size",
+      "sursa"
+     ]
+    },
+    "exec_pasiv": {
+     "coloane": [
+      "decizie_id",
+      "pret_limita",
+      "plasat_ts",
+      "termen_ts",
+      "cantitate",
+      "executat",
+      "ramas",
+      "executii",
+      "in_incrucisare",
+      "ultim_ts",
+      "stare",
+      "motiv"
+     ],
+     "randuri_aprox": 1576
+    },
+    "exec_rezultate": {
+     "coloane": [
+      "decizie_id",
+      "alternativa",
+      "evaluabil",
+      "cantitate_ceruta",
+      "cantitate_exec",
+      "pret_mediu",
+      "pret_iesire",
+      "cost_estimat_usd",
+      "cost_efectiv_usd",
+      "rezultat_usd",
+      "rezultat_pb",
+      "miscare_dupa",
+      "motiv"
+     ]
+    },
+    "ufa_evenimente": {
+     "coloane": [
+      "event_id",
+      "ts",
+      "t_emitere",
+      "sursa",
+      "sens",
+      "z",
+      "r_pb",
+      "factor_pb",
+      "rezidual_pb",
+      "emis_la",
+      "provenienta",
+      "versiune_relatii",
+      "n_universe",
+      "n_tinte"
+     ],
+     "randuri_aprox": 23
+    },
+    "ufa_prognoze": {
+     "coloane": [
+      "event_id",
+      "tinta",
+      "h",
+      "p_sus",
+      "p_jos",
+      "p_fara",
+      "prag_pb",
+      "ref",
+      "cu_relatie"
+     ]
+    },
+    "ufa_rezultate": {
+     "coloane": [
+      "event_id",
+      "tinta",
+      "h",
+      "clasa",
+      "prima_ora",
+      "r_pb",
+      "scris_la"
+     ]
+    },
+    "ufa_relatii": {
+     "coloane": [
+      "versiune",
+      "sursa",
+      "sens",
+      "tinta",
+      "h",
+      "n",
+      "zile",
+      "p_sus",
+      "p_jos",
+      "b_sus",
+      "b_jos",
+      "abatere",
+      "z",
+      "directie"
+     ]
+    },
+    "ufa_baze": {
+     "coloane": [
+      "versiune",
+      "tinta",
+      "h",
+      "b_sus",
+      "b_jos",
+      "n"
+     ]
+    },
+    "ufa_versiuni": {
+     "coloane": [
+      "versiune",
+      "antrenat_pana",
+      "de_la",
+      "piete",
+      "candidati",
+      "active",
+      "respinse",
+      "expira_la",
+      "creat_la",
+      "schimbari"
+     ],
+     "randuri_aprox": 21
+    },
+    "ufa_puls": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 813
+    },
+    "ufs_evenimente": {
+     "coloane": [
+      "event_id",
+      "ts",
+      "t_emitere",
+      "sursa",
+      "birou",
+      "n_povesti",
+      "povesti",
+      "prima_receptie",
+      "z",
+      "impuls",
+      "sursa_deja",
+      "emis_la",
+      "provenienta",
+      "versiune_model"
+     ],
+     "randuri_aprox": 1630
+    },
+    "ufs_prognoze": {
+     "coloane": [
+      "event_id",
+      "tinta",
+      "h",
+      "rol",
+      "celula",
+      "p_sus",
+      "p_jos",
+      "r1_sus",
+      "r1_jos",
+      "r2_sus",
+      "r2_jos",
+      "r4_sus",
+      "r4_jos",
+      "prag_pb"
+     ]
+    },
+    "ufs_rezultate": {
+     "coloane": [
+      "event_id",
+      "tinta",
+      "h",
+      "clasa",
+      "prima_ora",
+      "r_pb",
+      "scris_la"
+     ]
+    },
+    "ufs_versiuni": {
+     "coloane": [
+      "versiune",
+      "antrenat_pana",
+      "de_la",
+      "piete",
+      "bare_stire_noua",
+      "creat_la",
+      "rezumat"
+     ],
+     "randuri_aprox": 22
+    },
+    "ufs_puls": {
+     "coloane": [
+      "cheie",
+      "valoare",
+      "scris_la"
+     ],
+     "randuri_aprox": 794
+    },
+    "voci_grupare": {
+     "coloane": [
+      "calculat_la",
+      "versiune",
+      "rezultat"
+     ],
+     "randuri_aprox": 1797689436141
+    },
+    "factor_comun": {
+     "coloane": [
+      "calculat_la",
+      "versiune",
+      "rezultat"
+     ],
+     "randuri_aprox": 1797689436141
+    },
+    "cont_repornire": {
+     "coloane": [
+      "ts",
+      "creat_la",
+      "versiune",
+      "verdict",
+      "durata_ms",
+      "raport"
+     ],
+     "randuri_aprox": 1797699600000
+    },
+    "kr_instrumente": {
+     "coloane": [
+      "cheie",
+      "cheie_economica",
+      "loc",
+      "produs",
+      "cod",
+      "clasa",
+      "statut",
+      "modelat",
+      "motiv_studiu",
+      "bilaterala",
+      "vol_usd_24h",
+      "permis_tara",
+      "primul_vazut",
+      "ultimul_vazut"
+     ],
+     "randuri_aprox": 2069
+    },
+    "kr_statut_istoric": {
+     "coloane": [
+      "cheie",
+      "ts",
+      "de",
+      "la"
+     ]
+    },
+    "kr_surse": {
+     "coloane": [
+      "ts",
+      "sursa",
+      "ok",
+      "n",
+      "eroare"
+     ]
+    },
+    "kr_versiuni": {
+     "coloane": [
+      "versiune",
+      "ts",
+      "complet",
+      "numarari",
+      "diferente",
+      "acoperire"
+     ],
+     "randuri_aprox": 617
+    },
+    "rean_cazuri": {
+     "coloane": [
+      "trade_id",
+      "revizie",
+      "versiune",
+      "activ",
+      "ts_intrare",
+      "ts_iesire",
+      "simbol",
+      "sens",
+      "net_usd",
+      "brut",
+      "comision_intrare",
+      "comision_iesire",
+      "finantare",
+      "stare_contabila"
+     ]
+    },
+    "rean_remedii": {
+     "coloane": [
+      "id",
+      "tipar",
+      "regula",
+      "parametri",
+      "stare",
+      "creat",
+      "activat",
+      "retras",
+      "dovada_umbra",
+      "dovada_activ",
+      "motiv"
+     ],
+     "randuri_aprox": 1
+    },
+    "rean_parametri": {
+     "coloane": [
+      "nume",
+      "valoare",
+      "remediu_id",
+      "scris"
+     ],
+     "randuri_aprox": null
+    },
+    "rean_lectii_folosite": {
+     "coloane": [
+      "ts",
+      "trade_id",
+      "remediu_id",
+      "schimbare",
+      "net_la_iesire"
+     ]
+    },
+    "rean_tipare": {
+     "coloane": [
+      "tipar",
+      "agent",
+      "cazuri",
+      "zile",
+      "efect_mediu_usd",
+      "actualizat"
+     ]
+    },
+    "m15_intentii": {
+     "coloane": [
+      "cheie",
+      "ts",
+      "simbol",
+      "bara_ts",
+      "sens",
+      "cantitate",
+      "risc_usd",
+      "notional",
+      "tip",
+      "stare",
+      "trade_id",
+      "motiv",
+      "versiune"
+     ],
+     "randuri_aprox": 1562
+    },
+    "m15_stare": {
+     "coloane": [
+      "ts",
+      "motiv",
+      "deschise",
+      "tinta",
+      "deficit",
+      "fezabile",
+      "deschise_acum",
+      "refuzuri",
+      "buget",
+      "urmatorul_eveniment"
+     ],
+     "randuri_aprox": 1797713630390
+    },
+    "m15_excluse": {
+     "coloane": [
+      "simbol",
+      "bara_ts",
+      "motiv",
+      "ts"
+     ]
+    },
+    "m16_episoade": {
+     "coloane": [
+      "id",
+      "ts",
+      "trade_id",
+      "simbol",
+      "versiune_pozitie",
+      "dovada",
+      "actiune",
+      "cantitate",
+      "cantitate_tinta",
+      "pret",
+      "delta_u",
+      "motiv",
+      "versiune",
+      "agent"
+     ],
+     "randuri_aprox": 22337
+    },
+    "m16_intentii": {
+     "coloane": [
+      "cheie",
+      "ts",
+      "trade_id",
+      "cantitate_inainte",
+      "cantitate_tinta",
+      "stare",
+      "motiv"
+     ],
+     "randuri_aprox": 323
+    },
+    "m16_efecte": {
+     "coloane": [
+      "episod_id",
+      "trade_id",
+      "actiune",
+      "efect_usd",
+      "net_tranzactie",
+      "scris"
+     ],
+     "randuri_aprox": 20863
+    },
+    "lab_scenarii_kronos": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "kronos",
+      "kronos_stare"
+     ]
+    },
+    "cont_cotatie": {
+     "coloane": [
+      "ts",
+      "creat_la",
+      "versiune",
+      "durata_ms",
+      "raport"
+     ],
+     "randuri_aprox": 1797706800000
+    },
+    "m17_model": {
+     "coloane": [
+      "versiune",
+      "antrenat_la",
+      "h",
+      "stare",
+      "ales",
+      "metrici",
+      "blob"
+     ],
+     "randuri_aprox": 1797710499155
+    },
+    "m17_cont": {
+     "coloane": [
+      "politica",
+      "capital0",
+      "numerar",
+      "creat",
+      "versiune"
+     ],
+     "randuri_aprox": 9
+    },
+    "m17_poz": {
+     "coloane": [
+      "politica",
+      "simbol",
+      "sens",
+      "cant",
+      "px_intrare",
+      "mid_intrare",
+      "stop",
+      "ts",
+      "bara_ts",
+      "risc",
+      "notional",
+      "tip",
+      "e_net_pb",
+      "finantare"
+     ]
+    },
+    "m17_inchise": {
+     "coloane": [
+      "id",
+      "politica",
+      "simbol",
+      "sens",
+      "cant",
+      "ts0",
+      "ts1",
+      "px0",
+      "px1",
+      "brut",
+      "comisioane",
+      "finantare",
+      "net",
+      "motiv"
+     ],
+     "randuri_aprox": 4878
+    },
+    "m17_capital": {
+     "coloane": [
+      "politica",
+      "ts",
+      "capital",
+      "deschise",
+      "intrari",
+      "iesiri"
+     ]
+    },
+    "m17_verdict": {
+     "coloane": [
+      "ts",
+      "stare",
+      "raport"
+     ],
+     "randuri_aprox": 1797706967059
+    },
+    "m18_blocari": {
+     "coloane": [
+      "politica",
+      "simbol",
+      "sens",
+      "pana_la",
+      "motiv",
+      "dovada"
+     ]
+    },
+    "m18_predictii": {
+     "coloane": [
+      "politica",
+      "simbol",
+      "sens",
+      "ts0",
+      "mid0",
+      "ts_h",
+      "mid_h",
+      "rezultat_pb",
+      "decizie"
+     ]
+    },
+    "m18_capital": {
+     "coloane": [
+      "politica",
+      "ts",
+      "capital_lichidare",
+      "complet",
+      "deschise",
+      "numerar"
+     ]
+    },
+    "m18_evenimente": {
+     "coloane": [
+      "ts",
+      "politica",
+      "simbol",
+      "tip",
+      "detaliu"
+     ],
+     "randuri_aprox": 2789
+    },
+    "m18_amplitudine": {
+     "coloane": [
+      "ts_decizie",
+      "simbol",
+      "p",
+      "grupa",
+      "c0",
+      "model_sha",
+      "c6",
+      "miscare_pb",
+      "peste_prag",
+      "maturizat_la"
+     ]
+    },
+    "m19_decizii": {
+     "coloane": [
+      "bara_ts",
+      "simbol",
+      "ts",
+      "e_long_pb",
+      "e_short_pb",
+      "e_long_rot",
+      "e_short_rot",
+      "eticheta",
+      "sens",
+      "grup",
+      "ales",
+      "motiv",
+      "versiune"
+     ]
+    },
+    "m20_cronologie": {
+     "coloane": [
+      "decizie_id",
+      "simbol",
+      "sens",
+      "bara_ts",
+      "inchidere_ts",
+      "ultim_input_ts",
+      "stire_ts",
+      "calcul_start_ts",
+      "calcul_ms",
+      "decizie_ts",
+      "origine",
+      "cotatie_ts",
+      "bid",
+      "ask"
+     ],
+     "randuri_aprox": 1342
+    },
+    "m23_enet": {
+     "coloane": [
+      "cheie",
+      "trade_id",
+      "simbol",
+      "sens",
+      "tip",
+      "e_net",
+      "miscare_pb",
+      "taxe_pb",
+      "spread_pb",
+      "finantare_pb",
+      "spread_intrare",
+      "ts"
+     ],
+     "randuri_aprox": 1295
+    },
+    "stop_ev": {
+     "coloane": [
+      "id",
+      "ts",
+      "mod",
+      "trade_id",
+      "simbol",
+      "faza",
+      "stop_inainte",
+      "stop_dupa",
+      "motiv",
+      "pret_observat",
+      "ts_pret",
+      "pret_referinta",
+      "bid",
+      "ask"
+     ],
+     "randuri_aprox": 3508
+    },
+    "brain_invatate": {
+     "coloane": [
+      "id",
+      "ts_invatat"
+     ],
+     "randuri_aprox": 510618
+    },
+    "executii_cotatie": {
+     "coloane": [
+      "ts",
+      "mod",
+      "trade_id",
+      "faza",
+      "simbol",
+      "ts_cotatie",
+      "bid",
+      "ask",
+      "cantitate",
+      "pret_executie"
+     ],
+     "randuri_aprox": 2373
+    },
+    "m32_confirmat": {
+     "coloane": [
+      "id",
+      "anterior",
+      "stare",
+      "ultim"
+     ],
+     "randuri_aprox": 1
+    }
+   }
+  },
+  {
+   "cale": "baseline\\memorie_20261210-094203.db",
+   "mb": 231.4,
+   "tabele": {
+    "candles": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+     ],
+     "randuri_aprox": 860324
+    },
+    "news": {
+     "coloane": [
+      "id",
+      "ts",
+      "title",
+      "source",
+      "url",
+      "symbols",
+      "sentiment",
+      "category",
+      "importance",
+      "avail_ts",
+      "received_ts"
+     ],
+     "randuri_aprox": 3439
+    },
+    "reactions": {
+     "coloane": [
+      "news_id",
+      "symbol",
+      "category",
+      "sent_sign",
+      "asset_class",
+      "r1",
+      "r24",
+      "r168"
+     ],
+     "randuri_aprox": 255894
+    },
+    "predictions": {
+     "coloane": [
+      "id",
+      "ts",
+      "symbol",
+      "voice",
+      "horizon",
+      "signal",
+      "expected",
+      "price",
+      "realized",
+      "evaluated",
+      "regime"
+     ],
+     "randuri_aprox": 132966
+    },
+    "trades": {
+     "coloane": [
+      "id",
+      "symbol",
+      "side",
+      "size",
+      "leverage",
+      "entry_ts",
+      "entry",
+      "stop",
+      "target",
+      "exit_ts",
+      "exit",
+      "pnl",
+      "reason",
+      "mode"
+     ],
+     "randuri_aprox": 44
+    },
+    "equity": {
+     "coloane": [
+      "ts",
+      "mode",
+      "equity"
+     ],
+     "randuri_aprox": 6546
+    },
+    "models": {
+     "coloane": [
+      "version",
+      "ts",
+      "status",
+      "auc",
+      "sharpe",
+      "dsr",
+      "trials",
+      "n_rows",
+      "note"
+     ],
+     "randuri_aprox": 4
+    },
+    "log": {
+     "coloane": [
+      "ts",
+      "level",
+      "msg"
+     ],
+     "randuri_aprox": 1677
+    },
+    "funding": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "rate"
+     ],
+     "randuri_aprox": 878774
+    },
+    "inregistrari": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "last",
+      "mark",
+      "spread",
+      "funding",
+      "oi",
+      "vol24"
+     ],
+     "randuri_aprox": 16486
+    },
+    "intentii": {
+     "coloane": [
+      "id",
+      "ts",
+      "symbol",
+      "side",
+      "amount",
+      "type",
+      "price",
+      "status",
+      "info"
+     ],
+     "randuri_aprox": null
+    },
+    "daily": {
+     "coloane": [
+      "ticker",
+      "d",
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+     ],
+     "randuri_aprox": 164773
+    },
+    "macro": {
+     "coloane": [
+      "serie",
+      "d",
+      "val"
+     ],
+     "randuri_aprox": 817656
+    },
+    "jurnal_ai": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "semnal",
+      "consens",
+      "vol24",
+      "atr_pct",
+      "spread",
+      "clasa_cod",
+      "regim",
+      "ora",
+      "trend",
+      "revenire",
+      "relatii",
+      "stiri"
+     ],
+     "randuri_aprox": 12376
+    },
+    "migrari": {
+     "coloane": [
+      "nume",
+      "ts"
+     ],
+     "randuri_aprox": 1
+    },
+    "macro_sursa": {
+     "coloane": [
+      "serie",
+      "sursa"
+     ],
+     "randuri_aprox": 205
+    },
+    "acoperire": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "delta",
+      "price",
+      "pnl",
+      "fee",
+      "mode"
+     ],
+     "randuri_aprox": 45
+    },
+    "lab_strategii": {
+     "coloane": [
+      "id",
+      "nume",
+      "params",
+      "adaugat",
+      "activ",
+      "sursa"
+     ],
+     "randuri_aprox": 32
+    },
+    "lab_tranzactii": {
+     "coloane": [
+      "strategie",
+      "symbol",
+      "side",
+      "t0",
+      "t1",
+      "ret",
+      "pnl",
+      "motiv"
+     ],
+     "randuri_aprox": 345
+    },
+    "lab_capital": {
+     "coloane": [
+      "strategie",
+      "zi",
+      "equity"
+     ],
+     "randuri_aprox": 1161
+    },
+    "studiu_pozitii": {
+     "coloane": [
+      "symbol",
+      "side",
+      "t0",
+      "t1",
+      "ret",
+      "motiv",
+      "semnal",
+      "consens",
+      "vol24",
+      "atr_pct",
+      "spread",
+      "clasa",
+      "regim",
+      "ora"
+     ],
+     "randuri_aprox": 768
+    },
+    "studiu_piete": {
+     "coloane": [
+      "symbol",
+      "sursa",
+      "nume",
+      "adaugat",
+      "ultima",
+      "eroare"
+     ],
+     "randuri_aprox": 4
+    },
+    "candles_studiu": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "c"
+     ],
+     "randuri_aprox": 17854
+    },
+    "beculete": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "semnal",
+      "verzi",
+      "rosii",
+      "lumini",
+      "pret",
+      "spread"
+     ],
+     "randuri_aprox": 9612
+    },
+    "ponderi_decizie": {
+     "coloane": [
+      "ts",
+      "regim",
+      "ponderi",
+      "jumatate",
+      "versiune"
+     ],
+     "randuri_aprox": 1796889600000
+    },
+    "jurnal_contabil": {
+     "coloane": [
+      "id",
+      "ts",
+      "mod",
+      "simbol",
+      "tip",
+      "suma_usd",
+      "trade_id",
+      "nota"
+     ],
+     "randuri_aprox": 414
+    },
+    "reconciliere": {
+     "coloane": [
+      "ts",
+      "mod",
+      "sold_registru",
+      "numerar",
+      "abatere",
+      "inregistrari",
+      "ok"
+     ],
+     "randuri_aprox": 44
+    },
+    "surse_stiri": {
+     "coloane": [
+      "cheie",
+      "sursa",
+      "url",
+      "cereri",
+      "reusite",
+      "ultima_incercare",
+      "ultima_reusita",
+      "http",
+      "eroare",
+      "itemi",
+      "cea_mai_noua_pub",
+      "ms"
+     ],
+     "randuri_aprox": 22761
+    },
+    "stiri_vazute": {
+     "coloane": [
+      "id",
+      "sursa",
+      "ts",
+      "first_seen",
+      "titlu",
+      "simboluri",
+      "legata",
+      "rezumat"
+     ],
+     "randuri_aprox": 4561
+    },
+    "lab_baza": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "perp",
+      "idx"
+     ],
+     "randuri_aprox": 7398
+    },
+    "spread_istoric": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "bid",
+      "ask",
+      "spread"
+     ],
+     "randuri_aprox": 286411
+    },
+    "lab_incercari": {
+     "coloane": [
+      "id",
+      "ts",
+      "culoar",
+      "experiment",
+      "nume",
+      "set_date",
+      "metrica",
+      "valoare",
+      "n",
+      "sharpe_zi",
+      "zile",
+      "verdict"
+     ],
+     "randuri_aprox": 2455
+    },
+    "lab_mijloc": {
+     "coloane": [
+      "strategie",
+      "symbol",
+      "side",
+      "t0",
+      "t1",
+      "notional",
+      "pnl",
+      "pnl_mijloc",
+      "motiv"
+     ],
+     "randuri_aprox": 289
+    },
+    "executii": {
+     "coloane": [
+      "ts",
+      "mod",
+      "simbol",
+      "trade_id",
+      "faza",
+      "sens",
+      "cantitate",
+      "pret_ref",
+      "mijloc",
+      "sursa_mijloc",
+      "pret_executie",
+      "spread",
+      "cost_usd",
+      "cost_model_usd"
+     ],
+     "randuri_aprox": 116
+    },
+    "jurnal_ai_tranzactii": {
+     "coloane": [
+      "trade_id",
+      "ts",
+      "symbol",
+      "side",
+      "invatare",
+      "ore",
+      "miscare_pb",
+      "sursa",
+      "btc_pb",
+      "beta",
+      "factor_pb",
+      "propriu_pb",
+      "stiri_piata",
+      "stiri_macro"
+     ],
+     "randuri_aprox": 39
+    },
+    "controale_test": {
+     "coloane": [
+      "zi",
+      "control",
+      "ts",
+      "nume",
+      "populatie",
+      "exceptii",
+      "rezultat",
+      "detalii"
+     ],
+     "randuri_aprox": 377
+    },
+    "neuronal_pred": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "pred",
+      "realizat"
+     ],
+     "randuri_aprox": 5874
+    },
+    "neuronal_istoric": {
+     "coloane": [
+      "ts",
+      "neuroni",
+      "incercari",
+      "acceptat",
+      "ic_validare",
+      "ic_live_24h",
+      "n_live_24h",
+      "directie_live_24h",
+      "randuri",
+      "secunde"
+     ],
+     "randuri_aprox": 1796889600000
+    },
+    "candles_1m": {
+     "coloane": [
+      "symbol",
+      "ts",
+      "o",
+      "h",
+      "l",
+      "c",
+      "v"
+     ],
+     "randuri_aprox": 201759
+    },
+    "neuronal_pred_1m": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "pred",
+      "realizat"
+     ],
+     "randuri_aprox": 6087
+    },
+    "neuronal_istoric_1m": {
+     "coloane": [
+      "ts",
+      "neuroni",
+      "incercari",
+      "acceptat",
+      "ic_validare",
+      "ic_live_24h",
+      "n_live_24h",
+      "directie_live_24h",
+      "randuri",
+      "secunde"
+     ],
+     "randuri_aprox": 1796894700000
+    },
+    "retea_invatare": {
+     "coloane": [
+      "ts",
+      "latura",
+      "sursa",
+      "symbol",
+      "scor",
+      "spread",
+      "eligibile"
+     ],
+     "randuri_aprox": 56
+    },
+    "lab_scenarii": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "h",
+      "sp0",
+      "sp1",
+      "fund_pb",
+      "brut_pb",
+      "net_long_pb",
+      "net_short_pb"
+     ]
+    },
+    "lab_scenarii_decizie": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "mid0",
+      "ansamblu",
+      "rang",
+      "retea",
+      "trend",
+      "revenire",
+      "relatii",
+      "stiri",
+      "maestri",
+      "ml",
+      "istoric",
+      "exec_latura"
+     ]
+    },
+    "lab_univers": {
+     "coloane": [
+      "ts",
+      "univ",
+      "simboluri"
+     ]
+    },
+    "comp_instrumente": {
+     "coloane": [
+      "symbol",
+      "desk",
+      "clasa",
+      "prima_data"
+     ],
+     "randuri_aprox": 191
+    },
+    "comp_puls": {
+     "coloane": [
+      "ts",
+      "desk",
+      "stare",
+      "n_instrumente",
+      "n_eligibile",
+      "n_idei",
+      "n_experiment",
+      "evidenta",
+      "scris_la"
+     ],
+     "randuri_aprox": 1720
+    },
+    "comp_oportunitati": {
+     "coloane": [
+      "ts",
+      "desk",
+      "symbol",
+      "sens",
+      "h",
+      "mu_pb",
+      "q05_pb",
+      "q95_pb",
+      "p_net_pozitiv",
+      "incertitudine_pb",
+      "evidenta",
+      "model",
+      "experiment",
+      "spread"
+     ],
+     "randuri_aprox": 2774
+    },
+    "comp_portofoliu": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "sens",
+      "desk",
+      "mu_pb",
+      "w_cio",
+      "w_cro",
+      "realizat_pb"
+     ],
+     "randuri_aprox": 332
+    },
+    "comp_cicluri": {
+     "coloane": [
+      "ts",
+      "brut_cio",
+      "brut_cro",
+      "verdict",
+      "motive",
+      "conflicte",
+      "motiv_cio",
+      "limite",
+      "n_eligibile",
+      "scris_la",
+      "net_companie_pb",
+      "net_generatie_pb",
+      "net_aleator_pb",
+      "aleator_p"
+     ],
+     "randuri_aprox": 1796889600000
+    },
+    "levier_umbra": {
+     "coloane": [
+      "ts",
+      "symbol",
+      "latura",
+      "mult",
+      "mu_r",
+      "risc_pb",
+      "executat",
+      "realizat_pb",
+      "realizat_r"
+     ]
+    },
+    "levier_istoric": {
+     "coloane": [
+      "ts",
+      "neuroni",
+      "incercari",
+      "acceptat",
+      "g_validare",
+      "g_fix",
+      "g_aleator",
+      "mult_mediu",
+      "intra_pct",
+      "randuri",
+      "randuri_val",
+      "secunde"
+     ],
+     "randuri_aprox": 1796889600000
+    },
+    "comp_candidati": {
+     "coloane": [
+      "ts",
+      "model",
+      "desk",
+      "symbol",
+      "sens",
+      "h",
+      "mu_pb",
+      "selectie_pb",
+      "cost_pb",
+      "funding_pb",
+      "incertitudine_pb",
+      "evidenta",
+      "experiment",
+      "spread"
+     ],
+     "randuri_aprox": 6574
+    },
+    "comp_candidati_portofoliu": {
+     "coloane": [
+      "ts",
+      "model",
+      "symbol",
+      "sens",
+      "desk",
+      "mu_pb",
+      "w_cio",
+      "w_cro",
+      "realizat_pb"
+     ],
+     "randuri_aprox": 1
+    },
+    "comp_candidati_cicluri": {
+     "coloane": [
+      "ts",
+      "model",
+      "h",
+      "prag_pb",
+      "prag_detalii",
+      "n_idei",
+      "n_peste_prag",
+      "bare_antrenare",
+      "brut_cio",
+      "brut_cro",
+      "verdict",
+      "motiv_cio",
+      "scris_la",
+      "net_pb"
+     ],
+     "randuri_aprox": 258
+    }
+   }
+  },
+  {
+   "cale": "arhiva_m31.db",
+   "mb": 93.0,
+   "tabele": {
+    "pagini": {
+     "coloane": [
+      "id",
+      "ora",
+      "bare",
+      "n"
+     ],
+     "randuri_aprox": 2097
+    },
+    "cursor": {
+     "coloane": [
+      "id",
+      "ora"
+     ],
+     "randuri_aprox": 2097
+    }
+   }
+  },
+  {
+   "cale": "analogii_m31.db",
+   "mb": 63.5,
+   "tabele": {
+    "serii": {
+     "coloane": [
+      "id",
+      "ora",
+      "bare"
+     ],
+     "randuri_aprox": 114784
+    },
+    "lectii": {
+     "coloane": [
+      "id",
+      "ora",
+      "emis",
+      "p",
+      "sens",
+      "cost",
+      "pret",
+      "motiv",
+      "rezultat",
+      "verificat"
+     ],
+     "randuri_aprox": 110415
+    },
+    "runde": {
+     "coloane": [
+      "n",
+      "ts",
+      "rezultat"
+     ],
+     "randuri_aprox": 3936
+    },
+    "proba_6h": {
+     "coloane": [
+      "id",
+      "ora",
+      "emis",
+      "sens",
+      "sus",
+      "jos",
+      "neutru",
+      "brut",
+      "intrare",
+      "bid0",
+      "ask0",
+      "iesire",
+      "bid1",
+      "ask1"
+     ],
+     "randuri_aprox": 12458
+    },
+    "tendinte31": {
+     "coloane": [
+      "id",
+      "stare"
+     ],
+     "randuri_aprox": 1
+    }
+   }
+  },
+  {
+   "cale": "m26\\zi\\2026-12-18.db",
+   "mb": 48.1,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797638340
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797638340
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797638340
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797638340
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 924
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 924
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 9352
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 1192
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 4677
+    }
+   }
+  },
+  {
+   "cale": "m26\\zi\\2026-12-16.db",
+   "mb": 46.7,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797462480
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797462540
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797458940
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797458940
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 1267
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 1196
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 9154
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 1485
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 4676
+    }
+   }
+  },
+  {
+   "cale": "m26\\zi\\2026-12-15.db",
+   "mb": 46.1,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797379140
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797379140
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797379140
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797379140
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 137
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 137
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 7786
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 1466
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 776
+    }
+   }
+  },
+  {
+   "cale": "m26\\zi\\2026-12-19.db",
+   "mb": 40.8,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797714060
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797714120
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797710520
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797710520
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 21
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 21
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 7992
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 788
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 4288
+    }
+   }
+  },
+  {
+   "cale": "m26_spot\\zi\\2026-12-18.db",
+   "mb": 32.5,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797638340
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797638340
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797638340
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797638340
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 1345
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 1345
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 3260
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 838
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 3260
+    }
+   }
+  },
+  {
+   "cale": "m26_spot\\zi\\2026-12-16.db",
+   "mb": 29.3,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797462480
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797462540
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797458940
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797458940
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 1009
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 991
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 3114
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 1063
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 3114
+    }
+   }
+  },
+  {
+   "cale": "m26_spot\\zi\\2026-12-19.db",
+   "mb": 27.3,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797714060
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797714120
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797710520
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797710520
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 107
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 104
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 2803
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 569
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 2935
+    }
+   }
+  },
+  {
+   "cale": "m26\\zi\\2026-12-17.db",
+   "mb": 18.8,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797551940
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797551940
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797551940
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797551940
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 682
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 682
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 2664
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 394
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 1516
+    }
+   }
+  },
+  {
+   "cale": "birouri_m33.db",
+   "mb": 10.0,
+   "tabele": {
+    "estimari": {
+     "coloane": [
+      "desk",
+      "id",
+      "ora",
+      "emis",
+      "p",
+      "baza",
+      "rezultat",
+      "verificat",
+      "tip"
+     ],
+     "randuri_aprox": 77624
+    }
+   }
+  },
+  {
+   "cale": "m26_spot\\zi\\2026-12-17.db",
+   "mb": 9.4,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797551940
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797551940
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797551940
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797551940
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 123
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 123
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 429
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 41
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 429
+    }
+   }
+  },
+  {
+   "cale": "m26\\generatii.db",
+   "mb": 7.6,
+   "tabele": {
+    "candidat": {
+     "coloane": [
+      "id",
+      "parinte",
+      "nascut",
+      "config",
+      "cfg_hash",
+      "stare",
+      "motiv",
+      "tip",
+      "expira",
+      "schimbat",
+      "ipoteza",
+      "inchis",
+      "ore_calcul"
+     ],
+     "randuri_aprox": 30
+    },
+    "versiune": {
+     "coloane": [
+      "version_id",
+      "cand_id",
+      "parent_id",
+      "slot",
+      "model",
+      "sha",
+      "creat",
+      "n_antrenare",
+      "limita_info",
+      "calc_start",
+      "calc_end",
+      "publicat_la"
+     ],
+     "randuri_aprox": 176
+    },
+    "scor": {
+     "coloane": [
+      "cand_id",
+      "minut",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "net_est",
+      "n_alese",
+      "masca"
+     ],
+     "randuri_aprox": 55205
+    },
+    "generatie": {
+     "coloane": [
+      "slot",
+      "rulat_la",
+      "corp"
+     ],
+     "randuri_aprox": 1797703200
+    },
+    "ph": {
+     "coloane": [
+      "k",
+      "v"
+     ],
+     "randuri_aprox": 20
+    },
+    "etapa": {
+     "coloane": [
+      "slot",
+      "etapa",
+      "stare",
+      "incercari",
+      "motiv",
+      "ult_incercare"
+     ],
+     "randuri_aprox": 19
+    }
+   }
+  },
+  {
+   "cale": "m21\\registru.db",
+   "mb": 5.7,
+   "tabele": {
+    "cohorta21": {
+     "coloane": [
+      "id",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": 5
+    },
+    "pred21": {
+     "coloane": [
+      "k",
+      "cohorta",
+      "t",
+      "h",
+      "strategie",
+      "simbol",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": 1092
+    },
+    "lipsa21": {
+     "coloane": [
+      "k",
+      "cohorta",
+      "t",
+      "h",
+      "strategie",
+      "simbol",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": 204
+    },
+    "inst21": {
+     "coloane": [
+      "ts",
+      "simbol",
+      "bid",
+      "ask",
+      "bid_size",
+      "ask_size",
+      "mark",
+      "funding_rel",
+      "sursa",
+      "server_ts"
+     ],
+     "randuri_aprox": 14814
+    },
+    "exec21": {
+     "coloane": [
+      "k",
+      "faza",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": 2100
+    },
+    "out21": {
+     "coloane": [
+      "k",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": 924
+    },
+    "rev21": {
+     "coloane": [
+      "id",
+      "k",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": null
+    },
+    "termen21": {
+     "coloane": [
+      "k",
+      "T",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": 132
+    },
+    "post22": {
+     "coloane": [
+      "k",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": 30
+    },
+    "durata22": {
+     "coloane": [
+      "k",
+      "payload",
+      "sha"
+     ],
+     "randuri_aprox": 18
+    }
+   }
+  },
+  {
+   "cale": "m26_spot\\generatii.db",
+   "mb": 4.6,
+   "tabele": {
+    "candidat": {
+     "coloane": [
+      "id",
+      "parinte",
+      "nascut",
+      "config",
+      "cfg_hash",
+      "stare",
+      "motiv",
+      "tip",
+      "expira",
+      "schimbat",
+      "ipoteza",
+      "inchis",
+      "ore_calcul"
+     ],
+     "randuri_aprox": 23
+    },
+    "versiune": {
+     "coloane": [
+      "version_id",
+      "cand_id",
+      "parent_id",
+      "slot",
+      "model",
+      "sha",
+      "creat",
+      "n_antrenare",
+      "limita_info",
+      "calc_start",
+      "calc_end",
+      "publicat_la"
+     ],
+     "randuri_aprox": 106
+    },
+    "scor": {
+     "coloane": [
+      "cand_id",
+      "minut",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "net_est",
+      "n_alese",
+      "masca"
+     ],
+     "randuri_aprox": 33694
+    },
+    "generatie": {
+     "coloane": [
+      "slot",
+      "rulat_la",
+      "corp"
+     ],
+     "randuri_aprox": 1797703200
+    },
+    "ph": {
+     "coloane": [
+      "k",
+      "v"
+     ],
+     "randuri_aprox": 15
+    },
+    "etapa": {
+     "coloane": [
+      "slot",
+      "etapa",
+      "stare",
+      "incercari",
+      "motiv",
+      "ult_incercare"
+     ],
+     "randuri_aprox": 18
+    }
+   }
+  },
+  {
+   "cale": "m26_spot\\zi\\2026-12-15.db",
+   "mb": 4.4,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797379140
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797379140
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797379140
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797379140
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 87
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 87
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": 420
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": 166
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": 420
+    }
+   }
+  },
+  {
+   "cale": "m26\\stiri.db",
+   "mb": 4.1,
+   "tabele": {
+    "stire": {
+     "coloane": [
+      "id",
+      "versiune",
+      "publicat",
+      "receptie",
+      "procesare",
+      "disponibil",
+      "sursa",
+      "titlu",
+      "entitati",
+      "grup",
+      "noutate",
+      "clase",
+      "ton",
+      "corectie_de"
+     ],
+     "randuri_aprox": 11261
+    },
+    "instantaneu": {
+     "coloane": [
+      "versiune",
+      "ts",
+      "noi",
+      "corectii",
+      "sha"
+     ],
+     "randuri_aprox": 1058
+    },
+    "cursor": {
+     "coloane": [
+      "k",
+      "v"
+     ],
+     "randuri_aprox": 1058
+    }
+   }
+  },
+  {
+   "cale": "m24\\m24-r1.db",
+   "mb": 1.7,
+   "tabele": {
+    "sloturi": {
+     "coloane": [
+      "t",
+      "scris",
+      "stare",
+      "sha",
+      "corp"
+     ],
+     "randuri_aprox": 1797703200000
+    },
+    "scoruri": {
+     "coloane": [
+      "t",
+      "scris",
+      "sha",
+      "corp"
+     ],
+     "randuri_aprox": 1797660000000
+    },
+    "control": {
+     "coloane": [
+      "id",
+      "puls",
+      "eroare"
+     ],
+     "randuri_aprox": 1
+    }
+   }
+  },
+  {
+   "cale": "m26\\zi\\2026-12-14.db",
+   "mb": 1.6,
+   "tabele": {
+    "bare": {
+     "coloane": [
+      "minut",
+      "simboluri_v",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797292740
+    },
+    "prognoza": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "simboluri_v",
+      "emis_la",
+      "feature_hash",
+      "f_forma",
+      "f",
+      "o_forma",
+      "o",
+      "alegere",
+      "motiv",
+      "prag",
+      "calitate"
+     ],
+     "randuri_aprox": 1797292740
+    },
+    "eticheta": {
+     "coloane": [
+      "minut",
+      "label_end",
+      "label_available_at",
+      "forma",
+      "blob"
+     ],
+     "randuri_aprox": 1797292740
+    },
+    "scor_minut": {
+     "coloane": [
+      "minut",
+      "versiune",
+      "cohorta",
+      "n",
+      "brier",
+      "ll",
+      "bu",
+      "bu_baza",
+      "saltur",
+      "alarme_false",
+      "ratate",
+      "prinse"
+     ],
+     "randuri_aprox": 1797292740
+    },
+    "alerta": {
+     "coloane": [
+      "episode_id",
+      "t",
+      "simbol",
+      "scor",
+      "sens",
+      "mid",
+      "prag",
+      "componente",
+      "p_continuare"
+     ],
+     "randuri_aprox": 279
+    },
+    "alerta_eval": {
+     "coloane": [
+      "episode_id",
+      "t_eval",
+      "miscare_pb",
+      "continua"
+     ],
+     "randuri_aprox": 279
+    },
+    "economic": {
+     "coloane": [
+      "forecast_id",
+      "revizie",
+      "simbol",
+      "emitted_at",
+      "first_executable_at",
+      "label_end",
+      "iesire_la",
+      "alegere",
+      "net_long",
+      "net_short",
+      "net_ales",
+      "r60",
+      "finantare",
+      "costs"
+     ],
+     "randuri_aprox": null
+    },
+    "episod": {
+     "coloane": [
+      "id",
+      "minut",
+      "simbol",
+      "tip",
+      "cauza",
+      "ipoteze",
+      "corp"
+     ],
+     "randuri_aprox": null
+    },
+    "econ_viu": {
+     "coloane": [
+      "fid",
+      "E",
+      "corp",
+      "intrare"
+     ],
+     "randuri_aprox": null
+    }
+   }
+  },
+  {
+   "cale": "m21\\cont_581287e76a3314ca.db",
+   "mb": 0.9,
+   "tabele": {
+    "tranz21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "simbol",
+      "faza",
+      "qty",
+      "pret",
+      "mid",
+      "comision",
+      "alunecare",
+      "ts_cotatie",
+      "k_pred",
+      "motiv"
+     ],
+     "randuri_aprox": 176
+    },
+    "pas21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "payload"
+     ],
+     "randuri_aprox": 20
+    },
+    "scad21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "T",
+      "scadenta",
+      "k_pred"
+     ],
+     "randuri_aprox": 115
+    },
+    "seg21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "qty"
+     ],
+     "randuri_aprox": 115
+    },
+    "segf21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "pana_la"
+     ],
+     "randuri_aprox": 85
+    },
+    "dec21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "ora",
+      "qty",
+      "rata",
+      "referinta",
+      "suma_usd"
+     ],
+     "randuri_aprox": 2820
+    },
+    "cap21": {
+     "coloane": [
+      "varianta",
+      "ts",
+      "capital",
+      "numerar",
+      "latent",
+      "expunere_bruta",
+      "proaspat",
+      "vechi"
+     ],
+     "randuri_aprox": 5380
+    }
+   }
+  },
+  {
+   "cale": "qwen_umbra_m32.db",
+   "mb": 0.6,
+   "tabele": {
+    "comparatii": {
+     "coloane": [
+      "hash",
+      "ts",
+      "primit",
+      "tip",
+      "cititor",
+      "regula",
+      "extras",
+      "incercari",
+      "eroare"
+     ],
+     "randuri_aprox": 2707
+    }
+   }
+  },
+  {
+   "cale": "m21\\cont_63cfdc83e2bec1d4.db",
+   "mb": 0.6,
+   "tabele": {
+    "tranz21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "simbol",
+      "faza",
+      "qty",
+      "pret",
+      "mid",
+      "comision",
+      "alunecare",
+      "ts_cotatie",
+      "k_pred",
+      "motiv"
+     ],
+     "randuri_aprox": 20
+    },
+    "pas21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "payload"
+     ],
+     "randuri_aprox": 5
+    },
+    "scad21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "T",
+      "scadenta",
+      "k_pred"
+     ],
+     "randuri_aprox": 10
+    },
+    "seg21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "qty"
+     ],
+     "randuri_aprox": 10
+    },
+    "segf21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "pana_la"
+     ],
+     "randuri_aprox": 10
+    },
+    "dec21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "ora",
+      "qty",
+      "rata",
+      "referinta",
+      "suma_usd"
+     ],
+     "randuri_aprox": 240
+    },
+    "cap21": {
+     "coloane": [
+      "varianta",
+      "ts",
+      "capital",
+      "numerar",
+      "latent",
+      "expunere_bruta",
+      "proaspat",
+      "vechi"
+     ],
+     "randuri_aprox": 6525
+    }
+   }
+  },
+  {
+   "cale": "m21\\cont_13dfa47e5caff151.db",
+   "mb": 0.5,
+   "tabele": {
+    "tranz21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "simbol",
+      "faza",
+      "qty",
+      "pret",
+      "mid",
+      "comision",
+      "alunecare",
+      "ts_cotatie",
+      "k_pred",
+      "motiv"
+     ],
+     "randuri_aprox": null
+    },
+    "pas21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "payload"
+     ],
+     "randuri_aprox": null
+    },
+    "scad21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "T",
+      "scadenta",
+      "k_pred"
+     ],
+     "randuri_aprox": null
+    },
+    "seg21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "qty"
+     ],
+     "randuri_aprox": null
+    },
+    "segf21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "pana_la"
+     ],
+     "randuri_aprox": null
+    },
+    "dec21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "ora",
+      "qty",
+      "rata",
+      "referinta",
+      "suma_usd"
+     ],
+     "randuri_aprox": null
+    },
+    "cap21": {
+     "coloane": [
+      "varianta",
+      "ts",
+      "capital",
+      "numerar",
+      "latent",
+      "expunere_bruta",
+      "proaspat",
+      "vechi"
+     ],
+     "randuri_aprox": 6570
+    }
+   }
+  },
+  {
+   "cale": "m24\\compensare.db",
+   "mb": 0.2,
+   "tabele": {
+    "pereche": {
+     "coloane": [
+      "vechi",
+      "nou",
+      "simbol",
+      "actiune",
+      "motiv",
+      "comun",
+      "delta",
+      "economie_cost",
+      "brut_dif",
+      "finantare_dif",
+      "gol_ms",
+      "varsta_ms",
+      "stop_pastrat",
+      "scris"
+     ],
+     "randuri_aprox": 1335
+    },
+    "cursor": {
+     "coloane": [
+      "id",
+      "ultim_trade"
+     ],
+     "randuri_aprox": 1
+    }
+   }
+  },
+  {
+   "cale": "m21\\cont_3750c4f1bfd036b7.db",
+   "mb": 0.1,
+   "tabele": {
+    "tranz21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "simbol",
+      "faza",
+      "qty",
+      "pret",
+      "mid",
+      "comision",
+      "alunecare",
+      "ts_cotatie",
+      "k_pred",
+      "motiv"
+     ],
+     "randuri_aprox": null
+    },
+    "pas21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "payload"
+     ],
+     "randuri_aprox": null
+    },
+    "scad21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "T",
+      "scadenta",
+      "k_pred"
+     ],
+     "randuri_aprox": null
+    },
+    "seg21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "qty"
+     ],
+     "randuri_aprox": null
+    },
+    "segf21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "pana_la"
+     ],
+     "randuri_aprox": null
+    },
+    "dec21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "ora",
+      "qty",
+      "rata",
+      "referinta",
+      "suma_usd"
+     ],
+     "randuri_aprox": null
+    },
+    "cap21": {
+     "coloane": [
+      "varianta",
+      "ts",
+      "capital",
+      "numerar",
+      "latent",
+      "expunere_bruta",
+      "proaspat",
+      "vechi"
+     ],
+     "randuri_aprox": 1215
+    }
+   }
+  },
+  {
+   "cale": "m25\\continuare.db",
+   "mb": 0.1,
+   "tabele": {
+    "decizie": {
+     "coloane": [
+      "k",
+      "t_dec",
+      "corp",
+      "sha",
+      "scris"
+     ],
+     "randuri_aprox": null
+    },
+    "rezultat": {
+     "coloane": [
+      "k",
+      "corp",
+      "sha",
+      "scris"
+     ],
+     "randuri_aprox": null
+    },
+    "model": {
+     "coloane": [
+      "versiune",
+      "antrenat_la",
+      "corp",
+      "sha"
+     ],
+     "randuri_aprox": 1
+    },
+    "decizie2": {
+     "coloane": [
+      "k",
+      "t_dec",
+      "scris",
+      "exec_ts",
+      "corp",
+      "sha"
+     ],
+     "randuri_aprox": 23
+    },
+    "rezultat_rev": {
+     "coloane": [
+      "k",
+      "revizie",
+      "sha_initial",
+      "disponibil_la",
+      "motiv",
+      "versiune",
+      "corp",
+      "sha"
+     ],
+     "randuri_aprox": 11
+    },
+    "model2": {
+     "coloane": [
+      "versiune",
+      "antrenat_la",
+      "corp",
+      "sha",
+      "folosite"
+     ],
+     "randuri_aprox": 20
+    },
+    "executie2": {
+     "coloane": [
+      "k",
+      "ts",
+      "corp"
+     ],
+     "randuri_aprox": 23
+    }
+   }
+  },
+  {
+   "cale": "m26_spot\\observator.db",
+   "mb": 0.1,
+   "tabele": {
+    "simboluri": {
+     "coloane": [
+      "v",
+      "ts",
+      "lista"
+     ],
+     "randuri_aprox": 21
+    },
+    "goluri": {
+     "coloane": [
+      "de_la",
+      "pana_la",
+      "motiv"
+     ],
+     "randuri_aprox": 97
+    },
+    "sesiune": {
+     "coloane": [
+      "zi",
+      "prag",
+      "motiv",
+      "inghetat_la"
+     ],
+     "randuri_aprox": 5
+    },
+    "puls": {
+     "coloane": [
+      "k",
+      "v"
+     ],
+     "randuri_aprox": 4982
+    }
+   }
+  },
+  {
+   "cale": "trend_m38.db",
+   "mb": 0.1,
+   "tabele": {
+    "trend_zile": {
+     "coloane": [
+      "strategie",
+      "zi",
+      "capital",
+      "pnl",
+      "cost",
+      "expunere",
+      "piete",
+      "lung",
+      "scurt",
+      "inregistrat"
+     ],
+     "randuri_aprox": null
+    },
+    "trend_ponderi": {
+     "coloane": [
+      "strategie",
+      "zi",
+      "ponderi"
+     ],
+     "randuri_aprox": 12
+    },
+    "trend_meta": {
+     "coloane": [
+      "cheie",
+      "valoare"
+     ],
+     "randuri_aprox": 5
+    }
+   }
+  },
+  {
+   "cale": "paznic_m31.db",
+   "mb": 0.1,
+   "tabele": {
+    "intrari_m31": {
+     "coloane": [
+      "id",
+      "zi",
+      "sec",
+      "canal",
+      "simbol"
+     ],
+     "randuri_aprox": 945
+    },
+    "migrare": {
+     "coloane": [
+      "zi"
+     ],
+     "randuri_aprox": 20803
+    }
+   }
+  },
+  {
+   "cale": "m21\\cont_707bf925ac2068fe.db",
+   "mb": 0.1,
+   "tabele": {
+    "tranz21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "simbol",
+      "faza",
+      "qty",
+      "pret",
+      "mid",
+      "comision",
+      "alunecare",
+      "ts_cotatie",
+      "k_pred",
+      "motiv"
+     ],
+     "randuri_aprox": null
+    },
+    "pas21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "payload"
+     ],
+     "randuri_aprox": null
+    },
+    "scad21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "T",
+      "scadenta",
+      "k_pred"
+     ],
+     "randuri_aprox": null
+    },
+    "seg21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "qty"
+     ],
+     "randuri_aprox": null
+    },
+    "segf21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "pana_la"
+     ],
+     "randuri_aprox": null
+    },
+    "dec21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "ora",
+      "qty",
+      "rata",
+      "referinta",
+      "suma_usd"
+     ],
+     "randuri_aprox": null
+    },
+    "cap21": {
+     "coloane": [
+      "varianta",
+      "ts",
+      "capital",
+      "numerar",
+      "latent",
+      "expunere_bruta",
+      "proaspat",
+      "vechi"
+     ],
+     "randuri_aprox": 70
+    }
+   }
+  },
+  {
+   "cale": "m26\\observator.db",
+   "mb": 0.1,
+   "tabele": {
+    "simboluri": {
+     "coloane": [
+      "v",
+      "ts",
+      "lista"
+     ],
+     "randuri_aprox": 4
+    },
+    "goluri": {
+     "coloane": [
+      "de_la",
+      "pana_la",
+      "motiv"
+     ],
+     "randuri_aprox": 110
+    },
+    "sesiune": {
+     "coloane": [
+      "zi",
+      "prag",
+      "motiv",
+      "inghetat_la"
+     ],
+     "randuri_aprox": 6
+    },
+    "puls": {
+     "coloane": [
+      "k",
+      "v"
+     ],
+     "randuri_aprox": 6259
+    }
+   }
+  },
+  {
+   "cale": "vwap_m39.db",
+   "mb": 0.0,
+   "tabele": {
+    "vwap_meta": {
+     "coloane": [
+      "cheie",
+      "valoare"
+     ],
+     "randuri_aprox": 67
+    },
+    "vwap_pozitii": {
+     "coloane": [
+      "carte",
+      "simbol",
+      "sens",
+      "intrare",
+      "stop",
+      "tinta",
+      "notional",
+      "ts_intrare",
+      "zi"
+     ],
+     "randuri_aprox": 10
+    },
+    "vwap_tranzactii": {
+     "coloane": [
+      "id",
+      "carte",
+      "simbol",
+      "sens",
+      "ts_intrare",
+      "ts_iesire",
+      "intrare",
+      "iesire",
+      "notional",
+      "brut_usd",
+      "cost_usd",
+      "net_usd",
+      "cum",
+      "capital_dupa"
+     ],
+     "randuri_aprox": null
+    },
+    "vwap_ordine": {
+     "coloane": [
+      "carte",
+      "simbol",
+      "sens",
+      "pret",
+      "pus",
+      "expira"
+     ],
+     "randuri_aprox": null
+    }
+   }
+  },
+  {
+   "cale": "m21\\cont.db",
+   "mb": 0.0,
+   "tabele": {
+    "tranz21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "simbol",
+      "faza",
+      "qty",
+      "pret",
+      "mid",
+      "comision",
+      "alunecare",
+      "ts_cotatie",
+      "k_pred",
+      "motiv"
+     ],
+     "randuri_aprox": null
+    },
+    "pas21": {
+     "coloane": [
+      "varianta",
+      "T",
+      "payload"
+     ],
+     "randuri_aprox": null
+    },
+    "fin21": {
+     "coloane": [
+      "varianta",
+      "simbol",
+      "de_la",
+      "pana_la",
+      "qty",
+      "cost_usd"
+     ],
+     "randuri_aprox": null
+    },
+    "cap21": {
+     "coloane": [
+      "varianta",
+      "ts",
+      "capital",
+      "numerar",
+      "latent",
+      "expunere_bruta"
+     ],
+     "randuri_aprox": 48
+    }
+   }
+  },
+  {
+   "cale": "m24\\inchideri.db",
+   "mb": 0.0,
+   "tabele": {
+    "inchidere": {
+     "coloane": [
+      "ts",
+      "mod",
+      "numerar",
+      "capital",
+      "deschis_pozitii",
+      "deschis_hedge",
+      "pozitii",
+      "sold_registru",
+      "preturi_lipsa",
+      "ts_real"
+     ],
+     "randuri_aprox": 1797714000000
+    }
+   }
+  },
+  {
+   "cale": "m26_spot\\portofoliu_spot.db",
+   "mb": 0.0,
+   "tabele": {
+    "pozitii": {
+     "coloane": [
+      "id",
+      "simbol",
+      "decizie_ts",
+      "e_long_pb",
+      "q50_pb",
+      "cost_pb",
+      "risc_usd",
+      "stop_pb",
+      "stare",
+      "intrare_ts",
+      "pret_intrare",
+      "cantitate",
+      "stop",
+      "iesire_ts"
+     ],
+     "randuri_aprox": 29
+    },
+    "decizii": {
+     "coloane": [
+      "decizie_ts",
+      "piete",
+      "alese",
+      "refuzuri",
+      "locuri_libere",
+      "capital",
+      "versiune"
+     ],
+     "randuri_aprox": 1797714000
+    },
+    "pauza_umbra": {
+     "coloane": [
+      "decizie_ts",
+      "limita_utc",
+      "inchise",
+      "zile_negative",
+      "net_7z",
+      "pauza",
+      "regula"
+     ],
+     "randuri_aprox": 1797714000
+    }
+   }
+  }
+ ],
+ "note": [],
+ "numar_baze": 37,
+ "candles_1h": {
+  "prima": 1780750800.0,
+  "ultima": 1797710400.0,
+  "zile_total": 196.3,
+  "pe_zi": [
+   {
+    "zi": 1796428800,
+    "piete": 184,
+    "randuri": 736,
+    "acoperire_pct": 16.7
+   },
+   {
+    "zi": 1796515200,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1796601600,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1796688000,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1796774400,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1796860800,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1796947200,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1797033600,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1797120000,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1797206400,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1797292800,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1797379200,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1797465600,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1797552000,
+    "piete": 184,
+    "randuri": 4416,
+    "acoperire_pct": 100.0
+   },
+   {
+    "zi": 1797638400,
+    "piete": 184,
+    "randuri": 3864,
+    "acoperire_pct": 87.5
+   }
+  ]
+ },
+ "candles_1m": {
+  "prima": 1796713560.0,
+  "ultima": 1797714000.0,
+  "zile_total": 11.6,
+  "pe_zi": [
+   {
+    "zi": 1796688000,
+    "piete": 69,
+    "randuri": 66711,
+    "acoperire_pct": 67.1
+   },
+   {
+    "zi": 1796774400,
+    "piete": 72,
+    "randuri": 101029,
+    "acoperire_pct": 97.4
+   },
+   {
+    "zi": 1796860800,
+    "piete": 77,
+    "randuri": 105251,
+    "acoperire_pct": 94.9
+   },
+   {
+    "zi": 1796947200,
+    "piete": 89,
+    "randuri": 117587,
+    "acoperire_pct": 91.8
+   },
+   {
+    "zi": 1797033600,
+    "piete": 92,
+    "randuri": 129472,
+    "acoperire_pct": 97.7
+   },
+   {
+    "zi": 1797120000,
+    "piete": 104,
+    "randuri": 129742,
+    "acoperire_pct": 86.6
+   },
+   {
+    "zi": 1797206400,
+    "piete": 110,
+    "randuri": 148408,
+    "acoperire_pct": 93.7
+   },
+   {
+    "zi": 1797292800,
+    "piete": 110,
+    "randuri": 131340,
+    "acoperire_pct": 82.9
+   },
+   {
+    "zi": 1797379200,
+    "piete": 90,
+    "randuri": 124428,
+    "acoperire_pct": 96.0
+   },
+   {
+    "zi": 1797465600,
+    "piete": 87,
+    "randuri": 119207,
+    "acoperire_pct": 95.2
+   },
+   {
+    "zi": 1797552000,
+    "piete": 81,
+    "randuri": 112052,
+    "acoperire_pct": 96.1
+   },
+   {
+    "zi": 1797638400,
+    "piete": 73,
+    "randuri": 86177,
+    "acoperire_pct": 82.0
+   }
+  ],
+  "piete_7z": 121,
+  "exemple": [
+   {
+    "simbol": "AAPLX/USD:USD",
+    "bare": 10081,
+    "acoperire_pct": 100.0,
+    "fara_volum": 8715,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   },
+   {
+    "simbol": "AAVE/USD:USD",
+    "bare": 10081,
+    "acoperire_pct": 100.0,
+    "fara_volum": 5385,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   },
+   {
+    "simbol": "ADA/USD:USD",
+    "bare": 10081,
+    "acoperire_pct": 100.0,
+    "fara_volum": 1127,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   },
+   {
+    "simbol": "ALGO/USD:USD",
+    "bare": 10081,
+    "acoperire_pct": 100.0,
+    "fara_volum": 5255,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   },
+   {
+    "simbol": "ANTX/USD:USD",
+    "bare": 10081,
+    "acoperire_pct": 100.0,
+    "fara_volum": 3485,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   },
+   {
+    "simbol": "ARB/USD:USD",
+    "bare": 10081,
+    "acoperire_pct": 100.0,
+    "fara_volum": 5502,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   },
+   {
+    "simbol": "BTC/USD:USD-261216",
+    "bare": 585,
+    "acoperire_pct": 100.0,
+    "fara_volum": 580,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   },
+   {
+    "simbol": "BTC/USD:USD-261218",
+    "bare": 585,
+    "acoperire_pct": 100.0,
+    "fara_volum": 583,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   },
+   {
+    "simbol": "BTC/USD:USD-261217",
+    "bare": 576,
+    "acoperire_pct": 100.0,
+    "fara_volum": 572,
+    "h_sub_l": 0,
+    "pret_nepozitiv": 0
+   }
+  ],
+  "goluri_top10_7z": {},
+  "duplicate_top10_7z": 0
+ },
+ "inregistrari": {
+  "prima": 1796583600.0,
+  "ultima": 1797710400.0,
+  "momente_7z": 155,
+  "piete_7z": 225,
+  "randuri_7z": 32492,
+  "spread_lipsa": 0,
+  "spread_zero": 0,
+  "spread_negativ": 0,
+  "spread_mediu_pb": 52.49,
+  "finantare_lipsa": 0,
+  "oi_lipsa_sau_zero": 107,
+  "pas_median_s": 3600.0,
+  "pas_p10_s": 3600.0,
+  "pas_p90_s": 3600.0
+ },
+ "funding": {
+  "randuri": 922912,
+  "piete": 238,
+  "prima": 1779310800.0,
+  "ultima": 1797714000.0
+ },
+ "m26": {
+  "zile": 6,
+  "fisiere": [
+   "2026-12-14.db",
+   "2026-12-15.db",
+   "2026-12-17.db",
+   "2026-12-18.db",
+   "2026-12-19.db"
+  ],
+  "pe_zi": [
+   {
+    "zi": "2026-12-14.db",
+    "minute": 110,
+    "acoperire_pct": 7.6,
+    "forma_ultimului_minut": "[195, 9]",
+    "octeti": 3761,
+    "prognoza": 109,
+    "eticheta": 109,
+    "economic": 0,
+    "alerta": 279
+   },
+   {
+    "zi": "2026-12-15.db",
+    "minute": 1430,
+    "acoperire_pct": 99.3,
+    "forma_ultimului_minut": "[195, 9]",
+    "octeti": 3752,
+    "prognoza": 1430,
+    "eticheta": 1430,
+    "economic": 7786,
+    "alerta": 137
+   },
+   {
+    "zi": "2026-12-16.db",
+    "minute": 1373,
+    "acoperire_pct": 95.3,
+    "forma_ultimului_minut": "[210, 9]",
+    "octeti": 3657,
+    "prognoza": 1374,
+    "eticheta": 1314,
+    "economic": 9154,
+    "alerta": 1267
+   },
+   {
+    "zi": "2026-12-17.db",
+    "minute": 645,
+    "acoperire_pct": 44.8,
+    "forma_ultimului_minut": "[213, 9]",
+    "octeti": 3921,
+    "prognoza": 643,
+    "eticheta": 526,
+    "economic": 2664,
+    "alerta": 682
+   },
+   {
+    "zi": "2026-12-18.db",
+    "minute": 1440,
+    "acoperire_pct": 100.0,
+    "forma_ultimului_minut": "[215, 9]",
+    "octeti": 3708,
+    "prognoza": 1440,
+    "eticheta": 1440,
+    "economic": 9352,
+    "alerta": 924
+   },
+   {
+    "zi": "2026-12-19.db",
+    "minute": 1262,
+    "acoperire_pct": 87.6,
+    "forma_ultimului_minut": "[215, 9]",
+    "octeti": 4026,
+    "prognoza": 1263,
+    "eticheta": 1203,
+    "economic": 7992,
+    "alerta": 21,
+    "exemplu_eroare": "ModuleNotFoundError(\"No module named 'numpy'\")"
+   }
+  ],
+  "alte_fisiere": [
+   "generatii.db",
+   "generatii_raport.json",
+   "model_curent.1797692400.bak",
+   "model_curent.1797696000.bak",
+   "model_curent.1797699600.bak",
+   "model_curent.1797703200.bak",
+   "model_curent.1797706800.bak",
+   "model_curent.1797710400.bak",
+   "model_curent.json",
+   "observator.db",
+   "raport_m26.json",
+   "stare_m26.json",
+   "stiri.db",
+   "studiu_stiri.json",
+   "voci_m49.json"
+  ]
+ },
+ "m26_spot": {
+  "zile": 5,
+  "fisiere": [
+   "2026-12-15.db",
+   "2026-12-16.db",
+   "2026-12-17.db",
+   "2026-12-18.db",
+   "2026-12-19.db"
+  ],
+  "pe_zi": [
+   {
+    "zi": "2026-12-15.db",
+    "minute": 264,
+    "acoperire_pct": 18.3,
+    "forma_ultimului_minut": "[149, 9]",
+    "octeti": 2693,
+    "prognoza": 263,
+    "eticheta": 263,
+    "economic": 420,
+    "alerta": 87
+   },
+   {
+    "zi": "2026-12-16.db",
+    "minute": 1373,
+    "acoperire_pct": 95.3,
+    "forma_ultimului_minut": "[163, 9]",
+    "octeti": 2477,
+    "prognoza": 1374,
+    "eticheta": 1314,
+    "economic": 3114,
+    "alerta": 1009
+   },
+   {
+    "zi": "2026-12-17.db",
+    "minute": 644,
+    "acoperire_pct": 44.7,
+    "forma_ultimului_minut": "[186, 9]",
+    "octeti": 2776,
+    "prognoza": 643,
+    "eticheta": 526,
+    "economic": 429,
+    "alerta": 123
+   },
+   {
+    "zi": "2026-12-18.db",
+    "minute": 1440,
+    "acoperire_pct": 100.0,
+    "forma_ultimului_minut": "[191, 9]",
+    "octeti": 2679,
+    "prognoza": 1440,
+    "eticheta": 1440,
+    "economic": 3260,
+    "alerta": 1345
+   },
+   {
+    "zi": "2026-12-19.db",
+    "minute": 1262,
+    "acoperire_pct": 87.6,
+    "forma_ultimului_minut": "[206, 9]",
+    "octeti": 2731,
+    "prognoza": 1263,
+    "eticheta": 1203,
+    "economic": 2803,
+    "alerta": 107,
+    "exemplu_eroare": "ModuleNotFoundError(\"No module named 'numpy'\")"
+   }
+  ],
+  "alte_fisiere": [
+   "generatii.db",
+   "generatii_raport.json",
+   "model_curent.1797692400.bak",
+   "model_curent.1797696000.bak",
+   "model_curent.1797699600.bak",
+   "model_curent.1797703200.bak",
+   "model_curent.1797706800.bak",
+   "model_curent.1797710400.bak",
+   "model_curent.json",
+   "observator.db",
+   "portofoliu_spot.db",
+   "portofoliu_spot.db-shm",
+   "portofoliu_spot.db-wal",
+   "stare_spot.json"
+  ]
+ }
+}
