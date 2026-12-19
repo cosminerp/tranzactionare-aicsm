@@ -2505,6 +2505,10 @@ class Engine:
                 threading.Thread(target=studiaza_cotatii, args=(self,config.DATA_DIR), daemon=True,
                                  name="cercetare-cotatii-e2").start()
                 threading.Thread(target=self._servicii_studiu, daemon=True, name="planificator-studiu").start()
+                from . import scalp_colector          # [TAI-SCALP-01] colector pasiv de cotații la secundă; pornește numai cu fișierul SCALP_COLECTOR
+                if scalp_colector.activ(config.ROOT):
+                    threading.Thread(target=scalp_colector.ruleaza, args=(self, config.DATA_DIR), daemon=True,
+                                     name="scalp-colector").start()
                 threading.Thread(target=self._veghe_control, daemon=True, name="masurare-control").start()
                 threading.Thread(target=cercetare_m33.urmareste, args=(self,config.DATA_DIR), daemon=True,
                                  name="cercetare-birouri").start()
