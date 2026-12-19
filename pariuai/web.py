@@ -114,6 +114,12 @@ def create_app(engine) -> FastAPI:
         from . import lectii_tranzactii
         return JSONResponse(lectii_tranzactii.raspuns(engine.store.path), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/trend")
+    def monitor_trend():
+        """[M38] Portofoliul de trend: registru prospectiv separat, numai citire din istoricul de prețuri; nu trimite ordine."""
+        from . import trend_m38
+        return JSONResponse(trend_m38.raspuns(engine.store.path, config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/retea")
     def monitor_retea():
         """Rețelele neuronale („ora”, „minut”): structura desenabilă, importanța intrărilor și evoluția (neuroni, IC)."""

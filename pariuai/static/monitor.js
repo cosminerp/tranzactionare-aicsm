@@ -415,7 +415,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null)]);
+  const [d,lc,tr]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   if(d.se_calculeaza||!lc||lc.se_calculeaza||lc.eroare_actualizare)statsT=Date.now()-285000;
@@ -424,6 +424,14 @@ async function loadStats(force){
   const ult=dir[dir.length-1]||{};
   erou(d,L);
   const c=[];
+  // [M38] portofoliul de trend: registru prospectiv separat (reguli fixe, numai zilele de după pornire)
+  if(tr&&L(tr.strategii).length){
+    const st=L(tr.strategii), t0=st.find(x=>x.id==='trend')||st[0];
+    const rt=x=>'<tr><td><b>'+esc(x.nume)+'</b></td><td class="num">'+num(x.zile)+'</td><td class="num '+(x.total_pct>0?'up':x.total_pct<0?'down':'')+'">'+(x.total_pct>0?'+':'')+num(x.total_pct,2)+'%</td><td class="num">'+num(x.capital,2)+'</td><td class="num">'+(x.ultima_zi_usd==null?'—':(x.ultima_zi_usd>0?'+':'')+num(x.ultima_zi_usd,2))+'</td><td class="num">'+num(x.lung)+' / '+num(x.scurt)+'</td><td>'+(x.dovedit?'<b class="up">dovedit</b>':x.scor_t==null?'prea devreme':'scor '+num(x.scor_t,2)+' din 2')+'</td></tr>';
+    c.push('<div class="scard wide"><small>Portofoliul de trend — registru separat, pornit '+(tr.prima_zi?when(tr.prima_zi):'—')+' · capital de test '+num(tr.capital_initial)+' USD · cost '+num(tr.cost_pb,1)+' pb la fiecare schimbare</small>'+
+      '<table class="vtab"><thead><tr><th>Strategie</th><th class="num">Zile</th><th class="num">Total</th><th class="num">Capital USD</th><th class="num">Ultima zi USD</th><th class="num">LONG / SHORT</th><th>Dovadă</th></tr></thead><tbody>'+st.map(rt).join('')+'</tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">Poziții ținute zile, schimbate o dată pe zi, mărime după volatilitate. Se numără numai zilele de după pornire; un rând scris nu se mai schimbă. Acum: '+num(t0.pozitii)+' poziții, '+num(t0.expunere_usd,0)+' USD expunere'+(L(t0.cele_mai_mari).length?' · cele mai mari: '+L(t0.cele_mai_mari).slice(0,4).map(x=>esc(String(x.simbol).split('/')[0])+' '+(x.sens>0?'LONG':'SHORT')+' '+num(x.usd,0)).join(', '):'')+'. Nu trimite ordine.</p></div>');
+  }
   // [M29] autopsia: cum a calculat compania direcția, fereastră cu fereastră, și de ce s-a înșelat
   const au=(d.autopsie||{}).m26, bl=L(au?.blocuri), ub=bl[bl.length-1]||{};
   if(au){
