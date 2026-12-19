@@ -49,16 +49,25 @@ def main():
                                 "istoric": [{"ts": 1, "neuroni": 64, "acceptat": 0, "ic_validare": -0.011, "ic_live": 0.0}],
                                 "diagnostic": {"neuroni_fara_efect": 3}},
                         "minut": {"nume": "minut", "eroare": "rețeaua nu poate fi citită: lipsă"}}}
-    r = viu.raspuns(mem, d, retea, ACUM)
+    leg = {"ora": {"intrari": retea["retele"]["ora"]["intrari"], "a": [0.5, -0.25, 0.0], "W": [[0.1, -0.2, 0.3]] * 9}, "minut": {"eroare": "lipsă"}}
+    r = viu.raspuns(mem, d, retea, ACUM, leg)
     # rețelele: familiile adună importanța intrărilor, nimic inventat pentru rețeaua care lipsește
     ora = next(x for x in r["retele"] if x["id"] == "ora")
     assert ora["neuroni"] == 64 and ora["incercari"] == 285 and ora["acceptata"] is False
     assert ora["familii"] == {"pret": .5, "volatilitate": .1, "volum": .15, "piata": .15, "ora": .1}, ora["familii"]
     assert abs(sum(ora["familii"].values()) - 1) < 1e-9
+    # fiecare intrare și fiecare neuron vin cu legăturile lor: 9 intrări × 3 neuroni, greutățile spre ieșire neschimbate
+    assert [x["familie"] for x in ora["intrari"]] == ["pret", "pret", "volatilitate", "volum", "volum", "piata", "piata", "ora", "ora"]
+    assert ora["intrari"][0] == {"nume": "Randament 1 h (față de piață)", "familie": "pret", "importanta": .3}
+    assert ora["a"] == [0.5, -0.25, 0.0] and len(ora["W"]) == 9 and all(len(w) == 3 for w in ora["W"]) and ora["legaturi_lipsa"] is None
     assert next(x for x in r["retele"] if x["id"] == "minut").get("eroare") and "neuroni" not in next(x for x in r["retele"] if x["id"] == "minut")
     # vocile: numai ultima bară; ansamblul separat
     v = {x["id"]: x for x in r["voci"]["lista"]}
-    assert set(v) == {"trend", "retea"} and v["trend"] == {"id": "trend", "nume": "Trend", "piete": 3, "sus": 3, "jos": 0, "putere": .4}
+    assert set(v) == {"trend", "retea"}
+    assert {k: v["trend"][k] for k in ("id", "nume", "piete", "sus", "jos", "putere")} == {"id": "trend", "nume": "Trend", "piete": 3, "sus": 3, "jos": 0, "putere": .4}
+    # un punct pentru fiecare piață: semnalul fiecărei voci pe fiecare piață, aliniat la lista de simboluri
+    assert r["voci"]["simboluri"] == ["A/USD:USD", "B/USD:USD", "C/USD:USD"]
+    assert v["trend"]["semnale"] == [.4, .4, .4] and v["retea"]["semnale"] == [-.2, -.2, -.2] and r["voci"]["ansamblu"]["semnale"] == [.1, -.1, -.1]
     assert v["retea"]["jos"] == 3 and r["voci"]["ansamblu"]["sus"] == 1 and r["voci"]["ansamblu"]["jos"] == 2
     assert r["voci"]["ts"] == ACUM / 1000
     # pozițiile: numai cele deschise, din simulare; rezultatul în USD din prețul de acum; fără preț → fără rezultat inventat
@@ -74,9 +83,32 @@ def main():
     assert des["B/USD:USD"]["bara"] == "1 oră" and len(des["B/USD:USD"]["bare"]) == 96
     assert all(b[0] < ACUM / 1000 + 1 for b in des["A/USD:USD"]["bare"]) and des["A/USD:USD"]["bare"][0][0] < des["A/USD:USD"]["bare"][-1][0]
     assert r["lipsuri"] == []
+    # problemele se citesc din aceleași date: fiecare cu locul și măsura ei, nimic inventat
+    pb = [(x["grav"], x["unde"], x["text"]) for x in r["probleme"]]
+    are = lambda unde, bucata: any(u == unde and bucata in t for _g, u, t in pb)
+    assert are("Rețeaua „ora”", "neuroni fără efect la ieșire (sub 2% din cel mai puternic): 1 din 3"), pb
+    assert are("Rețeaua „ora”", "legătura cu realitatea pe date nevăzute este -0.011")
+    assert are("Rețeaua „ora”", "ultima încercare de creștere a fost respinsă")
+    assert are("Rețeaua „minut”", "nu poate fi citită")
+    assert are("Pozițiile", "poziții fără preț recent (nu pot fi evaluate acum): 1")
+    assert not any("pe o singură parte" in t or "nu deosebește" in t for _g, _u, t in pb), "3 piețe sunt prea puține pentru verdictul „o singură parte”"
+    assert not any("fără stop" in t for _g, _u, t in pb)
+    # o voce care spune același lucru pe 19 din 20 de piețe e semnalată; ansamblul, cu roșu
+    v20 = {"ts": ACUM / 1000, "lista": [{"id": "trend", "nume": "Trend", "piete": 20, "sus": 1, "jos": 19, "putere": .3},
+                                       {"id": "ml", "nume": "Model complet", "piete": 8, "sus": 4, "jos": 4, "putere": .01}],
+           "ansamblu": {"id": "ansamblu", "nume": "Ansamblu", "piete": 20, "sus": 20, "jos": 0, "putere": .2}}
+    p20 = {"lista": [{"simbol": "X/USD:USD", "sens": 1, "intrare": 100.0, "stop": None, "pret": 101.0},
+                     {"simbol": "Y/USD:USD", "sens": -1, "intrare": 100.0, "stop": 102.0, "pret": 101.9}], "total": {"fara_pret": 0}}
+    pb2 = {(x["grav"], x["unde"]): x["text"] for x in viu.probleme({"retele": [], "voci": v20, "pozitii": p20}, ACUM + 3 * 3_600_000)}
+    assert "în jos” pe 95% din piețe (19 din 20)" in pb2[("galben", "Vocea „Trend”")]
+    assert "în sus” pe 100% din piețe" in pb2[("rosu", "Decizia (ansamblul)")]
+    assert "ultima prognoză are 3.0 ore" in pb2[("rosu", "Vocile")]
+    assert "poziții fără stop: 1 — X" in pb2[("rosu", "Pozițiile")]
+    assert any(u == "Pozițiile" and "poziții aproape de stop (sub o cincime din drum): 1 — Y" in t for (_g, u), t in pb2.items())
+    assert any(u == "Vocea „Model complet”" for (_g, u) in pb2)
     # baza fără tabele: răspunde, spune ce lipsește, nu crapă și nu scrie nimic
     gol = d / "gol.db"; sqlite3.connect(gol).close()
-    g = viu.raspuns(gol, d, {"retele": {}}, ACUM)
+    g = viu.raspuns(gol, d, {"retele": {}}, ACUM, {})
     assert g["retele"] == [] and g["voci"]["lista"] == [] and g["pozitii"]["total"]["pozitii"] == 0 and len(g["lipsuri"]) == 2
     try:
         viu._ro(mem).execute("DELETE FROM trades")

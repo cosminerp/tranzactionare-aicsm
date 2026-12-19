@@ -394,7 +394,7 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .viu .plus{color:#35e08a}.viu .minus{color:#ff5a4d}
 .viu-scena{position:relative;background:#060a14;border:1px solid #1d2a40;border-radius:12px;overflow:hidden}
 #viuCanvas{display:block;width:100%;height:min(68vh,720px);min-height:420px;touch-action:pan-y}
-.viu-legenda{position:absolute;left:12px;bottom:10px;display:flex;flex-wrap:wrap;gap:6px 14px;color:#9fb2d2;font-size:.76rem;pointer-events:none}
+.viu-legenda{position:absolute;left:12px;bottom:8px;right:12px;display:flex;flex-wrap:wrap;gap:6px 14px;color:#9fb2d2;font-size:.76rem;pointer-events:none}
 .viu-legenda i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:baseline}
 .viu-lipsa{position:absolute;right:12px;top:10px;color:#ffb86b;font-size:.78rem;max-width:46%;text-align:right}
 .viu-titlu{margin:6px 0 0;font-size:1.05rem}
@@ -412,3 +412,12 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .viu-gol,.viu-nota{color:var(--muted);font-size:.84rem;margin:4px 0}
 @media(max-width:1100px){.viu-cap{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:640px){.viu-cap{grid-template-columns:repeat(2,minmax(0,1fr))}.viu-carduri{grid-template-columns:1fr}.viu-card footer{flex-wrap:wrap}}
+.viu-pb-cap{display:flex;align-items:center;gap:12px;margin-top:6px}
+.viu-buton{background:#18243a;color:#dbe6fa;border:1px solid #2a3b59;border-radius:6px;padding:5px 12px;font-size:.84rem;cursor:pointer}
+.viu-buton:hover{background:#22324f}
+.viu-pb{margin:8px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(520px,1fr));gap:6px 12px;counter-reset:pb}
+.viu-pb li{counter-increment:pb;background:#0b1220;border:1px solid #1d2a40;border-left:4px solid #e0a53a;border-radius:6px;padding:7px 12px;color:#dbe6fa;font-size:.88rem;line-height:1.35}
+.viu-pb li.rosu{border-left-color:#ff4d3d}
+.viu-pb li::before{content:counter(pb) ". ";color:#8ea3c4}
+.viu-pb li b{color:#fff}
+@media(max-width:640px){.viu-pb{grid-template-columns:1fr}}
