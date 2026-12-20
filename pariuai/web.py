@@ -126,6 +126,16 @@ def create_app(engine) -> FastAPI:
         from . import vwap_m39
         return JSONResponse(vwap_m39.raspuns(engine.store.path, config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/scalp")
+    def monitor_scalp(perioada: str = "azi", de_la: str = "", pana_la: str = "", simbol: str = "", directie: str = "", fel: str = "taker"):
+        """[TAI-SCALP-01] Pagina „Scalping”: registrul de predicții cu rezultate întârziate. Simulare, numai citire; nu trimite ordine."""
+        from . import scalp_registru
+        def _nr(x):
+            try: return float(x) if x else None
+            except ValueError: return None
+        return JSONResponse(scalp_registru.raspuns(config.DATA_DIR, config.ROOT, perioada=perioada, de_la=_nr(de_la), pana_la=_nr(pana_la), simbol=simbol[:40],
+                                                   directie=directie, fel=fel), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/viu")
     def monitor_viu():
         """[M40] Rețeaua vie: surse → rețele neuronale → voci → decizie → poziții, plus graficele pozițiilor. Numai citire."""

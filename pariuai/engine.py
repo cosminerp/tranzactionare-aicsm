@@ -2509,6 +2509,10 @@ class Engine:
                 if scalp_colector.activ(config.ROOT):
                     threading.Thread(target=scalp_colector.ruleaza, args=(self, config.DATA_DIR), daemon=True,
                                      name="scalp-colector").start()
+                from . import scalp_registru         # [TAI-SCALP-01] registru de predicții cu rezultate întârziate; numai cu fișierul SCALP_REGISTRU
+                if scalp_registru.activ(config.ROOT):
+                    threading.Thread(target=scalp_registru.ruleaza, args=(self, config.DATA_DIR), daemon=True,
+                                     name="scalp-registru").start()
                 threading.Thread(target=self._veghe_control, daemon=True, name="masurare-control").start()
                 threading.Thread(target=cercetare_m33.urmareste, args=(self,config.DATA_DIR), daemon=True,
                                  name="cercetare-birouri").start()

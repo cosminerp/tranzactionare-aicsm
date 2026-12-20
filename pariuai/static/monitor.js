@@ -55,7 +55,7 @@ const groups = {
   portofoliu:{pozitii:'Poziții deschise',inchise:'Ultimele închideri',semnale:'Semnale principale'},
   jurnal:{mesaje:'Motor',evenimente:'Academie'},
   panou:Object.fromEntries(Object.entries(PANOU).map(([k,v])=>[k,v[0]])),
-  vizual:{viu:'Rețeaua vie · cum circulă informația',simplu:'Cum lucrează firma · model grafic',organigrama:'Companie · arhitectură',harta:'Companie · rețea',retea:'Rețeaua neuronală'}
+  vizual:{viu:'Rețeaua vie · cum circulă informația',scalp:'Scalping · reguli măsurate și registru de predicții',simplu:'Cum lucrează firma · model grafic',organigrama:'Companie · arhitectură',harta:'Companie · rețea',retea:'Rețeaua neuronală'}
 };
 let panouTab='', panouGata=false;
 function panouIds(){const g=PANOU[tab];if(!g)return [];const t=g[1][panouTab]||Object.values(g[1])[0];return t[1]}
@@ -535,6 +535,7 @@ async function vizual(t){
   show('vizCorp','<p class="panel muted" role="status">Se citesc indicatorii companiei…</p>');
   show('vizTabs',Object.entries(groups.vizual).map(([k,v])=>'<button data-vtab="'+k+'" aria-pressed="'+(k===t)+'">'+esc(v)+'</button>').join(''));
   if(t==='viu')return vizViu();
+  if(t==='scalp')return vizScalp();
   if(t==='simplu')return vizSimplu();
   if(t==='retea')return vizRetea();
   if(t==='harta')return vizHarta();
@@ -1443,7 +1444,7 @@ function navigate(){
     ['Monitorizare'],['monitor','Ansamblu','grid'],['piete','Piețe'],['portofoliu','Portofoliu'],
     ['Companie AI'],['companie/birouri','Birouri','building'],['companie/analisti','Analiști','group'],
     ['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Evoluție','history'],
-    ['Cercetare'],['modele','Modele AI'],['jurnal','Jurnal'],
+    ['Cercetare'],['modele','Modele AI'],['vizual/scalp','Scalping','piete'],['jurnal','Jurnal'],
     ['Vizual'],['vizual/viu','Rețeaua vie','modele'],['vizual/simplu','Model grafic','grid'],['vizual/organigrama','Organigramă','companie'],['vizual/harta','Companie ca rețea','group'],['vizual/retea','Rețeaua neuronală','modele'],
     ['Panou complet'],['panou/economie','Economie','portofoliu'],['panou/decizii','Decizii și direcție','piete'],['panou/invatare','Învățare și creiere','modele'],['panou/firma','Compania completă','companie']
   ];

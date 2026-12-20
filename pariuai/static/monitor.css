@@ -421,3 +421,20 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .viu-pb li::before{content:counter(pb) ". ";color:#8ea3c4}
 .viu-pb li b{color:#fff}
 @media(max-width:640px){.viu-pb{grid-template-columns:1fr}}
+/* [TAI-SCALP-01] pagina Scalping */
+.scalp{display:flex;flex-direction:column;gap:12px}
+.scalp h2{margin:14px 0 4px;font-size:1.05rem}.scalp h3{margin:10px 0 6px;font-size:.98rem}
+.scalp-cap{display:flex;gap:12px;align-items:flex-start}
+.scalp-sim{flex:none;font-weight:700;letter-spacing:.06em;padding:6px 12px;border-radius:5px;border:2px solid var(--warning);color:var(--warning)}
+.scalp-verdict{margin:8px 0 0;padding:8px 12px;border-left:4px solid var(--down);background:var(--soft);border-radius:4px}
+.scalp-filtre{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scalp-filtre button[aria-pressed="true"]{background:var(--a);color:#fff;border-color:var(--a)}
+.scalp-kpiuri{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.scalp-kpi{text-align:left;min-height:0;background:none}.scalp-kpi[aria-pressed="true"]{border-color:var(--a)}
+.scalp-doua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px}
+.scalp-t{font-size:.86rem;white-space:normal}.scalp-t td,.scalp-t th{padding:5px 7px;vertical-align:top}
+.scalp-t .larg{text-align:left;min-width:150px}.scalp-cat td:nth-child(2){min-width:330px}
+.scalp-rand{cursor:pointer}.scalp-rand:hover,.scalp-rand.ales{background:var(--soft)}
+.scalp-caz td:first-child{color:var(--muted);width:44%}.scalp-caz td:last-child{text-align:left}
+.scalp-plus{color:var(--up)}.scalp-minus{color:var(--down)}
+@media(max-width:1100px){.scalp-kpiuri{grid-template-columns:repeat(3,minmax(0,1fr))}.scalp-doua{grid-template-columns:minmax(0,1fr)}}

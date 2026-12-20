@@ -1,0 +1,1619 @@
+{
+"facut_din": [
+"studiu_reguli_rezultat.json",
+"studiu_dovada_rezultat.json",
+"reguli_biblioteca.md"
+],
+"verdict": "Pierdere după costuri la 1 și 5 minute pe crypto; avantaj nedovedit pe oră și pe Micro Nasdaq. 0 din 650 de combinații trec pragul fixat dinainte.",
+"legenda_masurat": "scară/perioadă/direcție → [tranzacții, brut pb, net pb, t pe zile]",
+"catalog": [
+{
+"nr": "R01",
+"regula": "Trend + retragere + oscilator: media de 50 peste media de 100 (trend în sus), prețul revine la medii, oscilatorul stocastic (5,3,3) urcă peste 20 → LONG; oglindit pentru SHORT (sub 80). Stop fix, țintă de 2 ori stopul. Bare de 1 minut.",
+"sursa": "T02 p.5–7",
+"date": "lumânări 1 min",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+2126,
+0.26,
+-20.74,
+-22.61
+],
+"1_minut/dezvoltare/S": [
+2095,
+-0.15,
+-21.15,
+-12.69
+],
+"1_minut/final/L": [
+798,
+-0.49,
+-21.49,
+null
+],
+"1_minut/final/S": [
+636,
+-0.92,
+-21.92,
+null
+],
+"1_ora/evaluare/L": [
+78,
+-195.93,
+-216.93,
+-2.38
+],
+"1_ora/evaluare/S": [
+228,
+43.11,
+22.11,
+0.51
+],
+"1_ora/final/L": [
+90,
+-74.28,
+-95.28,
+-2.35
+],
+"1_ora/final/S": [
+128,
+-25.18,
+-46.18,
+-0.73
+],
+"nasdaq_5m/final/L": [
+15,
+-4.99,
+-5.99,
+-0.97
+],
+"nasdaq_5m/final/S": [
+12,
+15.85,
+14.85,
+1.35
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R02",
+"regula": "Revenire din extreme: preț sub banda Bollinger de jos (20, 2) + RSI(14) sub 30 + stocastic sub 20 → LONG la închiderea barei; ieșire la prima închidere peste banda de mijloc; stop sub minimul barei; țintă de 2 ori stopul. Oglindit pentru SHORT. Bare de 5 minute.",
+"sursa": "T02 p.11–13",
+"date": "lumânări 1–5 min",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+2469,
+1.31,
+-19.69,
+-12.18
+],
+"1_minut/dezvoltare/S": [
+2513,
+1.26,
+-19.74,
+-9.45
+],
+"1_minut/final/L": [
+760,
+1.7,
+-19.3,
+null
+],
+"1_minut/final/S": [
+904,
+0.68,
+-20.32,
+null
+],
+"1_ora/evaluare/L": [
+211,
+-9.82,
+-30.82,
+-1.67
+],
+"1_ora/evaluare/S": [
+57,
+-3.45,
+-24.45,
+-1.99
+],
+"1_ora/final/L": [
+100,
+-20.41,
+-41.41,
+-1.6
+],
+"1_ora/final/S": [
+66,
+7.31,
+-13.69,
+-0.71
+],
+"nasdaq_5m/final/L": [
+15,
+-2.59,
+-3.59,
+-2.38
+],
+"nasdaq_5m/final/S": [
+17,
+-1.87,
+-2.87,
+-1.6
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R03",
+"regula": "Forța trendului: +DI peste −DI cu ADX(20) cel puțin 20 și RSI(7) peste 70 → LONG; oglindit pentru SHORT; stop și țintă fixe (raport 1 la 1,5). Bare de 5–15 minute.",
+"sursa": "T02 p.34–36",
+"date": "lumânări 5–15 min",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+3195,
+-0.76,
+-21.76,
+-13.24
+],
+"1_minut/dezvoltare/S": [
+3243,
+-0.53,
+-21.53,
+-20.73
+],
+"1_minut/final/L": [
+1198,
+0.81,
+-20.19,
+null
+],
+"1_minut/final/S": [
+1014,
+-1.03,
+-22.03,
+null
+],
+"1_ora/evaluare/L": [
+105,
+-98.47,
+-119.47,
+-4.37
+],
+"1_ora/evaluare/S": [
+328,
+76.77,
+55.77,
+1.03
+],
+"1_ora/final/L": [
+106,
+59.27,
+38.27,
+0.6
+],
+"1_ora/final/S": [
+148,
+-12.23,
+-33.23,
+-0.29
+],
+"nasdaq_5m/final/L": [
+22,
+-2.73,
+-3.73,
+-0.48
+],
+"nasdaq_5m/final/S": [
+11,
+17.45,
+16.45,
+0.9
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R04",
+"regula": "Intrare la retragere în trend: linia de trend prin minime crescătoare; LONG valabil cât prețul stă deasupra liniei, ieșire când o rupe; ruperea liniei = ieșire sau SHORT, linia devine rezistență.",
+"sursa": "T05 p.1–3",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+3290,
+0.06,
+-20.94,
+-15.36
+],
+"1_minut/dezvoltare/S": [
+3419,
+1.32,
+-19.68,
+-11.8
+],
+"1_minut/final/L": [
+1171,
+1.14,
+-19.86,
+null
+],
+"1_minut/final/S": [
+1050,
+-1.5,
+-22.5,
+null
+],
+"1_ora/evaluare/L": [
+281,
+-135.71,
+-156.71,
+-5.25
+],
+"1_ora/evaluare/S": [
+415,
+73.13,
+52.13,
+1.86
+],
+"1_ora/final/L": [
+209,
+-53.02,
+-74.02,
+-1.52
+],
+"1_ora/final/S": [
+220,
+-44.71,
+-65.71,
+-0.5
+],
+"nasdaq_5m/final/L": [
+32,
+-6.88,
+-7.88,
+-1.48
+],
+"nasdaq_5m/final/S": [
+30,
+11.78,
+10.78,
+1.18
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R05",
+"regula": "Nivelul de echilibru de ieri (prețul cu cel mai mare volum / mijlocul zilei precedente): deschidere sub el → nivelul e rezistență (SHORT la respingere); după ce e străpuns convingător → devine suport (LONG la revenire pe el).",
+"sursa": "T01 p.8",
+"date": "lumânări 1 min + ziua precedentă",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+454,
+1.7,
+-19.3,
+-2.63
+],
+"1_minut/dezvoltare/S": [
+299,
+-1.38,
+-22.38,
+-2.73
+],
+"1_minut/final/L": [
+108,
+2.64,
+-18.36,
+null
+],
+"1_minut/final/S": [
+74,
+-2.79,
+-23.79,
+null
+],
+"1_ora/evaluare/L": [
+247,
+-82.39,
+-103.39,
+-2.96
+],
+"1_ora/evaluare/S": [
+288,
+59.07,
+38.07,
+1.12
+],
+"1_ora/final/L": [
+149,
+-45.62,
+-66.62,
+-1.22
+],
+"1_ora/final/S": [
+181,
+65.67,
+44.67,
+0.77
+],
+"nasdaq_5m/final/L": [
+19,
+2.54,
+1.54,
+0.13
+],
+"nasdaq_5m/final/S": [
+9,
+14.74,
+13.74,
+0.68
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R06",
+"regula": "Lucrează în jurul cifrelor rotunde, în sensul trendului zilei.",
+"sursa": "T01 p.2",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+1587,
+0.3,
+-20.7,
+-7.3
+],
+"1_minut/dezvoltare/S": [
+1336,
+0.43,
+-20.57,
+-4.33
+],
+"1_minut/final/L": [
+594,
+0.44,
+-20.56,
+null
+],
+"1_minut/final/S": [
+136,
+-7.34,
+-28.34,
+null
+],
+"1_ora/evaluare/L": [
+284,
+-80.5,
+-101.5,
+-3.48
+],
+"1_ora/evaluare/S": [
+452,
+81.05,
+60.05,
+1.54
+],
+"1_ora/final/L": [
+235,
+-13.86,
+-34.86,
+-0.78
+],
+"1_ora/final/S": [
+234,
+36.59,
+15.59,
+0.16
+],
+"nasdaq_5m/final/L": [
+7,
+2.49,
+1.49,
+0.08
+],
+"nasdaq_5m/final/S": [
+3,
+65.7,
+64.7,
+1.23
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R07",
+"regula": "Străpungere după „tensiune”: mai multe bare mici cu maxime egale sub o barieră, cu media de 20 care împinge din spate → intrare la ruperea barierei; stop strâns sub ultima retragere; țintă mică, fixă. Fără tensiune înainte, ruperea e de evitat.",
+"sursa": "B06 p.12–13, 17, 39–41",
+"date": "lumânări 1 min (autorul folosește bare de 70 de tranzacții)",
+"stare": "T1 (aproximare pe 1 min)",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+305,
+-1.02,
+-22.02,
+-4.92
+],
+"1_minut/dezvoltare/S": [
+323,
+1.09,
+-19.91,
+-4.93
+],
+"1_minut/final/L": [
+123,
+1.05,
+-19.95,
+null
+],
+"1_minut/final/S": [
+144,
+0.42,
+-20.58,
+null
+],
+"1_ora/evaluare/L": [
+3,
+-44.86,
+-65.86,
+-0.52
+],
+"1_ora/evaluare/S": [
+10,
+157.1,
+136.1,
+1.58
+],
+"1_ora/final/L": [
+18,
+105.11,
+84.11,
+0.87
+],
+"1_ora/final/S": [
+3,
+145.05,
+124.05,
+0.82
+],
+"nasdaq_5m/final/S": [
+1,
+52.53,
+51.53,
+1.0
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R08",
+"regula": "Nu cumpăra sub media de 20 și nu vinde peste ea; media nu e semnal singură, ci filtru de parte.",
+"sursa": "B06 p.17",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+4966,
+0.72,
+-20.28,
+-9.77
+],
+"1_minut/dezvoltare/S": [
+5683,
+0.42,
+-20.58,
+-15.76
+],
+"1_minut/final/L": [
+1800,
+0.88,
+-20.12,
+null
+],
+"1_minut/final/S": [
+1809,
+-0.46,
+-21.46,
+null
+],
+"1_ora/evaluare/L": [
+433,
+-90.79,
+-111.79,
+-2.08
+],
+"1_ora/evaluare/S": [
+487,
+112.44,
+91.44,
+1.56
+],
+"1_ora/final/L": [
+192,
+-60.73,
+-81.73,
+-1.36
+],
+"1_ora/final/S": [
+368,
+-35.35,
+-56.35,
+-0.52
+],
+"nasdaq_5m/final/L": [
+32,
+-0.2,
+-1.2,
+-0.15
+],
+"nasdaq_5m/final/S": [
+34,
+-7.06,
+-8.06,
+-1.4
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R09",
+"regula": "Străpungere confirmată față de revenire în interval: o figură e valabilă numai cu punctul de invalidare stabilit dinainte; fără el nu se intră.",
+"sursa": "T04 p.9–16, 44–45",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Aplicată: fiecare intrare măsurată are stopul stabilit dinainte."
+},
+{
+"nr": "R10",
+"regula": "Zona de scalping: de cele mai multe ori prețul rămâne într-un interval; ținta se pune în raport cu mișcarea obișnuită a zilei (o jumătate de abatere standard se depășește des, două rar). Țintele mai mari decât mișcarea obișnuită în timpul disponibil sunt nerealiste.",
+"sursa": "T06 p.2–5",
+"date": "lumânări + volatilitate zilnică",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurat: în 30 de minute prețul se mișcă median 33 pb; trece de 42 pb (2 × cost) în 41% din ferestre."
+},
+{
+"nr": "R11",
+"regula": "Bare pe număr de tranzacții (nu pe timp) arată accelerările și încetinirile; mai puține tranzacții pe bară în piețe calme, mai multe în piețe active.",
+"sursa": "T01 p.3",
+"date": "flux de tranzacții",
+"stare": "N",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R12",
+"regula": "Cumpărători agresivi (execuții la ask) care împing prețul peste un nivel = presiune reală; vânzări la bid care apar imediat = presiunea se întoarce.",
+"sursa": "T01 p.2",
+"date": "tranzacții cu parte agresivă",
+"stare": "N",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R13",
+"regula": "Dezechilibru pe nivel de preț: mult mai mult volum agresiv pe o parte decât pe cealaltă; 3 sau mai multe niveluri la rând („stivă”) marchează o zonă. Prețul revine des în zonă înainte să continue → intrare cu ordin limită în mijlocul zonei, stop imediat în afara ei. Autorul spune că cele mai multe stive nu funcționează.",
+"sursa": "B01 p.42–62",
+"date": "tranzacții pe nivel de preț",
+"stare": "N",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R14",
+"regula": "Absorbție: volum agresiv mare fără ca prețul să avanseze = cineva primește tot; se așteaptă întoarcerea, nu continuarea.",
+"sursa": "B01 p.42–62",
+"date": "tranzacții + preț",
+"stare": "N (aproximare T2: volum mare, mișcare mică)",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R15",
+"regula": "A sta pe margine e o decizie: fără dezechilibru clar nu se intră.",
+"sursa": "B01 p.116–128",
+"date": "—",
+"stare": "M",
+"stare_text": "regulă de metodă"
+},
+{
+"nr": "R16",
+"regula": "Histograma volumului pe preț: zonele cu mult volum sunt echilibru; zonele unde s-a tranzacționat numai pe o parte arată cine nu a vrut prețul acela.",
+"sursa": "T01 p.3",
+"date": "tranzacții pe preț",
+"stare": "N",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R17",
+"regula": "Un ordin mare la piață „mătură” mai multe niveluri; costul lui crește cu mărimea. La noi: mărimea poziției nu are voie să depășească ce e la primul nivel fără cost în plus.",
+"sursa": "T03 p.12–17",
+"date": "carte pe niveluri",
+"stare": "N (T2 cu primul nivel)",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R18",
+"regula": "Ordinea de execuție la același preț e „primul venit, primul servit”: un ordin limită pus târziu stă la coadă și se execută mai ales când prețul trece de el.",
+"sursa": "T03 p.4–5, 22–25",
+"date": "carte + coadă",
+"stare": "N",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R19",
+"regula": "Dezechilibrul de la primul nivel, (cantitate bid − cantitate ask) / (suma lor), prezice sensul următoarei schimbări de preț; efectul e puternic la piețe cu pas de preț mare și slab la cele cu pas mic. Un singur pas e de regulă mai mic decât costul.",
+"sursa": "S07 p.7–8, 14–22",
+"date": "bid/ask cu cantități",
+"stare": "T2",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R20",
+"regula": "Dezechilibrul fluxului de ordine (schimbările de cantitate de la cele mai bune cotații + tranzacții) explică mișcarea prețului mult mai bine decât tranzacțiile singure (în studiu: cam 65% față de 32%, în același interval). Atenție: explică în același interval, nu prezice automat următorul.",
+"sursa": "S06 p.4–9, 14–17",
+"date": "bid/ask cu cantități la secundă",
+"stare": "T2",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R21",
+"regula": "Un ordin limită de la primul nivel se execută sigur exact când prețul urmează să meargă împotriva lui (selecție adversă). O strategie pasivă simplă pierde după taxe; speranța că rabatul o salvează e falsă.",
+"sursa": "S01 p.1–3, 20–24, 30–31",
+"date": "execuții proprii + mid ulterior",
+"stare": "T2 (am măsurat deja aproximativ pe 1 min: 30,6% câștigate)",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R22",
+"regula": "Pe perpetue crypto la secundă, aceleași variabile contează la toate monedele: presiunea de luare de lichiditate și dezechilibrul; efectul e monoton și se aplatizează la extreme; spread larg = semnal mai slab. Semnalul se valorifică mai bine cu ordine la piață decât pasiv.",
+"sursa": "S05 p.5–12, 15–24",
+"date": "L1/L2 la secundă",
+"stare": "T2",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R23",
+"regula": "Un model care tranzacționează fiecare semn pierde după un cost de 10 pb; un filtru care cere ca mișcarea prezisă să depășească un prag legat de cost schimbă rezultatul. Economia de comisioane trebuie despărțită de calitatea selecției.",
+"sursa": "S09 p.5–14, 26–30",
+"date": "lumânări 1 h",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurat: refuzul țintelor sub 2 × cost nu schimbă semnul rezultatului."
+},
+{
+"nr": "R24",
+"regula": "Un semnal de pe altă bursă ajunge de obicei prea târziu ca să mai fie tranzacționat după comisioane; un decalaj de ceas poate crea fals impresia că o bursă conduce.",
+"sursa": "S08 p.8–14, 21–27, 45–49",
+"date": "cotații din două burse, ceasuri aliniate",
+"stare": "N (de confirmat la lectură)",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R25",
+"regula": "Un scor bun de clasificare poate veni din volatilitate și din trecutul inclus în etichetă, nu din direcție. Ținta trebuie făcută numai din prețuri accesibile după decizie.",
+"sursa": "S02 p.2–5, 8",
+"date": "—",
+"stare": "M (de confirmat la lectură)",
+"stare_text": "regulă de metodă"
+},
+{
+"nr": "R26",
+"regula": "Rețelele adânci pe cartea de ordine cer normalizare făcută numai pe trecut și comparație cu o regresie simplă pe același eșantion.",
+"sursa": "S10 p.2–6, 8–9",
+"date": "L2",
+"stare": "N (de confirmat la lectură)",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R27",
+"regula": "Costul unei tranzacții = diferența dintre prețul de la decizie și prețul mediu obținut, plus comisionul; se măsoară separat.",
+"sursa": "B02 p.36–45, 62–68",
+"date": "preț la decizie + execuții",
+"stare": "T1 (de confirmat la lectură)",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Aplicată: costul se socotește separat de mișcarea brută, în toate măsurătorile."
+},
+{
+"nr": "R28",
+"regula": "Lichiditatea schimbă prețul obținut: aceeași decizie dă rezultate diferite în piață subțire față de piață adâncă; ordin limită = cost mai mic, risc de neexecutare.",
+"sursa": "B03 p.31–59, 95–108",
+"date": "carte + execuții",
+"stare": "T2",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R29",
+"regula": "Costul execuției (alunecare, volum, diferența față de prețul dorit) se poate estima din mărime, volatilitate, spread și oră.",
+"sursa": "B04 p.114–128",
+"date": "execuții + piață",
+"stare": "T2 (de confirmat la lectură)",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R30",
+"regula": "O schimbare de poziție merită făcută numai dacă câștigul așteptat depășește costul schimbării plus riscul adăugat; altfel se rămâne pe loc.",
+"sursa": "B05 p.12–15, 23–39",
+"date": "prognoză + cost",
+"stare": "T1 (de confirmat la lectură)",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurat: refuzul țintelor sub 2 × cost nu schimbă semnul rezultatului."
+},
+{
+"nr": "R31",
+"regula": "Scalperul are ținte mici, deci trebuie să aibă dreptate des și să închidă pierderea mică imediat; stopul și ținta se pun automat la deschidere.",
+"sursa": "T01 p.2, 4",
+"date": "—",
+"stare": "M",
+"stare_text": "regulă de metodă"
+},
+{
+"nr": "R32",
+"regula": "Stopul se poate muta la prețul de intrare după un avans, sau poate urmări prețul; alegerea se fixează dinainte.",
+"sursa": "T01 p.5",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurat: stopul mutat la intrare nu schimbă măsurabil rezultatul (varianta „stop mutat”)."
+},
+{
+"nr": "R33",
+"regula": "Cotațiile „fotografiate” la jumătate de secundă sau mai rar sunt inutile pentru scalping; e nevoie de flux complet.",
+"sursa": "T01 p.3",
+"date": "—",
+"stare": "M (motivul colectorului)",
+"stare_text": "regulă de metodă"
+},
+{
+"nr": "R34",
+"regula": "Ce se întâmplă dacă se execută numai intrarea sau numai o parte din ieșire: reziduul se închide la preț conservator și se numără.",
+"sursa": "S04 p.16–23",
+"date": "simulare",
+"stare": "T1 (în redare)",
+"stare_text": "măsurabilă pe lumânări"
+},
+{
+"nr": "R35",
+"regula": "Un simulator de carte trebuie verificat pe stări asemănătoare din date ulterioare reale, nu din perioada de test.",
+"sursa": "S03 p.9–14, 21–26",
+"date": "L2",
+"stare": "N",
+"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+},
+{
+"nr": "R36",
+"regula": "Când alegi cea mai bună variantă din multe, rezultatul ei din istoric e umflat; trebuie redus în funcție de câte variante ai încercat. Se numără toate încercările.",
+"sursa": "S12 p.1–5",
+"date": "—",
+"stare": "M",
+"stare_text": "regulă de metodă"
+},
+{
+"nr": "R37",
+"regula": "Momentul deciziei, disponibilitatea ratei de finanțare și refolosirea acelorași perioade de test se verifică explicit; o perioadă deja folosită nu mai e dovadă independentă.",
+"sursa": "S11 p.6–16, 23–27, 39–41",
+"date": "—",
+"stare": "M (de confirmat la lectură)",
+"stare_text": "regulă de metodă"
+},
+{
+"nr": "R38",
+"regula": "Evenimentele din carte (ordin adăugat, anulat, executat) nu se pot deduce din două fotografii; după o ruptură de secvență starea se aruncă.",
+"sursa": "S04 p.4–8",
+"date": "—",
+"stare": "M",
+"stare_text": "regulă de metodă"
+},
+{
+"nr": "R39",
+"regula": "Exemplele din cărți sunt alese de autori; frecvența eșecurilor lipsește. Fiecare regulă se măsoară pe toate cazurile, nu pe cele frumoase.",
+"sursa": "notele din index la B01, T02, T04",
+"date": "—",
+"stare": "M",
+"stare_text": "regulă de metodă"
+},
+{
+"nr": "H1",
+"regula": "Continuare după ieșirea din intervalul ultimelor 60 de bare.",
+"sursa": "mandat / clip / martor",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+2881,
+-0.52,
+-21.52,
+-8.5
+],
+"1_minut/dezvoltare/S": [
+3009,
+-1.54,
+-22.54,
+-22.2
+],
+"1_minut/final/L": [
+1058,
+-0.03,
+-21.03,
+null
+],
+"1_minut/final/S": [
+905,
+-2.32,
+-23.32,
+null
+],
+"1_ora/evaluare/L": [
+122,
+-28.65,
+-49.65,
+-0.81
+],
+"1_ora/evaluare/S": [
+332,
+38.05,
+17.05,
+0.3
+],
+"1_ora/final/L": [
+101,
+-28.71,
+-49.71,
+-0.81
+],
+"1_ora/final/S": [
+179,
+153.13,
+132.13,
+0.94
+],
+"nasdaq_5m/final/L": [
+24,
+6.62,
+5.62,
+0.55
+],
+"nasdaq_5m/final/S": [
+18,
+-10.81,
+-11.81,
+-1.39
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "H1V",
+"regula": "Aceeași ieșire din interval, numai cu volum de cel puțin 1,5 ori media.",
+"sursa": "mandat / clip / martor",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+2023,
+-0.46,
+-21.46,
+-9.43
+],
+"1_minut/dezvoltare/S": [
+2244,
+-1.51,
+-22.51,
+-19.94
+],
+"1_minut/final/L": [
+800,
+-0.76,
+-21.76,
+null
+],
+"1_minut/final/S": [
+660,
+-2.12,
+-23.12,
+null
+],
+"1_ora/evaluare/L": [
+97,
+-50.96,
+-71.96,
+-1.61
+],
+"1_ora/evaluare/S": [
+286,
+27.66,
+6.66,
+0.1
+],
+"1_ora/final/L": [
+69,
+-24.0,
+-45.0,
+-0.84
+],
+"1_ora/final/S": [
+151,
+178.06,
+157.06,
+1.01
+],
+"nasdaq_5m/final/L": [
+19,
+2.31,
+1.31,
+0.15
+],
+"nasdaq_5m/final/S": [
+9,
+-19.5,
+-20.5,
+-1.45
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "H2",
+"regula": "Presiune fără progres: volum mare într-un sens, preț care nu înaintează → revenire (partea agresivă e inferată).",
+"sursa": "mandat / clip / martor",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+1489,
+-2.06,
+-23.06,
+-26.73
+],
+"1_minut/dezvoltare/S": [
+1424,
+1.18,
+-19.82,
+-8.4
+],
+"1_minut/final/L": [
+480,
+3.5,
+-17.5,
+null
+],
+"1_minut/final/S": [
+460,
+-1.94,
+-22.94,
+null
+],
+"1_ora/evaluare/L": [
+72,
+-69.75,
+-90.75,
+-2.45
+],
+"1_ora/evaluare/S": [
+39,
+3.97,
+-17.03,
+-0.27
+],
+"1_ora/final/L": [
+34,
+-31.93,
+-52.93,
+-0.71
+],
+"1_ora/final/S": [
+18,
+-30.38,
+-51.38,
+-0.74
+],
+"nasdaq_5m/final/L": [
+1,
+37.06,
+36.06,
+1.0
+],
+"nasdaq_5m/final/S": [
+1,
+6.48,
+5.48,
+1.0
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "VW",
+"regula": "Regula din clip: peste VWAP-ul zilei și peste prețul de acum 60 de bare → LONG; oglindit SHORT.",
+"sursa": "mandat / clip / martor",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+3449,
+0.4,
+-20.6,
+-8.6
+],
+"1_minut/dezvoltare/S": [
+3770,
+0.38,
+-20.62,
+-14.12
+],
+"1_minut/final/L": [
+1331,
+2.31,
+-18.69,
+null
+],
+"1_minut/final/S": [
+1022,
+-0.52,
+-21.52,
+null
+],
+"1_ora/evaluare/L": [
+175,
+-174.55,
+-195.55,
+-2.08
+],
+"1_ora/evaluare/S": [
+332,
+69.68,
+48.68,
+0.81
+],
+"1_ora/final/L": [
+104,
+-37.37,
+-58.37,
+-0.63
+],
+"1_ora/final/S": [
+212,
+0.77,
+-20.23,
+-0.13
+],
+"nasdaq_5m/final/L": [
+33,
+1.7,
+0.7,
+0.1
+],
+"nasdaq_5m/final/S": [
+22,
+1.28,
+0.28,
+0.04
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "TREND",
+"regula": "Martor: mergi cu mișcarea ultimelor 60 de bare.",
+"sursa": "mandat / clip / martor",
+"date": "lumânări",
+"stare": "T1",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+5182,
+0.71,
+-20.29,
+-11.86
+],
+"1_minut/dezvoltare/S": [
+5389,
+0.44,
+-20.56,
+-13.82
+],
+"1_minut/final/L": [
+1928,
+2.05,
+-18.95,
+null
+],
+"1_minut/final/S": [
+1657,
+0.27,
+-20.73,
+null
+],
+"1_ora/evaluare/L": [
+265,
+-167.73,
+-188.73,
+-2.56
+],
+"1_ora/evaluare/S": [
+653,
+74.45,
+53.45,
+1.11
+],
+"1_ora/final/L": [
+231,
+-44.33,
+-65.33,
+-0.88
+],
+"1_ora/final/S": [
+329,
+-30.03,
+-51.03,
+-0.42
+],
+"nasdaq_5m/final/L": [
+37,
+4.3,
+3.3,
+0.51
+],
+"nasdaq_5m/final/S": [
+29,
+-1.87,
+-2.87,
+-0.35
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+}
+],
+"putere_impuls": [
+{
+"treapta": "sub 50%",
+"prognoze": 8686,
+"LONG": 3499,
+"SHORT": 5187,
+"corecte_pct": 50.2,
+"brut_pb": 0.2,
+"net_pb": -20.8,
+"avantaj_pe_cost": 0.01,
+"levier_pe_care_l_ar_primi": 1
+},
+{
+"treapta": "50–70%",
+"prognoze": 3296,
+"LONG": 1081,
+"SHORT": 2215,
+"corecte_pct": 51.6,
+"brut_pb": -2.19,
+"net_pb": -23.19,
+"avantaj_pe_cost": -0.1,
+"levier_pe_care_l_ar_primi": 1
+},
+{
+"treapta": "70–80%",
+"prognoze": 1601,
+"LONG": 527,
+"SHORT": 1074,
+"corecte_pct": 53.9,
+"brut_pb": 6.27,
+"net_pb": -14.73,
+"avantaj_pe_cost": 0.3,
+"levier_pe_care_l_ar_primi": 2
+},
+{
+"treapta": "80–90%",
+"prognoze": 1698,
+"LONG": 601,
+"SHORT": 1097,
+"corecte_pct": 51.8,
+"brut_pb": -9.72,
+"net_pb": -30.72,
+"avantaj_pe_cost": -0.46,
+"levier_pe_care_l_ar_primi": 1
+},
+{
+"treapta": "90–95%",
+"prognoze": 923,
+"LONG": 367,
+"SHORT": 556,
+"corecte_pct": 51.8,
+"brut_pb": -8.48,
+"net_pb": -29.48,
+"avantaj_pe_cost": -0.4,
+"levier_pe_care_l_ar_primi": 1
+},
+{
+"treapta": "95–99%",
+"prognoze": 853,
+"LONG": 463,
+"SHORT": 390,
+"corecte_pct": 53.0,
+"brut_pb": 2.48,
+"net_pb": -18.52,
+"avantaj_pe_cost": 0.12,
+"levier_pe_care_l_ar_primi": 1
+},
+{
+"treapta": "peste 99%",
+"prognoze": 303,
+"LONG": 275,
+"SHORT": 28,
+"corecte_pct": 72.9,
+"brut_pb": 112.61,
+"net_pb": 91.61,
+"avantaj_pe_cost": 5.36,
+"levier_pe_care_l_ar_primi": 10
+}
+],
+"marime": {
+"1_ora": {
+"stop_median_pb": 213.6,
+"incercari_pe_celula": 10960,
+"celule": [
+{
+"marime_usd": 100,
+"tinta_usd": 1,
+"miscare_necesara_pb": 121.0,
+"atinge_tinta_pct": 60.4,
+"stop_pct": 37.2,
+"expira_pct": 2.4,
+"net_mediu_usd": -0.26
+},
+{
+"marime_usd": 100,
+"tinta_usd": 3,
+"miscare_necesara_pb": 321.0,
+"atinge_tinta_pct": 34.3,
+"stop_pct": 51.7,
+"expira_pct": 14.0,
+"net_mediu_usd": -0.16
+},
+{
+"marime_usd": 100,
+"tinta_usd": 5,
+"miscare_necesara_pb": 521.0,
+"atinge_tinta_pct": 19.4,
+"stop_pct": 55.5,
+"expira_pct": 25.1,
+"net_mediu_usd": -0.15
+},
+{
+"marime_usd": 500,
+"tinta_usd": 1,
+"miscare_necesara_pb": 41.0,
+"atinge_tinta_pct": 79.9,
+"stop_pct": 19.8,
+"expira_pct": 0.4,
+"net_mediu_usd": -1.41
+},
+{
+"marime_usd": 500,
+"tinta_usd": 3,
+"miscare_necesara_pb": 81.0,
+"atinge_tinta_pct": 69.0,
+"stop_pct": 29.9,
+"expira_pct": 1.1,
+"net_mediu_usd": -1.34
+},
+{
+"marime_usd": 500,
+"tinta_usd": 5,
+"miscare_necesara_pb": 121.0,
+"atinge_tinta_pct": 60.4,
+"stop_pct": 37.2,
+"expira_pct": 2.4,
+"net_mediu_usd": -1.28
+},
+{
+"marime_usd": 1000,
+"tinta_usd": 1,
+"miscare_necesara_pb": 31.0,
+"atinge_tinta_pct": 83.3,
+"stop_pct": 16.5,
+"expira_pct": 0.2,
+"net_mediu_usd": -2.84
+},
+{
+"marime_usd": 1000,
+"tinta_usd": 3,
+"miscare_necesara_pb": 51.0,
+"atinge_tinta_pct": 76.9,
+"stop_pct": 22.6,
+"expira_pct": 0.5,
+"net_mediu_usd": -2.77
+},
+{
+"marime_usd": 1000,
+"tinta_usd": 5,
+"miscare_necesara_pb": 71.0,
+"atinge_tinta_pct": 71.4,
+"stop_pct": 27.7,
+"expira_pct": 0.9,
+"net_mediu_usd": -2.72
+},
+{
+"marime_usd": 2500,
+"tinta_usd": 1,
+"miscare_necesara_pb": 25.0,
+"atinge_tinta_pct": 85.4,
+"stop_pct": 14.5,
+"expira_pct": 0.1,
+"net_mediu_usd": -7.16
+},
+{
+"marime_usd": 2500,
+"tinta_usd": 3,
+"miscare_necesara_pb": 33.0,
+"atinge_tinta_pct": 82.5,
+"stop_pct": 17.2,
+"expira_pct": 0.2,
+"net_mediu_usd": -7.13
+},
+{
+"marime_usd": 2500,
+"tinta_usd": 5,
+"miscare_necesara_pb": 41.0,
+"atinge_tinta_pct": 79.9,
+"stop_pct": 19.8,
+"expira_pct": 0.4,
+"net_mediu_usd": -7.06
+}
+]
+},
+"1_minut": {
+"stop_median_pb": 15.7,
+"incercari_pe_celula": 36186,
+"celule": [
+{
+"marime_usd": 100,
+"tinta_usd": 1,
+"miscare_necesara_pb": 121.0,
+"atinge_tinta_pct": 7.8,
+"stop_pct": 66.2,
+"expira_pct": 26.0,
+"net_mediu_usd": -0.16
+},
+{
+"marime_usd": 100,
+"tinta_usd": 3,
+"miscare_necesara_pb": 321.0,
+"atinge_tinta_pct": 0.9,
+"stop_pct": 66.8,
+"expira_pct": 32.3,
+"net_mediu_usd": -0.15
+},
+{
+"marime_usd": 100,
+"tinta_usd": 5,
+"miscare_necesara_pb": 521.0,
+"atinge_tinta_pct": 0.3,
+"stop_pct": 66.8,
+"expira_pct": 32.9,
+"net_mediu_usd": -0.15
+},
+{
+"marime_usd": 500,
+"tinta_usd": 1,
+"miscare_necesara_pb": 41.0,
+"atinge_tinta_pct": 30.5,
+"stop_pct": 60.6,
+"expira_pct": 8.9,
+"net_mediu_usd": -0.93
+},
+{
+"marime_usd": 500,
+"tinta_usd": 3,
+"miscare_necesara_pb": 81.0,
+"atinge_tinta_pct": 14.6,
+"stop_pct": 65.2,
+"expira_pct": 20.2,
+"net_mediu_usd": -0.84
+},
+{
+"marime_usd": 500,
+"tinta_usd": 5,
+"miscare_necesara_pb": 121.0,
+"atinge_tinta_pct": 7.8,
+"stop_pct": 66.2,
+"expira_pct": 26.0,
+"net_mediu_usd": -0.8
+},
+{
+"marime_usd": 1000,
+"tinta_usd": 1,
+"miscare_necesara_pb": 31.0,
+"atinge_tinta_pct": 37.0,
+"stop_pct": 57.4,
+"expira_pct": 5.6,
+"net_mediu_usd": -1.94
+},
+{
+"marime_usd": 1000,
+"tinta_usd": 3,
+"miscare_necesara_pb": 51.0,
+"atinge_tinta_pct": 25.0,
+"stop_pct": 62.6,
+"expira_pct": 12.4,
+"net_mediu_usd": -1.81
+},
+{
+"marime_usd": 1000,
+"tinta_usd": 5,
+"miscare_necesara_pb": 71.0,
+"atinge_tinta_pct": 17.4,
+"stop_pct": 64.7,
+"expira_pct": 17.9,
+"net_mediu_usd": -1.72
+},
+{
+"marime_usd": 2500,
+"tinta_usd": 1,
+"miscare_necesara_pb": 25.0,
+"atinge_tinta_pct": 41.4,
+"stop_pct": 54.8,
+"expira_pct": 3.8,
+"net_mediu_usd": -5.03
+},
+{
+"marime_usd": 2500,
+"tinta_usd": 3,
+"miscare_necesara_pb": 33.0,
+"atinge_tinta_pct": 35.5,
+"stop_pct": 58.2,
+"expira_pct": 6.2,
+"net_mediu_usd": -4.82
+},
+{
+"marime_usd": 2500,
+"tinta_usd": 5,
+"miscare_necesara_pb": 41.0,
+"atinge_tinta_pct": 30.5,
+"stop_pct": 60.6,
+"expira_pct": 8.9,
+"net_mediu_usd": -4.64
+}
+]
+}
+},
+"miscare_obisnuita": {
+"1_minut": {
+"ferestre_de_30_bare": 10945,
+"mediana_pb": 33.2,
+"p75": 67.0,
+"p90": 124.5,
+"p95": 174.6,
+"peste_21_pb_pct": 64.9,
+"peste_31_pb_pct": 52.5,
+"peste_42_pb_pct": 41.3,
+"peste_121_pb_pct": 10.5
+},
+"5_minute": {
+"ferestre_de_30_bare": 2197,
+"mediana_pb": 80.3,
+"p75": 152.9,
+"p90": 256.4,
+"p95": 359.2,
+"peste_21_pb_pct": 85.7,
+"peste_31_pb_pct": 79.0,
+"peste_42_pb_pct": 71.1,
+"peste_121_pb_pct": 35.2
+},
+"1_ora": {
+"ferestre_de_30_bare": 3760,
+"mediana_pb": 212.9,
+"p75": 401.6,
+"p90": 688.2,
+"p95": 967.6,
+"peste_21_pb_pct": 94.4,
+"peste_31_pb_pct": 91.5,
+"peste_42_pb_pct": 88.6,
+"peste_121_pb_pct": 69.3
+},
+"nasdaq_5m": {
+"ferestre_de_30_bare": 279,
+"mediana_pb": 27.5,
+"p75": 50.5,
+"p90": 84.2,
+"p95": 123.9,
+"peste_21_pb_pct": 62.4,
+"peste_31_pb_pct": 45.5,
+"peste_42_pb_pct": 32.3,
+"peste_121_pb_pct": 6.1
+},
+"nasdaq_1h": {
+"ferestre_de_30_bare": 274,
+"mediana_pb": 89.2,
+"p75": 146.9,
+"p90": 238.8,
+"p95": 343.4,
+"peste_21_pb_pct": 83.6,
+"peste_31_pb_pct": 75.5,
+"peste_42_pb_pct": 70.1,
+"peste_121_pb_pct": 32.1
+}
+},
+"candidati": [
+{
+"nume": "Model pe oră, cele mai clare 10%",
+"final": "+19,9 pb net pe 475 de tranzacții (1–19.12)",
+"de_ce_nu": "t 0,44; pe zi între −151 și +298 USD; septembrie −34,8 pb; fără cele mai bune 3 zile −1.475 USD"
+},
+{
+"nume": "Micro Nasdaq 5 min, ieșire din interval cu volum, LONG",
+"final": "+1,3 pb pe 19 tranzacții",
+"de_ce_nu": "practic zero (t 0,15)"
+},
+{
+"nume": "Micro Nasdaq 5 min, regula din clip, LONG",
+"final": "+0,7 pb pe 33 de tranzacții",
+"de_ce_nu": "practic zero (t 0,10)"
+}
+],
+"prognoza_pb": {
+"R01": {
+"L": 0.26,
+"S": -0.15
+},
+"R02": {
+"L": 1.31,
+"S": 1.26
+},
+"R03": {
+"L": -0.76,
+"S": -0.53
+},
+"R04": {
+"L": 0.06,
+"S": 1.32
+},
+"R05": {
+"L": 1.7,
+"S": -1.38
+},
+"R06": {
+"L": 0.3,
+"S": 0.43
+},
+"R07": {
+"L": -1.02,
+"S": 1.09
+},
+"R08": {
+"L": 0.72,
+"S": 0.42
+},
+"H1": {
+"L": -0.52,
+"S": -1.54
+},
+"H1V": {
+"L": -0.46,
+"S": -1.51
+},
+"H2": {
+"L": -2.06,
+"S": 1.18
+},
+"VW": {
+"L": 0.4,
+"S": 0.38
+},
+"TREND": {
+"L": 0.71,
+"S": 0.44
+}
+}
+}
