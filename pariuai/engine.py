@@ -2513,6 +2513,10 @@ class Engine:
                 if scalp_registru.activ(config.ROOT):
                     threading.Thread(target=scalp_registru.ruleaza, args=(self, config.DATA_DIR), daemon=True,
                                      name="scalp-registru").start()
+                from . import astra_m41              # [ASTRA 02] biroul Astra: instantaneu orar + decizia locală înghețată; apeluri externe numai aprobate; fișierul ASTRA_LUCRU
+                if astra_m41.activ(config.ROOT):
+                    threading.Thread(target=astra_m41.ruleaza, args=(self, config.DATA_DIR), daemon=True,
+                                     name="astra-birou").start()
                 threading.Thread(target=self._veghe_control, daemon=True, name="masurare-control").start()
                 threading.Thread(target=cercetare_m33.urmareste, args=(self,config.DATA_DIR), daemon=True,
                                  name="cercetare-birouri").start()

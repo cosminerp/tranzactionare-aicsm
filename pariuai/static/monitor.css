@@ -456,3 +456,7 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .astra-chip{font-size:.78rem;padding:2px 8px;border-radius:10px;border:1px solid var(--edge)}.astra-exista .astra-chip{border-color:var(--up);color:var(--up)}
 .astra-sageata{align-self:center;color:var(--muted)}
 @media(max-width:1000px){.astra-doua{grid-template-columns:minmax(0,1fr)}.astra-sageata{display:none}}
+
+.astra-tab{width:100%;border-collapse:collapse;font-size:13px;margin:4px 0}
+.astra-tab th,.astra-tab td{text-align:left;padding:3px 6px;border-bottom:1px solid var(--edge)}
+.astra-tab th{font-weight:600;white-space:nowrap}

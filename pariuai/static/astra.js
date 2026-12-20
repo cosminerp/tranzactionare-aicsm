@@ -7,7 +7,7 @@
 
   function deseneaza() {
     const d = S.d;
-    if (!document.getElementById('astraSus')) show('vizCorp', '<section class="astra"><div id="astraSus"></div><div class="astra-doua"><div id="astraCheie" class="panel"></div><div id="astraDate" class="panel"></div></div><div id="astraDrum" class="panel"></div></section>');
+    if (!document.getElementById('astraSus')) show('vizCorp', '<section class="astra"><div id="astraSus"></div><div class="astra-doua"><div id="astraCheie" class="panel"></div><div id="astraDate" class="panel"></div></div><div class="astra-doua"><div id="astraOra" class="panel"></div><div id="astraAprobare" class="panel"></div></div><div id="astraDrum" class="panel"></div></section>');
     show('astraSus', '<div class="astra-cap"><span class="astra-sim">SIMULARE</span><div><b>Astra — legătura cu GPT-6.3 Astra (OpenAI)</b>' +
       '<div class="muted">Model: ' + esc(d.model) + ' · sursa datelor: aplicația locală · actualizat ' + new Date(d.acum * 1000).toLocaleTimeString('ro-RO') + ' · apeluri azi: ' + d.apeluri_azi + ' · cost azi: ' + Number(d.cost_azi_usd).toLocaleString('ro-RO', { minimumFractionDigits: 2 }) + ' USD</div></div>' +
       '<span class="astra-stare ' + culoare(d.stare) + '">' + esc(d.stare) + '</span></div><p class="astra-deceu">' + esc(d.de_ce) + '</p>');
@@ -19,6 +19,17 @@
       '<p class="muted">Cheia pusă nu pornește nimic: apelurile rămân oprite și plafonul e 0 USD până aprobi tu datele trimise și suma pe zi.</p>');
     show('astraDate', '<h3>Ce pleacă spre Astra și ce nu</h3><div class="astra-doua"><div><b>Pleacă</b><ul>' + d.ce_pleaca.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div><div><b>Nu pleacă niciodată</b><ul>' + d.ce_nu_pleaca.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div></div>' +
       '<p class="muted">Stări posibile: ' + d.stari_posibile.map(esc).join(' · ') + '</p>');
+    const r = d.real || {}, u = r.ultimul, cer = u && u.cerere;
+    const nume = { LONG_SIM: 'LONG', SHORT_SIM: 'SHORT', ASTEAPTA: 'așteaptă', REFUZA: 'refuză', INDISPONIBIL: 'indisponibil' };
+    show('astraOra', '<h3>Ultima oră trecută prin biroul Astra</h3>' + (!u ? '<p class="muted">' + (d.fir_pornit ? 'Firul e pornit; primul instantaneu se scrie la următoarea oră exactă.' : 'Firul biroului nu e pornit pe această stație.') + '</p>' :
+      '<p>Cohorta de la <b>' + esc(u.ora) + '</b>: ' + u.univers + ' piețe, ' + u.eligibile + ' eligibile, ' + u.excluse + ' excluse (cu motiv), ' + u.cazuri.length + ' alese pentru Astra, ' + u.neselectate + ' neselectate. Instantanee până acum: ' + r.instantanee + '.</p>' +
+      '<table class="astra-tab"><thead><tr><th>Caz</th><th>Piața</th><th>Aplicația (înghețat înainte)</th><th>Astra</th></tr></thead><tbody>' +
+      u.cazuri.map(c => '<tr><td>' + esc(c.case_id) + '</td><td>' + esc(c.piata.split('/')[0]) + '</td><td>' + esc(nume[c.locala] || c.locala) + '</td><td>' + esc(nume[c.astra] || c.astra) + '</td></tr>').join('') + '</tbody></table>' +
+      '<p class="muted">Astra: ' + (cer ? esc(cer.stare === 'fara_apel' ? 'neîntrebat — ' + (cer.cod || '') : cer.stare + (cer.cod ? ' (' + cer.cod + ')' : '')) : '—') + '</p>'));
+    const a = d.aprobare || {}, t = a.tarif || {}, usd = x => Number(x).toLocaleString('ro-RO', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+    show('astraAprobare', '<h3>Înainte de primul apel plătit</h3><p>Model <b>' + esc(a.model || '') + '</b>, fără păstrare la OpenAI (store=false). Tarif verificat la ' + esc(t.verificat_la || '') + ': ' + t.intrare_usd_1m + ' USD / 1 mil. tokeni la intrare, ' + t.iesire_usd_1m + ' USD la ieșire.</p>' +
+      '<p>Un apel trimite ' + (a.cazuri || 0) + ' cazuri și ' + (a.probe || 0) + ' probe (~' + (a.tokeni_intrare_estimati || 0).toLocaleString('ro-RO') + ' tokeni). Cost maxim: <b>' + usd(a.cost_maxim_pe_apel_usd || 0) + ' USD pe apel</b>, <b>' + usd(a.cost_maxim_pe_zi_usd || 0) + ' USD pe zi</b> la un apel pe oră.</p>' +
+      '<p class="muted">Pleacă: ' + (a.campuri_trimise || []).map(esc).join('; ') + '. Până nu aprobi tu datele și plafonul în USD, plafonul e 0 și nu pleacă nimic.</p>');
     show('astraDrum', '<h3>Drumul informației — de la date la un elev care se descurcă fără Astra</h3><div class="astra-drum">' +
       d.legatura.map((x, i) => '<div class="astra-pas ' + (x.stare === 'urmează' ? 'astra-urmeaza' : 'astra-exista') + '"><span class="astra-nr">' + (i + 1) + '</span><b>' + esc(x.pas) + '</b><p>' + esc(x.ce) + '</p><span class="astra-chip">' + esc(x.stare) + '</span></div>').join('<span class="astra-sageata" aria-hidden="true">→</span>') +
       '</div><p class="muted">„Urmează” = încă neconstruit. Pașii se aprind pe măsură ce sunt instalați; nimic de aici nu trimite ordine și nu intră în decizia aplicației.</p>');

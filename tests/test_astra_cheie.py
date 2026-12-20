@@ -56,7 +56,9 @@ def t05_fara_drum_spre_broker_setari_sau_retea():
         for n in ast.walk(arb):
             if isinstance(n, ast.Import): imp |= {a.name.split(".")[0] for a in n.names}
             if isinstance(n, ast.ImportFrom): imp |= {a.name for a in n.names} if not n.module else {n.module.split(".")[0]}
-        assert imp <= {"ctypes", "os", "sys", "pathlib", "json", "time", "astra_cheie"}, imp
+        permise = {"ctypes", "os", "sys", "pathlib", "json", "time", "astra_cheie"}
+        if m is A: permise |= {"astra_adaptor", "astra_baza", "astra_cititor", "astra_evaluator"}   # modulele Astra; rețeaua e numai în adaptor (vezi test_astra_m41)
+        assert imp <= permise, imp
     web = open(os.path.join(os.path.dirname(K.__file__), "web.py"), encoding="utf-8").read()
     bloc = web[web.index("async def astra_cheie_pune"):web.index("def astra_cheie_sterge")]
     assert "log" not in bloc.lower() and "print(" not in bloc and "config.save" not in bloc      # cheia nu ajunge în jurnal sau în setări

@@ -146,7 +146,7 @@ def create_app(engine) -> FastAPI:
     def monitor_astra():
         """[ASTRA 02] Pagina „Astra”: starea legăturii cu GPT-6.3 Astra. Numai citire; niciun apel extern; nimic din cheie."""
         from . import astra_m41
-        return JSONResponse(astra_m41.raspuns(config.DATA_DIR, config.DOAR_SIMULARE), headers={"Cache-Control": "no-store"})
+        return JSONResponse(astra_m41.raspuns(config.DATA_DIR, config.DOAR_SIMULARE, config.ROOT), headers={"Cache-Control": "no-store"})
 
     @app.post("/api/astra/cheie")
     async def astra_cheie_pune(req: Request):
