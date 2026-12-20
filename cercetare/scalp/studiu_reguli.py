@@ -138,7 +138,7 @@ def randuri(piete, per):
             x["rel5"] = x["r5"] - x["b5"]
             ret5 = (b.c[i + 5] - b.o[i + 1]) / b.o[i + 1] * 1e4
             ret1 = (b.c[i + 1] - b.o[i + 1]) / b.o[i + 1] * 1e4
-            rows[p].append((b.ts[i], x, ret5, ret1, sd20[i] * 1e4))
+            rows[p].append((b.ts[i], x, ret5, ret1, sd20[i] * 1e4, s))
     return rows
 
 
