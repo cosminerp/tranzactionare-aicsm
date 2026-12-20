@@ -136,6 +136,12 @@ def create_app(engine) -> FastAPI:
         return JSONResponse(scalp_registru.raspuns(config.DATA_DIR, config.ROOT, perioada=perioada, de_la=_nr(de_la), pana_la=_nr(pana_la), simbol=simbol[:40],
                                                    directie=directie, fel=fel), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/scalp_rezultate")
+    def monitor_scalp_rezultate():
+        """[TAI-SCALP-01] Catalogul regulilor și rezultatele măsurate (fișier fix, făcut din studiile din cercetare/scalp)."""
+        f = STATIC / "scalp_rezultate.json"
+        return FileResponse(f, media_type="application/json", headers={"Cache-Control": "no-store"}) if f.is_file() else JSONResponse({"eroare": "lipsește scalp_rezultate.json"}, 404)
+
     @app.get("/api/monitor/viu")
     def monitor_viu():
         """[M40] Rețeaua vie: surse → rețele neuronale → voci → decizie → poziții, plus graficele pozițiilor. Numai citire."""

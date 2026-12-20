@@ -72,7 +72,7 @@
   }
   function masurat(c, cheie) { const m = (c.masurat || {})[cheie]; return m ? semn(m[2], 1, '') + ' <span class="muted">(' + i0(m[0]) + ')</span>' : '—'; }
   function biblioteca() {
-    const z = S.rez; if (!z) return '<p class="muted">Rezultatele măsurătorilor nu au putut fi citite (fișierul scalp_rezultate.json lipsește).</p>';
+    const z = S.rez; if (!z) return '<p class="muted">Rezultatele măsurătorilor nu au putut fi citite (se reîncearcă la următoarea împrospătare).</p>';
     const c = z.catalog || [], mm = z.marime || {}, cel = k => ((mm[k] || {}).celule || []);
     return '<h2>Regulile din cărți și cursuri, măsurate</h2><p class="muted">' + i0(c.length) + ' reguli. Net după cost, în pb pe tranzacție; în paranteză numărul de tranzacții. „Final” = perioada pusă deoparte și deschisă o singură dată.</p>' +
       '<table class="scalp-t scalp-cat"><thead><tr><th>Nr.</th><th>Regula</th><th>Sursa</th><th>Stare</th><th>1 min LONG</th><th>1 min SHORT</th><th>1 oră final LONG</th><th>1 oră final SHORT</th><th>Concluzie</th></tr></thead><tbody>' +
@@ -99,7 +99,7 @@
     if (S.perioada === 'interval' && S.de && S.pana) { q.set('de_la', new Date(S.de).getTime() / 1000); q.set('pana_la', new Date(S.pana).getTime() / 1000); }
     let d; try { d = await get('monitor/scalp?' + q, 15000); } catch { d = null; }
     if (!aici()) return;
-    if (!S.rez) { try { const r = await fetch('/static/scalp_rezultate.json?v=s1'); if (r.ok) S.rez = await r.json(); } catch { } }
+    if (!S.rez) { try { S.rez = await get('monitor/scalp_rezultate', 15000); } catch { } }
     if (!d) { if (!S.d) show('vizCorp', '<p class="panel muted" role="status">Registrul de predicții nu poate fi citit acum. Se reîncearcă.</p>'); return; }
     S.d = d; deseneaza();
   }

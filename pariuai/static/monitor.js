@@ -534,8 +534,8 @@ let vizSel='ceo';
 async function vizual(t){
   show('vizCorp','<p class="panel muted" role="status">Se citesc indicatorii companiei…</p>');
   show('vizTabs',Object.entries(groups.vizual).map(([k,v])=>'<button data-vtab="'+k+'" aria-pressed="'+(k===t)+'">'+esc(v)+'</button>').join(''));
-  if(t==='viu')return vizViu();
-  if(t==='scalp')return vizScalp();
+  // paginile din fișiere separate (viu.js, scalp.js) se încarcă după acest fișier: la prima deschidere se așteaptă până apar
+  if(t==='viu'||t==='scalp'){const f=window[t==='viu'?'vizViu':'vizScalp'];if(f)return f();return setTimeout(()=>{if(page==='vizual'&&tab===t)vizual(t)},200)}
   if(t==='simplu')return vizSimplu();
   if(t==='retea')return vizRetea();
   if(t==='harta')return vizHarta();
@@ -1485,6 +1485,9 @@ function navigate(){
 }
 $('compact').onchange=e=>{location.hash=e.target.value};
 $('subnav').onclick=e=>{if(e.target.dataset.tab)location.hash=page+'/'+e.target.dataset.tab};
+// puntea pentru paginile din fișiere separate: starea curentă (numai citire) și cele trei unelte comune
+Object.defineProperties(window,{page:{get:()=>page,configurable:true},tab:{get:()=>tab,configurable:true},paused:{get:()=>paused,configurable:true}});
+Object.assign(window,{get,show,esc});
 window.addEventListener('hashchange',navigate);
 navigate();
 })();
