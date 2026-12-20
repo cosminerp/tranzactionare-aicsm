@@ -1,0 +1,10 @@
+{
+ "id": "TAI-SCALP-02/sesiunea-4 — comparația piețelor",
+ "scris_la": "2026-12-20 17:55 ora României — înainte de rulare",
+ "intrebare": "Pe ce piață costul dus-întors e cel mai mic față de mișcarea obișnuită și trece vreo regulă acolo după cost?",
+ "kraken": {"spread": "mediana și percentila 75 a (ask − bid) / mijloc din cotațiile la secundă ale colectorului (date/scalp/zi/*.db, numai citire), pe fiecare piață", "cost_la_piata_pb": "spreadul median + 10 (comision 5 + 5)", "cost_pe_limita_pb": "4 (comision 2 + 2), cu execuție nesigură", "miscare": "mediana mișcării absolute pe 1, 5 și 30 de minute din lumânările de 1 minut ale ultimelor 7 zile", "reguli": "toate cele 15 reguli pe cele 5 piețe cu costul cel mai mic, fiecare la costul ei măsurat, perioadele din sesiunea 4 + final + nou"},
+ "alte_piete": {"simboluri": ["NQ=F", "ES=F", "GC=F", "CL=F", "EURUSD=X"], "date": "Yahoo public, 5 minute pe 60 de zile", "cost_estimat_pb": "2 pași minimi de preț (0,25; 0,25; 0,10; 0,01; 0,00005) raportați la preț + comision estimat (0,2; 0,3; 0,25; 1,4; 0,6 pb) — ESTIMARE neverificată la broker", "impartire": "60% dezvoltare, 25% evaluare, 15% final", "reguli": "toate cele 15 reguli, LONG și SHORT"},
+ "R19_dezechilibru_L1": "pe cotațiile colectorului: semnul dezechilibrului (cantitate la cumpărare − la vânzare) / sumă, când |dezechilibrul| ≥ 0,5, față de semnul mișcării mijlocului în următoarele 60 s; procent corect (fără mișcările zero) și mișcarea medie în pb, față de costul la piață. Date: de la 19.12 23:50 UTC — sub o zi, deci „date insuficiente” oricare ar fi rezultatul",
+ "prag": "ca în sesiunea 4: net pozitiv după cost pe evaluare cu t ≥ 2 pe zile și același semn în dezvoltare; Holm peste toate combinațiile din această rulare; sub 20 de zile de evaluare = „date insuficiente”",
+ "ce_nu_se_face": "nicio recomandare de investiție, niciun cont, nicio comandă; costurile din afara Kraken sunt estimări"
+}
