@@ -1,0 +1,64 @@
+{
+ "cost_pb": {
+  "crypto_la_piata": 21,
+  "crypto_intrare_pe_limita": 12.5,
+  "micro_nasdaq_estimat": 1.0,
+  "masurat_de_aplicatie_aprox": 24.7,
+  "maker": 2,
+  "taker": 5
+ },
+ "orizonturi": {
+  "principal": "60 s (o bară de 1 minut)",
+  "secundare": [
+   "120 s",
+   "300 s",
+   "ieșirea regulii: stop/țintă/30 de bare"
+  ],
+  "neevaluabile": [
+   "15 s",
+   "30 s"
+  ]
+ },
+ "stop": "2 × amplitudinea medie a ultimelor 20 de bare (R02, R07: stopul din carte)",
+ "pauza_bare": 30,
+ "max_bare": 30,
+ "perioade_UTC": {
+  "minut": {
+   "dezvoltare": "8–13.12.2026",
+   "calibrare": "14–15.12",
+   "evaluare": "16–17.12",
+   "final": "18–19.12"
+  },
+  "ora": {
+   "dezvoltare": "6.06–30.09.2026",
+   "calibrare": "octombrie",
+   "evaluare": "noiembrie",
+   "final": "1–19.12"
+  },
+  "nasdaq": "60% / 25% / 15% din timp"
+ },
+ "model": {
+  "tip": "regresie logistică L2",
+  "lambda": 0.001,
+  "treceri": 3,
+  "pas": 0.05,
+  "selectie": "cele mai clare 10% (prag din calibrare)",
+  "familii": {
+   "P": 8,
+   "V": 3,
+   "C": 7
+  }
+ },
+ "seminte": {
+  "blocuri": 12345,
+  "selectie_la_intamplare": "1…50"
+ },
+ "piete": 40,
+ "registru_predictii": {
+  "piete": 20,
+  "scadenta_min": 33,
+  "intarziere_max_s": 90,
+  "cost_versiune": "c21-v1"
+ },
+ "levier": "nu intră în calcul: la aceeași mărime a poziției schimbă marja și riscul de lichidare, nu dolarii pe mișcare"
+}

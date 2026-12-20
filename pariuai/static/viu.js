@@ -7,6 +7,7 @@
 //   · un punct care circulă = o legătură anume (intrare→neuron, cu greutatea ei) sau un semnal anume (voce→piață→decizie→poziție)
 (() => {
   const TAU = Math.PI * 2;
+  const num = (v, d = 0) => Number.isFinite(v) ? v.toLocaleString('ro-RO', {maximumFractionDigits: d, minimumFractionDigits: d}) : '—';   // aceeași formă ca în monitor.js, care e închis într-o funcție
   const C = {alb: '#e9f1ff', rosu: '#ff4d3d', verde: '#35e08a', albastru: '#58a6ff', roz: '#ff6fa3', gri: '#5b6a84', mov: '#b388ff', fundal: '#060a14'};
   const V = {d: null, raf: 0, nodes: [], fluxuri: [], parts: [], fire: null, w: 0, h: 0, dpr: 1, t0: 0, hover: null, hoverPt: null, timer: 0, sprite: {}, cv: null, semn: '', mx: -1, my: -1};
   const usd = (x, z = 2) => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(x), z) + ' $';

@@ -1,0 +1,47 @@
+{
+ "mandat": "TAI-SCALP-01",
+ "commit_la_scriere": "e005f307cf0e66973deb1d54f6dc8572a986e322",
+ "ramura": "audit/invatare",
+ "versiuni": {
+  "scalp_reguli": "scalp-reguli-1",
+  "scalp_decizie": "scalp-decizie-1",
+  "scalp_registru": "scalp-registru-1"
+ },
+ "incercari": {
+  "reguli_x_directie_x_executie_x_scara_sesiunea_4": 650,
+  "teste_pe_perioada_finala": 645,
+  "politici_model_x_ferestre": 20,
+  "corectie": "Holm; cel mai bun p pe final 0,072 față de prag 0,00008"
+ },
+ "preinregistrari": {
+  "sesiunea_4": "3383897",
+  "sesiunea_5": "76a815c"
+ },
+ "surse_date": [
+  "D:/AITrading/date/memorie.db (numai citire): candles_1m, candles, trades, jurnal_contabil, reconciliere, executii",
+  "Yahoo NQ=F (public): 5 min/60 zile, 1 h/2 ani",
+  "Biblioteca_Scalping_24_PDF + pachetul 01_AI (5 PDF, 12 fișe)"
+ ],
+ "rulari_pe_statie": {
+  "scalp4/studiu_reguli.py": "55 s",
+  "scalp5/studiu_dovada.py": "98 s"
+ },
+ "sha256": {
+  "preinregistrare.json": "169096a2e9701b632e00a21c7ea2d28f86e2e2947adf14dc1373961f38fde32b",
+  "preinregistrare_5.json": "8a5b54fa689c7521d372482c1e3b106042f1d135fefa818f0d1eebecd19411df",
+  "studiu_reguli.py": "4a702e9c8427e2740bab62130fcfe8662c7be505471c425c9a1eae791450a4be",
+  "studiu_dovada.py": "38063a2860190b4a0de834cda832b44c86f26499ce7c20d0ee0ec944f0516de2",
+  "studiu_reguli_rezultat.json": "150cad022488df4e0a3b79a97bd8a77be739509f01c3b716c35a285234170182",
+  "studiu_dovada_rezultat.json": "2117092ec4f0b0f9c5f5ed5ec8d3c66c693ce72287f339fffe32fc52d5d0399d",
+  "diagnostic_usd_rezultat.json": "ca1372c48bb33d2710b8186d16dc23aa422133a066ef5cce222e33cb68f5912e",
+  "inventar_date_rezultat.json": "fba8ceb95487261eb5d99a7c9a84ae6eba236e4ce846bbce90db49441226eeda",
+  "comparatie.csv": "6f22d2b6c09bb4128ccad3f911380afb570f1980f336788c287e69bc0bf0f6c6",
+  "experimente.csv": "0975ff744c248f8df55657bbb7d68b2efba7630a360a465a45bdee00cc5449cf",
+  "config.json": "fb6a18c39a2b2cd83d5c1edefa0679b8a01b1c62f6dd221b2ab908a2940a7779",
+  "../../pariuai/scalp_reguli.py": "48084766b07a8d3adcc73855109cae1da45725ed03a932c705680f0c11baae24",
+  "../../pariuai/scalp_redare.py": "395b9fbb7e3494953314e3340adb680e607551c83f5a0c0200785bf51dd8147d",
+  "../../pariuai/scalp_decizie.py": "7b5177094b5f9b1cb9aa61f80c06115a58ad62ab4e302872660034eb1e255241",
+  "../../pariuai/scalp_registru.py": "964bce6479a39b9a97f40fa9c24c1b492f9863638363f5c5affb9d05a9824ea8",
+  "../../pariuai/scalp_colector.py": "f2bc9ab5bf858cb537b300b922a8c824e3c0c2b89a663c77daae19a8d777cda4"
+ }
+}
