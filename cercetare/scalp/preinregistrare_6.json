@@ -1,0 +1,14 @@
+{
+ "id": "TAI-SCALP-02/sesiunea-3",
+ "scris_la": "2026-12-20 15:55 ora României — înainte de rulare",
+ "reguli_noi_in_cod": {"R45": "tendința ultimelor 60 de bare numai la volum ≥ 1,5 × media pe 60", "R54": "diferența mediilor exponențiale 12 și 26 trece ±0,3% din preț; pe 1 minut, 5 minute, 1 oră și 4 ore"},
+ "reguli_noi_in_studiu": {
+  "R46": "revenire între piețe, pe oră: la fiecare 24 de bare, LONG pe cincimea cu cea mai slabă mișcare pe ultimele 24 de bare, SHORT pe cincimea cu cea mai bună; se ține 24 de bare; intrare la deschiderea barei următoare; cost 21 pb; martor: aceeași alegere pe dos",
+  "R49": "pe oră, semnalele martorului TREND împărțite după semnul finanțării cunoscute la decizie: finanțare împotriva direcției față de finanțare în favoare; se compară netul",
+  "R52": "modelul logistic P+V pe oră (cel din sesiunea 4, neschimbat): intră când claritatea trece pragul din octombrie și ține poziția până la semnalul opus peste prag; cost 21 pb pe poziție; se compară cu „tranzacționează fiecare semnal”"
+ },
+ "masurate_deja_ca_variante": {"R09": "toate intrările au stop dinainte", "R10/R23/R30": "refuzul țintelor sub 2 × cost", "R27": "costul separat de brut", "R32": "stop mutat", "R34": "redarea execuțiilor parțiale", "R40": "imediat față de amânat", "R47": "costul măsurat față de mărime (reconciliere)"},
+ "costuri_perioade_martori_prag": "ca în preinregistrare.json (sesiunea 4): 21 pb la piață, 12,5 pb pe limită; aceleași perioade; t ≥ 2 pe zile și același semn în dezvoltare",
+ "ce_e_dovada": "Perioadele vechi (până la 19.12.2026) au fost deja deschise: rezultatul de pe ele e DESCRIPTIV. Dovada pentru orice regulă nouă vine numai din date strânse după 20.12.2026 00:00 UTC — prin registrul de predicții (R45, R54 intră în el la instalare) și printr-o rulare ulterioară pe perioada „nou”. Corecție Holm peste toate regulile, vechi și noi.",
+ "ce_nu_se_face": "nicio regulă nu intră în decizia aplicației; nicio limită sau setare nu se schimbă"
+}

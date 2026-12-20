@@ -7,7 +7,7 @@ nu se potrivesc după rezultat. Python curat, fără numpy, ca să ruleze și pe
 """
 import math
 
-VERSIUNE = "scalp-reguli-1"
+VERSIUNE = "scalp-reguli-2"
 MAX_BARE = 30          # cât stă cel mult o poziție
 PAUZA = 30             # bare între două intrări ale aceleiași reguli pe aceeași piață
 ZI = 86400
@@ -130,6 +130,11 @@ class Ind:
         self.max20, self.max8, self.min8 = _max_rulant(h, 20), _max_rulant(h, 8), _min_rulant(l, 8)
         self.min20 = _min_rulant(l, 20)
         self.v60 = _medie(v, 60)
+        self.ema_dif = [0.0] * n                    # (media exponențială 12 − cea de 26) / preț — pentru R54
+        e12 = e26 = c[0] if n else 0.0
+        for i in range(n):
+            e12 += (c[i] - e12) * 2 / 13; e26 += (c[i] - e26) * 2 / 27
+            self.ema_dif[i] = (e12 - e26) / c[i] if c[i] > 0 else 0.0
         sv = [(1 if c[i] > o[i] else -1 if c[i] < o[i] else 0) * v[i] for i in range(n)]
         self.sv5 = [None if a is None else a * 5 for a in _medie(sv, 5)]     # volum cu semnul barei, 5 bare (parte agresivă INFERATĂ)
         self.v5 = [None if a is None else a * 5 for a in _medie(v, 5)]
@@ -292,6 +297,20 @@ def trend(i, b, I):
     return (1 if b.c[i] > b.c[i - 60] else -1 if b.c[i] < b.c[i - 60] else 0), None
 
 
+def r45(i, b, I):
+    """R45 — mergi cu mișcarea ultimelor 60 de bare NUMAI când volumul barei e mare (cel puțin 1,5 ori media pe 60)."""
+    d, s = trend(i, b, I)
+    return (d, s) if d and I.v60[i - 1] and b.v[i] >= 1.5 * I.v60[i - 1] else (0, None)
+
+
+def r54(i, b, I):
+    """R54 — momentum pe medii exponențiale: diferența (12 − 26) / preț trece pragul de 0,3% (aproximare; autorul: 4 ore)."""
+    if i < 60: return 0, None
+    if I.ema_dif[i - 1] < 0.003 <= I.ema_dif[i]: return 1, None
+    if I.ema_dif[i - 1] > -0.003 >= I.ema_dif[i]: return -1, None
+    return 0, None
+
+
 # id → (funcție, raport țintă/stop, sursa)
 REGULI = {
     "R01": (r01, 2.0, "T02 p.5–7"), "R02": (r02, 2.0, "T02 p.11–13"), "R03": (r03, 1.5, "T02 p.34–36"),
@@ -299,6 +318,7 @@ REGULI = {
     "R07": (r07, 1.0, "B06 p.12–41 (aproximare pe bare de timp)"), "R08": (r08, 1.5, "B06 p.17"),
     "H1": (h1, 1.5, "mandat secț. 7"), "H1V": (h1v, 1.5, "mandat secț. 7"), "H2": (h2, 1.5, "mandat secț. 7 (parte agresivă inferată)"),
     "VW": (vw, 1.5, "clipul lui Cosmin"), "TREND": (trend, 1.5, "martor"),
+    "R45": (r45, 1.5, "B04 p.122, 126"), "R54": (r54, 1.5, "S11 p.10–11 (aproximare)"),
 }
 
 
