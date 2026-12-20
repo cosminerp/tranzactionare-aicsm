@@ -1,0 +1,39 @@
+{
+ "id": "TAI-SCALP-01/sesiunea-4",
+ "scris_la": "2026-12-20 03:15 ora României — ÎNAINTE de orice rulare a regulilor sau a modelelor",
+ "ce_se_masoara": "regulile T1 din reguli_biblioteca.md (R01–R08, R10, R23/R30, R32), ipotezele H1–H3, regula din clip (VW), modele simple; fiecare pe LONG și pe SHORT, după costuri",
+ "orizont": {
+  "principal": "60 s = o bară de 1 minut: intrare la deschiderea barei următoare semnalului, ieșire la închiderea ei",
+  "secundare": "120 s și 300 s (2 și 5 bare); ieșirea proprie a regulii (stop / țintă / cel mult 30 de bare)",
+  "neevaluabile": "15 s și 30 s — nu există cotații sub un minut pe disc (sesiunea 2)",
+  "alte_scari": "aceleași reguli, neschimbate, pe bare de 5 minute (agregate din 1 minut) și pe bare de o oră; pe oră orizontul e bara de o oră, nu 60 s — se raportează separat, ca probă cu mai multe zile, nu ca scalping"
+ },
+ "date_si_perioade_UTC": {
+  "minut_si_5_minute": {"sursa": "memorie.db candles_1m, numai citire; cele mai acoperite 40 de piețe", "dezvoltare": "până la 14.12.2026 00:00", "calibrare": "14–15.12", "evaluare": "16–17.12", "final_neatins": "de la 18.12.2026 00:00 — scriptul nu citește aceste bare; se deschide o singură dată, în sesiunea 5"},
+  "ora": {"sursa": "memorie.db candles (1 h), cele mai acoperite 40 de piețe", "dezvoltare": "6.06–30.09.2026", "calibrare": "1–31.10", "evaluare": "1–30.11", "final_neatins": "de la 1.12.2026 00:00 — necitit până în sesiunea 5"},
+  "micro_nasdaq": {"sursa": "date publice Yahoo, simbol NQ=F: 5 minute pe 60 de zile și o oră pe 2 ani, dacă descărcarea reușește", "impartire": "primele 60% din timp dezvoltare, următoarele 25% evaluare, ultimele 15% final neatins (necitit)", "nota": "numai comparație de piață și cost; fără cont, fără ordine"}
+ },
+ "costuri_pb_dus_intors": {"crypto_la_piata": 21, "crypto_intrare_limita_iesire_la_piata": 12.5, "micro_nasdaq_la_piata": 1.0, "nota": "21 pb = reperul din mandat (comision 5+5, alunecare, spread); 12,5 pb = comision 2 la intrare + 5 la ieșire + alunecare și jumătate de spread la ieșire; Micro Nasdaq: un tick + comision, estimare de verificat"},
+ "executie": {
+  "imediat": "la piață, deschiderea barei următoare",
+  "pasiv": "limită la închiderea barei semnalului, valabilă 3 bare; executată numai dacă prețul trece strict de ea; neexecutată = fără tranzacție (se numără)",
+  "amanat": "la piață, cu o bară mai târziu",
+  "refuz": "se intră numai dacă ținta regulii (în pb) e cel puțin de două ori costul",
+  "stop_si_tinta": "stop = 2 × media amplitudinii reale a ultimelor 20 de bare, cunoscută la decizie (R02 și R07 au stopul lor, din carte); ținta = raportul regulii × stopul (R01 2; R02 2; R03 1,5; R04 1,5; R05 1,5; R06 1,5; R07 1; H1 1,5; H2 1,5; VW 1,5); dacă stopul și ținta cad în aceeași bară se socotește stopul; cel mult 30 de bare",
+  "o_intrare_la_cel_putin_30_de_bare": "pe aceeași piață și aceeași regulă, ca pozițiile să nu se suprapună indiferent de direcție",
+  "R32": "variantă: stopul se mută la prețul de intrare după un avans egal cu stopul — măsurată separat pe fiecare regulă"
+ },
+ "martori": ["fără tranzacție (0)", "aceeași regulă pe dos, la aceleași momente", "direcție la întâmplare la aceleași momente (media celor două direcții = valoarea așteptată exactă)", "tendință simplă: semnul mișcării ultimelor 60 de bare, o dată la 30 de bare", "revenire simplă: contrariul"],
+ "ce_inseamna_ca_o_regula_trece": "net mediu pozitiv după cost pe perioada de evaluare, cu t ≥ 2 calculat pe zile (suma netă a fiecărei zile, toate piețele la un loc), ȘI același semn în dezvoltare. Corecția pentru comparații multiple (Holm) se aplică în sesiunea 5 peste toate regulile × direcțiile × scările. Sub 20 de zile de evaluare rezultatul se numește „date insuficiente”, oricare ar fi semnul.",
+ "modele": {
+  "tinta": "semnul mișcării pe următoarele 5 bare de la deschiderea barei următoare (principal pe 1 minut); secundar 1 bară",
+  "reper": "fără predicție: frecvența din dezvoltare",
+  "logistica": "regresie logistică cu regularizare L2 (lambda 0,001), coborâre pe gradient, 3 treceri, pas 0,05; normalizarea învățată numai din dezvoltare; rânduri din 5 în 5 bare (etichete care nu se suprapun)",
+  "familii_adaugate_pe_rand": ["P: preț și regim (mișcări pe 1, 5, 15, 60 de bare; poziția în intervalul ultimelor 60; agitația pe 20 față de 240; distanța de VWAP-ul zilei; compresia)", "V: volum (volumul barei față de media pe 240; volum cu semnul barei pe 5 și 20 — partea agresivă e INFERATĂ din semnul barei, nu observată)", "C: context (mișcarea Bitcoin și Ethereum pe 1, 5, 15 bare, sincron; mișcarea pieței față de Bitcoin)"],
+  "L1_L2": "neevaluabil: nu există volume la primul nivel sau carte pe disc; colectorul a pornit pe 20.12",
+  "selectie": "pragul = cele mai clare 10% din prognoze, fixat pe calibrare; pe evaluare se tranzacționează numai peste prag, în sensul prognozei, cost 21 pb",
+  "cuantile": "cuantilele 10/50/90 ale mărimii mișcării pe 5 bare, pe 5 trepte de agitație fixate în dezvoltare; se verifică acoperirea pe evaluare",
+  "masuri": "Brier față de reper, procent corect, net în pb și în USD la 1.000 USD noțional, pe LONG și pe SHORT"
+ },
+ "ce_nu_se_face": "nu se schimbă niciun parametru după ce se văd rezultatele; nu se citește perioada finală; nicio regulă nu intră în decizia aplicației în urma acestei sesiuni"
+}
