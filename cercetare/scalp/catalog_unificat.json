@@ -9,11 +9,11 @@
   "nota": "NU e lectură integrală făcută de mine rând cu rând: cele cinci surse au 1,56 milioane de caractere. Fiecare frază a fost trecută printr-un filtru de vocabular normativ; am citit ce a ieșit și paginile alese."
  },
  "numar": {
-  "total": 53,
-  "masurabila_acum_pe_lumanari": 25,
-  "cere_carte_sau_flux": 11,
-  "regula_de_metoda": 9,
-  "dupa_cotatii_la_secunda": 8,
+  "total": 58,
+  "masurabila_acum_pe_lumanari": 27,
+  "cere_carte_sau_flux": 12,
+  "regula_de_metoda": 10,
+  "dupa_cotatii_la_secunda": 9,
   "in_cod": 13
  },
  "reguli": [
@@ -307,10 +307,11 @@
   },
   {
    "id": "R17",
-   "regula": "Un ordin mare la piață „mătură” mai multe niveluri; costul lui crește cu mărimea. La noi: mărimea poziției nu are voie să depășească ce e la primul nivel fără cost în plus.",
+   "regula": "Un ordin mare la piață „mătură” mai multe niveluri; costul lui crește cu mărimea. La noi: mărimea poziției nu are voie să depășească ce e la primul nivel fără cost în plus. (Și ordinele limită mari mișcă prețul împotriva lor.)",
    "surse": [
     "T03 p.12–17",
-    "B03 p.36, 102–105"
+    "B03 p.36, 102–105",
+    "S03 p.23"
    ],
    "date_necesare": "carte pe niveluri",
    "stare": "cere_carte_sau_flux",
@@ -326,9 +327,10 @@
   },
   {
    "id": "R18",
-   "regula": "Ordinea de execuție la același preț e „primul venit, primul servit”: un ordin limită pus târziu stă la coadă și se execută mai ales când prețul trece de el.",
+   "regula": "Ordinea de execuție la același preț e „primul venit, primul servit”: un ordin limită pus târziu stă la coadă și se execută mai ales când prețul trece de el. (Lalor: ordinul limită se execută sigur numai la ordine agresive care consumă toată coada; altfel doar uneori.)",
    "surse": [
-    "T03 p.4–5, 22–25"
+    "T03 p.4–5, 22–25",
+    "S04 p.18–19"
    ],
    "date_necesare": "carte + coadă",
    "stare": "cere_carte_sau_flux",
@@ -344,11 +346,13 @@
   },
   {
    "id": "R19",
-   "regula": "Dezechilibrul de la primul nivel, (cantitate bid − cantitate ask) / (suma lor), prezice sensul următoarei schimbări de preț; efectul e puternic la piețe cu pas de preț mare și slab la cele cu pas mic. Un singur pas e de regulă mai mic decât costul. (Lee: numai din prețuri direcția se nimerește ~50%; cu dezechilibrul de volum de la primul nivel 62–71%.)",
+   "regula": "Dezechilibrul de la primul nivel, (cantitate bid − cantitate ask) / (suma lor), prezice sensul următoarei schimbări de preț; efectul e puternic la piețe cu pas de preț mare și slab la cele cu pas mic. Un singur pas e de regulă mai mic decât costul. (Lee: numai din prețuri direcția se nimerește ~50%; cu dezechilibrul de volum de la primul nivel 62–71%.) (Albers: dezechilibrul clasic e zgomotos; varianta în USD, nu relativă, e mai curată.)",
    "surse": [
     "S07 p.7–8, 14–22",
     "B04 p.124",
-    "S02 p.7–9"
+    "S02 p.7–9",
+    "S03 p.5",
+    "S08 p.10, 13"
    ],
    "date_necesare": "bid/ask cu cantități",
    "stare": "dupa_cotatii_la_secunda",
@@ -382,12 +386,14 @@
   },
   {
    "id": "R21",
-   "regula": "Un ordin limită de la primul nivel se execută sigur exact când prețul urmează să meargă împotriva lui (selecție adversă). O strategie pasivă simplă pierde după taxe; speranța că rabatul o salvează e falsă. (Harris: ordinele răbdătoare pot avea cost implicit negativ, dar „a tranzacționa când nu vrei” e neprofitabil.)",
+   "regula": "Un ordin limită de la primul nivel se execută sigur exact când prețul urmează să meargă împotriva lui (selecție adversă). O strategie pasivă simplă pierde după taxe; speranța că rabatul o salvează e falsă. (Harris: ordinele răbdătoare pot avea cost implicit negativ, dar „a tranzacționa când nu vrei” e neprofitabil.) (Roboții care nu-și retrag niciodată ordinele nu pot evita selecția adversă.)",
    "surse": [
     "S01 p.1–3, 20–24, 30–31",
     "B02 p.37, 63",
     "B03 p.34–36, 45",
-    "B04 p.125"
+    "B04 p.125",
+    "S04 p.18–19",
+    "S08 p.40–46"
    ],
    "date_necesare": "execuții proprii + mid ulterior",
    "stare": "dupa_cotatii_la_secunda",
@@ -441,11 +447,12 @@
    "id": "R24",
    "regula": "Un semnal de pe altă bursă ajunge de obicei prea târziu ca să mai fie tranzacționat după comisioane; un decalaj de ceas poate crea fals impresia că o bursă conduce.",
    "surse": [
-    "S08 p.8–14, 21–27, 45–49"
+    "S08 p.8–14, 21–27, 45–49",
+    "S08 p.13–14"
    ],
    "date_necesare": "cotații din două burse, ceasuri aliniate",
    "stare": "cere_carte_sau_flux",
-   "nota_stare": "N (de confirmat la lectură)",
+   "nota_stare": "N (confirmat la a doua trecere)",
    "in_cod": null,
    "intrare_long": null,
    "intrare_short": null,
@@ -453,7 +460,7 @@
    "tinta_iesire": null,
    "piata_scara": null,
    "ce_o_infirma": null,
-   "lectura": "pagini-cheie"
+   "lectura": "pagini-cheie + trecere programată prin tot textul"
   },
   {
    "id": "R25",
@@ -477,11 +484,12 @@
    "id": "R26",
    "regula": "Rețelele adânci pe cartea de ordine cer normalizare făcută numai pe trecut și comparație cu o regresie simplă pe același eșantion.",
    "surse": [
-    "S10 p.2–6, 8–9"
+    "S10 p.2–6, 8–9",
+    "S10 p.4, 8–9"
    ],
    "date_necesare": "L2",
    "stare": "cere_carte_sau_flux",
-   "nota_stare": "N (de confirmat la lectură)",
+   "nota_stare": "N (confirmat la a doua trecere)",
    "in_cod": null,
    "intrare_long": null,
    "intrare_short": null,
@@ -489,7 +497,7 @@
    "tinta_iesire": null,
    "piata_scara": null,
    "ce_o_infirma": null,
-   "lectura": "pagini-cheie"
+   "lectura": "pagini-cheie + trecere programată prin tot textul"
   },
   {
    "id": "R27",
@@ -642,7 +650,8 @@
    "id": "R35",
    "regula": "Un simulator de carte trebuie verificat pe stări asemănătoare din date ulterioare reale, nu din perioada de test.",
    "surse": [
-    "S03 p.9–14, 21–26"
+    "S03 p.9–14, 21–26",
+    "S03 p.9–14"
    ],
    "date_necesare": "L2",
    "stare": "cere_carte_sau_flux",
@@ -654,7 +663,7 @@
    "tinta_iesire": null,
    "piata_scara": null,
    "ce_o_infirma": null,
-   "lectura": "pagini-cheie"
+   "lectura": "pagini-cheie + trecere programată prin tot textul"
   },
   {
    "id": "R36",
@@ -678,11 +687,12 @@
    "id": "R37",
    "regula": "Momentul deciziei, disponibilitatea ratei de finanțare și refolosirea acelorași perioade de test se verifică explicit; o perioadă deja folosită nu mai e dovadă independentă.",
    "surse": [
-    "S11 p.6–16, 23–27, 39–41"
+    "S11 p.6–16, 23–27, 39–41",
+    "S11 p.6, 21, 24"
    ],
    "date_necesare": "—",
    "stare": "regula_de_metoda",
-   "nota_stare": "M (de confirmat la lectură)",
+   "nota_stare": "M (confirmat la a doua trecere)",
    "in_cod": null,
    "intrare_long": null,
    "intrare_short": null,
@@ -690,7 +700,7 @@
    "tinta_iesire": null,
    "piata_scara": null,
    "ce_o_infirma": null,
-   "lectura": "pagini-cheie"
+   "lectura": "pagini-cheie + trecere programată prin tot textul"
   },
   {
    "id": "R38",
@@ -875,9 +885,10 @@
   },
   {
    "id": "R49",
-   "regula": "Pozițiile care plătesc cost de ținere (finanțare) se penalizează mai mult decât costul lor real: rezultatul general iese mai bun.",
+   "regula": "Pozițiile care plătesc cost de ținere (finanțare) se penalizează mai mult decât costul lor real: rezultatul general iese mai bun. (Deng: pragul de intrare se ridică atunci când finanțarea e scumpă pentru direcția aleasă.)",
    "surse": [
-    "B05 p.45–46, 67"
+    "B05 p.45–46, 67",
+    "S11 p.10–11"
    ],
    "date_necesare": "finanțare",
    "stare": "masurabila_acum_pe_lumanari",
@@ -889,6 +900,96 @@
    "tinta_iesire": null,
    "piata_scara": null,
    "ce_o_infirma": "filtrul pe finanțare nu îmbunătățește netul pe date nevăzute",
+   "lectura": "trecere programată prin tot textul + pasajele citite"
+  },
+  {
+   "id": "R50",
+   "regula": "Un ordin limită trebuie să aibă regulă de retragere: se scoate când o mișcare împotrivă mai mare decât câștigul pasiv (rabat + jumătate de spread) e iminentă.",
+   "surse": [
+    "S08 p.40–46"
+   ],
+   "date_necesare": "cotații L1 la secundă",
+   "stare": "dupa_cotatii_la_secunda",
+   "nota_stare": "nou (sesiunea de lectură 2)",
+   "in_cod": null,
+   "intrare_long": null,
+   "intrare_short": null,
+   "stop": null,
+   "tinta_iesire": null,
+   "piata_scara": null,
+   "ce_o_infirma": "ordinele retrase după regulă nu pierd mai puțin decât cele lăsate pe loc",
+   "lectura": "trecere programată prin tot textul + pasajele citite"
+  },
+  {
+   "id": "R51",
+   "regula": "O piață rămasă ieftină față de aceeași piață pe alte burse tinde să recupereze pe termen scurt; semnalul ajunge de obicei prea târziu după comisioane.",
+   "surse": [
+    "S08 p.13–14, 21–27"
+   ],
+   "date_necesare": "prețuri de pe mai multe burse, la secundă",
+   "stare": "cere_carte_sau_flux",
+   "nota_stare": "nou (sesiunea de lectură 2)",
+   "in_cod": null,
+   "intrare_long": null,
+   "intrare_short": null,
+   "stop": null,
+   "tinta_iesire": null,
+   "piata_scara": null,
+   "ce_o_infirma": "abaterea față de alte burse nu prezice mișcarea după cost",
+   "lectura": "trecere programată prin tot textul + pasajele citite"
+  },
+  {
+   "id": "R52",
+   "regula": "Acționează numai când probabilitatea calculată trece un prag și ține poziția până la semnalul opus: mai puține tranzacții, mai puțin cost.",
+   "surse": [
+    "S10 p.8"
+   ],
+   "date_necesare": "lumânări + prognoză",
+   "stare": "masurabila_acum_pe_lumanari",
+   "nota_stare": "nou (sesiunea de lectură 2)",
+   "in_cod": null,
+   "intrare_long": null,
+   "intrare_short": null,
+   "stop": null,
+   "tinta_iesire": null,
+   "piata_scara": null,
+   "ce_o_infirma": "netul după cost nu crește față de „tranzacționează fiecare semnal”",
+   "lectura": "trecere programată prin tot textul + pasajele citite"
+  },
+  {
+   "id": "R53",
+   "regula": "Aceleași cifre (expunere, comisioane, alunecare, finanțare, rezultat) trebuie să iasă la fel din testul pe istoric, din redare și din jurnalul execuțiilor; pragurile se fixează înainte de perioada de verificare.",
+   "surse": [
+    "S11 p.21, 24, 42"
+   ],
+   "date_necesare": "registru",
+   "stare": "regula_de_metoda",
+   "nota_stare": "nou (sesiunea de lectură 2)",
+   "in_cod": null,
+   "intrare_long": null,
+   "intrare_short": null,
+   "stop": null,
+   "tinta_iesire": null,
+   "piata_scara": null,
+   "ce_o_infirma": "aplicată: preînregistrări + reconcilierea cu registrul contabil",
+   "lectura": "trecere programată prin tot textul + pasajele citite"
+  },
+  {
+   "id": "R54",
+   "regula": "Momentum pe 4 ore cu filtru de volatilitate: intrare când diferența dintre mediile exponențiale trece un prag (0,3% la autor), cu execuție strict la bara următoare.",
+   "surse": [
+    "S11 p.10–11, 40"
+   ],
+   "date_necesare": "lumânări (o oră, agregate la 4 ore)",
+   "stare": "masurabila_acum_pe_lumanari",
+   "nota_stare": "nou (sesiunea de lectură 2)",
+   "in_cod": null,
+   "intrare_long": null,
+   "intrare_short": null,
+   "stop": null,
+   "tinta_iesire": null,
+   "piata_scara": null,
+   "ce_o_infirma": "net ≤ 0 după cost și finanțare pe perioada nevăzută",
    "lectura": "trecere programată prin tot textul + pasajele citite"
   },
   {
@@ -982,5 +1083,13 @@
    "ce_o_infirma": "net ≤ 0 după cost",
    "lectura": "—"
   }
- ]
+ ],
+ "lectura_sesiunea_2": {
+  "S03": "38 de pagini, 100.610 caractere",
+  "S04": "26 de pagini, 76.174 caractere",
+  "S08": "63 de pagini, 275.618 caractere",
+  "S10": "13 pagini, 102.579 caractere",
+  "S11": "52 de pagini, 122.548 caractere",
+  "nota": "aceeași metodă ca în sesiunea 1: toate frazele trecute prin filtru, citite cele 46 ieșite; nu lectură rând cu rând. Recitirea surselor T01–T06, B01, B06, S01, S05–S07, S09, S12 (citite pe pagini-cheie în sesiunile 1–2 ale primului mandat) NU s-a făcut încă."
+ }
 }
