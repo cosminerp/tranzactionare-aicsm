@@ -16,7 +16,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA_VERSIUNE = 2            # v2: tabela `cotatie` (captura prospectivă pentru cazurile Astra)
+SCHEMA_VERSIUNE = 3            # v2: `cotatie` (captura prospectivă); v3: `lectie_stare`, `elev_rezultat` (lecții și elevi)
 
 # Tariful verificat în documentația oficială OpenAI (pagina modelului gpt-6.3-astra), citită 20.12.2026.
 TARIF = {"versiune": "openai-gpt-6.3-astra-2026-12-20", "model": "gpt-6.3-astra", "verificat_la": "2026-12-20",
@@ -51,10 +51,13 @@ CREATE TABLE IF NOT EXISTS model_experimental (id TEXT PRIMARY KEY, elev TEXT NO
 CREATE TABLE IF NOT EXISTS masurare (k TEXT NOT NULL, ts REAL NOT NULL, v TEXT, PRIMARY KEY (k, ts));
 CREATE TABLE IF NOT EXISTS cotatie (sec INTEGER NOT NULL, simbol TEXT NOT NULL, bid REAL, ask REAL, ts_cotatie REAL, primit REAL,
     funding REAL, funding_cunoscut INTEGER, control INTEGER, PRIMARY KEY (simbol, sec)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS lectie_stare (lesson_id TEXT NOT NULL, ts REAL NOT NULL, stare TEXT NOT NULL, motiv TEXT, PRIMARY KEY (lesson_id, ts, stare));
+CREATE TABLE IF NOT EXISTS elev_rezultat (rulare TEXT NOT NULL, elev TEXT NOT NULL, versiune TEXT NOT NULL, parinte TEXT, lectii TEXT,
+    antrenat_pana_la REAL, test_de_la REAL, test_pana_la REAL, metrici TEXT NOT NULL, scris_la REAL NOT NULL, PRIMARY KEY (rulare, elev));
 CREATE INDEX IF NOT EXISTS ix_cerere_zi ON cerere (zi);
 CREATE INDEX IF NOT EXISTS ix_inst_E ON instantaneu (E);
 """
-_NUMAI_ADAUGARE = ("instantaneu", "decizie_locala", "decizie_astra", "pozitie_virtuala", "rezultat", "lectie", "model_experimental", "cotatie")
+_NUMAI_ADAUGARE = ("instantaneu", "decizie_locala", "decizie_astra", "pozitie_virtuala", "rezultat", "lectie", "model_experimental", "cotatie", "lectie_stare", "elev_rezultat")
 
 
 def fisier(data_dir, sintetic: bool = False) -> Path:

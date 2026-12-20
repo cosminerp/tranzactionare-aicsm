@@ -96,6 +96,8 @@ def net(sens: int, intr: dict, ies: dict, nominal_usd: float = NOMINAL_USD, comi
     numai comisionul și alunecarea la ambele capete; finanțarea are semn (LONG plătește când rata e pozitivă)."""
     if intr.get("stare") != "EXECUTAT" or ies.get("stare") != "EXECUTAT":
         return {"stare": "NECUNOSCUT", "motiv": intr.get("motiv") if intr.get("stare") != "EXECUTAT" else ies.get("motiv")}
+    if ies["t"] <= intr["t"]:
+        return {"stare": "NECUNOSCUT", "motiv": "ieșirea ar fi înaintea intrării (decizie după termen)"}
     if intr.get("spread_pb") is None and intr.get("aproximare"):
         return {"stare": "BLOCAT", "motiv": "spread absent la intrare: costul minim nu se poate determina"}
     brut = sens * (ies["pret"] / intr["pret"] - 1) * 1e4

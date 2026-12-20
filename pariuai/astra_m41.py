@@ -11,9 +11,9 @@ from pathlib import Path
 
 import threading
 
-from . import astra_adaptor, astra_baza, astra_cheie, astra_cititor, astra_evaluator, astra_executie as EX
+from . import astra_adaptor, astra_baza, astra_cheie, astra_cititor, astra_elevi, astra_evaluator, astra_executie as EX, astra_lectii
 
-VERSIUNE = "astra-m41-3"
+VERSIUNE = "astra-m41-4"
 MODEL = "gpt-6.3-astra"
 STARI = ("OPRIT", "TEST SINTETIC", "CONFIGURAT FĂRĂ APEL", "API ACTIV ÎN SIMULARE", "INDISPONIBIL")
 
@@ -105,6 +105,8 @@ def ciclu(data_dir, acum: float | None = None, apel=None, m26_dir=None) -> dict:
     for sint in (False, True):
         if astra_baza.fisier(data_dir, sint).exists(): matureaza(data_dir, acum, sint)
     m26 = Path(m26_dir) if m26_dir else _m26(data_dir)
+    if not m26_dir or Path(m26_dir) == _m26(data_dir):
+        clasa_elevilor(data_dir, acum, m26)
     E = astra_cititor.ultima_cohorta(m26, acum)
     if E is None: return {"facut": "nimic", "motiv": "nicio cohortă M26 în ultimele două zile"}
     if acum < E + ASTEAPTA_DUPA_ORA_S: return {"facut": "nimic", "motiv": "aștept scrierea cohortei"}
@@ -120,6 +122,7 @@ def ciclu(data_dir, acum: float | None = None, apel=None, m26_dir=None) -> dict:
             astra_cititor.salveaza(con, ins, acum)
             r = con.execute("SELECT id, dosar FROM instantaneu WHERE E=? AND sursa='M26'", (E,)).fetchone()
             deschide_locale(con, r[0], acum)
+            proveninta_stiri(con, data_dir, E, acum)
         ins_id, dosar = r[0], json.loads(r[1])
         furnizor = astra_adaptor.FurnizorSintetic.nume if sintetic else astra_adaptor.MODEL
         if con.execute("SELECT 1 FROM cerere WHERE instantaneu_id=? AND furnizor=?", (ins_id, furnizor)).fetchone():
@@ -177,6 +180,9 @@ def deschide_locale(con, ins_id: str, acum: float) -> int:
     """Elevul local: deciziile LONG_SIM/SHORT_SIM înghețate devin poziții în același registru virtual, cu aceleași reguli de execuție."""
     n = 0
     E = con.execute("SELECT E FROM instantaneu WHERE id=?", (ins_id,)).fetchone()[0]
+    if acum > E + FEREASTRA_S:                       # înghețat prea târziu (de ex. după o repornire): fără poziție, ca și la Astra
+        con.execute("INSERT OR IGNORE INTO masurare VALUES (?,?,?)", (f"local_expirat:{ins_id}", acum, "decizia locală înghețată după fereastra de 10 minute: fără poziție"))
+        return 0
     for cid, fid, sim, act, t in con.execute("SELECT case_id, fid, simbol, actiune, inghetat_la FROM decizie_locala WHERE instantaneu_id=?", (ins_id,)).fetchall():
         if act not in ("LONG_SIM", "SHORT_SIM"): continue
         pid = f"{ins_id}/{LOCAL}/{cid}"
@@ -294,6 +300,64 @@ def matureaza(data_dir, acum: float, sintetic: bool = False) -> int:
     return n
 
 
+# ---- lecții și elevi (secț. 7) ----------------------------------------------------------------------------------------------
+CICLU_ELEVI_S = 6 * 3600
+
+
+def dosar_elevi(data_dir) -> Path:
+    return Path(data_dir) / "astra" / "elevi"
+
+
+def proveninta_stiri(con, data_dir, E: int, acum: float) -> None:
+    """Colectarea prospectivă pentru lecția Știri: pe ora de dinaintea cohortei, câte articole, din câte publicații, câte titluri
+    distincte și câte fără proveniență (azi: toate — colectorul nu are originalul). Numai citire din stiri.db."""
+    try:
+        art = astra_lectii.amprente_stiri(Path(data_dir) / "m26" / "stiri.db", int(E) - 3600, int(E))
+    except Exception as ex:  # noqa: BLE001
+        art = None; motiv = f"{type(ex).__name__}"
+    v = {"eroare": motiv} if art is None else {"brut": len(art), "publicatii": len({a["sursa"] for a in art if a["sursa"]}),
+                                               "titluri_distincte": len({a["amprenta_titlu"] for a in art}),
+                                               "fara_proveninta": sum(1 for a in art if not a["original"])}
+    con.execute("INSERT OR IGNORE INTO masurare VALUES (?,?,?)", (f"stiri_proveninta:{int(E)}", acum, json.dumps(v)))
+
+
+def lectia_stiri(con, acum: float) -> dict:
+    """Prima lecție, demonstrată pe exemplele sintetice cerute și aplicată NUMAI elevului instruit (indicatorul lecției)."""
+    ex = astra_lectii.exemple_sintetice()
+    cazuri = {"sint:comunicat_5_articole", "sint:titlu_identic_2_surse", "sint:fara_proveninta"}
+    x = astra_lectii.lectie_stiri("E02_instruit", ["sint:comunicat_5_articole", "sint:titlu_identic_2_surse"], ["sint:fara_proveninta"], acum)
+    v = astra_lectii.valideaza_contract(x, cazuri, {e[0] for e in astra_elevi.ELEVI}, acum)
+    if astra_lectii.salveaza(con, x, "local, după instrucțiunea profesorului (exemple sintetice)", acum, v) and v["aplicabila"]:
+        astra_lectii.stare(con, x["lesson_id"], "aplicată la E02_instruit", acum + 0.001, "numai indicatorul lecției; restul elevului identic cu martorul")
+    return {"lectie": x["lesson_id"], "validare": v, "exemple": {k: {kk: vv for kk, vv in r.items() if kk in ("brut", "independente", "necunoscute")} for k, r in ex.items()}}
+
+
+def clasa_elevilor(data_dir, acum: float, m26) -> dict | None:
+    """La fiecare 6 ore: zece elevi antrenați pe etichetele mature, testați pe orele ulterioare, clasament în USD net."""
+    bloc = int(acum // CICLU_ELEVI_S)
+    con = astra_baza.baza(data_dir)
+    try:
+        if con.execute("SELECT 1 FROM masurare WHERE k=?", (f"elevi:{bloc}",)).fetchone(): return None
+        lec = lectia_stiri(con, acum)
+        d = astra_elevi.date_m26(m26, acum)
+        r = astra_elevi.ruleaza_clasa(d, acum, dosar_ck=dosar_elevi(data_dir), con=con)
+        r["lectie_stiri"] = lec
+        f = dosar_elevi(data_dir) / "clasament.json"; f.parent.mkdir(parents=True, exist_ok=True)
+        tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(r, ensure_ascii=False, default=float), encoding="utf-8"); tmp.replace(f)
+        con.execute("INSERT OR IGNORE INTO masurare VALUES (?,?,?)", (f"elevi:{bloc}", acum, json.dumps({"elevi": len(r.get("elevi", [])), "cazuri": r.get("cazuri")})))
+        return r
+    finally:
+        con.close()
+
+
+def clasament(data_dir) -> dict | None:
+    f = dosar_elevi(data_dir) / "clasament.json"
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def rezultate(c) -> dict:
     """Ultima revizie a fiecărei poziții: pe elev (local / Astra), câte, câte realizate, net mediu în pb și total la 1.000 USD."""
     rr = c.execute("""SELECT CASE WHEN p.cerere_id LIKE '%/local' THEN 'local' ELSE 'astra' END, r.stare, r.net_pb, r.net_usd
@@ -396,9 +460,18 @@ def raspuns(data_dir, doar_simulare: bool, radacina=None) -> dict:
     else:
         leg[1]["stare"] = "în cod; pornește la prima oră exactă" if lucreaza else "în cod; firul nu e pornit"
         leg[2]["stare"] = "în cod (validare strictă, registru propriu)"
+    rz = real.get("rezultate") or {}; cl = clasament(data_dir)
+    leg[3]["stare"] = (f"funcționează: {real.get('pozitii', 0)} poziții virtuale, {real.get('cotatii_capturate') or 0} cotații capturate"
+                       if real.get("pozitii") else "în cod; prima poziție la următoarea cohortă")
+    n_real = sum(x.get("realizate", 0) for x in rz.values())
+    leg[4]["stare"] = f"funcționează: {n_real} poziții închise la termen" if n_real else "în cod; primele rezultate la o oră după prima poziție"
+    leg[5]["stare"] = "prima lecție (Știri: surse independente) validată și aplicată elevului instruit" if cl and cl.get("lectie_stiri") else "în cod"
+    if cl and cl.get("elevi"):
+        leg[6]["stare"] = f"funcționează: {len(cl['elevi'])} elevi antrenați pe {cl.get('cazuri', 0)} cazuri mature"
+        leg[7]["stare"] = f"funcționează: clasament pe {cl.get('ore', 0)} ore, fără Astra; scor în USD net"
     return {"versiune": VERSIUNE, "simulare": True, "profil_doar_simulare": bool(doar_simulare), "model": MODEL, "acum": acum, **stare(data_dir),
             "fir_pornit": lucreaza, "apeluri_azi": real.get("cereri_azi", {}).get("raspuns", 0) if real.get("exista") else 0,
             "cost_azi_usd": real.get("cheltuit_azi_usd", 0.0) if real.get("exista") else 0.0, "real": real, "sintetic": sint,
-            "legatura": leg, "stari_posibile": list(STARI), "aprobare": pachet_aprobare(data_dir),
+            "legatura": leg, "stari_posibile": list(STARI), "aprobare": pachet_aprobare(data_dir), "elevi": clasament(data_dir),
             "ce_pleaca": ["semnalele și prognozele aplicației pentru cel mult 5 piețe pe oră", "costul estimat și lichiditatea", "ora cohortei"],
             "ce_nu_pleaca": ["chei, conturi, solduri, ordine", "alegerea și netul estimat local", "codul aplicației", "istoricul conversațiilor", "date personale"]}

@@ -103,6 +103,15 @@ def t06_fara_cotatii_rezultatul_ramane_necunoscut():
     assert c.execute("SELECT COUNT(*) FROM rezultat WHERE revizie = 1 AND net_pb IS NOT NULL").fetchone()[0] == 0
 
 
+def t07_decizie_inghetata_dupa_fereastra_nu_deschide_pozitie():
+    d = tempfile.mkdtemp(); m26_fals(d); A.ciclu(d, E0 + 700)                                 # după o repornire: prea târziu
+    c = B.baza(d)
+    assert c.execute("SELECT COUNT(*) FROM decizie_locala").fetchone()[0] == 5                # decizia se păstrează
+    assert c.execute("SELECT COUNT(*) FROM pozitie_virtuala").fetchone()[0] == 0              # dar fără poziție
+    i = {"stare": "EXECUTAT", "t": T10 + 10, "pret": 1.0, "spread_pb": 1.0}; o = {"stare": "EXECUTAT", "t": T10 + 5, "pret": 1.1}
+    assert EX.net(+1, i, o)["stare"] == "NECUNOSCUT"
+
+
 if __name__ == "__main__":
     for nume, f in sorted(globals().items()):
         if nume.startswith("t0") and callable(f): f(); print("ok", nume)
