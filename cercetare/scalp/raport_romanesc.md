@@ -70,7 +70,7 @@ Contul de simulare: **10.000 $ → 9.257,71 $** (registrul contabil se închide 
 
 ## Ce a rămas nefăcut
 
-- Lectura completă a 10 din cele 24 de cărți și cursuri (B02–B05, S02–S04, S08, S10, S11): am citit paginile-cheie, nu tot. Catalogul are 39 de reguli; 13 sunt în cod și măsurate, 6 sunt aplicate ca metodă, restul așteaptă cotații la secundă sau carte de ordine.
+- Lectura completă a 10 din cele 24 de cărți și cursuri (B02–B05, S02–S04, S08, S10, S11): am citit paginile-cheie, nu tot. Catalogul are 39 de reguli; 8 sunt în cod și măsurate (plus 5 din mandat și din clip), 6 sunt aplicate ca metodă, restul așteaptă cotații la secundă sau carte de ordine.
 - Regulile de carte de ordine și flux: neevaluabile până strânge colectorul date.
 - Corectarea nepotrivirii de cost (21 față de 16 pb când lipsește spreadul): găsită și fixată într-un test, necorectată.
 - Rețelele neuronale rulează tot „în umbră”: prognoza lor nu intră în decizie.
