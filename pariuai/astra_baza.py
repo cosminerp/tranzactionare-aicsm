@@ -16,7 +16,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
-SCHEMA_VERSIUNE = 1
+SCHEMA_VERSIUNE = 2            # v2: tabela `cotatie` (captura prospectivă pentru cazurile Astra)
 
 # Tariful verificat în documentația oficială OpenAI (pagina modelului gpt-6.3-astra), citită 20.12.2026.
 TARIF = {"versiune": "openai-gpt-6.3-astra-2026-12-20", "model": "gpt-6.3-astra", "verificat_la": "2026-12-20",
@@ -49,10 +49,12 @@ CREATE TABLE IF NOT EXISTS lectie (id TEXT PRIMARY KEY, birou TEXT NOT NULL, cre
 CREATE TABLE IF NOT EXISTS model_experimental (id TEXT PRIMARY KEY, elev TEXT NOT NULL, versiune TEXT NOT NULL, creat_la REAL NOT NULL,
     sursa TEXT, metrici TEXT);
 CREATE TABLE IF NOT EXISTS masurare (k TEXT NOT NULL, ts REAL NOT NULL, v TEXT, PRIMARY KEY (k, ts));
+CREATE TABLE IF NOT EXISTS cotatie (sec INTEGER NOT NULL, simbol TEXT NOT NULL, bid REAL, ask REAL, ts_cotatie REAL, primit REAL,
+    funding REAL, funding_cunoscut INTEGER, control INTEGER, PRIMARY KEY (simbol, sec)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ix_cerere_zi ON cerere (zi);
 CREATE INDEX IF NOT EXISTS ix_inst_E ON instantaneu (E);
 """
-_NUMAI_ADAUGARE = ("instantaneu", "decizie_locala", "decizie_astra", "pozitie_virtuala", "rezultat", "lectie", "model_experimental")
+_NUMAI_ADAUGARE = ("instantaneu", "decizie_locala", "decizie_astra", "pozitie_virtuala", "rezultat", "lectie", "model_experimental", "cotatie")
 
 
 def fisier(data_dir, sintetic: bool = False) -> Path:
@@ -74,6 +76,8 @@ def baza(data_dir, sintetic: bool = False) -> sqlite3.Connection:
         c.execute("INSERT OR IGNORE INTO meta VALUES ('sintetic', ?)", ("1" if sintetic else "0",))
     elif int(v[0]) > SCHEMA_VERSIUNE:
         c.close(); raise RuntimeError(f"baza Astra are schema {v[0]}, codul știe numai până la {SCHEMA_VERSIUNE}")
+    elif int(v[0]) < SCHEMA_VERSIUNE:                 # migrare numai prin adăugare de tabele (CREATE IF NOT EXISTS de mai sus)
+        c.execute("UPDATE meta SET v=? WHERE k='schema'", (str(SCHEMA_VERSIUNE),))
     return c
 
 

@@ -26,7 +26,7 @@
       (S.perioada === 'interval' ? '<label>de la <input type="datetime-local" id="scalpDe" value="' + esc(S.de) + '"></label><label>până la <input type="datetime-local" id="scalpPana" value="' + esc(S.pana) + '"></label><button id="scalpAplica">Aplică</button>' : '') +
       '<select id="scalpSim" aria-label="Piața"><option value="">Toate piețele</option>' + sim.map(s => '<option value="' + esc(s) + '"' + (S.simbol === s ? ' selected' : '') + '>' + esc(scurt(s)) + '</option>').join('') + '</select>' +
       '<select id="scalpDir" aria-label="Direcția">' + [['', 'LONG și SHORT'], ['LONG', 'Numai LONG'], ['SHORT', 'Numai SHORT']].map(([k, v]) => '<option value="' + k + '"' + (S.directie === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select>' +
-      '<select id="scalpFel" aria-label="Execuția">' + [['taker', 'La piață (taker)'], ['maker', 'Intrare pe limită (maker)']].map(([k, v]) => '<option value="' + k + '"' + (S.fel === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>';
+      '<select id="scalpFel" aria-label="Execuția">' + [['taker', 'La piață, după scriere'], ['maker', 'Pe limită, după scriere'], ['taker_inainte', 'Vechi: la piață, preț dinaintea scrierii'], ['maker_inainte', 'Vechi: pe limită, dinaintea scrierii']].map(([k, v]) => '<option value="' + k + '"' + (S.fel === k ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></div>';
   }
   function totaluri(r) {
     const t = r.total, g = (lista, cheie) => (lista || []).find(x => x.cheie === cheie) || { predictii: 0, evaluate: 0, net_pb: null, net_usd_la_1000: null };

@@ -77,7 +77,7 @@ def t03_baza_versiune_unicitate_numai_adaugare_repornire():
     for _ in range(3): r = A.ciclu(d, E0 + 60)                                            # OPRIT: instantaneu + decizie locală, fără apel
     assert r["facut"] == "deja" and _md5(d) == h0                                         # nimic scris în M26
     c = B.baza(d)
-    assert c.execute("SELECT v FROM meta WHERE k='schema'").fetchone()[0] == "1"
+    assert c.execute("SELECT v FROM meta WHERE k='schema'").fetchone()[0] == str(B.SCHEMA_VERSIUNE)
     assert c.execute("SELECT COUNT(*) FROM instantaneu").fetchone()[0] == 1 and c.execute("SELECT COUNT(*) FROM decizie_locala").fetchone()[0] == 5
     cer = c.execute("SELECT stare, cod, rezervat_usd FROM cerere").fetchall()
     assert cer == [("fara_apel", "stare OPRIT: niciun apel", 0.0)]
@@ -121,7 +121,7 @@ def t05_furnizorul_sintetic_determinist_in_registru_separat():
     s = B.baza(d, sintetic=True)
     dec = s.execute("SELECT case_id, actiune, valid FROM decizie_astra ORDER BY case_id").fetchall()
     assert len(dec) == 5 and all(v == 1 for _, _, v in dec), dec
-    n_poz = s.execute("SELECT COUNT(*) FROM pozitie_virtuala").fetchone()[0]
+    n_poz = s.execute("SELECT COUNT(*) FROM pozitie_virtuala WHERE cerere_id NOT LIKE '%/local'").fetchone()[0]     # pozițiile lui Astra (elevul local are ale lui)
     assert n_poz == sum(a in ("LONG_SIM", "SHORT_SIM") for _, a, _ in dec)
     assert all(st.startswith("NECUNOSCUT") for (st,) in s.execute("SELECT stare FROM rezultat"))                    # nu se împrumută prețul M26
     assert not os.path.exists(B.fisier(d)) or B.baza(d).execute("SELECT COUNT(*) FROM decizie_astra").fetchone()[0] == 0   # nimic sintetic în registrul real
@@ -248,7 +248,7 @@ def t08_ciclul_api_cu_aprobare_buget_si_fara_retrimitere():
     r = A.ciclu(d, E0 + 60, apel=apel_ok); assert r["facut"] == "api" and r["lot_ok"]
     c = B.baza(d); st, cost, rez = c.execute("SELECT stare, cost_usd, rezervat_usd FROM cerere").fetchone()
     assert st == "raspuns" and abs(cost - (4000 * 8 + 1500 * 40) / 1e6) < 1e-9 and cost <= rez
-    assert c.execute("SELECT COUNT(*) FROM pozitie_virtuala").fetchone()[0] == 1
+    assert c.execute("SELECT COUNT(*) FROM pozitie_virtuala WHERE cerere_id NOT LIKE '%/local'").fetchone()[0] == 1
     assert A.ciclu(d, E0 + 3600 + 700, apel=apel_ok)["facut"] in ("nimic", "deja", "fara_apel")
     d = tempfile.mkdtemp(); m26_fals(d)
     assert A.ciclu(d, E0 + 700)["motiv"] == "expirat"                                       # prea târziu: EXPIRAT, fără apel

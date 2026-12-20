@@ -43,7 +43,7 @@ def t02_evaluata_o_singura_data_si_de_nesters():
     d, mem, bare = lume(); mem.executemany("INSERT INTO candles_1m VALUES (?,?,?,?,?,?,?)", [r for rr in bare.values() for r in rr[:300]])
     con = G.baza(d); G.pas(con, mem, d, T0 + 300 * 60 + 5, prognoze={}); ruleaza(d, mem, bare, 300, 420, con)
     ev = con.execute("SELECT id, COUNT(*) FROM evaluari GROUP BY id").fetchall()
-    assert ev and all(n == 2 for _i, n in ev)                                         # câte una la piață și una pe limită
+    assert ev and all(n == 4 for _i, n in ev)                                         # câte una pe fel: piață și limită, înainte și după scriere
     inainte = con.execute("SELECT COUNT(*), SUM(net_pb) FROM evaluari").fetchone()
     assert G.evalueaza(con, mem, T0 + 420 * 60 + 5) == 0                              # a doua trecere nu mai evaluează nimic
     assert con.execute("SELECT COUNT(*), SUM(net_pb) FROM evaluari").fetchone() == inainte
@@ -77,7 +77,7 @@ def t05_rezumatul_se_desface_in_randuri():
     d, mem, bare = lume(); mem.executemany("INSERT INTO candles_1m VALUES (?,?,?,?,?,?,?)", [r for rr in bare.values() for r in rr[:300]])
     con = G.baza(d); G.pas(con, mem, d, T0 + 300 * 60 + 5, prognoze={}); ruleaza(d, mem, bare, 300, 420, con)
     acum = T0 + 421 * 60
-    for fel in ("taker", "maker"):
+    for fel in ("taker", "maker", "taker_inainte", "maker_inainte"):
         r = G.rezumat(con, acum, "azi", fel=fel, limita=10000); t = r["total"]
         assert t["predictii"] == len(r["randuri"]) == sum(g["predictii"] for g in r["pe_directie"]) == sum(g["predictii"] for g in r["pe_regula"])
         s = sum(x["net_pb"] for x in r["randuri"] if x["net_pb"] is not None)
@@ -101,6 +101,23 @@ def t07_fara_drum_spre_ordine_si_cauza_exacta():
     assert imp <= {"calendar", "json", "sqlite3", "threading", "time", "uuid", "pathlib", "scalp_reguli"}, imp
     d = tempfile.mkdtemp(); r = G.raspuns(d, d)
     assert r["simulat"] is True and "SCALP_REGISTRU" in r["cauza"]
+
+
+def t08_intrarea_numai_dupa_scrierea_predictiei():
+    """[ASTRA 02 §6] Versiunea 1 intra la b.o[1] (deschiderea barei de după semnal), preț de DINAINTEA scrierii (ts_scris = închidere + 5 s).
+    Felul corect intră la deschiderea primei bare care începe după ts_scris + latență și pune limita abia de la scriere."""
+    d, mem, bare = lume(); mem.executemany("INSERT INTO candles_1m VALUES (?,?,?,?,?,?,?)", [r for rr in bare.values() for r in rr[:300]])
+    con = G.baza(d); G.pas(con, mem, d, T0 + 300 * 60 + 5, prognoze={}); ruleaza(d, mem, bare, 300, 420, con)
+    rr = con.execute("SELECT p.ts_bara, p.ts_scris, p.simbol, v.pret_intrare, n.pret_intrare, n.motiv FROM predictii p JOIN evaluari v ON v.id = p.id AND v.fel = 'taker' "
+                     "JOIN evaluari n ON n.id = p.id AND n.fel = 'taker_dupa' WHERE v.executat = 1 AND n.executat = 1").fetchall()
+    assert rr
+    o = {(s_, r[1] // 1000): r[2] for s_, lst in bare.items() for r in lst}              # deschiderea fiecărei bare
+    for ts, scris, sim, vechi, nou, motiv in rr:
+        assert vechi == o[(sim, ts + 60)] and ts + 60 < scris                              # vechiul: prețul unei bare începute înainte de scriere
+        assert nou == o[(sim, ts + 120)] and ts + 120 >= scris + G.LATENTA_S and "aproximare" in motiv
+    for (pid, ts, scris, lim) in con.execute("SELECT p.id, p.ts_bara, p.ts_scris, n.pret_intrare FROM predictii p JOIN evaluari n ON n.id = p.id AND n.fel = 'maker_dupa' "
+                                             "WHERE n.executat = 1").fetchall():
+        assert lim == con.execute("SELECT pret_decizie FROM predictii WHERE id = ?", (pid,)).fetchone()[0]
 
 
 if __name__ == "__main__":

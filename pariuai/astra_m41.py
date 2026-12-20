@@ -9,9 +9,11 @@ import json
 import time
 from pathlib import Path
 
-from . import astra_adaptor, astra_baza, astra_cheie, astra_cititor, astra_evaluator
+import threading
 
-VERSIUNE = "astra-m41-2"
+from . import astra_adaptor, astra_baza, astra_cheie, astra_cititor, astra_evaluator, astra_executie as EX
+
+VERSIUNE = "astra-m41-3"
 MODEL = "gpt-6.3-astra"
 STARI = ("OPRIT", "TEST SINTETIC", "CONFIGURAT FĂRĂ APEL", "API ACTIV ÎN SIMULARE", "INDISPONIBIL")
 
@@ -100,6 +102,8 @@ def ciclu(data_dir, acum: float | None = None, apel=None, m26_dir=None) -> dict:
     """Un pas orar. Idempotent: rulat de câte ori vrei în aceeași oră, scrie o singură dată și întreabă cel mult o dată."""
     acum = time.time() if acum is None else acum
     st = stare(data_dir); s = st["stare"]
+    for sint in (False, True):
+        if astra_baza.fisier(data_dir, sint).exists(): matureaza(data_dir, acum, sint)
     m26 = Path(m26_dir) if m26_dir else _m26(data_dir)
     E = astra_cititor.ultima_cohorta(m26, acum)
     if E is None: return {"facut": "nimic", "motiv": "nicio cohortă M26 în ultimele două zile"}
@@ -115,6 +119,7 @@ def ciclu(data_dir, acum: float | None = None, apel=None, m26_dir=None) -> dict:
                 return {"facut": "nimic", "motiv": ins["eroare"], "E": E}
             astra_cititor.salveaza(con, ins, acum)
             r = con.execute("SELECT id, dosar FROM instantaneu WHERE E=? AND sursa='M26'", (E,)).fetchone()
+            deschide_locale(con, r[0], acum)
         ins_id, dosar = r[0], json.loads(r[1])
         furnizor = astra_adaptor.FurnizorSintetic.nume if sintetic else astra_adaptor.MODEL
         if con.execute("SELECT 1 FROM cerere WHERE instantaneu_id=? AND furnizor=?", (ins_id, furnizor)).fetchone():
@@ -165,6 +170,147 @@ def ciclu(data_dir, acum: float | None = None, apel=None, m26_dir=None) -> dict:
         con.close()
 
 
+LOCAL = "local"
+
+
+def deschide_locale(con, ins_id: str, acum: float) -> int:
+    """Elevul local: deciziile LONG_SIM/SHORT_SIM înghețate devin poziții în același registru virtual, cu aceleași reguli de execuție."""
+    n = 0
+    E = con.execute("SELECT E FROM instantaneu WHERE id=?", (ins_id,)).fetchone()[0]
+    for cid, fid, sim, act, t in con.execute("SELECT case_id, fid, simbol, actiune, inghetat_la FROM decizie_locala WHERE instantaneu_id=?", (ins_id,)).fetchall():
+        if act not in ("LONG_SIM", "SHORT_SIM"): continue
+        pid = f"{ins_id}/{LOCAL}/{cid}"
+        k = con.execute("INSERT OR IGNORE INTO pozitie_virtuala VALUES (?,?,?,?,?,?,?,?,?)",
+                        (pid, f"{ins_id}/{LOCAL}", cid, fid, sim, 1 if act == "LONG_SIM" else -1, E, E + 3600, t)).rowcount
+        if k:
+            con.execute("INSERT OR IGNORE INTO rezultat (pozitie_id, revizie, stare, disponibil_la) VALUES (?,0,?,?)",
+                        (pid, "NECUNOSCUT: poziția e deschisă; prețul accesibil se ia din captura de cotații", acum))
+        n += k
+    return n
+
+
+# ---- captura prospectivă de cotații (numai pentru cazurile Astra ale orei + BTC) ---------------------------------------------
+BTC = "BTC/USD:USD"
+CONTROL_S = 10
+
+
+def _simboluri_active(data_dir, acum: float) -> set:
+    out = set()
+    for sint in (False, True):
+        c = astra_baza.citire(data_dir, sint)
+        if c is None: continue
+        try:
+            out |= {r[0] for r in c.execute("SELECT DISTINCT d.simbol FROM decizie_locala d JOIN instantaneu i ON i.id = d.instantaneu_id "
+                                            "WHERE i.E <= ? AND i.E + 3600 + ? >= ?", (acum, EX.TOLERANTA_IESIRE_S + 30, acum))}
+        finally:
+            c.close()
+    return out | {BTC} if out else out
+
+
+class Captura:
+    """Notează bid/ask din vederea numai-citire a fluxului public (feed.vedere): un rând când cotația s-a schimbat, cel mult unul pe
+    secundă și simbol, plus un rând de control la 10 s. Cotațiile cu o parte lipsă sau încrucișate nu se scriu (spread absent ≠ 0)."""
+
+    def __init__(self, data_dir):
+        self.data_dir = data_dir; self.con = astra_baza.baza(data_dir); self.simboluri: set = set(); self._la = 0.0
+        self._ultim: dict = {}; self._scris: dict = {}; self.numaratori = {"scrise": 0, "control": 0, "unilaterale": 0, "lipsa": 0}
+
+    def pas(self, vedere, acum: float) -> int:
+        if acum - self._la > 30: self.simboluri = _simboluri_active(self.data_dir, acum); self._la = acum
+        sec = int(acum); n = 0
+        for sym in self.simboluri:
+            x = vedere.get(sym) if vedere is not None else None
+            if not x: self.numaratori["lipsa"] += 1; continue
+            bid, ask = x.get("bid"), x.get("ask")
+            if not EX.valida((0, bid, ask)): self.numaratori["unilaterale"] += 1; continue
+            st = (bid, ask); schimbat = st != self._ultim.get(sym)
+            control = not schimbat and sec - self._scris.get(sym, 0) >= CONTROL_S
+            if (not schimbat and not control) or self._scris.get(sym) == sec: continue
+            self.con.execute("INSERT OR IGNORE INTO cotatie VALUES (?,?,?,?,?,?,?,?,?)", (sec, sym, bid, ask, x.get("ts_cotatie"), x.get("ts_primit"),
+                             x.get("funding"), 1 if x.get("funding_cunoscut") else 0, 1 if control else 0))
+            self._ultim[sym] = st; self._scris[sym] = sec; n += 1; self.numaratori["control" if control else "scrise"] += 1
+        return n
+
+
+def captura(engine, data_dir, pauza_s: float = 1.0):
+    cap = Captura(data_dir)
+    while not engine._stop.wait(pauza_s):
+        try:
+            feed = getattr(engine, "feed", None)
+            cap.pas(feed.vedere() if feed is not None else None, time.time())
+        except Exception:  # noqa: BLE001 — captura nu are voie să oprească nimic
+            cap.numaratori["erori"] = cap.numaratori.get("erori", 0) + 1
+
+
+def cotatii(data_dir, simbol: str, de_la: float, pana_la: float) -> list:
+    c = astra_baza.citire(data_dir)
+    if c is None: return []
+    try:
+        return [tuple(r) for r in c.execute("SELECT sec, bid, ask, funding, funding_cunoscut FROM cotatie WHERE simbol=? AND sec BETWEEN ? AND ? ORDER BY sec",
+                                            (simbol, int(de_la), int(pana_la) + 1))]
+    finally:
+        c.close()
+
+
+# ---- maturarea la termenul comun al cohortei -----------------------------------------------------------------------------------
+def matureaza(data_dir, acum: float, sintetic: bool = False) -> int:
+    """După E + 3600 + toleranță: intrarea la prima cotație executabilă după decizie + latență, ieșirea la termen, netul după costuri.
+    Elevul local și Astra cu exact aceleași reguli. Fără cotații: NECUNOSCUT (nu se împrumută nimic din M26). Revizia 1 = rezultatul."""
+    con = astra_baza.baza(data_dir, sintetic); n = 0
+    try:
+        pend = con.execute("SELECT id, E, dosar FROM instantaneu i WHERE E + 3600 + ? < ? AND NOT EXISTS "
+                           "(SELECT 1 FROM masurare m WHERE m.k = 'maturat:' || i.id) ORDER BY E LIMIT 6", (EX.TOLERANTA_IESIRE_S, acum)).fetchall()
+        for ins_id, E, dosar in pend:
+            dosar = json.loads(dosar); harta = {c["case_id"]: c for c in dosar["cazuri"]}; termen = E + 3600
+            cot = {}
+            def q(sym):
+                if sym not in cot: cot[sym] = cotatii(data_dir, sym, E, termen + EX.TOLERANTA_IESIRE_S)
+                return cot[sym]
+            # ASTEAPTA confirmate → poziții (verificate numai cu cotații de până la momentul confirmării)
+            for cer_id, cid, corp, t_r in con.execute("SELECT d.cerere_id, d.case_id, d.corp, d.scris_la FROM decizie_astra d JOIN cerere c ON c.id = d.cerere_id "
+                                                       "WHERE c.instantaneu_id = ? AND d.valid = 1 AND d.actiune = 'ASTEAPTA'", (ins_id,)).fetchall():
+                x = json.loads(corp); sim = harta[cid]["piata"]; vu = astra_evaluator._ora(x.get("valid_until_utc")) or t_r
+                v = {d["nume"]: d["valoare"] for d in harta[cid]["dovezi"]}
+                q0 = EX.prima_cotatie(q(sim), E, E + 300)
+                t_c = EX.confirmare(x["condition_id"], q(sim), q(BTC), t_r + EX.LATENTA_S, min(vu, termen), {"mid0": EX.mid(q0) if q0 else None,
+                                    "q10": v.get("q10"), "q90": v.get("q90")})
+                if t_c is None:
+                    con.execute("INSERT OR IGNORE INTO masurare VALUES (?,?,?)", (f"asteapta:{cer_id}/{cid}", acum, "neconfirmată până la expirare: fără poziție"))
+                    continue
+                con.execute("INSERT OR IGNORE INTO pozitie_virtuala VALUES (?,?,?,?,?,?,?,?,?)", (f"{cer_id}/{cid}", cer_id, cid, f"{E}:{sim}", sim,
+                            1 if x["actiune_la_confirmare"] == "LONG_SIM" else -1, E, termen, t_c))
+            # toate pozițiile cohortei fără rezultat final
+            for pid, sim, sens, t_dec in con.execute("SELECT p.id, p.simbol, p.sens, p.scris_la FROM pozitie_virtuala p WHERE p.E = ? AND NOT EXISTS "
+                                                     "(SELECT 1 FROM rezultat r WHERE r.pozitie_id = p.id AND r.revizie >= 1)", (E,)).fetchall():
+                intr = EX.intrare(q(sim), t_dec, sens); ies = EX.iesire(q(sim), termen, sens) if intr["stare"] == "EXECUTAT" else {"stare": "NECUNOSCUT"}
+                r = EX.net(sens, intr, ies)
+                stare_r = r["stare"] if r["stare"] != "NECUNOSCUT" else "NECUNOSCUT: " + str(r.get("motiv") or "lipsesc cotațiile")
+                con.execute("INSERT OR IGNORE INTO rezultat VALUES (?,?,?,?,?,?,?,?,?)", (pid, 1, stare_r, json.dumps(intr), json.dumps(ies), r.get("net_pb"), r.get("net_usd"),
+                            json.dumps({k: r.get(k) for k in ("brut_pb", "cost_adaugat_pb", "spread_intrare_pb", "spread_iesire_pb", "finantare_pb", "finantare_cunoscuta")}), acum))
+                n += 1
+            con.execute("INSERT OR IGNORE INTO masurare VALUES (?,?,?)", (f"maturat:{ins_id}", acum, json.dumps({"pozitii": n})))
+    finally:
+        con.close()
+    return n
+
+
+def rezultate(c) -> dict:
+    """Ultima revizie a fiecărei poziții: pe elev (local / Astra), câte, câte realizate, net mediu în pb și total la 1.000 USD."""
+    rr = c.execute("""SELECT CASE WHEN p.cerere_id LIKE '%/local' THEN 'local' ELSE 'astra' END, r.stare, r.net_pb, r.net_usd
+                      FROM pozitie_virtuala p JOIN rezultat r ON r.pozitie_id = p.id
+                      WHERE r.revizie = (SELECT MAX(revizie) FROM rezultat x WHERE x.pozitie_id = p.id)""").fetchall()
+    out = {}
+    for elev, st, npb, usd in rr:
+        o = out.setdefault(elev, {"pozitii": 0, "realizate": 0, "deschise": 0, "necunoscute": 0, "net_pb_mediu": None, "net_usd_total": 0.0, "_s": 0.0})
+        o["pozitii"] += 1
+        if st == "REALIZAT": o["realizate"] += 1; o["_s"] += npb; o["net_usd_total"] = round(o["net_usd_total"] + usd, 4)
+        elif str(st).startswith("NECUNOSCUT: poziția e deschisă"): o["deschise"] += 1
+        else: o["necunoscute"] += 1
+    for o in out.values():
+        o["net_pb_mediu"] = round(o.pop("_s") / o["realizate"], 2) if o["realizate"] else None
+    return out
+
+
 def ruleaza(engine, data_dir, pauza_s: float = 30.0):
     """Un singur fir de lucru; orice eroare rămâne aici și nu oprește nimic din aplicație."""
     for sint in (False, True):
@@ -172,6 +318,7 @@ def ruleaza(engine, data_dir, pauza_s: float = 30.0):
             c = astra_baza.baza(data_dir, sint); astra_baza.recupereaza(c, time.time()); c.close()
         except Exception:  # noqa: BLE001
             pass
+    threading.Thread(target=captura, args=(engine, data_dir), daemon=True, name="astra-captura").start()
     while not engine._stop.wait(pauza_s):
         try:
             ciclu(data_dir)
@@ -232,7 +379,8 @@ def _rezumat(data_dir, sintetic: bool) -> dict:
                        "cerere": {"stare": cer[1], "cod": cer[2], "cost_usd": cer[3]} if cer else None}
         return {"exista": True, "instantanee": n_ins, "cereri_azi": cereri, "cheltuit_azi_usd": round(astra_baza.cheltuit_azi(c, zi), 6),
                 "pozitii": c.execute("SELECT COUNT(*) FROM pozitie_virtuala").fetchone()[0],
-                "decizii_locale": c.execute("SELECT COUNT(*) FROM decizie_locala").fetchone()[0], "ultimul": ultimul}
+                "decizii_locale": c.execute("SELECT COUNT(*) FROM decizie_locala").fetchone()[0], "ultimul": ultimul, "rezultate": rezultate(c),
+                "cotatii_capturate": (c.execute("SELECT COUNT(*) FROM cotatie").fetchone()[0] if not sintetic else None)}
     finally:
         c.close()
 

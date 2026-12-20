@@ -17,11 +17,17 @@ from pathlib import Path
 
 from . import scalp_reguli as R
 
-VERSIUNE = "scalp-registru-1"
+VERSIUNE = "scalp-registru-2"
 COST_VERSIUNE = "c21-v1"                 # 21 pb dus-întors la piață; 12,5 pb cu intrare pe limită
 COST_TAKER, COST_MAKER = 21.0, 12.5
 N_PIETE, BARE, INTARZIERE_MAX_S, MIN = 20, 320, 90, 60
 SCADENTA_S = (R.MAX_BARE + 3) * MIN
+LATENTA_S = 1.0                          # [ASTRA 02 §6] întârzierea de execuție după scrierea predicției
+# Felurile evaluării. „taker”/„maker” (versiunea 1) intră la deschiderea barei de după semnal, b.o[1] — un preț de DINAINTEA
+# scrierii predicției (ts_scris e cu câteva secunde după închiderea barei), deci neaccesibil atunci; se păstrează pentru istoric.
+# „taker_dupa”/„maker_dupa”: numai deschiderea barei care începe după ts_scris + latență (aproximare cu bare, marcată ca atare),
+# iar ordinul limită se pune la scriere și se socotește numai în barele de după aceea.
+FELURI = {"taker": "taker_dupa", "maker": "maker_dupa", "taker_inainte": "taker", "maker_inainte": "maker"}
 
 _SCHEMA = """
 PRAGMA journal_mode=WAL;
@@ -143,25 +149,51 @@ def pas(con, mem, data_dir, acum: float, prognoze=None) -> dict:
     return out
 
 
+def _evalueaza_dupa(b, ts_scris: float, d: int, stop: float, raport: float, pret_decizie: float) -> list:
+    """Intrare numai după scriere: deschiderea primei bare care începe la ts_scris + latență sau mai târziu. Limita (prețul deciziei)
+    e valabilă 3 bare de atunci și se execută numai la trecere strictă. Niciun maxim/minim de dinainte de intrare."""
+    k = next((j for j in range(b.n) if b.ts[j] >= ts_scris + LATENTA_S), None)
+    if k is None or k + 6 >= b.n or b.o[k] <= 0:
+        return [("taker_dupa", 0, None, None, None, None, "lipsesc barele de după scriere", b.n), ("maker_dupa", 0, None, None, None, None, "lipsesc barele de după scriere", b.n)]
+    p = b.o[k]; brut, motiv, nb = R.iesire(b, k, p, d, stop, raport)
+    out = [("taker_dupa", 1, p, brut, COST_TAKER, brut - COST_TAKER, f"{motiv} · intrare la deschiderea barei de după scriere (aproximare cu bare)", nb)]
+    lim, pa = pret_decizie, None
+    for j in range(k, k + 3):
+        if (b.l[j] < lim) if d > 0 else (b.h[j] > lim):
+            pa = R.iesire(b, j, lim, d, stop, raport, pasiv=True)[0] if j + 1 < b.n else None
+            break
+    out.append(("maker_dupa", 0, None, None, None, None, "limita nu a fost trecută în 3 minute de la scriere", b.n) if pa is None else
+               ("maker_dupa", 1, lim, pa, COST_MAKER, pa - COST_MAKER, "limită executată după scriere", None))
+    return out
+
+
 def evalueaza(con, mem, acum: float) -> int:
-    """Evaluează o singură dată predicțiile ajunse la scadență: la piață (taker) și cu intrare pe limită (maker)."""
+    """Evaluează o singură dată, pe fiecare fel, predicțiile ajunse la scadență: la piață (taker) și cu intrare pe limită (maker),
+    în varianta corectă (după scriere) și în varianta veche (b.o[1], păstrată pentru istoric)."""
     n = 0
     with _lock:
-        rr = con.execute("SELECT p.id, p.ts_bara, p.simbol, p.directie, p.stop, p.raport FROM predictii p LEFT JOIN evaluari e ON e.id = p.id "
+        rr = con.execute("SELECT p.id, p.ts_bara, p.ts_scris, p.simbol, p.directie, p.stop, p.raport, p.pret_decizie, "
+                         "EXISTS (SELECT 1 FROM evaluari v WHERE v.id = p.id AND v.fel = 'taker') FROM predictii p "
+                         "LEFT JOIN evaluari e ON e.id = p.id AND e.fel = 'taker_dupa' "
                          "WHERE e.id IS NULL AND p.scadenta_ts <= ? ORDER BY p.ts_bara LIMIT 500", (int(acum),)).fetchall()
-        for pid, ts, sym, d, stop, raport in rr:
-            b = _bare(mem, sym, ts, ts + SCADENTA_S + MIN)
-            m = R.masoara(b, [(0, d, stop)], raport) if b.n >= 8 and b.ts[0] == ts and b.ts[1] == ts + MIN else []
-            if not m:
-                for fel in ("taker", "maker"):
-                    con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, fel, acum, 0, None, None, None, None, "lipsesc barele de după semnal", b.n))
-            else:
-                x = m[0]
-                con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, "taker", acum, 1, b.o[1], x["im"], COST_TAKER, x["im"] - COST_TAKER, x["motiv"], x["bare"]))
-                if x["pa"] is None:
-                    con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, "maker", acum, 0, None, None, None, None, "limita nu a fost trecută în 3 minute", b.n))
+        for pid, ts, ts_scris, sym, d, stop, raport, pret_dec, are_vechi in rr:
+            b = _bare(mem, sym, ts, ts + SCADENTA_S + 2 * MIN)
+            if not are_vechi:
+                m = R.masoara(b, [(0, d, stop)], raport) if b.n >= 8 and b.ts[0] == ts and b.ts[1] == ts + MIN else []
+                if not m:
+                    for fel in ("taker", "maker"):
+                        con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, fel, acum, 0, None, None, None, None, "lipsesc barele de după semnal", b.n))
                 else:
-                    con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, "maker", acum, 1, b.c[0], x["pa"], COST_MAKER, x["pa"] - COST_MAKER, "limită executată", None))
+                    x = m[0]
+                    con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, "taker", acum, 1, b.o[1], x["im"], COST_TAKER, x["im"] - COST_TAKER, x["motiv"], x["bare"]))
+                    if x["pa"] is None:
+                        con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, "maker", acum, 0, None, None, None, None, "limita nu a fost trecută în 3 minute", b.n))
+                    else:
+                        con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, "maker", acum, 1, b.c[0], x["pa"], COST_MAKER, x["pa"] - COST_MAKER, "limită executată", None))
+            ok = b.n >= 8 and b.ts[0] == ts
+            for fel, ex, pin, brut, cost, net, motiv, nb in (_evalueaza_dupa(b, float(ts_scris), d, stop, raport, pret_dec) if ok else
+                                                           [(f, 0, None, None, None, None, "lipsesc barele de după semnal", b.n) for f in ("taker_dupa", "maker_dupa")]):
+                con.execute("INSERT OR IGNORE INTO evaluari VALUES (?,?,?,?,?,?,?,?,?,?)", (pid, fel, acum, ex, pin, brut, cost, net, motiv, nb))
             n += 1
         con.commit()
     return n
@@ -188,7 +220,7 @@ def ora_ro(ts) -> str:
 
 
 def rezumat(con, acum: float, perioada="azi", de_la=None, pana_la=None, simbol="", directie="", fel="taker", limita=400) -> dict:
-    fel = "maker" if fel == "maker" else "taker"
+    fel = FELURI.get(fel, "taker_dupa")
     if de_la is None:
         z = inceput_zi_ro(acum); de_la = {"azi": z, "7": z - 6 * 86400, "30": z - 29 * 86400}.get(str(perioada), z)
     pana_la = acum + 1 if pana_la is None else pana_la
