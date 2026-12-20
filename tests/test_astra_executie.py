@@ -89,7 +89,7 @@ def t05_maturarea_local_si_astra_pe_aceleasi_reguli_fara_M26():
         t_dec = s.execute("SELECT scris_la FROM pozitie_virtuala WHERE cerere_id = ? LIMIT 1", (cer,)).fetchone()[0]
         assert intr["t"] >= t_dec + EX.LATENTA_S                                             # niciodată înainte de decizie + latență
         assert (npb > -16) if sens > 0 else (npb < -16)                                     # piață în urcare: LONG peste −16, SHORT sub
-    rr = A.rezultate(s); assert rr["local"]["realizate"] == n_loc
+    rr = A.rezultate(s); assert rr["local"]["realizate"] == n_loc and "_s" not in rr["local"]
     # baza reală (OPRIT) nu primește nimic din proba sintetică; M26 nu e citit pentru net
     assert "net_long" not in open(A.__file__, encoding="utf-8").read() and "economic" not in open(EX.__file__, encoding="utf-8").read().split('"""', 2)[2]
 

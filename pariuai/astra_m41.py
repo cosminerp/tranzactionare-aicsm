@@ -371,7 +371,8 @@ def rezultate(c) -> dict:
         elif str(st).startswith("NECUNOSCUT: poziția e deschisă"): o["deschise"] += 1
         else: o["necunoscute"] += 1
     for o in out.values():
-        o["net_pb_mediu"] = round(o.pop("_s") / o["realizate"], 2) if o["realizate"] else None
+        suma = o.pop("_s")
+        o["net_pb_mediu"] = round(suma / o["realizate"], 2) if o["realizate"] else None
     return out
 
 
