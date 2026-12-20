@@ -1,0 +1,54 @@
+{
+ "la_utc": "2026-12-20 11:07:46",
+ "radacina": "D:/AITrading",
+ "python": "3.12",
+ "pornire": "Porneste.bat -> run.py (supraveghetor, proces părinte + copil, .venv)",
+ "profil": {
+  "EWT_SIMULARE": "1",
+  "fisier_SIMULARE_M31": true,
+  "DOAR_SIMULARE": true
+ },
+ "setari": {
+  "mod": "simulare",
+  "pornit": true,
+  "levier_global": 10,
+  "risc_pe_tranzactie_pct": 1.0,
+  "stop_zilnic_pct": 10.0,
+  "stop_total_pct": 50.0,
+  "capital_simulare": 10000.0,
+  "acoperire_btc": true
+ },
+ "date": {
+  "fisiere": 4394,
+  "baze": 42,
+  "GB": 3.09
+ },
+ "disc_D_liber_GB": 202.0,
+ "versiune_buna": "20261220-100303-a52520401f54",
+ "cheie_openai_in_mediu": false,
+ "run_py": [
+  "run_app",
+  "loop",
+  "_files",
+  "code_hash",
+  "req_hash",
+  "__init__",
+  "log",
+  "_save",
+  "backup",
+  "restore",
+  "start_child",
+  "stop_child",
+  "healthy",
+  "motor_blocat",
+  "run_tests",
+  "install_requirements",
+  "apply_update",
+  "rollback",
+  "loop",
+  "_deja_pornita",
+  "main"
+ ],
+ "fisiere_cod": 1173,
+ "nota": "rezumat fără nume de fișiere de date și fără alte programe de pe stație"
+}
