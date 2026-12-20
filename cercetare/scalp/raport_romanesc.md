@@ -63,7 +63,7 @@ Contul de simulare: **10.000 $ → 9.257,71 $** (registrul contabil se închide 
 | Treaptă | Ce |
 |---|---|
 | Cod scris | `scalp_reguli` (13 reguli), `scalp_redare` (motor de redare, 4 feluri de execuție), `scalp_decizie` (LONG/SHORT/așteptare cu cifre), `scalp_registru` (predicții cu rezultate întârziate), `scalp_colector` (cotații la secundă), pagina „Scalping”, puntea care repară „Rețeaua vie” |
-| Test local | 44 de teste noi trec (redare 12, reguli 7, decizie 6, registru 7, colector, pagini) |
+| Test local | 32 de teste noi trec în cele patru module (redare 12, reguli 7, decizie 6, registru 7), plus testele colectorului și ale paginilor |
 | Date istorice | 554.588 de bare de 1 minut, 170.360 de bare de o oră, 40 de piețe; Micro Nasdaq public; 2 ani de poziționare Kraken |
 | Rulare pe stație | studiile rulate numai-citire (55 s și 98 s); codul a trecut toate testele supraveghetorului; colectorul și registrul scriu |
 | Rezultat economic | pierdere după costuri la 1–5 minute; nimic dovedit în rest |
