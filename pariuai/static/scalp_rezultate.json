@@ -1,10 +1,11 @@
 {
 "facut_din": [
+"catalog_unificat.json",
 "studiu_reguli_rezultat.json",
 "studiu_dovada_rezultat.json",
-"reguli_biblioteca.md"
+"studiu_reguli2_rezultat.json"
 ],
-"verdict": "Pierdere după costuri la 1 și 5 minute pe crypto; avantaj nedovedit pe oră și pe Micro Nasdaq. 0 din 650 de combinații trec pragul fixat dinainte.",
+"verdict": "Pierdere după costuri la 1 și 5 minute pe crypto; avantaj nedovedit pe oră și pe Micro Nasdaq. Nicio regulă din cele 58 din catalog nu trece pragul fixat dinainte (20 sunt măsurate direct, celelalte așteaptă cotații la secundă sau sunt reguli de metodă).",
 "legenda_masurat": "scară/perioadă/direcție → [tranzacții, brut pb, net pb, t pe zile]",
 "catalog": [
 {
@@ -593,7 +594,7 @@ null
 "sursa": "T01 p.3",
 "date": "flux de tranzacții",
 "stare": "N",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R12",
@@ -601,7 +602,7 @@ null
 "sursa": "T01 p.2",
 "date": "tranzacții cu parte agresivă",
 "stare": "N",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R13",
@@ -609,7 +610,7 @@ null
 "sursa": "B01 p.42–62",
 "date": "tranzacții pe nivel de preț",
 "stare": "N",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R14",
@@ -617,7 +618,7 @@ null
 "sursa": "B01 p.42–62",
 "date": "tranzacții + preț",
 "stare": "N (aproximare T2: volum mare, mișcare mică)",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R15",
@@ -633,28 +634,28 @@ null
 "sursa": "T01 p.3",
 "date": "tranzacții pe preț",
 "stare": "N",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R17",
-"regula": "Un ordin mare la piață „mătură” mai multe niveluri; costul lui crește cu mărimea. La noi: mărimea poziției nu are voie să depășească ce e la primul nivel fără cost în plus.",
-"sursa": "T03 p.12–17",
+"regula": "Un ordin mare la piață „mătură” mai multe niveluri; costul lui crește cu mărimea. La noi: mărimea poziției nu are voie să depășească ce e la primul nivel fără cost în plus. (Și ordinele limită mari mișcă prețul împotriva lor.)",
+"sursa": "T03 p.12–17; B03 p.36, 102–105; S03 p.23",
 "date": "carte pe niveluri",
 "stare": "N (T2 cu primul nivel)",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R18",
-"regula": "Ordinea de execuție la același preț e „primul venit, primul servit”: un ordin limită pus târziu stă la coadă și se execută mai ales când prețul trece de el.",
-"sursa": "T03 p.4–5, 22–25",
+"regula": "Ordinea de execuție la același preț e „primul venit, primul servit”: un ordin limită pus târziu stă la coadă și se execută mai ales când prețul trece de el. (Lalor: ordinul limită se execută sigur numai la ordine agresive care consumă toată coada; altfel doar uneori.)",
+"sursa": "T03 p.4–5, 22–25; S04 p.18–19",
 "date": "carte + coadă",
 "stare": "N",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R19",
-"regula": "Dezechilibrul de la primul nivel, (cantitate bid − cantitate ask) / (suma lor), prezice sensul următoarei schimbări de preț; efectul e puternic la piețe cu pas de preț mare și slab la cele cu pas mic. Un singur pas e de regulă mai mic decât costul.",
-"sursa": "S07 p.7–8, 14–22",
+"regula": "Dezechilibrul de la primul nivel, (cantitate bid − cantitate ask) / (suma lor), prezice sensul următoarei schimbări de preț; efectul e puternic la piețe cu pas de preț mare și slab la cele cu pas mic. Un singur pas e de regulă mai mic decât costul. (Lee: numai din prețuri direcția se nimerește ~50%; cu dezechilibrul de volum de la primul nivel 62–71%.) (Albers: dezechilibrul clasic e zgomotos; varianta în USD, nu relativă, e mai curată.)",
+"sursa": "S07 p.7–8, 14–22; B04 p.124; S02 p.7–9; S03 p.5; S08 p.10, 13",
 "date": "bid/ask cu cantități",
 "stare": "T2",
 "stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
@@ -669,8 +670,8 @@ null
 },
 {
 "nr": "R21",
-"regula": "Un ordin limită de la primul nivel se execută sigur exact când prețul urmează să meargă împotriva lui (selecție adversă). O strategie pasivă simplă pierde după taxe; speranța că rabatul o salvează e falsă.",
-"sursa": "S01 p.1–3, 20–24, 30–31",
+"regula": "Un ordin limită de la primul nivel se execută sigur exact când prețul urmează să meargă împotriva lui (selecție adversă). O strategie pasivă simplă pierde după taxe; speranța că rabatul o salvează e falsă. (Harris: ordinele răbdătoare pot avea cost implicit negativ, dar „a tranzacționa când nu vrei” e neprofitabil.) (Roboții care nu-și retrag niciodată ordinele nu pot evita selecția adversă.)",
+"sursa": "S01 p.1–3, 20–24, 30–31; B02 p.37, 63; B03 p.34–36, 45; B04 p.125; S04 p.18–19; S08 p.40–46",
 "date": "execuții proprii + mid ulterior",
 "stare": "T2 (am măsurat deja aproximativ pe 1 min: 30,6% câștigate)",
 "stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
@@ -690,45 +691,45 @@ null
 "date": "lumânări 1 h",
 "stare": "T1",
 "stare_text": "măsurabilă pe lumânări",
-"concluzie": "Măsurat: refuzul țintelor sub 2 × cost nu schimbă semnul rezultatului."
+"concluzie": "Măsurat: refuzul țintelor sub 2 × cost nu schimbă semnul."
 },
 {
 "nr": "R24",
 "regula": "Un semnal de pe altă bursă ajunge de obicei prea târziu ca să mai fie tranzacționat după comisioane; un decalaj de ceas poate crea fals impresia că o bursă conduce.",
-"sursa": "S08 p.8–14, 21–27, 45–49",
+"sursa": "S08 p.8–14, 21–27, 45–49; S08 p.13–14",
 "date": "cotații din două burse, ceasuri aliniate",
-"stare": "N (de confirmat la lectură)",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare": "N (confirmat la a doua trecere)",
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R25",
 "regula": "Un scor bun de clasificare poate veni din volatilitate și din trecutul inclus în etichetă, nu din direcție. Ținta trebuie făcută numai din prețuri accesibile după decizie.",
 "sursa": "S02 p.2–5, 8",
 "date": "—",
-"stare": "M (de confirmat la lectură)",
+"stare": "M (confirmat la lectură: S02 rezumat, concluzii, tabelul 7)",
 "stare_text": "regulă de metodă"
 },
 {
 "nr": "R26",
 "regula": "Rețelele adânci pe cartea de ordine cer normalizare făcută numai pe trecut și comparație cu o regresie simplă pe același eșantion.",
-"sursa": "S10 p.2–6, 8–9",
+"sursa": "S10 p.2–6, 8–9; S10 p.4, 8–9",
 "date": "L2",
-"stare": "N (de confirmat la lectură)",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare": "N (confirmat la a doua trecere)",
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R27",
-"regula": "Costul unei tranzacții = diferența dintre prețul de la decizie și prețul mediu obținut, plus comisionul; se măsoară separat.",
-"sursa": "B02 p.36–45, 62–68",
+"regula": "Costul unei tranzacții = diferența dintre prețul de la decizie și prețul mediu obținut, plus comisionul; se măsoară separat. (Costul față de VWAP e o alternativă; costul complet include și câștigul ratat pe ordinele neexecutate.)",
+"sursa": "B02 p.36–45, 62–68; B02 p.41–44",
 "date": "preț la decizie + execuții",
 "stare": "T1 (de confirmat la lectură)",
 "stare_text": "măsurabilă pe lumânări",
-"concluzie": "Aplicată: costul se socotește separat de mișcarea brută, în toate măsurătorile."
+"concluzie": "Aplicată: costul se socotește separat de mișcarea brută."
 },
 {
 "nr": "R28",
 "regula": "Lichiditatea schimbă prețul obținut: aceeași decizie dă rezultate diferite în piață subțire față de piață adâncă; ordin limită = cost mai mic, risc de neexecutare.",
-"sursa": "B03 p.31–59, 95–108",
+"sursa": "B03 p.31–59, 95–108; B03 p.36, 64",
 "date": "carte + execuții",
 "stare": "T2",
 "stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
@@ -743,12 +744,12 @@ null
 },
 {
 "nr": "R30",
-"regula": "O schimbare de poziție merită făcută numai dacă câștigul așteptat depășește costul schimbării plus riscul adăugat; altfel se rămâne pe loc.",
-"sursa": "B05 p.12–15, 23–39",
+"regula": "O schimbare de poziție merită făcută numai dacă câștigul așteptat depășește costul schimbării plus riscul adăugat; altfel se rămâne pe loc. (Boyd: costul se înmulțește cu un factor de „aversiune la tranzacționare” ales pe date de probă; 1/factor = pe câte perioade se amortizează costul.)",
+"sursa": "B05 p.12–15, 23–39; B05 p.45–46",
 "date": "prognoză + cost",
 "stare": "T1 (de confirmat la lectură)",
 "stare_text": "măsurabilă pe lumânări",
-"concluzie": "Măsurat: refuzul țintelor sub 2 × cost nu schimbă semnul rezultatului."
+"concluzie": "Măsurat: refuzul țintelor sub 2 × cost nu schimbă semnul."
 },
 {
 "nr": "R31",
@@ -765,7 +766,7 @@ null
 "date": "lumânări",
 "stare": "T1",
 "stare_text": "măsurabilă pe lumânări",
-"concluzie": "Măsurat: stopul mutat la intrare nu schimbă măsurabil rezultatul (varianta „stop mutat”)."
+"concluzie": "Măsurat: stopul mutat la intrare nu schimbă măsurabil rezultatul."
 },
 {
 "nr": "R33",
@@ -781,15 +782,16 @@ null
 "sursa": "S04 p.16–23",
 "date": "simulare",
 "stare": "T1 (în redare)",
-"stare_text": "măsurabilă pe lumânări"
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Aplicată în motorul de redare (execuții parțiale)."
 },
 {
 "nr": "R35",
 "regula": "Un simulator de carte trebuie verificat pe stări asemănătoare din date ulterioare reale, nu din perioada de test.",
-"sursa": "S03 p.9–14, 21–26",
+"sursa": "S03 p.9–14, 21–26; S03 p.9–14",
 "date": "L2",
 "stare": "N",
-"stare_text": "neevaluabilă: cere flux de tranzacții sau carte de ordine"
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
 },
 {
 "nr": "R36",
@@ -802,9 +804,9 @@ null
 {
 "nr": "R37",
 "regula": "Momentul deciziei, disponibilitatea ratei de finanțare și refolosirea acelorași perioade de test se verifică explicit; o perioadă deja folosită nu mai e dovadă independentă.",
-"sursa": "S11 p.6–16, 23–27, 39–41",
+"sursa": "S11 p.6–16, 23–27, 39–41; S11 p.6, 21, 24",
 "date": "—",
-"stare": "M (de confirmat la lectură)",
+"stare": "M (confirmat la a doua trecere)",
 "stare_text": "regulă de metodă"
 },
 {
@@ -824,11 +826,232 @@ null
 "stare_text": "regulă de metodă"
 },
 {
+"nr": "R40",
+"regula": "Viteza execuției după sensul prețului: dacă în intervalul de execuție prețul merge de obicei în sensul ordinului, intră mai repede; dacă merge împotrivă, așteaptă.",
+"sursa": "B02 p.39–40",
+"date": "lumânări",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurat: intrarea imediată și cea amânată dau același semn."
+},
+{
+"nr": "R41",
+"regula": "Spread neobișnuit de larg = semn că cei informați sunt în piață (selecție adversă): nu intra la piață și nu sta cu ordine limită când spreadul e mult peste obișnuitul pieței.",
+"sursa": "B02 p.26–27, 34–35",
+"date": "cotații L1",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R42",
+"regula": "Câștigul ratat pe ordinele limită neexecutate se trece la cost (costul de oportunitate), altfel execuția pasivă pare mai ieftină decât e.",
+"sursa": "B02 p.44; B03 p.36",
+"date": "registru",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "regulă de metodă",
+"concluzie": "Aplicată: predicțiile neexecutate se numără în registru."
+},
+{
+"nr": "R43",
+"regula": "Val brusc de ordine la piață într-un sens = cineva informat: retrage sau mută ordinele limită din calea lui.",
+"sursa": "B03 p.74",
+"date": "flux de tranzacții (aproximare cu ultimul preț la L1)",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
+},
+{
+"nr": "R44",
+"regula": "Alege felul intrării după mișcarea calculată: dacă se așteaptă o mișcare favorabilă, intră la piață; dacă nu, pune limită la primul nivel sau mai adânc.",
+"sursa": "B04 p.125–126",
+"date": "cotații L1 + prognoză",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R45",
+"regula": "Tranzacționează mai mult când volumul calculat e mare și mai puțin când e mic (execuția urmează volumul).",
+"sursa": "B04 p.122, 126",
+"date": "lumânări (volum)",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+739,
+0.87,
+-20.13,
+-9.11
+],
+"1_minut/dezvoltare/S": [
+756,
+-0.77,
+-21.77,
+-8.45
+],
+"1_minut/final/L": [
+286,
+3.53,
+-17.47,
+null
+],
+"1_minut/final/S": [
+245,
+-1.21,
+-22.21,
+null
+],
+"1_ora/evaluare/L": [
+36,
+-90.34,
+-111.34,
+-1.21
+],
+"1_ora/evaluare/S": [
+74,
+47.01,
+26.01,
+0.32
+],
+"1_ora/final/L": [
+42,
+-84.0,
+-105.0,
+-1.16
+],
+"1_ora/final/S": [
+58,
+-75.7,
+-96.7,
+-1.15
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
+"nr": "R46",
+"regula": "Revenire pe termen scurt între piețe: cele care au urcat cel mai mult în ultima perioadă tind să rămână în urmă, cele care au scăzut cel mai mult să recupereze (împreună cu momentum și volatilitate, domină diferențele de randament).",
+"sursa": "B04 p.35",
+"date": "lumânări, mai multe piețe",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurată pe oră (revenire între piețe): final LONG -34,55 pb, SHORT -37,62 pb; semnul se schimbă de la o perioadă la alta. Nu trece."
+},
+{
+"nr": "R47",
+"regula": "Costul crește mai repede decât mărimea: jumătate de spread × mărime + volatilitate × mărime^1,5 / volum^0,5. Mărimea poziției se limitează la o fracțiune din volumul pieței.",
+"sursa": "B05 p.12–13, 40",
+"date": "lumânări (volum, volatilitate) + spread",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurat din registru: execuția costă 6,8 pb la intrare și 7,9 pb la ieșire la poziții mici."
+},
+{
+"nr": "R49",
+"regula": "Pozițiile care plătesc cost de ținere (finanțare) se penalizează mai mult decât costul lor real: rezultatul general iese mai bun. (Deng: pragul de intrare se ridică atunci când finanțarea e scumpă pentru direcția aleasă.)",
+"sursa": "B05 p.45–46, 67; S11 p.10–11",
+"date": "finanțare",
+"stare": "nou (sesiunea de lectură 1)",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurată pe oră: cu finanțarea împotrivă -65,9 pb, în favoare -45,4 pb pe perioada finală; filtrul nu ajută constant. Nu trece."
+},
+{
+"nr": "R50",
+"regula": "Un ordin limită trebuie să aibă regulă de retragere: se scoate când o mișcare împotrivă mai mare decât câștigul pasiv (rabat + jumătate de spread) e iminentă.",
+"sursa": "S08 p.40–46",
+"date": "cotații L1 la secundă",
+"stare": "nou (sesiunea de lectură 2)",
+"stare_text": "așteaptă cotații la secundă (colectorul strânge din 20.12.2026)"
+},
+{
+"nr": "R51",
+"regula": "O piață rămasă ieftină față de aceeași piață pe alte burse tinde să recupereze pe termen scurt; semnalul ajunge de obicei prea târziu după comisioane.",
+"sursa": "S08 p.13–14, 21–27",
+"date": "prețuri de pe mai multe burse, la secundă",
+"stare": "nou (sesiunea de lectură 2)",
+"stare_text": "neevaluabilă: cere carte de ordine, flux sau alte burse"
+},
+{
+"nr": "R52",
+"regula": "Acționează numai când probabilitatea calculată trece un prag și ține poziția până la semnalul opus: mai puține tranzacții, mai puțin cost.",
+"sursa": "S10 p.8",
+"date": "lumânări + prognoză",
+"stare": "nou (sesiunea de lectură 2)",
+"stare_text": "măsurabilă pe lumânări",
+"concluzie": "Măsurată pe oră: „ține până la semnalul opus” dă 102,98 pb pe poziție în noiembrie și -210,15 pb în decembrie. Nu trece."
+},
+{
+"nr": "R53",
+"regula": "Aceleași cifre (expunere, comisioane, alunecare, finanțare, rezultat) trebuie să iasă la fel din testul pe istoric, din redare și din jurnalul execuțiilor; pragurile se fixează înainte de perioada de verificare.",
+"sursa": "S11 p.21, 24, 42",
+"date": "registru",
+"stare": "nou (sesiunea de lectură 2)",
+"stare_text": "regulă de metodă",
+"concluzie": "Aplicată: preînregistrări și reconcilierea cu registrul contabil."
+},
+{
+"nr": "R54",
+"regula": "Momentum pe 4 ore cu filtru de volatilitate: intrare când diferența dintre mediile exponențiale trece un prag (0,3% la autor), cu execuție strict la bara următoare.",
+"sursa": "S11 p.10–11, 40",
+"date": "lumânări (o oră, agregate la 4 ore)",
+"stare": "nou (sesiunea de lectură 2)",
+"stare_text": "măsurabilă pe lumânări",
+"masurat": {
+"1_minut/dezvoltare/L": [
+656,
+-2.52,
+-23.52,
+-4.35
+],
+"1_minut/dezvoltare/S": [
+602,
+-2.58,
+-23.58,
+-4.15
+],
+"1_minut/final/L": [
+239,
+-1.19,
+-22.19,
+null
+],
+"1_minut/final/S": [
+133,
+-6.49,
+-27.49,
+null
+],
+"1_ora/evaluare/L": [
+185,
+-41.09,
+-62.09,
+-2.25
+],
+"1_ora/evaluare/S": [
+336,
+70.11,
+49.11,
+1.19
+],
+"1_ora/final/L": [
+163,
+-5.67,
+-26.67,
+-0.53
+],
+"1_ora/final/S": [
+152,
+57.83,
+36.83,
+0.82
+]
+},
+"concluzie": "Măsurată pe LONG și SHORT: nu trece pragul după costuri."
+},
+{
 "nr": "H1",
 "regula": "Continuare după ieșirea din intervalul ultimelor 60 de bare.",
 "sursa": "mandat / clip / martor",
 "date": "lumânări",
-"stare": "T1",
+"stare": "în cod",
 "stare_text": "măsurabilă pe lumânări",
 "masurat": {
 "1_minut/dezvoltare/L": [
@@ -896,10 +1119,10 @@ null
 },
 {
 "nr": "H1V",
-"regula": "Aceeași ieșire din interval, numai cu volum de cel puțin 1,5 ori media.",
+"regula": "Ieșire din interval cu volum de cel puțin 1,5 ori media.",
 "sursa": "mandat / clip / martor",
 "date": "lumânări",
-"stare": "T1",
+"stare": "în cod",
 "stare_text": "măsurabilă pe lumânări",
 "masurat": {
 "1_minut/dezvoltare/L": [
@@ -967,10 +1190,10 @@ null
 },
 {
 "nr": "H2",
-"regula": "Presiune fără progres: volum mare într-un sens, preț care nu înaintează → revenire (partea agresivă e inferată).",
+"regula": "Presiune fără progres → revenire (parte agresivă inferată).",
 "sursa": "mandat / clip / martor",
 "date": "lumânări",
-"stare": "T1",
+"stare": "în cod",
 "stare_text": "măsurabilă pe lumânări",
 "masurat": {
 "1_minut/dezvoltare/L": [
@@ -1038,10 +1261,10 @@ null
 },
 {
 "nr": "VW",
-"regula": "Regula din clip: peste VWAP-ul zilei și peste prețul de acum 60 de bare → LONG; oglindit SHORT.",
+"regula": "Regula din clip: VWAP-ul zilei + trend.",
 "sursa": "mandat / clip / martor",
 "date": "lumânări",
-"stare": "T1",
+"stare": "în cod",
 "stare_text": "măsurabilă pe lumânări",
 "masurat": {
 "1_minut/dezvoltare/L": [
@@ -1110,9 +1333,9 @@ null
 {
 "nr": "TREND",
 "regula": "Martor: mergi cu mișcarea ultimelor 60 de bare.",
-"sursa": "mandat / clip / martor",
+"sursa": "mandat / clip / martor; B03 p.98, 106",
 "date": "lumânări",
-"stare": "T1",
+"stare": "în cod",
 "stare_text": "măsurabilă pe lumânări",
 "masurat": {
 "1_minut/dezvoltare/L": [
@@ -1614,6 +1837,14 @@ null
 "TREND": {
 "L": 0.71,
 "S": 0.44
+},
+"R45": {
+"L": 0.87,
+"S": -0.77
+},
+"R54": {
+"L": -2.52,
+"S": -2.58
 }
 }
 }
