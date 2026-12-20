@@ -438,3 +438,21 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .scalp-caz td:first-child{color:var(--muted);width:44%}.scalp-caz td:last-child{text-align:left}
 .scalp-plus{color:var(--up)}.scalp-minus{color:var(--down)}
 @media(max-width:1100px){.scalp-kpiuri{grid-template-columns:repeat(3,minmax(0,1fr))}.scalp-doua{grid-template-columns:minmax(0,1fr)}}
+/* [ASTRA 02] pagina Astra */
+.astra{display:flex;flex-direction:column;gap:12px}.astra h3{margin:0 0 8px;font-size:1rem}
+.astra-cap{display:flex;gap:12px;align-items:center}.astra-cap>div{flex:1}
+.astra-sim{flex:none;font-weight:700;letter-spacing:.06em;padding:6px 12px;border-radius:5px;border:2px solid var(--warning);color:var(--warning)}
+.astra-stare{flex:none;font-weight:700;padding:7px 14px;border-radius:5px;border:2px solid currentColor}
+.astra-gri{color:var(--muted)}.astra-galben{color:var(--warning)}.astra-verde{color:var(--up)}.astra-rosu{color:var(--down)}
+.astra-deceu{margin:6px 0 0;padding:8px 12px;border-left:4px solid #c8102e;background:var(--soft);border-radius:4px}
+.astra-doua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.astra-rand{display:flex;gap:8px}.astra-rand input{flex:1;min-width:0}
+.astra ul{margin:6px 0 0;padding-left:18px}
+.astra-drum{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.astra-pas{flex:1 1 190px;max-width:260px;border:1px solid var(--edge);border-radius:6px;padding:10px;position:relative}
+.astra-pas p{margin:6px 0 8px;font-size:.86rem;color:var(--muted)}
+.astra-nr{display:inline-block;width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%;background:#c8102e;color:#fff;font-size:.8rem;margin-right:6px}
+.astra-urmeaza{border-style:dashed;opacity:.8}.astra-urmeaza .astra-nr{background:var(--muted)}
+.astra-chip{font-size:.78rem;padding:2px 8px;border-radius:10px;border:1px solid var(--edge)}.astra-exista .astra-chip{border-color:var(--up);color:var(--up)}
+.astra-sageata{align-self:center;color:var(--muted)}
+@media(max-width:1000px){.astra-doua{grid-template-columns:minmax(0,1fr)}.astra-sageata{display:none}}

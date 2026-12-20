@@ -142,6 +142,36 @@ def create_app(engine) -> FastAPI:
         f = STATIC / "scalp_rezultate.json"
         return FileResponse(f, media_type="application/json", headers={"Cache-Control": "no-store"}) if f.is_file() else JSONResponse({"eroare": "lipsește scalp_rezultate.json"}, 404)
 
+    @app.get("/api/monitor/astra")
+    def monitor_astra():
+        """[ASTRA 02] Pagina „Astra”: starea legăturii cu GPT-6.3 Astra. Numai citire; niciun apel extern; nimic din cheie."""
+        from . import astra_m41
+        return JSONResponse(astra_m41.raspuns(config.DATA_DIR, config.DOAR_SIMULARE), headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/astra/cheie")
+    async def astra_cheie_pune(req: Request):
+        """[ASTRA 02] Primește cheia OpenAI din câmpul mascat și o păstrează criptat (DPAPI). Nu o jurnalizează și nu o întoarce."""
+        from . import astra_cheie, astra_m41
+        if (req.client.host if req.client else "") not in ("127.0.0.1", "::1", "localhost"):
+            return JSONResponse({"eroare": "numai de pe acest calculator"}, 403)
+        try:
+            body = await req.json()
+            astra_cheie.salveaza(config.DATA_DIR, body.get("cheie") if isinstance(body, dict) else None)
+        except ValueError as e:
+            return JSONResponse({"eroare": f"Cheia nu a fost salvată: {e}."}, 400)
+        except Exception as e:  # noqa: BLE001 — mesajul nu conține cheia
+            return JSONResponse({"eroare": f"Cheia nu a putut fi protejată: {type(e).__name__}."}, 500)
+        return JSONResponse(astra_m41.stare(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
+    @app.delete("/api/astra/cheie")
+    def astra_cheie_sterge(req: Request):
+        """[ASTRA 02] Șterge cheia păstrată pe stație."""
+        from . import astra_cheie, astra_m41
+        if (req.client.host if req.client else "") not in ("127.0.0.1", "::1", "localhost"):
+            return JSONResponse({"eroare": "numai de pe acest calculator"}, 403)
+        astra_cheie.sterge(config.DATA_DIR)
+        return JSONResponse(astra_m41.stare(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/viu")
     def monitor_viu():
         """[M40] Rețeaua vie: surse → rețele neuronale → voci → decizie → poziții, plus graficele pozițiilor. Numai citire."""
