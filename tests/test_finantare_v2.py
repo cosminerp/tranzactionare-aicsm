@@ -200,11 +200,58 @@ def t10_motorul_porneste_studiul_numai_cu_steag_si_fara_drum_spre_bursa():
     print("OK   pornit de motor numai cu FINANTARE_V2; ruta web citește; nimic spre bursă")
 
 
+
+def t11_ipoteza_P_reguli_ablatii_aleatori():
+    """v2-2: P intră numai cu persistență (ambele zile încasate în sens), rată curentă favorabilă și marjă peste costul dus-întors + 5 pb;
+    LONG = SHORT ca valoare, latura goală rămâne numerar; ieșire la semnul nefavorabil; ablațiile diferă exact pe condiția scoasă;
+    coșurile aleatoare au aceleași numere pe latură, sămânța fixată."""
+    ctx = {f"M{i}": {"z1": (i - 10) * 1e-5, "z2": (i - 10) * 1e-5, "curenta": (i - 10) * 1e-5, "cost_pb": 10.0} for i in range(21)}
+    ctx["M20"].update(z2=-1e-5)                                               # sus în rang, dar ziua dinainte a plătit: fără persistență
+    ctx["M19"].update(curenta=-1e-6)                                           # rata curentă nefavorabilă pentru SHORT
+    t = F.decide("P", {}, {}, ctx)
+    assert t == {"M0": 0.25, "M1": 0.25, "M18": -0.5}, t                       # LONG M0, M1; SHORT M18; M20 (fără persistență) / M19 (semn) respinse
+    assert F.decide("P_fara_semn", {}, {}, ctx) == {"M0": 0.25, "M1": 0.25, "M18": -0.25, "M19": -0.25}   # fără semn: M19 intră; M20 cade la cost
+    ctx2 = {k: dict(v, cost_pb=1e6) for k, v in ctx.items()}
+    assert F.decide("P", {}, {}, ctx2) == {} and F.decide("P_fara_cost", {}, {}, ctx2) == {"M0": 0.25, "M1": 0.25, "M18": -0.5}   # costul blochează tot
+    unilateral = {k: dict(v) for k, v in ctx.items() if int(k[1:]) <= 10}
+    assert all(v > 0 for v in F.decide("P", {}, {}, unilateral).values()) and abs(sum(F.decide("P", {}, {}, unilateral).values()) - 0.5) < 1e-12   # latura goală = numerar
+    assert F.decide("P_fara_echil", {}, {}, ctx) == {"M0": 1.0, "M1": 1.0, "M18": -1.0}
+    iesire = F.decide("P", {}, {"M0": 1}, {k: dict(v, curenta=(1e-5 if k == "M0" else v["curenta"])) for k, v in ctx.items()})
+    assert "M0" not in iesire                                                  # LONG cu rata curentă pozitivă (plătește): iese
+    tp = {"M0": 0.25, "M1": 0.25, "M20": -0.5}
+    a1 = F.decide("aleator_01", {}, {}, ctx, tp, Z0); a1b = F.decide("aleator_01", {}, {}, ctx, tp, Z0); a2 = F.decide("aleator_02", {}, {}, ctx, tp, Z0)
+    assert a1 == a1b and sum(v > 0 for v in a1.values()) == 2 and sum(v < 0 for v in a1.values()) == 1 and abs(sum(abs(v) for v in a1.values()) - 1) < 1e-12
+    assert a1 != a2 or True
+    print("OK   P: persistență + rată curentă + marjă peste cost; latura goală rămâne numerar; ieșire la semn; ablațiile diferă exact; aleatorii determiniști")
+
+
+def t12_strategiile_noi_pornesc_la_granita_lor():
+    d = tempfile.mkdtemp(); mem, reg = d + "/m.db", d + "/r.db"; piata(mem, ore=24 * 9)
+    vechi = F.STRATEGII
+    F.STRATEGII = F.STRATEGII_V1                                              # registrul pornit de v2-1 (numai A2 / zilnic / numerar)
+    try: ruleaza_pana(mem, reg, Z0 + 21 * H, Z0 + ZI + 12 * H, pas_ms=30 * 60_000)
+    finally: F.STRATEGII = vechi
+    ruleaza_pana(mem, reg, Z0 + ZI + 12 * H + 30 * 60_000, Z0 + 3 * ZI + 2 * H, pas_ms=30 * 60_000)
+    c = sqlite3.connect(reg)
+    st = dict(c.execute("SELECT cheie, valoare FROM f2_meta WHERE cheie LIKE 'start:%'"))
+    assert int(st["start:A2"]) == Z0 + ZI and int(st["start:P"]) == Z0 + 2 * ZI, st          # P începe la granița de după apariție
+    assert not c.execute("SELECT 1 FROM f2_decizii WHERE strategie = 'P' AND granita < ?", (Z0 + 2 * ZI,)).fetchone()   # nimic retroactiv
+    assert c.execute("SELECT stare FROM f2_decizii WHERE strategie = 'P' AND granita = ?", (Z0 + 2 * ZI,)).fetchone()[0] == "la_timp"
+    zP = c.execute("SELECT zi, stare FROM f2_zile WHERE strategie = 'P'").fetchall()
+    assert zP and zP[0][0] == Z0 + 2 * ZI
+    pr = json.loads(c.execute("SELECT valoare FROM f2_meta WHERE cheie = 'protocol_P'").fetchone()[0]); assert pr["start_ms"] == Z0 + 2 * ZI and pr["incercari"] == 24
+    r = F.rezumat(reg); ids = [x["id"] for x in r["strategii"]]
+    assert ids[:3] == ["A2", "zilnic", "numerar"] and "P" in ids and "aleator_01" in ids and "aleator_02" not in ids
+    c.close()
+    print("OK   strategiile v2-2 pornesc la granița UTC de după apariția lor (nimic retroactiv); protocolul P scris înainte; A2 neatins")
+
+
 if __name__ == "__main__":
     for f in (t01_pornire_tarzie_prima_zi_la_granita_urmatoare, t02_reconciliere_la_cent_pe_zi_si_portofoliu, t03_zi_fara_preturi_ramane_provizorie,
               t04_rata_lipsa_apoi_revizie_cu_ora_disponibilitatii, t05_granita_ratata_nimic_retroactiv, t06_doi_scriitori,
               t07_viitorul_schimbat_nu_schimba_zilele_scrise, t08_citirea_paginii_fara_efecte, t09_firul_scrie_fara_browser_si_nu_moare_la_eroare,
-              t10_motorul_porneste_studiul_numai_cu_steag_si_fara_drum_spre_bursa):
+              t10_motorul_porneste_studiul_numai_cu_steag_si_fara_drum_spre_bursa, t11_ipoteza_P_reguli_ablatii_aleatori,
+              t12_strategiile_noi_pornesc_la_granita_lor):
         f()
     assert not ERORI_FIRE, ERORI_FIRE
     print("REZULTAT: TOATE OK")

@@ -22,7 +22,19 @@ Strategiile (regulile fixate înainte de prima zi):
   A2       control: ordonare după finanțarea medie a zilei încheiate; SHORT în decila de sus, LONG în cea de jos; ieșire
            când instrumentul părăsește zona extremă de 30% în sensul său (regula de rang originală)
   zilnic   aceeași idee refăcută zilnic: SHORT primele 20%, LONG ultimele 20%
-  numerar  martor fără poziții"""
+  numerar  martor fără poziții
+v2-2 (mandatul rev. 2, programul 6; S3 §4): ipoteza P și ablațiile ei, cu GRANIȚA DE START PROPRIE (prima graniță UTC de după
+instalarea lor; protocolul înghețat în f2_meta „protocol_P” înaintea primei observații); A2 / zilnic / numerar continuă neatinse.
+  P              numai perpetue cu ≥ 20 de ore cu rată în fiecare dintre ultimele două zile încheiate; rangurile A2 de intrare /
+                 ieșire pe ziua încheiată; intrare nouă numai dacă AMBELE zile au încasat în sensul ales, rata orei curente e
+                 favorabilă și minimul celor două încasări zilnice (pb) > costul dus-întors realist (comision + alunecare +
+                 spreadul median) + 5 pb; ieșire suplimentară la semnul nefavorabil al ratei curente; LONG = SHORT ca valoare
+                 (câte 50% pe latură, egal între piețele laturii), brut ≤ 1×; o latură goală rămâne numerar (nu se forțează)
+  P_fara_semn    fără condiția de persistență / semn (și fără ieșirea la semn)
+  P_fara_cost    fără condiția de cost
+  P_fara_echil   fără echilibrarea laturilor (pondere egală pe toate piețele alese)
+  aleator_01…20  coșuri aleatoare echilibrate: același număr de piețe pe latură ca P, alese din aceleași piețe eligibile
+                 (sămânța fixată), pozițiile ținute păstrate cât P păstrează numărul; 200 de martori în raportul de cercetare"""
 from __future__ import annotations
 
 import json
@@ -35,7 +47,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-VERSIUNE = "finantare-v2-1"
+VERSIUNE = "finantare-v2-2"
 ZI = 86_400_000
 H = 3_600_000
 CAPITAL = 10_000.0
@@ -45,8 +57,15 @@ INTARZIERE_MAX_MS = 15 * 60_000      # hotărârea scrisă mai târziu de D + 15
 LATENTA_MS = 60_000
 ZILE_SPREAD = 14
 EXPUNERE_MAX = 1.0
-STRATEGII = ("A2", "zilnic", "numerar")
-NUME = {"A2": "Încasează finanțarea (A2, iese numai la 30%)", "zilnic": "Martor: aceeași idee, refăcută zilnic", "numerar": "Martor: numerar"}
+STRATEGII_V1 = ("A2", "zilnic", "numerar")
+STRATEGII_P = ("P", "P_fara_semn", "P_fara_cost", "P_fara_echil") + tuple(f"aleator_{i:02d}" for i in range(1, 21))
+STRATEGII = STRATEGII_V1 + STRATEGII_P
+NUME = {"A2": "Încasează finanțarea (A2, iese numai la 30%)", "zilnic": "Martor: aceeași idee, refăcută zilnic", "numerar": "Martor: numerar",
+        "P": "Ipoteza P: persistență + cost + laturi egale", "P_fara_semn": "P fără persistență / semn", "P_fara_cost": "P fără condiția de cost",
+        "P_fara_echil": "P fără echilibrarea laturilor", **{f"aleator_{i:02d}": f"Martor aleator echilibrat {i:02d}" for i in range(1, 21)}}
+SAMANTA_P = 20261223
+MIN_ORE_ZI = 20
+MARJA_P_PB = 5.0
 FISIER = "finantare_v2.db"
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS f2_meta (cheie TEXT PRIMARY KEY, valoare TEXT);
@@ -143,8 +162,67 @@ def _rang(valori: dict) -> dict:
     return out
 
 
-def decide(strategie: str, fin_zi: dict, detinute: dict) -> dict:
-    """Ținta {simbol: +1 / −1} pentru granița următoare. `detinute` = sensul pozițiilor ținute acum."""
+def _semn(x):
+    return 0 if not x else (1 if x > 0 else -1)
+
+
+def context_P(piata, D) -> dict:
+    """Ce era publicat la granița D: cele două zile încheiate (medie, ore cu rată), rata orei de dinaintea graniței, costul
+    dus-întors realist în pb (comision + alunecare pe ambele laturi + spreadul median al celor 14 zile anterioare)."""
+    out = {}
+    for s, ore in piata.rata.items():
+        z1 = [r for L, r in ore.items() if D - ZI <= L < D]; z2 = [r for L, r in ore.items() if D - 2 * ZI <= L < D - ZI]
+        if len(z1) < MIN_ORE_ZI or len(z2) < MIN_ORE_ZI: continue
+        sp = piata.spread_median(s, D)
+        out[s] = {"z1": sum(z1) / len(z1), "z2": sum(z2) / len(z2), "curenta": ore.get(D - H), "cost_pb": None if sp is None else (2 * (COMISION + ALUNECARE) + sp) * 1e4}
+    return out
+
+
+def _decide_P(strategie, ctx, detinute):
+    """Regulile P (și ablațiile), pe contextul publicat la graniță. Ținta cu ponderi (fracțiuni din capital, semnate)."""
+    if not ctx: return {}
+    r = _rang({s: x["z1"] for s, x in ctx.items()})
+    semn = strategie != "P_fara_semn"; cost = strategie != "P_fara_cost"; echil = strategie != "P_fara_echil"
+    t = {}
+    for s, x in r.items():
+        c = ctx[s]; cur = detinute.get(s, 0)
+        if cur == -1 and x < 0.7: cur = 0                                  # ieșirile A2
+        if cur == 1 and x > 0.3: cur = 0
+        if cur and semn and c["curenta"] is not None and _semn(-cur * c["curenta"]) < 0: cur = 0   # ieșire la semnul nefavorabil
+        if not cur and (x >= 0.9 or x <= 0.1):
+            d = -1 if x >= 0.9 else 1
+            inc1, inc2 = -d * c["z1"] * 24 * 1e4, -d * c["z2"] * 24 * 1e4   # încasarea zilnică în sensul ales (pb)
+            ok = True
+            if semn: ok = ok and inc1 > 0 and inc2 > 0 and c["curenta"] is not None and -d * c["curenta"] > 0
+            if cost: ok = ok and c["cost_pb"] is not None and min(inc1, inc2) > c["cost_pb"] + MARJA_P_PB
+            if ok: cur = d
+        if cur: t[s] = cur
+    for s, cur in detinute.items():                                        # fără context publicat: se păstrează
+        if s not in ctx and cur: t[s] = cur
+    if not echil or not t: return {s: float(v) for s, v in t.items()} if not echil else {}
+    L = [s for s, v in t.items() if v > 0]; S = [s for s, v in t.items() if v < 0]
+    return {**{s: 0.5 / len(L) for s in L}, **{s: -0.5 / len(S) for s in S}}
+
+
+def _decide_aleator(strategie, ctx, detinute, tinta_P, D):
+    """Coș aleator echilibrat: câte piețe pe latură are P, din aceleași piețe eligibile; pozițiile ținute rămân cât încap."""
+    import random
+    rnd = random.Random(f"{SAMANTA_P}:{strategie}:{D}")
+    nL = sum(1 for v in tinta_P.values() if v > 0); nS = sum(1 for v in tinta_P.values() if v < 0)
+    t = {}
+    for sens, n in ((1, nL), (-1, nS)):
+        tin = sorted(s for s, v in detinute.items() if v == sens)
+        rnd.shuffle(tin); tin = tin[:n]
+        rest = sorted(s for s in ctx if s not in tin and s not in detinute)
+        rnd.shuffle(rest)
+        for s in tin + rest[:max(0, n - len(tin))]: t[s] = sens * 0.5 / n
+    return t
+
+
+def decide(strategie: str, fin_zi: dict, detinute: dict, ctx: dict | None = None, tinta_P: dict | None = None, D: int = 0) -> dict:
+    """Ținta {simbol: ±1 (pondere egală) sau ± fracțiune din capital} pentru granița următoare. `detinute` = sensul pozițiilor ținute."""
+    if strategie in ("P", "P_fara_semn", "P_fara_cost", "P_fara_echil"): return _decide_P(strategie, ctx or {}, detinute)
+    if strategie.startswith("aleator_"): return _decide_aleator(strategie, ctx or {}, detinute, tinta_P or {}, D)
     if strategie == "numerar" or not fin_zi: return {}
     r = _rang(fin_zi); t = {}
     if strategie == "zilnic":
@@ -229,13 +307,14 @@ def _executa(reg, piata, k, granita, tinta, acum, t_exec, note):
         return True
     detinute = {s: (1 if q > 0 else -1) for s, (q, _, _) in poz.items()}
     for s, sens in list(detinute.items()):                            # ieșiri și schimbări de sens
-        if tinta.get(s, 0) != sens: tranzactie(s, -poz[s][0], "ieșire")
+        if _semn(tinta.get(s, 0)) != sens: tranzactie(s, -poz[s][0], "ieșire")
     noi = [s for s, sens in tinta.items() if s not in poz]
     if tinta:
-        felie = valoare() / len(tinta) * (1 - 0.002)                 # rezervă pentru costul intrării: expunerea brută rămâne sub 1×
+        ponderi = any(abs(v) != 1 for v in tinta.values())             # v2-2: țintă cu ponderi (P: laturi egale)
+        v0 = valoare(); felie = v0 / len(tinta) * (1 - 0.002)         # rezervă pentru costul intrării: expunerea brută rămâne sub 1×
         for s in sorted(noi):
             m = piata.marcaj(s, t_exec)
-            if m: tranzactie(s, tinta[s] * felie / m, "intrare")
+            if m: tranzactie(s, (tinta[s] * v0 * (1 - 0.002) if ponderi else tinta[s] * felie) / m, "intrare")
             else: note.append(f"{s}: fără preț la intrare — neexecutat")
     bruta = sum(abs(q) * (piata.marcaj(s, t_exec) or p) for s, (q, p, _) in poz.items())
     v = valoare()
@@ -350,15 +429,35 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None, proprietar: str
             for k in STRATEGII: reg.execute("INSERT OR IGNORE INTO f2_cont VALUES (?,?,?,?)", (k, CAPITAL, prima, prima))
             reg.commit(); meta = _meta(reg)
         prima = int(meta["prima_granita"]); clasa = meta.get("clasa", clasa)
+        start = {}
+        for k in STRATEGII:                                            # v2-2: fiecare strategie nouă începe la granița UTC de după apariția ei
+            r = reg.execute("SELECT valoare FROM f2_meta WHERE cheie = ?", (f"start:{k}",)).fetchone()
+            if r is None:
+                st0 = prima if k in STRATEGII_V1 else max(prima, (acum // ZI + 1) * ZI)
+                reg.execute("INSERT INTO f2_meta VALUES (?,?)", (f"start:{k}", str(st0)))
+                reg.execute("INSERT OR IGNORE INTO f2_cont VALUES (?,?,?,?)", (k, CAPITAL, st0, st0))
+                start[k] = st0
+            else:
+                start[k] = int(r[0])
+        if "P" in start and not reg.execute("SELECT 1 FROM f2_meta WHERE cheie = 'protocol_P'").fetchone():
+            reg.execute("INSERT INTO f2_meta VALUES (?,?)", ("protocol_P", json.dumps({
+                "versiune": VERSIUNE, "start_ms": start["P"], "scris_la": acum, "univers": f"perpetue cu ≥ {MIN_ORE_ZI} ore cu rată în fiecare din ultimele 2 zile",
+                "control": "A2 (neatins)", "martori": ["numerar", "zilnic", "20 de coșuri aleatoare echilibrate în registru", "200 în raportul de cercetare"],
+                "ablatii": ["P_fara_semn", "P_fara_cost", "P_fara_echil"], "costuri": "5 pb comision + 3 pb alunecare pe latură; spreadul median; marja 5 pb",
+                "incercari": len(STRATEGII_P), "plan_statistic": "diferențe zilnice pereche față de A2, numerar și mediana martorilor aleatori; IC 95% pe blocuri de zile; Holm; zile provizorii excluse",
+                "oprire": "fără oprire sau promovare automată; evaluarea pre-înregistrată separat"}, ensure_ascii=False)))
+        reg.commit()
         if acum < prima:
             reg.commit(); return {"scris": True, "asteapta_granita": prima}
         if piata is None:
-            de_la = min(_cont(reg, k)[1] for k in STRATEGII)
+            de_la = min(_cont(reg, k)[1] for k in STRATEGII if start[k] <= acum) if any(start[k] <= acum for k in STRATEGII) else prima
             piata = Piata(cale_memorie, max(prima, de_la) - 8 * ZI, acum + H)
         lacune = defaultdict(list); note = defaultdict(list); rezultat = {"decizii": [], "zile": [], "revizii": []}
         D = prima
         while D <= acum:
+            ctx, tinta_P = None, None
             for k in STRATEGII:
+                if D < start[k]: continue
                 cont = _cont(reg, k)
                 if cont[1] < D:                                       # finanțarea și marcajele până la graniță
                     _finanteaza_si_marcheaza(reg, piata, k, D, acum, lacune[(k, D - ZI)])
@@ -366,7 +465,11 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None, proprietar: str
                 if dec is None:
                     if acum - D <= INTARZIERE_MAX_MS:
                         det = {s: (1 if q > 0 else -1) for s, (q, _, _) in _pozitii(reg, k).items()}
-                        tinta = decide(k, piata.finantare_zi(D - ZI), det)
+                        if k in STRATEGII_P and ctx is None: ctx = context_P(piata, D)
+                        if k.startswith("aleator_") and tinta_P is None:
+                            r0 = reg.execute("SELECT tinta FROM f2_decizii WHERE strategie = 'P' AND granita = ?", (D,)).fetchone()
+                            tinta_P = json.loads(r0[0]) if r0 and r0[0] not in (None, "null") else {}
+                        tinta = decide(k, piata.finantare_zi(D - ZI), det, ctx, tinta_P, D)
                         reg.execute("INSERT INTO f2_decizii VALUES (?,?,?,?,?,?)", (k, D, acum, "la_timp", json.dumps(tinta),
                                     json.dumps({"piete_cu_rata": len(piata.finantare_zi(D - ZI))})))
                         reg.commit(); rezultat["decizii"].append((k, D, "la_timp"))
@@ -385,6 +488,7 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None, proprietar: str
                         reg.execute("INSERT INTO f2_meta VALUES (?,?)", (f"executat:{k}:{D}", json.dumps([t_exec, note[(k, D)][:40]], ensure_ascii=False)))
             if D + ZI <= acum:                                        # ziua [D, D+24 h) e încheiată
                 for k in STRATEGII:
+                    if D < start[k]: continue
                     if reg.execute("SELECT 1 FROM f2_zile WHERE strategie = ? AND zi = ? AND stare = 'final'", (k, D)).fetchone():
                         continue
                     if _cont(reg, k)[1] < D + ZI:
@@ -420,6 +524,9 @@ def rezumat(cale_registru) -> dict:
                "capital_initial": CAPITAL, "cost": "5 pb comision + 3 pb alunecare pe latură; spreadul prin prețul bid/ask", "verdict": "avantaj nedovedit",
                "strategii": []}
         for k in STRATEGII:
+            st = reg.execute("SELECT valoare FROM f2_meta WHERE cheie = ?", (f"start:{k}",)).fetchone()
+            if k in STRATEGII_P and k != "P" and not k.startswith("P_") and k != "aleator_01":
+                continue                                               # pagina: P, ablațiile și primul martor aleator; restul în raport
             r = reg.execute("""SELECT z.zi, z.stare, z.capital_inceput, z.capital_sfarsit, z.pret, z.finantare, z.cost, z.pozitii, z.lung, z.scurt,
                                       z.expunere, z.acoperire, z.lichidare FROM f2_zile z
                                JOIN (SELECT zi, MAX(revizie) r FROM f2_zile WHERE strategie = ? GROUP BY zi) u ON u.zi = z.zi AND u.r = z.revizie
@@ -434,7 +541,7 @@ def rezumat(cale_registru) -> dict:
             cont = reg.execute("SELECT numerar FROM f2_cont WHERE strategie = ?", (k,)).fetchone()
             ratate = reg.execute("SELECT COUNT(*) FROM f2_decizii WHERE strategie = ? AND stare = 'ratata'", (k,)).fetchone()[0]
             out["strategii"].append({
-                "id": k, "nume": NUME[k], "zile_finale": n, "zile_provizorii": sum(1 for x in r if x[1] != "final"),
+                "id": k, "nume": NUME[k], "start": int(st[0]) // 1000 if st else None, "zile_finale": n, "zile_provizorii": sum(1 for x in r if x[1] != "final"),
                 "capital": round(cap, 2), "total_pct": round(100 * (cap / CAPITAL - 1), 2),
                 "pret_usd": round(sum(x[4] for x in r), 2), "finantare_usd": round(sum(x[5] for x in r), 2), "cost_usd": round(sum(x[6] for x in r), 2),
                 "ultima_zi_usd": round(delta[-1], 2) if r else None, "ultima_zi_stare": r[-1][1] if r else None,
