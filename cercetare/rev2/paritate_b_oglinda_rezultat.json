@@ -1,0 +1,40 @@
+{
+ "sursa": "instantaneu 21.12.2026 19:25:36 UTC (sha256 4b2c475c…), copia izolată; aceleași ID-uri ca B la risc egal",
+ "randuri_sursa_fara_ora": 0,
+ "m43_legatura_randuri_in_ferestre": 0,
+ "intarziere_rand_m23_dupa_intrare_ms": {
+  "n": 926,
+  "min": 0,
+  "mediana": 12,
+  "max": 741
+ },
+ "ferestre": {
+  "ultimele_24h": {
+   "intrari": 243,
+   "decizii_diferite": 0,
+   "neverificabile": 0,
+   "motive": {},
+   "B_istoric_R": 1.866,
+   "B_regula_oglinzii_R": 1.866,
+   "diferenta_net_R": 0.0,
+   "pastrate_istoric": 9,
+   "pastrate_oglinda": 9,
+   "sensibilitate_stricta_ts_le_intrare_decizii_diferite": 226,
+   "paritate": true
+  },
+  "48h_anterioare": {
+   "intrari": 622,
+   "decizii_diferite": 0,
+   "neverificabile": 0,
+   "motive": {},
+   "B_istoric_R": -7.139,
+   "B_regula_oglinzii_R": -7.139,
+   "diferenta_net_R": 0.0,
+   "pastrate_istoric": 23,
+   "pastrate_oglinda": 23,
+   "sensibilitate_stricta_ts_le_intrare_decizii_diferite": 569,
+   "paritate": true
+  }
+ },
+ "verdict": "paritate acceptată"
+}

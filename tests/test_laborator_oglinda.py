@@ -59,6 +59,7 @@ def t01_T0_decizii_imuabile_B():
     dec = {(t, p): x for t, p, x in o.execute("SELECT trade_id, portofoliu, decizie FROM lo_decizii")}
     assert (1, "B") not in dec and dec[(2, "B")] == "refuz" and dec[(3, "B")] == "intrare" and dec[(4, "B")] == "intrare"
     assert dec[(5, "politica_actuala")] == "date insuficiente"
+    assert LO.rezumat(db, T0 + 10 * M)["ferestre"]["de la T0"]["B_fara_estimare"] == 1       # Z: fără M43 / M23 → acceptată implicit de B-oglindă (H03)
     k = o.execute("SELECT k FROM lo_intrari WHERE trade_id = 2").fetchone()[0]; assert abs(k - 100.0 / 12.0) < 1e-12
     try: o.execute("UPDATE lo_decizii SET decizie = 'intrare'"); assert False
     except sqlite3.DatabaseError as ex: assert "imuabil" in str(ex)
@@ -128,6 +129,7 @@ def t06_grup_500_diagnostic():
     LO.pas(d + "/m.db", db, T0 + 40 * M)
     r = LO.rezumat(db, T0 + 41 * M)["ferestre"]["de la T0"]; g = r["grup_notional_500"]
     assert g["intrari_ge_500"] == 2, g
+    assert r["B_fara_estimare"] == 0, r["B_fara_estimare"]                                    # toate trei au estimare M43
     assert g["ge_500"]["politica_actuala"]["mature"] == 2 and g["sub_500"]["politica_actuala"]["mature"] == 1, g
     tot = g["ge_500"]["politica_actuala"]["net_virtual_usd"] + g["sub_500"]["politica_actuala"]["net_virtual_usd"]
     assert abs(tot - r["politica_actuala"]["net_virtual_usd"]) < 1e-3

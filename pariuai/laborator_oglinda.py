@@ -241,6 +241,10 @@ def rezumat(cale_db, acum_ms=None) -> dict:
                     acc = [v for t, dd, v in rr if sel(t) and dd == "intrare"]; ref = [v for t, dd, v in rr if sel(t) and dd == "refuz"]
                     g5.setdefault(grup, {})[port] = {"mature": len(acc), "net_virtual_usd": round(math.fsum(acc), 4) if acc else 0.0, "refuzuri_comparabile": len(ref),
                                                     "net_refuzuri_usd": round(math.fsum(ref), 4) if ref else 0.0}
+            # [TAI-10H H03] intrările fără estimare M43 / M23 cu descompunere: B-oglindă le acceptă implicit, B istoric ar fi folosit textul
+            # sau M23 fără miscare_pb → pentru ele cele două serii pot diferi; numărul lor arată dacă paritatea se mai ține
+            fer["B_fara_estimare"] = c.execute("SELECT COUNT(*) FROM lo_intrari WHERE sursa_est IS NULL AND motiv_lipsa IS NULL AND ts_intrare >= ? AND ts_scriere <= ?",
+                                               (de_la, acum)).fetchone()[0]
             fer["grup_notional_500"] = {"prag_usd": PRAG_NOTIONAL_USD, "intrari_ge_500": len(mare), **g5,
                                         "nota": "diagnostic: noționalul inițial = prețul × cantitatea primei execuții; nu schimbă nicio decizie"}
             pa, pt = ids("politica_actuala"), a; cp = set(pa) & set(pt)
