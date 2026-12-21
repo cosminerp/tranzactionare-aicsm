@@ -88,10 +88,12 @@ def t02_observatia_inainte_imuabila_restart_ratata():
     except sqlite3.DatabaseError as ex: assert "imuabil" in str(ex)
     try: c.execute("UPDATE lv_decizii SET sens = -sens"); assert False
     except sqlite3.DatabaseError as ex: assert "imuabil" in str(ex)
-    dec = dict(c.execute("SELECT portofoliu, sens FROM lv_decizii").fetchall()); c.close()
+    dec = dict(c.execute("SELECT portofoliu, sens FROM lv_decizii").fetchall())
+    vol = c.execute("SELECT decizie, motiv FROM lv_decizii WHERE portofoliu = 'R07_volum'").fetchone(); c.close()
+    assert vol[0] == "refuz" and "volum relativ" in vol[1]                         # seria v2 (H-V1): volumul barei = media → refuz
     assert dec["R07"] == 1 and dec["R07_invers"] == -1 and dec["R07_aleator"] == LV.sens_aleator(f"{LV.REGULA}|{SYM}|{bara}") and dec["R07_invatare"] == 1
     pas_la(mem, db, bara + H + LV.GRATIE_MS + 30_000)                              # restart / duplicat: nimic nou
-    c = sqlite3.connect(db); assert c.execute("SELECT COUNT(*) FROM lv_decizii").fetchone()[0] == 4; c.close()
+    c = sqlite3.connect(db); assert c.execute("SELECT COUNT(*) FROM lv_decizii").fetchone()[0] == 5; c.close()
     d2, mem2, db2, bara2 = mediu()
     pas_la(mem2, db2, bara2 - H)
     pas_la(mem2, db2, bara2 + H + 40 * M)                                          # citită la 40 min după închidere: ratată, numai ipotetic
@@ -106,7 +108,7 @@ def t03_prima_cotatie_dupa_scriere_si_iesirile():
     pas_la(mem, db, bara - H)
     t = bara + H + LV.GRATIE_MS
     pas_la(mem, db, t, {SYM: cot(100.9, 101.1, (t - 5000) / 1000)})               # cotația e dinaintea scrierii: nu se folosește
-    c = sqlite3.connect(db); assert c.execute("SELECT COUNT(*) FROM lv_pozitii WHERE stare = 'asteapta_cotatie'").fetchone()[0] == 4; c.close()
+    c = sqlite3.connect(db); assert c.execute("SELECT COUNT(*) FROM lv_pozitii WHERE stare = 'asteapta_cotatie'").fetchone()[0] == 5; c.close()
     t2 = t + 3000
     pas_la(mem, db, t2, {SYM: cot(100.9, 101.1, t2 / 1000, size=1e-6)})
     c = sqlite3.connect(db)

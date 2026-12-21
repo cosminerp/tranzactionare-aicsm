@@ -1,0 +1,74 @@
+{
+ "H-V1": {
+  "ipoteza": "H-V1",
+  "perioada": "dezvoltare 06.06–01.10.2026",
+  "semnale_total": 112,
+  "cu_date_complete": 112,
+  "beta_btc": 0.9541,
+  "cu_volum_VR_ge_1_5": {
+   "n": 44,
+   "net_mediu_pb": 56.31,
+   "rezidual_mediu_pb": 22.23,
+   "btc_mediu_pb": 35.72,
+   "pe_plus_pct": 70.5,
+   "zile": 28,
+   "sd_net": 230.9
+  },
+  "fara_volum": {
+   "n": 68,
+   "net_mediu_pb": -48.3,
+   "rezidual_mediu_pb": -61.63,
+   "btc_mediu_pb": 13.96,
+   "pe_plus_pct": 41.2,
+   "zile": 42,
+   "sd_net": 265.6
+  },
+  "toate": {
+   "n": 112,
+   "net_mediu_pb": -7.21,
+   "rezidual_mediu_pb": -28.68,
+   "btc_mediu_pb": 22.51,
+   "pe_plus_pct": 52.7,
+   "zile": 51,
+   "sd_net": 256.7
+  },
+  "diferenta_net": {
+   "diferenta_pb": 104.61,
+   "se": 47.43,
+   "t": 2.21
+  },
+  "diferenta_reziduala": {
+   "diferenta_pb": 83.86,
+   "se": 40.98,
+   "t": 2.05
+  },
+  "verdict_regula": "merită confirmare prospectivă"
+ },
+ "H-D1": {
+  "ipoteza": "H-D1",
+  "episoade": 1746,
+  "dezvoltare": {
+   "n": 1164,
+   "participante": 3,
+   "net_pb_mediu_participante": -124.31,
+   "net_pb_mediu_restul": -15.9,
+   "R_participante": -0.299,
+   "R_toate": -58.093,
+   "proportional_R": -0.15,
+   "aleator_potrivit_mediana_R": -0.494,
+   "aleator_p2_5_p97_5": [
+    -2.357,
+    1.334
+   ],
+   "percentila": 59.0
+  },
+  "verificare": {
+   "n": 582,
+   "participante": 0
+  },
+  "verdict_regula": "respinsă",
+  "nota": "contul a fost deja inspectat: rezultatul rămâne exploratoriu"
+ },
+ "corectie_Holm_2_ipoteze": "H-V1 p≈0,04 (t 2,05 rezidual) > α/2 = 0,025 → nesemnificativă după corecție; H-D1 respinsă (aproape nicio intrare nu trece de 2× cost: 3 în dezvoltare, 0 în verificare)",
+ "concluzie": "H-V1 → numai confirmare prospectivă (seria R07_volum în laboratorul virtual, T0 propriu); H-D1 respinsă"
+}

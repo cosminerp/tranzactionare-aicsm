@@ -15,6 +15,8 @@ fără umplerea locurilor libere, fără reutilizarea capitalului eliberat de al
   R07_aleator    sens ales din sămânța fixată (determinist pe cheie);
   R07_invatare   candidatul de învățare: alimentat la fiecare oră NUMAI cu rezultate mature și eligibile ale controlului, în
                  ordinea publicării; fiecare decizie păstrează versiunea modelului și nu se mai schimbă;
+  R07_volum      (v2) ipoteza H-V1, pre-înregistrată: numai străpungerile cu volum relativ ≥ 1,5 × media celor 20 de bare
+                 anterioare; serie separată, cu T0 propriu (prima oră observată de v2); refuzurile ipotetic;
   numerar        abținerea (0 prin construcție, raportată ca martor).
 Refuzurile (pauză, refuzul candidatului, ora ratată) se evaluează IPOTETIC, la aceleași costuri, separat.
 
@@ -43,7 +45,7 @@ from pathlib import Path
 from . import contabilitate_finantare as CF
 from . import scalp_reguli as R
 
-VERSIUNE = "laborator-virtual-1"
+VERSIUNE = "laborator-virtual-2"
 REGULA = "R07_1h_observare_v1"
 FISIER_DB, FISIER_JSON = "laborator_virtual.db", "laborator_virtual.json"
 CAPITAL = 10_000.0
@@ -58,7 +60,8 @@ MAX_DESCHISE = 10                  # limita simultană pe portofoliu
 DIAG = (("5m", 5 * M), ("15m", 15 * M), ("60m", 60 * M), ("6h", 6 * H))
 SAMANTA = 20261222
 PRIOR_INVATARE = 20.0              # încrederea a priori (în episoade) că netul mediu e 0
-PORTOFOLII = ("R07", "R07_invers", "R07_aleator", "R07_invatare")
+PORTOFOLII = ("R07", "R07_invers", "R07_aleator", "R07_invatare", "R07_volum")
+PRAG_VR = 1.5                      # H-V1 (cercetare/rev2/ipoteze.json): prag fixat înainte de test, nu căutat
 # Universul original de 40 (reprodus după studiu_reguli.incarca pe instantaneul din 21.12 19:25 UTC: top 40 după bare cu v>0 în
 # 06.06–01.10.2026, fără „-2”, + BTC/ETH, ≥400 bare) și lista suplimentară (eligibilă după istoric, lichiditate, calitatea
 # datelor — perpetuă, ≥28 de zile, ultimele 102 bare fără goluri, volum median ≥ 1 mil. USD/zi pe 14 zile; fără profit).
@@ -151,6 +154,17 @@ def protocol(c, acum_ms, risc_pct) -> dict:
     return p
 
 
+def protocol_v2(c, acum_ms) -> dict:
+    """Seria R07_volum (H-V1) pornește cu v2: protocolul ei separat, cu T0 propriu; protocolul v1 rămâne neschimbat."""
+    p = _meta(c, "protocol_R07_volum")
+    if p: return p
+    p = {"versiune": VERSIUNE, "portofoliu": "R07_volum", "ipoteza": "H-V1 (cercetare/rev2/ipoteze.json)", "prag_vr": PRAG_VR,
+         "T0_ms": (int(acum_ms) // H + 1) * H, "dezvoltare": "06.06–01.10.2026: +104,6 pb cu volum vs fără (t 2,21), rezidual după BTC +83,9 pb (t 2,05); "
+         "după corecția Holm pentru două ipoteze nu e semnificativă → numai confirmare prospectivă", "scris_la": int(acum_ms)}
+    _pune_meta(c, "protocol_R07_volum", p)
+    return p
+
+
 # ------------------------------------------------------------------------------------------------ observația orară
 def bare_pana_la(mem, simbol, bara_ms, n=102):
     """Ultimele n bare orare cu începutul ≤ bara_ms, din memorie (numai citire). → (Bare, motiv) ; motiv = None dacă sunt complete."""
@@ -171,6 +185,8 @@ def semnal_flux(b: "R.Bare"):
     s, d = R.r07(i, b, I)
     dov = {"bara": [b.ts[i], b.o[i], b.h[i], b.l[i], b.c[i], b.v[i]], "atr": I.atr[i - 1], "max8": I.max8[i - 1], "min8": I.min8[i - 1],
            "max20": I.max20[i - 1], "min20": I.min20[i - 1], "ma20": I.ma20[i - 1], "ma20_8": I.ma20[i - 8], "c_ant": b.c[i - 1]}
+    vm = sum(b.v[i - 20:i]) / 20 if i >= 20 else 0.0
+    dov["vr"] = (b.v[i] / vm) if vm > 0 else None                         # volumul relativ (H-V1), cunoscut la închiderea barei
     dov["amprenta"] = hashlib.sha256(json.dumps(dov, sort_keys=True).encode()).hexdigest()[:12]
     return int(s or 0), (float(d) if d else None), dov
 
@@ -227,13 +243,19 @@ def observa(c, mem, bara_ms, acum_ms, risc_usd, tickers, ceas=None) -> int:
             if not s: continue
             n += 1
             ts_dec = ceas()
+            t0v = (_meta(c, "protocol_R07_volum") or {}).get("T0_ms")
             for port in PORTOFOLII:
+                if port == "R07_volum" and (t0v is None or int(bara_ms) + H < int(t0v)): continue      # seria nouă începe la T0-ul ei
                 sens = {"R07": s, "R07_invers": -s, "R07_aleator": sens_aleator(cheie)}.get(port, s)
                 vm, dp, mp = "control", dec, mot
                 if port == "R07_invatare":
                     vm = model["versiune"]
                     if dec == "intrare" and not model["par"][str(s)]["estimare_pb"] > 0:
                         dp, mp = "refuz", f"estimarea învățată {model['par'][str(s)]['estimare_pb']:+.2f} pb ≤ 0 (n={model['par'][str(s)]['n']})"
+                if port == "R07_volum":
+                    vm = "H-V1 VR≥%.1f" % PRAG_VR
+                    if dec == "intrare" and not (dov.get("vr") is not None and dov["vr"] >= PRAG_VR):
+                        dp, mp = "refuz", "volum relativ %s < %.1f" % ("necunoscut" if dov.get("vr") is None else f"{dov['vr']:.2f}", PRAG_VR)
                 if dp == "intrare" and _deschise(c, port) >= MAX_DESCHISE:
                     dp, mp = "refuz", "limita simultană a portofoliului"
                 cur = c.execute("INSERT OR IGNORE INTO lv_decizii (portofoliu, versiune_model, cheie, simbol, lista, sens, decizie, motiv, ts_decizie, distanta, "
@@ -391,7 +413,7 @@ def pas(cale_memorie, cale_db, acum_ms, tickers, proprietar="motor", risc_pct=1.
         if not inchiriaza(c, proprietar, acum_ms):
             return {"stare": "alt scriitor activ"}
         risc_usd = CAPITAL * float(risc_pct) / 100.0
-        pr = protocol(c, acum_ms, float(risc_pct))
+        pr = protocol(c, acum_ms, float(risc_pct)); pv = protocol_v2(c, acum_ms)
         ult = _meta(c, "ultima_bara")
         bara = int(acum_ms) // H * H - H                               # ultima bară completă
         semnale = 0

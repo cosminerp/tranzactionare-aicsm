@@ -460,7 +460,7 @@ async function loadStats(force){
   // [Rev. 2] Laboratorul virtual: R07 orar și martorii lui pe cotații reale, execuții și rezultate simulate
   if(lv&&lv.portofolii){
     const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'';
-    const nume={R07:'R07 (control înghețat)',R07_invers:'Sens invers',R07_aleator:'Sens aleator',R07_invatare:'Candidat de învățare'};
+    const nume={R07:'R07 (control înghețat)',R07_invers:'Sens invers',R07_aleator:'Sens aleator',R07_invatare:'Candidat de învățare',R07_volum:'Volum relativ ≥ 1,5 (H-V1)'};
     const rand=(k,x,cap)=>'<tr><td><b>'+(nume[k]||k)+'</b></td><td class="num">'+num(x.intrari)+'</td><td class="num">'+num(x.refuzuri_ipotetice)+'</td><td class="num">'+num(x.deschise)+'</td><td class="num">'+num(x.mature_eligibile)+'</td><td class="num '+cl(x.net_usd)+'">'+sg(x.net_usd)+'</td><td class="num">'+(x.net_pb==null?'—':sg(x.net_pb))+'</td><td class="num">'+(x.pe_plus_pct==null?'—':num(x.pe_plus_pct,1)+'%')+'</td><td class="num">'+sg(x.ipotetic_net_usd)+'</td><td class="num">'+(cap?num(cap.capital_marcat,0)+' / '+num(cap.scadere_maxima_pct,2)+'%':'—')+'</td><td class="num">'+(x.latenta_ms&&x.latenta_ms.p50!=null?num(x.latenta_ms.p50/1000,1)+' / '+num(x.latenta_ms.p95/1000,1)+' s':'—')+'</td></tr>';
     const F=lv.portofolii['de la T0']||{}, ob=lv.observatii||{}, uo=lv.ultima_observatie||[];
     c.push('<div class="scard wide"><small>Laboratorul virtual · R07 pe o oră, universul de 40 + lista suplimentară separată · T0 '+(lv.T0_ms?when(lv.T0_ms/1000):'—')+' · ultima oră observată '+(uo[0]?when(uo[0]/1000+3600):'—')+' · piețe cu cotație utilizabilă: '+num(lv.piete_cu_cotatie_utilizabila||0)+'</small>'+
