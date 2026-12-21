@@ -242,5 +242,91 @@
    "real_net_usd": -415.69,
    "corelatie_A_real": 0.873
   }
+ },
+ "programul_9_infirmare_B": {
+  "regula": "B: estimarea M43 v1 ≥ −15 pb; diferența = Σ R(B) − proporțional în aceeași zi",
+  "baza": {
+   "zile": 10,
+   "medie_R_pe_zi": 1.6459,
+   "total_R": 16.459,
+   "zile_pozitive": 5,
+   "ic95_blocuri_3_zile": [
+    -1.701,
+    5.9621
+   ]
+  },
+  "stres_plus_5pb": {
+   "zile": 10,
+   "medie_R_pe_zi": 1.6962,
+   "total_R": 16.962,
+   "zile_pozitive": 5,
+   "ic95_blocuri_3_zile": [
+    -1.6663,
+    6.0547
+   ]
+  },
+  "executie_x1_5": {
+   "zile": 10,
+   "medie_R_pe_zi": 1.8655,
+   "total_R": 18.655,
+   "zile_pozitive": 5,
+   "ic95_blocuri_3_zile": [
+    -1.5616,
+    6.367
+   ]
+  },
+  "fara_cele_mai_bune_3_zile": {
+   "zile": 7,
+   "medie_R_pe_zi": -1.0676,
+   "total_R": -7.473,
+   "zile_pozitive": 2,
+   "ic95_blocuri_3_zile": [
+    -2.3783,
+    -0.0537
+   ]
+  },
+  "cea_mai_buna_piata_scoasa": "(identificată, nepublicată ca recomandare)",
+  "fara_cea_mai_buna_piata": {
+   "zile": 10,
+   "medie_R_pe_zi": 1.522,
+   "total_R": 15.22,
+   "zile_pozitive": 5,
+   "ic95_blocuri_3_zile": [
+    -1.715,
+    5.6562
+   ]
+  },
+  "treimea_1": {
+   "zile": 3,
+   "medie_R_pe_zi": 7.2115,
+   "total_R": 21.635,
+   "zile_pozitive": 2,
+   "ic95_blocuri_3_zile": null
+  },
+  "treimea_2": {
+   "zile": 3,
+   "medie_R_pe_zi": -0.0639,
+   "total_R": -0.192,
+   "zile_pozitive": 1,
+   "ic95_blocuri_3_zile": null
+  },
+  "treimea_3": {
+   "zile": 4,
+   "medie_R_pe_zi": -1.2459,
+   "total_R": -4.983,
+   "zile_pozitive": 2,
+   "ic95_blocuri_3_zile": [
+    -3.0563,
+    0.5646
+   ]
+  },
+  "limite_inferioare_pozitive": {
+   "baza": false,
+   "stres_plus_5pb": false,
+   "executie_x1_5": false,
+   "fara_cele_mai_bune_3_zile": false,
+   "fara_cea_mai_buna_piata": false
+  },
+  "verdict": "insuficient (cel puțin o limită inferioară ≤ 0)"
  }
 }
