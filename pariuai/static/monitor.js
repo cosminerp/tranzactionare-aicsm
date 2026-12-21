@@ -50,7 +50,7 @@ const PANOU = {
   firma:['Compania completă',{academie:['Academia și cei 200',['secAcad']],ceo:['Pagina CEO',['secCeo']],umbra:['Compania în umbră',['secComp']],receptie:['Recepția 24 h',['secRecp']],lipsa:['Cine lipsește din 200',['secRec']]}]
 };
 const groups = {
-  companie:{birouri:'Birouri',analisti:'Analiști',arbore:'Genealogia agenților',unitati:'Birouri virtuale și departamente',istorie:'Evoluție'},
+  companie:{birouri:'Birouri',analisti:'Analiști',arbore:'Genealogia agenților',unitati:'Birouri virtuale și departamente',istorie:'Istoric departamente'},
   modele:{fluxuri:'Ce învață',voci:'Vocile AI',variante:'Generații M26',episoade:'Mișcări ratate'},
   portofoliu:{pozitii:'Poziții deschise',inchise:'Ultimele închideri',semnale:'Semnale principale'},
   jurnal:{mesaje:'Motor',evenimente:'Academie'},
@@ -418,7 +418,8 @@ async function loadStats(force){
   const [d,lc,tr,vw]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
-  if(d.se_calculeaza||!lc||lc.se_calculeaza||lc.eroare_actualizare)statsT=Date.now()-285000;
+  // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
+  if(d.se_calculeaza||!lc||lc.se_calculeaza||lc.eroare_actualizare||!tr||!vw)statsT=Date.now()-285000;
   const L=a=>Array.isArray(a)?a:[];
   const dir=L(d.directie), rez=L(d.rezultat), cap=L(d.capital), m26=L(d.m26), voci=L(d.voci);
   const ult=dir[dir.length-1]||{};
