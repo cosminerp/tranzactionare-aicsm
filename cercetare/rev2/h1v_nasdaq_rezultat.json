@@ -1,0 +1,1021 @@
+{
+ "sursa": "fluxul Kraken înregistrat (candles, 1 oră); NQ=F Yahoo: date exacte indisponibile (fără ora publicării și contractul confirmate)",
+ "piete": {
+  "QQQX/USD:USD|sesiuni_volum_gt_0": {
+   "bare": 3741,
+   "cost_rt_pb": 13.15,
+   "spread_median_pb": 3.15,
+   "H1V_SHORT_o2": {
+    "dezvoltare": {
+     "n": 9,
+     "brut_pb": 12.49,
+     "net_pb": -0.66,
+     "zile": 9,
+     "t_zile": -0.04
+    },
+    "evaluare": {
+     "n": 11,
+     "brut_pb": 33.86,
+     "net_pb": 20.71,
+     "zile": 11,
+     "t_zile": 1.27
+    },
+    "final": {
+     "n": 2,
+     "brut_pb": 50.28,
+     "net_pb": 37.14,
+     "zile": 2,
+     "t_zile": null
+    }
+   },
+   "aleator_SHORT_aceeasi_zi_o2": {
+    "dezvoltare": {
+     "mediana_pb": 13.24,
+     "p2_5": -20.65,
+     "p97_5": 45.91
+    },
+    "evaluare": {
+     "mediana_pb": 17.26,
+     "p2_5": -17.06,
+     "p97_5": 50.16
+    },
+    "final": {
+     "mediana_pb": 24.02,
+     "p2_5": -46.72,
+     "p97_5": 130.23
+    }
+   },
+   "H1V_SHORT_o5": {
+    "dezvoltare": {
+     "n": 9,
+     "brut_pb": 19.0,
+     "net_pb": 5.85,
+     "zile": 9,
+     "t_zile": 0.23
+    },
+    "evaluare": {
+     "n": 11,
+     "brut_pb": 27.21,
+     "net_pb": 14.06,
+     "zile": 11,
+     "t_zile": 0.45
+    },
+    "final": {
+     "n": 2,
+     "brut_pb": 54.51,
+     "net_pb": 41.37,
+     "zile": 2,
+     "t_zile": null
+    }
+   },
+   "aleator_SHORT_aceeasi_zi_o5": {
+    "dezvoltare": {
+     "mediana_pb": 28.4,
+     "p2_5": -4.07,
+     "p97_5": 67.1
+    },
+    "evaluare": {
+     "mediana_pb": 35.88,
+     "p2_5": -15.97,
+     "p97_5": 97.32
+    },
+    "final": {
+     "mediana_pb": 52.92,
+     "p2_5": -53.79,
+     "p97_5": 169.63
+    }
+   },
+   "H1V_LONG_o2": {
+    "dezvoltare": {
+     "n": 13,
+     "brut_pb": 5.96,
+     "net_pb": -7.18,
+     "zile": 13,
+     "t_zile": -0.78
+    },
+    "evaluare": {
+     "n": 4,
+     "brut_pb": -9.57,
+     "net_pb": -22.72,
+     "zile": 4,
+     "t_zile": -1.68
+    },
+    "final": {
+     "n": 7,
+     "brut_pb": -6.26,
+     "net_pb": -19.4,
+     "zile": 7,
+     "t_zile": -0.68
+    }
+   },
+   "H1V_LONG_o5": {
+    "dezvoltare": {
+     "n": 13,
+     "brut_pb": 7.36,
+     "net_pb": -5.78,
+     "zile": 13,
+     "t_zile": -0.4
+    },
+    "evaluare": {
+     "n": 4,
+     "brut_pb": -17.78,
+     "net_pb": -30.93,
+     "zile": 4,
+     "t_zile": -1.63
+    },
+    "final": {
+     "n": 7,
+     "brut_pb": 21.73,
+     "net_pb": 8.58,
+     "zile": 7,
+     "t_zile": 0.27
+    }
+   },
+   "H1_SHORT_o2": {
+    "dezvoltare": {
+     "n": 13,
+     "brut_pb": -5.79,
+     "net_pb": -18.94,
+     "zile": 13,
+     "t_zile": -2.21
+    },
+    "evaluare": {
+     "n": 12,
+     "brut_pb": 28.7,
+     "net_pb": 15.56,
+     "zile": 12,
+     "t_zile": 0.76
+    },
+    "final": {
+     "n": 4,
+     "brut_pb": 1.42,
+     "net_pb": -11.73,
+     "zile": 4,
+     "t_zile": -0.25
+    }
+   },
+   "H1_SHORT_o5": {
+    "dezvoltare": {
+     "n": 13,
+     "brut_pb": -17.14,
+     "net_pb": -30.29,
+     "zile": 13,
+     "t_zile": -1.4
+    },
+    "evaluare": {
+     "n": 12,
+     "brut_pb": 43.55,
+     "net_pb": 30.41,
+     "zile": 12,
+     "t_zile": 0.93
+    },
+    "final": {
+     "n": 4,
+     "brut_pb": -65.35,
+     "net_pb": -78.49,
+     "zile": 4,
+     "t_zile": -0.99
+    }
+   },
+   "H1_LONG_o2": {
+    "dezvoltare": {
+     "n": 21,
+     "brut_pb": -0.52,
+     "net_pb": -13.67,
+     "zile": 21,
+     "t_zile": -1.61
+    },
+    "evaluare": {
+     "n": 7,
+     "brut_pb": 5.49,
+     "net_pb": -7.66,
+     "zile": 7,
+     "t_zile": -1.42
+    },
+    "final": {
+     "n": 8,
+     "brut_pb": -6.58,
+     "net_pb": -19.73,
+     "zile": 8,
+     "t_zile": -1.14
+    }
+   },
+   "H1_LONG_o5": {
+    "dezvoltare": {
+     "n": 21,
+     "brut_pb": -2.28,
+     "net_pb": -15.42,
+     "zile": 21,
+     "t_zile": -1.32
+    },
+    "evaluare": {
+     "n": 7,
+     "brut_pb": 9.38,
+     "net_pb": -3.76,
+     "zile": 7,
+     "t_zile": -0.34
+    },
+    "final": {
+     "n": 8,
+     "brut_pb": 4.64,
+     "net_pb": -8.5,
+     "zile": 8,
+     "t_zile": -0.2
+    }
+   },
+   "R04_SHORT_o2": {
+    "dezvoltare": {
+     "n": 20,
+     "brut_pb": -5.87,
+     "net_pb": -19.02,
+     "zile": 20,
+     "t_zile": -2.99
+    },
+    "evaluare": {
+     "n": 7,
+     "brut_pb": -5.66,
+     "net_pb": -18.81,
+     "zile": 7,
+     "t_zile": -2.15
+    },
+    "final": {
+     "n": 9,
+     "brut_pb": -8.49,
+     "net_pb": -21.63,
+     "zile": 9,
+     "t_zile": -2.38
+    }
+   },
+   "paritate_H1V_ultimele_700": {
+    "lot": 8,
+    "flux": 8,
+    "identice": true
+   }
+  },
+  "QQQX/USD:USD|toate_barele": {
+   "bare": 4758,
+   "cost_rt_pb": 13.15,
+   "spread_median_pb": 3.15,
+   "H1V_SHORT_o2": {
+    "dezvoltare": {
+     "n": 17,
+     "brut_pb": 20.57,
+     "net_pb": 7.42,
+     "zile": 17,
+     "t_zile": 0.94
+    },
+    "evaluare": {
+     "n": 12,
+     "brut_pb": 29.15,
+     "net_pb": 16.0,
+     "zile": 12,
+     "t_zile": 1.03
+    },
+    "final": {
+     "n": 3,
+     "brut_pb": 30.86,
+     "net_pb": 17.72,
+     "zile": 3,
+     "t_zile": 0.78
+    }
+   },
+   "aleator_SHORT_aceeasi_zi_o2": {
+    "dezvoltare": {
+     "mediana_pb": 7.19,
+     "p2_5": -13.67,
+     "p97_5": 27.02
+    },
+    "evaluare": {
+     "mediana_pb": 14.08,
+     "p2_5": -11.25,
+     "p97_5": 47.7
+    },
+    "final": {
+     "mediana_pb": 18.83,
+     "p2_5": -33.8,
+     "p97_5": 97.32
+    }
+   },
+   "H1V_SHORT_o5": {
+    "dezvoltare": {
+     "n": 17,
+     "brut_pb": -9.83,
+     "net_pb": -22.97,
+     "zile": 17,
+     "t_zile": -1.08
+    },
+    "evaluare": {
+     "n": 12,
+     "brut_pb": 24.0,
+     "net_pb": 10.85,
+     "zile": 12,
+     "t_zile": 0.38
+    },
+    "final": {
+     "n": 3,
+     "brut_pb": 50.69,
+     "net_pb": 37.54,
+     "zile": 3,
+     "t_zile": 1.18
+    }
+   },
+   "aleator_SHORT_aceeasi_zi_o5": {
+    "dezvoltare": {
+     "mediana_pb": 13.54,
+     "p2_5": -17.11,
+     "p97_5": 45.05
+    },
+    "evaluare": {
+     "mediana_pb": 35.65,
+     "p2_5": -11.26,
+     "p97_5": 85.89
+    },
+    "final": {
+     "mediana_pb": 37.15,
+     "p2_5": -31.26,
+     "p97_5": 138.74
+    }
+   },
+   "H1V_LONG_o2": {
+    "dezvoltare": {
+     "n": 20,
+     "brut_pb": 5.38,
+     "net_pb": -7.77,
+     "zile": 20,
+     "t_zile": -1.44
+    },
+    "evaluare": {
+     "n": 5,
+     "brut_pb": -20.09,
+     "net_pb": -33.23,
+     "zile": 5,
+     "t_zile": -2.24
+    },
+    "final": {
+     "n": 7,
+     "brut_pb": -6.26,
+     "net_pb": -19.4,
+     "zile": 7,
+     "t_zile": -0.68
+    }
+   },
+   "H1V_LONG_o5": {
+    "dezvoltare": {
+     "n": 20,
+     "brut_pb": 12.41,
+     "net_pb": -0.74,
+     "zile": 20,
+     "t_zile": -0.06
+    },
+    "evaluare": {
+     "n": 5,
+     "brut_pb": -28.04,
+     "net_pb": -41.18,
+     "zile": 5,
+     "t_zile": -2.3
+    },
+    "final": {
+     "n": 7,
+     "brut_pb": 21.73,
+     "net_pb": 8.58,
+     "zile": 7,
+     "t_zile": 0.27
+    }
+   },
+   "H1_SHORT_o2": {
+    "dezvoltare": {
+     "n": 21,
+     "brut_pb": 14.15,
+     "net_pb": 1.01,
+     "zile": 21,
+     "t_zile": 0.11
+    },
+    "evaluare": {
+     "n": 12,
+     "brut_pb": 28.7,
+     "net_pb": 15.56,
+     "zile": 12,
+     "t_zile": 0.76
+    },
+    "final": {
+     "n": 4,
+     "brut_pb": -4.57,
+     "net_pb": -17.72,
+     "zile": 4,
+     "t_zile": -0.38
+    }
+   },
+   "H1_SHORT_o5": {
+    "dezvoltare": {
+     "n": 21,
+     "brut_pb": -1.28,
+     "net_pb": -14.43,
+     "zile": 21,
+     "t_zile": -0.95
+    },
+    "evaluare": {
+     "n": 12,
+     "brut_pb": 43.55,
+     "net_pb": 30.41,
+     "zile": 12,
+     "t_zile": 0.93
+    },
+    "final": {
+     "n": 4,
+     "brut_pb": -25.01,
+     "net_pb": -38.15,
+     "zile": 4,
+     "t_zile": -0.47
+    }
+   },
+   "H1_LONG_o2": {
+    "dezvoltare": {
+     "n": 27,
+     "brut_pb": 0.83,
+     "net_pb": -12.31,
+     "zile": 27,
+     "t_zile": -2.29
+    },
+    "evaluare": {
+     "n": 7,
+     "brut_pb": 5.49,
+     "net_pb": -7.66,
+     "zile": 7,
+     "t_zile": -1.42
+    },
+    "final": {
+     "n": 9,
+     "brut_pb": -5.16,
+     "net_pb": -18.31,
+     "zile": 9,
+     "t_zile": -1.19
+    }
+   },
+   "H1_LONG_o5": {
+    "dezvoltare": {
+     "n": 27,
+     "brut_pb": 4.05,
+     "net_pb": -9.1,
+     "zile": 27,
+     "t_zile": -1.11
+    },
+    "evaluare": {
+     "n": 7,
+     "brut_pb": 9.38,
+     "net_pb": -3.76,
+     "zile": 7,
+     "t_zile": -0.34
+    },
+    "final": {
+     "n": 9,
+     "brut_pb": 1.37,
+     "net_pb": -11.77,
+     "zile": 9,
+     "t_zile": -0.31
+    }
+   },
+   "R04_SHORT_o2": {
+    "dezvoltare": {
+     "n": 21,
+     "brut_pb": -10.62,
+     "net_pb": -23.76,
+     "zile": 21,
+     "t_zile": -2.23
+    },
+    "evaluare": {
+     "n": 8,
+     "brut_pb": -4.96,
+     "net_pb": -18.1,
+     "zile": 8,
+     "t_zile": -2.38
+    },
+    "final": {
+     "n": 11,
+     "brut_pb": -14.37,
+     "net_pb": -27.51,
+     "zile": 11,
+     "t_zile": -3.26
+    }
+   },
+   "paritate_H1V_ultimele_700": {
+    "lot": 9,
+    "flux": 9,
+    "identice": true
+   }
+  },
+  "US100/USD:USD|sesiuni_volum_gt_0": {
+   "bare": 1612,
+   "cost_rt_pb": 15.98,
+   "spread_median_pb": 5.98,
+   "H1V_SHORT_o2": {
+    "dezvoltare": {
+     "n": 3,
+     "brut_pb": 36.85,
+     "net_pb": 20.87,
+     "zile": 3,
+     "t_zile": 1.11
+    },
+    "evaluare": {
+     "n": 4,
+     "brut_pb": -7.11,
+     "net_pb": -23.09,
+     "zile": 4,
+     "t_zile": -0.82
+    },
+    "final": {
+     "n": 2,
+     "brut_pb": 25.69,
+     "net_pb": 9.71,
+     "zile": 2,
+     "t_zile": null
+    }
+   },
+   "aleator_SHORT_aceeasi_zi_o2": {
+    "dezvoltare": {
+     "mediana_pb": 5.15,
+     "p2_5": -58.25,
+     "p97_5": 69.01
+    },
+    "evaluare": {
+     "mediana_pb": 15.22,
+     "p2_5": -69.48,
+     "p97_5": 153.75
+    },
+    "final": {
+     "mediana_pb": 26.21,
+     "p2_5": -52.57,
+     "p97_5": 115.17
+    }
+   },
+   "H1V_SHORT_o5": {
+    "dezvoltare": {
+     "n": 3,
+     "brut_pb": -40.7,
+     "net_pb": -56.67,
+     "zile": 3,
+     "t_zile": -2.49
+    },
+    "evaluare": {
+     "n": 4,
+     "brut_pb": -130.96,
+     "net_pb": -146.94,
+     "zile": 4,
+     "t_zile": -1.98
+    },
+    "final": {
+     "n": 2,
+     "brut_pb": 104.68,
+     "net_pb": 88.7,
+     "zile": 2,
+     "t_zile": null
+    }
+   },
+   "aleator_SHORT_aceeasi_zi_o5": {
+    "dezvoltare": {
+     "mediana_pb": 5.99,
+     "p2_5": -86.67,
+     "p97_5": 82.11
+    },
+    "evaluare": {
+     "mediana_pb": 45.45,
+     "p2_5": -119.75,
+     "p97_5": 193.0
+    },
+    "final": {
+     "mediana_pb": 59.1,
+     "p2_5": -63.56,
+     "p97_5": 142.39
+    }
+   },
+   "H1V_LONG_o2": {
+    "dezvoltare": {
+     "n": 4,
+     "brut_pb": -13.12,
+     "net_pb": -29.09,
+     "zile": 4,
+     "t_zile": -2.8
+    },
+    "evaluare": {
+     "n": 3,
+     "brut_pb": -7.06,
+     "net_pb": -23.04,
+     "zile": 3,
+     "t_zile": -1.51
+    },
+    "final": {
+     "n": 0
+    }
+   },
+   "H1V_LONG_o5": {
+    "dezvoltare": {
+     "n": 4,
+     "brut_pb": 13.02,
+     "net_pb": -2.96,
+     "zile": 4,
+     "t_zile": -0.09
+    },
+    "evaluare": {
+     "n": 3,
+     "brut_pb": -15.65,
+     "net_pb": -31.63,
+     "zile": 3,
+     "t_zile": -1.14
+    },
+    "final": {
+     "n": 0
+    }
+   },
+   "H1_SHORT_o2": {
+    "dezvoltare": {
+     "n": 5,
+     "brut_pb": 2.37,
+     "net_pb": -13.61,
+     "zile": 5,
+     "t_zile": -0.48
+    },
+    "evaluare": {
+     "n": 5,
+     "brut_pb": 24.97,
+     "net_pb": 8.99,
+     "zile": 5,
+     "t_zile": 0.2
+    },
+    "final": {
+     "n": 4,
+     "brut_pb": 24.72,
+     "net_pb": 8.74,
+     "zile": 4,
+     "t_zile": 0.48
+    }
+   },
+   "H1_SHORT_o5": {
+    "dezvoltare": {
+     "n": 5,
+     "brut_pb": 53.16,
+     "net_pb": 37.18,
+     "zile": 5,
+     "t_zile": 1.4
+    },
+    "evaluare": {
+     "n": 5,
+     "brut_pb": -17.37,
+     "net_pb": -33.35,
+     "zile": 5,
+     "t_zile": -0.49
+    },
+    "final": {
+     "n": 4,
+     "brut_pb": 52.4,
+     "net_pb": 36.42,
+     "zile": 4,
+     "t_zile": 0.93
+    }
+   },
+   "H1_LONG_o2": {
+    "dezvoltare": {
+     "n": 5,
+     "brut_pb": -47.1,
+     "net_pb": -63.07,
+     "zile": 5,
+     "t_zile": -1.2
+    },
+    "evaluare": {
+     "n": 5,
+     "brut_pb": 27.46,
+     "net_pb": 11.48,
+     "zile": 5,
+     "t_zile": 0.38
+    },
+    "final": {
+     "n": 1,
+     "brut_pb": -0.36,
+     "net_pb": -16.34,
+     "zile": 1,
+     "t_zile": null
+    }
+   },
+   "H1_LONG_o5": {
+    "dezvoltare": {
+     "n": 5,
+     "brut_pb": -17.65,
+     "net_pb": -33.63,
+     "zile": 5,
+     "t_zile": -1.06
+    },
+    "evaluare": {
+     "n": 5,
+     "brut_pb": 20.24,
+     "net_pb": 4.26,
+     "zile": 5,
+     "t_zile": 0.23
+    },
+    "final": {
+     "n": 1,
+     "brut_pb": 24.12,
+     "net_pb": 8.15,
+     "zile": 1,
+     "t_zile": null
+    }
+   },
+   "R04_SHORT_o2": {
+    "dezvoltare": {
+     "n": 8,
+     "brut_pb": 0.36,
+     "net_pb": -15.61,
+     "zile": 8,
+     "t_zile": -0.86
+    },
+    "evaluare": {
+     "n": 10,
+     "brut_pb": -25.25,
+     "net_pb": -41.23,
+     "zile": 10,
+     "t_zile": -2.0
+    },
+    "final": {
+     "n": 3,
+     "brut_pb": -2.55,
+     "net_pb": -18.53,
+     "zile": 3,
+     "t_zile": -0.82
+    }
+   },
+   "paritate_H1V_ultimele_700": {
+    "lot": 6,
+    "flux": 6,
+    "identice": true
+   }
+  },
+  "US100/USD:USD|toate_barele": {
+   "bare": 2815,
+   "cost_rt_pb": 15.98,
+   "spread_median_pb": 5.98,
+   "H1V_SHORT_o2": {
+    "dezvoltare": {
+     "n": 11,
+     "brut_pb": 15.44,
+     "net_pb": -0.54,
+     "zile": 11,
+     "t_zile": -0.06
+    },
+    "evaluare": {
+     "n": 5,
+     "brut_pb": -10.25,
+     "net_pb": -26.23,
+     "zile": 5,
+     "t_zile": -1.02
+    },
+    "final": {
+     "n": 1,
+     "brut_pb": -22.21,
+     "net_pb": -38.18,
+     "zile": 1,
+     "t_zile": null
+    }
+   },
+   "aleator_SHORT_aceeasi_zi_o2": {
+    "dezvoltare": {
+     "mediana_pb": 6.19,
+     "p2_5": -15.94,
+     "p97_5": 28.75
+    },
+    "evaluare": {
+     "mediana_pb": 15.0,
+     "p2_5": -95.02,
+     "p97_5": 109.56
+    },
+    "final": {
+     "mediana_pb": 0.0,
+     "p2_5": -53.9,
+     "p97_5": 138.94
+    }
+   },
+   "H1V_SHORT_o5": {
+    "dezvoltare": {
+     "n": 11,
+     "brut_pb": 11.31,
+     "net_pb": -4.67,
+     "zile": 11,
+     "t_zile": -0.32
+    },
+    "evaluare": {
+     "n": 5,
+     "brut_pb": -92.28,
+     "net_pb": -108.26,
+     "zile": 5,
+     "t_zile": -1.81
+    },
+    "final": {
+     "n": 1,
+     "brut_pb": 39.43,
+     "net_pb": 23.46,
+     "zile": 1,
+     "t_zile": null
+    }
+   },
+   "aleator_SHORT_aceeasi_zi_o5": {
+    "dezvoltare": {
+     "mediana_pb": 16.69,
+     "p2_5": -14.76,
+     "p97_5": 40.77
+    },
+    "evaluare": {
+     "mediana_pb": 25.06,
+     "p2_5": -103.83,
+     "p97_5": 164.95
+    },
+    "final": {
+     "mediana_pb": 18.34,
+     "p2_5": -96.21,
+     "p97_5": 149.88
+    }
+   },
+   "H1V_LONG_o2": {
+    "dezvoltare": {
+     "n": 10,
+     "brut_pb": -8.39,
+     "net_pb": -24.37,
+     "zile": 10,
+     "t_zile": -2.99
+    },
+    "evaluare": {
+     "n": 3,
+     "brut_pb": 31.47,
+     "net_pb": 15.5,
+     "zile": 3,
+     "t_zile": 0.33
+    },
+    "final": {
+     "n": 2,
+     "brut_pb": -68.68,
+     "net_pb": -84.66,
+     "zile": 2,
+     "t_zile": null
+    }
+   },
+   "H1V_LONG_o5": {
+    "dezvoltare": {
+     "n": 10,
+     "brut_pb": -20.31,
+     "net_pb": -36.29,
+     "zile": 10,
+     "t_zile": -5.37
+    },
+    "evaluare": {
+     "n": 3,
+     "brut_pb": 35.09,
+     "net_pb": 19.11,
+     "zile": 3,
+     "t_zile": 0.73
+    },
+    "final": {
+     "n": 2,
+     "brut_pb": -18.8,
+     "net_pb": -34.78,
+     "zile": 2,
+     "t_zile": null
+    }
+   },
+   "H1_SHORT_o2": {
+    "dezvoltare": {
+     "n": 15,
+     "brut_pb": 23.38,
+     "net_pb": 7.4,
+     "zile": 15,
+     "t_zile": 0.61
+    },
+    "evaluare": {
+     "n": 7,
+     "brut_pb": 39.74,
+     "net_pb": 23.76,
+     "zile": 7,
+     "t_zile": 0.68
+    },
+    "final": {
+     "n": 5,
+     "brut_pb": 7.19,
+     "net_pb": -8.78,
+     "zile": 5,
+     "t_zile": -0.61
+    }
+   },
+   "H1_SHORT_o5": {
+    "dezvoltare": {
+     "n": 15,
+     "brut_pb": 34.11,
+     "net_pb": 18.13,
+     "zile": 15,
+     "t_zile": 1.09
+    },
+    "evaluare": {
+     "n": 7,
+     "brut_pb": 6.65,
+     "net_pb": -9.33,
+     "zile": 7,
+     "t_zile": -0.13
+    },
+    "final": {
+     "n": 5,
+     "brut_pb": -39.58,
+     "net_pb": -55.56,
+     "zile": 5,
+     "t_zile": -1.29
+    }
+   },
+   "H1_LONG_o2": {
+    "dezvoltare": {
+     "n": 16,
+     "brut_pb": -26.68,
+     "net_pb": -42.66,
+     "zile": 16,
+     "t_zile": -3.51
+    },
+    "evaluare": {
+     "n": 6,
+     "brut_pb": 6.25,
+     "net_pb": -9.73,
+     "zile": 6,
+     "t_zile": -0.8
+    },
+    "final": {
+     "n": 2,
+     "brut_pb": 24.09,
+     "net_pb": 8.12,
+     "zile": 2,
+     "t_zile": null
+    }
+   },
+   "H1_LONG_o5": {
+    "dezvoltare": {
+     "n": 16,
+     "brut_pb": -28.0,
+     "net_pb": -43.98,
+     "zile": 16,
+     "t_zile": -3.39
+    },
+    "evaluare": {
+     "n": 6,
+     "brut_pb": 50.87,
+     "net_pb": 34.89,
+     "zile": 6,
+     "t_zile": 0.73
+    },
+    "final": {
+     "n": 2,
+     "brut_pb": -38.89,
+     "net_pb": -54.87,
+     "zile": 2,
+     "t_zile": null
+    }
+   },
+   "R04_SHORT_o2": {
+    "dezvoltare": {
+     "n": 15,
+     "brut_pb": 4.79,
+     "net_pb": -11.19,
+     "zile": 15,
+     "t_zile": -4.18
+    },
+    "evaluare": {
+     "n": 9,
+     "brut_pb": -19.18,
+     "net_pb": -35.15,
+     "zile": 9,
+     "t_zile": -2.44
+    },
+    "final": {
+     "n": 5,
+     "brut_pb": 2.35,
+     "net_pb": -13.63,
+     "zile": 5,
+     "t_zile": -0.51
+    }
+   },
+   "paritate_H1V_ultimele_700": {
+    "lot": 5,
+    "flux": 5,
+    "identice": true
+   }
+  }
+ },
+ "martor_negativ_cripto_H1V_SHORT": {
+  "o2": {
+   "n": 1387,
+   "brut_pb": 9.1,
+   "net_pb_21": -11.9
+  },
+  "o5": {
+   "n": 1387,
+   "brut_pb": -20.74,
+   "net_pb_21": -41.74
+  }
+ },
+ "verdict": {
+  "H1V_SHORT_Nasdaq": "insuficient — pe QQQX câștigul net din evaluare (+20,7 pb, 11 semnale, t 1,27) este sub mediana SHORT-ului aleator din aceleași zile (+17,3 pb brut; după cost aleatorul ar da ≈ +4 pb) și intervalul aleator îl cuprinde; pe US100 negativ; fără avantaj față de martor",
+  "H1_SHORT": "respins — semn instabil între perioade",
+  "R04_SHORT_o2": "respins — negativ în toate perioadele și piețele (−11 … −41 pb net)",
+  "martor_negativ_cripto": "H1V SHORT pe cripto 1 h: +9,1 pb brut, −11,9 pb după 21 pb cost (n 1387) — fără avantaj, cum era de așteptat",
+  "date_NQ": "date exacte NQ indisponibile (Yahoo NQ=F fără ora publicării și contractul confirmate); folosit fluxul Kraken înregistrat",
+  "paritate_flux_lot": "identică pe toate cele 4 serii (ultimele 700 de bare)"
+ }
+}
