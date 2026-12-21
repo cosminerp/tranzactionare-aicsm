@@ -415,7 +415,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr,vw,fz,sl,sn,lv]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null)]);
+  const [d,lc,tr,vw,fz,sl,sn,lv,lo]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null),get('monitor/oglinda',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
@@ -468,6 +468,17 @@ async function loadStats(force){
       Object.keys(nume).map(k=>F[k]?rand(k,F[k],(lv.capital||{})[k]):'').join('')+'<tr><td><b>Numerar</b></td><td class="num" colspan="10">0 prin construcție (martor)</td></tr></tbody></table>'+
       '<p class="small muted" style="margin:6px 0 0">Observații: '+Object.entries(ob).map(([k,v])=>esc(k)+' '+num(v)).join(' · ')+'. Prețurile sunt cotațiile reale observate; intrările, ieșirile și rezultatele sunt simulate (comision 5 pb pe latură, finanțarea pe ore). Nimic nu trimite ordine și nimic nu preia strategia principală.</p></div>');
   } else if(lv&&lv.stare)c.push('<div class="scard wide"><small>Laboratorul virtual (R07 orar)</small><p class="muted" style="margin:6px 0 0">'+esc(lv.stare)+'</p></div>');
+  // [Rev. 2] Laboratorul-oglindă: portofolii virtuale pe intrările contului principal, de la T0
+  if(lo&&lo.ferestre){
+    const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'';
+    const nume={politica_actuala:'Politica actuală (martor înghețat)',B:'B · refuză E_net < −15 pb',A_traseu:'A refăcut pe 1 minut',A_mic:'A cu mărimea copiei',stop_1_25:'Stop 1,25× (același risc)'};
+    const F=lo.ferestre['de la T0']||{}, dc=F.descompunere_stop||{}, cs=F.control_simulator||{};
+    const rand=k=>{const x=F[k];if(!x)return '';return '<tr><td><b>'+nume[k]+'</b></td><td class="num">'+num(x.acceptate)+'</td><td class="num">'+num(x.refuzate)+'</td><td class="num">'+num(x.mature)+'</td><td class="num">'+num(x.in_asteptare)+'</td><td class="num '+cl(x.net_virtual_usd)+'">'+sg(x.net_virtual_usd)+'</td><td class="num">'+(x.pe_plus_pct==null?'—':num(x.pe_plus_pct,1)+'%')+'</td><td class="num">'+(x.pierderi_evitate_usd==null?'—':sg(x.pierderi_evitate_usd)+' / '+sg(-x.castiguri_ratate_usd))+'</td></tr>';};
+    c.push('<div class="scard wide"><small>Laboratorul-oglindă · intrările contului principal de la '+(lo.T0_ms?when(lo.T0_ms/1000):'—')+' · buget egal pe intrare (10.000 USD virtuali)</small>'+
+      '<table class="vtab"><thead><tr><th>Portofoliu</th><th class="num">Acceptate</th><th class="num">Refuzate</th><th class="num">Mature</th><th class="num">În așteptare</th><th class="num">Net USD (virtual)</th><th class="num">Pe plus</th><th class="num">Evitat / ratat</th></tr></thead><tbody>'+
+      Object.keys(nume).map(rand).join('')+'<tr><td><b>Numerar</b></td><td class="num" colspan="7">0 prin construcție</td></tr></tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">Stopul 1,25× pe '+num(dc.perechi||0)+' intrări: mărimea '+sg(dc.marime_usd)+' USD, mutarea stopului '+sg(dc.mutarea_stopului_usd)+' USD. Controlul simulatorului de traseu: real '+sg(cs.real_usd)+' vs refăcut '+sg(cs.traseu_usd)+' USD ('+num(cs.perechi||0)+' perechi). Decizii scrise o dată, cu informația de la intrare; nimic nu schimbă contul principal.</p></div>');
+  } else if(lo&&lo.stare)c.push('<div class="scard wide"><small>Laboratorul-oglindă</small><p class="muted" style="margin:6px 0 0">'+esc(lo.stare)+'</p></div>');
   // [R07/Net §1] M43-net: aceeași selecție pe netul contabil al episodului (A vechi / B net pe aceeași bază / C net pe noționalul inițial)
   if(sn&&sn.ferestre_inchidere){
     const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'';

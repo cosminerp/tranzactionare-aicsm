@@ -144,6 +144,12 @@ def create_app(engine) -> FastAPI:
         from . import laborator_virtual
         return JSONResponse(laborator_virtual.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/oglinda")
+    def monitor_oglinda():
+        """Laboratorul-oglindă (martorul înghețat, B, A / A_mic / stop 1,25× pe intrările principale): NUMAI citire a rezumatului scris de fir."""
+        from . import laborator_oglinda
+        return JSONResponse(laborator_oglinda.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/vwap")
     def monitor_vwap():
         """[M39] Registrul „VWAP + trend, stop și țintă fixe”: simulare separată, numai citire; nu trimite ordine."""
