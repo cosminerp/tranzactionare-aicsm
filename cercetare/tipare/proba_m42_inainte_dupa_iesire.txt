@@ -1,0 +1,6 @@
+ÎNAINTE (finantare_m42): {"ziua_pornirii_numarata": true, "pnl_ziua_pornirii": 39.0168, "diferenta_componente": 0.152231, "zi_fara_preturi": [48.43560707289308, 0.0, 5]}
+DUPĂ    (finantare_v2):  {"ziua_pornirii_numarata": false, "prima_zi": {"stare": "final", "rezultat": 36.9422, "finantare": 45.9241, "cost": 8.9818}, "diferenta_componente": -0.0, "diferenta_cont_vs_zile": -0.0, "zi_fara_preturi": ["provizoriu", "[\"S0: finanțarea orei 1762736400000 lipsă\", \"S0: finanțarea orei 1762740000000 lipsă\", \"S0: finanțarea orei 1762743600000 lipsă\", \"S0: finanțarea orei 1762747200000 lipsă\", \"S0: finanțarea orei 1762750800000 lipsă\", \"S0: finanțarea orei 1762754400000 lipsă\", \"S0: finanțarea orei 1762758000000 lipsă\", \"S0: finanțarea orei 1762761600000 lipsă\", \"S0: finanțarea 
+  ziua pornirii nu se numără: vechi EȘUEAZĂ | nou TRECE
+  componentele = rezultatul, la cent: vechi EȘUEAZĂ | nou TRECE
+  zi fără prețuri ≠ rezultat final: vechi EȘUEAZĂ | nou TRECE
+OK: toate constatările eșuează pe M42 și trec pe v2

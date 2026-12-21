@@ -1,0 +1,210 @@
+"""Registrul finanțării v2 (mandatul „Tipare” 21.12 §2): pornire târzie, reconciliere la cent, lipsă de preț și de rată,
+revizii, granițe ratate, doi scriitori, viitor schimbat, citire fără efecte, firul fără browser, fără verdict automat."""
+import hashlib
+import json
+import os
+import random
+import sqlite3
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pariuai import finantare_v2 as F  # noqa: E402
+
+H, ZI = F.H, F.ZI
+Z0 = 20_400 * ZI                      # o zi UTC oarecare (00:00)
+ERORI_FIRE = []
+threading.excepthook = lambda a: ERORI_FIRE.append(repr(a.exc_value))      # o excepție într-un fir face testul să eșueze
+
+
+def piata(cale, ore=24 * 6, piete=20, mers=False, samanta=1, start=Z0 - 3 * ZI):
+    """Bază sintetică: S0 rată +5 pb/h (longurile plătesc), S1 −5 pb/h, restul ~0 în ordine fixă; spread 2 pb cu bid/ask."""
+    c = sqlite3.connect(cale)
+    c.executescript("""CREATE TABLE IF NOT EXISTS candles (symbol TEXT, ts INTEGER, o REAL, h REAL, l REAL, c REAL, v REAL, PRIMARY KEY (symbol, ts));
+        CREATE TABLE IF NOT EXISTS funding (symbol TEXT, ts INTEGER, rate REAL, PRIMARY KEY (symbol, ts));
+        CREATE TABLE IF NOT EXISTS spread_istoric (symbol TEXT, ts INTEGER, bid REAL, ask REAL, spread REAL, PRIMARY KEY (symbol, ts));""")
+    rnd = random.Random(samanta)
+    for i in range(piete):
+        p = 100.0
+        for h in range(ore):
+            ts = start + h * H
+            if mers: p *= 1 + rnd.gauss(0, 0.004)
+            c.execute("INSERT OR REPLACE INTO candles VALUES (?,?,?,?,?,?,1)", (f"S{i}", ts, p, p, p, p))
+            r = 0.0005 if i == 0 else -0.0005 if i == 1 else i * 1e-8
+            c.execute("INSERT OR REPLACE INTO funding VALUES (?,?,?)", (f"S{i}", ts, r))
+            c.execute("INSERT OR REPLACE INTO spread_istoric VALUES (?,?,?,?,?)", (f"S{i}", ts + H, p * (1 - 1e-4), p * (1 + 1e-4), 2e-4))
+    c.commit(); c.close()
+
+
+def ruleaza_pana(mem, reg, de_la, pana_la, pas_ms=5 * 60_000, sari=()):
+    t = de_la
+    while t <= pana_la:
+        if not any(a <= t < b for a, b in sari): F.pas(mem, reg, acum_ms=t, proprietar="test")
+        t += pas_ms
+
+
+def zile(reg, k="A2"):
+    c = sqlite3.connect(reg)
+    r = c.execute("SELECT zi, revizie, clasa, stare, capital_inceput, capital_sfarsit, pret, finantare, cost, lacune, disponibil_la FROM f2_zile "
+                  "WHERE strategie = ? ORDER BY zi, revizie", (k,)).fetchall()
+    c.close(); return r
+
+
+def stare_cont(reg, mem, k, t):
+    c = sqlite3.connect(reg)
+    num = c.execute("SELECT numerar FROM f2_cont WHERE strategie = ?", (k,)).fetchone()[0]
+    poz = c.execute("SELECT simbol, cantitate, pret_marcat FROM f2_pozitii WHERE strategie = ?", (k,)).fetchall(); c.close()
+    return num + sum(q * p for _, q, p in poz)
+
+
+def t01_pornire_tarzie_prima_zi_la_granita_urmatoare():
+    d = tempfile.mkdtemp(); mem, reg = d + "/m.db", d + "/r.db"; piata(mem)
+    ruleaza_pana(mem, reg, Z0 + 21 * H, Z0 + ZI + ZI + 10 * 60_000)        # pornit la 21:00 UTC
+    r = zile(reg)
+    assert [x[0] for x in r] == [Z0 + ZI], r                                 # ziua pornirii NU se numără; prima zi = granița următoare
+    zi, rev, clasa, stare, c0, c1, pret, fin, cost, lac, _ = r[0]
+    assert clasa == "PROSPECTIV" and stare == "final" and rev == 0
+    c = sqlite3.connect(reg); w = c.execute("SELECT simbol, cantitate, pret FROM f2_evenimente WHERE strategie='A2' AND tip='executie' ORDER BY id").fetchall()
+    assert all("reducere" not in x[0] for x in c.execute("SELECT sursa FROM f2_evenimente WHERE tip='executie'").fetchall())
+    dec = c.execute("SELECT decis_la, stare FROM f2_decizii WHERE strategie='A2' AND granita=?", (Z0 + ZI,)).fetchone(); c.close()
+    assert dec[1] == "la_timp" and Z0 + ZI <= dec[0] <= Z0 + ZI + F.INTARZIERE_MAX_MS
+    q = {s: qq for s, qq, _ in w}
+    assert q["S0"] < 0 and q["S1"] > 0                                       # SHORT unde longurile plătesc, LONG unde shorturile plătesc
+    ore = 23                                                                  # execuția la 01:00 (prima oră întreagă după scriere + latență)
+    asteptat_fin = ore * (abs(q["S0"]) * 100 * 0.0005 + abs(q["S1"]) * 100 * 0.0005) + sum(-qq * 100 * s_r * ore for s, qq, _ in w
+                                                                                           for s_r in [int(s[1:]) * 1e-8] if s not in ("S0", "S1"))
+    assert abs(fin - asteptat_fin) < 0.01, (fin, asteptat_fin)
+    taxe = sum(abs(qq) * px * (F.COMISION + F.ALUNECARE) + qq * (px - 100) for _, qq, px in w)
+    assert abs(cost - taxe) < 0.01 and pret == 0
+    print(f"OK   pornire la 21:00: prima zi = granița următoare; execuție la 01:00 (bid/ask), {ore} ore de finanțare: {fin:.2f} USD, cost {cost:.2f} USD")
+
+
+def t02_reconciliere_la_cent_pe_zi_si_portofoliu():
+    d = tempfile.mkdtemp(); mem, reg = d + "/m.db", d + "/r.db"; piata(mem, ore=24 * 9, mers=True, samanta=4)
+    ruleaza_pana(mem, reg, Z0 - H, Z0 + 4 * ZI + 10 * 60_000, pas_ms=20 * 60_000)
+    for k in F.STRATEGII:
+        r = zile(reg, k); assert len(r) == 4, (k, len(r))
+        cap = F.CAPITAL
+        for zi, rev, cl, st, c0, c1, pret, fin, cost, lac, _ in r:
+            assert abs(c0 - cap) < 1e-6 and abs((c1 - c0) - (pret + fin - cost)) < 0.01, (k, zi)
+            cap = c1
+        assert abs(stare_cont(reg, mem, k, Z0 + 4 * ZI) - cap) < 0.01, k              # starea contului = suma zilelor, la cent
+    rz = F.rezumat(reg); a2 = [x for x in rz["strategii"] if x["id"] == "A2"][0]
+    assert abs(a2["pret_usd"] + a2["finantare_usd"] - a2["cost_usd"] - (a2["capital"] - F.CAPITAL)) < 0.02
+    print(f"OK   reconciliere: pe fiecare zi și strategie Δcapital = preț + finanțare − cost; contul = Σ zile la cent (A2 {a2['capital']:.2f} USD)")
+
+
+def t03_zi_fara_preturi_ramane_provizorie():
+    d = tempfile.mkdtemp(); mem, reg = d + "/m.db", d + "/r.db"; piata(mem)
+    c = sqlite3.connect(mem); c.execute("DELETE FROM candles WHERE ts >= ? AND ts < ?", (Z0 + 2 * ZI - H, Z0 + 3 * ZI)); c.commit(); c.close()
+    ruleaza_pana(mem, reg, Z0 - H, Z0 + 3 * ZI + 10 * 60_000, pas_ms=20 * 60_000)
+    r = {x[0]: x for x in zile(reg)}
+    x = r[Z0 + 2 * ZI]
+    assert x[3] == "provizoriu" and "fără marcaj" in x[9], x                  # lipsa prețului nu e „randament zero”
+    rz = F.rezumat(reg); a2 = [s for s in rz["strategii"] if s["id"] == "A2"][0]
+    assert a2["zile_provizorii"] >= 1 and rz["verdict"] == "avantaj nedovedit"
+    print("OK   zi fără prețuri: provizorie, cu motiv; nu se numără ca rezultat final")
+
+
+def t04_rata_lipsa_apoi_revizie_cu_ora_disponibilitatii():
+    d = tempfile.mkdtemp(); mem, reg = d + "/m.db", d + "/r.db"; piata(mem)
+    c = sqlite3.connect(mem); salvate = c.execute("SELECT * FROM funding WHERE symbol='S0' AND ts >= ? AND ts < ?", (Z0 + ZI + 5 * H, Z0 + ZI + 8 * H)).fetchall()
+    c.execute("DELETE FROM funding WHERE symbol='S0' AND ts >= ? AND ts < ?", (Z0 + ZI + 5 * H, Z0 + ZI + 8 * H)); c.commit(); c.close()
+    ruleaza_pana(mem, reg, Z0 - H, Z0 + 2 * ZI + 10 * 60_000, pas_ms=20 * 60_000)
+    r0 = [x for x in zile(reg) if x[0] == Z0 + ZI]
+    assert len(r0) == 1 and r0[0][3] == "provizoriu" and "finanțarea orei" in r0[0][9]
+    c = sqlite3.connect(mem); c.executemany("INSERT INTO funding VALUES (?,?,?)", salvate); c.commit(); c.close()
+    t = Z0 + 2 * ZI + 3 * H; F.pas(mem, reg, acum_ms=t, proprietar="test")
+    r1 = [x for x in zile(reg) if x[0] == Z0 + ZI]
+    assert len(r1) == 2 and r1[0] == r0[0] and r1[1][1] == 1 and r1[1][3] == "final" and r1[1][10] == t, r1   # revizie adăugată
+    assert r1[1][7] > r0[0][7]                                               # finanțarea sosită târziu se adaugă
+    c = sqlite3.connect(reg)
+    try:
+        c.execute("UPDATE f2_zile SET stare='final' WHERE zi = ?", (Z0 + ZI,)); raise AssertionError("rândul a putut fi rescris")
+    except sqlite3.DatabaseError:
+        pass
+    c.close()
+    print("OK   rată lipsă: zi provizorie; rata sosită → eveniment de corecție + revizia 1 cu ora disponibilității; rândul vechi neatins")
+
+
+def t05_granita_ratata_nimic_retroactiv():
+    d = tempfile.mkdtemp(); mem, reg = d + "/m.db", d + "/r.db"; piata(mem)
+    ruleaza_pana(mem, reg, Z0 - H, Z0 + 3 * ZI + 10 * 60_000, pas_ms=5 * 60_000, sari=[(Z0 + 2 * ZI - 5 * 60_000, Z0 + 2 * ZI + 2 * H)])
+    c = sqlite3.connect(reg)
+    st = c.execute("SELECT stare FROM f2_decizii WHERE strategie='A2' AND granita=?", (Z0 + 2 * ZI,)).fetchone()[0]
+    ex = c.execute("SELECT COUNT(*) FROM f2_evenimente WHERE strategie='A2' AND tip='executie' AND granita=?", (Z0 + 2 * ZI,)).fetchone()[0]
+    poz = c.execute("SELECT COUNT(*) FROM f2_pozitii WHERE strategie='A2'").fetchone()[0]; c.close()
+    assert st == "ratata" and ex == 0 and poz > 0                            # pozițiile luate rămân urmărite; nimic deschis târziu
+    print("OK   repornire după graniță: decizia marcată „ratată”, pozițiile vechi urmărite, nicio execuție retroactivă")
+
+
+def t06_doi_scriitori():
+    d = tempfile.mkdtemp(); mem, reg = d + "/m.db", d + "/r.db"; piata(mem)
+    a = F.pas(mem, reg, acum_ms=Z0 + H, proprietar="proces-1")
+    b = F.pas(mem, reg, acum_ms=Z0 + H + 60_000, proprietar="proces-2")
+    c = F.pas(mem, reg, acum_ms=Z0 + H + 11 * 60_000, proprietar="proces-2")      # închirierea lui proces-1 a expirat
+    assert a["scris"] and not b["scris"] and b["motiv"] == "alt scriitor activ" and c["scris"]
+    print("OK   două procese: al doilea nu scrie cât închirierea primului e valabilă")
+
+
+def t07_viitorul_schimbat_nu_schimba_zilele_scrise():
+    d = tempfile.mkdtemp(); a, b = d + "/a.db", d + "/b.db"; piata(a, mers=True, samanta=7); piata(b, mers=True, samanta=7)
+    c = sqlite3.connect(b); c.execute("UPDATE candles SET c = c * 3 WHERE ts >= ?", (Z0 + 3 * ZI,)); c.execute("UPDATE funding SET rate = -rate WHERE ts >= ?", (Z0 + 3 * ZI,))
+    c.commit(); c.close()
+    ra, rb = d + "/ra.db", d + "/rb.db"
+    ruleaza_pana(a, ra, Z0 - H, Z0 + 3 * ZI - 30 * 60_000, pas_ms=20 * 60_000)
+    ruleaza_pana(b, rb, Z0 - H, Z0 + 3 * ZI - 30 * 60_000, pas_ms=20 * 60_000)
+    assert [x[:10] for x in zile(ra)] == [x[:10] for x in zile(rb)] and len(zile(ra)) == 2
+    print("OK   zilele scrise nu depind de date de după ele (prețuri ×3 și rate inversate în viitor)")
+
+
+def t08_citirea_paginii_fara_efecte():
+    d = tempfile.mkdtemp(); reg = d + "/lipsa.db"
+    assert F.rezumat(reg)["stare"] == "neînceput" and not os.path.exists(reg)
+    mem, reg2 = d + "/m.db", d + "/r.db"; piata(mem); ruleaza_pana(mem, reg2, Z0 - H, Z0 + ZI + H, pas_ms=30 * 60_000)
+    h0 = hashlib.sha256(open(reg2, "rb").read()).hexdigest()
+    for _ in range(3): F.rezumat(reg2); F.raspuns(d)
+    assert hashlib.sha256(open(reg2, "rb").read()).hexdigest() == h0
+    rz = F.rezumat(reg2)
+    assert rz["verdict"] == "avantaj nedovedit" and all("dovedit" not in x for x in rz["strategii"])
+    print("OK   pagina doar citește: registrul lipsă nu se creează, cel existent nu se schimbă; niciun „dovedit” automat")
+
+
+def t09_firul_scrie_fara_browser_si_nu_moare_la_eroare():
+    d = tempfile.mkdtemp(); mem = d + "/m.db"; piata(mem)
+    class St:
+        path = mem; jurnal = []
+        def log(self, m, n): self.jurnal.append((m, n))
+    class Mot: store = St()
+    opr = threading.Event(); fir = threading.Thread(target=F.ruleaza, args=(Mot(), d), kwargs={"perioada_s": 0.05, "oprire": opr}, daemon=True)
+    fir.start(); opr.wait(0.6); opr.set(); fir.join(5)
+    assert os.path.exists(os.path.join(d, F.FISIER))                          # a scris fără nicio pagină deschisă
+    opr2 = threading.Event()                                                 # registrul nu se poate deschide (e un director): eroare la fiecare pas
+    os.makedirs(os.path.join(d, "alt", F.FISIER))
+    fir2 = threading.Thread(target=F.ruleaza, args=(Mot(), d + "/alt"), kwargs={"perioada_s": 0.05, "oprire": opr2}, daemon=True)
+    fir2.start(); opr2.wait(0.3); opr2.set(); fir2.join(5)
+    assert not fir2.is_alive() and Mot.store.jurnal and Mot.store.jurnal[0][1] == "warn"
+    print("OK   firul scrie fără browser; o eroare se notează local și firul nu cade")
+
+
+def t10_motorul_porneste_studiul_numai_cu_steag_si_fara_drum_spre_bursa():
+    src = (Path(F.__file__).parent / "engine.py").read_text(encoding="utf-8")
+    assert '("finantare_v2", "FINANTARE_V2", "finantare-v2")' in src
+    s = Path(F.__file__).read_text(encoding="utf-8")
+    for interzis in ("import requests", "ccxt", "create_order", "urllib", "socket", "broker"):
+        assert interzis not in s, interzis
+    w = (Path(F.__file__).parent / "web.py").read_text(encoding="utf-8")
+    assert "finantare_v2.raspuns(config.DATA_DIR)" in w and "finantare_m42.raspuns" not in w
+    print("OK   pornit de motor numai cu FINANTARE_V2; ruta web citește; nimic spre bursă")
+
+
+if __name__ == "__main__":
+    for f in (t01_pornire_tarzie_prima_zi_la_granita_urmatoare, t02_reconciliere_la_cent_pe_zi_si_portofoliu, t03_zi_fara_preturi_ramane_provizorie,
+              t04_rata_lipsa_apoi_revizie_cu_ora_disponibilitatii, t05_granita_ratata_nimic_retroactiv, t06_doi_scriitori,
+              t07_viitorul_schimbat_nu_schimba_zilele_scrise, t08_citirea_paginii_fara_efecte, t09_firul_scrie_fara_browser_si_nu_moare_la_eroare,
+              t10_motorul_porneste_studiul_numai_cu_steag_si_fara_drum_spre_bursa):
+        f()
+    assert not ERORI_FIRE, ERORI_FIRE
+    print("REZULTAT: TOATE OK")

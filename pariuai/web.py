@@ -122,9 +122,9 @@ def create_app(engine) -> FastAPI:
 
     @app.get("/api/monitor/finantare")
     def monitor_finantare():
-        """[M42] Încasarea finanțării: registru prospectiv separat (studiul din 21.12), numai citire; nu trimite ordine."""
-        from . import finantare_m42
-        return JSONResponse(finantare_m42.raspuns(engine.store.path, config.DATA_DIR), headers={"Cache-Control": "no-store"})
+        """Încasarea finanțării v2 (mandatul „Tipare” 21.12): NUMAI citire din registru; scrie firul pornit de motor. Nu trimite ordine."""
+        from . import finantare_v2
+        return JSONResponse(finantare_v2.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
     @app.get("/api/monitor/vwap")
     def monitor_vwap():

@@ -1,0 +1,44 @@
+tranzacții în extras: 2187 | închise (exit_ts și pnl): 2124 | deschise/fără pnl: 63
+perioada intrărilor: 2026-12-06 20:42:49.261000 → 2026-12-21 15:07:34.538000 | moduri: {'simulare': 2124}
+TOTAL pnl -837.01 | LONG -868.99 | SHORT 31.98
+grupe E_net (limite: (−∞,−30], (−30,−15], (−15,0], (0,∞)):
+                count     sum
+enet                         
+(-inf, -30.0]     319 -147.51
+(-30.0, -15.0]   1015 -459.90
+(-15.0, 0.0]      628    5.96
+(0.0, inf]          0    0.00
+FĂRĂ E_net în motiv: 162 tranzacții, pnl -235.56 USD
+  ce fel de motive au: {'[învățare] [portofoliu] [explorare] LONG (crește): E_net +0.': 7, '[învățare] [portofoliu] [avantaj] SHORT (scade): E_net +2.6 ': 4, '[învățare] [portofoliu] [avantaj] SHORT (scade): E_net +6.8 ': 4, '[învățare] [portofoliu] [avantaj] SHORT (scade): E_net +10.0': 3, '[învățare] [portofoliu] [avantaj] SHORT (scade): E_net +0.6 ': 3, '[învățare] [portofoliu] [avantaj] SHORT (scade): E_net +5.3 ': 3}
+  sume: grupele -601.45 + fără E_net -235.56 = -837.01 (total -837.01 )
+ieșiri la stop-loss: 460
+stop-loss fără preț la intrare + 6 h: 7
+   BRENTOIL/USD:USD intrare 2026-12-21 11:01:11.620000 | bara necesară 2026-12-21 16:00:00 | motiv: după ultima lumânare extrasă (2026-12-21 15:00:00)
+   WTIOIL/USD:USD intrare 2026-12-21 11:56:33.654000 | bara necesară 2026-12-21 16:00:00 | motiv: după ultima lumânare extrasă (2026-12-21 15:00:00)
+   ONDO/USD:USD intrare 2026-12-21 13:48:10.221000 | bara necesară 2026-12-21 18:00:00 | motiv: după ultima lumânare extrasă (2026-12-21 15:00:00)
+   CRCLX/USD:USD intrare 2026-12-21 14:30:21.595000 | bara necesară 2026-12-21 19:00:00 | motiv: după ultima lumânare extrasă (2026-12-21 15:00:00)
+   SPCXX/USD:USD intrare 2026-12-21 14:30:21.751000 | bara necesară 2026-12-21 19:00:00 | motiv: după ultima lumânare extrasă (2026-12-21 15:00:00)
+   SOXL/USD:USD intrare 2026-12-21 14:30:21.811000 | bara necesară 2026-12-21 19:00:00 | motiv: după ultima lumânare extrasă (2026-12-21 15:00:00)
+   NVDAX/USD:USD intrare 2026-12-21 14:30:21.891000 | bara necesară 2026-12-21 19:00:00 | motiv: după ultima lumânare extrasă (2026-12-21 15:00:00)
+
+CORECȚIE: expresia veche nu citea semnul „+” → cele 162 aveau E_net POZITIV. Cu semnul citit corect:
+                count     sum  mean
+enet                               
+(-inf, -30.0]     319 -147.51 -0.46
+(-30.0, -15.0]   1015 -459.90 -0.45
+(-15.0, 0.0]      636   -9.28 -0.01
+(0.0, inf]        149 -120.38 -0.81
+fără E_net: 5
+              n     pnl  enet_med
+tag                              
+altul        99 -315.21    -14.10
+avantaj     136  -31.46      6.45
+explorare  1889 -490.34    -20.10
+cele 5 fără E_net: pnl -99.94
+       symbol  side    pnl       reason                                                                    why
+  SPX/USD:USD short -55.79    stop-loss SHORT (scade): trend -0.18, revenire -0.39, relatii -0.17, stiri -1.00
+COINX/USD:USD short -53.03    stop-loss SHORT (scade): trend -0.18, revenire -0.20, relatii -0.17, stiri -1.00
+NVDAX/USD:USD short  56.02 timp expirat SHORT (scade): trend -0.18, revenire -0.48, relatii -0.17, stiri -1.00
+CRCLX/USD:USD short -31.36 timp expirat SHORT (scade): trend -0.18, revenire -0.14, relatii -0.17, stiri -1.00
+  BCH/USD:USD short -15.78 timp expirat SHORT (scade): revenire -0.25, relatii +0.14, stiri -1.00, maestri -0.
+„altul” — primele motive: {'[învățare] [portofoliu] [învățare impusă] SHORT (s': 17, '[învățare] [portofoliu] [învățare impusă] LONG (cr': 6, '[învățare] SHORT (scade): E_net -16.0 pb, cel mai ': 3, '[învățare] SHORT (scade): E_net -14.9 pb, cel mai ': 3, '[învățare] SHORT (scade): E_net -14.1 pb, cel mai ': 2}

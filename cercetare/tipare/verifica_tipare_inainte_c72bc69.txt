@@ -1,0 +1,32 @@
+scalp/comparatie.csv 6f22d2b6c09bb4128ccad3f911380afb570f1980f336788c287e69bc0bf0f6c6
+scalp/studiu_dovada_rezultat.json 2117092ec4f0b0f9c5f5ed5ec8d3c66c693ce72287f339fffe32fc52d5d0399d
+strategii/descoperire.csv b00a2e746e0e6a87eefcde2008c4ba3cf1d4a52fb8676e49467e3a4aa30f3d6f
+Rânduri: 7100 | Variante etapa 1: 111 | t maxim: 1.34
+Tabel istoric. Ordine: dezvoltare, [calibrare la crypto], evaluare, final.
+1_minut complete 390 medie >0 în toate 0 și după încă 5 pb 0
+5_minute complete 390 medie >0 în toate 0 și după încă 5 pb 0
+1_ora complete 390 medie >0 în toate 0 și după încă 5 pb 0
+   ('H1V', 'SHORT', 'orizont_1') n ['662', '266', '286', '151'] net pb [-30.56, -20.12, -24.68, -29.03] medie ponderată pb -27.125
+   ('H1', 'SHORT', 'orizont_1') n ['830', '296', '332', '179'] net pb [-32.57, -13.95, -18.41, -16.47] medie ponderată pb -24.572
+   ('H1V', 'SHORT', 'orizont_5') n ['662', '266', '286', '151'] net pb [-58.77, -93.93, -38.29, 105.49] medie ponderată pb -43.157
+   ('R04', 'SHORT', 'orizont_2') n ['1247', '366', '415', '220'] net pb [-25.57, -22.34, -6.99, -7.55] medie ponderată pb -19.852
+nasdaq_1h complete 390 medie >0 în toate 18 și după încă 5 pb 4
+   ('H1V', 'SHORT', 'orizont_1') n ['41', '19', '15'] net pb [10.16, 14.9, 23.55] medie ponderată pb 14.04
+   Procent BRUT pozitiv ['65.9', '68.4', '66.7'] t pe zile ['1.24', '1.27', '1.53']
+   1 pb cost inițial. La +5 pb suplimentar: 9.04 pb. La +10 pb: 4.04 pb.
+   ('H1', 'SHORT', 'orizont_1') n ['57', '29', '19'] net pb [5.11, 10.82, 31.81] medie ponderată pb 11.519
+   ('H1V', 'SHORT', 'orizont_5') n ['41', '19', '15'] net pb [-6.16, -7.81, 25.61] medie ponderată pb -0.225
+   ('R04', 'SHORT', 'orizont_2') n ['83', '41', '22'] net pb [5.31, 15.09, 8.2] medie ponderată pb 8.49
+nasdaq_5m complete 370 medie >0 în toate 29 și după încă 5 pb 0
+Atenție: selecție retrospectivă pe agregate. Costuri modelate. Fără concluzie de tranzacționare.
+Reconciliere aritmetică pe cifrele rotunjite din cercetare/strategii/raport.md:
+M42 66 zile: componente 345 USD. 2,89% din 10.000 = 289.0 USD. Diferență neexplicată 56.0 USD.
+Cont 6–21 decembrie: rezultate LONG + SHORT -837 USD. Grupe estimare netă -601 USD. De reconciliat: 236 USD.
+SINTETIC. M42, 10.000 USD, preț plat, pornire 21:00 UTC, numai intrarea este taxată.
+Înregistrat 39.0168 USD. 24h 39.0168 USD. 3h accesibile -2.9979 USD.
+Diferența componentelor față de PnL: 0.152231 USD.
+Expunere netă la preț -20.0 % din capital, brută 100.0 %.
+Componente reconciliate la cent: False
+Ore dinaintea pornirii incluse: True
+Zi fără prețuri, rezultat înscris (pnl, componenta de preț, piețe): (48.20414618822401, 0.0, 5)
+Nicio cifră din această probă sintetică nu reprezintă profitul contului.
