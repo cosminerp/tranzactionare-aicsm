@@ -33,11 +33,12 @@ from pathlib import Path
 from . import contabilitate_finantare as CF
 from . import selectie_m43_net as SN
 
-VERSIUNE = "laborator-oglinda-2"
+VERSIUNE = "laborator-oglinda-3"
 FISIER_DB, FISIER_JSON = "laborator_oglinda.db", "laborator_oglinda.json"
 CAPITAL = 10_000.0
 FEE, SLIP, SALT = 0.0005, 0.0003, 0.002
 PRAG_B_PB = -15.0
+PRAG_NOTIONAL_USD = 500.0          # numai diagnostic (R07/Net §3): grupul intrărilor ≥ 500 USD noțional inițial; NU e prag de decizie
 FACTOR_STOP = 1.25
 H, M = 3_600_000, 60_000
 PORTOFOLII = ("politica_actuala", "B", "A_traseu", "A_mic", "stop_1_25")
@@ -228,6 +229,20 @@ def rezumat(cale_db, acum_ms=None) -> dict:
             fer["descompunere_stop"] = {"perechi": len(comune), "marime_usd": round(math.fsum(am[t] - a[t] for t in comune), 4),
                                        "mutarea_stopului_usd": round(math.fsum(s[t] - am[t] for t in comune), 4),
                                        "total_usd": round(math.fsum(s[t] - a[t] for t in comune), 4)} if comune else {"perechi": 0}
+            # [R07/Net §3] diagnostic, nu prag: aceleași rezultate mature, separat pentru intrările ≥ 500 USD noțional inițial
+            mare = {t for t, n in c.execute("SELECT trade_id, pret_intrare * cantitate FROM lo_intrari WHERE ts_intrare >= ? AND ts_scriere <= ?", (de_la, acum))
+                    if n is not None and n >= PRAG_NOTIONAL_USD}
+            g5 = {}
+            for port in ("politica_actuala", "B"):
+                rr = c.execute("SELECT r.trade_id, d.decizie, r.net_virtual FROM lo_rezultate r JOIN lo_decizii d ON d.trade_id = r.trade_id AND d.portofoliu = r.portofoliu "
+                               "JOIN lo_intrari i ON i.trade_id = r.trade_id WHERE r.portofoliu = ? AND r.stare LIKE 'matur%' AND r.net_virtual IS NOT NULL "
+                               "AND i.ts_intrare >= ? AND r.ts <= ?", (port, de_la, acum)).fetchall()
+                for grup, sel in (("ge_500", lambda t: t in mare), ("sub_500", lambda t: t not in mare)):
+                    acc = [v for t, dd, v in rr if sel(t) and dd == "intrare"]; ref = [v for t, dd, v in rr if sel(t) and dd == "refuz"]
+                    g5.setdefault(grup, {})[port] = {"mature": len(acc), "net_virtual_usd": round(math.fsum(acc), 4) if acc else 0.0, "refuzuri_comparabile": len(ref),
+                                                    "net_refuzuri_usd": round(math.fsum(ref), 4) if ref else 0.0}
+            fer["grup_notional_500"] = {"prag_usd": PRAG_NOTIONAL_USD, "intrari_ge_500": len(mare), **g5,
+                                        "nota": "diagnostic: noționalul inițial = prețul × cantitatea primei execuții; nu schimbă nicio decizie"}
             pa, pt = ids("politica_actuala"), a; cp = set(pa) & set(pt)
             fer["control_simulator"] = {"perechi": len(cp), "real_usd": round(math.fsum(pa[t] for t in cp), 4), "traseu_usd": round(math.fsum(pt[t] for t in cp), 4)} if cp else {"perechi": 0}
             out["ferestre"][nume] = fer

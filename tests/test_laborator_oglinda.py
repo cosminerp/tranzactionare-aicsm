@@ -115,6 +115,29 @@ def t05_eligibilitatea_M43_net_la_ora_evaluarii():
     print("OK   martorul și B decontate numai când M43-net consideră episodul eligibil la ora evaluării; reluarea la T reproduce cifrele; fără dublări")
 
 
+def t06_grup_500_diagnostic():
+    """R07/Net §3: aceleași rezultate mature împărțite după noționalul inițial (≥ 500 USD vs sub); suma pe grupuri = totalul; nicio decizie schimbată."""
+    d = tempfile.mkdtemp(); c = mem_noua(d + "/m.db"); db = d + "/lo.db"
+    LO.pas(d + "/m.db", db, T0 - 10 * M)
+    intrare(c, 2, T0 + 5 * M, est=-20.0, q=10.0); intrare(c, 3, T0 + 6 * M, sym="Y/USD:USD", est=-5.0, q=6.0, risc=7.2)      # 1.000 USD vs 600 USD
+    intrare(c, 4, T0 + 7 * M, sym="Z/USD:USD", est=-5.0, q=2.0, risc=2.4)                                                       # 200 USD
+    LO.pas(d + "/m.db", db, T0 + 10 * M)
+    dec0 = sorted(sqlite3.connect(db).execute("SELECT trade_id, portofoliu, decizie FROM lo_decizii").fetchall())
+    inchide(c, 2, T0 + 30 * M, -3.0); inchide(c, 3, T0 + 31 * M, 2.0, sym="Y/USD:USD", q=6.0); inchide(c, 4, T0 + 32 * M, 1.0, sym="Z/USD:USD", q=2.0)
+    c.executemany("INSERT INTO funding VALUES (?,?,0.0)", [("X/USD:USD", T0), ("Y/USD:USD", T0), ("Z/USD:USD", T0)]); c.commit()
+    LO.pas(d + "/m.db", db, T0 + 40 * M)
+    r = LO.rezumat(db, T0 + 41 * M)["ferestre"]["de la T0"]; g = r["grup_notional_500"]
+    assert g["intrari_ge_500"] == 2, g
+    assert g["ge_500"]["politica_actuala"]["mature"] == 2 and g["sub_500"]["politica_actuala"]["mature"] == 1, g
+    tot = g["ge_500"]["politica_actuala"]["net_virtual_usd"] + g["sub_500"]["politica_actuala"]["net_virtual_usd"]
+    assert abs(tot - r["politica_actuala"]["net_virtual_usd"]) < 1e-3
+    assert g["ge_500"]["B"]["refuzuri_comparabile"] == 1 and g["ge_500"]["B"]["mature"] == 1 and g["sub_500"]["B"]["mature"] == 1, g
+    assert abs(g["ge_500"]["B"]["net_refuzuri_usd"] - (-4.0 * 100 / 12)) < 1e-3
+    assert sorted(sqlite3.connect(db).execute("SELECT trade_id, portofoliu, decizie FROM lo_decizii").fetchall()) == dec0
+    c.close()
+    print("OK   diagnosticul grupului ≥ 500 USD noțional inițial: grupurile însumează totalul; refuzurile lui B separate; deciziile neschimbate")
+
+
 def t03_traseu_marime_separata_de_stop():
     d = tempfile.mkdtemp(); c = mem_noua(d + "/m.db"); db = d + "/lo.db"
     LO.pas(d + "/m.db", db, T0 - 10 * M)
@@ -168,7 +191,7 @@ def t04_date_insuficiente_si_numai_citire():
 
 if __name__ == "__main__":
     for f in (t01_T0_decizii_imuabile_B, t02_decontare_net_x_k_si_refuzuri_ipotetice, t05_eligibilitatea_M43_net_la_ora_evaluarii,
-              t03_traseu_marime_separata_de_stop, t04_date_insuficiente_si_numai_citire):
+              t03_traseu_marime_separata_de_stop, t04_date_insuficiente_si_numai_citire, t06_grup_500_diagnostic):
         f()
     assert not ERORI, ERORI
     print("REZULTAT: TOATE OK")
