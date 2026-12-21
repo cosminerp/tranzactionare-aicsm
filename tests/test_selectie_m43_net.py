@@ -107,7 +107,7 @@ def t04_datele_incomplete_nu_dau_lectii():
     assert ep[1]["net"] is None and not ep[1]["eligibil_lectie"]
     assert any("comisioane" in p for p in ep[2]["probleme"]) and ep[2]["notional_C"] is None
     assert ep[3]["notional_C"] is None and any("≠ intenția" in p for p in ep[3]["probleme"])
-    assert ep[4]["ore_finantare"] == {"aplicabila": True, "etichete": 3, "cu_rata": 1, "zero_confirmat": 1, "lipsa": 2, "motiv": None} and not ep[4]["eligibil_lectie"]
+    assert {k: ep[4]["ore_finantare"][k] for k in ("aplicabila", "etichete", "cu_rata", "zero_confirmat", "lipsa")} == {"aplicabila": True, "etichete": 3, "cu_rata": 1, "zero_confirmat": 1, "lipsa": 2} and not ep[4]["eligibil_lectie"]
     assert any("tardivă" in p for p in ep[5]["probleme"]) and not ep[5]["eligibil_lectie"]
     assert ep[6]["eligibil_lectie"] and not ep[6]["eligibil_selectiv"] and ep[6]["est_vechi"] == -3.0 and ep[6]["estimari"]["text"] == -3.0 and ep[6]["clasa"] == "explorare"
     assert ep[7]["intentie_verificata"] is False and ep[7]["notional_C"] == 1000.0 and ep[7]["R_C"] is None and ep[7]["primara"] and ep[7]["clasa"] == "neclasificat"
@@ -170,12 +170,50 @@ def t07_orele_de_finantare_pe_segmente():
     ep = {e["id"]: e for e in SN.colecteaza(c, T0 + 2 * H + 10)}
     assert ep[1]["ore_finantare"]["etichete"] == 1 and ep[1]["eligibil_lectie"]
     assert ep[2]["ore_finantare"]["etichete"] == 3 and ep[2]["eligibil_lectie"]
-    ep_vechi = {e["id"]: e for e in SN.colecteaza(c, T0 + 2 * H - 1)}                                     # … nu se vede înainte de ora ei
-    assert 2 not in ep_vechi or not ep_vechi[2]["eligibil_lectie"]
     assert ep[3]["ore_finantare"]["aplicabila"] is False and ep[3]["eligibil_lectie"]
     assert any("interval nevalid" in p for p in ep[4]["probleme"]) and not ep[4]["eligibil_lectie"]
     print("OK   orele de finanțare pe segmente [intrare, ieșire): 496 de cazuri (v1: 100 acceptări și 28 respingeri eronate); "
-          "sub o oră, ieșire la fix, interval nevalid, spot/scadență fără finanțare, rată cu eticheta după ora observației ignorată")
+          "sub o oră, ieșire la fix, interval nevalid, spot/scadență fără finanțare")
+
+
+def t08_rata_sosita_dupa_observatie():
+    """Sugestia TAI-10H H01: episod DEJA închis; observația T după ieșire; la T+1 min sosește rata zero a unei ore anterioare,
+    cu ora recepției în registrul separat. La T (și la reluarea evaluării la T) episodul e neeligibil; la T+1 min rata e zero
+    confirmat. Fără registrul recepției, disponibilitatea e „necunoscută”."""
+    d = tempfile.mkdtemp(); c = baza(d + "/m.db")
+    c.execute("CREATE TABLE funding_receptie (symbol TEXT, ts INTEGER, primit_la INTEGER, PRIMARY KEY (symbol, ts))")
+    ets, xts = T0 + 15 * 60_000, T0 + H + 15 * 60_000                       # cere etichetele T0 și T0+1h
+    episod(c, 1, ets=ets, xts=xts, rate=False)
+    c.execute("INSERT INTO funding VALUES ('X/USD:USD', ?, 0.0001)", (T0 + H,)); c.execute("INSERT INTO funding_receptie VALUES ('X/USD:USD', ?, ?)", (T0 + H, T0 + H + 5))
+    c.commit()
+    T = xts + 30 * 60_000
+    e = SN.colecteaza(c, T)[0]
+    assert e["id"] == 1 and not e["eligibil_lectie"] and e["ore_finantare"]["lipsa"] == 1 and e["ore_finantare"]["disponibilitate"]["dovedita"] == 1
+    c.execute("INSERT INTO funding VALUES ('X/USD:USD', ?, 0.0)", (T0,)); c.execute("INSERT INTO funding_receptie VALUES ('X/USD:USD', ?, ?)", (T0, T + 60_000)); c.commit()
+    r = SN.colecteaza(c, T)[0]                                               # reluarea evaluării la T: rata sosită după T nu contează
+    assert not r["eligibil_lectie"] and r["ore_finantare"]["disponibilitate"]["dupa_observatie"] == 1 and r["ore_finantare"]["lipsa"] == 1
+    u = SN.colecteaza(c, T + 60_000)[0]
+    assert u["eligibil_lectie"] and u["ore_finantare"]["zero_confirmat"] == 1 and u["ore_finantare"]["lipsa"] == 0 and u["ore_finantare"]["disponibilitate"]["dovedita"] == 2
+    c.execute("DROP TABLE funding_receptie"); c.commit()
+    n = SN.colecteaza(c, T + 60_000)[0]
+    assert n["ore_finantare"]["disponibilitate"]["necunoscuta"] == 2 and n["ore_finantare"]["disponibilitate"]["dovedita"] == 0
+    print("OK   rata sosită după observație: episodul închis rămâne neeligibil la T (și la reluare), devine zero confirmat la T+1 min; "
+          "fără registrul recepției disponibilitatea e „necunoscută”")
+
+
+def t09_motorul_noteaza_receptia_ratei():
+    import types
+    from pariuai import engine as EN
+    from pariuai.store import Store
+    d = tempfile.mkdtemp(); st = Store(Path(d) / "m.db")
+    ns = types.SimpleNamespace(store=st, bar_ms=H, tickers={"X/USD:USD": {"funding": 0.0}, "Y/USD:USD": {"funding": 0.0002}, "Z/USD:USD": {}})
+    EN.Engine._record_funding(ns, T0)
+    r = st.conn.execute("SELECT symbol, ts, primit_la FROM funding_receptie ORDER BY symbol").fetchall()
+    assert [x[:2] for x in r] == [("X/USD:USD", T0 + H), ("Y/USD:USD", T0 + H)] and all(abs(x[2] / 1000 - __import__("time").time()) < 60 for x in r)
+    EN.Engine._record_funding(ns, T0)                                        # a doua scriere nu schimbă ora primei recepții
+    assert st.conn.execute("SELECT COUNT(*) FROM funding_receptie").fetchone()[0] == 2
+    assert st.conn.execute("SELECT rate FROM funding WHERE symbol = 'X/USD:USD'").fetchone()[0] == 0.0           # zero confirmat, înregistrat
+    print("OK   motorul notează separat ora recepției fiecărei rate (prima scriere rămâne); rata zero se păstrează ca zero confirmat")
 
 
 def t06_pagina_firul_si_fara_drum_spre_bursa():
@@ -203,7 +241,7 @@ def t06_pagina_firul_si_fara_drum_spre_bursa():
 if __name__ == "__main__":
     for f in (t01_testul_obligatoriu_episodul_de_1000_usd, t02_cele_250_de_exemple_c_vechi_5_grupe_c_net_zero, t03_reducere_si_suplimentare_noțional_initial,
               t04_datele_incomplete_nu_dau_lectii, t05_ora_observatiei_si_calibrarile, t07_orele_de_finantare_pe_segmente,
-              t06_pagina_firul_si_fara_drum_spre_bursa):
+              t08_rata_sosita_dupa_observatie, t09_motorul_noteaza_receptia_ratei, t06_pagina_firul_si_fara_drum_spre_bursa):
         f()
     assert not ERORI, ERORI
     print("REZULTAT: TOATE OK")

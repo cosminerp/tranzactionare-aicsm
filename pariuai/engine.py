@@ -1472,6 +1472,12 @@ class Engine:
                  if t.get("funding") is not None]
         if frows:
             self.store.executemany("INSERT OR IGNORE INTO funding VALUES (?,?,?)", frows)
+            try:   # [rev. 2, TAI-10H H01] ora RECEPȚIEI ratei, separat: dovada că rata era disponibilă la o oră dată (numai notare)
+                acum = int(time.time() * 1000)
+                self.store.execute("CREATE TABLE IF NOT EXISTS funding_receptie (symbol TEXT, ts INTEGER, primit_la INTEGER, PRIMARY KEY (symbol, ts))")
+                self.store.executemany("INSERT OR IGNORE INTO funding_receptie VALUES (?,?,?)", [(s_, L, acum) for s_, L, _ in frows])
+            except Exception:  # noqa: BLE001 — notarea nu blochează înregistrarea ratei
+                pass
 
     def _record(self, ts):
         """Înregistrează piața în fiecare oră (spread, funding, interes deschis), ca AI-ul să învețe și din ele."""

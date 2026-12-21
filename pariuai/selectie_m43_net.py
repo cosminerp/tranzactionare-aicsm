@@ -37,7 +37,7 @@ from . import contabilitate_finantare as CF
 from . import net_episod as N
 from . import selectie_m43 as S
 
-VERSIUNE = "m43-net-2"
+VERSIUNE = "m43-net-3"
 FISIER, CALIBRARE = "selectie_m43_net.json", "selectie_m43_net2_calibrare.json"
 CALIBRARE_V1 = "selectie_m43_net_calibrare.json"    # v1 (capetele greșite ale orelor de finanțare): neatinsă, martor
 H = 3_600_000
@@ -57,19 +57,28 @@ def finantare_aplicabila(simbol: str) -> bool:
     return ":" in s and not _RE_SCADENTA.search(s)
 
 
-def acoperire_finantare(rate: dict, ets: int, xts: int, simbol: str) -> dict:
+def acoperire_finantare(rate: dict, ets: int, xts: int, simbol: str, receptie: dict | None = None, acum: int | None = None) -> dict:
     """Etichetele cerute = cele din contabilitate_finantare.segmente pe [intrare, ieșire) — aceeași împărțire ca brokerul.
     10:15–10:45 → 10:00; 10:15–11:00 → 10:00; 10:15–11:15 → 10:00 și 11:00. `rate` = {eticheta: rata} cunoscute la ora
     observației; zero confirmat ≠ rată lipsă. Ora la care rata a ajuns în tabel nu e stocată: disponibilitatea la acea oră
-    rămâne nedovedită (tabelul e scris live la eticheta lui; o completare ulterioară nu se poate distinge)."""
+    rămâne nedovedită (tabelul e scris live la eticheta lui; o completare ulterioară nu se poate distinge).
+    v3 (sugestia TAI-10H H01): `receptie` = {eticheta: ora recepției} dintr-un registru separat (funding_receptie), dacă există.
+    O rată recepționată DUPĂ ora observației contează ca lipsă la acea oră; fără dovada recepției disponibilitatea e „necunoscută”
+    (raportată separat, nu inventată)."""
     if xts <= ets:
         return {"aplicabila": None, "etichete": 0, "cu_rata": 0, "zero_confirmat": 0, "lipsa": None, "motiv": "interval nevalid"}
     if not finantare_aplicabila(simbol):
         return {"aplicabila": False, "etichete": 0, "cu_rata": 0, "zero_confirmat": 0, "lipsa": 0, "motiv": "fără finanțare aplicabilă"}
     et = [L for L, _ in CF.segmente(int(ets), int(xts))]
-    cu = [L for L in et if rate.get(L) is not None]
+    disp = {"dovedita": 0, "necunoscuta": 0, "dupa_observatie": 0}
+    cu = []
+    for L in et:
+        if rate.get(L) is None: continue
+        if receptie is None or L not in receptie: disp["necunoscuta"] += 1; cu.append(L)
+        elif acum is not None and receptie[L] > int(acum): disp["dupa_observatie"] += 1          # sosită după ora observației: lipsă la acea oră
+        else: disp["dovedita"] += 1; cu.append(L)
     return {"aplicabila": True, "etichete": len(et), "cu_rata": len(cu), "zero_confirmat": sum(1 for L in cu if rate[L] == 0),
-            "lipsa": len(et) - len(cu), "motiv": None}
+            "lipsa": len(et) - len(cu), "motiv": None, "disponibilitate": disp}
 
 
 def _semn(x):
@@ -115,7 +124,7 @@ def colecteaza(c, acum_ms: int) -> list[dict]:
     if ex("m23_enet"):
         for tid, sym, e, mis, tip in c.execute("SELECT trade_id, simbol, e_net, miscare_pb, tip FROM m23_enet WHERE trade_id IS NOT NULL AND ts <= ?", (acum,)):
             M23[int(tid)].append((sym, e, mis, tip))
-    fin_ok = ex("funding")
+    fin_ok = ex("funding"); rec_ok = ex("funding_receptie")
     out = []
     for tid, sym, side, size, entry, ets, xts, pnl, why in c.execute(
             "SELECT id, symbol, side, size, entry, entry_ts, exit_ts, pnl, why FROM trades WHERE mode = 'simulare' AND exit_ts IS NOT NULL "
@@ -168,7 +177,8 @@ def colecteaza(c, acum_ms: int) -> list[dict]:
         elif fin_ok:
             a, b = CF.ora(int(ets)), CF.ora(int(xts) - 1)
             rates = dict(c.execute("SELECT ts, rate FROM funding WHERE symbol = ? AND ts BETWEEN ? AND ? AND ts <= ?", (sym, a, b, acum)).fetchall())
-            ore = acoperire_finantare(rates, int(ets), int(xts), sym)
+            rec = dict(c.execute("SELECT ts, MIN(primit_la) FROM funding_receptie WHERE symbol = ? AND ts BETWEEN ? AND ? GROUP BY ts", (sym, a, b)).fetchall()) if rec_ok else None
+            ore = acoperire_finantare(rates, int(ets), int(xts), sym, rec, acum)
             if ore["lipsa"]: probleme.append("finanțare: ore fără rată")
         else:
             ore = {"aplicabila": True, "etichete": None, "cu_rata": None, "zero_confirmat": None, "lipsa": None, "motiv": "fără tabelul funding"}
@@ -347,7 +357,8 @@ def calculeaza(cale_memorie, data_dir, acum_ms: int | None = None, conexiune=Non
                "calibrare_net": {k: cal.get(k) for k in ("T0_ms", "grupe", "margini", "cazuri", "motiv", "amprenta", "regula", "tinta", "scor")},
                "calibrare_veche_martor": {k: cv.get(k) for k in ("inghetat_la_ms", "amprenta")} if cv else None,
                "calibrare_net_v1_martor": _calibrare_v1(data_dir),
-               "limitari": ["ora sosirii ratelor de finanțare în tabel nu e stocată: disponibilitatea la momentul evaluat e nedovedită pentru completări ulterioare"],
+               "limitari": ["ora sosirii ratelor de finanțare e dovedită numai dacă există registrul funding_receptie; altfel disponibilitatea la momentul evaluat e „necunoscută”"],
+               "disponibilitate_finantare": {k: sum((e["ore_finantare"].get("disponibilitate") or {}).get(k, 0) for e in eps) for k in ("dovedita", "necunoscuta", "dupa_observatie")},
                "toate": fereastra(None, None), "pe_clase": pe_clase(eps), "ferestre_inchidere": {}, "ferestre_intrare": {}, "fluxuri": {}, "capital": {},
                "nota": "Cohorta închisă (după ora ieșirii) ≠ fluxurile din interval ≠ capitalul marcat. A = măsura veche; B = netul contabil pe aceeași bază; "
                        "C = netul pe noționalul inițial. Datele incomplete nu dau lecții. Retrospectiv înainte de T0_net; prospectiv după."}
