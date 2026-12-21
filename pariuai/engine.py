@@ -2491,6 +2491,23 @@ class Engine:
             else:
                 self._stop.wait(2)
 
+    def _porneste_studii_separate(self):
+        """Registrele de studiu separate (simulare, fără ordine). Fiecare pornește numai cu fișierul lui din rădăcină; dacă un modul
+        lipsește sau e defect, se notează în jurnal și pornirea motorului continuă neschimbată."""
+        for nume, steag, fir in (("scalp_colector", "SCALP_COLECTOR", "scalp-colector"), ("scalp_registru", "SCALP_REGISTRU", "scalp-registru"),
+                                 ("astra_m41", "ASTRA_LUCRU", "astra-birou")):
+            if not (config.ROOT / steag).exists():
+                continue
+            try:
+                import importlib
+                m = importlib.import_module(f".{nume}", __package__)
+                threading.Thread(target=m.ruleaza, args=(self, config.DATA_DIR), daemon=True, name=fir).start()
+            except Exception as ex:  # noqa: BLE001
+                try:
+                    self.store.log(f"{nume} nu a pornit: {type(ex).__name__}: {str(ex)[:160]}", "warn")   # numai jurnalul local, fără notificări
+                except Exception:  # noqa: BLE001
+                    pass
+
     def start(self):
         self._fir_analiza = threading.Thread(target=self.run, daemon=True, name="analiza-piete")
         self._fir_analiza.start()
@@ -2505,18 +2522,7 @@ class Engine:
                 threading.Thread(target=studiaza_cotatii, args=(self,config.DATA_DIR), daemon=True,
                                  name="cercetare-cotatii-e2").start()
                 threading.Thread(target=self._servicii_studiu, daemon=True, name="planificator-studiu").start()
-                from . import scalp_colector          # [TAI-SCALP-01] colector pasiv de cotații la secundă; pornește numai cu fișierul SCALP_COLECTOR
-                if scalp_colector.activ(config.ROOT):
-                    threading.Thread(target=scalp_colector.ruleaza, args=(self, config.DATA_DIR), daemon=True,
-                                     name="scalp-colector").start()
-                from . import scalp_registru         # [TAI-SCALP-01] registru de predicții cu rezultate întârziate; numai cu fișierul SCALP_REGISTRU
-                if scalp_registru.activ(config.ROOT):
-                    threading.Thread(target=scalp_registru.ruleaza, args=(self, config.DATA_DIR), daemon=True,
-                                     name="scalp-registru").start()
-                from . import astra_m41              # [ASTRA 02] biroul Astra: instantaneu orar + decizia locală înghețată; apeluri externe numai aprobate; fișierul ASTRA_LUCRU
-                if astra_m41.activ(config.ROOT):
-                    threading.Thread(target=astra_m41.ruleaza, args=(self, config.DATA_DIR), daemon=True,
-                                     name="astra-birou").start()
+                self._porneste_studii_separate()   # [ASTRA 02 §10] scalp + Astra: un modul defect nu are voie să oprească pornirea restului
                 threading.Thread(target=self._veghe_control, daemon=True, name="masurare-control").start()
                 threading.Thread(target=cercetare_m33.urmareste, args=(self,config.DATA_DIR), daemon=True,
                                  name="cercetare-birouri").start()

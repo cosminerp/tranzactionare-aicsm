@@ -1,0 +1,41 @@
+  instantaneu S1797879600-81586d95 | cerere S1797879600-81586d95/gpt-6.3-astra | cost API 0.1168 USD
+  poziție S1797879600-81586d95/local/C1 LONG net +2.117 USD
+  poziție S1797879600-81586d95/local/C2 SHORT net +0.174 USD
+  poziție S1797879600-81586d95/local/C4 SHORT net -4.736 USD
+  poziție S1797879600-81586d95/gpt-6.3-astra/C1 LONG net +2.100 USD
+  poziție S1797879600-81586d95/gpt-6.3-astra/C2 LONG net -3.765 USD
+  poziție S1797879600-81586d95/gpt-6.3-astra/C5 SHORT net +4.078 USD
+  refuzuri: pierderi evitate 7.701 USD, câștiguri ratate 4.103 USD
+  lecția L-stiri-c07272c0a2 | elevi decizie la instantaneu {'C1': {'E01_martor': 0, 'E02_instruit': 0}, 'C2': {'E01_martor': 0, 'E02_instruit': 0}, 'C3': {'E01_martor': 0, 'E02_instruit': 0}, 'C4': {'E01_martor': 0, 'E02_instruit': 0}, 'C5': {'E01_martor': 0, 'E02_instruit': 0}} | caz nou după repornire offline {'E01_martor': 0, 'E02_instruit': 0, 'E03_trend': 0}
+ok t01_drumul_complet_cu_ceas_controlat
+ok t02_viitor_schimbat_trecut_identic_si_simboluri_reordonate
+Exception in thread Thread-2 (<lambda>):
+Traceback (most recent call last):
+  File "/usr/local/lib/python3.13/threading.py", line 1044, in _bootstrap_inner
+    self.run()
+    ~~~~~~~~^^
+  File "/usr/local/lib/python3.13/threading.py", line 995, in run
+    self._target(*self._args, **self._kwargs)
+    ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/tranzactionare-aicsm/tests/test_astra_dovezi.py", line 135, in <lambda>
+    th = [threading.Thread(target=lambda: A.ciclu(d, E1 + 60, apel=apel)) for _ in range(4)]
+                                          ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/tranzactionare-aicsm/tests/../pariuai/astra_m41.py", line 109, in ciclu
+    clasa_elevilor(data_dir, acum, m26)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/claude/tranzactionare-aicsm/tests/../pariuai/astra_m41.py", line 346, in clasa_elevilor
+    r = astra_elevi.ruleaza_clasa(d, acum, dosar_ck=dosar_elevi(data_dir), con=con)
+  File "/home/claude/tranzactionare-aicsm/tests/../pariuai/astra_elevi.py", line 186, in ruleaza_clasa
+    if dosar_ck: salveaza_ck(dosar_ck, ck)
+                 ~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "/home/claude/tranzactionare-aicsm/tests/../pariuai/astra_elevi.py", line 164, in salveaza_ck
+    tmp.write_text(json.dumps(ck, ensure_ascii=False), encoding="utf-8"); tmp.replace(f)
+                                                                          ~~~~~~~~~~~^^^
+  File "/usr/local/lib/python3.13/pathlib/_local.py", line 780, in replace
+    os.replace(self, target)
+    ~~~~~~~~~~^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/tmp/tmpbjwvz9f8/astra/elevi/E02_instruit.tmp' -> '/tmp/tmpbjwvz9f8/astra/elevi/E02_instruit.json'
+ok t03_doua_procese_oprire_in_timpul_scrierii_fara_dublari
+ok t04_motorul_nu_depinde_de_modul_si_astra_nu_scrie_in_afara_lui
+ok t05_poarta_spre_bani_reali_neatinsa
+TOATE TESTELE AU TRECUT

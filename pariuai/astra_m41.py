@@ -426,14 +426,18 @@ def ruleaza(engine, data_dir, pauza_s: float = 30.0):
         except Exception:  # noqa: BLE001
             pass
     threading.Thread(target=captura, args=(engine, data_dir), daemon=True, name="astra-captura").start()
+    ultima = ("", 0.0)
     while not engine._stop.wait(pauza_s):
         try:
             ciclu(data_dir)
         except Exception as ex:  # noqa: BLE001
-            try:
-                engine.log(f"Astra: {type(ex).__name__}: {str(ex)[:160]}", "warn")
-            except Exception:  # noqa: BLE001
-                pass
+            msg = f"Astra: {type(ex).__name__}: {str(ex)[:160]}"
+            if msg != ultima[0] or time.time() - ultima[1] > 600:         # aceeași eroare cel mult o dată la 10 minute
+                ultima = (msg, time.time())
+                try:
+                    engine.store.log(msg, "warn")                           # numai jurnalul local (fără notificări externe)
+                except Exception:  # noqa: BLE001
+                    pass
 
 
 # ---- ce vede proprietarul înainte de a aproba un apel ---------------------------------------------------------------------

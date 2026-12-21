@@ -74,7 +74,7 @@ def decizii(data_dir, filtre: dict, pagina=1, marime=50) -> dict:
                 dez = bool(a) and a in NUME_ACT and a != act and a != "INDISPONIBIL"
                 birou = (corp or {}).get("birou_destinatar")
                 rows.append({"id": f"{ins_id}|{cid}", "E": E, "ora": _ro(E), "instrument": sim, "tai": NUME_ACT.get(act, act), "astra": astra,
-                             "motiv": ((corp or {}).get("argument_scurt") or motiv or (cer[2] if cer and not a else None)), "dezacord": dez, "birou": birou,
+                             "motiv": ((corp or {}).get("argument_scurt") or motiv), "dezacord": dez, "birou": birou,
                              "pret_accesibil": (rz or {}).get("intrare", {}).get("pret") if rz and rz.get("intrare") else None,
                              "net_usd": rz["net_usd"] if rz and rz["stare"] == "REALIZAT" else None, "maturitate": _maturitate(rz)})
     finally:

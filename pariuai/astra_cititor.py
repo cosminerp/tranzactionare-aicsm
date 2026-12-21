@@ -17,7 +17,7 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-REGULA_SELECTIE = "sel-1: ≤2 dezacorduri (alegerea locală opusă mișcării din ultima oră, r60), 1 refuz eșantionat, apoi cazuri obișnuite; ordinea în fiecare grup după sha256(sămânță|fid)"
+REGULA_SELECTIE = "sel-1: ≤2 dezacorduri (alegerea locală opusă mișcării din ultima oră, r60), 1 refuz eșantionat, apoi cazuri obișnuite; ordinea în fiecare grup după sha256(sămânță|fid); sămânța = ora, versiunea modelului și mulțimea sortată a simbolurilor"
 MAX_CAZURI = 5
 COHORTA_S = 3600
 ORIZONT_MIN = 60
@@ -155,7 +155,7 @@ def instantaneu(m26_dir, E: int, acum: float, sursa: str = "M26") -> dict:
     b = citeste_cohorta(m26_dir, E)
     if b["eroare"]:
         return {"id": None, "E": int(E), "eroare": b["eroare"], "univers": len(b["univers"]), "excluse": b["excluse"]}
-    saminta = sha({"E": int(E), "versiune": b["versiune_model"], "simboluri_v": b["simboluri_v"]})[:16]
+    saminta = sha({"E": int(E), "versiune": b["versiune_model"], "univers": sorted(b["univers"])})[:16]      # nu depinde de ordinea simbolurilor
     alese, nesel = selecteaza(b["eligibile"], saminta)
     cazuri, harta, locale = [], {}, []
     for k, x in enumerate(alese, 1):
