@@ -13,7 +13,7 @@ import threading
 
 from . import astra_adaptor, astra_baza, astra_cheie, astra_cititor, astra_comparatie, astra_elevi, astra_evaluator, astra_executie as EX, astra_lectii
 
-VERSIUNE = "astra-m41-5"
+VERSIUNE = "astra-m41-6"
 MODEL = "gpt-6.3-astra"
 STARI = ("OPRIT", "TEST SINTETIC", "CONFIGURAT FĂRĂ APEL", "API ACTIV ÎN SIMULARE", "INDISPONIBIL")
 
@@ -341,8 +341,11 @@ def clasa_elevilor(data_dir, acum: float, m26) -> dict | None:
     try:
         if con.execute("SELECT 1 FROM masurare WHERE k=?", (f"elevi:{bloc}",)).fetchone(): return None
         lec = lectia_stiri(con, acum)
+        t0 = time.time()
         d = astra_elevi.date_m26(m26, acum)
         r = astra_elevi.ruleaza_clasa(d, acum, dosar_ck=dosar_elevi(data_dir), con=con)
+        dur = time.time() - t0
+        r["durata_s"] = round(dur, 2); r["exemple_pe_secunda"] = round(d.get("n", 0) * len(astra_elevi.ELEVI) / dur, 1) if dur > 0 and d.get("n") else None
         r["lectie_stiri"] = lec
         f = dosar_elevi(data_dir) / "clasament.json"; f.parent.mkdir(parents=True, exist_ok=True)
         tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(r, ensure_ascii=False, default=float), encoding="utf-8"); tmp.replace(f)

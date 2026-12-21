@@ -148,6 +148,41 @@ def create_app(engine) -> FastAPI:
         from . import astra_m41
         return JSONResponse(astra_m41.raspuns(config.DATA_DIR, config.DOAR_SIMULARE, config.ROOT), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/astra/decizii")
+    def monitor_astra_decizii(perioada: str = "72h", simbol: str = "", sens: str = "", dezacord: str = "", birou: str = "", motiv: str = "",
+                              maturitate: str = "", rezultat: str = "", pagina: str = "1", marime: str = "50"):
+        """[ASTRA 02 §9] Tabelul deciziilor (TAI vs Astra), filtrat și paginat. Numai citire."""
+        from . import astra_pagina
+        f = {"perioada": perioada[:4], "simbol": simbol[:30], "sens": sens[:12], "dezacord": dezacord[:2], "birou": birou[:20], "motiv": motiv[:60],
+             "maturitate": maturitate[:20], "rezultat": rezultat[:6]}
+        return JSONResponse(astra_pagina.decizii(config.DATA_DIR, f, pagina, marime), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/monitor/astra/caz")
+    def monitor_astra_caz(id: str = ""):
+        """[ASTRA 02 §9] Cronologia unui caz: dovezi, decizii, execuție virtuală, rezultat. Numai citire."""
+        from . import astra_pagina
+        return JSONResponse(astra_pagina.caz(config.DATA_DIR, id[:120]), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/monitor/astra/birouri")
+    def monitor_astra_birouri():
+        from . import astra_pagina
+        return JSONResponse(astra_pagina.birouri(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/monitor/astra/rezultate")
+    def monitor_astra_rezultate():
+        from . import astra_pagina
+        return JSONResponse(astra_pagina.rezultate(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/monitor/astra/rezultate_cazuri")
+    def monitor_astra_rezultate_cazuri(varianta: str = "A", pagina: str = "1", marime: str = "50"):
+        from . import astra_pagina
+        return JSONResponse(astra_pagina.rezultate_cazuri(config.DATA_DIR, varianta[:10], pagina, marime), headers={"Cache-Control": "no-store"})
+
+    @app.get("/api/monitor/astra/sistem")
+    def monitor_astra_sistem():
+        from . import astra_pagina
+        return JSONResponse(astra_pagina.sistem(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.post("/api/astra/cheie")
     async def astra_cheie_pune(req: Request):
         """[ASTRA 02] Primește cheia OpenAI din câmpul mascat și o păstrează criptat (DPAPI). Nu o jurnalizează și nu o întoarce."""

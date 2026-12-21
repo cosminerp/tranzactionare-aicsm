@@ -255,6 +255,13 @@ def ruleaza(data_dir, acum: float, cotatii_fn, cot_btc=None) -> dict:
         finally:
             c.close()
     r = raport(op, acum, cost, esec)
+    def _v(o, v):
+        x = o["r"].get(v)
+        return None if x is None else (round(x["net_usd"], 4) if x.get("stare") == "REALIZAT" else x["stare"])
+    r["cazuri"] = [{"id": f"{o['ins']}|{o['case']}", "E": o["E"], "ora": time.strftime("%d.%m %H:%M", time.gmtime(o["E"] + 7200)), "piata": o["sim"],
+                    **{v: _v(o, v) for v in PROTOCOL["variante"]},
+                    "refuz": (round(o["r"]["refuz_ipotetic"]["net_usd"], 4) if o["r"].get("refuz_ipotetic", {}).get("stare") == "REALIZAT" else None),
+                    "aleator_mediu": (round(sum(x for x in o["aleator"] if x is not None) / len(o["aleator"]), 4) if o["aleator"] else None)} for o in op]
     r["oportunitati_ultimele"] = [{"ora": time.strftime("%d.%m %H:%M", time.gmtime(o["E"] + 7200)), "piata": o["sim"].split("/")[0],
                                    **{v: (round(o["r"][v]["net_usd"], 3) if o["r"].get(v) and o["r"][v].get("stare") == "REALIZAT" else
                                           (None if o["r"].get(v) is None else o["r"][v]["stare"])) for v in ("A", "B", "C", "D", "D_geaman")}}
