@@ -137,9 +137,22 @@ REGULA_VOCI = ("bara T = cea mai nouă bară al cărei prim ciclu „bara” (ci
                "id < primul id al barei T+1 h; motorul nu scrie semnalele 0 → voce fără rând = absentă, nu zero; T mai vechi de 6 h = absente")
 
 
-def voci_la(memorie_db, E: int, simboluri) -> dict:
+def index_cicluri(memorie_db) -> list:
+    """[(ts_bara, prima scriere)] ale ciclurilor „bara”, sortate — citite o singură dată pe rulare (rev. 2, programul 8: înainte,
+    fiecare oră E refăcea GROUP BY pe toată tabela). Rezultatul lui voci_la e IDENTIC cu sau fără index (testat)."""
+    f = Path(memorie_db) if memorie_db else None
+    if f is None or not f.exists(): return []
+    try:
+        with _ro(f) as c:
+            return [(int(a), int(b)) for a, b in c.execute("SELECT ts_bara, MIN(scris_la) FROM cicluri WHERE cale='bara' AND ts_bara IS NOT NULL "
+                                                           "GROUP BY ts_bara ORDER BY ts_bara")]
+    except sqlite3.Error:
+        return []
+
+
+def voci_la(memorie_db, E: int, simboluri, index=None) -> dict:
     """Numai citire din memorie.db (baza motorului): {T, folosibile_de_la_ms, semnale {simbol: {voce: (id, semnal)}}, motiv}.
-    Nimic de după ora E (secunde) nu intră; ce lipsește rămâne lipsă, cu motiv."""
+    Nimic de după ora E (secunde) nu intră; ce lipsește rămâne lipsă, cu motiv. `index` (opțional) = index_cicluri(...)."""
     out = {"T": None, "folosibile_de_la_ms": None, "semnale": {}, "motiv": None, "univers_motor": None}
     f = Path(memorie_db) if memorie_db else None
     if f is None or not f.exists():
@@ -147,8 +160,14 @@ def voci_la(memorie_db, E: int, simboluri) -> dict:
     lim = int(E) * 1000
     try:
         with _ro(f) as c:
-            r = c.execute("SELECT ts_bara, MIN(scris_la) FROM cicluri WHERE cale='bara' AND ts_bara IS NOT NULL AND ts_bara <= ? "
-                          "GROUP BY ts_bara HAVING MIN(scris_la) <= ? ORDER BY ts_bara DESC LIMIT 1", (lim, lim)).fetchone()
+            if index is None:
+                r = c.execute("SELECT ts_bara, MIN(scris_la) FROM cicluri WHERE cale='bara' AND ts_bara IS NOT NULL AND ts_bara <= ? "
+                              "GROUP BY ts_bara HAVING MIN(scris_la) <= ? ORDER BY ts_bara DESC LIMIT 1", (lim, lim)).fetchone()
+            else:
+                import bisect
+                r = None
+                for j in range(bisect.bisect_right(index, (lim, float("inf"))) - 1, -1, -1):   # ultima bară ≤ lim cu prima scriere ≤ lim
+                    if index[j][1] <= lim: r = index[j]; break
             if r is None or r[0] is None:
                 out["motiv"] = "niciun ciclu „bara” al motorului decis înainte de ora cohortei"; return out
             T, disp = int(r[0]), int(r[1])

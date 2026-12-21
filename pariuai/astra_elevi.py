@@ -21,7 +21,7 @@ import zlib
 from contextlib import closing
 from pathlib import Path
 
-from .astra_cititor import VOCI, voci_la
+from .astra_cititor import VOCI, index_cicluri, voci_la
 
 VERSIUNE = "astra-elevi-2"
 NOMINAL_USD = 1000.0
@@ -47,9 +47,9 @@ def _ro(f):
     return closing(sqlite3.connect(f"file:{Path(f).as_posix()}?mode=ro", uri=True, timeout=5))
 
 
-def _voci_pe_ora(memorie_db, E: int, simboluri) -> dict:
+def _voci_pe_ora(memorie_db, E: int, simboluri, index=None) -> dict:
     """{simbol: [8 valori sau NaN]} — vocile cunoscute înainte de E (bara decisă ≤ E); lipsa rămâne NaN, nu 0."""
-    vv = voci_la(memorie_db, int(E), simboluri)
+    vv = voci_la(memorie_db, int(E), simboluri, index)
     nan = float("nan")
     return {s: [x[v][1] if v in x and x[v][1] is not None else nan for v in VOCI] for s, x in (vv.get("semnale") or {}).items()}
 
@@ -68,6 +68,7 @@ def date_m26(m26_dir, acum: float, max_zile: int = 10, memorie_db=None) -> dict:
     except sqlite3.Error:
         versiuni = {}
     X, yL, yS, EE, SS, DD = [], [], [], [], [], []
+    idx_cicluri = index_cicluri(memorie_db)                       # o singură citire a ciclurilor pe rulare (identic cu interogarea pe oră)
     for f in sorted((m26_dir / "zi").glob("*.db"))[-max_zile:]:
         try:
             with _ro(f) as c:
@@ -84,7 +85,7 @@ def date_m26(m26_dir, acum: float, max_zile: int = 10, memorie_db=None) -> dict:
                     O = np.frombuffer(zlib.decompress(p[4]), np.float32).reshape(json.loads(p[3]))
                     if F.shape != (len(sim), len(MM.TRASATURI)) or O.shape != (len(sim), len(MM.IESIRI)): continue
                     idx = {s: i for i, s in enumerate(sim)}
-                    vo = _voci_pe_ora(memorie_db, E, [x[0] for x in lst])
+                    vo = _voci_pe_ora(memorie_db, E, [x[0] for x in lst], idx_cicluri)
                     for s, nl, ns, disp in lst:
                         i = idx.get(s)
                         if i is None or nl is None or ns is None: continue

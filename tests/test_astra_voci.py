@@ -173,9 +173,28 @@ def t06_exemplele_sintetice_neschimbate():
     print("OK   exemplele lecției rămân: 5 din același comunicat = 1, titlu identic = 2, fără proveniență = necunoscută")
 
 
+
+def t08_indexul_ciclurilor_da_acelasi_rezultat_si_e_mai_rapid():
+    """Rev. 2, programul 8: indexul ciclurilor citit o dată pe rulare dă EXACT aceleași voci ca interogarea pe fiecare oră,
+    pe ore înainte, între și după barele decise (inclusiv bara scrisă după E și ciclul „stire”)."""
+    import time as _t
+    d = tempfile.mkdtemp(); m26_fals(d); p = memorie_falsa(d)
+    idx = CI.index_cicluri(p)
+    for dE in range(-4 * 3600, 3 * 3600 + 1, 900):
+        a = CI.voci_la(p, E0 + dE, SIM); b = CI.voci_la(p, E0 + dE, SIM, idx)
+        assert a == b, (dE, a, b)
+    assert CI.index_cicluri(os.path.join(d, "lipsa.db")) == []
+    c = sqlite3.connect(p)                                                    # profil pe un lot: 3.000 de cicluri, 240 de ore
+    c.executemany("INSERT INTO cicluri VALUES (?,?,?,?,0,0,0,NULL,'{}')", [(f"x{i}", E0 * 1000 - (i + 10) * H, E0 * 1000 - (i + 9) * H, "bara") for i in range(3000)])
+    c.commit(); c.close()
+    t0 = _t.perf_counter(); r1 = [CI.voci_la(p, E0 - k * 3600, SIM) for k in range(240)]; t1 = _t.perf_counter()
+    idx = CI.index_cicluri(p); r2 = [CI.voci_la(p, E0 - k * 3600, SIM, idx) for k in range(240)]; t2 = _t.perf_counter()
+    assert r1 == r2
+    print(f"OK   indexul ciclurilor: aceleași voci pe toate orele (identitatea deciziilor); 240 de ore: {t1 - t0:.2f} s fără index, {t2 - t1:.2f} s cu index")
+
 if __name__ == "__main__":
     for f in (t01_vocile_cunoscute_inainte_de_ora_cohortei, t02_viitorul_nu_schimba_dosarul, t03_fara_baza_motorului_absente_cu_motiv,
               t04_probele_vocilor_trec_in_cerere_si_in_schema, t05_proveninta_din_adresa_si_rezumat, t06_exemplele_sintetice_neschimbate,
-              t07_elevul_vocilor_E11_vede_numai_vocile_cunoscute_inainte_de_E):
+              t07_elevul_vocilor_E11_vede_numai_vocile_cunoscute_inainte_de_E, t08_indexul_ciclurilor_da_acelasi_rezultat_si_e_mai_rapid):
         f()
     print("REZULTAT: TOATE OK")
