@@ -1,0 +1,246 @@
+{
+ "programul_2_3": {
+  "sursa": "instantaneu 21.12.2026 19:25:36 UTC (sha256 4b2c475c…), copia izolată",
+  "episoade_inchise": 2163,
+  "unde_se_pierde": {
+   "toate_eligibile": {
+    "episoade": 1967,
+    "miscare_la_mijloc": -24.06,
+    "executie_fata_de_mijloc": -499.54,
+    "comisioane": -314.77,
+    "finantare": 73.11,
+    "din_reduceri_brut": 0.42,
+    "net": -765.26,
+    "identitate_brut_nepotriviri": 0
+   },
+   "pe_clase": {
+    "avantaj explicit": {
+     "episoade": 77,
+     "miscare_la_mijloc": 0.61,
+     "executie_fata_de_mijloc": -3.61,
+     "comisioane": -1.93,
+     "finantare": 0.57,
+     "din_reduceri_brut": -0.15,
+     "net": -4.35,
+     "identitate_brut_nepotriviri": 0
+    },
+    "explorare": {
+     "episoade": 1805,
+     "miscare_la_mijloc": 43.39,
+     "executie_fata_de_mijloc": -412.49,
+     "comisioane": -248.25,
+     "finantare": 5.4,
+     "din_reduceri_brut": 0.64,
+     "net": -611.94,
+     "identitate_brut_nepotriviri": 0
+    },
+    "impusă": {
+     "episoade": 20,
+     "miscare_la_mijloc": -1.62,
+     "executie_fata_de_mijloc": -0.27,
+     "comisioane": -0.22,
+     "finantare": 0.01,
+     "din_reduceri_brut": -0.07,
+     "net": -2.1,
+     "identitate_brut_nepotriviri": 0
+    },
+    "învățare U1": {
+     "episoade": 65,
+     "miscare_la_mijloc": -66.45,
+     "executie_fata_de_mijloc": -83.18,
+     "comisioane": -64.37,
+     "finantare": 67.12,
+     "din_reduceri_brut": 0.0,
+     "net": -146.87,
+     "identitate_brut_nepotriviri": 0
+    }
+   }
+  },
+  "cohorta_fluxuri_capital": {
+   "interval_utc_ms": [
+    1796589769261,
+    1797881136359
+   ],
+   "net_cohorta_inchisa_usd": -934.2,
+   "fluxuri_pe_tip_usd": {
+    "acoperire_comision": -130.73,
+    "acoperire_finantare": -0.29,
+    "acoperire_pnl": -145.17,
+    "comision_iesire": -169.36,
+    "comision_intrare": -179.01,
+    "finantare": 86.77,
+    "pnl_realizat": -681.37
+   },
+   "fluxuri_fara_capital_initial_si_resetare_usd": -1219.17,
+   "acoperire_BTC_usd": -276.19,
+   "nota": "cohorta = episoadele închise (indiferent când au curs fluxurile); fluxurile = jurnalul în interval (inclusiv pozițiile încă deschise și acoperirea); capitalul marcat include nerealizatul și eventualele resetări"
+  },
+  "selectie_B_risc_egal": {
+   "unitate": "R = netul contabil / riscul inițial din intenție; regula B = estimarea M43 v1 (dinaintea plafonului dacă e verificabilă, altfel textul) ≥ −15 pb; nicio informație de la ieșire",
+   "ultimele_24h": {
+    "episoade": 243,
+    "B_pastrate": 9,
+    "B_refuzate": 234,
+    "A_R": -25.112,
+    "B_R": 1.866,
+    "numerar_R": 0.0,
+    "politica_redusa_proportional_R": -0.93,
+    "B_minus_proportional_R": 2.796,
+    "aleator_potrivit_200": {
+     "mediana_R": 2.51,
+     "p2_5": 0.015,
+     "p97_5": 5.109,
+     "B_percentila": 31.0
+    },
+    "pierderi_evitate_R": 71.33,
+    "castiguri_ratate_R": 44.352,
+    "in_USD_la_100_pe_intrare": {
+     "A": -2511.25,
+     "B": 186.56,
+     "proportional": -93.01
+    }
+   },
+   "48h_anterioare": {
+    "episoade": 622,
+    "B_pastrate": 23,
+    "B_refuzate": 599,
+    "A_R": -66.039,
+    "B_R": -7.139,
+    "numerar_R": 0.0,
+    "politica_redusa_proportional_R": -2.442,
+    "B_minus_proportional_R": -4.697,
+    "aleator_potrivit_200": {
+     "mediana_R": -4.276,
+     "p2_5": -9.885,
+     "p97_5": 1.018,
+     "B_percentila": 12.0
+    },
+    "pierderi_evitate_R": 164.857,
+    "castiguri_ratate_R": 105.957,
+    "in_USD_la_100_pe_intrare": {
+     "A": -6603.87,
+     "B": -713.87,
+     "proportional": -244.19
+    }
+   },
+   "restul": {
+    "episoade": 1037,
+    "B_pastrate": 600,
+    "B_refuzate": 437,
+    "A_R": -73.151,
+    "B_R": -15.535,
+    "numerar_R": 0.0,
+    "politica_redusa_proportional_R": -42.324,
+    "B_minus_proportional_R": 26.79,
+    "aleator_potrivit_200": {
+     "mediana_R": -30.54,
+     "p2_5": -45.65,
+     "p97_5": -15.821,
+     "B_percentila": 97.5
+    },
+    "pierderi_evitate_R": 147.467,
+    "castiguri_ratate_R": 89.851,
+    "in_USD_la_100_pe_intrare": {
+     "A": -7315.08,
+     "B": -1553.49,
+     "proportional": -4232.45
+    }
+   },
+   "toate": {
+    "episoade": 1902,
+    "B_pastrate": 632,
+    "B_refuzate": 1270,
+    "A_R": -164.302,
+    "B_R": -20.808,
+    "numerar_R": 0.0,
+    "politica_redusa_proportional_R": -54.595,
+    "B_minus_proportional_R": 33.787,
+    "aleator_potrivit_200": {
+     "mediana_R": -31.958,
+     "p2_5": -50.663,
+     "p97_5": -17.335,
+     "B_percentila": 92.0
+    },
+    "pierderi_evitate_R": 383.653,
+    "castiguri_ratate_R": 240.159,
+    "in_USD_la_100_pe_intrare": {
+     "A": -16430.21,
+     "B": -2080.8,
+     "proportional": -5459.46
+    }
+   }
+  }
+ },
+ "programul_7_stop": {
+  "amprenta_intrari": "f1a80136b2278a0c",
+  "excluse": {
+   "fără traseu complet": 23
+  },
+  "toate": {
+   "n": 1944,
+   "A_usd": -1252.33,
+   "A_mic_usd": -1043.29,
+   "B_usd": -1018.2,
+   "marime_usd": 209.04,
+   "mutarea_stopului_usd": 25.09,
+   "factor_marime": {
+    "min": 0.8078,
+    "mediana": 0.8248,
+    "max": 0.8882
+   },
+   "zile": 14,
+   "t_zile_marime": 2.33,
+   "t_zile_stop": 0.66,
+   "zile_stop_pozitiv": 7,
+   "opriri_A": 436,
+   "opriri_B": 275,
+   "aproximare_1h": 110,
+   "real_net_usd": -706.73,
+   "corelatie_A_real": 0.892
+  },
+  "ultimele_24h": {
+   "n": 152,
+   "A_usd": -244.49,
+   "A_mic_usd": -202.35,
+   "B_usd": -218.09,
+   "marime_usd": 42.14,
+   "mutarea_stopului_usd": -15.74,
+   "factor_marime": {
+    "min": 0.8079,
+    "mediana": 0.8232,
+    "max": 0.8858
+   },
+   "zile": 1,
+   "t_zile_marime": null,
+   "t_zile_stop": null,
+   "zile_stop_pozitiv": 0,
+   "opriri_A": 34,
+   "opriri_B": 23,
+   "aproximare_1h": 17,
+   "real_net_usd": -95.99,
+   "corelatie_A_real": 0.896
+  },
+  "48h_anterioare": {
+   "n": 622,
+   "A_usd": -751.06,
+   "A_mic_usd": -625.13,
+   "B_usd": -600.54,
+   "marime_usd": 125.93,
+   "mutarea_stopului_usd": 24.59,
+   "factor_marime": {
+    "min": 0.8087,
+    "mediana": 0.8269,
+    "max": 0.8882
+   },
+   "zile": 2,
+   "t_zile_marime": null,
+   "t_zile_stop": null,
+   "zile_stop_pozitiv": 2,
+   "opriri_A": 131,
+   "opriri_B": 83,
+   "aproximare_1h": 28,
+   "real_net_usd": -415.69,
+   "corelatie_A_real": 0.873
+  }
+ }
+}
