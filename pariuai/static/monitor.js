@@ -415,7 +415,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr,vw,fz]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null)]);
+  const [d,lc,tr,vw,fz,sl]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
@@ -441,6 +441,22 @@ async function loadStats(force){
       '<table class="vtab"><thead><tr><th>Strategie</th><th class="num">Zile</th><th class="num">Total</th><th class="num">Capital USD</th><th class="num">Finanțare USD</th><th class="num">Preț USD</th><th class="num">Cost USD</th><th class="num">Ieșire acum USD</th><th class="num">LONG / SHORT</th><th>Cercetare</th></tr></thead><tbody>'+L(fz.strategii).map(rf).join('')+'</tbody></table>'+
       '<p class="small muted" style="margin:6px 0 0">Ține poziții pe partea care încasează finanțarea și iese numai când avantajul dispare. Hotărârea se scrie la granița UTC (02:00 ora României) și se execută după, la bid/ask; finanțarea se decontează oră cu oră; o zi cu lipsuri rămâne provizorie. „Ieșire acum” = costul închiderii tuturor pozițiilor. Simulare: nu trimite ordine la bursă.</p></div>');
   } else if(fz&&fz.stare==='neînceput')c.push('<div class="scard wide"><small>Încasarea finanțării — registru separat</small><p class="muted" style="margin:6px 0 0">Pornește la prima graniță UTC de după instalare (02:00 ora României). Primul rând apare după închiderea acelei zile.</p></div>');
+  // [Tipare §3] selecția intrărilor: A (decizia curentă), B (fără E_net < −15 pb), C (cont selectiv), copia de stop 1,25×
+  if(sl&&sl.ferestre){
+    const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2);
+    const rand=(nume,x,ref)=>'<tr><td><b>'+nume+'</b></td><td class="num">'+num(x.tranzactii||0)+'</td><td class="num '+((x.net_usd||0)>0?'up':(x.net_usd||0)<0?'down':'')+'">'+sg(x.net_usd)+'</td><td class="num">'+sg(x.pe_zi_usd)+'</td><td class="num">'+(x.pe_plus_pct==null?'—':num(x.pe_plus_pct,1)+'%')+'</td><td class="num">'+(ref?num(x.refuzate):'—')+'</td><td class="num">'+(ref?sg(x.pierderi_evitate_usd):'—')+'</td><td class="num">'+(ref?sg(-x.castiguri_ratate_usd):'—')+'</td><td class="num">'+(ref?sg(x.efect_fata_de_A_usd):'—')+'</td></tr>';
+    const bloc=(titlu,f)=>{if(!f)return'';const v=f.variante||{},st=f.stop||{};
+      return '<tr><td colspan="9" class="muted"><b>'+titlu+'</b></td></tr>'+(v.A?rand('A · decizia curentă',v.A,false)+rand('&nbsp;&nbsp;din care exerciții',v.A.exercitii||{},false)+rand('&nbsp;&nbsp;din care „avantaj”',v.A.avantaj||{},false):'')+
+        (v.B?rand('B · refuză E_net &lt; −15 pb',v.B,true):'')+(v.C?rand('C · numai cu marjă dovedită',v.C,true):'')+
+        (st.tranzactii?'<tr><td><b>Stop 1,25× (același risc)</b></td><td class="num">'+num(st.tranzactii)+'</td><td class="num '+(st.diferenta_usd>0?'up':st.diferenta_usd<0?'down':'')+'">'+sg(st.diferenta_usd)+'</td><td class="num" colspan="6">față de stopul actual (simulat pe aceleași intrări: '+sg(st.original_usd)+' → '+sg(st.copie_1_25_usd)+' USD; pe plus în '+num(st.zile_pe_plus)+' din '+num(st.zile)+' zile'+(st.t_zile!=null?', t '+num(st.t_zile,2):'')+')</td></tr>':'');};
+    const F=sl.ferestre;
+    c.push('<div class="scard wide"><small>Selecția intrărilor — registre ipotetice separate · calibrarea C înghețată la '+(sl.inghetat_la?when(sl.inghetat_la/1000):'—')+' · nu schimbă contul principal</small>'+
+      '<table class="vtab"><thead><tr><th>Variantă</th><th class="num">Tranzacții</th><th class="num">Net USD</th><th class="num">Pe zi</th><th class="num">Pe plus</th><th class="num">Refuzate</th><th class="num">Pierderi evitate</th><th class="num">Câștiguri ratate</th><th class="num">Față de A</th></tr></thead><tbody>'+
+      bloc('De la înghețare (prospectiv)',F.PROSPECTIV)+bloc('Ultimele 24 h',F['24 h'])+bloc('Istoric (retrospectiv, nu e test)',F.ISTORIC)+'</tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">B și C sunt ipoteze: o intrare refuzată se decontează cu rezultatul ei real, iar banii eliberați nu se mută la alte poziții. '+
+      (F.ISTORIC&&F.ISTORIC.variante&&F.ISTORIC.variante.B&&F.ISTORIC.variante.B.calitate?'Pe istoric, B câștigă prin volum (păstrează '+num(F.ISTORIC.variante.B.volum.notional_pastrat_pct,1)+'% din noțional), nu prin selecție: net mediu '+num(F.ISTORIC.variante.B.calitate.net_mediu_pb_pastrate,1)+' pb pe tranzacțiile păstrate față de '+num(F.ISTORIC.variante.B.calitate.net_mediu_pb_refuzate,1)+' pb pe cele refuzate. ':'')+
+      'Stopul principal nu se schimbă.</p></div>');
+  } else if(sl&&sl.stare)c.push('<div class="scard wide"><small>Selecția intrărilor — registre ipotetice</small><p class="muted" style="margin:6px 0 0">'+esc(sl.stare)+'</p></div>');
   // registrele nu dispar din pagină cât se recalculează după o repornire: rămâne locul lor, cu starea
   const asteapta=(nume,x)=>'<div class="scard wide"><small>'+nume+' — registru separat</small><p class="muted" style="margin:6px 0 0">'+(x&&x.eroare?'Nu se poate citi acum: '+esc(String(x.eroare).slice(0,160)):x&&!x.se_calculeaza?'Încă fără rânduri.':'Se recalculează după repornirea aplicației; apare aici singur, în câteva secunde sau minute.')+'</p></div>';
   if(!(tr&&L(tr.strategii).length))c.push(asteapta('Portofoliul de trend',tr));

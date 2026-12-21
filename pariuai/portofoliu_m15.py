@@ -62,6 +62,9 @@ CREATE TABLE IF NOT EXISTS m19_decizii (bara_ts INTEGER, simbol TEXT, ts INTEGER
 CREATE TABLE IF NOT EXISTS m23_enet (cheie TEXT PRIMARY KEY, trade_id INTEGER, simbol TEXT, sens INTEGER, tip TEXT, e_net REAL,
   miscare_pb REAL, taxe_pb REAL, spread_pb REAL, finantare_pb REAL, spread_intrare REAL, ts INTEGER);
 CREATE TABLE IF NOT EXISTS m15_excluse (simbol TEXT, bara_ts INTEGER, motiv TEXT, ts INTEGER, PRIMARY KEY (simbol, bara_ts)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS m43_legatura (cheie TEXT PRIMARY KEY, trade_id INTEGER, simbol TEXT, bara_ts INTEGER, ts_decizie INTEGER,
+  sens_propus INTEGER, sens_folosit INTEGER, e_long_pb REAL, e_short_pb REAL, m23_e_long REAL, m23_e_short REAL, e_net_inainte_plafon REAL,
+  e_net_dupa_reguli REAL, tip TEXT, exercitiu_m35 INTEGER, ts INTEGER);
 """
 
 
@@ -434,6 +437,10 @@ class Coordonator:
                     e.store.conn.commit()
             except Exception:  # noqa: BLE001
                 pass
+        try:   # [Tipare §3] sensul propus de alegerea brută, pentru legătura m19 → intenție → trade_id (numai notare)
+            self._propus = {(x.symbol, int(x.bara_ts)): int(x.side) for x in c.itertuples(index=False)} if fezabile else {}
+        except Exception:  # noqa: BLE001
+            self._propus = {}
         deschise_acum, deschise_det = 0, []
         if locuri > 0 and fezabile:
             carte = self._carte()
@@ -803,6 +810,16 @@ class Coordonator:
                                      (cheie, tid, sym, side, tip, float(e_raw), None if mis is None else side * float(mis), g("m23_taxe_pb"),
                                       g("m23_spread_pb"), None if fl is None else side * float(fl), float(r.spread), int(time.time() * 1000)))
             except Exception:  # noqa: BLE001 — înregistrarea nu blochează execuția
+                pass
+            try:   # [Tipare §3] valorile separate ale deciziei: brut pe fiecare sens, net înainte de plafonul M35, după reguli, sens propus / folosit
+                g = lambda k: getattr(r, k, None)
+                fl = lambda v: None if v is None or not np.isfinite(float(v)) else float(v)
+                e.store.conn.execute("INSERT OR IGNORE INTO m43_legatura VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                     (cheie, tid, sym, int(r.bara_ts), getattr(self, "_ts_dec", None), (getattr(self, "_propus", {}) or {}).get((sym, int(r.bara_ts))),
+                                      int(side), fl(g("e_long_pb")), fl(g("e_short_pb")), fl(g("m23_e_long")), fl(g("m23_e_short")),
+                                      fl(g("e_long_pb") if side > 0 else g("e_short_pb")), fl(r.e_net_pb), tip,
+                                      int(bool((dz.get("plan") or {}).get("exercitiu_m35"))), int(time.time() * 1000)))
+            except Exception:  # noqa: BLE001 — notarea nu blochează execuția
                 pass
             try:   # M20 §3: cronologia deciziei (ora de referință, închiderea, calculul, cotația folosită, execuția)
                 from . import cronologie_m20 as cr

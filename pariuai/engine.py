@@ -2495,7 +2495,8 @@ class Engine:
         """Registrele de studiu separate (simulare, fără ordine). Fiecare pornește numai cu fișierul lui din rădăcină; dacă un modul
         lipsește sau e defect, se notează în jurnal și pornirea motorului continuă neschimbată."""
         for nume, steag, fir in (("scalp_colector", "SCALP_COLECTOR", "scalp-colector"), ("scalp_registru", "SCALP_REGISTRU", "scalp-registru"),
-                                 ("astra_m41", "ASTRA_LUCRU", "astra-birou"), ("finantare_v2", "FINANTARE_V2", "finantare-v2")):
+                                 ("astra_m41", "ASTRA_LUCRU", "astra-birou"), ("finantare_v2", "FINANTARE_V2", "finantare-v2"),
+                                 ("selectie_m43", "SELECTIE_M43", "selectie-m43")):
             if not (config.ROOT / steag).exists():
                 continue
             try:
