@@ -31,9 +31,12 @@ Pre-înregistrate înainte de verificare (commit 723a043).
 ## Tranzacțiile contului principal (06.12 → 21.12)
 - Ieșirile la 6 ore: **+854 USD** (1.358 de tranzacții). Ieșirile la stop-loss: **−1.689 USD** (460).
 - Cele 453 de poziții oprite, dacă ar fi fost ținute până la 6 ore (închiderea orară): pierderea ar fi fost cu **647 USD** mai mică. 65,6% ar fi ieșit mai bine, iar diferența e pozitivă în 13 din 15 zile.
-- Fiecare tranzacție avea E_net estimat ≤ 0:
-  - cele estimate sub −15 pb au pierdut 607 USD;
-  - cele estimate între −15 și 0 au ieșit la +6 USD.
+- **Corectat 21.12, 19:30 (mandatul „Tipare”):** expresia care citea E_net nu citea semnul „+”, așa că 162 de tranzacții lipseau din grupe (−235,56 USD) — de aici diferența de 236 USD față de −837. Cu semnul citit corect:
+  - sub −15 pb: 1.334 tranzacții, −607,41 USD;
+  - între −15 și 0: 636, −9,28 USD;
+  - **peste 0 (estimate pe plus): 149, −120,38 USD**;
+  - fără E_net în motiv: 5, −99,94 USD.
+  Afirmația „fiecare tranzacție avea E_net ≤ 0” era greșită. Cei 607 USD nu sunt o economie garantată (ipoteză retrospectivă).
 - LONG: −869 USD; SHORT: +32 USD. Asta reflectă scăderea pieței, nu calitatea modelului.
 
 ## Ce s-a făcut

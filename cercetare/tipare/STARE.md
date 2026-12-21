@@ -24,3 +24,9 @@ probele de cercetare nu se numără la cele 620; fără scriere pe stație cât 
 - S5 §6: voci (dispersie, acoperire, informație incrementală înainte/după calibrare), E11 cu/fără fiecare voce, E02 + indicatorul știri.
 - S6 §8: pagina „Ce merită tranzacționat?”.
 - S7 §7 + predare: protocol scris local înainte, TAI_rezultat_*.json, raport.
+
+## Programare (send_later în această sesiune)
+- 20:25 verificare S1 + S2 (trig_014p9oZEJzjXwjN9BrwdtxrS) · 23:10 S3 (trig_01FvFwqGkdL1RUg79cLjAq5M) · 01:40 S4 + prima graniță (trig_01QNxyeE2nHbqSBSyaBbtmXi)
+- 04:10 S5–S6 (trig_01WE3oNPmxF869Jde1hnMZkP) · 07:00 S7 predarea (trig_01KNFtihmoWqhZA94kemSEEA) · 08:20 controlul de dimineață (deja programat)
+- dezactivat: instalarea M42 de la 19:15 (trig_01DsHd711msvzwap9n1neiPR) — înlocuit de v2
+- S1 scris pe stație ~19:20 (commit f586440, 7 fișiere + steagul FINANTARE_V2); așteaptă testele (~20:10) și proba (~20:20)
