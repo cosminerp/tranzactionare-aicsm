@@ -415,11 +415,11 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr,vw]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null)]);
+  const [d,lc,tr,vw,fz]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
-  if(d.se_calculeaza||!lc||lc.se_calculeaza||lc.eroare_actualizare||!tr||!vw||tr.se_calculeaza||vw.se_calculeaza)statsT=Date.now()-285000;
+  if(d.se_calculeaza||!lc||lc.se_calculeaza||lc.eroare_actualizare||!tr||!vw||tr.se_calculeaza||vw.se_calculeaza||!fz||fz.se_calculeaza)statsT=Date.now()-285000;
   const L=a=>Array.isArray(a)?a:[];
   const dir=L(d.directie), rez=L(d.rezultat), cap=L(d.capital), m26=L(d.m26), voci=L(d.voci);
   const ult=dir[dir.length-1]||{};
@@ -433,10 +433,19 @@ async function loadStats(force){
       '<table class="vtab"><thead><tr><th>Strategie</th><th class="num">Zile</th><th class="num">Total</th><th class="num">Capital USD</th><th class="num">Ultima zi USD</th><th class="num">LONG / SHORT</th><th>Dovadă</th></tr></thead><tbody>'+st.map(rt).join('')+'</tbody></table>'+
       '<p class="small muted" style="margin:6px 0 0">Poziții ținute zile, schimbate o dată pe zi, mărime după volatilitate. Se numără numai zilele de după pornire; un rând scris nu se mai schimbă. Acum: '+num(t0.pozitii)+' poziții, '+num(t0.expunere_usd,0)+' USD expunere'+(L(t0.cele_mai_mari).length?' · cele mai mari: '+L(t0.cele_mai_mari).slice(0,4).map(x=>esc(String(x.simbol).split('/')[0])+' '+(x.sens>0?'LONG':'SHORT')+' '+num(x.usd,0)).join(', '):'')+'. Nu trimite ordine.</p></div>');
   }
+  // [M42] încasarea finanțării: registru prospectiv separat, din studiul pe toate datele (21.12)
+  if(fz&&L(fz.strategii).length){
+    const sgn=v=>v==null?'—':(v>0?'+':'')+num(v,2);
+    const rf=x=>'<tr><td><b>'+esc(x.nume)+'</b></td><td class="num">'+num(x.zile)+'</td><td class="num '+(x.total_pct>0?'up':x.total_pct<0?'down':'')+'">'+(x.total_pct>0?'+':'')+num(x.total_pct,2)+'%</td><td class="num">'+num(x.capital,2)+'</td><td class="num">'+sgn(x.finantare_usd)+'</td><td class="num">'+sgn(x.pret_usd)+'</td><td class="num">'+sgn(x.cost_usd==null?null:-x.cost_usd)+'</td><td class="num">'+num(x.lung)+' / '+num(x.scurt)+'</td><td>'+(x.dovedit?'<b class="up">dovedit</b>':x.scor_t==null?'prea devreme':'scor '+num(x.scor_t,2)+' din 2')+'</td></tr>';
+    c.push('<div class="scard wide"><small>Încasarea finanțării — registru separat, pornit '+(fz.prima_zi?when(fz.prima_zi):'—')+' · capital de test '+num(fz.capital_initial)+' USD pe fiecare rând · cost 16 pb + spreadul măsurat al pieței</small>'+
+      '<table class="vtab"><thead><tr><th>Strategie</th><th class="num">Zile</th><th class="num">Total</th><th class="num">Capital USD</th><th class="num">Finanțare USD</th><th class="num">Preț USD</th><th class="num">Cost USD</th><th class="num">LONG / SHORT</th><th>Dovadă</th></tr></thead><tbody>'+L(fz.strategii).map(rf).join('')+'</tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">Ține poziții pe partea care încasează finanțarea (SHORT unde longurile plătesc, LONG unde shorturile plătesc) și iese numai când avantajul dispare de tot. Pe istoric: pe plus și pe creștere, și pe prăbușire, dar nedovedit. Se numără numai zilele de după pornire; un rând scris nu se mai schimbă. Simulare: nu trimite ordine la bursă.</p></div>');
+  }
   // registrele nu dispar din pagină cât se recalculează după o repornire: rămâne locul lor, cu starea
   const asteapta=(nume,x)=>'<div class="scard wide"><small>'+nume+' — registru separat</small><p class="muted" style="margin:6px 0 0">'+(x&&x.eroare?'Nu se poate citi acum: '+esc(String(x.eroare).slice(0,160)):x&&!x.se_calculeaza?'Încă fără rânduri.':'Se recalculează după repornirea aplicației; apare aici singur, în câteva secunde sau minute.')+'</p></div>';
   if(!(tr&&L(tr.strategii).length))c.push(asteapta('Portofoliul de trend',tr));
   if(!(vw&&L(vw.carti).length))c.push(asteapta('Regula VWAP + trend, stop și țintă fixe',vw));
+  if(!(fz&&L(fz.strategii).length))c.push(asteapta('Încasarea finanțării',fz));
   // [M39] regula „VWAP + trend, stop și țintă fixe”: puține poziții, mari; registru separat, cu martor pe dos
   if(vw&&L(vw.carti).length){
     const usd=(x,z)=>x==null?'—':(x>0?'+':'')+num(x,z==null?2:z);

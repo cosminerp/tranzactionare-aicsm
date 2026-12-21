@@ -1,0 +1,112 @@
+varianta,brut_zi,t_brut,cost_zi,fin_zi,net_zi,unit,rot
+F3 soc>2σ fara stire pe dos 1h,0.3271,4.85,0.9774,-0.0019,-0.6503,unit,442.6
+F3 soc>2σ fara stire pe dos 3h,0.4247,4.71,0.991,0.0055,-0.5663,unit,452.42
+F3 soc>2σ fara stire pe dos 6h,0.6185,4.48,1.0018,0.014,-0.3833,unit,456.98
+F3 soc>3σ fara stire pe dos 3h,0.2308,4.11,0.4306,0.0011,-0.1999,unit,172.54
+F3 soc>3σ fara stire pe dos 1h,0.1743,3.74,0.4226,-0.0012,-0.2483,unit,167.78
+F3 soc>3σ fara stire pe dos 6h,0.3255,3.68,0.4325,0.003,-0.107,unit,172.78
+F4 finantare incaseaza (SHORT la finantare mare) toate,0.2276,3.47,0.2769,0.253,-0.0494,pct,0.84
+F5 ora 20 UTC (LONG),0.0745,2.35,0.2122,-0.0002,-0.1377,pct,2.0
+F5 ziua duminica (LONG),0.0797,2.11,0.0305,-0.0018,0.0492,pct,0.29
+F5 ora 11 UTC (LONG),0.057,1.87,0.2106,-0.0007,-0.1536,pct,1.98
+F5 ziua luni (LONG),0.1073,1.78,0.0305,-0.0022,0.0767,pct,0.29
+F2 transversal L=1z revenire toate,0.1582,1.75,0.4766,0.0065,-0.3185,pct,1.53
+F5 ora 16 UTC (LONG),0.0636,1.7,0.2122,-0.0004,-0.1486,pct,2.0
+F6 BTC>3σ altele urmeaza 3h,0.0559,1.6,0.0533,-0.0003,0.0026,unit,50.06
+F5 ziua sambata (LONG),0.1565,1.59,0.0289,-0.0018,0.1276,pct,0.27
+F7 spargere 72h lichide,0.6347,1.52,0.1763,-0.0271,0.4584,pct,1.62
+F3 soc>3σ cu stire continuare 1h,0.0006,1.52,0.0002,0.0,0.0004,unit,0.18
+F5 ora 00 UTC (LONG),0.0505,1.48,0.2106,-0.0006,-0.1601,pct,1.98
+F3 soc>3σ cu stire continuare 3h,0.0007,1.43,0.0002,0.0,0.0005,unit,0.2
+F5 ora 18 UTC (SHORT),0.0571,1.38,0.2122,0.0003,-0.1551,pct,2.0
+F5 ora 06 UTC (LONG),0.0366,1.25,0.2106,-0.0004,-0.1741,pct,1.98
+F3 soc>3σ cu stire continuare 6h,0.0006,1.23,0.0002,0.0,0.0004,unit,0.2
+F2 transversal L=14z continuare lichide,0.1125,1.19,0.0398,-0.0013,0.0727,pct,0.37
+F5 ora 09 UTC (SHORT),0.0339,1.11,0.2106,0.0003,-0.1767,pct,1.98
+F5 ora 04 UTC (LONG),0.0383,1.11,0.2106,-0.0004,-0.1723,pct,1.98
+F5 ora 23 UTC (LONG),0.0367,1.07,0.2114,-0.0003,-0.1748,pct,1.99
+F5 ziua joi (SHORT),0.0872,1.03,0.0305,0.0006,0.0566,pct,0.29
+F6 BTC>3σ altele urmeaza 1h,0.0251,1.02,0.0511,-0.0,-0.026,unit,48.08
+F5 ziua miercuri (SHORT),0.0567,1.0,0.0305,0.0006,0.0261,pct,0.29
+F2 transversal L=3z revenire toate,0.0829,1.0,0.3053,0.0048,-0.2223,pct,0.9
+F5 ziua vineri (LONG),0.0883,0.97,0.0297,-0.0015,0.0585,pct,0.28
+F5 ora 10 UTC (LONG),0.0266,0.95,0.2106,-0.0004,-0.184,pct,1.98
+F5 ora 19 UTC (SHORT),0.0294,0.79,0.2122,0.0003,-0.1828,pct,2.0
+F3 soc>2σ cu stire continuare 1h,0.0003,0.76,0.0005,-0.0,-0.0002,unit,0.39
+F6 BTC>1.5σ altele urmeaza 1h,0.0305,0.72,0.2615,-0.0006,-0.231,unit,245.77
+F7 spargere 24h lichide,0.2143,0.7,0.1991,-0.0151,0.0152,pct,1.84
+F5 ora 22 UTC (SHORT),0.0259,0.67,0.2122,0.0005,-0.1863,pct,2.0
+F4 finantare incaseaza (SHORT la finantare mare) lichide,0.039,0.54,0.1105,0.0619,-0.0715,pct,1.02
+F5 ora 12 UTC (LONG),0.0232,0.49,0.2106,-0.0007,-0.1874,pct,1.98
+F3 soc>2σ cu stire pe dos 6h,0.0003,0.48,0.0005,-0.0,-0.0002,unit,0.45
+F2 transversal L=7z continuare lichide,0.0441,0.43,0.0613,-0.0057,-0.0172,pct,0.57
+F5 ora 08 UTC (LONG),0.0159,0.38,0.2106,-0.0007,-0.1947,pct,1.98
+F2 transversal L=14z continuare toate,0.0289,0.35,0.1109,-0.0128,-0.082,pct,0.4
+F1 trend L=7z toate egal,0.0433,0.31,0.085,-0.019,-0.0416,pct,0.35
+F5 ora 15 UTC (LONG),0.0195,0.31,0.2122,-0.0004,-0.1927,pct,2.0
+F3 soc>2σ cu stire pe dos 3h,0.0002,0.29,0.0005,-0.0,-0.0003,unit,0.44
+F2 transversal L=7z continuare toate,0.0242,0.27,0.1907,-0.0158,-0.1665,pct,0.58
+F1 trend L=7z lichide egal,0.0305,0.22,0.0372,-0.0018,-0.0067,pct,0.35
+F6 BTC>1.5σ altele pe dos 3h,0.0151,0.2,0.285,0.0014,-0.27,unit,267.92
+F5 ora 21 UTC (SHORT),0.009,0.2,0.2122,0.0003,-0.2033,pct,2.0
+F1 trend L=7z toate vol,0.0168,0.19,0.2876,-0.0046,-0.2708,pct,0.48
+F5 ora 13 UTC (LONG),0.0107,0.19,0.2122,-0.0005,-0.2015,pct,2.0
+F5 ora 01 UTC (SHORT),0.0076,0.16,0.2106,0.0004,-0.203,pct,1.98
+F6 BTC>2σ altele urmeaza 3h,0.0087,0.14,0.1525,-0.0009,-0.1438,unit,143.32
+F1 trend L=1z lichide vol,0.0101,0.14,0.1254,-0.0041,-0.1152,pct,1.18
+F1 trend L=28z lichide egal,0.0139,0.1,0.0159,-0.0052,-0.0019,pct,0.15
+F1 trend L=1z lichide egal,0.0153,0.1,0.1095,-0.0038,-0.0942,pct,1.04
+F5 ora 17 UTC (SHORT),0.004,0.1,0.2122,0.0002,-0.2082,pct,2.0
+F5 ora 07 UTC (LONG),0.0028,0.09,0.2106,-0.0004,-0.2078,pct,1.98
+F5 ora 02 UTC (LONG),0.0034,0.08,0.2106,-0.0004,-0.2073,pct,1.98
+F2 transversal L=1z revenire lichide,0.0075,0.07,0.163,0.0026,-0.1555,pct,1.51
+F6 BTC>2σ altele urmeaza 1h,0.0023,0.06,0.1433,-0.0004,-0.141,unit,134.71
+F5 ora 05 UTC (SHORT),0.0023,0.05,0.2106,0.0006,-0.2084,pct,1.98
+F5 ora 14 UTC (SHORT),0.0025,0.04,0.2122,0.0005,-0.2097,pct,2.0
+F2 transversal L=3z revenire lichide,0.0042,0.04,0.0944,0.0052,-0.0902,pct,0.87
+F5 ora 03 UTC (LONG),0.0013,0.03,0.2106,-0.0004,-0.2093,pct,1.98
+F5 ziua marti (LONG),0.001,0.01,0.0305,-0.0016,-0.0296,pct,0.29
+F1 trend L=28z toate egal,-0.0018,-0.01,0.0452,-0.0109,-0.047,pct,0.14
+F2 transversal L=3z continuare lichide,-0.0042,-0.04,0.0944,-0.0052,-0.0986,pct,0.87
+F6 BTC>2σ altele pe dos 1h,-0.0023,-0.06,0.1433,0.0004,-0.1456,unit,134.71
+F2 transversal L=1z continuare lichide,-0.0075,-0.07,0.163,-0.0026,-0.1705,pct,1.51
+F1 trend L=14z lichide egal,-0.0087,-0.07,0.0281,-0.0024,-0.0368,pct,0.26
+F1 trend L=3z lichide egal,-0.0169,-0.13,0.0602,-0.0032,-0.0771,pct,0.57
+F7 spargere 72h toate,-0.0424,-0.13,0.5901,-0.0627,-0.6326,pct,1.88
+F6 BTC>2σ altele pe dos 3h,-0.0087,-0.14,0.1525,0.0009,-0.1612,unit,143.32
+F1 trend L=14z toate egal,-0.0186,-0.16,0.0641,-0.0199,-0.0827,pct,0.25
+F1 trend L=7z lichide vol,-0.0106,-0.16,0.0598,0.002,-0.0704,pct,0.55
+F6 BTC>1.5σ altele urmeaza 3h,-0.0151,-0.2,0.285,-0.0014,-0.3001,unit,267.92
+F2 transversal L=7z revenire toate,-0.0242,-0.27,0.1907,0.0158,-0.215,pct,0.58
+F3 soc>2σ cu stire continuare 3h,-0.0002,-0.29,0.0005,0.0,-0.0007,unit,0.44
+F1 trend L=28z toate vol,-0.0224,-0.3,0.2623,-0.0061,-0.2846,pct,0.26
+F1 trend L=3z toate egal,-0.038,-0.3,0.1355,-0.016,-0.1736,pct,0.57
+F1 trend L=14z toate vol,-0.022,-0.31,0.2568,-0.0073,-0.2788,pct,0.4
+F2 transversal L=14z revenire toate,-0.0289,-0.35,0.1109,0.0128,-0.1398,pct,0.4
+F1 trend L=28z lichide vol,-0.0227,-0.37,0.0352,-0.0059,-0.0579,pct,0.32
+F1 trend L=3z toate vol,-0.0299,-0.37,0.3333,-0.0107,-0.3632,pct,0.7
+F2 transversal L=7z revenire lichide,-0.0441,-0.43,0.0613,0.0057,-0.1054,pct,0.57
+F1 trend L=1z toate vol,-0.043,-0.47,0.4623,-0.0108,-0.5052,pct,1.14
+F1 trend L=3z lichide vol,-0.0298,-0.47,0.0816,-0.0059,-0.1113,pct,0.77
+F3 soc>2σ cu stire continuare 6h,-0.0003,-0.48,0.0005,0.0,-0.0009,unit,0.45
+F4 finantare cu multimea (LONG la finantare mare) lichide,-0.039,-0.54,0.1105,-0.0619,-0.1495,pct,1.02
+F1 trend L=14z lichide vol,-0.0355,-0.64,0.0534,-0.0035,-0.0889,pct,0.49
+F1 trend L=1z toate egal,-0.0918,-0.65,0.2404,-0.013,-0.3322,pct,1.05
+F6 BTC>1.5σ altele pe dos 1h,-0.0305,-0.72,0.2615,0.0006,-0.2919,unit,245.77
+F3 soc>2σ cu stire pe dos 1h,-0.0003,-0.76,0.0005,0.0,-0.0007,unit,0.39
+F2 transversal L=3z continuare toate,-0.0829,-1.0,0.3053,-0.0048,-0.3882,pct,0.9
+F6 BTC>3σ altele pe dos 1h,-0.0251,-1.02,0.0511,0.0,-0.0763,unit,48.08
+F7 spargere 24h toate,-0.2446,-1.09,0.4614,-0.0166,-0.7061,pct,1.89
+F2 transversal L=14z revenire lichide,-0.1125,-1.19,0.0398,0.0013,-0.1523,pct,0.37
+F3 soc>3σ cu stire pe dos 6h,-0.0006,-1.23,0.0002,-0.0,-0.0008,unit,0.2
+F3 soc>3σ cu stire pe dos 3h,-0.0007,-1.43,0.0002,-0.0,-0.0009,unit,0.2
+F3 soc>3σ cu stire pe dos 1h,-0.0006,-1.52,0.0002,-0.0,-0.0008,unit,0.18
+F6 BTC>3σ altele pe dos 3h,-0.0559,-1.6,0.0533,0.0003,-0.1092,unit,50.06
+F2 transversal L=1z continuare toate,-0.1582,-1.75,0.4766,-0.0065,-0.6348,pct,1.53
+F4 finantare cu multimea (LONG la finantare mare) toate,-0.2276,-3.47,0.2769,-0.253,-0.5045,pct,0.84
+F3 soc>3σ fara stire continuare 6h,-0.3255,-3.68,0.4325,-0.003,-0.7581,unit,172.78
+F3 soc>3σ fara stire continuare 1h,-0.1743,-3.74,0.4226,0.0012,-0.5969,unit,167.78
+F3 soc>3σ fara stire continuare 3h,-0.2308,-4.11,0.4306,-0.0011,-0.6614,unit,172.54
+F3 soc>2σ fara stire continuare 6h,-0.6185,-4.48,1.0018,-0.014,-1.6202,unit,456.98
+F3 soc>2σ fara stire continuare 3h,-0.4247,-4.71,0.991,-0.0055,-1.4158,unit,452.42
+F3 soc>2σ fara stire continuare 1h,-0.3271,-4.85,0.9774,0.0019,-1.3045,unit,442.6

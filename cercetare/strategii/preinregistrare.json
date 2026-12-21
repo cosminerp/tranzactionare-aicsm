@@ -36,5 +36,10 @@
    "B4": "revenire după șoc > 2σ fără știre, ținut 12 h, numai piețele lichide"
   },
   "alegere": "aceeași regulă ca la etapa 1 (net > 0, t ≥ 2, pozitiv la +5 pb, pe descoperire); verificarea o singură dată, Holm pe numărul celor alese"
+ },
+ "etapa_2_rezultat": "nicio variantă aleasă (A2: net +0,11%/zi, t 1,35 pe descoperire). Abatere declarată: verificare informativă A2 +0,047%/zi (t 0,44), A4 −0,027%/zi.",
+ "prospectiv": {
+  "M42": "A2 pornește ca registru separat din 21.12 (zilele de după pornire)",
+  "stop_loss": "tranzacțiile contului principal oprite la stop cu intrarea după 21.12 17:00 UTC: real vs ținut până la 6 h (închiderea orară); după 7 zile: dacă diferența totală > 0 și > 0 în ≥ 5 din 7 zile → propunere: stop mai larg cu poziție mai mică (risc 1% neschimbat); altfel stopul rămâne"
  }
 }
