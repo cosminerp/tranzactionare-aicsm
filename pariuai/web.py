@@ -138,6 +138,12 @@ def create_app(engine) -> FastAPI:
         from . import selectie_m43_net
         return JSONResponse(selectie_m43_net.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/laborator")
+    def monitor_laborator():
+        """Laboratorul virtual (R07 orar, portofolii virtuale pe cotații reale): NUMAI citire a rezumatului scris de firul motorului."""
+        from . import laborator_virtual
+        return JSONResponse(laborator_virtual.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/vwap")
     def monitor_vwap():
         """[M39] Registrul „VWAP + trend, stop și țintă fixe”: simulare separată, numai citire; nu trimite ordine."""

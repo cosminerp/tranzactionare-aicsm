@@ -1,0 +1,106 @@
+{
+ "versiune": "laborator-virtual-1",
+ "regula": "R07_1h_observare_v1",
+ "T0_ms": "prima oră UTC întreagă după prima rulare a firului pe stație (valoarea exactă e fixată în registru, lv_meta.protocol)",
+ "univers_original": [
+  "AAVE/USD:USD",
+  "ADA/USD:USD",
+  "ALGO/USD:USD",
+  "APT/USD:USD",
+  "ATOM/USD:USD",
+  "AVAX/USD:USD",
+  "BCH/USD:USD",
+  "BTC/USD:USD",
+  "CRV/USD:USD",
+  "DOGE/USD:USD",
+  "DOT/USD:USD",
+  "ENA/USD:USD",
+  "ETH/USD:USD",
+  "FARTCOIN/USD:USD",
+  "FIL/USD:USD",
+  "HYPE/USD:USD",
+  "INJ/USD:USD",
+  "LINK/USD:USD",
+  "LTC/USD:USD",
+  "NEAR/USD:USD",
+  "PEPE/USD:USD",
+  "SHIB/USD:USD",
+  "SOL/USD:USD",
+  "SUI/USD:USD",
+  "TAO/USD:USD",
+  "TRUMP/USD:USD",
+  "UNI/USD:USD",
+  "WLD/USD:USD",
+  "XLM/USD:USD",
+  "XMR/USD:USD",
+  "XRP/USD:USD",
+  "ZEC/USD:USD",
+  "ARB/USD:USD",
+  "ICP/USD:USD",
+  "ONDO/USD:USD",
+  "OP/USD:USD",
+  "BNB/USD:USD",
+  "FET/USD:USD",
+  "WIF/USD:USD",
+  "ETC/USD:USD"
+ ],
+ "lista_suplimentara": [
+  "NVDAX/USD:USD",
+  "RIVER/USD:USD",
+  "STRK/USD:USD",
+  "XAU/USD:USD",
+  "MSTRX/USD:USD",
+  "SOXL/USD:USD",
+  "XAG/USD:USD",
+  "XAUT/USD:USD",
+  "QNT/USD:USD",
+  "SPCXX/USD:USD",
+  "PUMP/USD:USD"
+ ],
+ "parametri": {
+  "raport_tinta": 1.0,
+  "max_bare": 30,
+  "pauza_bare": 30,
+  "comprimare_atr": 1.5,
+  "apropiere_atr": 0.25
+ },
+ "capital_referinta_usd": 10000.0,
+ "risc_pe_intrare_pct": "riscul pe tranzacție al contului principal, citit la pornire (nu se schimbă)",
+ "limita_simultana": 10,
+ "costuri": {
+  "comision_pb_pe_latura": 5.0,
+  "spread": "bid/ask observat",
+  "impact": "necunoscut (nivelul 1 fără adâncime)",
+  "finantare": "segmentele [intrare, ieșire) cu rata etichetei; lipsa = incomplet"
+ },
+ "criterii": "≥100 episoade mature pe ≥30 zile active; evaluare unică la termenul fixat; limite inferioare simultane 95% (blocuri de zile, Holm) ale netului după stres (+5 pb; execuție ×1,5) și ale diferențelor față de martori > 0; fără concluzii pe eșantioane mici",
+ "martori": [
+  "numerar",
+  "R07_invers",
+  "R07_aleator (sămânța 20261222)",
+  "politica veche înghețată (contul principal, raportată separat)"
+ ],
+ "diagnostic": [
+  "5m",
+  "15m",
+  "60m",
+  "6h"
+ ],
+ "samanta": 20261222,
+ "amprente": {
+  "scalp_reguli.py": "13246def89507ed7f9910b394746100396735cb1f062e713593d745d16c418e9",
+  "laborator_virtual.py": "2bdec1b6f933845e234647629956a8703324911132fe80833c61286ccea4c4f0",
+  "scalp_reguli.VERSIUNE": "scalp-reguli-2"
+ },
+ "redare_istorica": "registru distinct (redare_lv.db în copia izolată); nu se amestecă cu observațiile prospective",
+ "evaluare": {
+  "termen": "după ≥100 episoade mature pe ≥30 de zile active ale controlului R07 (evaluare unică); până atunci rezultate descriptive",
+  "verdicte": [
+   "respins",
+   "insuficient",
+   "merită confirmare prospectivă"
+  ],
+  "nu_inlocuieste": "poarta pentru bani reali (M26, Engine._gate_real)"
+ },
+ "parametri_neoptimizati": "parametrii de referință din scalp_reguli.r07; nicio căutare pe octombrie–decembrie"
+}

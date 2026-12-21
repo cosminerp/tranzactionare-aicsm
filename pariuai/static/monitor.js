@@ -415,7 +415,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr,vw,fz,sl,sn]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null)]);
+  const [d,lc,tr,vw,fz,sl,sn,lv]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
@@ -457,6 +457,17 @@ async function loadStats(force){
       (F.ISTORIC&&F.ISTORIC.variante&&F.ISTORIC.variante.B&&F.ISTORIC.variante.B.calitate?'Pe istoric, B câștigă prin volum (păstrează '+num(F.ISTORIC.variante.B.volum.notional_pastrat_pct,1)+'% din noțional), nu prin selecție: net mediu '+num(F.ISTORIC.variante.B.calitate.net_mediu_pb_pastrate,1)+' pb pe tranzacțiile păstrate față de '+num(F.ISTORIC.variante.B.calitate.net_mediu_pb_refuzate,1)+' pb pe cele refuzate. ':'')+
       'Stopul principal nu se schimbă.</p></div>');
   } else if(sl&&sl.stare)c.push('<div class="scard wide"><small>Selecția intrărilor — registre ipotetice</small><p class="muted" style="margin:6px 0 0">'+esc(sl.stare)+'</p></div>');
+  // [Rev. 2] Laboratorul virtual: R07 orar și martorii lui pe cotații reale, execuții și rezultate simulate
+  if(lv&&lv.portofolii){
+    const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'';
+    const nume={R07:'R07 (control înghețat)',R07_invers:'Sens invers',R07_aleator:'Sens aleator',R07_invatare:'Candidat de învățare'};
+    const rand=(k,x,cap)=>'<tr><td><b>'+(nume[k]||k)+'</b></td><td class="num">'+num(x.intrari)+'</td><td class="num">'+num(x.refuzuri_ipotetice)+'</td><td class="num">'+num(x.deschise)+'</td><td class="num">'+num(x.mature_eligibile)+'</td><td class="num '+cl(x.net_usd)+'">'+sg(x.net_usd)+'</td><td class="num">'+(x.net_pb==null?'—':sg(x.net_pb))+'</td><td class="num">'+(x.pe_plus_pct==null?'—':num(x.pe_plus_pct,1)+'%')+'</td><td class="num">'+sg(x.ipotetic_net_usd)+'</td><td class="num">'+(cap?num(cap.capital_marcat,0)+' / '+num(cap.scadere_maxima_pct,2)+'%':'—')+'</td><td class="num">'+(x.latenta_ms&&x.latenta_ms.p50!=null?num(x.latenta_ms.p50/1000,1)+' / '+num(x.latenta_ms.p95/1000,1)+' s':'—')+'</td></tr>';
+    const F=lv.portofolii['de la T0']||{}, ob=lv.observatii||{}, uo=lv.ultima_observatie||[];
+    c.push('<div class="scard wide"><small>Laboratorul virtual · R07 pe o oră, universul de 40 + lista suplimentară separată · T0 '+(lv.T0_ms?when(lv.T0_ms/1000):'—')+' · ultima oră observată '+(uo[0]?when(uo[0]/1000+3600):'—')+' · piețe cu cotație utilizabilă: '+num(lv.piete_cu_cotatie_utilizabila||0)+'</small>'+
+      '<table class="vtab"><thead><tr><th>Portofoliu (10.000 USD virtuali)</th><th class="num">Intrări</th><th class="num">Refuzuri (ipotetic)</th><th class="num">Deschise</th><th class="num">Mature</th><th class="num">Net USD</th><th class="num">Net pb</th><th class="num">Pe plus</th><th class="num">Ipotetic USD</th><th class="num">Capital / scădere</th><th class="num">Latență p50 / p95</th></tr></thead><tbody>'+
+      Object.keys(nume).map(k=>F[k]?rand(k,F[k],(lv.capital||{})[k]):'').join('')+'<tr><td><b>Numerar</b></td><td class="num" colspan="10">0 prin construcție (martor)</td></tr></tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">Observații: '+Object.entries(ob).map(([k,v])=>esc(k)+' '+num(v)).join(' · ')+'. Prețurile sunt cotațiile reale observate; intrările, ieșirile și rezultatele sunt simulate (comision 5 pb pe latură, finanțarea pe ore). Nimic nu trimite ordine și nimic nu preia strategia principală.</p></div>');
+  } else if(lv&&lv.stare)c.push('<div class="scard wide"><small>Laboratorul virtual (R07 orar)</small><p class="muted" style="margin:6px 0 0">'+esc(lv.stare)+'</p></div>');
   // [R07/Net §1] M43-net: aceeași selecție pe netul contabil al episodului (A vechi / B net pe aceeași bază / C net pe noționalul inițial)
   if(sn&&sn.ferestre_inchidere){
     const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'';

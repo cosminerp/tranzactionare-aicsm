@@ -2496,7 +2496,8 @@ class Engine:
         lipsește sau e defect, se notează în jurnal și pornirea motorului continuă neschimbată."""
         for nume, steag, fir in (("scalp_colector", "SCALP_COLECTOR", "scalp-colector"), ("scalp_registru", "SCALP_REGISTRU", "scalp-registru"),
                                  ("astra_m41", "ASTRA_LUCRU", "astra-birou"), ("finantare_v2", "FINANTARE_V2", "finantare-v2"),
-                                 ("selectie_m43", "SELECTIE_M43", "selectie-m43"), ("selectie_m43_net", "SELECTIE_M43_NET", "selectie-m43-net")):
+                                 ("selectie_m43", "SELECTIE_M43", "selectie-m43"), ("selectie_m43_net", "SELECTIE_M43_NET", "selectie-m43-net"),
+                                 ("laborator_virtual", "LABORATOR_VIRTUAL", "laborator-virtual")):
             if not (config.ROOT / steag).exists():
                 continue
             try:
