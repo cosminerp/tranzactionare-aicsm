@@ -533,6 +533,8 @@ const FLUX=[['surse','obs'],['surse','spot'],['obs','retea'],['obs','birouri'],[
 let vizSel='ceo';
 async function vizual(t){
   show('vizCorp','<p class="panel muted" role="status">Se citesc indicatorii companiei…</p>');
+  // Scalping și Astra au antetul lor: banda de activitate a rețelei nu se repetă acolo
+  $('vizual').classList.toggle('fara-debit',t==='scalp'||t==='astra');
   show('vizTabs',Object.entries(groups.vizual).map(([k,v])=>'<button data-vtab="'+k+'" aria-pressed="'+(k===t)+'">'+esc(v)+'</button>').join(''));
   // paginile din fișiere separate (viu.js, scalp.js) se încarcă după acest fișier: la prima deschidere se așteaptă până apar
   if(t==='viu'||t==='scalp'||t==='astra'){const f=window[{viu:'vizViu',scalp:'vizScalp',astra:'vizAstra'}[t]];if(f)return f();return setTimeout(()=>{if(page==='vizual'&&tab===t)vizual(t)},200)}
@@ -1443,7 +1445,7 @@ function navigate(){
   const menu=[
     ['Monitorizare'],['monitor','Ansamblu','grid'],['piete','Piețe'],['portofoliu','Portofoliu'],
     ['Companie AI'],['companie/birouri','Birouri','building'],['companie/analisti','Analiști','group'],
-    ['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Evoluție','history'],
+    ['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Istoric departamente','history'],
     ['Cercetare'],['modele','Modele AI'],['vizual/scalp','Scalping','piete'],['vizual/astra','Astra','piete'],['jurnal','Jurnal'],
     ['Vizual'],['vizual/viu','Rețeaua vie','modele'],['vizual/simplu','Model grafic','grid'],['vizual/organigrama','Organigramă','companie'],['vizual/harta','Companie ca rețea','group'],['vizual/retea','Rețeaua neuronală','modele'],
     ['Panou complet'],['panou/economie','Economie','portofoliu'],['panou/decizii','Decizii și direcție','piete'],['panou/invatare','Învățare și creiere','modele'],['panou/firma','Compania completă','companie']
@@ -1461,7 +1463,8 @@ function navigate(){
     studio.classList.toggle('catalog31',page==='piete');
     if(page==='piete')window.dispatchEvent(new Event('catalog-kraken'));
   }
-  $('market').hidden=!isMarket();
+  // curățenia 21.12: tabelele piețelor (direcția la 6 h și prognozele M26) stau numai în pagina Piețe; Ansamblu are legătura spre ele
+  $('market').hidden=page!=='piete';
   $('explore').hidden=isMarket()||page==='panou'||page==='vizual';
   $('vizual').hidden=page!=='vizual';
   if(page==='vizual')vizual(tab);

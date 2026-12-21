@@ -488,3 +488,10 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .astra-cutie{border:1px solid #e0e5ec;border-radius:6px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}.astra-cutie small{color:#526278}.astra-cutie b{font-size:1.15rem}
 .astra-grila{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px 16px}
 .astra-grila div{display:flex;flex-direction:column;border-bottom:1px solid #eef1f5;padding:4px 0}.astra-grila small{color:#526278;font-size:.78rem}
+/* curățenia 21.12 — numai afișare, reversibil: fără dubluri pe ecran */
+#studio:not(.catalog31) .radar31{display:none}
+.spre-piete31{display:block;margin:var(--gap,12px) 0;padding:10px 14px;border:1px solid light-dark(#cfe0f5,#2f4462);border-radius:8px;color:light-dark(#075cae,#6ab9ff);text-decoration:none}
+.spre-piete31:hover{background:light-dark(#eef5ff,#1b2c44)}
+#studio.catalog31 .spre-piete31{display:none}
+#vizual.fara-debit #debit31{display:none}
+@media(min-width:1031px){#vizTabs{display:none}}
