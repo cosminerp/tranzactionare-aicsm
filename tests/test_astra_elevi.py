@@ -54,8 +54,8 @@ def date_sintetice(n_ore=120, n_sim=60, seed=3):
 def t03_martor_si_instruit_difera_numai_prin_indicator_iar_lectia_se_masoara_pe_cazuri_ulterioare():
     d = date_sintetice(); r = EL.ruleaza_clasa(d, ACUM)
     el = {x["elev"]: x for x in r["elevi"]}
-    assert len(r["elevi"]) == 10 and [x["loc"] for x in r["elevi"]] == list(range(1, 11)) and r["fara_astra"] is True
-    assert all(r["elevi"][i]["net_usd_total"] >= r["elevi"][i + 1]["net_usd_total"] for i in range(9))      # clasament în USD net
+    assert len(r["elevi"]) == len(EL.ELEVI) == 11 and [x["loc"] for x in r["elevi"]] == list(range(1, 12)) and r["fara_astra"] is True
+    assert all(r["elevi"][i]["net_usd_total"] >= r["elevi"][i + 1]["net_usd_total"] for i in range(len(r["elevi"]) - 1))      # clasament în USD net
     m, i = el["E01_martor"], el["E02_instruit"]
     assert i["net_usd_total"] > m["net_usd_total"], (i, m)                                       # în lumea sintetică lecția ajută
     c = r["martor_vs_instruit"]; assert c["decizii_diferite"] > 0 and c["din_care_ajuta"] > c["din_care_dauneaza"] and c["efect_usd"] > 0

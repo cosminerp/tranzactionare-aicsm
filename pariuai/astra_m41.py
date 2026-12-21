@@ -25,7 +25,7 @@ LEGATURA = [
     {"pas": "Simulator izolat", "ce": "poziție virtuală în registrul propriu al lui Astra, la primul preț accesibil după răspuns", "stare": "urmează"},
     {"pas": "Rezultate mature", "ce": "după 60 de minute, net după cost, pe LONG și pe SHORT", "stare": "urmează"},
     {"pas": "Lecție", "ce": "o singură greșeală repetabilă, cu exemplu și contraexemplu, pentru un singur birou", "stare": "urmează"},
-    {"pas": "10 elevi locali", "ce": "fiecare învață din altceva; învață de la Astra numai unde Astra a avut dreptate după cost", "stare": "urmează"},
+    {"pas": "11 elevi locali", "ce": "fiecare învață din altceva (E11: din cele 8 voci Wall TAI); învață de la Astra numai unde Astra a avut dreptate după cost", "stare": "urmează"},
     {"pas": "Proba fără Astra", "ce": "elevii decid singuri pe cazuri noi, cu Astra deconectată; scorul e în USD net", "stare": "urmează"},
 ]
 
@@ -341,7 +341,7 @@ def lectia_stiri(con, acum: float) -> dict:
 
 
 def clasa_elevilor(data_dir, acum: float, m26) -> dict | None:
-    """La fiecare 6 ore: zece elevi antrenați pe etichetele mature, testați pe orele ulterioare, clasament în USD net."""
+    """La fiecare 6 ore: unsprezece elevi antrenați pe etichetele mature, testați pe orele ulterioare, clasament în USD net."""
     bloc = int(acum // CICLU_ELEVI_S)
     con = astra_baza.baza(data_dir)
     try:

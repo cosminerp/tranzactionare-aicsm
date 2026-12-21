@@ -1,4 +1,4 @@
-"""ASTRA 02 secț. 7 + cerința lui Cosmin („un elev, 10 elevi”) — elevii locali: zece modele mici, diferite, care decid singure,
+"""ASTRA 02 secț. 7 + cerința lui Cosmin („un elev, 10 elevi”) — elevii locali: unsprezece modele mici, diferite, care decid singure,
 fără Astra și fără rețea. Toate învață din aceleași rezultate de piață MATURE (etichetele economice M26: net LONG / net SHORT după
 costuri, disponibile abia după E + 1 h) și se măsoară la fel: USD net la 1.000 USD pe poziție, pe cazuri ULTERIOARE antrenării.
 
@@ -6,6 +6,8 @@ costuri, disponibile abia după E + 1 h) și se măsoară la fel: USD net la 1.0
     (știri: numărul brut → surse originale independente). Pe istoric indicatorul lipsește → instruitul îl vede „necunoscut”;
   * fiecare elev are punct de control (JSON): trăsături, medii/abateri, coeficienți, prag, versiunea părinte, lecțiile aplicate,
     amprenta datelor; repornește din el fără rețea, fără cheie și fără răspunsurile profesorului;
+  * E11 (21.12): elevul vocilor — învață din semnalele celor 8 voci Wall TAI de la ultima bară decisă de motor ÎNAINTE de E
+    (aceeași regulă ca dosarul Astra, astra_cititor.voci_la); ceilalți elevi nu le văd (coloanele „voce_*” nu intră în „toate”);
   * nimic de aici nu ajunge automat în modelul campion și nu trimite ordine.
 """
 from __future__ import annotations
@@ -19,7 +21,9 @@ import zlib
 from contextlib import closing
 from pathlib import Path
 
-VERSIUNE = "astra-elevi-1"
+from .astra_cititor import VOCI, voci_la
+
+VERSIUNE = "astra-elevi-2"
 NOMINAL_USD = 1000.0
 LECTIE_STIRI = "stiri_surse_independente"
 
@@ -35,6 +39,7 @@ ELEVI = (
     ("E08_btc", "Relativ la BTC", ("rel_btc", "btc_r60", "r60", "r15", "dispersie", "piata_r60"), 5.0, 10.0, "invata"),
     ("E09_stiri", "Știri și context", ("stiri_n", "stiri_ton", "anomalii_1h", "ctx_sigma", "r15"), 5.0, 10.0, "invata"),
     ("E10_regula_r60", "Regulă fixă: urmează ora trecută", ("r60",), 0.0, 0.0, "regula_r60"),
+    ("E11_voci", "Vocile Wall TAI", tuple("voce_" + v for v in VOCI), 5.0, 10.0, "invata"),
 )
 
 
@@ -42,12 +47,21 @@ def _ro(f):
     return closing(sqlite3.connect(f"file:{Path(f).as_posix()}?mode=ro", uri=True, timeout=5))
 
 
-def date_m26(m26_dir, acum: float, max_zile: int = 10) -> dict:
+def _voci_pe_ora(memorie_db, E: int, simboluri) -> dict:
+    """{simbol: [8 valori sau NaN]} — vocile cunoscute înainte de E (bara decisă ≤ E); lipsa rămâne NaN, nu 0."""
+    vv = voci_la(memorie_db, int(E), simboluri)
+    nan = float("nan")
+    return {s: [x[v][1] if v in x and x[v][1] is not None else nan for v in VOCI] for s, x in (vv.get("semnale") or {}).items()}
+
+
+def date_m26(m26_dir, acum: float, max_zile: int = 10, memorie_db=None) -> dict:
     """Cazurile mature: pentru fiecare cohortă orară E, trăsăturile și ieșirile modelului de la minutul E (cunoscute ÎNAINTE de
     intrare) și eticheta economică finală (ultima revizie, calitate „complet”, disponibilă înainte de `acum`)."""
     import numpy as np
     from . import model_m26 as MM
-    m26_dir = Path(m26_dir); nume = list(MM.TRASATURI) + list(MM.IESIRI)
+    m26_dir = Path(m26_dir); nume = list(MM.TRASATURI) + list(MM.IESIRI) + ["voce_" + v for v in VOCI]
+    memorie_db = Path(memorie_db) if memorie_db else m26_dir.parent / "memorie.db"
+    gol = [float("nan")] * len(VOCI)
     try:
         with _ro(m26_dir / "observator.db") as m:
             versiuni = {v: json.loads(l) for v, l in m.execute("SELECT v, lista FROM simboluri")}
@@ -70,10 +84,11 @@ def date_m26(m26_dir, acum: float, max_zile: int = 10) -> dict:
                     O = np.frombuffer(zlib.decompress(p[4]), np.float32).reshape(json.loads(p[3]))
                     if F.shape != (len(sim), len(MM.TRASATURI)) or O.shape != (len(sim), len(MM.IESIRI)): continue
                     idx = {s: i for i, s in enumerate(sim)}
+                    vo = _voci_pe_ora(memorie_db, E, [x[0] for x in lst])
                     for s, nl, ns, disp in lst:
                         i = idx.get(s)
                         if i is None or nl is None or ns is None: continue
-                        X.append(np.concatenate([F[i], O[i]])); yL.append(nl); yS.append(ns); EE.append(E); SS.append(s); DD.append(disp)
+                        X.append(np.concatenate([F[i], O[i], vo.get(s, gol)])); yL.append(nl); yS.append(ns); EE.append(E); SS.append(s); DD.append(disp)
         except sqlite3.Error:
             continue
     if not X:
@@ -84,7 +99,9 @@ def date_m26(m26_dir, acum: float, max_zile: int = 10) -> dict:
 
 
 def _coloane(d: dict, trasaturi) -> list[int]:
-    return list(range(len(d["nume"]))) if trasaturi is None else [d["nume"].index(t) for t in trasaturi if t in d["nume"]]
+    """None = toate trăsăturile M26 (fără vocile Wall TAI, care sunt numai ale elevului E11)."""
+    if trasaturi is None: return [i for i, n in enumerate(d["nume"]) if not str(n).startswith("voce_")]
+    return [d["nume"].index(t) for t in trasaturi if t in d["nume"]]
 
 
 def _matrice(d: dict, cols: list[int], mod: str):
@@ -110,10 +127,13 @@ def antreneaza(d: dict, elev: tuple, pana_la: float, parinte=None, lectii=()) ->
           "trasaturi": nume, "prag_pb": prag, "ridge": alfa, "antrenat_pana_la": pana_la, "cazuri": int(m.sum()),
           "amprenta_date": hashlib.sha256(np.ascontiguousarray(d["X"][m]).tobytes() + np.ascontiguousarray(d["yL"][m]).tobytes()).hexdigest()[:16] if m.any() else None,
           "creat_la": time.time(), "cod": VERSIUNE}
-    if mod == "regula_r60" or m.sum() < 50:
+    if mod == "regula_r60" or m.sum() < 50 or X.shape[1] == 0:
         ck.update(medii=None, abateri=None, coef_L=None, coef_S=None, lipsa=None)
         return ck
     A = X[m]; lipsa = np.isnan(A).mean(axis=0)
+    if (lipsa >= 0.999).all():                                       # nicio trăsătură cunoscută: elevul nu are din ce învăța → nu decide
+        ck.update(medii=None, abateri=None, coef_L=None, coef_S=None, lipsa=lipsa.round(4).tolist())
+        return ck
     with warnings.catch_warnings():                                  # o coloană complet lipsă (indicatorul lecției pe istoric) e așteptată
         warnings.simplefilter("ignore", RuntimeWarning)
         mu = np.nanmean(A, axis=0); sd = np.nanstd(A, axis=0)
@@ -146,7 +166,7 @@ def evalueaza(d: dict, ck: dict, de_la: float, pana_la: float = float("inf")) ->
     import numpy as np
     m = (d["E"] > de_la) & (d["E"] <= pana_la)
     if not m.any(): return {"cazuri": 0, "pozitii": 0}
-    cols = _coloane(d, None)
+    cols = list(range(len(d["nume"])))                              # toate coloanele; fiecare elev își alege trăsăturile după nume
     X, nume = _matrice(d, cols, "invata+lectie_stiri" if "lectie_stiri" in ck["mod"] else "invata")
     dec = np.array(decide(ck, X[m], nume))
     net = np.where(dec > 0, d["yL"][m], np.where(dec < 0, d["yS"][m], 0.0))
@@ -209,7 +229,7 @@ def trasaturi_la(m26_dir, E: int) -> tuple[list, dict]:
     import numpy as np
     from datetime import datetime, timezone
     from . import model_m26 as MM
-    m26_dir = Path(m26_dir); nume = list(MM.TRASATURI) + list(MM.IESIRI)
+    m26_dir = Path(m26_dir); nume = list(MM.TRASATURI) + list(MM.IESIRI) + ["voce_" + v for v in VOCI]
     f = m26_dir / "zi" / f"{datetime.fromtimestamp(int(E), timezone.utc):%Y-%m-%d}.db"
     if not f.exists(): return nume, {}
     try:
@@ -224,4 +244,5 @@ def trasaturi_la(m26_dir, E: int) -> tuple[list, dict]:
     F = np.frombuffer(zlib.decompress(p[2]), np.float32).reshape(json.loads(p[1]))
     O = np.frombuffer(zlib.decompress(p[4]), np.float32).reshape(json.loads(p[3]))
     if F.shape != (len(sim), len(MM.TRASATURI)) or O.shape != (len(sim), len(MM.IESIRI)): return nume, {}
-    return nume, {s: [float(v) for v in np.concatenate([F[i], O[i]])] for i, s in enumerate(sim)}
+    vo = _voci_pe_ora(m26_dir.parent / "memorie.db", int(E), sim); gol = [float("nan")] * len(VOCI)
+    return nume, {s: [float(v) for v in np.concatenate([F[i], O[i], vo.get(s, gol)])] for i, s in enumerate(sim)}

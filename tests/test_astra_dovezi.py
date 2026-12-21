@@ -55,7 +55,7 @@ def t01_drumul_complet_cu_ceas_controlat():
     d = tempfile.mkdtemp(); istoric(d); K.salveaza(d, FICTIV)
     json.dump({"apeluri_aprobate": True, "plafon_usd_pe_zi": 2.0}, open(os.path.join(d, "astra", "config.json"), "w"))
     lec = A.clasa_elevilor(d, E1 + 10, os.path.join(d, "m26"))                            # lecția + 10 elevi pe etichetele mature
-    assert lec and len(lec["elevi"]) == 10 and lec["lectie_stiri"]["validare"]["aplicabila"]
+    assert lec and len(lec["elevi"]) == 11 and lec["lectie_stiri"]["validare"]["aplicabila"]
     r = A.ciclu(d, E1 + 60, apel=apel_simulat); assert r["facut"] == "api" and r["lot_ok"], r
     piata(d, E1, E1 + 3600 + 60)
     n = A.matureaza(d, E1 + 3600 + 200); assert n >= 1

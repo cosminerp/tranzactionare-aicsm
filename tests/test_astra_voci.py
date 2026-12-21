@@ -2,6 +2,7 @@
 originea rândului; ce lipsește rămâne lipsă (null), cu motiv. (2) proveniența știrilor: adresa canonică și originalul din
 memorie.db/news.url, textul din stiri_vazute.rezumat, fără a atinge colectorul. Fără rețea."""
 import hashlib, json, os, sqlite3, sys, tempfile
+import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_astra_m41 import E0, SIM, m26_fals
@@ -137,6 +138,34 @@ def t05_proveninta_din_adresa_si_rezumat():
     print("OK   știri: adresa canonică + originalul (PR Newswire, Bitget) din news.url, textul din rezumat; 6 articole → 5 unice → 2 surse, 2 necunoscute")
 
 
+def t07_elevul_vocilor_E11_vede_numai_vocile_cunoscute_inainte_de_E():
+    import glob, math
+    from pariuai import astra_elevi as EL
+    d = tempfile.mkdtemp(); m = m26_fals(d); memorie_falsa(d)
+    f = glob.glob(os.path.join(m, "zi", "*.db"))[0]; c = sqlite3.connect(f)
+    c.execute("CREATE TABLE IF NOT EXISTS economic (forecast_id TEXT, revizie INTEGER, simbol TEXT, emitted_at INTEGER, net_long REAL, net_short REAL, disponibil_la REAL, data_quality TEXT)")
+    for k, s in enumerate(SIM): c.execute("INSERT INTO economic VALUES (?,?,?,?,?,?,?,?)", (f"f{k}", 0, s, E0, 10.0 + k, -12.0, E0 + 3700, "complet"))
+    c.commit(); c.close()
+    D = EL.date_m26(m, E0 + 7200)
+    assert D["n"] == len(SIM), D["n"]
+    jt, jk = D["nume"].index("voce_trend"), D["nume"].index("voce_kronos")
+    rand = {s: D["X"][i] for i, s in enumerate(D["sim"])}
+    assert rand[SIM[0]][jt] == 0.01 and rand[SIM[2]][jt] == 0.03 and rand[SIM[0]][jk] == 0.33      # bara T−2 h, prima copie
+    assert math.isnan(rand[SIM[1]][jk]) and all(math.isnan(rand[SIM[6]][D["nume"].index("voce_" + v)]) for v in VOCI)   # lipsă = NaN, nu 0
+    nume, viu = EL.trasaturi_la(m, E0)                                                             # decizia în timp real: aceeași regulă
+    assert nume == D["nume"] and viu[SIM[0]][jt] == 0.01 and viu[SIM[0]][jk] == 0.33
+    assert all(not D["nume"][j].startswith("voce_") for j in EL._coloane(D, None))                  # ceilalți elevi nu văd vocile
+    e11 = [e for e in EL.ELEVI if e[0] == "E11_voci"][0]
+    assert EL._coloane(D, e11[2]) == [D["nume"].index("voce_" + v) for v in VOCI]
+    e01 = [e for e in EL.ELEVI if e[0] == "E01_martor"][0]
+    assert EL.antreneaza(D, e01, E0 + 7200)["trasaturi"] == [n for n in D["nume"] if not n.startswith("voce_")]
+    goala = {"n": 60, "nume": ["voce_trend"], "X": np.full((60, 1), np.nan), "yL": np.full(60, 30.0), "yS": np.full(60, -30.0),
+             "E": np.arange(60) * 3600.0, "sim": ["s"] * 60, "disp": np.arange(60) * 3600.0 + 3601}
+    ck = EL.antreneaza(goala, e11, 1e12)
+    assert ck["coef_L"] is None and EL.decide(ck, [[float("nan")]], ["voce_trend"]) == [0]        # fără voci cunoscute nu decide
+    print("OK   E11: vocile de la bara decisă înainte de E (istoric = timp real), NaN pentru lipsă, ceilalți elevi neschimbați, fără date nu decide")
+
+
 def t06_exemplele_sintetice_neschimbate():
     ex = L.exemple_sintetice()
     assert ex["comunicat"]["independente"] == 1 and ex["titlu_identic"]["independente"] == 2 and ex["fara_proveninta"]["necunoscute"] == 1
@@ -146,6 +175,7 @@ def t06_exemplele_sintetice_neschimbate():
 
 if __name__ == "__main__":
     for f in (t01_vocile_cunoscute_inainte_de_ora_cohortei, t02_viitorul_nu_schimba_dosarul, t03_fara_baza_motorului_absente_cu_motiv,
-              t04_probele_vocilor_trec_in_cerere_si_in_schema, t05_proveninta_din_adresa_si_rezumat, t06_exemplele_sintetice_neschimbate):
+              t04_probele_vocilor_trec_in_cerere_si_in_schema, t05_proveninta_din_adresa_si_rezumat, t06_exemplele_sintetice_neschimbate,
+              t07_elevul_vocilor_E11_vede_numai_vocile_cunoscute_inainte_de_E):
         f()
     print("REZULTAT: TOATE OK")

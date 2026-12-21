@@ -77,7 +77,7 @@
         '<p>Exemplu: ' + l.exemplu.map(esc).join(', ') + ' · contraexemplu: ' + l.contraexemplu.map(esc).join(', ') + '</p><p>Ce s-a modificat: ' + esc(l.ce_s_a_modificat) + ' · cazuri noi de la lecție: ' + l.cazuri_noi_de_la_lectie + '</p>' +
         '<p>Stări: ' + l.stari.map(s => esc(s.ora) + ' ' + esc(s.stare)).join(' → ') + '</p></div>').join('') : '<p class="muted">Nicio lecție încă pentru acest birou.</p>') +
       (x.birou === 'stiri' ? cuSiFara(b.cu_si_fara_lectie) : '') + '</div>';
-    const top = cl && (cl.elevi || []).length ? '<h3>Cei 10 elevi (decid singuri, fără Astra)</h3><table class="astra-tab"><thead><tr><th>Loc</th><th>Elev</th><th>Poziții</th><th>Câștigătoare</th><th>Net mediu (pb)</th><th>Net USD</th></tr></thead><tbody>' +
+    const top = cl && (cl.elevi || []).length ? '<h3>Cei '+cl.elevi.length+' elevi (decid singuri, fără Astra)</h3><table class="astra-tab"><thead><tr><th>Loc</th><th>Elev</th><th>Poziții</th><th>Câștigătoare</th><th>Net mediu (pb)</th><th>Net USD</th></tr></thead><tbody>' +
       cl.elevi.map(e => '<tr><td>' + e.loc + '</td><td>' + esc(e.nume) + '</td><td>' + nr(e.pozitii) + '</td><td>' + nr(e.castigatoare) + '</td><td>' + nr(e.net_pb_mediu) + '</td><td>' + usd(e.net_usd_total) + '</td></tr>').join('') +
       '</tbody></table><p class="muted">Antrenați pe ' + nr(cl.cazuri) + ' cazuri mature (' + cl.ore + ' ore), testați pe orele de după tăietură; numerar = 0 USD.</p>' : '<p class="muted">Clasamentul elevilor apare după prima antrenare.</p>';
     return carduri + det + top + '<details><summary>Instrucțiunea profesorului</summary><p>' + esc(b.profesor) + '</p></details>';
