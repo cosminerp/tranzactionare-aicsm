@@ -1,0 +1,24 @@
+{
+ "scris_inainte_de_test": "2026-12-21T21:25Z",
+ "mandat": "issue #1 revizia 2, programul 5 (ipoteze proprii); fără căutare de praguri; toate încercările se înregistrează, inclusiv eșecurile",
+ "ipoteze": [
+  {
+   "id": "H-V1",
+   "nume": "volumul relativ la străpungerea R07 față de simpla expunere la BTC",
+   "explicatie_economica": "o străpungere după comprimare însoțită de volum peste obișnuit reflectă participare informată / lichidări care continuă mișcarea; fără volum, străpungerea e mai des zgomot sau doar mișcarea pieței (beta la BTC)",
+   "date": "R07 pe 1 oră, universul original de 40, NUMAI perioada de dezvoltare a studiului (06.06–01.10.2026); octombrie–decembrie au fost deja inspectate → orice rezultat acolo e exploratoriu",
+   "regula": "volum relativ VR = v[i] / media(v[i-20..i-1]); grupa „cu volum” = VR ≥ 1,5 (prag a priori, același factor ca H1V în studiul inițial; nu se caută alt prag)",
+   "masura": "net pb după costul fix al studiului (21 pb), intrare teoretică la deschiderea barei următoare, ieșire R07 (1:1, 30 bare); componenta BTC = randamentul BTC pe aceeași durată × sensul semnalului; rezidual = net − beta × componenta BTC (beta estimat pe toate semnalele de dezvoltare)",
+   "invalidare": "respinsă dacă media netă (sau reziduală) a grupei „cu volum” − grupa „fără volum” ≤ 0 pe dezvoltare, sau dacă diferența dispare după eliminarea componentei BTC; susținută pe dezvoltare = numai „merită confirmare prospectivă” (laboratorul virtual), nu activare"
+  },
+  {
+   "id": "H-D1",
+   "nume": "dispersia așteptată după costuri justifică participarea",
+   "explicatie_economica": "pe 1.967 de episoade mișcarea la mijloc a fost ≈ 0 (−24 USD) iar costurile −742 USD (execuție −500, comisioane −315, finanțare +73): o intrare are sens numai dacă mișcarea așteptată depășește clar costul dus-întors",
+   "date": "episoadele contului principal cu descompunerea M23 (miscare_pb, taxe_pb, spread_pb) înregistrată la intrare; împărțire cronologică: primele 2/3 dezvoltare, ultima 1/3 verificare (perioadă neanalizată pe această împărțire, dar contul a fost inspectat → exploratoriu)",
+   "regula": "participă dacă |miscare_pb estimată| ≥ 2 × (taxe_pb + spread_pb) estimate la intrare (factor 2 a priori)",
+   "masura": "net pb pe noționalul inițial (M43-net C) și R pe riscul inițial; comparația pe aceleași momente cu politica redusă proporțional și cu 200 de selecții aleatoare potrivite (zi × sens × terțila spreadului)",
+   "invalidare": "respinsă dacă pe ultima treime netul mediu al grupei participante ≤ 0 sau ≤ mediana selecțiilor aleatoare potrivite; altfel „merită confirmare prospectivă”"
+  }
+ ]
+}
