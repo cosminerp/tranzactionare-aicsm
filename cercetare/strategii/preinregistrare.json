@@ -3,7 +3,10 @@
  "scris": "2026-12-21 16:30 UTC, înainte de orice calcul pe randamente",
  "cerere": "Cosmin, 21.12 18:16: din toate datele acumulate, o strategie nouă / un tipar",
  "date": "memorie.db: lumânări orare 184 piețe Kraken Futures (06.06 → 21.12.2026), finanțare orară, spread zilnic (din 09.10), știri (din 06.09)",
- "impartire": {"descoperire": "primele 2/3 din ore", "verificare": "ultima 1/3 — nefolosită la alegere; se calculează o singură dată, numai pentru variantele alese pe descoperire"},
+ "impartire": {
+  "descoperire": "primele 2/3 din ore",
+  "verificare": "ultima 1/3 — nefolosită la alegere; se calculează o singură dată, numai pentru variantele alese pe descoperire"
+ },
  "cost_dus_intors_pb": "2×5 comision + 2×3 alunecare + spreadul median al pieței (mediana primelor 14 zile cu spread măsurat; înainte nu există) ; finanțarea orară se adaugă cu semn pentru pozițiile ținute",
  "stres": "+5 pb și +10 pb pe dus-întors",
  "familii": {
@@ -17,5 +20,21 @@
  },
  "alegere_pe_descoperire": "net după cost > 0, t pe zile ≥ 2, pozitiv și la +5 pb; maximum 10 variante merg la verificare",
  "verdict_pe_verificare": "net pe zi > 0, Holm p < 0,05 pe numărul de variante verificate (t pe zile, unilateral), pozitiv la +5 pb și fără cea mai bună zi; altfel „nedovedit”",
- "interdictii": "fără reglarea pragurilor după ce s-a văzut verificarea; nimic nu schimbă contul principal; ce trece intră ca registru prospectiv separat, în simulare"
+ "interdictii": "fără reglarea pragurilor după ce s-a văzut verificarea; nimic nu schimbă contul principal; ce trece intră ca registru prospectiv separat, în simulare",
+ "etapa_1_rezultat_descoperire": "111 variante; niciuna nu atinge t ≥ 2 net pe descoperire (cea mai bună t = 1,34). Două tipare au avantaj ÎNAINTE de cost, mâncat de cost: (a) revenirea după un șoc orar FĂRĂ știre (t brut 3,7–4,9 pe toate k și h), (b) încasarea finanțării (t brut 3,5; prețul ≈ 0, câștigul e finanțarea).",
+ "etapa_2": {
+  "scris": "2026-12-21 ~16:45 UTC, după descoperire, ÎNAINTE de orice calcul pe verificare",
+  "de_ce": "aceleași două tipare, cu mai puțină rotație și piețe mai ieftine — numărate ca încercări noi",
+  "variante": {
+   "A1": "finanțare: SHORT primele 20% / LONG ultimele 20% după media pe 7 zile, refăcut o dată pe săptămână, toate piețele",
+   "A2": "finanțare cu histerezis: intră în primele/ultimele 10%, iese abia când părăsește primele/ultimele 30% (verificat zilnic), toate piețele",
+   "A3": "finanțare zilnică 20%/20% numai pe piețele lichide (spread ≤ 10 pb)",
+   "A4": "finanțare pe piață: intră pe partea care încasează când finanțarea așteptată pe 7 zile (media 7 z × 168 h) > 1,5 × costul pieței, iese când scade sub 0,5 × cost; ponderi egale",
+   "B1": "revenire după șoc > 3σ fără știre, ținut 6 h, numai piețele lichide",
+   "B2": "revenire după șoc > 3σ fără știre, ținut 24 h, numai piețele lichide",
+   "B3": "revenire după șoc > 3σ fără știre, ținut 12 h, piețele cu cost ≤ mediana",
+   "B4": "revenire după șoc > 2σ fără știre, ținut 12 h, numai piețele lichide"
+  },
+  "alegere": "aceeași regulă ca la etapa 1 (net > 0, t ≥ 2, pozitiv la +5 pb, pe descoperire); verificarea o singură dată, Holm pe numărul celor alese"
+ }
 }
