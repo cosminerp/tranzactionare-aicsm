@@ -87,6 +87,34 @@ def t02_decontare_net_x_k_si_refuzuri_ipotetice():
     print("OK   decontare pe netul contabil al episodului × k (bugetul de 100 USD / riscul inițial); refuzurile lui B decontate ipotetic: pierderea evitată")
 
 
+def t05_eligibilitatea_M43_net_la_ora_evaluarii():
+    """Sugestia TAI-10H H02: la T rata lipsește pentru X și e zero confirmat pentru Y → 1 episod comparabil, 0 pierderi evitate
+    (refuzul lui B pe X nu primește credit); la T+1 min, după recepția ratei zero pentru X → 2 episoade, 1 pierdere evitată;
+    reluarea la T reproduce 1 și 0, fără dublări."""
+    d = tempfile.mkdtemp(); cale = d + "/m.db"; c = mem_noua(cale); db = d + "/lo.db"
+    c.execute("CREATE TABLE funding_receptie (symbol TEXT, ts INTEGER, primit_la INTEGER, PRIMARY KEY (symbol, ts))")
+    LO.pas(cale, db, T0 - 10 * M)
+    intrare(c, 2, T0 + 5 * M, est=-20.0); intrare(c, 3, T0 + 6 * M, sym="Y/USD:USD", est=-5.0)
+    LO.pas(cale, db, T0 + 10 * M)
+    inchide(c, 2, T0 + 30 * M, -3.0); inchide(c, 3, T0 + 31 * M, 2.0, sym="Y/USD:USD")
+    c.execute("INSERT INTO funding VALUES ('Y/USD:USD', ?, 0.0)", (T0,)); c.execute("INSERT INTO funding_receptie VALUES ('Y/USD:USD', ?, ?)", (T0, T0 + 1000)); c.commit()
+    T = T0 + 40 * M
+    LO.pas(cale, db, T)
+    r = LO.rezumat(db, T)["ferestre"]["de la T0"]
+    assert r["politica_actuala"]["mature"] == 1 and r["B"]["refuzuri_comparabile"] == 0 and r["B"]["pierderi_evitate_usd"] in (None, 0, 0.0), r
+    c.execute("INSERT INTO funding VALUES ('X/USD:USD', ?, 0.0)", (T0,)); c.execute("INSERT INTO funding_receptie VALUES ('X/USD:USD', ?, ?)", (T0, T + 60_000)); c.commit()
+    LO.pas(cale, db, T + 60_000)
+    r1 = LO.rezumat(db, T + 60_000)["ferestre"]["de la T0"]
+    k = 100 / 12
+    assert r1["politica_actuala"]["mature"] == 2 and r1["B"]["refuzuri_comparabile"] == 1 and abs(r1["B"]["pierderi_evitate_usd"] - 4.0 * k) < 1e-3, r1
+    r0 = LO.rezumat(db, T)["ferestre"]["de la T0"]
+    assert r0["politica_actuala"]["mature"] == 1 and r0["B"]["refuzuri_comparabile"] == 0                       # reluarea la T
+    LO.pas(cale, db, T + 120_000)
+    o = sqlite3.connect(db); assert o.execute("SELECT COUNT(*) FROM lo_rezultate WHERE portofoliu IN ('politica_actuala', 'B')").fetchone()[0] == 4; o.close()
+    c.close()
+    print("OK   martorul și B decontate numai când M43-net consideră episodul eligibil la ora evaluării; reluarea la T reproduce cifrele; fără dublări")
+
+
 def t03_traseu_marime_separata_de_stop():
     d = tempfile.mkdtemp(); c = mem_noua(d + "/m.db"); db = d + "/lo.db"
     LO.pas(d + "/m.db", db, T0 - 10 * M)
@@ -133,13 +161,14 @@ def t04_date_insuficiente_si_numai_citire():
     import ast
     arb = ast.parse(Path(LO.__file__).read_text(encoding="utf-8"))
     imp = {a.name for n in ast.walk(arb) if isinstance(n, ast.Import) for a in n.names} | {(n.module or "") for n in ast.walk(arb) if isinstance(n, ast.ImportFrom)}
-    assert imp <= {"__future__", "json", "math", "sqlite3", "threading", "time", "pathlib", ""}, imp
+    assert imp <= {"__future__", "json", "math", "sqlite3", "threading", "time", "pathlib", ""}, imp          # (+ module interne: finanțare, M43-net)
     e = (Path(LO.__file__).parent / "engine.py").read_text(encoding="utf-8"); assert '("laborator_oglinda", "LABORATOR_OGLINDA", "laborator-oglinda")' in e
     print("OK   fără minute complete → date insuficiente (fără lecție); memorie.db neatinsă; firul supraviețuiește erorilor; nimic spre bursă")
 
 
 if __name__ == "__main__":
-    for f in (t01_T0_decizii_imuabile_B, t02_decontare_net_x_k_si_refuzuri_ipotetice, t03_traseu_marime_separata_de_stop, t04_date_insuficiente_si_numai_citire):
+    for f in (t01_T0_decizii_imuabile_B, t02_decontare_net_x_k_si_refuzuri_ipotetice, t05_eligibilitatea_M43_net_la_ora_evaluarii,
+              t03_traseu_marime_separata_de_stop, t04_date_insuficiente_si_numai_citire):
         f()
     assert not ERORI, ERORI
     print("REZULTAT: TOATE OK")

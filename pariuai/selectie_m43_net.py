@@ -96,39 +96,41 @@ def clasa(why: str, exercitiu_m35: bool) -> str:
     return "neclasificat"
 
 
-def colecteaza(c, acum_ms: int) -> list[dict]:
-    """Episoadele închise până la `acum_ms`, cu cele trei coloane și verificările. Numai date cu ora ≤ acum_ms."""
+def colecteaza(c, acum_ms: int, ids=None) -> list[dict]:
+    """Episoadele închise până la `acum_ms`, cu cele trei coloane și verificările. Numai date cu ora ≤ acum_ms.
+    `ids` (opțional): numai aceste trade_id (laboratorul-oglindă evaluează pe fiecare trade_id, la ora evaluării)."""
     acum = int(acum_ms)
+    filtru = "" if ids is None else " AND trade_id IN (%s)" % ",".join(str(int(i)) for i in ids) if ids else " AND 0"
     ex = lambda t: S._exista(c, t)
     ep = {e["id"]: e for e in N.episoade(c.execute, "simulare", 0, acum, acum)}
     J = defaultdict(list)
     for tid, sym, tip, suma, ts, nota in c.execute("SELECT trade_id, simbol, tip, suma_usd, ts, nota FROM jurnal_contabil "
-                                                   "WHERE mod = 'simulare' AND trade_id IS NOT NULL AND ts <= ? ORDER BY id", (acum,)):
+                                                   "WHERE mod = 'simulare' AND trade_id IS NOT NULL AND ts <= ?" + filtru + " ORDER BY id", (acum,)):
         J[int(tid)].append((sym, tip, suma, int(ts), nota or ""))
     X = defaultdict(list)
     if ex("executii"):
         for tid, sym, faza, sens, q, px, cost, ts in c.execute("SELECT trade_id, simbol, faza, sens, cantitate, pret_executie, cost_usd, ts FROM executii "
-                                                               "WHERE mod = 'simulare' AND trade_id IS NOT NULL AND ts <= ? ORDER BY ts, rowid", (acum,)):
+                                                               "WHERE mod = 'simulare' AND trade_id IS NOT NULL AND ts <= ?" + filtru + " ORDER BY ts, rowid", (acum,)):
             X[int(tid)].append((sym, faza, sens, q, px, cost, int(ts)))
     I = defaultdict(list)
     if ex("m15_intentii"):
         for tid, sym, sens, q, risc, notional, tip in c.execute("SELECT trade_id, simbol, sens, cantitate, risc_usd, notional, tip FROM m15_intentii "
-                                                                "WHERE trade_id IS NOT NULL AND ts <= ?", (acum,)):
+                                                                "WHERE trade_id IS NOT NULL AND ts <= ?" + filtru, (acum,)):
             I[int(tid)].append((sym, sens, q, risc, notional, tip))
     L43 = defaultdict(list)
     if ex("m43_legatura"):
         for r in c.execute("SELECT trade_id, simbol, sens_folosit, e_long_pb, e_short_pb, e_net_inainte_plafon, e_net_dupa_reguli, tip, exercitiu_m35 "
-                           "FROM m43_legatura WHERE trade_id IS NOT NULL AND ts <= ?", (acum,)):
+                           "FROM m43_legatura WHERE trade_id IS NOT NULL AND ts <= ?" + filtru, (acum,)):
             L43[int(r[0])].append(r[1:])
     M23 = defaultdict(list)
     if ex("m23_enet"):
-        for tid, sym, e, mis, tip in c.execute("SELECT trade_id, simbol, e_net, miscare_pb, tip FROM m23_enet WHERE trade_id IS NOT NULL AND ts <= ?", (acum,)):
+        for tid, sym, e, mis, tip in c.execute("SELECT trade_id, simbol, e_net, miscare_pb, tip FROM m23_enet WHERE trade_id IS NOT NULL AND ts <= ?" + filtru, (acum,)):
             M23[int(tid)].append((sym, e, mis, tip))
     fin_ok = ex("funding"); rec_ok = ex("funding_receptie")
     out = []
     for tid, sym, side, size, entry, ets, xts, pnl, why in c.execute(
             "SELECT id, symbol, side, size, entry, entry_ts, exit_ts, pnl, why FROM trades WHERE mode = 'simulare' AND exit_ts IS NOT NULL "
-            "AND exit_ts <= ? ORDER BY exit_ts, id", (acum,)):
+            "AND exit_ts <= ?" + filtru.replace("trade_id", "id") + " ORDER BY exit_ts, id", (acum,)):
         tid = int(tid); sens = 1 if side == "long" else -1; probleme = []
         e = ep.get(tid) or {"net": None, "complet": False, "motiv": "episod lipsă", "brut": None, "comisioane": None, "finantare": 0.0, "inchideri": 0}
         if not e["complet"]: probleme.append("jurnal incomplet: " + str(e["motiv"]))

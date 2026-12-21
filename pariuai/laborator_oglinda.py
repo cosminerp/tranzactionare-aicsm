@@ -16,6 +16,10 @@ de risc pe intrare (riscul pe tranzacție al contului principal); fiecare intrar
   numerar           0 prin construcție.
 Traseul: lumânările de 1 minut după minutul intrării, până la intrare + orizont (6 h); stop atins → la stop (gap: deschiderea);
 fără minut complet → „date insuficiente”, fără lecție. Comision 5 pb pe latură; finanțarea pe segmente; oră fără rată = incompletă.
+v2 (sugestia TAI-10H H02): martorul și B se decontează NUMAI când episodul e eligibil în M43-net (net complet, ore de finanțare
+acoperite și recepționate până la ora evaluării, comisioane = execuții etc.), evaluat pe fiecare trade_id la ora evaluării; până
+atunci rămâne „în așteptare”, fără credit. Rândul de rezultat poartă ora la care a devenit comparabil (ts); rezumatul la ora T
+numără numai rezultatele cu ts ≤ T, deci reluarea la T reproduce aceleași cifre.
 Nicio decizie, mărime, stop sau ordin al contului principal nu se schimbă; nu se numără la poartă; nimic nu preia strategia."""
 from __future__ import annotations
 
@@ -27,9 +31,9 @@ import time
 from pathlib import Path
 
 from . import contabilitate_finantare as CF
-from . import net_episod as N
+from . import selectie_m43_net as SN
 
-VERSIUNE = "laborator-oglinda-1"
+VERSIUNE = "laborator-oglinda-2"
 FISIER_DB, FISIER_JSON = "laborator_oglinda.db", "laborator_oglinda.json"
 CAPITAL = 10_000.0
 FEE, SLIP, SALT = 0.0005, 0.0003, 0.002
@@ -148,7 +152,9 @@ def _traseu(mem, sym, sens, t_in, pin, q, stop, sfarsit, acum_ms):
 
 def deconteaza(c, mem, acum_ms) -> int:
     n = 0
-    ep = {e["id"]: e for e in N.episoade(mem.execute, "simulare", 0, int(acum_ms), int(acum_ms))}
+    asteapta = [r[0] for r in c.execute("SELECT DISTINCT d.trade_id FROM lo_decizii d LEFT JOIN lo_rezultate r ON r.trade_id = d.trade_id AND r.portofoliu = d.portofoliu "
+                                        "WHERE r.trade_id IS NULL AND d.decizie != 'date insuficiente' AND d.portofoliu IN ('politica_actuala', 'B')").fetchall()]
+    ep = {e["id"]: e for e in SN.colecteaza(mem, int(acum_ms), set(asteapta))} if asteapta else {}
     for row in c.execute("SELECT i.trade_id, i.simbol, i.sens, i.ts_intrare, i.pret_intrare, i.orizont_ms, i.k, d.portofoliu, d.decizie, d.cantitate, d.stop "
                          "FROM lo_intrari i JOIN lo_decizii d ON d.trade_id = i.trade_id LEFT JOIN lo_rezultate r ON r.trade_id = d.trade_id "
                          "AND r.portofoliu = d.portofoliu WHERE r.trade_id IS NULL AND d.decizie != 'date insuficiente'").fetchall():
@@ -156,12 +162,11 @@ def deconteaza(c, mem, acum_ms) -> int:
         ipotetic = dec != "intrare"
         if port in ("politica_actuala", "B"):
             e = ep.get(tid)
-            if e is None: continue                                                # încă deschisă
-            stare = "matur" if e["complet"] else "incomplet"
-            net = e["net"] if e["complet"] else None
-            c.execute("INSERT INTO lo_rezultate VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                      (tid, port, int(acum_ms), stare + (" (ipotetic)" if ipotetic else ""), e["motiv"], e["exit_ts"], None, e["brut"], e["comisioane"], e["finantare"],
-                       net, (net * k) if net is not None else None, "jurnalul contului principal"))
+            if e is None or not e["eligibil_lectie"]: continue                    # deschisă sau încă necomparabilă: fără credit, în așteptare
+            net = e["net"]
+            c.execute("INSERT OR IGNORE INTO lo_rezultate VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (tid, port, int(acum_ms), "matur" + (" (ipotetic)" if ipotetic else ""), None, e["t_iesire"], None, e["brut"], e["comisioane"], e["finantare"],
+                       net, net * k, "M43-net (eligibil la ora evaluării)"))
             n += 1; continue
         sf = int(t_in) + int(oriz)
         if int(acum_ms) < sf + 5 * M: continue
@@ -206,17 +211,19 @@ def rezumat(cale_db, acum_ms=None) -> dict:
             fer = {}
             for port in PORTOFOLII:
                 rr = c.execute("SELECT d.decizie, r.stare, r.net_virtual FROM lo_decizii d JOIN lo_intrari i ON i.trade_id = d.trade_id LEFT JOIN lo_rezultate r "
-                               "ON r.trade_id = d.trade_id AND r.portofoliu = d.portofoliu WHERE d.portofoliu = ? AND i.ts_intrare >= ?", (port, de_la)).fetchall()
+                               "ON r.trade_id = d.trade_id AND r.portofoliu = d.portofoliu AND r.ts <= ? WHERE d.portofoliu = ? AND i.ts_intrare >= ? AND i.ts_scriere <= ?",
+                               (acum, port, de_la, acum)).fetchall()
                 acc = [r for r in rr if r[0] == "intrare"]; ref = [r for r in rr if r[0] == "refuz"]
                 mat = [r[2] for r in acc if r[1] == "matur" and r[2] is not None]
                 mref = [r[2] for r in ref if r[1] and r[1].startswith("matur") and r[2] is not None]
                 fer[port] = {"decizii": len(rr), "acceptate": len(acc), "refuzate": len(ref), "mature": len(mat), "in_asteptare": sum(1 for r in acc if r[1] is None),
+                             "refuzuri_comparabile": len(mref),
                              "net_virtual_usd": round(math.fsum(mat), 4) if mat else (0.0 if not acc else None),
                              "pe_plus_pct": round(100 * sum(x > 0 for x in mat) / len(mat), 1) if mat else None,
                              "pierderi_evitate_usd": round(-math.fsum(x for x in mref if x < 0), 4) if mref else None,
                              "castiguri_ratate_usd": round(math.fsum(x for x in mref if x > 0), 4) if mref else None}
             ids = lambda p: {t: v for t, v in c.execute("SELECT r.trade_id, r.net_virtual FROM lo_rezultate r JOIN lo_intrari i ON i.trade_id = r.trade_id "
-                                                         "WHERE r.portofoliu = ? AND r.stare = 'matur' AND i.ts_intrare >= ?", (p, de_la))}
+                                                         "WHERE r.portofoliu = ? AND r.stare = 'matur' AND i.ts_intrare >= ? AND r.ts <= ?", (p, de_la, acum))}
             a, am, s = ids("A_traseu"), ids("A_mic"), ids("stop_1_25"); comune = set(a) & set(am) & set(s)
             fer["descompunere_stop"] = {"perechi": len(comune), "marime_usd": round(math.fsum(am[t] - a[t] for t in comune), 4),
                                        "mutarea_stopului_usd": round(math.fsum(s[t] - am[t] for t in comune), 4),
