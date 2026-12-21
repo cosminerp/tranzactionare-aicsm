@@ -13,6 +13,10 @@ prețul de execuție (executii.cost_usd le explică o singură dată, separat). 
 trade_id, se verifică simbolul, apoi se asociază. Episoadele cu jurnal incomplet, comisioane fără execuții, nepotriviri, date
 refăcute, revizii tardive sau ore de finanțare fără rată NU dau lecții (nici pozitive, nici negative) și nu intră în calibrare.
 
+v2 (22.12, mandatul revizia 2): orele de finanțare cerute sunt cele din contabilitate_finantare.segmente pe [intrare, ieșire) —
+v1 începea la ora următoare intrării și includea ora ieșirii chiar la fix (lecții acceptate sau respinse greșit). Calibrarea v1
+(selectie_m43_net_calibrare.json) rămâne neatinsă, ca martor; v2 are fișier și T0 proprii.
+
 Calibrarea C veche (selectie_m43_calibrare.json) NU se atinge: rămâne martor, cu regula B veche. C-net are fișier, T0 și amprentă
 proprii, calibrat numai pe episoade mature și eligibile până la T0, cu estimarea dinaintea plafonului M35 verificabilă (m43 sau
 m23 cu descompunere); semnalele fără ea sunt neeligibile pentru candidatul selectiv. Nicio decizie, mărime, stop sau ordin nu se
@@ -29,17 +33,43 @@ import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from . import contabilitate_finantare as CF
 from . import net_episod as N
 from . import selectie_m43 as S
 
-VERSIUNE = "m43-net-1"
-FISIER, CALIBRARE = "selectie_m43_net.json", "selectie_m43_net_calibrare.json"
+VERSIUNE = "m43-net-2"
+FISIER, CALIBRARE = "selectie_m43_net.json", "selectie_m43_net2_calibrare.json"
+CALIBRARE_V1 = "selectie_m43_net_calibrare.json"    # v1 (capetele greșite ale orelor de finanțare): neatinsă, martor
 H = 3_600_000
 ZI = 86_400_000
 TOL_TARDIV_MS = 60_000          # un rând de jurnal scris la peste 60 s după ieșire = revizie tardivă
 TOL_CANT = 1e-9
 TOL_SUMA = 1e-6
 _RE_ETI = re.compile(r"\[([^\]]+)\]")
+
+
+_RE_SCADENTA = re.compile(r"-\d{6}$")
+
+
+def finantare_aplicabila(simbol: str) -> bool:
+    """Numai perpetuele plătesc finanțare: spotul (fără „:”) și contractele cu scadență („…-261226”) nu au ore de acoperit."""
+    s = str(simbol or "")
+    return ":" in s and not _RE_SCADENTA.search(s)
+
+
+def acoperire_finantare(rate: dict, ets: int, xts: int, simbol: str) -> dict:
+    """Etichetele cerute = cele din contabilitate_finantare.segmente pe [intrare, ieșire) — aceeași împărțire ca brokerul.
+    10:15–10:45 → 10:00; 10:15–11:00 → 10:00; 10:15–11:15 → 10:00 și 11:00. `rate` = {eticheta: rata} cunoscute la ora
+    observației; zero confirmat ≠ rată lipsă. Ora la care rata a ajuns în tabel nu e stocată: disponibilitatea la acea oră
+    rămâne nedovedită (tabelul e scris live la eticheta lui; o completare ulterioară nu se poate distinge)."""
+    if xts <= ets:
+        return {"aplicabila": None, "etichete": 0, "cu_rata": 0, "zero_confirmat": 0, "lipsa": None, "motiv": "interval nevalid"}
+    if not finantare_aplicabila(simbol):
+        return {"aplicabila": False, "etichete": 0, "cu_rata": 0, "zero_confirmat": 0, "lipsa": 0, "motiv": "fără finanțare aplicabilă"}
+    et = [L for L, _ in CF.segmente(int(ets), int(xts))]
+    cu = [L for L in et if rate.get(L) is not None]
+    return {"aplicabila": True, "etichete": len(et), "cu_rata": len(cu), "zero_confirmat": sum(1 for L in cu if rate[L] == 0),
+            "lipsa": len(et) - len(cu), "motiv": None}
 
 
 def _semn(x):
@@ -131,17 +161,17 @@ def colecteaza(c, acum_ms: int) -> list[dict]:
         if motiv_c: probleme.append("noțional inițial: " + motiv_c)
         adaug = [x for x in xr if x[1] == "adaugare"]; red = [x for x in xr if x[1] == "reducere"]
         # acoperirea orelor de finanțare: zero confirmat ≠ rată lipsă
-        ore = {"total": 0, "cu_rata": 0, "zero_confirmat": 0, "lipsa": None}
-        if fin_ok and ets:
-            a, b = (int(ets) // H + 1) * H, (int(xts) // H) * H
-            if b >= a:
-                rates = dict(c.execute("SELECT ts, rate FROM funding WHERE symbol = ? AND ts BETWEEN ? AND ?", (sym, a, b)).fetchall())
-                ore["total"] = (b - a) // H + 1
-                ore["cu_rata"] = sum(1 for k in range(a, b + 1, H) if rates.get(k) is not None)
-                ore["zero_confirmat"] = sum(1 for k in range(a, b + 1, H) if rates.get(k) == 0)
-            ore["lipsa"] = ore["total"] - ore["cu_rata"]
+        if ets is None or int(xts) <= int(ets):
+            ore = acoperire_finantare({}, int(ets or 0), int(xts), sym); probleme.append("interval nevalid (ieșire ≤ intrare)")
+        elif not finantare_aplicabila(sym):
+            ore = acoperire_finantare({}, int(ets), int(xts), sym)
+        elif fin_ok:
+            a, b = CF.ora(int(ets)), CF.ora(int(xts) - 1)
+            rates = dict(c.execute("SELECT ts, rate FROM funding WHERE symbol = ? AND ts BETWEEN ? AND ? AND ts <= ?", (sym, a, b, acum)).fetchall())
+            ore = acoperire_finantare(rates, int(ets), int(xts), sym)
             if ore["lipsa"]: probleme.append("finanțare: ore fără rată")
         else:
+            ore = {"aplicabila": True, "etichete": None, "cu_rata": None, "zero_confirmat": None, "lipsa": None, "motiv": "fără tabelul funding"}
             probleme.append("finanțare: acoperire necunoscută")
         # estimările: brută pe sens, înainte de plafon, după plafon, textul de rezervă, lipsa
         l43 = L43.get(tid, []); m23 = M23.get(tid, [])
@@ -228,6 +258,18 @@ def calibrare_net(data_dir, eps, acum_ms) -> dict:
     return corp
 
 
+def _calibrare_v1(data_dir):
+    f = Path(data_dir) / CALIBRARE_V1
+    try:
+        if not f.exists(): return None
+        v = json.loads(f.read_text(encoding="utf-8"))
+        r = {k: v.get(k) for k in ("versiune", "T0_ms", "amprenta", "cazuri")}
+        r["grupe_acceptate"] = sum(bool(g.get("accepta")) for g in v.get("grupe", []))
+        return r
+    except (OSError, ValueError):
+        return {"stare": "fișier v1 ilizibil"}
+
+
 def _calibrare_veche(data_dir):
     f = Path(data_dir) / S.CALIBRARE
     try: return json.loads(f.read_text(encoding="utf-8")) if f.exists() else None
@@ -304,6 +346,8 @@ def calculeaza(cale_memorie, data_dir, acum_ms: int | None = None, conexiune=Non
         out = {"versiune": VERSIUNE, "calculat_la": acum, "T0_net": T0,
                "calibrare_net": {k: cal.get(k) for k in ("T0_ms", "grupe", "margini", "cazuri", "motiv", "amprenta", "regula", "tinta", "scor")},
                "calibrare_veche_martor": {k: cv.get(k) for k in ("inghetat_la_ms", "amprenta")} if cv else None,
+               "calibrare_net_v1_martor": _calibrare_v1(data_dir),
+               "limitari": ["ora sosirii ratelor de finanțare în tabel nu e stocată: disponibilitatea la momentul evaluat e nedovedită pentru completări ulterioare"],
                "toate": fereastra(None, None), "pe_clase": pe_clase(eps), "ferestre_inchidere": {}, "ferestre_intrare": {}, "fluxuri": {}, "capital": {},
                "nota": "Cohorta închisă (după ora ieșirii) ≠ fluxurile din interval ≠ capitalul marcat. A = măsura veche; B = netul contabil pe aceeași bază; "
                        "C = netul pe noționalul inițial. Datele incomplete nu dau lecții. Retrospectiv înainte de T0_net; prospectiv după."}

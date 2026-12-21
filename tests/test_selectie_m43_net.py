@@ -33,8 +33,10 @@ def baza(cale):
 
 
 def episod(c, i, sym="X/USD:USD", sens=1, px=1000.0, q=1.0, brut=1.20, ci=-0.50, ce=-0.5006, fin=-0.40, ets=None, xts=None, why="[învățare] [portofoliu] [avantaj] LONG",
-           pnl=None, scor=2.0, intentie=True, risc=2.0, cu_m23=True, executii=True, iq=None):
+           pnl=None, scor=2.0, intentie=True, risc=2.0, cu_m23=True, executii=True, iq=None, rate=True):
     ets = T0 + 60_000 if ets is None else ets; xts = ets + 60_000 if xts is None else xts
+    if rate:   # [rev. 2] ratele (zero confirmat) ale tuturor orelor din [intrare, ieșire), inclusiv prima — înainte lipseau
+        for L, _ in SN.CF.segmente(ets, xts): c.execute("INSERT OR IGNORE INTO funding VALUES (?,?,0.0)", (sym, L))
     c.execute("INSERT INTO trades VALUES (?,?,?,?,1,?,?,?,NULL,?,?,?,?,?,?)", (i, sym, "long" if sens > 0 else "short", q, ets, px, px * 0.99, xts, px, round(brut + ce, 2) if pnl is None else pnl,
               "timp", "simulare", why))
     for tip, v, ts in (("comision_intrare", ci, ets), ("finantare", fin, xts), ("pnl_realizat", brut, xts), ("comision_iesire", ce, xts)):
@@ -94,8 +96,8 @@ def t04_datele_incomplete_nu_dau_lectii():
     episod(c, 1, ci=None)                                                          # fără comision de intrare
     episod(c, 2, sym="B/USD:USD", executii=False)                                  # comisioane fără execuții
     episod(c, 3, sym="C/USD:USD", iq=1.5)                                          # cantitatea inițială ≠ intenția
-    episod(c, 4, sym="D/USD:USD", ets=T0 - 2 * H + 10, xts=T0 + 10)                # două ore ținute, o rată lipsă
-    c.execute("INSERT INTO funding VALUES ('D/USD:USD', ?, 0.0)", (T0 - H,))      # zero confirmat la o oră; ora T0 fără rată
+    episod(c, 4, sym="D/USD:USD", ets=T0 - 2 * H + 10, xts=T0 + 10, rate=False)    # [intrare, ieșire) cere T0−2h, T0−1h, T0
+    c.execute("INSERT INTO funding VALUES ('D/USD:USD', ?, 0.0)", (T0 - H,))      # zero confirmat la o oră; celelalte două lipsă
     episod(c, 5, sym="E/USD:USD")
     c.execute("INSERT INTO jurnal_contabil (ts, mod, simbol, tip, suma_usd, trade_id, nota) VALUES (?,?,?,?,?,?,?)", (T0 + 30 * 60_000, "simulare", "E/USD:USD", "finantare", -0.1, 5, ""))
     episod(c, 6, sym="F/USD:USD", cu_m23=False, why="[învățare] [portofoliu] [explorare] LONG (crește): E_net -3.0 pb")
@@ -105,7 +107,7 @@ def t04_datele_incomplete_nu_dau_lectii():
     assert ep[1]["net"] is None and not ep[1]["eligibil_lectie"]
     assert any("comisioane" in p for p in ep[2]["probleme"]) and ep[2]["notional_C"] is None
     assert ep[3]["notional_C"] is None and any("≠ intenția" in p for p in ep[3]["probleme"])
-    assert ep[4]["ore_finantare"] == {"total": 2, "cu_rata": 1, "zero_confirmat": 1, "lipsa": 1} and not ep[4]["eligibil_lectie"]
+    assert ep[4]["ore_finantare"] == {"aplicabila": True, "etichete": 3, "cu_rata": 1, "zero_confirmat": 1, "lipsa": 2, "motiv": None} and not ep[4]["eligibil_lectie"]
     assert any("tardivă" in p for p in ep[5]["probleme"]) and not ep[5]["eligibil_lectie"]
     assert ep[6]["eligibil_lectie"] and not ep[6]["eligibil_selectiv"] and ep[6]["est_vechi"] == -3.0 and ep[6]["estimari"]["text"] == -3.0 and ep[6]["clasa"] == "explorare"
     assert ep[7]["intentie_verificata"] is False and ep[7]["notional_C"] == 1000.0 and ep[7]["R_C"] is None and ep[7]["primara"] and ep[7]["clasa"] == "neclasificat"
@@ -133,6 +135,49 @@ def t05_ora_observatiei_si_calibrarile():
     print("OK   nicio valoare publicată după ora observației; C-net scris o dată cu T0 propriu (1/5 grupe aici); C vechi neatins, păstrat ca martor")
 
 
+def t07_orele_de_finantare_pe_segmente():
+    """Grila din mandatul rev. 2: deschideri la 0, 1, 15, 59 min, închideri la 45…180 min, 16 combinații de rate zero
+    prezente/absente în primele patru ore → 496 de cazuri; etichetele cerute = segmente pe [intrare, ieșire)."""
+    O = T0; wa = wr = n = 0
+    for om in (0, 1, 15, 59):
+        for cm in (45, 60, 61, 75, 120, 121, 179, 180):
+            if cm <= om: continue
+            for mask in range(16):
+                rates = {O + k * H: 0.0 for k in range(4) if mask >> k & 1}
+                ets, xts = O + om * 60_000, O + cm * 60_000
+                cerute = {L for L, _ in SN.CF.segmente(ets, xts)}
+                nou = SN.acoperire_finantare(rates, ets, xts, "X/USD:USD")
+                assert (nou["lipsa"] == 0) == cerute.issubset(rates) and nou["etichete"] == len(cerute) and nou["zero_confirmat"] == len(cerute & set(rates))
+                a, b = (ets // H + 1) * H, (xts // H) * H                       # regula v1: ora următoare intrării … ora ieșirii inclusiv
+                vechi = all(rates.get(k) is not None for k in range(a, b + 1, H)) if b >= a else True
+                n += 1; wa += vechi and not nou["lipsa"] == 0; wr += (nou["lipsa"] == 0) and not vechi
+    assert (n, wa, wr) == (496, 100, 28), (n, wa, wr)
+    f = SN.acoperire_finantare
+    assert [L - T0 for L, _ in SN.CF.segmente(T0 + 15 * 60_000, T0 + 45 * 60_000)] == [0]                      # 10:15–10:45 → 10:00
+    assert [L - T0 for L, _ in SN.CF.segmente(T0 + 15 * 60_000, T0 + H)] == [0]                                # 10:15–11:00 → 10:00
+    assert [L - T0 for L, _ in SN.CF.segmente(T0 + 15 * 60_000, T0 + H + 15 * 60_000)] == [0, H]               # 10:15–11:15 → 10:00, 11:00
+    assert f({}, T0 + H, T0 + H, "X/USD:USD")["motiv"] == "interval nevalid" and f({}, T0 + H, T0, "X/USD:USD")["lipsa"] is None
+    assert f({}, T0, T0 + 3 * H, "BTC/USD")["aplicabila"] is False and f({}, T0, T0 + 3 * H, "BTC/USD:USD-261226")["lipsa"] == 0
+    d = tempfile.mkdtemp(); c = baza(d + "/m.db")
+    episod(c, 1, ets=T0 + 15 * 60_000, xts=T0 + H, rate=False); c.execute("INSERT INTO funding VALUES ('X/USD:USD', ?, 0.0)", (T0,))
+    episod(c, 2, sym="Y/USD:USD", ets=T0 + 10, xts=T0 + 2 * H + 5, rate=False); c.execute("INSERT INTO funding VALUES ('Y/USD:USD', ?, 0.0)", (T0,))
+    c.execute("INSERT INTO funding VALUES ('Y/USD:USD', ?, 0.0)", (T0 + H,))
+    c.execute("INSERT INTO funding VALUES ('Y/USD:USD', ?, 0.0)", (T0 + 2 * H,))                           # rata ultimei ore (5 ms ținute) …
+    episod(c, 3, sym="Z/USD", ets=T0 + 10, xts=T0 + 2 * H, rate=False)                                     # spot: fără ore cerute
+    episod(c, 4, sym="W/USD:USD", ets=T0 + 10, xts=T0 + 10, rate=False)                                    # interval nevalid
+    c.execute("UPDATE trades SET exit_ts = entry_ts - 1 WHERE id = 4")
+    c.commit()
+    ep = {e["id"]: e for e in SN.colecteaza(c, T0 + 2 * H + 10)}
+    assert ep[1]["ore_finantare"]["etichete"] == 1 and ep[1]["eligibil_lectie"]
+    assert ep[2]["ore_finantare"]["etichete"] == 3 and ep[2]["eligibil_lectie"]
+    ep_vechi = {e["id"]: e for e in SN.colecteaza(c, T0 + 2 * H - 1)}                                     # … nu se vede înainte de ora ei
+    assert 2 not in ep_vechi or not ep_vechi[2]["eligibil_lectie"]
+    assert ep[3]["ore_finantare"]["aplicabila"] is False and ep[3]["eligibil_lectie"]
+    assert any("interval nevalid" in p for p in ep[4]["probleme"]) and not ep[4]["eligibil_lectie"]
+    print("OK   orele de finanțare pe segmente [intrare, ieșire): 496 de cazuri (v1: 100 acceptări și 28 respingeri eronate); "
+          "sub o oră, ieșire la fix, interval nevalid, spot/scadență fără finanțare, rată cu eticheta după ora observației ignorată")
+
+
 def t06_pagina_firul_si_fara_drum_spre_bursa():
     d = tempfile.mkdtemp()
     assert "în așteptare" in SN.raspuns(d)["stare"] and not os.listdir(d)
@@ -157,7 +202,8 @@ def t06_pagina_firul_si_fara_drum_spre_bursa():
 
 if __name__ == "__main__":
     for f in (t01_testul_obligatoriu_episodul_de_1000_usd, t02_cele_250_de_exemple_c_vechi_5_grupe_c_net_zero, t03_reducere_si_suplimentare_noțional_initial,
-              t04_datele_incomplete_nu_dau_lectii, t05_ora_observatiei_si_calibrarile, t06_pagina_firul_si_fara_drum_spre_bursa):
+              t04_datele_incomplete_nu_dau_lectii, t05_ora_observatiei_si_calibrarile, t07_orele_de_finantare_pe_segmente,
+              t06_pagina_firul_si_fara_drum_spre_bursa):
         f()
     assert not ERORI, ERORI
     print("REZULTAT: TOATE OK")
