@@ -11,9 +11,9 @@ from pathlib import Path
 
 import threading
 
-from . import astra_adaptor, astra_baza, astra_cheie, astra_cititor, astra_elevi, astra_evaluator, astra_executie as EX, astra_lectii
+from . import astra_adaptor, astra_baza, astra_cheie, astra_cititor, astra_comparatie, astra_elevi, astra_evaluator, astra_executie as EX, astra_lectii
 
-VERSIUNE = "astra-m41-4"
+VERSIUNE = "astra-m41-5"
 MODEL = "gpt-6.3-astra"
 STARI = ("OPRIT", "TEST SINTETIC", "CONFIGURAT FĂRĂ APEL", "API ACTIV ÎN SIMULARE", "INDISPONIBIL")
 
@@ -107,6 +107,7 @@ def ciclu(data_dir, acum: float | None = None, apel=None, m26_dir=None) -> dict:
     m26 = Path(m26_dir) if m26_dir else _m26(data_dir)
     if not m26_dir or Path(m26_dir) == _m26(data_dir):
         clasa_elevilor(data_dir, acum, m26)
+        comparatie_periodica(data_dir, acum)
     E = astra_cititor.ultima_cohorta(m26, acum)
     if E is None: return {"facut": "nimic", "motiv": "nicio cohortă M26 în ultimele două zile"}
     if acum < E + ASTEAPTA_DUPA_ORA_S: return {"facut": "nimic", "motiv": "aștept scrierea cohortei"}
@@ -122,6 +123,7 @@ def ciclu(data_dir, acum: float | None = None, apel=None, m26_dir=None) -> dict:
             astra_cititor.salveaza(con, ins, acum)
             r = con.execute("SELECT id, dosar FROM instantaneu WHERE E=? AND sursa='M26'", (E,)).fetchone()
             deschide_locale(con, r[0], acum)
+            ingheata_elevi(con, r[0], E, data_dir, m26, acum)
             proveninta_stiri(con, data_dir, E, acum)
         ins_id, dosar = r[0], json.loads(r[1])
         furnizor = astra_adaptor.FurnizorSintetic.nume if sintetic else astra_adaptor.MODEL
@@ -350,6 +352,43 @@ def clasa_elevilor(data_dir, acum: float, m26) -> dict | None:
         con.close()
 
 
+def ingheata_elevi(con, ins_id: str, E: int, data_dir, m26, acum: float) -> dict:
+    """Varianta D: decizia elevului instruit și a geamănului său, luată la scrierea instantaneului, din punctul de control de atunci
+    (fără profesor). Se îngheață înaintea rezultatului, ca decizia locală; un punct de control antrenat după E nu se folosește."""
+    cks = {}
+    for eid in ("E01_martor", "E02_instruit"):
+        f = dosar_elevi(data_dir) / f"{eid}.json"
+        if f.exists():
+            ck = astra_elevi.incarca_ck(f)
+            if (ck.get("antrenat_pana_la") or 0) < E: cks[eid] = ck
+    if not cks: return {}
+    nume, rand = astra_elevi.trasaturi_la(m26, E)
+    dec = {}
+    for cid, sim in con.execute("SELECT case_id, simbol FROM decizie_locala WHERE instantaneu_id=?", (ins_id,)).fetchall():
+        if sim not in rand: continue
+        dec[cid] = {eid: int(astra_elevi.decide(ck, [rand[sim]], nume)[0]) for eid, ck in cks.items()}
+    con.execute("INSERT OR IGNORE INTO masurare VALUES (?,?,?)", (f"elevi_decizie:{ins_id}", acum,
+                json.dumps({"decizii": dec, "versiuni": {k: v["versiune"] for k, v in cks.items()}})))
+    return dec
+
+
+def comparatie_periodica(data_dir, acum: float, la_s: float = 600) -> dict | None:
+    """La 10 minute: comparația variantelor pe ultimele 14 zile (secț. 8), scrisă în date/astra/comparatie.json."""
+    vechi = comparatie(data_dir)
+    if vechi and 0 <= acum - float(vechi.get("calculat_la") or 0) < la_s: return None
+    if not astra_baza.fisier(data_dir).exists(): return None
+    r = astra_comparatie.ruleaza(data_dir, acum, lambda sim, a, b: cotatii(data_dir, sim, a, b), lambda a, b: cotatii(data_dir, BTC, a, b))
+    astra_comparatie.salveaza(data_dir, r)
+    return r
+
+
+def comparatie(data_dir) -> dict | None:
+    try:
+        return json.loads((Path(data_dir) / "astra" / "comparatie.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
 def clasament(data_dir) -> dict | None:
     f = dosar_elevi(data_dir) / "clasament.json"
     try:
@@ -473,6 +512,6 @@ def raspuns(data_dir, doar_simulare: bool, radacina=None) -> dict:
     return {"versiune": VERSIUNE, "simulare": True, "profil_doar_simulare": bool(doar_simulare), "model": MODEL, "acum": acum, **stare(data_dir),
             "fir_pornit": lucreaza, "apeluri_azi": real.get("cereri_azi", {}).get("raspuns", 0) if real.get("exista") else 0,
             "cost_azi_usd": real.get("cheltuit_azi_usd", 0.0) if real.get("exista") else 0.0, "real": real, "sintetic": sint,
-            "legatura": leg, "stari_posibile": list(STARI), "aprobare": pachet_aprobare(data_dir), "elevi": clasament(data_dir),
+            "legatura": leg, "stari_posibile": list(STARI), "aprobare": pachet_aprobare(data_dir), "elevi": clasament(data_dir), "comparatie": comparatie(data_dir),
             "ce_pleaca": ["semnalele și prognozele aplicației pentru cel mult 5 piețe pe oră", "costul estimat și lichiditatea", "ora cohortei"],
             "ce_nu_pleaca": ["chei, conturi, solduri, ordine", "alegerea și netul estimat local", "codul aplicației", "istoricul conversațiilor", "date personale"]}

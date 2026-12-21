@@ -202,3 +202,26 @@ def ruleaza_clasa(d: dict, acum: float, fractie_test: float = 0.3, dosar_ck=None
                     "reală apare numai după colectarea prospectivă a provenienței."}
     return {"rulare": rulare, "taietura": taietura, "referinta_numerar": {"nume": "Numerar (nicio poziție)", "net_usd_total": 0.0}, "test_pana_la": float(d["E"].max()), "cazuri": d["n"], "ore": int(len(ore)),
             "elevi": rezultate, "martor_vs_instruit": comp, "fara_astra": True}
+
+
+def trasaturi_la(m26_dir, E: int) -> tuple[list, dict]:
+    """Rândul complet (trăsături + ieșiri M26) al fiecărei piețe la minutul cohortei E — ce știa aplicația înainte de intrare."""
+    import numpy as np
+    from datetime import datetime, timezone
+    from . import model_m26 as MM
+    m26_dir = Path(m26_dir); nume = list(MM.TRASATURI) + list(MM.IESIRI)
+    f = m26_dir / "zi" / f"{datetime.fromtimestamp(int(E), timezone.utc):%Y-%m-%d}.db"
+    if not f.exists(): return nume, {}
+    try:
+        with _ro(f) as c:
+            p = c.execute("SELECT simboluri_v, f_forma, f, o_forma, o FROM prognoza WHERE minut=?", (int(E),)).fetchone()
+        with _ro(m26_dir / "observator.db") as m:
+            r = m.execute("SELECT lista FROM simboluri WHERE v=?", (p[0],)).fetchone() if p else None
+    except sqlite3.Error:
+        return nume, {}
+    if not p or not r: return nume, {}
+    sim = json.loads(r[0])
+    F = np.frombuffer(zlib.decompress(p[2]), np.float32).reshape(json.loads(p[1]))
+    O = np.frombuffer(zlib.decompress(p[4]), np.float32).reshape(json.loads(p[3]))
+    if F.shape != (len(sim), len(MM.TRASATURI)) or O.shape != (len(sim), len(MM.IESIRI)): return nume, {}
+    return nume, {s: [float(v) for v in np.concatenate([F[i], O[i]])] for i, s in enumerate(sim)}
