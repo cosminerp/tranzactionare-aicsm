@@ -1,0 +1,22 @@
+{
+  "id": "astra02-comparatie-1",
+  "scris_la": "2026-12-21T01:05:00Z",
+  "inainte_de_orice_rezultat": "da: protocolul se urcă pe GitHub înaintea primei rulări a comparatorului; până acum există 4 poziții locale închise și nicio decizie Astra",
+  "criteriu_principal": "USD net pe zi și pe oportunitate eligibilă, după costurile pieței, la 1.000 USD pe poziție (1×); rezultatul economic = rezultatul tranzacțiilor − costul API",
+  "perioada": "prospectivă: cohortele orare scrise de la instalarea versiunii astra-m41-3 (21.12.2026 00:05 ora României) încolo; decembrie analizat deja nu confirmă nimic",
+  "oportunitati": "cazurile selectate de cititor (sel-1, cel mult 5 pe oră) — aceleași pentru toate variantele",
+  "executie": "intrare la prima cotație validă (bid și ask) de la momentul deciziei + 1 s, fereastră 300 s; ieșire la prima cotație validă de la E + 3600 s, toleranță 120 s; LONG cumpără la ask și vinde la bid, SHORT invers; cost adăugat 2×5 pb comision + 2×3 pb alunecare; finanțare cu semn; fără cotații = NECUNOSCUT (exclus din medii, numărat separat)",
+  "variante": {
+    "A": "decizia locală înghețată, executată de la momentul înghețării",
+    "A2": "aceeași decizie locală, executată de la momentul răspunsului Astra (întârzierea efectivă); fără răspuns Astra în acea oră: nu se calculează",
+    "B": "deciziile Astra: LONG_SIM / SHORT_SIM de la răspuns; ASTEAPTA numai dacă se confirmă condiția înainte de expirare; REFUZA și INDISPONIBIL = fără poziție",
+    "C": "A filtrată de Astra, numai veto: păstrează A dacă Astra are aceeași direcție (execuție de la răspuns); veto dacă Astra REFUZA, ASTEAPTA sau direcția opusă; INDISPONIBIL (eroare tehnică) = A neschimbată, numărat ca eșec tehnic; nicio inversare și nicio intrare nouă",
+    "D": "elevul E02_instruit (lecția Știri), decizie din punctul lui de control, fără profesor; comparat cu geamănul E01_martor",
+    "martori": "numerar (0 USD) și selecție aleatoare: pe aceleași oportunități, cu aceeași frecvență de intrare ca A în fiecare oră, sens aleator, aceeași execuție; 200 de semințe fixe 0..199"
+  },
+  "refuzuri": "direcția stabilită anterior = semnul medianei prognozei (q50, în dosar înaintea rezultatului); pierderi evitate și câștiguri ratate raportate separat, neadunate la profit",
+  "ferestre": ["24 h", "72 h", "14 zile"],
+  "statistica": "blocuri pe zile (ziua UTC); media pe zi și intervalul bootstrap 95% pe zile (2.000 de reeșantionări, sămânță 7); test t pe zile al diferenței față de A și față de numerar; corecție Holm pentru cele 5 variante; costuri stresate +5 pb și +10 pb pe tranzacție; rezultatul fără cea mai bună zi și fără cele mai bune 2 zile",
+  "verdict": "«avantaj dovedit» numai cu cel puțin 10 zile acoperite, diferență pozitivă față de A și față de numerar, p Holm < 0,05, pozitivă fără cele mai bune 2 zile și la +5 pb stres; altfel «avantaj nedovedit»",
+  "neschimbat_dupa_rezultate": "pragurile, ferestrele, regulile de execuție și verdictul de mai sus nu se ajustează după ce apar rezultatele"
+}
