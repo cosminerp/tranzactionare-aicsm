@@ -1,0 +1,21 @@
+{
+ "protocol": "strategii-noi-1",
+ "scris": "2026-12-21 16:30 UTC, înainte de orice calcul pe randamente",
+ "cerere": "Cosmin, 21.12 18:16: din toate datele acumulate, o strategie nouă / un tipar",
+ "date": "memorie.db: lumânări orare 184 piețe Kraken Futures (06.06 → 21.12.2026), finanțare orară, spread zilnic (din 09.10), știri (din 06.09)",
+ "impartire": {"descoperire": "primele 2/3 din ore", "verificare": "ultima 1/3 — nefolosită la alegere; se calculează o singură dată, numai pentru variantele alese pe descoperire"},
+ "cost_dus_intors_pb": "2×5 comision + 2×3 alunecare + spreadul median al pieței (mediana primelor 14 zile cu spread măsurat; înainte nu există) ; finanțarea orară se adaugă cu semn pentru pozițiile ținute",
+ "stres": "+5 pb și +10 pb pe dus-întors",
+ "familii": {
+  "F1_trend_serie": "semnul randamentului pe L zile (L ∈ 1,3,7,14,28), poziție pe fiecare piață, refăcută o dată pe zi; univers toate / lichide (spread ≤ 10 pb); mărime egală sau după volatilitate",
+  "F2_trend_transversal": "clasament după randamentul pe L zile (L ∈ 1,3,7,14); LONG primele 20%, SHORT ultimele 20%; o dată pe zi; continuare sau revenire",
+  "F3_soc_orar": "oră cu mișcare > k·σ (k ∈ 2,3): pe dos sau în continuare, ținut h ∈ 1,3,6 ore; separat cu / fără știre a pieței în ora respectivă",
+  "F4_finantare": "piețele cu finanțare medie pe 24 h extremă (primele / ultimele 20%): poziția care încasează finanțarea, ținută 24 h; și finanțarea extremă ca semnal de revenire",
+  "F5_sezonalitate": "ora din zi și ziua din săptămână, pe factorul comun (media egală a pieței) și pe BTC",
+  "F6_btc_conduce": "ora următoare a fiecărei piețe după mișcarea BTC din ora trecută, ajustat cu beta",
+  "F7_spargere": "spargerea maximului / minimului pe 24 h și 72 h, ținut 24 h"
+ },
+ "alegere_pe_descoperire": "net după cost > 0, t pe zile ≥ 2, pozitiv și la +5 pb; maximum 10 variante merg la verificare",
+ "verdict_pe_verificare": "net pe zi > 0, Holm p < 0,05 pe numărul de variante verificate (t pe zile, unilateral), pozitiv la +5 pb și fără cea mai bună zi; altfel „nedovedit”",
+ "interdictii": "fără reglarea pragurilor după ce s-a văzut verificarea; nimic nu schimbă contul principal; ce trece intră ca registru prospectiv separat, în simulare"
+}
