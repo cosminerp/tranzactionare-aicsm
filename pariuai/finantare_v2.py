@@ -159,7 +159,7 @@ def decide(strategie: str, fin_zi: dict, detinute: dict) -> dict:
         if x >= 0.9: cur = -1
         elif x <= 0.1: cur = 1
         if cur: t[s] = cur
-    for s, cur in detinute.items():                                   # o piață fără rata zilei: se păstrează (nu se ghicește ieșirea)
+    for s, cur in detinute.items():                                   # o piață fără rata zilei: se păstrează (nu se presupune ieșirea)
         if s not in r and cur: t[s] = cur
     return t
 
