@@ -1,0 +1,16 @@
+test_control_C_cu_net_M34 (__main__.TestTAI.test_control_C_cu_net_M34) ... ok
+test_fara_jurnal_nu_este_zero (__main__.TestTAI.test_fara_jurnal_nu_este_zero) ... ok
+test_iesire_fara_comision (__main__.TestTAI.test_iesire_fara_comision) ... ok
+test_ora_mod_si_numai_citire (__main__.TestTAI.test_ora_mod_si_numai_citire) ... ok
+test_r07_ambele_sensuri (__main__.TestTAI.test_r07_ambele_sensuri) ... ok
+test_r07_pauza_lipsa_si_duplicat (__main__.TestTAI.test_r07_pauza_lipsa_si_duplicat) ... ok
+test_reducere_fara_dublare_spread (__main__.TestTAI.test_reducere_fara_dublare_spread) ... ok
+test_schimbare_semn (__main__.TestTAI.test_schimbare_semn) ... ok
+test_stop_separa_marimea_de_distanta (__main__.TestTAI.test_stop_separa_marimea_de_distanta) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 0.058s
+
+OK
+Stres sintetic pe 250 cazuri, calibrare C. M43 acceptă 5/5 grupe, cu netul M34 acceptă 0/5.
+Exemplu sintetic M43 0.03 USD / jurnal -0.03 USD

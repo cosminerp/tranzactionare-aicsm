@@ -1,0 +1,163 @@
+"""M43-net (mandatul R07/Net §1): netul contabil al episodului în locul ultimei închideri, noționalul inițial din prima execuție
+confruntată cu intenția, excluderea datelor incomplete, calibrarea C-net nouă (fișierul C vechi neatins), schimbările de semn."""
+import json
+import os
+import sqlite3
+import sys
+import tempfile
+import threading
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from pariuai import contabilitate as K  # noqa: E402
+from pariuai import portofoliu_m15 as P  # noqa: E402
+from pariuai import selectie_m43 as S  # noqa: E402
+from pariuai import selectie_m43_net as SN  # noqa: E402
+
+H = 3_600_000
+T0 = 1_797_000_000_000 // H * H
+ERORI = []
+threading.excepthook = lambda a: ERORI.append(repr(a.exc_value))
+
+
+def baza(cale):
+    c = sqlite3.connect(cale)
+    c.executescript("""CREATE TABLE trades (id INTEGER PRIMARY KEY, symbol TEXT, side TEXT, size REAL, leverage REAL, entry_ts INTEGER, entry REAL, stop REAL,
+        target REAL, exit_ts INTEGER, exit REAL, pnl REAL, reason TEXT, mode TEXT, why TEXT);
+        CREATE TABLE funding (symbol TEXT, ts INTEGER, rate REAL, PRIMARY KEY (symbol, ts));
+        CREATE TABLE equity (ts INTEGER, mode TEXT, equity REAL, PRIMARY KEY (ts, mode));""")
+    for sql in K.SCHEMA: c.execute(sql)                                         # jurnalul și execuțiile, ca în aplicație (append-only)
+    P.migreaza(c)                                                                 # m15_intentii, m23_enet, m43_legatura
+    c.commit()
+    return c
+
+
+def episod(c, i, sym="X/USD:USD", sens=1, px=1000.0, q=1.0, brut=1.20, ci=-0.50, ce=-0.5006, fin=-0.40, ets=None, xts=None, why="[învățare] [portofoliu] [avantaj] LONG",
+           pnl=None, scor=2.0, intentie=True, risc=2.0, cu_m23=True, executii=True, iq=None):
+    ets = T0 + 60_000 if ets is None else ets; xts = ets + 60_000 if xts is None else xts
+    c.execute("INSERT INTO trades VALUES (?,?,?,?,1,?,?,?,NULL,?,?,?,?,?,?)", (i, sym, "long" if sens > 0 else "short", q, ets, px, px * 0.99, xts, px, round(brut + ce, 2) if pnl is None else pnl,
+              "timp", "simulare", why))
+    for tip, v, ts in (("comision_intrare", ci, ets), ("finantare", fin, xts), ("pnl_realizat", brut, xts), ("comision_iesire", ce, xts)):
+        if v is not None: c.execute("INSERT INTO jurnal_contabil (ts, mod, simbol, tip, suma_usd, trade_id, nota) VALUES (?,?,?,?,?,?,'')", (ts, "simulare", sym, tip, v, i))
+    if executii:
+        c.execute("INSERT INTO executii VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (ets, "simulare", sym, i, "intrare", sens, q, px, px, "cotatie", px, 0.0002, 0.1, 0.1))
+        c.execute("INSERT INTO executii VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (xts, "simulare", sym, i, "iesire", -sens, q, px, px, "cotatie", px, 0.0002, 0.1, 0.1))
+    if intentie:
+        c.execute("INSERT INTO m15_intentii VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", (f"k{i}", ets, sym, ets // H * H, sens, q if iq is None else iq, risc, px * q, "avantaj", "executat", i, "", "t"))
+    if cu_m23:
+        c.execute("INSERT INTO m23_enet VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", (f"m{i}", i, sym, sens, "avantaj", scor, 30.0, 16.0, 2.0, 0.0, 0.0002, ets))
+
+
+def t01_testul_obligatoriu_episodul_de_1000_usd():
+    d = tempfile.mkdtemp(); c = baza(d + "/m.db"); episod(c, 1); c.commit()
+    e = SN.colecteaza(c, T0 + H)[0]
+    assert e["pnl_A"] == 0.70 and abs(e["net"] - (-0.2006)) < 1e-12, e
+    assert abs(e["pb_A"] - 7.0) < 1e-9 and abs(e["pb_B"] - (-2.006)) < 1e-9 and abs(e["pb_C"] - (-2.006)) < 1e-9 and abs(e["R_C"] - (-0.1003)) < 1e-12
+    assert e["eligibil_lectie"] and e["eligibil_selectiv"] and e["intentie_verificata"] is True and e["clasa"] == "avantaj explicit"
+    assert SN.schimbari_semn([e])["plus_devenit_minus"] == 1
+    print("OK   ultima închidere +0,70 USD; episodul −0,2006 USD (−2,006 pb pe 1.000 USD; −0,10 R la risc 2 USD); semnul se schimbă")
+
+
+def t02_cele_250_de_exemple_c_vechi_5_grupe_c_net_zero():
+    d = tempfile.mkdtemp(); c = baza(d + "/m.db")
+    for i in range(1, 251): episod(c, i, scor=float(i % 5 + 1))
+    c.commit()
+    eps = SN.colecteaza(c, T0 + H)
+    vechi = S.calibreaza([{"est_pb": e["est_vechi"], "net_pb": e["pb_A"], "t_iesire": e["t_iesire"]} for e in eps], T0 + H)
+    nou = SN.calibrare_net(d, eps, T0 + H)
+    assert sum(g["accepta"] for g in vechi["grupe"]) == 5 and sum(g["accepta"] for g in nou["grupe"]) == 0, (vechi["grupe"], nou["grupe"])
+    m = SN.schimbari_semn(eps); assert m["schimbate"] == 250 and m["plus_devenit_minus"] == 250
+    print("OK   250 de exemple, 5 scoruri: C vechi (ultima închidere) acceptă 5/5 grupe, C-net 0/5; 250 de semne schimbate (sintetic, nu contul)")
+
+
+def t03_reducere_si_suplimentare_noțional_initial():
+    d = tempfile.mkdtemp(); c = baza(d + "/m.db")
+    episod(c, 1, q=2.0, px=500.0)                                                  # noțional inițial 1.000 USD
+    c.execute("UPDATE trades SET size = 0.5 WHERE id = 1")                         # după reducere: rămân 0,5 → size × entry = 250
+    c.execute("INSERT INTO jurnal_contabil (ts, mod, simbol, tip, suma_usd, trade_id, nota) VALUES (?,?,?,?,?,?,?)", (T0 + 90_000, "simulare", "X/USD:USD", "pnl_realizat", 0.9, 1, "reducere parțială"))
+    c.execute("INSERT INTO jurnal_contabil (ts, mod, simbol, tip, suma_usd, trade_id, nota) VALUES (?,?,?,?,?,?,?)", (T0 + 90_000, "simulare", "X/USD:USD", "comision_iesire", -0.4, 1, "reducere parțială"))
+    c.execute("INSERT INTO executii VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (T0 + 90_000, "simulare", "X/USD:USD", 1, "reducere", -1, 1.5, 500, 500, "cotatie", 500, 0.0002, 0.1, 0.1))
+    c.commit()
+    e = SN.colecteaza(c, T0 + H)[0]
+    assert e["notional_A"] == 250.0 and e["notional_C"] == 1000.0 and e["reduceri"] == 1 and e["eligibil_lectie"], e
+    assert abs(e["net"] - (-0.2006 + 0.5)) < 1e-12 and abs(e["pb_B"] / e["pb_C"] - 4.0) < 1e-9
+    episod(c, 2, sym="Y/USD:USD"); c.execute("INSERT INTO executii VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (T0 + 70_000, "simulare", "Y/USD:USD", 2, "adaugare", 1, 1.0, 1000, 1000, "cotatie", 1000, 0.0002, 0.1, 0.1))
+    c.commit()
+    e2 = [x for x in SN.colecteaza(c, T0 + H) if x["id"] == 2][0]
+    assert e2["adaugari"] == 1 and any("comisioane de intrare fără execuții" in p for p in e2["probleme"]) and not e2["eligibil_lectie"]
+    print("OK   reducere: size × entry = 250 USD, noționalul inițial 1.000 USD din prima execuție; fluxul reducerii rămâne în net; "
+          "suplimentare fără comision → exclusă din lecții")
+
+
+def t04_datele_incomplete_nu_dau_lectii():
+    d = tempfile.mkdtemp(); c = baza(d + "/m.db")
+    episod(c, 1, ci=None)                                                          # fără comision de intrare
+    episod(c, 2, sym="B/USD:USD", executii=False)                                  # comisioane fără execuții
+    episod(c, 3, sym="C/USD:USD", iq=1.5)                                          # cantitatea inițială ≠ intenția
+    episod(c, 4, sym="D/USD:USD", ets=T0 - 2 * H + 10, xts=T0 + 10)                # două ore ținute, o rată lipsă
+    c.execute("INSERT INTO funding VALUES ('D/USD:USD', ?, 0.0)", (T0 - H,))      # zero confirmat la o oră; ora T0 fără rată
+    episod(c, 5, sym="E/USD:USD")
+    c.execute("INSERT INTO jurnal_contabil (ts, mod, simbol, tip, suma_usd, trade_id, nota) VALUES (?,?,?,?,?,?,?)", (T0 + 30 * 60_000, "simulare", "E/USD:USD", "finantare", -0.1, 5, ""))
+    episod(c, 6, sym="F/USD:USD", cu_m23=False, why="[învățare] [portofoliu] [explorare] LONG (crește): E_net -3.0 pb")
+    episod(c, 7, sym="G/USD:USD", intentie=False, why="LONG primar")
+    c.commit()
+    ep = {e["id"]: e for e in SN.colecteaza(c, T0 + H)}
+    assert ep[1]["net"] is None and not ep[1]["eligibil_lectie"]
+    assert any("comisioane" in p for p in ep[2]["probleme"]) and ep[2]["notional_C"] is None
+    assert ep[3]["notional_C"] is None and any("≠ intenția" in p for p in ep[3]["probleme"])
+    assert ep[4]["ore_finantare"] == {"total": 2, "cu_rata": 1, "zero_confirmat": 1, "lipsa": 1} and not ep[4]["eligibil_lectie"]
+    assert any("tardivă" in p for p in ep[5]["probleme"]) and not ep[5]["eligibil_lectie"]
+    assert ep[6]["eligibil_lectie"] and not ep[6]["eligibil_selectiv"] and ep[6]["est_vechi"] == -3.0 and ep[6]["estimari"]["text"] == -3.0 and ep[6]["clasa"] == "explorare"
+    assert ep[7]["intentie_verificata"] is False and ep[7]["notional_C"] == 1000.0 and ep[7]["R_C"] is None and ep[7]["primara"] and ep[7]["clasa"] == "neclasificat"
+    v = SN.variante(list(ep.values()), {"margini": [], "grupe": []}, None)
+    assert v["A"]["tranzactii"] == 2 and v["excluse_din_lectii"] == 5 and "indisponibil" in v["C_vechi_martor"]["stare"]
+    print("OK   fără comision de intrare, comisioane fără execuții, cantitate ≠ intenție, oră de finanțare fără rată (≠ zero confirmat), "
+          "revizie tardivă: fără lecții; fără estimare înainte de plafon: neeligibil selectiv; fără intenție: risc lipsă")
+
+
+def t05_ora_observatiei_si_calibrarile():
+    d = tempfile.mkdtemp(); cale = d + "/m.db"; c = baza(cale)
+    for i in range(1, 251): episod(c, i, scor=float(i % 5 + 1), brut=3.0 if i % 5 == 4 else 1.2)
+    c.execute("INSERT INTO jurnal_contabil (ts, mod, simbol, tip, suma_usd, trade_id, nota) VALUES (?,?,?,?,?,?,?)", (T0 + 5 * H, "simulare", "X/USD:USD", "finantare", -50.0, 1, "postat târziu"))
+    c.commit(); c.close()
+    vechi = Path(d) / S.CALIBRARE; vechi.write_text(json.dumps({"inghetat_la_ms": 1, "margini": [1.5, 2.5, 3.5, 4.5], "grupe": [{"accepta": True}] * 5, "amprenta": "v"}), encoding="utf-8")
+    octeti = vechi.read_bytes()
+    r = SN.scrie(cale, d, acum_ms=T0 + H)
+    assert r["toate"]["trei_coloane"]["episoade"] == 250 and r["toate"]["schimbari_semn"]["episoade"] == 250       # rândul de la T0+5h nu se vede la T0+1h
+    cal = json.loads((Path(d) / SN.CALIBRARE).read_text(encoding="utf-8")); assert cal["T0_ms"] == T0 + H and sum(g["accepta"] for g in cal["grupe"]) == 1
+    v = r["toate"]["variante"]; assert v["C_net"]["tranzactii"] == 50 and v["C_vechi_martor"]["tranzactii"] == 250
+    r2 = SN.scrie(cale, d, acum_ms=T0 + 6 * H)
+    assert json.loads((Path(d) / SN.CALIBRARE).read_text(encoding="utf-8")) == cal and vechi.read_bytes() == octeti      # nicio recalibrare, C vechi neatins
+    assert any("tardivă" in p for p in [e for e in SN.colecteaza(sqlite3.connect(cale), T0 + 6 * H) if e["id"] == 1][0]["probleme"])
+    assert r2["ferestre_inchidere"]["ISTORIC"]["inchise"] == 250 and r2["ferestre_inchidere"]["PROSPECTIV"]["inchise"] == 0
+    print("OK   nicio valoare publicată după ora observației; C-net scris o dată cu T0 propriu (1/5 grupe aici); C vechi neatins, păstrat ca martor")
+
+
+def t06_pagina_firul_si_fara_drum_spre_bursa():
+    d = tempfile.mkdtemp()
+    assert "în așteptare" in SN.raspuns(d)["stare"] and not os.listdir(d)
+    cale = d + "/m.db"; c = baza(cale); episod(c, 1); c.commit(); c.close()
+    class St:
+        path = cale; jurnal = []
+        def log(self, m, n): self.jurnal.append((m, n))
+    class Mot: store = St()
+    o = threading.Event(); f = threading.Thread(target=SN.ruleaza, args=(Mot(), d), kwargs={"perioada_s": 0.05, "oprire": o}, daemon=True)
+    f.start(); o.wait(0.4); o.set(); f.join(5)
+    assert SN.raspuns(d)["versiune"] == SN.VERSIUNE
+    Mot.store.path = d + "/lipsa.db"; o2 = threading.Event()
+    f2 = threading.Thread(target=SN.ruleaza, args=(Mot(), d), kwargs={"perioada_s": 0.05, "oprire": o2}, daemon=True)
+    f2.start(); o2.wait(0.3); o2.set(); f2.join(5)
+    assert Mot.store.jurnal and Mot.store.jurnal[0][1] == "warn"
+    s = Path(SN.__file__).read_text(encoding="utf-8")
+    for x in ("ccxt", "create_order", "urllib", "socket", "requests", "INSERT INTO trades", "UPDATE trades", "INSERT INTO jurnal", "marime_ai"):
+        assert x not in s, x
+    e = (Path(SN.__file__).parent / "engine.py").read_text(encoding="utf-8"); assert '("selectie_m43_net", "SELECTIE_M43_NET", "selectie-m43-net")' in e
+    print("OK   pagina doar citește; firul scrie fără browser; eroarea se notează local; nimic spre bursă, marime_ai neatins")
+
+
+if __name__ == "__main__":
+    for f in (t01_testul_obligatoriu_episodul_de_1000_usd, t02_cele_250_de_exemple_c_vechi_5_grupe_c_net_zero, t03_reducere_si_suplimentare_noțional_initial,
+              t04_datele_incomplete_nu_dau_lectii, t05_ora_observatiei_si_calibrarile, t06_pagina_firul_si_fara_drum_spre_bursa):
+        f()
+    assert not ERORI, ERORI
+    print("REZULTAT: TOATE OK")

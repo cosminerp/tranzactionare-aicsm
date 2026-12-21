@@ -415,7 +415,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr,vw,fz,sl]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null)]);
+  const [d,lc,tr,vw,fz,sl,sn]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
@@ -457,6 +457,21 @@ async function loadStats(force){
       (F.ISTORIC&&F.ISTORIC.variante&&F.ISTORIC.variante.B&&F.ISTORIC.variante.B.calitate?'Pe istoric, B câștigă prin volum (păstrează '+num(F.ISTORIC.variante.B.volum.notional_pastrat_pct,1)+'% din noțional), nu prin selecție: net mediu '+num(F.ISTORIC.variante.B.calitate.net_mediu_pb_pastrate,1)+' pb pe tranzacțiile păstrate față de '+num(F.ISTORIC.variante.B.calitate.net_mediu_pb_refuzate,1)+' pb pe cele refuzate. ':'')+
       'Stopul principal nu se schimbă.</p></div>');
   } else if(sl&&sl.stare)c.push('<div class="scard wide"><small>Selecția intrărilor — registre ipotetice</small><p class="muted" style="margin:6px 0 0">'+esc(sl.stare)+'</p></div>');
+  // [R07/Net §1] M43-net: aceeași selecție pe netul contabil al episodului (A vechi / B net pe aceeași bază / C net pe noționalul inițial)
+  if(sn&&sn.ferestre_inchidere){
+    const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'';
+    const r3=(titlu,f)=>{const t=f&&f.trei_coloane;if(!t||!t.episoade)return '<tr><td>'+titlu+'</td><td class="num" colspan="7">fără episoade închise</td></tr>';const s=f.schimbari_semn||{};
+      return '<tr><td><b>'+titlu+'</b></td><td class="num">'+num(t.episoade)+'</td><td class="num '+cl(t.A.usd)+'">'+sg(t.A.usd)+'</td><td class="num '+cl(t.B.usd)+'">'+sg(t.B.usd)+'</td><td class="num">'+sg(t.A.pb_mediu)+' / '+sg(t.B.pb_mediu)+' / '+sg(t.C.pb_mediu)+'</td><td class="num">'+(t.C.R_mediu==null?'—':sg(t.C.R_mediu))+'</td><td class="num">'+num(s.plus_devenit_minus||0)+' / '+num(s.minus_devenit_plus||0)+'</td><td class="num">'+num(Object.values(f.excluse||{}).length?f.variante.excluse_din_lectii:0)+'</td></tr>';};
+    const F=sn.ferestre_inchidere, V=(F.PROSPECTIV&&F.PROSPECTIV.variante&&F.PROSPECTIV.variante.A&&F.PROSPECTIV.variante.A.tranzactii)?F.PROSPECTIV.variante:(F.ISTORIC||{}).variante||{};
+    const rv=(n,x)=>!x?'':x.stare?'<tr><td>'+n+'</td><td class="num" colspan="5">'+esc(x.stare)+'</td></tr>':'<tr><td>'+n+'</td><td class="num">'+num(x.tranzactii||0)+'</td><td class="num '+cl(x.net_usd)+'">'+sg(x.net_usd)+'</td><td class="num">'+(x.refuzate==null?'—':num(x.refuzate))+'</td><td class="num">'+(x.fata_de_A_usd==null?'—':sg(x.fata_de_A_usd))+'</td><td class="num">'+(x.pb_C_pastrate==null&&x.pb_C_refuzate==null?'—':sg(x.pb_C_pastrate)+' / '+sg(x.pb_C_refuzate))+'</td></tr>';
+    c.push('<div class="scard wide"><small>Selecția pe netul contabil (M43-net) · netul episodului = rezultat + ambele comisioane + finanțarea · C-net calibrat la '+(sn.T0_net?when(sn.T0_net/1000):'—')+'</small>'+
+      '<table class="vtab"><thead><tr><th>Închise în</th><th class="num">Episoade</th><th class="num">A: ultima închidere USD</th><th class="num">Net contabil USD</th><th class="num">pb mediu A / B / C</th><th class="num">R mediu</th><th class="num">Semn + → − / − → +</th><th class="num">Fără lecții</th></tr></thead><tbody>'+
+      r3('De la calibrare',F.PROSPECTIV)+r3('Ultimele 24 h',F['24 h'])+r3('Istoric (retrospectiv)',F.ISTORIC)+'</tbody></table>'+
+      '<table class="vtab" style="margin-top:6px"><thead><tr><th>Pe net ('+((F.PROSPECTIV&&F.PROSPECTIV.variante&&F.PROSPECTIV.variante.A&&F.PROSPECTIV.variante.A.tranzactii)?'prospectiv':'istoric')+')</th><th class="num">Păstrate</th><th class="num">Net USD</th><th class="num">Refuzate</th><th class="num">Față de A</th><th class="num">pb păstrate / refuzate</th></tr></thead><tbody>'+
+      rv('A · toate cu date complete',V.A)+rv('B vechi (martor)',V.B_vechi_martor)+rv('C vechi (martor)',V.C_vechi_martor)+rv('C-net (calibrare nouă)',V.C_net)+'</tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">A = coloana veche (ultima închidere pe size × entry). B = netul contabil pe aceeași bază. C = netul pe noționalul inițial (prima execuție, confruntată cu intenția); R = net pe riscul inițial. '+
+      'Episoadele cu jurnal incomplet, ore de finanțare fără rată, comisioane fără execuții sau revizii tardive nu dau lecții. Nimic nu se activează automat.</p></div>');
+  } else if(sn&&sn.stare)c.push('<div class="scard wide"><small>Selecția pe netul contabil (M43-net)</small><p class="muted" style="margin:6px 0 0">'+esc(sn.stare)+'</p></div>');
   // registrele nu dispar din pagină cât se recalculează după o repornire: rămâne locul lor, cu starea
   const asteapta=(nume,x)=>'<div class="scard wide"><small>'+nume+' — registru separat</small><p class="muted" style="margin:6px 0 0">'+(x&&x.eroare?'Nu se poate citi acum: '+esc(String(x.eroare).slice(0,160)):x&&!x.se_calculeaza?'Încă fără rânduri.':'Se recalculează după repornirea aplicației; apare aici singur, în câteva secunde sau minute.')+'</p></div>';
   if(!(tr&&L(tr.strategii).length))c.push(asteapta('Portofoliul de trend',tr));

@@ -1,0 +1,141 @@
+{
+ "pornit_utc": "2026-12-21T19:25:36Z",
+ "fus": "UTC (ora României = UTC+2)",
+ "cod_instalat": {
+  "cod": "e9464f4b59cf",
+  "versiune_buna": "20261221-203137-04964b87480b",
+  "versiune_noua": "04964b87480b"
+ },
+ "amprente_cod": {
+  "selectie_m43.py": "bfbb730c917121fe6359544df9f156de44141279ddbc54e591408da512e265b9",
+  "net_episod.py": "3a167177cc9b29a305be3d4b068d097005f58ecd3acdef2c613c4959e77996fe",
+  "scalp_reguli.py": "13246def89507ed7f9910b394746100396735cb1f062e713593d745d16c418e9",
+  "portofoliu_m15.py": "257cbde4295bc79538907a45b042aa892292c5e55cae1f50eb53afb5840dc4f8",
+  "broker.py": "d4dfba5106a50f8a0ee993edb73d1a110aeb24e896c64e320567a3a8a4613be4",
+  "contabilitate.py": "3c89ace0981ce386b3dbd575f2eb648d373ca5798a6a14a9d343bfddae1e58a9",
+  "marime_ai.py": "d25a38e380693319224eb10b566f878f921bd187bc6677796774c74526fcd14c"
+ },
+ "ora_instantaneu_utc_ms_inainte": 1797881136359,
+ "ora_instantaneu_utc_ms_dupa": 1797881151656,
+ "backup_s": 15.3,
+ "instantaneu_octeti": 2040508416,
+ "instantaneu_sha256": "4b2c475cc4f8a55a3df985d2db630759eed063a81064015801b3a7b054d62ddb",
+ "integritate": "ok",
+ "disponibil": {
+  "trades": [
+   2224,
+   1796620635191,
+   1797880157272
+  ],
+  "jurnal_contabil": [
+   21751,
+   1796589769260,
+   1797880157272
+  ],
+  "executii": [
+   5175,
+   1796747212920,
+   1797880157272
+  ],
+  "m15_intentii": [
+   2149,
+   1797078220958,
+   1797880157262
+  ],
+  "m23_enet": [
+   1882,
+   1797198890799,
+   1797880157282
+  ],
+  "funding": [
+   932654,
+   1779310800000,
+   1797879600000
+  ],
+  "candles": [
+   847071,
+   1780750800000,
+   1797876000000
+  ],
+  "candles_1m": [
+   1630967,
+   1796713560000,
+   1797881040000
+  ],
+  "spread_istoric": [
+   339969,
+   1791540000000,
+   1797876000000
+  ],
+  "equity": [
+   18835,
+   1796589780,
+   1797881100
+  ],
+  "reconciliere": [
+   337,
+   1796709600000,
+   1797877217252
+  ],
+  "executii_cotatie": [
+   3734,
+   1797276669847,
+   1797880157272
+  ],
+  "m20_cronologie": [
+   1929,
+   1797180000494,
+   1797880157282
+  ],
+  "m19_decizii": [
+   16828,
+   1797164762198,
+   1797880157119
+  ]
+ },
+ "schema_executii": "CREATE TABLE executii (\n         ts INTEGER, mod TEXT, simbol TEXT, trade_id INTEGER, faza TEXT, sens INTEGER, cantitate REAL,\n         pret_ref REAL, mijloc REAL, sursa_mijloc TEXT, pret_executie REAL, spread REAL,\n         cost_usd REAL, cost_model_usd REAL)",
+ "schema_jurnal_contabil": "CREATE TABLE jurnal_contabil (\n         id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER, mod TEXT, simbol TEXT, tip TEXT,\n         suma_usd REAL, trade_id INTEGER, nota TEXT)",
+ "schema_m15_intentii": "CREATE TABLE m15_intentii (cheie TEXT PRIMARY KEY, ts INTEGER, simbol TEXT, bara_ts INTEGER, sens INTEGER, cantitate REAL,\n  risc_usd REAL, notional REAL, tip TEXT, stare TEXT, trade_id INTEGER, motiv TEXT, versiune TEXT)",
+ "schema_m43_legatura": null,
+ "schema_executii_cotatie": "CREATE TABLE executii_cotatie (ts INTEGER, mod TEXT, trade_id INTEGER, faza TEXT, simbol TEXT, ts_cotatie INTEGER, bid REAL, ask REAL, cantitate REAL, pret_executie REAL)",
+ "schema_reconciliere": "CREATE TABLE reconciliere (\n         ts INTEGER, mod TEXT, sold_registru REAL, numerar REAL, abatere REAL, inregistrari INTEGER, ok INTEGER)",
+ "schema_equity": "CREATE TABLE equity (ts INTEGER, mode TEXT, equity REAL, PRIMARY KEY (ts, mode))",
+ "schema_m19_decizii": "CREATE TABLE m19_decizii (bara_ts INTEGER, simbol TEXT, ts INTEGER, e_long_pb REAL, e_short_pb REAL, e_long_rot REAL,\n  e_short_rot REAL, eticheta TEXT, sens INTEGER, grup TEXT, ales INTEGER, motiv TEXT, versiune TEXT, PRIMARY KEY (bara_ts, simbol, ts)) WITHOUT ROWID",
+ "n_trades.csv.gz": {
+  "randuri": 2224,
+  "s": 0.1
+ },
+ "n_jurnal.csv.gz": {
+  "randuri": 21751,
+  "s": 0.3
+ },
+ "n_executii.csv.gz": {
+  "randuri": 5175,
+  "s": 0.2
+ },
+ "n_intentii.csv.gz": {
+  "randuri": 2149,
+  "s": 0.0
+ },
+ "n_m23.csv.gz": {
+  "randuri": 1882,
+  "s": 0.0
+ },
+ "n_equity.csv.gz": {
+  "randuri": 18835,
+  "s": 0.1
+ },
+ "n_reconciliere.csv.gz": {
+  "randuri": 337,
+  "s": 0.0
+ },
+ "n_funding.csv.gz": {
+  "randuri": 53393,
+  "s": 0.6
+ },
+ "n_executii_cotatie.csv.gz": {
+  "randuri": 3734,
+  "s": 0.1
+ },
+ "gata_utc": "2026-12-21T19:26:04Z"
+}

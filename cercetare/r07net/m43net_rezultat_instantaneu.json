@@ -1,0 +1,790 @@
+{
+ "versiune": "m43-net-1",
+ "calculat_la": 1797881136359,
+ "T0_net": 1797881136359,
+ "calibrare_net": {
+  "T0_ms": 1797881136359,
+  "grupe": [
+   {
+    "cazuri": 349,
+    "net_mediu_pb": -36.24,
+    "limita_inferioara_pb": -64.25,
+    "accepta": false
+   },
+   {
+    "cazuri": 349,
+    "net_mediu_pb": -14.62,
+    "limita_inferioara_pb": -34.89,
+    "accepta": false
+   },
+   {
+    "cazuri": 349,
+    "net_mediu_pb": -22.89,
+    "limita_inferioara_pb": -42.95,
+    "accepta": false
+   },
+   {
+    "cazuri": 349,
+    "net_mediu_pb": -30.99,
+    "limita_inferioara_pb": -50.71,
+    "accepta": false
+   },
+   {
+    "cazuri": 350,
+    "net_mediu_pb": 5.15,
+    "limita_inferioara_pb": -24.48,
+    "accepta": false
+   }
+  ],
+  "margini": [
+   -29.04533921553064,
+   -22.97097235685475,
+   -17.8695650827405,
+   -10.767132186477061
+  ],
+  "cazuri": 1746,
+  "motiv": null,
+  "amprenta": "f2329945c4d63683",
+  "regula": "limita inferioară 95% − 5.0 pb > 0, grupă ≥ 30",
+  "tinta": "net contabil / noțional inițial (pb)",
+  "scor": "estimarea dinaintea plafonului M35"
+ },
+ "calibrare_veche_martor": null,
+ "toate": {
+  "inchise": 2163,
+  "trei_coloane": {
+   "episoade": 2163,
+   "excluse_fara_net": 0,
+   "A": {
+    "usd": -846.53,
+    "pb_mediu": -26.615,
+    "pe_plus_pct": 43.3
+   },
+   "B": {
+    "usd": -934.2022,
+    "pb_mediu": -52.655,
+    "pe_plus_pct": 42.3
+   },
+   "C": {
+    "episoade": 2157,
+    "usd": -827.9252,
+    "pb_mediu": -29.552,
+    "R_mediu": -0.1,
+    "cu_risc_documentat": 2087,
+    "noțional_C_diferit_de_A_peste_1pct": 101
+   },
+   "componente_net": {
+    "brut": -681.3707,
+    "comisioane": -339.2204,
+    "finantare": 86.3888
+   },
+   "cost_executie_deja_in_pret": 521.6499,
+   "suplimentari": {
+    "episoade": 0,
+    "net_usd": 0.0
+   },
+   "reduceri": {
+    "episoade": 101,
+    "net_usd": -10.729
+   }
+  },
+  "variante": {
+   "A": {
+    "tranzactii": 1967,
+    "net_usd": -765.2604
+   },
+   "excluse_din_lectii": 196,
+   "B_vechi_martor": {
+    "tranzactii": 675,
+    "net_usd": -44.1365,
+    "refuzate": 1292,
+    "pierderi_evitate_usd": 1838.39,
+    "castiguri_ratate_usd": 1117.27,
+    "fata_de_A_usd": 721.12,
+    "pb_C_pastrate": -13.95,
+    "pb_C_refuzate": -29.35
+   },
+   "C_vechi_martor": {
+    "stare": "martor indisponibil: fișierul C vechi lipsește sau nu are grupe (numerar)"
+   },
+   "C_net": {
+    "tranzactii": 0,
+    "net_usd": 0.0,
+    "refuzate": 1967,
+    "pierderi_evitate_usd": 2349.64,
+    "castiguri_ratate_usd": 1584.38,
+    "fata_de_A_usd": 765.26,
+    "pb_C_pastrate": null,
+    "pb_C_refuzate": -24.07,
+    "neeligibile_fara_estimare_inainte_de_plafon": 221
+   }
+  },
+  "schimbari_semn": {
+   "episoade": 2163,
+   "matrice": {
+    "+→+": 908,
+    "+→-": 29,
+    "-→+": 3,
+    "-→-": 1197,
+    "0→+": 4,
+    "0→-": 22
+   },
+   "schimbate": 58,
+   "plus_devenit_minus": 29,
+   "minus_devenit_plus": 3,
+   "spre_zero": 0,
+   "din_zero": 26
+  },
+  "excluse": {
+   "date refăcute": 5,
+   "comisioane de intrare fără execuții (sau invers)": 6,
+   "comisioane de ieșire fără execuții (sau invers)": 6,
+   "noțional inițial": 6,
+   "finanțare": 189,
+   "revizie tardivă (rând de jurnal după ieșire)": 1
+  }
+ },
+ "pe_clase": {
+  "avantaj explicit": {
+   "inchise": 136,
+   "cu_net": 136,
+   "net_usd": -31.4839,
+   "pnl_A_usd": -31.46,
+   "pe_plus_pct": 31.6
+  },
+  "explorare": {
+   "inchise": 1928,
+   "cu_net": 1928,
+   "net_usd": -627.3044,
+   "pnl_A_usd": -499.86,
+   "pe_plus_pct": 43.0
+  },
+  "impusă": {
+   "inchise": 23,
+   "cu_net": 23,
+   "net_usd": -2.1237,
+   "pnl_A_usd": -1.91,
+   "pe_plus_pct": 30.4
+  },
+  "neclasificat": {
+   "inchise": 5,
+   "cu_net": 5,
+   "net_usd": -105.7232,
+   "pnl_A_usd": -99.94,
+   "pe_plus_pct": 20.0
+  },
+  "învățare U1": {
+   "inchise": 71,
+   "cu_net": 71,
+   "net_usd": -167.5671,
+   "pnl_A_usd": -213.36,
+   "pe_plus_pct": 47.9
+  },
+  "_primare_poarta": {
+   "inchise": 5,
+   "net_usd": -105.7232
+  }
+ },
+ "ferestre_inchidere": {
+  "ISTORIC": {
+   "inchise": 2163,
+   "trei_coloane": {
+    "episoade": 2163,
+    "excluse_fara_net": 0,
+    "A": {
+     "usd": -846.53,
+     "pb_mediu": -26.615,
+     "pe_plus_pct": 43.3
+    },
+    "B": {
+     "usd": -934.2022,
+     "pb_mediu": -52.655,
+     "pe_plus_pct": 42.3
+    },
+    "C": {
+     "episoade": 2157,
+     "usd": -827.9252,
+     "pb_mediu": -29.552,
+     "R_mediu": -0.1,
+     "cu_risc_documentat": 2087,
+     "noțional_C_diferit_de_A_peste_1pct": 101
+    },
+    "componente_net": {
+     "brut": -681.3707,
+     "comisioane": -339.2204,
+     "finantare": 86.3888
+    },
+    "cost_executie_deja_in_pret": 521.6499,
+    "suplimentari": {
+     "episoade": 0,
+     "net_usd": 0.0
+    },
+    "reduceri": {
+     "episoade": 101,
+     "net_usd": -10.729
+    }
+   },
+   "variante": {
+    "A": {
+     "tranzactii": 1967,
+     "net_usd": -765.2604
+    },
+    "excluse_din_lectii": 196,
+    "B_vechi_martor": {
+     "tranzactii": 675,
+     "net_usd": -44.1365,
+     "refuzate": 1292,
+     "pierderi_evitate_usd": 1838.39,
+     "castiguri_ratate_usd": 1117.27,
+     "fata_de_A_usd": 721.12,
+     "pb_C_pastrate": -13.95,
+     "pb_C_refuzate": -29.35
+    },
+    "C_vechi_martor": {
+     "stare": "martor indisponibil: fișierul C vechi lipsește sau nu are grupe (numerar)"
+    },
+    "C_net": {
+     "tranzactii": 0,
+     "net_usd": 0.0,
+     "refuzate": 1967,
+     "pierderi_evitate_usd": 2349.64,
+     "castiguri_ratate_usd": 1584.38,
+     "fata_de_A_usd": 765.26,
+     "pb_C_pastrate": null,
+     "pb_C_refuzate": -24.07,
+     "neeligibile_fara_estimare_inainte_de_plafon": 221
+    }
+   },
+   "schimbari_semn": {
+    "episoade": 2163,
+    "matrice": {
+     "+→+": 908,
+     "+→-": 29,
+     "-→+": 3,
+     "-→-": 1197,
+     "0→+": 4,
+     "0→-": 22
+    },
+    "schimbate": 58,
+    "plus_devenit_minus": 29,
+    "minus_devenit_plus": 3,
+    "spre_zero": 0,
+    "din_zero": 26
+   },
+   "excluse": {
+    "date refăcute": 5,
+    "comisioane de intrare fără execuții (sau invers)": 6,
+    "comisioane de ieșire fără execuții (sau invers)": 6,
+    "noțional inițial": 6,
+    "finanțare": 189,
+    "revizie tardivă (rând de jurnal după ieșire)": 1
+   }
+  },
+  "PROSPECTIV": {
+   "inchise": 0,
+   "trei_coloane": {
+    "episoade": 0
+   },
+   "variante": {
+    "A": {
+     "tranzactii": 0,
+     "net_usd": 0.0
+    },
+    "excluse_din_lectii": 0,
+    "B_vechi_martor": {
+     "tranzactii": 0,
+     "net_usd": 0.0,
+     "refuzate": 0,
+     "pierderi_evitate_usd": -0.0,
+     "castiguri_ratate_usd": 0.0,
+     "fata_de_A_usd": -0.0,
+     "pb_C_pastrate": null,
+     "pb_C_refuzate": null
+    },
+    "C_vechi_martor": {
+     "stare": "martor indisponibil: fișierul C vechi lipsește sau nu are grupe (numerar)"
+    },
+    "C_net": {
+     "tranzactii": 0,
+     "net_usd": 0.0,
+     "refuzate": 0,
+     "pierderi_evitate_usd": -0.0,
+     "castiguri_ratate_usd": 0.0,
+     "fata_de_A_usd": -0.0,
+     "pb_C_pastrate": null,
+     "pb_C_refuzate": null,
+     "neeligibile_fara_estimare_inainte_de_plafon": 0
+    }
+   },
+   "schimbari_semn": {
+    "episoade": 0,
+    "matrice": {},
+    "schimbate": 0,
+    "plus_devenit_minus": 0,
+    "minus_devenit_plus": 0,
+    "spre_zero": 0,
+    "din_zero": 0
+   },
+   "excluse": {}
+  },
+  "24 h": {
+   "inchise": 303,
+   "trei_coloane": {
+    "episoade": 303,
+    "excluse_fara_net": 0,
+    "A": {
+     "usd": -125.56,
+     "pb_mediu": -21.23,
+     "pe_plus_pct": 46.5
+    },
+    "B": {
+     "usd": -168.7173,
+     "pb_mediu": -25.952,
+     "pe_plus_pct": 45.5
+    },
+    "C": {
+     "episoade": 303,
+     "usd": -168.7173,
+     "pb_mediu": -25.952,
+     "R_mediu": -0.085,
+     "cu_risc_documentat": 303,
+     "noțional_C_diferit_de_A_peste_1pct": 0
+    },
+    "componente_net": {
+     "brut": -81.4105,
+     "comisioane": -88.7911,
+     "finantare": 1.4844
+    },
+    "cost_executie_deja_in_pret": 141.3769,
+    "suplimentari": {
+     "episoade": 0,
+     "net_usd": 0.0
+    },
+    "reduceri": {
+     "episoade": 0,
+     "net_usd": 0.0
+    }
+   },
+   "variante": {
+    "A": {
+     "tranzactii": 303,
+     "net_usd": -168.7173
+    },
+    "excluse_din_lectii": 0,
+    "B_vechi_martor": {
+     "tranzactii": 11,
+     "net_usd": 13.7225,
+     "refuzate": 292,
+     "pierderi_evitate_usd": 673.91,
+     "castiguri_ratate_usd": 491.47,
+     "fata_de_A_usd": 182.44,
+     "pb_C_pastrate": 32.9,
+     "pb_C_refuzate": -28.17
+    },
+    "C_vechi_martor": {
+     "stare": "martor indisponibil: fișierul C vechi lipsește sau nu are grupe (numerar)"
+    },
+    "C_net": {
+     "tranzactii": 0,
+     "net_usd": 0.0,
+     "refuzate": 303,
+     "pierderi_evitate_usd": 683.46,
+     "castiguri_ratate_usd": 514.75,
+     "fata_de_A_usd": 168.72,
+     "pb_C_pastrate": null,
+     "pb_C_refuzate": -25.95,
+     "neeligibile_fara_estimare_inainte_de_plafon": 0
+    }
+   },
+   "schimbari_semn": {
+    "episoade": 303,
+    "matrice": {
+     "+→+": 138,
+     "+→-": 3,
+     "-→-": 162
+    },
+    "schimbate": 3,
+    "plus_devenit_minus": 3,
+    "minus_devenit_plus": 0,
+    "spre_zero": 0,
+    "din_zero": 0
+   },
+   "excluse": {}
+  },
+  "72 h": {
+   "inchise": 940,
+   "trei_coloane": {
+    "episoade": 940,
+    "excluse_fara_net": 0,
+    "A": {
+     "usd": -466.88,
+     "pb_mediu": -21.95,
+     "pe_plus_pct": 41.7
+    },
+    "B": {
+     "usd": -571.8142,
+     "pb_mediu": -27.014,
+     "pe_plus_pct": 41.2
+    },
+    "C": {
+     "episoade": 940,
+     "usd": -571.8142,
+     "pb_mediu": -26.564,
+     "R_mediu": -0.105,
+     "cu_risc_documentat": 940,
+     "noțional_C_diferit_de_A_peste_1pct": 4
+    },
+    "componente_net": {
+     "brut": -359.9226,
+     "comisioane": -216.5021,
+     "finantare": 4.6104
+    },
+    "cost_executie_deja_in_pret": 365.2126,
+    "suplimentari": {
+     "episoade": 0,
+     "net_usd": 0.0
+    },
+    "reduceri": {
+     "episoade": 4,
+     "net_usd": -3.4092
+    }
+   },
+   "variante": {
+    "A": {
+     "tranzactii": 940,
+     "net_usd": -571.8142
+    },
+    "excluse_din_lectii": 0,
+    "B_vechi_martor": {
+     "tranzactii": 34,
+     "net_usd": -31.0122,
+     "refuzate": 906,
+     "pierderi_evitate_usd": 1544.02,
+     "castiguri_ratate_usd": 1003.22,
+     "fata_de_A_usd": 540.8,
+     "pb_C_pastrate": -69.51,
+     "pb_C_refuzate": -24.95
+    },
+    "C_vechi_martor": {
+     "stare": "martor indisponibil: fișierul C vechi lipsește sau nu are grupe (numerar)"
+    },
+    "C_net": {
+     "tranzactii": 0,
+     "net_usd": 0.0,
+     "refuzate": 940,
+     "pierderi_evitate_usd": 1610.06,
+     "castiguri_ratate_usd": 1038.24,
+     "fata_de_A_usd": 571.81,
+     "pb_C_pastrate": null,
+     "pb_C_refuzate": -26.56,
+     "neeligibile_fara_estimare_inainte_de_plafon": 0
+    }
+   },
+   "schimbari_semn": {
+    "episoade": 940,
+    "matrice": {
+     "+→+": 386,
+     "+→-": 6,
+     "-→-": 538,
+     "0→+": 1,
+     "0→-": 9
+    },
+    "schimbate": 16,
+    "plus_devenit_minus": 6,
+    "minus_devenit_plus": 0,
+    "spre_zero": 0,
+    "din_zero": 10
+   },
+   "excluse": {}
+  },
+  "14 zile": {
+   "inchise": 2158,
+   "trei_coloane": {
+    "episoade": 2158,
+    "excluse_fara_net": 0,
+    "A": {
+     "usd": -746.59,
+     "pb_mediu": -26.339,
+     "pe_plus_pct": 43.4
+    },
+    "B": {
+     "usd": -828.4791,
+     "pb_mediu": -52.423,
+     "pe_plus_pct": 42.4
+    },
+    "C": {
+     "episoade": 2157,
+     "usd": -827.9252,
+     "pb_mediu": -29.552,
+     "R_mediu": -0.1,
+     "cu_risc_documentat": 2087,
+     "noțional_C_diferit_de_A_peste_1pct": 101
+    },
+    "componente_net": {
+     "brut": -585.6399,
+     "comisioane": -330.8548,
+     "finantare": 88.0156
+    },
+    "cost_executie_deja_in_pret": 521.6499,
+    "suplimentari": {
+     "episoade": 0,
+     "net_usd": 0.0
+    },
+    "reduceri": {
+     "episoade": 101,
+     "net_usd": -10.729
+    }
+   },
+   "variante": {
+    "A": {
+     "tranzactii": 1967,
+     "net_usd": -765.2604
+    },
+    "excluse_din_lectii": 191,
+    "B_vechi_martor": {
+     "tranzactii": 675,
+     "net_usd": -44.1365,
+     "refuzate": 1292,
+     "pierderi_evitate_usd": 1838.39,
+     "castiguri_ratate_usd": 1117.27,
+     "fata_de_A_usd": 721.12,
+     "pb_C_pastrate": -13.95,
+     "pb_C_refuzate": -29.35
+    },
+    "C_vechi_martor": {
+     "stare": "martor indisponibil: fișierul C vechi lipsește sau nu are grupe (numerar)"
+    },
+    "C_net": {
+     "tranzactii": 0,
+     "net_usd": 0.0,
+     "refuzate": 1967,
+     "pierderi_evitate_usd": 2349.64,
+     "castiguri_ratate_usd": 1584.38,
+     "fata_de_A_usd": 765.26,
+     "pb_C_pastrate": null,
+     "pb_C_refuzate": -24.07,
+     "neeligibile_fara_estimare_inainte_de_plafon": 221
+    }
+   },
+   "schimbari_semn": {
+    "episoade": 2158,
+    "matrice": {
+     "+→+": 907,
+     "+→-": 29,
+     "-→+": 3,
+     "-→-": 1193,
+     "0→+": 4,
+     "0→-": 22
+    },
+    "schimbate": 58,
+    "plus_devenit_minus": 29,
+    "minus_devenit_plus": 3,
+    "spre_zero": 0,
+    "din_zero": 26
+   },
+   "excluse": {
+    "comisioane de intrare fără execuții (sau invers)": 1,
+    "noțional inițial": 1,
+    "finanțare": 189,
+    "revizie tardivă (rând de jurnal după ieșire)": 1,
+    "comisioane de ieșire fără execuții (sau invers)": 1
+   }
+  }
+ },
+ "ferestre_intrare": {
+  "24 h": {
+   "intrate_si_inchise": {
+    "episoade": 243,
+    "excluse_fara_net": 0,
+    "A": {
+     "usd": -134.12,
+     "pb_mediu": -28.338,
+     "pe_plus_pct": 46.1
+    },
+    "B": {
+     "usd": -168.8452,
+     "pb_mediu": -33.187,
+     "pe_plus_pct": 45.3
+    },
+    "C": {
+     "episoade": 243,
+     "usd": -168.8452,
+     "pb_mediu": -33.187,
+     "R_mediu": -0.103,
+     "cu_risc_documentat": 243,
+     "noțional_C_diferit_de_A_peste_1pct": 0
+    },
+    "componente_net": {
+     "brut": -99.2042,
+     "comisioane": -70.2508,
+     "finantare": 0.6098
+    },
+    "cost_executie_deja_in_pret": 109.1814,
+    "suplimentari": {
+     "episoade": 0,
+     "net_usd": 0.0
+    },
+    "reduceri": {
+     "episoade": 0,
+     "net_usd": 0.0
+    }
+   },
+   "inca_deschise": 61
+  },
+  "72 h": {
+   "intrate_si_inchise": {
+    "episoade": 865,
+    "excluse_fara_net": 0,
+    "A": {
+     "usd": -466.86,
+     "pb_mediu": -24.158,
+     "pe_plus_pct": 41.5
+    },
+    "B": {
+     "usd": -571.393,
+     "pb_mediu": -29.226,
+     "pe_plus_pct": 40.9
+    },
+    "C": {
+     "episoade": 865,
+     "usd": -571.393,
+     "pb_mediu": -28.737,
+     "R_mediu": -0.105,
+     "cu_risc_documentat": 865,
+     "noțional_C_diferit_de_A_peste_1pct": 4
+    },
+    "componente_net": {
+     "brut": -360.3007,
+     "comisioane": -215.7002,
+     "finantare": 4.6078
+    },
+    "cost_executie_deja_in_pret": 363.2506,
+    "suplimentari": {
+     "episoade": 0,
+     "net_usd": 0.0
+    },
+    "reduceri": {
+     "episoade": 4,
+     "net_usd": -3.4092
+    }
+   },
+   "inca_deschise": 61
+  },
+  "14 zile": {
+   "intrate_si_inchise": {
+    "episoade": 2158,
+    "excluse_fara_net": 0,
+    "A": {
+     "usd": -746.59,
+     "pb_mediu": -26.339,
+     "pe_plus_pct": 43.4
+    },
+    "B": {
+     "usd": -828.4791,
+     "pb_mediu": -52.423,
+     "pe_plus_pct": 42.4
+    },
+    "C": {
+     "episoade": 2157,
+     "usd": -827.9252,
+     "pb_mediu": -29.552,
+     "R_mediu": -0.1,
+     "cu_risc_documentat": 2087,
+     "noțional_C_diferit_de_A_peste_1pct": 101
+    },
+    "componente_net": {
+     "brut": -585.6399,
+     "comisioane": -330.8548,
+     "finantare": 88.0156
+    },
+    "cost_executie_deja_in_pret": 521.6499,
+    "suplimentari": {
+     "episoade": 0,
+     "net_usd": 0.0
+    },
+    "reduceri": {
+     "episoade": 101,
+     "net_usd": -10.729
+    }
+   },
+   "inca_deschise": 61
+  }
+ },
+ "fluxuri": {
+  "24 h": {
+   "pe_tip": {
+    "acoperire_comision": -29.9124,
+    "acoperire_finantare": -0.259,
+    "acoperire_pnl": -68.4185,
+    "comision_iesire": -44.1717,
+    "comision_intrare": -45.1561,
+    "finantare": 1.5027,
+    "pnl_realizat": -81.4105
+   },
+   "total_usd": -267.8256,
+   "randuri": 2887
+  },
+  "72 h": {
+   "pe_tip": {
+    "acoperire_comision": -86.39,
+    "acoperire_finantare": -0.5591,
+    "acoperire_pnl": 4.3951,
+    "comision_iesire": -107.9888,
+    "comision_intrare": -117.9606,
+    "finantare": 4.9901,
+    "pnl_realizat": -359.9226
+   },
+   "total_usd": -663.4359,
+   "randuri": 8874
+  },
+  "14 zile": {
+   "pe_tip": {
+    "acoperire_comision": -130.728,
+    "acoperire_finantare": -0.2913,
+    "acoperire_pnl": -145.1748,
+    "comision_iesire": -165.1528,
+    "comision_intrare": -175.5474,
+    "finantare": 88.397,
+    "pnl_realizat": -585.6399
+   },
+   "total_usd": -1114.1373,
+   "randuri": 21730
+  }
+ },
+ "capital": {
+  "24 h": {
+   "inceput": 9106.76,
+   "sfarsit": 8794.81,
+   "scadere_maxima_pct": -3.684,
+   "puncte": 1440
+  },
+  "72 h": {
+   "inceput": 9445.49,
+   "sfarsit": 8794.81,
+   "scadere_maxima_pct": -6.969,
+   "puncte": 4319
+  },
+  "14 zile": {
+   "inceput": 9894.28,
+   "sfarsit": 8794.81,
+   "scadere_maxima_pct": -11.364,
+   "puncte": 17520
+  }
+ },
+ "nota": "Cohorta închisă (după ora ieșirii) ≠ fluxurile din interval ≠ capitalul marcat. A = măsura veche; B = netul contabil pe aceeași bază; C = netul pe noționalul inițial. Datele incomplete nu dau lecții. Retrospectiv înainte de T0_net; prospectiv după.",
+ "sursa": {
+  "instantaneu_sha256": "4b2c475cc4f8a55a3df985d2db630759eed063a81064015801b3a7b054d62ddb",
+  "ora_instantaneu_utc_ms": 1797881136359,
+  "cod_instalat": {
+   "cod": "e9464f4b59cf",
+   "versiune_buna": "20261221-203137-04964b87480b",
+   "versiune_noua": "04964b87480b"
+  },
+  "module": {
+   "selectie_m43_net.py": "44fe3a9b5e8965d9b02260eda86904693704fd0653af38318bb39345412c0442",
+   "selectie_m43.py": "bfbb730c917121fe6359544df9f156de44141279ddbc54e591408da512e265b9",
+   "net_episod.py": "3a167177cc9b29a305be3d4b068d097005f58ecd3acdef2c613c4959e77996fe"
+  },
+  "durata_s": 11.28
+ }
+}

@@ -132,6 +132,12 @@ def create_app(engine) -> FastAPI:
         from . import selectie_m43
         return JSONResponse(selectie_m43.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/selectie_net")
+    def monitor_selectie_net():
+        """M43-net (mandatul R07/Net §1): selecția pe netul contabil al episodului. NUMAI citire a rezultatului scris de firul motorului."""
+        from . import selectie_m43_net
+        return JSONResponse(selectie_m43_net.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/vwap")
     def monitor_vwap():
         """[M39] Registrul „VWAP + trend, stop și țintă fixe”: simulare separată, numai citire; nu trimite ordine."""

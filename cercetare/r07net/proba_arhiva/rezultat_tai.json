@@ -1,0 +1,562 @@
+{
+  "scanare": {
+    "variante_complete": 1170,
+    "ordine": [
+      "dezvoltare",
+      "calibrare",
+      "evaluare",
+      "final"
+    ],
+    "brut_pozitiv_in_toate": 112,
+    "net_pozitiv_in_toate": 0,
+    "minim_brut_peste_10pb": [
+      [
+        "1_ora",
+        "R07",
+        "ambele",
+        "imediat"
+      ],
+      [
+        "1_ora",
+        "R07",
+        "ambele",
+        "stop_mutat"
+      ],
+      [
+        "1_ora",
+        "R07",
+        "ambele",
+        "refuz_sub_2x_cost"
+      ]
+    ],
+    "R07_ora": {
+      "imediat": {
+        "n": 173,
+        "medie_pb": 26.8052,
+        "n_perioada": [
+          111,
+          28,
+          13,
+          21
+        ],
+        "net_pb": [
+          -2.76,
+          67.63,
+          89.49,
+          89.81
+        ],
+        "t_zile": [
+          "-0.1",
+          "2.05",
+          "1.26",
+          "1.07"
+        ],
+        "brut_pe_plus_pct": [
+          53.2,
+          75.0,
+          76.9,
+          66.7
+        ],
+        "verdict": [
+          "respins",
+          "respins",
+          "respins",
+          "respins"
+        ]
+      },
+      "pe_dos": {
+        "n": 173,
+        "medie_pb": -69.68786,
+        "n_perioada": [
+          111,
+          28,
+          13,
+          21
+        ],
+        "net_pb": [
+          -40.62,
+          -109.63,
+          -131.49,
+          -131.81
+        ],
+        "t_zile": [
+          "-1.5",
+          "-2.53",
+          "-1.66",
+          "-1.25"
+        ],
+        "brut_pe_plus_pct": [
+          45.9,
+          25.0,
+          23.1,
+          33.3
+        ],
+        "verdict": [
+          "respins",
+          "respins",
+          "respins",
+          "respins"
+        ]
+      },
+      "amanat": {
+        "n": 173,
+        "medie_pb": -6.35491,
+        "n_perioada": [
+          111,
+          28,
+          13,
+          21
+        ],
+        "net_pb": [
+          -29.47,
+          -41.36,
+          27.2,
+          141.74
+        ],
+        "t_zile": [
+          "-1.06",
+          "-0.43",
+          "0.34",
+          "1.37"
+        ],
+        "brut_pe_plus_pct": [
+          51.4,
+          50.0,
+          61.5,
+          76.2
+        ],
+        "verdict": [
+          "respins",
+          "respins",
+          "respins",
+          "respins"
+        ]
+      },
+      "pasiv": {
+        "n": 166,
+        "medie_pb": 23.49819,
+        "n_perioada": [
+          108,
+          27,
+          13,
+          18
+        ],
+        "net_pb": [
+          -5.0,
+          66.57,
+          97.99,
+          76.09
+        ],
+        "t_zile": [
+          "-0.17",
+          "1.93",
+          "1.35",
+          "1.0"
+        ],
+        "brut_pe_plus_pct": [
+          50.9,
+          70.4,
+          76.9,
+          61.1
+        ],
+        "verdict": [
+          "respins",
+          "respins",
+          "respins",
+          "respins"
+        ]
+      },
+      "refuz_sub_2x_cost": {
+        "n": 172,
+        "medie_pb": 27.29186,
+        "n_perioada": [
+          110,
+          28,
+          13,
+          21
+        ],
+        "net_pb": [
+          -2.26,
+          67.63,
+          89.49,
+          89.81
+        ],
+        "t_zile": [
+          "-0.08",
+          "2.05",
+          "1.26",
+          "1.07"
+        ],
+        "brut_pe_plus_pct": [
+          53.6,
+          75.0,
+          76.9,
+          66.7
+        ],
+        "verdict": [
+          "respins",
+          "respins",
+          "respins",
+          "respins"
+        ]
+      },
+      "orizont_1": {
+        "n": 173,
+        "medie_pb": -10.5237,
+        "n_perioada": [
+          111,
+          28,
+          13,
+          21
+        ],
+        "net_pb": [
+          -20.99,
+          43.5,
+          -17.43,
+          -22.94
+        ],
+        "t_zile": [
+          "-1.97",
+          "1.19",
+          "-0.92",
+          "-1.18"
+        ],
+        "brut_pe_plus_pct": [
+          43.2,
+          64.3,
+          46.2,
+          52.4
+        ],
+        "verdict": [
+          "respins",
+          "respins",
+          "respins",
+          "respins"
+        ]
+      },
+      "orizont_2": {
+        "n": 173,
+        "medie_pb": -9.36069,
+        "n_perioada": [
+          111,
+          28,
+          13,
+          21
+        ],
+        "net_pb": [
+          -16.04,
+          -10.2,
+          -8.95,
+          26.79
+        ],
+        "t_zile": [
+          "-1.03",
+          "-0.41",
+          "-0.24",
+          "0.37"
+        ],
+        "brut_pe_plus_pct": [
+          48.6,
+          32.1,
+          61.5,
+          61.9
+        ],
+        "verdict": [
+          "respins",
+          "respins",
+          "respins",
+          "respins"
+        ]
+      },
+      "orizont_5": {
+        "n": 173,
+        "medie_pb": 13.40462,
+        "n_perioada": [
+          111,
+          28,
+          13,
+          21
+        ],
+        "net_pb": [
+          -15.03,
+          37.78,
+          8.6,
+          134.19
+        ],
+        "t_zile": [
+          "-0.53",
+          "1.56",
+          "0.15",
+          "0.97"
+        ],
+        "brut_pe_plus_pct": [
+          49.5,
+          67.9,
+          61.5,
+          76.2
+        ],
+        "verdict": [
+          "respins",
+          "respins",
+          "respins",
+          "respins"
+        ]
+      }
+    },
+    "long": {
+      "n": 70,
+      "medie_pb": 38.93429,
+      "n_perioada": [
+        38,
+        11,
+        3,
+        18
+      ],
+      "net_pb": [
+        23.3,
+        47.6,
+        -65.86,
+        84.11
+      ],
+      "t_zile": [
+        "0.59",
+        "0.87",
+        "-0.52",
+        "0.87"
+      ],
+      "brut_pe_plus_pct": [
+        63.2,
+        72.7,
+        33.3,
+        66.7
+      ],
+      "verdict": [
+        "respins",
+        "respins",
+        "respins",
+        "respins"
+      ]
+    },
+    "short": {
+      "n": 103,
+      "medie_pb": 18.56117,
+      "n_perioada": [
+        73,
+        17,
+        10,
+        3
+      ],
+      "net_pb": [
+        -16.32,
+        80.59,
+        136.1,
+        124.05
+      ],
+      "t_zile": [
+        "-0.45",
+        "1.7",
+        "1.58",
+        "0.82"
+      ],
+      "brut_pe_plus_pct": [
+        47.9,
+        76.5,
+        90.0,
+        66.7
+      ],
+      "verdict": [
+        "respins",
+        "respins",
+        "respins",
+        "respins"
+      ]
+    },
+    "1_minut": {
+      "n": 1315,
+      "medie_pb": -20.56768,
+      "n_perioada": [
+        628,
+        223,
+        197,
+        267
+      ],
+      "net_pb": [
+        -20.93,
+        -20.15,
+        -20.25,
+        -20.29
+      ],
+      "t_zile": [
+        "-5.15",
+        null,
+        null,
+        null
+      ],
+      "brut_pe_plus_pct": [
+        48.7,
+        53.4,
+        47.2,
+        52.8
+      ],
+      "verdict": [
+        "respins",
+        "respins",
+        "respins",
+        "respins"
+      ]
+    },
+    "5_minute": {
+      "n": 76,
+      "medie_pb": -35.24079,
+      "n_perioada": [
+        45,
+        10,
+        12,
+        9
+      ],
+      "net_pb": [
+        -27.02,
+        -82.9,
+        -50.59,
+        -2.92
+      ],
+      "t_zile": [
+        "-1.24",
+        null,
+        null,
+        null
+      ],
+      "brut_pe_plus_pct": [
+        53.3,
+        20.0,
+        25.0,
+        66.7
+      ],
+      "verdict": [
+        "respins",
+        "respins",
+        "respins",
+        "respins"
+      ]
+    },
+    "sens_aleator_50_50_aceleasi_semnale_pb": -21.44133,
+    "sensibilitate_medie_pb_dupa_cost_total_pb": {
+      "21": 26.8052,
+      "26": 21.8052,
+      "31.5": 16.3052,
+      "42": 5.8052,
+      "50": -2.1948
+    },
+    "prag_cost_mediu_liniar_pb": 47.8052,
+    "fara_fiecare_perioada_pb": {
+      "dezvoltare": 79.72742,
+      "calibrare": 18.92207,
+      "evaluare": 21.71187,
+      "final": 18.1
+    },
+    "avertisment": "Selecție retrospectivă. Cost fix, fără dovada execuției, finanțării, simultaneității sau a riscului egal. Corecte = brut > 0."
+  },
+  "jurnal": {
+    "jurnal_usd": {
+      "acoperire_comision": -68.37,
+      "acoperire_finantare": 0.22,
+      "acoperire_pnl": -160.67,
+      "comision_iesire": -85.43,
+      "comision_intrare": -95.58,
+      "finantare": 82.2,
+      "pnl_realizat": -421.16
+    },
+    "executie_deja_in_pret_usd": {
+      "acoperire": 43.96,
+      "iesire": 124.79,
+      "intrare": 122.46,
+      "reducere": 3.22
+    },
+    "comisioane_usd": -249.38,
+    "finantare_usd": 82.42,
+    "acoperire_usd": -228.82,
+    "primar_usd": -519.97,
+    "flux_jurnal_fara_capital_usd": -748.79,
+    "executie_vs_mijloc_sau_referinta_usd": 294.43,
+    "inchise_trades": [
+      [
+        "simulare",
+        1627,
+        -502.39,
+        166417.0
+      ]
+    ],
+    "inchise_jurnal": {
+      "comision_iesire": -85.43,
+      "comision_intrare": -85.39,
+      "finantare": 81.63,
+      "pnl_realizat": -421.16
+    },
+    "inchise_suma_usd": -510.35,
+    "reconcilieri": [
+      [
+        "simulare",
+        277,
+        94,
+        1.0547
+      ]
+    ],
+    "nota": "Extras disponibil 5–19 dec. Evenimentele includ poziții deschise, fără marcajul lor la piață. Interogările pentru închise folosesc filtre diferite."
+  },
+  "marime": {
+    "utc": [
+      "2026-12-05 00:00",
+      "2026-12-19 18:00"
+    ],
+    "toate": {
+      "n": 1529,
+      "zile": 13,
+      "brut_usd": -371.77,
+      "cost_usd": 68.39,
+      "net_usd": -440.16,
+      "sens_corect": 695,
+      "net_pozitiv": 664,
+      "brut_pozitiv_dar_net_negativ": 31,
+      "notional_median_usd": 26.9139,
+      "miscare_mediana_pb": 128.2692,
+      "brut_median_usd": -0.0206,
+      "net_median_usd": -0.03,
+      "net_mediu_usd": -0.2879,
+      "cost_median_pb": 4.9991,
+      "net_mediu_pb": -28.08,
+      "net_min_usd": -78.11,
+      "net_max_usd": 63.86,
+      "durata_mediana_min": 362.4715,
+      "zile_pe_plus": 3
+    },
+    "n_500_sau_mai_mult": 66,
+    "pnl_500_sau_mai_mult": -278.64,
+    "procent_n": 4.31655,
+    "procent_minus": 63.30425,
+    "nota": "Mărime din size × entry la citire, poate fi restul după reduceri. P&L la închidere, nu net contabil."
+  },
+  "M43": {
+    "n": 2160.0,
+    "A_usd": -830.24,
+    "B_usd": -225.86,
+    "B_n": 798.0,
+    "evitate": 1844.27,
+    "ratate": 1239.89,
+    "B_minus_A": 604.38,
+    "cost_liniar_control_volum_pastrat_pct": 23.3,
+    "control_volum_usd": -193.44592,
+    "efect_volum_usd": 636.79408,
+    "reziduu_B_vs_control_usd": -32.41408,
+    "incertitudine_rotunjire_pct_usd": 0.41512,
+    "control_dupa_numar_usd": -306.72756,
+    "rezidual_non_exercitiu_n_pct": 9.81481,
+    "rezidual_non_exercitiu_pierdere_pct": 41.52534,
+    "nota": "Reper proporțional pe trades.pnl și noționalul M43 raportat. Nu este o simulare la risc egal sau un test prospectiv."
+  },
+  "sha256": {
+    "scalp/comparatie.csv": "6f22d2b6c09bb4128ccad3f911380afb570f1980f336788c287e69bc0bf0f6c6",
+    "scalp/studiu_dovada_rezultat.json": "2117092ec4f0b0f9c5f5ed5ec8d3c66c693ce72287f339fffe32fc52d5d0399d",
+    "scalp/diagnostic_usd_rezultat.json": "ca1372c48bb33d2710b8186d16dc23aa422133a066ef5cce222e33cb68f5912e",
+    "tipare/s2_selectie_istoric.txt": "c4b1fca2a0412bc0ab709ff89267255c883d7a3a68accb9cff985cfbce5b5f3a"
+  }
+}
