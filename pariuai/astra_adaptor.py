@@ -45,6 +45,7 @@ def pachet(dosar: dict) -> dict:
                        "dovezi": {d["id"]: _r(d["valoare"]) for d in c["dovezi"]}, "lipsuri": c.get("lipsuri", [])})
     return {"orizont_min": dosar["orizont_min"], "ora_decizie_utc": dosar["ora_decizie_utc"], "unitati": "randamente, spread, cost, cuantile în puncte de bază (pb)",
             "valoare_null": "lipsă (nu zero)", "surse_probe": surse, "cazuri": cazuri,
+            "voci": {k: v for k, v in (dosar.get("voci") or {}).items() if k in ("bara_ts_ms", "folosibile_de_la_utc", "unitate")} or None,
             "voci_absente": [v["voce"] for v in dosar.get("voci_absente", [])], "nota": dosar.get("nota")}
 
 

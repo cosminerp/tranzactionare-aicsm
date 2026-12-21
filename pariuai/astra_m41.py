@@ -13,7 +13,7 @@ import threading
 
 from . import astra_adaptor, astra_baza, astra_cheie, astra_cititor, astra_comparatie, astra_elevi, astra_evaluator, astra_executie as EX, astra_lectii
 
-VERSIUNE = "astra-m41-6"
+VERSIUNE = "astra-m41-7"
 MODEL = "gpt-6.3-astra"
 STARI = ("OPRIT", "TEST SINTETIC", "CONFIGURAT FĂRĂ APEL", "API ACTIV ÎN SIMULARE", "INDISPONIBIL")
 
@@ -311,15 +311,21 @@ def dosar_elevi(data_dir) -> Path:
 
 
 def proveninta_stiri(con, data_dir, E: int, acum: float) -> None:
-    """Colectarea prospectivă pentru lecția Știri: pe ora de dinaintea cohortei, câte articole, din câte publicații, câte titluri
-    distincte și câte fără proveniență (azi: toate — colectorul nu are originalul). Numai citire din stiri.db."""
+    """Colectarea pentru lecția Știri: pe ora de dinaintea cohortei (secunde; stiri.db ține ms), câte articole, din câte publicații,
+    câte titluri distincte, câte au adresă, original (comunicat / anunț) sau text, câte surse independente și câte rămân
+    fără proveniență. Numai citire din stiri.db și memorie.db (news.url, stiri_vazute.rezumat); colectorul nu e atins."""
     try:
-        art = astra_lectii.amprente_stiri(Path(data_dir) / "m26" / "stiri.db", int(E) - 3600, int(E))
+        art = astra_lectii.amprente_stiri(Path(data_dir) / "m26" / "stiri.db", int(E) - 3600, int(E), Path(data_dir) / "memorie.db")
     except Exception as ex:  # noqa: BLE001
         art = None; motiv = f"{type(ex).__name__}"
-    v = {"eroare": motiv} if art is None else {"brut": len(art), "publicatii": len({a["sursa"] for a in art if a["sursa"]}),
-                                               "titluri_distincte": len({a["amprenta_titlu"] for a in art}),
-                                               "fara_proveninta": sum(1 for a in art if not a["original"])}
+    if art is None:
+        v = {"eroare": motiv}
+    else:
+        si = astra_lectii.surse_independente(art)
+        v = {"brut": len(art), "publicatii": len({a["sursa"] for a in art if a["sursa"]}), "titluri_distincte": len({a["amprenta_titlu"] for a in art}),
+             "cu_adresa": sum(1 for a in art if a.get("url")), "cu_original": sum(1 for a in art if a.get("original")),
+             "cu_text": sum(1 for a in art if a.get("text")), "articole_unice": si["articole_unice"], "independente": si["independente"],
+             "fara_proveninta": si["necunoscute"], "versiune": "proveninta-2"}
     con.execute("INSERT OR IGNORE INTO masurare VALUES (?,?,?)", (f"stiri_proveninta:{int(E)}", acum, json.dumps(v)))
 
 
@@ -463,7 +469,8 @@ def pachet_aprobare(data_dir) -> dict:
     tok = astra_adaptor.tokeni_estimati(corp); cmax = astra_baza.cost_maxim_usd(tok, astra_adaptor.MAX_TOKENI_IESIRE)
     return {"sursa": sursa, "model": astra_adaptor.MODEL, "adresa": astra_adaptor.URL, "store": False, "efort_rationament": astra_adaptor.EFORT,
             "campuri_trimise": ["instrucțiunea fixă (" + astra_evaluator.INSTRUCTIUNE_VERSIUNE + ")", "ora cohortei", "pentru fiecare caz: piața, activul de bază, "
-                                "trăsăturile M26 și prognoza modelului (fără alegerea și netul estimat local), pragul, costul estimat, lipsurile", "schema răspunsului"],
+                                "trăsăturile M26 și prognoza modelului (fără alegerea și netul estimat local), pragul, costul estimat, semnalele celor 8 voci Wall TAI "
+                                "de la ultima bară decisă înainte de ora cohortei (fără ansamblul local), lipsurile", "schema răspunsului"],
             "cazuri": len(dosar["cazuri"]), "probe": sum(len(x["dovezi"]) for x in dosar["cazuri"]), "caractere_trimise": len(json.dumps(corp, ensure_ascii=False)),
             "tokeni_intrare_estimati": tok, "max_tokeni_iesire": astra_adaptor.MAX_TOKENI_IESIRE, "tarif": astra_baza.TARIF,
             "cost_maxim_pe_apel_usd": cmax, "apeluri_maxime_pe_zi": 24, "cost_maxim_pe_zi_usd": round(cmax * 24, 4),

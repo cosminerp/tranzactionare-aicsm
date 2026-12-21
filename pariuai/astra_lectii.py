@@ -7,8 +7,10 @@ rezultatele de piață mature pe cazuri ulterioare. Lecțiile infirmate se păst
 
 Prima lecție (biroul Știri): numărul brut de articole față de numărul de surse originale independente. Cinci articole din același
 comunicat sunt O sursă; două surse autentice cu titlu identic rămân DOUĂ (titlul singur nu dovedește copierea); fără proveniență:
-necunoscută (nu se ghicește). În aplicație câmpul „originalul” lipsește din colectorul de știri → pe istoric rămâne necunoscut;
-colectarea prospectivă se pregătește aici (amprenta fiecărei știri, numai citire din stiri.db).
+necunoscută (nu se ghicește). Colectorul păstrează adresa articolului (memorie.db/news.url) și rezumatul fluxului
+(stiri_vazute.rezumat), dar stiri.db nu le copiază: Astra le citește de acolo, numai citire, fără să atingă colectorul.
+„Originalul” = ID-ul comunicatului / anunțului când adresa îl conține; aceeași adresă = același articol (numărat o dată);
+textul rezumatului (≥ 8 cuvinte) unește preluările aceluiași text. Fără original și fără text: necunoscută.
 """
 from __future__ import annotations
 
@@ -118,20 +120,30 @@ def surse_independente(articole: list[dict], prag: float = 0.8) -> dict:
     """articole: {id, sursa (publicația), titlu, text?, original? (ID-ul comunicatului / URL canonic)}.
     Același `original` → aceeași sursă; fără `original`, același text (amprentă ≥ 0,8) → aceeași sursă; titlul identic SINGUR nu unește.
     Fără `original` și fără text: proveniență necunoscută (numărată separat, nu unită, nu ghicită)."""
-    grupuri, necunoscute = [], []
+    # aceeași adresă canonică = același articol primit pe mai multe fluxuri (Yahoo + Bing ...): se numără o dată
+    unic, dupa_url = [], {}
     for a in articole:
+        u = a.get("url")
+        if u and u in dupa_url:
+            x = dupa_url[u]; x["_ids"].append(a.get("id"))
+            x["original"] = x.get("original") or a.get("original"); x["text"] = x.get("text") or a.get("text")
+            continue
+        x = {**a, "_ids": [a.get("id")]}; unic.append(x)
+        if u: dupa_url[u] = x
+    grupuri, necunoscute = [], []
+    for a in unic:
         org = a.get("original"); fp = amprenta(a.get("text") or "")
         if not org and not fp:
-            necunoscute.append(a.get("id")); continue
+            necunoscute.extend(a["_ids"]); continue
         for g in grupuri:
             if (org and org in g["original"]) or (fp and any(_jaccard(fp, f) >= prag for f in g["amprente"])):
-                g["articole"].append(a.get("id")); g["publicatii"].add(a.get("sursa"))
+                g["articole"].extend(a["_ids"]); g["publicatii"].add(a.get("sursa"))
                 if org: g["original"].add(org)
                 if fp: g["amprente"].append(fp)
                 break
         else:
-            grupuri.append({"articole": [a.get("id")], "publicatii": {a.get("sursa")}, "original": {org} if org else set(), "amprente": [fp] if fp else []})
-    return {"brut": len(articole), "independente": len(grupuri), "necunoscute": len(necunoscute),
+            grupuri.append({"articole": list(a["_ids"]), "publicatii": {a.get("sursa")}, "original": {org} if org else set(), "amprente": [fp] if fp else []})
+    return {"brut": len(articole), "articole_unice": len(unic), "independente": len(grupuri), "necunoscute": len(necunoscute),
             "grupuri": [{"articole": g["articole"], "publicatii": sorted(x for x in g["publicatii"] if x)} for g in grupuri],
             "articole_necunoscute": necunoscute}
 
@@ -160,17 +172,80 @@ def lectie_stiri(elev_tinta: str, cazuri_pro: list, cazuri_contra: list, acum: f
             "versiune": CONTRACT_VERSIUNE, "expirare": exp}
 
 
-def amprente_stiri(stiri_db, de_la: int, pana_la: int) -> list[dict]:
-    """Colectarea prospectivă (numai citire din stiri.db): pentru fiecare știre, publicația, titlul, amprenta titlului și dacă
-    există câmpul „original”. Colectorul nu are corpul articolului și nici originalul → proveniența rămâne necunoscută pe istoric."""
+# „originalul”: colectorul păstrează adresa articolului în memorie.db/news.url (din flux, la recepție) și rezumatul fluxului în
+# stiri_vazute.rezumat; stiri.db (M26) nu le copiază. Astra le citește de acolo, numai citire, fără să atingă colectorul.
+_PARAM_URMARIRE = re.compile(r"^(utm_|\.tsrc$|tsrc$|guccounter$|guce_|ncid$|cmpid$|ref$|src$|fbclid$|gclid$|mc_cid$|mc_eid$)")
+# comunicatul / anunțul original, recunoscut din adresă: același ID = aceeași sursă, oricâte publicații l-au preluat
+_ORIGINALE = (
+    ("prnewswire", re.compile(r"prnewswire\.com/news-releases/.*-(\d{6,})\.html")),
+    ("globenewswire", re.compile(r"globenewswire\.com/(?:[a-z\-]+/)?news-release/\d{4}/\d{2}/\d{2}/(\d{5,})")),
+    ("businesswire", re.compile(r"businesswire\.com/news/home/(\d{8,})")),
+    ("accesswire", re.compile(r"access(?:news)?wire\.com/(?:newsroom/[^/]+/)?(\d{5,})")),
+    ("bitget", re.compile(r"bitget\.com/(?:[a-z\-]+/)?support/articles/(\d{6,})")),
+    ("binance", re.compile(r"binance\.com/(?:[a-z\-]+/)?support/announcement/(?:[^/?#]*-)?([0-9a-f]{12,})")),
+    ("kraken", re.compile(r"(?:blog|status)\.kraken\.com/(?:[^?#]*/)?([a-z0-9\-]{8,})/?$")),
+)
+
+
+def url_canonic(u: str | None) -> str | None:
+    """Adresa fără schemă, „www.”, fragment și parametri de urmărire, fără „/” final. None dacă nu e o adresă http(s)."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit
+    if not u or not isinstance(u, str): return None
+    try:
+        x = urlsplit(u.strip())
+    except ValueError:
+        return None
+    if x.scheme not in ("http", "https") or not x.netloc: return None
+    gazda = x.netloc.lower()
+    gazda = gazda[4:] if gazda.startswith("www.") else gazda
+    q = urlencode([(k, v) for k, v in parse_qsl(x.query, keep_blank_values=True) if not _PARAM_URMARIRE.match(k.lower())])
+    return gazda + (x.path.rstrip("/") or "") + ("?" + q if q else "")
+
+
+def original_din_url(u: str | None) -> str | None:
+    """ID-ul comunicatului sau al anunțului, numai când adresa îl conține (agenții de comunicate, anunțurile burselor). Altfel None."""
+    c = url_canonic(u)
+    if not c: return None
+    for nume, rx in _ORIGINALE:
+        m = rx.search(c)
+        if m: return f"{nume}:{m.group(1)}"
+    return None
+
+
+def amprente_stiri(stiri_db, de_la: int, pana_la: int, memorie_db=None) -> list[dict]:
+    """Colectarea pentru proveniență (numai citire): știrile disponibile în (de_la, pana_la] — SECUNDE UTC; stiri.db ține ms —
+    cu publicația, titlul, adresa canonică (memorie.db/news.url), originalul recunoscut din adresă (comunicat / anunț) și
+    textul rezumatului din flux (stiri_vazute.rezumat), dacă există. Ce lipsește rămâne None (nu se ghicește)."""
     import sqlite3
     from pathlib import Path
     f = Path(stiri_db)
     if not f.exists(): return []
     c = sqlite3.connect(f"file:{f.as_posix()}?mode=ro", uri=True, timeout=5)
     try:
-        rr = c.execute("SELECT id, MAX(versiune), sursa, titlu, entitati, disponibil FROM stire WHERE disponibil BETWEEN ? AND ? GROUP BY id", (de_la, pana_la)).fetchall()
+        rr = c.execute("SELECT id, MAX(versiune), sursa, titlu, entitati, disponibil FROM stire WHERE disponibil > ? AND disponibil <= ? GROUP BY id",
+                       (int(de_la) * 1000, int(pana_la) * 1000)).fetchall()
     finally:
         c.close()
-    return [{"id": i, "sursa": s, "titlu": t, "entitati": e, "disponibil": d, "original": None, "text": None,
-             "amprenta_titlu": hashlib.sha1(_norm(t or "").encode()).hexdigest()[:12]} for i, _v, s, t, e, d in rr]
+    url, rez = {}, {}
+    m = Path(memorie_db) if memorie_db else f.parent.parent / "memorie.db"
+    ids = [r[0] for r in rr]
+    if ids and m.exists():
+        cm = sqlite3.connect(f"file:{m.as_posix()}?mode=ro", uri=True, timeout=5)
+        try:
+            for k in range(0, len(ids), 400):
+                parte = ids[k:k + 400]; ph = ",".join("?" * len(parte))
+                url.update(cm.execute(f"SELECT id, url FROM news WHERE id IN ({ph})", parte).fetchall())
+                try:
+                    rez.update(cm.execute(f"SELECT id, rezumat FROM stiri_vazute WHERE id IN ({ph}) AND rezumat IS NOT NULL", parte).fetchall())
+                except sqlite3.Error:
+                    pass                                            # stiri_vazute fără rezumat: textul rămâne None
+        finally:
+            cm.close()
+    out = []
+    for i, _v, s, t, e, d in rr:
+        tx = (rez.get(i) or "").strip()
+        tx = tx if len(_norm(tx).split()) >= 8 else None            # sub 8 cuvinte nu e text, e titlu repetat
+        out.append({"id": i, "sursa": s, "titlu": t, "entitati": e, "disponibil": d, "url": url_canonic(url.get(i)),
+                    "original": original_din_url(url.get(i)), "text": tx,
+                    "amprenta_titlu": hashlib.sha1(_norm(t or "").encode()).hexdigest()[:12]})
+    return out

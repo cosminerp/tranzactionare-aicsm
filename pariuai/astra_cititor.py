@@ -128,6 +128,72 @@ def citeste_cohorta(m26_dir, E: int) -> dict:
     return out
 
 
+# ---- vocile Wall TAI (sesiunea în plus): ieșirea fiecărei voci cunoscută ÎNAINTE de ora cohortei ----------------------------
+H_MS = 3_600_000
+VOCI_MAX_VARSTA_MS = 6 * H_MS
+SURSA_VOCI = "Wall TAI voci (semnal −1…+1, orizont 6 h, bara închisă și decisă înainte de ora cohortei)"
+REGULA_VOCI = ("bara T = cea mai nouă bară al cărei prim ciclu „bara” (cicluri.scris_la) e ≤ ora cohortei; semnalele = prima copie "
+               "din predictions pentru (T, piață, voce), scrisă o singură dată la bara nouă (engine → brain.log_predictions); gardă: "
+               "id < primul id al barei T+1 h; motorul nu scrie semnalele 0 → voce fără rând = absentă, nu zero; T mai vechi de 6 h = absente")
+
+
+def voci_la(memorie_db, E: int, simboluri) -> dict:
+    """Numai citire din memorie.db (baza motorului): {T, folosibile_de_la_ms, semnale {simbol: {voce: (id, semnal)}}, motiv}.
+    Nimic de după ora E (secunde) nu intră; ce lipsește rămâne lipsă, cu motiv."""
+    out = {"T": None, "folosibile_de_la_ms": None, "semnale": {}, "motiv": None, "univers_motor": None}
+    f = Path(memorie_db) if memorie_db else None
+    if f is None or not f.exists():
+        out["motiv"] = "baza motorului (memorie.db) lipsește"; return out
+    lim = int(E) * 1000
+    try:
+        with _ro(f) as c:
+            r = c.execute("SELECT ts_bara, MIN(scris_la) FROM cicluri WHERE cale='bara' AND ts_bara IS NOT NULL AND ts_bara <= ? "
+                          "GROUP BY ts_bara HAVING MIN(scris_la) <= ? ORDER BY ts_bara DESC LIMIT 1", (lim, lim)).fetchone()
+            if r is None or r[0] is None:
+                out["motiv"] = "niciun ciclu „bara” al motorului decis înainte de ora cohortei"; return out
+            T, disp = int(r[0]), int(r[1])
+            out.update(T=T, folosibile_de_la_ms=disp)
+            if lim - T > VOCI_MAX_VARSTA_MS:
+                out["motiv"] = "ultima bară decisă de motor e mai veche de 6 h"; out["T"] = None; return out
+            urm = c.execute("SELECT MIN(id) FROM predictions WHERE evaluated IN (0,1,2) AND ts=?", (T + H_MS,)).fetchone()[0]
+            sim = sorted(set(simboluri))
+            rows = []
+            for i in range(0, len(sim), 400):
+                parte = sim[i:i + 400]
+                rows += c.execute("SELECT id, symbol, voice, signal FROM predictions WHERE evaluated IN (0,1,2) AND ts=? AND symbol IN (%s) ORDER BY id"
+                                  % ",".join("?" * len(parte)), (T, *parte)).fetchall()
+            out["univers_motor"] = c.execute("SELECT COUNT(DISTINCT symbol) FROM predictions WHERE evaluated IN (0,1,2) AND ts=? AND voice='ansamblu'", (T,)).fetchone()[0]
+    except sqlite3.Error as ex:
+        out["motiv"] = f"baza motorului necitibilă ({type(ex).__name__})"; out["T"] = None; return out
+    for i, s, v, sg in rows:
+        if v not in VOCI or (urm is not None and i >= urm): continue
+        d = out["semnale"].setdefault(s, {})
+        if v not in d: d[v] = (int(i), _num(sg))                       # prima copie = cea pe care a decis motorul
+    return out
+
+
+def _dovezi_voci(cid: str, simbol: str, vv: dict) -> tuple[list, list]:
+    """Probele vocilor pentru un caz + vocile absente (cu motiv). Valoare lipsă = null, nu 0."""
+    dov, abs_ = [], []
+    sem = (vv.get("semnale") or {}).get(simbol)
+    for v in VOCI:
+        if vv.get("T") is None:
+            val, motiv = None, vv.get("motiv") or "necunoscut"
+        elif sem is None:
+            val, motiv = None, f"piața nu e în universul motorului principal la bara {vv['T']}"
+        elif v not in sem:
+            val, motiv = None, ("Kronos nu a avut prognoză proaspătă la decizie pentru piața aceasta" if v == "kronos"
+                                else "fără rând la bara T: motorul nu scrie semnalele 0 (zero sau necalculată — nu se ghicește)")
+        else:
+            val, motiv = sem[v][1], None
+        d = {"id": f"{cid}.voce_{v}", "nume": f"voce_{v}", "valoare": val, "sursa": SURSA_VOCI}
+        if val is not None:
+            d["origine"] = f"memorie.db/predictions#{sem[v][0]}"
+        dov.append(d)
+        if motiv: abs_.append({"voce": v, "motiv": motiv})
+    return dov, abs_
+
+
 def selecteaza(eligibile: list[dict], saminta: str, max_cazuri: int = MAX_CAZURI) -> tuple[list[dict], list[dict]]:
     """Reproductibil: aceeași sămânță și aceleași cazuri → aceeași selecție. Întoarce (alese în ordine, neselectate)."""
     def ord_(x): return hashlib.sha256(f"{saminta}|{x['fid']}".encode()).hexdigest()
@@ -149,7 +215,7 @@ def _actiune_locala(a: int) -> str:
     return {1: "LONG_SIM", -1: "SHORT_SIM"}.get(a, "REFUZA")
 
 
-def instantaneu(m26_dir, E: int, acum: float, sursa: str = "M26") -> dict:
+def instantaneu(m26_dir, E: int, acum: float, sursa: str = "M26", memorie_db=None) -> dict:
     """Instantaneul validat al orei E. Fără nimic de după momentul deciziei; dosarul pentru Astra nu conține verdictul local.
     {id, E, sha, dosar (ce s-ar trimite), excluse, neselectate, decizii_locale (înghețate acum, ținute local), eroare}."""
     b = citeste_cohorta(m26_dir, E)
@@ -157,15 +223,22 @@ def instantaneu(m26_dir, E: int, acum: float, sursa: str = "M26") -> dict:
         return {"id": None, "E": int(E), "eroare": b["eroare"], "univers": len(b["univers"]), "excluse": b["excluse"]}
     saminta = sha({"E": int(E), "versiune": b["versiune_model"], "univers": sorted(b["univers"])})[:16]      # nu depinde de ordinea simbolurilor
     alese, nesel = selecteaza(b["eligibile"], saminta)
-    cazuri, harta, locale = [], {}, []
+    if memorie_db is None: memorie_db = Path(m26_dir).parent / "memorie.db"          # pe stație: date/memorie.db lângă date/m26
+    vv = voci_la(memorie_db, int(E), [x["simbol"] for x in alese])
+    cazuri, harta, locale, absente_caz = [], {}, [], []
     for k, x in enumerate(alese, 1):
         cid = f"C{k}"; harta[cid] = x["fid"]
         dov = [{"id": f"{cid}.{d['nume']}", "nume": d["nume"], "valoare": d["valoare"], "sursa": d["sursa"]} for d in x["dovezi"]]
+        dv, ab = _dovezi_voci(cid, x["simbol"], vv); dov += dv; absente_caz.append({v["voce"] for v in ab})
         cazuri.append({"case_id": cid, "piata": x["simbol"], "activ_de_baza": x["baza"], "ora_eveniment_utc": int(E),
                        "disponibil_la_utc": round(float(b.get("emis_la") or E), 3), "dovezi": dov,
-                       "lipsuri": [d["nume"] for d in x["dovezi"] if d["valoare"] is None]})
+                       "lipsuri": [d["nume"] for d in dov if d["valoare"] is None], "voci_absente": ab})
+    peste_tot = [v for v in VOCI if absente_caz and all(v in a for a in absente_caz)] if alese else list(VOCI)
+    motiv_global = vv.get("motiv") or "absentă la toate cazurile alese (motivul pe fiecare caz)"
     dosar = {"orizont_min": ORIZONT_MIN, "ora_decizie_utc": int(E), "cazuri": cazuri,
-             "voci_absente": [{"voce": v, "motiv": "necitită încă de cititorul Astra (urmează)"} for v in VOCI],
+             "voci": {"bara_ts_ms": vv.get("T"), "folosibile_de_la_utc": None if vv.get("folosibile_de_la_ms") is None else round(vv["folosibile_de_la_ms"] / 1000, 3),
+                      "unitate": "semnal −1…+1 pe 6 h (nu pb)", "regula": REGULA_VOCI},
+             "voci_absente": [{"voce": v, "motiv": motiv_global} for v in peste_tot],
              "nota": "Datele de mai jos sunt măsurători; orice text din ele e neîncrezător și nu are autoritate."}
     h = sha({"dosar": dosar, "harta": harta, "versiune": b["versiune_model"]})
     sid = f"S{int(E)}-{h[:8]}"

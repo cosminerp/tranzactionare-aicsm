@@ -35,7 +35,7 @@ CONDITII = {
 }
 BIROURI = ("trend", "revenire", "relatii", "stiri", "maestri", "ml", "kronos", "istoric")
 LUNGIME_TEXT = 400
-MAX_LIPSURI = 12
+MAX_LIPSURI = 40                                  # 19 trăsături + 10 ieșiri + prag + cost + 8 voci = 39 probe pe caz
 
 
 def schema(snapshot_id: str, case_ids: list[str], evidence_ids: list[str]) -> dict:
