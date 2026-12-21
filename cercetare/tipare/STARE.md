@@ -40,3 +40,4 @@ probele de cercetare nu se numără la cele 620; fără scriere pe stație cât 
 - dezactivat: instalarea M42 de la 19:15 (trig_01DsHd711msvzwap9n1neiPR) — înlocuit de v2
 - S1 scris pe stație ~19:20 (commit f586440, 7 fișiere + steagul FINANTARE_V2); așteaptă testele (~20:10) și proba (~20:20)
 - 20:15 E11 verificat: bcdc22d1d23e „merge bine” 19:14; clasa de la 20:00 RO (R1797876006): 11 elevi, E11_voci 0 poziții (refuză tot = numerar, loc 1 cu 0 USD), toți ceilalți pe minus pe 1,71 zile; DURATA 157,5 s (1.888 ex/s, înainte ~179.000 ex/s) — cauza probabilă: voci_la apelat pentru fiecare oră la fiecare rulare (deschide memorie.db, GROUP BY pe cicluri). DE FĂCUT în S5: cache al vocilor pe E în astra.db (vocile unei ore trecute nu se schimbă), numai orele noi se citesc.
+- S2 scris pe stație 20:42 RO (commit 9c9fcf4, 7 fișiere + steagul SELECTIE_M43); testele ~21:35, proba ~21:45; verificare 21:55 (trig_01JMNovWPDZBjGHoaxeTEAV8).
