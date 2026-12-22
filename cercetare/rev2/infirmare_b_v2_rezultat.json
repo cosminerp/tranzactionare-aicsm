@@ -1,0 +1,123 @@
+{
+ "regula": "B: estimarea M43 v1 ≥ −15 pb; aceeași zi, aceleași costuri; martori: proporțional și numerar",
+ "scenarii": {
+  "baza": {
+   "zile": 10,
+   "fata_de_proportional": {
+    "total_R": 16.459,
+    "zile_pozitive": 5,
+    "ic95": [
+     -1.701,
+     5.9621
+    ]
+   },
+   "fata_de_numerar": {
+    "total_R": -20.808,
+    "zile_pozitive": 2,
+    "ic95": [
+     -9.9882,
+     7.1194
+    ]
+   }
+  },
+  "stres_plus_5pb": {
+   "zile": 10,
+   "fata_de_proportional": {
+    "total_R": 16.962,
+    "zile_pozitive": 5,
+    "ic95": [
+     -1.6663,
+     6.0547
+    ]
+   },
+   "fata_de_numerar": {
+    "total_R": -32.361,
+    "zile_pozitive": 2,
+    "ic95": [
+     -10.9562,
+     5.1506
+    ]
+   }
+  },
+  "executie_x1_5": {
+   "zile": 10,
+   "fata_de_proportional": {
+    "total_R": 18.655,
+    "zile_pozitive": 5,
+    "ic95": [
+     -1.5616,
+     6.367
+    ]
+   },
+   "fata_de_numerar": {
+    "total_R": -36.712,
+    "zile_pozitive": 2,
+    "ic95": [
+     -11.4019,
+     4.6819
+    ]
+   }
+  },
+  "fara_cele_mai_bune_3_zile": {
+   "zile": 7,
+   "fata_de_proportional": {
+    "total_R": -7.473,
+    "zile_pozitive": 2,
+    "ic95": [
+     -2.3783,
+     -0.0537
+    ]
+   },
+   "fata_de_numerar": {
+    "total_R": -53.796,
+    "zile_pozitive": 0,
+    "ic95": [
+     -12.8098,
+     -2.5433
+    ]
+   }
+  },
+  "fara_cea_mai_buna_piata": {
+   "zile": 10,
+   "fata_de_proportional": {
+    "total_R": 15.22,
+    "zile_pozitive": 5,
+    "ic95": [
+     -1.715,
+     5.6562
+    ]
+   },
+   "fata_de_numerar": {
+    "total_R": -24.398,
+    "zile_pozitive": 2,
+    "ic95": [
+     -10.2143,
+     6.3255
+    ]
+   }
+  }
+ },
+ "limite_inferioare_pozitive": {
+  "baza": {
+   "proportional": false,
+   "numerar": false
+  },
+  "stres_plus_5pb": {
+   "proportional": false,
+   "numerar": false
+  },
+  "executie_x1_5": {
+   "proportional": false,
+   "numerar": false
+  },
+  "fara_cele_mai_bune_3_zile": {
+   "proportional": false,
+   "numerar": false
+  },
+  "fara_cea_mai_buna_piata": {
+   "proportional": false,
+   "numerar": false
+  }
+ },
+ "verdict": "insuficient (cel puțin o limită inferioară ≤ 0)"
+}

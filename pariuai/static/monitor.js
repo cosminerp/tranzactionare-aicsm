@@ -466,7 +466,7 @@ async function loadStats(force){
       '<table class="vtab" id="cmSum"><colgroup><col style="width:34%"><col style="width:9%"><col style="width:7%"><col style="width:9%"><col style="width:11%"><col style="width:12%"><col style="width:18%"></colgroup><thead><tr><th>Strategie</th><th>Studiu</th><th class="num">Mature</th><th class="num">Net USD</th><th class="num">Față de martor</th><th class="num">Evitat / ratat</th><th>Verdict</th></tr></thead><tbody>'+
       cm.randuri.map(rc).join('')+'</tbody></table>'+
       cmDecizii(cm)+
-      '<p class="small muted" style="margin:6px 0 0">Regula, fixată înainte: sub '+num((cm.regula||{}).min_episoade||100)+' rezultate mature (sau '+num((cm.regula||{}).min_zile||30)+' zile finale la finanțare) = „în colectare”; apoi net ≤ 0 = „pierde”, fără avantaj față de martor = „nu bate martorul”, altfel „candidat: de confirmat”. Nimic nu se activează automat și nimic nu atinge contul principal.</p></div>');
+      '<p class="small muted" style="margin:6px 0 0">Regula, fixată înainte: sub '+num((cm.regula||{}).min_episoade||100)+' rezultate mature (sau '+num((cm.regula||{}).min_zile||30)+' zile finale la finanțare) = „în colectare”; apoi net < 0 = „pierde”, net = 0 = „egal cu numerarul”, fără avantaj față de martor = „nu bate martorul”, altfel „candidat: de confirmat” (etapa următoare cere limite inferioare pozitive față de martor și față de numerar). Nimic nu se activează automat și nimic nu atinge contul principal.</p></div>');
   }
   // [M38] portofoliul de trend: registru prospectiv separat (reguli fixe, numai zilele de după pornire)
   if(tr&&L(tr.strategii).length){

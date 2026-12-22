@@ -21,7 +21,7 @@ def t01_regula_verdictului():
     assert CM.verdict(2, -36.8, None, 30) == "în colectare (2 / 30)"
     assert CM.verdict(40, -5.0, 3.0, 30) == "pierde"
     assert CM.verdict(40, 5.0, -1.0, 30) == "nu bate martorul" and CM.verdict(40, 5.0, None, 30) == "nu bate martorul"
-    assert CM.verdict(40, 5.0, 1.0, 30) == "candidat: de confirmat"
+    assert CM.verdict(40, 5.0, 1.0, 30) == "candidat: de confirmat" and CM.verdict(40, 0.0, 5.0, 30) == "egal cu numerarul"     # H09
     t = CM.tabel({}, ogl(2, -36.8, 0, 0.0, 2, 36.8, 0.0), {}, {})
     r = {x["id"]: x for x in t["randuri"]}
     assert r["politica_actuala"]["verdict"] == "martor" and r["B"]["verdict"] == "în colectare (2 / 100)" and r["B"]["mature"] == 2 and r["B"]["economie_neta_usd"] == 36.8

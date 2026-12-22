@@ -6,8 +6,9 @@ până când proba prospectivă nu are destule rezultate mature.
 
 Regula verdictului (prospectiv, de la T0-ul fiecărui studiu):
   * sub MIN_EPISOADE rezultate mature (sau MIN_ZILE zile finale la finanțare) → „în colectare (n / prag)”;
-  * altfel, net ≤ 0 → „pierde”; net > 0 dar nu peste martor → „nu bate martorul”; altfel → „candidat: de confirmat”
-    (etapa următoare cere în plus limitele inferioare simultane 95% pe blocuri de zile pozitive, după stres — evaluare unică, nu pe pagină);
+  * altfel, net < 0 → „pierde”; net = 0 → „egal cu numerarul”; net > 0 dar nu peste martor → „nu bate martorul”; altfel → „candidat: de confirmat”
+    (etapa următoare cere în plus limitele inferioare simultane 95% pe blocuri de zile pozitive față de martor ȘI față de numerar, în fiecare
+    scenariu de stres — evaluare unică, nu pe pagină; cercetare/rev2/infirmare_b_v2.py);
   * martorii (politica actuală, sensul aleator / inversat, numerarul, refacerea zilnică, primul aleator, A) nu primesc verdict: sunt reperul.
 Verdictul istoric (cercetare/rev2, retrospectiv, aceleași criterii de infirmare) e afișat separat și nu se amestecă cu cel prospectiv.
 
@@ -23,13 +24,13 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-VERSIUNE = "ce-merita-2"
+VERSIUNE = "ce-merita-3"
 MIN_EPISOADE = 100      # pragul exploratoriu R07/Net §4: ≥ 100 episoade mature (pe ≥ 30 zile active)
 MIN_ZILE = 30           # finanțarea: zile finale
 
 # Verdictele cercetării retrospective (cercetare/rev2/*.json; reproduse din copie curată, programul 10). Numai text, nu decid nimic.
 ISTORIC = {
-    "B": "insuficient: bate selecția aleatoare pe 10 zile, dar nu și în ultimele 24 h / 48 h; fără cele mai bune 3 zile devine negativ",
+    "B": "insuficient: bate selecția aleatoare și proporționalul pe 10 zile (+16,5 R), dar pierde față de numerar (−20,8 R); nu și în ultimele 24 h / 48 h",
     "stop_1_25": "câștigul vine din mărimea mai mică (+209 USD, t 2,33), nu din mutarea stopului (+25 USD, t 0,66)",
     "A_mic": "aceeași mărime ca stopul 1,25×: separă efectul mărimii",
     "R07": "fără avantaj după 21 pb cost pe istoric; urmărit prospectiv",
@@ -49,7 +50,8 @@ def _n(x):
 def verdict(mature, net, fata_de_martor, prag):
     if not mature or mature < prag: return f"în colectare ({int(mature or 0)} / {prag})"
     if net is None: return "fără date"
-    if net <= 0: return "pierde"
+    if net < 0: return "pierde"
+    if net == 0: return "egal cu numerarul"                              # TAI-10H H09: totul refuzat = numerar, nu câștig
     if fata_de_martor is None or fata_de_martor <= 0: return "nu bate martorul"
     return "candidat: de confirmat"
 
@@ -124,7 +126,7 @@ def tabel(lab: dict, ogl: dict, fin: dict, net: dict) -> dict:
                     "refuzate": None, "evitat_usd": None, "ratat_usd": None, "economie_neta_usd": None, "verdict": "referință", "istoric": None, "nota": "0 prin construcție"})
     cand = [r for r in randuri if r["verdict"] == "candidat: de confirmat"]
     return {"versiune": VERSIUNE, "regula": {"min_episoade": MIN_EPISOADE, "min_zile": MIN_ZILE,
-            "text": "sub prag: în colectare; net ≤ 0: pierde; net > 0 fără avantaj față de martor: nu bate martorul; altfel candidat de confirmat (niciodată promovat automat)"},
+            "text": "sub prag: în colectare; net < 0: pierde; net = 0: egal cu numerarul; net > 0 fără avantaj față de martor: nu bate martorul; altfel candidat de confirmat (niciodată promovat automat)"},
             "randuri": randuri, "candidati": [r["id"] for r in cand], "surse": surse,
             "concluzie": ("Încă nicio strategie nu are destule rezultate mature ca să fie judecată prospectiv." if not any(not r["verdict"].startswith("în colectare")
                           for r in randuri if r["verdict"] not in ("martor", "referință")) else
