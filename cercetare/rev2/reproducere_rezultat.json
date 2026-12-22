@@ -1,0 +1,49 @@
+{
+ "program": "10 — reproducere din copie curată",
+ "clona": "1253d90",
+ "local": {
+  "analiza_rev2": {
+   "identic": true,
+   "amprenta": "9a67d8f4e923abe1"
+  },
+  "stop_amic": {
+   "identic": true,
+   "amprenta": "a8cc2016f3e6396c"
+  },
+  "infirmare_b": {
+   "identic": true,
+   "amprenta": "3a32645683f59c44"
+  },
+  "ipoteza_d1": {
+   "identic": true,
+   "amprenta": "389c025c9ff5af70"
+  },
+  "paritate_b_oglinda": {
+   "identic": true,
+   "amprenta": "fd990091aed4ace0"
+  }
+ },
+ "statie_instantaneu_imuabil": {
+  "ipoteza_v1": {
+   "identic": true,
+   "amprenta": "666ec79d891c9b4a"
+  },
+  "capacitate_intarzieri": {
+   "identic": true,
+   "amprenta": "f2e2021718136655"
+  },
+  "h1v_nasdaq": {
+   "identic": true,
+   "amprenta": "12511534abc09514"
+  }
+ },
+ "teste": {
+  "test_selectie_m43_net": "REZULTAT: TOATE OK",
+  "test_laborator_virtual": "REZULTAT: TOATE OK",
+  "test_laborator_oglinda": "REZULTAT: TOATE OK",
+  "test_finantare_v2": "REZULTAT: TOATE OK",
+  "test_astra_voci": "REZULTAT: TOATE OK",
+  "test_reguli_flux": "REZULTAT: TOATE OK"
+ },
+ "rezumat": "8 / 8 analize identice (JSON canonic); 6 / 6 fișiere de teste trec"
+}
