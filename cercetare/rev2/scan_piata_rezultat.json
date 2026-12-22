@@ -1,0 +1,549 @@
+{
+ "piete": 153,
+ "ore": 4768,
+ "perioade_ore": {
+  "dezvoltare": [
+   1781470800000,
+   1791162000000
+  ],
+  "evaluare": [
+   1791162000000,
+   1795201200000
+  ],
+  "final": [
+   1795201200000,
+   1797627600000
+  ]
+ },
+ "cost_pb": 21.0,
+ "incercari": 48,
+ "prag_t_Bonferroni": 3.1,
+ "dezvoltare_toate": {
+  "impuls_6h|h72|inversat": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": 37.51,
+   "t_zile": 1.57,
+   "zile_pozitive_pct": 57.9,
+   "long_fata_de_piata_pb": 25.92,
+   "short_fata_de_piata_pb": 49.09
+  },
+  "impuls_6h|h24|inversat": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": 10.6,
+   "t_zile": 1.17,
+   "zile_pozitive_pct": 51.3,
+   "long_fata_de_piata_pb": 6.87,
+   "short_fata_de_piata_pb": 14.32
+  },
+  "impuls_72h|h72|direct": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": 0.98,
+   "t_zile": 0.04,
+   "zile_pozitive_pct": 44.7,
+   "long_fata_de_piata_pb": -18.04,
+   "short_fata_de_piata_pb": 19.99
+  },
+  "volum_relativ_x_sens|h72|inversat": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": 0.67,
+   "t_zile": 0.03,
+   "zile_pozitive_pct": 52.6,
+   "long_fata_de_piata_pb": -1.52,
+   "short_fata_de_piata_pb": 2.86
+  },
+  "volum_relativ_x_sens|h24|inversat": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -1.05,
+   "t_zile": -0.12,
+   "zile_pozitive_pct": 53.1,
+   "long_fata_de_piata_pb": -1.6,
+   "short_fata_de_piata_pb": -0.51
+  },
+  "volatilitate_72h|h72|direct": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -17.55,
+   "t_zile": -0.6,
+   "zile_pozitive_pct": 42.1,
+   "long_fata_de_piata_pb": -30.51,
+   "short_fata_de_piata_pb": -4.6
+  },
+  "impuls_24h|h72|direct": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -16.36,
+   "t_zile": -0.61,
+   "zile_pozitive_pct": 42.1,
+   "long_fata_de_piata_pb": -48.74,
+   "short_fata_de_piata_pb": 16.01
+  },
+  "distanta_maxim_7z|h72|direct": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -17.75,
+   "t_zile": -0.64,
+   "zile_pozitive_pct": 42.1,
+   "long_fata_de_piata_pb": -24.93,
+   "short_fata_de_piata_pb": -10.56
+  },
+  "impuls_168h|h72|inversat": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -20.58,
+   "t_zile": -0.74,
+   "zile_pozitive_pct": 50.0,
+   "long_fata_de_piata_pb": -50.58,
+   "short_fata_de_piata_pb": 9.43
+  },
+  "impuls_168h|h72|direct": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -21.42,
+   "t_zile": -0.78,
+   "zile_pozitive_pct": 47.4,
+   "long_fata_de_piata_pb": -51.43,
+   "short_fata_de_piata_pb": 8.58
+  },
+  "finantare_24h|h72|direct": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -19.31,
+   "t_zile": -0.78,
+   "zile_pozitive_pct": 47.4,
+   "long_fata_de_piata_pb": -24.26,
+   "short_fata_de_piata_pb": -14.35
+  },
+  "volatilitate_72h|h72|inversat": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -24.45,
+   "t_zile": -0.83,
+   "zile_pozitive_pct": 47.4,
+   "long_fata_de_piata_pb": -37.4,
+   "short_fata_de_piata_pb": -11.49
+  },
+  "impuls_24h|h24|inversat": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -8.53,
+   "t_zile": -0.86,
+   "zile_pozitive_pct": 47.8,
+   "long_fata_de_piata_pb": -13.9,
+   "short_fata_de_piata_pb": -3.16
+  },
+  "distanta_maxim_7z|h72|inversat": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -24.25,
+   "t_zile": -0.87,
+   "zile_pozitive_pct": 47.4,
+   "long_fata_de_piata_pb": -31.44,
+   "short_fata_de_piata_pb": -17.07
+  },
+  "finantare_24h|h72|inversat": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -22.69,
+   "t_zile": -0.92,
+   "zile_pozitive_pct": 39.5,
+   "long_fata_de_piata_pb": -27.65,
+   "short_fata_de_piata_pb": -17.74
+  },
+  "impuls_24h|h72|inversat": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -25.64,
+   "t_zile": -0.95,
+   "zile_pozitive_pct": 44.7,
+   "long_fata_de_piata_pb": -58.01,
+   "short_fata_de_piata_pb": 6.74
+  },
+  "impuls_72h|h24|inversat": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -11.68,
+   "t_zile": -1.28,
+   "zile_pozitive_pct": 48.7,
+   "long_fata_de_piata_pb": -20.13,
+   "short_fata_de_piata_pb": -3.23
+  },
+  "distanta_maxim_7z|h24|inversat": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -12.38,
+   "t_zile": -1.44,
+   "zile_pozitive_pct": 43.4,
+   "long_fata_de_piata_pb": -15.58,
+   "short_fata_de_piata_pb": -9.18
+  },
+  "impuls_72h|h72|inversat": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -42.98,
+   "t_zile": -1.63,
+   "zile_pozitive_pct": 39.5,
+   "long_fata_de_piata_pb": -61.99,
+   "short_fata_de_piata_pb": -23.96
+  },
+  "volum_relativ_x_sens|h72|direct": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -42.67,
+   "t_zile": -1.68,
+   "zile_pozitive_pct": 31.6,
+   "long_fata_de_piata_pb": -44.86,
+   "short_fata_de_piata_pb": -40.48
+  },
+  "volatilitate_72h|h24|direct": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -17.22,
+   "t_zile": -1.84,
+   "zile_pozitive_pct": 40.7,
+   "long_fata_de_piata_pb": -24.71,
+   "short_fata_de_piata_pb": -9.74
+  },
+  "impuls_168h|h24|inversat": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -17.6,
+   "t_zile": -1.85,
+   "zile_pozitive_pct": 42.5,
+   "long_fata_de_piata_pb": -22.32,
+   "short_fata_de_piata_pb": -12.87
+  },
+  "finantare_24h|h24|direct": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -17.16,
+   "t_zile": -2.06,
+   "zile_pozitive_pct": 38.1,
+   "long_fata_de_piata_pb": -13.9,
+   "short_fata_de_piata_pb": -20.43
+  },
+  "impuls_6h|h6|inversat": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -18.04,
+   "t_zile": -2.14,
+   "zile_pozitive_pct": 46.0,
+   "long_fata_de_piata_pb": -6.0,
+   "short_fata_de_piata_pb": -3.08
+  },
+  "impuls_168h|h24|direct": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -24.4,
+   "t_zile": -2.57,
+   "zile_pozitive_pct": 40.7,
+   "long_fata_de_piata_pb": -29.13,
+   "short_fata_de_piata_pb": -19.68
+  },
+  "volatilitate_72h|h24|inversat": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -24.78,
+   "t_zile": -2.65,
+   "zile_pozitive_pct": 43.4,
+   "long_fata_de_piata_pb": -32.26,
+   "short_fata_de_piata_pb": -17.29
+  },
+  "finantare_24h|h24|inversat": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -24.84,
+   "t_zile": -2.98,
+   "zile_pozitive_pct": 35.4,
+   "long_fata_de_piata_pb": -21.57,
+   "short_fata_de_piata_pb": -28.1
+  },
+  "impuls_6h|h72|direct": {
+   "zile": 38,
+   "pozitii": 2280,
+   "net_pb_pe_zi": -79.51,
+   "t_zile": -3.33,
+   "zile_pozitive_pct": 26.3,
+   "long_fata_de_piata_pb": -91.09,
+   "short_fata_de_piata_pb": -67.92
+  },
+  "impuls_72h|h24|direct": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -30.32,
+   "t_zile": -3.33,
+   "zile_pozitive_pct": 34.5,
+   "long_fata_de_piata_pb": -38.77,
+   "short_fata_de_piata_pb": -21.87
+  },
+  "impuls_24h|h24|direct": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -33.47,
+   "t_zile": -3.38,
+   "zile_pozitive_pct": 38.1,
+   "long_fata_de_piata_pb": -38.84,
+   "short_fata_de_piata_pb": -28.1
+  },
+  "distanta_maxim_7z|h24|direct": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -29.62,
+   "t_zile": -3.44,
+   "zile_pozitive_pct": 39.8,
+   "long_fata_de_piata_pb": -32.82,
+   "short_fata_de_piata_pb": -26.42
+  },
+  "volum_relativ_x_sens|h24|direct": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -40.95,
+   "t_zile": -4.77,
+   "zile_pozitive_pct": 32.7,
+   "long_fata_de_piata_pb": -41.49,
+   "short_fata_de_piata_pb": -40.4
+  },
+  "volum_relativ_x_sens|h6|inversat": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -39.46,
+   "t_zile": -4.98,
+   "zile_pozitive_pct": 28.3,
+   "long_fata_de_piata_pb": -11.1,
+   "short_fata_de_piata_pb": -8.77
+  },
+  "impuls_24h|h6|inversat": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -50.13,
+   "t_zile": -5.15,
+   "zile_pozitive_pct": 31.9,
+   "long_fata_de_piata_pb": -13.74,
+   "short_fata_de_piata_pb": -11.49
+  },
+  "distanta_maxim_7z|h6|inversat": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -50.63,
+   "t_zile": -5.65,
+   "zile_pozitive_pct": 32.7,
+   "long_fata_de_piata_pb": -15.5,
+   "short_fata_de_piata_pb": -9.99
+  },
+  "impuls_72h|h6|inversat": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -53.63,
+   "t_zile": -5.75,
+   "zile_pozitive_pct": 23.9,
+   "long_fata_de_piata_pb": -15.64,
+   "short_fata_de_piata_pb": -11.36
+  },
+  "impuls_6h|h24|direct": {
+   "zile": 113,
+   "pozitii": 6780,
+   "net_pb_pe_zi": -52.6,
+   "t_zile": -5.8,
+   "zile_pozitive_pct": 30.1,
+   "long_fata_de_piata_pb": -56.32,
+   "short_fata_de_piata_pb": -48.87
+  },
+  "impuls_168h|h6|inversat": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -70.87,
+   "t_zile": -7.47,
+   "zile_pozitive_pct": 20.4,
+   "long_fata_de_piata_pb": -17.33,
+   "short_fata_de_piata_pb": -18.34
+  },
+  "volatilitate_72h|h6|direct": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -81.89,
+   "t_zile": -8.6,
+   "zile_pozitive_pct": 23.9,
+   "long_fata_de_piata_pb": -22.8,
+   "short_fata_de_piata_pb": -18.42
+  },
+  "volatilitate_72h|h6|inversat": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -85.0,
+   "t_zile": -8.93,
+   "zile_pozitive_pct": 18.6,
+   "long_fata_de_piata_pb": -23.58,
+   "short_fata_de_piata_pb": -19.2
+  },
+  "impuls_168h|h6|direct": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -96.01,
+   "t_zile": -10.04,
+   "zile_pozitive_pct": 16.8,
+   "long_fata_de_piata_pb": -23.66,
+   "short_fata_de_piata_pb": -24.67
+  },
+  "finantare_24h|h6|direct": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -81.35,
+   "t_zile": -10.11,
+   "zile_pozitive_pct": 15.0,
+   "long_fata_de_piata_pb": -19.1,
+   "short_fata_de_piata_pb": -21.85
+  },
+  "finantare_24h|h6|inversat": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -85.54,
+   "t_zile": -10.58,
+   "zile_pozitive_pct": 12.4,
+   "long_fata_de_piata_pb": -20.15,
+   "short_fata_de_piata_pb": -22.9
+  },
+  "impuls_24h|h6|direct": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -116.75,
+   "t_zile": -11.97,
+   "zile_pozitive_pct": 9.7,
+   "long_fata_de_piata_pb": -30.51,
+   "short_fata_de_piata_pb": -28.26
+  },
+  "impuls_72h|h6|direct": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -113.25,
+   "t_zile": -12.13,
+   "zile_pozitive_pct": 10.6,
+   "long_fata_de_piata_pb": -30.64,
+   "short_fata_de_piata_pb": -26.36
+  },
+  "distanta_maxim_7z|h6|direct": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -116.25,
+   "t_zile": -12.95,
+   "zile_pozitive_pct": 10.6,
+   "long_fata_de_piata_pb": -32.01,
+   "short_fata_de_piata_pb": -26.5
+  },
+  "volum_relativ_x_sens|h6|direct": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -127.43,
+   "t_zile": -16.0,
+   "zile_pozitive_pct": 7.1,
+   "long_fata_de_piata_pb": -33.23,
+   "short_fata_de_piata_pb": -30.9
+  },
+  "impuls_6h|h6|direct": {
+   "zile": 113,
+   "pozitii": 26940,
+   "net_pb_pe_zi": -148.85,
+   "t_zile": -17.39,
+   "zile_pozitive_pct": 7.1,
+   "long_fata_de_piata_pb": -38.92,
+   "short_fata_de_piata_pb": -36.0
+  }
+ },
+ "cei_mai_buni_3_pe_dezvoltare": {
+  "impuls_6h|h72|inversat": {
+   "dezvoltare": {
+    "zile": 38,
+    "pozitii": 2280,
+    "net_pb_pe_zi": 37.51,
+    "t_zile": 1.57,
+    "zile_pozitive_pct": 57.9,
+    "long_fata_de_piata_pb": 25.92,
+    "short_fata_de_piata_pb": 49.09
+   },
+   "evaluare": {
+    "zile": 16,
+    "pozitii": 960,
+    "net_pb_pe_zi": -8.58,
+    "t_zile": -0.32,
+    "zile_pozitive_pct": 37.5,
+    "long_fata_de_piata_pb": -44.94,
+    "short_fata_de_piata_pb": 27.78
+   },
+   "final": {
+    "zile": 10,
+    "pozitii": 600,
+    "net_pb_pe_zi": 11.93,
+    "t_zile": 0.29,
+    "zile_pozitive_pct": 50.0,
+    "long_fata_de_piata_pb": -8.9,
+    "short_fata_de_piata_pb": 32.76
+   },
+   "verdict": "respins (nu se păstrează în afara dezvoltării)"
+  },
+  "impuls_6h|h24|inversat": {
+   "dezvoltare": {
+    "zile": 113,
+    "pozitii": 6780,
+    "net_pb_pe_zi": 10.6,
+    "t_zile": 1.17,
+    "zile_pozitive_pct": 51.3,
+    "long_fata_de_piata_pb": 6.87,
+    "short_fata_de_piata_pb": 14.32
+   },
+   "evaluare": {
+    "zile": 47,
+    "pozitii": 2820,
+    "net_pb_pe_zi": -3.56,
+    "t_zile": -0.27,
+    "zile_pozitive_pct": 51.1,
+    "long_fata_de_piata_pb": -9.77,
+    "short_fata_de_piata_pb": 2.65
+   },
+   "final": {
+    "zile": 29,
+    "pozitii": 1740,
+    "net_pb_pe_zi": -2.43,
+    "t_zile": -0.16,
+    "zile_pozitive_pct": 48.3,
+    "long_fata_de_piata_pb": 18.33,
+    "short_fata_de_piata_pb": -23.18
+   },
+   "verdict": "respins (nu se păstrează în afara dezvoltării)"
+  },
+  "impuls_72h|h72|direct": {
+   "dezvoltare": {
+    "zile": 38,
+    "pozitii": 2280,
+    "net_pb_pe_zi": 0.98,
+    "t_zile": 0.04,
+    "zile_pozitive_pct": 44.7,
+    "long_fata_de_piata_pb": -18.04,
+    "short_fata_de_piata_pb": 19.99
+   },
+   "evaluare": {
+    "zile": 16,
+    "pozitii": 960,
+    "net_pb_pe_zi": 2.03,
+    "t_zile": 0.08,
+    "zile_pozitive_pct": 50.0,
+    "long_fata_de_piata_pb": -15.75,
+    "short_fata_de_piata_pb": 19.8
+   },
+   "final": {
+    "zile": 10,
+    "pozitii": 600,
+    "net_pb_pe_zi": -77.9,
+    "t_zile": -1.49,
+    "zile_pozitive_pct": 40.0,
+    "long_fata_de_piata_pb": -92.81,
+    "short_fata_de_piata_pb": -62.98
+   },
+   "verdict": "respins (nu se păstrează în afara dezvoltării)"
+  }
+ },
+ "pozitive_pe_dezvoltare": 4,
+ "verdict": "48 de variante pe 153 de piețe și 6,5 luni: numai 4 pozitive pe dezvoltare după 21 pb cost, niciuna peste pragul t 3,1, niciuna nu se păstrează pe evaluare și final → niciun tipar simplu de ordonare a piețelor nu bate costul"
+}
