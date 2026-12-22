@@ -1,0 +1,239 @@
+{
+ "cazuri": 28589,
+ "citire_s": 2.2,
+ "ore": 147,
+ "taietura": 1797742800.0,
+ "test_cazuri": 8551,
+ "zile_test": 3,
+ "voci_acoperire_dispersie": {
+  "trend": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0252
+  },
+  "revenire": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.084
+  },
+  "relatii": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0183
+  },
+  "stiri": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0104
+  },
+  "maestri": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0902
+  },
+  "ml": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0706
+  },
+  "kronos": {
+   "acoperire_pct": 25.1,
+   "acoperire_test_pct": 25.3,
+   "abatere": 0.5404
+  },
+  "istoric": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0259
+  }
+ },
+ "E11_toate_vocile": {
+  "cazuri": 8551,
+  "pozitii": 31,
+  "long": 31,
+  "short": 0,
+  "castigatoare": 7,
+  "net_pb_mediu": -22.71,
+  "net_usd_total": -70.4,
+  "net_usd_pe_zi": -38.4,
+  "zile": 1.83
+ },
+ "contributie_prin_eliminare": {
+  "trend": {
+   "net_fara_usd": -70.6,
+   "pozitii_fara": 29,
+   "decizii_schimbate": 2,
+   "contributie_usd": 0.21,
+   "contributie_eroare_standard_usd": 0.21,
+   "contributie_t": 1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  },
+  "revenire": {
+   "net_fara_usd": 0.0,
+   "pozitii_fara": 0,
+   "decizii_schimbate": 31,
+   "contributie_usd": -70.4,
+   "contributie_eroare_standard_usd": 70.4,
+   "contributie_t": -1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  },
+  "relatii": {
+   "net_fara_usd": -70.4,
+   "pozitii_fara": 31,
+   "decizii_schimbate": 0,
+   "contributie_usd": 0.0,
+   "contributie_eroare_standard_usd": null,
+   "contributie_t": null,
+   "p": 1.0,
+   "holm_semnificativ": false
+  },
+  "stiri": {
+   "net_fara_usd": -59.74,
+   "pozitii_fara": 23,
+   "decizii_schimbate": 8,
+   "contributie_usd": -10.66,
+   "contributie_eroare_standard_usd": 10.66,
+   "contributie_t": -1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  },
+  "maestri": {
+   "net_fara_usd": -135.24,
+   "pozitii_fara": 60,
+   "decizii_schimbate": 29,
+   "contributie_usd": 64.84,
+   "contributie_eroare_standard_usd": 51.31,
+   "contributie_t": 1.26,
+   "p": 0.2077,
+   "holm_semnificativ": false
+  },
+  "ml": {
+   "net_fara_usd": -84.48,
+   "pozitii_fara": 34,
+   "decizii_schimbate": 5,
+   "contributie_usd": 14.09,
+   "contributie_eroare_standard_usd": 14.09,
+   "contributie_t": 1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  },
+  "kronos": {
+   "net_fara_usd": -59.33,
+   "pozitii_fara": 26,
+   "decizii_schimbate": 5,
+   "contributie_usd": -11.07,
+   "contributie_eroare_standard_usd": 11.07,
+   "contributie_t": -1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  },
+  "istoric": {
+   "net_fara_usd": -38.93,
+   "pozitii_fara": 21,
+   "decizii_schimbate": 50,
+   "contributie_usd": -31.47,
+   "contributie_eroare_standard_usd": 46.38,
+   "contributie_t": -0.68,
+   "p": 0.4965,
+   "holm_semnificativ": false
+  }
+ },
+ "informatie_incrementala_voci": {
+  "E01_fara_voci": {
+   "cazuri": 8551,
+   "pozitii": 176,
+   "long": 142,
+   "short": 34,
+   "castigatoare": 35,
+   "net_pb_mediu": -26.47,
+   "net_usd_total": -465.89,
+   "net_usd_pe_zi": -254.12,
+   "zile": 1.83
+  },
+  "E01_cu_voci": {
+   "cazuri": 8551,
+   "pozitii": 251,
+   "long": 158,
+   "short": 93,
+   "castigatoare": 54,
+   "net_pb_mediu": -24.32,
+   "net_usd_total": -610.33,
+   "net_usd_pe_zi": -332.91,
+   "zile": 1.83
+  },
+  "diferenta": {
+   "usd": -144.45,
+   "eroare_standard_usd": 103.69,
+   "t": -1.39
+  }
+ },
+ "numerar_usd": 0.0,
+ "durata_s": 3.2,
+ "verdict": {
+  "E11_eliminare": "nicio voce nu are o contribuție distinctă de zero (|t| ≤ 1,26; Holm: niciuna); testul are doar ~1,8 zile (3 blocuri de zi) → insuficient",
+  "informatie_incrementala": "vocile adăugate peste trăsăturile M26 (E01) scad netul: −144 USD, t −1,39 → nu aduc informație nouă pe testul ulterior",
+  "acoperire": "7 voci au 94,4% acoperire; kronos doar 25% (lipsa rămâne lipsă, nu 0)",
+  "M49_aplicatie_16_zile": {
+   "nota": "Reluare cu și fără fiecare voce, aceeași regulă (semnul mediei); 1.000 USD pe decizie; contribuțiile NU se adună.",
+   "momente": 60505,
+   "zile": 16,
+   "cost_pb": 21.0,
+   "contributii": {
+    "stiri": {
+     "usd": 11138.09,
+     "eroare_standard_usd": 10072.8,
+     "t": 1.11
+    },
+    "relatii": {
+     "usd": 4975.93,
+     "eroare_standard_usd": 4035.48,
+     "t": 1.23
+    },
+    "trend": {
+     "usd": 4802.82,
+     "eroare_standard_usd": 3107.75,
+     "t": 1.55
+    },
+    "ansamblu_rang": {
+     "usd": 273.85,
+     "eroare_standard_usd": 615.03,
+     "t": 0.45
+    },
+    "ansamblu_context": {
+     "usd": -584.04,
+     "eroare_standard_usd": 404.45,
+     "t": -1.44
+    },
+    "kronos": {
+     "usd": -740.56,
+     "eroare_standard_usd": 7312.15,
+     "t": -0.1
+    },
+    "ml": {
+     "usd": -2667.2,
+     "eroare_standard_usd": 2221.58,
+     "t": -1.2
+    },
+    "maestri": {
+     "usd": -3252.05,
+     "eroare_standard_usd": 3134.67,
+     "t": -1.04
+    },
+    "revenire": {
+     "usd": -3712.15,
+     "eroare_standard_usd": 2420.59,
+     "t": -1.53
+    },
+    "istoric": {
+     "usd": -10859.2,
+     "eroare_standard_usd": 7681.06,
+     "t": -1.41
+    }
+   },
+   "concluzie": "pe 16 zile, nicio voce peste |t| 1,55 după 21 pb cost; ansamblul pierde ≈ −10 pb pe decizie"
+  },
+  "concluzie_program_8": "nicio voce nu merită păstrată pentru informația ei; cache-ul vocilor (indexul ciclurilor) e instalat, cu decizii identice"
+ }
+}
