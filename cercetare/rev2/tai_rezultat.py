@@ -46,7 +46,8 @@ out = {
     "versiune_instalata": (st.get("supraveghetor") or {}).get("versiune_buna"),
     "constatarea_principala": {
         "text": "Contul principal (bani virtuali) pierde după toate costurile în fiecare fereastră (24 h / 72 h / 14 zile: −28 / −26 / −24 pb pe noționalul inițial); "
-                "pe primele 12 intrări mature de la T0, B (refuză E_net < −15 pb) ar fi evitat 252,69 USD virtuali și ar fi ratat 44,20 (+208,49 față de martor, la 100 USD risc pe intrare).",
+                "B (refuză E_net < −15 pb) reduce pierderile, dar nu câștigă: pe istoric +16,5 R față de politica proporțională și −20,8 R față de numerar (10 zile); "
+                "pe primele 12 intrări mature de la T0 le-a refuzat pe toate (egal cu numerarul): pierdere evitată 252,69 USD virtuali, câștig ratat 44,20 (+208,49 față de martor, la 100 USD risc pe intrare).",
         "ce_o_invalideaza": "pe istoric, avantajul lui B a dispărut în ultimele 24 h / 48 h (percentilele 31 și 12) și devine negativ fără cele mai bune 3 zile; "
                             "12 intrări din aceeași noapte nu sunt o probă: ar invalida-o o limită inferioară ≤ 0 pe blocuri de zile la ≥ 100 de episoade mature pe ≥ 30 de zile active",
         "ce_ramane_de_colectat": "oglinda până la 100 de episoade mature / 30 de zile (B, A, A_mic, stopul 1,25×); primele semnale R07 / R07_volum; zilele finale ale finanțării (A2, P, martorii)"},
