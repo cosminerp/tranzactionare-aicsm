@@ -150,6 +150,12 @@ def create_app(engine) -> FastAPI:
         from . import laborator_oglinda
         return JSONResponse(laborator_oglinda.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
 
+    @app.get("/api/monitor/ce_merita")
+    def monitor_ce_merita():
+        """„Ce merită tranzacționat?”: NUMAI citește rezumatele studiilor (laborator, oglindă, finanțare, M43-net); verdict cu regulă fixă, fără promovare."""
+        from . import ce_merita
+        return JSONResponse(ce_merita.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+
     @app.get("/api/monitor/vwap")
     def monitor_vwap():
         """[M39] Registrul „VWAP + trend, stop și țintă fixe”: simulare separată, numai citire; nu trimite ordine."""

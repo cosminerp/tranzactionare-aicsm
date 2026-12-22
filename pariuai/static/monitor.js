@@ -415,7 +415,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr,vw,fz,sl,sn,lv,lo]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null),get('monitor/oglinda',5000).catch(()=>null)]);
+  const [d,lc,tr,vw,fz,sl,sn,lv,lo,cm]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null),get('monitor/oglinda',5000).catch(()=>null),get('monitor/ce_merita',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
@@ -425,6 +425,18 @@ async function loadStats(force){
   const ult=dir[dir.length-1]||{};
   erou(d,L);
   const c=[];
+  // [Tipare §8] „Ce merită tranzacționat?”: rezumatul tuturor studiilor, cu martorul fiecăruia și verdictul cu regulă fixă (numai citire)
+  if(cm&&Array.isArray(cm.randuri)){
+    const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'';
+    const ns={oglinda:'Oglindă',laborator:'Laborator R07',finantare:'Finanțare',m43_net:'M43-net',martor:'—'};
+    const vc=v=>v==='candidat: de confirmat'?'up':v==='pierde'?'down':'muted';
+    const rc=x=>'<tr><td><b>'+esc(x.nume)+'</b>'+(x.istoric?'<br><span class="small muted">istoric: '+esc(x.istoric)+'</span>':'')+'</td><td>'+esc(ns[x.studiu]||x.studiu)+'</td><td class="num">'+(x.mature==null?'—':num(x.mature))+'</td><td class="num '+cl(x.net_usd)+'">'+sg(x.net_usd)+'</td><td class="num '+cl(x.fata_de_martor_usd)+'">'+sg(x.fata_de_martor_usd)+(x.martor&&x.martor!=='—'?'<br><span class="small muted">vs '+esc(x.martor)+'</span>':'')+'</td><td class="num">'+(x.economie_neta_usd==null?'—':sg(x.evitat_usd)+' / '+sg(-x.ratat_usd))+'</td><td class="'+vc(x.verdict)+'">'+esc(x.verdict)+'</td></tr>';
+    c.push('<div class="scard wide"><small>Ce merită tranzacționat? · toate studiile, pe rezultate mature, fiecare față de martorul lui · simulare cu cotații reale, bani virtuali</small>'+
+      '<p style="margin:6px 0"><b>'+esc(cm.concluzie||'')+'</b></p>'+
+      '<table class="vtab"><thead><tr><th>Strategie</th><th>Studiu</th><th class="num">Mature</th><th class="num">Net USD</th><th class="num">Față de martor</th><th class="num">Evitat / ratat</th><th>Verdict</th></tr></thead><tbody>'+
+      cm.randuri.map(rc).join('')+'</tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">Regula, fixată înainte: sub '+num((cm.regula||{}).min_episoade||30)+' rezultate mature (sau '+num((cm.regula||{}).min_zile||7)+' zile finale la finanțare) = „în colectare”; apoi net ≤ 0 = „pierde”, fără avantaj față de martor = „nu bate martorul”, altfel „candidat: de confirmat”. Nimic nu se activează automat și nimic nu atinge contul principal.</p></div>');
+  }
   // [M38] portofoliul de trend: registru prospectiv separat (reguli fixe, numai zilele de după pornire)
   if(tr&&L(tr.strategii).length){
     const st=L(tr.strategii), t0=st.find(x=>x.id==='trend')||st[0];
