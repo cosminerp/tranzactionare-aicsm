@@ -1,0 +1,186 @@
+{
+ "capacitate": {
+  "intrari_total": 2218,
+  "regula": "ultima cotație L1 din [T − 60 s, T] (T = intrarea)",
+  "intrari_cu_L1": 534,
+  "acoperire_L1_pct": 24.1,
+  "incap_la_nivelul_1_pct": {
+   "0.25": 97.2,
+   "0.50": 95.3,
+   "1.00": 91.6
+  },
+  "martor_v1_prima_din_plus_minus_60s": {
+   "intrari_cu_L1": 1635,
+   "acoperire_L1_pct": 73.7,
+   "incap_la_nivelul_1_pct": {
+    "0.25": 97.8,
+    "0.50": 96.8,
+    "1.00": 94.4
+   }
+  },
+  "intrari_cu_clasificare_schimbata": 1113,
+  "nota": "mărimea L1 e numai primul nivel; dincolo de el capacitatea e necunoscută (fără adâncime); scalare liniară a cantității"
+ },
+ "intarzieri_R07": {
+  "semnale": 14,
+  "cu_1_minut": 13,
+  "medie_net_pb": {
+   "prima_minuta": 48.3,
+   "+1 min": 45.0,
+   "+5 min": 23.2,
+   "+1 h": 149.7
+  },
+  "nota": "descriptiv, eșantion mic, perioadă deja inspectată; costul fix al studiului 21 pb; nu se alege retrospectiv câștigătorul",
+  "detalii": [
+   {
+    "sym": "ATOM/USD:USD",
+    "bara": 1797505200000,
+    "stare": "fără 1 minut"
+   },
+   {
+    "sym": "BTC/USD:USD",
+    "bara": 1797501600000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": 137.4,
+     "+1 min": 136.7,
+     "+5 min": 136.9,
+     "+1 h": 136.3
+    }
+   },
+   {
+    "sym": "ENA/USD:USD",
+    "bara": 1797692400000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": 234.7,
+     "+1 min": 234.9,
+     "+5 min": 235.5,
+     "+1 h": 233.2
+    }
+   },
+   {
+    "sym": "XRP/USD:USD",
+    "bara": 1797598800000,
+    "sens": -1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": -196.8,
+     "+1 min": -197.0,
+     "+5 min": -197.2,
+     "+1 h": -194.5
+    }
+   },
+   {
+    "sym": "ZEC/USD:USD",
+    "bara": 1797516000000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": -359.4,
+     "+1 min": -359.6,
+     "+5 min": -361.1,
+     "+1 h": 327.8
+    }
+   },
+   {
+    "sym": "ARB/USD:USD",
+    "bara": 1797494400000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": 210.5,
+     "+1 min": 210.3,
+     "+5 min": 210.8,
+     "+1 h": 210.5
+    }
+   },
+   {
+    "sym": "ARB/USD:USD",
+    "bara": 1797840000000,
+    "sens": -1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": 271.3,
+     "+1 min": 270.2,
+     "+5 min": 270.2,
+     "+1 h": 270.9
+    }
+   },
+   {
+    "sym": "ICP/USD:USD",
+    "bara": 1797681600000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": -182.2,
+     "+1 min": -182.2,
+     "+5 min": -182.4,
+     "+1 h": 141.7
+    }
+   },
+   {
+    "sym": "FET/USD:USD",
+    "bara": 1797847200000,
+    "sens": -1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": 55.3,
+     "+1 min": 46.5,
+     "+5 min": -290.2,
+     "+1 h": 59.1
+    }
+   },
+   {
+    "sym": "STRK/USD:USD",
+    "bara": 1797865200000,
+    "sens": -1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": -184.6,
+     "+1 min": -213.8,
+     "+5 min": -159.7,
+     "+1 h": -71.6
+    }
+   },
+   {
+    "sym": "XAU/USD:USD",
+    "bara": 1797508800000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": -68.1,
+     "+1 min": -68.0,
+     "+5 min": -68.1,
+     "+1 h": 26.3
+    }
+   },
+   {
+    "sym": "MSTRX/USD:USD",
+    "bara": 1797501600000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": 258.8,
+     "+1 min": 257.8,
+     "+5 min": 257.8,
+     "+1 h": 257.8
+    }
+   },
+   {
+    "sym": "SOXL/USD:USD",
+    "bara": 1797422400000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": 524.3,
+     "+1 min": 522.7,
+     "+5 min": 521.5,
+     "+1 h": 517.5
+    }
+   },
+   {
+    "sym": "XAUT/USD:USD",
+    "bara": 1797508800000,
+    "sens": 1,
+    "net_pb_dupa_21pb": {
+     "prima_minuta": -73.0,
+     "+1 min": -73.0,
+     "+5 min": -73.0,
+     "+1 h": 31.2
+    }
+   }
+  ]
+ },
+ "verdict_capacitate": "revizuit (H07): cu ultima cotație din [T − 60 s, T] doar 24,1% din intrări au o mărime L1 cunoscută (față de 73,7% în v1, care folosea și cotații de după intrare); dintre ele încap 97,2 / 95,3 / 91,6% la 0,25 / 0,5 / 1×; restul = capacitate necunoscută"
+}
