@@ -445,7 +445,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr,vw,fz,sl,sn,lv,lo,cm]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null),get('monitor/oglinda',5000).catch(()=>null),get('monitor/ce_merita',5000).catch(()=>null)]);
+  const [d,lc,tr,vw,fz,sl,sn,lv,lo,cm,ro]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null),get('monitor/oglinda',5000).catch(()=>null),get('monitor/ce_merita',5000).catch(()=>null),get('monitor/oportunitati',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
@@ -467,6 +467,19 @@ async function loadStats(force){
       cm.randuri.map(rc).join('')+'</tbody></table>'+
       cmDecizii(cm)+
       '<p class="small muted" style="margin:6px 0 0">Regula, fixată înainte: sub '+num((cm.regula||{}).min_episoade||100)+' rezultate mature (sau '+num((cm.regula||{}).min_zile||30)+' zile finale la finanțare) = „în colectare”; apoi net < 0 = „pierde”, net = 0 = „egal cu numerarul”, fără avantaj față de martor = „nu bate martorul”, altfel „candidat: de confirmat” (etapa următoare cere limite inferioare pozitive față de martor și față de numerar). Nimic nu se activează automat și nimic nu atinge contul principal.</p></div>');
+  }
+  // [22.12] registrul oportunităților: toate oportunitățile dinaintea alegerii, imediat / limită / numerar, cu levierul automat (numai citire)
+  if(ro&&ro.ferestre){
+    const F=ro.ferestre['de la T0']||{}, sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'', o=ro.oportunitati||[];
+    const rand=(nume,g)=>{g=g||{};const im=(g.imediat||{}).inchise||{}, li=(g.limita||{}).toate_intentiile||{}, mk=(g.limita||{}).scenariu_maker_2pb||{};
+      return '<tr><td><b>'+nume+'</b></td><td class="num">'+num(g.oportunitati||0)+'</td><td class="num">'+num(im.n||0)+'</td><td class="num '+cl(im.net_mediu_pb)+'">'+sg(im.net_mediu_pb)+'</td><td class="num '+cl(li.net_mediu_pb)+'">'+sg(li.net_mediu_pb)+'<br><span class="small muted">umplute '+((g.limita||{}).umplute_pct==null?'—':num((g.limita||{}).umplute_pct,0)+'%')+'</span></td><td class="num '+cl(g.limita_minus_imediat_pb)+'">'+sg(g.limita_minus_imediat_pb)+'</td><td class="num '+cl(im.net_usd_cu_levier_automat)+'">'+sg(im.net_usd_cu_levier_automat)+'<br><span class="small muted">levier mediu '+(im.levier_mediu==null?'—':num(im.levier_mediu,2)+'×')+'</span></td><td class="num '+cl(mk.net_mediu_pb)+'">'+sg(mk.net_mediu_pb)+'</td></tr>';};
+    c.push('<div class="scard wide"><small>Registrul oportunităților · toate oportunitățile dinaintea alegerii (și cele refuzate) · aceleași semnale: intrare la piață, ordin limită, numerar · simulare, bani virtuali</small>'+
+      '<p style="margin:6px 0"><b>'+num(o[0]||0)+' oportunități</b> · '+num(o[1]||0)+' cu estimare pozitivă · levierul automat: 0 la estimare negativă, estimare / 50 pb, plafonat la levierul tău maxim</p>'+
+      '<style>#roTab{table-layout:fixed;width:100%}#roTab td,#roTab th{white-space:normal;overflow-wrap:anywhere}</style>'+
+      '<table class="vtab" id="roTab"><thead><tr><th>Grupă</th><th class="num">Oportunități</th><th class="num">Mature</th><th class="num">La piață, net pb</th><th class="num">Limită, net pb (toate)</th><th class="num">Limită − piață, pb</th><th class="num">USD cu levier automat</th><th class="num">Limită, ipoteză maker 2 pb</th></tr></thead><tbody>'+
+      rand('Estimare pozitivă (ar intra)',F.estimare_pozitiva)+rand('Estimare negativă (refuzate, ipotetic)',F.estimare_negativa_ipotetic)+rand('Toate',F.toate)+
+      '<tr><td><b>Numerar</b></td><td class="num">—</td><td class="num">—</td><td class="num">0,00</td><td class="num">0,00</td><td class="num">—</td><td class="num">0,00</td><td class="num">0,00</td></tr></tbody></table>'+
+      '<p class="small muted" style="margin:6px 0 0">Rezultatele apar după 6 ore de la fiecare decizie (orizontul comun). Limita se consideră umplută numai când piața trece prin preț; neumplutele intră cu 0. USD la 1.000 USD virtuali pe oportunitate. Nimic de aici nu schimbă contul principal.</p></div>');
   }
   // [M38] portofoliul de trend: registru prospectiv separat (reguli fixe, numai zilele de după pornire)
   if(tr&&L(tr.strategii).length){

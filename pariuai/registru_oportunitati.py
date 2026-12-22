@@ -1,0 +1,311 @@
+"""Registrul oportunităților (audit 22.12, punctul 2; decizia lui Cosmin din 22.12, 17:43): TOATE oportunitățile fezabile, capturate
+ÎNAINTE de alegere — inclusiv cele refuzate — fiecare cu o singură cheie stabilă (bara, piața) și trei variante virtuale pe aceleași
+semnale: intrare IMEDIATĂ (la piață), ordin LIMITĂ (pasiv) și NUMERAR. Simulare pe cotații reale, bani virtuali: niciun ordin, niciun
+broker, nicio cheie; nu schimbă nimic în contul principal, în poartă sau în limite. Bază separată (date/registru_oportunitati.db).
+
+Sursa oportunității: rândul m19_decizii scris de motor la ora deciziei, înainte de ordin, pentru toți candidații (dovada cronologiei:
+cercetare/rev2/cronologie_865_rezultat.json). Sensul = cel cu estimarea netă mai mare; estimarea = netul propriu după costuri (pb).
+
+Execuția virtuală (o singură regulă temporală): prima cotație bilaterală primită STRICT după decizie, în cel mult 15 minute.
+  * imediat: LONG la ask / SHORT la bid ale acelei cotații; comision 5 pb + alunecare 3 pb pe fiecare capăt (regimul simulării);
+  * limită: ordin pasiv la bid (LONG) / ask (SHORT) al acelei cotații; se consideră umplut NUMAI dacă în 15 minute o cotație ulterioară
+    TRECE prin preț (ask ≤ limită la LONG, bid ≥ limită la SHORT) — atingerea nu garantează execuția; fără alunecare la intrare;
+    comision conservator 5 pb (nu se presupune treaptă de tarif), iar scenariul „maker 2 pb” e raportat separat, ca ipoteză;
+    neumplut → rezultat 0, numărat separat, cu costul de oportunitate (rezultatul variantei imediate pe aceeași oportunitate);
+  * ieșirea, la ambele: prima cotație validă după orizontul comun (decizie + 6 h), la piață, cu comision și alunecare;
+  * numerar: 0 prin construcție.
+Finanțarea: pe segmente orare [intrare, ieșire), din ratele înregistrate; o oră fără rată → „finanțare incompletă”, în afara mediilor.
+Lipsa cotației e „date insuficiente”, nu abținere și nu zero.
+
+Levierul automat (cererea lui Cosmin): levier = 0 când estimarea ≤ 0 (numerar); altfel estimarea / 50 pb (50 pb = 1×, 100 pb = 2×),
+plafonat la levierul maxim setat de Cosmin (levier_global, numai CITIT). Se aplică aici numai virtual, lângă rezultatul la 1×.
+"""
+from __future__ import annotations
+
+import json
+import math
+import sqlite3
+import threading
+import time
+from pathlib import Path
+
+from . import contabilitate_finantare as CF
+
+VERSIUNE = "registru-oportunitati-1"
+FISIER_DB = "registru_oportunitati.db"
+FISIER_JSON = "registru_oportunitati.json"
+M = 60_000
+H = 3_600_000
+ORIZONT_MS = 6 * H
+ASTEPTARE_MS = 15 * M                 # prima cotație după decizie; apoi fereastra de umplere a limitei; apoi fereastra ieșirii
+PROASPAT_S = 15.0
+COMISION_PB = 5.0
+ALUNECARE_PB = 3.0
+MAKER_IPOTETIC_PB = 2.0
+PB_PE_LEVIER = 50.0
+NOTIONAL_USD = 1000.0                 # unitatea de raportare: 1.000 USD virtuali pe oportunitate la 1×
+VARIANTE = ("imediat", "limita")
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS ro_meta (cheie TEXT PRIMARY KEY, valoare TEXT);
+CREATE TABLE IF NOT EXISTS ro_oportunitati (cheie TEXT PRIMARY KEY, bara_ts INTEGER, simbol TEXT, ts_decizie INTEGER, ts_scriere INTEGER, sens INTEGER,
+  est_pb REAL, e_long_pb REAL, e_short_pb REAL, ales INTEGER, motiv TEXT, versiune_semnal TEXT, levier_auto REAL, levier_max REAL, orizont_ms INTEGER);
+CREATE TABLE IF NOT EXISTS ro_variante (cheie TEXT, varianta TEXT, stare TEXT, ts_cotatie INTEGER, bid0 REAL, ask0 REAL, marime0 REAL, limita REAL,
+  ts_intrare INTEGER, pret_intrare REAL, ts_iesire INTEGER, pret_iesire REAL, brut_pb REAL, cost_pb REAL, finantare_pb REAL, finantare_ore_lipsa INTEGER,
+  net_pb REAL, net_maker_pb REAL, motiv TEXT, PRIMARY KEY (cheie, varianta)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS ro_var_stare ON ro_variante (stare);
+CREATE INDEX IF NOT EXISTS ro_op_ts ON ro_oportunitati (ts_decizie);
+"""
+
+
+def _db(cale):
+    c = sqlite3.connect(str(cale), timeout=30, isolation_level=None)
+    c.execute("PRAGMA journal_mode=WAL"); c.execute("PRAGMA busy_timeout=30000"); c.executescript(SCHEMA)
+    return c
+
+
+def _mem(cale):
+    return sqlite3.connect(f"file:{Path(cale).as_posix()}?mode=ro", uri=True, timeout=30)
+
+
+def _meta(c, k, implicit=None):
+    r = c.execute("SELECT valoare FROM ro_meta WHERE cheie = ?", (k,)).fetchone()
+    return json.loads(r[0]) if r else implicit
+
+
+def _pune(c, k, v):
+    c.execute("INSERT OR REPLACE INTO ro_meta VALUES (?,?)", (k, json.dumps(v)))
+
+
+def levier_auto(est_pb, levier_max) -> float:
+    """0 când estimarea nu e pozitivă (numerar); altfel estimarea / 50 pb, plafonat la levierul maxim setat de proprietar."""
+    if est_pb is None or not math.isfinite(est_pb) or est_pb <= 0: return 0.0
+    return round(max(0.0, min(float(levier_max), est_pb / PB_PE_LEVIER)), 4)
+
+
+def _cotatie(t, dupa_ms, acum_ms, pana_ms):
+    """Cotația bilaterală cu recepția în (dupa_ms, min(acum, pana_ms)] și proaspătă. → dict sau None."""
+    if not t or not t.get("cotatie_bilaterala"): return None
+    bid, ask, tp = t.get("bid"), t.get("ask"), t.get("ts_primit") or t.get("ts")
+    if not (bid and ask and tp) or not (0 < bid <= ask): return None
+    tp_ms = int(tp * 1000)
+    if not (dupa_ms < tp_ms <= min(acum_ms, pana_ms)) or acum_ms / 1000 - tp > PROASPAT_S: return None
+    def f(x):
+        try: return float(x) if x is not None and math.isfinite(float(x)) else None
+        except (TypeError, ValueError): return None
+    return {"bid": float(bid), "ask": float(ask), "ts": tp_ms, "bid_size": f(t.get("bid_size")), "ask_size": f(t.get("ask_size"))}
+
+
+def captureaza(c, mem, acum_ms, levier_max, t0_ms) -> int:
+    """Oportunitățile noi din m19_decizii (prima decizie a fiecărei perechi bară × piață, după T0). Cheia e stabilă pentru toate variantele."""
+    cur = int(_meta(c, "cursor_ts", t0_ms))
+    try:
+        rr = mem.execute("SELECT bara_ts, simbol, ts, e_long_pb, e_short_pb, ales, motiv, versiune FROM m19_decizii WHERE ts > ? AND ts <= ? ORDER BY ts LIMIT 4000",
+                         (cur, int(acum_ms))).fetchall()
+    except sqlite3.Error:
+        return 0
+    n = 0
+    for bara, sym, ts, el, es, ales, motiv, ver in rr:
+        cur = max(cur, int(ts))
+        if el is None or es is None or not (math.isfinite(el) and math.isfinite(es)): continue
+        cheie = f"{int(bara)}|{sym}"
+        sens = 1 if el >= es else -1; est = float(max(el, es))
+        x = c.execute("INSERT OR IGNORE INTO ro_oportunitati VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                      (cheie, int(bara), sym, int(ts), int(acum_ms), sens, est, float(el), float(es), int(ales or 0), motiv, ver,
+                       levier_auto(est, levier_max), float(levier_max), ORIZONT_MS))
+        if x.rowcount:
+            n += 1
+            for v in VARIANTE:
+                c.execute("INSERT OR IGNORE INTO ro_variante (cheie, varianta, stare) VALUES (?,?,'asteapta')", (cheie, v))
+    _pune(c, "cursor_ts", cur)
+    return n
+
+
+def _net(sens, p_in, p_out, alunecare_in_pb, comision_in_pb):
+    brut = sens * (p_out / p_in - 1.0) * 1e4
+    cost = comision_in_pb + alunecare_in_pb + COMISION_PB + ALUNECARE_PB      # intrarea (după variantă) + ieșirea la piață
+    return brut, cost
+
+
+def _finantare_pb(mem, sym, sens, t_in, t_out):
+    """Finanțarea semnată în pb pe noțional, pe segmente [intrare, ieșire); (pb, ore fără rată)."""
+    segm = CF.segmente(int(t_in), int(t_out)) if t_out > t_in else []
+    if not segm: return 0.0, 0
+    try:
+        rate = dict(mem.execute("SELECT ts, rate FROM funding WHERE symbol = ? AND ts >= ? AND ts <= ?", (sym, segm[0][0], segm[-1][0])).fetchall())
+    except sqlite3.Error:
+        return 0.0, len(segm)
+    tot, lipsa = 0.0, 0
+    for L, fr in segm:
+        r = rate.get(L)
+        if r is None: lipsa += 1
+        else: tot += -sens * float(r) * fr * 1e4
+    return tot, lipsa
+
+
+def executa(c, mem, tickers, acum_ms):
+    """Intrările: prima cotație după decizie (imediat deschide, limita se plasează); umplerea limitei; expirările."""
+    for cheie, var, stare, sym, sens, tdec, tcot, lim in c.execute(
+            "SELECT v.cheie, v.varianta, v.stare, o.simbol, o.sens, o.ts_decizie, v.ts_cotatie, v.limita FROM ro_variante v JOIN ro_oportunitati o ON o.cheie = v.cheie "
+            "WHERE v.stare IN ('asteapta', 'plasata')").fetchall():
+        t = (tickers or {}).get(sym)
+        if stare == "asteapta":
+            q = _cotatie(t, tdec, acum_ms, tdec + ASTEPTARE_MS)
+            if q is None:
+                if acum_ms > tdec + ASTEPTARE_MS:
+                    c.execute("UPDATE ro_variante SET stare = 'date insuficiente', motiv = 'fără cotație bilaterală în 15 min după decizie' WHERE cheie = ? AND varianta = ?", (cheie, var))
+                continue
+            marime = q["ask_size"] if sens > 0 else q["bid_size"]
+            if var == "imediat":
+                p = q["ask"] if sens > 0 else q["bid"]
+                c.execute("UPDATE ro_variante SET stare = 'deschisa', ts_cotatie = ?, bid0 = ?, ask0 = ?, marime0 = ?, ts_intrare = ?, pret_intrare = ? WHERE cheie = ? AND varianta = ?",
+                          (q["ts"], q["bid"], q["ask"], marime, q["ts"], p, cheie, var))
+            else:
+                p = q["bid"] if sens > 0 else q["ask"]
+                c.execute("UPDATE ro_variante SET stare = 'plasata', ts_cotatie = ?, bid0 = ?, ask0 = ?, marime0 = ?, limita = ? WHERE cheie = ? AND varianta = ?",
+                          (q["ts"], q["bid"], q["ask"], q["bid_size"] if sens > 0 else q["ask_size"], p, cheie, var))
+        else:                                                    # limită plasată: umplere numai dacă piața TRECE prin preț, după plasare
+            q = _cotatie(t, tcot, acum_ms, tcot + ASTEPTARE_MS)
+            if q is not None and ((sens > 0 and q["ask"] <= lim) or (sens < 0 and q["bid"] >= lim)):
+                c.execute("UPDATE ro_variante SET stare = 'deschisa', ts_intrare = ?, pret_intrare = ? WHERE cheie = ? AND varianta = ?", (q["ts"], lim, cheie, var))
+            elif acum_ms > tcot + ASTEPTARE_MS:
+                c.execute("UPDATE ro_variante SET stare = 'neumpluta', net_pb = 0.0, net_maker_pb = 0.0, motiv = 'piața nu a trecut prin preț în 15 min' WHERE cheie = ? AND varianta = ?",
+                          (cheie, var))
+
+
+def inchide(c, mem, tickers, acum_ms):
+    """Ieșirea la orizontul comun (decizie + 6 h): prima cotație validă de după, la piață; fără cotație în 15 min → date insuficiente."""
+    for cheie, var, sym, sens, tdec, t_in, p_in, oriz in c.execute(
+            "SELECT v.cheie, v.varianta, o.simbol, o.sens, o.ts_decizie, v.ts_intrare, v.pret_intrare, o.orizont_ms FROM ro_variante v JOIN ro_oportunitati o "
+            "ON o.cheie = v.cheie WHERE v.stare = 'deschisa' AND o.ts_decizie + o.orizont_ms <= ?", (int(acum_ms),)).fetchall():
+        scad = tdec + oriz
+        q = _cotatie((tickers or {}).get(sym), scad, acum_ms, scad + ASTEPTARE_MS)
+        if q is None:
+            if acum_ms > scad + ASTEPTARE_MS:
+                c.execute("UPDATE ro_variante SET stare = 'date insuficiente', motiv = 'fără cotație la ieșire în 15 min după orizont' WHERE cheie = ? AND varianta = ?", (cheie, var))
+            continue
+        p_out = q["bid"] if sens > 0 else q["ask"]
+        c.execute("UPDATE ro_variante SET stare = 'iesita', ts_iesire = ?, pret_iesire = ? WHERE cheie = ? AND varianta = ?", (q["ts"], p_out, cheie, var))
+
+
+def finalizeaza(c, mem, acum_ms):
+    """Decontarea după ieșire: finanțarea ultimei ore se publică la ora următoare, deci netul se închide când toate ratele segmentelor
+    sunt înregistrate sau, după 3 ore de așteptare, ca „finanțare incompletă” (în afara mediilor)."""
+    for cheie, var, sym, sens, t_in, p_in, t_out, p_out in c.execute(
+            "SELECT v.cheie, v.varianta, o.simbol, o.sens, v.ts_intrare, v.pret_intrare, v.ts_iesire, v.pret_iesire FROM ro_variante v JOIN ro_oportunitati o "
+            "ON o.cheie = v.cheie WHERE v.stare = 'iesita'").fetchall():
+        fin, lipsa = _finantare_pb(mem, sym, sens, t_in, t_out) if ":" in sym else (0.0, 0)
+        if lipsa and acum_ms <= t_out + 3 * H: continue
+        brut, cost = _net(sens, p_in, p_out, ALUNECARE_PB if var == "imediat" else 0.0, COMISION_PB)
+        net = brut - cost + fin
+        maker = (net + (COMISION_PB - MAKER_IPOTETIC_PB)) if var == "limita" else None
+        c.execute("UPDATE ro_variante SET stare = ?, brut_pb = ?, cost_pb = ?, finantare_pb = ?, finantare_ore_lipsa = ?, net_pb = ?, net_maker_pb = ? "
+                  "WHERE cheie = ? AND varianta = ?", ("inchisa" if not lipsa else "inchisa, finantare incompleta", brut, cost, fin, lipsa, net, maker, cheie, var))
+
+
+def pas(cale_memorie, cale_db, acum_ms, tickers, levier_max=1.0) -> dict:
+    c = _db(cale_db); mem = _mem(cale_memorie)
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        t0 = _meta(c, "T0_ms")
+        if t0 is None:
+            t0 = int(acum_ms); _pune(c, "T0_ms", t0)
+            _pune(c, "protocol", {"versiune": VERSIUNE, "T0_ms": t0, "orizont_ms": ORIZONT_MS, "asteptare_ms": ASTEPTARE_MS, "comision_pb": COMISION_PB,
+                                  "alunecare_pb": ALUNECARE_PB, "maker_ipotetic_pb": MAKER_IPOTETIC_PB, "pb_pe_levier": PB_PE_LEVIER,
+                                  "regula_limita": "umplere numai când piața trece prin preț", "regula_levier": "0 la estimare ≤ 0; estimare / 50 pb, plafonat la levier_global"})
+        n = captureaza(c, mem, acum_ms, levier_max, t0)
+        executa(c, mem, tickers, acum_ms); inchide(c, mem, tickers, acum_ms); finalizeaza(c, mem, acum_ms)
+        c.execute("COMMIT")
+        return {"noi": n}
+    except Exception:
+        try: c.execute("ROLLBACK")
+        except sqlite3.Error: pass
+        raise
+    finally:
+        mem.close(); c.close()
+
+
+def _agregat(rr):
+    """rr: [(net_pb, levier, est)] → medii la 1× și cu levierul automat (USD la 1.000 USD virtuali pe oportunitate)."""
+    if not rr: return {"n": 0}
+    net = [r[0] for r in rr]
+    return {"n": len(rr), "net_mediu_pb": round(sum(net) / len(net), 2), "pe_plus_pct": round(100 * sum(x > 0 for x in net) / len(net), 1),
+            "net_usd_la_1x": round(sum(net) * NOTIONAL_USD / 1e4, 2),
+            "net_usd_cu_levier_automat": round(sum(r[0] * r[1] for r in rr) * NOTIONAL_USD / 1e4, 2), "levier_mediu": round(sum(r[1] for r in rr) / len(rr), 3)}
+
+
+def rezumat(cale_db, acum_ms=None) -> dict:
+    """Numai citire. Pe grupe de estimare (pozitivă = ce ar intra după regula lui Cosmin; negativă = refuzate, ipotetic), fiecare variantă,
+    pe TOATE intențiile (neumplutele = 0) și condiționat de umplere; date insuficiente separat."""
+    acum = int(time.time() * 1000) if acum_ms is None else int(acum_ms)
+    c = sqlite3.connect(f"file:{Path(cale_db).as_posix()}?mode=ro", uri=True, timeout=30)
+    try:
+        t0 = _meta(c, "T0_ms"); out = {"versiune": VERSIUNE, "T0_ms": t0, "protocol": _meta(c, "protocol"), "calculat_la": acum, "ferestre": {}}
+        out["oportunitati"] = c.execute("SELECT COUNT(*), SUM(est_pb > 0), SUM(ales), MAX(ts_decizie), MIN(est_pb), MAX(est_pb) FROM ro_oportunitati").fetchone()
+        for nume, de_la in (("de la T0", t0 or 0), ("24 h", acum - 24 * H)):
+            fer = {}
+            for grup, cond in (("estimare_pozitiva", "o.est_pb > 0"), ("estimare_negativa_ipotetic", "o.est_pb <= 0"), ("toate", "1 = 1")):
+                g = {"oportunitati": c.execute(f"SELECT COUNT(*) FROM ro_oportunitati o WHERE {cond} AND o.ts_decizie >= ?", (de_la,)).fetchone()[0]}
+                for var in VARIANTE:
+                    rr = c.execute(f"SELECT v.stare, v.net_pb, v.net_maker_pb, o.levier_auto, o.est_pb, v.cheie FROM ro_variante v JOIN ro_oportunitati o ON o.cheie = v.cheie "
+                                   f"WHERE v.varianta = ? AND {cond} AND o.ts_decizie >= ?", (var, de_la)).fetchall()
+                    st = {}
+                    for r in rr: st[r[0]] = st.get(r[0], 0) + 1
+                    inch = [(r[1], r[3], r[4]) for r in rr if r[0] == "inchisa"]
+                    x = {"stari": st, "inchise": _agregat(inch)}
+                    if var == "limita":
+                        neum = [r for r in rr if r[0] == "neumpluta"]
+                        toate = inch + [(0.0, r[3], r[4]) for r in neum]
+                        x["toate_intentiile"] = _agregat(toate)
+                        x["umplute_pct"] = round(100 * len(inch) / len(toate), 1) if toate else None
+                        x["scenariu_maker_2pb"] = _agregat([(r[2], r[3], r[4]) for r in rr if r[0] == "inchisa" and r[2] is not None] + [(0.0, r[3], r[4]) for r in neum])
+                        if neum:                                  # costul de oportunitate: ce a dat intrarea imediată pe aceleași oportunități neumplute
+                            ch = [r[5] for r in neum]
+                            im = c.execute("SELECT net_pb FROM ro_variante WHERE varianta = 'imediat' AND stare = 'inchisa' AND cheie IN (%s)" % ",".join("?" * len(ch)), ch).fetchall() if len(ch) < 900 else []
+                            x["cost_oportunitate_neumplute"] = {"n": len(im), "net_mediu_imediat_pb": round(sum(r[0] for r in im) / len(im), 2) if im else None}
+                    g[var] = x
+                # aceleași oportunități, ambele variante mature: diferența limită − imediat (neumplutele = 0)
+                per = c.execute(f"SELECT a.net_pb, CASE WHEN b.stare = 'neumpluta' THEN 0.0 ELSE b.net_pb END FROM ro_variante a JOIN ro_variante b ON b.cheie = a.cheie AND b.varianta = 'limita' "
+                                f"JOIN ro_oportunitati o ON o.cheie = a.cheie WHERE a.varianta = 'imediat' AND a.stare = 'inchisa' AND b.stare IN ('inchisa', 'neumpluta') AND {cond} "
+                                f"AND o.ts_decizie >= ?", (de_la,)).fetchall()
+                g["perechi_mature"] = len(per)
+                g["limita_minus_imediat_pb"] = round(sum(b - a for a, b in per) / len(per), 2) if per else None
+                g["numerar"] = {"net_mediu_pb": 0.0}
+                fer[grup] = g
+            out["ferestre"][nume] = fer
+        out["ultimele"] = [dict(zip(("ts_decizie", "simbol", "sens", "est_pb", "levier_auto", "ales", "imediat", "net_imediat_pb", "limita", "net_limita_pb"), r)) for r in c.execute(
+            "SELECT o.ts_decizie, o.simbol, o.sens, o.est_pb, o.levier_auto, o.ales, a.stare, a.net_pb, b.stare, b.net_pb FROM ro_oportunitati o "
+            "JOIN ro_variante a ON a.cheie = o.cheie AND a.varianta = 'imediat' JOIN ro_variante b ON b.cheie = o.cheie AND b.varianta = 'limita' "
+            "ORDER BY o.est_pb DESC, o.ts_decizie DESC LIMIT 12")]
+        return out
+    finally:
+        c.close()
+
+
+def raspuns(data_dir) -> dict:
+    """Pentru pagină: ultimul rezumat scris de fir (fără calcul, fără scriere)."""
+    f = Path(data_dir) / FISIER_JSON
+    if not f.exists(): return {"versiune": VERSIUNE, "stare": "în așteptare: firul motorului scrie primul rezumat"}
+    try: return json.loads(f.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as ex: return {"versiune": VERSIUNE, "eroare": type(ex).__name__}
+
+
+def ruleaza(engine, data_dir, perioada_s: float = 20.0, oprire: threading.Event | None = None):
+    """Pornit o singură dată de motor (steagul REGISTRU_OPORTUNITATI). Un pas la 20 s; rezumatul la 5 min; erorile se notează local."""
+    db = Path(data_dir) / FISIER_DB; vazute = {}; ultim_rez = 0.0
+    while not (oprire and oprire.is_set()):
+        try:
+            try: lmax = float((getattr(engine, "s", None) or {}).get("levier_global", 1.0) or 1.0)      # numai citit
+            except (TypeError, ValueError): lmax = 1.0
+            pas(engine.store.path, db, int(time.time() * 1000), dict(getattr(engine, "tickers", {}) or {}), lmax)
+            if time.time() - ultim_rez >= 300:
+                r = rezumat(db); f = Path(data_dir) / FISIER_JSON; tmp = f.with_suffix(".tmp")
+                tmp.write_text(json.dumps(r, ensure_ascii=False, default=str), encoding="utf-8"); tmp.replace(f); ultim_rez = time.time()
+        except Exception as ex:  # noqa: BLE001
+            k = f"{type(ex).__name__}: {str(ex)[:160]}"
+            if time.time() - vazute.get(k, 0) > 600:
+                vazute[k] = time.time()
+                try: engine.store.log(f"registrul oportunităților: {k}", "warn")
+                except Exception: pass  # noqa: BLE001
+        if oprire: oprire.wait(perioada_s)
+        else: time.sleep(perioada_s)
