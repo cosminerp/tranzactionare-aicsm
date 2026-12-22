@@ -1,6 +1,6 @@
 {
  "program": "10 — reproducere din copie curată",
- "clona": "1253d90",
+ "clona": "cfbc7bb",
  "local": {
   "analiza_rev2": {
    "identic": true,
@@ -21,6 +21,10 @@
   "paritate_b_oglinda": {
    "identic": true,
    "amprenta": "fd990091aed4ace0"
+  },
+  "infirmare_b_v2": {
+   "identic": true,
+   "amprenta": "6aac7879bfd7b9d1"
   }
  },
  "statie_instantaneu_imuabil": {
@@ -37,13 +41,17 @@
    "amprenta": "12511534abc09514"
   }
  },
+ "statie_clona": "1253d90",
  "teste": {
   "test_selectie_m43_net": "REZULTAT: TOATE OK",
   "test_laborator_virtual": "REZULTAT: TOATE OK",
   "test_laborator_oglinda": "REZULTAT: TOATE OK",
   "test_finantare_v2": "REZULTAT: TOATE OK",
   "test_astra_voci": "REZULTAT: TOATE OK",
-  "test_reguli_flux": "REZULTAT: TOATE OK"
+  "test_reguli_flux": "REZULTAT: TOATE OK",
+  "test_ce_merita": "REZULTAT: TOATE OK",
+  "test_capacitate_l1": "REZULTAT: TOATE OK",
+  "cercetare/rev2/test_infirmare_b_v2": "REZULTAT: TOATE OK"
  },
- "rezumat": "8 / 8 analize identice (JSON canonic); 6 / 6 fișiere de teste trec"
+ "rezumat": "9 / 9 analize identice (JSON canonic; locale din clona cfbc7bb, pe stație din clona 1253d90); 9 / 9 fișiere de teste trec"
 }

@@ -1,7 +1,7 @@
 {
  "mandat": "issue #1, revizia 2 (simulare, cotații reale, bani virtuali)",
- "generat_utc": "2026-12-22T05:23:15Z",
- "reproducere": "8 / 8 analize identice (JSON canonic); 6 / 6 fișiere de teste trec",
+ "generat_utc": "2026-12-22T06:09:52Z",
+ "reproducere": "9 / 9 analize identice (JSON canonic; locale din clona cfbc7bb, pe stație din clona 1253d90); 9 / 9 fișiere de teste trec",
  "verdicte": [
   {
    "program": 1,
