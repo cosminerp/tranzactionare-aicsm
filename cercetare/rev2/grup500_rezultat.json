@@ -162,7 +162,9 @@
      "mediana_R": 0.0,
      "p2_5": 0.0,
      "p97_5": 0.0,
-     "B_percentila": 100.0
+     "B_percentila": null,
+     "B_percentila_veche": 100.0,
+     "neevaluabil": "nicio intrare selectată: toți martorii au 0 intrări"
     },
     "pierderi_evitate_R": 3.4,
     "castiguri_ratate_R": 1.31,
@@ -462,5 +464,6 @@
  "verdict": {
   "grup_500": "diagnostic: intrările ≥ 500 USD (35 din 1.962, toate în ultimele 3 zile) pierd mai mult pe unitatea de risc (−0,25 … −0,30 R față de rest cu fiecare control în parte; IC pe zile exclude 0), dar cu toate cele 4 controluri simultan rămân doar 31 vs 38 comparabile și IC [−0,54; +0,45] → nedecis; nu se adoptă niciun prag",
   "B_selectie": "avantajul lui B față de proporțional nu vine din grupul ≥ 500: +34,7 R cu grup, +32,2 R fără, +0,1 R numai în grup; ultimele 24 h percentila 48,5, 48 h anterioare 15,5 → avantaj neconfirmat recent (ca în instantaneul anterior)"
- }
+ },
+ "corectie_audit_22_12": "1 celule fără nicio intrare păstrată aveau percentila 100 (formula „<=”); acum sunt neevaluabile; valoarea veche e păstrată alături"
 }

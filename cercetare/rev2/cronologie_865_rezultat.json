@@ -1,0 +1,54 @@
+{
+ "id_uri": 865,
+ "ferestre": {
+  "ultimele_24h": {
+   "intrari": 243,
+   "m23_scris_dupa_intrare": 235,
+   "m23_scris_la_sau_inainte": 8,
+   "intarziere_ms": {
+    "n": 243,
+    "min": 0,
+    "mediana": 20,
+    "max": 334
+   },
+   "cu_dovada_m19_inainte_de_intrare": 243,
+   "fara_dovada_m19": 0,
+   "decizie_m19_egala_cu_istoricul": 243,
+   "decizie_m19_diferita": 0,
+   "estimare_m19_egala_cu_m23_la_0_05_pb": 243,
+   "decizii_schimbate_de_filtrul_strict": 226,
+   "din_ele_cu_dovada_m19": 226,
+   "calcul_inainte_de_intrare_ms": {
+    "n": 243,
+    "min": 110,
+    "mediana": 639,
+    "max": 24452
+   }
+  },
+  "48h_anterioare": {
+   "intrari": 622,
+   "m23_scris_dupa_intrare": 591,
+   "m23_scris_la_sau_inainte": 31,
+   "intarziere_ms": {
+    "n": 622,
+    "min": 0,
+    "mediana": 10,
+    "max": 741
+   },
+   "cu_dovada_m19_inainte_de_intrare": 622,
+   "fara_dovada_m19": 0,
+   "decizie_m19_egala_cu_istoricul": 622,
+   "decizie_m19_diferita": 0,
+   "estimare_m19_egala_cu_m23_la_0_05_pb": 622,
+   "decizii_schimbate_de_filtrul_strict": 569,
+   "din_ele_cu_dovada_m19": 569,
+   "calcul_inainte_de_intrare_ms": {
+    "n": 622,
+    "min": 140,
+    "mediana": 561,
+    "max": 22190
+   }
+  }
+ },
+ "verdict": "toate cele 865 de decizii au un rând m19_decizii scris ÎNAINTE de intrare (110 ms – 24 s înainte), cu aceeași estimare ca rândul M23 (±0,05 pb) și aceeași decizie B; cele 795 de schimbări ale filtrului strict vin numai din ora PERSISTĂRII rândului M23 (0–741 ms după deschidere), nu din informație viitoare; cazuri cu cronologie nedemonstrabilă: 0"
+}

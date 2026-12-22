@@ -1,0 +1,63 @@
+{
+ "titlu": "H-V1 pe aceeași populație de străpungeri R07 — protocol preînregistrat (audit 22.12.2026)",
+ "scris_utc": "2026-12-22T07:40:57Z",
+ "T0_comparatie_utc": "2026-12-23T00:00:00Z",
+ "nota_T0": "T0 separat, ulterior înregistrării; T0-urile seriilor existente (R07, R07_volum) nu se resetează; se folosesc numai barele închise după T0",
+ "evaluare_unica_utc": "2027-03-01T00:00:00Z",
+ "nota_evaluare": "o singură evaluare, la termen; rezultatele intermediare sunt descriptive și nu schimbă nimic",
+ "populatie": "semnalele R07 de 1 h din universul original de 40 de instrumente, din laboratorul virtual (seria de 11 piețe suplimentare rămâne separată)",
+ "regula_HV1": "volumul barei încheiate / media celor 20 anterioare, toate cele 21 de volume observate, prag fix ≥ 1,5; sens, orizont, stop și risc neschimbate",
+ "brate": [
+  "R07 simplu",
+  "H-V1 (R07_volum)",
+  "numerar",
+  "R07 invers",
+  "R07_aleator (direcție aleatoare)",
+  "martor potrivit: același număr de intrări R07 alese aleator, cu direcția, ziua, riscul și grupele păstrate",
+  "politica veche înghețată — numai la nivel de portofoliu, pe aceleași zile, la risc comparabil"
+ ],
+ "martor_potrivit": {
+  "seminte": 1000,
+  "prima_saminta": 20261222000,
+  "fara_inlocuire_in_grupa": true,
+  "grupe": "zi UTC × sens × spread la decizie (≤ 5 / 5–15 / > 15 pb) × distanța stopului (≤ 0,6% / 0,6–1,2% / > 1,2%)",
+  "lipsa": "grupă separată „necunoscut”",
+  "se_raporteaza": "grupe cu alegere reală și grupe forțate; simulările nu sunt observații de piață"
+ },
+ "unitati": {
+  "R_individual": "netul poziției / riscul ei inițial",
+  "R_agregat": "netul total / riscul inițial total (diferit de suma R individuale; se raportează ambele)",
+  "pe_zi": "suma pe ziua UTC a intrării, la nivel de portofoliu; zilele fără semnal se numără separat"
+ },
+ "evaluarea_neta": "cercetare/rev2/evaluare_comuna.py: bid/ask, comision 5 pb pe noționalul fiecărei execuții, alunecare 3 pb pe sens, finanțarea pe segmente; rezultatul nativ păstrat alături",
+ "criterii": {
+  "minim": "100 de episoade acceptate mature și 30 de zile active",
+  "interval": "limite inferioare simultane 95% pe blocuri de zile, control Holm pe familia de mai jos",
+  "familie": [
+   "H-V1 − numerar",
+   "H-V1 − R07 simplu (la risc egal)",
+   "H-V1 − martorul potrivit"
+  ],
+  "stres": [
+   "+5 pb pe fiecare poziție",
+   "cost de execuție × 1,5",
+   "fără cele mai bune 3 zile după diferența relativă",
+   "fără cele 3 zile cu cel mai mare net",
+   "fără simbolul dominant"
+  ],
+  "verdict": "toate limitele inferioare > 0 față de numerar ȘI față de martori, în fiecare scenariu → „merită încă o etapă”; pozitiv numai relativ → „avantaj absolut nedovedit”; sub minim → „insuficient”",
+  "fara_compensare": "un eșec față de numerar nu se compensează cu diferențe relative",
+  "promovare": "niciun rezultat nu autorizează promovarea; poarta rămâne neatinsă"
+ },
+ "dependenta_BTC": "beta față de BTC estimată numai pe trecutul disponibil la decizie; semnalele suprapuse în aceeași oră se grupează; 40 de piețe corelate nu sunt 40 de observații independente",
+ "amprente_cod": {
+  "pariuai/laborator_virtual.py": "005bc05c7eded1b5",
+  "pariuai/scalp_reguli.py": "13246def89507ed7",
+  "cercetare/audit22/martor_potrivit.py": "c469f040c4b0731d",
+  "cercetare/rev2/evaluare_comuna.py": "de1cc8b508db02f5",
+  "cercetare/rev2/statistici.py": "7a6f2a81ca24256a",
+  "cercetare/rev2/infirmare_b_v2.py": "6161ce21f09aeaa4"
+ },
+ "stare_la_inregistrare": "0 semnale R07 prospective de la T0-ul laboratorului (408 abțineri la 22.12, 08:15 RO); niciun rezultat nou văzut",
+ "amprenta": "f9756be35b1cb227"
+}

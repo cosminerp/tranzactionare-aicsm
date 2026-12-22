@@ -1,0 +1,48 @@
+{
+ "audit": "22.12.2026, după H01–H10",
+ "generat_utc": "2026-12-22T07:42:38Z",
+ "reper": "7e1891d",
+ "sursa_date": "instantaneul imuabil din 21.12.2026 19:25:36 UTC (copie izolată)",
+ "proba": {
+  "fara_argument": "OK",
+  "pe_copia_curata_7e1891d": "OK (amprentele fișierelor se potrivesc)"
+ },
+ "punctul_1": {
+  "evaluare_comuna": {
+   "in_cod": "cercetare/rev2/evaluare_comuna.py",
+   "testat": "3 teste: native reproduse (+0,299350 / −0,301040 / −0,300000 LONG; +0,300650 / −0,298960 / −0,300000 SHORT); cu aceleași presupuneri diferența < 0,000001 USD; descompunerea se închide",
+   "instalat": "nu (cercetare)",
+   "limitare": "reevaluarea întregii serii istorice a agenților pe netul comparabil nu e făcută încă"
+  },
+  "percentila": {
+   "in_cod": "cercetare/rev2/statistici.py + grup500, analiza_rev2, ipoteza_d1",
+   "testat": "rang mediu ([−1,0,0,+1] → 50); 9 refuzuri → neevaluabil (înainte 100)",
+   "inainte_dupa": "analiza_rev2 și ipoteza_d1: 0 valori schimbate; grup500 publicat: 1 celulă 100 → neevaluabil"
+  },
+  "H10": {
+   "in_cod": "cercetare/rev2/infirmare_b_v2.py (656fb19)",
+   "testat": "+8,1 R / −1,8 R → avantaj absolut nedovedit; concentrarea pe simbol: scenariul fără cea mai bună piață",
+   "istoric": "B: −73,1 R față de numerar fără cele 3 zile cu cel mai mare net"
+  }
+ },
+ "punctul_2": {
+  "cronologie_865": "toate cele 865 de decizii au un rând m19_decizii scris ÎNAINTE de intrare (110 ms – 24 s înainte), cu aceeași estimare ca rândul M23 (±0,05 pb) și aceeași decizie B; cele 795 de schimbări ale filtrului strict vin numai din ora PERSISTĂRII rândului M23 (0–741 ms după deschidere), nu din informație viitoare; cazuri cu cronologie nedemonstrabilă: 0",
+  "nefacut": "registrul oportunităților capturat înainte de alegere în motor și comparația imediat / limită / numerar pe toate intențiile"
+ },
+ "punctul_3": {
+  "protocol": "cercetare/audit22/protocol_HV1_20261222.json",
+  "T0": "2026-12-23T00:00:00Z",
+  "evaluare_unica": "2027-03-01T00:00:00Z",
+  "martor_potrivit": "cercetare/audit22/martor_potrivit.py (1.000 de semințe fixe; test)",
+  "stare": "prospectiv: 0 semnale R07 încă → insuficient"
+ },
+ "punctul_4": {
+  "facut": "E11 cu și fără fiecare voce; antrenarea la T (H08)",
+  "nefacut": "reluarea cronologică completă, comparația 1 / 2 / 4 lucrători, măsurătorile CPU / RAM / GPU"
+ },
+ "concluzie": {
+  "a_imbunatatit_netul": "nimic dovedit",
+  "a_redus_numai_expunerea": "filtrul B și regula „fără estimare negativă” (mai puține pierderi, zero câștig)",
+  "nedovedit": "H-V1 (volumul la străpungere) — singurul candidat, de confirmat prospectiv după protocol"
+ }
+}

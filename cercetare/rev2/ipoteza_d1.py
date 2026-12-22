@@ -1,7 +1,8 @@
 """H-D1 (pre-înregistrată): participă dacă |mișcarea estimată| ≥ 2 × (taxe + spread) estimate la intrare (M23). Împărțire
 cronologică 2/3 dezvoltare, 1/3 verificare. Net pb pe noționalul inițial (M43-net C) și R; martori: proporțional, 200 aleatoare potrivite."""
 import json, math, random, sqlite3, statistics, sys, collections
-sys.path.insert(0, "/home/claude/tranzactionare-aicsm")
+sys.path.insert(0, "/home/claude/tranzactionare-aicsm"); sys.path.insert(0, "/home/claude/tranzactionare-aicsm/cercetare/rev2")
+import statistici as ST
 from pariuai import selectie_m43_net as SN
 ACUM = 1797881136359; ZI = 86_400_000
 c = sqlite3.connect("/home/claude/r07net/copie.db")
@@ -27,7 +28,7 @@ def evalueaza(sub):
     return {"n": len(sub), "participante": len(p), "net_pb_mediu_participante": round(statistics.mean(e["pb_C"] for e in p), 2),
             "net_pb_mediu_restul": round(statistics.mean(e["pb_C"] for e in np_), 2) if np_ else None, "R_participante": round(sP, 3), "R_toate": round(sA, 3),
             "proportional_R": round(sA * len(p) / len(sub), 3), "aleator_potrivit_mediana_R": round(statistics.median(sims), 3),
-            "aleator_p2_5_p97_5": [round(sims[4], 3), round(sims[194], 3)], "percentila": round(100 * sum(x < sP for x in sims) / 200, 1),
+            "aleator_p2_5_p97_5": [round(sims[4], 3), round(sims[194], 3)], "percentila": (lambda p_: None if p_ is None else round(p_, 1))(ST.percentila_rang(sims, sP, len(p))),
             "interval_utc_ms": [sub[0]["t_intrare"], sub[-1]["t_intrare"]]}
 d, v = evalueaza(dev), evalueaza(ver)
 verdict = "respinsă" if (not v.get("participante") or v["net_pb_mediu_participante"] <= 0 or v["R_participante"] <= v["aleator_potrivit_mediana_R"]) else "merită confirmare prospectivă"

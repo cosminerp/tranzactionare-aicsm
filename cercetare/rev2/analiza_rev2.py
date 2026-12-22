@@ -1,7 +1,8 @@
 """Mandat rev. 2 — programul 2 (unde se pierde) și 3 (selecția la risc egal), pe copia izolată (extrasele instantaneului din
 21.12 19:25 UTC). Numai citire; rezultate agregate."""
 import json, math, random, sqlite3, statistics, sys, collections
-sys.path.insert(0, "/home/claude/tranzactionare-aicsm")
+sys.path.insert(0, "/home/claude/tranzactionare-aicsm"); sys.path.insert(0, "/home/claude/tranzactionare-aicsm/cercetare/rev2")
+import statistici as ST
 from pariuai import selectie_m43_net as SN
 ACUM = 1797881136359; ZI = 86_400_000
 c = sqlite3.connect("/home/claude/r07net/copie.db")
@@ -63,14 +64,14 @@ def fereastra(sub, nume):
         rnd = random.Random(20261222 + seed); s = 0.0
         for k, n in nb_strat.items(): s += math.fsum(e["R_C"] for e in rnd.sample(grup[k], n))
         sims.append(s)
-    sims.sort(); pct = sum(x < sB for x in sims) / len(sims) * 100
+    sims.sort(); pct = ST.percentila_rang(sims, sB, len(kb))
     # dezechilibre rămase: media riscului inițial, a distanței stopului relative și ponderea LONG
     def prof(v): return {"n": len(v), "long_pct": round(100 * sum(e["sens"] > 0 for e in v) / len(v), 1) if v else None,
                           "risc_mediu_usd": round(statistics.mean(e["risc_C"] for e in v), 3) if v else None,
                           "noțional_mediu": round(statistics.mean(e["notional_C"] for e in v), 1) if v else None}
     return {"episoade": len(sub), "B_pastrate": len(kb), "B_refuzate": len(nb), "A_R": round(sA, 3), "B_R": round(sB, 3), "numerar_R": 0.0,
             "politica_redusa_proportional_R": round(prop, 3), "B_minus_proportional_R": round(sB - prop, 3),
-            "aleator_potrivit_200": {"mediana_R": round(statistics.median(sims), 3), "p2_5": round(sims[4], 3), "p97_5": round(sims[194], 3), "B_percentila": round(pct, 1)},
+            "aleator_potrivit_200": {"mediana_R": round(statistics.median(sims), 3), "p2_5": round(sims[4], 3), "p97_5": round(sims[194], 3), "B_percentila": None if pct is None else round(pct, 1), "neevaluabil": ST.motiv_neevaluabil(sims, len(kb))},
             "pierderi_evitate_R": round(-math.fsum(e["R_C"] for e in nb if e["R_C"] < 0), 3), "castiguri_ratate_R": round(math.fsum(e["R_C"] for e in nb if e["R_C"] > 0), 3),
             "in_USD_la_100_pe_intrare": {"A": round(100 * sA, 2), "B": round(100 * sB, 2), "proportional": round(100 * prop, 2)},
             "profil": {"A": prof(sub), "B": prof(kb), "refuzate": prof(nb)}}

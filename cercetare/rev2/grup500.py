@@ -5,6 +5,8 @@ DIAGNOSTIC, nu prag. Nu scrie în D:\\AITrading; ieșire = agregate."""
 import collections, hashlib, json, math, os, random, sqlite3, statistics, sys, time
 AICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(AICI, "cod"))
 from pariuai_r07net import selectie_m43_net as SN
+sys.path.insert(0, AICI)
+import statistici as ST                                       # audit 22.12: rang mediu, None când nu e evaluabil
 DIR = os.path.join(AICI, "inst2"); os.makedirs(DIR, exist_ok=True); dst = os.path.join(DIR, "instantaneu.db"); ZI = 86_400_000
 for x in (dst, dst + "-wal", dst + "-shm", dst + "-journal"):
     if os.path.exists(x): os.remove(x)
@@ -39,7 +41,8 @@ def selectie(sub):
         rnd = random.Random(20261222 + s); al.append(math.fsum(e["R_C"] for k, n in nb.items() for e in rnd.sample(gr[k], n)))
     al.sort(); evit = -math.fsum(e["R_C"] for e in sub if not accB(e) and e["R_C"] < 0); rat = math.fsum(e["R_C"] for e in sub if not accB(e) and e["R_C"] > 0)
     return {"episoade": len(sub), "B_pastrate": len(kb), "A_R": round(sA, 2), "B_R": round(sB, 2), "proportional_R": round(prop, 2), "B_minus_proportional_R": round(sB - prop, 2),
-            "aleator_200": {"mediana_R": round(statistics.median(al), 2), "p2_5": round(al[4], 2), "p97_5": round(al[194], 2), "B_percentila": round(100 * sum(x <= sB for x in al) / 200, 1)},
+            "aleator_200": {"mediana_R": round(statistics.median(al), 2), "p2_5": round(al[4], 2), "p97_5": round(al[194], 2), "B_percentila": (lambda p_: None if p_ is None else round(p_, 1))(ST.percentila_rang(al, sB, len(kb))),
+                            "neevaluabil": ST.motiv_neevaluabil(al, len(kb))},
             "pierderi_evitate_R": round(evit, 2), "castiguri_ratate_R": round(rat, 2),
             "USD_la_100_pe_intrare": {"A": round(100 * sA, 2), "B": round(100 * sB, 2), "proportional": round(100 * prop, 2), "pierdere_evitata": round(100 * evit, 2), "profit_ratat": round(100 * rat, 2)},
             "USD_efectiv_net": {"A": round(math.fsum(e["net"] for e in sub), 2), "B": round(math.fsum(e["net"] for e in kb), 2)}}
