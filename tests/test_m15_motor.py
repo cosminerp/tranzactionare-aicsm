@@ -27,9 +27,9 @@ _acad._us_deschis = lambda *_a, **_k: True
 
 try:
     eng, ex = _engine()
-    eng.s = dict(eng.s, profil_m15=True)
+    eng.s = dict(eng.s, profil_m15=True, exercitii_cu_estimare_negativa=True)   # pâlnia veche a exercițiilor, explicit
     from pariuai import config
-    config.save({"profil_m15": True})
+    config.save({"profil_m15": True, "exercitii_cu_estimare_negativa": True})
     eng.tick()
     for _ in range(2):
         ex.advance(1); eng.tick(); eng.on_bar()

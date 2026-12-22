@@ -544,6 +544,15 @@ class Coordonator:
                 # (18.12, decizia lui Cosmin: până la 100, faza de test).
                 exercitiu_m35 = (nedovedit and tip != "avantaj" and s.get("mod") == "simulare"
                                  and getattr(b, "mode", "simulare") == "simulare" and np.isfinite(r.e_net_pb))
+                # [22.12, decizia lui Cosmin] „Nu mai intri când estimarea proprie după costuri e negativă”: exercițiul cu estimarea netă
+                # a sensului folosit (înainte de plafon) sub zero nu se mai deschide; rămâne numai în studiu (oglinda îl decontează ipotetic).
+                # Revenire fără cod: setarea exercitii_cu_estimare_negativa = true.
+                if exercitiu_m35 and not s.get("exercitii_cu_estimare_negativa", False):
+                    est_m = getattr(r, "e_long_pb", None) if r.side > 0 else getattr(r, "e_short_pb", None)
+                    if est_m is None or not np.isfinite(float(est_m)): est_m = r.e_net_pb
+                    if float(est_m) < 0:
+                        refuz["estimare proprie negativă după costuri → fără intrare"] = refuz.get("estimare proprie negativă după costuri → fără intrare", 0) + 1
+                        continue
                 if getattr(b, "selectiv", False) and not exercitiu_m35 and (
                         tip != "avantaj" or not np.isfinite(r.e_net_pb) or getattr(r, "prioritate_m31", r.e_net_pb) <= 0):
                     refuz["studiu în umbră"] = refuz.get("studiu în umbră", 0) + 1

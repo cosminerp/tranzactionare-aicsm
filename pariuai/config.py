@@ -20,6 +20,7 @@ DEFAULTS = {
     "mod": "simulare",              # "simulare" (bani virtuali, prețuri reale) sau "real"
     "pornit": True,                 # robotul tranzacționează (True) sau doar analizează (False)
     "capital_simulare": 10000.0,    # USD virtuali la pornirea simulării
+    "exercitii_cu_estimare_negativa": False,   # 22.12, decizia lui Cosmin: fără intrări când estimarea proprie după costuri e negativă
     # risc
     "levier_global": 2,             # butoanele 1x/2x/3x/5x/10x
     "levier_piete": {},             # {"PF_XBTUSD": 3, ...} suprascrie levierul global

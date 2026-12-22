@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as work:
     try:
         with redirect_stdout(io.StringIO()):
             e, ex = _engine()
-            e.s = dict(e.s, profil_m15=True, orizont_bare=6, tinere_max_bare=24, mod="simulare", pornit=True, acoperire_btc=False)
+            e.s = dict(e.s, profil_m15=True, exercitii_cu_estimare_negativa=True, orizont_bare=6, tinere_max_bare=24, mod="simulare", pornit=True, acoperire_btc=False)
             e.tick(); e.fast_test = False
             from pariuai.company import academy
             sec = 1796803200; tt = sec * 1000

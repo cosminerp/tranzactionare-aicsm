@@ -27,7 +27,8 @@ def ruleaza(cu_istoric: str | None, selectiv: bool = False, slab: bool = False, 
     try:
         with redirect_stdout(io.StringIO()):
             e, ex = _engine()
-            e.s = dict(e.s, profil_m15=True, orizont_bare=6, tinere_max_bare=24, mod="simulare", pornit=True, acoperire_btc=False)
+            e.s = dict(e.s, profil_m15=True, orizont_bare=6, tinere_max_bare=24, mod="simulare", pornit=True, acoperire_btc=False,
+                       exercitii_cu_estimare_negativa=not os.environ.get("M35_FARA_NEGATIVE"))     # politica veche a exercițiilor, explicit
             if buget:
                 e.s["m15_buget_pct"] = buget
             e.tick()
@@ -114,6 +115,14 @@ def main():
                                        lent="lent" in parti, mort="mort" in parti, buget=5.0 if "buget5" in parti else None)
         print(json.dumps(dict(sens=dict(s), avantaj=av, n=n, risc=risc)))
         return
+    # [22.12, decizia lui Cosmin] implicit: exercițiul cu estimarea proprie negativă după costuri nu se mai deschide
+    os.environ["M35_FARA_NEGATIVE"] = "1"
+    try:
+        sN, avN, nN = caz("nedovedit")
+    finally:
+        del os.environ["M35_FARA_NEGATIVE"]
+    s1v, _, n1v = caz("nedovedit")
+    assert avN == 0 and nN < n1v, ("estimare negativă → fără intrare (mai puține decât în politica veche)", sN, nN, n1v)
     s0, av0, n0 = caz("fara")
     assert n0 >= 5 and av0 == 0, ("fără istoric: niciun avantaj economic", s0, av0, n0)
     assert s0[1] > 0 and s0[-1] > 0 and abs(s0[1] - s0[-1]) <= 2, ("fără istoric: numai exerciții echilibrate", s0)
