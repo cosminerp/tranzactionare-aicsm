@@ -169,6 +169,39 @@ def t07_regula_temporala_unica_a_intrarii():
           "cotația din viitor nu deschide și nu închide înainte de recepție; LONG și SHORT")
 
 
+def t08_volumul_relativ_cere_21_de_volume_observate():
+    """TAI-10H H05: VR-ul H-V1 cere toate cele 21 de volume; orice NULL → „date insuficiente” (fără intrare, fără refuz ipotetic în grupele
+    de volum); zero observat rămâne valid; pe date complete 145 / 100 rămâne sub prag și 150 / 100 trece."""
+    v = [100.0] * 20
+    assert abs(LV.volum_relativ(v + [145.0], 20)[0] - 1.45) < 1e-12 and LV.volum_relativ(v + [150.0], 20)[0] >= LV.PRAG_VR
+    assert LV.volum_relativ([None] + v[1:] + [145.0], 20) == (None, "date insuficiente: volum lipsă în cele 21 de bare")
+    assert LV.volum_relativ(v + [float("nan")], 20)[0] is None
+    assert abs(LV.volum_relativ([0.0] + v[1:] + [145.0], 20)[0] - 145.0 / 95.0) < 1e-12              # zero observat: valid
+    def decizii(vol_ultim, vol_lipsa=None, vol_zero=None):
+        d = tempfile.mkdtemp(); rr = [list(r) for r in serie()]
+        for k in range(len(rr) - 21, len(rr) - 1): rr[k][5] = 100.0
+        rr[-1][5] = vol_ultim
+        if vol_lipsa is not None: rr[len(rr) - 1 - vol_lipsa][5] = None
+        if vol_zero is not None: rr[len(rr) - 1 - vol_zero][5] = 0.0
+        memorie(d + "/m.db", [tuple(r) for r in rr]); bara = rr[-1][0]
+        pas_la(d + "/m.db", d + "/lv.db", bara - H); pas_la(d + "/m.db", d + "/lv.db", bara + H + LV.GRATIE_MS)
+        c = sqlite3.connect(d + "/lv.db")
+        dec = {p: (x, m) for p, x, m in c.execute("SELECT portofoliu, decizie, motiv FROM lv_decizii")}
+        poz = {p for (p,) in c.execute("SELECT d.portofoliu FROM lv_pozitii p JOIN lv_decizii d ON d.id = p.decizie_id")}
+        r = LV.rezumat(d + "/lv.db", bara + H + LV.GRATIE_MS + 1000)["portofolii"]["de la T0"]["R07_volum"]
+        c.close(); return dec, poz, r
+    dec, poz, _ = decizii(145.0); assert dec["R07_volum"][0] == "refuz" and "1.45" in dec["R07_volum"][1], dec
+    dec, poz, _ = decizii(150.0); assert dec["R07_volum"][0] == "intrare", dec
+    for k in (1, 10, 20):                                                                             # orice volum NULL din cele 20 anterioare
+        dec, poz, r = decizii(145.0, vol_lipsa=k)
+        assert dec["R07_volum"] == ("date insuficiente", "date insuficiente: volum lipsă în cele 21 de bare"), dec
+        assert "R07_volum" not in poz and dec["R07"][0] == "intrare" and "R07" in poz                 # R07 nu folosește volumul
+        assert r["date_insuficiente"] == 1 and r["refuzuri_ipotetice"] == 0 and r["intrari"] == 0, r
+    dec, poz, _ = decizii(None); assert dec["R07_volum"][0] == "date insuficiente"                  # volumul barei curente lipsă
+    dec, poz, _ = decizii(145.0, vol_zero=5); assert dec["R07_volum"][0] == "intrare", dec            # 145 / 95 ≥ 1,5: zero observat e valid
+    print("OK   VR (H-V1) cere 21 de volume observate: NULL → date insuficiente, fără intrare și fără refuz ipotetic; zero observat valid; 145 sub prag, 150 trece")
+
+
 def t04_reconstituire_gap_aceeasi_bara_finantare():
     d, mem, db, bara = mediu()
     pas_la(mem, db, bara - H)
@@ -248,7 +281,7 @@ def t06_numai_citire_din_memorie_un_scriitor_fir():
 
 if __name__ == "__main__":
     for f in (t01_paritatea_flux_lot, t02_observatia_inainte_imuabila_restart_ratata, t03_prima_cotatie_dupa_scriere_si_iesirile,
-              t04_reconstituire_gap_aceeasi_bara_finantare, t05_invatare_numerar_capital_rezumat, t06_numai_citire_din_memorie_un_scriitor_fir, t07_regula_temporala_unica_a_intrarii):
+              t04_reconstituire_gap_aceeasi_bara_finantare, t05_invatare_numerar_capital_rezumat, t06_numai_citire_din_memorie_un_scriitor_fir, t07_regula_temporala_unica_a_intrarii, t08_volumul_relativ_cere_21_de_volume_observate):
         f()
     assert not ERORI, ERORI
     print("REZULTAT: TOATE OK")

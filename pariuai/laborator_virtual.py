@@ -45,7 +45,7 @@ from pathlib import Path
 from . import contabilitate_finantare as CF
 from . import scalp_reguli as R
 
-VERSIUNE = "laborator-virtual-3"
+VERSIUNE = "laborator-virtual-4"
 REGULA = "R07_1h_observare_v1"
 FISIER_DB, FISIER_JSON = "laborator_virtual.db", "laborator_virtual.json"
 CAPITAL = 10_000.0
@@ -175,18 +175,30 @@ def bare_pana_la(mem, simbol, bara_ms, n=102):
     for ts, o, h, l, cl, v in rr:
         if not all(x is not None and math.isfinite(x) for x in (o, h, l, cl)) or not (0 < l <= min(o, cl) <= max(o, cl) <= h) or (v is not None and v < 0):
             return None, "bară nevalidă"
+    # volumul lipsă rămâne NaN (nu 0): R07 nu folosește volumul, dar VR-ul H-V1 cere toate cele 21 de volume observate (TAI-10H H05)
     return R.Bare([r[0] // 1000 for r in rr], [float(r[1]) for r in rr], [float(r[2]) for r in rr], [float(r[3]) for r in rr],
-                  [float(r[4]) for r in rr], [float(r[5] or 0.0) for r in rr], 3600), None
+                  [float(r[4]) for r in rr], [float(r[5]) if r[5] is not None else math.nan for r in rr], 3600), None
+
+
+def volum_relativ(v, i):
+    """VR = volumul barei i / media celor 20 dinainte. Validare unică (TAI-10H H05): toate cele 21 de volume trebuie observate
+    (None / NaN → date insuficiente; zero observat e valid). → (vr sau None, motiv sau None)."""
+    if i < 20: return None, "date insuficiente: sub 21 de bare"
+    w = v[i - 20:i + 1]
+    if any(x is None or not math.isfinite(x) for x in w): return None, "date insuficiente: volum lipsă în cele 21 de bare"
+    vm = math.fsum(w[:-1]) / 20
+    if vm <= 0: return None, "date insuficiente: media volumului este zero"
+    return w[-1] / vm, None
 
 
 def semnal_flux(b: "R.Bare"):
     """r07 direct pe ultima bară completă. → (sens, distanța, dovezi)."""
     I = R.Ind(b); i = b.n - 1
     s, d = R.r07(i, b, I)
-    dov = {"bara": [b.ts[i], b.o[i], b.h[i], b.l[i], b.c[i], b.v[i]], "atr": I.atr[i - 1], "max8": I.max8[i - 1], "min8": I.min8[i - 1],
+    vi = b.v[i] if math.isfinite(b.v[i]) else None
+    dov = {"bara": [b.ts[i], b.o[i], b.h[i], b.l[i], b.c[i], vi], "atr": I.atr[i - 1], "max8": I.max8[i - 1], "min8": I.min8[i - 1],
            "max20": I.max20[i - 1], "min20": I.min20[i - 1], "ma20": I.ma20[i - 1], "ma20_8": I.ma20[i - 8], "c_ant": b.c[i - 1]}
-    vm = sum(b.v[i - 20:i]) / 20 if i >= 20 else 0.0
-    dov["vr"] = (b.v[i] / vm) if vm > 0 else None                         # volumul relativ (H-V1), cunoscut la închiderea barei
+    dov["vr"], dov["vr_motiv"] = volum_relativ(b.v, i)                   # volumul relativ (H-V1), cunoscut la închiderea barei
     dov["amprenta"] = hashlib.sha256(json.dumps(dov, sort_keys=True).encode()).hexdigest()[:12]
     return int(s or 0), (float(d) if d else None), dov
 
@@ -254,13 +266,15 @@ def observa(c, mem, bara_ms, acum_ms, risc_usd, tickers, ceas=None) -> int:
                         dp, mp = "refuz", f"estimarea învățată {model['par'][str(s)]['estimare_pb']:+.2f} pb ≤ 0 (n={model['par'][str(s)]['n']})"
                 if port == "R07_volum":
                     vm = "H-V1 VR≥%.1f" % PRAG_VR
-                    if dec == "intrare" and not (dov.get("vr") is not None and dov["vr"] >= PRAG_VR):
+                    if dov.get("vr") is None and dov.get("vr_motiv"):
+                        dp, mp = "date insuficiente", dov["vr_motiv"]                # nici intrare, nici în grupele de volum (refuzuri ipotetice)
+                    elif dec == "intrare" and not (dov.get("vr") is not None and dov["vr"] >= PRAG_VR):
                         dp, mp = "refuz", "volum relativ %s < %.1f" % ("necunoscut" if dov.get("vr") is None else f"{dov['vr']:.2f}", PRAG_VR)
                 if dp == "intrare" and _deschise(c, port) >= MAX_DESCHISE:
                     dp, mp = "refuz", "limita simultană a portofoliului"
                 cur = c.execute("INSERT OR IGNORE INTO lv_decizii (portofoliu, versiune_model, cheie, simbol, lista, sens, decizie, motiv, ts_decizie, distanta, "
                                 "risc_usd) VALUES (?,?,?,?,?,?,?,?,?,?,?)", (port, vm, cheie, sym, lista, sens, dp, mp, ts_dec, d, risc_usd))
-                if cur.rowcount:
+                if cur.rowcount and dp != "date insuficiente":
                     c.execute("INSERT INTO lv_pozitii (decizie_id, ipotetic, stare, termen, ultim_ts) VALUES (?,?,?,?,?)",
                               (cur.lastrowid, 0 if dp == "intrare" else 1, "asteapta_cotatie", ts_dec + R.MAX_BARE * H, ts_dec))
     c.commit()
@@ -464,7 +478,8 @@ def rezumat(cale_db, acum_ms=None) -> dict:
                 real = [r for r in rr if not r[1]]; ip = [r for r in rr if r[1]]
                 inch = [r for r in real if r[2] == "inchisa"]; mat = [r for r in inch if r[10] == 0]
                 net = [r[3] for r in mat]
-                fer[port] = {"decizii": len(rr), "intrari": len(real), "refuzuri_ipotetice": len(ip), "deschise": sum(r[2] == "deschisa" for r in real),
+                fer[port] = {"decizii": len(rr), "date_insuficiente": c.execute("SELECT COUNT(*) FROM lv_decizii WHERE portofoliu = ? AND decizie = 'date insuficiente' "
+                                                                                 "AND ts_decizie >= ?", (port, de_la)).fetchone()[0], "intrari": len(real), "refuzuri_ipotetice": len(ip), "deschise": sum(r[2] == "deschisa" for r in real),
                              "neexecutate": sum(r[2] == "neexecutata" for r in rr), "inchise": len(inch), "mature_eligibile": len(mat),
                              "excluse_finantare_incompleta": len(inch) - len(mat),
                              "peste_nivelul_1": sum(1 for r in real if r[11] and r[11].startswith("peste")),
