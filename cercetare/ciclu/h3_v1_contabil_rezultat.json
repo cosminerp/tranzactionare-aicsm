@@ -1,0 +1,17 @@
+{
+ "detectii_v1": 18113,
+ "pe_motive": {
+  "h1": {
+   "inainte_de_inceputul_evaluarii": 582,
+   "fara_pret_de_iesire": 0,
+   "incluse": 17531
+  },
+  "h6": {
+   "inainte_de_inceputul_evaluarii": 582,
+   "fara_pret_de_iesire": 0,
+   "incluse": 17531
+  }
+ },
+ "detectii_cu_volum_NULL_in_fereastra_tratat_ca_0": 0,
+ "detectii_cu_volumul_barei_NULL": 0
+}
