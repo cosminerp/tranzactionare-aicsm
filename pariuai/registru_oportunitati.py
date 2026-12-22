@@ -31,7 +31,7 @@ from pathlib import Path
 
 from . import contabilitate_finantare as CF
 
-VERSIUNE = "registru-oportunitati-1"
+VERSIUNE = "registru-oportunitati-2"
 FISIER_DB = "registru_oportunitati.db"
 FISIER_JSON = "registru_oportunitati.json"
 M = 60_000
@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS ro_oportunitati (cheie TEXT PRIMARY KEY, bara_ts INTE
   est_pb REAL, e_long_pb REAL, e_short_pb REAL, ales INTEGER, motiv TEXT, versiune_semnal TEXT, levier_auto REAL, levier_max REAL, orizont_ms INTEGER);
 CREATE TABLE IF NOT EXISTS ro_variante (cheie TEXT, varianta TEXT, stare TEXT, ts_cotatie INTEGER, bid0 REAL, ask0 REAL, marime0 REAL, limita REAL,
   ts_intrare INTEGER, pret_intrare REAL, ts_iesire INTEGER, pret_iesire REAL, brut_pb REAL, cost_pb REAL, finantare_pb REAL, finantare_ore_lipsa INTEGER,
-  net_pb REAL, net_maker_pb REAL, motiv TEXT, PRIMARY KEY (cheie, varianta)) WITHOUT ROWID;
+  net_pb REAL, net_maker_pb REAL, motiv TEXT, cotatii_vazute INTEGER DEFAULT 0, atinsa INTEGER DEFAULT 0, ts_atinsa INTEGER, marime_atinsa REAL,
+  PRIMARY KEY (cheie, varianta)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS ro_var_stare ON ro_variante (stare);
 CREATE INDEX IF NOT EXISTS ro_op_ts ON ro_oportunitati (ts_decizie);
 """
@@ -61,6 +62,9 @@ CREATE INDEX IF NOT EXISTS ro_op_ts ON ro_oportunitati (ts_decizie);
 def _db(cale):
     c = sqlite3.connect(str(cale), timeout=30, isolation_level=None)
     c.execute("PRAGMA journal_mode=WAL"); c.execute("PRAGMA busy_timeout=30000"); c.executescript(SCHEMA)
+    are = {r[1] for r in c.execute("PRAGMA table_info(ro_variante)")}                # baze create de versiunea 1: coloanele noi se adaugă, nimic nu se rescrie
+    for col, tip in (("cotatii_vazute", "INTEGER DEFAULT 0"), ("atinsa", "INTEGER DEFAULT 0"), ("ts_atinsa", "INTEGER"), ("marime_atinsa", "REAL")):
+        if col not in are: c.execute(f"ALTER TABLE ro_variante ADD COLUMN {col} {tip}")
     return c
 
 
@@ -164,13 +168,26 @@ def executa(c, mem, tickers, acum_ms):
                 p = q["bid"] if sens > 0 else q["ask"]
                 c.execute("UPDATE ro_variante SET stare = 'plasata', ts_cotatie = ?, bid0 = ?, ask0 = ?, marime0 = ?, limita = ? WHERE cheie = ? AND varianta = ?",
                           (q["ts"], q["bid"], q["ask"], q["bid_size"] if sens > 0 else q["ask_size"], p, cheie, var))
-        else:                                                    # limită plasată: umplere numai dacă piața TRECE prin preț, după plasare
+        else:
+            # Limită plasată. Prioritatea în coadă și cantitatea executabilă la prețul nostru NU sunt cunoscute, deci:
+            #  - TRAVERSARE (piața trece STRICT prin preț: ask < limită la LONG, bid > limită la SHORT) → umplută integral la limită;
+            #  - ATINGERE (ask = limită / bid = limită) → se notează (ora, mărimea afișată), dar NU se consideră executată;
+            #  - nicio cotație observată în toată fereastra → „date insuficiente” (flux întrerupt), nu „neumplută” cu zero.
             q = _cotatie(t, tcot, acum_ms, tcot + ASTEPTARE_MS)
-            if q is not None and ((sens > 0 and q["ask"] <= lim) or (sens < 0 and q["bid"] >= lim)):
+            if q is not None:
+                c.execute("UPDATE ro_variante SET cotatii_vazute = COALESCE(cotatii_vazute, 0) + 1 WHERE cheie = ? AND varianta = ?", (cheie, var))
+            if q is not None and ((sens > 0 and q["ask"] < lim) or (sens < 0 and q["bid"] > lim)):
                 c.execute("UPDATE ro_variante SET stare = 'deschisa', ts_intrare = ?, pret_intrare = ? WHERE cheie = ? AND varianta = ?", (q["ts"], lim, cheie, var))
+            elif q is not None and ((sens > 0 and q["ask"] == lim) or (sens < 0 and q["bid"] == lim)):
+                c.execute("UPDATE ro_variante SET atinsa = 1, ts_atinsa = COALESCE(ts_atinsa, ?), marime_atinsa = COALESCE(marime_atinsa, ?) WHERE cheie = ? AND varianta = ?",
+                          (q["ts"], q["ask_size"] if sens > 0 else q["bid_size"], cheie, var))
             elif acum_ms > tcot + ASTEPTARE_MS:
-                c.execute("UPDATE ro_variante SET stare = 'neumpluta', net_pb = 0.0, net_maker_pb = 0.0, motiv = 'piața nu a trecut prin preț în 15 min' WHERE cheie = ? AND varianta = ?",
-                          (cheie, var))
+                vazute, atinsa = c.execute("SELECT COALESCE(cotatii_vazute, 0), COALESCE(atinsa, 0) FROM ro_variante WHERE cheie = ? AND varianta = ?", (cheie, var)).fetchone()
+                if not vazute:
+                    c.execute("UPDATE ro_variante SET stare = 'date insuficiente', motiv = 'nicio cotație observată după plasare (flux întrerupt)' WHERE cheie = ? AND varianta = ?", (cheie, var))
+                else:
+                    c.execute("UPDATE ro_variante SET stare = 'neumpluta', net_pb = 0.0, net_maker_pb = 0.0, motiv = ? WHERE cheie = ? AND varianta = ?",
+                              ("atinsă, dar netraversată în 15 min (execuție incertă)" if atinsa else "piața nu a ajuns la preț în 15 min", cheie, var))
 
 
 def inchide(c, mem, tickers, acum_ms):
@@ -208,11 +225,15 @@ def pas(cale_memorie, cale_db, acum_ms, tickers, levier_max=1.0) -> dict:
     try:
         c.execute("BEGIN IMMEDIATE")
         t0 = _meta(c, "T0_ms")
+        prot = _meta(c, "protocol") or {}
+        if t0 is not None and prot.get("versiune") != VERSIUNE:      # altă versiune a regulilor → T0 propriu; rândurile vechi rămân, în afara ferestrelor
+            _pune(c, "versiuni_anterioare", (_meta(c, "versiuni_anterioare") or []) + [{"versiune": prot.get("versiune"), "T0_ms": t0, "pana_la_ms": int(acum_ms)}])
+            t0 = None
         if t0 is None:
             t0 = int(acum_ms); _pune(c, "T0_ms", t0)
             _pune(c, "protocol", {"versiune": VERSIUNE, "T0_ms": t0, "orizont_ms": ORIZONT_MS, "asteptare_ms": ASTEPTARE_MS, "comision_pb": COMISION_PB,
                                   "alunecare_pb": ALUNECARE_PB, "maker_ipotetic_pb": MAKER_IPOTETIC_PB, "pb_pe_levier": PB_PE_LEVIER,
-                                  "regula_limita": "umplere numai când piața trece prin preț", "regula_levier": "0 la estimare ≤ 0; estimare / 50 pb, plafonat la levier_global"})
+                                  "regula_limita": "umplere numai la traversare strictă; atingerea se notează separat; fără cotații după plasare = date insuficiente", "regula_levier": "0 la estimare ≤ 0; estimare / 50 pb, plafonat la levier_global"})
         n = captureaza(c, mem, acum_ms, levier_max, t0)
         executa(c, mem, tickers, acum_ms); inchide(c, mem, tickers, acum_ms); finalizeaza(c, mem, acum_ms)
         c.execute("COMMIT")
@@ -241,13 +262,14 @@ def rezumat(cale_db, acum_ms=None) -> dict:
     c = sqlite3.connect(f"file:{Path(cale_db).as_posix()}?mode=ro", uri=True, timeout=30)
     try:
         t0 = _meta(c, "T0_ms"); out = {"versiune": VERSIUNE, "T0_ms": t0, "protocol": _meta(c, "protocol"), "calculat_la": acum, "ferestre": {}}
-        out["oportunitati"] = c.execute("SELECT COUNT(*), SUM(est_pb > 0), SUM(ales), MAX(ts_decizie), MIN(est_pb), MAX(est_pb) FROM ro_oportunitati").fetchone()
-        for nume, de_la in (("de la T0", t0 or 0), ("24 h", acum - 24 * H)):
+        out["oportunitati"] = c.execute("SELECT COUNT(*), SUM(est_pb > 0), SUM(ales), MAX(ts_decizie), MIN(est_pb), MAX(est_pb) FROM ro_oportunitati WHERE ts_decizie >= ?", (t0 or 0,)).fetchone()
+        out["versiuni_anterioare"] = _meta(c, "versiuni_anterioare", [])
+        for nume, de_la in (("de la T0", t0 or 0), ("24 h", max(t0 or 0, acum - 24 * H))):
             fer = {}
             for grup, cond in (("estimare_pozitiva", "o.est_pb > 0"), ("estimare_negativa_ipotetic", "o.est_pb <= 0"), ("toate", "1 = 1")):
                 g = {"oportunitati": c.execute(f"SELECT COUNT(*) FROM ro_oportunitati o WHERE {cond} AND o.ts_decizie >= ?", (de_la,)).fetchone()[0]}
                 for var in VARIANTE:
-                    rr = c.execute(f"SELECT v.stare, v.net_pb, v.net_maker_pb, o.levier_auto, o.est_pb, v.cheie FROM ro_variante v JOIN ro_oportunitati o ON o.cheie = v.cheie "
+                    rr = c.execute(f"SELECT v.stare, v.net_pb, v.net_maker_pb, o.levier_auto, o.est_pb, v.cheie, COALESCE(v.atinsa, 0) FROM ro_variante v JOIN ro_oportunitati o ON o.cheie = v.cheie "
                                    f"WHERE v.varianta = ? AND {cond} AND o.ts_decizie >= ?", (var, de_la)).fetchall()
                     st = {}
                     for r in rr: st[r[0]] = st.get(r[0], 0) + 1
@@ -259,10 +281,11 @@ def rezumat(cale_db, acum_ms=None) -> dict:
                         x["toate_intentiile"] = _agregat(toate)
                         x["umplute_pct"] = round(100 * len(inch) / len(toate), 1) if toate else None
                         x["scenariu_maker_2pb"] = _agregat([(r[2], r[3], r[4]) for r in rr if r[0] == "inchisa" and r[2] is not None] + [(0.0, r[3], r[4]) for r in neum])
-                        if neum:                                  # costul de oportunitate: ce a dat intrarea imediată pe aceleași oportunități neumplute
-                            ch = [r[5] for r in neum]
-                            im = c.execute("SELECT net_pb FROM ro_variante WHERE varianta = 'imediat' AND stare = 'inchisa' AND cheie IN (%s)" % ",".join("?" * len(ch)), ch).fetchall() if len(ch) < 900 else []
-                            x["cost_oportunitate_neumplute"] = {"n": len(im), "net_mediu_imediat_pb": round(sum(r[0] for r in im) / len(im), 2) if im else None}
+                        x["neumplute_atinse_netraversate"] = sum(1 for r in neum if r[6])
+                        # costul de oportunitate: ce a dat intrarea imediată pe ACELEAȘI oportunități neumplute (asociere pe cheie, fără prag de număr)
+                        im = c.execute(f"SELECT a.net_pb FROM ro_variante b JOIN ro_variante a ON a.cheie = b.cheie AND a.varianta = 'imediat' AND a.stare = 'inchisa' "
+                                       f"JOIN ro_oportunitati o ON o.cheie = b.cheie WHERE b.varianta = 'limita' AND b.stare = 'neumpluta' AND {cond} AND o.ts_decizie >= ?", (de_la,)).fetchall()
+                        x["cost_oportunitate_neumplute"] = {"n": len(im), "net_mediu_imediat_pb": round(sum(r[0] for r in im) / len(im), 2) if im else None}
                     g[var] = x
                 # aceleași oportunități, ambele variante mature: diferența limită − imediat (neumplutele = 0)
                 per = c.execute(f"SELECT a.net_pb, CASE WHEN b.stare = 'neumpluta' THEN 0.0 ELSE b.net_pb END FROM ro_variante a JOIN ro_variante b ON b.cheie = a.cheie AND b.varianta = 'limita' "

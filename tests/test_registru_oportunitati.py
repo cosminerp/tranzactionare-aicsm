@@ -67,7 +67,7 @@ def t02_captura_imediat_limita_numerar():
     RO.pas(mem, db, t2, {X: cot(99.9, 100.0, t2), Y: cot(49.8, 50.0, t2), Z: cot(10.0, 10.02, t2)}, 2.0)
     assert stari(db)[(kx, "limita")][0] == "plasata"
     t3 = t1 + 2 * M
-    RO.pas(mem, db, t3, {X: cot(99.7, 99.9, t3)}, 2.0)
+    RO.pas(mem, db, t3, {X: cot(99.7, 99.85, t3)}, 2.0)                                       # ask STRICT sub limită: traversare
     assert stari(db)[(kx, "limita")][0] == "deschisa"
     RO.pas(mem, db, t1 + 16 * M, {}, 2.0)
     st = stari(db); assert st[(ky, "limita")] == ("neumpluta", 0.0) and st[(kz, "limita")] == ("neumpluta", 0.0)
@@ -124,7 +124,63 @@ def t03_finantarea_asteapta_rata_si_numai_citire():
     print("OK   decontarea așteaptă rata ultimei ore; fără rată după 3 h → finanțare incompletă (în afara mediilor); memoria numai citită; fir și rută înregistrate")
 
 
+def _o_limita(sens=1):
+    d = tempfile.mkdtemp(); mem, db = d + "/m.db", d + "/ro.db"; c = mem_noua(mem); bara = T // H * H
+    RO.pas(mem, db, T - M, {}, 2.0)
+    c.execute("INSERT INTO m19_decizii VALUES (?,?,?,?,?,0,0,'',?,'g',0,'','v')", (bara, X, T, 30.0 if sens > 0 else -30.0, -30.0 if sens > 0 else 30.0, sens)); c.commit(); c.close()
+    t1 = T + M; RO.pas(mem, db, t1, {X: cot(100.0, 101.0, t1)}, 2.0)                           # limita LONG la 100 (bid) / SHORT la 101 (ask)
+    return mem, db, f"{bara}|{X}", t1
+
+
+def t04_atingere_flux_intrerupt_si_prag_900():
+    """Contraauditul din 22.12 seara: (1) atingerea limitei, cu mărime afișată 0,01, nu e execuție integrală; (2) fără nicio cotație după
+    plasare → date insuficiente, nu zero; (3) costul de oportunitate numără toate neumplutele, și la 899, 900, 901."""
+    for sens in (1, -1):
+        mem, db, k, t1 = _o_limita(sens)
+        q = cot(99.0, 100.0, t1 + M, 0.01) if sens > 0 else cot(101.0, 102.0, t1 + M, 0.01)    # ask = limită (LONG) / bid = limită (SHORT)
+        RO.pas(mem, db, t1 + M, {X: q}, 2.0)
+        assert stari(db)[(k, "limita")][0] == "plasata", (sens, stari(db)[(k, "limita")])        # atinsă, NU executată
+        o = sqlite3.connect(db); assert o.execute("SELECT atinsa, marime_atinsa FROM ro_variante WHERE cheie = ? AND varianta = 'limita'", (k,)).fetchone() == (1, 0.01); o.close()
+        RO.pas(mem, db, t1 + 16 * M, {}, 2.0)
+        assert stari(db)[(k, "limita")] == ("neumpluta", 0.0)
+        r = RO.rezumat(db, t1 + 17 * M)["ferestre"]["de la T0"]["toate"]["limita"]; assert r["neumplute_atinse_netraversate"] == 1, r
+        mem, db, k, t1 = _o_limita(sens)                                                         # traversarea strictă umple
+        RO.pas(mem, db, t1 + M, {X: cot(98.0, 99.0, t1 + M) if sens > 0 else cot(102.0, 103.0, t1 + M)}, 2.0)
+        assert stari(db)[(k, "limita")][0] == "deschisa"
+    mem, db, k, t1 = _o_limita(1)                                                                # flux întrerupt: nicio cotație după plasare
+    RO.pas(mem, db, t1 + 16 * M, {}, 2.0)
+    assert stari(db)[(k, "limita")] == ("date insuficiente", None), stari(db)[(k, "limita")]
+    r = RO.rezumat(db, t1 + 17 * M)["ferestre"]["de la T0"]["toate"]["limita"]; assert r["toate_intentiile"] == {"n": 0} and r["stari"] == {"date insuficiente": 1}
+    d = tempfile.mkdtemp(); db = d + "/ro.db"; c = RO._db(db); RO._pune(c, "T0_ms", T - M)
+    for i in range(901):
+        c.execute("INSERT INTO ro_oportunitati (cheie, ts_decizie, est_pb, levier_auto) VALUES (?,?,1,0.02)", (str(i), T))
+        c.execute("INSERT INTO ro_variante (cheie, varianta, stare, net_pb) VALUES (?, 'imediat', 'inchisa', 8)", (str(i),))
+        c.execute("INSERT INTO ro_variante (cheie, varianta, stare, net_pb) VALUES (?, 'limita', 'neumpluta', 0)", (str(i),))
+        if i >= 898:
+            v = RO.rezumat(db, T + 7 * H)["ferestre"]["de la T0"]["toate"]; z = v["limita"]["cost_oportunitate_neumplute"]
+            assert (v["perechi_mature"], z["n"], z["net_mediu_imediat_pb"]) == (i + 1, i + 1, 8.0), (i, z)
+    c.close()
+    print("OK   atingerea limitei (mărime 0,01) nu e execuție: se notează separat; traversarea strictă umple; fără cotații după plasare = date "
+          "insuficiente; costul de oportunitate complet la 899 / 900 / 901")
+
+
+def t05_versiune_noua_t0_propriu():
+    d = tempfile.mkdtemp(); mem, db = d + "/m.db", d + "/ro.db"; c = mem_noua(mem); bara = T // H * H
+    RO.pas(mem, db, T - M, {}, 2.0)
+    o = RO._db(db); p = RO._meta(o, "protocol"); p["versiune"] = "registru-oportunitati-1"; RO._pune(o, "protocol", p)        # bază lăsată de versiunea 1
+    o.execute("INSERT INTO ro_oportunitati (cheie, ts_decizie, est_pb, levier_auto) VALUES ('vechi', ?, 5, 0.1)", (T,))
+    o.execute("INSERT INTO ro_variante (cheie, varianta, stare, net_pb) VALUES ('vechi', 'limita', 'neumpluta', 0)"); o.close()
+    RO.pas(mem, db, T + H, {}, 2.0)
+    r = RO.rezumat(db, T + 2 * H)
+    assert r["T0_ms"] == T + H and r["versiuni_anterioare"] == [{"versiune": "registru-oportunitati-1", "T0_ms": T - M, "pana_la_ms": T + H}], r["versiuni_anterioare"]
+    assert r["oportunitati"][0] == 0 and r["ferestre"]["24 h"]["toate"]["oportunitati"] == 0 and r["ferestre"]["de la T0"]["toate"]["limita"]["stari"] == {}
+    o = sqlite3.connect(db); assert o.execute("SELECT COUNT(*) FROM ro_oportunitati").fetchone()[0] == 1; o.close()                  # istoricul nu se șterge
+    c.close()
+    print("OK   regulă nouă de umplere → T0 propriu; rândurile versiunii vechi rămân în bază, dar în afara ferestrelor și a totalurilor")
+
+
 if __name__ == "__main__":
-    for f in (t01_levier_automat, t02_captura_imediat_limita_numerar, t03_finantarea_asteapta_rata_si_numai_citire):
+    for f in (t01_levier_automat, t02_captura_imediat_limita_numerar, t03_finantarea_asteapta_rata_si_numai_citire, t04_atingere_flux_intrerupt_si_prag_900,
+              t05_versiune_noua_t0_propriu):
         f()
     print("REZULTAT: TOATE OK")
