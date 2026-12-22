@@ -1,0 +1,53 @@
+{
+ "ipoteza": "H-V1",
+ "perioada": "dezvoltare 06.06–01.10.2026",
+ "semnale_total": 112,
+ "cu_date_complete": 112,
+ "beta_btc": 0.9541,
+ "cu_volum_VR_ge_1_5": {
+  "n": 44,
+  "net_mediu_pb": 56.31,
+  "rezidual_mediu_pb": 22.23,
+  "btc_mediu_pb": 35.72,
+  "pe_plus_pct": 70.5,
+  "zile": 28,
+  "sd_net": 230.9
+ },
+ "fara_volum": {
+  "n": 68,
+  "net_mediu_pb": -48.3,
+  "rezidual_mediu_pb": -61.63,
+  "btc_mediu_pb": 13.96,
+  "pe_plus_pct": 41.2,
+  "zile": 42,
+  "sd_net": 265.6
+ },
+ "toate": {
+  "n": 112,
+  "net_mediu_pb": -7.21,
+  "rezidual_mediu_pb": -28.68,
+  "btc_mediu_pb": 22.51,
+  "pe_plus_pct": 52.7,
+  "zile": 51,
+  "sd_net": 256.7
+ },
+ "diferenta_net": {
+  "diferenta_pb": 104.61,
+  "se": 47.43,
+  "t": 2.21
+ },
+ "diferenta_reziduala": {
+  "diferenta_pb": 83.86,
+  "se": 40.98,
+  "t": 2.05
+ },
+ "verdict_regula": "merită confirmare prospectivă",
+ "validare_H05": {
+  "semnale": 112,
+  "schimbari_clasificare": 0,
+  "pe_tip": {},
+  "date_insuficiente_v2": 0,
+  "motive": {},
+  "nota": "v1 = volumul lipsă tratat ca 0 (martor); v2 = cele 21 de volume trebuie observate"
+ }
+}
