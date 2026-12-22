@@ -1,0 +1,1302 @@
+{
+ "mandat": "issue #1, revizia 2 (simulare, cotații reale, bani virtuali)",
+ "generat_utc": "2026-12-22T05:10:54Z",
+ "reproducere": "8 / 8 analize identice (JSON canonic); 6 / 6 fișiere de teste trec",
+ "verdicte": [
+  {
+   "program": 1,
+   "subiect": "integritatea lecțiilor M43-net (orele de finanțare pe segmente, recepția ratelor)",
+   "verdict": "corectat",
+   "dovada": "grila de 496 de cazuri (v1: 100 acceptări + 28 respingeri eronate); pe datele efective 0 lecții intrate / ieșite; rata sosită după observație = lipsă (t08)"
+  },
+  {
+   "program": 2,
+   "subiect": "unde se pierd banii",
+   "verdict": "descriptiv",
+   "dovada": {
+    "episoade": 1967,
+    "miscare_la_mijloc": -24.06,
+    "executie_fata_de_mijloc": -499.54,
+    "comisioane": -314.77,
+    "finantare": 73.11,
+    "din_reduceri_brut": 0.42,
+    "net": -765.26,
+    "identitate_brut_nepotriviri": 0
+   }
+  },
+  {
+   "program": 3,
+   "subiect": "B (refuză E_net < −15 pb) la risc egal",
+   "verdict": "insuficient — merită confirmare prospectivă (oglinda)",
+   "dovada": {
+    "toate_percentila_vs_200_aleatoare": 92.0,
+    "ultimele_24h": 31.0,
+    "48h_anterioare": 12.0,
+    "infirmare": "insuficient (cel puțin o limită inferioară ≤ 0)",
+    "paritate_regula_oglinzii_H03": "paritate acceptată",
+    "grup_500_USD": "avantajul lui B față de proporțional nu vine din grupul ≥ 500: +34,7 R cu grup, +32,2 R fără, +0,1 R numai în grup; ultimele 24 h percentila 48,5, 48 h anterioare 15,5 → avantaj neconfirmat recent (ca în instantaneul anterior)"
+   }
+  },
+  {
+   "program": 3,
+   "subiect": "grupul intrărilor ≥ 500 USD noțional",
+   "verdict": "nedecis (diagnostic, fără prag)",
+   "dovada": "diagnostic: intrările ≥ 500 USD (35 din 1.962, toate în ultimele 3 zile) pierd mai mult pe unitatea de risc (−0,25 … −0,30 R față de rest cu fiecare control în parte; IC pe zile exclude 0), dar cu toate cele 4 controluri simultan rămân doar 31 vs 38 comparabile și IC [−0,54; +0,45] → nedecis; nu se adoptă niciun prag"
+  },
+  {
+   "program": 4,
+   "subiect": "R07 orar în laboratorul virtual",
+   "verdict": "insuficient (fără semnale prospective încă)",
+   "dovada": "paritate flux ↔ lot 14/14 pe 168 h; regula temporală unică a intrării (H04); întârzieri descriptive pe 13 semnale"
+  },
+  {
+   "program": 5,
+   "subiect": "H-V1: volumul relativ la străpungere",
+   "verdict": "merită confirmare prospectivă (seria R07_volum)",
+   "dovada": {
+    "diferenta_net": {
+     "diferenta_pb": 104.61,
+     "se": 47.43,
+     "t": 2.21
+    },
+    "rezidual_BTC": {
+     "diferenta_pb": 83.86,
+     "se": 40.98,
+     "t": 2.05
+    },
+    "Holm": "H-V1 p≈0,04 (t 2,05 rezidual) > α/2 = 0,025 → nesemnificativă după corecție; H-D1 respinsă (aproape nicio intrare nu trece de 2× cost: 3 în dezvoltare, 0 în verificare)",
+    "validare_volum_H05": 0
+   }
+  },
+  {
+   "program": 5,
+   "subiect": "H-D1: dispersia după costuri",
+   "verdict": "respinsă",
+   "dovada": "respinsă"
+  },
+  {
+   "program": 6,
+   "subiect": "finanțarea A2 + ipoteza P (persistență, cost, echilibrare)",
+   "verdict": "insuficient (prospectiv de la 22.12 00:00 UTC)",
+   "dovada": "27 de strategii decise la timp la prima graniță; execuțiile de la 01:00 UTC; lacunele din ID-uri (H06)"
+  },
+  {
+   "program": 7,
+   "subiect": "stopul 1,25× la risc inițial egal",
+   "verdict": "respins ca regulă de stop: câștigul vine din mărime, nu din mutarea stopului",
+   "dovada": {
+    "n": 1944,
+    "A_usd": -1252.33,
+    "A_mic_usd": -1043.29,
+    "B_usd": -1018.2,
+    "marime_usd": 209.04,
+    "mutarea_stopului_usd": 25.09,
+    "factor_marime": {
+     "min": 0.8078,
+     "mediana": 0.8248,
+     "max": 0.8882
+    },
+    "zile": 14,
+    "t_zile_marime": 2.33,
+    "t_zile_stop": 0.66,
+    "zile_stop_pozitiv": 7,
+    "opriri_A": 436,
+    "opriri_B": 275,
+    "aproximare_1h": 110,
+    "real_net_usd": -706.73,
+    "corelatie_A_real": 0.892
+   }
+  },
+  {
+   "program": 7,
+   "subiect": "capacitatea la 0,25 / 0,5 / 1× (revizuită H07)",
+   "verdict": "revizuit (H07): cu ultima cotație din [T − 60 s, T] doar 24,1% din intrări au o mărime L1 cunoscută (față de 73,7% în v1, care folosea și cotații de după intrare); dintre ele încap 97,2 / 95,3 / 91,6% la 0,25 / 0,5 / 1×; restul = capacitate necunoscută",
+   "dovada": {
+    "intrari_total": 2218,
+    "regula": "ultima cotație L1 din [T − 60 s, T] (T = intrarea)",
+    "intrari_cu_L1": 534,
+    "acoperire_L1_pct": 24.1,
+    "incap_la_nivelul_1_pct": {
+     "0.25": 97.2,
+     "0.50": 95.3,
+     "1.00": 91.6
+    },
+    "martor_v1_prima_din_plus_minus_60s": {
+     "intrari_cu_L1": 1635,
+     "acoperire_L1_pct": 73.7,
+     "incap_la_nivelul_1_pct": {
+      "0.25": 97.8,
+      "0.50": 96.8,
+      "1.00": 94.4
+     }
+    },
+    "intrari_cu_clasificare_schimbata": 1113,
+    "nota": "mărimea L1 e numai primul nivel; dincolo de el capacitatea e necunoscută (fără adâncime); scalare liniară a cantității"
+   }
+  },
+  {
+   "program": 8,
+   "subiect": "vocile Wall TAI (eliminare, informație incrementală)",
+   "verdict": "respins: nicio voce nu aduce informație distinctă de zero",
+   "dovada": {
+    "E11_eliminare": "nicio voce nu are o contribuție distinctă de zero (|t| ≤ 1,26; Holm: niciuna); testul are doar ~1,8 zile (3 blocuri de zi) → insuficient",
+    "informatie_incrementala": "vocile adăugate peste trăsăturile M26 (E01) scad netul: −144 USD, t −1,39 → nu aduc informație nouă pe testul ulterior",
+    "acoperire": "7 voci au 94,4% acoperire; kronos doar 25% (lipsa rămâne lipsă, nu 0)",
+    "M49_aplicatie_16_zile": {
+     "nota": "Reluare cu și fără fiecare voce, aceeași regulă (semnul mediei); 1.000 USD pe decizie; contribuțiile NU se adună.",
+     "momente": 60505,
+     "zile": 16,
+     "cost_pb": 21.0,
+     "contributii": {
+      "stiri": {
+       "usd": 11138.09,
+       "eroare_standard_usd": 10072.8,
+       "t": 1.11
+      },
+      "relatii": {
+       "usd": 4975.93,
+       "eroare_standard_usd": 4035.48,
+       "t": 1.23
+      },
+      "trend": {
+       "usd": 4802.82,
+       "eroare_standard_usd": 3107.75,
+       "t": 1.55
+      },
+      "ansamblu_rang": {
+       "usd": 273.85,
+       "eroare_standard_usd": 615.03,
+       "t": 0.45
+      },
+      "ansamblu_context": {
+       "usd": -584.04,
+       "eroare_standard_usd": 404.45,
+       "t": -1.44
+      },
+      "kronos": {
+       "usd": -740.56,
+       "eroare_standard_usd": 7312.15,
+       "t": -0.1
+      },
+      "ml": {
+       "usd": -2667.2,
+       "eroare_standard_usd": 2221.58,
+       "t": -1.2
+      },
+      "maestri": {
+       "usd": -3252.05,
+       "eroare_standard_usd": 3134.67,
+       "t": -1.04
+      },
+      "revenire": {
+       "usd": -3712.15,
+       "eroare_standard_usd": 2420.59,
+       "t": -1.53
+      },
+      "istoric": {
+       "usd": -10859.2,
+       "eroare_standard_usd": 7681.06,
+       "t": -1.41
+      }
+     },
+     "concluzie": "pe 16 zile, nicio voce peste |t| 1,55 după 21 pb cost; ansamblul pierde ≈ −10 pb pe decizie"
+    },
+    "concluzie_program_8": "nicio voce nu merită păstrată pentru informația ei; cache-ul vocilor (indexul ciclurilor) e instalat, cu decizii identice"
+   }
+  },
+  {
+   "program": "§5 Tipare",
+   "subiect": "H1V pe Nasdaq (QQQX / US100 din fluxul existent)",
+   "verdict": "insuficient (nu bate SHORT-ul aleator din aceleași zile); R04 SHORT respins",
+   "dovada": {
+    "H1V_SHORT_Nasdaq": "insuficient — pe QQQX câștigul net din evaluare (+20,7 pb, 11 semnale, t 1,27) este sub mediana SHORT-ului aleator din aceleași zile (+17,3 pb brut; după cost aleatorul ar da ≈ +4 pb) și intervalul aleator îl cuprinde; pe US100 negativ; fără avantaj față de martor",
+    "H1_SHORT": "respins — semn instabil între perioade",
+    "R04_SHORT_o2": "respins — negativ în toate perioadele și piețele (−11 … −41 pb net)",
+    "martor_negativ_cripto": "H1V SHORT pe cripto 1 h: +9,1 pb brut, −11,9 pb după 21 pb cost (n 1387) — fără avantaj, cum era de așteptat",
+    "date_NQ": "date exacte NQ indisponibile (Yahoo NQ=F fără ora publicării și contractul confirmate); folosit fluxul Kraken înregistrat",
+    "paritate_flux_lot": "identică pe toate cele 4 serii (ultimele 700 de bare)"
+   }
+  }
+ ],
+ "sursa_prospectiva": {
+  "metoda": "backup SQLite read-only, un pas",
+  "ora_utc_ms": [
+   1797916122554,
+   1797916137973
+  ],
+  "sha256": "30956016fd1ef5c2b2a3b98f44fd1161c8a13b0864f7393faf56e9305d7c354c",
+  "quick_check": "ok"
+ },
+ "cont_principal_simulare": {
+  "nota": "episoadele contului principal (bani virtuali), netul contabil M43-net",
+  "cohorta_inchidere": {
+   "24h": {
+    "episoade": 276,
+    "mature_eligibile": 276,
+    "excluse": 0,
+    "pe_plus_pct": 40.6,
+    "castig_mediu_usd": 3.113,
+    "pierdere_medie_usd": -3.561,
+    "net_usd": -235.34,
+    "net_pb_pe_notional_initial": -28.41,
+    "comisioane_usd": -82.59,
+    "finantare_usd": 2.33,
+    "risc_initial_usd": 2206.13,
+    "cu_risc_documentat": 276,
+    "net_R": -31.702
+   },
+   "72h": {
+    "episoade": 910,
+    "mature_eligibile": 910,
+    "excluse": 0,
+    "pe_plus_pct": 40.8,
+    "castig_mediu_usd": 3.057,
+    "pierdere_medie_usd": -3.321,
+    "net_usd": -656.03,
+    "net_pb_pe_notional_initial": -25.99,
+    "comisioane_usd": -251.86,
+    "finantare_usd": 5.83,
+    "risc_initial_usd": 6591.57,
+    "cu_risc_documentat": 910,
+    "net_R": -90.257
+   },
+   "14zile": {
+    "episoade": 2269,
+    "mature_eligibile": 2078,
+    "excluse": 191,
+    "pe_plus_pct": 43.2,
+    "castig_mediu_usd": 1.885,
+    "pierdere_medie_usd": -2.159,
+    "net_usd": -855.07,
+    "net_pb_pe_notional_initial": -24.27,
+    "comisioane_usd": -351.65,
+    "finantare_usd": 74.4,
+    "risc_initial_usd": 7550.02,
+    "cu_risc_documentat": 2013,
+    "net_R": -175.483
+   }
+  },
+  "cohorta_intrare": {
+   "24h": {
+    "episoade": 219,
+    "mature_eligibile": 219,
+    "excluse": 0,
+    "pe_plus_pct": 38.8,
+    "castig_mediu_usd": 2.907,
+    "pierdere_medie_usd": -3.483,
+    "net_usd": -219.59,
+    "net_pb_pe_notional_initial": -32.81,
+    "comisioane_usd": -66.76,
+    "finantare_usd": 1.98,
+    "risc_initial_usd": 1738.6,
+    "cu_risc_documentat": 219,
+    "net_R": -28.938
+   },
+   "72h": {
+    "episoade": 846,
+    "mature_eligibile": 846,
+    "excluse": 0,
+    "pe_plus_pct": 40.5,
+    "castig_mediu_usd": 3.29,
+    "pierdere_medie_usd": -3.548,
+    "net_usd": -656.16,
+    "net_pb_pe_notional_initial": -26.07,
+    "comisioane_usd": -251.18,
+    "finantare_usd": 5.86,
+    "risc_initial_usd": 6566.79,
+    "cu_risc_documentat": 846,
+    "net_R": -90.702
+   },
+   "14zile": {
+    "episoade": 2269,
+    "mature_eligibile": 2078,
+    "excluse": 191,
+    "pe_plus_pct": 43.2,
+    "castig_mediu_usd": 1.885,
+    "pierdere_medie_usd": -2.159,
+    "net_usd": -855.07,
+    "net_pb_pe_notional_initial": -24.27,
+    "comisioane_usd": -351.65,
+    "finantare_usd": 74.4,
+    "risc_initial_usd": 7550.02,
+    "cu_risc_documentat": 2013,
+    "net_R": -175.483
+   }
+  },
+  "deschise_in_asteptare": 50,
+  "scadere_maxima_capital_marcat_pct": {
+   "24h": 3.11,
+   "72h": 8.06,
+   "14zile": 12.46
+  }
+ },
+ "laborator_virtual": {
+  "versiune": "laborator-virtual-4",
+  "T0_ms": 1797894000000,
+  "protocol_amprenta": "f7bed693a1c99cc9",
+  "observatii": {
+   "abtinere": 357
+  },
+  "ultima_observatie": [
+   1797912000000,
+   1797915702565
+  ],
+  "piete_cu_cotatie_utilizabila": 0,
+  "portofolii": {
+   "de la T0": {
+    "R07": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_invers": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_aleator": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_invatare": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_volum": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    }
+   },
+   "24 h": {
+    "R07": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_invers": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_aleator": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_invatare": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_volum": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    }
+   },
+   "72 h": {
+    "R07": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_invers": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_aleator": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_invatare": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    },
+    "R07_volum": {
+     "decizii": 0,
+     "date_insuficiente": 0,
+     "intrari": 0,
+     "refuzuri_ipotetice": 0,
+     "deschise": 0,
+     "neexecutate": 0,
+     "inchise": 0,
+     "mature_eligibile": 0,
+     "net_usd": 0.0,
+     "pe_plus_pct": null,
+     "net_pb": null,
+     "net_R": null,
+     "latenta_ms": {
+      "p50": null,
+      "p95": null,
+      "p99": null
+     }
+    }
+   }
+  },
+  "capital_marcat": {
+   "R07": {
+    "capital_marcat": 10000.0,
+    "scadere_maxima_pct": 0.0,
+    "puncte": 8
+   },
+   "R07_invers": {
+    "capital_marcat": 10000.0,
+    "scadere_maxima_pct": 0.0,
+    "puncte": 8
+   },
+   "R07_aleator": {
+    "capital_marcat": 10000.0,
+    "scadere_maxima_pct": 0.0,
+    "puncte": 8
+   },
+   "R07_invatare": {
+    "capital_marcat": 10000.0,
+    "scadere_maxima_pct": 0.0,
+    "puncte": 8
+   },
+   "R07_volum": {
+    "capital_marcat": 10000.0,
+    "scadere_maxima_pct": 0.0,
+    "puncte": 6
+   }
+  }
+ },
+ "oglinda": {
+  "versiune": "laborator-oglinda-3",
+  "T0_ms": 1797897600000,
+  "intrari": 48,
+  "date_insuficiente": 0,
+  "ferestre": {
+   "de la T0": {
+    "politica_actuala": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 12,
+     "in_asteptare": 36,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": -208.4869,
+     "pe_plus_pct": 33.3,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "B": {
+     "decizii": 48,
+     "acceptate": 0,
+     "refuzate": 48,
+     "mature": 0,
+     "in_asteptare": 0,
+     "refuzuri_comparabile": 12,
+     "net_virtual_usd": 0.0,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": 252.6863,
+     "castiguri_ratate_usd": 44.1994
+    },
+    "A_traseu": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "A_mic": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "stop_1_25": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "descompunere_stop": {
+     "perechi": 0
+    },
+    "B_fara_estimare": 0,
+    "grup_notional_500": {
+     "prag_usd": 500.0,
+     "intrari_ge_500": 4,
+     "ge_500": {
+      "politica_actuala": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      },
+      "B": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      }
+     },
+     "sub_500": {
+      "politica_actuala": {
+       "mature": 12,
+       "net_virtual_usd": -208.4869,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      },
+      "B": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 12,
+       "net_refuzuri_usd": -208.4869
+      }
+     },
+     "nota": "diagnostic: noționalul inițial = prețul × cantitatea primei execuții; nu schimbă nicio decizie"
+    },
+    "control_simulator": {
+     "perechi": 0
+    }
+   },
+   "24 h": {
+    "politica_actuala": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 12,
+     "in_asteptare": 36,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": -208.4869,
+     "pe_plus_pct": 33.3,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "B": {
+     "decizii": 48,
+     "acceptate": 0,
+     "refuzate": 48,
+     "mature": 0,
+     "in_asteptare": 0,
+     "refuzuri_comparabile": 12,
+     "net_virtual_usd": 0.0,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": 252.6863,
+     "castiguri_ratate_usd": 44.1994
+    },
+    "A_traseu": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "A_mic": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "stop_1_25": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "descompunere_stop": {
+     "perechi": 0
+    },
+    "B_fara_estimare": 0,
+    "grup_notional_500": {
+     "prag_usd": 500.0,
+     "intrari_ge_500": 4,
+     "ge_500": {
+      "politica_actuala": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      },
+      "B": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      }
+     },
+     "sub_500": {
+      "politica_actuala": {
+       "mature": 12,
+       "net_virtual_usd": -208.4869,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      },
+      "B": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 12,
+       "net_refuzuri_usd": -208.4869
+      }
+     },
+     "nota": "diagnostic: noționalul inițial = prețul × cantitatea primei execuții; nu schimbă nicio decizie"
+    },
+    "control_simulator": {
+     "perechi": 0
+    }
+   },
+   "72 h": {
+    "politica_actuala": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 12,
+     "in_asteptare": 36,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": -208.4869,
+     "pe_plus_pct": 33.3,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "B": {
+     "decizii": 48,
+     "acceptate": 0,
+     "refuzate": 48,
+     "mature": 0,
+     "in_asteptare": 0,
+     "refuzuri_comparabile": 12,
+     "net_virtual_usd": 0.0,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": 252.6863,
+     "castiguri_ratate_usd": 44.1994
+    },
+    "A_traseu": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "A_mic": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "stop_1_25": {
+     "decizii": 48,
+     "acceptate": 48,
+     "refuzate": 0,
+     "mature": 0,
+     "in_asteptare": 48,
+     "refuzuri_comparabile": 0,
+     "net_virtual_usd": null,
+     "pe_plus_pct": null,
+     "pierderi_evitate_usd": null,
+     "castiguri_ratate_usd": null
+    },
+    "descompunere_stop": {
+     "perechi": 0
+    },
+    "B_fara_estimare": 0,
+    "grup_notional_500": {
+     "prag_usd": 500.0,
+     "intrari_ge_500": 4,
+     "ge_500": {
+      "politica_actuala": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      },
+      "B": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      }
+     },
+     "sub_500": {
+      "politica_actuala": {
+       "mature": 12,
+       "net_virtual_usd": -208.4869,
+       "refuzuri_comparabile": 0,
+       "net_refuzuri_usd": 0.0
+      },
+      "B": {
+       "mature": 0,
+       "net_virtual_usd": 0.0,
+       "refuzuri_comparabile": 12,
+       "net_refuzuri_usd": -208.4869
+      }
+     },
+     "nota": "diagnostic: noționalul inițial = prețul × cantitatea primei execuții; nu schimbă nicio decizie"
+    },
+    "control_simulator": {
+     "perechi": 0
+    }
+   }
+  }
+ },
+ "finantare": {
+  "versiune": "finantare-v2-3",
+  "prima_granita": 1797897600,
+  "cost": "5 pb comision + 3 pb alunecare pe latură; spreadul prin prețul bid/ask",
+  "verdict": "avantaj nedovedit",
+  "strategii": [
+   {
+    "id": "A2",
+    "start": 1797897600,
+    "zile_finale": 0,
+    "zile_provizorii": 0,
+    "capital": 10000.0,
+    "total_pct": 0.0,
+    "pozitii": 41,
+    "lung": 20,
+    "scurt": 21,
+    "decizii_ratate": 0
+   },
+   {
+    "id": "zilnic",
+    "start": 1797897600,
+    "zile_finale": 0,
+    "zile_provizorii": 0,
+    "capital": 10000.0,
+    "total_pct": 0.0,
+    "pozitii": 82,
+    "lung": 41,
+    "scurt": 41,
+    "decizii_ratate": 0
+   },
+   {
+    "id": "numerar",
+    "start": 1797897600,
+    "zile_finale": 0,
+    "zile_provizorii": 0,
+    "capital": 10000.0,
+    "total_pct": 0.0,
+    "pozitii": 0,
+    "lung": 0,
+    "scurt": 0,
+    "decizii_ratate": 0
+   },
+   {
+    "id": "P",
+    "start": 1797897600,
+    "zile_finale": 0,
+    "zile_provizorii": 0,
+    "capital": 10000.0,
+    "total_pct": 0.0,
+    "pozitii": 2,
+    "lung": 1,
+    "scurt": 1,
+    "decizii_ratate": 0
+   },
+   {
+    "id": "P_fara_semn",
+    "start": 1797897600,
+    "zile_finale": 0,
+    "zile_provizorii": 0,
+    "capital": 10000.0,
+    "total_pct": 0.0,
+    "pozitii": 2,
+    "lung": 1,
+    "scurt": 1,
+    "decizii_ratate": 0
+   },
+   {
+    "id": "P_fara_cost",
+    "start": 1797897600,
+    "zile_finale": 0,
+    "zile_provizorii": 0,
+    "capital": 10000.0,
+    "total_pct": 0.0,
+    "pozitii": 30,
+    "lung": 16,
+    "scurt": 14,
+    "decizii_ratate": 0
+   },
+   {
+    "id": "P_fara_echil",
+    "start": 1797897600,
+    "zile_finale": 0,
+    "zile_provizorii": 0,
+    "capital": 10000.0,
+    "total_pct": 0.0,
+    "pozitii": 2,
+    "lung": 1,
+    "scurt": 1,
+    "decizii_ratate": 0
+   },
+   {
+    "id": "aleator_01",
+    "start": 1797897600,
+    "zile_finale": 0,
+    "zile_provizorii": 0,
+    "capital": 10000.0,
+    "total_pct": 0.0,
+    "pozitii": 2,
+    "lung": 1,
+    "scurt": 1,
+    "decizii_ratate": 0
+   }
+  ]
+ },
+ "ce_merita": {
+  "versiune": "ce-merita-2",
+  "concluzie": "Încă nicio strategie nu are destule rezultate mature ca să fie judecată prospectiv.",
+  "candidati": [],
+  "erori": [],
+  "randuri": [
+   {
+    "studiu": "oglinda",
+    "id": "politica_actuala",
+    "mature": 12,
+    "net_usd": -208.49,
+    "fata_de_martor_usd": null,
+    "economie_neta_usd": null,
+    "verdict": "martor"
+   },
+   {
+    "studiu": "oglinda",
+    "id": "B",
+    "mature": 12,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 208.49,
+    "economie_neta_usd": 208.49,
+    "verdict": "în colectare (12 / 100)"
+   },
+   {
+    "studiu": "oglinda",
+    "id": "A_mic",
+    "mature": 0,
+    "net_usd": null,
+    "fata_de_martor_usd": null,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 100)"
+   },
+   {
+    "studiu": "oglinda",
+    "id": "stop_1_25",
+    "mature": 0,
+    "net_usd": null,
+    "fata_de_martor_usd": null,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 100)"
+   },
+   {
+    "studiu": "laborator",
+    "id": "R07",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 100)"
+   },
+   {
+    "studiu": "laborator",
+    "id": "R07_invers",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "martor"
+   },
+   {
+    "studiu": "laborator",
+    "id": "R07_aleator",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": null,
+    "economie_neta_usd": null,
+    "verdict": "martor"
+   },
+   {
+    "studiu": "laborator",
+    "id": "R07_invatare",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 100)"
+   },
+   {
+    "studiu": "laborator",
+    "id": "R07_volum",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 100)"
+   },
+   {
+    "studiu": "finantare",
+    "id": "A2",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 30)"
+   },
+   {
+    "studiu": "finantare",
+    "id": "zilnic",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "martor"
+   },
+   {
+    "studiu": "finantare",
+    "id": "P",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 30)"
+   },
+   {
+    "studiu": "finantare",
+    "id": "P_fara_semn",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 30)"
+   },
+   {
+    "studiu": "finantare",
+    "id": "P_fara_cost",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 30)"
+   },
+   {
+    "studiu": "finantare",
+    "id": "P_fara_echil",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "în colectare (0 / 30)"
+   },
+   {
+    "studiu": "finantare",
+    "id": "aleator_01",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 0.0,
+    "economie_neta_usd": null,
+    "verdict": "martor"
+   },
+   {
+    "studiu": "finantare",
+    "id": "numerar",
+    "mature": 0,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": null,
+    "economie_neta_usd": null,
+    "verdict": "martor"
+   },
+   {
+    "studiu": "m43_net",
+    "id": "A_net",
+    "mature": 70,
+    "net_usd": -36.77,
+    "fata_de_martor_usd": null,
+    "economie_neta_usd": null,
+    "verdict": "martor"
+   },
+   {
+    "studiu": "m43_net",
+    "id": "B_net",
+    "mature": 70,
+    "net_usd": -11.02,
+    "fata_de_martor_usd": 25.74,
+    "economie_neta_usd": 25.74,
+    "verdict": "în colectare (70 / 100)"
+   },
+   {
+    "studiu": "m43_net",
+    "id": "C_net",
+    "mature": 70,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": 36.77,
+    "economie_neta_usd": 36.77,
+    "verdict": "în colectare (70 / 100)"
+   },
+   {
+    "studiu": "martor",
+    "id": "numerar",
+    "mature": null,
+    "net_usd": 0.0,
+    "fata_de_martor_usd": null,
+    "economie_neta_usd": null,
+    "verdict": "referință"
+   }
+  ]
+ },
+ "versiune_instalata": "20261222-070634-0a9929059567",
+ "constatarea_principala": {
+  "text": "Contul principal (bani virtuali) pierde după toate costurile în fiecare fereastră (24 h / 72 h / 14 zile: −28 / −26 / −24 pb pe noționalul inițial); pe primele 12 intrări mature de la T0, B (refuză E_net < −15 pb) ar fi evitat 252,69 USD virtuali și ar fi ratat 44,20 (+208,49 față de martor, la 100 USD risc pe intrare).",
+  "ce_o_invalideaza": "pe istoric, avantajul lui B a dispărut în ultimele 24 h / 48 h (percentilele 31 și 12) și devine negativ fără cele mai bune 3 zile; 12 intrări din aceeași noapte nu sunt o probă: ar invalida-o o limită inferioară ≤ 0 pe blocuri de zile la ≥ 100 de episoade mature pe ≥ 30 de zile active",
+  "ce_ramane_de_colectat": "oglinda până la 100 de episoade mature / 30 de zile (B, A, A_mic, stopul 1,25×); primele semnale R07 / R07_volum; zilele finale ale finanțării (A2, P, martorii)"
+ },
+ "teste_reproductibile": [
+  "python tests/test_selectie_m43_net.py",
+  "python tests/test_laborator_virtual.py",
+  "python tests/test_laborator_oglinda.py",
+  "python tests/test_finantare_v2.py",
+  "python tests/test_astra_voci.py",
+  "python tests/test_reguli_flux.py",
+  "python tests/test_ce_merita.py",
+  "python tests/test_capacitate_l1.py",
+  "python cercetare/rev2/reproducere.py (clonă curată; analizele pe copia izolată)"
+ ],
+ "revenire": "versiunile păstrate de supraveghetor (.versiuni) și backup-ul verificat din 21.12.2026 21:08 RO (restaurare validată); nimic din acest mandat nu atinge contul principal",
+ "25_26_12": "se verifică numai pregătirea (testul cu termen 28.12 rămâne distinct); nu se activează nimic",
+ "regula_paginii": "„Ce merită tranzacționat?”: sub 100 de rezultate mature = în colectare; nimic promovat automat; poarta LIVE închisă",
+ "protectii": "niciun ordin extern, nicio cheie, nicio schimbare de profil / limite / levier / validări; M26 și poarta neatinse"
+}
