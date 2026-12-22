@@ -1,0 +1,101 @@
+{
+ "ipoteza": "calibrarea estimarii proprii",
+ "cost_pb": 21.0,
+ "orizont_ore": 6,
+ "instantaneu": "inst_final",
+ "decizii": 4170,
+ "evaluabile": 4103,
+ "interval_ms": [
+  1797164762198,
+  1797891382089
+ ],
+ "zile": 9,
+ "grupe": {
+  "sub -15": {
+   "n": 2682,
+   "zile": 9,
+   "estimare_medie_pb": -24.02,
+   "brut_mediu_pb": 5.72,
+   "net_mediu_pb": -15.28,
+   "pe_plus_pct": 48.1,
+   "t_zile_net": -0.42
+  },
+  "-15..0": {
+   "n": 1217,
+   "zile": 9,
+   "estimare_medie_pb": -9.76,
+   "brut_mediu_pb": -5.86,
+   "net_mediu_pb": -26.86,
+   "pe_plus_pct": 45.1,
+   "t_zile_net": -0.05
+  },
+  "0..10": {
+   "n": 143,
+   "zile": 6,
+   "estimare_medie_pb": 4.16,
+   "brut_mediu_pb": -88.39,
+   "net_mediu_pb": -109.39,
+   "pe_plus_pct": 27.3,
+   "t_zile_net": -1.71
+  },
+  "10..25": {
+   "n": 40,
+   "zile": 7,
+   "estimare_medie_pb": 15.92,
+   "brut_mediu_pb": -117.15,
+   "net_mediu_pb": -138.15,
+   "pe_plus_pct": 35.0,
+   "t_zile_net": 0.64
+  },
+  "peste 25": {
+   "n": 21,
+   "zile": 5,
+   "estimare_medie_pb": 70.45,
+   "brut_mediu_pb": 31.1,
+   "net_mediu_pb": 10.1,
+   "pe_plus_pct": 57.1,
+   "t_zile_net": -0.25
+  }
+ },
+ "estimare_pozitiva": {
+  "n": 204,
+  "zile": 8,
+  "estimare_medie_pb": 13.29,
+  "brut_mediu_pb": -81.73,
+  "net_mediu_pb": -102.73,
+  "pe_plus_pct": 31.9,
+  "t_zile_net": -1.17
+ },
+ "estimare_negativa": {
+  "n": 3899,
+  "zile": 9,
+  "estimare_medie_pb": -19.57,
+  "brut_mediu_pb": 2.11,
+  "net_mediu_pb": -18.89,
+  "pe_plus_pct": 47.2,
+  "t_zile_net": -0.47
+ },
+ "toate": {
+  "n": 4103,
+  "zile": 9,
+  "estimare_medie_pb": -17.94,
+  "brut_mediu_pb": -2.06,
+  "net_mediu_pb": -23.06,
+  "pe_plus_pct": 46.4,
+  "t_zile_net": -0.63
+ },
+ "panta_brut_pe_estimare": -0.611,
+ "corelatie_ranguri": -0.0438,
+ "corelatie_pe_zile": {
+  "zile": 9,
+  "medie": -0.0057,
+  "zile_pozitive": 5,
+  "t": -0.12
+ },
+ "corelatie_pe_bare": {
+  "bare": 82,
+  "medie": 0.0178,
+  "bare_pozitive_pct": 52.4
+ },
+ "verdict": "insuficient: sub 10 zile de decizii inregistrate (rezultatul e descriptiv)"
+}
