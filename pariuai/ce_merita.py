@@ -6,17 +6,26 @@ până când proba prospectivă nu are destule rezultate mature.
 
 Regula verdictului (prospectiv, de la T0-ul fiecărui studiu):
   * sub MIN_EPISOADE rezultate mature (sau MIN_ZILE zile finale la finanțare) → „în colectare (n / prag)”;
-  * altfel, net ≤ 0 → „pierde”; net > 0 dar nu peste martor → „nu bate martorul”; altfel → „candidat: de confirmat”;
+  * altfel, net ≤ 0 → „pierde”; net > 0 dar nu peste martor → „nu bate martorul”; altfel → „candidat: de confirmat”
+    (etapa următoare cere în plus limitele inferioare simultane 95% pe blocuri de zile pozitive, după stres — evaluare unică, nu pe pagină);
   * martorii (politica actuală, sensul aleator / inversat, numerarul, refacerea zilnică, primul aleator, A) nu primesc verdict: sunt reperul.
 Verdictul istoric (cercetare/rev2, retrospectiv, aceleași criterii de infirmare) e afișat separat și nu se amestecă cu cel prospectiv.
+
+Secțiunea „decizii” (Tipare §8): ultimele decizii înghețate, fiecare cu semnalul, estimarea, costul și marja prudentă (unde studiul le
+are), alegerea virtuală și motivul refuzului, dovezile și rezultatul final sau „în maturizare”, grupate SIMULARE ÎN TIMP REAL / DATE
+INSUFICIENTE / ISTORIC. Citirea e ieftină: câteva interogări LIMIT pe bazele studiilor deschise numai pentru citire (mode=ro), fără calcul.
 """
 from __future__ import annotations
 
+import json
+import sqlite3
+import time
+from contextlib import closing
 from pathlib import Path
 
-VERSIUNE = "ce-merita-1"
-MIN_EPISOADE = 30
-MIN_ZILE = 7
+VERSIUNE = "ce-merita-2"
+MIN_EPISOADE = 100      # pragul exploratoriu R07/Net §4: ≥ 100 episoade mature (pe ≥ 30 zile active)
+MIN_ZILE = 30           # finanțarea: zile finale
 
 # Verdictele cercetării retrospective (cercetare/rev2/*.json; reproduse din copie curată, programul 10). Numai text, nu decid nimic.
 ISTORIC = {
@@ -123,6 +132,78 @@ def tabel(lab: dict, ogl: dict, fin: dict, net: dict) -> dict:
             "nota": "Simulare cu cotații reale și bani virtuali. Pagina doar citește rezumatele studiilor; nimic de aici nu schimbă contul principal sau poarta."}
 
 
+GRUP_SIM, GRUP_LIPSA, GRUP_IST = "SIMULARE ÎN TIMP REAL", "DATE INSUFICIENTE", "ISTORIC"
+
+
+def _ro(f):
+    return closing(sqlite3.connect(f"file:{Path(f).as_posix()}?mode=ro", uri=True, timeout=5))
+
+
+def _rezultat(stare, net, ipotetic=False, lipsa_fin=0):
+    if stare == "inchisa":
+        if lipsa_fin: return "închisă, finanțare incompletă (fără lecție)", None
+        return ("ipotetic " if ipotetic else "") + "închisă", None if net is None else round(float(net), 2)
+    return {"asteapta_cotatie": "așteaptă cotația", "deschisa": "în maturizare", "neexecutata": "neexecutată"}.get(stare, stare or "—"), None
+
+
+def decizii(data_dir, acum_ms=None, n=40) -> dict:
+    """Ultimele decizii înghețate din laborator și oglindă (numai citire, LIMIT n) + starea datelor. Lipsa unei baze = listă goală."""
+    acum = int(time.time() * 1000) if acum_ms is None else int(acum_ms)
+    d = Path(data_dir); rand, stare, erori = [], {}, []
+    f = d / "laborator_virtual.db"
+    if f.exists():
+        try:
+            with _ro(f) as c:
+                for ts, sym, port, sens, cmin, cmax, dec, mot, dov, st, net, ip, lf, mi in c.execute(
+                        "SELECT d.ts_decizie, d.simbol, d.portofoliu, d.sens, o.cost_pb_min, o.cost_pb_max, d.decizie, d.motiv, o.dovezi, p.stare, p.net, p.ipotetic, "
+                        "p.finantare_ore_lipsa, p.motiv_iesire FROM lv_decizii d JOIN lv_observatii o ON o.cheie = d.cheie LEFT JOIN lv_pozitii p ON p.decizie_id = d.id "
+                        "ORDER BY d.ts_decizie DESC, d.id DESC LIMIT ?", (int(n),)):
+                    try: dv = json.loads(dov or "{}")
+                    except ValueError: dv = {}
+                    txt, val = _rezultat(st, net, bool(ip), lf or 0) if st else ("fără poziție", None)
+                    rand.append({"grup": GRUP_LIPSA if dec == "date insuficiente" else GRUP_SIM, "studiu": "laborator", "ts": ts, "piata": sym, "strategie": port,
+                                 "semnal": "LONG" if sens > 0 else "SHORT", "estimare_pb": None, "cost_pb": cmin, "marja_prudenta_pb": cmax,
+                                 "alegere": dec, "motiv": mot, "rezultat": txt + (f" ({mi})" if mi and st == "inchisa" else ""), "net_usd": val,
+                                 "dovezi": {k: dv.get(k) for k in ("vr", "vr_motiv", "atr", "max20", "min20", "ma20") if dv.get(k) is not None},
+                                 "nota": "R07 nu estimează în pb: ținta 1:1 față de stop; costul = comision + spread la scriere, marja prudentă = 1,5× + 5 pb"})
+                stare["laborator"] = {"ultima_decizie_ms": c.execute("SELECT MAX(ts_decizie) FROM lv_decizii").fetchone()[0],
+                                      "ultima_observatie_ms": c.execute("SELECT MAX(ts_scriere) FROM lv_observatii").fetchone()[0],
+                                      "ultima_cotatie_ms": c.execute("SELECT MAX(ts) FROM lv_cotatii").fetchone()[0],
+                                      "in_maturizare": c.execute("SELECT COUNT(*) FROM lv_pozitii WHERE stare IN ('asteapta_cotatie', 'deschisa')").fetchone()[0],
+                                      "observatii": dict(c.execute("SELECT decizie, COUNT(*) FROM lv_observatii GROUP BY decizie").fetchall())}
+        except sqlite3.Error as ex: erori.append(f"laborator: {type(ex).__name__}")
+    f = d / "laborator_oglinda.db"
+    if f.exists():
+        try:
+            with _ro(f) as c:
+                for ts, sym, sens, est, src, lip, dec, mot, st, nv, stm, nvm, cls in c.execute(
+                        "SELECT i.ts_intrare, i.simbol, i.sens, i.est_inainte_plafon, i.sursa_est, i.motiv_lipsa, d.decizie, d.motiv, r.stare, r.net_virtual, "
+                        "rm.stare, rm.net_virtual, i.clasa FROM lo_intrari i JOIN lo_decizii d ON d.trade_id = i.trade_id AND d.portofoliu = 'B' "
+                        "LEFT JOIN lo_rezultate r ON r.trade_id = i.trade_id AND r.portofoliu = 'B' AND r.ts <= ? "
+                        "LEFT JOIN lo_rezultate rm ON rm.trade_id = i.trade_id AND rm.portofoliu = 'politica_actuala' AND rm.ts <= ? "
+                        "ORDER BY i.ts_intrare DESC LIMIT ?", (acum, acum, int(n))):
+                    if st and st.startswith("matur") and nv is not None: txt, val = ("ipotetic " if dec == "refuz" else "") + "matur", round(float(nv), 2)
+                    else: txt, val = ("în maturizare" if not lip else "date insuficiente"), None
+                    rand.append({"grup": GRUP_LIPSA if lip else GRUP_SIM, "studiu": "oglinda", "ts": ts, "piata": sym, "strategie": "B (refuză E_net < −15 pb)",
+                                 "semnal": "LONG" if sens > 0 else "SHORT", "estimare_pb": None if est is None else round(float(est), 2), "cost_pb": None,
+                                 "marja_prudenta_pb": -15.0, "alegere": dec, "motiv": mot or lip, "rezultat": txt, "net_usd": val,
+                                 "martor_usd": None if nvm is None else round(float(nvm), 2),
+                                 "dovezi": {"sursa_estimarii": src, "clasa": cls},
+                                 "nota": "estimarea M43 e netă (costul e deja scăzut); pragul B = −15 pb; buget egal de 100 USD risc pe intrare"})
+                stare["oglinda"] = {"ultima_decizie_ms": c.execute("SELECT MAX(ts_scriere) FROM lo_intrari").fetchone()[0],
+                                    "in_maturizare": c.execute("SELECT COUNT(*) FROM lo_decizii d LEFT JOIN lo_rezultate r ON r.trade_id = d.trade_id AND "
+                                                               "r.portofoliu = d.portofoliu AND r.ts <= ? WHERE d.portofoliu = 'politica_actuala' AND d.decizie = 'intrare' AND r.trade_id IS NULL",
+                                                               (acum,)).fetchone()[0]}
+        except sqlite3.Error as ex: erori.append(f"oglinda: {type(ex).__name__}")
+    rand.sort(key=lambda r: r["ts"] or 0, reverse=True)
+    for k, v in ISTORIC.items():
+        rand.append({"grup": GRUP_IST, "studiu": "cercetare", "ts": None, "piata": "—", "strategie": k, "semnal": "—", "estimare_pb": None, "cost_pb": None,
+                     "marja_prudenta_pb": None, "alegere": "—", "motiv": None, "rezultat": v, "net_usd": None, "dovezi": {}, "nota": "retrospectiv (cercetare/rev2)"})
+    ult = [x for x in (stare.get("laborator", {}).get("ultima_observatie_ms"), stare.get("laborator", {}).get("ultima_decizie_ms"),
+                       stare.get("oglinda", {}).get("ultima_decizie_ms")) if x]
+    return {"randuri": rand, "stare_date": {**stare, "varsta_datelor_s": round((acum - max(ult)) / 1000) if ult else None, "calculat_la": acum}, "erori": erori}
+
+
 def raspuns(data_dir) -> dict:
     """Pentru pagină: numai citește rezumatele deja scrise de fire (fiecare modul are propriul `raspuns`, tot numai citire)."""
     from . import finantare_v2, laborator_oglinda, laborator_virtual, selectie_m43_net
@@ -131,4 +212,11 @@ def raspuns(data_dir) -> dict:
         try: return f(d)
         except Exception as ex:  # noqa: BLE001
             return {"eroare": type(ex).__name__}
-    return tabel(sigur(laborator_virtual.raspuns), sigur(laborator_oglinda.raspuns), sigur(finantare_v2.raspuns), sigur(selectie_m43_net.raspuns))
+    sumare = {"laborator": sigur(laborator_virtual.raspuns), "oglinda": sigur(laborator_oglinda.raspuns), "finantare": sigur(finantare_v2.raspuns),
+              "m43_net": sigur(selectie_m43_net.raspuns)}
+    out = tabel(sumare["laborator"], sumare["oglinda"], sumare["finantare"], sumare["m43_net"])
+    try: out["decizii"] = decizii(d)
+    except Exception as ex:  # noqa: BLE001
+        out["decizii"] = {"randuri": [], "stare_date": {}, "erori": [type(ex).__name__]}
+    out["erori"] = [f"{k}: {v['eroare']}" for k, v in sumare.items() if isinstance(v, dict) and v.get("eroare")] + list(out["decizii"].get("erori") or [])
+    return out

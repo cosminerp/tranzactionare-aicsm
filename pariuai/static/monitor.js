@@ -411,6 +411,33 @@ function erou(d,L){
       prag==null?'Procent pe zile UTC. Linia de 50% este doar un reper.':'Procent pe zile UTC. Linia folosește câștigul, pierderea și proporția de rezultate zero din perioada afișată.'));
 }
 
+// [Tipare §8] secțiunea „decizii” din „Ce merită tranzacționat?”: rânduri selectabile (clic = dovezile), filtre păstrate între reîmprospătări
+window.cmSel=window.cmSel||{g:'',s:''};
+window.cmF=function(){const g=(document.getElementById('cmG')||{}).value||'',s=(document.getElementById('cmS')||{}).value||'';window.cmSel={g:g,s:s};
+  document.querySelectorAll('#cmTab tbody tr').forEach(tr=>{const ok=(!g||tr.dataset.g===g)&&(!s||!tr.dataset.s||tr.dataset.s===s);if(tr.classList.contains('cmD'))tr.style.display='none';else tr.style.display=ok?'':'none';});};
+window.cmT=function(tr){const d=tr.nextElementSibling;if(d&&d.classList.contains('cmD'))d.style.display=d.style.display==='none'?'':'none';};
+function cmDecizii(cm){
+  const D=cm.decizii||{}, R=Array.isArray(D.randuri)?D.randuri:[], S=D.stare_date||{}, sel=window.cmSel||{g:'',s:''};
+  const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2), cl=v=>v>0?'up':v<0?'down':'';
+  const ora=t=>t?new Date(t).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+  const ns={laborator:'Laborator R07',oglinda:'Oglindă',cercetare:'Cercetare'};
+  const vis=x=>(!sel.g||x.grup===sel.g)&&(!sel.s||x.studiu===sel.s);
+  const grupuri=['SIMULARE ÎN TIMP REAL','DATE INSUFICIENTE','ISTORIC'];
+  let h='';
+  grupuri.forEach(g=>{const v=R.filter(x=>x.grup===g);if(!v.length)return;
+    h+='<tr data-g="'+g+'" style="'+((!sel.g||sel.g===g)?'':'display:none')+'"><td colspan="6" class="muted"><b>'+g+'</b> · '+num(v.length)+'</td></tr>';
+    v.forEach(x=>{const est=[x.estimare_pb==null?'—':sg(x.estimare_pb),x.cost_pb==null?'—':num(x.cost_pb,1),x.marja_prudenta_pb==null?'—':num(x.marja_prudenta_pb,1)].join(' / ');
+      const dv=Object.entries(x.dovezi||{}).map(([k,y])=>esc(k)+' '+esc(typeof y==='number'?num(y,3):String(y))).join(' · ');
+      h+='<tr data-g="'+esc(x.grup)+'" data-s="'+esc(x.studiu)+'" onclick="cmT(this)" style="cursor:pointer;'+(vis(x)?'':'display:none')+'"><td>'+ora(x.ts)+'</td><td><b>'+esc(x.piata)+'</b><br><span class="small muted">'+esc(ns[x.studiu]||x.studiu)+' · '+esc(x.strategie)+'</span></td><td>'+esc(x.semnal)+'</td><td class="num">'+est+'</td><td>'+esc(x.alegere)+(x.motiv?'<br><span class="small muted">'+esc(x.motiv)+'</span>':'')+'</td><td class="'+cl(x.net_usd)+'">'+esc(x.rezultat)+(x.net_usd!=null?' '+sg(x.net_usd)+' USD':'')+(x.martor_usd!=null?'<br><span class="small muted">martor '+sg(x.martor_usd)+' USD</span>':'')+'</td></tr>'+
+        '<tr class="cmD" style="display:none"><td colspan="6" class="small muted">'+(dv?'Dovezi: '+dv+'. ':'')+esc(x.nota||'')+'</td></tr>';});});
+  const L=S.laborator||{}, O=S.oglinda||{}, er=(cm.erori||[]).concat(D.erori||[]);
+  const opt=(v,t,c)=>'<option value="'+v+'"'+(c===v?' selected':'')+'>'+t+'</option>';
+  return '<p class="small" style="margin:10px 0 4px"><b>Decizii</b> · filtre: <select id="cmG" onchange="cmF()">'+opt('','toate grupele',sel.g)+grupuri.map(g=>opt(g,g,sel.g)).join('')+'</select> '+
+    '<select id="cmS" onchange="cmF()">'+opt('','toate studiile',sel.s)+opt('laborator','Laborator R07',sel.s)+opt('oglinda','Oglindă',sel.s)+opt('cercetare','Cercetare',sel.s)+'</select> · clic pe un rând = dovezile</p>'+
+    '<table class="vtab" id="cmTab"><thead><tr><th>Ora</th><th>Piața · strategie</th><th>Semnal</th><th class="num">Estimare / cost / marjă (pb)</th><th>Alegere · motiv</th><th>Rezultat</th></tr></thead><tbody>'+(h||'<tr><td colspan="6" class="muted">încă nicio decizie înghețată</td></tr>')+'</tbody></table>'+
+    '<p class="small muted" style="margin:4px 0 0">Ultima decizie înghețată: laborator '+ora(L.ultima_decizie_ms)+', oglindă '+ora(O.ultima_decizie_ms)+' · ultima observație '+ora(L.ultima_observatie_ms)+' · ultima cotație folosită '+ora(L.ultima_cotatie_ms)+
+    ' · vârsta datelor '+(S.varsta_datelor_s==null?'—':num(Math.round(S.varsta_datelor_s/60))+' min')+' · în maturizare: laborator '+num(L.in_maturizare||0)+', oglindă '+num(O.in_maturizare||0)+' · erori: '+(er.length?esc(er.join('; ')):'niciuna')+'</p>';
+}
 async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
@@ -435,7 +462,8 @@ async function loadStats(force){
       '<p style="margin:6px 0"><b>'+esc(cm.concluzie||'')+'</b></p>'+
       '<table class="vtab"><thead><tr><th>Strategie</th><th>Studiu</th><th class="num">Mature</th><th class="num">Net USD</th><th class="num">Față de martor</th><th class="num">Evitat / ratat</th><th>Verdict</th></tr></thead><tbody>'+
       cm.randuri.map(rc).join('')+'</tbody></table>'+
-      '<p class="small muted" style="margin:6px 0 0">Regula, fixată înainte: sub '+num((cm.regula||{}).min_episoade||30)+' rezultate mature (sau '+num((cm.regula||{}).min_zile||7)+' zile finale la finanțare) = „în colectare”; apoi net ≤ 0 = „pierde”, fără avantaj față de martor = „nu bate martorul”, altfel „candidat: de confirmat”. Nimic nu se activează automat și nimic nu atinge contul principal.</p></div>');
+      cmDecizii(cm)+
+      '<p class="small muted" style="margin:6px 0 0">Regula, fixată înainte: sub '+num((cm.regula||{}).min_episoade||100)+' rezultate mature (sau '+num((cm.regula||{}).min_zile||30)+' zile finale la finanțare) = „în colectare”; apoi net ≤ 0 = „pierde”, fără avantaj față de martor = „nu bate martorul”, altfel „candidat: de confirmat”. Nimic nu se activează automat și nimic nu atinge contul principal.</p></div>');
   }
   // [M38] portofoliul de trend: registru prospectiv separat (reguli fixe, numai zilele de după pornire)
   if(tr&&L(tr.strategii).length){
