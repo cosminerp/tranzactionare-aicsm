@@ -1,0 +1,130 @@
+{
+ "ipoteza": "ora extrema: intoarcere sau continuare",
+ "piete": 153,
+ "ore": 4768,
+ "evenimente_total": 18113,
+ "cost_pb": 21.0,
+ "prag_t": 3.1,
+ "variante": {
+  "h1|inversat": {
+   "dezvoltare": {
+    "pozitii": 10858,
+    "bare_cu_eveniment": 2438,
+    "zile": 115,
+    "net_pb_pe_bara": -17.19,
+    "net_pb_pe_zi": -364.46,
+    "t_zile": -5.15,
+    "zile_pozitive_pct": 28.7
+   },
+   "evaluare": {
+    "pozitii": 4203,
+    "bare_cu_eveniment": 831,
+    "zile": 49,
+    "net_pb_pe_bara": -10.2,
+    "net_pb_pe_zi": -172.94,
+    "t_zile": -2.46,
+    "zile_pozitive_pct": 34.7
+   },
+   "final": {
+    "pozitii": 2470,
+    "bare_cu_eveniment": 538,
+    "zile": 29,
+    "net_pb_pe_bara": -31.32,
+    "net_pb_pe_zi": -580.98,
+    "t_zile": -3.15,
+    "zile_pozitive_pct": 17.2
+   },
+   "verdict": "respins"
+  },
+  "h1|direct": {
+   "dezvoltare": {
+    "pozitii": 10858,
+    "bare_cu_eveniment": 2438,
+    "zile": 115,
+    "net_pb_pe_bara": -24.81,
+    "net_pb_pe_zi": -525.94,
+    "t_zile": -7.51,
+    "zile_pozitive_pct": 16.5
+   },
+   "evaluare": {
+    "pozitii": 4203,
+    "bare_cu_eveniment": 831,
+    "zile": 49,
+    "net_pb_pe_bara": -31.8,
+    "net_pb_pe_zi": -539.34,
+    "t_zile": -7.29,
+    "zile_pozitive_pct": 14.3
+   },
+   "final": {
+    "pozitii": 2470,
+    "bare_cu_eveniment": 538,
+    "zile": 29,
+    "net_pb_pe_bara": -10.68,
+    "net_pb_pe_zi": -198.19,
+    "t_zile": -1.09,
+    "zile_pozitive_pct": 24.1
+   },
+   "verdict": "respins"
+  },
+  "h6|inversat": {
+   "dezvoltare": {
+    "pozitii": 10858,
+    "bare_cu_eveniment": 2438,
+    "zile": 115,
+    "net_pb_pe_bara": -3.86,
+    "net_pb_pe_zi": -81.86,
+    "t_zile": -0.63,
+    "zile_pozitive_pct": 44.3
+   },
+   "evaluare": {
+    "pozitii": 4203,
+    "bare_cu_eveniment": 831,
+    "zile": 49,
+    "net_pb_pe_bara": 23.7,
+    "net_pb_pe_zi": 401.95,
+    "t_zile": 2.86,
+    "zile_pozitive_pct": 73.5
+   },
+   "final": {
+    "pozitii": 2470,
+    "bare_cu_eveniment": 538,
+    "zile": 29,
+    "net_pb_pe_bara": -52.39,
+    "net_pb_pe_zi": -971.95,
+    "t_zile": -2.23,
+    "zile_pozitive_pct": 41.4
+   },
+   "verdict": "respins"
+  },
+  "h6|direct": {
+   "dezvoltare": {
+    "pozitii": 10858,
+    "bare_cu_eveniment": 2438,
+    "zile": 115,
+    "net_pb_pe_bara": -38.14,
+    "net_pb_pe_zi": -808.54,
+    "t_zile": -6.26,
+    "zile_pozitive_pct": 20.9
+   },
+   "evaluare": {
+    "pozitii": 4203,
+    "bare_cu_eveniment": 831,
+    "zile": 49,
+    "net_pb_pe_bara": -65.7,
+    "net_pb_pe_zi": -1114.24,
+    "t_zile": -7.77,
+    "zile_pozitive_pct": 12.2
+   },
+   "final": {
+    "pozitii": 2470,
+    "bare_cu_eveniment": 538,
+    "zile": 29,
+    "net_pb_pe_bara": 10.39,
+    "net_pb_pe_zi": 192.78,
+    "t_zile": 0.45,
+    "zile_pozitive_pct": 37.9
+   },
+   "verdict": "respins"
+  }
+ }
+}
