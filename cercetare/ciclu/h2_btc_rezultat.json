@@ -1,0 +1,130 @@
+{
+ "ipoteza": "urmarea BTC dupa o ora de >= 1%",
+ "piete": 152,
+ "ore": 4768,
+ "evenimente_total": 225,
+ "cost_pb": 21.0,
+ "prag_t": 3.1,
+ "variante": {
+  "h1|direct": {
+   "dezvoltare": {
+    "evenimente": 68,
+    "pozitii": 2040,
+    "zile": 42,
+    "net_pb_pe_eveniment": -26.98,
+    "net_pb_pe_zi_cu_eveniment": -43.68,
+    "t_zile": -2.01,
+    "zile_pozitive_pct": 33.3
+   },
+   "evaluare": {
+    "evenimente": 49,
+    "pozitii": 1470,
+    "zile": 23,
+    "net_pb_pe_eveniment": 3.27,
+    "net_pb_pe_zi_cu_eveniment": 6.97,
+    "t_zile": 0.16,
+    "zile_pozitive_pct": 60.9
+   },
+   "final": {
+    "evenimente": 108,
+    "pozitii": 3240,
+    "zile": 25,
+    "net_pb_pe_eveniment": -8.97,
+    "net_pb_pe_zi_cu_eveniment": -38.75,
+    "t_zile": -0.65,
+    "zile_pozitive_pct": 40.0
+   },
+   "verdict": "respins"
+  },
+  "h1|inversat": {
+   "dezvoltare": {
+    "evenimente": 68,
+    "pozitii": 2040,
+    "zile": 42,
+    "net_pb_pe_eveniment": -15.02,
+    "net_pb_pe_zi_cu_eveniment": -24.32,
+    "t_zile": -1.22,
+    "zile_pozitive_pct": 47.6
+   },
+   "evaluare": {
+    "evenimente": 49,
+    "pozitii": 1470,
+    "zile": 23,
+    "net_pb_pe_eveniment": -45.27,
+    "net_pb_pe_zi_cu_eveniment": -96.44,
+    "t_zile": -2.25,
+    "zile_pozitive_pct": 26.1
+   },
+   "final": {
+    "evenimente": 108,
+    "pozitii": 3240,
+    "zile": 25,
+    "net_pb_pe_eveniment": -33.03,
+    "net_pb_pe_zi_cu_eveniment": -142.69,
+    "t_zile": -2.05,
+    "zile_pozitive_pct": 36.0
+   },
+   "verdict": "respins"
+  },
+  "h3|direct": {
+   "dezvoltare": {
+    "evenimente": 68,
+    "pozitii": 2040,
+    "zile": 42,
+    "net_pb_pe_eveniment": -14.75,
+    "net_pb_pe_zi_cu_eveniment": -23.88,
+    "t_zile": -0.73,
+    "zile_pozitive_pct": 47.6
+   },
+   "evaluare": {
+    "evenimente": 49,
+    "pozitii": 1470,
+    "zile": 23,
+    "net_pb_pe_eveniment": -37.4,
+    "net_pb_pe_zi_cu_eveniment": -79.68,
+    "t_zile": -1.37,
+    "zile_pozitive_pct": 34.8
+   },
+   "final": {
+    "evenimente": 108,
+    "pozitii": 3240,
+    "zile": 25,
+    "net_pb_pe_eveniment": -16.32,
+    "net_pb_pe_zi_cu_eveniment": -70.52,
+    "t_zile": -0.85,
+    "zile_pozitive_pct": 36.0
+   },
+   "verdict": "respins"
+  },
+  "h3|inversat": {
+   "dezvoltare": {
+    "evenimente": 68,
+    "pozitii": 2040,
+    "zile": 42,
+    "net_pb_pe_eveniment": -27.25,
+    "net_pb_pe_zi_cu_eveniment": -44.12,
+    "t_zile": -1.37,
+    "zile_pozitive_pct": 47.6
+   },
+   "evaluare": {
+    "evenimente": 49,
+    "pozitii": 1470,
+    "zile": 23,
+    "net_pb_pe_eveniment": -4.6,
+    "net_pb_pe_zi_cu_eveniment": -9.8,
+    "t_zile": -0.18,
+    "zile_pozitive_pct": 47.8
+   },
+   "final": {
+    "evenimente": 108,
+    "pozitii": 3240,
+    "zile": 25,
+    "net_pb_pe_eveniment": -25.68,
+    "net_pb_pe_zi_cu_eveniment": -110.92,
+    "t_zile": -1.23,
+    "zile_pozitive_pct": 48.0
+   },
+   "verdict": "respins"
+  }
+ }
+}
