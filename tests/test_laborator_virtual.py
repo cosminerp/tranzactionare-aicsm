@@ -130,6 +130,45 @@ def t03_prima_cotatie_dupa_scriere_si_iesirile():
     print("OK   prima cotație bilaterală DUPĂ scriere (latența, nivelul 1 marcat); LONG la ask, SHORT la bid; risc = bugetul; țintă 1:1 / stop; comisioane pe ambele laturi")
 
 
+def t07_regula_temporala_unica_a_intrarii():
+    """TAI-10H H04: pentru decizia scrisă la T, intrarea cere T < ts_primit ≤ min(acum, T + 900 000 ms) și prospețimea; ambele sensuri."""
+    lim = LV.FARA_COTATIE_MS
+    for sens in (1, -1):
+        def stari(db):
+            c = sqlite3.connect(db); r = dict(c.execute("SELECT d.portofoliu, p.stare FROM lv_pozitii p JOIN lv_decizii d ON d.id = p.decizie_id").fetchall()); c.close(); return r
+        def ts_dec(db):
+            c = sqlite3.connect(db); v = c.execute("SELECT ts_decizie FROM lv_decizii WHERE portofoliu = 'R07'").fetchone()[0]; c.close(); return v
+        # (a) la T nu se deschide nimic (recepția egală cu T nu e „după”); (b) la T + 900 000 ms o cotație validă deschide
+        d, mem, db, bara = mediu(sens); pas_la(mem, db, bara - H)
+        T = bara + H + LV.GRATIE_MS; pas_la(mem, db, T, {SYM: cot(100.9, 101.1, T / 1000)} if sens > 0 else {SYM: cot(98.9, 99.1, T / 1000)})
+        assert ts_dec(db) == T and set(stari(db).values()) == {"asteapta_cotatie"}, stari(db)
+        q = cot(100.9, 101.1, (T + lim) / 1000) if sens > 0 else cot(98.9, 99.1, (T + lim) / 1000)
+        pas_la(mem, db, T + lim, {SYM: q})
+        st = stari(db); assert st["R07"] == "deschisa" and st["R07_invers"] == "deschisa", st
+        c = sqlite3.connect(db); assert c.execute("SELECT MIN(ts_cotatie), MAX(ts_cotatie) FROM lv_pozitii WHERE stare = 'deschisa'").fetchone() == (T + lim, T + lim); c.close()
+        # (c) prima cotație la T + 900 001 ms: decizia rămâne neexecutată
+        d, mem, db, bara = mediu(sens); pas_la(mem, db, bara - H)
+        T = bara + H + LV.GRATIE_MS; pas_la(mem, db, T)
+        q = cot(100.9, 101.1, (T + lim + 1) / 1000) if sens > 0 else cot(98.9, 99.1, (T + lim + 1) / 1000)
+        pas_la(mem, db, T + lim + 1, {SYM: q})
+        st = stari(db); assert set(st.values()) == {"neexecutata"}, st
+        # (d) o cotație din viitor (recepție la 1 s după ora evaluării) nu deschide nimic înainte de recepție; la recepție deschide
+        d, mem, db, bara = mediu(sens); pas_la(mem, db, bara - H)
+        T = bara + H + LV.GRATIE_MS; pas_la(mem, db, T)
+        q = cot(100.9, 101.1, (T + 2000) / 1000) if sens > 0 else cot(98.9, 99.1, (T + 2000) / 1000)
+        pas_la(mem, db, T + 1000, {SYM: q})
+        assert set(stari(db).values()) == {"asteapta_cotatie"}, stari(db)
+        pas_la(mem, db, T + 2000, {SYM: q})
+        st = stari(db); assert st["R07"] == "deschisa" and st["R07_invers"] == "deschisa", st
+        # o cotație viitoare nu închide nici poziția deschisă (urmărirea cere recepția ≤ acum)
+        c = sqlite3.connect(db); ti, stp = c.execute("SELECT tinta, stop FROM lv_pozitii p JOIN lv_decizii d ON d.id = p.decizie_id WHERE d.portofoliu = 'R07'").fetchone(); c.close()
+        dincolo = (ti + 0.5) if sens > 0 else (ti - 0.5)
+        pas_la(mem, db, T + 5000, {SYM: cot(dincolo - 0.1, dincolo + 0.1, (T + 6000) / 1000)})
+        assert stari(db)["R07"] == "deschisa"
+    print("OK   regula temporală unică a intrării (H04): la T nimic; la T + 900 000 ms deschide; prima cotație la T + 900 001 ms = neexecutată; "
+          "cotația din viitor nu deschide și nu închide înainte de recepție; LONG și SHORT")
+
+
 def t04_reconstituire_gap_aceeasi_bara_finantare():
     d, mem, db, bara = mediu()
     pas_la(mem, db, bara - H)
@@ -209,7 +248,7 @@ def t06_numai_citire_din_memorie_un_scriitor_fir():
 
 if __name__ == "__main__":
     for f in (t01_paritatea_flux_lot, t02_observatia_inainte_imuabila_restart_ratata, t03_prima_cotatie_dupa_scriere_si_iesirile,
-              t04_reconstituire_gap_aceeasi_bara_finantare, t05_invatare_numerar_capital_rezumat, t06_numai_citire_din_memorie_un_scriitor_fir):
+              t04_reconstituire_gap_aceeasi_bara_finantare, t05_invatare_numerar_capital_rezumat, t06_numai_citire_din_memorie_un_scriitor_fir, t07_regula_temporala_unica_a_intrarii):
         f()
     assert not ERORI, ERORI
     print("REZULTAT: TOATE OK")

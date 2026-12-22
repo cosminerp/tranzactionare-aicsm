@@ -45,7 +45,7 @@ from pathlib import Path
 from . import contabilitate_finantare as CF
 from . import scalp_reguli as R
 
-VERSIUNE = "laborator-virtual-2"
+VERSIUNE = "laborator-virtual-3"
 REGULA = "R07_1h_observare_v1"
 FISIER_DB, FISIER_JSON = "laborator_virtual.db", "laborator_virtual.json"
 CAPITAL = 10_000.0
@@ -273,12 +273,15 @@ def _deschise(c, port) -> int:
 
 
 # ------------------------------------------------------------------------------------------------ execuția simulată
-def _cotatie(t: dict, dupa_ms: int, acum_s: float):
-    """Cotația bilaterală primită STRICT după scrierea deciziei și proaspătă. → dict sau None."""
+def _cotatie(t: dict, dupa_ms: int, acum_ms: int):
+    """Cotația bilaterală de intrare — o singură regulă temporală (TAI-10H H04): pentru decizia scrisă la T, recepția trebuie să fie
+    T < ts_primit ≤ min(acum, T + 15 min), deci niciodată înainte de scriere, după expirare sau în viitor față de ora evaluării;
+    în plus proaspătă (cel mult PROASPAT_S înainte de acum). → dict sau None."""
     if not t or not t.get("cotatie_bilaterala"): return None
     bid, ask, tp = t.get("bid"), t.get("ask"), t.get("ts_primit") or t.get("ts")
     if not (bid and ask and tp) or not (0 < bid <= ask): return None
-    if tp * 1000 <= dupa_ms or acum_s - tp > PROASPAT_S: return None
+    tp_ms = tp * 1000
+    if not (dupa_ms < tp_ms <= min(acum_ms, dupa_ms + FARA_COTATIE_MS)) or acum_ms / 1000 - tp > PROASPAT_S: return None
     return {"bid": float(bid), "ask": float(ask), "mid": (float(bid) + float(ask)) / 2, "ts": int(tp * 1000),
             "bid_size": _f(t.get("bid_size")), "ask_size": _f(t.get("ask_size"))}
 
@@ -291,11 +294,10 @@ def _f(x):
 
 
 def executa(c, tickers, acum_ms):
-    acum_s = acum_ms / 1000
     for did, sym, sens, dist, risc, ts_dec in c.execute(
             "SELECT d.id, d.simbol, d.sens, d.distanta, d.risc_usd, d.ts_decizie FROM lv_pozitii p JOIN lv_decizii d ON d.id = p.decizie_id "
             "WHERE p.stare = 'asteapta_cotatie'").fetchall():
-        q = _cotatie((tickers or {}).get(sym), ts_dec, acum_s)
+        q = _cotatie((tickers or {}).get(sym), ts_dec, acum_ms)
         if q is None:
             if acum_ms - ts_dec > FARA_COTATIE_MS:
                 c.execute("UPDATE lv_pozitii SET stare = 'neexecutata', motiv_iesire = 'fără cotație bilaterală în 15 min după scriere' WHERE decizie_id = ?", (did,))
@@ -366,7 +368,7 @@ def urmareste(c, mem, tickers, acum_ms):
         sym, sens = row[0], row[1]; p = dict(zip(col, row[2:])); did = p["decizie_id"]
         t = (tickers or {}).get(sym) or {}
         q = None
-        if t.get("cotatie_bilaterala") and t.get("bid") and t.get("ask") and (t.get("ts_primit") or 0) * 1000 > p["ultim_ts"] and acum_s - (t.get("ts_primit") or 0) <= PROASPAT_S:
+        if t.get("cotatie_bilaterala") and t.get("bid") and t.get("ask") and p["ultim_ts"] < (t.get("ts_primit") or 0) * 1000 <= acum_ms and acum_s - (t.get("ts_primit") or 0) <= PROASPAT_S:
             q = {"bid": float(t["bid"]), "ask": float(t["ask"]), "ts": int(t["ts_primit"] * 1000)}
         if q is None or q["ts"] - p["ultim_ts"] > 2 * M:          # a lipsit urmărirea: întâi traseul pe lumânări
             if _reconstituie(c, mem, did, sym, sens, p, acum_ms if q is None else q["ts"], acum_ms): continue
