@@ -36,6 +36,24 @@ def t02_insuficient_si_confirmare():
     print("OK   sub 10 zile sau fără intrări mature → insuficient; peste ambii martori în toate scenariile → merită confirmare prospectivă")
 
 
+def t03_fals_pozitiv_zile_norocoase_H10():
+    """TAI-10H H10: 12 zile, două simboluri identice; în zilele 1, 5 și 9 B acceptă +2 R și refuză +1,8 R, în rest acceptă −0,1 R și
+    refuză −1 R (noțional 100 R, cost de execuție 0,05 R). Fără cele 3 zile cu cel mai mare net al lui B: +8,1 R față de proporțional,
+    −1,8 R față de numerar → „avantaj absolut nedovedit”."""
+    eps, k = [], 0
+    for d in range(12):
+        bun = d in (1, 5, 9)
+        for sym in ("A", "B"):
+            for v, acc in (((2.0, True), (1.8, False)) if bun else ((-0.1, True), (-1.0, False))):
+                eps.append({"id": k, "t_intrare": d * ZI + 1000 * k, "simbol": sym, "net": v, "risc_C": 1.0, "notional_C": 100.0, "acc": acc}); k += 1
+    r = I.analiza(eps, lambda e: e["acc"], lambda e: 0.05)
+    x = r["scenarii"]["fara_cele_3_zile_cu_cel_mai_mare_net_B"]
+    assert x["zile"] == 9 and abs(x["fata_de_proportional"]["total_R"] - 8.1) < 1e-9 and abs(x["fata_de_numerar"]["total_R"] + 1.8) < 1e-9, x
+    assert r["scenarii"]["fara_cele_mai_bune_3_zile"]["fata_de_numerar"]["total_R"] > 0            # proba veche lăsa falsul pozitiv
+    assert r["verdict"].startswith("avantaj absolut nedovedit"), r["verdict"]
+    print("OK   H10: fără cele 3 zile cu cel mai mare net al lui B: +8,1 R față de proporțional, −1,8 R față de numerar → avantaj absolut nedovedit")
+
+
 if __name__ == "__main__":
-    t01_exemplul_proprietarului(); t02_insuficient_si_confirmare()
+    t01_exemplul_proprietarului(); t02_insuficient_si_confirmare(); t03_fals_pozitiv_zile_norocoase_H10()
     print("REZULTAT: TOATE OK")

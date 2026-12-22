@@ -77,6 +77,25 @@
     ]
    }
   },
+  "fara_cele_3_zile_cu_cel_mai_mare_net_B": {
+   "zile": 7,
+   "fata_de_proportional": {
+    "total_R": -4.637,
+    "zile_pozitive": 3,
+    "ic95": [
+     -2.3783,
+     0.8311
+    ]
+   },
+   "fata_de_numerar": {
+    "total_R": -73.114,
+    "zile_pozitive": 0,
+    "ic95": [
+     -15.5366,
+     -5.5108
+    ]
+   }
+  },
   "fara_cea_mai_buna_piata": {
    "zile": 10,
    "fata_de_proportional": {
@@ -111,6 +130,10 @@
    "numerar": false
   },
   "fara_cele_mai_bune_3_zile": {
+   "proportional": false,
+   "numerar": false
+  },
+  "fara_cele_3_zile_cu_cel_mai_mare_net_B": {
    "proportional": false,
    "numerar": false
   },

@@ -1,7 +1,8 @@
 """Programul 9, v2 (TAI-10H H09): infirmarea regulii B față de AMBII martori, simultan, pe aceleași zile și la aceleași costuri:
   * relativ: Σ R(B) − politica redusă proporțional în aceeași zi (ca v1);
   * absolut: Σ R(B) − numerar (0 R) în aceeași zi.
-Scenarii: bază, +5 pb, execuție ×1,5, fără cele mai bune 3 zile, fără cea mai bună piață. IC 95% pe blocuri de 3 zile.
+Scenarii: bază, +5 pb, execuție ×1,5, fără cele mai bune 3 zile (relativ), fără cele 3 zile cu cel mai mare net al lui B (H10),
+fără cea mai bună piață. IC 95% pe blocuri de 3 zile.
 Verdict: toate limitele inferioare > 0 față de ambii martori → „merită confirmare prospectivă”; numai relativ → „avantaj absolut
 nedovedit”; altfel „insuficient”. Pe zile noi, cu regula înghețată, aceeași cerință; sub MIN_ZILE zile sau fără intrări mature →
 „insuficient”. v1 (infirmare_b.py) rămâne martor."""
@@ -60,6 +61,10 @@ def analiza(eps, accept, cost_executie):
     sc = {"baza": rez(baza), "stres_plus_5pb": rez(pe_zile(eps, accept, Rf(stres_pb=5.0))), "executie_x1_5": rez(pe_zile(eps, accept, Rf(exec_mult=1.5)))}
     best3 = sorted(baza, key=lambda d: -baza[d][0])[:3]
     sc["fara_cele_mai_bune_3_zile"] = rez({d: x for d, x in baza.items() if d not in best3})
+    # TAI-10H H10: și fără cele trei zile cu cel mai mare NET al lui B (aceleași zile rămase pentru ambii martori) — altfel
+    # eliminarea după avantajul relativ poate scoate zile pierzătoare și lăsa în probă tocmai zilele norocoase
+    best3_abs = sorted(baza, key=lambda d: -baza[d][1])[:3]
+    sc["fara_cele_3_zile_cu_cel_mai_mare_net_B"] = rez({d: x for d, x in baza.items() if d not in best3_abs})
     contrib = collections.defaultdict(float)
     for e in eps: contrib[e["simbol"]] += Rf()(e) * (1 if accept(e) else 0)
     if contrib:
