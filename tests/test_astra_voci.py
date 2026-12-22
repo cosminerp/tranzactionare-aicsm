@@ -192,9 +192,39 @@ def t08_indexul_ciclurilor_da_acelasi_rezultat_si_e_mai_rapid():
     assert r1 == r2
     print(f"OK   indexul ciclurilor: aceleași voci pe toate orele (identitatea deciziilor); 240 de ore: {t1 - t0:.2f} s fără index, {t2 - t1:.2f} s cu index")
 
+def t09_revizia_viitoare_nu_ascunde_lectia_cunoscuta_la_T():
+    """TAI-10H H08: o lecție completă la T − 1 s rămâne la reluarea pentru T după ce apare o revizie la T + 1 s (aceleași ID-uri și etichete);
+    la T + 1 s apare numai revizia nouă, o singură dată; o ultimă revizie incompletă nu cade înapoi pe una mai veche; clasa antrenează la T."""
+    import glob
+    from pariuai import astra_elevi as EL
+    d = tempfile.mkdtemp(); m = m26_fals(d); memorie_falsa(d)
+    f = glob.glob(os.path.join(m, "zi", "*.db"))[0]; c = sqlite3.connect(f)
+    c.execute("CREATE TABLE IF NOT EXISTS economic (forecast_id TEXT, revizie INTEGER, simbol TEXT, emitted_at INTEGER, net_long REAL, net_short REAL, disponibil_la REAL, data_quality TEXT)")
+    T = E0 + 7200
+    for k, s in enumerate(SIM): c.execute("INSERT INTO economic VALUES (?,?,?,?,?,?,?,?)", (f"f{k}", 0, s, E0, 10.0 + k, -12.0, T - 1, "complet"))
+    c.commit()
+    def chei(D): return sorted((int(e), s, float(a), float(b)) for e, s, a, b in zip(D["E"], D["sim"], D["yL"], D["yS"]))
+    A = EL.date_m26(m, T); a = chei(A); assert len(a) == len(SIM)
+    c.execute("INSERT INTO economic VALUES (?,?,?,?,?,?,?,?)", ("f0", 1, SIM[0], E0, 99.0, -99.0, T + 1, "complet")); c.commit()
+    assert chei(EL.date_m26(m, T)) == a                                           # la T: aceleași ID-uri și etichete LONG / SHORT
+    B = chei(EL.date_m26(m, T + 1))
+    assert len(B) == len(SIM) and sum(1 for x in B if x[1] == SIM[0]) == 1 and [x for x in B if x[1] == SIM[0]][0][2:] == (99.0, -99.0)
+    assert [x for x in B if x[1] != SIM[0]] == [x for x in a if x[1] != SIM[0]]   # la T + 1 s apare exclusiv revizia nouă, o singură dată
+    c.execute("INSERT INTO economic VALUES (?,?,?,?,?,?,?,?)", ("f1", 1, SIM[1], E0, 50.0, -50.0, T + 2, "partial")); c.commit(); c.close()
+    C = chei(EL.date_m26(m, T + 2)); assert all(x[1] != SIM[1] for x in C) and len(C) == len(SIM) - 1   # ultima revizie incompletă: exclusă
+    vazut = []
+    def d_la(Tt):
+        vazut.append(Tt); return EL.date_m26(m, Tt)
+    EL.ruleaza_clasa(EL.date_m26(m, T + 2), T + 2, d_la=d_la)
+    assert vazut and all(x <= T + 2 for x in vazut)                                   # antrenarea la T-ul tăieturii, testul separat
+    print("OK   revizia viitoare nu ascunde lecția cunoscută la T (aceleași ID-uri și etichete); la T + 1 s doar revizia nouă, o dată; "
+          "ultima revizie incompletă exclusă; clasa reconstruiește antrenarea la T")
+
+
 if __name__ == "__main__":
     for f in (t01_vocile_cunoscute_inainte_de_ora_cohortei, t02_viitorul_nu_schimba_dosarul, t03_fara_baza_motorului_absente_cu_motiv,
               t04_probele_vocilor_trec_in_cerere_si_in_schema, t05_proveninta_din_adresa_si_rezumat, t06_exemplele_sintetice_neschimbate,
-              t07_elevul_vocilor_E11_vede_numai_vocile_cunoscute_inainte_de_E, t08_indexul_ciclurilor_da_acelasi_rezultat_si_e_mai_rapid):
+              t07_elevul_vocilor_E11_vede_numai_vocile_cunoscute_inainte_de_E, t08_indexul_ciclurilor_da_acelasi_rezultat_si_e_mai_rapid,
+              t09_revizia_viitoare_nu_ascunde_lectia_cunoscuta_la_T):
         f()
     print("REZULTAT: TOATE OK")

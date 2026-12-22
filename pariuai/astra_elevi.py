@@ -23,7 +23,7 @@ from pathlib import Path
 
 from .astra_cititor import VOCI, index_cicluri, voci_la
 
-VERSIUNE = "astra-elevi-2"
+VERSIUNE = "astra-elevi-3"
 NOMINAL_USD = 1000.0
 LECTIE_STIRI = "stiri_surse_independente"
 
@@ -72,9 +72,12 @@ def date_m26(m26_dir, acum: float, max_zile: int = 10, memorie_db=None) -> dict:
     for f in sorted((m26_dir / "zi").glob("*.db"))[-max_zile:]:
         try:
             with _ro(f) as c:
+                # TAI-10H H08: pentru fiecare prognoză, ULTIMA revizie disponibilă până la `acum` (o revizie din viitor nu o mai ascunde
+                # pe cea cunoscută), apoi calitatea se verifică pe acea revizie (una incompletă nu cade înapoi pe o revizie mai veche)
                 eco = c.execute("""SELECT e.simbol, e.emitted_at, e.net_long, e.net_short, e.disponibil_la FROM economic e
-                                   JOIN (SELECT forecast_id, MAX(revizie) r FROM economic GROUP BY forecast_id) u ON u.forecast_id = e.forecast_id AND u.r = e.revizie
-                                   WHERE e.data_quality = 'complet' AND e.disponibil_la <= ? AND e.emitted_at % 3600 = 0""", (acum,)).fetchall()
+                                   JOIN (SELECT forecast_id, MAX(revizie) r FROM economic WHERE disponibil_la <= ? GROUP BY forecast_id) u
+                                     ON u.forecast_id = e.forecast_id AND u.r = e.revizie
+                                   WHERE e.data_quality = 'complet' AND e.emitted_at % 3600 = 0""", (acum,)).fetchall()
                 pe_ora = {}
                 for s, E, nl, ns, disp in eco: pe_ora.setdefault(int(E), []).append((s, nl, ns, disp))
                 for E, lst in sorted(pe_ora.items()):
@@ -191,16 +194,25 @@ def incarca_ck(f) -> dict:
     return json.loads(Path(f).read_text(encoding="utf-8"))
 
 
-def ruleaza_clasa(d: dict, acum: float, fractie_test: float = 0.3, dosar_ck=None, con=None) -> dict:
+def ruleaza_clasa(d: dict, acum: float, fractie_test: float = 0.3, dosar_ck=None, con=None, d_la=None) -> dict:
     """Antrenare pe primele ~70% din cohorte (etichete mature înaintea tăieturii), test pe restul, clasament în USD net.
-    Plus: martor vs instruit — ce decizii diferă pe cazurile ulterioare și dacă diferența a ajutat sau a dăunat."""
+    Plus: martor vs instruit — ce decizii diferă pe cazurile ulterioare și dacă diferența a ajutat sau a dăunat.
+    `d_la(T)` (opțional, TAI-10H H08): setul de antrenare reconstruit la momentul T al tăieturii (ultima revizie disponibilă până la T);
+    testul rămâne pe `d` (rezultatele ulterioare, separat)."""
     import numpy as np
     if d["n"] == 0: return {"elevi": [], "motiv": "nicio etichetă matură încă"}
     ore = np.unique(d["E"]); taietura = float(ore[int(len(ore) * (1 - fractie_test))])
     rezultate, ck_toate = [], {}
     rulare = f"R{int(acum)}"
+    d_ant = d
+    if d_la is not None:
+        try:
+            x = d_la(taietura)
+            if x and x.get("n"): d_ant = x
+        except Exception:  # noqa: BLE001
+            d_ant = d
     for e in ELEVI:
-        ck = antreneaza(d, e, taietura, lectii=(["L-stiri"] if "lectie_stiri" in e[5] else []))       # etichete mature înainte de tăietură
+        ck = antreneaza(d_ant, e, taietura, lectii=(["L-stiri"] if "lectie_stiri" in e[5] else []))   # etichete mature înainte de tăietură, la T
         r = evalueaza(d, ck, taietura); dec = r.pop("_decizii", None)
         ck_toate[e[0]] = (ck, dec)
         rezultate.append({"elev": e[0], "nume": e[1], **r, "trasaturi": len(ck["trasaturi"]), "prag_pb": e[3]})
