@@ -1,0 +1,66 @@
+{
+ "MAX_BARE": 30,
+ "cost_pb": 21.0,
+ "publicat": {
+  "studiu": {
+   "n": 111,
+   "net_mediu_pb": -2.76,
+   "piete": 40
+  },
+  "H-V1": {
+   "n": 112,
+   "net_mediu_pb": -7.21
+  }
+ },
+ "variante": {
+  "date_ca_HV1_(pana_la_SF+40h)_univers_ORIGINAL": {
+   "piete_in_univers": 40,
+   "semnale_generate_pana_la_SF": 113,
+   "regula_HV1": {
+    "n": 112,
+    "net_mediu_pb": -7.21
+   },
+   "regula_studiu": {
+    "n": 111,
+    "net_mediu_pb": -2.76
+   },
+   "comune": 111,
+   "doar_HV1": [
+    {
+     "id": "CRV/USD:USD|1790690400",
+     "ore_semnal_pana_la_granita": 34,
+     "ore_intrare_pana_la_granita": 33,
+     "net_pb": -501.27,
+     "bare_tinute": 3
+    }
+   ],
+   "doar_studiu": []
+  },
+  "date_ca_studiul_(pana_la_1_dec)_univers_ORIGINAL": {
+   "piete_in_univers": 40,
+   "semnale_generate_pana_la_SF": 113,
+   "regula_HV1": {
+    "n": 112,
+    "net_mediu_pb": -7.21
+   },
+   "regula_studiu": {
+    "n": 111,
+    "net_mediu_pb": -2.76
+   },
+   "comune": 111,
+   "doar_HV1": [
+    {
+     "id": "CRV/USD:USD|1790690400",
+     "ore_semnal_pana_la_granita": 34,
+     "ore_intrare_pana_la_granita": 33,
+     "net_pb": -501.27,
+     "bare_tinute": 3
+    }
+   ],
+   "doar_studiu": []
+  }
+ },
+ "univers_ORIGINAL": 40,
+ "piete_cu_400_bare_in_instantaneu": 184,
+ "concluzie": "reconciliat prin fereastra de la graniță"
+}
