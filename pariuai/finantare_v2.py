@@ -47,7 +47,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
-VERSIUNE = "finantare-v2-2"
+VERSIUNE = "finantare-v2-3"
 ZI = 86_400_000
 H = 3_600_000
 CAPITAL = 10_000.0
@@ -397,6 +397,14 @@ def _scrie_zi(reg, piata, k, zi, clasa, acum, lacune_zi, verifica_starea=True):
     return cap1 - cap0, ev
 
 
+def _lacune_finantare(reg, k, zi) -> list:
+    """Lacunele de finanțare ale zilei [zi, zi + 24 h) pentru strategia k, din ID-urile evenimentelor „LIPSĂ” încă necorectate
+    (TAI-10H H06: niciodată din textul mesajelor afișate — „X/USD:USD” nu se mai taie la două puncte)."""
+    return [f"{s}: finanțarea orei {ts - H} lipsă" for s, ts in reg.execute(
+        "SELECT simbol, ts FROM f2_evenimente WHERE strategie = ? AND tip = 'finantare' AND sursa LIKE 'LIPSĂ%' AND ts > ? AND ts <= ? "
+        "AND id NOT IN (SELECT CAST(substr(cheie, 10) AS INTEGER) FROM f2_meta WHERE cheie LIKE 'corectat:%') ORDER BY ts, simbol", (k, zi, zi + ZI))]
+
+
 def _corecteaza(reg, piata, acum) -> set:
     """Finanțarea unei ore care lipsea la decontare și a sosit între timp: eveniment de corecție (ora originală, scris acum).
     Întoarce zilele care primesc revizie. Evenimentul „LIPSĂ” rămâne (nu se rescrie nimic)."""
@@ -501,9 +509,7 @@ def pas(cale_memorie, cale_registru, acum_ms: int | None = None, proprietar: str
         for k, zi in sorted(_corecteaza(reg, piata, acum)):            # reviziile zilelor cu finanțare sosită târziu
             if reg.execute("SELECT 1 FROM f2_zile WHERE strategie = ? AND zi = ?", (k, zi)).fetchone():
                 lac = json.loads(reg.execute("SELECT lacune FROM f2_zile WHERE strategie = ? AND zi = ? ORDER BY revizie DESC LIMIT 1", (k, zi)).fetchone()[0])
-                ramase = [x for x in lac if "finanțarea orei" not in x or reg.execute(
-                    "SELECT 1 FROM f2_evenimente WHERE strategie = ? AND tip = 'finantare' AND sursa LIKE 'LIPSĂ%' AND simbol = ? AND ts = ? AND id NOT IN "
-                    "(SELECT CAST(substr(cheie, 10) AS INTEGER) FROM f2_meta WHERE cheie LIKE 'corectat:%')", (k, x.split(':')[0], int(x.split('orei ')[1].split(' ')[0]) + H)).fetchone()]
+                ramase = [x for x in lac if "finanțarea orei" not in x] + _lacune_finantare(reg, k, zi)
                 _scrie_zi(reg, piata, k, zi, clasa, acum, ramase, verifica_starea=False); rezultat["revizii"].append((k, zi))
         reg.commit()
         return {"scris": True, **rezultat}

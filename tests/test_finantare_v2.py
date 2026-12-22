@@ -19,7 +19,7 @@ ERORI_FIRE = []
 threading.excepthook = lambda a: ERORI_FIRE.append(repr(a.exc_value))      # o excepție într-un fir face testul să eșueze
 
 
-def piata(cale, ore=24 * 6, piete=20, mers=False, samanta=1, start=Z0 - 3 * ZI):
+def piata(cale, ore=24 * 6, piete=20, mers=False, samanta=1, start=Z0 - 3 * ZI, nume0="S0"):
     """Bază sintetică: S0 rată +5 pb/h (longurile plătesc), S1 −5 pb/h, restul ~0 în ordine fixă; spread 2 pb cu bid/ask."""
     c = sqlite3.connect(cale)
     c.executescript("""CREATE TABLE IF NOT EXISTS candles (symbol TEXT, ts INTEGER, o REAL, h REAL, l REAL, c REAL, v REAL, PRIMARY KEY (symbol, ts));
@@ -31,10 +31,11 @@ def piata(cale, ore=24 * 6, piete=20, mers=False, samanta=1, start=Z0 - 3 * ZI):
         for h in range(ore):
             ts = start + h * H
             if mers: p *= 1 + rnd.gauss(0, 0.004)
-            c.execute("INSERT OR REPLACE INTO candles VALUES (?,?,?,?,?,?,1)", (f"S{i}", ts, p, p, p, p))
+            sym = nume0 if i == 0 else f"S{i}"
+            c.execute("INSERT OR REPLACE INTO candles VALUES (?,?,?,?,?,?,1)", (sym, ts, p, p, p, p))
             r = 0.0005 if i == 0 else -0.0005 if i == 1 else i * 1e-8
-            c.execute("INSERT OR REPLACE INTO funding VALUES (?,?,?)", (f"S{i}", ts, r))
-            c.execute("INSERT OR REPLACE INTO spread_istoric VALUES (?,?,?,?,?)", (f"S{i}", ts + H, p * (1 - 1e-4), p * (1 + 1e-4), 2e-4))
+            c.execute("INSERT OR REPLACE INTO funding VALUES (?,?,?)", (sym, ts, r))
+            c.execute("INSERT OR REPLACE INTO spread_istoric VALUES (?,?,?,?,?)", (sym, ts + H, p * (1 - 1e-4), p * (1 + 1e-4), 2e-4))
     c.commit(); c.close()
 
 
@@ -126,7 +127,27 @@ def t04_rata_lipsa_apoi_revizie_cu_ora_disponibilitatii():
     except sqlite3.DatabaseError:
         pass
     c.close()
-    print("OK   rată lipsă: zi provizorie; rata sosită → eveniment de corecție + revizia 1 cu ora disponibilității; rândul vechi neatins")
+    # TAI-10H H06: simbol perpetuu („X/USD:USD”) și două rate sosite separat: provizoriu (2) → provizoriu (1) → final (0), exact 2 corecții, reluare fără dublări
+    d = tempfile.mkdtemp(); mem, reg = d + "/m.db", d + "/r.db"; X = "X/USD:USD"; piata(mem, nume0=X)
+    c = sqlite3.connect(mem)
+    lipsa = [c.execute("SELECT * FROM funding WHERE symbol = ? AND ts = ?", (X, Z0 + ZI + h * H)).fetchone() for h in (5, 9)]
+    c.executemany("DELETE FROM funding WHERE symbol = ? AND ts = ?", [(X, r[1]) for r in lipsa]); c.commit(); c.close()
+    ruleaza_pana(mem, reg, Z0 - H, Z0 + 2 * ZI + 10 * 60_000, pas_ms=20 * 60_000)
+    def zi1(): return [x for x in zile(reg) if x[0] == Z0 + ZI]
+    def nr_lipsa(x): return sum("finanțarea orei" in y for y in json.loads(x[9]))
+    def corectii():
+        c = sqlite3.connect(reg); n = c.execute("SELECT COUNT(*) FROM f2_evenimente WHERE strategie = 'A2' AND tip = 'finantare_corectie'").fetchone()[0]; c.close(); return n
+    a = zi1(); assert len(a) == 1 and a[0][3] == "provizoriu" and nr_lipsa(a[0]) == 2 and all(X in y for y in json.loads(a[0][9]) if "finanțarea orei" in y), a
+    c = sqlite3.connect(mem); c.execute("INSERT INTO funding VALUES (?,?,?)", lipsa[0]); c.commit(); c.close()
+    F.pas(mem, reg, acum_ms=Z0 + 2 * ZI + 3 * H, proprietar="test")
+    b = zi1(); assert len(b) == 2 and b[1][3] == "provizoriu" and nr_lipsa(b[1]) == 1 and corectii() == 1, b            # înainte: „final” prematur
+    c = sqlite3.connect(mem); c.execute("INSERT INTO funding VALUES (?,?,?)", lipsa[1]); c.commit(); c.close()
+    F.pas(mem, reg, acum_ms=Z0 + 2 * ZI + 4 * H, proprietar="test")
+    e = zi1(); assert len(e) == 3 and e[2][3] == "final" and nr_lipsa(e[2]) == 0 and corectii() == 2, e
+    F.pas(mem, reg, acum_ms=Z0 + 2 * ZI + 4 * H + 60_000, proprietar="test"); F.pas(mem, reg, acum_ms=Z0 + 2 * ZI + 5 * H, proprietar="test")
+    assert len(zi1()) == 3 and corectii() == 2                                     # reluarea: nicio revizie și nicio corecție în plus
+    print("OK   rată lipsă: zi provizorie; rata sosită → eveniment de corecție + revizia 1 cu ora disponibilității; rândul vechi neatins; "
+          "simbol perpetuu cu două rate sosite separat: provizoriu (2) → provizoriu (1) → final (0), exact 2 corecții, reluare fără dublări (H06)")
 
 
 def t05_granita_ratata_nimic_retroactiv():

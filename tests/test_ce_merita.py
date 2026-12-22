@@ -34,7 +34,7 @@ def t02_martorii_pe_studiu_si_candidati():
     lab = {"versiune": "laborator-virtual-4", "portofolii": {"de la T0": {"R07": {"mature_eligibile": 135, "net_usd": 50.0, "refuzuri_ipotetice": 0},
            "R07_aleator": {"mature_eligibile": 135, "net_usd": 20.0}, "R07_invers": {"mature_eligibile": 135, "net_usd": -60.0},
            "R07_volum": {"mature_eligibile": 10, "net_usd": 30.0, "date_insuficiente": 2}}}}
-    fin = {"versiune": "finantare-v2-2", "capital_initial": 10_000.0, "strategii": [
+    fin = {"versiune": "finantare-v2-3", "capital_initial": 10_000.0, "strategii": [
         {"id": "A2", "nume": "A2", "zile_finale": 31, "capital": 10_050.0}, {"id": "P", "nume": "P", "zile_finale": 31, "capital": 10_010.0},
         {"id": "aleator_01", "nume": "aleator", "zile_finale": 31, "capital": 10_020.0}, {"id": "numerar", "nume": "numerar", "zile_finale": 31, "capital": 10_000.0}]}
     net = {"versiune": "x", "ferestre_inchidere": {"PROSPECTIV": {"variante": {"A": {"tranzactii": 140, "net_usd": -20.0},
