@@ -1,0 +1,186 @@
+{
+ "cazuri": 28977,
+ "citire_s": 1.6,
+ "ore": 149,
+ "taietura": 1797750000.0,
+ "test_cazuri": 8549,
+ "zile_test": 3,
+ "voci_acoperire_dispersie": {
+  "trend": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0251
+  },
+  "revenire": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0837
+  },
+  "relatii": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0182
+  },
+  "stiri": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0103
+  },
+  "maestri": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0896
+  },
+  "ml": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0701
+  },
+  "kronos": {
+   "acoperire_pct": 24.8,
+   "acoperire_test_pct": 25.4,
+   "abatere": 0.5402
+  },
+  "istoric": {
+   "acoperire_pct": 94.4,
+   "acoperire_test_pct": 94.7,
+   "abatere": 0.0259
+  }
+ },
+ "antrenare_la_T": {
+  "v1_cazuri": 20038,
+  "v2_cazuri": 20038,
+  "comune": 20038,
+  "numai_v2": 0,
+  "numai_v1": 0,
+  "etichete_diferite": 0
+ },
+ "E11_toate_vocile": {
+  "cazuri": 8549,
+  "pozitii": 22,
+  "long": 22,
+  "short": 0,
+  "castigatoare": 4,
+  "net_pb_mediu": -25.65,
+  "net_usd_total": -56.42,
+  "net_usd_pe_zi": -30.77,
+  "zile": 1.83
+ },
+ "contributie_prin_eliminare": {
+  "trend": {
+   "net_fara_usd": -56.42,
+   "pozitii_fara": 22,
+   "decizii_schimbate": 0,
+   "contributie_usd": 0.0,
+   "contributie_eroare_standard_usd": null,
+   "contributie_t": null,
+   "p": 1.0,
+   "holm_semnificativ": false
+  },
+  "revenire": {
+   "net_fara_usd": 0.0,
+   "pozitii_fara": 0,
+   "decizii_schimbate": 22,
+   "contributie_usd": -56.42,
+   "contributie_eroare_standard_usd": 56.42,
+   "contributie_t": -1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  },
+  "relatii": {
+   "net_fara_usd": -56.42,
+   "pozitii_fara": 22,
+   "decizii_schimbate": 0,
+   "contributie_usd": 0.0,
+   "contributie_eroare_standard_usd": null,
+   "contributie_t": null,
+   "p": 1.0,
+   "holm_semnificativ": false
+  },
+  "stiri": {
+   "net_fara_usd": -5.36,
+   "pozitii_fara": 2,
+   "decizii_schimbate": 20,
+   "contributie_usd": -51.06,
+   "contributie_eroare_standard_usd": 51.06,
+   "contributie_t": -1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  },
+  "maestri": {
+   "net_fara_usd": -64.89,
+   "pozitii_fara": 27,
+   "decizii_schimbate": 5,
+   "contributie_usd": 8.47,
+   "contributie_eroare_standard_usd": 8.47,
+   "contributie_t": 1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  },
+  "ml": {
+   "net_fara_usd": -56.42,
+   "pozitii_fara": 22,
+   "decizii_schimbate": 0,
+   "contributie_usd": 0.0,
+   "contributie_eroare_standard_usd": null,
+   "contributie_t": null,
+   "p": 1.0,
+   "holm_semnificativ": false
+  },
+  "kronos": {
+   "net_fara_usd": -56.42,
+   "pozitii_fara": 22,
+   "decizii_schimbate": 0,
+   "contributie_usd": 0.0,
+   "contributie_eroare_standard_usd": null,
+   "contributie_t": null,
+   "p": 1.0,
+   "holm_semnificativ": false
+  },
+  "istoric": {
+   "net_fara_usd": 0.0,
+   "pozitii_fara": 0,
+   "decizii_schimbate": 22,
+   "contributie_usd": -56.42,
+   "contributie_eroare_standard_usd": 56.42,
+   "contributie_t": -1.0,
+   "p": 0.3173,
+   "holm_semnificativ": false
+  }
+ },
+ "informatie_incrementala_voci": {
+  "E01_fara_voci": {
+   "cazuri": 8549,
+   "pozitii": 201,
+   "long": 148,
+   "short": 53,
+   "castigatoare": 43,
+   "net_pb_mediu": -25.78,
+   "net_usd_total": -518.26,
+   "net_usd_pe_zi": -282.69,
+   "zile": 1.83
+  },
+  "E01_cu_voci": {
+   "cazuri": 8549,
+   "pozitii": 274,
+   "long": 162,
+   "short": 112,
+   "castigatoare": 58,
+   "net_pb_mediu": -27.74,
+   "net_usd_total": -759.95,
+   "net_usd_pe_zi": -414.52,
+   "zile": 1.83
+  },
+  "diferenta": {
+   "usd": -241.69,
+   "eroare_standard_usd": 116.64,
+   "t": -2.07
+  }
+ },
+ "numerar_usd": 0.0,
+ "durata_s": 3.7,
+ "verdict": {
+  "H08": "antrenarea reconstruită la T e identică cu v1 pe datele reale: 20.038 cazuri, 0 ID-uri diferite, 0 etichete diferite → comparația E11 nu a fost afectată",
+  "E11": "nicio voce distinctă de zero (Holm: niciuna); vocile peste M26: −241,7 USD (t −2,07) pe testul ulterior"
+ }
+}
