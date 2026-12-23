@@ -445,7 +445,7 @@ async function loadStats(force){
   if(page!=='monitor'||document.hidden)return;
   if(!force&&Date.now()-statsT<300000)return;
   statsT=Date.now();
-  const [d,lc,tr,vw,fz,sl,sn,lv,lo,cm,ro]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null),get('monitor/oglinda',5000).catch(()=>null),get('monitor/ce_merita',5000).catch(()=>null),get('monitor/oportunitati',5000).catch(()=>null)]);
+  const [d,lc,tr,vw,fz,sl,sn,lv,lo,cm,ro,pv]=await Promise.all([get('monitor/statistici',5000).catch(()=>null),get('monitor/lectii',5000).catch(()=>null),get('monitor/trend',5000).catch(()=>null),get('monitor/vwap',5000).catch(()=>null),get('monitor/finantare',5000).catch(()=>null),get('monitor/selectie',5000).catch(()=>null),get('monitor/selectie_net',5000).catch(()=>null),get('monitor/laborator',5000).catch(()=>null),get('monitor/oglinda',5000).catch(()=>null),get('monitor/ce_merita',5000).catch(()=>null),get('monitor/oportunitati',5000).catch(()=>null),get('monitor/plan_pv',5000).catch(()=>null)]);
   if(!d){statsT=Date.now()-290000;return}
   if(d.se_calculeaza&&!d.rezultat){show('hero','<p class="muted">Statisticile se calculează acum pe toată baza de date (prima dată durează până la câteva minute). Pagina le afișează singură când sunt gata.</p>');statsT=Date.now()-280000;return}
   // registrele de trend și VWAP: dacă unul n-a răspuns la timp (pornire la rece), se recitește în 15 s, nu în 5 minute
@@ -484,6 +484,13 @@ async function loadStats(force){
       rand('Estimare pozitivă (ar intra)',F.estimare_pozitiva)+rand('Estimare negativă (refuzate, ipotetic)',F.estimare_negativa_ipotetic)+rand('Toate',F.toate)+
       '<tr><td><b>Numerar</b></td><td class="num">—</td><td class="num">—</td><td class="num">0,00</td><td class="num">0,00</td><td class="num">—</td><td class="num">0,00</td><td class="num">0,00</td></tr></tbody></table>'+
       sensuriRO+'<p class="small muted" style="margin:6px 0 0">Rezultatele apar după 6 ore de la fiecare decizie (orizontul comun). Limita se consideră umplută numai când piața trece strict prin preț; atingerile se numără separat ('+num(((F.toate||{}).limita||{}).neumplute_atinse_netraversate||0)+'), iar o fereastră fără cotații înseamnă date insuficiente ('+num((((F.toate||{}).limita||{}).stari||{})['date insuficiente']||0)+'), nu zero. Neumplutele intră cu 0. USD la 1.000 USD virtuali pe oportunitate. Nimic de aici nu schimbă contul principal.</p></div>');
+  }
+  if(pv&&pv.protocol){
+    const st=pv.stari||{}, pr=pv.protocol, zi=t=>new Date(t).toLocaleDateString('ro-RO');
+    c.push('<div class="scard wide"><small>Momentul sau direcția? · testul modelului cu preț și volum · simulare, bani virtuali, separat de cont</small>'+
+      '<p style="margin:6px 0"><b>'+num(pv.selectii_mature||0)+' selecții mature</b> din minimum '+num(pr.min_selectii)+' · '+num(pv.zile_cu_selectii||0)+' zile din minimum '+num(pr.min_zile)+' · '+num(pv.momente||0)+' momente de decizie · '+num(st['date insuficiente']||0)+' cazuri fără cotații</p>'+
+      '<p class="small muted" style="margin:0">Pornește la '+zi(pr.T0_ms)+'. Compară, pe aceleași momente, direcția modelului cu o regulă simplă de revenire, iar momentele alese de model cu altele la întâmplare din aceeași zi. Rezultatele se deschid o singură dată, la '+zi(pr.termen_ms)+', ca să nu influențeze nimic pe parcurs.</p>'+
+      (pv.evaluare?'<p style="margin:6px 0 0"><b>Verdict:</b> '+esc(pv.evaluare.verdict)+'</p>':'')+'</div>');
   }
   // [M38] portofoliul de trend: registru prospectiv separat (reguli fixe, numai zilele de după pornire)
   if(tr&&L(tr.strategii).length){

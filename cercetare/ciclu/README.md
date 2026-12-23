@@ -31,3 +31,7 @@ Retrospectiv, pe pozițiile alese; ferestrele se suprapun și nu se adună; nici
 - **Legătura exactă M19–M43** există numai pentru 49 de episoade (tabela a apărut pe 21.12 seara): în acord cu sensul maxim 20, opus 28, egalitate 1; toate cu scor negativ pe sensul folosit. Prea puține pentru o concluzie.
 - **Legătură reconstruită** (ultimul M19 dinaintea intrării, raportată separat): 1.934 de episoade. Sens folosit = sensul maxim: 1.293, net −20,07 pb. Sens opus: 640 (33%), net −21,01 pb. Scor pozitiv: 83, net −65,42 pb; scor negativ: 1.851, net −18,35 pb. Descriptiv, nici sensul maxim, nici scorul pozitiv nu au adus rezultat mai bun.
 - **Volum** ≥ 1,5: 482, −22,74 pb; sub 1,5: 1.531, −25,01 pb. **Spread** ≤ 5 / 5–15 / > 15 pb: −19,07 / −15,81 / −32,16 pb. Nicio grupă pe o singură dimensiune nu e pozitivă pe toată perioada.
+
+## Mandat, punctul G — momentul sau direcția? (`protocol_PV_2x2.json`, înghețat înainte de T0 24.12.2026)
+
+Modelul P+V al studiului e înghețat (`model_pv_inghetat.json`) și reproduce exact decembrie: 475 de selecții, +19,86 pb; revenirea +16,24 pb. Seria prospectivă (`pariuai/plan_pv.py`) evaluează selecție P+V / aleatoare potrivită × direcție P+V / revenire, pe cotații reale și bani virtuali. O singură evaluare, la 24.03.2027. Paritatea variabilelor cu studiul: `test_paritate_pv.py`.

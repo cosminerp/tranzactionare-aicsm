@@ -1,0 +1,129 @@
+{
+ "model": {
+  "trasaturi": [
+   "r1",
+   "r5",
+   "r15",
+   "r60",
+   "poz60",
+   "agit",
+   "dvwap",
+   "compr",
+   "vrel",
+   "sv5",
+   "sv20"
+  ],
+  "medie": [
+   0.0008284250323432844,
+   0.03246482829018903,
+   0.09013824361115008,
+   0.24906401422247904,
+   -0.019561632789298858,
+   0.9216512125928401,
+   -0.014313582388456392,
+   0.5911254221931223,
+   1.0290296370949674,
+   -0.020987004816407938,
+   -0.034948302100736614
+  ],
+  "abatere": [
+   0.9897398516258832,
+   2.22936230101937,
+   3.727656560784918,
+   7.467846763518184,
+   0.27149445122853705,
+   0.3667992575256274,
+   1.6307572527934153,
+   0.20524161319277662,
+   1.5257786530400022,
+   0.5238856237636156,
+   0.3112227674805256
+  ],
+  "greutati": [
+   0.3508538561898407,
+   -0.4900636903465606,
+   -0.12053218812136819,
+   -0.11440902350374786,
+   -0.5851386676682201,
+   0.05788747566255484,
+   0.33283614849515175,
+   0.28855553258430555,
+   0.17954567740546784,
+   -0.46286736486978336,
+   0.14855513393903713
+  ],
+  "termen_liber": -0.36241843265462653,
+  "prag": 0.3516963891160092,
+  "univers": [
+   "AAVE/USD:USD",
+   "ADA/USD:USD",
+   "ALGO/USD:USD",
+   "APT/USD:USD",
+   "ARB/USD:USD",
+   "ATOM/USD:USD",
+   "AVAX/USD:USD",
+   "BCH/USD:USD",
+   "BNB/USD:USD",
+   "BTC/USD:USD",
+   "CRV/USD:USD",
+   "DOGE/USD:USD",
+   "DOT/USD:USD",
+   "ENA/USD:USD",
+   "ETC/USD:USD",
+   "ETH/USD:USD",
+   "FARTCOIN/USD:USD",
+   "FET/USD:USD",
+   "FIL/USD:USD",
+   "HYPE/USD:USD",
+   "ICP/USD:USD",
+   "INJ/USD:USD",
+   "LINK/USD:USD",
+   "LTC/USD:USD",
+   "NEAR/USD:USD",
+   "ONDO/USD:USD",
+   "OP/USD:USD",
+   "PEPE/USD:USD",
+   "SHIB/USD:USD",
+   "SOL/USD:USD",
+   "SUI/USD:USD",
+   "TAO/USD:USD",
+   "TRUMP/USD:USD",
+   "UNI/USD:USD",
+   "WIF/USD:USD",
+   "WLD/USD:USD",
+   "XLM/USD:USD",
+   "XMR/USD:USD",
+   "XRP/USD:USD",
+   "ZEC/USD:USD"
+  ],
+  "volatilitate_treimi_sd20_pb": [
+   54.134072617476654,
+   85.48363307197192
+  ],
+  "amprenta": "e807090e2ab6b43c"
+ },
+ "randuri": [
+  26240,
+  5720,
+  3600
+ ],
+ "reproducere_decembrie": {
+  "n": 475,
+  "brut_pb": 40.86,
+  "net_pb": 19.86,
+  "revenire_net_pb": 16.24,
+  "prag": 0.3517,
+  "publicat": {
+   "n": 475,
+   "brut_pb": 40.86,
+   "net_pb": 19.86,
+   "revenire_net_pb": 16.24,
+   "prag": 0.3517,
+   "randuri": [
+    26240,
+    5720,
+    3600
+   ]
+  }
+ }
+}

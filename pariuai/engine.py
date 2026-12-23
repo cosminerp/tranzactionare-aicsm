@@ -2504,7 +2504,8 @@ class Engine:
                                  ("astra_m41", "ASTRA_LUCRU", "astra-birou"), ("finantare_v2", "FINANTARE_V2", "finantare-v2"),
                                  ("selectie_m43", "SELECTIE_M43", "selectie-m43"), ("selectie_m43_net", "SELECTIE_M43_NET", "selectie-m43-net"),
                                  ("laborator_virtual", "LABORATOR_VIRTUAL", "laborator-virtual"), ("laborator_oglinda", "LABORATOR_OGLINDA", "laborator-oglinda"),
-                                 ("registru_oportunitati", "REGISTRU_OPORTUNITATI", "registru-oportunitati")):
+                                 ("registru_oportunitati", "REGISTRU_OPORTUNITATI", "registru-oportunitati"),
+                                 ("plan_pv", "PLAN_PV", "plan-pv")):
             if not (config.ROOT / steag).exists():
                 continue
             try:

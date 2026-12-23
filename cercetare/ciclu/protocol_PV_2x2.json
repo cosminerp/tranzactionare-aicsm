@@ -1,0 +1,61 @@
+{
+ "titlu": "Planul P+V 2 × 2: alegerea momentului sau a direcției? — protocol preînregistrat (mandat 22.12.2026, punctul G)",
+ "scris_utc": "2026-12-23T02:26:31Z",
+ "T0_utc": "2026-12-24T00:00:00Z",
+ "evaluare_unica_utc": "2027-03-24T00:00:00Z",
+ "separat_de": "M19, R07 și H-V1 (protocolul H-V1 rămâne neschimbat)",
+ "ipoteza": "pe sept.–19 dec. 2026 (2.554 selecții): P+V −2,28 pb, selecție aleatoare −19,21, revenire pe aceleași momente −0,95; ipoteză generată din date istorice, de verificat numai pe date noi",
+ "model": {
+  "versiune": "P+V, fereastra FINAL_dec din cercetare/scalp/studiu_dovada.py; antrenare 06.06–31.10.2026, prag din noiembrie; fără reantrenare",
+  "amprenta": "e807090e2ab6b43c",
+  "reproducere_decembrie": {
+   "n": 475,
+   "net_pb": 19.86,
+   "revenire_net_pb": 16.24,
+   "identic_cu_publicat": true
+  }
+ },
+ "univers": "cele 40 de piețe ale studiului, alese din volumul de până la 1 octombrie 2026; eligibilă la moment: bara curentă prezentă, 241 de bare în cel mult 252 de ore, volum observat",
+ "momente": "bara orară închisă cu ora UTC % 5 == 4; decizia scrisă în cel mult 15 minute de la închidere, altfel „ratat”",
+ "intrare": "prima cotație bilaterală primită strict după decizie, ≤ 15 min",
+ "iesire": "prima cotație după închiderea barei a 5-a, ≤ 15 min; lipsa = date insuficiente, nu zero",
+ "costuri": "ask/bid reale; comision 5 pb + alunecare 3 pb pe fiecare capăt; finanțare pe segmente orare",
+ "expunere": "1.000 USD virtuali pe caz, 1×, fără stop; risc comparabil prin treapta de volatilitate",
+ "plan": {
+  "A": "selecție P+V, direcție P+V",
+  "B": "selecție P+V, revenire pe 60 de bare",
+  "C": "selecție aleatoare potrivită, direcție P+V",
+  "D": "selecție aleatoare potrivită, revenire"
+ },
+ "martor_potrivit": "valoarea așteptată exactă a unei alegeri fără înlocuire, același număr, aceeași zi UTC × spread la intrare (≤5 / 5–15 / >15 pb) × volatilitate (treimile sd20 din antrenare); populația include și cazurile selectate; grupele fără alegere reală se numără; spreadul e cel al cotației de intrare, cunoscut la intrare",
+ "familie_principala": [
+  "selectia_la_directia_PV",
+  "selectia_la_revenire",
+  "directia_la_selectia_PV",
+  "directia_la_selectia_aleatoare",
+  "interactiunea",
+  "PV_minus_numerar"
+ ],
+ "interval": "limite inferioare simultane de 95% (unilateral, Bonferroni pe 6), blocuri circulare de 3 zile, 10.000 de repetări, sămânța 20261223",
+ "stres": [
+  "+5 pb pe caz",
+  "execuție × 1,5",
+  "fără cele mai bune 3 zile ale fiecărui efect",
+  "fără simbolul dominant"
+ ],
+ "minim": {
+  "zile": 60,
+  "selectii": 900,
+  "justificare": "în decembrie: circa 25 de selecții pe zi, iar intervalul diferenței zilnice față de revenire [−33; +65] USD pe 19 zile dă o eroare standard de ~25 USD/zi; la 90 de zile ~11,5 USD/zi, deci se poate detecta (putere 80%, prag Bonferroni) o diferență de direcție de ~37 USD/zi ≈ 15 pb pe selecție. Față de numerar, abaterea zilnică e mult mai mare (~490 USD), deci numai un avantaj de ~65 pb pe selecție ar fi detectabil: verdictul „nedovedit” față de numerar e probabil chiar dacă există un avantaj mic."
+ },
+ "separat": "politica veche se raportează descriptiv din laboratorul-oglindă, pe aceleași zile, în afara familiei; numerarul = 0",
+ "verdict": "un efect e susținut numai dacă limita lui inferioară e > 0 în toate scenariile; candidat = și PV − numerar susținut; sub minim → „insuficient”; orice rezultat favorabil justifică numai cercetare suplimentară, fără promovare",
+ "fara_privit": "până la termen aplicația arată numai numărul de cazuri, fără rezultate",
+ "amprente_cod": {
+  "pariuai/plan_pv.py": "d756365456b13984",
+  "pariuai/scalp_reguli.py": "13246def89507ed7",
+  "pariuai/registru_oportunitati.py": "3effac6a2d391a32"
+ },
+ "stare_la_inregistrare": "0 cazuri prospective",
+ "amprenta": "de2722f71931416d"
+}
