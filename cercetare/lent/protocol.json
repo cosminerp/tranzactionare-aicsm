@@ -1,0 +1,10 @@
+{"nume": "Direcția lentă — tot trecutul, săptămână cu săptămână", "fixat_utc": "2026-12-23T17:05:00Z", "inainte_de_date": true,
+ "date": "Kraken spot, lumânări săptămânale publice, toate perechile în USD listate azi (fără monede stabile și valute). Limită declarată: perechile scoase de la listare lipsesc, ceea ce favorizează LONG.",
+ "univers": "la fiecare săptămână, numai din trecut: minimum 26 de săptămâni de istoric, volum median pe 8 săptămâni peste 500.000 USD; primele 40 după volum; minimum 5 piețe",
+ "executie": "semnal la închiderea săptămânii, intrare la deschiderea următoarei, evaluare de la deschidere la deschidere",
+ "brate": {"trend_ls (PRINCIPAL)": "media semnelor randamentului pe 2, 4, 8, 16 săptămâni; LONG și SHORT", "trend_long": "același, numai LONG sau numerar", "invata_ls": "ridge reantrenat în fiecare săptămână pe tot trecutul (13 variabile, lambda 100, minimum 100 de săptămâni și 2.000 de rânduri), LONG și SHORT", "invata_long": "același, numai LONG", "btc_trend_long": "trendul numai pe BTC"},
+ "marime": "fiecare piață 1/N, micșorată la volatilitatea săptămânală de 10%; expunere totală cel mult 1, fără levier",
+ "cost": "pe latură 8 pb (5 comision + 3 alunecare) plus jumătate de spread: 5 pb pentru primele 5 după volum, 20 pentru restul; finanțare presupusă 10% pe an plătită pe LONG, 0 încasat pe SHORT",
+ "comparatii": ["numerar", "BTC ținut", "toate piețele ținute egal", "1.000 de martori cu sensul întors aleatoriu pe blocuri de 4 săptămâni, aceeași mărime și același cost"],
+ "trece_daca": "brațul principal: net pozitiv pe tot istoricul cu t Newey-West (4 întârzieri) ≥ 2, pozitiv în ultima perioadă (din 2023) și în cel puțin 2 din 3 perioade (până în 2019, 2020-2022, din 2023), peste 95% dintre martori și pozitiv cu costul ×1,5",
+ "secundare": "celelalte 4 brațe: descriptive; pentru a fi propuse le trebuie t ≥ 2,6 și celelalte condiții", "rulari": "una; nicio reglare după rezultat", "semninta": 20261223}
