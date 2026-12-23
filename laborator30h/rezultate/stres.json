@@ -1,0 +1,36 @@
+{
+ "exp01_secundara_avantaj_si_explorare": {
+  "cost_plus_5pb": {
+   "filtru": 5.75,
+   "vechi": -734.43
+  },
+  "executie_x1_5": {
+   "filtru": 1.56,
+   "vechi": -815.76
+  },
+  "fara_cele_mai_bune_3_zile": {
+   "filtru": -16.14,
+   "vechi": -309.34
+  },
+  "fara_simbolul_dominant": {
+   "filtru": 0.03
+  }
+ },
+ "exp02_oportunitati_m19": {
+  "cost_plus_5pb": {
+   "filtru": -10429.43,
+   "vechi": -12341.17
+  },
+  "executie_x1_5": {
+   "filtru": -10473.33,
+   "vechi": -12510.87
+  },
+  "fara_cele_mai_bune_3_zile": {
+   "filtru": -11457.38,
+   "vechi": -7646.04
+  },
+  "fara_simbolul_dominant": {
+   "filtru": -10104.28
+  }
+ }
+}

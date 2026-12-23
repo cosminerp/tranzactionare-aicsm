@@ -1,0 +1,423 @@
+{
+ "profil": {
+  "citire_si_variabile_s": 15.91,
+  "academie_72h": {
+   "bare": 73,
+   "durata_ms_p50_95_99_max": [
+    20151.0,
+    29244.8,
+    58008.0,
+    64992.0
+   ],
+   "intarziere_ms": [
+    466060.0,
+    1412830.0,
+    2587043.6,
+    2608753.0
+   ],
+   "prognoze_pe_secunda": 212.4,
+   "bare_cu_antrenare": 73
+  },
+  "motor_24h": {
+   "bucla": {
+    "n": 41831,
+    "total_min": 1407.7,
+    "p95_median_ms": 2023.1,
+    "max_ms": 55126.5,
+    "erori": 0
+   },
+   "stopuri": {
+    "n": 27387,
+    "total_min": 922.0,
+    "p95_median_ms": 2023.2,
+    "max_ms": 55126.5,
+    "erori": 0
+   },
+   "stiri": {
+    "n": 565,
+    "total_min": 429.5,
+    "p95_median_ms": 13268.8,
+    "max_ms": 1599835.3,
+    "erori": 0
+   },
+   "bara": {
+    "n": 29,
+    "total_min": 317.1,
+    "p95_median_ms": 567675.3,
+    "max_ms": 1534207.5,
+    "erori": 0
+   },
+   "laborator": {
+    "n": 29,
+    "total_min": 213.4,
+    "p95_median_ms": 400484.4,
+    "max_ms": 1418126.6,
+    "erori": 0
+   },
+   "decizie_dupa_inchidere": {
+    "n": 23,
+    "total_min": 96.7,
+    "p95_median_ms": 185719.2,
+    "max_ms": 925353.4,
+    "erori": 0
+   },
+   "bara_pana_la_decizie": {
+    "n": 23,
+    "total_min": 89.5,
+    "p95_median_ms": 179508.6,
+    "max_ms": 643548.9,
+    "erori": 0
+   },
+   "stiri_rapide": {
+    "n": 314,
+    "total_min": 13.0,
+    "p95_median_ms": 1270.8,
+    "max_ms": 70597.1,
+    "erori": 0
+   },
+   "trasaturi": {
+    "n": 29,
+    "total_min": 12.2,
+    "p95_median_ms": 18500.5,
+    "max_ms": 76708.2,
+    "erori": 0
+   },
+   "tick": {
+    "n": 41850,
+    "total_min": 10.2,
+    "p95_median_ms": 8.1,
+    "max_ms": 53051.4,
+    "erori": 13
+   },
+   "reactii": {
+    "n": 28,
+    "total_min": 9.5,
+    "p95_median_ms": 13424.6,
+    "max_ms": 85530.6,
+    "erori": 0
+   },
+   "tranzactionare": {
+    "n": 148,
+    "total_min": 7.6,
+    "p95_median_ms": 514.7,
+    "max_ms": 54914.3,
+    "erori": 0
+   },
+   "lumanari": {
+    "n": 35,
+    "total_min": 4.7,
+    "p95_median_ms": 5713.2,
+    "max_ms": 33660.0,
+    "erori": 0
+   },
+   "voci": {
+    "n": 148,
+    "total_min": 0.3,
+    "p95_median_ms": 130.9,
+    "max_ms": 672.7,
+    "erori": 0
+   },
+   "proces": {
+    "n": 144,
+    "total_min": 0.0,
+    "p95_median_ms": 0.0,
+    "max_ms": 0.0,
+    "erori": 0
+   }
+  },
+  "statie_24h": {
+   "cpu_mediu": 20.0,
+   "cpu_max": 100.0,
+   "cpu_app_mediu": 3.0,
+   "ram_liber_min_gb": 37.7,
+   "ram_total_gb": 63.9,
+   "gpu_mediu": 8.6,
+   "vram_max_mb": 3087.0,
+   "vram_total_mb": 8192.0
+  },
+  "nuclee": 12
+ },
+ "H19": {
+  "regula_estimare": {
+   "contul real, USD": {
+    "refuzate": {
+     "n": 1861,
+     "pierderi_evitate": 1928.96,
+     "castiguri_ratate": 1307.02,
+     "efect_net": 621.94,
+     "medie": -0.3342
+    },
+    "acceptate_medie": -0.2098
+   },
+   "oportunități, USD la 1.000": {
+    "refuzate": {
+     "n": 4323,
+     "pierderi_evitate": 45041.73,
+     "castiguri_ratate": 34469.36,
+     "efect_net": 10572.37,
+     "medie": -2.4456
+    },
+    "acceptate_medie": -5.8243
+   }
+  },
+  "birouri_pb_din_pozitie": {
+   "motive": {
+    "ambele sensuri sub prag": {
+     "n": 1892,
+     "pierderi_evitate": 134529.53,
+     "castiguri_ratate": 70274.77,
+     "efect_net": 64254.76,
+     "medie": -33.9613
+    },
+    "specialistul SHORT sub prag": {
+     "n": 1146,
+     "pierderi_evitate": 69521.75,
+     "castiguri_ratate": 34015.83,
+     "efect_net": 35505.92,
+     "medie": -30.9825
+    },
+    "specialistul LONG sub prag": {
+     "n": 461,
+     "pierderi_evitate": 43714.24,
+     "castiguri_ratate": 20792.45,
+     "efect_net": 22921.79,
+     "medie": -49.7219
+    },
+    "fără candidat": {
+     "n": 0,
+     "pierderi_evitate": 0,
+     "castiguri_ratate": 0,
+     "efect_net": 0,
+     "medie": null
+    }
+   },
+   "necunoscute": 1232,
+   "refuzate": {
+    "n": 3499,
+    "pierderi_evitate": 247765.53,
+    "castiguri_ratate": 125083.05,
+    "efect_net": 122682.48,
+    "medie": -35.0622
+   },
+   "acceptate": {
+    "n": 592,
+    "medie": -47.19,
+    "pct_plus": 36.7
+   },
+   "contraexemple_costisitoare": [
+    [
+     2022.5956687489509,
+     "MOG",
+     -1,
+     "11.12 19:00"
+    ],
+    [
+     1644.8602122454454,
+     "PORTAL",
+     -1,
+     "11.12 14:00"
+    ],
+    [
+     1511.5592367354766,
+     "PORTAL",
+     1,
+     "16.12 00:00"
+    ]
+   ]
+  }
+ },
+ "H21": {
+  "pierderi_clasificate": {
+   "direcție greșită": {
+    "n": 1193,
+    "usd": -2934.17
+   },
+   "mișcare prea mică față de comision": {
+    "n": 116,
+    "usd": -37.2
+   },
+   "spread": {
+    "n": 66,
+    "usd": -18.73
+   }
+  },
+  "idempotent": {
+   "prima": 1375,
+   "a_doua": 0,
+   "aceeasi_amprenta": true,
+   "prognoze_neschimbate": true
+  },
+  "avans_fata_de_martor_pe_zi": {
+   "R01": {
+    "zile": 17,
+    "prima_jumatate": 3.4252,
+    "a_doua_jumatate": 0.8755,
+    "zile_peste_martor": 10
+   },
+   "R02": {
+    "zile": 17,
+    "prima_jumatate": 3.4992,
+    "a_doua_jumatate": -8.8393,
+    "zile_peste_martor": 8
+   },
+   "R03": {
+    "zile": 17,
+    "prima_jumatate": -18.0581,
+    "a_doua_jumatate": -12.4397,
+    "zile_peste_martor": 3
+   },
+   "R04": {
+    "zile": 17,
+    "prima_jumatate": -0.5285,
+    "a_doua_jumatate": 0.0927,
+    "zile_peste_martor": 6
+   },
+   "R05": {
+    "zile": 17,
+    "prima_jumatate": 0.3005,
+    "a_doua_jumatate": 0.265,
+    "zile_peste_martor": 15
+   },
+   "R06": {
+    "zile": 17,
+    "prima_jumatate": -29.7474,
+    "a_doua_jumatate": -33.1385,
+    "zile_peste_martor": 0
+   },
+   "R07": {
+    "zile": 17,
+    "prima_jumatate": -17.0763,
+    "a_doua_jumatate": -13.5641,
+    "zile_peste_martor": 3
+   },
+   "R08": {
+    "zile": 17,
+    "prima_jumatate": -0.0476,
+    "a_doua_jumatate": -0.0088,
+    "zile_peste_martor": 5
+   },
+   "R09": {
+    "zile": 17,
+    "prima_jumatate": 0.0027,
+    "a_doua_jumatate": -0.0195,
+    "zile_peste_martor": 3
+   },
+   "R10": {
+    "zile": 17,
+    "prima_jumatate": 0.0562,
+    "a_doua_jumatate": 0.0616,
+    "zile_peste_martor": 14
+   }
+  }
+ },
+ "H25": {
+  "meta": {
+   "versiuni_anterioare": "[{\"versiune\": \"registru-oportunitati-1\", \"T0_ms\": 1797957968414, \"pana_la_ms\": 1797977075424}, {\"versiune\": \"registru-oportunitati-2\", \"T0_ms\": 1797977075424, \"pana_la_ms\": 1797992493296}]",
+   "T0_ms": "1797992493296",
+   "protocol": "{\"versiune\": \"registru-oportunitati-3\", \"T0_ms\": 1797992493296, \"orizont_ms\": 21600000, \"asteptare_ms\": 900000, \"comision_pb\": 5.0, \"alunecare_pb\": 3.0, \"maker_ipotetic_pb\": 2.0, \"pb_pe_levier\": 50.0, \"regula_limita\": \"umplere numai la traversare strict\\u0103; atingerea se noteaz\\u0103 separat; f\\u0103r\\u0103 cota\\u021bii dup\\u0103 plasare sau gol peste 5 min = date insuficiente\", \"gol_max_ms\": 300000, \"regula_levier\": \"0 la estimare \\u2264 0; estimare / 50 pb, plafonat la levier_global\"}",
+   "cursor_ts": "1798014752183"
+  },
+  "stari": {
+   "imediat|deschisa": 349,
+   "imediat|inchisa": 598,
+   "limita|deschisa": 246,
+   "limita|inchisa": 437,
+   "limita|neumpluta": 264
+  },
+  "perechi_cu_rezultat": 598,
+  "umplute": 437,
+  "neumplute_fereastra_completa": 161,
+  "diferenta_pe_oportunitate_pb": 38.09,
+  "diferenta_pe_umplere_pb": 12.89,
+  "descompunere": {
+   "economie_de_pret_si_alunecare_la_umplute_pb": 9.86,
+   "miscare_ratata_la_neumplute_pb": -106.51,
+   "selectie_adversa_imediat_umplute_minus_neumplute_pb": 3.39
+  },
+  "momente_distincte": 14,
+  "gol_max_ms_p95": null,
+  "marime_atinsa_lipsa": 406,
+  "pozitii_simultane_max": 305
+ },
+ "H27": {
+  "exp01_secundara_avantaj_si_explorare": {
+   "id_uri": [
+    1319,
+    1319
+   ],
+   "decizii_diferite": 0,
+   "dif_max_probabilitate": 4.440892098500626e-16,
+   "dif_max_total_pe_zi": 0.0,
+   "durata_numpy_s": 0.03
+  },
+  "exp02_oportunitati_m19": {
+   "id_uri": [
+    3394,
+    3394
+   ],
+   "decizii_diferite": 0,
+   "dif_max_probabilitate": 3.1086244689504383e-15,
+   "dif_max_total_pe_zi": 0.0,
+   "durata_numpy_s": 0.04
+  }
+ },
+ "H29": {
+  "citit_utc": "2026-12-23T08:35:09Z",
+  "trecut": false,
+  "verificari": [
+   {
+    "cerinta": "Minimum 90 de zile de simulare (protocol)",
+    "valoare": "16 zile",
+    "ok": false
+   },
+   {
+    "cerinta": "Minimum 620 de tranzacții primare închise (protocol; fără învățare, acoperire, studiu)",
+    "valoare": "5 primare; în afara cohortei: 2369 de învățare, 563 ajustări de acoperire, 4763 poziții de studiu",
+    "ok": false
+   },
+   {
+    "cod": "SURSA_EQUITY",
+    "cerinta": "Istoricul de capital folosit la validare fără exerciții identificate",
+    "valoare": "Capital comun cu 2369 exerciții închise și 0 deschise. Lipsește seria distinctă a strategiei primare.",
+    "ok": false
+   },
+   {
+    "cerinta": "Minimum 30 de zile observate",
+    "valoare": "17 zile; mai lipsesc 13 zile",
+    "ok": false
+   },
+   {
+    "cerinta": "Câștig zilnic peste zero cu 95% încredere (bootstrap pe blocuri de 5 zile)",
+    "valoare": "-1.361%/zi; nu se deschide la avantajul de acum",
+    "ok": false
+   },
+   {
+    "cerinta": "Aceeași limită, valabilă și la verificarea zilnică (secvență de încredere)",
+    "valoare": "-1.978%/zi; nu se deschide la avantajul de acum",
+    "ok": false
+   },
+   {
+    "cerinta": "Nu e noroc ≥ 95% (Deflated Sharpe, 3661 încercări în registru)",
+    "valoare": "0%; nu se deschide la avantajul de acum",
+    "ok": false
+   },
+   {
+    "cerinta": "O perioadă de creștere și una de scădere a pieței trecute cu profit",
+    "valoare": "creșteri 0/1 pe profit (-3.99%), scăderi 0/0 (+0.00%)",
+    "ok": false
+   },
+   {
+    "cerinta": "Scăderea maximă sub 7%",
+    "valoare": "15.6%",
+    "ok": false
+   },
+   {
+    "cerinta": "Limitele de pierdere active (stop zilnic ≤ 3%, stop total ≤ 10%)",
+    "valoare": "10% / 50%; scoase pe demo, se repun înainte de bani reali",
+    "ok": false
+   }
+  ],
+  "cat_mai_lipseste": "Capital comun cu 2369 exerciții închise și 0 deschise. Lipsește seria distinctă a strategiei primare."
+ },
+ "durata_s": 19.2
+}

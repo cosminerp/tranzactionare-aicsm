@@ -47,15 +47,34 @@ def rezumat(cazuri) -> dict:
             "pe_zi": [{"zi": k, "n": len(q), "net_usd": round(math.fsum(q) / 10, 2)} for k, q in sorted(z.items())]}
 
 
+TREPTE = ((.5, .55), (.55, .6), (.6, .7), (.7, .8), (.8, 1.01))
+
+
+def siguranta(perechi) -> list:
+    """perechi: (siguranța spusă de model pentru sensul lui, 1 dacă l-a nimerit). Ce a promis față de ce s-a întâmplat."""
+    out = []
+    v = list(perechi)
+    for a, b in TREPTE:
+        q = [(p, y) for p, y in v if a <= p < b]
+        out.append({"de_la": a, "pana_la": min(b, 1.0), "n": len(q), "spus_pct": round(100 * sum(p for p, _ in q) / len(q), 1) if q else None,
+                    "nimerit_pct": round(100 * sum(y for _, y in q) / len(q), 1) if len(q) >= 30 else None})
+    return out
+
+
+def masurat(trepte, p):
+    """Frecvența măsurată a treptei în care cade siguranța p; None sub 30 de cazuri."""
+    return next((t["nimerit_pct"] for t in trepte if t["de_la"] <= p < t["pana_la"] + (0.011 if t["pana_la"] == 1.0 else 0)), None)
+
+
 def _zi(t):
     return time.strftime("%Y-%m-%d", time.gmtime(t))
 
 
 def _directia(data_dir, de, acum):
     f = Path(data_dir) / "analogii_m31.db"
-    ist, acum_ = [], {}
+    ist, acum_, cal = [], {}, []
     if not f.exists():
-        return ist, acum_, None
+        return ist, acum_, None, []
     with closing(_ro(f)) as c:
         ult = c.execute("SELECT MAX(ora) FROM lectii WHERE ora <= ?", (acum,)).fetchone()[0]
         for i, ora, p, s, cost, r in c.execute("SELECT id, ora, p, sens, cost, rezultat FROM lectii WHERE id >= 'PF_' AND id < 'PG' AND ora >= ? AND ora <= ?", (de, acum)):
@@ -66,19 +85,32 @@ def _directia(data_dir, de, acum):
                 acum_[k] = {"sens": s, "p": round(p if s > 0 else 1 - p, 3), "cost_pb": round(cost, 1)}
             if r is not None and math.isfinite(r) and abs(r) < 5000 and cost is not None:
                 ist.append((k, ora, _zi(ora), r * s, r * s - cost, s, cost))
-    return ist, acum_, ult
+                if r != 0:
+                    cal.append((p if s > 0 else 1 - p, int(r * s > 0)))
+    return ist, acum_, ult, siguranta(cal)
 
 
 def _m26(data_dir, de, acum):
     import numpy as np
     from .model_m26 import IE
-    dos, ist, acum_, ult = Path(data_dir) / "m26", [], {}, None
+    dos, ist, acum_, ult, cal, liste = Path(data_dir) / "m26", [], {}, None, [], {}
+
+    def matrice(forma, blob):
+        n, k = json.loads(forma)
+        b = zlib.decompress(blob)
+        return np.frombuffer(b, {8: np.float64, 4: np.float32, 2: np.float16}[len(b) // max(n * k, 1)]).reshape(n, k)
+    if (dos / "observator.db").exists():
+        with closing(_ro(dos / "observator.db")) as m:
+            liste = {v: json.loads(l) for v, l in m.execute("SELECT v, lista FROM simboluri")}
     fis = [f for f in sorted((dos / "zi").glob("*.db")) if f.stem >= _zi(de)]
     for f in fis:
         with closing(_ro(f)) as c:
             u = {}
             for r in c.execute("SELECT forecast_id, simbol, emitted_at, alegere, net_long, net_short, costs FROM economic WHERE emitted_at >= ? AND emitted_at <= ? ORDER BY revizie", (de, acum)):
                 u[r[0]] = r
+            P = {}
+            for t, v, fo, bl in c.execute("SELECT minut, simboluri_v, o_forma, o FROM prognoza WHERE minut % 3600 = 0 AND minut >= ? AND minut <= ?", (de, acum)):
+                P.update({(s, t): float(x) for s, x in zip(liste.get(v, []), matrice(fo, bl)[:, IE["p_crestere"]])})
             for _, s, t, al, nl, ns, co in u.values():
                 n = nl if al == 1 else ns if al == -1 else None
                 try:
@@ -86,23 +118,23 @@ def _m26(data_dir, de, acum):
                     cost = (float(k["spread_intrare_pb"]) + float(k["spread_iesire_pb"])) / 2 + 2 * float(k.get("comision_pb_latura", 8.0))
                 except (ValueError, KeyError, TypeError):
                     continue
+                x = P.get((s, t))
+                if x is not None and math.isfinite(x) and nl is not None and ns is not None and nl != ns:      # sensul spus de probabilitate, cu sau fără alegere
+                    brut = (nl if x >= .5 else ns) + cost
+                    if brut:
+                        cal.append((max(x, 1 - x), int(brut > 0)))
                 if n is not None and math.isfinite(n):
                     ist.append((s, t, _zi(t), n + cost, n, al, cost))
-    if fis and (dos / "observator.db").exists():
-        with closing(_ro(fis[-1])) as c, closing(_ro(dos / "observator.db")) as m:
+    if fis and liste:
+        with closing(_ro(fis[-1])) as c:
             r = c.execute("SELECT minut, simboluri_v, o_forma, o, alegere FROM prognoza WHERE minut % 3600 = 0 AND minut <= ? ORDER BY minut DESC LIMIT 1", (acum,)).fetchone()
-            l = m.execute("SELECT lista FROM simboluri WHERE v = ?", (r[1],)).fetchone() if r else None
-            if l:
-                n, k = json.loads(r[2])
-                b = zlib.decompress(r[3])
-                O = np.frombuffer(b, {8: np.float64, 4: np.float32, 2: np.float16}[len(b) // max(n * k, 1)]).reshape(n, k)
-                a = np.frombuffer(zlib.decompress(r[4]), np.int8)
+            if r and r[1] in liste:
                 ult = r[0]
-                for s, o, al in zip(json.loads(l[0]), O, a):
+                for s, o, al in zip(liste[r[1]], matrice(r[2], r[3]), np.frombuffer(zlib.decompress(r[4]), np.int8)):
                     p = float(o[IE["p_crestere"]])
                     if math.isfinite(p):
                         acum_[s] = {"sens": 1 if p >= .5 else -1, "p": round(max(p, 1 - p), 3), "ales": bool(al)}
-    return ist, acum_, ult
+    return ist, acum_, ult, siguranta(cal)
 
 
 def _motor(db, de, acum):
@@ -142,9 +174,12 @@ def calculeaza(data_dir, db, acum=None, zile=7) -> dict:
         except Exception as ex:  # noqa: BLE001 — o sursă lipsă nu le ascunde pe celelalte
             er.append(f"{nume}: {type(ex).__name__}")
             return gol
-    d_i, d_a, d_t = sigur(lambda: _directia(data_dir, de, acum), ([], {}, None), "direcția")
-    m_i, m_a, m_t = sigur(lambda: _m26(data_dir, de, acum), ([], {}, None), "M26")
+    d_i, d_a, d_t, d_s = sigur(lambda: _directia(data_dir, de, acum), ([], {}, None, []), "direcția")
+    m_i, m_a, m_t, m_s = sigur(lambda: _m26(data_dir, de, acum), ([], {}, None, []), "M26")
     poz, dec, tr = sigur(lambda: _motor(db, de, acum), ({}, {}, []), "motorul")
+    for a, tr_ in ((d_a, d_s), (m_a, m_s)):
+        for x in a.values():
+            x["masurat_pct"] = masurat(tr_, x["p"])
     D = {(k, t): s for k, t, _, _, _, s, _ in d_i}
     c3 = lambda v: rezumat((x[2], x[3], x[4]) for x in v)
     acord = [x for x in m_i if D.get((x[0], x[1])) == x[5]]
@@ -158,7 +193,7 @@ def calculeaza(data_dir, db, acum=None, zile=7) -> dict:
         rand.append({"piata": s.split("/")[0], "directia": d, "m26": m, "acord": bool(d and m and d["sens"] == m["sens"]), "pozitie": poz.get(s, 0), "motiv": _motiv(poz.get(s), dec.get(s)),
                      "estimare_pb": max((x for x in dec[s][:2] if x is not None), default=None) if s in dec else None})
     rand.sort(key=lambda r: (not r["pozitie"], r["estimare_pb"] is None, -(r["estimare_pb"] or 0), r["piata"]))
-    return {"calculat_la": acum, "zile": int(zile), "directia_la": d_t, "m26_la": m_t, "erori": er, "piete": rand,
+    return {"calculat_la": acum, "zile": int(zile), "directia_la": d_t, "m26_la": m_t, "erori": er, "piete": rand, "siguranta": {"directia": d_s, "m26": m_s},
             "numarate": {"cu_ambele": len(set(d_a) & set(m_a)), "de_acord": sum(r["acord"] for r in rand), "pozitii": len(poz), "alese_m26": sum(x["ales"] for x in m_a.values())},
             "urmat": [{"nume": "Direcția calculată, 6 ore", **c3(d_i)}, {"nume": "Direcția calculată, cost sub 25 pb", **c3([x for x in d_i if x[6] <= COST_MIC_PB])}, {"nume": "M26, o oră, piețele alese", **c3(m_i)},
                       {"nume": "M26, cost sub 25 pb", **c3([x for x in m_i if x[6] <= COST_MIC_PB])}, {"nume": "Ambele de acord, alese de M26", **c3(acord)}],

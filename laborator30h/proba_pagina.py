@@ -29,8 +29,9 @@ for k in range(30):
         e = rnd.gauss(-12, 9); c.execute("INSERT INTO m19_decizii VALUES (?,?,?,?,?,0,0,'estimat',-1,'crypto',?,'bara','v1')", (t, s + "/USD:USD", t + 60_000, -30.0, e, int(e > 0)))
         if e > 0: n = k * 10 + i + 1; c.execute("INSERT INTO m15_intentii VALUES (?,?,?,?,-1,1,7,100,'avantaj explicit','executat',?,'','v1')", (f"{s}/USD:USD:{t}:-1", t + 61_000, s + "/USD:USD", t, n)); c.execute("INSERT INTO trades VALUES (?,?,'short',1,1,?,1,1,1,?,1,?,'timp expirat','simulare','')", (n, s, t + 62_000, t + 6 * H if k > 6 else None, rnd.gauss(-.3, 3)))
 c.commit(); c.close()
-X = rnd.choice; _s = lambda: {"sens": X((1, -1)), "p": round(rnd.uniform(.5, .7), 3), "ales": rnd.random() < .3}
-PROG = {"calculat_la": ac // 1000, "zile": 7, "directia_la": T0 // 1000, "m26_la": T0 // 1000, "erori": [], "numarate": {"cu_ambele": 80, "de_acord": 41, "pozitii": 1, "alese_m26": 25}, "contul": {"n": 120, "net_usd": -40.2, "plus_pct": 41.0},
+X = rnd.choice; _s = lambda: {"sens": X((1, -1)), "p": round(rnd.uniform(.5, .7), 3), "ales": rnd.random() < .3, "masurat_pct": 50.4}
+_t = lambda: [{"de_la": a, "pana_la": b, "n": 900, "spus_pct": 60, "nimerit_pct": 50.4} for a, b in ((.5, .55), (.55, .6), (.6, .7), (.7, .8), (.8, 1.0))]
+PROG = {"siguranta": {"directia": _t(), "m26": _t()}, "calculat_la": ac // 1000, "zile": 7, "directia_la": T0 // 1000, "m26_la": T0 // 1000, "erori": [], "numarate": {"cu_ambele": 80, "de_acord": 41, "pozitii": 1, "alese_m26": 25}, "contul": {"n": 120, "net_usd": -40.2, "plus_pct": 41.0},
     "urmat": [{"nume": n, "n": k, "corect_pct": 50.4, "net_mediu_pb": -30.5, "net_usd": -k * 3.05} for n, k in (("Direcția calculată, 6 ore", 2300), ("M26, o oră, piețele alese", 900))],
     "piete": [{"piata": f"SINT{i}", "directia": _s(), "m26": _s(), "acord": i % 2 == 0, "pozitie": -1 if i == 0 else 0, "motiv": "poziție deschisă" if i == 0 else "estimarea după costuri e -8,4 pb, deci nu acoperă costul", "estimare_pb": -8.4} for i in range(80)]}
 M = {"mod": "normal", "cereri": 0, "paralel": 0, "max_paralel": 0}; app = FastAPI(); app.mount("/static", StaticFiles(directory=R / "pariuai" / "static"))

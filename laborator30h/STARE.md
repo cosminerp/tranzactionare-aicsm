@@ -9,3 +9,15 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - H05 făcut: 149 legături exacte, 1.959 reconstruite, 266 absente, 0 din viitor.
 - H06 făcut: 2.178 de episoade, brut refăcut din execuții cu diferență 0; mijloc −74,00, spread −377,97, alunecare −223,89, comisioane −385,98, finanțare +74,64 → −987,20 USD.
 - H13 făcut: experiment_01.json înghețat înainte de orice scor.
+- H14–H18 făcut: filtrul e **Respins** (rezultate/filtru_verdict.md); principala „insuficient” (77 de episoade).
+- H07–H08 făcut: 200 de analiști definiți, 140 au emis, 140 folosiți (32 numai cu regula martor), 37 au schimbat o decizie în 24 h; 14 din 20 de birouri au decis. Lanț complet: o intrare și un refuz, în rezultate/organigrama.json.
+- H09–H12 făcut în copie: pagina „Decizii și dovezi” (/api/decizii, /fisa, /relatii, /prognoze); proba în Chrome la 390/1366/1920 px fără erori; stările api vechi, oprit, vechi, oră în viitor, nule.
+- H19 făcut: refuzul pe estimare negativă evită mai mult decât ratează numai pentru că reduce volumul; pe caz, acceptatele nu sunt mai bune decât refuzatele. La birouri: acceptate −47,2 pb din poziție (592), refuzate −35,1 (3.499), 1.232 necunoscute.
+- H20 făcut: contributii.csv. R04 și R05 fără efect decizional observat; R09/R10 reduc pierderile (interval peste zero), restul nedemonstrat.
+- H21 făcut: 1.375 de pierderi clasificate, 1.193 „direcție greșită”; reluarea lotului: 0 dubluri. R06, R03, R07: candidații stau sub martor în 14–17 din 17 zile.
+- H22 făcut: laboratorul din bucla motorului ocupă 213 din 1.440 de minute; de la închiderea barei la decizie p95 ≈ 186 s.
+- H25 făcut: registrul v3, 598 de perechi, limita +38,1 pb pe oportunitate, dar numai 14 momente → **Insuficient**.
+- H26 făcut: stres.json. H27 făcut: al doilea calcul în numpy, 0 decizii diferite din 4.713.
+- H29 făcut: poarta e închisă; 1 din 10 condiții îndeplinite se verifică la raportul final.
+- Cererea lui Cosmin din 23.12 10:26 (direcția calculată + M26 față de poziții): audit în rezultate/directie_audit.json și pagina „Prognoze și poziții”.
+- În curs: H23–H24 (viteză + 30 min de sarcină), H28 (jurnalul de umbră).

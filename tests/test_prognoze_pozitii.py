@@ -29,4 +29,6 @@ assert not z["ETH"]["acord"] and z["ETH"]["motiv"] == "estimarea după costuri e
 assert r["contul"]["n"] == 1 and r["contul"]["net_usd"] == -2.5 and r["numarate"] == {"cu_ambele": 2, "de_acord": 1, "pozitii": 1, "alese_m26": 1}
 g = P.calculeaza(d / "nu", d / "nu.db", T); assert g["piete"] == [] and g["urmat"][0]["n"] == 0 and g["erori"], g
 assert P.simbol("PF_XBTUSD") == "BTC/USD:USD" and P.simbol("Spot:X") is None
+S = P.siguranta([(.9, 1)] * 20 + [(.9, 0)] * 20 + [(.52, 1)] * 5); assert S[4]["nimerit_pct"] == 50.0 and S[4]["spus_pct"] == 90.0 and S[0]["nimerit_pct"] is None and P.masurat(S, 1.0) == 50.0 and P.masurat(S, .52) is None
+assert sum(x["n"] for x in r["siguranta"]["directia"]) == 2 and sum(x["n"] for x in r["siguranta"]["m26"]) == 0
 print("OK prognoze față de poziții")
