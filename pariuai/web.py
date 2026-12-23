@@ -833,6 +833,11 @@ def create_app(engine) -> FastAPI:
         from . import prognoze_pozitii
         return _safe(lambda: prognoze_pozitii.raspuns(config.DATA_DIR, engine.store.path))
 
+    @app.get("/api/decizii/lent")
+    def decizii_lent():  # portofoliul virtual de trend săptămânal: numai citirea rezumatului
+        from . import directia_lenta
+        return _safe(lambda: directia_lenta.raspuns(config.DATA_DIR))
+
     @app.get("/api/decizii/relatii")
     def decizii_relatii(ore: int = 24):
         return _safe(lambda: fise_decizii.relatii(engine.store.path, max(1, min(ore, 72))))

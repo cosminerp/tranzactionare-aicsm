@@ -1,0 +1,83 @@
+{
+ "al_doilea_calcul": {
+  "n": 501,
+  "net_pct_an": 35.0,
+  "t": 2.61,
+  "ani_plus": "10/10",
+  "pozitii": 11681
+ },
+ "de_la_2018": {
+  "n": 468,
+  "net_pct_an": 23.0,
+  "t": 2.12,
+  "ani_plus": "9/9"
+ },
+ "din_2023": {
+  "n": 207,
+  "net_pct_an": 22.7,
+  "t": 1.64,
+  "ani_plus": "4/4"
+ },
+ "primele_3_monede": {
+  "LTC": 46.7,
+  "XBT": 46.1,
+  "ETH": 41.7
+ },
+ "fara_cele_mai_bune_3_monede": {
+  "n": 468,
+  "net_pct_an": 18.3,
+  "t": 1.64,
+  "ani_plus": "9/9",
+  "din_2023": 20.6
+ },
+ "intrare_cu_o_saptamana_mai_tarziu": {
+  "n": 467,
+  "net_pct_an": 5.7,
+  "t": 0.53,
+  "ani_plus": "5/9",
+  "din_2023": 13.6
+ },
+ "miscari_plafonate_la_50pct": {
+  "n": 468,
+  "net_pct_an": 19.1,
+  "t": 1.85,
+  "ani_plus": "9/9",
+  "din_2023": 19.6
+ },
+ "cost_x3": {
+  "n": 468,
+  "net_pct_an": 14.3,
+  "t": 1.33,
+  "ani_plus": "9/9",
+  "din_2023": 13.1
+ },
+ "short_plateste_20pct_pe_an": {
+  "n": 468,
+  "net_pct_an": 17.2,
+  "t": 1.58,
+  "ani_plus": "9/9",
+  "din_2023": 16.7
+ },
+ "numai_primele_10_piete": {
+  "n": 468,
+  "net_pct_an": 22.2,
+  "t": 1.91,
+  "ani_plus": "8/9",
+  "din_2023": 19.1
+ },
+ "numai_long": {
+  "n": 468,
+  "net_pct_an": 20.0,
+  "t": 2.3,
+  "ani_plus": "6/9",
+  "din_2023": 18.0
+ },
+ "numai_short": {
+  "n": 468,
+  "net_pct_an": 3.0,
+  "t": 0.34,
+  "ani_plus": "4/9",
+  "din_2023": 4.7
+ },
+ "fara_cele_mai_bune_10_saptamani_pct_an": 4.1
+}

@@ -4,7 +4,7 @@
   const GOL = { sursa: 'birou', ore: '24', birou: '', sens: '', tip: '', maturitate: '', motiv: '', versiune: '', instrument: '', q: '', pagina: 0 };
   const mem = (() => { try { return JSON.parse(sessionStorage.getItem('deciziiPagina') || '{}'); } catch { return {}; } })();
   const S = { sect: mem.sect || 'rezultat', f: Object.assign({}, GOL, mem.f || {}), la: '', agent: null, lista: null, rel: null, sumar: null, fise: {}, er: {}, la_ms: {}, lucru: {}, timer: 0, tasta: 0 };
-  const SECT = [['rezultat', 'Rezultat'], ['prognoze', 'Prognoze și poziții'], ['decizii', 'Decizii'], ['companie', 'Companie'], ['invatare', 'Învățare'], ['calculator', 'Calculator']];
+  const SECT = [['rezultat', 'Rezultat'], ['lent', 'Trend săptămânal'], ['prognoze', 'Prognoze și poziții'], ['decizii', 'Decizii'], ['companie', 'Companie'], ['invatare', 'Învățare'], ['calculator', 'Calculator']];
   const NS = { birou: 'Birouri (umbră)', firma: 'Firma virtuală', motor: 'Contul de simulare' };
   const aici = () => page === 'vizual' && tab === 'decizii';
   const tine = () => { try { sessionStorage.setItem('deciziiPagina', JSON.stringify({ sect: S.sect, f: S.f })); } catch { /* rămâne în memorie */ } };
@@ -43,6 +43,7 @@
     if (id) { const c = id + '|' + S.la; const d = await ia('fisa', 'decizii/fisa?id=' + encodeURIComponent(id) + (S.la ? '&la=' + S.la : '')); if (d) S.fise[c] = d; }
     else if (S.sect === 'decizii') { const c = interogare(S.f); const d = await ia('lista', 'decizii?' + c); if (d) S.lista = d; if (c !== interogare(S.f)) return citeste(fortat); }
     else if (S.sect === 'companie' || S.sect === 'invatare') { const d = await ia('rel', 'decizii/relatii?ore=24'); if (d) S.rel = d; }
+    else if (S.sect === 'lent') { const d = await ia('lent', 'decizii/lent'); if (d) S.lent = d; }
     else if (S.sect === 'prognoze') { const d = await ia('prog', 'decizii/prognoze', 60000); if (d) S.prog = d; }
     else if (S.sect === 'rezultat') {
       const [a, b, c, r] = await Promise.all(['birou', 'firma', 'motor'].map(s => ia('s_' + s, 'decizii?sursa=' + s + '&ore=24&pe_pagina=200')).concat([ia('rel', 'decizii/relatii?ore=24')]));
@@ -62,6 +63,18 @@
     };
     return '<p class="dz-nota">Ultimele 24 de ore. Cele trei surse au conturi și unități diferite, de aceea nu se adună între ele.</p><div class="dz-trei">' + ['motor', 'firma', 'birou'].map(card).join('') + '</div>' +
       (t ? '<article class="dz-card"><h3>Cât a contat compania</h3><p>' + nr(t.au_emis, 0) + ' din ' + nr(t.definiti, 0) + ' analiști au emis. ' + nr(t.folositi, 0) + ' au fost folosiți într-o decizie, dintre care ' + nr(t.folositi_ca_martor, 0) + ' doar cu regula martor. <b>' + nr(t.au_schimbat_o_decizie, 0) + ' au schimbat cel puțin o decizie.</b></p><button data-dz-sect="companie">Vezi analiștii</button></article>' : '');
+  }
+  function lent() {
+    const d = S.lent; if (!d) return '<p class="dz-stare ' + (S.er.lent ? 'rau' : '') + '" role="status">' + esc(S.er.lent || 'Se citește…') + '</p>';
+    const H = d.istoric, P = d.pozitii || [], C = d.inchise || {}, as = (d.as_of || 0) * 1000, vechi = !as || Date.now() - as > 1200000;
+    const st = !as ? ['rau', 'Portofoliul: ' + (d.stare || 'indisponibil') + '.'] : vechi ? ['rau', 'Ultima evaluare e din ' + ora(as) + '. Nu arată starea de acum.'] : ['bun', (d.scris_la ? 'Poziții alese la ' + ora(d.scris_la * 1000) + ' · evaluate la ' + ora(as) : 'Pregătit') + ' · următoarea alegere: ' + ora(d.urmatoarea * 1000)];
+    let h = '<p class="dz-stare ' + st[0] + '" role="status">' + esc(st[1]) + '</p><h2>Trend săptămânal, cu bani virtuali</h2><p>O dată pe săptămână alege până la 40 de piețe: LONG pe cele care urcă de 2–16 săptămâni, SHORT pe cele care scad. Regula a fost verificată pe tot istoricul și e înghețată.</p>';
+    if (d.scris_la) h += '<div class="dz-cifre"><div><b>' + nr(d.capital) + '</b>capital virtual, din ' + nr(d.capital_initial, 0) + ' USD</div><div>' + semn(d.deschise_net_usd, 'USD').replace('<b', '<b style="font-size:1.35rem"') + 'pozițiile deschise</div><div><b>' + nr(P.length, 0) + '</b>poziții, ' + nr(d.expunere_pct, 0) + '% din capital</div><div><b>' + nr(C.n, 0) + '</b>închise' + (C.n ? ', ' + nr(100 * C.plus / C.n, 0) + '% pe plus' : '') + '</div></div>';
+    if (P.length) h += '<table class="dz-tab"><thead><tr><th>Piața</th><th>Sens</th><th>Sumă</th><th>Tăria trendului</th><th>Intrare</th><th>Acum</th><th>Net</th></tr></thead><tbody>' + P.map(x => '<tr><td data-e="Piața"><b>' + esc(x.moneda) + '</b></td><td data-e="Sens">' + esc(x.sens) + '</td><td data-e="Sumă">' + nr(x.valoare_usd) + ' USD</td><td data-e="Tăria">' + nr(Math.abs(x.trend) * 100, 0) + '%</td><td data-e="Intrare">' + nr(x.pret_in, 6) + '</td><td data-e="Acum">' + nr(x.pret_acum, 6) + '</td><td data-e="Net">' + semn(x.net_usd, 'USD') + '</td></tr>').join('') + '</tbody></table>';
+    if (H) { const A = Object.entries(H.pe_an_pct), m = Math.max(...A.map(a => Math.abs(a[1])));
+      h += '<h3>Ce ar fi făcut în trecut, văzând doar ce se știa atunci</h3><p>' + nr(H.decizii, 0) + ' de poziții din ' + H.de_la + ' încoace. După costuri: ' + semn(H.net_pct_pe_an, '% pe an') + ', iar din 2023: ' + semn(H.din_2023_pct_pe_an, '% pe an') + '. Cea mai mare scădere pe drum: ' + nr(H.scadere_max_pct, 0) + '%.</p><table class="dz-tab"><thead><tr><th>An</th><th>Net după costuri</th></tr></thead><tbody>' + A.map(([a, v]) => '<tr><td data-e="An">' + a + '</td><td data-e="Net"><span class="dz-bara"><i style="width:' + 100 * Math.abs(v) / m + '%;background:' + (v < 0 ? '#b3263c' : '#00744f') + '"></i></span>' + semn(v, '%') + '</td></tr>').join('') + '</tbody></table>' +
+      '<p class="dz-nota">Slăbiciuni găsite: cu intrarea întârziată o săptămână rămân ' + nr(H.intarziere_o_saptamana_pct, 1) + '% pe an, iar fără cele mai bune 10 săptămâni ' + nr(H.fara_10_saptamani_pct, 1) + '%. Monedele scoase între timp de la listare lipsesc din istoric. Trecutul nu garantează viitorul, de aceea rulează întâi cu bani virtuali.</p>'; }
+    return h;
   }
   function prognoze() {
     const d = S.prog; if (!d) return S.er.prog ? banda('prog', null, null) : '<p class="dz-stare" role="status">Se compară prognozele cu pozițiile. Prima citire poate dura câteva secunde.</p>';
@@ -138,7 +151,7 @@
     if (!document.getElementById('dzCorp')) show('vizCorp', '<section class="dz"><nav class="dz-sect" role="tablist" aria-label="Secțiuni">' + SECT.map(([k, n]) => '<button role="tab" data-dz-sect="' + k + '">' + n + '</button>').join('') + '</nav><div id="dzCorp"></div></section>');
     document.querySelectorAll('.dz-sect button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.dzSect === (id ? 'decizii' : S.sect))));
     const e = document.activeElement, q = e && e.id === 'dzQ' ? [e.value, e.selectionStart] : null, foc = e && e.dataset && e.dataset.dzF && !q ? e.dataset.dzF : null, des = [...document.querySelectorAll('#dzCorp details')].map(x => x.open);
-    show('dzCorp', id ? fisa(id) : { rezultat, prognoze, decizii, companie, invatare, calculator }[S.sect]());
+    show('dzCorp', id ? fisa(id) : { rezultat, lent, prognoze, decizii, companie, invatare, calculator }[S.sect]());
     if (id && des.length) document.querySelectorAll('#dzCorp details').forEach((x, i) => { if (i in des) x.open = des[i]; });
     if (q) { const x = document.getElementById('dzQ'); if (x) { x.value = q[0]; x.focus(); x.setSelectionRange(q[1], q[1]); } }
     if (foc) document.querySelector('[data-dz-f="' + foc + '"]')?.focus();

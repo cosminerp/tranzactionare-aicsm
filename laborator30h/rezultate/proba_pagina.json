@@ -1,8 +1,8 @@
 {
- "deschidere_390_ms": 587,
- "deschidere_1366_ms": 520,
- "deschidere_1920_ms": 491,
- "lista_ms": 14.6,
+ "deschidere_390_ms": 650,
+ "deschidere_1366_ms": 422,
+ "deschidere_1920_ms": 420,
+ "lista_ms": 7.5,
  "erori_js": [],
  "probleme": [],
  "capturi": [
@@ -17,6 +17,8 @@
   "fisa_390.png",
   "invatare_1920.png",
   "invatare_390.png",
+  "lent_1920.png",
+  "lent_390.png",
   "piete_1366.png",
   "piete_1920.png",
   "piete_390.png",

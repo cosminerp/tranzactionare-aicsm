@@ -372,21 +372,23 @@ function card(titlu,valoare,sub,grafic){
   if(valoare==='—')return '<div class="scard gol"><small>'+esc(titlu)+'</small><small class="muted">încă fără date · '+sub+'</small></div>';   // fără căsuțe goale mari
   return '<div class="scard"><small>'+esc(titlu)+'</small><b>'+valoare+'</b>'+grafic+'<small class="muted">'+sub+'</small></div>'}
 // Graficul mare al direcției: axă cu procente, linia de 50%, câte un punct cu valoare pe zi, verde peste 50% și roșu sub.
+const PUTINE=20;   // sub atâtea rezultate într-o zi, procentul nu spune nimic: ziua apare gri, cu numărul ei, fără să tragă scara și linia
 function graficDirectie(zile,ref=50,nota='Linia întreruptă = 50% (cât ai nimeri dând cu banul). Punct verde = zi peste 50%, roșu = zi sub 50%.'){
   const z=zile.filter(x=>Number.isFinite(x.corect_pct)); if(!z.length)return '<p class="muted">Încă nu există decizii verificate.</p>';
-  const ing=innerWidth<700, lat=innerWidth>=1500, W=ing?360:lat?900:640,H=ing?230:lat?290:210,st=40,dr=26,sus=22,jos=30, v=z.map(x=>x.corect_pct);
+  const ing=innerWidth<700, lat=innerWidth>=1500, W=ing?360:lat?900:640,H=ing?230:lat?290:210,st=40,dr=26,sus=22,jos=30, mic=x=>Number.isFinite(x.n)&&x.n<PUTINE, mari=z.filter(x=>!mic(x)), v=(mari.length?mari:z).map(x=>x.corect_pct);
   const lo=Math.max(0,Math.min(40,Math.floor((Math.min(...v,ref)-3)/5)*5)), hi=Math.min(100,Math.max(60,Math.ceil((Math.max(...v,ref)+3)/5)*5));
-  const X=i=>z.length===1?(st+W-dr)/2:st+i*(W-st-dr)/(z.length-1), Y=p=>sus+(hi-p)/(hi-lo)*(H-sus-jos);
+  const X=i=>z.length===1?(st+W-dr)/2:st+i*(W-st-dr)/(z.length-1), Y=p=>sus+(hi-Math.max(lo,Math.min(hi,p)))/(hi-lo)*(H-sus-jos);
   let g='';
   for(let p=lo;p<=hi;p+=(hi-lo)>40?10:5)g+='<line x1="'+st+'" x2="'+(W-dr)+'" y1="'+Y(p)+'" y2="'+Y(p)+'" class="grila"/><text x="'+(st-6)+'" y="'+(Y(p)+4)+'" text-anchor="end" class="ax">'+p+'%</text>';
   g+='<rect x="'+st+'" y="'+Y(hi)+'" width="'+(W-st-dr)+'" height="'+(Y(ref)-Y(hi))+'" class="zona-buna"/><line x1="'+st+'" x2="'+(W-dr)+'" y1="'+Y(ref)+'" y2="'+Y(ref)+'" class="ref"/>';
-  if(z.length>1)g+='<polyline fill="none" class="lin" points="'+z.map((x,i)=>X(i)+','+Y(x.corect_pct)).join(' ')+'"/>';
+  if(mari.length>1)g+='<polyline fill="none" class="lin" points="'+z.map((x,i)=>mic(x)?'':X(i)+','+Y(x.corect_pct)).filter(Boolean).join(' ')+'"/>';
   const pas=Math.max(1,Math.ceil(z.length/(ing?4:10)));
-  z.forEach((x,i)=>{const bun=x.corect_pct>=ref, et=i%pas===0||i===z.length-1;
+  z.forEach((x,i)=>{if(mic(x)){const k=Math.round(x.n*x.corect_pct/100);g+='<circle cx="'+X(i)+'" cy="'+Y(ref)+'" r="4" class="putine"><title>'+esc(x.zi)+': '+num(k)+' din '+num(x.n)+', prea puține pentru un procent</title></circle><text x="'+X(i)+'" y="'+(Y(ref)-9)+'" text-anchor="middle" class="ax">'+num(k)+' din '+num(x.n)+'</text><text x="'+X(i)+'" y="'+(H-10)+'" text-anchor="middle" class="ax">'+esc(String(x.zi).slice(8,10)+'.'+String(x.zi).slice(5,7))+'</text>';return}
+    const bun=x.corect_pct>=ref, et=i%pas===0||i===z.length-1;
     g+='<circle cx="'+X(i)+'" cy="'+Y(x.corect_pct)+'" r="'+(i===z.length-1?6:4)+'" class="'+(bun?'pb':'pr')+'"><title>'+esc(x.zi)+': '+num(x.corect_pct,1)+'% din '+num(x.n)+'</title></circle>';
     if(et)g+='<text x="'+X(i)+'" y="'+(Y(x.corect_pct)-9)+'" text-anchor="middle" class="val '+(bun?'b':'r')+'">'+num(x.corect_pct,0)+'%</text><text x="'+X(i)+'" y="'+(H-10)+'" text-anchor="middle" class="ax">'+esc(String(x.zi).slice(8,10)+'.'+String(x.zi).slice(5,7))+'</text>'});
   return '<svg viewBox="0 0 '+W+' '+H+'" class="gdir" role="img" aria-label="Direcția calculată corect pe zile, față de 50%">'+g+'</svg>'+
-    '<small class="muted">'+nota+'</small>';
+    '<small class="muted">'+nota+(z.some(mic)?' Zilele cu mai puțin de '+PUTINE+' tranzacții apar gri, cu numărul lor, fără procent.':'')+'</small>';
 }
 function erou(d,L){
   // „Direcția corectă” în înțelesul proprietarului: câte dintre tranzacțiile închise au ieșit pe plus.

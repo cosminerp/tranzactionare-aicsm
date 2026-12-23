@@ -328,7 +328,7 @@ body.cu-panou footer{display:none}
 .gdir .grila{stroke:var(--edge);stroke-width:1}.gdir .ref{stroke:light-dark(#526278,#a0b1c9);stroke-width:1.6;stroke-dasharray:6 5}
 .gdir .zona-buna{fill:light-dark(#00744f,#49dbac);opacity:.06}
 .gdir .lin{stroke:light-dark(#526278,#a0b1c9);stroke-width:2}
-.gdir .pb{fill:var(--up)}.gdir .pr{fill:var(--down)}
+.gdir .putine{fill:var(--muted)}.gdir .pb{fill:var(--up)}.gdir .pr{fill:var(--down)}
 .gdir .ax{font-size:12px;fill:var(--muted)}.gdir .ax.b{fill:var(--up)}
 .gdir .val{font-size:13px;font-weight:700}.gdir .val.b{fill:var(--up)}.gdir .val.r{fill:var(--down)}
 h2.sectiune{font-size:1rem;color:var(--muted);font-weight:600;margin:calc(var(--gap) + 4px) 0 10px}

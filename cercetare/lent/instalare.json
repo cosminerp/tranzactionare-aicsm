@@ -1,0 +1,51 @@
+{
+ "peste": "97837f2",
+ "steag": "DIRECTIA_LENTA",
+ "fisiere": [
+  {
+   "stare": "A",
+   "cale": "pariuai/directia_lenta.py",
+   "sha256": "dfb4eba7251163bfe7daf23ec8bbe1b238d9a62a11a1daa1a1f303420ce21f26"
+  },
+  {
+   "stare": "A",
+   "cale": "pariuai/directia_lenta_istoric.json",
+   "sha256": "fc5c44e77f1055d6f73ee674f545f5c7a77d7f8e241120101e02186792ca9a10"
+  },
+  {
+   "stare": "M",
+   "cale": "pariuai/engine.py",
+   "sha256": "2e94adac8a16c8dadf4a1b633e316be6d30f4447fb5fef8b87102ae458f648af"
+  },
+  {
+   "stare": "M",
+   "cale": "pariuai/static/decizii.js",
+   "sha256": "28f6ccc5757ee376ba5c0cee006099f016df8a40c096f75682df6b8c6154f7f3"
+  },
+  {
+   "stare": "M",
+   "cale": "pariuai/static/monitor.css",
+   "sha256": "3a67e5e159c3b33c0093c456577e2e8c2a29c2d3be17ad7d555a3a78c80d689a"
+  },
+  {
+   "stare": "M",
+   "cale": "pariuai/static/monitor.html",
+   "sha256": "6bbe7832b0ab54c0a21d94de1ca402c3d97f7085ed09d2370f5e138225c471f1"
+  },
+  {
+   "stare": "M",
+   "cale": "pariuai/static/monitor.js",
+   "sha256": "6587c3a44a89d641b6970032a1df329b74f42fc3c98ea733ba5563245ac670db"
+  },
+  {
+   "stare": "M",
+   "cale": "pariuai/web.py",
+   "sha256": "b199c51acb12e3b6b33827499fb624c44c988961e099450d220b00fb27b8d400"
+  },
+  {
+   "stare": "A",
+   "cale": "tests/test_directia_lenta.py",
+   "sha256": "ccdd323cb0f12a8d3d0ba80cac667165829c8ac1a789f2134d379bc9913b4972"
+  }
+ ]
+}

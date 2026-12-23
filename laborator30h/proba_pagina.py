@@ -48,6 +48,7 @@ def api(cale: str, request: __import__("fastapi").Request):
     if m == "api_vechi": return JSONResponse({"detail": "Not Found"}, 404)
     if m == "oprit": return JSONResponse({}, 500)
     if cale == "decizii/prognoze": return PROG
+    if cale == "decizii/lent": return {"stare": "lucrează", "as_of": int(time.time()), "urmatoarea": int(time.time()) + 500000, "scris_la": int(time.time()) - 9000, "capital_initial": 10000, "capital": 10042.5, "deschise_net_usd": 42.5, "expunere_pct": 47, "inchise": {"n": 0, "plus": 0}, "istoric": json.loads((R / "pariuai/directia_lenta_istoric.json").read_text()), "pozitii": [{"moneda": f"SINT{i}", "sens": X(("LONG", "SHORT")), "valoare_usd": 120.5, "trend": .5, "pret_in": .012345, "pret_acum": .0125, "net_usd": round(rnd.gauss(0, 4), 2)} for i in range(38)]}
     dt = {"vechi": 9 * H, "viitor": -2 * H}.get(m, 0)
     if cale == "decizii/fisa": return f.fisa(db, q["id"], q.get("la"))
     x = f.relatii(db, 24) if cale == "decizii/relatii" else f.lista(db, **{k: v for k, v in q.items()})
@@ -77,7 +78,7 @@ with sync_playwright() as p:
         if g.input_value("#dzQ") != "infrastructura" or g.input_value("[data-dz-f=tip]") != "refuz": pb.append(f"{w}: filtrele nu s-au păstrat")
         g.fill("#dzQ", "zzzz"); g.wait_for_selector(".dz-gol"); g.click("[data-dz-reset]"); g.wait_for_selector(".dz-tab")
         g.select_option("[data-dz-f=sursa]", "motor"); g.wait_for_function("document.querySelector('.dz-tab')?.innerText.includes('necunoscut')"); g.keyboard.press("Tab")
-        for s in ("prognoze", "invatare", "calculator"): g.click(f".dz-sect [data-dz-sect={s}]"); g.wait_for_timeout(400); lat(s)
+        for s in ("lent", "prognoze", "invatare", "calculator"): g.click(f".dz-sect [data-dz-sect={s}]"); g.wait_for_timeout(400); lat(s)
         if w == 1366:
             for m, cu in (("api_vechi", "fără această pagină"), ("oprit", "nu răspunde"), ("vechi", "Date vechi"), ("viitor", "oră din viitor"), ("nule", "")):
                 M["mod"] = m; g.click(".dz-sect [data-dz-sect=rezultat]"); g.click(".dz-sect [data-dz-sect=decizii]"); g.wait_for_timeout(900); tx = g.inner_text("#dzCorp")
