@@ -22,3 +22,12 @@ Prag pentru „merită confirmare”: t pe zile ≥ 3,1 (corecție pentru 48 de 
 - **v1 și v2 nu sunt comparabile cifră cu cifră**: evaluarea v2 începe la bara 720, nu 200, deci și granițele perioadelor s-au mutat.
 - **Teste adăugate** (`test_ciclu.py`): volumul lipsă din H3 și scurgerea din viitor a scanării; ambele demonstrează greșeala pe v1 și corecția pe v2. Rerularea pe stație dă aceleași cifre.
 - **Limită cunoscută a registrului v2**: o singură cotație văzută după plasare ajunge pentru „neumplută”, chiar dacă fluxul se întrerupe apoi. Se corectează în v3 (golul maxim dintre cotații).
+
+## Mandat, punctul E — suprapunerea pe aceleași decizii (`suprapune.py` neschimbat, instantaneu 22.12 05:08:42 UTC)
+
+Retrospectiv, pe pozițiile alese; ferestrele se suprapun și nu se adună; niciun prag nu se schimbă. Grupele sub 10 cazuri sunt omise și numărate.
+
+- **Acoperire și reconciliere:** 2.274 episoade colectate; 261 neeligibile sau fără unități; 2.013 incluse. Net mediu −24,47 pb, R mediu −0,087, identic cu totalul M43 pe același subset.
+- **Legătura exactă M19–M43** există numai pentru 49 de episoade (tabela a apărut pe 21.12 seara): în acord cu sensul maxim 20, opus 28, egalitate 1; toate cu scor negativ pe sensul folosit. Prea puține pentru o concluzie.
+- **Legătură reconstruită** (ultimul M19 dinaintea intrării, raportată separat): 1.934 de episoade. Sens folosit = sensul maxim: 1.293, net −20,07 pb. Sens opus: 640 (33%), net −21,01 pb. Scor pozitiv: 83, net −65,42 pb; scor negativ: 1.851, net −18,35 pb. Descriptiv, nici sensul maxim, nici scorul pozitiv nu au adus rezultat mai bun.
+- **Volum** ≥ 1,5: 482, −22,74 pb; sub 1,5: 1.531, −25,01 pb. **Spread** ≤ 5 / 5–15 / > 15 pb: −19,07 / −15,81 / −32,16 pb. Nicio grupă pe o singură dimensiune nu e pozitivă pe toată perioada.

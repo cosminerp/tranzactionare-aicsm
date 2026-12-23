@@ -1,0 +1,3362 @@
+{
+ "moment_utc_ms": 1797916122554,
+ "inventar_tabele": {
+  "m15_intentii": [
+   2249,
+   1797078220958,
+   1797913216530
+  ],
+  "m23_enet": [
+   1982,
+   1797198890799,
+   1797913216550
+  ],
+  "m43_legatura": [
+   99,
+   1797882542287,
+   1797913216380
+  ],
+  "m19_decizii": [
+   16956,
+   1797164762198,
+   1797915508766
+  ]
+ },
+ "test_sintetic": "OK. Șase episoade sintetice. Patru incluse. Unul neeligibil și unul viitor excluse. NULL distinct de 0, limite 5/15 pb, sens opus, egalitate și legătură viitoare verificate.",
+ "cod_iesire": 0,
+ "acoperire": {
+  "neeligibil_sau_fara_unitati": 261,
+  "incluse": 2013,
+  "fara_legatura_exacta": 1964,
+  "spread_lipsa": 156
+ },
+ "randuri": 2274,
+ "campuri_intersectie": [
+  "fereastra",
+  "clasa",
+  "versiune",
+  "tip",
+  "sens",
+  "max_M19_vs_folosit",
+  "scor_folosit",
+  "VR",
+  "spread_pb"
+ ],
+ "grupe": [
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "toate"
+   ],
+   "n": 62,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -127.2881,
+   "pct_net_pozitiv": 20.97,
+   "medie_R_individual": -0.48994
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "sens",
+    1
+   ],
+   "n": 11,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -69.3291,
+   "pct_net_pozitiv": 45.45,
+   "medie_R_individual": -0.0944
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 62,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -127.2881,
+   "pct_net_pozitiv": 20.97,
+   "medie_R_individual": -0.48994
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 62,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -127.2881,
+   "pct_net_pozitiv": 20.97,
+   "medie_R_individual": -0.48994
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -200.7794,
+   "pct_net_pozitiv": 20.0,
+   "medie_R_individual": -0.53845
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "spread",
+    "necunoscut"
+   ],
+   "n": 62,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -127.2881,
+   "pct_net_pozitiv": 20.97,
+   "medie_R_individual": -0.48994
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "toate"
+   ],
+   "n": 62,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -127.2881,
+   "pct_net_pozitiv": 20.97,
+   "medie_R_individual": -0.48994
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "sens",
+    1
+   ],
+   "n": 11,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -69.3291,
+   "pct_net_pozitiv": 45.45,
+   "medie_R_individual": -0.0944
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 62,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -127.2881,
+   "pct_net_pozitiv": 20.97,
+   "medie_R_individual": -0.48994
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 62,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -127.2881,
+   "pct_net_pozitiv": 20.97,
+   "medie_R_individual": -0.48994
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -200.7794,
+   "pct_net_pozitiv": 20.0,
+   "medie_R_individual": -0.53845
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "spread",
+    "necunoscut"
+   ],
+   "n": 62,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -127.2881,
+   "pct_net_pozitiv": 20.97,
+   "medie_R_individual": -0.48994
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 52,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -113.1551,
+   "pct_net_pozitiv": 21.15,
+   "medie_R_individual": -0.48061
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 52,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -113.1551,
+   "pct_net_pozitiv": 21.15,
+   "medie_R_individual": -0.48061
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "sens",
+    -1
+   ],
+   "n": 51,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -139.789,
+   "pct_net_pozitiv": 15.69,
+   "medie_R_individual": -0.57525
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "sens",
+    -1
+   ],
+   "n": 51,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -139.789,
+   "pct_net_pozitiv": 15.69,
+   "medie_R_individual": -0.57525
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m17-portofoliu-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "necunoscut"
+   ],
+   "n": 43,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -137.4875,
+   "pct_net_pozitiv": 13.95,
+   "medie_R_individual": -0.58681
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m17-portofoliu-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "necunoscut"
+   ],
+   "n": 43,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -137.4875,
+   "pct_net_pozitiv": 13.95,
+   "medie_R_individual": -0.58681
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "toate"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -23.2977,
+   "pct_net_pozitiv": 42.11,
+   "medie_R_individual": -0.1008
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "sens",
+    -1
+   ],
+   "n": 71,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -30.5315,
+   "pct_net_pozitiv": 39.44,
+   "medie_R_individual": -0.12702
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -23.2977,
+   "pct_net_pozitiv": 42.11,
+   "medie_R_individual": -0.1008
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -23.2977,
+   "pct_net_pozitiv": 42.11,
+   "medie_R_individual": -0.1008
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 65,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -20.1105,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.09858
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "spread",
+    "necunoscut"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -23.2977,
+   "pct_net_pozitiv": 42.11,
+   "medie_R_individual": -0.1008
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "necunoscut"
+   ],
+   "n": 60,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -28.4049,
+   "pct_net_pozitiv": 36.67,
+   "medie_R_individual": -0.12941
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "toate"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -23.2977,
+   "pct_net_pozitiv": 42.11,
+   "medie_R_individual": -0.1008
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "sens",
+    -1
+   ],
+   "n": 71,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -30.5315,
+   "pct_net_pozitiv": 39.44,
+   "medie_R_individual": -0.12702
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -23.2977,
+   "pct_net_pozitiv": 42.11,
+   "medie_R_individual": -0.1008
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -23.2977,
+   "pct_net_pozitiv": 42.11,
+   "medie_R_individual": -0.1008
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 65,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -20.1105,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.09858
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "spread",
+    "necunoscut"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -23.2977,
+   "pct_net_pozitiv": 42.11,
+   "medie_R_individual": -0.1008
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "necunoscut"
+   ],
+   "n": 60,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -28.4049,
+   "pct_net_pozitiv": 36.67,
+   "medie_R_individual": -0.12941
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 11,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -42.1308,
+   "pct_net_pozitiv": 54.55,
+   "medie_R_individual": -0.11393
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m19-portofoliu-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "necunoscut"
+   ],
+   "n": 11,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -42.1308,
+   "pct_net_pozitiv": 54.55,
+   "medie_R_individual": -0.11393
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 11,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -42.1308,
+   "pct_net_pozitiv": 54.55,
+   "medie_R_individual": -0.11393
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m19-portofoliu-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "necunoscut"
+   ],
+   "n": 11,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -42.1308,
+   "pct_net_pozitiv": 54.55,
+   "medie_R_individual": -0.11393
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 1724,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -17.4615,
+   "pct_net_pozitiv": 44.43,
+   "medie_R_individual": -0.0614
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "sens",
+    1
+   ],
+   "n": 682,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -33.5305,
+   "pct_net_pozitiv": 36.07,
+   "medie_R_individual": -0.12559
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 1724,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -17.4615,
+   "pct_net_pozitiv": 44.43,
+   "medie_R_individual": -0.0614
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 1724,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -17.4615,
+   "pct_net_pozitiv": 44.43,
+   "medie_R_individual": -0.0614
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 1288,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -17.1269,
+   "pct_net_pozitiv": 44.95,
+   "medie_R_individual": -0.0635
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 857,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -13.296,
+   "pct_net_pozitiv": 44.34,
+   "medie_R_individual": -0.05268
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 265,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -20.0512,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.07931
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 1724,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -17.4615,
+   "pct_net_pozitiv": 44.43,
+   "medie_R_individual": -0.0614
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "sens",
+    1
+   ],
+   "n": 682,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -33.5305,
+   "pct_net_pozitiv": 36.07,
+   "medie_R_individual": -0.12559
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 1724,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -17.4615,
+   "pct_net_pozitiv": 44.43,
+   "medie_R_individual": -0.0614
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 1724,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -17.4615,
+   "pct_net_pozitiv": 44.43,
+   "medie_R_individual": -0.0614
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 1288,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -17.1269,
+   "pct_net_pozitiv": 44.95,
+   "medie_R_individual": -0.0635
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 857,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -13.296,
+   "pct_net_pozitiv": 44.34,
+   "medie_R_individual": -0.05268
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 265,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -20.0512,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.07931
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 1042,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -6.9442,
+   "pct_net_pozitiv": 49.9,
+   "medie_R_individual": -0.01939
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 436,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": -18.45,
+   "pct_net_pozitiv": 42.89,
+   "medie_R_individual": -0.0552
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "5..15"
+   ],
+   "n": 133,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": 4.0375,
+   "pct_net_pozitiv": 51.13,
+   "medie_R_individual": 0.02322
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 1042,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -6.9442,
+   "pct_net_pozitiv": 49.9,
+   "medie_R_individual": -0.01939
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 436,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": -18.45,
+   "pct_net_pozitiv": 42.89,
+   "medie_R_individual": -0.0552
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "5..15"
+   ],
+   "n": 133,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": 4.0375,
+   "pct_net_pozitiv": 51.13,
+   "medie_R_individual": 0.02322
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    ">15"
+   ],
+   "n": 389,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -30.9686,
+   "pct_net_pozitiv": 45.5,
+   "medie_R_individual": -0.06447
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    ">15"
+   ],
+   "n": 170,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -20.1592,
+   "pct_net_pozitiv": 50.59,
+   "medie_R_individual": -0.0056
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    ">15"
+   ],
+   "n": 389,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -30.9686,
+   "pct_net_pozitiv": 45.5,
+   "medie_R_individual": -0.06447
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    ">15"
+   ],
+   "n": 170,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -20.1592,
+   "pct_net_pozitiv": 50.59,
+   "medie_R_individual": -0.0056
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 74,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -67.2702,
+   "pct_net_pozitiv": 39.19,
+   "medie_R_individual": -0.20227
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 74,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -67.2702,
+   "pct_net_pozitiv": 39.19,
+   "medie_R_individual": -0.20227
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 74,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -67.2702,
+   "pct_net_pozitiv": 39.19,
+   "medie_R_individual": -0.20227
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -10.5714,
+   "pct_net_pozitiv": 60.0,
+   "medie_R_individual": 0.03705
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "spread",
+    ">15"
+   ],
+   "n": 18,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -71.9428,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.04088
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 74,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -67.2702,
+   "pct_net_pozitiv": 39.19,
+   "medie_R_individual": -0.20227
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 74,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -67.2702,
+   "pct_net_pozitiv": 39.19,
+   "medie_R_individual": -0.20227
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 74,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -67.2702,
+   "pct_net_pozitiv": 39.19,
+   "medie_R_individual": -0.20227
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -10.5714,
+   "pct_net_pozitiv": 60.0,
+   "medie_R_individual": 0.03705
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "spread",
+    ">15"
+   ],
+   "n": 18,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -71.9428,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.04088
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    ">15"
+   ],
+   "n": 72,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": -18.0469,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.06387
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    ">15"
+   ],
+   "n": 72,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": -18.0469,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.06387
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 387,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -6.8334,
+   "pct_net_pozitiv": 48.84,
+   "medie_R_individual": -0.03236
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 387,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -6.8334,
+   "pct_net_pozitiv": 48.84,
+   "medie_R_individual": -0.03236
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 478,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -13.9378,
+   "pct_net_pozitiv": 43.72,
+   "medie_R_individual": -0.07454
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 208,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -5.6039,
+   "pct_net_pozitiv": 51.44,
+   "medie_R_individual": -0.04627
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 478,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -13.9378,
+   "pct_net_pozitiv": 43.72,
+   "medie_R_individual": -0.07454
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 208,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -5.6039,
+   "pct_net_pozitiv": 51.44,
+   "medie_R_individual": -0.04627
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 59,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -81.6851,
+   "pct_net_pozitiv": 33.9,
+   "medie_R_individual": -0.26311
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 59,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -81.6851,
+   "pct_net_pozitiv": 33.9,
+   "medie_R_individual": -0.26311
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "<=5"
+   ],
+   "n": 72,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": 10.607,
+   "pct_net_pozitiv": 47.22,
+   "medie_R_individual": 0.06118
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "<=5"
+   ],
+   "n": 72,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": 10.607,
+   "pct_net_pozitiv": 47.22,
+   "medie_R_individual": 0.06118
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 68,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -51.9507,
+   "pct_net_pozitiv": 41.18,
+   "medie_R_individual": -0.19022
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 68,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -51.9507,
+   "pct_net_pozitiv": 41.18,
+   "medie_R_individual": -0.19022
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 35,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -48.0635,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.18465
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 30,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -68.8766,
+   "pct_net_pozitiv": 36.67,
+   "medie_R_individual": -0.24451
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 35,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -48.0635,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.18465
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 30,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -68.8766,
+   "pct_net_pozitiv": 36.67,
+   "medie_R_individual": -0.24451
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    ">15"
+   ],
+   "n": 112,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -44.4168,
+   "pct_net_pozitiv": 36.61,
+   "medie_R_individual": -0.13326
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    ">15"
+   ],
+   "n": 112,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -44.4168,
+   "pct_net_pozitiv": 36.61,
+   "medie_R_individual": -0.13326
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 21,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -95.2762,
+   "pct_net_pozitiv": 28.57,
+   "medie_R_individual": -0.36997
+  },
+  {
+   "cheie": [
+    "14z",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 18,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -92.0276,
+   "pct_net_pozitiv": 27.78,
+   "medie_R_individual": -0.36684
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 21,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -95.2762,
+   "pct_net_pozitiv": 28.57,
+   "medie_R_individual": -0.36997
+  },
+  {
+   "cheie": [
+    "toate",
+    "avantaj explicit",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 18,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -92.0276,
+   "pct_net_pozitiv": 27.78,
+   "medie_R_individual": -0.36684
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "<=5"
+   ],
+   "n": 52,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": -33.1987,
+   "pct_net_pozitiv": 34.62,
+   "medie_R_individual": -0.14734
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "<=5"
+   ],
+   "n": 52,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": -33.1987,
+   "pct_net_pozitiv": 34.62,
+   "medie_R_individual": -0.14734
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 146,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -31.055,
+   "pct_net_pozitiv": 34.25,
+   "medie_R_individual": -0.1558
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 146,
+   "zile_iesire_UTC": 8,
+   "net_mediu_pb": -31.055,
+   "pct_net_pozitiv": 34.25,
+   "medie_R_individual": -0.1558
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "5..15"
+   ],
+   "n": 72,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": -55.1879,
+   "pct_net_pozitiv": 23.61,
+   "medie_R_individual": -0.20409
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "5..15"
+   ],
+   "n": 72,
+   "zile_iesire_UTC": 7,
+   "net_mediu_pb": -55.1879,
+   "pct_net_pozitiv": 23.61,
+   "medie_R_individual": -0.20409
+  },
+  {
+   "cheie": [
+    "14z",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    ">15"
+   ],
+   "n": 35,
+   "zile_iesire_UTC": 6,
+   "net_mediu_pb": -67.0186,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.13155
+  },
+  {
+   "cheie": [
+    "toate",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    ">15"
+   ],
+   "n": 35,
+   "zile_iesire_UTC": 6,
+   "net_mediu_pb": -67.0186,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.13155
+  },
+  {
+   "cheie": [
+    "14z",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "14z",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "14z",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "14z",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "14z",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "toate",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "toate",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "toate",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "toate",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "toate",
+    "impusă",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 10,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -39.078,
+   "pct_net_pozitiv": 50.0,
+   "medie_R_individual": -0.11474
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 861,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -23.9676,
+   "pct_net_pozitiv": 41.35,
+   "medie_R_individual": -0.09428
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 369,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": 29.7834,
+   "pct_net_pozitiv": 58.81,
+   "medie_R_individual": 0.06985
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 861,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -23.9676,
+   "pct_net_pozitiv": 41.35,
+   "medie_R_individual": -0.09428
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 861,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -23.9676,
+   "pct_net_pozitiv": 41.35,
+   "medie_R_individual": -0.09428
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 201,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -17.944,
+   "pct_net_pozitiv": 40.3,
+   "medie_R_individual": -0.07412
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    ">15"
+   ],
+   "n": 191,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -30.4211,
+   "pct_net_pozitiv": 43.46,
+   "medie_R_individual": -0.07168
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    ">15"
+   ],
+   "n": 23,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -8.5868,
+   "pct_net_pozitiv": 60.87,
+   "medie_R_individual": -0.01789
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 660,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -25.8021,
+   "pct_net_pozitiv": 41.67,
+   "medie_R_individual": -0.10041
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 419,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -27.6677,
+   "pct_net_pozitiv": 40.81,
+   "medie_R_individual": -0.10981
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 127,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": 8.7727,
+   "pct_net_pozitiv": 56.69,
+   "medie_R_individual": -0.00174
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "sens",
+    1
+   ],
+   "n": 492,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -64.2809,
+   "pct_net_pozitiv": 28.25,
+   "medie_R_individual": -0.21737
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "5..15"
+   ],
+   "n": 51,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -70.2516,
+   "pct_net_pozitiv": 21.57,
+   "medie_R_individual": -0.23902
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 251,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -12.8801,
+   "pct_net_pozitiv": 40.64,
+   "medie_R_individual": -0.08553
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 113,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -44.6344,
+   "pct_net_pozitiv": 29.2,
+   "medie_R_individual": -0.20837
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 195,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -61.1622,
+   "pct_net_pozitiv": 30.77,
+   "medie_R_individual": -0.20524
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    ">15"
+   ],
+   "n": 76,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": -101.4316,
+   "pct_net_pozitiv": 26.32,
+   "medie_R_individual": -0.27081
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    ">15"
+   ],
+   "n": 70,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": 58.7979,
+   "pct_net_pozitiv": 61.43,
+   "medie_R_individual": 0.17262
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "<=5"
+   ],
+   "n": 35,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -38.407,
+   "pct_net_pozitiv": 25.71,
+   "medie_R_individual": -0.16648
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "5..15"
+   ],
+   "n": 46,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": 60.9249,
+   "pct_net_pozitiv": 60.87,
+   "medie_R_individual": 0.13961
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    ">15"
+   ],
+   "n": 22,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": -91.8173,
+   "pct_net_pozitiv": 27.27,
+   "medie_R_individual": -0.21733
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 79,
+   "zile_iesire_UTC": 4,
+   "net_mediu_pb": 30.6301,
+   "pct_net_pozitiv": 59.49,
+   "medie_R_individual": 0.07614
+  },
+  {
+   "cheie": [
+    "72h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "<=5"
+   ],
+   "n": 24,
+   "zile_iesire_UTC": 3,
+   "net_mediu_pb": 30.636,
+   "pct_net_pozitiv": 54.17,
+   "medie_R_individual": 0.07871
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 227,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -33.7665,
+   "pct_net_pozitiv": 42.73,
+   "medie_R_individual": -0.09963
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "sens",
+    1
+   ],
+   "n": 128,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -120.8575,
+   "pct_net_pozitiv": 20.31,
+   "medie_R_individual": -0.34707
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "necunoscut"
+   ],
+   "n": 227,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -33.7665,
+   "pct_net_pozitiv": 42.73,
+   "medie_R_individual": -0.09963
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "necunoscut"
+   ],
+   "n": 227,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -33.7665,
+   "pct_net_pozitiv": 42.73,
+   "medie_R_individual": -0.09963
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 176,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -40.3459,
+   "pct_net_pozitiv": 42.61,
+   "medie_R_individual": -0.11697
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 116,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -46.0509,
+   "pct_net_pozitiv": 37.93,
+   "medie_R_individual": -0.1379
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 58,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -123.4829,
+   "pct_net_pozitiv": 20.69,
+   "medie_R_individual": -0.33173
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 99,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": 78.8358,
+   "pct_net_pozitiv": 71.72,
+   "medie_R_individual": 0.22029
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "volum",
+    ">=1.5"
+   ],
+   "n": 51,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -11.0613,
+   "pct_net_pozitiv": 43.14,
+   "medie_R_individual": -0.03979
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 71,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -1.094,
+   "pct_net_pozitiv": 52.11,
+   "medie_R_individual": -0.03175
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "5..15"
+   ],
+   "n": 33,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": 74.1513,
+   "pct_net_pozitiv": 69.7,
+   "medie_R_individual": 0.17662
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 26,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -79.1712,
+   "pct_net_pozitiv": 23.08,
+   "medie_R_individual": -0.32017
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "spread",
+    ">15"
+   ],
+   "n": 40,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -56.1356,
+   "pct_net_pozitiv": 40.0,
+   "medie_R_individual": -0.10914
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    ">15"
+   ],
+   "n": 17,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -213.093,
+   "pct_net_pozitiv": 17.65,
+   "medie_R_individual": -0.55043
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 29,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": 73.9279,
+   "pct_net_pozitiv": 82.76,
+   "medie_R_individual": 0.24238
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "5..15"
+   ],
+   "n": 11,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": 127.8956,
+   "pct_net_pozitiv": 72.73,
+   "medie_R_individual": 0.30523
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    -1,
+    "necunoscut",
+    "necunoscut",
+    "<1.5",
+    ">15"
+   ],
+   "n": 13,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": 88.5584,
+   "pct_net_pozitiv": 53.85,
+   "medie_R_individual": 0.26753
+  },
+  {
+   "cheie": [
+    "24h",
+    "explorare",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "necunoscut",
+    "necunoscut",
+    ">=1.5",
+    "5..15"
+   ],
+   "n": 14,
+   "zile_iesire_UTC": 1,
+   "net_mediu_pb": -145.2674,
+   "pct_net_pozitiv": 7.14,
+   "medie_R_individual": -0.42442
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 49,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -49.1768,
+   "pct_net_pozitiv": 30.61,
+   "medie_R_individual": -0.18542
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "sens",
+    1
+   ],
+   "n": 34,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -26.7678,
+   "pct_net_pozitiv": 35.29,
+   "medie_R_individual": -0.05506
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "opus"
+   ],
+   "n": 28,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": 0.2448,
+   "pct_net_pozitiv": 39.29,
+   "medie_R_individual": -0.01653
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "negativ"
+   ],
+   "n": 49,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -49.1768,
+   "pct_net_pozitiv": 30.61,
+   "medie_R_individual": -0.18542
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 17,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -76.1603,
+   "pct_net_pozitiv": 23.53,
+   "medie_R_individual": -0.18283
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 49,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -49.1768,
+   "pct_net_pozitiv": 30.61,
+   "medie_R_individual": -0.18542
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "sens",
+    1
+   ],
+   "n": 34,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -26.7678,
+   "pct_net_pozitiv": 35.29,
+   "medie_R_individual": -0.05506
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "opus"
+   ],
+   "n": 28,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": 0.2448,
+   "pct_net_pozitiv": 39.29,
+   "medie_R_individual": -0.01653
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "negativ"
+   ],
+   "n": 49,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -49.1768,
+   "pct_net_pozitiv": 30.61,
+   "medie_R_individual": -0.18542
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 17,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -76.1603,
+   "pct_net_pozitiv": 23.53,
+   "medie_R_individual": -0.18283
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 49,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -49.1768,
+   "pct_net_pozitiv": 30.61,
+   "medie_R_individual": -0.18542
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "sens",
+    1
+   ],
+   "n": 34,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -26.7678,
+   "pct_net_pozitiv": 35.29,
+   "medie_R_individual": -0.05506
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "opus"
+   ],
+   "n": 28,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": 0.2448,
+   "pct_net_pozitiv": 39.29,
+   "medie_R_individual": -0.01653
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "negativ"
+   ],
+   "n": 49,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -49.1768,
+   "pct_net_pozitiv": 30.61,
+   "medie_R_individual": -0.18542
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 17,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -76.1603,
+   "pct_net_pozitiv": 23.53,
+   "medie_R_individual": -0.18283
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "toate"
+   ],
+   "n": 49,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -49.1768,
+   "pct_net_pozitiv": 30.61,
+   "medie_R_individual": -0.18542
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "sens",
+    1
+   ],
+   "n": 34,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -26.7678,
+   "pct_net_pozitiv": 35.29,
+   "medie_R_individual": -0.05506
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "opus"
+   ],
+   "n": 28,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": 0.2448,
+   "pct_net_pozitiv": 39.29,
+   "medie_R_individual": -0.01653
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "scor",
+    "negativ"
+   ],
+   "n": 49,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -49.1768,
+   "pct_net_pozitiv": 30.61,
+   "medie_R_individual": -0.18542
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "5..15"
+   ],
+   "n": 17,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -76.1603,
+   "pct_net_pozitiv": 23.53,
+   "medie_R_individual": -0.18283
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 41,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -54.4257,
+   "pct_net_pozitiv": 26.83,
+   "medie_R_individual": -0.23963
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 41,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -54.4257,
+   "pct_net_pozitiv": 26.83,
+   "medie_R_individual": -0.23963
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 41,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -54.4257,
+   "pct_net_pozitiv": 26.83,
+   "medie_R_individual": -0.23963
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "volum",
+    "<1.5"
+   ],
+   "n": 41,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -54.4257,
+   "pct_net_pozitiv": 26.83,
+   "medie_R_individual": -0.23963
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -99.9704,
+   "pct_net_pozitiv": 20.0,
+   "medie_R_individual": -0.48091
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "acord"
+   ],
+   "n": 20,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -120.9594,
+   "pct_net_pozitiv": 15.0,
+   "medie_R_individual": -0.4317
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 24,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -46.2171,
+   "pct_net_pozitiv": 29.17,
+   "medie_R_individual": -0.23157
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -99.9704,
+   "pct_net_pozitiv": 20.0,
+   "medie_R_individual": -0.48091
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "acord"
+   ],
+   "n": 20,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -120.9594,
+   "pct_net_pozitiv": 15.0,
+   "medie_R_individual": -0.4317
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 24,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -46.2171,
+   "pct_net_pozitiv": 29.17,
+   "medie_R_individual": -0.23157
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -99.9704,
+   "pct_net_pozitiv": 20.0,
+   "medie_R_individual": -0.48091
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "acord"
+   ],
+   "n": 20,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -120.9594,
+   "pct_net_pozitiv": 15.0,
+   "medie_R_individual": -0.4317
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 24,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -46.2171,
+   "pct_net_pozitiv": 29.17,
+   "medie_R_individual": -0.23157
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "sens",
+    -1
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -99.9704,
+   "pct_net_pozitiv": 20.0,
+   "medie_R_individual": -0.48091
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "m19",
+    "acord"
+   ],
+   "n": 20,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -120.9594,
+   "pct_net_pozitiv": 15.0,
+   "medie_R_individual": -0.4317
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "spread",
+    "<=5"
+   ],
+   "n": 24,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -46.2171,
+   "pct_net_pozitiv": 29.17,
+   "medie_R_individual": -0.23157
+  },
+  {
+   "cheie": [
+    "24h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "opus",
+    "negativ",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -25.1617,
+   "pct_net_pozitiv": 33.33,
+   "medie_R_individual": -0.1102
+  },
+  {
+   "cheie": [
+    "72h",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "opus",
+    "negativ",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -25.1617,
+   "pct_net_pozitiv": 33.33,
+   "medie_R_individual": -0.1102
+  },
+  {
+   "cheie": [
+    "14z",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "opus",
+    "negativ",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -25.1617,
+   "pct_net_pozitiv": 33.33,
+   "medie_R_individual": -0.1102
+  },
+  {
+   "cheie": [
+    "toate",
+    "exercițiu M35",
+    "m22-portofoliu-cro-1",
+    "intersectie",
+    1,
+    "opus",
+    "negativ",
+    "<1.5",
+    "<=5"
+   ],
+   "n": 15,
+   "zile_iesire_UTC": 2,
+   "net_mediu_pb": -25.1617,
+   "pct_net_pozitiv": 33.33,
+   "medie_R_individual": -0.1102
+  }
+ ],
+ "grupe_sub_10_omise": {
+  "grupe": 188
+ },
+ "reconciliere_M43": {
+  "colectate": 2274,
+  "eligibile_cu_unitati": 2013,
+  "net_mediu_pb_M43": -24.4669,
+  "R_mediu_M43": -0.0872,
+  "incluse_in_suprapunere": 2013,
+  "net_mediu_pb_suprapunere": -24.4668,
+  "R_mediu_suprapunere": -0.08717,
+  "fara_R_documentat": 65,
+  "neeligibile": 196
+ },
+ "pe_dimensiuni": {
+  "14z|m19|acord": {
+   "n": 20,
+   "net_mediu_pb": -120.96,
+   "R_mediu": -0.4317,
+   "pct_net_pozitiv": 15.0
+  },
+  "14z|m19|egalitate": {
+   "n": 1,
+   "net_mediu_pb": 2.67,
+   "R_mediu": 0.0112,
+   "pct_net_pozitiv": 100.0
+  },
+  "14z|m19|necunoscut": {
+   "n": 1964,
+   "net_mediu_pb": -23.85,
+   "R_mediu": -0.0847,
+   "pct_net_pozitiv": 43.3
+  },
+  "14z|m19|opus": {
+   "n": 28,
+   "net_mediu_pb": 0.24,
+   "R_mediu": -0.0165,
+   "pct_net_pozitiv": 39.3
+  },
+  "14z|scor|necunoscut": {
+   "n": 1964,
+   "net_mediu_pb": -23.85,
+   "R_mediu": -0.0847,
+   "pct_net_pozitiv": 43.3
+  },
+  "14z|scor|negativ": {
+   "n": 49,
+   "net_mediu_pb": -49.18,
+   "R_mediu": -0.1854,
+   "pct_net_pozitiv": 30.6
+  },
+  "14z|sens|-1": {
+   "n": 1267,
+   "net_mediu_pb": -19.48,
+   "R_mediu": -0.0707,
+   "pct_net_pozitiv": 46.7
+  },
+  "14z|sens|1": {
+   "n": 746,
+   "net_mediu_pb": -32.94,
+   "R_mediu": -0.1151,
+   "pct_net_pozitiv": 36.7
+  },
+  "14z|spread|5..15": {
+   "n": 909,
+   "net_mediu_pb": -15.81,
+   "R_mediu": -0.0602,
+   "pct_net_pozitiv": 43.8
+  },
+  "14z|spread|<=5": {
+   "n": 533,
+   "net_mediu_pb": -19.07,
+   "R_mediu": -0.094,
+   "pct_net_pozitiv": 42.6
+  },
+  "14z|spread|>15": {
+   "n": 415,
+   "net_mediu_pb": -32.16,
+   "R_mediu": -0.0632,
+   "pct_net_pozitiv": 45.8
+  },
+  "14z|spread|necunoscut": {
+   "n": 156,
+   "net_mediu_pb": -72.88,
+   "R_mediu": -0.2848,
+   "pct_net_pozitiv": 32.7
+  },
+  "14z|volum|<1.5": {
+   "n": 1531,
+   "net_mediu_pb": -25.01,
+   "R_mediu": -0.0949,
+   "pct_net_pozitiv": 42.9
+  },
+  "14z|volum|>=1.5": {
+   "n": 482,
+   "net_mediu_pb": -22.74,
+   "R_mediu": -0.0628,
+   "pct_net_pozitiv": 43.4
+  },
+  "24h|m19|acord": {
+   "n": 20,
+   "net_mediu_pb": -120.96,
+   "R_mediu": -0.4317,
+   "pct_net_pozitiv": 15.0
+  },
+  "24h|m19|egalitate": {
+   "n": 1,
+   "net_mediu_pb": 2.67,
+   "R_mediu": 0.0112,
+   "pct_net_pozitiv": 100.0
+  },
+  "24h|m19|necunoscut": {
+   "n": 227,
+   "net_mediu_pb": -33.77,
+   "R_mediu": -0.0996,
+   "pct_net_pozitiv": 42.7
+  },
+  "24h|m19|opus": {
+   "n": 28,
+   "net_mediu_pb": 0.24,
+   "R_mediu": -0.0165,
+   "pct_net_pozitiv": 39.3
+  },
+  "24h|scor|necunoscut": {
+   "n": 227,
+   "net_mediu_pb": -33.77,
+   "R_mediu": -0.0996,
+   "pct_net_pozitiv": 42.7
+  },
+  "24h|scor|negativ": {
+   "n": 49,
+   "net_mediu_pb": -49.18,
+   "R_mediu": -0.1854,
+   "pct_net_pozitiv": 30.6
+  },
+  "24h|sens|-1": {
+   "n": 114,
+   "net_mediu_pb": 55.31,
+   "R_mediu": 0.128,
+   "pct_net_pozitiv": 64.9
+  },
+  "24h|sens|1": {
+   "n": 162,
+   "net_mediu_pb": -101.11,
+   "R_mediu": -0.2858,
+   "pct_net_pozitiv": 23.5
+  },
+  "24h|spread|5..15": {
+   "n": 133,
+   "net_mediu_pb": -49.9,
+   "R_mediu": -0.1436,
+   "pct_net_pozitiv": 36.1
+  },
+  "24h|spread|<=5": {
+   "n": 95,
+   "net_mediu_pb": -12.49,
+   "R_mediu": -0.0822,
+   "pct_net_pozitiv": 46.3
+  },
+  "24h|spread|>15": {
+   "n": 48,
+   "net_mediu_pb": -46.9,
+   "R_mediu": -0.0997,
+   "pct_net_pozitiv": 41.7
+  },
+  "24h|volum|<1.5": {
+   "n": 217,
+   "net_mediu_pb": -43.01,
+   "R_mediu": -0.1401,
+   "pct_net_pozitiv": 39.6
+  },
+  "24h|volum|>=1.5": {
+   "n": 59,
+   "net_mediu_pb": -12.58,
+   "R_mediu": -0.0219,
+   "pct_net_pozitiv": 44.1
+  },
+  "72h|m19|acord": {
+   "n": 20,
+   "net_mediu_pb": -120.96,
+   "R_mediu": -0.4317,
+   "pct_net_pozitiv": 15.0
+  },
+  "72h|m19|egalitate": {
+   "n": 1,
+   "net_mediu_pb": 2.67,
+   "R_mediu": 0.0112,
+   "pct_net_pozitiv": 100.0
+  },
+  "72h|m19|necunoscut": {
+   "n": 861,
+   "net_mediu_pb": -23.97,
+   "R_mediu": -0.0943,
+   "pct_net_pozitiv": 41.4
+  },
+  "72h|m19|opus": {
+   "n": 28,
+   "net_mediu_pb": 0.24,
+   "R_mediu": -0.0165,
+   "pct_net_pozitiv": 39.3
+  },
+  "72h|scor|necunoscut": {
+   "n": 861,
+   "net_mediu_pb": -23.97,
+   "R_mediu": -0.0943,
+   "pct_net_pozitiv": 41.4
+  },
+  "72h|scor|negativ": {
+   "n": 49,
+   "net_mediu_pb": -49.18,
+   "R_mediu": -0.1854,
+   "pct_net_pozitiv": 30.6
+  },
+  "72h|sens|-1": {
+   "n": 384,
+   "net_mediu_pb": 24.71,
+   "R_mediu": 0.0483,
+   "pct_net_pozitiv": 57.3
+  },
+  "72h|sens|1": {
+   "n": 526,
+   "net_mediu_pb": -61.86,
+   "R_mediu": -0.2069,
+   "pct_net_pozitiv": 28.7
+  },
+  "72h|spread|5..15": {
+   "n": 436,
+   "net_mediu_pb": -29.56,
+   "R_mediu": -0.1127,
+   "pct_net_pozitiv": 40.1
+  },
+  "72h|spread|<=5": {
+   "n": 275,
+   "net_mediu_pb": -15.79,
+   "R_mediu": -0.0983,
+   "pct_net_pozitiv": 39.6
+  },
+  "72h|spread|>15": {
+   "n": 199,
+   "net_mediu_pb": -29.23,
+   "R_mediu": -0.0709,
+   "pct_net_pozitiv": 43.7
+  },
+  "72h|volum|<1.5": {
+   "n": 701,
+   "net_mediu_pb": -27.48,
+   "R_mediu": -0.1086,
+   "pct_net_pozitiv": 40.8
+  },
+  "72h|volum|>=1.5": {
+   "n": 209,
+   "net_mediu_pb": -18.11,
+   "R_mediu": -0.0677,
+   "pct_net_pozitiv": 40.7
+  },
+  "toate|m19|acord": {
+   "n": 20,
+   "net_mediu_pb": -120.96,
+   "R_mediu": -0.4317,
+   "pct_net_pozitiv": 15.0
+  },
+  "toate|m19|egalitate": {
+   "n": 1,
+   "net_mediu_pb": 2.67,
+   "R_mediu": 0.0112,
+   "pct_net_pozitiv": 100.0
+  },
+  "toate|m19|necunoscut": {
+   "n": 1964,
+   "net_mediu_pb": -23.85,
+   "R_mediu": -0.0847,
+   "pct_net_pozitiv": 43.3
+  },
+  "toate|m19|opus": {
+   "n": 28,
+   "net_mediu_pb": 0.24,
+   "R_mediu": -0.0165,
+   "pct_net_pozitiv": 39.3
+  },
+  "toate|scor|necunoscut": {
+   "n": 1964,
+   "net_mediu_pb": -23.85,
+   "R_mediu": -0.0847,
+   "pct_net_pozitiv": 43.3
+  },
+  "toate|scor|negativ": {
+   "n": 49,
+   "net_mediu_pb": -49.18,
+   "R_mediu": -0.1854,
+   "pct_net_pozitiv": 30.6
+  },
+  "toate|sens|-1": {
+   "n": 1267,
+   "net_mediu_pb": -19.48,
+   "R_mediu": -0.0707,
+   "pct_net_pozitiv": 46.7
+  },
+  "toate|sens|1": {
+   "n": 746,
+   "net_mediu_pb": -32.94,
+   "R_mediu": -0.1151,
+   "pct_net_pozitiv": 36.7
+  },
+  "toate|spread|5..15": {
+   "n": 909,
+   "net_mediu_pb": -15.81,
+   "R_mediu": -0.0602,
+   "pct_net_pozitiv": 43.8
+  },
+  "toate|spread|<=5": {
+   "n": 533,
+   "net_mediu_pb": -19.07,
+   "R_mediu": -0.094,
+   "pct_net_pozitiv": 42.6
+  },
+  "toate|spread|>15": {
+   "n": 415,
+   "net_mediu_pb": -32.16,
+   "R_mediu": -0.0632,
+   "pct_net_pozitiv": 45.8
+  },
+  "toate|spread|necunoscut": {
+   "n": 156,
+   "net_mediu_pb": -72.88,
+   "R_mediu": -0.2848,
+   "pct_net_pozitiv": 32.7
+  },
+  "toate|volum|<1.5": {
+   "n": 1531,
+   "net_mediu_pb": -25.01,
+   "R_mediu": -0.0949,
+   "pct_net_pozitiv": 42.9
+  },
+  "toate|volum|>=1.5": {
+   "n": 482,
+   "net_mediu_pb": -22.74,
+   "R_mediu": -0.0628,
+   "pct_net_pozitiv": 43.4
+  }
+ },
+ "extensie_legatura_reconstruita": {
+  "excluse": {
+   "fara_m19_inainte_de_intrare": 79
+  },
+  "grupe": {
+   "scor|negativ": {
+    "n": 1851,
+    "zile": 9,
+    "scor_mediu_pb": -22.42,
+    "net_mediu_pb": -18.35,
+    "R_mediu": -0.0661,
+    "pct_net_pozitiv": 44.0
+   },
+   "scor|pozitiv": {
+    "n": 83,
+    "zile": 7,
+    "scor_mediu_pb": 17.25,
+    "net_mediu_pb": -65.42,
+    "R_mediu": -0.1894,
+    "pct_net_pozitiv": 39.8
+   },
+   "sens|acord": {
+    "n": 1293,
+    "zile": 10,
+    "scor_mediu_pb": -15.77,
+    "net_mediu_pb": -20.07,
+    "R_mediu": -0.0656,
+    "pct_net_pozitiv": 45.9
+   },
+   "sens|opus": {
+    "n": 640,
+    "zile": 6,
+    "scor_mediu_pb": -30.71,
+    "net_mediu_pb": -21.01,
+    "R_mediu": -0.083,
+    "pct_net_pozitiv": 39.7
+   },
+   "sens_si_scor|acord/negativ": {
+    "n": 1210,
+    "zile": 9,
+    "scor_mediu_pb": -18.04,
+    "net_mediu_pb": -16.96,
+    "R_mediu": -0.0572,
+    "pct_net_pozitiv": 46.3
+   },
+   "sens_si_scor|acord/pozitiv": {
+    "n": 83,
+    "zile": 7,
+    "scor_mediu_pb": 17.25,
+    "net_mediu_pb": -65.42,
+    "R_mediu": -0.1894,
+    "pct_net_pozitiv": 39.8
+   },
+   "sens_si_scor|opus/negativ": {
+    "n": 640,
+    "zile": 6,
+    "scor_mediu_pb": -30.71,
+    "net_mediu_pb": -21.01,
+    "R_mediu": -0.083,
+    "pct_net_pozitiv": 39.7
+   },
+   "toate|": {
+    "n": 1934,
+    "zile": 10,
+    "scor_mediu_pb": -20.72,
+    "net_mediu_pb": -20.37,
+    "R_mediu": -0.0714,
+    "pct_net_pozitiv": 43.8
+   }
+  }
+ }
+}
