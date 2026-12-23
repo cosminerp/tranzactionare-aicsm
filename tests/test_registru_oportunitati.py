@@ -21,6 +21,8 @@ def mem_noua(cale):
     c = sqlite3.connect(cale)
     c.executescript("CREATE TABLE m19_decizii (bara_ts INTEGER, simbol TEXT, ts INTEGER, e_long_pb REAL, e_short_pb REAL, e_long_rot REAL, e_short_rot REAL, "
                     "eticheta TEXT, sens INTEGER, grup TEXT, ales INTEGER, motiv TEXT, versiune TEXT, PRIMARY KEY (bara_ts, simbol, ts));"
+                    "CREATE TABLE m43_legatura (cheie TEXT PRIMARY KEY, trade_id INTEGER, simbol TEXT, bara_ts INTEGER, ts_decizie INTEGER, sens_propus INTEGER, sens_folosit INTEGER, ts INTEGER);"
+                    "CREATE TABLE m15_intentii (cheie TEXT PRIMARY KEY, risc_usd REAL); CREATE TABLE candles (symbol TEXT, ts INTEGER, o REAL, c REAL);"
                     "CREATE TABLE funding (symbol TEXT, ts INTEGER, rate REAL, PRIMARY KEY (symbol, ts));")
     return c
 
@@ -69,6 +71,7 @@ def t02_captura_imediat_limita_numerar():
     t3 = t1 + 2 * M
     RO.pas(mem, db, t3, {X: cot(99.7, 99.85, t3)}, 2.0)                                       # ask STRICT sub limită: traversare
     assert stari(db)[(kx, "limita")][0] == "deschisa"
+    for i in range(3, 15): RO.pas(mem, db, t1 + i * M, {Y: cot(49.8, 50.0, t1 + i * M), Z: cot(10.0, 10.02, t1 + i * M)}, 2.0)      # fereastră acoperită (v3)
     RO.pas(mem, db, t1 + 16 * M, {}, 2.0)
     st = stari(db); assert st[(ky, "limita")] == ("neumpluta", 0.0) and st[(kz, "limita")] == ("neumpluta", 0.0)
     # ieșirea la orizontul comun (decizie + 6 h): prima cotație de după; înainte de orizont nimic
@@ -141,6 +144,7 @@ def t04_atingere_flux_intrerupt_si_prag_900():
         RO.pas(mem, db, t1 + M, {X: q}, 2.0)
         assert stari(db)[(k, "limita")][0] == "plasata", (sens, stari(db)[(k, "limita")])        # atinsă, NU executată
         o = sqlite3.connect(db); assert o.execute("SELECT atinsa, marime_atinsa FROM ro_variante WHERE cheie = ? AND varianta = 'limita'", (k,)).fetchone() == (1, 0.01); o.close()
+        for i in range(2, 15): RO.pas(mem, db, t1 + i * M, {X: cot(100.0, 101.0, t1 + i * M)}, 2.0)      # fereastră acoperită, fără traversare (v3)
         RO.pas(mem, db, t1 + 16 * M, {}, 2.0)
         assert stari(db)[(k, "limita")] == ("neumpluta", 0.0)
         r = RO.rezumat(db, t1 + 17 * M)["ferestre"]["de la T0"]["toate"]["limita"]; assert r["neumplute_atinse_netraversate"] == 1, r
@@ -179,8 +183,49 @@ def t05_versiune_noua_t0_propriu():
     print("OK   regulă nouă de umplere → T0 propriu; rândurile versiunii vechi rămân în bază, dar în afara ferestrelor și a totalurilor")
 
 
+def t06_acoperirea_ferestrei():
+    """O singură cotație văzută, apoi flux întrerupt: nu e „neumplută” cu zero (slăbiciunea versiunii 2)."""
+    mem, db, k, t1 = _o_limita(1)
+    RO.pas(mem, db, t1 + M, {X: cot(100.0, 101.0, t1 + M)}, 2.0); RO.pas(mem, db, t1 + 16 * M, {}, 2.0)
+    assert stari(db)[(k, "limita")] == ("date insuficiente", None), stari(db)[(k, "limita")]
+    mem, db, k, t1 = _o_limita(1)
+    for i in range(1, 15): RO.pas(mem, db, t1 + i * M, {X: cot(100.0, 101.0, t1 + i * M)}, 2.0)
+    RO.pas(mem, db, t1 + 16 * M, {}, 2.0); assert stari(db)[(k, "limita")] == ("neumpluta", 0.0)
+    print("OK   fereastra limitei: gol peste 5 min = date insuficiente; fereastră acoperită fără traversare = neumplută")
+
+
+def t07_sens_maxim_propus_folosit_si_ora():
+    d = tempfile.mkdtemp(); mem, db = d + "/m.db", d + "/ro.db"; c = mem_noua(mem); bara = T // H * H
+    RO.pas(mem, db, T - M, {}, 2.0); W = "W/USD:USD"
+    # X: maxim LONG, motorul propune SHORT (echilibrare) și deschide SHORT; Y: egalitate; Z: scor zero; W: acord, refuzat
+    c.executemany("INSERT INTO m19_decizii VALUES (?,?,?,?,?,0,0,'',?,'g',0,'ciclu','v')",
+                  [(bara, X, T, 20.0, 5.0, -1), (bara, Y, T, -7.0, -7.0, 1), (bara, Z, T, 0.0, -9.0, 1), (bara, W, T, -3.0, -8.0, 1)])
+    t0 = bara + H; c.executemany("INSERT INTO candles VALUES (?,?,?,?)", [(X, t0, 101.0, 101.0), (X, t0 + 5 * H, 0.0, 103.0)])
+    c.executemany("INSERT INTO funding VALUES (?,?,0)", [(q, bara + k * H) for q in (X, Y, Z, W) for k in range(9)]); c.commit()
+    t1 = T + M; RO.pas(mem, db, t1, {q: cot(99.9, 100.1, t1) for q in (X, Y, Z, W)}, 2.0)
+    c.execute("UPDATE m19_decizii SET ales = 1, sens = -1, motiv = 'explorare' WHERE simbol = ?", (X,))                      # alegerea vine după captură
+    c.execute("INSERT INTO m19_decizii VALUES (?,?,?,21,4,0,0,'',-1,'g',0,'ciclu','v')", (bara, X, T + 5 * M))                # încercare ulterioară pe aceeași bară
+    c.execute("INSERT INTO m43_legatura VALUES ('k', 7, ?, ?, ?, -1, -1, ?)", (X, bara, T, T + 1500)); c.execute("INSERT INTO m15_intentii VALUES ('k', 12.5)"); c.commit()
+    RO.pas(mem, db, T + 6 * M, {}, 2.0)
+    o = sqlite3.connect(db); r = {q[0]: q[1:] for q in o.execute("SELECT simbol, sens_maxim, scor, sens_propus, sens_folosit, ales, incercari, trade_id, risc_usd FROM ro_sens")}
+    assert r[X] == (1, "pozitiv", -1, -1, 1, 2, 7, 12.5) and r[Y][:5] == (0, "negativ", 1, None, 0) and r[Z][:2] == (1, "zero") and r[W][2:4] == (1, None), r
+    te = T + RO.ORIZONT_MS + M; RO.pas(mem, db, te, {q: cot(101.9, 102.1, te) for q in (X, Y, Z, W)}, 2.0)
+    a = o.execute("SELECT brut_pb, miscare_mijloc_pb, executie_pb FROM ro_variante WHERE cheie = ? AND varianta = 'imediat'", (f"{bara}|{X}",)).fetchone()
+    assert abs(a[1] - 200.0) < 1e-6 and abs(a[0] - a[1] - a[2]) < 1e-9 and a[2] < 0, a                                             # mijloc +2%, spreadul separat, o singură dată
+    assert o.execute("SELECT COUNT(*) FROM ro_h1").fetchone()[0] == 0                                                              # bara a 6-a încă deschisă
+    RO.pas(mem, db, t0 + 6 * H + 2 * M, {}, 2.0)
+    h = o.execute("SELECT stare, t_ora, intarziere_ms, brut_prima_pb, brut_ora_iesire_comuna_pb, brut_h1_nativ_pb FROM ro_h1 WHERE cheie = ?", (f"{bara}|{X}",)).fetchone(); o.close()
+    assert h[:3] == ("gata", t0, t0 - t1) and abs(h[3] - 200.0) < 1e-6 and abs(h[4] - (102 / 101 - 1) * 1e4) < 1e-6 and abs(h[5] - (103 / 101 - 1) * 1e4) < 1e-6, h
+    z = RO.rezumat(db, te + 3 * H); q = z["sensuri"]
+    assert q["propus_fata_de_maxim"]["opus"]["n"] == 1 and q["propus_fata_de_maxim"]["egalitate"]["n"] == 1 and q["folosit_fata_de_maxim"]["opus"]["n"] == 1 and q["alese"] == 1
+    assert q["propus_fata_de_maxim"]["opus"]["mijloc_sens_maxim_pb"] == 200.0 and q["propus_fata_de_maxim"]["opus"]["mijloc_sens_propus_pe_perechi_pb"] == -200.0
+    f = z["ferestre"]["de la T0"]; assert f["estimare_zero"]["oportunitati"] == 1 and f["estimare_negativa_ipotetic"]["oportunitati"] == 2 and q["prima_cotatie_fata_de_ora"]["gata"] == 1
+    c.close()
+    print("OK   sens maxim / propus / folosit, egalități și scor zero separate; alegerea ulterioară legată; prima cotație vs ora, ieșire comună; brut = mijloc + execuție")
+
+
 if __name__ == "__main__":
     for f in (t01_levier_automat, t02_captura_imediat_limita_numerar, t03_finantarea_asteapta_rata_si_numai_citire, t04_atingere_flux_intrerupt_si_prag_900,
-              t05_versiune_noua_t0_propriu):
+              t05_versiune_noua_t0_propriu, t06_acoperirea_ferestrei, t07_sens_maxim_propus_folosit_si_ora):
         f()
     print("REZULTAT: TOATE OK")
