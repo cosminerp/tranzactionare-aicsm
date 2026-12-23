@@ -8,7 +8,6 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
-import threading
 import time
 import zlib
 from collections import defaultdict
@@ -17,8 +16,6 @@ from pathlib import Path
 
 ALIAS = {"XBT": "BTC", "XDG": "DOGE"}
 COST_MIC_PB = 25.0
-_cache: dict = {}
-_lacat = threading.Lock()
 
 
 def _ro(f):
@@ -199,20 +196,3 @@ def calculeaza(data_dir, db, acum=None, zile=7) -> dict:
                       {"nume": "M26, cost sub 25 pb", **c3([x for x in m_i if x[6] <= COST_MIC_PB])}, {"nume": "Ambele de acord, alese de M26", **c3(acord)}],
             "contul": {"n": len(pt), "net_usd": round(math.fsum(pt), 2), "plus_pct": round(100 * sum(x > 0 for x in pt) / len(pt), 1) if pt else None, "pe_zi": [{"zi": k, "n": len(q), "net_usd": round(math.fsum(q), 2)} for k, q in sorted(t.items())]}}
 
-
-def raspuns(data_dir, db, acum=None) -> dict:
-    """Pentru pagină: rezultatul de cel mult 10 minute; un singur calcul odată, cererile suprapuse primesc ultimul rezultat."""
-    v = _cache.get("r")
-    if v and time.time() - v[0] < 600:
-        return v[1]
-    if not (_lacat.acquire(timeout=25) if v is None else _lacat.acquire(blocking=False)):
-        return v[1] if v else {"eroare": "calculul e în curs"}
-    try:
-        v = _cache.get("r")
-        if v and time.time() - v[0] < 600:
-            return v[1]
-        r = calculeaza(data_dir, db, acum)
-        _cache["r"] = (time.time(), r)
-        return r
-    finally:
-        _lacat.release()

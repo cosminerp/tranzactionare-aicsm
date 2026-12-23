@@ -29,7 +29,7 @@
   async function ia(k, cale, ms) {
     if (S.lucru[k]) return; S.lucru[k] = 1;
     try {
-      const d = await get(cale, ms || 20000);
+      const d = await get(cale, ms || 45000);
       if (!d || typeof d !== 'object' || d.eroare) throw Error((d && d.eroare) || 'răspuns gol');
       S.la_ms[k] = d.as_of || Date.now(); S.er[k] = ''; return d;
     } catch (e) {

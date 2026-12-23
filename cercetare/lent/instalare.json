@@ -4,6 +4,11 @@
  "fisiere": [
   {
    "stare": "A",
+   "cale": "pariuai/citire_separata.py",
+   "sha256": "3a7690d7656dcfbad5a5300f5c2d6935d87d78c3291920de2c0f012713ee6842"
+  },
+  {
+   "stare": "A",
    "cale": "pariuai/directia_lenta.py",
    "sha256": "dfb4eba7251163bfe7daf23ec8bbe1b238d9a62a11a1daa1a1f303420ce21f26"
   },
@@ -19,8 +24,13 @@
   },
   {
    "stare": "M",
+   "cale": "pariuai/prognoze_pozitii.py",
+   "sha256": "573903d8361268251a6ce5567ff0299bd075be899df350fddeb60586f3ef0d16"
+  },
+  {
+   "stare": "M",
    "cale": "pariuai/static/decizii.js",
-   "sha256": "28f6ccc5757ee376ba5c0cee006099f016df8a40c096f75682df6b8c6154f7f3"
+   "sha256": "de1946e4756bd646bbdec88ab61a9a036fd48c6fe66213a690dc93a4a08e20d8"
   },
   {
    "stare": "M",
@@ -30,7 +40,7 @@
   {
    "stare": "M",
    "cale": "pariuai/static/monitor.html",
-   "sha256": "6bbe7832b0ab54c0a21d94de1ca402c3d97f7085ed09d2370f5e138225c471f1"
+   "sha256": "15bb742f5057b83b61c246f5407f0577d4395601eb0e7e652f9c6c2dddcc4869"
   },
   {
    "stare": "M",
@@ -40,12 +50,17 @@
   {
    "stare": "M",
    "cale": "pariuai/web.py",
-   "sha256": "b199c51acb12e3b6b33827499fb624c44c988961e099450d220b00fb27b8d400"
+   "sha256": "95067fec0044a5cf1fe29ee90aa57e8da064df6e2dec0b5d8d94809e41cf3a7f"
   },
   {
    "stare": "A",
    "cale": "tests/test_directia_lenta.py",
    "sha256": "ccdd323cb0f12a8d3d0ba80cac667165829c8ac1a789f2134d379bc9913b4972"
+  },
+  {
+   "stare": "M",
+   "cale": "tests/test_fise_decizii.py",
+   "sha256": "89296bde30831c8ccf74767bd174d606faf1da25fbe45b4689d16cc862aa13b8"
   }
  ]
 }

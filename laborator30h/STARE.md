@@ -29,3 +29,5 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - H28: 579 de decizii prospective, 174 mature în 3–4 momente: acceptate −12,9 pb (22), refuzate −62,1 pb (152). Prea puține momente pentru orice concluzie.
 - H30: schița raportului în RAPORT.md.
 - 23.12 18:43 RO: Cosmin a cerut instalarea imediată a ce a ieșit mai bun. Instalat 18:44: cele 11 fișiere din manifest (pagina „Decizii și dovezi”, prognoze față de poziții, reparația Academiei). NU se instalează: filtrul de refuz (respins), intrarea cu limită (insuficient). Regulile de intrare, limitele, PLAN_PV și poarta au rămas neschimbate. Teste în curs la supraveghetor (cod a9e66b6a6cf0).
+- 23.12 19:59 RO: instalarea 1 (a9e66b6a6cf0) „merge bine”, toate testele trecute. Verificat pe aplicația pornită: relațiile 1,8 s, dar listele grele 26–36 s și comparația prognozelor peste 90 s (așteptau după motor; în afara lui 1,1 s). Reparat: proces separat (pariuai/citire_separata.py).
+- 23.12 20:15 RO: instalarea 2: trendul săptămânal (steagul DIRECTIA_LENTA), graficul zilelor cu puține tranzacții, citirile în proces separat.

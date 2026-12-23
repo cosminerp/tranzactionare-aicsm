@@ -817,12 +817,13 @@ def create_app(engine) -> FastAPI:
         return _safe(lambda: academy_read.decizie(engine.store.path, desk))
 
     # [Mandat 30 h] fișele deciziilor și relațiile observate din companie: numai citire
+    from . import citire_separata
     from .company import fise_decizii
 
     @app.get("/api/decizii")
     def decizii_lista(sursa: str = "birou", ore: int = 24, birou: str = "", sens: str = "", versiune: str = "", tip: str = "", maturitate: str = "",
                       motiv: str = "", instrument: str = "", q: str = "", pagina: int = 0, pe_pagina: int = 50):
-        return _safe(lambda: fise_decizii.lista(engine.store.path, sursa, ore, birou, sens, versiune, tip, maturitate, motiv, instrument, q, pagina, pe_pagina))
+        return _safe(lambda: citire_separata.cere("lista", engine.store.path, sursa, ore, birou, sens, versiune, tip, maturitate, motiv, instrument, q, pagina, pe_pagina))
 
     @app.get("/api/decizii/fisa")
     def decizii_fisa(id: str, la: str = ""):
@@ -830,8 +831,7 @@ def create_app(engine) -> FastAPI:
 
     @app.get("/api/decizii/prognoze")
     def decizii_prognoze():  # Direcția calculată + M26 față de poziții (cererea din 23.12), numai citire
-        from . import prognoze_pozitii
-        return _safe(lambda: prognoze_pozitii.raspuns(config.DATA_DIR, engine.store.path))
+        return _safe(lambda: citire_separata.cere("prognoze", config.DATA_DIR, engine.store.path))
 
     @app.get("/api/decizii/lent")
     def decizii_lent():  # portofoliul virtual de trend săptămânal: numai citirea rezumatului
@@ -840,7 +840,7 @@ def create_app(engine) -> FastAPI:
 
     @app.get("/api/decizii/relatii")
     def decizii_relatii(ore: int = 24):
-        return _safe(lambda: fise_decizii.relatii(engine.store.path, max(1, min(ore, 72))))
+        return _safe(lambda: citire_separata.cere("relatii", engine.store.path, max(1, min(ore, 72))))
 
     @app.get("/api/firma")
     def firma():  # conturile virtuale ale firmei (company/positions.py), numai citire

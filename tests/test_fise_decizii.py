@@ -72,4 +72,10 @@ R = f.relatii(db, 24, A); ok(len(R["birouri"]) == len(registry.BIROURI) and any(
 z = {a["analist"]: a for a in R["analisti"]}; ok(z["C01-R09"]["decisiva"] == 1 and z["C01-R09"]["decisiva_id"] == i and z["C01-R10"]["consumata"] == 0 and z["C01-R10"]["observata"], "configurată / observată / consumată / decisivă")
 gol = d / "vechi.db"; sqlite3.connect(gol).execute("CREATE TABLE a (b)"); ok(f.lista(gol, "birou", acum_ms=A)["total"] == 0 and f.relatii(gol, acum_ms=A)["pornita"] is False and f.lista(gol, "firma", acum_ms=A)["total"] == 0, "bază veche")
 for rau in ("", "x~1", "birou~a~b~c", "motor~X~1~2", None): ok("eroare" in f.fisa(db, rau, acum_ms=A), f"id greșit {rau}")
+from pariuai import citire_separata as cs  # noqa: E402
+x1 = cs.cere("lista", db, "birou", 24, "", "", "", "", "", "", "", "", 0, 50, A); ok(x1 == json.loads(json.dumps(L)), "procesul separat dă același rezultat")
+t0 = time.time(); ok(cs.cere("lista", db, "birou", 24, "", "", "", "", "", "", "", "", 0, 50, A) is x1 and time.time() - t0 < .05, "a doua cerere vine din memorie")
+ok(cs.cere("relatii", db, 24, A)["totaluri"] == R["totaluri"], "relațiile din procesul separat")
+try: cs.cere("lista", db, "birou", "x"); ok(False, "eroarea din copil trebuia să ajungă la pagină")
+except RuntimeError as ex: ok("eșuat" in str(ex), "eroarea din copil ajunge la pagină")
 print(f"OK {n} verificări ale fișelor de decizie")
