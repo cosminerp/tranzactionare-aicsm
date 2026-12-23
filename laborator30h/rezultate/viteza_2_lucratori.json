@@ -1,0 +1,77 @@
+{
+ "nuclee": 12,
+ "configuratii": {
+  "2": {
+   "secunde": [
+    6.89,
+    6.24,
+    10.32
+   ],
+   "antrenari_pe_ora": 75255,
+   "exemple_pe_secunda": 17086,
+   "rezultate_identice": true
+  }
+ },
+ "martor": {
+  "secunde_vazute": 3581,
+  "secunde_lipsa_intre_capete": 7,
+  "p50_ms": 4.4,
+  "p95_ms": 26.2,
+  "p99_ms": 496.0,
+  "max_ms": 4015.7,
+  "peste_1000_ms": 9,
+  "cpu_mediu": 23.5
+ },
+ "ales": 2,
+ "sarcina": {
+  "lucratori": 2,
+  "minute": 60.0,
+  "lucrari": 9761,
+  "terminate": 9761,
+  "pierdute": 0,
+  "dublate_in_jurnal": 0,
+  "reveniri_ignorate": 0,
+  "reproduse": "12/12",
+  "intreruperi": [
+   [
+    "lucrător mort, reluat din jurnal",
+    2
+   ],
+   [
+    "scriere blocată 8 s",
+    1200
+   ],
+   [
+    "oprire și reluare din punctul salvat",
+    2400
+   ]
+  ],
+  "oprit": null,
+  "observator": {
+   "secunde_vazute": 3593,
+   "secunde_lipsa_intre_capete": 7,
+   "p50_ms": 4.4,
+   "p95_ms": 34.2,
+   "p99_ms": 729.5,
+   "max_ms": 4269.8,
+   "peste_1000_ms": 18,
+   "cpu_mediu": 39.6
+  },
+  "dupa": {
+   "secunde_vazute": 82,
+   "secunde_lipsa_intre_capete": 0,
+   "p50_ms": 3.1,
+   "p95_ms": 7.3,
+   "p99_ms": 447.1,
+   "max_ms": 447.1,
+   "peste_1000_ms": 0,
+   "cpu_mediu": 19.7
+  },
+  "erori_aplicatie": [],
+  "secunde_ratate_aplicatie": [
+   101,
+   115
+  ],
+  "p99_fata_de_martor_pct": 47.1
+ }
+}

@@ -1,0 +1,11 @@
+# Raport Electric Wall TAI — mandatul de 30 de ore (SCHIȚĂ, 23.12 14:30 RO)
+**Am dovedit că alegem mai bine intrările după toate costurile? Nu.** Filtrul nou (respins) nu întrece selecția aleatorie, iar prognozele actuale pierd după costuri.
+
+1. **Ce s-a schimbat și cum se deschide un caz.** Pagina „Decizii și dovezi” (meniul Companie AI): Decizii → apeși instrumentul → vezi ce se știa atunci, costul, argumentele, cine a schimbat decizia, rezultatul și lecția. „Prognoze și poziții” arată pe fiecare piață ambele prognoze, cât au nimerit și de ce nu există poziție. Numărătoarea analiștilor pe ultima bară e reparată.
+2. **Companie (24 h).** 14 din 20 de birouri au decis; 140 din 200 de analiști au emis, 140 au fost folosiți (32 numai cu regula martor), 37 au schimbat cel puțin o decizie. Birourile lucrează în umbră: nu ating contul de simulare.
+3. **Evitat și ratat.** Birouri: refuzurile ar fi făcut −35,1 pb din poziție (3.499 de cazuri), intrările acceptate au făcut −47,2 pb (592). Refuzul ajută fiindcă reduce volumul, nu fiindcă alege. 1.232 de refuzuri au efect necunoscut.
+4. **Economic, același set (1.319 cazuri, 6 zile).** Politica veche: 41,9% pe plus, câștig mediu 2,11, pierdere medie 2,32, net −611,66 USD, −137,9 R, scădere maximă 652 USD. Filtrul: 84 de cazuri, 29,8% pe plus, +11,52 USD, dar −19,8 R; la risc egal stă sub 67% dintre selecțiile aleatorii. Numerar: 0. Setul de oportunități: filtrul e sub toate cele 1.000 de selecții.
+5. **Viteză.** 1 → 6 lucrători: de 3,5 ori mai multe exemple pe secundă, rezultate identice. Proba de continuitate: 0 pierdute, 0 dublate din 18.930 de lucrări. Pragul de întârziere (p99 +10%) NU e respectat: +126% cu 6 lucrători, +47% cu 2. Laboratorul rămâne la 1 lucrător, configurație la care pragul nu a fost măsurat. Resursa limitatoare: bucla motorului (laboratorul ocupă 213 min pe zi din ea), nu procesorul.
+6. **Candidatul.** Filtrul: **Respins**. Intrarea cu ordin limită: **Insuficient** (+38 pb pe caz, dar 14 momente). Următorul test unic: diferența limită − imediat pe registrul v3, la minimum 30 de zile, fără schimbări de prag.
+
+Poarta pentru bani reali: închisă, 0 din 10 condiții. Jurnalul de umbră: 579 de decizii scrise înainte de rezultat; 174 mature.

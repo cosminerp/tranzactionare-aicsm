@@ -25,3 +25,6 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - H24, prima probă (6 lucrători, 30 min): 9.169 de lucrări, 0 pierdute, 0 dublate, 12/12 reproduse după lucrător mort, scriere blocată și reluare. **Proba NU trece:** p99 al observatorului 1.226 ms față de 542 ms (+126%). Martorul de 10 min nu prindea schimbarea de oră, deci comparația nu e echilibrată; se reia cu 2 lucrători și ferestre egale de 60 min.
 - H28 pornit: jurnal separat, 406 decizii scrise înainte de rezultat (38 acceptate, 368 refuzate), toate în așteptare. Cele 228 „replay” sunt pe date pe care modelul s-a antrenat parțial: nu sunt dovadă.
 - Testele atinse de schimbări: toate trec (al doilea lot 33 din 33). H30: manifest.json, lab30h.patch, REVENIRE.md pregătite.
+- H24, proba a doua (2 lucrători, 60 min martor + 60 min sarcină, fiecare cu o schimbare de oră): 9.761 de lucrări, 0 pierdute, 0 dublate, 12/12 reproduse; p99 496 → 730 ms (+47%). **Nu trece.** Decizie: încărcarea de laborator rămâne la 1 lucrător; nu se mai încearcă alte configurații. Configurația cu 1 lucrător nu a fost măsurată la prag.
+- H28: 579 de decizii prospective, 174 mature în 3–4 momente: acceptate −12,9 pb (22), refuzate −62,1 pb (152). Prea puține momente pentru orice concluzie.
+- H30: schița raportului în RAPORT.md.
