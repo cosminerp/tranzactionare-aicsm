@@ -35,3 +35,7 @@ Retrospectiv, pe pozițiile alese; ferestrele se suprapun și nu se adună; nici
 ## Mandat, punctul G — momentul sau direcția? (`protocol_PV_2x2.json`, înghețat înainte de T0 24.12.2026)
 
 Modelul P+V al studiului e înghețat (`model_pv_inghetat.json`) și reproduce exact decembrie: 475 de selecții, +19,86 pb; revenirea +16,24 pb. Seria prospectivă (`pariuai/plan_pv.py`) evaluează selecție P+V / aleatoare potrivită × direcție P+V / revenire, pe cotații reale și bani virtuali. O singură evaluare, la 24.03.2027. Paritatea variabilelor cu studiul: `test_paritate_pv.py`.
+
+## Registrul oportunităților — primele rezultate mature (23.12, 04:35 RO; semnale din 5 bare consecutive)
+
+262 de oportunități, intrare imediată: brut −424 pb, net −440 pb, 10,7% pe plus. Estimare pozitivă (28): net −1.015 pb; cu levierul automat −360,72 USD la 1.000 USD pe caz. Verificat față de lumânări: mișcarea e reală (BTC de la 45.402 la 48.686 între 20 și 23 UTC). 243 din 262 de semnale erau SHORT (brut −503 pb), 19 LONG (brut +580 pb). **E un singur episod de piață**, cu 5 bare care se suprapun: nu e o estimare a mediei și nu dovedește că LONG e mai bun. Arată însă un risc concret: motorul poate avea aproape toate semnalele pe același sens. Rezultatele la limită din versiunea 1 nu se folosesc (umplere la atingere).
