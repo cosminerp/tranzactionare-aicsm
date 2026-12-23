@@ -61,6 +61,12 @@
    "cale": "tests/test_prognoze_pozitii.py",
    "sha256": "4de58858cad0e8d707c3e311c3402b4fadba46327644e8bcd9298a637cddf541",
    "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "tests/test_tai_30h.py",
+   "sha256": "bd9e0ab93c2ebe395bf41a04ff6b0b774169ce7878f645add573c5f3498cefb5",
+   "sha256_inainte": null
   }
  ]
 }
