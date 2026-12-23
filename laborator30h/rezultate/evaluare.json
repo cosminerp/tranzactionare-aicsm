@@ -1,0 +1,780 @@
+{
+ "protocol": "bcd762925f84e524",
+ "rulat_utc": "2026-12-23T08:14:01Z",
+ "excluderi": {
+  "altă clasă: neclasificat": 5,
+  "altă clasă: învățare U1": 71,
+  "altă clasă: impusă": 23,
+  "neeligibil sau fără risc": 182,
+  "altă clasă: exercițiu M35": 149,
+  "exp02 fără preț sau rată": 1016
+ },
+ "clasificare": "EXPLORATORIU",
+ "exp01_principala_avantaj": {
+  "randuri": 77,
+  "zile": 5,
+  "ferestre": [],
+  "rezultat": "indisponibil: sub 200 de rânduri de antrenare în orice zi de test",
+  "diagnostic": {
+   "estimare|>0": {
+    "n": 75,
+    "net_mediu": -0.045,
+    "total": -3.36,
+    "r_rezidual_in_bara": 0.0
+   },
+   "estimare|lipsă": {
+    "n": 2,
+    "net_mediu": -0.496,
+    "total": -0.99,
+    "r_rezidual_in_bara": null
+   },
+   "piata6_pe_sens|contra <-50": {
+    "n": 31,
+    "net_mediu": -0.169,
+    "total": -5.23,
+    "r_rezidual_in_bara": 0.0
+   },
+   "piata6_pe_sens|cu >50": {
+    "n": 22,
+    "net_mediu": -0.052,
+    "total": -1.15,
+    "r_rezidual_in_bara": -0.0
+   },
+   "piata6_pe_sens|lateral": {
+    "n": 24,
+    "net_mediu": 0.085,
+    "total": 2.04,
+    "r_rezidual_in_bara": 0.0
+   },
+   "sens|LONG": {
+    "n": 6,
+    "net_mediu": -0.391,
+    "total": -2.35,
+    "r_rezidual_in_bara": null
+   },
+   "sens|SHORT": {
+    "n": 71,
+    "net_mediu": -0.028,
+    "total": -2.0,
+    "r_rezidual_in_bara": 0.0
+   },
+   "spread|5-15": {
+    "n": 35,
+    "net_mediu": 0.002,
+    "total": 0.06,
+    "r_rezidual_in_bara": -0.0358
+   },
+   "spread|<=5": {
+    "n": 21,
+    "net_mediu": -0.152,
+    "total": -3.19,
+    "r_rezidual_in_bara": -0.0712
+   },
+   "spread|>15": {
+    "n": 21,
+    "net_mediu": -0.058,
+    "total": -1.22,
+    "r_rezidual_in_bara": 0.2677
+   },
+   "vrel|<1.5": {
+    "n": 62,
+    "net_mediu": -0.107,
+    "total": -6.62,
+    "r_rezidual_in_bara": -0.0446
+   },
+   "vrel|>=1.5": {
+    "n": 15,
+    "net_mediu": 0.151,
+    "total": 2.27,
+    "r_rezidual_in_bara": 0.2343
+   }
+  }
+ },
+ "exp01_secundara_avantaj_si_explorare": {
+  "randuri": 1944,
+  "zile": 10,
+  "ferestre": [
+   {
+    "zi": "2026-12-16",
+    "antrenare": 341,
+    "calibrare": 154,
+    "platt": true,
+    "G": 0.5118,
+    "L": 0.5901,
+    "test": 187,
+    "acceptate": 0,
+    "brier": 0.2623,
+    "brier_frecventa_trecuta": 0.2521,
+    "net_vechi": -2.953,
+    "net_filtru": 0
+   },
+   {
+    "zi": "2026-12-17",
+    "antrenare": 568,
+    "calibrare": 187,
+    "platt": true,
+    "G": 0.5445,
+    "L": 0.5734,
+    "test": 24,
+    "acceptate": 23,
+    "brier": 0.2661,
+    "brier_frecventa_trecuta": 0.234,
+    "net_vechi": -18.234,
+    "net_filtru": -17.303
+   },
+   {
+    "zi": "2026-12-18",
+    "antrenare": 812,
+    "calibrare": 24,
+    "platt": false,
+    "G": 0.5373,
+    "L": 0.5694,
+    "test": 249,
+    "acceptate": 9,
+    "brier": 0.2665,
+    "brier_frecventa_trecuta": 0.2451,
+    "net_vechi": -26.543,
+    "net_filtru": -0.716
+   },
+   {
+    "zi": "2026-12-19",
+    "antrenare": 836,
+    "calibrare": 173,
+    "platt": true,
+    "G": 0.531,
+    "L": 0.565,
+    "test": 323,
+    "acceptate": 33,
+    "brier": 0.26,
+    "brier_frecventa_trecuta": 0.2421,
+    "net_vechi": -27.463,
+    "net_filtru": -2.934
+   },
+   {
+    "zi": "2026-12-20",
+    "antrenare": 1009,
+    "calibrare": 253,
+    "platt": true,
+    "G": 0.4892,
+    "L": 0.517,
+    "test": 299,
+    "acceptate": 1,
+    "brier": 0.2307,
+    "brier_frecventa_trecuta": 0.2433,
+    "net_vechi": -36.869,
+    "net_filtru": -0.897
+   },
+   {
+    "zi": "2026-12-21",
+    "antrenare": 1338,
+    "calibrare": 230,
+    "platt": true,
+    "G": 0.4949,
+    "L": 0.529,
+    "test": 237,
+    "acceptate": 18,
+    "brier": 0.223,
+    "brier_frecventa_trecuta": 0.2452,
+    "net_vechi": -25.819,
+    "net_filtru": 2.077
+   }
+  ],
+  "rezultat": {
+   "unitate": "USD virtuali",
+   "zile_test": 6,
+   "blocuri_complete_3_zile": 2,
+   "veche": {
+    "n": 1319,
+    "pct_net_pozitiv": 41.9,
+    "castig_mediu": 2.107,
+    "pierdere_medie": -2.32,
+    "net": -611.66,
+    "R": -137.881,
+    "scadere_maxima": 651.96
+   },
+   "filtru": {
+    "n": 84,
+    "pct_net_pozitiv": 29.8,
+    "castig_mediu": 2.895,
+    "pierdere_medie": -1.031,
+    "net": 11.52,
+    "R": -19.774,
+    "scadere_maxima": 17.7
+   },
+   "refuzate": {
+    "n": 1235,
+    "motive": {
+     "valoare netă estimată nepozitivă": 1235
+    },
+    "pierderi_evitate": 1716.08,
+    "castiguri_ratate": 1092.9,
+    "efect_net": 623.18,
+    "verificare_diferenta": 0.0
+   },
+   "net_pe_oportunitate": 0.0087,
+   "net_pe_acceptare": 0.1371,
+   "acoperire_pct": 6.4,
+   "aleator": {
+    "media": 7.84,
+    "p5": -27.79,
+    "p95": 44.51,
+    "pct_depasite": 57.1,
+    "grupuri_fara_alternative": 7
+   },
+   "zile_filtru_peste_vechi": 6,
+   "zile_filtru_peste_aleator": 3,
+   "stres": {
+    "cost_plus_5pb": {
+     "filtru": 5.75,
+     "vechi": -734.43
+    },
+    "executie_x1_5": {
+     "filtru": 1.56,
+     "vechi": -815.76
+    },
+    "fara_cele_mai_bune_3_zile": {
+     "filtru": -16.14,
+     "vechi": -309.34
+    },
+    "fara_simbolul_dominant": {
+     "filtru": 0.03
+    }
+   },
+   "calibrare_pe_cincimi": [
+    {
+     "p": [
+      0.114,
+      0.324
+     ],
+     "n": 263,
+     "p_mediu": 0.269,
+     "frecventa": 0.384,
+     "net_mediu": -1.207
+    },
+    {
+     "p": [
+      0.324,
+      0.365
+     ],
+     "n": 264,
+     "p_mediu": 0.344,
+     "frecventa": 0.356,
+     "net_mediu": -1.129
+    },
+    {
+     "p": [
+      0.366,
+      0.411
+     ],
+     "n": 264,
+     "p_mediu": 0.395,
+     "frecventa": 0.443,
+     "net_mediu": -0.308
+    },
+    {
+     "p": [
+      0.412,
+      0.456
+     ],
+     "n": 264,
+     "p_mediu": 0.432,
+     "frecventa": 0.542,
+     "net_mediu": 0.349
+    },
+    {
+     "p": [
+      0.456,
+      0.908
+     ],
+     "n": 264,
+     "p_mediu": 0.504,
+     "frecventa": 0.371,
+     "net_mediu": -0.027
+    }
+   ],
+   "bare_distincte": 103,
+   "sens_acceptate": {
+    "SHORT": 46,
+    "LONG": 38
+   },
+   "sens_toate": {
+    "SHORT": 676,
+    "LONG": 643
+   },
+   "verdict_statistic": "descriptiv: sub 30 de zile sau 10 blocuri"
+  },
+  "test_negativ_20_permutari_efect_net": {
+   "media": 602.05,
+   "min": 575.09,
+   "max": 653.12,
+   "real": 623.18
+  },
+  "diagnostic": {
+   "estimare|<=0": {
+    "n": 1792,
+    "net_mediu": -0.327,
+    "total": -586.73,
+    "r_rezidual_in_bara": -0.0009
+   },
+   "estimare|>0": {
+    "n": 83,
+    "net_mediu": -0.21,
+    "total": -17.41,
+    "r_rezidual_in_bara": 0.0203
+   },
+   "estimare|lipsă": {
+    "n": 69,
+    "net_mediu": -0.51,
+    "total": -35.21,
+    "r_rezidual_in_bara": -0.0003
+   },
+   "piata6_pe_sens|contra <-50": {
+    "n": 568,
+    "net_mediu": -0.481,
+    "total": -273.21,
+    "r_rezidual_in_bara": -0.0
+   },
+   "piata6_pe_sens|cu >50": {
+    "n": 662,
+    "net_mediu": 0.262,
+    "total": 173.17,
+    "r_rezidual_in_bara": 0.0
+   },
+   "piata6_pe_sens|lateral": {
+    "n": 714,
+    "net_mediu": -0.755,
+    "total": -539.31,
+    "r_rezidual_in_bara": -0.0
+   },
+   "sens|LONG": {
+    "n": 706,
+    "net_mediu": -1.257,
+    "total": -887.67,
+    "r_rezidual_in_bara": -0.0
+   },
+   "sens|SHORT": {
+    "n": 1238,
+    "net_mediu": 0.201,
+    "total": 248.31,
+    "r_rezidual_in_bara": 0.0
+   },
+   "spread|5-15": {
+    "n": 960,
+    "net_mediu": -0.311,
+    "total": -298.45,
+    "r_rezidual_in_bara": 0.0028
+   },
+   "spread|<=5": {
+    "n": 545,
+    "net_mediu": -0.401,
+    "total": -218.62,
+    "r_rezidual_in_bara": 0.0017
+   },
+   "spread|>15": {
+    "n": 439,
+    "net_mediu": -0.279,
+    "total": -122.28,
+    "r_rezidual_in_bara": -0.0083
+   },
+   "vrel|<1.5": {
+    "n": 1470,
+    "net_mediu": -0.37,
+    "total": -543.31,
+    "r_rezidual_in_bara": -0.0075
+   },
+   "vrel|>=1.5": {
+    "n": 474,
+    "net_mediu": -0.203,
+    "total": -96.04,
+    "r_rezidual_in_bara": 0.0233
+   }
+  }
+ },
+ "exp02_oportunitati_m19": {
+  "randuri": 4482,
+  "zile": 11,
+  "ferestre": [
+   {
+    "zi": "2026-12-16",
+    "antrenare": 386,
+    "calibrare": 411,
+    "platt": true,
+    "G": 1.7894,
+    "L": 1.8341,
+    "test": 394,
+    "acceptate": 28,
+    "brier": 0.2852,
+    "brier_frecventa_trecuta": 0.2494,
+    "net_vechi": 28.564,
+    "net_filtru": -7.193
+   },
+   {
+    "zi": "2026-12-17",
+    "antrenare": 891,
+    "calibrare": 377,
+    "platt": true,
+    "G": 1.7516,
+    "L": 1.7317,
+    "test": 223,
+    "acceptate": 191,
+    "brier": 0.2488,
+    "brier_frecventa_trecuta": 0.2503,
+    "net_vechi": -217.457,
+    "net_filtru": -143.988
+   },
+   {
+    "zi": "2026-12-18",
+    "antrenare": 1465,
+    "calibrare": 93,
+    "platt": true,
+    "G": 1.6898,
+    "L": 1.8955,
+    "test": 896,
+    "acceptate": 0,
+    "brier": 0.3319,
+    "brier_frecventa_trecuta": 0.2482,
+    "net_vechi": -353.486,
+    "net_filtru": 0
+   },
+   {
+    "zi": "2026-12-19",
+    "antrenare": 1575,
+    "calibrare": 756,
+    "platt": true,
+    "G": 1.5404,
+    "L": 1.8366,
+    "test": 318,
+    "acceptate": 0,
+    "brier": 0.2501,
+    "brier_frecventa_trecuta": 0.2489,
+    "net_vechi": -0.696,
+    "net_filtru": 0
+   },
+   {
+    "zi": "2026-12-20",
+    "antrenare": 2461,
+    "calibrare": 178,
+    "platt": true,
+    "G": 1.5486,
+    "L": 1.7611,
+    "test": 305,
+    "acceptate": 0,
+    "brier": 0.2599,
+    "brier_frecventa_trecuta": 0.2569,
+    "net_vechi": 155.479,
+    "net_filtru": 0
+   },
+   {
+    "zi": "2026-12-21",
+    "antrenare": 2779,
+    "calibrare": 201,
+    "platt": true,
+    "G": 1.571,
+    "L": 1.7573,
+    "test": 289,
+    "acceptate": 215,
+    "brier": 0.2244,
+    "brier_frecventa_trecuta": 0.2532,
+    "net_vechi": 54.369,
+    "net_filtru": 146.696
+   },
+   {
+    "zi": "2026-12-22",
+    "antrenare": 3120,
+    "calibrare": 200,
+    "platt": true,
+    "G": 1.5827,
+    "L": 1.7484,
+    "test": 855,
+    "acceptate": 432,
+    "brier": 0.3581,
+    "brier_frecventa_trecuta": 0.2489,
+    "net_vechi": -786.041,
+    "net_filtru": -987.592
+   },
+   {
+    "zi": "2026-12-23",
+    "antrenare": 3424,
+    "calibrare": 427,
+    "platt": true,
+    "G": 1.5851,
+    "L": 1.8626,
+    "test": 114,
+    "acceptate": 12,
+    "brier": 0.4747,
+    "brier_frecventa_trecuta": 0.2563,
+    "net_vechi": 54.851,
+    "net_filtru": -6.966
+   }
+  ],
+  "rezultat": {
+   "unitate": "USD la 1.000 USD pe caz",
+   "zile_test": 8,
+   "blocuri_complete_3_zile": 2,
+   "veche": {
+    "n": 3394,
+    "pct_net_pozitiv": 48.3,
+    "castig_mediu": 16.87,
+    "pierdere_medie": -21.82,
+    "net": -10644.17,
+    "R": -1064.417,
+    "scadere_maxima": 17692.33
+   },
+   "filtru": {
+    "n": 878,
+    "pct_net_pozitiv": 42.7,
+    "castig_mediu": 17.424,
+    "pierdere_medie": -32.852,
+    "net": -9990.43,
+    "R": -999.043,
+    "scadere_maxima": 11673.64
+   },
+   "refuzate": {
+    "n": 2516,
+    "motive": {
+     "valoare netă estimată nepozitivă": 2516
+    },
+    "pierderi_evitate": 21770.35,
+    "castiguri_ratate": 21116.61,
+    "efect_net": 653.74,
+    "verificare_diferenta": 0.0
+   },
+   "net_pe_oportunitate": -2.9436,
+   "net_pe_acceptare": -11.3786,
+   "acoperire_pct": 25.9,
+   "aleator": {
+    "media": -4795.81,
+    "p5": -5773.31,
+    "p95": -3709.62,
+    "pct_depasite": 0.0,
+    "grupuri_fara_alternative": 16
+   },
+   "zile_filtru_peste_vechi": 4,
+   "zile_filtru_peste_aleator": 1,
+   "stres": {
+    "cost_plus_5pb": {
+     "filtru": -10429.43,
+     "vechi": -12341.17
+    },
+    "executie_x1_5": {
+     "filtru": -10473.33,
+     "vechi": -12510.87
+    },
+    "fara_cele_mai_bune_3_zile": {
+     "filtru": -11457.38,
+     "vechi": -7646.04
+    },
+    "fara_simbolul_dominant": {
+     "filtru": -10104.28
+    }
+   },
+   "calibrare_pe_cincimi": [
+    {
+     "p": [
+      0.035,
+      0.158
+     ],
+     "n": 678,
+     "p_mediu": 0.129,
+     "frecventa": 0.485,
+     "net_mediu": -0.851
+    },
+    {
+     "p": [
+      0.158,
+      0.351
+     ],
+     "n": 679,
+     "p_mediu": 0.229,
+     "frecventa": 0.549,
+     "net_mediu": 0.783
+    },
+    {
+     "p": [
+      0.351,
+      0.473
+     ],
+     "n": 679,
+     "p_mediu": 0.439,
+     "frecventa": 0.517,
+     "net_mediu": 0.862
+    },
+    {
+     "p": [
+      0.473,
+      0.536
+     ],
+     "n": 679,
+     "p_mediu": 0.505,
+     "frecventa": 0.42,
+     "net_mediu": -4.035
+    },
+    {
+     "p": [
+      0.536,
+      0.965
+     ],
+     "n": 679,
+     "p_mediu": 0.621,
+     "frecventa": 0.443,
+     "net_mediu": -12.436
+    }
+   ],
+   "bare_distincte": 143,
+   "sens_acceptate": {
+    "SHORT": 796,
+    "LONG": 82
+   },
+   "sens_toate": {
+    "SHORT": 2967,
+    "LONG": 427
+   },
+   "verdict_statistic": "descriptiv: sub 30 de zile sau 10 blocuri"
+  },
+  "test_negativ_20_permutari_efect_net": {
+   "media": 1652.54,
+   "min": -3602.53,
+   "max": 14249.23,
+   "real": 653.74
+  },
+  "diagnostic": {
+   "estimare|<=0": {
+    "n": 4323,
+    "net_mediu": -2.446,
+    "total": -10572.37,
+    "r_rezidual_in_bara": 0.0118
+   },
+   "estimare|>0": {
+    "n": 159,
+    "net_mediu": -5.824,
+    "total": -926.06,
+    "r_rezidual_in_bara": -0.3325
+   },
+   "piata6_pe_sens|contra <-50": {
+    "n": 1184,
+    "net_mediu": 1.505,
+    "total": 1782.37,
+    "r_rezidual_in_bara": 0.0
+   },
+   "piata6_pe_sens|cu >50": {
+    "n": 1753,
+    "net_mediu": -5.543,
+    "total": -9717.57,
+    "r_rezidual_in_bara": 0.0
+   },
+   "piata6_pe_sens|lateral": {
+    "n": 1545,
+    "net_mediu": -2.306,
+    "total": -3563.22,
+    "r_rezidual_in_bara": -0.0
+   },
+   "sens|LONG": {
+    "n": 512,
+    "net_mediu": -0.397,
+    "total": -203.5,
+    "r_rezidual_in_bara": 0.0
+   },
+   "sens|SHORT": {
+    "n": 3970,
+    "net_mediu": -2.845,
+    "total": -11294.93,
+    "r_rezidual_in_bara": 0.0
+   },
+   "spread|5-15": {
+    "n": 2284,
+    "net_mediu": -1.742,
+    "total": -3977.87,
+    "r_rezidual_in_bara": 0.0785
+   },
+   "spread|<=5": {
+    "n": 1378,
+    "net_mediu": -3.821,
+    "total": -5264.89,
+    "r_rezidual_in_bara": -0.0469
+   },
+   "spread|>15": {
+    "n": 820,
+    "net_mediu": -2.751,
+    "total": -2255.66,
+    "r_rezidual_in_bara": -0.1415
+   },
+   "vrel|<1.5": {
+    "n": 3453,
+    "net_mediu": -3.047,
+    "total": -10521.74,
+    "r_rezidual_in_bara": -0.0282
+   },
+   "vrel|>=1.5": {
+    "n": 1029,
+    "net_mediu": -0.949,
+    "total": -976.69,
+    "r_rezidual_in_bara": 0.0946
+   }
+  }
+ },
+ "candidat_umbra": {
+  "versiune": "filtru30-1-exp02",
+  "variabile": [
+   "spread",
+   "vrel",
+   "sd20",
+   "cost",
+   "btc6",
+   "btc72",
+   "piata6",
+   "r1",
+   "r6",
+   "est",
+   "dif"
+  ],
+  "medie": [
+   10.761487489027472,
+   1.2143463318805123,
+   94.87418034473849,
+   26.761487489027473,
+   38.567231647669416,
+   86.10474290267284,
+   20.08505105320841,
+   -7.70622339023122,
+   4.572639792996394,
+   -19.309147969326894,
+   17.958165293950582
+  ],
+  "abatere": [
+   12.063092792400136,
+   2.440617268575162,
+   71.76020256094151,
+   12.063092792400136,
+   154.78634942375717,
+   431.98778983602676,
+   112.83502050422578,
+   115.74536667822746,
+   258.3477557634119,
+   13.51240437032052,
+   25.293022860824102
+  ],
+  "lipsa": [],
+  "greutati": [
+   -0.04033210261396469,
+   0.04539493047265522,
+   0.03373319350785367,
+   -0.040332102613934405,
+   0.056220885626929826,
+   -0.14116704165301838,
+   0.22423783988481233,
+   -0.08769115141329743,
+   0.04462821553671355,
+   0.05650605991632308,
+   0.04487619140977738,
+   -0.05226786685856932
+  ],
+  "platt": [
+   -1.8146470581640646,
+   -0.8230706736889977
+  ],
+  "G": 1.7302541357018946,
+  "L": 2.100012544176384,
+  "antrenat_pana_la_ms": 1798013325033
+ },
+ "durata_s": 52.9
+}

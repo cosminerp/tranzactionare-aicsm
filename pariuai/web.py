@@ -816,6 +816,22 @@ def create_app(engine) -> FastAPI:
     def academie_decizie(desk: str):
         return _safe(lambda: academy_read.decizie(engine.store.path, desk))
 
+    # [Mandat 30 h] fișele deciziilor și relațiile observate din companie: numai citire
+    from .company import fise_decizii
+
+    @app.get("/api/decizii")
+    def decizii_lista(sursa: str = "birou", ore: int = 24, birou: str = "", sens: str = "", versiune: str = "", tip: str = "", maturitate: str = "",
+                      motiv: str = "", instrument: str = "", q: str = "", pagina: int = 0, pe_pagina: int = 50):
+        return _safe(lambda: fise_decizii.lista(engine.store.path, sursa, ore, birou, sens, versiune, tip, maturitate, motiv, instrument, q, pagina, pe_pagina))
+
+    @app.get("/api/decizii/fisa")
+    def decizii_fisa(id: str, la: str = ""):
+        return _safe(lambda: fise_decizii.fisa(engine.store.path, id, la or None))
+
+    @app.get("/api/decizii/relatii")
+    def decizii_relatii(ore: int = 24):
+        return _safe(lambda: fise_decizii.relatii(engine.store.path, max(1, min(ore, 72))))
+
     @app.get("/api/firma")
     def firma():  # conturile virtuale ale firmei (company/positions.py), numai citire
         from .company import positions
