@@ -21,3 +21,7 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - H29 făcut: poarta e închisă; 0 din 10 condiții îndeplinite (citit 23.12 10:35 RO).
 - Cererea lui Cosmin din 23.12 10:26 (direcția calculată + M26 față de poziții): audit în rezultate/directie_audit.json și pagina „Prognoze și poziții”.
 - În curs: H23–H24 (viteză + 30 min de sarcină), H28 (jurnalul de umbră).
+- H23 făcut: 1 / 2 / 4 / 6 lucrători → 9.077 / 18.469 / 21.068 / 32.004 exemple pe secundă, rezultate identice în toate repetările.
+- H24, prima probă (6 lucrători, 30 min): 9.169 de lucrări, 0 pierdute, 0 dublate, 12/12 reproduse după lucrător mort, scriere blocată și reluare. **Proba NU trece:** p99 al observatorului 1.226 ms față de 542 ms (+126%). Martorul de 10 min nu prindea schimbarea de oră, deci comparația nu e echilibrată; se reia cu 2 lucrători și ferestre egale de 60 min.
+- H28 pornit: jurnal separat, 406 decizii scrise înainte de rezultat (38 acceptate, 368 refuzate), toate în așteptare. Cele 228 „replay” sunt pe date pe care modelul s-a antrenat parțial: nu sunt dovadă.
+- Testele atinse de schimbări: toate trec (al doilea lot 33 din 33). H30: manifest.json, lab30h.patch, REVENIRE.md pregătite.

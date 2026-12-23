@@ -1,0 +1,35 @@
+{
+ "rulat_utc": "2026-12-23T09:22:18Z",
+ "scrise_acum": 634,
+ "maturizate_acum": 228,
+ "prospectiv": {
+  "decizii": 406,
+  "acceptate": 38,
+  "refuzate": 368,
+  "in_asteptare": 406,
+  "momente": 7,
+  "rezultat_acceptate": {
+   "mature": 0,
+   "medie_pb": null
+  },
+  "rezultat_refuzate": {
+   "mature": 0,
+   "medie_pb": null
+  }
+ },
+ "replay": {
+  "decizii": 228,
+  "acceptate": 209,
+  "refuzate": 19,
+  "in_asteptare": 0,
+  "momente": 4,
+  "rezultat_acceptate": {
+   "mature": 209,
+   "medie_pb": 85.9
+  },
+  "rezultat_refuzate": {
+   "mature": 19,
+   "medie_pb": -21.7
+  }
+ }
+}

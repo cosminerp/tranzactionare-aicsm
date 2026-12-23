@@ -1,0 +1,66 @@
+{
+ "baza": "45dad28",
+ "ramura": "lab30h",
+ "fisiere": [
+  {
+   "stare": "schimbat",
+   "cale": "pariuai/company/academy_read.py",
+   "sha256": "0360790967e5813370ff58d2fb62503c53aa6a502fd6fb987d6c5961addbf082",
+   "sha256_inainte": "09b563a72c32848cc88e915e47f14ddbcc8bbaafffd2d918ee2d19727d087a70"
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/company/fise_decizii.py",
+   "sha256": "ab863333658acd10094912b140d5948a2dc60456481d828f475ba83aba08cdfa",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/prognoze_pozitii.py",
+   "sha256": "0821ca2266f4b71cfc19b089f95a845ddc3902f52f427f292c6dde62340b7008",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/static/decizii.js",
+   "sha256": "12e67c5a15485a246cb002f6ae8d1de1d39206722ac4e9f38b24eb0a9ff0b316",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "schimbat",
+   "cale": "pariuai/static/monitor.css",
+   "sha256": "d16cfebec0f86aaa6bd56bb29ac2d1e7de0ebf77a9ad5d4dcbb35a4da59d6209",
+   "sha256_inainte": "95f014090db7978ec85412496c28470ef8e365b533ca6eed7fd4bbec58392652"
+  },
+  {
+   "stare": "schimbat",
+   "cale": "pariuai/static/monitor.html",
+   "sha256": "4058d30d69ead7fff442eeae271575bea618bd4c4ddd87ab65d200e1d9b78365",
+   "sha256_inainte": "c503cee8e243d2c942abf862a3e1b64c255b447341860810b58e0ad58707a8bb"
+  },
+  {
+   "stare": "schimbat",
+   "cale": "pariuai/static/monitor.js",
+   "sha256": "cd0c5f8f4acbecf6f13327ad9a777605b976fe98c8de10302bd3961a0a29d7cf",
+   "sha256_inainte": "bf961391fabeedb3d87cc6a3d4fbf286a6fe2802eb8166be332d58b562d0478d"
+  },
+  {
+   "stare": "schimbat",
+   "cale": "pariuai/web.py",
+   "sha256": "978db47ef777a1971db2fad00f0f3f32656090dc33b6dc2b1b4f0255aab99bee",
+   "sha256_inainte": "c19450ac471c8b438dad77efb0b50f1ff03e3327fe403318f9d3334e82f43712"
+  },
+  {
+   "stare": "nou",
+   "cale": "tests/test_fise_decizii.py",
+   "sha256": "0031c5e06058e75228f6d24164a69f29dbc6fe1ba16773cf4ba74f1f8be7f529",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "tests/test_prognoze_pozitii.py",
+   "sha256": "4de58858cad0e8d707c3e311c3402b4fadba46327644e8bcd9298a637cddf541",
+   "sha256_inainte": null
+  }
+ ]
+}

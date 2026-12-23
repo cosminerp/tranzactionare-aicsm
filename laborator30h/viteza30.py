@@ -48,10 +48,10 @@ class Asculta(threading.Thread):
         v = sorted(x for t, x in s.p.items() if a <= t < b); q = lambda p: round(v[min(len(v) - 1, int(p * len(v)))], 1) if v else None; cp = [c for t, c, _ in s.pc if a <= t < b and c is not None]
         sec = {int(t) for t in s.p if a <= t < b}; return {"secunde_vazute": len(v), "secunde_lipsa_intre_capete": (max(sec) - min(sec) + 1 - len(sec)) if sec else None, "p50_ms": q(.5), "p95_ms": q(.95), "p99_ms": q(.99), "max_ms": q(1), "peste_1000_ms": sum(x > 1000 for x in v), "cpu_mediu": round(sum(cp) / len(cp), 1) if cp else None}
 if __name__ == "__main__":
-    mp.freeze_support(); jos(); o = {"nuclee": os.cpu_count(), "configuratii": {}}; f = Asculta(); f.start(); scrie = lambda: json.dump(o, open(os.path.join(A, "viteza30.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    mp.freeze_support(); jos(); o = {"nuclee": os.cpu_count(), "configuratii": {}}; f = Asculta(); f.start(); scrie = lambda: json.dump(o, open(os.path.join(A, "viteza30.json" if len(sys.argv) < 4 else "viteza30_b.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     M = float(sys.argv[1]) if len(sys.argv) > 1 else 10; S = float(sys.argv[2]) if len(sys.argv) > 2 else 30
     t0 = time.time(); time.sleep(M * 60); t1 = time.time(); o["martor"] = f.rez(t0, t1); scrie(); U = list(range(100, 124)); ref = None
-    for w in (1, 2, 4, 6):
+    for w in ((1, 2, 4, 6) if len(sys.argv) < 4 else (int(sys.argv[3]),)):
         if w >= os.cpu_count(): break
         L = [masoara(w, U) for _ in range(3)]; am = {x[2] for x in L}; ref = ref or L[0][2]; dt = sorted(x[0] for x in L)[1]
         o["configuratii"][w] = {"secunde": [round(x[0], 2) for x in L], "antrenari_pe_ora": round(24 * 6 / dt * 3600), "exemple_pe_secunda": round(L[0][1] / dt), "rezultate_identice": am == {ref}}; scrie()

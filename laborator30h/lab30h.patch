@@ -1,0 +1,1284 @@
+diff --git a/pariuai/company/academy_read.py b/pariuai/company/academy_read.py
+index 75892cc..c91871f 100644
+--- a/pariuai/company/academy_read.py
++++ b/pariuai/company/academy_read.py
+@@ -52,6 +52,21 @@ def _nota_influenta(con) -> str:
+     return txt + "."
+ 
+ 
++def _emisii_ultima(con, ts):
++    """Numără autorii cu prognoze persistate, o singură dată pe bară și birou."""
++    if ts is None:
++        return {}
++    rows = con.execute("""
++        SELECT desk, COUNT(*), SUM(are_model) FROM (
++            SELECT desk, analyst_id,
++                   MAX(CASE WHEN model NOT IN ('ctl', 'ctl-prev') THEN 1 ELSE 0 END) AS are_model
++            FROM acad_prognoze WHERE ts = ?
++            GROUP BY analyst_id, desk
++        ) GROUP BY desk
++    """, (ts,))
++    return {desk: {"emise": n, "cu_model": m, "numai_martor": n - m} for desk, n, m in rows}
++
++
+ def sumar(db, acum_ms: int | None = None) -> dict:
+     acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
+     con = _ro(db)
+@@ -65,8 +80,9 @@ def sumar(db, acum_ms: int | None = None) -> dict:
+         st = {r[0]: r[1] for r in con.execute("SELECT stare, COUNT(*) FROM acad_stare GROUP BY 1")}
+         definiti = con.execute("SELECT COUNT(*) FROM acad_roluri").fetchone()[0]
+         au_emis = con.execute("SELECT COUNT(*) FROM acad_stare WHERE prima_prognoza IS NOT NULL").fetchone()[0]
+-        la_ultima = ub["n_analisti"] if ub else 0
+-        antrenati = con.execute("SELECT COUNT(DISTINCT analyst_id) FROM acad_prognoze WHERE ts = ? AND model != 'ctl'", (ub["ts"],)).fetchone()[0] if ub else 0
++        emisii = _emisii_ultima(con, ub["ts"] if ub else None)
++        la_ultima = sum(b["emise"] for b in emisii.values())
++        antrenati = sum(b["cu_model"] for b in emisii.values())
+         if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'acad_emiteri'").fetchone():
+             prov = {r[0]: r[1] for r in con.execute("SELECT COALESCE(e.provenienta, 'provenienta_neconfirmata'), COUNT(*) FROM acad_prognoze p "
+                                                     "LEFT JOIN acad_emiteri e ON e.ts = p.ts AND e.h = p.h GROUP BY 1")}
+@@ -102,7 +118,9 @@ def sumar(db, acum_ms: int | None = None) -> dict:
+             s = {r[0]: r[1] for r in con.execute("SELECT stare, COUNT(*) FROM acad_stare WHERE analyst_id LIKE ? GROUP BY 1", (f"{desk}-%",))}
+             bl = con.execute("SELECT blocaj FROM acad_stare WHERE analyst_id LIKE ? AND blocaj IS NOT NULL LIMIT 1", (f"{desk}-%",)).fetchone()
+             n_i = con.execute("SELECT COUNT(DISTINCT symbol) FROM acad_prognoze WHERE ts = ? AND desk = ? AND symbol NOT IN ('-','*')", (ub["ts"], desk)).fetchone()[0] if ub else 0
+-            birouri.append({"desk": desk, "nume": nume, "definite": 10, "lucreaza": s.get("lucreaza", 0), "asteapta": s.get("asteapta_date", 0),
++            birouri.append({"desk": desk, "nume": nume,
++                            "emisii_ultima": emisii.get(desk, {"emise": 0, "cu_model": 0, "numai_martor": 0}) if ub else None,
++                            "definite": 10, "lucreaza": s.get("lucreaza", 0), "asteapta": s.get("asteapta_date", 0),
+                             "instrumente_la_ultima_bara": n_i, "blocaj": bl[0] if bl else None,
+                             "retrase": con.execute("SELECT COUNT(*) FROM acad_trials WHERE desk = ? AND stare IN ('retras','respins')", (desk,)).fetchone()[0],
+                             "in_examinare": con.execute("SELECT COUNT(*) FROM acad_trials WHERE desk = ? AND stare = 'in_examinare'", (desk,)).fetchone()[0]})
+@@ -110,6 +128,7 @@ def sumar(db, acum_ms: int | None = None) -> dict:
+         return {
+             "as_of": acum, "pornita": True, "versiune": VERSIUNE, "reguli": REGULI,
+             "astazi": {
++                "autori_declarati": ub["n_analisti"] if ub else None,
+                 "definiti": definiti, "au_emis_vreodata": au_emis, "au_emis_la_ultima_bara": la_ultima, "cu_model_antrenat_la_ultima_bara": antrenati,
+                 "asteapta_date": st.get("asteapta_date", 0),
+                 "cu_influenta": con.execute("SELECT COUNT(*) FROM acad_stare WHERE COALESCE(influenta, 'niciuna') NOT IN ('niciuna', '', 'cercetare', 'experiment_virtual')").fetchone()[0],
+@@ -118,9 +137,9 @@ def sumar(db, acum_ms: int | None = None) -> dict:
+                 "influenta_nota": _nota_influenta(con),
+                 "ultima_bara": ub["ts"] if ub else None, "ultima_bara_mediu": ub["mediu"] if ub else None,
+                 "ultima_bara_scrisa_la": ub["scris_la"] if ub else None, "intarziere_bara_ms": ub["intarziere_ms"] if ub else None,
+-                "varsta_date_ms": varsta, "date_proaspete": bool(varsta is not None and varsta <= DATE_VECHI_MS),
++                "varsta_date_ms": varsta, "date_proaspete": bool(varsta is not None and 0 <= varsta <= DATE_VECHI_MS),
+                 "ultimul_pas": puls.get("ultimul_pas"), "durata_pas_ms": puls.get("durata_ms"),
+-                "program_pornit": bool(puls.get("ultimul_pas") and acum - puls["ultimul_pas"] < 20 * 60_000),
++                "program_pornit": bool(puls.get("ultimul_pas") and 0 <= acum - puls["ultimul_pas"] < 20 * 60_000),
+                 "urmatoarea_bara": puls.get("urmatoarea_bara"), "urmatoarea_reantrenare": puls.get("urmatoarea_reantrenare"),
+                 "urmatorul_job": ("prognozele barei următoare, imediat ce motorul îi fixează fotografia" if varsta is not None and varsta <= DATE_VECHI_MS
+                                   else "așteaptă o bară nouă de la motor (datele sunt întârziate)"),
+diff --git a/pariuai/company/fise_decizii.py b/pariuai/company/fise_decizii.py
+new file mode 100644
+index 0000000..e9af861
+--- /dev/null
++++ b/pariuai/company/fise_decizii.py
+@@ -0,0 +1,377 @@
++"""[Mandat 30 h · H07–H10] Fișa unei decizii și relațiile observate din companie. Numai SELECT, pe o conexiune read-only.
++
++Trei surse, ținute separat (nu se adună între ele):
++  birou  — decizia orară a unui birou (acad_decizii): zece roluri → coordonator → CIO → CRO → scor virtual
++  firma  — politica firmei virtuale (pol_decizii, versiunea principală)
++  motor  — contul de simulare al motorului (m19_decizii → m15_intentii → m43_legatura → trades)
++
++Reguli: orice cifră poartă ID-ul rândului din care vine; ce nu e scris în bază apare „lipsă”; un refuz fără rezultat observabil are
++„efect necunoscut”; cu `la` (momentul citirii) mai vechi decât rezultatul, rezultatul NU apare — nici măcar că ar exista."""
++from __future__ import annotations
++
++import json
++import time
++import unicodedata
++
++from . import registry
++from .academy import H, ROLURI
++from .academy_read import _j, _ro
++
++HC = 6                                        # orizontul principal al birourilor (ore)
++MATUR_MS = (HC + 1) * H
++CTL = "coord-ctl-1"
++SURSE = {"birou": "Birou (umbră)", "firma": "Firma virtuală", "motor": "Contul de simulare"}
++NECUNOSCUT = "efect necunoscut"
++MAX_CITITE = 20_000                           # plafonul de rânduri citite la o cerere; dacă e atins, răspunsul o spune
++
++
++def fold(x) -> str:
++    """Text fără diacritice și cu litere mici: „Știri” se găsește cu „stiri”."""
++    return "".join(c for c in unicodedata.normalize("NFD", str(x or "")) if unicodedata.category(c) != "Mn").lower()
++
++
++def _are(con, *t) -> bool:
++    return con.execute(f"SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name IN ({','.join('?' * len(t))})", t).fetchone()[0] == len(t)
++
++
++def _sens(s) -> str:
++    return "LONG" if (s or 0) > 0 else "SHORT" if (s or 0) < 0 else "—"
++
++
++def _scurt(s) -> str:
++    return str(s or "—").split("/")[0].split(":")[0]
++
++
++def _r(x, n=2):
++    return None if x is None else round(float(x), n)
++
++
++def _motiv_birou(motive, refuzat, cro) -> str:
++    t = fold(" ".join(motive or []))
++    if "cro a blocat" in t or cro == "veto":
++        return "veto CRO"
++    if "specialistul de sens" in t and "cash" in t:
++        return "specialistul de sens sub prag"
++    if "net asteptat" in t:
++        return "net așteptat ≤ 0"
++    if "niciun instrument" in t:
++        return "voturi insuficiente"
++    return "alt motiv" if t else "motiv neînregistrat"
++
++
++# ---- listele -----------------------------------------------------------------------------------------------------------------------------
++def _lista_birou(con, de, pana, acum, birou, versiune):
++    if not _are(con, "acad_decizii"):
++        return [], False
++    q, p = "SELECT * FROM acad_decizii WHERE ts >= ? AND ts <= ? AND desk != '-' AND emis_la <= ?", [de, pana, acum]
++    if birou:
++        q += " AND desk = ?"; p.append(birou)
++    if versiune:
++        q += " AND model = ?"; p.append(versiune)
++    out = []
++    rows = con.execute(q + " ORDER BY ts DESC, desk, model LIMIT ?", (*p, MAX_CITITE)).fetchall()
++    for r in rows:
++        poz, ref, mot = _j(r["pozitii"]) or [], _j(r["refuzat"]) or [], _j(r["motive"]) or []
++        ap = [x for x in poz if (x.get("w_cro") or 0) > 0]
++        cap = (ap or poz or ref or [{}])[0]
++        matur = r["stare"] == "complete" and (r["actualizat_la"] or 0) <= acum
++        intr = bool(ap)
++        out.append({"id": f"birou~{r['ts']}~{r['desk']}~{r['model']}", "sursa": "birou", "ts": r["ts"], "emis_la": r["emis_la"], "birou": r["desk"],
++                    "birou_nume": registry.BIROURI.get(r["desk"]), "instrument": _scurt(cap.get("symbol")), "sens": _sens(cap.get("sens")),
++                    "tip": "intrare" if intr else "refuz", "versiune": r["model"], "motiv": "aprobat" if intr else _motiv_birou(mot, ref, r["cro"]),
++                    "maturitate": "matur" if matur else "în așteptare",
++                    "rezultat": _r(r["net_pb"] if intr else (r["contrafactual_pb"] if ref else None)) if matur else None, "unitate": "pb",
++                    "efect": None if not matur else ("rezultat" if intr else "ce ar fi făcut candidatul refuzat" if ref else NECUNOSCUT)})
++    return out, len(rows) >= MAX_CITITE
++
++
++def _campion(con) -> str:
++    r = con.execute("SELECT pol_id FROM pol_versiuni WHERE rol = 'campion' ORDER BY promovat_la DESC LIMIT 1").fetchone() if _are(con, "pol_versiuni") else None
++    return r[0] if r else "pol-0"
++
++
++def _lista_firma(con, de, pana, acum, birou, versiune):
++    if not _are(con, "pol_decizii", "pol_rezultate"):
++        return [], False
++    pol = versiune or _campion(con)
++    rows = con.execute("SELECT d.*, r.net_pb, r.net_usd, r.scris_la FROM pol_decizii d LEFT JOIN pol_rezultate r ON r.pol_id = d.pol_id AND r.cheie = d.cheie "
++                       "AND r.symbol = d.symbol AND r.h = d.h WHERE d.pol_id = ? AND d.ts_bara >= ? AND d.ts_bara <= ? AND d.emis_la <= ? "
++                       "ORDER BY d.ts_bara DESC LIMIT ?", (pol, de, pana, acum, MAX_CITITE)).fetchall()
++    out = []
++    for r in rows:
++        b = registry.birou(r["symbol"])
++        if birou and b != birou:
++            continue
++        intr = r["tinta"] not in (None, "CASH") and not r["veto"]
++        matur = r["scris_la"] is not None and r["scris_la"] <= acum
++        fara = matur and intr and r["net_pb"] is None
++        out.append({"id": f"firma~{r['pol_id']}~{r['cheie']}~{r['symbol']}~{r['h']}", "sursa": "firma", "ts": r["ts_bara"], "emis_la": r["emis_la"], "birou": b,
++                    "birou_nume": registry.BIROURI.get(b), "instrument": _scurt(r["symbol"]), "sens": r["tinta"] if r["tinta"] in ("LONG", "SHORT") else "—",
++                    "tip": "intrare" if intr else "refuz", "versiune": r["pol_id"],
++                    "motiv": "aprobat" if intr else ("veto CRO" if r["veto"] else "avantaj estimat sub cost"), "maturitate": "matur" if matur else "în așteptare",
++                    "rezultat": _r(r["net_pb"]) if matur and intr else None, "unitate": "pb", "efect": None if not matur else "fără net înregistrat" if fara else "rezultat" if intr else NECUNOSCUT})
++    return out, len(rows) >= MAX_CITITE
++
++
++_M = ("SELECT m.*, i.cheie AS i_cheie, i.ts AS i_ts, i.stare AS i_stare, i.trade_id AS i_trade, i.tip AS i_tip, i.risc_usd, t.exit_ts, t.pnl, t.entry_ts, t.reason "
++      "FROM m19_decizii m LEFT JOIN m15_intentii i ON i.cheie = m.simbol || ':' || m.bara_ts || ':' || m.sens AND i.ts >= m.ts "
++      "LEFT JOIN trades t ON t.id = i.trade_id ")
++
++
++def _motor_rand(r, acum):
++    b = registry.birou(r["simbol"])
++    intr = r["i_trade"] is not None and (r["i_ts"] or 0) <= acum
++    matur = intr and r["exit_ts"] is not None and r["exit_ts"] <= acum
++    e = r["e_long_pb"] if (r["sens"] or 0) > 0 else r["e_short_pb"]
++    mot = r["i_tip"] or "deschis" if intr else "estimare indisponibilă" if e is None else "estimare netă ≤ 0" if e <= 0 else "neales de portofoliu"
++    return {"id": f"motor~{r['simbol']}~{r['bara_ts']}~{r['ts']}", "sursa": "motor", "ts": r["bara_ts"], "emis_la": r["ts"], "birou": b, "birou_nume": registry.BIROURI.get(b),
++            "instrument": _scurt(r["simbol"]), "sens": _sens(r["sens"]), "tip": "intrare" if intr else "refuz", "versiune": r["versiune"], "motiv": mot,
++            "maturitate": "matur" if matur else "în așteptare" if intr else "fără rezultat urmărit", "rezultat": _r(r["pnl"]) if matur else None, "unitate": "USD virtuali",
++            "efect": "rezultat" if matur else None if intr else NECUNOSCUT, "estimare_pb": _r(e)}
++
++
++def _lista_motor(con, de, pana, acum, birou, versiune):
++    if not _are(con, "m19_decizii", "m15_intentii", "trades"):
++        return [], False
++    q, p = _M + "WHERE m.bara_ts >= ? AND m.bara_ts <= ? AND m.ts <= ?", [de, pana, acum]
++    if versiune:
++        q += " AND m.versiune = ?"; p.append(versiune)
++    rows = con.execute(q + " ORDER BY m.bara_ts DESC, m.ts DESC, m.simbol LIMIT ?", (*p, MAX_CITITE)).fetchall()
++    pe = {}
++    for r in rows:                             # o singură decizie pe bară și instrument: ultima estimare dinaintea intenției, altfel ultima
++        k = (r["simbol"], r["bara_ts"])
++        if k not in pe or (pe[k]["tip"] == "refuz" and r["i_trade"] is not None):
++            pe[k] = _motor_rand(r, acum)
++    return [x for x in pe.values() if not birou or x["birou"] == birou], len(rows) >= MAX_CITITE
++
++
++def lista(db, sursa="birou", ore=24, birou=None, sens=None, versiune=None, tip=None, maturitate=None, motiv=None, instrument=None, q=None, pagina=0, pe_pagina=50,
++          acum_ms=None) -> dict:
++    """Deciziile unei surse, cu filtre combinate. Toate totalurile vin din aceeași fotografie a bazei (o singură tranzacție de citire)."""
++    acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
++    if sursa not in SURSE:
++        return {"as_of": acum, "eroare": "sursă necunoscută", "randuri": []}
++    ore = max(1, min(int(ore), 24 * 14)); pe_pagina = max(1, min(int(pe_pagina), 200)); pagina = max(0, int(pagina))
++    con = _ro(db)
++    try:
++        con.execute("BEGIN")
++        f = {"birou": _lista_birou, "firma": _lista_firma, "motor": _lista_motor}[sursa]
++        R, plafon = f(con, acum - ore * H, acum, acum, birou or None, versiune or None)
++        optiuni = {k: sorted({x[k] for x in R if x.get(k)}) for k in ("birou", "versiune", "motiv", "maturitate", "sens")}
++        cauta = fold(q).split()
++        ales = [x for x in R if (not sens or x["sens"] == sens) and (not tip or x["tip"] == tip) and (not maturitate or x["maturitate"] == maturitate)
++                and (not motiv or x["motiv"] == motiv) and (not instrument or x["instrument"].lower() == str(instrument).lower())]
++        if cauta:
++            ales = [x for x in ales if all(c in fold(" ".join(str(x.get(k) or "") for k in ("instrument", "birou", "birou_nume", "sens", "tip", "motiv", "versiune"))) for c in cauta)]
++        ales.sort(key=lambda x: (-(x["ts"] or 0), x["tip"] != "intrare", x["birou"] or "", x["instrument"]))
++        ult = max((x["ts"] for x in R), default=None)
++        return {"as_of": acum, "sursa": sursa, "sursa_nume": SURSE[sursa], "ore": ore, "total": len(ales), "total_nefiltrat": len(R), "plafon_atins": plafon,
++                "intrari": sum(x["tip"] == "intrare" for x in ales), "refuzuri": sum(x["tip"] == "refuz" for x in ales), "mature": sum(x["maturitate"] == "matur" for x in ales),
++                "ultima_decizie": ult, "pagina": pagina, "pe_pagina": pe_pagina, "optiuni": optiuni, "randuri": ales[pagina * pe_pagina:(pagina + 1) * pe_pagina]}
++    finally:
++        con.close()
++
++
++# ---- fișa --------------------------------------------------------------------------------------------------------------------------------
++def _veriga(nume, id_=None, la=None, detaliu=None, lipsa=None, asteapta=False):
++    return {"veriga": nume, "stare": "prezentă" if id_ else "în așteptare" if asteapta else "lipsă", "id": id_, "la": la, "detaliu": detaliu if id_ else lipsa}
++
++
++def _fisa_birou(con, parti, acum):
++    ts, desk, model = int(parti[0]), parti[1], parti[2]
++    r = con.execute("SELECT * FROM acad_decizii WHERE ts = ? AND desk = ? AND model = ? AND h = ?", (ts, desk, model, HC)).fetchone()
++    if r is None:
++        return None
++    baza = f"{ts}:{desk}:{model}"
++    poz, ref, mot, sur = _j(r["pozitii"]) or [], _j(r["refuzat"]) or [], _j(r["motive"]) or [], _j(r["surse"]) or {}
++    ap = [x for x in poz if (x.get("w_cro") or 0) > 0]
++    c = (ap or poz or ref or [{}])[0]
++    sy, se = c.get("symbol"), int(c.get("sens") or 0)
++    fol = sur.get("folosite") or {}
++    F = {}
++    for x in con.execute("SELECT analyst_id, model, rol, symbol, sens, tip, valoare, scris_la FROM acad_prognoze WHERE ts = ? AND desk = ? AND h = ? AND symbol IN (?, '-', '*')",
++                         (ts, desk, HC, sy or "-")):
++        if fol.get(x["rol"]) == x["model"] and (x["symbol"] == sy or x["symbol"] in ("-", "*")):
++            F.setdefault(x["rol"], []).append(x)
++    stiut, pro, contra, cand = [], [], [], [f.get("scris_la") for v in F.values() for f in map(dict, v) if f.get("scris_la")]
++    for rol, mdl in sorted(fol.items()):
++        nume, tipr = ROLURI[rol][0], ROLURI[rol][1]
++        v = (sur.get("voturi") or {}).get(rol, {}).get(sy) if sy else None
++        id_ = f"acad_prognoze {ts}:{desk}-{rol}:{mdl}"
++        x = F.get(rol, [])
++        val = next((f["valoare"] for f in x if f["symbol"] == sy), None)
++        text = {"selectie": (f"votează {_sens(v)}" if v else "nu votează acest instrument"),
++                "cost": f"{_r(val, 1)} pb" if val is not None else "fără valoare", "regim": f"probabilitate de stres {_r((sur.get('pstres') or 0) * 100, 0):.0f}%" if sur.get("pstres") is not None else "fără valoare",
++                "prob": f"{_r(val * 100, 0):.0f}% șansă de net pozitiv" if val is not None and tipr == "prob" else "fără estimare pentru acest instrument"}[tipr]
++        stiut.append({"rol": rol, "nume": nume, "analist": f"{desk}-{rol}", "versiune": mdl, "martor": mdl in ("ctl", "ctl-prev"), "valoare": text, "id": id_,
++                      "la": max((f["scris_la"] for f in x if f["scris_la"]), default=None)})
++        if v:
++            (pro if v * se > 0 else contra).append(f"{rol} {nume}: {text}")
++    p = c.get("p"); rolp = "R09" if se > 0 else "R10"
++    if p is not None:
++        (pro if p >= .5 else contra).append(f"{rolp} {ROLURI[rolp][0]}: {p * 100:.0f}% șansă de net pozitiv")
++    for m in mot:
++        if ("CASH" in m or "CRO" in m) and (not sy or _scurt(sy) in m):
++            contra.append(m)
++    sch = [{"rol": x["rol"], "nume": ROLURI[x["rol"]][0] if x["rol"] in ROLURI else "martor: R01 numărat de două ori", "fara_el": x["decizie"], "id": f"acad_decizii_fara {baza}:{x['rol']}"}
++           for x in con.execute("SELECT rol, decizie FROM acad_decizii_fara WHERE ts = ? AND desk = ? AND model = ? AND schimbat = 1 ORDER BY rol", (ts, desk, model))] if _are(con, "acad_decizii_fara") else []
++    matur = r["stare"] == "complete" and (r["actualizat_la"] or 0) <= acum
++    rez = {"stare": "în așteptare", "matur_la": ts + MATUR_MS}
++    if matur and ap:
++        rez = {"stare": "matur", "la": r["actualizat_la"], "net": _r(r["net_pb"]), "unitate": "pb din capitalul virtual al biroului", "id": f"acad_decizii {baza}"}
++    elif matur and ref:
++        rez = {"stare": "matur", "la": r["actualizat_la"], "contrafactual": _r(r["contrafactual_pb"]), "unitate": "pb din capitalul virtual al biroului", "id": f"acad_decizii {baza}",
++               "explicatie": ("Refuzul a evitat o pierdere." if (r["contrafactual_pb"] or 0) < 0 else "Refuzul a ratat un câștig." if (r["contrafactual_pb"] or 0) > 0 else "Refuzul nu a schimbat nimic.")}
++    elif matur:
++        rez = {"stare": NECUNOSCUT, "explicatie": "Nu a existat un candidat, deci nu există un rezultat de comparat."}
++    lectie = []
++    if matur and _are(con, "acad_scor"):
++        for rol, mdl in sorted(fol.items()):
++            s = con.execute("SELECT valoare, aux, actualizat_la FROM acad_scor WHERE analyst_id = ? AND model = ? AND h = ? AND ts = ? AND stare = 'complete'", (f"{desk}-{rol}", mdl, HC, ts)).fetchone()
++            if s and (s[2] or 0) <= acum and s[0] is not None:
++                a = con.execute("SELECT antrenat_ts, scris_la FROM acad_modele WHERE analyst_id = ? AND model = ? AND h = ? AND antrenat_ts >= ? AND scris_la <= ? ORDER BY antrenat_ts LIMIT 1",
++                                (f"*-{rol}", mdl, HC, ts + MATUR_MS, acum)).fetchone() if _are(con, "acad_modele") else None
++                lectie.append({"rol": rol, "scor": _r(s[0], 3), "id": f"acad_scor {desk}-{rol}:{mdl}:{HC}:{ts}", "reantrenat_la": a[1] if a else None})
++    lant = [_veriga("prognozele rolurilor", f"{len(F)} roluri · acad_prognoze {ts}:{desk}" if F else None, max(cand, default=None), f"{len(F)} din {len(fol)} roluri au rând pentru instrument sau pentru tot biroul", "nicio prognoză găsită"),
++            _veriga("propunerea coordonatorului", r["snapshot_id"] and f"acad_decizii {baza}", r["emis_la"], r["decizie"]),
++            _veriga("alocarea CIO", f"acad_decizii {baza} · w_cio" if c.get("w_cio") is not None else None, r["emis_la"], f"{(c.get('w_cio') or 0) * 100:.0f}% din capitalul virtual" + ("" if ap else " (propus, neexecutat)"), "fără candidat, deci fără alocare"),
++            _veriga("verdictul CRO", r["cro"] and f"acad_decizii {baza} · cro", r["emis_la"], f"{r['cro']}" + ("; " + "; ".join(_j(r["cro_motive"]) or []) if _j(r["cro_motive"]) else ""), "lipsă"),
++            _veriga("rezultatul CFO", rez.get("id") if matur and (ap or ref) else None, r["actualizat_la"] if matur else None, "scor net după costuri", NECUNOSCUT if matur else "nu s-a maturizat", not matur),
++            _veriga("lecția", lectie[0]["id"] if lectie else None, None, f"{len(lectie)} roluri notate", "nu există încă o notă scrisă", not matur)]
++    return {"ts": ts, "emis_la": r["emis_la"], "birou": desk, "birou_nume": registry.BIROURI.get(desk), "instrument": _scurt(sy), "sens": _sens(se), "tip": "intrare" if ap else "refuz",
++            "decizie": r["decizie"], "versiune": model, "motive": mot, "stiut": stiut,
++            "previziune": {"orizont_h": HC, "sens": _sens(se), "asteptat_pb": _r(c.get("asteptat")), "probabilitate": _r(p, 4), "calibrare": "probabilitate brută a modelului; fără calibrare separată înregistrată" if p is not None else "nu există"},
++            "cost": {"total_pb": _r(c.get("cost")), "finantare_pb": _r(c.get("fund"))}, "pro": pro, "contra": contra, "schimbat_de": sch, "rezultat": rez, "lectie": lectie, "lant": lant,
++            "influenta": "Scor în umbră: nu a trimis niciun ordin și nu a atins contul de simulare."}
++
++
++def _fisa_firma(con, parti, acum):
++    pol, cheie, sy, h = parti[0], "~".join(parti[1:-2]), parti[-2], int(parti[-1])
++    r = con.execute("SELECT * FROM pol_decizii WHERE pol_id = ? AND cheie = ? AND symbol = ? AND h = ?", (pol, cheie, sy, h)).fetchone()
++    if r is None:
++        return None
++    k = f"{pol}:{cheie}:{sy}:{h}"
++    z = con.execute("SELECT * FROM pol_rezultate WHERE pol_id = ? AND cheie = ? AND symbol = ? AND h = ? AND scris_la <= ?", (pol, cheie, sy, h, acum)).fetchone()
++    st = _j(r["stiut"]) or {}; intr = r["tinta"] not in (None, "CASH") and not r["veto"]; b = registry.birou(sy)
++    rez = {"stare": "în așteptare", "matur_la": (r["ts_intrare"] or r["emis_la"] or r["ts_bara"]) + h * H}
++    if z and intr and z["net_pb"] is None:
++        rez = {"stare": NECUNOSCUT, "la": z["scris_la"], "explicatie": "Decizia s-a maturizat, dar netul nu a putut fi calculat (preț sau finanțare lipsă)."}
++    elif z and intr:
++        rez = {"stare": "matur", "la": z["scris_la"], "net": _r(z["net_pb"]), "net_usd": _r(z["net_usd"]), "unitate": "pb", "id": f"pol_rezultate {k}"}
++    elif z:
++        rez = {"stare": NECUNOSCUT, "explicatie": "Firma nu a luat poziție; netul unui candidat refuzat nu e înregistrat aici."}
++    les = con.execute("SELECT lectie_id, creat_la, text FROM pol_lectii WHERE conditie = ? AND creat_la <= ? ORDER BY creat_la DESC LIMIT 1", (str(st.get("celula")), acum)).fetchone() \
++        if st.get("celula") is not None and _are(con, "pol_lectii") else None
++    simplu = [{"nume": a, "valoare": v if isinstance(v, (int, float, str, bool)) else json.dumps(v, ensure_ascii=False)[:160], "id": f"pol_decizii {k} · stiut"} for a, v in st.items() if v is not None][:24]
++    contra = ([f"Veto CRO: {r['veto']}"] if r["veto"] else []) + ([f"avantajul estimat {_r(r['avantaj_pb'])} pb nu acoperă pragul"] if not intr and not r["veto"] else [])
++    lant = [_veriga("prognoza", f"pol_decizii {k}", r["emis_la"], f"p(mișcare) {_r(r['p_miscare'], 3)}, p(sus) {_r(r['p_sus'], 3)}"), _veriga("ținta CIO", f"pol_decizii {k} · tinta", r["emis_la"], f"{r['tinta']} {_r(r['marime'])} USD"),
++            _veriga("verdictul CRO", f"pol_decizii {k} · veto", r["emis_la"], r["veto"] or "aprobat (fără veto)"),
++            _veriga("rezultatul CFO", rez.get("id"), rez.get("la"), "net după costuri", NECUNOSCUT if z else "nu s-a maturizat", not z),
++            _veriga("lecția", f"pol_lectii {les['lectie_id']}" if les else None, les["creat_la"] if les else None, les["text"] if les else None, "nicio lecție pentru acest tip de caz")]
++    return {"ts": r["ts_bara"], "emis_la": r["emis_la"], "birou": b, "birou_nume": registry.BIROURI.get(b), "instrument": _scurt(sy), "sens": r["tinta"] if r["tinta"] in ("LONG", "SHORT") else "—",
++            "tip": "intrare" if intr else "refuz", "decizie": r["tinta"], "versiune": pol, "motive": contra, "stiut": simplu,
++            "previziune": {"orizont_h": h, "sens": r["tinta"], "asteptat_pb": _r(r["avantaj_pb"]), "probabilitate": _r(r["p_sus"], 4), "calibrare": "probabilitatea de urcare a modelului firmei"},
++            "cost": {"total_pb": _r(r["cost_pb"]), "finantare_pb": None}, "pro": [f"avantaj estimat {_r(r['avantaj_pb'])} pb"] if (r["avantaj_pb"] or 0) > 0 else [], "contra": contra, "schimbat_de": [],
++            "rezultat": rez, "lectie": [{"text": les["text"], "id": f"pol_lectii {les['lectie_id']}"}] if les else [], "lant": lant, "influenta": "Contul virtual al firmei. Contul de simulare al motorului nu e atins."}
++
++
++def _fisa_motor(con, parti, acum):
++    sy, bara, ts = parti[0], int(parti[1]), int(parti[2])
++    r = con.execute(_M + "WHERE m.bara_ts = ? AND m.simbol = ? AND m.ts = ?", (bara, sy, ts)).fetchone()
++    if r is None:
++        return None
++    x = _motor_rand(r, acum); intr = x["tip"] == "intrare"; matur = x["maturitate"] == "matur"; ch = r["i_cheie"] if intr else None
++    e = con.execute("SELECT * FROM m23_enet WHERE cheie = ?", (ch,)).fetchone() if ch and _are(con, "m23_enet") else None
++    l = con.execute("SELECT * FROM m43_legatura WHERE cheie = ?", (ch,)).fetchone() if ch and _are(con, "m43_legatura") else None
++    c = con.execute("SELECT * FROM rean_cazuri WHERE trade_id = ? AND activ = 1 AND actualizat <= ?", (r["i_trade"], acum)).fetchone() if matur and _are(con, "rean_cazuri") else None
++    k = f"{sy}:{bara}:{ts}"; el, es = _r(r["e_long_pb"]), _r(r["e_short_pb"]); est = x["estimare_pb"]
++    stiut = [{"nume": "estimarea netă LONG", "valoare": f"{el} pb" if el is not None else "lipsă", "id": f"m19_decizii {k}", "la": r["ts"]},
++             {"nume": "estimarea netă SHORT", "valoare": f"{es} pb" if es is not None else "lipsă", "id": f"m19_decizii {k}", "la": r["ts"]},
++             {"nume": "starea estimării", "valoare": r["eticheta"], "id": f"m19_decizii {k}", "la": r["ts"]}]
++    if e:
++        stiut += [{"nume": n, "valoare": f"{_r(e[col])} pb", "id": f"m23_enet {ch}", "la": e["ts"]} for n, col in (("mișcarea estimată", "miscare_pb"), ("comisioane", "taxe_pb"), ("spread", "spread_pb"), ("finanțare", "finantare_pb")) if e[col] is not None]
++    rez = {"stare": "în așteptare"} if intr else {"stare": NECUNOSCUT, "explicatie": "Piața refuzată nu a fost urmărită în contul de simulare. Registrul de oportunități o măsoară separat."}
++    if matur:
++        rez = {"stare": "matur", "la": r["exit_ts"], "net_usd": _r(c["net_usd"] if c else r["pnl"]), "unitate": "USD virtuali", "id": f"rean_cazuri {r['i_trade']}" if c else f"trades {r['i_trade']}", "motiv_iesire": r["reason"]}
++    pro = [f"estimarea netă {_sens(r['sens'])} este pozitivă: {est} pb"] if (est or 0) > 0 else []
++    contra = [f"estimarea netă {_sens(r['sens'])} este {est} pb, deci nu acoperă costurile"] if est is not None and est <= 0 else []
++    if intr and est is not None and est <= 0:
++        contra.append(f"a fost deschisă totuși ca „{r['i_tip']}”")
++    verd = _j(c["cauze"]) if c else None
++    lant = [_veriga("estimarea proprie", f"m19_decizii {k}", r["ts"], f"LONG {el} / SHORT {es} pb"), _veriga("intenția", f"m15_intentii {ch}" if ch else None, r["i_ts"] if intr else None, f"{r['i_tip']} · risc {_r(r['risc_usd'])} USD" if intr else None, "refuz: fără intenție"),
++            _veriga("legătura exactă", f"m43_legatura {ch}" if l else None, l["ts"] if l else None, "aceeași cheie de la estimare la tranzacție", "refuz: fără tranzacție" if not intr else "decizie dinaintea legăturii exacte (21.12 seara)"),
++            _veriga("execuția", f"trades {r['i_trade']}" if intr else None, r["entry_ts"] if intr else None, "ordin virtual executat", "refuz: fără ordin"),
++            _veriga("rezultatul", rez.get("id"), rez.get("la"), rez.get("motiv_iesire"), "nu s-a închis" if intr else NECUNOSCUT, intr and not matur),
++            _veriga("lecția", f"rean_cazuri {r['i_trade']}" if c else None, c["actualizat"] if c else None, c["verdict"] if c else None, "fără lecție: refuzul nu are rezultat urmărit" if not intr else "fără caz analizat", intr and not matur)]
++    return {"ts": bara, "emis_la": r["ts"], "birou": x["birou"], "birou_nume": x["birou_nume"], "instrument": x["instrument"], "sens": x["sens"], "tip": x["tip"], "decizie": _sens(r["sens"]) if intr else "REFUZ",
++            "versiune": r["versiune"], "motive": [x["motiv"]], "stiut": stiut, "previziune": {"orizont_h": HC, "sens": _sens(r["sens"]), "asteptat_pb": est, "probabilitate": None, "calibrare": "nu există"},
++            "cost": {"total_pb": _r(sum(abs(e[q] or 0) for q in ("taxe_pb", "spread_pb"))) if e else None, "finantare_pb": _r(e["finantare_pb"]) if e else None}, "pro": pro, "contra": contra, "schimbat_de": [],
++            "rezultat": rez, "lectie": [{"text": c["verdict"], "cauze": verd if isinstance(verd, (list, dict)) else None, "id": f"rean_cazuri {r['i_trade']}"}] if c else [], "lant": lant,
++            "influenta": "Contul de simulare al motorului, cu bani virtuali."}
++
++
++def fisa(db, id_: str, la: str | None = None, acum_ms: int | None = None) -> dict:
++    """O decizie, cu tot ce se știa atunci. la='emitere' o arată exact cum era în clipa scrierii: fără rezultat, fără lecție."""
++    acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
++    s, *p = str(id_ or "").split("~")
++    f = {"birou": (_fisa_birou, 3), "firma": (_fisa_firma, 4), "motor": (_fisa_motor, 3)}.get(s)
++    if f is None or len(p) < f[1]:
++        return {"as_of": acum, "eroare": "decizie necunoscută"}
++    con = _ro(db)
++    try:
++        con.execute("BEGIN")
++        x = f[0](con, p, acum)
++        if x is not None and la == "emitere":
++            x = f[0](con, p, int(x["emis_la"] or x["ts"]))
++        if x is None:
++            return {"as_of": acum, "eroare": "decizie necunoscută"}
++        lips = [v["veriga"] for v in x["lant"] if v["stare"] == "lipsă"]
++        return {"as_of": acum, "vazut_la": int(x["emis_la"] or x["ts"]) if la == "emitere" else acum, "la_emitere": la == "emitere", "id": id_, "sursa": s, "sursa_nume": SURSE[s], **x, "verigi_lipsa": lips, "lant_complet": not lips}
++    except (ValueError, IndexError):
++        return {"as_of": acum, "eroare": "decizie necunoscută"}
++    finally:
++        con.close()
++
++
++# ---- relațiile din companie --------------------------------------------------------------------------------------------------------------
++def relatii(db, ore: int = 24, acum_ms: int | None = None) -> dict:
++    """Pentru fiecare analist: relația configurată (rol definit), observată (a emis), consumată (coordonatorul i-a folosit prognoza) și
++    decisivă (fără el decizia ar fi fost alta), fiecare cu ID-ul ultimului eveniment. Nicio relație nu e dedusă din desen."""
++    acum = int(acum_ms if acum_ms is not None else time.time() * 1000); de = acum - int(ore) * H
++    con = _ro(db)
++    try:
++        if not _are(con, "acad_roluri", "acad_stare", "acad_decizii", "acad_decizii_fara"):
++            return {"as_of": acum, "pornita": False, "analisti": [], "birouri": []}
++        con.execute("BEGIN")
++        A = {r["analyst_id"]: {"analist": r["analyst_id"], "birou": r["desk"], "rol": r["rol"], "nume": str(r["nume"] or "").split(" · ")[0], "responsabil": f"coordonatorul biroului {r['desk']}", "destinatar": f"decizia biroului {r['desk']}", "configurata": True,
++                               "observata": False, "consumata": 0, "decisiva": 0} for r in con.execute("SELECT * FROM acad_roluri ORDER BY analyst_id")}
++        for s in con.execute("SELECT analyst_id, stare, blocaj, ultima_prognoza, ultimul_rezultat FROM acad_stare"):
++            a = A.get(s["analyst_id"])
++            if a:
++                u = s["ultima_prognoza"]
++                a.update(stare=s["stare"], blocaj=s["blocaj"], ultima_emitere=u, ultimul_rezultat=s["ultimul_rezultat"], observata=bool(u and de <= u <= acum), observata_id=f"acad_prognoze {u}:{s['analyst_id']}" if u else None)
++        B = {}
++        for r in con.execute("SELECT ts, desk, decizie, surse, cro, stare, pozitii FROM acad_decizii WHERE ts >= ? AND ts <= ? AND model = ? AND desk != '-' ORDER BY ts", (de, acum, CTL)):
++            b = B.setdefault(r["desk"], {"birou": r["desk"], "nume": registry.BIROURI.get(r["desk"]), "decizii": 0, "intrari": 0, "veto_cro": 0, "mature": 0})
++            b["decizii"] += 1; b["intrari"] += r["decizie"] != "CASH"; b["veto_cro"] += r["cro"] == "veto"; b["mature"] += r["stare"] == "complete"; b["ultima_decizie"] = r["ts"]; b["ultima_id"] = f"birou~{r['ts']}~{r['desk']}~{CTL}"
++            for rol, mdl in ((_j(r["surse"]) or {}).get("folosite") or {}).items():
++                a = A.get(f"{r['desk']}-{rol}")
++                if a:
++                    a["consumata"] += 1; a["consumata_id"] = f"birou~{r['ts']}~{r['desk']}~{CTL}"; a["model"] = mdl; a["martor"] = mdl in ("ctl", "ctl-prev")
++        for r in con.execute("SELECT ts, desk, rol FROM acad_decizii_fara WHERE ts >= ? AND ts <= ? AND model = ? AND schimbat = 1 ORDER BY ts", (de, acum, CTL)):
++            a = A.get(f"{r['desk']}-{r['rol']}")
++            if a:
++                a["decisiva"] += 1; a["decisiva_id"] = f"birou~{r['ts']}~{r['desk']}~{CTL}"
++        L = list(A.values())
++        for d, nume in registry.BIROURI.items():
++            B.setdefault(d, {"birou": d, "nume": nume, "decizii": 0, "intrari": 0, "veto_cro": 0, "mature": 0, "ultima_decizie": None, "lipsa": f"nicio decizie în ultimele {int(ore)} h"})
++        rol = {}
++        for a in L:
++            z = rol.setdefault(a["rol"], {"rol": a["rol"], "nume": a["nume"], "definiti": 0, "au_emis": 0, "folositi": 0, "folositi_ca_martor": 0, "au_schimbat": 0, "decizii_schimbate": 0})
++            z["definiti"] += 1; z["au_emis"] += a["observata"]; z["folositi"] += a["consumata"] > 0; z["folositi_ca_martor"] += bool(a["consumata"] and a.get("martor")); z["au_schimbat"] += a["decisiva"] > 0; z["decizii_schimbate"] += a["decisiva"]
++        return {"as_of": acum, "pornita": True, "ore": int(ore), "analisti": L, "birouri": sorted(B.values(), key=lambda b: b["birou"]), "roluri": sorted(rol.values(), key=lambda z: z["rol"]),
++                "totaluri": {"definiti": len(L), "au_emis": sum(a["observata"] for a in L), "folositi": sum(a["consumata"] > 0 for a in L), "folositi_ca_martor": sum(bool(a["consumata"] and a.get("martor")) for a in L),
++                             "au_schimbat_o_decizie": sum(a["decisiva"] > 0 for a in L), "decizii": sum(b["decizii"] for b in B.values()), "intrari": sum(b["intrari"] for b in B.values()), "veto_cro": sum(b["veto_cro"] for b in B.values()),
++                             "birouri_cu_decizii": sum(b["decizii"] > 0 for b in B.values()), "birouri": len(registry.BIROURI)}}
++    finally:
++        con.close()
+diff --git a/pariuai/prognoze_pozitii.py b/pariuai/prognoze_pozitii.py
+new file mode 100644
+index 0000000..734f334
+--- /dev/null
++++ b/pariuai/prognoze_pozitii.py
+@@ -0,0 +1,218 @@
++"""[Cererea lui Cosmin, 23.12] „Direcția calculată” (6 h) și prognoza M26 (1 h) față în față cu pozițiile deschise: ce spune fiecare acum,
++de ce nu există poziție și cât ar fi făcut cine le-ar fi urmat, după costuri. Numai citire; nu trimite ordine și nu schimbă alegerea.
++
++Urmărirea e virtuală, pe registrele care există deja: `lectii` (analogii_m31.db) la 6 h și `economic` (m26/zi/*.db) la 1 h, 1.000 USD pe caz.
++Un caz fără rezultat rămâne „în așteptare”, nu zero."""
++from __future__ import annotations
++
++import json
++import math
++import sqlite3
++import threading
++import time
++import zlib
++from collections import defaultdict
++from contextlib import closing
++from pathlib import Path
++
++ALIAS = {"XBT": "BTC", "XDG": "DOGE"}
++COST_MIC_PB = 25.0
++_cache: dict = {}
++_lacat = threading.Lock()
++
++
++def _ro(f):
++    return sqlite3.connect(f"file:{Path(f).as_posix()}?mode=ro", uri=True, timeout=10)
++
++
++def simbol(id_: str) -> str | None:
++    """PF_XBTUSD → BTC/USD:USD; numai contractele perpetue, celelalte nu au poziții în contul de simulare."""
++    if not (str(id_).startswith("PF_") and str(id_).endswith("USD")):
++        return None
++    b = id_[3:-3]
++    return f"{ALIAS.get(b, b)}/USD:USD"
++
++
++def rezumat(cazuri) -> dict:
++    """cazuri: (zi, brut_pb, net_pb). `corect` = sensul nimerit, înainte de costuri; mișcarea zero nu se numără la sens."""
++    v = list(cazuri)
++    if not v:
++        return {"n": 0, "corect_pct": None, "net_mediu_pb": None, "net_usd": None, "pe_zi": []}
++    cu = [b for _, b, _ in v if b != 0]
++    z = defaultdict(list)
++    for zi, _, n in v:
++        z[zi].append(n)
++    return {"n": len(v), "corect_pct": round(100 * sum(b > 0 for b in cu) / len(cu), 1) if cu else None, "brut_mediu_pb": round(math.fsum(b for _, b, _ in v) / len(v), 1),
++            "net_mediu_pb": round(math.fsum(n for _, _, n in v) / len(v), 1), "net_usd": round(math.fsum(n for _, _, n in v) / 10, 2),
++            "pe_zi": [{"zi": k, "n": len(q), "net_usd": round(math.fsum(q) / 10, 2)} for k, q in sorted(z.items())]}
++
++
++TREPTE = ((.5, .55), (.55, .6), (.6, .7), (.7, .8), (.8, 1.01))
++
++
++def siguranta(perechi) -> list:
++    """perechi: (siguranța spusă de model pentru sensul lui, 1 dacă l-a nimerit). Ce a promis față de ce s-a întâmplat."""
++    out = []
++    v = list(perechi)
++    for a, b in TREPTE:
++        q = [(p, y) for p, y in v if a <= p < b]
++        out.append({"de_la": a, "pana_la": min(b, 1.0), "n": len(q), "spus_pct": round(100 * sum(p for p, _ in q) / len(q), 1) if q else None,
++                    "nimerit_pct": round(100 * sum(y for _, y in q) / len(q), 1) if len(q) >= 30 else None})
++    return out
++
++
++def masurat(trepte, p):
++    """Frecvența măsurată a treptei în care cade siguranța p; None sub 30 de cazuri."""
++    return next((t["nimerit_pct"] for t in trepte if t["de_la"] <= p < t["pana_la"] + (0.011 if t["pana_la"] == 1.0 else 0)), None)
++
++
++def _zi(t):
++    return time.strftime("%Y-%m-%d", time.gmtime(t))
++
++
++def _directia(data_dir, de, acum):
++    f = Path(data_dir) / "analogii_m31.db"
++    ist, acum_, cal = [], {}, []
++    if not f.exists():
++        return ist, acum_, None, []
++    with closing(_ro(f)) as c:
++        ult = c.execute("SELECT MAX(ora) FROM lectii WHERE ora <= ?", (acum,)).fetchone()[0]
++        for i, ora, p, s, cost, r in c.execute("SELECT id, ora, p, sens, cost, rezultat FROM lectii WHERE id >= 'PF_' AND id < 'PG' AND ora >= ? AND ora <= ?", (de, acum)):
++            k = simbol(i)
++            if k is None or s not in (-1, 1):
++                continue
++            if ora == ult:
++                acum_[k] = {"sens": s, "p": round(p if s > 0 else 1 - p, 3), "cost_pb": round(cost, 1)}
++            if r is not None and math.isfinite(r) and abs(r) < 5000 and cost is not None:
++                ist.append((k, ora, _zi(ora), r * s, r * s - cost, s, cost))
++                if r != 0:
++                    cal.append((p if s > 0 else 1 - p, int(r * s > 0)))
++    return ist, acum_, ult, siguranta(cal)
++
++
++def _m26(data_dir, de, acum):
++    import numpy as np
++    from .model_m26 import IE
++    dos, ist, acum_, ult, cal, liste = Path(data_dir) / "m26", [], {}, None, [], {}
++
++    def matrice(forma, blob):
++        n, k = json.loads(forma)
++        b = zlib.decompress(blob)
++        return np.frombuffer(b, {8: np.float64, 4: np.float32, 2: np.float16}[len(b) // max(n * k, 1)]).reshape(n, k)
++    if (dos / "observator.db").exists():
++        with closing(_ro(dos / "observator.db")) as m:
++            liste = {v: json.loads(l) for v, l in m.execute("SELECT v, lista FROM simboluri")}
++    fis = [f for f in sorted((dos / "zi").glob("*.db")) if f.stem >= _zi(de)]
++    for f in fis:
++        with closing(_ro(f)) as c:
++            u = {}
++            for r in c.execute("SELECT forecast_id, simbol, emitted_at, alegere, net_long, net_short, costs FROM economic WHERE emitted_at >= ? AND emitted_at <= ? ORDER BY revizie", (de, acum)):
++                u[r[0]] = r
++            P = {}
++            for t, v, fo, bl in c.execute("SELECT minut, simboluri_v, o_forma, o FROM prognoza WHERE minut % 3600 = 0 AND minut >= ? AND minut <= ?", (de, acum)):
++                P.update({(s, t): float(x) for s, x in zip(liste.get(v, []), matrice(fo, bl)[:, IE["p_crestere"]])})
++            for _, s, t, al, nl, ns, co in u.values():
++                n = nl if al == 1 else ns if al == -1 else None
++                try:
++                    k = json.loads(co or "{}")
++                    cost = (float(k["spread_intrare_pb"]) + float(k["spread_iesire_pb"])) / 2 + 2 * float(k.get("comision_pb_latura", 8.0))
++                except (ValueError, KeyError, TypeError):
++                    continue
++                x = P.get((s, t))
++                if x is not None and math.isfinite(x) and nl is not None and ns is not None and nl != ns:      # sensul spus de probabilitate, cu sau fără alegere
++                    brut = (nl if x >= .5 else ns) + cost
++                    if brut:
++                        cal.append((max(x, 1 - x), int(brut > 0)))
++                if n is not None and math.isfinite(n):
++                    ist.append((s, t, _zi(t), n + cost, n, al, cost))
++    if fis and liste:
++        with closing(_ro(fis[-1])) as c:
++            r = c.execute("SELECT minut, simboluri_v, o_forma, o, alegere FROM prognoza WHERE minut % 3600 = 0 AND minut <= ? ORDER BY minut DESC LIMIT 1", (acum,)).fetchone()
++            if r and r[1] in liste:
++                ult = r[0]
++                for s, o, al in zip(liste[r[1]], matrice(r[2], r[3]), np.frombuffer(zlib.decompress(r[4]), np.int8)):
++                    p = float(o[IE["p_crestere"]])
++                    if math.isfinite(p):
++                        acum_[s] = {"sens": 1 if p >= .5 else -1, "p": round(max(p, 1 - p), 3), "ales": bool(al)}
++    return ist, acum_, ult, siguranta(cal)
++
++
++def _motor(db, de, acum):
++    poz, dec, tr = {}, {}, []
++    with closing(_ro(db)) as c:
++        t = {r[0] for r in c.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
++        if "trades" in t:
++            for s, side, ts in c.execute("SELECT symbol, side, entry_ts FROM trades WHERE mode = 'simulare' AND exit_ts IS NULL"):
++                poz[s] = 1 if side == "long" else -1
++            tr = c.execute("SELECT symbol, side, entry_ts, pnl FROM trades WHERE mode = 'simulare' AND exit_ts IS NOT NULL AND entry_ts >= ? AND exit_ts <= ?", (de * 1000, acum * 1000)).fetchall()
++        if "m19_decizii" in t:
++            b = c.execute("SELECT MAX(bara_ts) FROM m19_decizii").fetchone()[0]
++            for s, el, es, ts in c.execute("SELECT simbol, e_long_pb, e_short_pb, ts FROM m19_decizii WHERE bara_ts = ? ORDER BY ts", (b,)) if b else ():
++                dec[s] = (el, es, ts)
++    return poz, dec, tr
++
++
++def _motiv(poz, d):
++    if poz:
++        return "poziție deschisă"
++    if d is None:
++        return "nu a trecut de filtrele de piață (volum, spread sau program)"
++    e = [x for x in d[:2] if x is not None]
++    if not e:
++        return "estimarea după costuri lipsește"
++    return f"estimarea după costuri e {max(e):.1f} pb".replace(".", ",") + (", deci nu acoperă costul" if max(e) <= 0 else ", dar portofoliul nu a ales-o")
++
++
++def calculeaza(data_dir, db, acum=None, zile=7) -> dict:
++    acum = int(time.time() if acum is None else acum)
++    de = acum - int(zile) * 86400
++    er = []
++
++    def sigur(f, gol, nume):
++        try:
++            return f()
++        except Exception as ex:  # noqa: BLE001 — o sursă lipsă nu le ascunde pe celelalte
++            er.append(f"{nume}: {type(ex).__name__}")
++            return gol
++    d_i, d_a, d_t, d_s = sigur(lambda: _directia(data_dir, de, acum), ([], {}, None, []), "direcția")
++    m_i, m_a, m_t, m_s = sigur(lambda: _m26(data_dir, de, acum), ([], {}, None, []), "M26")
++    poz, dec, tr = sigur(lambda: _motor(db, de, acum), ({}, {}, []), "motorul")
++    for a, tr_ in ((d_a, d_s), (m_a, m_s)):
++        for x in a.values():
++            x["masurat_pct"] = masurat(tr_, x["p"])
++    D = {(k, t): s for k, t, _, _, _, s, _ in d_i}
++    c3 = lambda v: rezumat((x[2], x[3], x[4]) for x in v)
++    acord = [x for x in m_i if D.get((x[0], x[1])) == x[5]]
++    t = defaultdict(list)
++    for s, side, ts, pnl in tr:
++        t[_zi(ts / 1000)].append(float(pnl or 0))
++    pt = [x for q in t.values() for x in q]
++    rand = []
++    for s in sorted(set(d_a) & set(m_a) | set(poz)):
++        d, m = d_a.get(s), m_a.get(s)
++        rand.append({"piata": s.split("/")[0], "directia": d, "m26": m, "acord": bool(d and m and d["sens"] == m["sens"]), "pozitie": poz.get(s, 0), "motiv": _motiv(poz.get(s), dec.get(s)),
++                     "estimare_pb": max((x for x in dec[s][:2] if x is not None), default=None) if s in dec else None})
++    rand.sort(key=lambda r: (not r["pozitie"], r["estimare_pb"] is None, -(r["estimare_pb"] or 0), r["piata"]))
++    return {"calculat_la": acum, "zile": int(zile), "directia_la": d_t, "m26_la": m_t, "erori": er, "piete": rand, "siguranta": {"directia": d_s, "m26": m_s},
++            "numarate": {"cu_ambele": len(set(d_a) & set(m_a)), "de_acord": sum(r["acord"] for r in rand), "pozitii": len(poz), "alese_m26": sum(x["ales"] for x in m_a.values())},
++            "urmat": [{"nume": "Direcția calculată, 6 ore", **c3(d_i)}, {"nume": "Direcția calculată, cost sub 25 pb", **c3([x for x in d_i if x[6] <= COST_MIC_PB])}, {"nume": "M26, o oră, piețele alese", **c3(m_i)},
++                      {"nume": "M26, cost sub 25 pb", **c3([x for x in m_i if x[6] <= COST_MIC_PB])}, {"nume": "Ambele de acord, alese de M26", **c3(acord)}],
++            "contul": {"n": len(pt), "net_usd": round(math.fsum(pt), 2), "plus_pct": round(100 * sum(x > 0 for x in pt) / len(pt), 1) if pt else None, "pe_zi": [{"zi": k, "n": len(q), "net_usd": round(math.fsum(q), 2)} for k, q in sorted(t.items())]}}
++
++
++def raspuns(data_dir, db, acum=None) -> dict:
++    """Pentru pagină: rezultatul de cel mult 10 minute; un singur calcul odată, cererile suprapuse primesc ultimul rezultat."""
++    v = _cache.get("r")
++    if v and time.time() - v[0] < 600:
++        return v[1]
++    if not (_lacat.acquire(timeout=25) if v is None else _lacat.acquire(blocking=False)):
++        return v[1] if v else {"eroare": "calculul e în curs"}
++    try:
++        v = _cache.get("r")
++        if v and time.time() - v[0] < 600:
++            return v[1]
++        r = calculeaza(data_dir, db, acum)
++        _cache["r"] = (time.time(), r)
++        return r
++    finally:
++        _lacat.release()
+diff --git a/pariuai/static/decizii.js b/pariuai/static/decizii.js
+new file mode 100644
+index 0000000..63bd77c
+--- /dev/null
++++ b/pariuai/static/decizii.js
+@@ -0,0 +1,179 @@
++/* [Mandat 30 h · H09–H11] Pagina „Decizii și dovezi” (#vizual/decizii). Numai citire: /api/decizii, /api/decizii/fisa, /api/decizii/relatii.
++   Un singur flux de actualizare (60 s), oprit când pagina e ascunsă sau pusă pe pauză; cererile nu se suprapun. Filtrele se păstrează. */
++(function () {
++  const GOL = { sursa: 'birou', ore: '24', birou: '', sens: '', tip: '', maturitate: '', motiv: '', versiune: '', instrument: '', q: '', pagina: 0 };
++  const mem = (() => { try { return JSON.parse(sessionStorage.getItem('deciziiPagina') || '{}'); } catch { return {}; } })();
++  const S = { sect: mem.sect || 'rezultat', f: Object.assign({}, GOL, mem.f || {}), la: '', agent: null, lista: null, rel: null, sumar: null, fise: {}, er: {}, la_ms: {}, lucru: {}, timer: 0, tasta: 0 };
++  const SECT = [['rezultat', 'Rezultat'], ['prognoze', 'Prognoze și poziții'], ['decizii', 'Decizii'], ['companie', 'Companie'], ['invatare', 'Învățare'], ['calculator', 'Calculator']];
++  const NS = { birou: 'Birouri (umbră)', firma: 'Firma virtuală', motor: 'Contul de simulare' };
++  const aici = () => page === 'vizual' && tab === 'decizii';
++  const tine = () => { try { sessionStorage.setItem('deciziiPagina', JSON.stringify({ sect: S.sect, f: S.f })); } catch { /* rămâne în memorie */ } };
++  const nr = (x, z = 2) => typeof x === 'number' && isFinite(x) ? x.toLocaleString('ro-RO', { maximumFractionDigits: z }) : '—';
++  const semn = (x, u = '') => typeof x === 'number' && isFinite(x) ? '<b class="' + (x > 0 ? 'dz-plus' : x < 0 ? 'dz-minus' : '') + '">' + (x > 0 ? '+' : '') + nr(x) + (u ? ' ' + esc(u) : '') + '</b>' : '—';
++  const ora = t => t ? new Date(t).toLocaleString('ro-RO', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
++  const buton = (id, t) => '<a href="#vizual/decizii/' + encodeURIComponent(id) + '">' + t + '</a>';
++  const zero = (a, b) => a == null || b == null ? '—' : nr(a, 0) + ' / ' + nr(b, 0);
++
++  // ---- starea datelor: actuale, vechi, oră în viitor, sursă oprită -----------------------------------------------------------------------
++  function stare(k, ts, as) {
++    if (S.er[k]) return ['rau', S.er[k] + (S.la_ms[k] ? ' Valorile de mai jos sunt citite la ' + ora(S.la_ms[k]) + '.' : '')];
++    if (!as) return ['', 'Se citește…'];
++    if (!ts) return ['rau', 'Sursa nu are nicio decizie în interval.'];
++    const v = as - ts;
++    if (v < -300000) return ['rau', 'Ultima decizie are o oră din viitor (' + ora(ts) + '). Ceasurile nu se potrivesc.'];
++    if (v > 8400000) return ['rau', 'Date vechi: ultima decizie e din ' + ora(ts) + '. Nu reprezintă activitatea de acum.'];
++    return ['bun', 'Date actuale · ultima bară ' + ora(ts) + ' · citit la ' + ora(as)];
++  }
++  const banda = (k, ts, as) => { const [c, t] = stare(k, ts, as); return '<p class="dz-stare ' + c + '" role="status">' + esc(t) + '</p>'; };
++
++  async function ia(k, cale, ms) {
++    if (S.lucru[k]) return; S.lucru[k] = 1;
++    try {
++      const d = await get(cale, ms || 20000);
++      if (!d || typeof d !== 'object' || d.eroare) throw Error((d && d.eroare) || 'răspuns gol');
++      S.la_ms[k] = d.as_of || Date.now(); S.er[k] = ''; return d;
++    } catch (e) {
++      S.er[k] = /404/.test(e.message) ? 'Motorul pornit este dintr-o versiune fără această pagină.' : 'Sursa nu răspunde (' + e.message + ').';
++    } finally { S.lucru[k] = 0; }
++  }
++  const interogare = f => Object.entries(f).filter(([, v]) => v !== '' && v != null).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
++  async function citeste(fortat) {
++    if (!aici() || (document.hidden && !fortat)) return;
++    const id = cerut;
++    if (id) { const c = id + '|' + S.la; const d = await ia('fisa', 'decizii/fisa?id=' + encodeURIComponent(id) + (S.la ? '&la=' + S.la : '')); if (d) S.fise[c] = d; }
++    else if (S.sect === 'decizii') { const c = interogare(S.f); const d = await ia('lista', 'decizii?' + c); if (d) S.lista = d; if (c !== interogare(S.f)) return citeste(fortat); }
++    else if (S.sect === 'companie' || S.sect === 'invatare') { const d = await ia('rel', 'decizii/relatii?ore=24'); if (d) S.rel = d; }
++    else if (S.sect === 'prognoze') { const d = await ia('prog', 'decizii/prognoze', 60000); if (d) S.prog = d; }
++    else if (S.sect === 'rezultat') {
++      const [a, b, c, r] = await Promise.all(['birou', 'firma', 'motor'].map(s => ia('s_' + s, 'decizii?sursa=' + s + '&ore=24&pe_pagina=200')).concat([ia('rel', 'decizii/relatii?ore=24')]));
++      S.sumar = { birou: a || (S.sumar || {}).birou, firma: b || (S.sumar || {}).firma, motor: c || (S.sumar || {}).motor }; if (r) S.rel = r;
++    }
++    if (aici()) deseneaza();
++  }
++
++  // ---- secțiunile ------------------------------------------------------------------------------------------------------------------------
++  function rezultat() {
++    const R = S.sumar || {}, t = (S.rel || {}).totaluri;
++    const card = s => {
++      const d = R[s]; if (!d) return '<article class="dz-card"><h3>' + NS[s] + '</h3>' + banda('s_' + s, null, null) + '</article>';
++      const m = (d.randuri || []).filter(x => x.tip === 'intrare' && typeof x.rezultat === 'number'), p = m.filter(x => x.rezultat > 0).length;
++      return '<article class="dz-card"><h3>' + NS[s] + '</h3>' + banda('s_' + s, d.ultima_decizie, d.as_of) + '<div class="dz-cifre"><div><b>' + nr(d.intrari, 0) + '</b>intrări</div><div><b>' + nr(d.refuzuri, 0) + '</b>refuzuri</div><div><b>' + nr(d.mature, 0) + '</b>mature</div></div>' +
++        '<p>' + (m.length ? 'Intrări mature afișate: ' + p + ' din ' + m.length + ' pe plus, suma ' + semn(m.reduce((a, x) => a + x.rezultat, 0), m[0].unitate) : 'Nicio intrare matură în ultimele 24 de ore.') + '</p><button data-dz-sursa="' + s + '">Vezi deciziile</button></article>';
++    };
++    return '<p class="dz-nota">Ultimele 24 de ore. Cele trei surse au conturi și unități diferite, de aceea nu se adună între ele.</p><div class="dz-trei">' + ['motor', 'firma', 'birou'].map(card).join('') + '</div>' +
++      (t ? '<article class="dz-card"><h3>Cât a contat compania</h3><p>' + nr(t.au_emis, 0) + ' din ' + nr(t.definiti, 0) + ' analiști au emis. ' + nr(t.folositi, 0) + ' au fost folosiți într-o decizie, dintre care ' + nr(t.folositi_ca_martor, 0) + ' doar cu regula martor. <b>' + nr(t.au_schimbat_o_decizie, 0) + ' au schimbat cel puțin o decizie.</b></p><button data-dz-sect="companie">Vezi analiștii</button></article>' : '');
++  }
++  function prognoze() {
++    const d = S.prog; if (!d) return S.er.prog ? banda('prog', null, null) : '<p class="dz-stare" role="status">Se compară prognozele cu pozițiile. Prima citire poate dura câteva secunde.</p>';
++    const T = Math.min(d.directia_la || 0, d.m26_la || 0) * 1000, N = d.numarate || {}, C = d.contul || {}, U = d.urmat || [];
++    const sg = (x, ales) => x ? '<b>' + (x.sens > 0 ? 'Sus' : 'Jos') + '</b> ' + nr(x.p * 100, 0) + '%' + (x.masurat_pct == null ? '' : ' <small>în fapt ' + nr(x.masurat_pct, 0) + '%</small>') + (ales && x.ales ? ' <span class="dz-et da">ales</span>' : '') : '—';
++    const cel = U.filter(x => x.n).every(x => x.net_mediu_pb < 0), q = S.fp || '', P = (d.piete || []).filter(x => !q || (q === 'acord' ? x.acord : x.pozitie));
++    return banda('prog', T, d.calculat_la * 1000) + '<h2>Ce spun prognozele și ce face contul</h2><p>Acum, din ' + nr(N.cu_ambele, 0) + ' piețe cu ambele prognoze, ' + nr(N.de_acord, 0) + ' au același sens. Contul are ' + (N.pozitii === 1 ? 'o poziție deschisă' : nr(N.pozitii, 0) + ' poziții deschise') + '.' + (cel ? ' Cine ar fi urmat prognozele în ultimele ' + nr(d.zile, 0) + ' zile ar fi pierdut după costuri, de aceea contul nu le copiază.' : '') + '</p>' +
++      '<table class="dz-tab"><thead><tr><th>Dacă urmam</th><th>Tranzacții</th><th>Sens nimerit</th><th>Net pe tranzacție</th><th>Net, câte 1.000 USD</th></tr></thead><tbody>' + U.map(x => '<tr><td data-e="Dacă urmam"><b>' + esc(x.nume) + '</b></td><td data-e="Tranzacții">' + nr(x.n, 0) + '</td><td data-e="Sens nimerit">' + (x.corect_pct == null ? '—' : nr(x.corect_pct, 1) + '%') + '</td><td data-e="Net / tranzacție">' + semn(x.net_mediu_pb, 'pb') + '</td><td data-e="Net total">' + semn(x.net_usd, 'USD virtuali') + '</td></tr>').join('') +
++      '<tr><td data-e="Dacă urmam"><b>Contul de simulare, deschise efectiv</b></td><td data-e="Tranzacții">' + nr(C.n, 0) + '</td><td data-e="Pe plus">' + (C.plus_pct == null ? '—' : nr(C.plus_pct, 1) + '% pe plus') + '</td><td data-e="Net / tranzacție">' + (C.n ? semn(C.net_usd / C.n, 'USD') : '—') + '</td><td data-e="Net total">' + semn(C.net_usd, 'USD virtuali') + '</td></tr></tbody></table><p class="dz-nota">50% înseamnă cât datul cu banul. Netul include spreadul, comisioanele și finanțarea unde e cunoscută. 100 pb = 1%.</p>' +
++      (() => { const A = (d.siguranta || {}).directia || [], B = (d.siguranta || {}).m26 || []; return A.length || B.length ? '<h3>Cât de sigur a fost și cât a nimerit</h3><table class="dz-tab"><thead><tr><th>Când spune</th><th>Direcția, 6 ore, nimerește</th><th>M26, o oră, nimerește</th></tr></thead><tbody>' + (A.length ? A : B).map((x, i) => { const v = y => y && y.nimerit_pct != null ? '<b>' + nr(y.nimerit_pct, 1) + '%</b> din ' + nr(y.n, 0) : 'prea puține cazuri'; return '<tr><td data-e="Când spune">' + nr(x.de_la * 100, 0) + '–' + nr(x.pana_la * 100, 0) + '%</td><td data-e="Direcția">' + v(A[i]) + '</td><td data-e="M26">' + v(B[i]) + '</td></tr>'; }).join('') + '</tbody></table>' : ''; })() +
++      '<h3>Piață cu piață, acum</h3><div class="dz-comut" role="group" aria-label="Filtru">' + [['', 'Toate'], ['acord', 'De acord'], ['poz', 'Cu poziție']].map(([k, n]) => '<button data-dz-fp="' + k + '" aria-pressed="' + (q === k) + '">' + n + '</button>').join('') + '</div>' +
++      (P.length ? '<table class="dz-tab"><thead><tr><th>Piața</th><th>Direcția, 6 ore</th><th>M26, o oră</th><th>Poziție</th><th>De ce</th></tr></thead><tbody>' + P.slice(0, 60).map(x => '<tr><td data-e="Piața"><b>' + esc(x.piata) + '</b></td><td data-e="Direcția, 6 ore">' + sg(x.directia) + '</td><td data-e="M26, o oră">' + sg(x.m26, 1) + '</td><td data-e="Poziție">' + (x.pozitie > 0 ? 'LONG' : x.pozitie < 0 ? 'SHORT' : 'nu') + '</td><td data-e="De ce">' + esc(x.motiv) + '</td></tr>').join('') + '</tbody></table>' + (P.length > 60 ? '<p class="dz-nota">Primele 60 din ' + nr(P.length, 0) + ', cele mai aproape de intrare întâi.</p>' : '') : '<p class="dz-gol">Nicio piață în această categorie acum.</p>') + ((d.erori || []).length ? '<p class="dz-stare rau">Surse indisponibile: ' + esc(d.erori.join(', ')) + '</p>' : '');
++  }
++  const sel = (k, et, o) => '<label>' + et + '<select data-dz-f="' + k + '">' + o.map(([v, n]) => '<option value="' + esc(v) + '"' + (String(S.f[k]) === v ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>';
++  function decizii() {
++    const d = S.lista, o = (d || {}).optiuni || {}, f = S.f, opt = (k, toate) => { const v = (o[k] || []).slice(); if (f[k] && !v.includes(f[k])) v.push(f[k]); return [['', toate], ...v.map(x => [x, x])]; };
++    const n = Object.keys(GOL).filter(k => !['sursa', 'pagina', 'ore'].includes(k) && f[k] !== '').length;
++    let h = '<div class="dz-filtre">' + sel('sursa', 'Sursa', Object.entries(NS)) + sel('ore', 'Interval', [['6', '6 ore'], ['24', '24 de ore'], ['72', '3 zile'], ['168', '7 zile'], ['336', '14 zile']]) + sel('birou', 'Birou', opt('birou', 'toate')) +
++      sel('tip', 'Tip', [['', 'toate'], ['intrare', 'intrare'], ['refuz', 'refuz']]) + sel('sens', 'Sens', opt('sens', 'toate')) + sel('maturitate', 'Maturitate', opt('maturitate', 'toate')) + sel('motiv', 'Motiv', opt('motiv', 'toate')) + sel('versiune', 'Versiune', opt('versiune', f.sursa === 'birou' ? 'toate' : 'principală')) +
++      '<label class="dz-cauta">Caută<input type="search" id="dzQ" data-dz-f="q" value="' + esc(f.q) + '" placeholder="instrument, birou, motiv" autocomplete="off"></label><button data-dz-reset' + (n ? '' : ' disabled') + '>Resetează</button></div>';
++    if (!d) return h + banda('lista', null, null);
++    h += banda('lista', d.ultima_decizie, d.as_of) + '<p class="dz-nota">' + nr(d.total, 0) + ' decizii: ' + nr(d.intrari, 0) + ' intrări, ' + nr(d.refuzuri, 0) + ' refuzuri, ' + nr(d.mature, 0) + ' mature' + (d.total !== d.total_nefiltrat ? ' · din ' + nr(d.total_nefiltrat, 0) + ' în interval' : '') + (d.plafon_atins ? ' · intervalul e prea mare, se văd numai cele mai noi 20.000 de rânduri' : '') + '</p>';
++    if (!(d.randuri || []).length) return h + '<p class="dz-gol">Nicio decizie nu se potrivește. Schimbă filtrele sau apasă Resetează.</p>';
++    h += '<table class="dz-tab"><thead><tr><th>Ora</th><th>Instrument</th><th>Birou</th><th>Decizie</th><th>Motiv</th><th>Rezultat</th></tr></thead><tbody>' + d.randuri.map(x => '<tr><td data-e="Ora">' + ora(x.emis_la || x.ts) + '</td><td data-e="Instrument">' + buton(x.id, x.instrument && x.instrument !== '—' ? '<b>' + esc(x.instrument) + '</b> ' + esc(x.sens || '') : 'fără candidat') + '</td><td data-e="Birou">' + esc((x.birou || '—') + (x.birou_nume ? ' · ' + x.birou_nume : '')) + '</td><td data-e="Decizie"><span class="dz-et ' + (x.tip === 'intrare' ? 'da' : '') + '">' + esc(x.tip) + '</span></td><td data-e="Motiv">' + esc(x.motiv || '—') + '</td><td data-e="Rezultat">' +
++      (typeof x.rezultat === 'number' ? semn(x.rezultat, x.unitate) + (x.tip === 'refuz' ? '<small> candidatul refuzat</small>' : '') : esc(x.efect || x.maturitate || '—')) + '</td></tr>').join('') + '</tbody></table>';
++    const pag = Math.ceil(d.total / d.pe_pagina);
++    return h + (pag > 1 ? '<div class="dz-pag"><button data-dz-pag="-1"' + (d.pagina ? '' : ' disabled') + '>Înapoi</button><span>Pagina ' + (d.pagina + 1) + ' din ' + pag + '</span><button data-dz-pag="1"' + (d.pagina + 1 < pag ? '' : ' disabled') + '>Înainte</button></div>' : '');
++  }
++  function fisa(id) {
++    const x = S.fise[id + '|' + S.la], sus = '<div class="dz-sus"><button data-dz-inapoi>Înapoi la listă</button><div class="dz-comut" role="group" aria-label="Momentul privit"><button data-dz-la="emitere" aria-pressed="' + (S.la === 'emitere') + '">Cum era la decizie</button><button data-dz-la="" aria-pressed="' + (!S.la) + '">Acum</button></div></div>';
++    if (!x) return sus + '<p class="dz-stare ' + (S.er.fisa ? 'rau' : '') + '" role="status">' + esc(S.er.fisa || 'Se citește fișa…') + '</p>';
++    const P = x.previziune || {}, C = x.cost || {}, R = x.rezultat || {}, L = (a, gol) => (a || []).length ? '<ul>' + a.map(v => '<li>' + esc(v) + '</li>').join('') + '</ul>' : '<p class="dz-gol">' + gol + '</p>';
++    const rez = R.stare === 'matur' ? (R.net_usd != null ? semn(R.net_usd, 'USD virtuali') + (R.net != null ? ' (' + nr(R.net) + ' pb)' : '') : R.net != null ? semn(R.net, R.unitate) : 'Candidatul refuzat ar fi făcut ' + semn(R.contrafactual, R.unitate)) + '<p>' + esc(R.explicatie || (R.motiv_iesire ? 'Ieșire: ' + R.motiv_iesire : 'Net după costuri.')) + ' Cunoscut din ' + ora(R.la) + '.</p>'
++      : '<b>' + esc(R.stare === 'efect necunoscut' ? 'Efect necunoscut' : 'În așteptare') + '</b><p>' + esc(R.explicatie || (R.matur_la ? 'Se maturizează la ' + ora(R.matur_la) + '.' : S.la ? 'La momentul deciziei rezultatul nu exista.' : 'Poziția nu s-a închis.')) + '</p>';
++    return sus + '<div class="dz-titlu"><h2>' + esc((x.tip === 'intrare' ? 'Intrare' : 'Refuz') + (x.instrument && x.instrument !== '—' ? ' ' + x.instrument + ' ' + (x.sens || '') : ' fără candidat')) + '</h2><p>' + esc((x.sursa_nume || '') + ' · ' + (x.birou || '—') + ' ' + (x.birou_nume || '') + ' · decizie scrisă la ') + ora(x.emis_la) + '</p><p class="dz-nota">' + esc(x.influenta || '') + '</p></div>' +
++      '<div class="dz-doua"><article class="dz-card"><h3>Rezultat</h3>' + rez + '</article><article class="dz-card"><h3>Previziune</h3><dl><dt>Orizont</dt><dd>' + nr(P.orizont_h, 0) + ' ore, ' + esc(P.sens || '—') + '</dd><dt>Net estimat</dt><dd>' + (P.asteptat_pb == null ? 'nu a fost înregistrat' : nr(P.asteptat_pb) + ' pb') + '</dd><dt>Încredere</dt><dd>' + (P.probabilitate == null ? 'nu există' : nr(P.probabilitate * 100, 0) + '% · ' + esc(P.calibrare || '')) + '</dd><dt>Cost estimat</dt><dd>' + (C.total_pb == null ? 'nu a fost înregistrat' : nr(C.total_pb) + ' pb') + (C.finantare_pb == null ? '' : ', finanțare ' + nr(C.finantare_pb) + ' pb') + '</dd></dl></article></div>' +
++      '<div class="dz-doua"><article class="dz-card"><h3>Pentru</h3>' + L(x.pro, 'Niciun argument pentru, înregistrat.') + '</article><article class="dz-card"><h3>Împotrivă</h3>' + L(x.contra, 'Niciun argument împotrivă, înregistrat.') + '</article></div>' +
++      '<article class="dz-card"><h3>Cine a schimbat decizia</h3>' + ((x.schimbat_de || []).length ? '<ul>' + x.schimbat_de.map(v => '<li><b>' + esc(v.rol + ' ' + v.nume) + '</b>: fără el, decizia era ' + esc(v.fara_el) + '</li>').join('') + '</ul>' : '<p class="dz-gol">' + (x.sursa === 'birou' ? 'Niciun rol singur nu ar fi schimbat decizia.' : 'Pentru această sursă nu se măsoară decizia fără fiecare rol.') + '</p>') + '</article>' +
++      '<article class="dz-card"><h3>Lecția</h3>' + ((x.lectie || []).length ? '<ul>' + x.lectie.map(v => '<li>' + (v.text ? esc(v.text) : '<b>' + esc(v.rol) + '</b>: nota ' + nr(v.scor, 3) + (v.reantrenat_la ? ', reantrenat la ' + ora(v.reantrenat_la) : ', încă fără reantrenare')) + '</li>').join('') + '</ul>' : '<p class="dz-gol">' + (S.la ? 'La momentul deciziei lecția nu exista.' : 'Nicio lecție înregistrată.') + '</p>') + '</article>' +
++      '<details class="dz-card" open><summary>Ce se știa la decizie (' + (x.stiut || []).length + ')</summary><ul class="dz-dovezi">' + (x.stiut || []).map(v => '<li><b>' + esc((v.rol ? v.rol + ' ' : '') + v.nume) + '</b><span>' + esc(v.valoare) + (v.martor ? ' (regula martor)' : '') + '</span><code>' + esc(v.id || '') + '</code></li>').join('') + '</ul></details>' +
++      '<details class="dz-card"' + (x.lant_complet ? '' : ' open') + '><summary>Lanțul de dovezi: ' + (x.lant_complet ? 'nicio verigă lipsă' : 'lipsesc ' + esc((x.verigi_lipsa || []).join(', '))) + '</summary><ol class="dz-dovezi">' + (x.lant || []).map(v => '<li class="' + (v.stare === 'lipsă' ? 'rau' : '') + '"><b>' + esc(v.veriga) + '</b><span>' + esc(v.stare + (v.detaliu ? ': ' + v.detaliu : '')) + (v.la ? ' · ' + ora(v.la) : '') + '</span><code>' + esc(v.id || '') + '</code></li>').join('') + '</ol></details>';
++  }
++  function companie() {
++    const r = S.rel; if (!r || !r.pornita) return banda('rel', null, r && r.as_of);
++    const B = r.birouri || [], A = {}; (r.analisti || []).forEach(a => { A[a.analist] = a; });
++    const roluri = (r.roluri || []), ult = Math.max(0, ...B.map(b => b.ultima_decizie || 0)), t = r.totaluri || {};
++    const st = a => !a ? ['', '·', 'nedefinit'] : a.decisiva ? ['dec', nr(a.decisiva, 0), 'a schimbat ' + a.decisiva + ' decizii'] : a.consumata ? [a.martor ? 'mar' : 'con', '', a.martor ? 'folosit cu regula martor' : 'folosit, fără să schimbe decizia'] : a.observata ? ['obs', '', 'a emis, nefolosit'] : ['', '', 'nu a emis în 24 h'];
++    const a = A[S.agent], card = a ? '<article class="dz-card" id="dzAgent"><h3>' + esc(a.analist + ' · ' + a.nume) + '</h3><p>' + esc(st(a)[2]) + '. Predă către ' + esc(a.destinatar || '—') + '.</p><dl><dt>Ultima emitere</dt><dd>' + ora(a.ultima_emitere) + '</dd><dt>Model folosit</dt><dd>' + esc(a.model || '—') + '</dd><dt>Folosit în</dt><dd>' + nr(a.consumata, 0) + ' decizii</dd><dt>Blocaj</dt><dd>' + esc(a.blocaj || 'niciunul') + '</dd></dl><p class="dz-leg">' +
++      (a.decisiva_id ? buton(a.decisiva_id, 'Decizia pe care a schimbat-o') : '') + (a.consumata_id ? buton(a.consumata_id, 'Ultima decizie în care a fost folosit') : '') + '<a href="#companie/analisti/' + encodeURIComponent(a.analist) + '">Fișa completă a analistului</a></p></article>' : '<p class="dz-nota">Alege o căsuță ca să vezi analistul și deciziile lui.</p>';
++    return banda('rel', ult, r.as_of) + '<p class="dz-nota">Ultimele 24 de ore: ' + zero(t.birouri_cu_decizii, t.birouri) + ' birouri au decis, ' + zero(t.au_emis, t.definiti) + ' analiști au emis, ' + nr(t.au_schimbat_o_decizie, 0) + ' au schimbat o decizie. Liniile sunt birouri, coloanele sunt roluri.</p>' + card +
++      '<div class="dz-leg-cul"><span><i class="dec"></i>a schimbat decizii (numărul lor)</span><span><i class="con"></i>folosit</span><span><i class="mar"></i>folosit cu regula martor</span><span><i class="obs"></i>a emis, nefolosit</span><span><i></i>fără emitere</span></div>' +
++      '<div class="dz-mat"><div class="cap"><span></span>' + roluri.map(x => '<span title="' + esc(x.nume) + '">' + esc(x.rol) + '</span>').join('') + '</div>' + B.map(b => '<div><span class="nume" title="' + esc(b.lipsa || '') + '"><b>' + esc(b.birou) + '</b> ' + esc(b.nume || '') + '<small>' + (b.lipsa ? 'fără decizii' : (b.intrari === 1 ? '1 intrare' : nr(b.intrari, 0) + ' intrări') + ' din ' + nr(b.decizii, 0)) + '</small></span>' +
++        roluri.map(x => { const k = b.birou + '-' + x.rol, [c, n, d] = st(A[k]); return '<button class="' + c + '" data-dz-agent="' + k + '" aria-pressed="' + (S.agent === k) + '" aria-label="' + esc(k + ' ' + x.nume + ': ' + d) + '" title="' + esc(x.nume + ': ' + d) + '">' + n + '</button>'; }).join('') + '</div>').join('') + '</div>';
++  }
++  function invatare() {
++    const r = S.rel; if (!r || !r.pornita) return banda('rel', null, r && r.as_of);
++    const m = Math.max(1, ...(r.roluri || []).map(x => x.decizii_schimbate));
++    return banda('rel', Math.max(0, ...(r.birouri || []).map(b => b.ultima_decizie || 0)), r.as_of) + '<p class="dz-nota">De câte ori ar fi fost alta decizia fără fiecare rol, în ultimele 24 de ore. A schimba o decizie nu înseamnă a o îmbunătăți: notele stau în fișa fiecărei decizii mature.</p><table class="dz-tab"><thead><tr><th>Rol</th><th>Au emis / definiți</th><th>Folosiți cu regula martor</th><th>Decizii schimbate</th></tr></thead><tbody>' +
++      (r.roluri || []).map(x => '<tr><td data-e="Rol"><b>' + esc(x.rol) + '</b> ' + esc(x.nume) + '</td><td data-e="Au emis / definiți">' + zero(x.au_emis, x.definiti) + '</td><td data-e="Folosiți cu regula martor">' + nr(x.folositi_ca_martor, 0) + '</td><td data-e="Decizii schimbate"><span class="dz-bara"><i style="width:' + 100 * x.decizii_schimbate / m + '%"></i></span>' + nr(x.decizii_schimbate, 0) + '</td></tr>').join('') + '</tbody></table><p class="dz-leg"><a href="#companie/analisti">Registrul analiștilor</a><a href="#modele">Modele și lecții</a></p>';
++  }
++  function calculator() {
++    const p = pulse; if (!p) return '<p class="dz-stare rau" role="status">Fără legătură cu motorul. Nu există nicio măsurătoare de arătat.</p>';
++    const r = p.pc || {}, g = r.gpu || {}, L = (p.pasi || []).map(x => x[3]).filter(x => typeof x === 'number').sort((a, b) => a - b), q = a => L.length ? nr(L[Math.min(L.length - 1, Math.floor(a * L.length))], 1) + ' ms' : 'indisponibil';
++    const varsta = Date.now() / 1000 - p.ts, pas = (p.pasi || []).length ? p.ts - p.pasi[p.pasi.length - 1][0] : null, v = (x, u, z = 1) => typeof x === 'number' && isFinite(x) ? nr(x, z) + ' ' + u : 'indisponibil', gv = g.ts && p.ts - g.ts > 12;
++    const st = varsta > 30 ? ['rau', 'Citire veche de ' + nr(varsta, 0) + ' s. Nu reprezintă starea de acum.'] : !p.activ ? ['rau', 'Observatorul este oprit. Se văd ultimele măsurători.'] : pas != null && pas > 4 ? ['rau', 'Observatorul e în urmă cu ' + nr(pas, 0) + ' s.'] : ['bun', 'Observatorul lucrează. Ultimul pas acum ' + (pas == null ? '—' : nr(Math.max(0, pas), 1)) + ' s.'];
++    const T = (t, a) => '<article class="dz-card"><h3>' + t + '</h3><dl>' + a.map(([k, x]) => '<dt>' + k + '</dt><dd>' + x + '</dd>').join('') + '</dl></article>', er = [p.eroare, ...(p.erori || [])].filter(Boolean);
++    return '<p class="dz-stare ' + st[0] + '" role="status">' + esc(st[1]) + '</p><div class="dz-doua">' + T('Calculatorul', [['Procesor, total', v(r.cpu, '%')], ['Procesor, aplicația', v(r.proces, '%')], ['Memorie', r.ram ? nr(r.ocupat, 1) + ' din ' + nr(r.ram, 1) + ' GiB' : 'indisponibil'], ['Memorie, aplicația', v(r.rss, 'GiB', 2)], ['Placa video', gv ? 'citire veche' : v(g.util, '%', 0)], ['Memorie video', gv ? 'citire veche' : g.vram_folosit_mb == null ? 'indisponibil' : nr(g.vram_folosit_mb, 0) + ' din ' + nr(g.vram_total_mb, 0) + ' MiB']]) +
++      T('Observatorul', [['Întârziere p50', q(.5)], ['Întârziere p95', q(.95)], ['Întârziere p99', q(.99)], ['Întârziere maximă', q(1)], ['Pași măsurați', nr(L.length, 0)], ['Secunde ratate', p.ratate == null ? 'indisponibil' : nr(p.ratate, 0)], ['Erori', er.length ? esc(er.join(', ')) : 'niciuna']]) + '</div><p class="dz-nota">Încărcarea e a întregului calculator și nu se atribuie niciunui analist. Un senzor care nu răspunde apare „indisponibil”.</p>';
++  }
++
++  // ---- cadrul ----------------------------------------------------------------------------------------------------------------------------
++  function deseneaza() {
++    const id = cerut;
++    if (!document.getElementById('dzCorp')) show('vizCorp', '<section class="dz"><nav class="dz-sect" role="tablist" aria-label="Secțiuni">' + SECT.map(([k, n]) => '<button role="tab" data-dz-sect="' + k + '">' + n + '</button>').join('') + '</nav><div id="dzCorp"></div></section>');
++    document.querySelectorAll('.dz-sect button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.dzSect === (id ? 'decizii' : S.sect))));
++    const e = document.activeElement, q = e && e.id === 'dzQ' ? [e.value, e.selectionStart] : null, foc = e && e.dataset && e.dataset.dzF && !q ? e.dataset.dzF : null, des = [...document.querySelectorAll('#dzCorp details')].map(x => x.open);
++    show('dzCorp', id ? fisa(id) : { rezultat, prognoze, decizii, companie, invatare, calculator }[S.sect]());
++    if (id && des.length) document.querySelectorAll('#dzCorp details').forEach((x, i) => { if (i in des) x.open = des[i]; });
++    if (q) { const x = document.getElementById('dzQ'); if (x) { x.value = q[0]; x.focus(); x.setSelectionRange(q[1], q[1]); } }
++    if (foc) document.querySelector('[data-dz-f="' + foc + '"]')?.focus();
++  }
++  document.addEventListener('click', e => {
++    if (!aici()) return;
++    const b = e.target.closest('button'); if (!b || !b.closest('.dz')) return; const d = b.dataset;
++    if (d.dzSect) { S.sect = d.dzSect; tine(); if (cerut) { location.hash = 'vizual/decizii'; return; } deseneaza(); citeste(true); }
++    else if ('dzFp' in d) { S.fp = d.dzFp; deseneaza(); }
++    else if (d.dzSursa) { S.f = Object.assign({}, GOL, { sursa: d.dzSursa }); S.lista = null; S.sect = 'decizii'; tine(); deseneaza(); citeste(true); }
++    else if ('dzReset' in d) { S.f = Object.assign({}, GOL, { sursa: S.f.sursa }); tine(); const q = document.getElementById('dzQ'); if (q) q.value = ''; deseneaza(); citeste(true); }
++    else if (d.dzPag) { S.f.pagina = Math.max(0, S.f.pagina + Number(d.dzPag)); tine(); citeste(true); }
++    else if ('dzInapoi' in d) { S.la = ''; S.sect = 'decizii'; tine(); location.hash = 'vizual/decizii'; }
++    else if ('dzLa' in d) { S.la = d.dzLa; deseneaza(); citeste(true); }
++    else if (d.dzAgent) { S.agent = d.dzAgent; deseneaza(); document.getElementById('dzAgent')?.scrollIntoView({ block: 'nearest' }); }
++  });
++  const schimba = e => {
++    if (!aici()) return; const k = e.target.dataset && e.target.dataset.dzF; if (!k || S.f[k] === e.target.value) return;
++    if (k === 'sursa') S.f = Object.assign({}, GOL, { sursa: e.target.value, ore: S.f.ore }); else { S.f[k] = e.target.value; S.f.pagina = 0; }
++    tine(); clearTimeout(S.tasta); S.tasta = setTimeout(() => citeste(true), e.type === 'input' ? 250 : 0);
++  };
++  document.addEventListener('input', schimba); document.addEventListener('change', schimba);
++  document.addEventListener('keydown', e => { if (aici() && cerut && e.key === 'Escape') { S.la = ''; location.hash = 'vizual/decizii'; } });
++  document.addEventListener('visibilitychange', () => { if (!document.hidden && aici() && !paused) citeste(); });
++  setInterval(() => { if (aici() && !paused && !document.hidden) { S.sect === 'calculator' && !cerut ? deseneaza() : ++S.timer % 12 === 0 && citeste(); } }, 5000);
++  // pagina Piețe: lângă probabilitățile afișate stă cât s-a nimerit efectiv
++  async function nota() {
++    const e = document.getElementById('masurat31'); if (!e) return;
++    if (page !== 'piete') { e.hidden = true; return; }
++    if (!S.prog || Date.now() - (S.la_ms.prog || 0) > 900000) { const d = await ia('prog', 'decizii/prognoze', 60000); if (d) { S.prog = d; S.la_ms.prog = Date.now(); } }
++    const U = (S.prog || {}).urmat || [], a = U.find(x => /^Direc/.test(x.nume)), b = U.find(x => /^M26, o or/.test(x.nume));
++    e.hidden = page !== 'piete' || !(a && a.n && b && b.n); if (e.hidden) return;
++    show('masurat31', 'Măsurat în ultimele ' + nr(S.prog.zile, 0) + ' zile: Direcția calculată a nimerit sensul în <b>' + nr(a.corect_pct, 1) + '%</b> din cazuri, M26 în <b>' + nr(b.corect_pct, 1) + '%</b>. După costuri, urmate pe toate, ' + (a.net_mediu_pb < 0 && b.net_mediu_pb < 0 ? 'ambele pierd' : 'rezultatul e ' + nr(a.net_mediu_pb, 1) + ' și ' + nr(b.net_mediu_pb, 1) + ' pb') + '. <a href="#vizual/decizii" id="spreProg">Vezi comparația cu pozițiile</a>');
++  }
++  document.addEventListener('click', e => { if (e.target.id === 'spreProg') { S.sect = 'prognoze'; tine(); } });
++  window.addEventListener('hashchange', () => setTimeout(nota, 0)); setInterval(() => { if (!document.hidden && !paused) nota(); }, 60000); setTimeout(nota, 1500);
++  window.vizDecizii = () => { deseneaza(); citeste(true); };
++})();
+diff --git a/pariuai/static/monitor.css b/pariuai/static/monitor.css
+index 1b31870..0e531d8 100644
+--- a/pariuai/static/monitor.css
++++ b/pariuai/static/monitor.css
+@@ -495,3 +495,54 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
+ #studio.catalog31 .spre-piete31{display:none}
+ #vizual.fara-debit #debit31{display:none}
+ @media(min-width:1031px){#vizTabs{display:none}}
++
++/* Activitatea Academiei la ultima bară */
++.ew30{border:1px solid var(--edge);background:var(--panel);color:var(--text);padding:18px 20px;margin:0 0 16px;border-radius:12px;min-width:0;font-size:14px;line-height:1.45}
++.ew30 .ew30-h,.ew30 .ew30-f{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
++.ew30 .ew30-h{justify-content:space-between}
++.ew30 h2{font-size:20px;letter-spacing:-.4px;margin:0;font-weight:650}
++.ew30 p{font-size:13px;color:var(--muted);margin:7px 0;overflow-wrap:anywhere}
++.ew30 .ok,.ew30 .warn{font-weight:600;font-size:13px;color:var(--up)}
++.ew30 .warn{color:var(--warning)}
++.ew30 dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
++.ew30 dl div{padding:10px 12px;border-left:3px solid var(--blue);background:var(--soft)}
++.ew30 dt{color:var(--muted);font-size:13px}
++.ew30 dd{margin:2px 0 0;font-size:26px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
++.ew30 summary{cursor:pointer;color:var(--blue);font-weight:600;padding:10px 0 0}
++.ew30 .ew30-f{padding:12px 0;color:var(--muted)}
++.ew30 input,.ew30 select{background:var(--panel);color:var(--text);border:1px solid var(--edge);padding:9px 10px;font:inherit;border-radius:6px;max-width:100%;min-width:0}
++.ew30 .ew30-t{overflow:auto;max-height:360px}
++.ew30 table{border-collapse:collapse;min-width:640px;width:100%;font-size:13px;table-layout:auto}
++.ew30 th,.ew30 td{text-align:left;padding:10px 8px;white-space:normal;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
++.ew30 td{font-variant-numeric:tabular-nums}
++.ew30 thead th{background:var(--soft);position:sticky;top:0}
++.ew30 a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
++.ew30 tr[hidden]{display:none}
++@media(max-width:650px){.ew30{padding:14px}.ew30 dl{grid-template-columns:1fr 1fr;gap:8px}.ew30 dl div{padding:9px}.ew30 input,.ew30 select{width:100%}}
++/* [Mandat 30 h] Decizii și dovezi: temă luminoasă locală, fără derulare orizontală */
++.dz{color-scheme:light;background:#fff;color:#172334;border:1px solid #dfe4eb;border-radius:10px;padding:18px;overflow-wrap:anywhere}
++.dz h2{font-size:1.3rem;margin:0 0 4px}.dz h3{font-size:1rem;margin:0 0 8px}.dz p{margin:6px 0}.dz a{color:#075cb6}
++.dz-sect,.dz-sus,.dz-filtre,.dz-pag,.dz-leg,.dz-leg-cul,.dz-comut{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
++.dz button{background:#fff;color:#172334;border:1px solid #b9c5d3;border-radius:6px;min-height:36px;padding:6px 12px;font:inherit;cursor:pointer}
++.dz button:disabled{color:#6c7a8c;background:#f4f7fa;cursor:default}.dz :is(button,a,select,input,summary):focus-visible{outline:3px solid #075cb6;outline-offset:2px}
++.dz-sect{border-bottom:1px solid #dfe4eb;padding-bottom:12px;margin-bottom:12px}.dz button[aria-selected=true],.dz-comut button[aria-pressed=true]{background:#075cb6;border-color:#075cb6;color:#fff}
++.dz-sus{justify-content:space-between;margin-bottom:14px}.dz-titlu{margin-bottom:12px}
++.dz-stare{border-left:4px solid #8593a5;padding:4px 10px}.dz-stare.bun{border-color:#00744f}.dz-stare.rau{border-color:#b3263c;color:#8f1c30;font-weight:600}
++.dz-nota,.dz-gol{color:#526278}.dz-plus{color:#00744f}.dz-minus{color:#b3263c}
++.dz-card{border:1px solid #dfe4eb;border-radius:8px;padding:14px;margin:0 0 12px;min-width:0}.dz-card ul,.dz-card ol{margin:0;padding-left:18px}.dz-card summary{cursor:pointer;font-weight:600}
++.dz-trei{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.dz-doua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
++.dz-cifre{display:flex;gap:18px;margin:10px 0}.dz-cifre b{display:block;font-size:1.35rem}
++.dz dl{display:grid;grid-template-columns:minmax(110px,auto) minmax(0,1fr);gap:4px 14px;margin:0}.dz dt{color:#526278}.dz dd{margin:0}
++.dz-filtre{align-items:end}.dz-filtre label{display:grid;gap:3px;font-size:.82rem;color:#526278}.dz :is(select,input){background:#fff;color:#172334;border:1px solid #b9c5d3;border-radius:6px;min-height:36px;padding:4px 8px;font:inherit;max-width:210px}
++.dz-tab{width:100%;table-layout:fixed;border-collapse:collapse;margin-top:10px}.dz-tab th{text-align:left;color:#526278;font-weight:600;padding:6px;border-bottom:1px solid #b9c5d3}.dz-tab td{white-space:normal;padding:7px 6px;border-bottom:1px solid #e8edf2;vertical-align:top;color:#172334}
++.dz-et{justify-self:start;border:1px solid #b9c5d3;border-radius:4px;padding:1px 7px}.dz-et.da{border-color:#075cb6;color:#075cb6}.dz-pag{justify-content:center;margin-top:12px}
++.dz-dovezi{list-style:none;padding:0!important;margin-top:10px!important}.dz-dovezi li{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2fr) minmax(0,2fr);gap:4px 12px;padding:6px 0;border-top:1px solid #e8edf2}.dz-dovezi code{color:#526278;font-size:.78rem}.dz-dovezi .rau span{color:#8f1c30}
++.dz-leg{gap:16px;margin-top:10px}.dz-leg-cul{gap:14px;font-size:.84rem;color:#526278;margin:10px 0}.dz-leg-cul i{display:inline-block;width:14px;height:14px;border:1px solid #b9c5d3;border-radius:3px;margin-right:5px;vertical-align:-2px}
++.dz-mat>div{display:grid;grid-template-columns:minmax(130px,2.6fr) repeat(10,minmax(0,1fr));gap:3px;align-items:stretch;margin-bottom:3px}.dz-mat .cap{color:#526278;font-size:.8rem;text-align:center}.dz-mat .nume small{display:block;color:#526278}
++.dz-mat button{padding:0;min-height:34px;border-color:#dfe4eb}.dz .dec{background:#075cb6;color:#fff;border-color:#075cb6}.dz .con{background:#a9cdf2}.dz .mar{background:repeating-linear-gradient(45deg,#a9cdf2 0 3px,#fff 3px 7px)}.dz .obs{background:#e8edf2}.dz-mat button[aria-pressed=true]{outline:3px solid #172334;outline-offset:-1px}
++.dz-bara{display:inline-block;width:45%;height:9px;background:#e8edf2;margin-right:8px}.dz-bara i{display:block;height:100%;background:#075cb6}
++@media(max-width:800px){.dz{padding:12px}.dz-trei,.dz-doua{grid-template-columns:minmax(0,1fr)}.dz-filtre{display:grid;grid-template-columns:1fr 1fr}.dz-filtre .dz-cauta{grid-column:1/-1}.dz :is(select,input){width:100%;max-width:none;box-sizing:border-box}
++ .dz-tab,.dz-tab tbody,.dz-tab tr,.dz-tab td{display:block;width:auto}.dz-tab thead{display:none}.dz-tab tr{border:1px solid #dfe4eb;border-radius:8px;padding:6px 10px;margin-bottom:8px}.dz-tab td{border:0;padding:3px 0;display:grid;grid-template-columns:104px minmax(0,1fr)}.dz-tab td::before{content:attr(data-e);color:#526278}
++ .dz-dovezi li{grid-template-columns:minmax(0,1fr)}.dz-mat>div{grid-template-columns:repeat(10,minmax(0,1fr))}.dz-mat .nume,.dz-mat .cap span:first-child{grid-column:1/-1}.dz-mat>div{margin-bottom:9px}}
++.dz-tab :is(td,th){text-align:left!important}.dz-mat button{text-align:center;display:flex;align-items:center;justify-content:center}
++@media(max-width:800px){#vizual:has(.dz) #vizTabs{display:none}}
+diff --git a/pariuai/static/monitor.html b/pariuai/static/monitor.html
+index cdb3dbb..cf472d8 100644
+--- a/pariuai/static/monitor.html
++++ b/pariuai/static/monitor.html
+@@ -5,13 +5,14 @@
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <title>Electric Wall TAI · M32-E2.8 · Monitor AI</title>
+   <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2046%2040%22%20fill%3D%22none%22%20aria-hidden%3D%22true%22%3E%20%3Cpath%20fill%3D%22%23035bc7%22%20d%3D%22M1%207h10l10%2027h-7a4%204%200%200%201-3.8-2.7Z%22%2F%3E%20%3Cpath%20fill%3D%22%2316a8ed%22%20d%3D%22M11%2032%2019%209a4%204%200%200%201%204-3h6L19%2034h-5a3.5%203.5%200%200%201-3-2Z%22%2F%3E%20%3Cpath%20fill%3D%22%232439a8%22%20d%3D%22M20%207.5A4%204%200%200%201%2023%206h6l9%2023-2%205h-4a4%204%200%200%201-4-3Z%22%2F%3E%20%3Cpath%20fill%3D%22%23087be6%22%20d%3D%22M30%2033.5%2039%205a4%204%200%200%201%204-3h3L37%2031a4%204%200%200%201-4%203h-1Z%22%2F%3E%20%3C%2Fsvg%3E">
+-  <link rel="stylesheet" href="/static/monitor.css?v=m44">
++  <link rel="stylesheet" href="/static/monitor.css?v=m61-ew30">
+   <link rel="stylesheet" href="/static/studiu.css?v=m32.1">
+-<script defer src="/static/monitor.js?v=m60"></script>
++<script defer src="/static/monitor.js?v=m61-ew30"></script>
+   <script defer src="/static/studiu.js?v=m32.e1"></script>
+   <script defer src="/static/viu.js?v=m40.3"></script>
+   <script defer src="/static/scalp.js?v=s3"></script>
+   <script defer src="/static/astra.js?v=a7"></script>
++  <script defer src="/static/decizii.js?v=d3"></script>
+ </head>
+ <body>
+   <a class="skip" href="#main">Sari la conținut</a>
+@@ -104,6 +105,7 @@
+       </div>
+       <div class="work" id="jobs"></div>
+     </section>
++    <p id="masurat31" class="note" role="note" hidden></p>
+     <section id="market" class="columns" hidden>
+       <article class="panel">
+         <div class="line"><h2 id="marketTitle">Prognoze</h2><span class="muted" id="emitted"></span>
+diff --git a/pariuai/static/monitor.js b/pariuai/static/monitor.js
+index b197686..d581a7a 100644
+--- a/pariuai/static/monitor.js
++++ b/pariuai/static/monitor.js
+@@ -55,7 +55,7 @@ const groups = {
+   portofoliu:{pozitii:'Poziții deschise',inchise:'Ultimele închideri',semnale:'Semnale principale'},
+   jurnal:{mesaje:'Motor',evenimente:'Academie'},
+   panou:Object.fromEntries(Object.entries(PANOU).map(([k,v])=>[k,v[0]])),
+-  vizual:{viu:'Rețeaua vie · cum circulă informația',scalp:'Scalping · reguli măsurate și registru de predicții',astra:'Astra · legătura cu GPT-6.3 Astra, în simulare',simplu:'Cum lucrează firma · model grafic',organigrama:'Companie · arhitectură',harta:'Companie · rețea',retea:'Rețeaua neuronală'}
++  vizual:{decizii:'Decizii și dovezi',viu:'Rețeaua vie · cum circulă informația',scalp:'Scalping · reguli măsurate și registru de predicții',astra:'Astra · legătura cu GPT-6.3 Astra, în simulare',simplu:'Cum lucrează firma · model grafic',organigrama:'Companie · arhitectură',harta:'Companie · rețea',retea:'Rețeaua neuronală'}
+ };
+ let panouTab='', panouGata=false;
+ function panouIds(){const g=PANOU[tab];if(!g)return [];const t=g[1][panouTab]||Object.values(g[1])[0];return t[1]}
+@@ -645,6 +645,65 @@ async function loadStats(force){
+   txt('statsAge','actualizat '+when(d.calculat_la));
+ }
+ // ---------------------------------------------------------------- Vizual: organigrama și rețeaua neuronală
++// Ultima bară a Academiei. Folosește răspunsul existent, fără interogări suplimentare.
++function panouEmisii(ac) {
++  const a = ac?.astazi, desks = Array.isArray(ac?.birouri) ? ac.birouri : [];
++  const gol = mesaj => '<section class="ew30" role="status">'+mesaj+'</section>';
++  if (ac?.pornita === false) return gol('Academia așteaptă primul ciclu.');
++  if (!a || !a.ultima_bara || !desks.length) return gol('Ultima bară a Academiei este indisponibilă.');
++  if (desks.some(b => !b?.emisii_ultima)) return gol('Raportul curent nu separă prognozele de control pe birouri.');
++  const valid = n => Number.isSafeInteger(n) && n >= 0;
++  const total = field => desks.reduce((s,b)=>s+b.emisii_ultima[field],0);
++  const x = a.au_emis_la_ultima_bara, y = a.cu_model_antrenat_la_ultima_bara, z = a.doar_martor_la_ultima_bara;
++  if (![x,y,z,a.definiti].every(valid) || x > a.definiti || x !== y+z || x !== total('emise') ||
++      y !== total('cu_model') || z !== total('numai_martor') || desks.some(b => {
++        const u=b.emisii_ultima;
++        return ![u.emise,u.cu_model,u.numai_martor,b.definite].every(valid) ||
++          u.emise > b.definite || u.emise !== u.cu_model + u.numai_martor;
++      })) return gol('Totaluri incompatibile. Verifică raportul Academiei.');
++  const stamp = ms => Number.isFinite(ms) && ms > 0 && ms < 8640000000000000
++    ? new Date(ms).toLocaleString('ro-RO',{timeZone:'Europe/Bucharest',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
++  const recent = a.program_pornit === true && a.date_proaspete === true;
++  const stare = a.date_proaspete !== true ? 'Bară veche sau timp incert' :
++     (a.program_pornit === true ? 'Actualizare recentă' : 'Puls neconfirmat');
++  const stat = (k,v) => '<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>';
++  const rows = desks.map(b=>{
++    const u=b.emisii_ultima, id=String(b.desk||'');
++    const nume = esc(id)+' · '+esc(b.nume);
++    const link = /^[CEIRS][0-9]{2}$/.test(id) ? '<a href="#companie/birouri/'+id+'">'+nume+'</a>' : nume;
++    return '<tr data-bloc="'+(b.blocaj?'da':'nu')+'" data-control="'+(u.numai_martor>0?'da':'nu')+'" data-fara="'+(u.emise===0?'da':'nu')+'">'+
++      '<th scope="row">'+link+'</th><td>'+num(u.emise)+' / '+num(b.definite)+'</td><td>'+num(u.cu_model)+'</td><td>'+num(u.numai_martor)+'</td><td>'+esc(b.blocaj||'—')+'</td></tr>';
++  }).join('');
++  return '<section class="ew30" aria-label="Activitatea birourilor">'+
++    '<div class="ew30-h"><h2>Ce au emis birourile</h2><span class="'+(recent?'ok':'warn')+'">'+stare+'</span></div>'+
++    '<p>Bară din '+stamp(a.ultima_bara)+' · Ultimul pas '+stamp(a.ultimul_pas)+' · Citire '+stamp(ac.as_of)+' RO</p>'+
++    '<dl>'+stat('Roluri definite',num(a.definiti))+stat('Au emis',num(x))+stat('Cu model candidat',num(y))+stat('Doar martori',num(z))+'</dl>'+
++    (valid(a.autori_declarati) && a.autori_declarati!==x ? '<p class="warn">Motorul a declarat '+num(a.autori_declarati)+' autori. Au rămas prognoze pentru '+num(x)+'.</p>' : '')+
++    '<p>Fiecare autor se numără o dată. Emiterea unei prognoze nu dovedește că a schimbat o decizie.</p>'+
++    '<details><summary>Verifică birourile ('+num(desks.length)+')</summary>'+
++    '<div class="ew30-f"><input type="search" aria-label="Caută în birouri" placeholder="Nume, cod sau motiv"><select aria-label="Filtrează birourile">'+
++    '<option value="">Toate birourile</option><option value="bloc">Cu blocaj raportat</option><option value="control">Cu autori doar martori</option><option value="fara">Fără emiteri</option></select>'+
++    '<span aria-live="polite">'+num(desks.length)+' / '+num(desks.length)+'</span></div>'+
++    '<div class="ew30-t" tabindex="0" role="region" aria-label="Emiteri la ultima bară"><table><thead><tr><th>Birou</th><th>Emis / definite</th><th>Cu model</th><th>Doar martori</th><th>Exemplu de blocaj</th></tr></thead><tbody>'+rows+'</tbody></table></div></details></section>';
++}
++function filtreEmisii(root) {
++  const p = root.querySelector('.ew30 details');
++  if (!p) return;
++  const q = p.querySelector('input'), f=p.querySelector('select');
++  const norm = s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
++  function filter() {
++    const rows = p.querySelectorAll('tbody tr'), needle = norm(q.value);
++    let count=0;
++    for (const tr of rows) {
++      tr.hidden = !norm(tr.textContent).includes(needle) || !!(f.value && tr.dataset[f.value] !== 'da');
++      if (!tr.hidden) count++;
++    }
++    p.querySelector('[aria-live]').textContent = count+' / '+rows.length;
++  }
++  q.oninput=filter;
++  f.onchange=filter;
++}
++
+ const ORG=[
+   // [id, nivel, coloana(0..6), titlu, ce face, sursa cifrei]
+   ['surse',0,0,'Surse de date','Kraken Futures (WebSocket, la secundă), Kraken spot, știri, finanțare, cărți de ordine.'],
+@@ -669,20 +728,20 @@ let vizSel='ceo';
+ async function vizual(t){
+   show('vizCorp','<p class="panel muted" role="status">Se citesc indicatorii companiei…</p>');
+   // Scalping și Astra au antetul lor: banda de activitate a rețelei nu se repetă acolo
+-  $('vizual').classList.toggle('fara-debit',t==='scalp'||t==='astra');
++  $('vizual').classList.toggle('fara-debit',t==='scalp'||t==='astra'||t==='decizii');
+   show('vizTabs',Object.entries(groups.vizual).map(([k,v])=>'<button data-vtab="'+k+'" aria-pressed="'+(k===t)+'">'+esc(v)+'</button>').join(''));
+   // paginile din fișiere separate (viu.js, scalp.js) se încarcă după acest fișier: la prima deschidere se așteaptă până apar
+-  if(t==='viu'||t==='scalp'||t==='astra'){const f=window[{viu:'vizViu',scalp:'vizScalp',astra:'vizAstra'}[t]];if(f)return f();return setTimeout(()=>{if(page==='vizual'&&tab===t)vizual(t)},200)}
++  if(t==='viu'||t==='scalp'||t==='astra'||t==='decizii'){const f=window[{viu:'vizViu',scalp:'vizScalp',astra:'vizAstra',decizii:'vizDecizii'}[t]];if(f)return f();return setTimeout(()=>{if(page==='vizual'&&tab===t)vizual(t)},200)}
+   if(t==='simplu')return vizSimplu();
+   if(t==='retea')return vizRetea();
+   if(t==='harta')return vizHarta();
+   let o={},ac={};
+-  try{[o,ac]=await Promise.all([get('monitor/organigrama',20000),get('academie',30000).catch(()=>({}))])}catch{}
++  try{[o,ac]=await Promise.all([get('monitor/organigrama',20000).catch(()=>({})),get('academie',30000).catch(()=>({}))])}catch{}
+   if(page!=='vizual'||tab!=='organigrama')return;
+   const vie={surse:(o.observator?.piete!=null?num(o.observator.piete)+' observate':'Kraken')+(o.spot?.piete?' + '+o.spot.piete+' spot':''),
+     obs:o.observator?num(o.observator.piete)+' piețe · '+num(o.observator.actualizari_online)+' exemple învățate':'',
+     spot:o.spot?num(o.spot.piete)+' piețe · '+num(o.spot.legate)+' legate':'nepornit încă',
+-    birouri:(ac.birouri||[]).length?num((ac.birouri||[]).reduce((a,b)=>a+(b.lucreaza||0),0))+' analiști lucrează acum':'',
++    birouri:ac.astazi?.ultima_bara && ac.birouri?.[0]?.emisii_ultima ? num(ac.astazi.au_emis_la_ultima_bara)+' autori la ultima bară':'Emiteri neconfirmate',
+     voci:(o.voci||[]).length+' voci',
+     port:o.portofoliu?num(o.portofoliu.pozitii)+' poziții · LONG '+num(o.portofoliu.long)+' / SHORT '+num(o.portofoliu.short):'',
+     portspot:o.spot?.portofoliu?num(o.spot.portofoliu.deschise)+' deschise · net '+num(o.spot.portofoliu.net_usd,2)+' USD':'',
+@@ -699,17 +758,17 @@ async function vizual(t){
+   const d=ORG.find(x=>x[0]===vizSel)||ORG[0];
+   setTimeout(()=>animatie('org'),0);
+   let extra='';
+-  if(vizSel==='birouri'&&(ac.birouri||[]).length)extra='<table class="vtab"><thead><tr><th>Birou</th><th>Piață / tip</th><th class="num">Analiști</th><th class="num">Lucrează</th></tr></thead><tbody>'+
+-    ac.birouri.map(b=>'<tr><td><a href="#companie/birouri/'+esc(b.desk)+'">'+esc(b.desk)+'</a></td><td>'+esc(b.nume)+'</td><td class="num">'+num(b.definite)+'</td><td class="num">'+num(b.lucreaza)+'</td></tr>').join('')+'</tbody></table>';
++  if(vizSel==='birouri')extra='<p>Vezi emiterile pe birouri deasupra organigramei.</p>';
+   if(vizSel==='voci'&&(o.voci||[]).length)extra='<p>'+o.voci.map(v=>esc(v.nume)).join(' · ')+'</p>';
+   const intra=FLUX.filter(f=>f[1]===d[0]).map(f=>ORG.find(x=>x[0]===f[0])[3]), iese=FLUX.filter(f=>f[0]===d[0]).map(f=>ORG.find(x=>x[0]===f[1])[3]);
+-  show('vizCorp','<div class="org"><div class="org-graf"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Organigrama companiei și circulația informației">'+
++  show('vizCorp',panouEmisii(ac)+'<div class="org"><div class="org-graf"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Organigrama companiei și circulația informației">'+
+     '<defs><marker id="sag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8aa4c2"/></marker>'+
+     '<marker id="sag2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b59b6"/></marker></defs>'+sag+noduri+'<g class="particule"></g></svg>'+
+     '<div class="flux-live" id="fluxLive"></div>'+
+-    '<small class="muted">Albastru: informația merge spre decizie · Mov: învățarea se întoarce în observator și în modele. Atinge o căsuță pentru detalii.</small></div>'+
+-    '<aside class="org-det"><h3>'+esc(d[3])+'</h3><p>'+esc(d[4])+'</p>'+(vie[d[0]]?'<p><b>Acum:</b> '+esc(vie[d[0]])+'</p>':'')+
++    '<small class="muted">Schema arată traseele prevăzute. Selectează un nod pentru detalii. Influența unei prognoze se verifică separat.</small></div>'+
++    '<aside class="org-det"><h3>'+esc(d[3])+'</h3><p>'+esc(d[4])+'</p>'+(vie[d[0]]?'<p><b>Ultimul raport</b> · '+esc(vie[d[0]])+'</p>':'')+
+     '<p><b>Primește de la:</b> '+(intra.map(esc).join(', ')||'—')+'</p><p><b>Trimite către:</b> '+(iese.map(esc).join(', ')||'—')+'</p>'+extra+'</aside></div>');
++  filtreEmisii($('vizCorp'));
+ }
+ $('vizTabs').onclick=e=>{const k=e.target.closest('[data-vtab]')?.dataset.vtab;if(k)location.hash='vizual/'+k};
+ $('vizCorp').onclick=e=>{const q=e.target.closest('[data-st]');if(q){stSel=q.dataset.st;vizSimplu();return}
+@@ -784,7 +843,7 @@ async function vizHarta(){
+   let o={},ac={},ag={};
+   try{[o,ac,ag]=await Promise.all([get('monitor/organigrama',20000).catch(()=>({})),get('academie',30000).catch(()=>({})),get('m24/agenti',30000).catch(()=>({}))])}catch{}
+   if(page!=='vizual'||tab!=='harta')return;
+-  const birouri=(ac.birouri||[]).map(b=>({id:'B:'+b.desk,t:b.desk+' · '+b.nume,d:num(b.lucreaza)+' din '+num(b.definite)+' analiști lucrează'+(b.blocaj?' · blocaj: '+b.blocaj:''),x:b}));
++  const birouri=(ac.birouri||[]).map(b=>({id:'B:'+b.desk,t:b.desk+' · '+b.nume,d:num(b.lucreaza)+' din '+num(b.definite)+' cu stare de emitere la ultimul raport'+(b.blocaj?' · blocaj: '+b.blocaj:''),x:b}));
+   const agenti=(ag.agenti||[]).map(a=>({id:'A:'+a.agent,t:a.agent+' · '+(a.nume||''),birou:a.birou,stare:a.stare,x:a,
+     d:(a.tip_agent||'agent')+' · generația '+(a.generatie??'—')+' · '+(a.stare||'')+(a.delta_usd_post_cro!=null?' · efect '+num(a.delta_usd_post_cro,2)+' USD':'')}));
+   const straturi=[
+@@ -1249,14 +1308,14 @@ function build(d){
+   const a=d.astazi||{}, n=d.numaratori||{}, l=d.locuri||{}, b=d.creier||{}, g=d.generatii||{}, r=d.raport||{};
+   switch(tab){
+     case 'birouri':
+-      columns=['Birou','Futures','Așteaptă','Candidați','Predicții noi'];
+-      summary=[['Birouri de bază',d.birouri?.length],['Roluri definite',num(a.definiti)],['Au emis la ultima închidere',num(a.au_emis_la_ultima_bara)],['Cu model antrenat',num(a.cu_model_antrenat_la_ultima_bara)]];
++      columns=['Birou','Au emis / definite','Așteaptă','Candidați','Predicții noi'];
++      summary=[['Birouri de bază',d.birouri?.length],['Roluri definite',num(a.definiti)],['Au emis la ultima închidere',num(a.au_emis_la_ultima_bara)],['Cu model candidat',d.birouri?.[0]?.emisii_ultima ? num(a.cu_model_antrenat_la_ultima_bara) : '—']];
+       info='Academie · ultimul interval închis la '+when(a.ultima_bara)+' · '+(a.urmatorul_job||'Se așteaptă raportul.');
+       info+=' · Cercetarea pe Kraken Spot și active tokenizate estimează separat mișcarea dintre orele următoare. Transferul folosește piețe înrudite.';
+       for(const x of d.birouri||[]){
+         const studiu=pulse?.fluxuri?.birouri?.birouri?.[x.desk];
+-        row(x,x.desk,x.nume,x.desk+(studiu?' · '+(studiu.transfer||studiu.stare):''),x.blocaj?'Fără Futures eligibile':x.asteapta?'Așteaptă date':'Futures active',
+-        [pair(x.lucreaza,x.definite),num(x.asteapta),num(x.in_examinare),num(studiu?.prognoze)]);
++        row(x,x.desk,x.nume,x.desk+(studiu?' · '+(studiu.transfer||studiu.stare):''),x.blocaj?'Blocaj raportat':x.asteapta?'Așteaptă date':x.emisii_ultima?.emise?'Au emis':'Fără emiteri confirmate',
++        [x.emisii_ultima?pair(x.emisii_ultima.emise,x.definite):"—",num(x.asteapta),num(x.in_examinare),num(studiu?.prognoze)]);
+       }
+       break;
+     case 'analisti':{
+@@ -1402,7 +1461,7 @@ async function inspect(item){
+         (f.verificate?fact('Brier ulterior · model / reper',num(f.scor_nou,4)+' / '+num(f.reper_nou,4)):'')+
+         (f.exemple_azi?.length?simple(['Instrument','Șansă de creștere'],f.exemple_azi.map(([k,p])=>[esc(k),pct(p)])):'')+
+         note('Estimare pentru ora care începe la '+when(f.ora+3600)+'. Sunt evaluate separat mișcările cu preț schimbat. Un Brier mai mic este mai bun. Cercetare fără ordine.'):'';
+-      return '<h2>'+esc(x.nume)+'</h2>'+cercetare+note(x.desk+' · '+num(x.lucreaza)+' din '+num(x.definite)+' lucrează · '+when(data.ultima_bara))+
++      return '<h2>'+esc(x.nume)+'</h2>'+cercetare+note(x.desk+' · '+num(x.lucreaza)+' din '+num(x.definite)+' cu stare de emitere · '+when(data.ultima_bara))+
+         (x.blocaj?lead(x.blocaj):'')+'<h3>Roluri și generații</h3>'+note('G indică ultima ipoteză încercată. Promovarea cere minimum 14 zile și un avantaj măsurat pe aceleași perioade.')+
+         ((data.analisti||[]).map(a=>'<div class="fact"><div>'+link('analisti',a.analyst_id,a.nume)+'</div><b>'+esc('G'+num(a.generatie))+' · '+esc(state(a.stare))+'</b></div>').join('')||note('Niciun rol raportat.'))+
+         '<h3>Piețe eligibile</h3>'+chips(data.instrumente_eligibile)+fact('Candidați retrași',num(x.retrase));
+@@ -1580,7 +1639,7 @@ function navigate(){
+   const menu=[
+     ['Monitorizare'],['monitor','Ansamblu','grid'],['piete','Piețe'],['portofoliu','Portofoliu'],
+     ['Companie AI'],['companie/birouri','Birouri','building'],['companie/analisti','Analiști','group'],
+-    ['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Istoric departamente','history'],
++    ['vizual/decizii','Decizii și dovezi','group'],['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Istoric departamente','history'],
+     ['Cercetare'],['modele','Modele AI'],['vizual/scalp','Scalping','piete'],['vizual/astra','Astra','piete'],['jurnal','Jurnal'],
+     ['Vizual'],['vizual/viu','Rețeaua vie','modele'],['vizual/simplu','Model grafic','grid'],['vizual/organigrama','Organigramă','companie'],['vizual/harta','Companie ca rețea','group'],['vizual/retea','Rețeaua neuronală','modele'],
+     ['Panou complet'],['panou/economie','Economie','portofoliu'],['panou/decizii','Decizii și direcție','piete'],['panou/invatare','Învățare și creiere','modele'],['panou/firma','Compania completă','companie']
+@@ -1624,7 +1683,7 @@ function navigate(){
+ $('compact').onchange=e=>{location.hash=e.target.value};
+ $('subnav').onclick=e=>{if(e.target.dataset.tab)location.hash=page+'/'+e.target.dataset.tab};
+ // puntea pentru paginile din fișiere separate: starea curentă (numai citire) și cele trei unelte comune
+-Object.defineProperties(window,{page:{get:()=>page,configurable:true},tab:{get:()=>tab,configurable:true},paused:{get:()=>paused,configurable:true}});
++Object.defineProperties(window,{page:{get:()=>page,configurable:true},tab:{get:()=>tab,configurable:true},paused:{get:()=>paused,configurable:true},pulse:{get:()=>pulse,configurable:true},cerut:{get:()=>requested,configurable:true}});
+ Object.assign(window,{get,show,esc});
+ window.addEventListener('hashchange',navigate);
+ navigate();
+diff --git a/pariuai/web.py b/pariuai/web.py
+index 8cfa4de..111d598 100644
+--- a/pariuai/web.py
++++ b/pariuai/web.py
+@@ -816,6 +816,27 @@ def create_app(engine) -> FastAPI:
+     def academie_decizie(desk: str):
+         return _safe(lambda: academy_read.decizie(engine.store.path, desk))
+ 
++    # [Mandat 30 h] fișele deciziilor și relațiile observate din companie: numai citire
++    from .company import fise_decizii
++
++    @app.get("/api/decizii")
++    def decizii_lista(sursa: str = "birou", ore: int = 24, birou: str = "", sens: str = "", versiune: str = "", tip: str = "", maturitate: str = "",
++                      motiv: str = "", instrument: str = "", q: str = "", pagina: int = 0, pe_pagina: int = 50):
++        return _safe(lambda: fise_decizii.lista(engine.store.path, sursa, ore, birou, sens, versiune, tip, maturitate, motiv, instrument, q, pagina, pe_pagina))
++
++    @app.get("/api/decizii/fisa")
++    def decizii_fisa(id: str, la: str = ""):
++        return _safe(lambda: fise_decizii.fisa(engine.store.path, id, la or None))
++
++    @app.get("/api/decizii/prognoze")
++    def decizii_prognoze():  # Direcția calculată + M26 față de poziții (cererea din 23.12), numai citire
++        from . import prognoze_pozitii
++        return _safe(lambda: prognoze_pozitii.raspuns(config.DATA_DIR, engine.store.path))
++
++    @app.get("/api/decizii/relatii")
++    def decizii_relatii(ore: int = 24):
++        return _safe(lambda: fise_decizii.relatii(engine.store.path, max(1, min(ore, 72))))
++
+     @app.get("/api/firma")
+     def firma():  # conturile virtuale ale firmei (company/positions.py), numai citire
+         from .company import positions
+diff --git a/tests/test_fise_decizii.py b/tests/test_fise_decizii.py
+new file mode 100644
+index 0000000..a45333a
+--- /dev/null
++++ b/tests/test_fise_decizii.py
+@@ -0,0 +1,75 @@
++"""[Mandat 30 h · H09, H10, H12] Fișele deciziilor: fără rezultat din viitor, refuz fără urmărire = efect necunoscut, filtre combinate,
++căutare fără diacritice, bază veche, nule, birou lipsă, lanțul de dovezi pe ID-uri."""
++import json, sqlite3, sys, tempfile, time
++from pathlib import Path
++sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++from pariuai.company import fise_decizii as f  # noqa: E402
++from pariuai.company import registry  # noqa: E402
++
++H = 3_600_000
++T = 1_798_000_000_000 // H * H
++d = Path(tempfile.mkdtemp()); db = d / "m.db"; c = sqlite3.connect(db)
++c.executescript("""
++CREATE TABLE acad_roluri (analyst_id TEXT PRIMARY KEY, desk TEXT, rol TEXT, nume TEXT, tip TEXT, creat_la INTEGER);
++CREATE TABLE acad_stare (analyst_id TEXT PRIMARY KEY, stare TEXT, blocaj TEXT, reincercare INTEGER, prima_prognoza INTEGER, ultima_prognoza INTEGER, ultimul_antrenament INTEGER, ultimul_rezultat INTEGER, ultima_eroare TEXT, n_prognoze INTEGER, influenta TEXT, actualizat_la INTEGER);
++CREATE TABLE acad_prognoze (mediu TEXT, ts INTEGER, analyst_id TEXT, model TEXT, symbol TEXT, sens INTEGER, h INTEGER, desk TEXT, rol TEXT, tip TEXT, valoare REAL, aux REAL, ales INTEGER, scris_la INTEGER);
++CREATE TABLE acad_scor (analyst_id TEXT, model TEXT, h INTEGER, ts INTEGER, valoare REAL, aux REAL, n_prognoze INTEGER, n_etichete INTEGER, stare TEXT, rev INTEGER, actualizat_la INTEGER);
++CREATE TABLE acad_modele (analyst_id TEXT, model TEXT, h INTEGER, antrenat_ts INTEGER, n INTEGER, bare INTEGER, coef TEXT, scris_la INTEGER);
++CREATE TABLE acad_decizii (ts INTEGER, desk TEXT, model TEXT, h INTEGER, decizie TEXT, pozitii TEXT, motive TEXT, surse TEXT, refuzat TEXT, cro TEXT, cro_motive TEXT, comparatie TEXT, emis_la INTEGER, provenienta TEXT, snapshot_id TEXT, net_pb REAL, net_pb_0 REAL, contrafactual_pb REAL, n_etichete INTEGER, stare TEXT, rev INTEGER, actualizat_la INTEGER, PRIMARY KEY (ts, desk, model, h));
++CREATE TABLE acad_decizii_fara (ts INTEGER, desk TEXT, model TEXT, rol TEXT, schimbat INTEGER, decizie TEXT, pozitii TEXT, net_pb REAL);
++CREATE TABLE m19_decizii (bara_ts INTEGER, simbol TEXT, ts INTEGER, e_long_pb REAL, e_short_pb REAL, e_long_rot REAL, e_short_rot REAL, eticheta TEXT, sens INTEGER, grup TEXT, ales INTEGER, motiv TEXT, versiune TEXT);
++CREATE TABLE m15_intentii (cheie TEXT PRIMARY KEY, ts INTEGER, simbol TEXT, bara_ts INTEGER, sens INTEGER, cantitate REAL, risc_usd REAL, notional REAL, tip TEXT, stare TEXT, trade_id INTEGER, motiv TEXT, versiune TEXT);
++CREATE TABLE trades (id INTEGER PRIMARY KEY, symbol TEXT, side TEXT, size REAL, leverage REAL, entry_ts INTEGER, entry REAL, stop REAL, target REAL, exit_ts INTEGER, exit REAL, pnl REAL, reason TEXT, mode TEXT, why TEXT);
++""")
++for r in ("R01", "R04", "R09", "R10"):
++    c.execute("INSERT INTO acad_roluri VALUES (?,?,?,?,?,?)", (f"C01-{r}", "C01", r, "n", "t", 0)); c.execute("INSERT INTO acad_stare (analyst_id, stare, ultima_prognoza) VALUES (?,?,?)", (f"C01-{r}", "emite", T))
++for r, v in (("R01", 3.0), ("R04", 18.0), ("R09", .6)):
++    c.execute("INSERT INTO acad_prognoze VALUES ('shadow',?,?,?,?,1,6,'C01',?,'idee',?,NULL,1,?)", (T, f"C01-{r}", "g1", "BTC/USD:USD", r, v, T + 60_000))
++S = json.dumps({"folosite": {"R01": "g1", "R04": "g1", "R09": "g1"}, "lipsa": [], "voturi": {"R01": {"BTC/USD:USD": 1}}, "pstres": .2})
++P = json.dumps([{"symbol": "BTC/USD:USD", "sens": 1, "voturi": 2, "p": .6, "cost": 18.0, "fund": .1, "w_cio": .1, "w_cro": .1}])
++REF = json.dumps([{"symbol": "ETH/USD:USD", "sens": -1, "voturi": 2, "p": .4, "cost": 18.0, "fund": .1, "w_cio": .1}])
++def dec(ts, desk, decizie, poz, ref, mot, stare, net, cf, act, cro="approved"):
++    c.execute("INSERT INTO acad_decizii VALUES (?,?,'coord-ctl-1',6,?,?,?,?,?,?,'[]','{}',?,'shadow_prospectiv',?,?,?,?,0,?,1,?)", (ts, desk, decizie, poz, mot, S, ref, cro, ts + 120_000, f"{ts}:{desk}", net, net, cf, stare, act))
++dec(T, "C01", "LONG BTC", P, "[]", "[]", "complete", 12.5, 0.0, T + 7 * H)
++dec(T, "C02", "CASH", "[]", REF, '["SHORT ETH: 2 voturi, dar specialistul de sens dă 40% șansă de net pozitiv (< 50%) → CASH"]', "complete", 0.0, -8.0, T + 7 * H)
++dec(T, "C03", "CASH", "[]", "[]", '["LONG: niciun instrument cu cel puțin 2 voturi"]', "complete", 0.0, 0.0, T + 7 * H)
++dec(T + 6 * H, "C01", "LONG BTC", P, "[]", "[]", "pending", None, None, T + 6 * H)
++dec(T + 5 * H, "C04", "CASH", None, None, None, "pending", None, None, None, None)                       # rând vechi, plin de nule
++c.execute("INSERT INTO acad_scor VALUES ('C01-R01','g1',6,?,2.5,NULL,1,1,'complete',1,?)", (T, T + 7 * H)); c.execute("INSERT INTO acad_modele VALUES ('*-R01','g1',6,?,10,5,'{}',?)", (T + 8 * H, T + 8 * H))
++c.execute("INSERT INTO acad_decizii_fara VALUES (?,'C01','coord-ctl-1','R09',1,'CASH','[]',0.0)", (T,))
++for s, e, sens in (("SOL/USD:USD", -4.0, -1), ("ADA/USD:USD", 9.0, -1), ("XRP/USD:USD", None, 0)):
++    c.execute("INSERT INTO m19_decizii VALUES (?,?,?,?,?,0,0,'estimat',?,'crypto',?,'bara','v1')", (T, s, T + H + 5000, -30.0 if e is not None else None, e, sens, int((e or 0) > 0)))
++c.execute("INSERT INTO m19_decizii VALUES (?,'ADA/USD:USD',?,-30.0,4.0,0,0,'estimat',-1,'crypto',1,'bara','v1')", (T, T + H + 1000))   # estimare mai veche
++c.execute("INSERT INTO m15_intentii VALUES (?,?,?,?,-1,1,7.5,100,'avantaj explicit','executat',7,'',' v1')", (f"ADA/USD:USD:{T}:-1", T + H + 6000, "ADA/USD:USD", T))
++c.execute("INSERT INTO trades VALUES (7,'ADA/USD:USD','short',1,1,?,1,1,1,?,1,-3.25,'stop-loss','simulare','')", (T + H + 7000, T + 3 * H)); c.commit(); c.close()
++A = T + 9 * H
++n = 0
++def ok(x, m):
++    global n; n += 1; assert x, m
++L = f.lista(db, "birou", 24, acum_ms=A)
++ok(L["total"] == 5 and L["intrari"] == 2 and L["refuzuri"] == 3 and L["mature"] == 3, "totaluri")
++ok(L["intrari"] + L["refuzuri"] == L["total"] == len(L["randuri"]), "totalurile vin din aceeași fotografie")
++ok(f.lista(db, "birou", 24, sens="LONG", tip="intrare", maturitate="matur", birou="C01", acum_ms=A)["total"] == 1, "filtre combinate")
++ok(f.lista(db, "birou", 24, motiv="specialistul de sens sub prag", acum_ms=A)["randuri"][0]["birou"] == "C02", "motivul refuzului")
++ok(f.lista(db, "birou", 24, q="infrastructura", acum_ms=A)["total"] == 1 and f.fold("Știri ȘI Țări") == "stiri si tari", "căutare fără diacritice")
++ok(f.lista(db, "birou", 24, acum_ms=T + H)["mature"] == 0, "privită din trecut, nicio decizie nu e matură")
++ok(all(x["emis_la"] <= T + H for x in f.lista(db, "birou", 24, acum_ms=T + H)["randuri"]), "nicio decizie din viitor")
++i = f"birou~{T}~C01~coord-ctl-1"; x = f.fisa(db, i, acum_ms=A); e = f.fisa(db, i, "emitere", A)
++ok(x["rezultat"]["net"] == 12.5 and x["lant_complet"] and x["lectie"][0]["reantrenat_la"] == T + 8 * H, "fișa matură cu lanț complet")
++ok(x["schimbat_de"][0]["rol"] == "R09" and x["schimbat_de"][0]["fara_el"] == "CASH", "rolul decisiv")
++ok("12.5" not in json.dumps(e["rezultat"]) and e["rezultat"]["stare"] == "în așteptare" and not e["lectie"] and not any(v["stare"] == "prezentă" for v in e["lant"][-2:]), "la emitere nu se vede rezultatul")
++ok(e["stiut"] == x["stiut"] and e["pro"] == x["pro"], "informațiile cunoscute sunt aceleași")
++ok(f.fisa(db, f"birou~{T + 6 * H}~C01~coord-ctl-1", acum_ms=A)["rezultat"]["stare"] == "în așteptare", "fișa în așteptare")
++r2 = f.fisa(db, f"birou~{T}~C02~coord-ctl-1", acum_ms=A); ok(r2["rezultat"]["contrafactual"] == -8.0 and "evitat" in r2["rezultat"]["explicatie"], "refuz urmărit")
++ok(f.fisa(db, f"birou~{T}~C03~coord-ctl-1", acum_ms=A)["rezultat"]["stare"] == f.NECUNOSCUT, "refuz fără candidat = efect necunoscut")
++ok(f.fisa(db, f"birou~{T + 5 * H}~C04~coord-ctl-1", acum_ms=A)["tip"] == "refuz", "rând plin de nule")
++M = f.lista(db, "motor", 24, acum_ms=A); ok(M["total"] == 3 and M["intrari"] == 1, "motor")
++m = {q["instrument"]: q for q in M["randuri"]}; ok(m["SOL"]["efect"] == f.NECUNOSCUT and m["SOL"]["motiv"] == "estimare netă ≤ 0" and m["XRP"]["motiv"] == "estimare indisponibilă", "motivele motorului")
++ok(m["ADA"]["estimare_pb"] == 9.0, "estimarea arătată e ultima dinaintea intenției, nu una mai veche")
++y = f.fisa(db, m["ADA"]["id"], acum_ms=A); ok(y["rezultat"]["net_usd"] == -3.25, "tranzacția închisă"); ok(f.fisa(db, m["ADA"]["id"], acum_ms=T + 2 * H)["rezultat"]["stare"] == "în așteptare", "înainte de ieșire rezultatul lipsește")
++ok("-3.25" not in json.dumps(f.fisa(db, m["ADA"]["id"], "emitere", A), default=str), "motor: nimic din viitor")
++R = f.relatii(db, 24, A); ok(len(R["birouri"]) == len(registry.BIROURI) and any(b.get("lipsa") for b in R["birouri"]), "birourile fără date apar ca lipsă")
++z = {a["analist"]: a for a in R["analisti"]}; ok(z["C01-R09"]["decisiva"] == 1 and z["C01-R09"]["decisiva_id"] == i and z["C01-R10"]["consumata"] == 0 and z["C01-R10"]["observata"], "configurată / observată / consumată / decisivă")
++gol = d / "vechi.db"; sqlite3.connect(gol).execute("CREATE TABLE a (b)"); ok(f.lista(gol, "birou", acum_ms=A)["total"] == 0 and f.relatii(gol, acum_ms=A)["pornita"] is False and f.lista(gol, "firma", acum_ms=A)["total"] == 0, "bază veche")
++for rau in ("", "x~1", "birou~a~b~c", "motor~X~1~2", None): ok("eroare" in f.fisa(db, rau, acum_ms=A), f"id greșit {rau}")
++print(f"OK {n} verificări ale fișelor de decizie")
+diff --git a/tests/test_prognoze_pozitii.py b/tests/test_prognoze_pozitii.py
+new file mode 100644
+index 0000000..c343449
+--- /dev/null
++++ b/tests/test_prognoze_pozitii.py
+@@ -0,0 +1,34 @@
++"""Direcția calculată + M26 față de poziții: semne, costuri, ultima revizie, nimic din viitor, sursă lipsă."""
++import json, sqlite3, sys, tempfile, zlib
++from pathlib import Path
++import numpy as np
++sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
++from pariuai import prognoze_pozitii as P  # noqa: E402
++from pariuai.model_m26 import IE, IESIRI  # noqa: E402
++
++T = 1_798_000_000 // 3600 * 3600; d = Path(tempfile.mkdtemp()); (d / "m26" / "zi").mkdir(parents=True)
++c = sqlite3.connect(d / "analogii_m31.db"); c.execute("CREATE TABLE lectii(id TEXT, ora INTEGER, emis REAL, p REAL, sens INTEGER, cost REAL, pret REAL, motiv TEXT, rezultat REAL, verificat REAL)")
++L = [("PF_XBTUSD", T - 7200, .6, 1, 20, 50.0), ("PF_ETHUSD", T - 7200, .4, -1, 30, 10.0), ("Spot:BTCUSD", T - 7200, .6, 1, 20, 900.0), ("PF_XBTUSD", T, .3, -1, 20, None), ("PF_ETHUSD", T, .7, 1, 20, None), ("PF_XBTUSD", T + 7200, .9, 1, 20, 999.0)]
++c.executemany("INSERT INTO lectii(id,ora,p,sens,cost,rezultat) VALUES(?,?,?,?,?,?)", L); c.commit(); c.close()
++m = sqlite3.connect(d / "m26" / "zi" / (P._zi(T) + ".db")); m.executescript("CREATE TABLE economic(forecast_id TEXT, revizie INTEGER, simbol TEXT, emitted_at INTEGER, alegere INTEGER, net_long REAL, net_short REAL, costs TEXT); CREATE TABLE prognoza(minut INTEGER, simboluri_v INTEGER, o_forma TEXT, o BLOB, alegere BLOB)")
++co = json.dumps({"spread_intrare_pb": 4, "spread_iesire_pb": 4, "comision_pb_latura": 8})
++m.executemany("INSERT INTO economic VALUES(?,?,?,?,?,?,?,?)", [("a", 0, "BTC/USD:USD", T - 7200, 1, 999, 0, co), ("a", 1, "BTC/USD:USD", T - 7200, 1, 10, -50, co), ("b", 0, "ETH/USD:USD", T - 7200, 1, -30, 0, co), ("c", 0, "SOL/USD:USD", T - 7200, 0, 5, 5, co), ("d", 0, "BTC/USD:USD", T + 3600, 1, 5000, 0, co)])
++O = np.zeros((2, len(IESIRI)), np.float32); O[0, IE["p_crestere"]] = .45; O[1, IE["p_crestere"]] = .44
++m.execute("INSERT INTO prognoza VALUES(?,1,?,?,?)", (T, json.dumps(O.shape), zlib.compress(O.tobytes()), zlib.compress(np.array([-1, 0], np.int8).tobytes()))); m.commit(); m.close()
++o = sqlite3.connect(d / "m26" / "observator.db"); o.execute("CREATE TABLE simboluri(v INTEGER, ts INTEGER, lista TEXT)"); o.execute("INSERT INTO simboluri VALUES(1,0,?)", (json.dumps(["BTC/USD:USD", "ETH/USD:USD"]),)); o.commit(); o.close()
++b = sqlite3.connect(d / "m.db"); b.executescript("CREATE TABLE trades(symbol TEXT, side TEXT, entry_ts INTEGER, exit_ts INTEGER, pnl REAL, mode TEXT); CREATE TABLE m19_decizii(bara_ts INTEGER, simbol TEXT, e_long_pb REAL, e_short_pb REAL, ts INTEGER)")
++b.executemany("INSERT INTO trades VALUES(?,?,?,?,?,'simulare')", [("BTC/USD:USD", "short", T * 1000, None, None), ("ETH/USD:USD", "long", (T - 7200) * 1000, (T - 3600) * 1000, -2.5)]); b.execute("INSERT INTO m19_decizii VALUES(?,?,?,?,?)", (T * 1000, "ETH/USD:USD", -12.0, -8.4, T * 1000)); b.commit(); b.close()
++r = P.calculeaza(d, d / "m.db", T + 60); u = {x["nume"]: x for x in r["urmat"]}; D, M, A = u["Direcția calculată, 6 ore"], u["M26, o oră, piețele alese"], u["Ambele de acord, alese de M26"]
++assert not r["erori"], r["erori"]
++assert D["n"] == 2 and D["corect_pct"] == 50.0 and D["net_mediu_pb"] == round((30 - 40) / 2, 1), D             # numai perpetuele, numai trecutul
++assert M["n"] == 2 and M["net_mediu_pb"] == -10.0 and M["corect_pct"] == 50.0, M                                # ultima revizie: 10, nu 999
++assert A["n"] == 1 and A["net_usd"] == 1.0, A                                                                   # BTC: ambele LONG
++z = {x["piata"]: x for x in r["piete"]}
++assert r["piete"][0]["piata"] == "BTC" and z["BTC"]["pozitie"] == -1 and z["BTC"]["acord"] and z["BTC"]["m26"]["ales"], z
++assert not z["ETH"]["acord"] and z["ETH"]["motiv"] == "estimarea după costuri e -8,4 pb, deci nu acoperă costul", z["ETH"]
++assert r["contul"]["n"] == 1 and r["contul"]["net_usd"] == -2.5 and r["numarate"] == {"cu_ambele": 2, "de_acord": 1, "pozitii": 1, "alese_m26": 1}
++g = P.calculeaza(d / "nu", d / "nu.db", T); assert g["piete"] == [] and g["urmat"][0]["n"] == 0 and g["erori"], g
++assert P.simbol("PF_XBTUSD") == "BTC/USD:USD" and P.simbol("Spot:X") is None
++S = P.siguranta([(.9, 1)] * 20 + [(.9, 0)] * 20 + [(.52, 1)] * 5); assert S[4]["nimerit_pct"] == 50.0 and S[4]["spus_pct"] == 90.0 and S[0]["nimerit_pct"] is None and P.masurat(S, 1.0) == 50.0 and P.masurat(S, .52) is None
++assert sum(x["n"] for x in r["siguranta"]["directia"]) == 2 and sum(x["n"] for x in r["siguranta"]["m26"]) == 0
++print("OK prognoze față de poziții")
