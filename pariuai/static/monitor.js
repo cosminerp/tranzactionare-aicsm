@@ -645,6 +645,65 @@ async function loadStats(force){
   txt('statsAge','actualizat '+when(d.calculat_la));
 }
 // ---------------------------------------------------------------- Vizual: organigrama și rețeaua neuronală
+// Ultima bară a Academiei. Folosește răspunsul existent, fără interogări suplimentare.
+function panouEmisii(ac) {
+  const a = ac?.astazi, desks = Array.isArray(ac?.birouri) ? ac.birouri : [];
+  const gol = mesaj => '<section class="ew30" role="status">'+mesaj+'</section>';
+  if (ac?.pornita === false) return gol('Academia așteaptă primul ciclu.');
+  if (!a || !a.ultima_bara || !desks.length) return gol('Ultima bară a Academiei este indisponibilă.');
+  if (desks.some(b => !b?.emisii_ultima)) return gol('Raportul curent nu separă prognozele de control pe birouri.');
+  const valid = n => Number.isSafeInteger(n) && n >= 0;
+  const total = field => desks.reduce((s,b)=>s+b.emisii_ultima[field],0);
+  const x = a.au_emis_la_ultima_bara, y = a.cu_model_antrenat_la_ultima_bara, z = a.doar_martor_la_ultima_bara;
+  if (![x,y,z,a.definiti].every(valid) || x > a.definiti || x !== y+z || x !== total('emise') ||
+      y !== total('cu_model') || z !== total('numai_martor') || desks.some(b => {
+        const u=b.emisii_ultima;
+        return ![u.emise,u.cu_model,u.numai_martor,b.definite].every(valid) ||
+          u.emise > b.definite || u.emise !== u.cu_model + u.numai_martor;
+      })) return gol('Totaluri incompatibile. Verifică raportul Academiei.');
+  const stamp = ms => Number.isFinite(ms) && ms > 0 && ms < 8640000000000000
+    ? new Date(ms).toLocaleString('ro-RO',{timeZone:'Europe/Bucharest',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
+  const recent = a.program_pornit === true && a.date_proaspete === true;
+  const stare = a.date_proaspete !== true ? 'Bară veche sau timp incert' :
+     (a.program_pornit === true ? 'Actualizare recentă' : 'Puls neconfirmat');
+  const stat = (k,v) => '<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>';
+  const rows = desks.map(b=>{
+    const u=b.emisii_ultima, id=String(b.desk||'');
+    const nume = esc(id)+' · '+esc(b.nume);
+    const link = /^[CEIRS][0-9]{2}$/.test(id) ? '<a href="#companie/birouri/'+id+'">'+nume+'</a>' : nume;
+    return '<tr data-bloc="'+(b.blocaj?'da':'nu')+'" data-control="'+(u.numai_martor>0?'da':'nu')+'" data-fara="'+(u.emise===0?'da':'nu')+'">'+
+      '<th scope="row">'+link+'</th><td>'+num(u.emise)+' / '+num(b.definite)+'</td><td>'+num(u.cu_model)+'</td><td>'+num(u.numai_martor)+'</td><td>'+esc(b.blocaj||'—')+'</td></tr>';
+  }).join('');
+  return '<section class="ew30" aria-label="Activitatea birourilor">'+
+    '<div class="ew30-h"><h2>Ce au emis birourile</h2><span class="'+(recent?'ok':'warn')+'">'+stare+'</span></div>'+
+    '<p>Bară din '+stamp(a.ultima_bara)+' · Ultimul pas '+stamp(a.ultimul_pas)+' · Citire '+stamp(ac.as_of)+' RO</p>'+
+    '<dl>'+stat('Roluri definite',num(a.definiti))+stat('Au emis',num(x))+stat('Cu model candidat',num(y))+stat('Doar martori',num(z))+'</dl>'+
+    (valid(a.autori_declarati) && a.autori_declarati!==x ? '<p class="warn">Motorul a declarat '+num(a.autori_declarati)+' autori. Au rămas prognoze pentru '+num(x)+'.</p>' : '')+
+    '<p>Fiecare autor se numără o dată. Emiterea unei prognoze nu dovedește că a schimbat o decizie.</p>'+
+    '<details><summary>Verifică birourile ('+num(desks.length)+')</summary>'+
+    '<div class="ew30-f"><input type="search" aria-label="Caută în birouri" placeholder="Nume, cod sau motiv"><select aria-label="Filtrează birourile">'+
+    '<option value="">Toate birourile</option><option value="bloc">Cu blocaj raportat</option><option value="control">Cu autori doar martori</option><option value="fara">Fără emiteri</option></select>'+
+    '<span aria-live="polite">'+num(desks.length)+' / '+num(desks.length)+'</span></div>'+
+    '<div class="ew30-t" tabindex="0" role="region" aria-label="Emiteri la ultima bară"><table><thead><tr><th>Birou</th><th>Emis / definite</th><th>Cu model</th><th>Doar martori</th><th>Exemplu de blocaj</th></tr></thead><tbody>'+rows+'</tbody></table></div></details></section>';
+}
+function filtreEmisii(root) {
+  const p = root.querySelector('.ew30 details');
+  if (!p) return;
+  const q = p.querySelector('input'), f=p.querySelector('select');
+  const norm = s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+  function filter() {
+    const rows = p.querySelectorAll('tbody tr'), needle = norm(q.value);
+    let count=0;
+    for (const tr of rows) {
+      tr.hidden = !norm(tr.textContent).includes(needle) || !!(f.value && tr.dataset[f.value] !== 'da');
+      if (!tr.hidden) count++;
+    }
+    p.querySelector('[aria-live]').textContent = count+' / '+rows.length;
+  }
+  q.oninput=filter;
+  f.onchange=filter;
+}
+
 const ORG=[
   // [id, nivel, coloana(0..6), titlu, ce face, sursa cifrei]
   ['surse',0,0,'Surse de date','Kraken Futures (WebSocket, la secundă), Kraken spot, știri, finanțare, cărți de ordine.'],
@@ -677,12 +736,12 @@ async function vizual(t){
   if(t==='retea')return vizRetea();
   if(t==='harta')return vizHarta();
   let o={},ac={};
-  try{[o,ac]=await Promise.all([get('monitor/organigrama',20000),get('academie',30000).catch(()=>({}))])}catch{}
+  try{[o,ac]=await Promise.all([get('monitor/organigrama',20000).catch(()=>({})),get('academie',30000).catch(()=>({}))])}catch{}
   if(page!=='vizual'||tab!=='organigrama')return;
   const vie={surse:(o.observator?.piete!=null?num(o.observator.piete)+' observate':'Kraken')+(o.spot?.piete?' + '+o.spot.piete+' spot':''),
     obs:o.observator?num(o.observator.piete)+' piețe · '+num(o.observator.actualizari_online)+' exemple învățate':'',
     spot:o.spot?num(o.spot.piete)+' piețe · '+num(o.spot.legate)+' legate':'nepornit încă',
-    birouri:(ac.birouri||[]).length?num((ac.birouri||[]).reduce((a,b)=>a+(b.lucreaza||0),0))+' analiști lucrează acum':'',
+    birouri:ac.astazi?.ultima_bara && ac.birouri?.[0]?.emisii_ultima ? num(ac.astazi.au_emis_la_ultima_bara)+' autori la ultima bară':'Emiteri neconfirmate',
     voci:(o.voci||[]).length+' voci',
     port:o.portofoliu?num(o.portofoliu.pozitii)+' poziții · LONG '+num(o.portofoliu.long)+' / SHORT '+num(o.portofoliu.short):'',
     portspot:o.spot?.portofoliu?num(o.spot.portofoliu.deschise)+' deschise · net '+num(o.spot.portofoliu.net_usd,2)+' USD':'',
@@ -699,17 +758,17 @@ async function vizual(t){
   const d=ORG.find(x=>x[0]===vizSel)||ORG[0];
   setTimeout(()=>animatie('org'),0);
   let extra='';
-  if(vizSel==='birouri'&&(ac.birouri||[]).length)extra='<table class="vtab"><thead><tr><th>Birou</th><th>Piață / tip</th><th class="num">Analiști</th><th class="num">Lucrează</th></tr></thead><tbody>'+
-    ac.birouri.map(b=>'<tr><td><a href="#companie/birouri/'+esc(b.desk)+'">'+esc(b.desk)+'</a></td><td>'+esc(b.nume)+'</td><td class="num">'+num(b.definite)+'</td><td class="num">'+num(b.lucreaza)+'</td></tr>').join('')+'</tbody></table>';
+  if(vizSel==='birouri')extra='<p>Vezi emiterile pe birouri deasupra organigramei.</p>';
   if(vizSel==='voci'&&(o.voci||[]).length)extra='<p>'+o.voci.map(v=>esc(v.nume)).join(' · ')+'</p>';
   const intra=FLUX.filter(f=>f[1]===d[0]).map(f=>ORG.find(x=>x[0]===f[0])[3]), iese=FLUX.filter(f=>f[0]===d[0]).map(f=>ORG.find(x=>x[0]===f[1])[3]);
-  show('vizCorp','<div class="org"><div class="org-graf"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Organigrama companiei și circulația informației">'+
+  show('vizCorp',panouEmisii(ac)+'<div class="org"><div class="org-graf"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Organigrama companiei și circulația informației">'+
     '<defs><marker id="sag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8aa4c2"/></marker>'+
     '<marker id="sag2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b59b6"/></marker></defs>'+sag+noduri+'<g class="particule"></g></svg>'+
     '<div class="flux-live" id="fluxLive"></div>'+
-    '<small class="muted">Albastru: informația merge spre decizie · Mov: învățarea se întoarce în observator și în modele. Atinge o căsuță pentru detalii.</small></div>'+
-    '<aside class="org-det"><h3>'+esc(d[3])+'</h3><p>'+esc(d[4])+'</p>'+(vie[d[0]]?'<p><b>Acum:</b> '+esc(vie[d[0]])+'</p>':'')+
+    '<small class="muted">Schema arată traseele prevăzute. Selectează un nod pentru detalii. Influența unei prognoze se verifică separat.</small></div>'+
+    '<aside class="org-det"><h3>'+esc(d[3])+'</h3><p>'+esc(d[4])+'</p>'+(vie[d[0]]?'<p><b>Ultimul raport</b> · '+esc(vie[d[0]])+'</p>':'')+
     '<p><b>Primește de la:</b> '+(intra.map(esc).join(', ')||'—')+'</p><p><b>Trimite către:</b> '+(iese.map(esc).join(', ')||'—')+'</p>'+extra+'</aside></div>');
+  filtreEmisii($('vizCorp'));
 }
 $('vizTabs').onclick=e=>{const k=e.target.closest('[data-vtab]')?.dataset.vtab;if(k)location.hash='vizual/'+k};
 $('vizCorp').onclick=e=>{const q=e.target.closest('[data-st]');if(q){stSel=q.dataset.st;vizSimplu();return}
@@ -784,7 +843,7 @@ async function vizHarta(){
   let o={},ac={},ag={};
   try{[o,ac,ag]=await Promise.all([get('monitor/organigrama',20000).catch(()=>({})),get('academie',30000).catch(()=>({})),get('m24/agenti',30000).catch(()=>({}))])}catch{}
   if(page!=='vizual'||tab!=='harta')return;
-  const birouri=(ac.birouri||[]).map(b=>({id:'B:'+b.desk,t:b.desk+' · '+b.nume,d:num(b.lucreaza)+' din '+num(b.definite)+' analiști lucrează'+(b.blocaj?' · blocaj: '+b.blocaj:''),x:b}));
+  const birouri=(ac.birouri||[]).map(b=>({id:'B:'+b.desk,t:b.desk+' · '+b.nume,d:num(b.lucreaza)+' din '+num(b.definite)+' cu stare de emitere la ultimul raport'+(b.blocaj?' · blocaj: '+b.blocaj:''),x:b}));
   const agenti=(ag.agenti||[]).map(a=>({id:'A:'+a.agent,t:a.agent+' · '+(a.nume||''),birou:a.birou,stare:a.stare,x:a,
     d:(a.tip_agent||'agent')+' · generația '+(a.generatie??'—')+' · '+(a.stare||'')+(a.delta_usd_post_cro!=null?' · efect '+num(a.delta_usd_post_cro,2)+' USD':'')}));
   const straturi=[
@@ -1249,14 +1308,14 @@ function build(d){
   const a=d.astazi||{}, n=d.numaratori||{}, l=d.locuri||{}, b=d.creier||{}, g=d.generatii||{}, r=d.raport||{};
   switch(tab){
     case 'birouri':
-      columns=['Birou','Futures','Așteaptă','Candidați','Predicții noi'];
-      summary=[['Birouri de bază',d.birouri?.length],['Roluri definite',num(a.definiti)],['Au emis la ultima închidere',num(a.au_emis_la_ultima_bara)],['Cu model antrenat',num(a.cu_model_antrenat_la_ultima_bara)]];
+      columns=['Birou','Au emis / definite','Așteaptă','Candidați','Predicții noi'];
+      summary=[['Birouri de bază',d.birouri?.length],['Roluri definite',num(a.definiti)],['Au emis la ultima închidere',num(a.au_emis_la_ultima_bara)],['Cu model candidat',d.birouri?.[0]?.emisii_ultima ? num(a.cu_model_antrenat_la_ultima_bara) : '—']];
       info='Academie · ultimul interval închis la '+when(a.ultima_bara)+' · '+(a.urmatorul_job||'Se așteaptă raportul.');
       info+=' · Cercetarea pe Kraken Spot și active tokenizate estimează separat mișcarea dintre orele următoare. Transferul folosește piețe înrudite.';
       for(const x of d.birouri||[]){
         const studiu=pulse?.fluxuri?.birouri?.birouri?.[x.desk];
-        row(x,x.desk,x.nume,x.desk+(studiu?' · '+(studiu.transfer||studiu.stare):''),x.blocaj?'Fără Futures eligibile':x.asteapta?'Așteaptă date':'Futures active',
-        [pair(x.lucreaza,x.definite),num(x.asteapta),num(x.in_examinare),num(studiu?.prognoze)]);
+        row(x,x.desk,x.nume,x.desk+(studiu?' · '+(studiu.transfer||studiu.stare):''),x.blocaj?'Blocaj raportat':x.asteapta?'Așteaptă date':x.emisii_ultima?.emise?'Au emis':'Fără emiteri confirmate',
+        [x.emisii_ultima?pair(x.emisii_ultima.emise,x.definite):"—",num(x.asteapta),num(x.in_examinare),num(studiu?.prognoze)]);
       }
       break;
     case 'analisti':{
@@ -1402,7 +1461,7 @@ async function inspect(item){
         (f.verificate?fact('Brier ulterior · model / reper',num(f.scor_nou,4)+' / '+num(f.reper_nou,4)):'')+
         (f.exemple_azi?.length?simple(['Instrument','Șansă de creștere'],f.exemple_azi.map(([k,p])=>[esc(k),pct(p)])):'')+
         note('Estimare pentru ora care începe la '+when(f.ora+3600)+'. Sunt evaluate separat mișcările cu preț schimbat. Un Brier mai mic este mai bun. Cercetare fără ordine.'):'';
-      return '<h2>'+esc(x.nume)+'</h2>'+cercetare+note(x.desk+' · '+num(x.lucreaza)+' din '+num(x.definite)+' lucrează · '+when(data.ultima_bara))+
+      return '<h2>'+esc(x.nume)+'</h2>'+cercetare+note(x.desk+' · '+num(x.lucreaza)+' din '+num(x.definite)+' cu stare de emitere · '+when(data.ultima_bara))+
         (x.blocaj?lead(x.blocaj):'')+'<h3>Roluri și generații</h3>'+note('G indică ultima ipoteză încercată. Promovarea cere minimum 14 zile și un avantaj măsurat pe aceleași perioade.')+
         ((data.analisti||[]).map(a=>'<div class="fact"><div>'+link('analisti',a.analyst_id,a.nume)+'</div><b>'+esc('G'+num(a.generatie))+' · '+esc(state(a.stare))+'</b></div>').join('')||note('Niciun rol raportat.'))+
         '<h3>Piețe eligibile</h3>'+chips(data.instrumente_eligibile)+fact('Candidați retrași',num(x.retrase));

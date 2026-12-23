@@ -1,0 +1,294 @@
+{
+ "moment_ms": 1798013325033,
+ "cohorta_inchidere": {
+  "24h": {
+   "inchise": 58,
+   "eligibile": 58,
+   "neeligibile": 0,
+   "motive_neeligibile": {},
+   "pozitive": 26,
+   "zero": 0,
+   "negative": 32,
+   "pct_pozitive": 44.8,
+   "castig_mediu": 3.743,
+   "pierdere_medie": -4.491,
+   "net_usd": -46.38,
+   "R_total": -6.093,
+   "R_mediu": -0.1051,
+   "fara_risc_documentat": 0,
+   "comisioane": -19.35,
+   "finantare": 0.11,
+   "expunere_simultana_maxima_a_cohortei": 18894.09,
+   "scadere_maxima_pe_inchideri": 56.45,
+   "cu_reduceri": 1,
+   "pe_clase": {
+    "exercițiu M35": [
+     58,
+     -46.38
+    ]
+   }
+  },
+  "precedentele_48h": {
+   "inchise": 597,
+   "eligibile": 597,
+   "neeligibile": 0,
+   "motive_neeligibile": {},
+   "pozitive": 241,
+   "zero": 0,
+   "negative": 356,
+   "pct_pozitive": 40.4,
+   "castig_mediu": 3.463,
+   "pierdere_medie": -3.928,
+   "net_usd": -563.69,
+   "R_total": -75.953,
+   "R_mediu": -0.1272,
+   "fara_risc_documentat": 0,
+   "comisioane": -190.2,
+   "finantare": 5.11,
+   "expunere_simultana_maxima_a_cohortei": 21164.28,
+   "scadere_maxima_pe_inchideri": 589.79,
+   "cu_reduceri": 0,
+   "pe_clase": {
+    "explorare": [
+     506,
+     -411.19
+    ],
+    "exercițiu M35": [
+     91,
+     -152.5
+    ]
+   }
+  },
+  "72h": {
+   "inchise": 655,
+   "eligibile": 655,
+   "neeligibile": 0,
+   "motive_neeligibile": {},
+   "pozitive": 267,
+   "zero": 0,
+   "negative": 388,
+   "pct_pozitive": 40.8,
+   "castig_mediu": 3.49,
+   "pierdere_medie": -3.974,
+   "net_usd": -610.07,
+   "R_total": -82.046,
+   "R_mediu": -0.1253,
+   "fara_risc_documentat": 0,
+   "comisioane": -209.54,
+   "finantare": 5.21,
+   "expunere_simultana_maxima_a_cohortei": 21164.28,
+   "scadere_maxima_pe_inchideri": 637.72,
+   "cu_reduceri": 1,
+   "pe_clase": {
+    "explorare": [
+     506,
+     -411.19
+    ],
+    "exercițiu M35": [
+     149,
+     -198.88
+    ]
+   }
+  },
+  "14zile": {
+   "inchise": 2355,
+   "eligibile": 2165,
+   "neeligibile": 190,
+   "motive_neeligibile": {
+    "finanțare": 189,
+    "revizie tardivă (rând de jurnal după ieșire)": 1,
+    "comisioane de ieșire fără execuții (sau invers)": 1
+   },
+   "pozitive": 931,
+   "zero": 0,
+   "negative": 1234,
+   "pct_pozitive": 43.0,
+   "castig_mediu": 1.924,
+   "pierdere_medie": -2.185,
+   "net_usd": -904.94,
+   "R_total": -192.67,
+   "R_mediu": -0.0912,
+   "fara_risc_documentat": 52,
+   "comisioane": -366.92,
+   "finantare": 71.89,
+   "expunere_simultana_maxima_a_cohortei": 21380.71,
+   "scadere_maxima_pe_inchideri": 959.88,
+   "cu_reduceri": 42,
+   "pe_clase": {
+    "învățare U1": [
+     52,
+     -64.61
+    ],
+    "impusă": [
+     20,
+     -2.1
+    ],
+    "explorare": [
+     1867,
+     -635.0
+    ],
+    "avantaj explicit": [
+     77,
+     -4.35
+    ],
+    "exercițiu M35": [
+     149,
+     -198.88
+    ]
+   }
+  }
+ },
+ "cohorta_intrare_dintre_cele_inchise": {
+  "24h": {
+   "inchise": 2,
+   "eligibile": 2,
+   "neeligibile": 0,
+   "motive_neeligibile": {},
+   "pozitive": 1,
+   "zero": 0,
+   "negative": 1,
+   "pct_pozitive": 50.0,
+   "castig_mediu": 1.551,
+   "pierdere_medie": -7.009,
+   "net_usd": -5.46,
+   "R_total": -0.706,
+   "R_mediu": -0.353,
+   "fara_risc_documentat": 0,
+   "comisioane": -0.42,
+   "finantare": -0.02,
+   "expunere_simultana_maxima_a_cohortei": 305.89,
+   "scadere_maxima_pe_inchideri": 7.01,
+   "cu_reduceri": 0,
+   "pe_clase": {
+    "exercițiu M35": [
+     2,
+     -5.46
+    ]
+   }
+  },
+  "precedentele_48h": {
+   "inchise": 594,
+   "eligibile": 594,
+   "neeligibile": 0,
+   "motive_neeligibile": {},
+   "pozitive": 239,
+   "zero": 0,
+   "negative": 355,
+   "pct_pozitive": 40.2,
+   "castig_mediu": 3.439,
+   "pierdere_medie": -4.068,
+   "net_usd": -622.06,
+   "R_total": -83.673,
+   "R_mediu": -0.1409,
+   "fara_risc_documentat": 0,
+   "comisioane": -188.55,
+   "finantare": 3.82,
+   "expunere_simultana_maxima_a_cohortei": 19921.71,
+   "scadere_maxima_pe_inchideri": 626.04,
+   "cu_reduceri": 1,
+   "pe_clase": {
+    "explorare": [
+     447,
+     -428.64
+    ],
+    "exercițiu M35": [
+     147,
+     -193.42
+    ]
+   }
+  },
+  "72h": {
+   "inchise": 596,
+   "eligibile": 596,
+   "neeligibile": 0,
+   "motive_neeligibile": {},
+   "pozitive": 240,
+   "zero": 0,
+   "negative": 356,
+   "pct_pozitive": 40.3,
+   "castig_mediu": 3.431,
+   "pierdere_medie": -4.076,
+   "net_usd": -627.52,
+   "R_total": -84.379,
+   "R_mediu": -0.1416,
+   "fara_risc_documentat": 0,
+   "comisioane": -188.97,
+   "finantare": 3.8,
+   "expunere_simultana_maxima_a_cohortei": 19921.71,
+   "scadere_maxima_pe_inchideri": 629.07,
+   "cu_reduceri": 1,
+   "pe_clase": {
+    "explorare": [
+     447,
+     -428.64
+    ],
+    "exercițiu M35": [
+     149,
+     -198.88
+    ]
+   }
+  },
+  "14zile": {
+   "inchise": 2351,
+   "eligibile": 2165,
+   "neeligibile": 186,
+   "motive_neeligibile": {
+    "finanțare": 185,
+    "revizie tardivă (rând de jurnal după ieșire)": 1,
+    "comisioane de ieșire fără execuții (sau invers)": 1
+   },
+   "pozitive": 931,
+   "zero": 0,
+   "negative": 1234,
+   "pct_pozitive": 43.0,
+   "castig_mediu": 1.924,
+   "pierdere_medie": -2.185,
+   "net_usd": -904.94,
+   "R_total": -192.67,
+   "R_mediu": -0.0912,
+   "fara_risc_documentat": 52,
+   "comisioane": -366.92,
+   "finantare": 71.89,
+   "expunere_simultana_maxima_a_cohortei": 21380.71,
+   "scadere_maxima_pe_inchideri": 959.88,
+   "cu_reduceri": 42,
+   "pe_clase": {
+    "învățare U1": [
+     52,
+     -64.61
+    ],
+    "impusă": [
+     20,
+     -2.1
+    ],
+    "explorare": [
+     1867,
+     -635.0
+    ],
+    "avantaj explicit": [
+     77,
+     -4.35
+    ],
+    "exercițiu M35": [
+     149,
+     -198.88
+    ]
+   }
+  }
+ },
+ "deschise_la_moment": 0,
+ "scadere_maxima_capital_marcat_pct": {
+  "24h": 1.08,
+  "72h": 7.22,
+  "14zile": 12.5
+ },
+ "reconciliere_24_plus_48_egal_72": {
+  "id_uri_identice": true,
+  "aceleasi_valori": true,
+  "n": [
+   58,
+   597,
+   655
+  ]
+ }
+}

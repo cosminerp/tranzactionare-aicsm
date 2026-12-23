@@ -495,3 +495,27 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 #studio.catalog31 .spre-piete31{display:none}
 #vizual.fara-debit #debit31{display:none}
 @media(min-width:1031px){#vizTabs{display:none}}
+
+/* Activitatea Academiei la ultima bară */
+.ew30{border:1px solid var(--edge);background:var(--panel);color:var(--text);padding:18px 20px;margin:0 0 16px;border-radius:12px;min-width:0;font-size:14px;line-height:1.45}
+.ew30 .ew30-h,.ew30 .ew30-f{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ew30 .ew30-h{justify-content:space-between}
+.ew30 h2{font-size:20px;letter-spacing:-.4px;margin:0;font-weight:650}
+.ew30 p{font-size:13px;color:var(--muted);margin:7px 0;overflow-wrap:anywhere}
+.ew30 .ok,.ew30 .warn{font-weight:600;font-size:13px;color:var(--up)}
+.ew30 .warn{color:var(--warning)}
+.ew30 dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.ew30 dl div{padding:10px 12px;border-left:3px solid var(--blue);background:var(--soft)}
+.ew30 dt{color:var(--muted);font-size:13px}
+.ew30 dd{margin:2px 0 0;font-size:26px;font-weight:650;line-height:1.2;font-variant-numeric:tabular-nums}
+.ew30 summary{cursor:pointer;color:var(--blue);font-weight:600;padding:10px 0 0}
+.ew30 .ew30-f{padding:12px 0;color:var(--muted)}
+.ew30 input,.ew30 select{background:var(--panel);color:var(--text);border:1px solid var(--edge);padding:9px 10px;font:inherit;border-radius:6px;max-width:100%;min-width:0}
+.ew30 .ew30-t{overflow:auto;max-height:360px}
+.ew30 table{border-collapse:collapse;min-width:640px;width:100%;font-size:13px;table-layout:auto}
+.ew30 th,.ew30 td{text-align:left;padding:10px 8px;white-space:normal;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+.ew30 td{font-variant-numeric:tabular-nums}
+.ew30 thead th{background:var(--soft);position:sticky;top:0}
+.ew30 a{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.ew30 tr[hidden]{display:none}
+@media(max-width:650px){.ew30{padding:14px}.ew30 dl{grid-template-columns:1fr 1fr;gap:8px}.ew30 dl div{padding:9px}.ew30 input,.ew30 select{width:100%}}

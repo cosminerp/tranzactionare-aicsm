@@ -1,0 +1,31 @@
+{
+ "episoade": 2178,
+ "cu_mijloc_lipsa": 0,
+ "descompunere_usd": {
+  "miscare_mijloc": -74.0,
+  "spread": -377.97,
+  "alunecare_si_rest": -223.89,
+  "comisioane": -385.98,
+  "finantare": 74.64,
+  "net": -987.2,
+  "finantare_refacuta": 75.68
+ },
+ "diferente_abs": {
+  "brut": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "comision_fata_de_5pb": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "finantare_refacuta_cu_pretul_orei": [
+   1.7e-05,
+   0.014618,
+   1.496321
+  ]
+ },
+ "peste_un_cent_brut": 0
+}

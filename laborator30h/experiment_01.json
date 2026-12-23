@@ -1,0 +1,65 @@
+{
+ "id": "experiment_01",
+ "scris_utc": "2026-12-23T08:11:31Z",
+ "clasificare": "EXPLORATORIE: istoricul a fost deja analizat; nicio concluzie confirmatorie. Confirmarea numai pe serie viitoare nouă.",
+ "ipoteza": "refuzul intențiilor cu valoare netă estimată E <= 0 îmbunătățește netul zilnic față de politica veche, pe aceleași evenimente",
+ "cohorte": {
+  "principala": "episoade eligibile M43-net cu eticheta «avantaj explicit», intenție unică și risc documentat",
+  "secundara": "«avantaj explicit» + «explorare» (intenții discreționare pentru învățare); raportată separat",
+  "excluse": "exercițiu M35, impusă, învățare U1, spot, acoperire BTC, laborator"
+ },
+ "observatia_de_intrare": "momentul intenției m15_intentii.ts; numai bare închise (ts + 1 h <= intenție)",
+ "orizont": "ieșirea reală a politicii de referință; eticheta disponibilă la ieșire + 1 h (rata de finanțare)",
+ "etichete": "net contabil > 0 (câștig); net <= 0 (nepozitiv); costurile sunt deja în net și nu se scad din nou",
+ "variabile": [
+  "spread_pb la intrare",
+  "volum relativ: ultima bară închisă / media celor 20 anterioare",
+  "sd20 orară pb",
+  "cost anticipat = 16 + spread pb",
+  "randament BTC 6 h × sens",
+  "randament BTC 72 h × sens",
+  "mediana pieței 6 h × sens",
+  "randament propriu 1 h × sens",
+  "randament propriu 6 h × sens",
+  "estimarea m19 pe sens",
+  "|estimare long − short|",
+  "ponderea pozițiilor deschise pe același sens",
+  "vechimea cotației s"
+ ],
+ "lipsuri": "media din antrenare + indicator de lipsă; niciodată zero",
+ "model": "regresie logistică L2, lambda = 1 pe variabile standardizate, plafon ±5; calibrare Platt pe ziua dinaintea testului; G și L = medii condiționate din antrenare + calibrare, în R; minim 30 câștiguri și 30 nepozitive, altfel «indisponibil»",
+ "regula": "E = p·G − (1 − p)·L; păstrează numai E > 0 cu date valide; fără înlocuiri; fără mărire",
+ "ferestre": "test pe fiecare zi UTC D; antrenare: etichete disponibile înainte de începutul zilei D−1; calibrare: etichete disponibile înainte de D, intrate în D−1 sau mai târziu; minim 200 de rânduri de antrenare și 20 de calibrare (altfel p necalibrat)",
+ "comparatori": [
+  "politica veche pe aceleași evenimente",
+  "numerar = 0",
+  "1.000 de selecții aleatoare: același număr în fiecare grup zi × sens × spread (<=5, 5–15, >15 pb) × terțilă sd20 din antrenare"
+ ],
+ "buget_risc": "R individual al episodului; fără mărire pentru a egala expunerea",
+ "bootstrap": {
+  "bloc_zile": 3,
+  "repetari": 10000,
+  "samanta": 20261223,
+  "corectie": "Bonferroni pe 3 comparații unilaterale, 95% pe familie"
+ },
+ "minim": "30 de zile distincte de test și 10 blocuri; sub minim numai descriptiv",
+ "stres": [
+  "+5 pb pe tur",
+  "execuția × 1,5",
+  "fără cele mai bune 3 zile",
+  "fără simbolul dominant"
+ ],
+ "test_negativ": "etichete permutate în blocuri de zi în antrenare",
+ "data_evaluarii": "23.12.2026, o singură rulare a specificației",
+ "experiment_02": {
+  "populatie": "prima decizie m19 pe bară × piață, sensul estimării maxime",
+  "rezultat": "prima deschidere orară de la sau după decizie → închiderea a 6-a bară, net = brut − 21 pb + finanțare",
+  "acelasi_model": true,
+  "variabile_absente": [
+   "ponderea pozițiilor",
+   "vechimea cotației"
+  ],
+  "scop": "candidatul în umbră, evaluat prospectiv numai pe registrul de oportunități v3, după înghețare"
+ },
+ "amprenta": "bcd762925f84e524"
+}

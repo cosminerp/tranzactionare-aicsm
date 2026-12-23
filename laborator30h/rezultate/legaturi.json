@@ -1,0 +1,28 @@
+{
+ "episoade": 2374,
+ "total": {
+  "absentă": 266,
+  "reconstruită": 1959,
+  "exactă": 149
+ },
+ "pe_versiuni_intentie": {
+  "fără intenție unică": {
+   "absentă": 76
+  },
+  "m15-portofoliu-1": {
+   "absentă": 73
+  },
+  "m17-portofoliu-1": {
+   "absentă": 117
+  },
+  "m19-portofoliu-1": {
+   "reconstruită": 77
+  },
+  "m22-portofoliu-cro-1": {
+   "reconstruită": 1882,
+   "exactă": 149
+  }
+ },
+ "legaturi_din_viitor": 0,
+ "regula": "o legătură absentă sau ambiguă exclude atribuirea; reconstruitele se raportează separat"
+}

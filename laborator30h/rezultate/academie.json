@@ -1,0 +1,75 @@
+{
+ "ultima_bara": 1798012800000,
+ "inainte": {
+  "au_emis_declarat": 140,
+  "cu_model_vechi": 112
+ },
+ "dupa": {
+  "au_emis": 140,
+  "cu_model": 108,
+  "numai_martor": 32
+ },
+ "pe_birouri": {
+  "C01": [
+   10,
+   9
+  ],
+  "C02": [
+   10,
+   6
+  ],
+  "C03": [
+   10,
+   9
+  ],
+  "C04": [
+   10,
+   9
+  ],
+  "E01": [
+   10,
+   8
+  ],
+  "E02": [
+   10,
+   8
+  ],
+  "E03": [
+   10,
+   8
+  ],
+  "E04": [
+   10,
+   10
+  ],
+  "E07": [
+   10,
+   8
+  ],
+  "I01": [
+   10,
+   7
+  ],
+  "R01": [
+   10,
+   8
+  ],
+  "R02": [
+   10,
+   7
+  ],
+  "R03": [
+   10,
+   7
+  ],
+  "S01": [
+   10,
+   4
+  ]
+ },
+ "plan_interogare": [
+  "SEARCH acad_prognoze USING PRIMARY KEY (ts=?)",
+  "USE TEMP B-TREE FOR GROUP BY"
+ ],
+ "ms": 4.5
+}

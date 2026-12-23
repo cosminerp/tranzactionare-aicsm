@@ -52,6 +52,21 @@ def _nota_influenta(con) -> str:
     return txt + "."
 
 
+def _emisii_ultima(con, ts):
+    """Numără autorii cu prognoze persistate, o singură dată pe bară și birou."""
+    if ts is None:
+        return {}
+    rows = con.execute("""
+        SELECT desk, COUNT(*), SUM(are_model) FROM (
+            SELECT desk, analyst_id,
+                   MAX(CASE WHEN model NOT IN ('ctl', 'ctl-prev') THEN 1 ELSE 0 END) AS are_model
+            FROM acad_prognoze WHERE ts = ?
+            GROUP BY analyst_id, desk
+        ) GROUP BY desk
+    """, (ts,))
+    return {desk: {"emise": n, "cu_model": m, "numai_martor": n - m} for desk, n, m in rows}
+
+
 def sumar(db, acum_ms: int | None = None) -> dict:
     acum = int(acum_ms if acum_ms is not None else time.time() * 1000)
     con = _ro(db)
@@ -65,8 +80,9 @@ def sumar(db, acum_ms: int | None = None) -> dict:
         st = {r[0]: r[1] for r in con.execute("SELECT stare, COUNT(*) FROM acad_stare GROUP BY 1")}
         definiti = con.execute("SELECT COUNT(*) FROM acad_roluri").fetchone()[0]
         au_emis = con.execute("SELECT COUNT(*) FROM acad_stare WHERE prima_prognoza IS NOT NULL").fetchone()[0]
-        la_ultima = ub["n_analisti"] if ub else 0
-        antrenati = con.execute("SELECT COUNT(DISTINCT analyst_id) FROM acad_prognoze WHERE ts = ? AND model != 'ctl'", (ub["ts"],)).fetchone()[0] if ub else 0
+        emisii = _emisii_ultima(con, ub["ts"] if ub else None)
+        la_ultima = sum(b["emise"] for b in emisii.values())
+        antrenati = sum(b["cu_model"] for b in emisii.values())
         if con.execute("SELECT 1 FROM sqlite_master WHERE name = 'acad_emiteri'").fetchone():
             prov = {r[0]: r[1] for r in con.execute("SELECT COALESCE(e.provenienta, 'provenienta_neconfirmata'), COUNT(*) FROM acad_prognoze p "
                                                     "LEFT JOIN acad_emiteri e ON e.ts = p.ts AND e.h = p.h GROUP BY 1")}
@@ -102,7 +118,9 @@ def sumar(db, acum_ms: int | None = None) -> dict:
             s = {r[0]: r[1] for r in con.execute("SELECT stare, COUNT(*) FROM acad_stare WHERE analyst_id LIKE ? GROUP BY 1", (f"{desk}-%",))}
             bl = con.execute("SELECT blocaj FROM acad_stare WHERE analyst_id LIKE ? AND blocaj IS NOT NULL LIMIT 1", (f"{desk}-%",)).fetchone()
             n_i = con.execute("SELECT COUNT(DISTINCT symbol) FROM acad_prognoze WHERE ts = ? AND desk = ? AND symbol NOT IN ('-','*')", (ub["ts"], desk)).fetchone()[0] if ub else 0
-            birouri.append({"desk": desk, "nume": nume, "definite": 10, "lucreaza": s.get("lucreaza", 0), "asteapta": s.get("asteapta_date", 0),
+            birouri.append({"desk": desk, "nume": nume,
+                            "emisii_ultima": emisii.get(desk, {"emise": 0, "cu_model": 0, "numai_martor": 0}) if ub else None,
+                            "definite": 10, "lucreaza": s.get("lucreaza", 0), "asteapta": s.get("asteapta_date", 0),
                             "instrumente_la_ultima_bara": n_i, "blocaj": bl[0] if bl else None,
                             "retrase": con.execute("SELECT COUNT(*) FROM acad_trials WHERE desk = ? AND stare IN ('retras','respins')", (desk,)).fetchone()[0],
                             "in_examinare": con.execute("SELECT COUNT(*) FROM acad_trials WHERE desk = ? AND stare = 'in_examinare'", (desk,)).fetchone()[0]})
@@ -110,6 +128,7 @@ def sumar(db, acum_ms: int | None = None) -> dict:
         return {
             "as_of": acum, "pornita": True, "versiune": VERSIUNE, "reguli": REGULI,
             "astazi": {
+                "autori_declarati": ub["n_analisti"] if ub else None,
                 "definiti": definiti, "au_emis_vreodata": au_emis, "au_emis_la_ultima_bara": la_ultima, "cu_model_antrenat_la_ultima_bara": antrenati,
                 "asteapta_date": st.get("asteapta_date", 0),
                 "cu_influenta": con.execute("SELECT COUNT(*) FROM acad_stare WHERE COALESCE(influenta, 'niciuna') NOT IN ('niciuna', '', 'cercetare', 'experiment_virtual')").fetchone()[0],
@@ -118,9 +137,9 @@ def sumar(db, acum_ms: int | None = None) -> dict:
                 "influenta_nota": _nota_influenta(con),
                 "ultima_bara": ub["ts"] if ub else None, "ultima_bara_mediu": ub["mediu"] if ub else None,
                 "ultima_bara_scrisa_la": ub["scris_la"] if ub else None, "intarziere_bara_ms": ub["intarziere_ms"] if ub else None,
-                "varsta_date_ms": varsta, "date_proaspete": bool(varsta is not None and varsta <= DATE_VECHI_MS),
+                "varsta_date_ms": varsta, "date_proaspete": bool(varsta is not None and 0 <= varsta <= DATE_VECHI_MS),
                 "ultimul_pas": puls.get("ultimul_pas"), "durata_pas_ms": puls.get("durata_ms"),
-                "program_pornit": bool(puls.get("ultimul_pas") and acum - puls["ultimul_pas"] < 20 * 60_000),
+                "program_pornit": bool(puls.get("ultimul_pas") and 0 <= acum - puls["ultimul_pas"] < 20 * 60_000),
                 "urmatoarea_bara": puls.get("urmatoarea_bara"), "urmatoarea_reantrenare": puls.get("urmatoarea_reantrenare"),
                 "urmatorul_job": ("prognozele barei următoare, imediat ce motorul îi fixează fotografia" if varsta is not None and varsta <= DATE_VECHI_MS
                                   else "așteaptă o bară nouă de la motor (datele sunt întârziate)"),

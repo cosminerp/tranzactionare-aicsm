@@ -1,0 +1,72 @@
+{
+ "instantaneu": {
+  "moment_ms": 1798013325033,
+  "gata_ms": 1798013340329,
+  "sha256": "acd90df16977390df8ffaff7eae9069412928e6786accedaaf6a5323228a3093",
+  "quick_check": "ok",
+  "octeti": 2223566848
+ },
+ "supraveghetor": {
+  "versiune_buna": "20261223-075639-4f07126e3e48",
+  "versiune_noua": "4f07126e3e48",
+  "proba_pana_la": null
+ },
+ "ultima_scriere_piata": {
+  "lumanare_1h": 1798009200000,
+  "lumanare_1m": 1798013040000,
+  "capital_ts_s": 1798013280
+ },
+ "stari": {
+  "plan_pv": {
+   "instalat": true,
+   "steag": true,
+   "colector_scrie_la": 1798013108626,
+   "momente": 0,
+   "selectii_mature": 0
+  },
+  "registru_oportunitati": {
+   "versiune": "registru-oportunitati-3",
+   "calculat_la": 1798013300873,
+   "oportunitati": 349
+  }
+ },
+ "instalat_fata_de_github": {
+  "referinta": "45dad28",
+  "fisiere_comparate": 263,
+  "diferite": 0
+ },
+ "stari_functii": {
+  "corectia_academiei": {
+   "implementat": true,
+   "testat": true,
+   "instalat": false,
+   "pornit": false,
+   "prima_observatie": null,
+   "prima_inchidere_virtuala_matura": null
+  },
+  "plan_pv": {
+   "implementat": true,
+   "testat": true,
+   "instalat": true,
+   "pornit": true,
+   "prima_observatie": "după 24.12 03:00 RO",
+   "prima_inchidere_virtuala_matura": null
+  },
+  "registru_v3": {
+   "implementat": true,
+   "testat": true,
+   "instalat": true,
+   "pornit": true,
+   "prima_observatie": "23.12 05:15 RO",
+   "prima_inchidere_virtuala_matura": "după 23.12 11:15 RO"
+  },
+  "filtru30": {
+   "implementat": false,
+   "testat": false,
+   "instalat": false,
+   "pornit": false,
+   "prima_observatie": null,
+   "prima_inchidere_virtuala_matura": null
+  }
+ }
+}
