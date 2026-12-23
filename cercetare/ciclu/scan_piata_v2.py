@@ -3,7 +3,9 @@ ultimele 720 de bare orare prezente), nu după numărul total de bare din tot in
 viitor: toate pozițiile alese sunt urmărite — fără deschidere la bara următoare = „fără intrare” (numărate), fără închidere la orizont =
 ieșire la ultima închidere disponibilă dinaintea orizontului (numărate); (3) nicio poziție nu trece granița perioadei: reechilibrările cu
 i + h ≥ sfârșitul perioadei sunt excluse (în v1, la 72 h, 2864→2936 trecea de 2892 și 3972→4044 de 4014); (4) t se calculează pe ZILE DE
-REECHILIBRARE și se raportează separat zilele calendaristice acoperite. Restul protocolului e neschimbat.
+REECHILIBRARE și se raportează separat zilele calendaristice acoperite; (5) universul din trecut cere 720 de ore de istoric, deci evaluarea
+începe la bara 720 (nu 200) și granițele celor trei perioade se mută: v1 și v2 NU sunt comparabile cifră cu cifră. Semnalele, orizonturile,
+costul și pragul sunt cele din v1.
 Căutare de tipare pe TOATĂ piața (nu pe tranzacțiile contului), 22.12 — cererea lui Cosmin. Instantaneu imuabil, numai citire.
 Familii simple, fixate ÎNAINTE de a vedea rezultatul: pe fiecare oră de reechilibrare se ordonează piețele după un semnal cunoscut la
 închiderea barei; LONG cele mai sus 20%, SHORT cele mai jos 20% (neutru pe piață); intrare la deschiderea barei următoare, ieșire
@@ -123,6 +125,8 @@ for k in dev:
     e, f = ruleaza(nume, h, inv, *PER["evaluare"]), ruleaza(nume, h, inv, *PER["final"])
     out["toate_pe_cele_trei_perioade"][k] = [dev[k]["net_pb_pe_zi"], e.get("net_pb_pe_zi"), f.get("net_pb_pe_zi")]
 out["pozitive_net_in_toate_cele_trei_perioade"] = sorted(k for k, v in out["toate_pe_cele_trei_perioade"].items() if all(x is not None and x > 0 for x in v))
+out["neevaluabile_in_cel_putin_o_perioada"] = sorted(k for k, v in out["toate_pe_cele_trei_perioade"].items() if any(x is None for x in v))
+out["pozitive_pe_dezvoltare_si_evaluare_cu_final_neevaluabil"] = sorted(k for k, v in out["toate_pe_cele_trei_perioade"].items() if v[0] > 0 and v[1] is not None and v[1] > 0 and v[2] is None)
 out["control_granita_72h"] = {f"{nume}|{p}": CONTROL.get((nume, 72, False, PER[p][0])) for nume in ("impuls_24h",) for p in PER}
 out["pozitive_pe_dezvoltare"] = sum(1 for v in dev.values() if v["net_pb_pe_zi"] > 0)
 json.dump(out, open(os.path.join(AICI, "scan_piata_v2_rezultat.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

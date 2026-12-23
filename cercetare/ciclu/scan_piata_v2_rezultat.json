@@ -827,6 +827,29 @@
   ]
  },
  "pozitive_net_in_toate_cele_trei_perioade": [],
+ "neevaluabile_in_cel_putin_o_perioada": [
+  "distanta_maxim_7z|h72|direct",
+  "distanta_maxim_7z|h72|inversat",
+  "finantare_24h|h72|direct",
+  "finantare_24h|h72|inversat",
+  "impuls_168h|h72|direct",
+  "impuls_168h|h72|inversat",
+  "impuls_24h|h72|direct",
+  "impuls_24h|h72|inversat",
+  "impuls_6h|h72|direct",
+  "impuls_6h|h72|inversat",
+  "impuls_72h|h72|direct",
+  "impuls_72h|h72|inversat",
+  "volatilitate_72h|h72|direct",
+  "volatilitate_72h|h72|inversat",
+  "volum_relativ_x_sens|h72|direct",
+  "volum_relativ_x_sens|h72|inversat"
+ ],
+ "pozitive_pe_dezvoltare_si_evaluare_cu_final_neevaluabil": [
+  "impuls_6h|h72|inversat",
+  "impuls_72h|h72|direct",
+  "volum_relativ_x_sens|h72|inversat"
+ ],
  "control_granita_72h": {
   "impuls_24h|dezvoltare": {
    "ultima_bara_semnal": 3024,
