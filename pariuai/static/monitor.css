@@ -546,3 +546,9 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
  .dz-dovezi li{grid-template-columns:minmax(0,1fr)}.dz-mat>div{grid-template-columns:repeat(10,minmax(0,1fr))}.dz-mat .nume,.dz-mat .cap span:first-child{grid-column:1/-1}.dz-mat>div{margin-bottom:9px}}
 .dz-tab :is(td,th){text-align:left!important}.dz-mat button{text-align:center;display:flex;align-items:center;justify-content:center}
 @media(max-width:800px){#vizual:has(.dz) #vizTabs{display:none}}
+/* Trendul săptămânal pe prima pagină */
+.trend33{margin-bottom:var(--gap)}.trend33:empty,#studio.catalog31 .trend33{display:none}.trend33 p{margin:6px 0}
+.trend33 .t33-cifre{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:12px 0}.trend33 .t33-cifre b{display:block;font-size:1.45rem}
+.trend33 .t33-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:4px 18px;margin:10px 0}.trend33 .t33-lista>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--edge)}
+.trend33 .plus{color:var(--up)}.trend33 .minus{color:var(--down)}
+@media(max-width:650px){.trend33 .t33-cifre{grid-template-columns:1fr 1fr}}

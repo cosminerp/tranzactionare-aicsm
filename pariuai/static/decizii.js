@@ -6,7 +6,7 @@
   const S = { sect: mem.sect || 'rezultat', f: Object.assign({}, GOL, mem.f || {}), la: '', agent: null, lista: null, rel: null, sumar: null, fise: {}, er: {}, la_ms: {}, lucru: {}, timer: 0, tasta: 0 };
   const SECT = [['rezultat', 'Rezultat'], ['lent', 'Trend săptămânal'], ['prognoze', 'Prognoze și poziții'], ['decizii', 'Decizii'], ['companie', 'Companie'], ['invatare', 'Învățare'], ['calculator', 'Calculator']];
   const NS = { birou: 'Birouri (umbră)', firma: 'Firma virtuală', motor: 'Contul de simulare' };
-  const aici = () => page === 'vizual' && tab === 'decizii';
+  const aici = () => page === 'vizual' && (tab === 'decizii' || tab === 'trend');
   const tine = () => { try { sessionStorage.setItem('deciziiPagina', JSON.stringify({ sect: S.sect, f: S.f })); } catch { /* rămâne în memorie */ } };
   const nr = (x, z = 2) => typeof x === 'number' && isFinite(x) ? x.toLocaleString('ro-RO', { maximumFractionDigits: z }) : '—';
   const semn = (x, u = '') => typeof x === 'number' && isFinite(x) ? '<b class="' + (x > 0 ? 'dz-plus' : x < 0 ? 'dz-minus' : '') + '">' + (x > 0 ? '+' : '') + nr(x) + (u ? ' ' + esc(u) : '') + '</b>' : '—';
@@ -188,5 +188,23 @@
   }
   document.addEventListener('click', e => { if (e.target.id === 'spreProg') { S.sect = 'prognoze'; tine(); } });
   window.addEventListener('hashchange', () => setTimeout(nota, 0)); setInterval(() => { if (!document.hidden && !paused) nota(); }, 60000); setTimeout(nota, 1500);
-  window.vizDecizii = () => { deseneaza(); citeste(true); };
+  // ---- prima pagină: portofoliul de trend săptămânal, cu toate pozițiile lui
+  let acasaLucru = 0;
+  async function acasa() {
+    const el = document.getElementById('trend33'); if (!el || page !== 'monitor' || document.hidden || paused || acasaLucru) return;
+    acasaLucru = 1; const d = await ia('acasa', 'decizii/lent'); acasaLucru = 0; if (d) S.acasa = d;
+    const x = S.acasa; if (!x) { el.innerHTML = '<h2>Trend săptămânal</h2><p class="muted">' + esc(S.er.acasa || 'Se citește…') + '</p>'; return; }
+    const P = x.pozitii || [], C = x.inchise || {}, as = (x.as_of || 0) * 1000, vechi = !as || Date.now() - as > 1200000 || S.er.acasa;
+    const sm = (v, z) => typeof v !== 'number' ? '—' : '<span class="' + (v > 0 ? 'plus' : v < 0 ? 'minus' : '') + '">' + (v > 0 ? '+' : '') + nr(v, z) + '</span>';
+    let h = '<div class="linie31"><div><small>PORTOFOLIU VIRTUAL · DIRECȚIA NOUĂ</small><h2>Trend săptămânal</h2></div><a class="right" href="#vizual/trend">Vezi istoricul pe ani →</a></div>';
+    if (vechi) h += '<p class="minus">' + esc(S.er.acasa || 'Ultima evaluare e din ' + ora(as) + '. Nu arată starea de acum.') + '</p>';
+    if (!x.scris_la) h += Date.now() < x.urmatoarea * 1000 ? '<p><b>Primele tranzacții: ' + ora(x.urmatoarea * 1000) + '.</b> Atunci se închide săptămâna, iar AI-ul alege până la 40 de piețe. Alegerea durează cam 20 de minute.</p>' : '<p><b>AI-ul își alege acum primele poziții.</b> Citește istoricul fiecărei piețe; durează cam 20 de minute.</p>';
+    else {
+      h += '<div class="t33-cifre"><div><b>' + nr(P.length, 0) + '</b>poziții deschise</div><div><b>' + nr(x.capital) + '</b>USD virtuali, din ' + nr(x.capital_initial, 0) + '</div><div><b>' + sm(x.deschise_net_usd) + '</b>USD net acum</div><div><b>' + nr(C.n, 0) + '</b>închise' + (C.n ? ', ' + nr(100 * C.plus / C.n, 0) + '% pe plus' : '') + '</div></div>';
+      h += '<div class="t33-lista">' + P.map(p => '<div><b>' + esc(p.moneda) + '</b><span class="muted">' + esc(p.sens) + ' ' + nr(p.valoare_usd, 0) + ' USD</span>' + sm(p.net_usd) + '</div>').join('') + '</div><p class="muted">Alese la ' + ora(x.scris_la * 1000) + ', evaluate la ' + ora(as) + '. Următoarea alegere: ' + ora(x.urmatoarea * 1000) + '.</p>';
+    }
+    if (el.innerHTML !== h) el.innerHTML = h;
+  }
+  window.addEventListener('hashchange', () => setTimeout(acasa, 0)); document.addEventListener('visibilitychange', acasa); setInterval(acasa, 60000); setTimeout(acasa, 300);
+  window.vizDecizii = () => { if (tab === 'trend') S.sect = 'lent'; deseneaza(); citeste(true); };
 })();
