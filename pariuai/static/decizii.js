@@ -164,5 +164,16 @@
   document.addEventListener('keydown', e => { if (aici() && cerut && e.key === 'Escape') { S.la = ''; location.hash = 'vizual/decizii'; } });
   document.addEventListener('visibilitychange', () => { if (!document.hidden && aici() && !paused) citeste(); });
   setInterval(() => { if (aici() && !paused && !document.hidden) { S.sect === 'calculator' && !cerut ? deseneaza() : ++S.timer % 12 === 0 && citeste(); } }, 5000);
+  // pagina Piețe: lângă probabilitățile afișate stă cât s-a nimerit efectiv
+  async function nota() {
+    const e = document.getElementById('masurat31'); if (!e) return;
+    if (page !== 'piete') { e.hidden = true; return; }
+    if (!S.prog || Date.now() - (S.la_ms.prog || 0) > 900000) { const d = await ia('prog', 'decizii/prognoze', 60000); if (d) { S.prog = d; S.la_ms.prog = Date.now(); } }
+    const U = (S.prog || {}).urmat || [], a = U.find(x => /^Direc/.test(x.nume)), b = U.find(x => /^M26, o or/.test(x.nume));
+    e.hidden = page !== 'piete' || !(a && a.n && b && b.n); if (e.hidden) return;
+    show('masurat31', 'Măsurat în ultimele ' + nr(S.prog.zile, 0) + ' zile: Direcția calculată a nimerit sensul în <b>' + nr(a.corect_pct, 1) + '%</b> din cazuri, M26 în <b>' + nr(b.corect_pct, 1) + '%</b>. După costuri, urmate pe toate, ' + (a.net_mediu_pb < 0 && b.net_mediu_pb < 0 ? 'ambele pierd' : 'rezultatul e ' + nr(a.net_mediu_pb, 1) + ' și ' + nr(b.net_mediu_pb, 1) + ' pb') + '. <a href="#vizual/decizii" id="spreProg">Vezi comparația cu pozițiile</a>');
+  }
+  document.addEventListener('click', e => { if (e.target.id === 'spreProg') { S.sect = 'prognoze'; tine(); } });
+  window.addEventListener('hashchange', () => setTimeout(nota, 0)); setInterval(() => { if (!document.hidden && !paused) nota(); }, 60000); setTimeout(nota, 1500);
   window.vizDecizii = () => { deseneaza(); citeste(true); };
 })();

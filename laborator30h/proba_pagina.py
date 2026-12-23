@@ -88,6 +88,8 @@ with sync_playwright() as p:
                 g.click(".dz-sect [data-dz-sect=calculator]"); g.wait_for_timeout(3300 if m in ("vechi", "nule") else 100); tx = g.inner_text("#dzCorp")
                 if m == "nule" and "indisponibil" not in tx: pb.append("senzor lipsă")
             M["mod"] = "normal"
+        g.goto("http://127.0.0.1:8899/monitor#piete"); g.reload(); g.wait_for_selector("#masurat31:not([hidden])"); g.screenshot(path=str(O / f"piete_{w}.png")); g.click("#spreProg"); g.wait_for_selector(".dz-tab"); 
+        if "Ce spun prognozele" not in g.inner_text("#dzCorp"): pb.append(f"{w}: legătura din Piețe")
         slab = g.evaluate("""()=>{const L=c=>{const v=c.match(/[\\d.]+/g).map(Number);const f=v.slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};
           return [...document.querySelectorAll('.dz *')].filter(e=>e.childNodes.length&&[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&!e.disabled).map(e=>{let b=e;while(b&&/rgba\\(0, 0, 0, 0\\)|transparent/.test(getComputedStyle(b).backgroundColor))b=b.parentElement;const x=L(getComputedStyle(e).color),y=L(b?getComputedStyle(b).backgroundColor:'rgb(255,255,255)');return [(Math.max(x,y)+.05)/(Math.min(x,y)+.05),e.className,e.textContent.slice(0,30)]}).filter(x=>x[0]<4.5)}""")
         if slab: pb.append(f"contrast {w}: {slab[:4]}")

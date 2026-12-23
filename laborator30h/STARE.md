@@ -18,6 +18,6 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - H22 făcut: laboratorul din bucla motorului ocupă 213 din 1.440 de minute; de la închiderea barei la decizie p95 ≈ 186 s.
 - H25 făcut: registrul v3, 598 de perechi, limita +38,1 pb pe oportunitate, dar numai 14 momente → **Insuficient**.
 - H26 făcut: stres.json. H27 făcut: al doilea calcul în numpy, 0 decizii diferite din 4.713.
-- H29 făcut: poarta e închisă; 1 din 10 condiții îndeplinite se verifică la raportul final.
+- H29 făcut: poarta e închisă; 0 din 10 condiții îndeplinite (citit 23.12 10:35 RO).
 - Cererea lui Cosmin din 23.12 10:26 (direcția calculată + M26 față de poziții): audit în rezultate/directie_audit.json și pagina „Prognoze și poziții”.
 - În curs: H23–H24 (viteză + 30 min de sarcină), H28 (jurnalul de umbră).
