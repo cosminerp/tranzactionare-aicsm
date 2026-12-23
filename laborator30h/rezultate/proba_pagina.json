@@ -1,0 +1,25 @@
+{
+ "deschidere_390_ms": 530,
+ "deschidere_1366_ms": 452,
+ "deschidere_1920_ms": 430,
+ "lista_ms": 7.5,
+ "erori_js": [],
+ "probleme": [],
+ "capturi": [
+  "calculator_1920.png",
+  "calculator_390.png",
+  "companie_1920.png",
+  "companie_390.png",
+  "decizii_1920.png",
+  "decizii_390.png",
+  "fisa_1366.png",
+  "fisa_1920.png",
+  "fisa_390.png",
+  "invatare_1920.png",
+  "invatare_390.png",
+  "rezultat_1920.png",
+  "rezultat_390.png",
+  "stare_date_vechi.png",
+  "stare_sursa_oprita.png"
+ ]
+}

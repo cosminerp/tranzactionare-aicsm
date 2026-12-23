@@ -104,11 +104,12 @@ def _lista_firma(con, de, pana, acum, birou, versiune):
             continue
         intr = r["tinta"] not in (None, "CASH") and not r["veto"]
         matur = r["scris_la"] is not None and r["scris_la"] <= acum
+        fara = matur and intr and r["net_pb"] is None
         out.append({"id": f"firma~{r['pol_id']}~{r['cheie']}~{r['symbol']}~{r['h']}", "sursa": "firma", "ts": r["ts_bara"], "emis_la": r["emis_la"], "birou": b,
                     "birou_nume": registry.BIROURI.get(b), "instrument": _scurt(r["symbol"]), "sens": r["tinta"] if r["tinta"] in ("LONG", "SHORT") else "—",
                     "tip": "intrare" if intr else "refuz", "versiune": r["pol_id"],
                     "motiv": "aprobat" if intr else ("veto CRO" if r["veto"] else "avantaj estimat sub cost"), "maturitate": "matur" if matur else "în așteptare",
-                    "rezultat": _r(r["net_pb"]) if matur and intr else None, "unitate": "pb", "efect": None if not matur else "rezultat" if intr else NECUNOSCUT})
+                    "rezultat": _r(r["net_pb"]) if matur and intr else None, "unitate": "pb", "efect": None if not matur else "fără net înregistrat" if fara else "rezultat" if intr else NECUNOSCUT})
     return out, len(rows) >= MAX_CITITE
 
 
@@ -136,20 +137,12 @@ def _lista_motor(con, de, pana, acum, birou, versiune):
     if versiune:
         q += " AND m.versiune = ?"; p.append(versiune)
     rows = con.execute(q + " ORDER BY m.bara_ts DESC, m.ts DESC, m.simbol LIMIT ?", (*p, MAX_CITITE)).fetchall()
-    out, vazut = [], set()
-    for r in rows:                             # o singură decizie pe bară și instrument: cea care a deschis, altfel ultima
+    pe = {}
+    for r in rows:                             # o singură decizie pe bară și instrument: ultima estimare dinaintea intenției, altfel ultima
         k = (r["simbol"], r["bara_ts"])
-        if r["i_trade"] is None and k in vazut:
-            continue
-        x = _motor_rand(r, acum)
-        if k in vazut:
-            out = [y for y in out if (y["_k"] != k)]
-        vazut.add(k)
-        if not birou or x["birou"] == birou:
-            out.append({**x, "_k": k})
-    for x in out:
-        x.pop("_k", None)
-    return out, len(rows) >= MAX_CITITE
+        if k not in pe or (pe[k]["tip"] == "refuz" and r["i_trade"] is not None):
+            pe[k] = _motor_rand(r, acum)
+    return [x for x in pe.values() if not birou or x["birou"] == birou], len(rows) >= MAX_CITITE
 
 
 def lista(db, sursa="birou", ore=24, birou=None, sens=None, versiune=None, tip=None, maturitate=None, motiv=None, instrument=None, q=None, pagina=0, pe_pagina=50,
@@ -261,7 +254,9 @@ def _fisa_firma(con, parti, acum):
     z = con.execute("SELECT * FROM pol_rezultate WHERE pol_id = ? AND cheie = ? AND symbol = ? AND h = ? AND scris_la <= ?", (pol, cheie, sy, h, acum)).fetchone()
     st = _j(r["stiut"]) or {}; intr = r["tinta"] not in (None, "CASH") and not r["veto"]; b = registry.birou(sy)
     rez = {"stare": "în așteptare", "matur_la": (r["ts_intrare"] or r["emis_la"] or r["ts_bara"]) + h * H}
-    if z and intr:
+    if z and intr and z["net_pb"] is None:
+        rez = {"stare": NECUNOSCUT, "la": z["scris_la"], "explicatie": "Decizia s-a maturizat, dar netul nu a putut fi calculat (preț sau finanțare lipsă)."}
+    elif z and intr:
         rez = {"stare": "matur", "la": z["scris_la"], "net": _r(z["net_pb"]), "net_usd": _r(z["net_usd"]), "unitate": "pb", "id": f"pol_rezultate {k}"}
     elif z:
         rez = {"stare": NECUNOSCUT, "explicatie": "Firma nu a luat poziție; netul unui candidat refuzat nu e înregistrat aici."}
@@ -348,7 +343,7 @@ def relatii(db, ore: int = 24, acum_ms: int | None = None) -> dict:
         if not _are(con, "acad_roluri", "acad_stare", "acad_decizii", "acad_decizii_fara"):
             return {"as_of": acum, "pornita": False, "analisti": [], "birouri": []}
         con.execute("BEGIN")
-        A = {r["analyst_id"]: {"analist": r["analyst_id"], "birou": r["desk"], "rol": r["rol"], "nume": r["nume"], "responsabil": f"coordonatorul biroului {r['desk']}", "destinatar": f"decizia biroului {r['desk']}", "configurata": True,
+        A = {r["analyst_id"]: {"analist": r["analyst_id"], "birou": r["desk"], "rol": r["rol"], "nume": str(r["nume"] or "").split(" · ")[0], "responsabil": f"coordonatorul biroului {r['desk']}", "destinatar": f"decizia biroului {r['desk']}", "configurata": True,
                                "observata": False, "consumata": 0, "decisiva": 0} for r in con.execute("SELECT * FROM acad_roluri ORDER BY analyst_id")}
         for s in con.execute("SELECT analyst_id, stare, blocaj, ultima_prognoza, ultimul_rezultat FROM acad_stare"):
             a = A.get(s["analyst_id"])

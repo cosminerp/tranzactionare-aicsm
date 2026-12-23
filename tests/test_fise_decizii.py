@@ -39,6 +39,7 @@ c.execute("INSERT INTO acad_scor VALUES ('C01-R01','g1',6,?,2.5,NULL,1,1,'comple
 c.execute("INSERT INTO acad_decizii_fara VALUES (?,'C01','coord-ctl-1','R09',1,'CASH','[]',0.0)", (T,))
 for s, e, sens in (("SOL/USD:USD", -4.0, -1), ("ADA/USD:USD", 9.0, -1), ("XRP/USD:USD", None, 0)):
     c.execute("INSERT INTO m19_decizii VALUES (?,?,?,?,?,0,0,'estimat',?,'crypto',?,'bara','v1')", (T, s, T + H + 5000, -30.0 if e is not None else None, e, sens, int((e or 0) > 0)))
+c.execute("INSERT INTO m19_decizii VALUES (?,'ADA/USD:USD',?,-30.0,4.0,0,0,'estimat',-1,'crypto',1,'bara','v1')", (T, T + H + 1000))   # estimare mai veche
 c.execute("INSERT INTO m15_intentii VALUES (?,?,?,?,-1,1,7.5,100,'avantaj explicit','executat',7,'',' v1')", (f"ADA/USD:USD:{T}:-1", T + H + 6000, "ADA/USD:USD", T))
 c.execute("INSERT INTO trades VALUES (7,'ADA/USD:USD','short',1,1,?,1,1,1,?,1,-3.25,'stop-loss','simulare','')", (T + H + 7000, T + 3 * H)); c.commit(); c.close()
 A = T + 9 * H
@@ -64,6 +65,7 @@ ok(f.fisa(db, f"birou~{T}~C03~coord-ctl-1", acum_ms=A)["rezultat"]["stare"] == f
 ok(f.fisa(db, f"birou~{T + 5 * H}~C04~coord-ctl-1", acum_ms=A)["tip"] == "refuz", "rând plin de nule")
 M = f.lista(db, "motor", 24, acum_ms=A); ok(M["total"] == 3 and M["intrari"] == 1, "motor")
 m = {q["instrument"]: q for q in M["randuri"]}; ok(m["SOL"]["efect"] == f.NECUNOSCUT and m["SOL"]["motiv"] == "estimare netă ≤ 0" and m["XRP"]["motiv"] == "estimare indisponibilă", "motivele motorului")
+ok(m["ADA"]["estimare_pb"] == 9.0, "estimarea arătată e ultima dinaintea intenției, nu una mai veche")
 y = f.fisa(db, m["ADA"]["id"], acum_ms=A); ok(y["rezultat"]["net_usd"] == -3.25, "tranzacția închisă"); ok(f.fisa(db, m["ADA"]["id"], acum_ms=T + 2 * H)["rezultat"]["stare"] == "în așteptare", "înainte de ieșire rezultatul lipsește")
 ok("-3.25" not in json.dumps(f.fisa(db, m["ADA"]["id"], "emitere", A), default=str), "motor: nimic din viitor")
 R = f.relatii(db, 24, A); ok(len(R["birouri"]) == len(registry.BIROURI) and any(b.get("lipsa") for b in R["birouri"]), "birourile fără date apar ca lipsă")

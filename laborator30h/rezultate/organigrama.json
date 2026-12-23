@@ -1,0 +1,6682 @@
+{
+ "relatii": {
+  "as_of": 1798013325033,
+  "pornita": true,
+  "ore": 24,
+  "analisti": [
+   {
+    "analist": "C01-R01",
+    "birou": "C01",
+    "rol": "R01",
+    "nume": "Trend și momentum · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R01",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "birou-g6-fereastra24",
+    "martor": false
+   },
+   {
+    "analist": "C01-R02",
+    "birou": "C01",
+    "rol": "R02",
+    "nume": "Revenire la medie · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R02",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "birou-g11-foarte_tare",
+    "martor": false
+   },
+   {
+    "analist": "C01-R03",
+    "birou": "C01",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 1,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R03",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "comun-g10-fereastra168",
+    "martor": false,
+    "decisiva_id": "birou~1797998400000~C01~coord-ctl-1"
+   },
+   {
+    "analist": "C01-R04",
+    "birou": "C01",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R04",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "birou-g3-slab",
+    "martor": false
+   },
+   {
+    "analist": "C01-R05",
+    "birou": "C01",
+    "rol": "R05",
+    "nume": "Funding și bază · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R05",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "C01-R06",
+    "birou": "C01",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R06",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "C01-R07",
+    "birou": "C01",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 1,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R07",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "comun-g10-fereastra168",
+    "martor": false,
+    "decisiva_id": "birou~1797998400000~C01~coord-ctl-1"
+   },
+   {
+    "analist": "C01-R08",
+    "birou": "C01",
+    "rol": "R08",
+    "nume": "Regim de piață · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R08",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "comun-g2-tare",
+    "martor": false
+   },
+   {
+    "analist": "C01-R09",
+    "birou": "C01",
+    "rol": "R09",
+    "nume": "Specialist LONG · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 15,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R09",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "comun-g10-fereastra168",
+    "martor": false,
+    "decisiva_id": "birou~1798005600000~C01~coord-ctl-1"
+   },
+   {
+    "analist": "C01-R10",
+    "birou": "C01",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Crypto majors",
+    "responsabil": "coordonatorul biroului C01",
+    "destinatar": "decizia biroului C01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 14,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C01-R10",
+    "consumata_id": "birou~1798012800000~C01~coord-ctl-1",
+    "model": "comun-g3-slab",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~C01~coord-ctl-1"
+   },
+   {
+    "analist": "C02-R01",
+    "birou": "C02",
+    "rol": "R01",
+    "nume": "Trend și momentum · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R01",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "C02-R02",
+    "birou": "C02",
+    "rol": "R02",
+    "nume": "Revenire la medie · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R02",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "comun-g12-foarte_tare",
+    "martor": false
+   },
+   {
+    "analist": "C02-R03",
+    "birou": "C02",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R03",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "birou-g4-fereastra48",
+    "martor": false
+   },
+   {
+    "analist": "C02-R04",
+    "birou": "C02",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R04",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "C02-R05",
+    "birou": "C02",
+    "rol": "R05",
+    "nume": "Funding și bază · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R05",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "birou-g4-tare",
+    "martor": false
+   },
+   {
+    "analist": "C02-R06",
+    "birou": "C02",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R06",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "C02-R07",
+    "birou": "C02",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R07",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "C02-R08",
+    "birou": "C02",
+    "rol": "R08",
+    "nume": "Regim de piață · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R08",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "comun-g4-tare",
+    "martor": false
+   },
+   {
+    "analist": "C02-R09",
+    "birou": "C02",
+    "rol": "R09",
+    "nume": "Specialist LONG · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 3,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R09",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "comun-g11-foarte_tare",
+    "martor": false,
+    "decisiva_id": "birou~1798005600000~C02~coord-ctl-1"
+   },
+   {
+    "analist": "C02-R10",
+    "birou": "C02",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Infrastructură blockchain",
+    "responsabil": "coordonatorul biroului C02",
+    "destinatar": "decizia biroului C02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 5,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C02-R10",
+    "consumata_id": "birou~1798012800000~C02~coord-ctl-1",
+    "model": "ctl-prev",
+    "martor": true,
+    "decisiva_id": "birou~1797948000000~C02~coord-ctl-1"
+   },
+   {
+    "analist": "C03-R01",
+    "birou": "C03",
+    "rol": "R01",
+    "nume": "Trend și momentum · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R01",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "C03-R02",
+    "birou": "C03",
+    "rol": "R02",
+    "nume": "Revenire la medie · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R02",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "C03-R03",
+    "birou": "C03",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797987600000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R03",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "comun-g3-slab",
+    "martor": false
+   },
+   {
+    "analist": "C03-R04",
+    "birou": "C03",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R04",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "comun-g3-slab",
+    "martor": false
+   },
+   {
+    "analist": "C03-R05",
+    "birou": "C03",
+    "rol": "R05",
+    "nume": "Funding și bază · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R05",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "C03-R06",
+    "birou": "C03",
+    "rol": "R06",
+    "nume": "Știri și evenimente · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R06",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "C03-R07",
+    "birou": "C03",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R07",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "birou-g10-fereastra168",
+    "martor": false
+   },
+   {
+    "analist": "C03-R08",
+    "birou": "C03",
+    "rol": "R08",
+    "nume": "Regim de piață · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R08",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "comun-g5-regim",
+    "martor": false
+   },
+   {
+    "analist": "C03-R09",
+    "birou": "C03",
+    "rol": "R09",
+    "nume": "Specialist LONG · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 8,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R09",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "birou-g11-foarte_tare",
+    "martor": false,
+    "decisiva_id": "birou~1798009200000~C03~coord-ctl-1"
+   },
+   {
+    "analist": "C03-R10",
+    "birou": "C03",
+    "rol": "R10",
+    "nume": "Specialist SHORT · DeFi",
+    "responsabil": "coordonatorul biroului C03",
+    "destinatar": "decizia biroului C03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 14,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C03-R10",
+    "consumata_id": "birou~1798012800000~C03~coord-ctl-1",
+    "model": "comun-g11-foarte_tare",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~C03~coord-ctl-1"
+   },
+   {
+    "analist": "C04-R01",
+    "birou": "C04",
+    "rol": "R01",
+    "nume": "Trend și momentum · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 1,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R01",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "birou-g4-slab",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~C04~coord-ctl-1"
+   },
+   {
+    "analist": "C04-R02",
+    "birou": "C04",
+    "rol": "R02",
+    "nume": "Revenire la medie · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R02",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "comun-g4-regim",
+    "martor": false
+   },
+   {
+    "analist": "C04-R03",
+    "birou": "C04",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R03",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "birou-g5-fereastra24",
+    "martor": false
+   },
+   {
+    "analist": "C04-R04",
+    "birou": "C04",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R04",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "C04-R05",
+    "birou": "C04",
+    "rol": "R05",
+    "nume": "Funding și bază · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R05",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "C04-R06",
+    "birou": "C04",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R06",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "C04-R07",
+    "birou": "C04",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 1,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R07",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "birou-g3-tare",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~C04~coord-ctl-1"
+   },
+   {
+    "analist": "C04-R08",
+    "birou": "C04",
+    "rol": "R08",
+    "nume": "Regim de piață · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 1,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R08",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "comun-g12-foarte_slab",
+    "martor": false,
+    "decisiva_id": "birou~1798002000000~C04~coord-ctl-1"
+   },
+   {
+    "analist": "C04-R09",
+    "birou": "C04",
+    "rol": "R09",
+    "nume": "Specialist LONG · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 16,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R09",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "comun-g10-fereastra168",
+    "martor": false,
+    "decisiva_id": "birou~1798009200000~C04~coord-ctl-1"
+   },
+   {
+    "analist": "C04-R10",
+    "birou": "C04",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Altcoins și active emergente",
+    "responsabil": "coordonatorul biroului C04",
+    "destinatar": "decizia biroului C04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 22,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:C04-R10",
+    "consumata_id": "birou~1798012800000~C04~coord-ctl-1",
+    "model": "comun-g12-foarte_slab",
+    "martor": false,
+    "decisiva_id": "birou~1798009200000~C04~coord-ctl-1"
+   },
+   {
+    "analist": "E01-R01",
+    "birou": "E01",
+    "rol": "R01",
+    "nume": "Trend și momentum · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R01",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "birou-g10-sesiune",
+    "martor": false
+   },
+   {
+    "analist": "E01-R02",
+    "birou": "E01",
+    "rol": "R02",
+    "nume": "Revenire la medie · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R02",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "comun-g2-tare",
+    "martor": false
+   },
+   {
+    "analist": "E01-R03",
+    "birou": "E01",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R03",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "comun-g8-regim",
+    "martor": false
+   },
+   {
+    "analist": "E01-R04",
+    "birou": "E01",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R04",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "E01-R05",
+    "birou": "E01",
+    "rol": "R05",
+    "nume": "Funding și bază · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R05",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "E01-R06",
+    "birou": "E01",
+    "rol": "R06",
+    "nume": "Știri și evenimente · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R06",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "E01-R07",
+    "birou": "E01",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R07",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "birou-g12-foarte_tare",
+    "martor": false
+   },
+   {
+    "analist": "E01-R08",
+    "birou": "E01",
+    "rol": "R08",
+    "nume": "Regim de piață · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R08",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "comun-g2-tare",
+    "martor": false
+   },
+   {
+    "analist": "E01-R09",
+    "birou": "E01",
+    "rol": "R09",
+    "nume": "Specialist LONG · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 18,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R09",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~E01~coord-ctl-1"
+   },
+   {
+    "analist": "E01-R10",
+    "birou": "E01",
+    "rol": "R10",
+    "nume": "Specialist SHORT · AI și semiconductori",
+    "responsabil": "coordonatorul biroului E01",
+    "destinatar": "decizia biroului E01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 21,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E01-R10",
+    "consumata_id": "birou~1798012800000~E01~coord-ctl-1",
+    "model": "birou-g11-foarte_tare",
+    "martor": false,
+    "decisiva_id": "birou~1798009200000~E01~coord-ctl-1"
+   },
+   {
+    "analist": "E02-R01",
+    "birou": "E02",
+    "rol": "R01",
+    "nume": "Trend și momentum · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R01",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "comun-g9-slab",
+    "martor": false
+   },
+   {
+    "analist": "E02-R02",
+    "birou": "E02",
+    "rol": "R02",
+    "nume": "Revenire la medie · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R02",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "comun-g3-regim",
+    "martor": false
+   },
+   {
+    "analist": "E02-R03",
+    "birou": "E02",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R03",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "E02-R04",
+    "birou": "E02",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R04",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "E02-R05",
+    "birou": "E02",
+    "rol": "R05",
+    "nume": "Funding și bază · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R05",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "E02-R06",
+    "birou": "E02",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R06",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "E02-R07",
+    "birou": "E02",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 1,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R07",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "birou-g3-slab",
+    "martor": false,
+    "decisiva_id": "birou~1797991200000~E02~coord-ctl-1"
+   },
+   {
+    "analist": "E02-R08",
+    "birou": "E02",
+    "rol": "R08",
+    "nume": "Regim de piață · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R08",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "comun-g4-tare",
+    "martor": false
+   },
+   {
+    "analist": "E02-R09",
+    "birou": "E02",
+    "rol": "R09",
+    "nume": "Specialist LONG · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 10,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R09",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "comun-g5-slab",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~E02~coord-ctl-1"
+   },
+   {
+    "analist": "E02-R10",
+    "birou": "E02",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Software și tehnologie",
+    "responsabil": "coordonatorul biroului E02",
+    "destinatar": "decizia biroului E02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 7,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E02-R10",
+    "consumata_id": "birou~1798012800000~E02~coord-ctl-1",
+    "model": "birou-g9-fereastra72",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~E02~coord-ctl-1"
+   },
+   {
+    "analist": "E03-R01",
+    "birou": "E03",
+    "rol": "R01",
+    "nume": "Trend și momentum · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R01",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "E03-R02",
+    "birou": "E03",
+    "rol": "R02",
+    "nume": "Revenire la medie · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R02",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "birou-g5-sesiune",
+    "martor": false
+   },
+   {
+    "analist": "E03-R03",
+    "birou": "E03",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R03",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "E03-R04",
+    "birou": "E03",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R04",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "E03-R05",
+    "birou": "E03",
+    "rol": "R05",
+    "nume": "Funding și bază · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R05",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "E03-R06",
+    "birou": "E03",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R06",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "E03-R07",
+    "birou": "E03",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R07",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "birou-g7-asimetrie",
+    "martor": false
+   },
+   {
+    "analist": "E03-R08",
+    "birou": "E03",
+    "rol": "R08",
+    "nume": "Regim de piață · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R08",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "comun-g2-tare",
+    "martor": false
+   },
+   {
+    "analist": "E03-R09",
+    "birou": "E03",
+    "rol": "R09",
+    "nume": "Specialist LONG · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 19,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R09",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "birou-g2-tare",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~E03~coord-ctl-1"
+   },
+   {
+    "analist": "E03-R10",
+    "birou": "E03",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Financiar și fintech",
+    "responsabil": "coordonatorul biroului E03",
+    "destinatar": "decizia biroului E03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 22,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E03-R10",
+    "consumata_id": "birou~1798012800000~E03~coord-ctl-1",
+    "model": "comun-g4-tare",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~E03~coord-ctl-1"
+   },
+   {
+    "analist": "E04-R01",
+    "birou": "E04",
+    "rol": "R01",
+    "nume": "Trend și momentum · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R01",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "E04-R02",
+    "birou": "E04",
+    "rol": "R02",
+    "nume": "Revenire la medie · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R02",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g3-tare",
+    "martor": false
+   },
+   {
+    "analist": "E04-R03",
+    "birou": "E04",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R03",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g7-fereastra24",
+    "martor": false
+   },
+   {
+    "analist": "E04-R04",
+    "birou": "E04",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R04",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g3-fereastra48",
+    "martor": false
+   },
+   {
+    "analist": "E04-R05",
+    "birou": "E04",
+    "rol": "R05",
+    "nume": "Funding și bază · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R05",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "E04-R06",
+    "birou": "E04",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R06",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g10-fereastra168",
+    "martor": false
+   },
+   {
+    "analist": "E04-R07",
+    "birou": "E04",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R07",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "E04-R08",
+    "birou": "E04",
+    "rol": "R08",
+    "nume": "Regim de piață · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R08",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g7-fereastra24",
+    "martor": false
+   },
+   {
+    "analist": "E04-R09",
+    "birou": "E04",
+    "rol": "R09",
+    "nume": "Specialist LONG · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 13,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R09",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "comun-g8-slab",
+    "martor": false,
+    "decisiva_id": "birou~1797980400000~E04~coord-ctl-1"
+   },
+   {
+    "analist": "E04-R10",
+    "birou": "E04",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Industrie",
+    "responsabil": "coordonatorul biroului E04",
+    "destinatar": "decizia biroului E04",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E04-R10",
+    "consumata_id": "birou~1798012800000~E04~coord-ctl-1",
+    "model": "birou-g10-fereastra168",
+    "martor": false
+   },
+   {
+    "analist": "E05-R01",
+    "birou": "E05",
+    "rol": "R01",
+    "nume": "Trend și momentum · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R02",
+    "birou": "E05",
+    "rol": "R02",
+    "nume": "Revenire la medie · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R03",
+    "birou": "E05",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R04",
+    "birou": "E05",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R05",
+    "birou": "E05",
+    "rol": "R05",
+    "nume": "Funding și bază · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R06",
+    "birou": "E05",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R07",
+    "birou": "E05",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R08",
+    "birou": "E05",
+    "rol": "R08",
+    "nume": "Regim de piață · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R09",
+    "birou": "E05",
+    "rol": "R09",
+    "nume": "Specialist LONG · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E05-R10",
+    "birou": "E05",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Energie – acțiuni",
+    "responsabil": "coordonatorul biroului E05",
+    "destinatar": "decizia biroului E05",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R01",
+    "birou": "E06",
+    "rol": "R01",
+    "nume": "Trend și momentum · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R02",
+    "birou": "E06",
+    "rol": "R02",
+    "nume": "Revenire la medie · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R03",
+    "birou": "E06",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R04",
+    "birou": "E06",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R05",
+    "birou": "E06",
+    "rol": "R05",
+    "nume": "Funding și bază · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R06",
+    "birou": "E06",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R07",
+    "birou": "E06",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R08",
+    "birou": "E06",
+    "rol": "R08",
+    "nume": "Regim de piață · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R09",
+    "birou": "E06",
+    "rol": "R09",
+    "nume": "Specialist LONG · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E06-R10",
+    "birou": "E06",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Sănătate",
+    "responsabil": "coordonatorul biroului E06",
+    "destinatar": "decizia biroului E06",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E07-R01",
+    "birou": "E07",
+    "rol": "R01",
+    "nume": "Trend și momentum · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R01",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "comun-g11-fereastra168",
+    "martor": false
+   },
+   {
+    "analist": "E07-R02",
+    "birou": "E07",
+    "rol": "R02",
+    "nume": "Revenire la medie · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R02",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "comun-g10-fereastra72",
+    "martor": false
+   },
+   {
+    "analist": "E07-R03",
+    "birou": "E07",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R03",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "comun-g10-fereastra168",
+    "martor": false
+   },
+   {
+    "analist": "E07-R04",
+    "birou": "E07",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R04",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "comun-g12-foarte_slab",
+    "martor": false
+   },
+   {
+    "analist": "E07-R05",
+    "birou": "E07",
+    "rol": "R05",
+    "nume": "Funding și bază · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R05",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "comun-g3-slab",
+    "martor": false
+   },
+   {
+    "analist": "E07-R06",
+    "birou": "E07",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R06",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "E07-R07",
+    "birou": "E07",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R07",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "E07-R08",
+    "birou": "E07",
+    "rol": "R08",
+    "nume": "Regim de piață · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R08",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "comun-g4-tare",
+    "martor": false
+   },
+   {
+    "analist": "E07-R09",
+    "birou": "E07",
+    "rol": "R09",
+    "nume": "Specialist LONG · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R09",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "comun-g3-regim",
+    "martor": false
+   },
+   {
+    "analist": "E07-R10",
+    "birou": "E07",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Consum",
+    "responsabil": "coordonatorul biroului E07",
+    "destinatar": "decizia biroului E07",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 9,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:E07-R10",
+    "consumata_id": "birou~1798012800000~E07~coord-ctl-1",
+    "model": "comun-g2-tare",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~E07~coord-ctl-1"
+   },
+   {
+    "analist": "E08-R01",
+    "birou": "E08",
+    "rol": "R01",
+    "nume": "Trend și momentum · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R02",
+    "birou": "E08",
+    "rol": "R02",
+    "nume": "Revenire la medie · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R03",
+    "birou": "E08",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R04",
+    "birou": "E08",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R05",
+    "birou": "E08",
+    "rol": "R05",
+    "nume": "Funding și bază · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R06",
+    "birou": "E08",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R07",
+    "birou": "E08",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R08",
+    "birou": "E08",
+    "rol": "R08",
+    "nume": "Regim de piață · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R09",
+    "birou": "E08",
+    "rol": "R09",
+    "nume": "Specialist LONG · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "E08-R10",
+    "birou": "E08",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Comunicații și alte sectoare",
+    "responsabil": "coordonatorul biroului E08",
+    "destinatar": "decizia biroului E08",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I01-R01",
+    "birou": "I01",
+    "rol": "R01",
+    "nume": "Trend și momentum · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R01",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "birou-g11-fereastra168",
+    "martor": false
+   },
+   {
+    "analist": "I01-R02",
+    "birou": "I01",
+    "rol": "R02",
+    "nume": "Revenire la medie · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R02",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "birou-g2-fereastra48",
+    "martor": false
+   },
+   {
+    "analist": "I01-R03",
+    "birou": "I01",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R03",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "I01-R04",
+    "birou": "I01",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R04",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "birou-g5-regim",
+    "martor": false
+   },
+   {
+    "analist": "I01-R05",
+    "birou": "I01",
+    "rol": "R05",
+    "nume": "Funding și bază · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R05",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "I01-R06",
+    "birou": "I01",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R06",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "I01-R07",
+    "birou": "I01",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R07",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "birou-g3-regim",
+    "martor": false
+   },
+   {
+    "analist": "I01-R08",
+    "birou": "I01",
+    "rol": "R08",
+    "nume": "Regim de piață · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R08",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "birou-g4-tare",
+    "martor": false
+   },
+   {
+    "analist": "I01-R09",
+    "birou": "I01",
+    "rol": "R09",
+    "nume": "Specialist LONG · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 13,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R09",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~I01~coord-ctl-1"
+   },
+   {
+    "analist": "I01-R10",
+    "birou": "I01",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Indici americani",
+    "responsabil": "coordonatorul biroului I01",
+    "destinatar": "decizia biroului I01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 15,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:I01-R10",
+    "consumata_id": "birou~1798012800000~I01~coord-ctl-1",
+    "model": "ctl-prev",
+    "martor": true,
+    "decisiva_id": "birou~1798012800000~I01~coord-ctl-1"
+   },
+   {
+    "analist": "I02-R01",
+    "birou": "I02",
+    "rol": "R01",
+    "nume": "Trend și momentum · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R02",
+    "birou": "I02",
+    "rol": "R02",
+    "nume": "Revenire la medie · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R03",
+    "birou": "I02",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R04",
+    "birou": "I02",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R05",
+    "birou": "I02",
+    "rol": "R05",
+    "nume": "Funding și bază · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R06",
+    "birou": "I02",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R07",
+    "birou": "I02",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R08",
+    "birou": "I02",
+    "rol": "R08",
+    "nume": "Regim de piață · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R09",
+    "birou": "I02",
+    "rol": "R09",
+    "nume": "Specialist LONG · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "I02-R10",
+    "birou": "I02",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Indici internaționali",
+    "responsabil": "coordonatorul biroului I02",
+    "destinatar": "decizia biroului I02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "2 instrumente, niciunul utilizabil la această bară: 2 fără lumânări orare suficiente (candles), 0 fără cotație sau cu spread ≥ 1% (spread_istoric / inregistrari)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R01-R01",
+    "birou": "R01",
+    "rol": "R01",
+    "nume": "Trend și momentum · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 8,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R01",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false,
+    "decisiva_id": "birou~1797991200000~R01~coord-ctl-1"
+   },
+   {
+    "analist": "R01-R02",
+    "birou": "R01",
+    "rol": "R02",
+    "nume": "Revenire la medie · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 8,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R02",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "birou-g7-asimetrie",
+    "martor": false,
+    "decisiva_id": "birou~1797987600000~R01~coord-ctl-1"
+   },
+   {
+    "analist": "R01-R03",
+    "birou": "R01",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 1,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R03",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true,
+    "decisiva_id": "birou~1797944400000~R01~coord-ctl-1"
+   },
+   {
+    "analist": "R01-R04",
+    "birou": "R01",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R04",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "R01-R05",
+    "birou": "R01",
+    "rol": "R05",
+    "nume": "Funding și bază · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R05",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "R01-R06",
+    "birou": "R01",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 9,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R06",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "comun-g11-foarte_tare",
+    "martor": false,
+    "decisiva_id": "birou~1797994800000~R01~coord-ctl-1"
+   },
+   {
+    "analist": "R01-R07",
+    "birou": "R01",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 8,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R07",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "birou-g11-foarte_tare",
+    "martor": false,
+    "decisiva_id": "birou~1797991200000~R01~coord-ctl-1"
+   },
+   {
+    "analist": "R01-R08",
+    "birou": "R01",
+    "rol": "R08",
+    "nume": "Regim de piață · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R08",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "birou-g10-fereastra168",
+    "martor": false
+   },
+   {
+    "analist": "R01-R09",
+    "birou": "R01",
+    "rol": "R09",
+    "nume": "Specialist LONG · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 24,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R09",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "birou-g4-tare",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~R01~coord-ctl-1"
+   },
+   {
+    "analist": "R01-R10",
+    "birou": "R01",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Metale prețioase",
+    "responsabil": "coordonatorul biroului R01",
+    "destinatar": "decizia biroului R01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R01-R10",
+    "consumata_id": "birou~1798012800000~R01~coord-ctl-1",
+    "model": "comun-g9-fereastra72",
+    "martor": false
+   },
+   {
+    "analist": "R02-R01",
+    "birou": "R02",
+    "rol": "R01",
+    "nume": "Trend și momentum · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 8,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R01",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false,
+    "decisiva_id": "birou~1797980400000~R02~coord-ctl-1"
+   },
+   {
+    "analist": "R02-R02",
+    "birou": "R02",
+    "rol": "R02",
+    "nume": "Revenire la medie · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 10,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R02",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "comun-g2-tare",
+    "martor": false,
+    "decisiva_id": "birou~1797980400000~R02~coord-ctl-1"
+   },
+   {
+    "analist": "R02-R03",
+    "birou": "R02",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R03",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "R02-R04",
+    "birou": "R02",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R04",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "birou-g3-slab",
+    "martor": false
+   },
+   {
+    "analist": "R02-R05",
+    "birou": "R02",
+    "rol": "R05",
+    "nume": "Funding și bază · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R05",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "R02-R06",
+    "birou": "R02",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R06",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "R02-R07",
+    "birou": "R02",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R07",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "R02-R08",
+    "birou": "R02",
+    "rol": "R08",
+    "nume": "Regim de piață · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R08",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "comun-g10-fereastra168",
+    "martor": false
+   },
+   {
+    "analist": "R02-R09",
+    "birou": "R02",
+    "rol": "R09",
+    "nume": "Specialist LONG · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R09",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "birou-g1",
+    "martor": false
+   },
+   {
+    "analist": "R02-R10",
+    "birou": "R02",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Metale industriale",
+    "responsabil": "coordonatorul biroului R02",
+    "destinatar": "decizia biroului R02",
+    "configurata": true,
+    "observata": true,
+    "consumata": 23,
+    "decisiva": 9,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R02-R10",
+    "consumata_id": "birou~1798012800000~R02~coord-ctl-1",
+    "model": "comun-g10-fereastra168",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~R02~coord-ctl-1"
+   },
+   {
+    "analist": "R03-R01",
+    "birou": "R03",
+    "rol": "R01",
+    "nume": "Trend și momentum · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R01",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "birou-g7-regim",
+    "martor": false
+   },
+   {
+    "analist": "R03-R02",
+    "birou": "R03",
+    "rol": "R02",
+    "nume": "Revenire la medie · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R02",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "birou-g3-regim",
+    "martor": false
+   },
+   {
+    "analist": "R03-R03",
+    "birou": "R03",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R03",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "R03-R04",
+    "birou": "R03",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R04",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "birou-g2-fereastra48",
+    "martor": false
+   },
+   {
+    "analist": "R03-R05",
+    "birou": "R03",
+    "rol": "R05",
+    "nume": "Funding și bază · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R05",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "comun-g1",
+    "martor": false
+   },
+   {
+    "analist": "R03-R06",
+    "birou": "R03",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R06",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "R03-R07",
+    "birou": "R03",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 1,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R07",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "birou-g6-slab",
+    "martor": false,
+    "decisiva_id": "birou~1797940800000~R03~coord-ctl-1"
+   },
+   {
+    "analist": "R03-R08",
+    "birou": "R03",
+    "rol": "R08",
+    "nume": "Regim de piață · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R08",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "comun-g5-regim",
+    "martor": false
+   },
+   {
+    "analist": "R03-R09",
+    "birou": "R03",
+    "rol": "R09",
+    "nume": "Specialist LONG · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 15,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R09",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "comun-g12-foarte_slab",
+    "martor": false,
+    "decisiva_id": "birou~1798012800000~R03~coord-ctl-1"
+   },
+   {
+    "analist": "R03-R10",
+    "birou": "R03",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Petrol și gaze",
+    "responsabil": "coordonatorul biroului R03",
+    "destinatar": "decizia biroului R03",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 13,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:R03-R10",
+    "consumata_id": "birou~1798012800000~R03~coord-ctl-1",
+    "model": "ctl-prev",
+    "martor": true,
+    "decisiva_id": "birou~1798005600000~R03~coord-ctl-1"
+   },
+   {
+    "analist": "R04-R01",
+    "birou": "R04",
+    "rol": "R01",
+    "nume": "Trend și momentum · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R02",
+    "birou": "R04",
+    "rol": "R02",
+    "nume": "Revenire la medie · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R03",
+    "birou": "R04",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R04",
+    "birou": "R04",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R05",
+    "birou": "R04",
+    "rol": "R05",
+    "nume": "Funding și bază · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R06",
+    "birou": "R04",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R07",
+    "birou": "R04",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R08",
+    "birou": "R04",
+    "rol": "R08",
+    "nume": "Regim de piață · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R09",
+    "birou": "R04",
+    "rol": "R09",
+    "nume": "Specialist LONG · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "R04-R10",
+    "birou": "R04",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Agricultură",
+    "responsabil": "coordonatorul biroului R04",
+    "destinatar": "decizia biroului R04",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S01-R01",
+    "birou": "S01",
+    "rol": "R01",
+    "nume": "Trend și momentum · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1798002000000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R01",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "birou-g6-fereastra24",
+    "martor": false
+   },
+   {
+    "analist": "S01-R02",
+    "birou": "S01",
+    "rol": "R02",
+    "nume": "Revenire la medie · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R02",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "comun-g2-tare",
+    "martor": false
+   },
+   {
+    "analist": "S01-R03",
+    "birou": "S01",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R03",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "S01-R04",
+    "birou": "S01",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R04",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "S01-R05",
+    "birou": "S01",
+    "rol": "R05",
+    "nume": "Funding și bază · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R05",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "comun-g2-fereastra48",
+    "martor": false
+   },
+   {
+    "analist": "S01-R06",
+    "birou": "S01",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R06",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "S01-R07",
+    "birou": "S01",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797991200000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R07",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "S01-R08",
+    "birou": "S01",
+    "rol": "R08",
+    "nume": "Regim de piață · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R08",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "comun-g11-foarte_tare",
+    "martor": false
+   },
+   {
+    "analist": "S01-R09",
+    "birou": "S01",
+    "rol": "R09",
+    "nume": "Specialist LONG · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 0,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R09",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "ctl",
+    "martor": true
+   },
+   {
+    "analist": "S01-R10",
+    "birou": "S01",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Macro și cross-asset",
+    "responsabil": "coordonatorul biroului S01",
+    "destinatar": "decizia biroului S01",
+    "configurata": true,
+    "observata": true,
+    "consumata": 24,
+    "decisiva": 8,
+    "stare": "lucreaza",
+    "blocaj": null,
+    "ultima_emitere": 1798012800000,
+    "ultimul_rezultat": 1797984000000,
+    "observata_id": "acad_prognoze 1798012800000:S01-R10",
+    "consumata_id": "birou~1798012800000~S01~coord-ctl-1",
+    "model": "ctl-prev",
+    "martor": true,
+    "decisiva_id": "birou~1798012800000~S01~coord-ctl-1"
+   },
+   {
+    "analist": "S02-R01",
+    "birou": "S02",
+    "rol": "R01",
+    "nume": "Trend și momentum · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R02",
+    "birou": "S02",
+    "rol": "R02",
+    "nume": "Revenire la medie · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R03",
+    "birou": "S02",
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R04",
+    "birou": "S02",
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R05",
+    "birou": "S02",
+    "rol": "R05",
+    "nume": "Funding și bază · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R06",
+    "birou": "S02",
+    "rol": "R06",
+    "nume": "Știri și evenimente · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R07",
+    "birou": "S02",
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R08",
+    "birou": "S02",
+    "rol": "R08",
+    "nume": "Regim de piață · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R09",
+    "birou": "S02",
+    "rol": "R09",
+    "nume": "Specialist LONG · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   },
+   {
+    "analist": "S02-R10",
+    "birou": "S02",
+    "rol": "R10",
+    "nume": "Specialist SHORT · Valoare relativă / arbitraj statistic",
+    "responsabil": "coordonatorul biroului S02",
+    "destinatar": "decizia biroului S02",
+    "configurata": true,
+    "observata": false,
+    "consumata": 0,
+    "decisiva": 0,
+    "stare": "asteapta_date",
+    "blocaj": "biroul nu are niciun contract listat pe Kraken Futures (sursa lipsă: instrumente tranzacționabile)",
+    "ultima_emitere": null,
+    "ultimul_rezultat": null,
+    "observata_id": null
+   }
+  ],
+  "birouri": [
+   {
+    "birou": "C01",
+    "nume": "Crypto majors",
+    "decizii": 24,
+    "intrari": 1,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~C01~coord-ctl-1"
+   },
+   {
+    "birou": "C02",
+    "nume": "Infrastructură blockchain",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~C02~coord-ctl-1"
+   },
+   {
+    "birou": "C03",
+    "nume": "DeFi",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~C03~coord-ctl-1"
+   },
+   {
+    "birou": "C04",
+    "nume": "Altcoins și active emergente",
+    "decizii": 24,
+    "intrari": 2,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~C04~coord-ctl-1"
+   },
+   {
+    "birou": "E01",
+    "nume": "AI și semiconductori",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 15,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~E01~coord-ctl-1"
+   },
+   {
+    "birou": "E02",
+    "nume": "Software și tehnologie",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~E02~coord-ctl-1"
+   },
+   {
+    "birou": "E03",
+    "nume": "Financiar și fintech",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~E03~coord-ctl-1"
+   },
+   {
+    "birou": "E04",
+    "nume": "Industrie",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~E04~coord-ctl-1"
+   },
+   {
+    "birou": "E05",
+    "nume": "Energie – acțiuni",
+    "decizii": 0,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 0,
+    "ultima_decizie": null,
+    "lipsa": "nicio decizie în ultimele 24 h"
+   },
+   {
+    "birou": "E06",
+    "nume": "Sănătate",
+    "decizii": 0,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 0,
+    "ultima_decizie": null,
+    "lipsa": "nicio decizie în ultimele 24 h"
+   },
+   {
+    "birou": "E07",
+    "nume": "Consum",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~E07~coord-ctl-1"
+   },
+   {
+    "birou": "E08",
+    "nume": "Comunicații și alte sectoare",
+    "decizii": 0,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 0,
+    "ultima_decizie": null,
+    "lipsa": "nicio decizie în ultimele 24 h"
+   },
+   {
+    "birou": "I01",
+    "nume": "Indici americani",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~I01~coord-ctl-1"
+   },
+   {
+    "birou": "I02",
+    "nume": "Indici internaționali",
+    "decizii": 0,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 0,
+    "ultima_decizie": null,
+    "lipsa": "nicio decizie în ultimele 24 h"
+   },
+   {
+    "birou": "R01",
+    "nume": "Metale prețioase",
+    "decizii": 24,
+    "intrari": 23,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~R01~coord-ctl-1"
+   },
+   {
+    "birou": "R02",
+    "nume": "Metale industriale",
+    "decizii": 23,
+    "intrari": 11,
+    "veto_cro": 0,
+    "mature": 15,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~R02~coord-ctl-1"
+   },
+   {
+    "birou": "R03",
+    "nume": "Petrol și gaze",
+    "decizii": 24,
+    "intrari": 1,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~R03~coord-ctl-1"
+   },
+   {
+    "birou": "R04",
+    "nume": "Agricultură",
+    "decizii": 0,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 0,
+    "ultima_decizie": null,
+    "lipsa": "nicio decizie în ultimele 24 h"
+   },
+   {
+    "birou": "S01",
+    "nume": "Macro și cross-asset",
+    "decizii": 24,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 16,
+    "ultima_decizie": 1798012800000,
+    "ultima_id": "birou~1798012800000~S01~coord-ctl-1"
+   },
+   {
+    "birou": "S02",
+    "nume": "Valoare relativă / arbitraj statistic",
+    "decizii": 0,
+    "intrari": 0,
+    "veto_cro": 0,
+    "mature": 0,
+    "ultima_decizie": null,
+    "lipsa": "nicio decizie în ultimele 24 h"
+   }
+  ],
+  "roluri": [
+   {
+    "rol": "R01",
+    "nume": "Trend și momentum · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 1,
+    "au_schimbat": 3,
+    "decizii_schimbate": 17
+   },
+   {
+    "rol": "R02",
+    "nume": "Revenire la medie · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 0,
+    "au_schimbat": 2,
+    "decizii_schimbate": 18
+   },
+   {
+    "rol": "R03",
+    "nume": "Breakout și volatilitate · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 7,
+    "au_schimbat": 2,
+    "decizii_schimbate": 2
+   },
+   {
+    "rol": "R04",
+    "nume": "Microstructură și lichiditate · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 3,
+    "au_schimbat": 0,
+    "decizii_schimbate": 0
+   },
+   {
+    "rol": "R05",
+    "nume": "Funding și bază · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 0,
+    "au_schimbat": 0,
+    "decizii_schimbate": 0
+   },
+   {
+    "rol": "R06",
+    "nume": "Știri și evenimente · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 12,
+    "au_schimbat": 1,
+    "decizii_schimbate": 9
+   },
+   {
+    "rol": "R07",
+    "nume": "Factori și valoare relativă · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 4,
+    "au_schimbat": 5,
+    "decizii_schimbate": 12
+   },
+   {
+    "rol": "R08",
+    "nume": "Regim de piață · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 0,
+    "au_schimbat": 1,
+    "decizii_schimbate": 1
+   },
+   {
+    "rol": "R09",
+    "nume": "Specialist LONG · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 1,
+    "au_schimbat": 11,
+    "decizii_schimbate": 154
+   },
+   {
+    "rol": "R10",
+    "nume": "Specialist SHORT · Crypto majors",
+    "definiti": 20,
+    "au_emis": 14,
+    "folositi": 14,
+    "folositi_ca_martor": 4,
+    "au_schimbat": 12,
+    "decizii_schimbate": 159
+   }
+  ],
+  "totaluri": {
+   "definiti": 200,
+   "au_emis": 140,
+   "folositi": 140,
+   "folositi_ca_martor": 32,
+   "au_schimbat_o_decizie": 37,
+   "decizii": 335,
+   "intrari": 38,
+   "veto_cro": 0,
+   "birouri_cu_decizii": 14,
+   "birouri": 20
+  }
+ },
+ "liste": {
+  "birou": {
+   "total": 9278,
+   "intrari": 849,
+   "refuzuri": 8429,
+   "mature": 9039,
+   "plafon_atins": false,
+   "ultima_decizie": 1798012800000,
+   "optiuni": {
+    "birou": [
+     "C01",
+     "C02",
+     "C03",
+     "C04",
+     "E01",
+     "E02",
+     "E03",
+     "E04",
+     "E07",
+     "I01",
+     "R01",
+     "R02",
+     "R03",
+     "S01"
+    ],
+    "versiune": [
+     "coord-ctl-1",
+     "coord-g1"
+    ],
+    "motiv": [
+     "aprobat",
+     "net așteptat ≤ 0",
+     "specialistul de sens sub prag",
+     "veto CRO",
+     "voturi insuficiente"
+    ],
+    "maturitate": [
+     "matur",
+     "în așteptare"
+    ],
+    "sens": [
+     "LONG",
+     "SHORT",
+     "—"
+    ]
+   },
+   "eroare": null
+  },
+  "firma": {
+   "total": 20000,
+   "intrari": 201,
+   "refuzuri": 19799,
+   "mature": 19310,
+   "plafon_atins": true,
+   "ultima_decizie": 1798009200000,
+   "optiuni": {
+    "birou": [
+     "C01",
+     "C02",
+     "C03",
+     "C04"
+    ],
+    "versiune": [
+     "pol-0"
+    ],
+    "motiv": [
+     "aprobat",
+     "avantaj estimat sub cost",
+     "veto CRO"
+    ],
+    "maturitate": [
+     "matur",
+     "în așteptare"
+    ],
+    "sens": [
+     "LONG",
+     "SHORT",
+     "—"
+    ]
+   },
+   "eroare": null
+  },
+  "motor": {
+   "total": 4398,
+   "intrari": 1519,
+   "refuzuri": 2879,
+   "mature": 1519,
+   "plafon_atins": true,
+   "ultima_decizie": 1798009200000,
+   "optiuni": {
+    "birou": [
+     "C01",
+     "C02",
+     "C03",
+     "C04",
+     "E01",
+     "E02",
+     "E03",
+     "E04",
+     "E07",
+     "I01",
+     "R01",
+     "R03"
+    ],
+    "versiune": [
+     "m22-portofoliu-cro-1"
+    ],
+    "motiv": [
+     "avantaj",
+     "estimare netă ≤ 0",
+     "explorare",
+     "neales de portofoliu",
+     "învățare impusă"
+    ],
+    "maturitate": [
+     "fără rezultat urmărit",
+     "matur"
+    ],
+    "sens": [
+     "LONG",
+     "SHORT",
+     "—"
+    ]
+   },
+   "eroare": null
+  }
+ },
+ "fise": {
+  "birou|intrare|matur": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "birou~1797984000000~R01~coord-ctl-1",
+    "sursa": "birou",
+    "sursa_nume": "Birou (umbră)",
+    "ts": 1797984000000,
+    "emis_la": 1797986615929,
+    "birou": "R01",
+    "birou_nume": "Metale prețioase",
+    "instrument": "XAU",
+    "sens": "SHORT",
+    "tip": "intrare",
+    "decizie": "SHORT",
+    "versiune": "coord-ctl-1",
+    "motive": [
+     "LONG PAXG: 3 voturi, dar specialistul de sens dă 24% șansă de net pozitiv (< 50%) → CASH"
+    ],
+    "stiut": [
+     {
+      "rol": "R01",
+      "nume": "Trend și momentum",
+      "analist": "R01-R01",
+      "versiune": "birou-g1",
+      "martor": false,
+      "valoare": "votează SHORT",
+      "id": "acad_prognoze 1797984000000:R01-R01:birou-g1",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R02",
+      "nume": "Revenire la medie",
+      "analist": "R01-R02",
+      "versiune": "birou-g7-asimetrie",
+      "martor": false,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1797984000000:R01-R02:birou-g7-asimetrie",
+      "la": null
+     },
+     {
+      "rol": "R03",
+      "nume": "Breakout și volatilitate",
+      "analist": "R01-R03",
+      "versiune": "ctl",
+      "martor": true,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1797984000000:R01-R03:ctl",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R04",
+      "nume": "Microstructură și lichiditate",
+      "analist": "R01-R04",
+      "versiune": "ctl",
+      "martor": true,
+      "valoare": "18.5 pb",
+      "id": "acad_prognoze 1797984000000:R01-R04:ctl",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R05",
+      "nume": "Funding și bază",
+      "analist": "R01-R05",
+      "versiune": "comun-g1",
+      "martor": false,
+      "valoare": "3.2 pb",
+      "id": "acad_prognoze 1797984000000:R01-R05:comun-g1",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R06",
+      "nume": "Știri și evenimente",
+      "analist": "R01-R06",
+      "versiune": "comun-g11-foarte_tare",
+      "martor": false,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1797984000000:R01-R06:comun-g11-foarte_tare",
+      "la": null
+     },
+     {
+      "rol": "R07",
+      "nume": "Factori și valoare relativă",
+      "analist": "R01-R07",
+      "versiune": "birou-g11-foarte_tare",
+      "martor": false,
+      "valoare": "votează SHORT",
+      "id": "acad_prognoze 1797984000000:R01-R07:birou-g11-foarte_tare",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R08",
+      "nume": "Regim de piață",
+      "analist": "R01-R08",
+      "versiune": "birou-g10-fereastra168",
+      "martor": false,
+      "valoare": "probabilitate de stres 51%",
+      "id": "acad_prognoze 1797984000000:R01-R08:birou-g10-fereastra168",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R09",
+      "nume": "Specialist LONG",
+      "analist": "R01-R09",
+      "versiune": "birou-g4-tare",
+      "martor": false,
+      "valoare": "24% șansă de net pozitiv",
+      "id": "acad_prognoze 1797984000000:R01-R09:birou-g4-tare",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R10",
+      "nume": "Specialist SHORT",
+      "analist": "R01-R10",
+      "versiune": "comun-g9-fereastra72",
+      "martor": false,
+      "valoare": "56% șansă de net pozitiv",
+      "id": "acad_prognoze 1797984000000:R01-R10:comun-g9-fereastra72",
+      "la": 1797986608753
+     }
+    ],
+    "previziune": {
+     "orizont_h": 6,
+     "sens": "SHORT",
+     "asteptat_pb": null,
+     "probabilitate": 0.5561,
+     "calibrare": "probabilitate brută a modelului; fără calibrare separată înregistrată"
+    },
+    "cost": {
+     "total_pb": 18.55,
+     "finantare_pb": 3.18
+    },
+    "pro": [
+     "R01 Trend și momentum: votează SHORT",
+     "R07 Factori și valoare relativă: votează SHORT",
+     "R10 Specialist SHORT: 56% șansă de net pozitiv"
+    ],
+    "contra": [],
+    "schimbat_de": [
+     {
+      "rol": "R01",
+      "nume": "Trend și momentum",
+      "fara_el": "CASH",
+      "id": "acad_decizii_fara 1797984000000:R01:coord-ctl-1:R01"
+     },
+     {
+      "rol": "R07",
+      "nume": "Factori și valoare relativă",
+      "fara_el": "CASH",
+      "id": "acad_decizii_fara 1797984000000:R01:coord-ctl-1:R07"
+     },
+     {
+      "rol": "R09",
+      "nume": "Specialist LONG",
+      "fara_el": "LONG+SHORT",
+      "id": "acad_decizii_fara 1797984000000:R01:coord-ctl-1:R09"
+     }
+    ],
+    "rezultat": {
+     "stare": "matur",
+     "la": 1798013246509,
+     "net": 1.33,
+     "unitate": "pb din capitalul virtual al biroului",
+     "id": "acad_decizii 1797984000000:R01:coord-ctl-1"
+    },
+    "lectie": [
+     {
+      "rol": "R01",
+      "scor": 0.852,
+      "id": "acad_scor R01-R01:birou-g1:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R02",
+      "scor": 1.88,
+      "id": "acad_scor R01-R02:birou-g7-asimetrie:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R03",
+      "scor": 0.0,
+      "id": "acad_scor R01-R03:ctl:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R04",
+      "scor": -0.532,
+      "id": "acad_scor R01-R04:ctl:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R05",
+      "scor": -0.906,
+      "id": "acad_scor R01-R05:comun-g1:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R06",
+      "scor": -78.871,
+      "id": "acad_scor R01-R06:comun-g11-foarte_tare:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R07",
+      "scor": -48.792,
+      "id": "acad_scor R01-R07:birou-g11-foarte_tare:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R08",
+      "scor": -0.265,
+      "id": "acad_scor R01-R08:birou-g10-fereastra168:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R09",
+      "scor": -0.055,
+      "id": "acad_scor R01-R09:birou-g4-tare:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R10",
+      "scor": -0.216,
+      "id": "acad_scor R01-R10:comun-g9-fereastra72:6:1797984000000",
+      "reantrenat_la": null
+     }
+    ],
+    "lant": [
+     {
+      "veriga": "prognozele rolurilor",
+      "stare": "prezentă",
+      "id": "8 roluri · acad_prognoze 1797984000000:R01",
+      "la": 1797986608753,
+      "detaliu": "8 din 10 roluri au rând pentru instrument sau pentru tot biroul"
+     },
+     {
+      "veriga": "propunerea coordonatorului",
+      "stare": "prezentă",
+      "id": "acad_decizii 1797984000000:R01:coord-ctl-1",
+      "la": 1797986615929,
+      "detaliu": "SHORT"
+     },
+     {
+      "veriga": "alocarea CIO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1797984000000:R01:coord-ctl-1 · w_cio",
+      "la": 1797986615929,
+      "detaliu": "10% din capitalul virtual"
+     },
+     {
+      "veriga": "verdictul CRO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1797984000000:R01:coord-ctl-1 · cro",
+      "la": 1797986615929,
+      "detaliu": "approved"
+     },
+     {
+      "veriga": "rezultatul CFO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1797984000000:R01:coord-ctl-1",
+      "la": 1798013246509,
+      "detaliu": "scor net după costuri"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "prezentă",
+      "id": "acad_scor R01-R01:birou-g1:6:1797984000000",
+      "la": null,
+      "detaliu": "10 roluri notate"
+     }
+    ],
+    "influenta": "Scor în umbră: nu a trimis niciun ordin și nu a atins contul de simulare.",
+    "verigi_lipsa": [],
+    "lant_complet": true
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798009200000
+    },
+    "lectie": [],
+    "lant": [
+     [
+      "prognozele rolurilor",
+      "prezentă"
+     ],
+     [
+      "propunerea coordonatorului",
+      "prezentă"
+     ],
+     [
+      "alocarea CIO",
+      "prezentă"
+     ],
+     [
+      "verdictul CRO",
+      "prezentă"
+     ],
+     [
+      "rezultatul CFO",
+      "în așteptare"
+     ],
+     [
+      "lecția",
+      "în așteptare"
+     ]
+    ]
+   },
+   "verificate": 60,
+   "lant_complet": 60,
+   "lipsa": {}
+  },
+  "birou|intrare|în așteptare": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "birou~1798012800000~C04~coord-ctl-1",
+    "sursa": "birou",
+    "sursa_nume": "Birou (umbră)",
+    "ts": 1798012800000,
+    "emis_la": 1798013246509,
+    "birou": "C04",
+    "birou_nume": "Altcoins și active emergente",
+    "instrument": "GALA",
+    "sens": "LONG",
+    "tip": "intrare",
+    "decizie": "LONG+SHORT",
+    "versiune": "coord-ctl-1",
+    "motive": [],
+    "stiut": [
+     {
+      "rol": "R01",
+      "nume": "Trend și momentum",
+      "analist": "C04-R01",
+      "versiune": "birou-g4-slab",
+      "martor": false,
+      "valoare": "votează LONG",
+      "id": "acad_prognoze 1798012800000:C04-R01:birou-g4-slab",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R02",
+      "nume": "Revenire la medie",
+      "analist": "C04-R02",
+      "versiune": "comun-g4-regim",
+      "martor": false,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1798012800000:C04-R02:comun-g4-regim",
+      "la": null
+     },
+     {
+      "rol": "R03",
+      "nume": "Breakout și volatilitate",
+      "analist": "C04-R03",
+      "versiune": "birou-g5-fereastra24",
+      "martor": false,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1798012800000:C04-R03:birou-g5-fereastra24",
+      "la": null
+     },
+     {
+      "rol": "R04",
+      "nume": "Microstructură și lichiditate",
+      "analist": "C04-R04",
+      "versiune": "comun-g1",
+      "martor": false,
+      "valoare": "52.0 pb",
+      "id": "acad_prognoze 1798012800000:C04-R04:comun-g1",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R05",
+      "nume": "Funding și bază",
+      "analist": "C04-R05",
+      "versiune": "comun-g1",
+      "martor": false,
+      "valoare": "-4.6 pb",
+      "id": "acad_prognoze 1798012800000:C04-R05:comun-g1",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R06",
+      "nume": "Știri și evenimente",
+      "analist": "C04-R06",
+      "versiune": "ctl",
+      "martor": true,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1798012800000:C04-R06:ctl",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R07",
+      "nume": "Factori și valoare relativă",
+      "analist": "C04-R07",
+      "versiune": "birou-g3-tare",
+      "martor": false,
+      "valoare": "votează LONG",
+      "id": "acad_prognoze 1798012800000:C04-R07:birou-g3-tare",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R08",
+      "nume": "Regim de piață",
+      "analist": "C04-R08",
+      "versiune": "comun-g12-foarte_slab",
+      "martor": false,
+      "valoare": "probabilitate de stres 55%",
+      "id": "acad_prognoze 1798012800000:C04-R08:comun-g12-foarte_slab",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R09",
+      "nume": "Specialist LONG",
+      "analist": "C04-R09",
+      "versiune": "comun-g10-fereastra168",
+      "martor": false,
+      "valoare": "51% șansă de net pozitiv",
+      "id": "acad_prognoze 1798012800000:C04-R09:comun-g10-fereastra168",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R10",
+      "nume": "Specialist SHORT",
+      "analist": "C04-R10",
+      "versiune": "comun-g12-foarte_slab",
+      "martor": false,
+      "valoare": "36% șansă de net pozitiv",
+      "id": "acad_prognoze 1798012800000:C04-R10:comun-g12-foarte_slab",
+      "la": 1798013239382
+     }
+    ],
+    "previziune": {
+     "orizont_h": 6,
+     "sens": "LONG",
+     "asteptat_pb": null,
+     "probabilitate": 0.5079,
+     "calibrare": "probabilitate brută a modelului; fără calibrare separată înregistrată"
+    },
+    "cost": {
+     "total_pb": 52.04,
+     "finantare_pb": -4.63
+    },
+    "pro": [
+     "R01 Trend și momentum: votează LONG",
+     "R07 Factori și valoare relativă: votează LONG",
+     "R09 Specialist LONG: 51% șansă de net pozitiv"
+    ],
+    "contra": [],
+    "schimbat_de": [
+     {
+      "rol": "R01",
+      "nume": "Trend și momentum",
+      "fara_el": "CASH",
+      "id": "acad_decizii_fara 1798012800000:C04:coord-ctl-1:R01"
+     },
+     {
+      "rol": "R07",
+      "nume": "Factori și valoare relativă",
+      "fara_el": "CASH",
+      "id": "acad_decizii_fara 1798012800000:C04:coord-ctl-1:R07"
+     }
+    ],
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798038000000
+    },
+    "lectie": [],
+    "lant": [
+     {
+      "veriga": "prognozele rolurilor",
+      "stare": "prezentă",
+      "id": "8 roluri · acad_prognoze 1798012800000:C04",
+      "la": 1798013239382,
+      "detaliu": "8 din 10 roluri au rând pentru instrument sau pentru tot biroul"
+     },
+     {
+      "veriga": "propunerea coordonatorului",
+      "stare": "prezentă",
+      "id": "acad_decizii 1798012800000:C04:coord-ctl-1",
+      "la": 1798013246509,
+      "detaliu": "LONG+SHORT"
+     },
+     {
+      "veriga": "alocarea CIO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1798012800000:C04:coord-ctl-1 · w_cio",
+      "la": 1798013246509,
+      "detaliu": "10% din capitalul virtual"
+     },
+     {
+      "veriga": "verdictul CRO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1798012800000:C04:coord-ctl-1 · cro",
+      "la": 1798013246509,
+      "detaliu": "approved"
+     },
+     {
+      "veriga": "rezultatul CFO",
+      "stare": "în așteptare",
+      "id": null,
+      "la": null,
+      "detaliu": "nu s-a maturizat"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "în așteptare",
+      "id": null,
+      "la": null,
+      "detaliu": "nu există încă o notă scrisă"
+     }
+    ],
+    "influenta": "Scor în umbră: nu a trimis niciun ordin și nu a atins contul de simulare.",
+    "verigi_lipsa": [],
+    "lant_complet": true
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798038000000
+    },
+    "lectie": [],
+    "lant": [
+     [
+      "prognozele rolurilor",
+      "prezentă"
+     ],
+     [
+      "propunerea coordonatorului",
+      "prezentă"
+     ],
+     [
+      "alocarea CIO",
+      "prezentă"
+     ],
+     [
+      "verdictul CRO",
+      "prezentă"
+     ],
+     [
+      "rezultatul CFO",
+      "în așteptare"
+     ],
+     [
+      "lecția",
+      "în așteptare"
+     ]
+    ]
+   },
+   "verificate": 17,
+   "lant_complet": 17,
+   "lipsa": {}
+  },
+  "birou|refuz|matur": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "birou~1797984000000~C01~coord-ctl-1",
+    "sursa": "birou",
+    "sursa_nume": "Birou (umbră)",
+    "ts": 1797984000000,
+    "emis_la": 1797986615929,
+    "birou": "C01",
+    "birou_nume": "Crypto majors",
+    "instrument": "LTC",
+    "sens": "LONG",
+    "tip": "refuz",
+    "decizie": "CASH",
+    "versiune": "coord-ctl-1",
+    "motive": [
+     "LONG LTC: 2 voturi, dar specialistul de sens dă 27% șansă de net pozitiv (< 50%) → CASH",
+     "SHORT: niciun instrument cu cel puțin 2 voturi ale analiștilor de selecție"
+    ],
+    "stiut": [
+     {
+      "rol": "R01",
+      "nume": "Trend și momentum",
+      "analist": "C01-R01",
+      "versiune": "birou-g6-fereastra24",
+      "martor": false,
+      "valoare": "votează LONG",
+      "id": "acad_prognoze 1797984000000:C01-R01:birou-g6-fereastra24",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R02",
+      "nume": "Revenire la medie",
+      "analist": "C01-R02",
+      "versiune": "birou-g11-foarte_tare",
+      "martor": false,
+      "valoare": "votează LONG",
+      "id": "acad_prognoze 1797984000000:C01-R02:birou-g11-foarte_tare",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R03",
+      "nume": "Breakout și volatilitate",
+      "analist": "C01-R03",
+      "versiune": "comun-g10-fereastra168",
+      "martor": false,
+      "valoare": "votează LONG",
+      "id": "acad_prognoze 1797984000000:C01-R03:comun-g10-fereastra168",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R04",
+      "nume": "Microstructură și lichiditate",
+      "analist": "C01-R04",
+      "versiune": "birou-g3-slab",
+      "martor": false,
+      "valoare": "21.1 pb",
+      "id": "acad_prognoze 1797984000000:C01-R04:birou-g3-slab",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R05",
+      "nume": "Funding și bază",
+      "analist": "C01-R05",
+      "versiune": "birou-g1",
+      "martor": false,
+      "valoare": "0.1 pb",
+      "id": "acad_prognoze 1797984000000:C01-R05:birou-g1",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R06",
+      "nume": "Știri și evenimente",
+      "analist": "C01-R06",
+      "versiune": "ctl",
+      "martor": true,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1797984000000:C01-R06:ctl",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R07",
+      "nume": "Factori și valoare relativă",
+      "analist": "C01-R07",
+      "versiune": "comun-g9-fereastra72",
+      "martor": false,
+      "valoare": "votează SHORT",
+      "id": "acad_prognoze 1797984000000:C01-R07:comun-g9-fereastra72",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R08",
+      "nume": "Regim de piață",
+      "analist": "C01-R08",
+      "versiune": "comun-g2-tare",
+      "martor": false,
+      "valoare": "probabilitate de stres 44%",
+      "id": "acad_prognoze 1797984000000:C01-R08:comun-g2-tare",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R09",
+      "nume": "Specialist LONG",
+      "analist": "C01-R09",
+      "versiune": "comun-g9-fereastra72",
+      "martor": false,
+      "valoare": "27% șansă de net pozitiv",
+      "id": "acad_prognoze 1797984000000:C01-R09:comun-g9-fereastra72",
+      "la": 1797986608753
+     },
+     {
+      "rol": "R10",
+      "nume": "Specialist SHORT",
+      "analist": "C01-R10",
+      "versiune": "comun-g3-slab",
+      "martor": false,
+      "valoare": "43% șansă de net pozitiv",
+      "id": "acad_prognoze 1797984000000:C01-R10:comun-g3-slab",
+      "la": 1797986608753
+     }
+    ],
+    "previziune": {
+     "orizont_h": 6,
+     "sens": "LONG",
+     "asteptat_pb": null,
+     "probabilitate": 0.2704,
+     "calibrare": "probabilitate brută a modelului; fără calibrare separată înregistrată"
+    },
+    "cost": {
+     "total_pb": 21.1,
+     "finantare_pb": 0.14
+    },
+    "pro": [
+     "R01 Trend și momentum: votează LONG",
+     "R02 Revenire la medie: votează LONG",
+     "R03 Breakout și volatilitate: votează LONG"
+    ],
+    "contra": [
+     "R07 Factori și valoare relativă: votează SHORT",
+     "R09 Specialist LONG: 27% șansă de net pozitiv",
+     "LONG LTC: 2 voturi, dar specialistul de sens dă 27% șansă de net pozitiv (< 50%) → CASH"
+    ],
+    "schimbat_de": [
+     {
+      "rol": "R09",
+      "nume": "Specialist LONG",
+      "fara_el": "LONG",
+      "id": "acad_decizii_fara 1797984000000:C01:coord-ctl-1:R09"
+     }
+    ],
+    "rezultat": {
+     "stare": "matur",
+     "la": 1798013246509,
+     "contrafactual": -8.84,
+     "unitate": "pb din capitalul virtual al biroului",
+     "id": "acad_decizii 1797984000000:C01:coord-ctl-1",
+     "explicatie": "Refuzul a evitat o pierdere."
+    },
+    "lectie": [
+     {
+      "rol": "R01",
+      "scor": 32.691,
+      "id": "acad_scor C01-R01:birou-g6-fereastra24:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R02",
+      "scor": -20.435,
+      "id": "acad_scor C01-R02:birou-g11-foarte_tare:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R03",
+      "scor": 19.284,
+      "id": "acad_scor C01-R03:comun-g10-fereastra168:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R04",
+      "scor": -1.106,
+      "id": "acad_scor C01-R04:birou-g3-slab:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R05",
+      "scor": -0.755,
+      "id": "acad_scor C01-R05:birou-g1:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R06",
+      "scor": 0.0,
+      "id": "acad_scor C01-R06:ctl:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R07",
+      "scor": -71.848,
+      "id": "acad_scor C01-R07:comun-g9-fereastra72:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R08",
+      "scor": -0.193,
+      "id": "acad_scor C01-R08:comun-g2-tare:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R09",
+      "scor": -0.116,
+      "id": "acad_scor C01-R09:comun-g9-fereastra72:6:1797984000000",
+      "reantrenat_la": null
+     },
+     {
+      "rol": "R10",
+      "scor": -0.332,
+      "id": "acad_scor C01-R10:comun-g3-slab:6:1797984000000",
+      "reantrenat_la": null
+     }
+    ],
+    "lant": [
+     {
+      "veriga": "prognozele rolurilor",
+      "stare": "prezentă",
+      "id": "10 roluri · acad_prognoze 1797984000000:C01",
+      "la": 1797986608753,
+      "detaliu": "10 din 10 roluri au rând pentru instrument sau pentru tot biroul"
+     },
+     {
+      "veriga": "propunerea coordonatorului",
+      "stare": "prezentă",
+      "id": "acad_decizii 1797984000000:C01:coord-ctl-1",
+      "la": 1797986615929,
+      "detaliu": "CASH"
+     },
+     {
+      "veriga": "alocarea CIO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1797984000000:C01:coord-ctl-1 · w_cio",
+      "la": 1797986615929,
+      "detaliu": "10% din capitalul virtual (propus, neexecutat)"
+     },
+     {
+      "veriga": "verdictul CRO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1797984000000:C01:coord-ctl-1 · cro",
+      "la": 1797986615929,
+      "detaliu": "approved"
+     },
+     {
+      "veriga": "rezultatul CFO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1797984000000:C01:coord-ctl-1",
+      "la": 1798013246509,
+      "detaliu": "scor net după costuri"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "prezentă",
+      "id": "acad_scor C01-R01:birou-g6-fereastra24:6:1797984000000",
+      "la": null,
+      "detaliu": "10 roluri notate"
+     }
+    ],
+    "influenta": "Scor în umbră: nu a trimis niciun ordin și nu a atins contul de simulare.",
+    "verigi_lipsa": [],
+    "lant_complet": true
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798009200000
+    },
+    "lectie": [],
+    "lant": [
+     [
+      "prognozele rolurilor",
+      "prezentă"
+     ],
+     [
+      "propunerea coordonatorului",
+      "prezentă"
+     ],
+     [
+      "alocarea CIO",
+      "prezentă"
+     ],
+     [
+      "verdictul CRO",
+      "prezentă"
+     ],
+     [
+      "rezultatul CFO",
+      "în așteptare"
+     ],
+     [
+      "lecția",
+      "în așteptare"
+     ]
+    ]
+   },
+   "verificate": 60,
+   "lant_complet": 49,
+   "lipsa": {
+    "alocarea CIO": 11,
+    "rezultatul CFO": 11
+   }
+  },
+  "birou|refuz|în așteptare": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "birou~1798012800000~C01~coord-ctl-1",
+    "sursa": "birou",
+    "sursa_nume": "Birou (umbră)",
+    "ts": 1798012800000,
+    "emis_la": 1798013246509,
+    "birou": "C01",
+    "birou_nume": "Crypto majors",
+    "instrument": "BTC",
+    "sens": "SHORT",
+    "tip": "refuz",
+    "decizie": "CASH",
+    "versiune": "coord-ctl-1",
+    "motive": [
+     "LONG: niciun instrument cu cel puțin 2 voturi ale analiștilor de selecție",
+     "SHORT BTC: 2 voturi, dar specialistul de sens dă 48% șansă de net pozitiv (< 50%) → CASH"
+    ],
+    "stiut": [
+     {
+      "rol": "R01",
+      "nume": "Trend și momentum",
+      "analist": "C01-R01",
+      "versiune": "birou-g6-fereastra24",
+      "martor": false,
+      "valoare": "votează SHORT",
+      "id": "acad_prognoze 1798012800000:C01-R01:birou-g6-fereastra24",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R02",
+      "nume": "Revenire la medie",
+      "analist": "C01-R02",
+      "versiune": "birou-g11-foarte_tare",
+      "martor": false,
+      "valoare": "votează SHORT",
+      "id": "acad_prognoze 1798012800000:C01-R02:birou-g11-foarte_tare",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R03",
+      "nume": "Breakout și volatilitate",
+      "analist": "C01-R03",
+      "versiune": "comun-g10-fereastra168",
+      "martor": false,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1798012800000:C01-R03:comun-g10-fereastra168",
+      "la": null
+     },
+     {
+      "rol": "R04",
+      "nume": "Microstructură și lichiditate",
+      "analist": "C01-R04",
+      "versiune": "birou-g3-slab",
+      "martor": false,
+      "valoare": "15.9 pb",
+      "id": "acad_prognoze 1798012800000:C01-R04:birou-g3-slab",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R05",
+      "nume": "Funding și bază",
+      "analist": "C01-R05",
+      "versiune": "birou-g1",
+      "martor": false,
+      "valoare": "0.1 pb",
+      "id": "acad_prognoze 1798012800000:C01-R05:birou-g1",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R06",
+      "nume": "Știri și evenimente",
+      "analist": "C01-R06",
+      "versiune": "ctl",
+      "martor": true,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1798012800000:C01-R06:ctl",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R07",
+      "nume": "Factori și valoare relativă",
+      "analist": "C01-R07",
+      "versiune": "comun-g10-fereastra168",
+      "martor": false,
+      "valoare": "nu votează acest instrument",
+      "id": "acad_prognoze 1798012800000:C01-R07:comun-g10-fereastra168",
+      "la": null
+     },
+     {
+      "rol": "R08",
+      "nume": "Regim de piață",
+      "analist": "C01-R08",
+      "versiune": "comun-g2-tare",
+      "martor": false,
+      "valoare": "probabilitate de stres 40%",
+      "id": "acad_prognoze 1798012800000:C01-R08:comun-g2-tare",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R09",
+      "nume": "Specialist LONG",
+      "analist": "C01-R09",
+      "versiune": "comun-g10-fereastra168",
+      "martor": false,
+      "valoare": "38% șansă de net pozitiv",
+      "id": "acad_prognoze 1798012800000:C01-R09:comun-g10-fereastra168",
+      "la": 1798013239382
+     },
+     {
+      "rol": "R10",
+      "nume": "Specialist SHORT",
+      "analist": "C01-R10",
+      "versiune": "comun-g3-slab",
+      "martor": false,
+      "valoare": "48% șansă de net pozitiv",
+      "id": "acad_prognoze 1798012800000:C01-R10:comun-g3-slab",
+      "la": 1798013239382
+     }
+    ],
+    "previziune": {
+     "orizont_h": 6,
+     "sens": "SHORT",
+     "asteptat_pb": null,
+     "probabilitate": 0.4845,
+     "calibrare": "probabilitate brută a modelului; fără calibrare separată înregistrată"
+    },
+    "cost": {
+     "total_pb": 15.9,
+     "finantare_pb": 0.13
+    },
+    "pro": [
+     "R01 Trend și momentum: votează SHORT",
+     "R02 Revenire la medie: votează SHORT"
+    ],
+    "contra": [
+     "R10 Specialist SHORT: 48% șansă de net pozitiv",
+     "SHORT BTC: 2 voturi, dar specialistul de sens dă 48% șansă de net pozitiv (< 50%) → CASH"
+    ],
+    "schimbat_de": [
+     {
+      "rol": "R10",
+      "nume": "Specialist SHORT",
+      "fara_el": "SHORT",
+      "id": "acad_decizii_fara 1798012800000:C01:coord-ctl-1:R10"
+     }
+    ],
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798038000000
+    },
+    "lectie": [],
+    "lant": [
+     {
+      "veriga": "prognozele rolurilor",
+      "stare": "prezentă",
+      "id": "8 roluri · acad_prognoze 1798012800000:C01",
+      "la": 1798013239382,
+      "detaliu": "8 din 10 roluri au rând pentru instrument sau pentru tot biroul"
+     },
+     {
+      "veriga": "propunerea coordonatorului",
+      "stare": "prezentă",
+      "id": "acad_decizii 1798012800000:C01:coord-ctl-1",
+      "la": 1798013246509,
+      "detaliu": "CASH"
+     },
+     {
+      "veriga": "alocarea CIO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1798012800000:C01:coord-ctl-1 · w_cio",
+      "la": 1798013246509,
+      "detaliu": "10% din capitalul virtual (propus, neexecutat)"
+     },
+     {
+      "veriga": "verdictul CRO",
+      "stare": "prezentă",
+      "id": "acad_decizii 1798012800000:C01:coord-ctl-1 · cro",
+      "la": 1798013246509,
+      "detaliu": "approved"
+     },
+     {
+      "veriga": "rezultatul CFO",
+      "stare": "în așteptare",
+      "id": null,
+      "la": null,
+      "detaliu": "nu s-a maturizat"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "în așteptare",
+      "id": null,
+      "la": null,
+      "detaliu": "nu există încă o notă scrisă"
+     }
+    ],
+    "influenta": "Scor în umbră: nu a trimis niciun ordin și nu a atins contul de simulare.",
+    "verigi_lipsa": [],
+    "lant_complet": true
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798038000000
+    },
+    "lectie": [],
+    "lant": [
+     [
+      "prognozele rolurilor",
+      "prezentă"
+     ],
+     [
+      "propunerea coordonatorului",
+      "prezentă"
+     ],
+     [
+      "alocarea CIO",
+      "prezentă"
+     ],
+     [
+      "verdictul CRO",
+      "prezentă"
+     ],
+     [
+      "rezultatul CFO",
+      "în așteptare"
+     ],
+     [
+      "lecția",
+      "în așteptare"
+     ]
+    ]
+   },
+   "verificate": 60,
+   "lant_complet": 53,
+   "lipsa": {
+    "alocarea CIO": 7
+   }
+  },
+  "firma|intrare|matur": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "firma~pol-0~1797984000000:ZEN/USD:USD:1~STRK/USD:USD~3",
+    "sursa": "firma",
+    "sursa_nume": "Firma virtuală",
+    "ts": 1797984000000,
+    "emis_la": 1797988308685,
+    "birou": "C02",
+    "birou_nume": "Infrastructură blockchain",
+    "instrument": "STRK",
+    "sens": "SHORT",
+    "tip": "intrare",
+    "decizie": "SHORT",
+    "versiune": "pol-0",
+    "motive": [],
+    "stiut": [
+     {
+      "nume": "activitate",
+      "valoare": 0.6137,
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "R1",
+      "valoare": 0.6215,
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "directie",
+      "valoare": 0.4293,
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "flux_sus",
+      "valoare": 0.4977,
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "stire_noua",
+      "valoare": 0,
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "executie",
+      "valoare": "fără afirmație afișată",
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "celula",
+      "valoare": "sursa sus · ținta coborâse · ore 00–07 UTC",
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "ajustare_lectie",
+      "valoare": 0.0,
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "miscare_tinta_pb",
+      "valoare": -275.7,
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "brut_pb",
+      "valoare": -26.9,
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · stiut"
+     }
+    ],
+    "previziune": {
+     "orizont_h": 3,
+     "sens": "SHORT",
+     "asteptat_pb": 1.94,
+     "probabilitate": 0.4293,
+     "calibrare": "probabilitatea de urcare a modelului firmei"
+    },
+    "cost": {
+     "total_pb": 24.98,
+     "finantare_pb": null
+    },
+    "pro": [
+     "avantaj estimat 1.94 pb"
+    ],
+    "contra": [],
+    "schimbat_de": [],
+    "rezultat": {
+     "stare": "matur",
+     "la": 1797998556818,
+     "net": null,
+     "net_usd": null,
+     "unitate": "pb",
+     "id": "pol_rezultate pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3"
+    },
+    "lectie": [
+     {
+      "text": "În condițiile „sursa sus · ținta coborâse · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 46%, iar datele mature arată 54% pe 6715 cazuri din 22 zile distincte (z = 12.9). Datele justifică o probabilitate mai mare; pe ultimele 2015 cazuri, ținute deoparte, Brier scade de la 0.2458 la 0.2443. Sursele cele mai frecvente: MOVR/USD (207), MOODENG/USD (194), STRK/USD (184).",
+      "id": "pol_lectii L-656fa41653"
+     }
+    ],
+    "lant": [
+     {
+      "veriga": "prognoza",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3",
+      "la": 1797988308685,
+      "detaliu": "p(mișcare) 0.614, p(sus) 0.429"
+     },
+     {
+      "veriga": "ținta CIO",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · tinta",
+      "la": 1797988308685,
+      "detaliu": "SHORT 250.0 USD"
+     },
+     {
+      "veriga": "verdictul CRO",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3 · veto",
+      "la": 1797988308685,
+      "detaliu": "aprobat (fără veto)"
+     },
+     {
+      "veriga": "rezultatul CFO",
+      "stare": "prezentă",
+      "id": "pol_rezultate pol-0:1797984000000:ZEN/USD:USD:1:STRK/USD:USD:3",
+      "la": 1797998556818,
+      "detaliu": "net după costuri"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "prezentă",
+      "id": "pol_lectii L-656fa41653",
+      "la": 1797725077970,
+      "detaliu": "În condițiile „sursa sus · ținta coborâse · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 46%, iar datele mature arată 54% pe 6715 cazuri din 22 zile distincte (z = 12.9). Datele justifică o probabilitate mai mare; pe ultimele 2015 cazuri, ținute deoparte, Brier scade de la 0.2458 la 0.2443. Sursele cele mai frecvente: MOVR/USD (207), MOODENG/USD (194), STRK/USD (184)."
+     }
+    ],
+    "influenta": "Contul virtual al firmei. Contul de simulare al motorului nu e atins.",
+    "verigi_lipsa": [],
+    "lant_complet": true
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798002000000
+    },
+    "lectie": [
+     {
+      "text": "În condițiile „sursa sus · ținta coborâse · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 46%, iar datele mature arată 54% pe 6715 cazuri din 22 zile distincte (z = 12.9). Datele justifică o probabilitate mai mare; pe ultimele 2015 cazuri, ținute deoparte, Brier scade de la 0.2458 la 0.2443. Sursele cele mai frecvente: MOVR/USD (207), MOODENG/USD (194), STRK/USD (184).",
+      "id": "pol_lectii L-656fa41653"
+     }
+    ],
+    "lant": [
+     [
+      "prognoza",
+      "prezentă"
+     ],
+     [
+      "ținta CIO",
+      "prezentă"
+     ],
+     [
+      "verdictul CRO",
+      "prezentă"
+     ],
+     [
+      "rezultatul CFO",
+      "în așteptare"
+     ],
+     [
+      "lecția",
+      "prezentă"
+     ]
+    ]
+   },
+   "verificate": 60,
+   "lant_complet": 39,
+   "lipsa": {
+    "lecția": 21
+   }
+  },
+  "firma|refuz|matur": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "firma~pol-0~1797998400000:KAITO/USD:USD:1~ADA/USD:USD~3",
+    "sursa": "firma",
+    "sursa_nume": "Firma virtuală",
+    "ts": 1797998400000,
+    "emis_la": 1798002195171,
+    "birou": "C01",
+    "birou_nume": "Crypto majors",
+    "instrument": "ADA",
+    "sens": "—",
+    "tip": "refuz",
+    "decizie": "CASH",
+    "versiune": "pol-0",
+    "motive": [
+     "Veto CRO: mișcarea țintei era deja consumată în bara declanșatorului"
+    ],
+    "stiut": [
+     {
+      "nume": "activitate",
+      "valoare": 0.9655,
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "R1",
+      "valoare": 0.9629,
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "directie",
+      "valoare": 0.5357,
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "flux_sus",
+      "valoare": 0.4699,
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "stire_noua",
+      "valoare": 0,
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "executie",
+      "valoare": "fără afirmație afișată",
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "celula",
+      "valoare": "sursa sus · ținta urcase · ore 00–07 UTC",
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "ajustare_lectie",
+      "valoare": 0.0,
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "miscare_tinta_pb",
+      "valoare": 64.5,
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "brut_pb",
+      "valoare": 4.3,
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · stiut"
+     }
+    ],
+    "previziune": {
+     "orizont_h": 3,
+     "sens": "CASH",
+     "asteptat_pb": -16.41,
+     "probabilitate": 0.5357,
+     "calibrare": "probabilitatea de urcare a modelului firmei"
+    },
+    "cost": {
+     "total_pb": 20.72,
+     "finantare_pb": null
+    },
+    "pro": [],
+    "contra": [
+     "Veto CRO: mișcarea țintei era deja consumată în bara declanșatorului"
+    ],
+    "schimbat_de": [],
+    "rezultat": {
+     "stare": "efect necunoscut",
+     "explicatie": "Firma nu a luat poziție; netul unui candidat refuzat nu e înregistrat aici."
+    },
+    "lectie": [
+     {
+      "text": "În condițiile „sursa sus · ținta urcase · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 50%, iar datele mature arată 56% pe 7851 cazuri din 24 zile distincte (z = 10.8). Datele justifică o probabilitate mai mare; pe ultimele 2356 cazuri, ținute deoparte, Brier scade de la 0.2377 la 0.2313. Sursele cele mai frecvente: STRK/USD (211), AAVE/USD (210), WIF/USD (186).",
+      "id": "pol_lectii L-f375ac4936"
+     }
+    ],
+    "lant": [
+     {
+      "veriga": "prognoza",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3",
+      "la": 1798002195171,
+      "detaliu": "p(mișcare) 0.965, p(sus) 0.536"
+     },
+     {
+      "veriga": "ținta CIO",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · tinta",
+      "la": 1798002195171,
+      "detaliu": "CASH 0.0 USD"
+     },
+     {
+      "veriga": "verdictul CRO",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1797998400000:KAITO/USD:USD:1:ADA/USD:USD:3 · veto",
+      "la": 1798002195171,
+      "detaliu": "mișcarea țintei era deja consumată în bara declanșatorului"
+     },
+     {
+      "veriga": "rezultatul CFO",
+      "stare": "lipsă",
+      "id": null,
+      "la": null,
+      "detaliu": "efect necunoscut"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "prezentă",
+      "id": "pol_lectii L-f375ac4936",
+      "la": 1797897685314,
+      "detaliu": "În condițiile „sursa sus · ținta urcase · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 50%, iar datele mature arată 56% pe 7851 cazuri din 24 zile distincte (z = 10.8). Datele justifică o probabilitate mai mare; pe ultimele 2356 cazuri, ținute deoparte, Brier scade de la 0.2377 la 0.2313. Sursele cele mai frecvente: STRK/USD (211), AAVE/USD (210), WIF/USD (186)."
+     }
+    ],
+    "influenta": "Contul virtual al firmei. Contul de simulare al motorului nu e atins.",
+    "verigi_lipsa": [
+     "rezultatul CFO"
+    ],
+    "lant_complet": false
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798016400000
+    },
+    "lectie": [
+     {
+      "text": "În condițiile „sursa sus · ținta urcase · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 50%, iar datele mature arată 56% pe 7851 cazuri din 24 zile distincte (z = 10.8). Datele justifică o probabilitate mai mare; pe ultimele 2356 cazuri, ținute deoparte, Brier scade de la 0.2377 la 0.2313. Sursele cele mai frecvente: STRK/USD (211), AAVE/USD (210), WIF/USD (186).",
+      "id": "pol_lectii L-f375ac4936"
+     }
+    ],
+    "lant": [
+     [
+      "prognoza",
+      "prezentă"
+     ],
+     [
+      "ținta CIO",
+      "prezentă"
+     ],
+     [
+      "verdictul CRO",
+      "prezentă"
+     ],
+     [
+      "rezultatul CFO",
+      "în așteptare"
+     ],
+     [
+      "lecția",
+      "prezentă"
+     ]
+    ]
+   },
+   "verificate": 60,
+   "lant_complet": 0,
+   "lipsa": {
+    "rezultatul CFO": 60,
+    "lecția": 18
+   }
+  },
+  "firma|refuz|în așteptare": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "firma~pol-0~1798009200000:QNT/USD:USD:1~ADA/USD:USD~3",
+    "sursa": "firma",
+    "sursa_nume": "Firma virtuală",
+    "ts": 1798009200000,
+    "emis_la": 1798013246509,
+    "birou": "C01",
+    "birou_nume": "Crypto majors",
+    "instrument": "ADA",
+    "sens": "—",
+    "tip": "refuz",
+    "decizie": "CASH",
+    "versiune": "pol-0",
+    "motive": [
+     "Veto CRO: mișcarea țintei era deja consumată în bara declanșatorului"
+    ],
+    "stiut": [
+     {
+      "nume": "activitate",
+      "valoare": 0.9768,
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "R1",
+      "valoare": 0.9629,
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "directie",
+      "valoare": 0.5421,
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "flux_sus",
+      "valoare": 0.4699,
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "stire_noua",
+      "valoare": 0,
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "executie",
+      "valoare": "fără afirmație afișată",
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "celula",
+      "valoare": "sursa sus · ținta urcase · ore 00–07 UTC",
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "ajustare_lectie",
+      "valoare": 0.0,
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "miscare_tinta_pb",
+      "valoare": 100.7,
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     },
+     {
+      "nume": "brut_pb",
+      "valoare": 5.1,
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · stiut"
+     }
+    ],
+    "previziune": {
+     "orizont_h": 3,
+     "sens": "CASH",
+     "asteptat_pb": -15.61,
+     "probabilitate": 0.5421,
+     "calibrare": "probabilitatea de urcare a modelului firmei"
+    },
+    "cost": {
+     "total_pb": 20.72,
+     "finantare_pb": null
+    },
+    "pro": [],
+    "contra": [
+     "Veto CRO: mișcarea țintei era deja consumată în bara declanșatorului"
+    ],
+    "schimbat_de": [],
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798027200000
+    },
+    "lectie": [
+     {
+      "text": "În condițiile „sursa sus · ținta urcase · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 50%, iar datele mature arată 56% pe 7851 cazuri din 24 zile distincte (z = 10.8). Datele justifică o probabilitate mai mare; pe ultimele 2356 cazuri, ținute deoparte, Brier scade de la 0.2377 la 0.2313. Sursele cele mai frecvente: STRK/USD (211), AAVE/USD (210), WIF/USD (186).",
+      "id": "pol_lectii L-f375ac4936"
+     }
+    ],
+    "lant": [
+     {
+      "veriga": "prognoza",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3",
+      "la": 1798013246509,
+      "detaliu": "p(mișcare) 0.977, p(sus) 0.542"
+     },
+     {
+      "veriga": "ținta CIO",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · tinta",
+      "la": 1798013246509,
+      "detaliu": "CASH 0.0 USD"
+     },
+     {
+      "veriga": "verdictul CRO",
+      "stare": "prezentă",
+      "id": "pol_decizii pol-0:1798009200000:QNT/USD:USD:1:ADA/USD:USD:3 · veto",
+      "la": 1798013246509,
+      "detaliu": "mișcarea țintei era deja consumată în bara declanșatorului"
+     },
+     {
+      "veriga": "rezultatul CFO",
+      "stare": "în așteptare",
+      "id": null,
+      "la": null,
+      "detaliu": "nu s-a maturizat"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "prezentă",
+      "id": "pol_lectii L-f375ac4936",
+      "la": 1797897685314,
+      "detaliu": "În condițiile „sursa sus · ținta urcase · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 50%, iar datele mature arată 56% pe 7851 cazuri din 24 zile distincte (z = 10.8). Datele justifică o probabilitate mai mare; pe ultimele 2356 cazuri, ținute deoparte, Brier scade de la 0.2377 la 0.2313. Sursele cele mai frecvente: STRK/USD (211), AAVE/USD (210), WIF/USD (186)."
+     }
+    ],
+    "influenta": "Contul virtual al firmei. Contul de simulare al motorului nu e atins.",
+    "verigi_lipsa": [],
+    "lant_complet": true
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "în așteptare",
+     "matur_la": 1798027200000
+    },
+    "lectie": [
+     {
+      "text": "În condițiile „sursa sus · ținta urcase · ore 00–07 UTC” am estimat prea des o scădere: probabilitatea medie de creștere a fost 50%, iar datele mature arată 56% pe 7851 cazuri din 24 zile distincte (z = 10.8). Datele justifică o probabilitate mai mare; pe ultimele 2356 cazuri, ținute deoparte, Brier scade de la 0.2377 la 0.2313. Sursele cele mai frecvente: STRK/USD (211), AAVE/USD (210), WIF/USD (186).",
+      "id": "pol_lectii L-f375ac4936"
+     }
+    ],
+    "lant": [
+     [
+      "prognoza",
+      "prezentă"
+     ],
+     [
+      "ținta CIO",
+      "prezentă"
+     ],
+     [
+      "verdictul CRO",
+      "prezentă"
+     ],
+     [
+      "rezultatul CFO",
+      "în așteptare"
+     ],
+     [
+      "lecția",
+      "prezentă"
+     ]
+    ]
+   },
+   "verificate": 60,
+   "lant_complet": 54,
+   "lipsa": {
+    "lecția": 6
+   }
+  },
+  "motor|intrare|matur": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "motor~ONDO/USD:USD~1797966000000~1797969886661",
+    "sursa": "motor",
+    "sursa_nume": "Contul de simulare",
+    "ts": 1797966000000,
+    "emis_la": 1797969886661,
+    "birou": "C03",
+    "birou_nume": "DeFi",
+    "instrument": "ONDO",
+    "sens": "SHORT",
+    "tip": "intrare",
+    "decizie": "SHORT",
+    "versiune": "m22-portofoliu-cro-1",
+    "motive": [
+     "învățare impusă"
+    ],
+    "stiut": [
+     {
+      "nume": "estimarea netă LONG",
+      "valoare": "-63.46 pb",
+      "id": "m19_decizii ONDO/USD:USD:1797966000000:1797969886661",
+      "la": 1797969886661
+     },
+     {
+      "nume": "estimarea netă SHORT",
+      "valoare": "9.28 pb",
+      "id": "m19_decizii ONDO/USD:USD:1797966000000:1797969886661",
+      "la": 1797969886661
+     },
+     {
+      "nume": "starea estimării",
+      "valoare": "estimat",
+      "id": "m19_decizii ONDO/USD:USD:1797966000000:1797969886661",
+      "la": 1797969886661
+     },
+     {
+      "nume": "mișcarea estimată",
+      "valoare": "39.02 pb",
+      "id": "m23_enet ONDO/USD:USD:1797966000000:-1",
+      "la": 1797971181025
+     },
+     {
+      "nume": "comisioane",
+      "valoare": "16.0 pb",
+      "id": "m23_enet ONDO/USD:USD:1797966000000:-1",
+      "la": 1797971181025
+     },
+     {
+      "nume": "spread",
+      "valoare": "10.99 pb",
+      "id": "m23_enet ONDO/USD:USD:1797966000000:-1",
+      "la": 1797971181025
+     },
+     {
+      "nume": "finanțare",
+      "valoare": "-2.62 pb",
+      "id": "m23_enet ONDO/USD:USD:1797966000000:-1",
+      "la": 1797971181025
+     }
+    ],
+    "previziune": {
+     "orizont_h": 6,
+     "sens": "SHORT",
+     "asteptat_pb": 9.28,
+     "probabilitate": null,
+     "calibrare": "nu există"
+    },
+    "cost": {
+     "total_pb": 26.99,
+     "finantare_pb": -2.62
+    },
+    "pro": [
+     "estimarea netă SHORT este pozitivă: 9.28 pb"
+    ],
+    "contra": [],
+    "schimbat_de": [],
+    "rezultat": {
+     "stare": "matur",
+     "la": 1797994117686,
+     "net_usd": 1.55,
+     "unitate": "USD virtuali",
+     "id": "rean_cazuri 2374",
+     "motiv_iesire": "timp expirat"
+    },
+    "lectie": [
+     {
+      "text": "cauză nedeterminată (nicio alternativă fezabilă nu diferă reproductibil peste prag)",
+      "cauze": [
+       {
+        "agent": "iesire",
+        "alternativa": "protectie_p05_40",
+        "efect_usd": 0.0,
+        "peste_prag": false
+       },
+       {
+        "agent": "iesire",
+        "alternativa": "protectie_p10_40",
+        "efect_usd": 0.0,
+        "peste_prag": false
+       },
+       {
+        "agent": "iesire",
+        "alternativa": "echilibru_net",
+        "efect_usd": 0.0,
+        "peste_prag": false
+       }
+      ],
+      "id": "rean_cazuri 2374"
+     }
+    ],
+    "lant": [
+     {
+      "veriga": "estimarea proprie",
+      "stare": "prezentă",
+      "id": "m19_decizii ONDO/USD:USD:1797966000000:1797969886661",
+      "la": 1797969886661,
+      "detaliu": "LONG -63.46 / SHORT 9.28 pb"
+     },
+     {
+      "veriga": "intenția",
+      "stare": "prezentă",
+      "id": "m15_intentii ONDO/USD:USD:1797966000000:-1",
+      "la": 1797971180985,
+      "detaliu": "învățare impusă · risc 7.72 USD"
+     },
+     {
+      "veriga": "legătura exactă",
+      "stare": "prezentă",
+      "id": "m43_legatura ONDO/USD:USD:1797966000000:-1",
+      "la": 1797971181035,
+      "detaliu": "aceeași cheie de la estimare la tranzacție"
+     },
+     {
+      "veriga": "execuția",
+      "stare": "prezentă",
+      "id": "trades 2374",
+      "la": 1797971180995,
+      "detaliu": "ordin virtual executat"
+     },
+     {
+      "veriga": "rezultatul",
+      "stare": "prezentă",
+      "id": "rean_cazuri 2374",
+      "la": 1797994117686,
+      "detaliu": "timp expirat"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "prezentă",
+      "id": "rean_cazuri 2374",
+      "la": 1797994300219,
+      "detaliu": "cauză nedeterminată (nicio alternativă fezabilă nu diferă reproductibil peste prag)"
+     }
+    ],
+    "influenta": "Contul de simulare al motorului, cu bani virtuali.",
+    "verigi_lipsa": [],
+    "lant_complet": true
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "efect necunoscut",
+     "explicatie": "Piața refuzată nu a fost urmărită în contul de simulare. Registrul de oportunități o măsoară separat."
+    },
+    "lectie": [],
+    "lant": [
+     [
+      "estimarea proprie",
+      "prezentă"
+     ],
+     [
+      "intenția",
+      "lipsă"
+     ],
+     [
+      "legătura exactă",
+      "lipsă"
+     ],
+     [
+      "execuția",
+      "lipsă"
+     ],
+     [
+      "rezultatul",
+      "lipsă"
+     ],
+     [
+      "lecția",
+      "lipsă"
+     ]
+    ]
+   },
+   "verificate": 60,
+   "lant_complet": 60,
+   "lipsa": {}
+  },
+  "motor|refuz|fără rezultat urmărit": {
+   "fisa": {
+    "as_of": 1798013325033,
+    "vazut_la": 1798013325033,
+    "la_emitere": false,
+    "id": "motor~ADA/USD:USD~1798009200000~1798012893173",
+    "sursa": "motor",
+    "sursa_nume": "Contul de simulare",
+    "ts": 1798009200000,
+    "emis_la": 1798012893173,
+    "birou": "C01",
+    "birou_nume": "Crypto majors",
+    "instrument": "ADA",
+    "sens": "LONG",
+    "tip": "refuz",
+    "decizie": "REFUZ",
+    "versiune": "m22-portofoliu-cro-1",
+    "motive": [
+     "estimare netă ≤ 0"
+    ],
+    "stiut": [
+     {
+      "nume": "estimarea netă LONG",
+      "valoare": "-17.59 pb",
+      "id": "m19_decizii ADA/USD:USD:1798009200000:1798012893173",
+      "la": 1798012893173
+     },
+     {
+      "nume": "estimarea netă SHORT",
+      "valoare": "-19.92 pb",
+      "id": "m19_decizii ADA/USD:USD:1798009200000:1798012893173",
+      "la": 1798012893173
+     },
+     {
+      "nume": "starea estimării",
+      "valoare": "estimat",
+      "id": "m19_decizii ADA/USD:USD:1798009200000:1798012893173",
+      "la": 1798012893173
+     }
+    ],
+    "previziune": {
+     "orizont_h": 6,
+     "sens": "LONG",
+     "asteptat_pb": -17.59,
+     "probabilitate": null,
+     "calibrare": "nu există"
+    },
+    "cost": {
+     "total_pb": null,
+     "finantare_pb": null
+    },
+    "pro": [],
+    "contra": [
+     "estimarea netă LONG este -17.59 pb, deci nu acoperă costurile"
+    ],
+    "schimbat_de": [],
+    "rezultat": {
+     "stare": "efect necunoscut",
+     "explicatie": "Piața refuzată nu a fost urmărită în contul de simulare. Registrul de oportunități o măsoară separat."
+    },
+    "lectie": [],
+    "lant": [
+     {
+      "veriga": "estimarea proprie",
+      "stare": "prezentă",
+      "id": "m19_decizii ADA/USD:USD:1798009200000:1798012893173",
+      "la": 1798012893173,
+      "detaliu": "LONG -17.59 / SHORT -19.92 pb"
+     },
+     {
+      "veriga": "intenția",
+      "stare": "lipsă",
+      "id": null,
+      "la": null,
+      "detaliu": "refuz: fără intenție"
+     },
+     {
+      "veriga": "legătura exactă",
+      "stare": "lipsă",
+      "id": null,
+      "la": null,
+      "detaliu": "refuz: fără tranzacție"
+     },
+     {
+      "veriga": "execuția",
+      "stare": "lipsă",
+      "id": null,
+      "la": null,
+      "detaliu": "refuz: fără ordin"
+     },
+     {
+      "veriga": "rezultatul",
+      "stare": "lipsă",
+      "id": null,
+      "la": null,
+      "detaliu": "efect necunoscut"
+     },
+     {
+      "veriga": "lecția",
+      "stare": "lipsă",
+      "id": null,
+      "la": null,
+      "detaliu": "fără lecție: refuzul nu are rezultat urmărit"
+     }
+    ],
+    "influenta": "Contul de simulare al motorului, cu bani virtuali.",
+    "verigi_lipsa": [
+     "intenția",
+     "legătura exactă",
+     "execuția",
+     "rezultatul",
+     "lecția"
+    ],
+    "lant_complet": false
+   },
+   "la_emitere": {
+    "rezultat": {
+     "stare": "efect necunoscut",
+     "explicatie": "Piața refuzată nu a fost urmărită în contul de simulare. Registrul de oportunități o măsoară separat."
+    },
+    "lectie": [],
+    "lant": [
+     [
+      "estimarea proprie",
+      "prezentă"
+     ],
+     [
+      "intenția",
+      "lipsă"
+     ],
+     [
+      "legătura exactă",
+      "lipsă"
+     ],
+     [
+      "execuția",
+      "lipsă"
+     ],
+     [
+      "rezultatul",
+      "lipsă"
+     ],
+     [
+      "lecția",
+      "lipsă"
+     ]
+    ]
+   },
+   "verificate": 60,
+   "lant_complet": 0,
+   "lipsa": {
+    "intenția": 60,
+    "legătura exactă": 60,
+    "execuția": 60,
+    "rezultatul": 60,
+    "lecția": 60
+   }
+  }
+ },
+ "contributii_roluri": [
+  {
+   "rol": "R01",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 456,
+   "efect_net_pb": -227.0,
+   "ic95_blocuri_3z": [
+    -827.8,
+    732.9
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R02",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 301,
+   "efect_net_pb": -1099.0,
+   "ic95_blocuri_3z": [
+    -2472.7,
+    402.6
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R03",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 213,
+   "efect_net_pb": 126.4,
+   "ic95_blocuri_3z": [
+    -1059.9,
+    1473.5
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R04",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 0,
+   "efect_net_pb": 0.0,
+   "ic95_blocuri_3z": [
+    0.0,
+    0.0
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R05",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 0,
+   "efect_net_pb": 0.0,
+   "ic95_blocuri_3z": [
+    0.0,
+    0.0
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R06",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 147,
+   "efect_net_pb": -57.0,
+   "ic95_blocuri_3z": [
+    -463.6,
+    274.3
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R07",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 321,
+   "efect_net_pb": 238.3,
+   "ic95_blocuri_3z": [
+    -138.2,
+    958.8
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R08",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 4,
+   "efect_net_pb": 136.8,
+   "ic95_blocuri_3z": [
+    0.0,
+    410.4
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R09",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 2668,
+   "efect_net_pb": 11338.9,
+   "ic95_blocuri_3z": [
+    5766.0,
+    18940.3
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "R10",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 3140,
+   "efect_net_pb": 9389.5,
+   "ic95_blocuri_3z": [
+    3504.8,
+    17962.4
+   ],
+   "zile": 18
+  },
+  {
+   "rol": "dublu-R01",
+   "decizii": 5323,
+   "prospective": 3685,
+   "schimbate": 275,
+   "efect_net_pb": 417.3,
+   "ic95_blocuri_3z": [
+    -18.6,
+    1031.0
+   ],
+   "zile": 18
+  }
+ ],
+ "contributii_birouri": [
+  {
+   "birou": "C01",
+   "decizii": 390,
+   "intrari": 66,
+   "net_pb": -547.2,
+   "ic95_blocuri_3z": [
+    -1388.0,
+    -15.5
+   ],
+   "refuzuri": 324,
+   "contrafactual_refuzuri_pb": -796.7,
+   "totalul_fara_birou_pb": -1942.2
+  },
+  {
+   "birou": "C02",
+   "decizii": 387,
+   "intrari": 87,
+   "net_pb": 21.0,
+   "ic95_blocuri_3z": [
+    -989.4,
+    1209.4
+   ],
+   "refuzuri": 300,
+   "contrafactual_refuzuri_pb": -3815.8,
+   "totalul_fara_birou_pb": -2510.4
+  },
+  {
+   "birou": "C03",
+   "decizii": 390,
+   "intrari": 69,
+   "net_pb": 198.9,
+   "ic95_blocuri_3z": [
+    -215.5,
+    760.5
+   ],
+   "refuzuri": 321,
+   "contrafactual_refuzuri_pb": -720.1,
+   "totalul_fara_birou_pb": -2688.3
+  },
+  {
+   "birou": "C04",
+   "decizii": 390,
+   "intrari": 31,
+   "net_pb": -75.6,
+   "ic95_blocuri_3z": [
+    -426.0,
+    220.4
+   ],
+   "refuzuri": 359,
+   "contrafactual_refuzuri_pb": -2496.3,
+   "totalul_fara_birou_pb": -2413.8
+  },
+  {
+   "birou": "E01",
+   "decizii": 382,
+   "intrari": 50,
+   "net_pb": -708.2,
+   "ic95_blocuri_3z": [
+    -1456.5,
+    -72.6
+   ],
+   "refuzuri": 332,
+   "contrafactual_refuzuri_pb": -1959.5,
+   "totalul_fara_birou_pb": -1781.2
+  },
+  {
+   "birou": "E02",
+   "decizii": 389,
+   "intrari": 11,
+   "net_pb": -22.0,
+   "ic95_blocuri_3z": [
+    -86.4,
+    24.8
+   ],
+   "refuzuri": 378,
+   "contrafactual_refuzuri_pb": -1216.4,
+   "totalul_fara_birou_pb": -2467.4
+  },
+  {
+   "birou": "E03",
+   "decizii": 389,
+   "intrari": 32,
+   "net_pb": -111.4,
+   "ic95_blocuri_3z": [
+    -291.9,
+    11.3
+   ],
+   "refuzuri": 357,
+   "contrafactual_refuzuri_pb": -1506.2,
+   "totalul_fara_birou_pb": -2378.0
+  },
+  {
+   "birou": "E04",
+   "decizii": 279,
+   "intrari": 18,
+   "net_pb": -227.0,
+   "ic95_blocuri_3z": [
+    -457.4,
+    3.5
+   ],
+   "refuzuri": 261,
+   "contrafactual_refuzuri_pb": -155.6,
+   "totalul_fara_birou_pb": -2262.4
+  },
+  {
+   "birou": "E07",
+   "decizii": 389,
+   "intrari": 8,
+   "net_pb": -516.3,
+   "ic95_blocuri_3z": [
+    -1549.0,
+    0.0
+   ],
+   "refuzuri": 381,
+   "contrafactual_refuzuri_pb": -1125.8,
+   "totalul_fara_birou_pb": -1973.1
+  },
+  {
+   "birou": "I01",
+   "decizii": 389,
+   "intrari": 43,
+   "net_pb": -150.1,
+   "ic95_blocuri_3z": [
+    -454.5,
+    21.2
+   ],
+   "refuzuri": 346,
+   "contrafactual_refuzuri_pb": -926.8,
+   "totalul_fara_birou_pb": -2339.3
+  },
+  {
+   "birou": "R01",
+   "decizii": 390,
+   "intrari": 114,
+   "net_pb": -172.5,
+   "ic95_blocuri_3z": [
+    -328.7,
+    -50.9
+   ],
+   "refuzuri": 276,
+   "contrafactual_refuzuri_pb": -1055.9,
+   "totalul_fara_birou_pb": -2316.9
+  },
+  {
+   "birou": "R02",
+   "decizii": 387,
+   "intrari": 39,
+   "net_pb": -95.6,
+   "ic95_blocuri_3z": [
+    -196.6,
+    17.2
+   ],
+   "refuzuri": 348,
+   "contrafactual_refuzuri_pb": -802.1,
+   "totalul_fara_birou_pb": -2393.8
+  },
+  {
+   "birou": "R03",
+   "decizii": 389,
+   "intrari": 24,
+   "net_pb": -83.3,
+   "ic95_blocuri_3z": [
+    -205.4,
+    2.9
+   ],
+   "refuzuri": 365,
+   "contrafactual_refuzuri_pb": -1236.9,
+   "totalul_fara_birou_pb": -2406.1
+  },
+  {
+   "birou": "S01",
+   "decizii": 383,
+   "intrari": 0,
+   "net_pb": 0.0,
+   "ic95_blocuri_3z": [
+    0.0,
+    0.0
+   ],
+   "refuzuri": 383,
+   "contrafactual_refuzuri_pb": -847.0,
+   "totalul_fara_birou_pb": -2489.4
+  }
+ ],
+ "total_birouri_pb": -2489.4,
+ "total_ic95": [
+  -4419.5,
+  -193.4
+ ],
+ "zile": 18,
+ "filtru_risc_egal": {
+  "exp01_secundara_avantaj_si_explorare": {
+   "n": 84,
+   "R_total": -19.77,
+   "R_mediu_filtru": -0.2354,
+   "R_mediu_vechi": -0.1045,
+   "aleator_R": [
+    -23.76,
+    -18.1,
+    -12.13
+   ],
+   "pct_aleatoare_sub_filtru": 32.8
+  },
+  "exp02_oportunitati_m19": {
+   "n": 878,
+   "R_total": -999.04,
+   "R_mediu_filtru": -1.1379,
+   "R_mediu_vechi": -0.3136,
+   "aleator_R": [
+    -524.23,
+    -417.12,
+    -307.85
+   ],
+   "pct_aleatoare_sub_filtru": 0.0
+  }
+ },
+ "plan_ultima_bara": [
+  "SEARCH acad_prognoze USING PRIMARY KEY (ts=?)",
+  "USE TEMP B-TREE FOR GROUP BY"
+ ],
+ "plan_lista": [
+  "SEARCH acad_decizii USING PRIMARY KEY (ts>? AND ts<?)"
+ ],
+ "timpi_ms": {
+  "relatii": 17.7,
+  "lista_birou": 590.8,
+  "lista_firma": 305.6,
+  "lista_motor": 308.7,
+  "lista_birou_24h": 41.5,
+  "lista_motor_24h": 63.9,
+  "fisa": 5.0
+ }
+}
