@@ -828,6 +828,11 @@ def create_app(engine) -> FastAPI:
     def decizii_fisa(id: str, la: str = ""):
         return _safe(lambda: fise_decizii.fisa(engine.store.path, id, la or None))
 
+    @app.get("/api/decizii/prognoze")
+    def decizii_prognoze():  # Direcția calculată + M26 față de poziții (cererea din 23.12), numai citire
+        from . import prognoze_pozitii
+        return _safe(lambda: prognoze_pozitii.raspuns(config.DATA_DIR, engine.store.path))
+
     @app.get("/api/decizii/relatii")
     def decizii_relatii(ore: int = 24):
         return _safe(lambda: fise_decizii.relatii(engine.store.path, max(1, min(ore, 72))))

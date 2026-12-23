@@ -1,8 +1,8 @@
 {
- "deschidere_390_ms": 530,
- "deschidere_1366_ms": 452,
- "deschidere_1920_ms": 430,
- "lista_ms": 7.5,
+ "deschidere_390_ms": 487,
+ "deschidere_1366_ms": 435,
+ "deschidere_1920_ms": 449,
+ "lista_ms": 7.3,
  "erori_js": [],
  "probleme": [],
  "capturi": [
@@ -17,6 +17,8 @@
   "fisa_390.png",
   "invatare_1920.png",
   "invatare_390.png",
+  "prognoze_1920.png",
+  "prognoze_390.png",
   "rezultat_1920.png",
   "rezultat_390.png",
   "stare_date_vechi.png",

@@ -4,7 +4,7 @@
   const GOL = { sursa: 'birou', ore: '24', birou: '', sens: '', tip: '', maturitate: '', motiv: '', versiune: '', instrument: '', q: '', pagina: 0 };
   const mem = (() => { try { return JSON.parse(sessionStorage.getItem('deciziiPagina') || '{}'); } catch { return {}; } })();
   const S = { sect: mem.sect || 'rezultat', f: Object.assign({}, GOL, mem.f || {}), la: '', agent: null, lista: null, rel: null, sumar: null, fise: {}, er: {}, la_ms: {}, lucru: {}, timer: 0, tasta: 0 };
-  const SECT = [['rezultat', 'Rezultat'], ['decizii', 'Decizii'], ['companie', 'Companie'], ['invatare', 'Învățare'], ['calculator', 'Calculator']];
+  const SECT = [['rezultat', 'Rezultat'], ['prognoze', 'Prognoze și poziții'], ['decizii', 'Decizii'], ['companie', 'Companie'], ['invatare', 'Învățare'], ['calculator', 'Calculator']];
   const NS = { birou: 'Birouri (umbră)', firma: 'Firma virtuală', motor: 'Contul de simulare' };
   const aici = () => page === 'vizual' && tab === 'decizii';
   const tine = () => { try { sessionStorage.setItem('deciziiPagina', JSON.stringify({ sect: S.sect, f: S.f })); } catch { /* rămâne în memorie */ } };
@@ -43,6 +43,7 @@
     if (id) { const c = id + '|' + S.la; const d = await ia('fisa', 'decizii/fisa?id=' + encodeURIComponent(id) + (S.la ? '&la=' + S.la : '')); if (d) S.fise[c] = d; }
     else if (S.sect === 'decizii') { const c = interogare(S.f); const d = await ia('lista', 'decizii?' + c); if (d) S.lista = d; if (c !== interogare(S.f)) return citeste(fortat); }
     else if (S.sect === 'companie' || S.sect === 'invatare') { const d = await ia('rel', 'decizii/relatii?ore=24'); if (d) S.rel = d; }
+    else if (S.sect === 'prognoze') { const d = await ia('prog', 'decizii/prognoze', 40000); if (d) S.prog = d; }
     else if (S.sect === 'rezultat') {
       const [a, b, c, r] = await Promise.all(['birou', 'firma', 'motor'].map(s => ia('s_' + s, 'decizii?sursa=' + s + '&ore=24&pe_pagina=200')).concat([ia('rel', 'decizii/relatii?ore=24')]));
       S.sumar = { birou: a || (S.sumar || {}).birou, firma: b || (S.sumar || {}).firma, motor: c || (S.sumar || {}).motor }; if (r) S.rel = r;
@@ -61,6 +62,17 @@
     };
     return '<p class="dz-nota">Ultimele 24 de ore. Cele trei surse au conturi și unități diferite, de aceea nu se adună între ele.</p><div class="dz-trei">' + ['motor', 'firma', 'birou'].map(card).join('') + '</div>' +
       (t ? '<article class="dz-card"><h3>Cât a contat compania</h3><p>' + nr(t.au_emis, 0) + ' din ' + nr(t.definiti, 0) + ' analiști au emis. ' + nr(t.folositi, 0) + ' au fost folosiți într-o decizie, dintre care ' + nr(t.folositi_ca_martor, 0) + ' doar cu regula martor. <b>' + nr(t.au_schimbat_o_decizie, 0) + ' au schimbat cel puțin o decizie.</b></p><button data-dz-sect="companie">Vezi analiștii</button></article>' : '');
+  }
+  function prognoze() {
+    const d = S.prog; if (!d) return S.er.prog ? banda('prog', null, null) : '<p class="dz-stare" role="status">Se compară prognozele cu pozițiile. Prima citire poate dura câteva secunde.</p>';
+    const T = Math.min(d.directia_la || 0, d.m26_la || 0) * 1000, N = d.numarate || {}, C = d.contul || {}, U = d.urmat || [];
+    const sg = (x, ales) => x ? '<b>' + (x.sens > 0 ? 'Sus' : 'Jos') + '</b> ' + nr(x.p * 100, 0) + '%' + (ales && x.ales ? ' <span class="dz-et da">ales</span>' : '') : '—';
+    const cel = U.filter(x => x.n).every(x => x.net_mediu_pb < 0), q = S.fp || '', P = (d.piete || []).filter(x => !q || (q === 'acord' ? x.acord : x.pozitie));
+    return banda('prog', T, d.calculat_la * 1000) + '<h2>Ce spun prognozele și ce face contul</h2><p>Acum, din ' + nr(N.cu_ambele, 0) + ' piețe cu ambele prognoze, ' + nr(N.de_acord, 0) + ' au același sens. Contul are ' + (N.pozitii === 1 ? 'o poziție deschisă' : nr(N.pozitii, 0) + ' poziții deschise') + '.' + (cel ? ' Cine ar fi urmat prognozele în ultimele ' + nr(d.zile, 0) + ' zile ar fi pierdut după costuri, de aceea contul nu le copiază.' : '') + '</p>' +
+      '<table class="dz-tab"><thead><tr><th>Dacă urmam</th><th>Tranzacții</th><th>Sens nimerit</th><th>Net pe tranzacție</th><th>Net, câte 1.000 USD</th></tr></thead><tbody>' + U.map(x => '<tr><td data-e="Dacă urmam"><b>' + esc(x.nume) + '</b></td><td data-e="Tranzacții">' + nr(x.n, 0) + '</td><td data-e="Sens nimerit">' + (x.corect_pct == null ? '—' : nr(x.corect_pct, 1) + '%') + '</td><td data-e="Net / tranzacție">' + semn(x.net_mediu_pb, 'pb') + '</td><td data-e="Net total">' + semn(x.net_usd, 'USD virtuali') + '</td></tr>').join('') +
+      '<tr><td data-e="Dacă urmam"><b>Contul de simulare, deschise efectiv</b></td><td data-e="Tranzacții">' + nr(C.n, 0) + '</td><td data-e="Pe plus">' + (C.plus_pct == null ? '—' : nr(C.plus_pct, 1) + '% pe plus') + '</td><td data-e="Net / tranzacție">' + (C.n ? semn(C.net_usd / C.n, 'USD') : '—') + '</td><td data-e="Net total">' + semn(C.net_usd, 'USD virtuali') + '</td></tr></tbody></table><p class="dz-nota">50% înseamnă cât datul cu banul. Netul include spreadul, comisioanele și finanțarea unde e cunoscută. 100 pb = 1%.</p>' +
+      '<h3>Piață cu piață, acum</h3><div class="dz-comut" role="group" aria-label="Filtru">' + [['', 'Toate'], ['acord', 'De acord'], ['poz', 'Cu poziție']].map(([k, n]) => '<button data-dz-fp="' + k + '" aria-pressed="' + (q === k) + '">' + n + '</button>').join('') + '</div>' +
+      (P.length ? '<table class="dz-tab"><thead><tr><th>Piața</th><th>Direcția, 6 ore</th><th>M26, o oră</th><th>Poziție</th><th>De ce</th></tr></thead><tbody>' + P.slice(0, 60).map(x => '<tr><td data-e="Piața"><b>' + esc(x.piata) + '</b></td><td data-e="Direcția, 6 ore">' + sg(x.directia) + '</td><td data-e="M26, o oră">' + sg(x.m26, 1) + '</td><td data-e="Poziție">' + (x.pozitie > 0 ? 'LONG' : x.pozitie < 0 ? 'SHORT' : 'nu') + '</td><td data-e="De ce">' + esc(x.motiv) + '</td></tr>').join('') + '</tbody></table>' + (P.length > 60 ? '<p class="dz-nota">Primele 60 din ' + nr(P.length, 0) + ', cele mai aproape de intrare întâi.</p>' : '') : '<p class="dz-gol">Nicio piață în această categorie acum.</p>') + ((d.erori || []).length ? '<p class="dz-stare rau">Surse indisponibile: ' + esc(d.erori.join(', ')) + '</p>' : '');
   }
   const sel = (k, et, o) => '<label>' + et + '<select data-dz-f="' + k + '">' + o.map(([v, n]) => '<option value="' + esc(v) + '"' + (String(S.f[k]) === v ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></label>';
   function decizii() {
@@ -125,7 +137,7 @@
     if (!document.getElementById('dzCorp')) show('vizCorp', '<section class="dz"><nav class="dz-sect" role="tablist" aria-label="Secțiuni">' + SECT.map(([k, n]) => '<button role="tab" data-dz-sect="' + k + '">' + n + '</button>').join('') + '</nav><div id="dzCorp"></div></section>');
     document.querySelectorAll('.dz-sect button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.dzSect === (id ? 'decizii' : S.sect))));
     const e = document.activeElement, q = e && e.id === 'dzQ' ? [e.value, e.selectionStart] : null, foc = e && e.dataset && e.dataset.dzF && !q ? e.dataset.dzF : null, des = [...document.querySelectorAll('#dzCorp details')].map(x => x.open);
-    show('dzCorp', id ? fisa(id) : { rezultat, decizii, companie, invatare, calculator }[S.sect]());
+    show('dzCorp', id ? fisa(id) : { rezultat, prognoze, decizii, companie, invatare, calculator }[S.sect]());
     if (id && des.length) document.querySelectorAll('#dzCorp details').forEach((x, i) => { if (i in des) x.open = des[i]; });
     if (q) { const x = document.getElementById('dzQ'); if (x) { x.value = q[0]; x.focus(); x.setSelectionRange(q[1], q[1]); } }
     if (foc) document.querySelector('[data-dz-f="' + foc + '"]')?.focus();
@@ -134,6 +146,7 @@
     if (!aici()) return;
     const b = e.target.closest('button'); if (!b || !b.closest('.dz')) return; const d = b.dataset;
     if (d.dzSect) { S.sect = d.dzSect; tine(); if (cerut) { location.hash = 'vizual/decizii'; return; } deseneaza(); citeste(true); }
+    else if ('dzFp' in d) { S.fp = d.dzFp; deseneaza(); }
     else if (d.dzSursa) { S.f = Object.assign({}, GOL, { sursa: d.dzSursa }); S.lista = null; S.sect = 'decizii'; tine(); deseneaza(); citeste(true); }
     else if ('dzReset' in d) { S.f = Object.assign({}, GOL, { sursa: S.f.sursa }); tine(); const q = document.getElementById('dzQ'); if (q) q.value = ''; deseneaza(); citeste(true); }
     else if (d.dzPag) { S.f.pagina = Math.max(0, S.f.pagina + Number(d.dzPag)); tine(); citeste(true); }
