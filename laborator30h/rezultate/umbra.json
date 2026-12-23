@@ -1,20 +1,20 @@
 {
- "rulat_utc": "2026-12-23T12:21:42Z",
- "scrise_acum": 173,
- "maturizate_acum": 174,
+ "rulat_utc": "2026-12-23T18:16:23Z",
+ "scrise_acum": 357,
+ "maturizate_acum": 348,
  "prospectiv": {
-  "decizii": 579,
-  "acceptate": 38,
-  "refuzate": 541,
-  "in_asteptare": 405,
-  "momente": 10,
+  "decizii": 936,
+  "acceptate": 39,
+  "refuzate": 897,
+  "in_asteptare": 414,
+  "momente": 16,
   "rezultat_acceptate": {
-   "mature": 22,
-   "medie_pb": -12.9
+   "mature": 38,
+   "medie_pb": 32.7
   },
   "rezultat_refuzate": {
-   "mature": 152,
-   "medie_pb": -62.1
+   "mature": 484,
+   "medie_pb": -29.7
   }
  },
  "replay": {
