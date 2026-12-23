@@ -1,0 +1,149 @@
+{
+ "prag_t": 3.5,
+ "cost_pb": 21.0,
+ "piete": 166,
+ "variante": {
+  "H6_R07_4h|direct": {
+   "dezvoltare": {
+    "n": 102,
+    "zile": 57,
+    "net_mediu_pb_pe_caz": -236.97,
+    "net_pb_mediu": -156.21,
+    "t": -1.38
+   },
+   "evaluare": {
+    "n": 39,
+    "zile": 17,
+    "net_mediu_pb_pe_caz": 71.23,
+    "net_pb_mediu": 82.11,
+    "t": 1.24
+   },
+   "final": {
+    "n": 16,
+    "zile": 7,
+    "nota": "sub 10 zile"
+   },
+   "verdict": "insuficient"
+  },
+  "H6_R07_4h|inversat": {
+   "dezvoltare": {
+    "n": 102,
+    "zile": 57,
+    "net_mediu_pb_pe_caz": 194.97,
+    "net_pb_mediu": 114.21,
+    "t": 1.01
+   },
+   "evaluare": {
+    "n": 39,
+    "zile": 17,
+    "net_mediu_pb_pe_caz": -113.23,
+    "net_pb_mediu": -124.11,
+    "t": -1.88
+   },
+   "final": {
+    "n": 16,
+    "zile": 7,
+    "nota": "sub 10 zile"
+   },
+   "verdict": "insuficient"
+  },
+  "H7_perechi|convergenta": {
+   "dezvoltare": {
+    "n": 680,
+    "zile": 95,
+    "net_mediu_pb_pe_caz": -33.84,
+    "net_pb_mediu": -31.85,
+    "t": -4.27
+   },
+   "evaluare": {
+    "n": 304,
+    "zile": 41,
+    "net_mediu_pb_pe_caz": -8.45,
+    "net_pb_mediu": -7.96,
+    "t": -1.68
+   },
+   "final": {
+    "n": 156,
+    "zile": 22,
+    "net_mediu_pb_pe_caz": -5.94,
+    "net_pb_mediu": -7.45,
+    "t": -0.54
+   },
+   "verdict": "respins"
+  },
+  "H7_perechi|divergenta": {
+   "dezvoltare": {
+    "n": 680,
+    "zile": 95,
+    "net_mediu_pb_pe_caz": -8.16,
+    "net_pb_mediu": -10.15,
+    "t": -1.36
+   },
+   "evaluare": {
+    "n": 304,
+    "zile": 41,
+    "net_mediu_pb_pe_caz": -33.55,
+    "net_pb_mediu": -34.04,
+    "t": -7.2
+   },
+   "final": {
+    "n": 156,
+    "zile": 22,
+    "net_mediu_pb_pe_caz": -36.06,
+    "net_pb_mediu": -34.55,
+    "t": -2.5
+   },
+   "verdict": "respins"
+  },
+  "H8_impuls_vs_BTC|direct": {
+   "dezvoltare": {
+    "n": 19,
+    "zile": 19,
+    "net_mediu_pb_pe_caz": -18.18,
+    "net_pb_mediu": -18.18,
+    "t": -0.54
+   },
+   "evaluare": {
+    "n": 10,
+    "zile": 10,
+    "net_mediu_pb_pe_caz": -28.99,
+    "net_pb_mediu": -28.99,
+    "t": -1.36
+   },
+   "final": {
+    "n": 10,
+    "zile": 10,
+    "net_mediu_pb_pe_caz": 14.85,
+    "net_pb_mediu": 14.85,
+    "t": 0.36
+   },
+   "verdict": "respins"
+  },
+  "H8_impuls_vs_BTC|inversat": {
+   "dezvoltare": {
+    "n": 19,
+    "zile": 19,
+    "net_mediu_pb_pe_caz": -23.82,
+    "net_pb_mediu": -23.82,
+    "t": -0.71
+   },
+   "evaluare": {
+    "n": 10,
+    "zile": 10,
+    "net_mediu_pb_pe_caz": -13.01,
+    "net_pb_mediu": -13.01,
+    "t": -0.61
+   },
+   "final": {
+    "n": 10,
+    "zile": 10,
+    "net_mediu_pb_pe_caz": -56.85,
+    "net_pb_mediu": -56.85,
+    "t": -1.39
+   },
+   "verdict": "respins"
+  }
+ },
+ "H6_excluse_rate_lipsa": 20,
+ "H7_alegeri_de_perechi": 24
+}

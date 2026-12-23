@@ -46,3 +46,17 @@ Modelul P+V al studiului e înghețat (`model_pv_inghetat.json`) și reproduce e
 - **5. Finanțare extremă** (12.480 de evenimente, finanțarea inclusă; 471 cu rate lipsă excluse): ambele sensuri împreună −4,2 / +7,0 / +12,4 pb pe cele trei perioade (|t| ≤ 0,42). Numai SHORT: −21 / +136 / +117; numai LONG: +42 / −84 / −63: semnele se inversează împreună, ca direcția pieței. Verdict: respins.
 
 **Actualizare 06:43 RO:** toate cele 370 de oportunități ale versiunii 1 s-au încheiat (7 bare): net −256 pb, 31,9% pe plus; estimare pozitivă (46): −531 pb. Piața a dat înapoi o parte din urcare, deci cifra depinde puternic de momentul citirii: același episod unic, nu o medie.
+
+## Ipotezele 6, 7 și 8 (23.12, 08:25 RO) — finanțarea inclusă, prag t 3,5
+
+- **6. R07 pe bare de 4 h**: −156 pb pe dezvoltare (t −1,38), +82 pe evaluare, 7 zile în final. Semnul se schimbă; inversatul la fel. Insuficient, niciun candidat.
+- **7. Perechi corelate** (1.140 de cazuri): convergență −31,9 / −8,0 / −7,5 pb, divergență −10,2 / −34,0 / −34,6 pb. Ambele pierd: mișcarea relativă e mai mică decât costul. Respins.
+- **8. Impuls față de BTC, în zilele cu |BTC| ≥ 2%**: direct −18,2 / −29,0 / +14,9 pb, inversat −23,8 / −13,0 / −56,9 pb. Respins.
+
+Bilanțul listei de 8: niciun candidat.
+
+## Registrul, 08:22 RO
+
+- **Versiunea 2 (umplere corectă la traversare), 114 mature din 3 bare:** intrare imediată +232,9 pb; limită, cu neumplutele la zero, +172,2 pb pe aceleași oportunități (26 neumplute). Aici limita a fost mai slabă: a ratat o parte din mișcările favorabile. Eșantion mic, un singur episod.
+- **Versiunea 1, 370 mature:** −256,0 pb. Diferența de semn față de versiunea 2 vine din piață (urcare, apoi întoarcere), nu din reguli: intrarea imediată e identică. Grupele nu se adună într-o medie; rezultatul e dominat de direcția comună a semnalelor.
+- **Estimarea pozitivă:** −531 pb (46, versiunea 1), +449 pb (10, versiunea 2): amplifică aceeași direcție, fără dovadă că prezice.

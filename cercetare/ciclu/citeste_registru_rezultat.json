@@ -1,5 +1,5 @@
 {
- "la_ms": 1798000976579,
+ "la_ms": 1798006931929,
  "versiuni": {
   "registru-oportunitati-1": {
    "pozitiva": {
@@ -48,45 +48,45 @@
   "registru-oportunitati-2": {
    "pozitiva": {
     "oportunitati": 11,
-    "mature": 0,
-    "bare": 0,
-    "brut_pb": null,
-    "net_imediat_pb": null,
-    "pe_plus_pct": null,
-    "usd_1x": 0.0,
-    "usd_levier_automat": 0.0,
-    "perechi": 0,
-    "net_imediat_pe_perechi": null,
-    "net_limita_pe_perechi": null,
-    "neumplute": 0
+    "mature": 10,
+    "bare": 1,
+    "brut_pb": 463.22,
+    "net_imediat_pb": 449.19,
+    "pe_plus_pct": 100.0,
+    "usd_1x": 449.19,
+    "usd_levier_automat": 138.63,
+    "perechi": 10,
+    "net_imediat_pe_perechi": 449.19,
+    "net_limita_pe_perechi": 304.29,
+    "neumplute": 2
    },
    "negativa_sau_zero": {
     "oportunitati": 217,
-    "mature": 1,
-    "bare": 1,
-    "brut_pb": 49.32,
-    "net_imediat_pb": 35.72,
-    "pe_plus_pct": 100.0,
-    "usd_1x": 3.57,
+    "mature": 104,
+    "bare": 3,
+    "brut_pb": 226.65,
+    "net_imediat_pb": 212.06,
+    "pe_plus_pct": 87.5,
+    "usd_1x": 2205.42,
     "usd_levier_automat": 0.0,
-    "perechi": 1,
-    "net_imediat_pe_perechi": 35.72,
-    "net_limita_pe_perechi": 68.68,
-    "neumplute": 0
+    "perechi": 104,
+    "net_imediat_pe_perechi": 212.06,
+    "net_limita_pe_perechi": 159.54,
+    "neumplute": 24
    },
    "toate": {
     "oportunitati": 228,
-    "mature": 1,
-    "bare": 1,
-    "brut_pb": 49.32,
-    "net_imediat_pb": 35.72,
-    "pe_plus_pct": 100.0,
-    "usd_1x": 3.57,
-    "usd_levier_automat": 0.0,
-    "perechi": 1,
-    "net_imediat_pe_perechi": 35.72,
-    "net_limita_pe_perechi": 68.68,
-    "neumplute": 0
+    "mature": 114,
+    "bare": 3,
+    "brut_pb": 247.4,
+    "net_imediat_pb": 232.86,
+    "pe_plus_pct": 88.6,
+    "usd_1x": 2654.61,
+    "usd_levier_automat": 138.63,
+    "perechi": 114,
+    "net_imediat_pe_perechi": 232.86,
+    "net_limita_pe_perechi": 172.23,
+    "neumplute": 26
    }
   },
   "registru-oportunitati-3": {
@@ -105,7 +105,7 @@
     "neumplute": 0
    },
    "negativa_sau_zero": {
-    "oportunitati": 117,
+    "oportunitati": 233,
     "mature": 0,
     "bare": 0,
     "brut_pb": null,
@@ -119,7 +119,7 @@
     "neumplute": 0
    },
    "toate": {
-    "oportunitati": 117,
+    "oportunitati": 233,
     "mature": 0,
     "bare": 0,
     "brut_pb": null,
@@ -136,45 +136,45 @@
   "toate (numai imediat)": {
    "pozitiva": {
     "oportunitati": 57,
-    "mature": 46,
-    "bare": 7,
-    "brut_pb": -516.0,
-    "net_imediat_pb": -531.35,
-    "pe_plus_pct": 39.1,
-    "usd_1x": -2444.21,
-    "usd_levier_automat": -288.24,
-    "perechi": 46,
-    "net_imediat_pe_perechi": -531.35,
-    "net_limita_pe_perechi": -407.14,
-    "neumplute": 6
+    "mature": 56,
+    "bare": 8,
+    "brut_pb": -341.14,
+    "net_imediat_pb": -356.25,
+    "pe_plus_pct": 50.0,
+    "usd_1x": -1995.02,
+    "usd_levier_automat": -149.61,
+    "perechi": 56,
+    "net_imediat_pe_perechi": -356.25,
+    "net_limita_pe_perechi": -280.1,
+    "neumplute": 8
    },
    "negativa_sau_zero": {
-    "oportunitati": 658,
-    "mature": 325,
-    "bare": 7,
-    "brut_pb": -201.03,
-    "net_imediat_pb": -216.13,
-    "pe_plus_pct": 31.1,
-    "usd_1x": -7024.2,
+    "oportunitati": 774,
+    "mature": 428,
+    "bare": 9,
+    "brut_pb": -97.69,
+    "net_imediat_pb": -112.67,
+    "pe_plus_pct": 44.6,
+    "usd_1x": -4822.36,
     "usd_levier_automat": 0.0,
-    "perechi": 325,
-    "net_imediat_pe_perechi": -216.13,
-    "net_limita_pe_perechi": -135.64,
-    "neumplute": 60
+    "perechi": 428,
+    "net_imediat_pe_perechi": -112.67,
+    "net_limita_pe_perechi": -64.4,
+    "neumplute": 84
    },
    "toate": {
-    "oportunitati": 715,
-    "mature": 371,
-    "bare": 7,
-    "brut_pb": -240.08,
-    "net_imediat_pb": -255.21,
-    "pe_plus_pct": 32.1,
-    "usd_1x": -9468.42,
-    "usd_levier_automat": -288.24,
-    "perechi": 371,
-    "net_imediat_pe_perechi": -255.21,
-    "net_limita_pe_perechi": -169.31,
-    "neumplute": 66
+    "oportunitati": 831,
+    "mature": 484,
+    "bare": 9,
+    "brut_pb": -125.86,
+    "net_imediat_pb": -140.85,
+    "pe_plus_pct": 45.2,
+    "usd_1x": -6817.38,
+    "usd_levier_automat": -149.61,
+    "perechi": 484,
+    "net_imediat_pe_perechi": -140.85,
+    "net_limita_pe_perechi": -89.35,
+    "neumplute": 92
    }
   }
  },
