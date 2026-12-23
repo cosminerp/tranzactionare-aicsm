@@ -43,6 +43,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import sqlite3
+from pathlib import Path
 import zlib
 
 import numpy as np
@@ -437,29 +439,49 @@ def _db(store):
 
 def pas(store, acum: int, seminte: int = SEMINTE) -> dict:
     """O dată pe bară, din laborator: recalculează numai când s-au maturizat decizii sau etichete noi și scrie
-    fotografia stării noi în `lab_atributie` (append-only)."""
-    lacat = getattr(store, "_lock", None)
+    fotografia stării noi în `lab_atributie` (append-only).
+
+    [23.12] Calculul (minute întregi pe istoricul crescut) ținea lacătul bazei: până la 492 s în care niciun alt fir nu putea scrie.
+    Acum citește pe o conexiune proprie, numai-citire, într-o singură tranzacție (aceeași fotografie coerentă a datelor), iar lacătul se
+    ia numai pentru inserarea finală. Conexiunile date direct și bazele din memorie păstrează drumul vechi."""
+    lacat = getattr(store, "_lock", None); cale = str(getattr(store, "path", "") or "")
     if lacat is None:
         return _pas(_db(store), acum, seminte)
-    with lacat:
-        return _pas(_db(store), acum, seminte)
+    if not cale or cale == ":memory:" or not Path(cale).exists():
+        with lacat:
+            return _pas(_db(store), acum, seminte)
+    r = sqlite3.connect(cale, timeout=30, isolation_level=None)
+    try:
+        r.execute("PRAGMA query_only = 1"); r.execute("BEGIN")
+        rez, cheie = _calcul(r, acum, seminte, cale)
+        r.execute("ROLLBACK")
+    finally:
+        r.close()
+    if cheie is not None:
+        with lacat:
+            _scrie(_db(store), acum, rez)
+        _CACHE.update(cheie=cheie, rez=rez)
+    return rez
 
 
 _CACHE: dict = {}
 
 
-def _pas(con, acum: int, seminte: int) -> dict:
-    _cache = _CACHE
+def _calcul(con, acum: int, seminte: int, ident):
+    """Numai citire. → (rezultat, cheie nouă) sau (rezultat, None) când nu e nimic de scris."""
     for t in ("acad_decizii", "acad_coord_x", "lab_scenarii"):
         if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (t,)).fetchone():
-            return {"stare": "fara_tabele", "lipsa": t}
+            return {"stare": "fara_tabele", "lipsa": t}, None
     cheie = con.execute("SELECT COUNT(*), MAX(ts) FROM acad_decizii WHERE stare = 'complete' AND h = ? AND ts + ? <= ?",
                         (HC, (HC + 1) * H, int(acum))).fetchone()
-    cheie = (id(con), cheie[0], cheie[1], con.execute("SELECT MAX(ts) FROM lab_scenarii WHERE h = ? AND ts + ? <= ?",
+    cheie = (ident, cheie[0], cheie[1], con.execute("SELECT MAX(ts) FROM lab_scenarii WHERE h = ? AND ts + ? <= ?",
                                                     (HC, HC * H, int(acum))).fetchone()[0], seminte)
-    if _cache.get("cheie") == cheie:
-        return _cache["rez"]
-    rez = calculeaza(con, acum, seminte)
+    if _CACHE.get("cheie") == cheie:
+        return _CACHE["rez"], None
+    return calculeaza(con, acum, seminte), cheie
+
+
+def _scrie(con, acum: int, rez: dict):
     for d in DDL:
         con.execute(d)
     zi = str(pd.Timestamp(int(acum), unit="ms").date())
@@ -469,5 +491,10 @@ def _pas(con, acum: int, seminte: int) -> dict:
                 (zi, rez.get("date_sha", "-"), VERSIUNE, AMPRENTA_REGULI, int(acum), rez["n_decizii"], int(rez.get("n_pozitii", 0)),
                  int(tot.get("zile", 0) or 0), json.dumps(rez, ensure_ascii=False)))
     con.commit()
-    _cache.update(cheie=cheie, rez=rez)
+
+
+def _pas(con, acum: int, seminte: int) -> dict:
+    rez, cheie = _calcul(con, acum, seminte, id(con))
+    if cheie is not None:
+        _scrie(con, acum, rez); _CACHE.update(cheie=cheie, rez=rez)
     return rez

@@ -44,3 +44,5 @@ Modelul P+V al studiului e înghețat (`model_pv_inghetat.json`) și reproduce e
 
 - **4. Ora din zi / ziua săptămânii** (62 de încercări): nicio oră nu mișcă piața în medie cât costul (cel mult +15 pb brut, la 16 UTC, față de 21 pb). Primele trei pe dezvoltare sunt zile de weekend și vineri, LONG (t ≤ 1,36), toate negative pe evaluare; perioada finală are numai 3–4 zile din fiecare. Verdict: insuficient, niciun candidat.
 - **5. Finanțare extremă** (12.480 de evenimente, finanțarea inclusă; 471 cu rate lipsă excluse): ambele sensuri împreună −4,2 / +7,0 / +12,4 pb pe cele trei perioade (|t| ≤ 0,42). Numai SHORT: −21 / +136 / +117; numai LONG: +42 / −84 / −63: semnele se inversează împreună, ca direcția pieței. Verdict: respins.
+
+**Actualizare 06:43 RO:** toate cele 370 de oportunități ale versiunii 1 s-au încheiat (7 bare): net −256 pb, 31,9% pe plus; estimare pozitivă (46): −531 pb. Piața a dat înapoi o parte din urcare, deci cifra depinde puternic de momentul citirii: același episod unic, nu o medie.
