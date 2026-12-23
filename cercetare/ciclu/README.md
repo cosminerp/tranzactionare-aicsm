@@ -39,3 +39,8 @@ Modelul P+V al studiului e înghețat (`model_pv_inghetat.json`) și reproduce e
 ## Registrul oportunităților — primele rezultate mature (23.12, 04:35 RO; semnale din 5 bare consecutive)
 
 262 de oportunități, intrare imediată: brut −424 pb, net −440 pb, 10,7% pe plus. Estimare pozitivă (28): net −1.015 pb; cu levierul automat −360,72 USD la 1.000 USD pe caz. Verificat față de lumânări: mișcarea e reală (BTC de la 45.402 la 48.686 între 20 și 23 UTC). 243 din 262 de semnale erau SHORT (brut −503 pb), 19 LONG (brut +580 pb). **E un singur episod de piață**, cu 5 bare care se suprapun: nu e o estimare a mediei și nu dovedește că LONG e mai bun. Arată însă un risc concret: motorul poate avea aproape toate semnalele pe același sens. Rezultatele la limită din versiunea 1 nu se folosesc (umplere la atingere).
+
+## Ipotezele 4 și 5 (23.12, 05:20 RO) — prag t 3,5, univers numai din trecut
+
+- **4. Ora din zi / ziua săptămânii** (62 de încercări): nicio oră nu mișcă piața în medie cât costul (cel mult +15 pb brut, la 16 UTC, față de 21 pb). Primele trei pe dezvoltare sunt zile de weekend și vineri, LONG (t ≤ 1,36), toate negative pe evaluare; perioada finală are numai 3–4 zile din fiecare. Verdict: insuficient, niciun candidat.
+- **5. Finanțare extremă** (12.480 de evenimente, finanțarea inclusă; 471 cu rate lipsă excluse): ambele sensuri împreună −4,2 / +7,0 / +12,4 pb pe cele trei perioade (|t| ≤ 0,42). Numai SHORT: −21 / +136 / +117; numai LONG: +42 / −84 / −63: semnele se inversează împreună, ca direcția pieței. Verdict: respins.
