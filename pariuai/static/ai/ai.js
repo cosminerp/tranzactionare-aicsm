@@ -139,7 +139,7 @@ function fereastra(d, n) {
   if (sf <= st) return null;
   const btc = K.length > 1, t = [], c = [], b = [];
   for (let i = 0; i <= n; i++) { const x = st + (sf - st) * i / n; t.push(x); c.push(laTimp(C, x)); if (btc) b.push(laTimp(K, x)); }
-  const pc = (L, z) => L.map(v => 100 * (v / z - 1)), linie = (L, z) => n < 2 ? [] : puncte(L, st, sf, 1000).map(p => [p[0], 100 * (p[1] / z - 1)]);
+  const pc = (L, z) => L.map(v => 100 * (v / z - 1)), linie = (L, z) => n < 2 ? [] : puncte(L, st, sf, n).map(p => [p[0], 100 * (p[1] / z - 1)]);
   return { st, sf, t, c, b, cp: pc(c, c[0]), bp: pc(b, b[0]), lc: linie(C, c[0]), lb: btc ? linie(K, b[0]) : [], text: P[3], btc };
 }
 const scadere = c => nr(c.scadere_max_pct) ? -Math.abs(c.scadere_max_pct) : null;
