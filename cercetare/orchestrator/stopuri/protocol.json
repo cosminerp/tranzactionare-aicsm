@@ -1,0 +1,36 @@
+{
+"tema":"STOPURI: ajuta nivelurile de volatilitate la stop, tinta si marimea pozitiei, fara avantaj la directie?",
+"scris":"2026-12-24, inainte de orice rezultat al acestui studiu. Cunoscut dinainte: rezultatele agentului STRATEGII (varianta de acum +23,1%/an, t 2,21) si calibrarea nivelurilor.",
+"ipoteze":["P1: un stop, o tinta sau o marime dupa volatilitatea calculata de HAR imbunatateste raportul randament/risc al trendului saptamanal","P3: la acelasi risc in dolari, un stop mai larg cu pozitie mai mica pierde mai putin decat stopul de acum la intrari aleatorii"],
+"date":{"P1":"zilnic.csv.gz, curatat exact ca in cercetare/orchestrator/strategii (date_binance.py nemodificat), delistate incluse, ultima inchidere 24.12.2026 00:00 UTC","P3":"orar.csv.gz (primele 60 de piete de AZI, din 2021: favorizeaza LONG; de aceea fiecare intrare e luata in ambele sensuri); replica descriptiva pe extras.db/candles (Kraken, ~6 luni), numai bare inchise pana la 24.12.2026 00:00 UTC"},
+"P1":{
+ "semnal":"functia tinte din pariuai/directia_lenta.py, importata nemodificata; intrare la deschiderea de joi, iesire dupa 7 zile",
+ "vol7":"radical(7)-saptamanal: exp((b0+b*X+s2/2)/2)*radical(7), X = ln Parkinson 1/7/30/90 zile si ln EWMA(0,94), tinta = media Parkinson pe urmatoarele 7 zile (V2 din studiul probabilitati, h=7). Reantrenat la fiecare inceput de trimestru numai pe decizii cu orizontul incheiat inainte (purjare 10 zile), piete cu volum median 30z >= 1 mil USD si >= 60 bare, ponderi egale pe zi; sub 2000 de randuri de antrenare: EWMA*radical(7). NU se folosesc parametrii livrati (antrenati pana in 2025). Fara vol: abaterea pe 12 saptamani.",
+ "variante":{
+  "V0_fara_stop":"cea de acum (martorul de comparatie)",
+  "V1_stop_fix_10":"stop la 10% impotriva pretului de intrare al saptamanii",
+  "V2_stop_1vol":"stop la exp(-+1,0*vol7)",
+  "V3_stop_2vol":"stop la exp(-+2,0*vol7)",
+  "V4_stop_2vol_tinta_2vol":"V3 plus tinta la exp(+-2,0*vol7); efectul tintei = V4 fata de V3 (descriptiv)",
+  "V5_marime_HAR":"fara stop; pondere = trend*min(1; 0,10/vol7)/N in loc de abaterea pe 12 saptamani; acelasi univers"},
+ "numar_comparatii":5,
+ "executie":"nivelul se reaseaza in fiecare saptamana la deschiderea de joi; dupa iesire, numerar pana joia urmatoare. Ziua atinge stopul: iesire la nivel sau la deschiderea zilei daca e mai rea. Tinta: iesire la nivel, niciodata mai bine. Ambele in aceeasi zi: stop.",
+ "cost":"pe latura 8 pb (5 comision + 3 alunecare) + jumatate de spread (2,5 pb primele 5 dupa volum, 10 pb restul) pe suma schimbata; iesirea la stop: alunecarea si jumatatea de spread se dubleaza (16 / 31 pb); tinta: cost normal; dupa iesire reintrarea se plateste intreaga. Finantare 10%/an pe LONG, pe zilele tinute, ziua iesirii inclusa.",
+ "masuri":"net pe an, t Newey-West 4, scadere maxima (saptamanala si zilnica la inchidere), cea mai rea saptamana, media celor mai rele 5% saptamani, Sharpe anual, net/scadere, 3 perioade; diferenta saptamanala fata de V0 cu t",
+ "test_principal":"diferenta de Sharpe fata de V0, eroare standard prin metoda delta cu Newey-West 4 pe saptamani perechi (Ledoit-Wolf), p bilateral, Holm pe 5; bootstrap circular pe blocuri de 4 saptamani, 5000, numai confirmare",
+ "martor":"500 de repetari. V1-V4: zilele si randamentele relative ale iesirilor se inlocuiesc cu iesiri la zile trase prin permutare intre pozitiile din aceeasi perioada si acelasi sens (aceleasi numere de iesiri, moment aleatoriu, la deschiderea zilei, acelasi cost). V5: raportul pondere noua/veche permutat in aceeasi perioada si acelasi sens.",
+ "trece_daca":"diferenta de Sharpe > 0 cu p Holm < 0,05; Sharpe mai bun in cel putin 2 din 3 perioade, inclusiv din 2024; t-ul diferentei de net > -1,645; peste 95% dintre martori; net > 0. Pragul comun t>=3 pe net se raporteaza separat: V0 insasi nu il atinge."
+},
+"P3":{
+ "intrari":"la fiecare 6 ore (00,06,12,18 UTC), pe fiecare piata, la deschiderea barei urmatoare deciziei, AMBELE sensuri cu greutate egala = media exacta a unei directii trase la sorti; fara limite de numar de pozitii",
+ "stop":"stop_distance din pariuai/risk.py: min(max(2*ATR14/c; 1,2*vol24*radical(6); 0,4%); 8%)*m, plafon 15%",
+ "variante":"m = 0,5 / 1 (acum) / 2 / 3; tinere 6 ore (principal) si 24 ore",
+ "numar_comparatii":6,
+ "marime":"notional = risc/(distanta stopului + cost dus-intors normal), ca in RiskGate.size; rezultatul in R (1 R = riscul pe tranzactie al lui Cosmin, neschimbat). Plafonul de notional (0,35*levier 2 = 70% din capital la risc 1%) se raporteaza separat ca frecventa",
+ "executie_si_cost":"ca la P1, pe bare orare; brut raportat separat; cost pe componente: comision+spread, supliment la stop (alunecare dubla), finantare, restul = brut (goluri si drum)",
+ "test_principal":"diferenta de net in R fata de m=1 la aceeasi tinere, medie pe zile egala, strangere pe saptamani, t Newey-West 4, Holm pe 6",
+ "masuri_suplimentare":"net/abatere pe tranzactie si pe zi (o pozitie mai mica pierde mai putin si fiindca risca mai putin: se raporteaza pierderea la aceeasi volatilitate), pb pe notional, procent iesiri la stop, pierderi peste 1,1 R, perioadele 2021-2023 si din 2024, 500 de siruri cu directii trase la sorti",
+ "trece_daca":"un stop mai larg: diferenta de net in R > 0 cu p Holm < 0,05, in ambele perioade, SI net/abatere mai putin negativ. E analiza: nu schimba regula de risc a lui Cosmin si nu poate arata castig, fiindca directia e aleatorie."
+},
+"rulari":"una; erorile de cod corectate se declara","samanta":20261224
+}
