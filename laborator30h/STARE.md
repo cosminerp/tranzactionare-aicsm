@@ -40,3 +40,6 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - 24.12 02:22 RO: prima alegere a trendului săptămânal: 34 de poziții (3 LONG, 31 SHORT), expunere 60%. Calcul scris separat pe lumânări proaspete: aceleași 34, ponderi și trenduri identice; prețurile de intrare la cel mult 0,57% de deschiderea săptămânii.
 - 24.12 03:00 RO: prima fereastră P+V: 40 din 40 prezente, 0 neeligibile, 0 ratate, 0 fără rând; decizie la 4 s după închidere, toate cu cotație de intrare. Protocol și amprentă neschimbate, abatere ceas 0,6 s. Rezultatele nu au fost citite (orbire).
 - 24.12 03:25 RO: jurnalul de umbră al filtrului: 1.326 decizii prospective, 23 momente; mature 39 acceptate (+33,9 pb) și 897 refuzate (−64,9 pb). Verdictul rămâne Respins, momente prea puține.
+- 24.12 08:00 RO: a doua fereastră P+V: 40 din 40 prezente, decizie la 17 s; prima fereastră e închisă complet (40 mature). Rezultate necitite.
+- 24.12 08:25 RO: jurnal de umbră: 1.592 decizii, 28 momente; mature 59 acceptate (+6,4 pb), 1.159 refuzate (−60,1 pb). Trend săptămânal: 9.937,29 USD (−62,71), 4 din 34 pe plus.
+- 24.12 08:28 RO: instalarea 4 (finală, commit 3917130): numai lățimea tabelelor.
