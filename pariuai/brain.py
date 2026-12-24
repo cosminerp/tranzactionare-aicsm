@@ -1536,6 +1536,16 @@ class Brain:
             d["semnal_simplu"] *= 0.5
         return d.sort_values("semnal", key=lambda s: -s.abs()).reset_index(drop=True)
 
+    def _precizie_context(self, ts_bara: int, horizon: int) -> dict:
+        """[24.12] În aplicație, în proces separat (`context_separat`); altfel, sau dacă acela nu merge, pe loc, ca înainte."""
+        if getattr(self.store, "izolare_istoric", False) is True:
+            try:
+                from .context_separat import calculeaza
+                return calculeaza(self.store.path, ts_bara, self._clase, horizon)
+            except Exception as e:  # noqa: BLE001
+                self.store.log(f"Precizia pe context, calculată în motor ({type(e).__name__}: {str(e)[:120]})", "warn")
+        return precizie_context(self.store, ts_bara, self._clase, horizon)
+
     def _context_decizie(self, voices: pd.DataFrame, regime, horizon: int):
         """(tabelul de precizie pe context, contextul fiecărei piețe acum) sau None când nu sunt destule bare verificate.
         Tabelul se reface o dată pe bară, doar din rezultatele cunoscute la închiderea barei."""
@@ -1543,7 +1553,7 @@ class Brain:
         if "clasa" in voices:
             self._clase.update({str(a): str(b) for a, b in zip(voices["symbol"], voices["clasa"]) if b == b})
         if self._ctx_ts != ts_bara:
-            self._ctx_tab = precizie_context(self.store, ts_bara, self._clase, int(horizon))
+            self._ctx_tab = self._precizie_context(ts_bara, int(horizon))
             self._ctx_ts = ts_bara
             self.context_voci = {"bara": ts_bara, "bare_verificate": int(self._ctx_tab.get("bare", 0)),
                                  "calculat": int(self._ctx_tab.get("bare", 0)) >= CTX_MIN_BARE, "eta": CTX_ETA,
@@ -1673,8 +1683,12 @@ class Brain:
         r = self.store.query("SELECT MAX(ts) FROM predictions WHERE voice='ansamblu'")
         return int(r[0][0]) if r and r[0][0] is not None else None
 
-    def learn_from_outcomes(self, candles_last: dict, bar_ms: int):
+    def learn_from_outcomes(self, candles_last: dict, bar_ms: int, amana: bool = False):
+        """`amana=True` (motorul, la bară): măsurătorile care nu intră în decizia barei (reluarea, explicațiile, vocile pe 24 / 72 h, U8,
+        poarta contextului, IC-ul pe mijloc, frontiera) se păstrează pentru `masoara_amanate`, imediat după tranzacționare. Pe 712.000
+        de predicții ele țineau aproape jumătate din drumul de la închiderea barei la decizie. Aceleași calcule, pe aceeași bază."""
         now = max((ts for ts, _ in candles_last.values()), default=0)
+        self._amanate = []
         pend = self.store.df("SELECT id, ts, symbol, horizon, price FROM predictions "
                              "WHERE evaluated=0 AND ts + horizon * ? <= ?", (bar_ms, now))
         upd = []
@@ -1687,36 +1701,39 @@ class Brain:
                 upd.append((float(np.log(price_now / p.price)), int(p.id)))
         if upd:
             self.store.executemany("UPDATE predictions SET realized=?, evaluated=1 WHERE id=?", upd)
-        if self._reluare_bara != now:  # o dată pe bară: deciziile salvate se refac exact din voci + ponderi?
-            try:
-                self.reluare = self.verifica_reluarea()
-                self._reluare_bara = now
-            except Exception:
-                pass
-        if self._u2_bara != now:  # U2, o dată pe bară: de ce s-a mișcat piața la fiecare tranzacție închisă și cine a nimerit
-            self._u2_bara = now
-            try:
-                explica_tranzactii(self.store, int(now) + int(bar_ms), int(bar_ms))
-            except Exception as e:
-                self.directie = {"eroare_explicatii": str(e)}
-            try:
-                self.directie = {**directie_voci(self.store, int(now), int(bar_ms)),
-                                 "ultimele_explicatii": ultimele_explicatii(self.store, 5)}
-            except Exception as e:
-                self.directie = {"eroare": str(e)}
-        if getattr(self, "_u8_bara", None) != now:  # U8, o dată pe bară: fiecare predicție ca tranzacție virtuală pe mijloc, după costuri
-            self._u8_bara = now
-            try:
-                from . import tranzactii_minte
-                self.u8 = tranzactii_minte.raport(self.store, int(now) + int(bar_ms), int(bar_ms))
-            except Exception as e:
-                self.u8 = {"eroare": str(e), "poarta": {"deschisa": False, "motiv": "eroare"}}
-        if self._poarta_bara != now:  # R8, o dată pe bară: ordinea din context bate decizia pe date nevăzute?
-            self._poarta_bara = now
-            try:
-                self.context_poarta = poarta_context(self.store, int(now), int(bar_ms))
-            except Exception as e:
-                self.context_poarta = {"deschisa": False, "eroare": str(e)}
+
+        def pe_bara():
+            if self._reluare_bara != now:  # o dată pe bară: deciziile salvate se refac exact din voci + ponderi?
+                try:
+                    self.reluare = self.verifica_reluarea()
+                    self._reluare_bara = now
+                except Exception:
+                    pass
+            if self._u2_bara != now:  # U2, o dată pe bară: de ce s-a mișcat piața la fiecare tranzacție închisă și cine a nimerit
+                self._u2_bara = now
+                try:
+                    explica_tranzactii(self.store, int(now) + int(bar_ms), int(bar_ms))
+                except Exception as e:
+                    self.directie = {"eroare_explicatii": str(e)}
+                try:
+                    self.directie = {**directie_voci(self.store, int(now), int(bar_ms)),
+                                     "ultimele_explicatii": ultimele_explicatii(self.store, 5)}
+                except Exception as e:
+                    self.directie = {"eroare": str(e)}
+            if getattr(self, "_u8_bara", None) != now:  # U8, o dată pe bară: fiecare predicție ca tranzacție virtuală pe mijloc, după costuri
+                self._u8_bara = now
+                try:
+                    from . import tranzactii_minte
+                    self.u8 = tranzactii_minte.raport(self.store, int(now) + int(bar_ms), int(bar_ms))
+                except Exception as e:
+                    self.u8 = {"eroare": str(e), "poarta": {"deschisa": False, "motiv": "eroare"}}
+            if self._poarta_bara != now:  # R8, o dată pe bară: ordinea din context bate decizia pe date nevăzute?
+                self._poarta_bara = now
+                try:
+                    self.context_poarta = poarta_context(self.store, int(now), int(bar_ms))
+                except Exception as e:
+                    self.context_poarta = {"deschisa": False, "eroare": str(e)}
+        self._amanate.append(pe_bara) if amana else pe_bara()
         if self._retea_bara != now:  # R2, o dată pe bară: alegerea rețelei bate alegerea E_net pe mijloc, după cost?
             self._retea_bara = now
             try:
@@ -1736,27 +1753,30 @@ class Brain:
         # Înainte, „neschimbat” era numărat „a scăzut”: vocile SHORT primeau scor Brier bun gratis (0,210 vs 0,272 la
         # LONG), toate vocile păreau cu ~1,6 puncte mai slabe, iar detectorul „piața s-a schimbat” vedea greșeli în plus.
         new = new[new["realized"] != 0]
-        try:
-            self.umbra = self.compara_umbra(now)
-        except Exception:
-            pass
-        try:  # verificarea pe mijlocul cotației (fără saltul bid/ask); o măsură, nu schimbă nimic
-            self.mijloc_live = ic_live_pe_mijloc(self.store, int(now), 7, int(bar_ms))
-        except Exception as e:
-            self.mijloc_live = {"eroare": str(e)}
-        try:  # frontiera frecvență–avantaj (protocol): câte episoade/zi și cât net ar da fiecare prag; nu decide nimic
-            st = self.settings() if callable(self.settings) else {}
-            self.frontiera = cost.frontiera(self.store, int(now), float(st.get("prag_semnal", 0.35)),
-                                            int(st.get("consens_min", 2)))
-        except Exception:
-            pass
-        try:
-            n, k = self.store.query("SELECT COUNT(*), SUM(CASE WHEN realized = 0 THEN 1 ELSE 0 END) FROM predictions "
-                                    "WHERE evaluated=1 AND ts >= ?", (int(now) - 7 * 86_400_000,))[0]
-            self.fara_verdict = {"predictii_7_zile": int(n or 0), "fara_verdict": int(k or 0),
-                                 "pct": round(100.0 * (k or 0) / n, 2) if n else 0.0}
-        except Exception:
-            pass
+
+        def cu_rezultate_noi():
+            try:
+                self.umbra = self.compara_umbra(now)
+            except Exception:
+                pass
+            try:  # verificarea pe mijlocul cotației (fără saltul bid/ask); o măsură, nu schimbă nimic
+                self.mijloc_live = ic_live_pe_mijloc(self.store, int(now), 7, int(bar_ms))
+            except Exception as e:
+                self.mijloc_live = {"eroare": str(e)}
+            try:  # frontiera frecvență–avantaj (protocol): câte episoade/zi și cât net ar da fiecare prag; nu decide nimic
+                st = self.settings() if callable(self.settings) else {}
+                self.frontiera = cost.frontiera(self.store, int(now), float(st.get("prag_semnal", 0.35)),
+                                                int(st.get("consens_min", 2)))
+            except Exception:
+                pass
+            try:
+                n, k = self.store.query("SELECT COUNT(*), SUM(CASE WHEN realized = 0 THEN 1 ELSE 0 END) FROM predictions "
+                                        "WHERE evaluated=1 AND ts >= ?", (int(now) - 7 * 86_400_000,))[0]
+                self.fara_verdict = {"predictii_7_zile": int(n or 0), "fara_verdict": int(k or 0),
+                                     "pct": round(100.0 * (k or 0) / n, 2) if n else 0.0}
+            except Exception:
+                pass
+        self._amanate.append(cu_rezultate_noi) if amana else cu_rezultate_noi()
         lam = 0.5 ** (1.0 / HALF_LIFE_BARS)
         new = new.assign(p=signal_to_prob(new["signal"]), y=(new["realized"] > 0).astype(float))
         new["brier"] = (new["p"] - new["y"]) ** 2
@@ -1803,6 +1823,12 @@ class Brain:
                 if ph["n"] > 48 and ph["m"] - ph["M"] > PH_LAMBDA:
                     self.struggling = True
         self._save()
+
+    def masoara_amanate(self):
+        """Măsurătorile păstrate de `learn_from_outcomes(amana=True)`, în ordinea lor. Fiecare bloc își tratează singur erorile."""
+        de_facut, self._amanate = getattr(self, "_amanate", []), []
+        for f in de_facut:
+            f()
 
     def compara_umbra(self, now_ms: int, zile: int = 7) -> dict:
         """Ansamblul de acum vs umbra „rang”, pe aceleași bare verificate: IC = corelația de rang dintre semnal și

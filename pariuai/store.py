@@ -27,6 +27,7 @@ CREATE TABLE IF NOT EXISTS predictions (
   horizon INTEGER, signal REAL, expected REAL, price REAL,
   realized REAL, evaluated INTEGER DEFAULT 0, regime INTEGER DEFAULT -1);
 CREATE INDEX IF NOT EXISTS ix_pred_eval ON predictions(evaluated, ts);
+CREATE INDEX IF NOT EXISTS ix_pred_ts ON predictions(ts);
 CREATE TABLE IF NOT EXISTS trades (
   id INTEGER PRIMARY KEY AUTOINCREMENT, symbol TEXT, side TEXT, size REAL,
   leverage REAL, entry_ts INTEGER, entry REAL, stop REAL, target REAL,

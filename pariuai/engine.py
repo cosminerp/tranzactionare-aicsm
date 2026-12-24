@@ -1228,7 +1228,7 @@ class Engine:
         closes = {s: (int(g["ts"].max()), dict(zip(g["ts"].astype(int), g["c"]))) for s, g in candles.groupby("symbol")}
         self._verifica_intre_etape()
         self._faza_motor = "Calibrare"
-        self.brain.learn_from_outcomes(closes, self.bar_ms)
+        self.brain.learn_from_outcomes(closes, self.bar_ms, amana=True)
         self.meta.evaluate(closes, self.bar_ms)
         self._catalog(rows, newest)
         if self.brain.struggling and not self.state.get("anuntat_dificultate"):
@@ -1252,7 +1252,11 @@ class Engine:
                                (int(newest) - (FEATURE_BARS - 10) * self.bar_ms,))
         self._verifica_intre_etape()
         self._faza_motor = "Decizie"
-        self.trade(decided, candles)
+        try:
+            self.trade(decided, candles)
+        finally:                                        # [24.12] măsurătorile barei, după decizie (înainte o întârziau)
+            self._faza_motor = "Măsurători"
+            self._safe(self.brain.masoara_amanate)
         if new_bar and not self.fast_test:              # mandatul 11 §4B: trei conturi virtuale (scanare / plafon), aceleași prețuri
             self._faza_motor = "Comparație M11"
             self._m11_pas(decided, voices, top, candles, int(newest))
