@@ -645,7 +645,7 @@ async function loadStats(force){
   const mu=m26[m26.length-1]||{};
   c.push(card('Eroarea prognozelor pe 60 de minute',mu.brier!=null?num(mu.brier,3):'—',(mu.exemple?num(mu.exemple)+' exemple notate în ultima zi · mai mic = mai bine':'încă fără scoruri'),linie(m26.map(x=>x.brier),{culoare:'var(--b,#7a4cc2)'})));
   const cr=L(d.creiere), crA=cr.filter(x=>Number.isFinite(x.auc)), cu=crA[crA.length-1]||{};
-  c.push(card('Calitatea creierului principal',cu.auc!=null?num(cu.auc,3):'—',num(cr.length)+' versiuni'+(cu.versiune!=null?' · ultima v'+cu.versiune+' ('+esc(cu.stare||'')+')':'')+' · 0,5 = la întâmplare, 1 = perfect',linie(crA.map(x=>x.auc),{ref:0.5,culoare:'var(--b,#7a4cc2)'})));
+  c.push(card('Calitatea creierului principal',cu.auc!=null?num(cu.auc,3):'—',num(cr.length)+' versiuni'+(cu.versiune!=null?' · v'+cu.versiune+' în folosire':'')+' · 0,5 = la întâmplare, 1 = perfect',linie(crA.map(x=>x.auc),{ref:0.5,culoare:'var(--b,#7a4cc2)'})));
   const sp=L(d.m26_spot), su=sp[sp.length-1]||{};
   if(sp.length)c.push(card('Eroarea prognozelor spot',num(su.brier,3),num(su.exemple)+' exemple notate în ultima zi',linie(sp.map(x=>x.brier))));
   const vv=voci.filter(v=>v.corect_pct!=null).slice(0,10).map(v=>{
