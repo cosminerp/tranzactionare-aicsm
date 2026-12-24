@@ -772,8 +772,9 @@ class NewsBrain:
                 if out[0] is None:
                     continue
                 rows.append((n["id"], sym, n["category"], int(np.sign(n["sentiment"])), cls, *out))
-        if rows:
-            self.store.executemany("INSERT OR REPLACE INTO reactions VALUES (?,?,?,?,?,?,?,?)", rows)
+        if rows:   # aceleași rânduri, în aceeași ordine; în tranzacții scurte, ca lacătul bazei să nu fie ținut pentru toate odată
+            scrie = getattr(self.store, "scrie_loturi", self.store.executemany)
+            scrie("INSERT OR REPLACE INTO reactions VALUES (?,?,?,?,?,?,?,?)", rows)
         return len(rows)
 
     def reaction_stats(self) -> pd.DataFrame:

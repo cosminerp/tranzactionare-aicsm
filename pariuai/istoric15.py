@@ -85,7 +85,7 @@ class LongMemory:
                     if h is not None and not h.empty:
                         rows = [(t, idx.strftime("%Y-%m-%d"), float(r["Open"]), float(r["High"]), float(r["Low"]),
                                  float(r["Close"]), float(r.get("Volume", 0) or 0)) for idx, r in h.iterrows()]
-                        self.store.executemany("INSERT OR REPLACE INTO daily VALUES (?,?,?,?,?,?,?)", rows)
+                        self.store.scrie_loturi("INSERT OR REPLACE INTO daily VALUES (?,?,?,?,?,?,?)", rows)
                     break
                 except Exception:
                     time.sleep(5 * (attempt + 1))  # Yahoo limitează cererile prea dese

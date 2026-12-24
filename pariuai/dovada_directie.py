@@ -80,13 +80,18 @@ def masoara(rows, orizont_ms: int) -> dict:
     return out
 
 
-def stare(executa, acum_ms: int, orizont_ms: int) -> dict:
-    """Citește deciziile ultimelor ZILE zile din `lab_scenarii_decizie` (preț de mijloc + semnalul ansamblului)."""
+def citeste(interogare, acum_ms: int, orizont_ms: int) -> list:
+    """Deciziile ultimelor ZILE zile din `lab_scenarii_decizie` (preț de mijloc + semnalul ansamblului), fără niciun calcul:
+    apelantul poate elibera lacătul bazei înainte de `masoara`. `interogare(sql, parametri)` → rânduri (ex. `Store.query`)."""
     try:
-        rows = executa("SELECT ts, symbol, mid0, ansamblu FROM lab_scenarii_decizie WHERE ts >= ? AND ts <= ?",
-                       (int(acum_ms) - ZILE * 86_400_000 - int(orizont_ms), int(acum_ms))).fetchall()
+        return interogare("SELECT ts, symbol, mid0, ansamblu FROM lab_scenarii_decizie WHERE ts >= ? AND ts <= ?",
+                          (int(acum_ms) - ZILE * 86_400_000 - int(orizont_ms), int(acum_ms)))
     except Exception as ex:  # noqa: BLE001
         if "no such table" not in str(ex):
             raise                      # orice altă eroare de citire: apelantul ține direcția nedovedită
-        rows = []                      # bază nouă, fără tabelul de decizii: nu există ce măsura
-    return masoara(rows, orizont_ms)
+        return []                      # bază nouă, fără tabelul de decizii: nu există ce măsura
+
+
+def stare(executa, acum_ms: int, orizont_ms: int) -> dict:
+    """Citire + măsurătoare. `executa` = `execute` al unei conexiuni."""
+    return masoara(citeste(lambda sql, p: executa(sql, p).fetchall(), acum_ms, orizont_ms), orizont_ms)

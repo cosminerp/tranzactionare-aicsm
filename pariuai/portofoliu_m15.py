@@ -206,8 +206,11 @@ class Coordonator:
             ora = acum // 3_600_000
             if getattr(self, "_dov_ora", None) != ora:
                 from . import dovada_directie
-                with e.store._lock:
-                    self._dov = dovada_directie.stare(e.store.conn.execute, acum, int(s.get("orizont_bare", 6)) * int(getattr(e, "bar_ms", 3_600_000)))
+                orizont = int(s.get("orizont_bare", 6)) * int(getattr(e, "bar_ms", 3_600_000))
+                # [24.12] numai citirea atinge baza (pe conexiunea de citire a firului); calculul pe ~30.000 de rânduri rula
+                # cu lacătul bazei ținut, cât așteptau toate celelalte fire
+                rows = dovada_directie.citeste(e.store.query, acum, orizont)
+                self._dov = dovada_directie.masoara(rows, orizont)
                 self._dov_ora = ora
         except Exception:  # noqa: BLE001
             # dovada nu a putut fi citită: fără o măsurătoare anterioară, direcția NU se consideră dovedită (închis la eroare)

@@ -118,12 +118,56 @@ class Store:
         self.conn.commit()
 
     # ---------- utilitare ----------
+    # 24.12.2026. SQLite are un singur scriitor. Cât scrie altcineva (academia, rețelele, catalogul, pe conexiunile lor),
+    # o scriere de aici aștepta până la 30 s CU lacătul aplicației ținut: toate firele, inclusiv verificarea stopurilor,
+    # stăteau după ea, iar vina apărea la scrieri de un rând (`salveaza_spread_istoric`). Acum fiecare încercare ține
+    # lacătul cel mult INCERCARE_MS; între încercări lacătul e liber. Așteptarea totală și eroarea finală rămân aceleași.
+    INCERCARE_MS = 30
+    PAUZA_MAX_S = 0.05
+
+    def _scrie(self, operatie):
+        """`operatie(conexiune)` + confirmarea ei. Se execută o singură dată: o încercare refuzată de SQLite n-a scris nimic."""
+        inceput, pauza = time.monotonic(), 0.002
+        while True:
+            with self._lock:
+                stop = getattr(self, "_in_stop_simulat", False)
+                if stop or self._lock._adanc > 1:      # secțiune deja rezervată de apelant: exact ca înainte
+                    rez = operatie(self.conn)
+                    if not stop:
+                        self.conn.commit()
+                    return rez
+                self._inchide_ramasa()
+                asteptare = int(self.conn.execute("PRAGMA busy_timeout").fetchone()[0])
+                self.conn.execute(f"PRAGMA busy_timeout={min(self.INCERCARE_MS, asteptare)}")
+                try:
+                    rez = operatie(self.conn)
+                    self.conn.commit()
+                    return rez
+                except sqlite3.OperationalError as ex:
+                    if getattr(ex, "sqlite_errorcode", 0) & 255 != sqlite3.SQLITE_BUSY:
+                        self._inchide_ramasa()
+                        raise
+                    if self.conn.in_transaction:       # înainte rămânea deschisă și bloca și scrierile următoare
+                        self.conn.rollback()
+                    if (time.monotonic() - inceput) * 1000 >= asteptare:
+                        raise
+                except BaseException:                  # ex. cheie dublă: ce s-a scris până la ea se confirmă, ca înainte
+                    self._inchide_ramasa()
+                    raise
+                finally:
+                    self.conn.execute(f"PRAGMA busy_timeout={asteptare}")
+            time.sleep(pauza)
+            pauza = min(2 * pauza, self.PAUZA_MAX_S)
+
+    def _inchide_ramasa(self):
+        """O tranzacție rămasă deschisă pe conexiunea principală (scriere întreruptă de „database is locked”) fixează
+        instantaneul la prima citire: orice scriere următoare e refuzată pe loc și stopurile simulate nu se mai pot executa
+        (reprodus 24.12). Confirmarea ei e exact ce făcea până acum următoarea scriere reușită."""
+        if self.conn.in_transaction:
+            self.conn.commit()
+
     def execute(self, sql, params=()):
-        with self._lock:
-            cur = self.conn.execute(sql, params)
-            if not getattr(self, "_in_stop_simulat", False):
-                self.conn.commit()
-            return cur
+        return self._scrie(lambda c: c.execute(sql, params))
 
     def incearca_stop_simulat(self, operatie):
         """Rezervă scrierea înainte de a modifica poziția. Nu așteaptă zeci de secunde."""
@@ -131,7 +175,9 @@ class Store:
             return False
         try:
             if self.conn.in_transaction:
-                return False
+                if self._lock._adanc > 1:
+                    return False
+                self._inchide_ramasa()
             timeout = int(self.conn.execute("PRAGMA busy_timeout").fetchone()[0])
             self.conn.execute("PRAGMA busy_timeout=35")
             try:
@@ -166,9 +212,36 @@ class Store:
             self._lock.release()
 
     def executemany(self, sql, rows):
-        with self._lock:
-            self.conn.executemany(sql, rows)
-            self.conn.commit()
+        rows = rows if isinstance(rows, (list, tuple)) else list(rows)      # pregătirea rândurilor nu ține lacătul
+        self._scrie(lambda c: c.executemany(sql, rows))
+
+    LOT_SCRIERE = 500
+    LOT_S = 0.05
+
+    def scrie_loturi(self, sql, rows, lot: int = None) -> int:
+        """Multe rânduri, în tranzacții scurte: între loturi pot trece stopurile și celelalte fire. Un lot se încheie după `lot` rânduri
+        sau după LOT_S secunde, oricare vine întâi: cu alte fire ocupate, un rând poate costa de zeci de ori mai mult. Aceleași rânduri,
+        în aceeași ordine, deci același conținut; numai pentru scrieri care se pot relua (INSERT OR IGNORE / REPLACE pe cheie)."""
+        rows = rows if isinstance(rows, (list, tuple)) else list(rows)
+        lot, i = int(lot or self.LOT_SCRIERE), 0
+        while i < len(rows):
+            if i:
+                time.sleep(0.001)
+            i += self._scrie(lambda c, de_la=i: self._un_lot(c, sql, rows, de_la, lot))
+        return len(rows)
+
+    def _un_lot(self, c, sql, rows, de_la: int, lot: int) -> int:
+        scrise, inceput = 0, time.monotonic()
+
+        def pe_rand():
+            nonlocal scrise
+            for r in rows[de_la:de_la + lot]:
+                yield r
+                scrise += 1                                 # se ajunge aici după ce rândul a fost scris
+                if time.monotonic() - inceput > self.LOT_S:
+                    return
+        c.executemany(sql, pe_rand())
+        return scrise
 
     # 13.12.2026: citirile pe conexiune separată NUMAI în firele paginii (cererile web și încălzitorul cache-ului). Bucla
     # motorului și firele de fundal rămân pe conexiunea principală, ca înainte de 12.12: pe conexiunea separată, o citire

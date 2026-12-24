@@ -123,7 +123,15 @@ class StudyUniverse:
             except Exception:
                 continue
             time.sleep(0.5)
-        self.store.execute("DELETE FROM candles_studiu WHERE ts < ?", (int(time.time() * 1000) - 400 * 86400_000,))
+        self._sterge_vechi(int(time.time() * 1000) - 400 * 86400_000)
+
+    def _sterge_vechi(self, limita: int) -> int:
+        """Aceleași rânduri ca `DELETE … WHERE ts < limita`, dar cheia tabelului e (symbol, ts): ștergerea numai după `ts` citea
+        tot tabelul cu lacătul și cu dreptul de scriere ținute, în fiecare oră. Acum: o citire, apoi numai piețele cu bare vechi."""
+        n = 0
+        for (sym,) in self.store.query("SELECT DISTINCT symbol FROM candles_studiu WHERE ts < ?", (int(limita),)):
+            n += self.store.execute("DELETE FROM candles_studiu WHERE symbol IS ? AND ts < ?", (sym, int(limita))).rowcount
+        return n
 
     def returns(self, index: pd.Index) -> pd.DataFrame:
         """Randamentele orare ale piețelor de studiu, aliniate pe barele Kraken (index = ts). Lipsă = NaN."""
