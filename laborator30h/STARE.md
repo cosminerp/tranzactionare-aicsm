@@ -51,3 +51,5 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - 24.12 11:37 RO: instalarea 5 (commit 2e9326e) „merge bine”; graficul verificat în aplicație, zilnic și orar, sub 1 s. Trend săptămânal 9.900,15 USD, 5 din 34 pe plus.
 - 24.12 13:00 RO: a treia fereastră P+V: 40 din 40; primele două mature complet. Rezultate necitite.
 - 24.12 13:28 RO: instalarea 6 (3b2bac5e51df, commit 4d354b4): model antrenat în umbră + steag MODEL_ZILNIC, atribuția P4 separată, tonul din umbră.
+- 24.12 14:11 RO: instalarea 6 RESPINSĂ de supraveghetor: test_model_zilnic.py citea cercetare/orchestrator/antrenare/studiu_zilnic.py, care nu era pe stație. Revenit singur la versiunea bună. Reparat: fișierul de referință, identic, e acum în tests/; niciun test relaxat. Cele trei teste noi trec direct pe Windows (14:41).
+- 24.12 14:39 RO: instalarea 7 (48589acc0d79, commit 8b16e61) în teste.
