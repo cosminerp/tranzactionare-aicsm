@@ -362,6 +362,7 @@ html.inc a[href^="/api/"]{display:none!important} /* duceau la date brute, făr�
 html.inc :is(.ct small,.ct b,.ct i,.cvc>h3,.cvr .q small,.cvr i,.cvr em,#ciD .cil,#cbD .cil,#domD .cil,#trBox .tra,#ufLeg .ufe,.rtk small,.rtk i,.dk .h .nm,.acd .nm,.acd .l,.lant h4,.crk small,.crk b,.crl.u,#tCrC td,#tCrA td){white-space:normal;overflow:visible;text-overflow:clip}
 html.inc :is(.scroll,#secTrz) :is(td,th){white-space:normal}
 html.inc #secTrz .scroll{max-height:62vh!important}
+html.inc #secCapital .scroll :is(td,th){padding-inline:4px}
 </style>
 </head>
 <body>
@@ -2866,8 +2867,8 @@ async function loadGen(){
   }catch(e){ console.error(e); $('gnBox').textContent='Generația nu poate fi citită acum.'; }
 }
 async function gnEv(id){
-  GN_SEL=id; const D=await get('/api/generatia/eveniment?id='+encodeURIComponent(id)), box=$('gnDet');
-  if(!D||!D.cheie){ box.textContent='—'; return; }
+  GN_SEL=id; const D=await get('/api/generatia/eveniment?id='+encodeURIComponent(id)).catch(()=>null), box=$('gnDet');
+  if(!D||!D.cheie){ box.textContent='Evenimentul nu poate fi citit acum.'; return; }
   const e=D.eveniment||{}, t=x=>x?acT(x):'—';
   $('gnEvH').innerHTML=e.sursa?`· șoc ${ufS(e.sursa)} ${e.sens>0?'↑':'↓'} ${fmt(e.r_pb,0)} pb (z ${fmt(e.z,1)}) la ${t(e.ts)} · emis ${t(e.t_emitere)} · ${e.provenienta==='shadow_prospectiv'?'prospectiv':'reluare'}`:'';
   const rnd=i=>{const r=i.rezultat, k=i.cunoscut||{};
