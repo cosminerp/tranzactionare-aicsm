@@ -360,7 +360,8 @@ html.inc main{padding-top:6px}
 html.inc a[href^="/api/"]{display:none!important} /* duceau la date brute, fără pagină */
 /* în fila deschisă e loc: textele mici se scriu întregi, fără „…”, iar tabelele nu mai cer derulare stânga–dreapta */
 html.inc :is(.ct small,.ct b,.ct i,.cvc>h3,.cvr .q small,.cvr i,.cvr em,#ciD .cil,#cbD .cil,#domD .cil,#trBox .tra,#ufLeg .ufe,.rtk small,.rtk i,.dk .h .nm,.acd .nm,.acd .l,.lant h4,.crk small,.crk b,.crl.u,#tCrC td,#tCrA td){white-space:normal;overflow:visible;text-overflow:clip}
-html.inc .scroll :is(td,th){white-space:normal}
+html.inc :is(.scroll,#secTrz) :is(td,th){white-space:normal}
+html.inc #secTrz .scroll{max-height:62vh!important}
 </style>
 </head>
 <body>
