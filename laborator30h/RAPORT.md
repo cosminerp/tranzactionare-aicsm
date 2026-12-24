@@ -10,4 +10,4 @@
 
 **Studii suplimentare, cerute azi.** Figuri pe grafic: 0 din 48 de variante trec. Stiluri: 0 din 8. Stop și țintă la trend: 0 din 5. Direcția zilnică: 0 din 4. Nivelurile de preț la o zi: calibrate, trec. Știri: tonul vocii 47,5% corect, fără câștig după costuri.
 
-**Starea la predare.** Poarta pentru bani reali: închisă, 0 din 10 condiții. Planul P+V: 3 ferestre din 3 complete, câte 40 din 40; rezultate necitite până la 24.03.2027. Jurnalul de umbră: 1.859 de decizii, 33 de momente; acceptate +7,2 pb (60), refuzate −82,8 pb (1.426); prea puține momente, verdictul rămâne. Trendul: 9.899,52 USD din 10.000, 5 din 34 pe plus. Modelul face prima alegere la 25.12, 02:20.
+**Starea la predare.** Poarta pentru bani reali: închisă, 0 din 10 condiții. Planul P+V: 3 ferestre din 3 complete, câte 40 din 40; rezultate necitite până la 24.03.2027. Jurnalul de umbră: 1.859 de decizii, 33 de momente; acceptate +7,2 pb (60), refuzate −82,8 pb (1.426); prea puține momente, verdictul rămâne. Trendul: 9.888,00 USD din 10.000 virtuali, 5 din 34 pe plus. Modelul e instalat din 15:44 și face prima alegere la 25.12, 02:20.

@@ -1,7 +1,7 @@
 {
  "baza": "45dad28",
  "ramura": "lab30h",
- "commit_cod": "bf6b7d8",
+ "commit_cod": "8b16e61",
  "steaguri": [
   "DIRECTIA_LENTA",
   "MODEL_ZILNIC"
@@ -207,6 +207,12 @@
   },
   {
    "stare": "nou",
+   "cale": "tests/studiu_zilnic_referinta.py",
+   "sha256": "6b936dc26ba404983fb07ac369457519c733a509373daf7d9b2b4452132e6fee",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
    "cale": "tests/test_atributie_separata.py",
    "sha256": "4d28531e145df70ccd0dbc5bf75cfbc9663f5ee47f60945a7fc6293eb43a8af5",
    "sha256_inainte": null
@@ -232,7 +238,7 @@
   {
    "stare": "nou",
    "cale": "tests/test_model_zilnic.py",
-   "sha256": "1b845ab7060da34a23805039925de8f8d89e066dde91b86a1e69b396f6eb9931",
+   "sha256": "09c82f76c1bb2e7b60df86a8b7c4a813b799d921a816c86c1fb7b88cb494ea1a",
    "sha256_inainte": null
   },
   {
