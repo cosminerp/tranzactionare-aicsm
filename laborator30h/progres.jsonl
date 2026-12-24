@@ -8,3 +8,4 @@
 {"ora_utc":"2026-12-23T19:33:00Z","etapa":"instalarea 2 buna","sha":"a0e45c4","date_sha256":"live","comanda":"viu.py","rezultat":"toate paginile sub 1,4 s","durata_s":10,"esec":null,"urmator":"prima alegere 24.12 02:00 RO"}
 {"ora_utc":"2026-12-24T00:47:00Z","etapa":"prima alegere a trendului","sha":"04e5aa1","date_sha256":"live","comanda":"lent/prima.py","rezultat":"34 din 34 identice","durata_s":200,"esec":null,"urmator":"inventarul P+V 03:25 RO"}
 {"ora_utc":"2026-12-24T01:27:00Z","etapa":"P+V fereastra 1","sha":"04e5aa1","date_sha256":"live","comanda":"inventar_pv.py","rezultat":"40/40 prezente","durata_s":3,"esec":null,"urmator":"fereastra 08:00 RO"}
+{"ora_utc":"2026-12-24T11:30:00Z","etapa":"H30 raport","sha":"4d354b4","date_sha256":"live","comanda":"raport, manifest, patch","rezultat":"scris; instalarea 6 in teste","durata_s":300,"esec":null,"urmator":"verificare 14:36 RO"}

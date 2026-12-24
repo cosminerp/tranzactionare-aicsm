@@ -1,7 +1,24 @@
 {
  "baza": "45dad28",
  "ramura": "lab30h",
+ "commit_cod": "bf6b7d8",
+ "steaguri": [
+  "DIRECTIA_LENTA",
+  "MODEL_ZILNIC"
+ ],
  "fisiere": [
+  {
+   "stare": "nou",
+   "cale": "pariuai/atributie_separata.py",
+   "sha256": "623923bf0c45a9491179715682d6805cf04b09f8e711accb9d2495dd8a848bd0",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/citire_separata.py",
+   "sha256": "3a7690d7656dcfbad5a5300f5c2d6935d87d78c3291920de2c0f012713ee6842",
+   "sha256_inainte": null
+  },
   {
    "stare": "schimbat",
    "cale": "pariuai/company/academy_read.py",
@@ -16,50 +33,218 @@
   },
   {
    "stare": "nou",
+   "cale": "pariuai/directia_lenta.py",
+   "sha256": "dfb4eba7251163bfe7daf23ec8bbe1b238d9a62a11a1daa1a1f303420ce21f26",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/directia_lenta_istoric.json",
+   "sha256": "fc5c44e77f1055d6f73ee674f545f5c7a77d7f8e241120101e02186792ca9a10",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "schimbat",
+   "cale": "pariuai/engine.py",
+   "sha256": "4332fadd32afc47843cfcfbeb68eaa7f2cdf6dadd955f934232893244c47f7e9",
+   "sha256_inainte": "16f1e04d269422ebf9a20f67381ec0ae92fac1b38c4c29a408792b3e039dac96"
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/grafic/__init__.py",
+   "sha256": "b45f450ceebbf48a970bbfd44796cb1ba1f74051a86ec5efd57aebe20f513a9e",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/grafic/figuri.py",
+   "sha256": "2d3ca8ffd44437917418696212f12e5991c0a5578807e48c1434c1677c29f49d",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/grafic/niveluri.py",
+   "sha256": "efe5846430dd971b8487781c3ec57a7c857a6f9432e77819a0d9642ccf7acf6e",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/grafic/niveluri_parametri.json",
+   "sha256": "f40c24e1305bd36871ee077676763b7f0590b6da15f6cb01d4bfa8225a3704a2",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/grafic/procente.json",
+   "sha256": "08d6b6828efb1a5a0315376b88a7e0ff7eea691463d89fc643dcd66e88772534",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "schimbat",
+   "cale": "pariuai/laborator.py",
+   "sha256": "b0252132babad9e16b2e029e013c925d3b1f786d8d550eb0d91ce1d9641397da",
+   "sha256_inainte": "b9fe932f77f41149d160f0077bbc6c7cf21e63959cfe7f25ee9a26b957de50f0"
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/__init__.py",
+   "sha256": "5f05f878e39c8f8e441408ef1b4841ec802ffca3e8e9b790862dd64354babf3f",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/amprenta.json",
+   "sha256": "7aa1cd9b29ad6c278cb6eed2ff6c40e246b13445f7acd9ecbf4197ed0a6ff7fb",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/calcul.py",
+   "sha256": "3a109b4b600edfd7632568e3f3a73fc35ef41ba2caa8e649c7b973423fdc2de7",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/evaluare.py",
+   "sha256": "610685e34d0134de77cf390fba37019daa8a37d36c9ecd252a7b290991b7818b",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/model.json",
+   "sha256": "67dcde862e46d2ecb52d94501043ad653ba021c12ef2da0363f6f221c47d585f",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/protocol.json",
+   "sha256": "7f9b81500a3b06f12234bb59127ccbc75735cee50075fa0169786bba7bd0d05e",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/registru.py",
+   "sha256": "f4c065037158d21c13bb202110fe787a76d347b6ab960575bc5c14cb3fc7b1ef",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/trasaturi.py",
+   "sha256": "5510f2a56389e72afabd97848fc22a5c9f778cbb67470e5f80501662954c72f4",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/model_zilnic/univers.py",
+   "sha256": "316a9f3a8505aad7c4633ddbccf36437fef7141db493704f35e1dd9f8808c8ac",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
    "cale": "pariuai/prognoze_pozitii.py",
-   "sha256": "0821ca2266f4b71cfc19b089f95a845ddc3902f52f427f292c6dde62340b7008",
+   "sha256": "573903d8361268251a6ce5567ff0299bd075be899df350fddeb60586f3ef0d16",
    "sha256_inainte": null
   },
   {
    "stare": "nou",
    "cale": "pariuai/static/decizii.js",
-   "sha256": "12e67c5a15485a246cb002f6ae8d1de1d39206722ac4e9f38b24eb0a9ff0b316",
+   "sha256": "49c11f9ba7c2e4c720109710d0696379521fa32d8f1dbdb4bcde164bd953fed0",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/static/grafic.js",
+   "sha256": "896520d8142d65fa1381b96091e40de7240c93604a13e0eb00b0d3afea45a254",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "pariuai/static/model.js",
+   "sha256": "87808de9a14e16f52173069b417f6b4eb6be313667717049f4673add9e09ec5e",
    "sha256_inainte": null
   },
   {
    "stare": "schimbat",
    "cale": "pariuai/static/monitor.css",
-   "sha256": "d16cfebec0f86aaa6bd56bb29ac2d1e7de0ebf77a9ad5d4dcbb35a4da59d6209",
+   "sha256": "5b3d54f0934a229bf73c6803a14f3d7f7d4d3751a87599743ba5f21df11483bd",
    "sha256_inainte": "95f014090db7978ec85412496c28470ef8e365b533ca6eed7fd4bbec58392652"
   },
   {
    "stare": "schimbat",
    "cale": "pariuai/static/monitor.html",
-   "sha256": "4058d30d69ead7fff442eeae271575bea618bd4c4ddd87ab65d200e1d9b78365",
+   "sha256": "f4fe034ed7bfc845b8e51c8eee04c6568884d0fe43b8cc7e95831fecb518952b",
    "sha256_inainte": "c503cee8e243d2c942abf862a3e1b64c255b447341860810b58e0ad58707a8bb"
   },
   {
    "stare": "schimbat",
    "cale": "pariuai/static/monitor.js",
-   "sha256": "cd0c5f8f4acbecf6f13327ad9a777605b976fe98c8de10302bd3961a0a29d7cf",
+   "sha256": "b955ddb63cdb1f97e8f5db0ac5666d47f2a8a5f5d828c23ba51428691a3abd24",
    "sha256_inainte": "bf961391fabeedb3d87cc6a3d4fbf286a6fe2802eb8166be332d58b562d0478d"
   },
   {
    "stare": "schimbat",
+   "cale": "pariuai/stiri_ton.py",
+   "sha256": "98c928b55677724d622574db76742261487420a4d842ddb4cf60d66d43a02f55",
+   "sha256_inainte": "e4ccf32196b3e2e482fc31a801c7ddbbf21fa897a63c6a0a708b42ac220a06a4"
+  },
+  {
+   "stare": "schimbat",
+   "cale": "pariuai/validare_atributie.py",
+   "sha256": "dea584bf0a3f16eda90e0a1e3a0e67e99597e9fa1ea757a3bda35bbe4494de16",
+   "sha256_inainte": "15728ad0bce61e1712bff8e4a64d1a7189e04f6dc2a244a926f6059b6ae7dff7"
+  },
+  {
+   "stare": "schimbat",
    "cale": "pariuai/web.py",
-   "sha256": "978db47ef777a1971db2fad00f0f3f32656090dc33b6dc2b1b4f0255aab99bee",
+   "sha256": "f9e832001ba2771cd1b028509f2779efd6594f7068864be27565d4e5933b6e4e",
    "sha256_inainte": "c19450ac471c8b438dad77efb0b50f1ff03e3327fe403318f9d3334e82f43712"
   },
   {
    "stare": "nou",
+   "cale": "tests/date_model_zilnic.json",
+   "sha256": "6418e93b2e1b4652603ef3ad15ea9ef72c7010c01b171700bcf9a79032ab1101",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "tests/test_atributie_separata.py",
+   "sha256": "4d28531e145df70ccd0dbc5bf75cfbc9663f5ee47f60945a7fc6293eb43a8af5",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "tests/test_directia_lenta.py",
+   "sha256": "ccdd323cb0f12a8d3d0ba80cac667165829c8ac1a789f2134d379bc9913b4972",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
    "cale": "tests/test_fise_decizii.py",
-   "sha256": "0031c5e06058e75228f6d24164a69f29dbc6fe1ba16773cf4ba74f1f8be7f529",
+   "sha256": "89296bde30831c8ccf74767bd174d606faf1da25fbe45b4689d16cc862aa13b8",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "tests/test_grafic_figuri.py",
+   "sha256": "afaf5135d00d7214c7015b08a9bbe2aff20ce81ec1d2ee1ae33bbbf1137fb7ab",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "tests/test_model_zilnic.py",
+   "sha256": "1b845ab7060da34a23805039925de8f8d89e066dde91b86a1e69b396f6eb9931",
    "sha256_inainte": null
   },
   {
    "stare": "nou",
    "cale": "tests/test_prognoze_pozitii.py",
    "sha256": "4de58858cad0e8d707c3e311c3402b4fadba46327644e8bcd9298a637cddf541",
+   "sha256_inainte": null
+  },
+  {
+   "stare": "nou",
+   "cale": "tests/test_stiri_38.py",
+   "sha256": "f2c6b548b590886d0cadd7665ed4659c66437fec3226a3d24b9f6379bba75423",
    "sha256_inainte": null
   },
   {
