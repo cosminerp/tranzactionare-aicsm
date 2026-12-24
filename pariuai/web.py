@@ -87,16 +87,27 @@ def create_app(engine) -> FastAPI:
             html = html.replace(b"<aside>", '<aside><a class="mode" href="/" style="flex:none;align-self:center;margin:12px 0 4px;padding:6px 14px">‹ Înapoi la Contul AI</a>'.encode(), 1)
         return Response(html, media_type="text/html", headers=FARA_CACHE)
 
-    @app.get("/api/cont-ai")
-    def cont_ai():
-        """Contul AI: starea scrisă atomic de procesul contului (date/cont_ai/stare.json). Numai citirea fișierului: fără bază de date, fără calcule."""
-        cale = config.DATA_DIR / "cont_ai" / "stare.json"
+    def _stare_scrisa(cale):
+        """Starea scrisă atomic de un proces separat. Numai citirea fișierului: fără bază de date, fără calcule; fără fișier = „nepornit”."""
         if not cale.is_file():
             return JSONResponse({"stare": "nepornit"}, headers=FARA_CACHE)
         r = _json_fisier(cale)
         if b"NaN" in r.body or b"Infinity" in r.body:   # json.dumps le scrie așa, dar browserul nu le poate citi
             r = JSONResponse(clean(json.loads(r.body)), headers=FARA_CACHE)
         return r
+
+    @app.get("/api/cont-ai")
+    def cont_ai():  # Contul AI (pariuai/cont_ai)
+        return _stare_scrisa(config.DATA_DIR / "cont_ai" / "stare.json")
+
+    @app.get("/api/plasa")
+    def plasa():  # „Plasa adâncă”, exercițiu cu bani virtuali
+        return _stare_scrisa(config.DATA_DIR / "plasa" / "stare.json")
+
+    @app.get("/api/laborator")
+    def laborator_lunar():  # tabelul metodă × clasă de piețe, scris de laborator lângă aplicație (AITrading_lucru/laborator)
+        from .company.lucrari import radacina
+        return _stare_scrisa(radacina() / "laborator" / "stare.json")
 
     @app.get("/api/monitor/studiu")
     def studiu_m31():

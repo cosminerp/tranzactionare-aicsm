@@ -142,11 +142,19 @@ svg.semn{background:none!important}
 .acum h2,.acum-urm h2{font-size:var(--mic);font-weight:600;color:var(--sters)}
 .acum p{font-size:1.06rem;max-width:88ch}
 .acum .pana{font-size:1.2rem;white-space:nowrap}
+.acum:has(.acum-sig){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
+.sig{height:8px;margin:6px 0 7px;border-radius:4px;background:var(--drum);overflow:hidden}
+.sig i{display:block;height:100%;background:var(--marca)}
+.randuri .n.gol{font-weight:400;font-size:var(--mic)}
 .registru{display:grid}
 .registru>section{padding:18px var(--lat) 24px;min-width:0}
 .registru h2{margin-bottom:10px}
 .registru h2 .sters{font-weight:400}
 .r-acasa{grid-template:"poz surse sigur" auto "poz piata sigur" 1fr/minmax(0,1.32fr) minmax(0,1fr) minmax(0,1fr)}
+.r-acasa.cu-jur{grid-template:"poz jur surse" auto "poz jur piata" auto "poz jur sigur" 1fr/minmax(0,1.22fr) minmax(0,1.12fr) minmax(0,.96fr)}
+.r-acasa.cu-jur .a-sigur{border-top:1px solid var(--linie)}
+.a-jur{grid-area:jur;border-left:1px solid var(--linie)}
+.a-jur>p+.randuri{margin-top:10px}
 .a-poz{grid-area:poz}.a-surse{grid-area:surse}.a-sigur{grid-area:sigur}.a-piata{grid-area:piata}
 .a-surse,.a-sigur,.a-piata{border-left:1px solid var(--linie)}
 .a-piata{border-top:1px solid var(--linie)}
@@ -227,6 +235,19 @@ svg.semn{background:none!important}
 .s-poz{grid-area:poz}.s-ord{grid-area:ord}.s-inc{grid-area:inc}.s-cost{grid-area:cost}
 .s-ord,.s-inc,.s-cost{border-left:1px solid var(--linie)}
 .s-cost,.s-inc{border-top:1px solid var(--linie)}
+.r-port.cu-jur{grid-template:"poz inc" auto "poz cost" auto "poz ord" 1fr/minmax(0,1fr) clamp(370px,31%,560px)}
+.r-port.cu-jur .s-inc{border-top:0}.r-port.cu-jur .s-ord{border-top:1px solid var(--linie)}
+.c-motiv p+p,.fisa-dece p+p{margin-top:4px}
+.c-motiv p b,.fisa-dece b{font-weight:600}
+.fisa-dece{margin-bottom:14px}
+.tura{border-top:1px solid var(--linie)}
+.tura summary{display:flex;align-items:baseline;gap:4px 12px;flex-wrap:wrap;padding:9px 0;cursor:pointer}
+.tura summary::before{content:"▸";width:.8em;color:var(--sters)}
+.tura[open] summary::before{content:"▾"}
+.tura summary span:not(.n){color:var(--sters);font-size:var(--mic);margin-right:auto}
+.tura summary .n{font-weight:600}
+.tura .randuri{padding-bottom:12px}
+#s-jur>.sters{margin:0 0 10px}
 .r-port h2{margin-bottom:8px}.r-port .cap-tab h2{margin-bottom:0}
 .r-cost{white-space:normal}
 .cont-cost>div{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:6px 0;border-bottom:1px solid var(--linie)}
@@ -325,9 +346,13 @@ svg.semn{background:none!important}
 .b2 i{display:block;height:9px;min-width:2px;background:var(--plus);border-radius:0 3px 3px 0}
 .b2 i.minus{background:var(--minus)}
 .s-sig h4{color:var(--cerneala)}
-.tscala{position:relative;height:8px;margin:9px 6px 8px 0;border-radius:4px;background:var(--drum)}
-.tscala b{position:absolute;top:-3px;height:14px;width:2px;background:var(--sters)}
-.tscala i{position:absolute;top:-4px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--marca);border:2px solid var(--foaie)}
+.s-vorba{color:var(--cerneala)!important;font-size:1rem!important}
+.fir{width:100%;max-width:300px;height:40px;margin:4px 0 6px}
+.fir path{fill:none;stroke:var(--marca);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.fir line{stroke:var(--linie2);vector-effect:non-scaling-stroke;stroke-dasharray:4 4}
+.reguli{margin-top:6px;font-size:var(--mic)}
+.reguli summary{cursor:pointer;color:var(--marca);font-weight:600}
+.reguli p{color:var(--sters)}
 .r-inv{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
 .r-inv>section+section{border-left:1px solid var(--linie)}
 .duel{margin:12px 0}
@@ -336,6 +361,33 @@ svg.semn{background:none!important}
 .sters{font-size:var(--mic)}
 .jurnal li{padding:5px 0;border-top:1px solid var(--linie)}
 .jurnal time{color:var(--sters);font-size:var(--mic);line-height:1.6}
+
+/* laboratorul și plasa: culoarea căsuței e verdictul, nu câștigul */
+.lab,.plasa{padding:20px var(--lat) 24px;border-top:1px solid var(--linie)}
+.lab h2,.plasa h2{margin-bottom:4px}
+.lab>p,.plasa>p,.lab .cap-tab>p{max-width:104ch}
+.lab h3{margin:14px 0 2px}
+.plasa .fasie{grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0 8px;border-bottom:1px solid var(--linie)}
+.plasa .fasie>div{padding:9px 14px 10px 0;margin:0;border-width:1px 0 0}
+.lab .cap-tab{margin:16px 0 6px}.lab .cap-tab>p{margin-right:auto}
+.lab .puncte{margin-top:0}
+.lab-leg{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:8px;font-size:var(--mic);color:var(--sters)}
+.lab-leg span{display:inline-flex;align-items:center;gap:7px}
+.lab-leg i{width:18px;height:14px;border-radius:3px;border:1px solid var(--linie2)}
+.v-urm{background:var(--marca-fond);color:var(--marca)}.v-prop{background:var(--marca);color:var(--foaie)}.v-rau{background:var(--atentie-fond);color:var(--atentie)}.v-nu,.v-gol{background:none;color:var(--sters)}
+.t-lab{width:100%;border-collapse:collapse;table-layout:fixed}
+.t-lab th{font-size:var(--mic);font-weight:500;color:var(--sters);padding:5px 3px;text-align:center;border-bottom:1px solid var(--linie2)}
+.t-lab th:first-child{width:23%;text-align:left;padding-left:0}
+.t-lab tbody th{color:var(--cerneala);font-weight:600;border-bottom:1px solid var(--linie)}
+.t-lab td{padding:3px;border-bottom:1px solid var(--linie)}
+.lab-c{display:grid;place-content:center;width:100%;min-height:36px;border:1px solid transparent;border-radius:4px;padding:2px;font-size:var(--mic);font-weight:600;line-height:1.2;text-align:center}
+.lab-c small{color:inherit;font-weight:400;white-space:nowrap}
+.lab-c:hover{border-color:var(--marca)}
+.lab-c[aria-pressed=true]{border-color:var(--marca);box-shadow:0 0 0 1px var(--marca)}
+.lab-fisa{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px clamp(24px,3vw,56px);border-top:2px solid var(--marca);margin-top:12px;padding-top:12px}
+.lab-fisa h3{margin:0 0 3px}
+.lab-fisa dl>div{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border-bottom:1px solid var(--linie)}
+.lab-fisa dt{color:var(--sters)}.lab-fisa dd{font-weight:600}
 
 /* organigrama: cutii pe linii subțiri; echipa Contului AI e singura plină */
 .org-sect{padding:0 var(--lat) 22px;border-bottom:1px solid var(--linie)}
@@ -409,7 +461,9 @@ svg.semn{background:none!important}
 /* lățimi: se măsoară ecranul util, nu fereastra */
 @container ecran (min-width:1560px){
   .r-acasa{grid-template:"poz surse sigur piata" 1fr/minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr)}
-  .a-piata{border-top:0}
+  .r-acasa:not(.cu-jur) .a-piata{border-top:0}
+  .r-acasa.cu-jur{grid-template:"poz jur surse sigur" auto "poz jur piata sigur" 1fr/minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,.95fr) minmax(0,.95fr)}
+  .r-acasa.cu-jur .a-sigur{border-top:0}
 }
 @container ecran (max-width:1559px){
   .t-poz .c-timp,.t-poz thead th:nth-child(6){display:none}.t-poz .c-sens small{display:block}
@@ -428,6 +482,8 @@ svg.semn{background:none!important}
 }
 @container ecran (max-width:1239px){
   .r-port{grid-template:"poz poz" auto "ord cost" auto "inc inc" auto/minmax(0,1fr) minmax(0,1fr)}
+  .r-port.cu-jur{grid-template:"poz poz" auto "inc inc" auto "cost ord" auto/minmax(0,1fr) minmax(0,1fr)}
+  .r-port.cu-jur .s-inc{border-top:1px solid var(--linie)}.r-port.cu-jur .s-cost{border-left:0}.r-port.cu-jur .s-ord{border-left:1px solid var(--linie)}
   .s-ord,.s-inc{border-left:0}.s-ord{border-top:1px solid var(--linie)}
   .s-inc .randuri{display:block;columns:2;column-gap:36px}
   .s-inc .randuri>li{display:block;break-inside:avoid;border-top:0;border-bottom:1px solid var(--linie)}
@@ -437,6 +493,8 @@ svg.semn{background:none!important}
 @container ecran (max-width:1120px){
   .r-acasa{grid-template:"poz surse" auto "poz piata" 1fr "sigur sigur" auto/minmax(0,1.15fr) minmax(0,1fr)}
   .a-sigur{border-left:0;border-top:1px solid var(--linie)}
+  .r-acasa.cu-jur{grid-template:"poz jur" auto "surse piata" auto "sigur sigur" auto/minmax(0,1.08fr) minmax(0,1fr)}
+  .r-acasa.cu-jur .a-surse{border-left:0;border-top:1px solid var(--linie)}
   .e-piete:has(.cu-ales) .capat p{display:none}
   .r-piete{--ingust:1;grid-template-columns:minmax(0,1fr)}
   .fisa.cu-lista{display:none;position:static;max-height:none;border-left:0}
@@ -447,9 +505,11 @@ svg.semn{background:none!important}
   .sursa{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px}
 }
 @container ecran (max-width:760px){
-  .erou,.acum,.gol-doua,.r-inv,.sursa,.porti{grid-template-columns:minmax(0,1fr)}
+  .erou,.acum,.acum:has(.acum-sig),.gol-doua,.r-inv,.sursa,.porti{grid-template-columns:minmax(0,1fr)}
   .r-acasa{grid-template:"poz" "surse" "piata" "sigur"/minmax(0,1fr)}
+  .r-acasa.cu-jur{grid-template:"poz" "jur" "surse" "piata" "sigur"/minmax(0,1fr)}
   .r-port{grid-template:"poz" "ord" "inc" "cost"/minmax(0,1fr)}
+  .r-port.cu-jur{grid-template:"poz" "inc" "cost" "ord"/minmax(0,1fr)}
   .s-inc .randuri{columns:1}
   .porti a{padding-block:18px}.porti svg{max-width:260px}.porti h2{margin-top:12px}
   .registru>section+section,.acum>div+div,.gol-doua section+section,.r-port>section+section,.porti a+a{border-left:0;border-top:1px solid var(--linie)}
@@ -492,6 +552,10 @@ svg.semn{background:none!important}
 @container ecran (max-width:760px){       /* pe telefon desenul rămâne fără scris, iar pașii îl explică dedesubt */
   .retea-desen{min-height:250px}#viuCanvas{height:250px;pointer-events:none}
   .cu-cursor{display:none}
+  .t-lab th:not(:first-child):not(.c-ales),.t-lab td:not(.c-ales),.t-lab thead{display:none}
+  .t-lab th:first-child{width:62%}.t-lab td .lab-c{min-height:40px}
+  .lab-fisa{grid-template-columns:minmax(0,1fr)}
+  .plasa .fasie{grid-template-columns:repeat(2,minmax(0,1fr))}.plasa .fasie>div:first-child{grid-column:auto}.plasa .fasie>div:last-child{grid-column:1/-1}
   .viu-lipsa{position:static;max-width:none;text-align:left;padding:4px var(--lat)}
   .trepte{grid-template-columns:minmax(0,1fr);gap:0}
   .trepte li{padding:8px 0}
@@ -543,5 +607,5 @@ svg.semn{background:none!important}
 @media (max-width:374px){.marca-nume{display:none}}
 @media (max-height:1120px),(max-width:760px){.a-poz li:nth-child(n+7){display:none!important}}
 @media (prefers-reduced-motion:no-preference){#meniu a,.comut button,.tab tbody tr,.randuri li>a{transition:background-color .12s}}
-@media (forced-colors:active){.bara i,.b2 i,.put i,.b-bara i,.drum i,.tscala i,.stare b i{forced-color-adjust:none}}
+@media (forced-colors:active){.bara i,.b2 i,.put i,.b-bara i,.drum i,.sig i,.stare b i{forced-color-adjust:none}}
 @media print{.sina,.comut,#tema{display:none}.cadru{display:block}}

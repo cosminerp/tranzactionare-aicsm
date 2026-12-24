@@ -1,0 +1,432 @@
+"""Contul AI: un singur cont virtual de 10.000 USD care adună mai multe surse de profit, le dă mărime după risc, le compensează pe piață și execută ieftin.
+Regula: protocol.json (înghețată prin amprenta.json). Numai date publice; niciun ordin, nicio cheie; contul motorului și alegerile lui nu sunt atinse.
+Firul din motor face numai lucruri ușoare (o cerere de cotații la 5 minute; la 7 secunde cât există ordine); calculul zilnic merge în proces separat (calcul.py)."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+from .regula import DOSAR, ORA, P, ZI, e_ora_de_lucru, limite, numar
+
+VERSIUNE, STEAG, SUBDOSAR, FISIER_DB, FISIER_JSON, FISIER_RATE = "cont-ai-1", "CONT_AI", "cont_ai", "cont_ai.db", "stare.json", "rate.json"
+INGHETATE = ("protocol.json", "istoric_surse.json", "regula.py", "ponderi.py", "plan.py", "cont.py", "registru.py", "executie.py", "cotatii.py", "date.py", "calcul.py", "m2.py", "siguranta.py",
+             "surse/__init__.py", "surse/trend.py", "surse/finantare.py", "surse/finantare_f7.py", "surse/model_a.py", "surse/model2.py", "surse/model2_semnal.py", "surse/model2_date.py", "surse/model2_parametri.json")
+PERIOADA_COT, PERIOADA_ORDINE, FARA_COTATIE_S = 300.0, 7.0, 1_800
+SPREAD_GOL_PB = 500.0                                  # o carte de ordine cu spread peste 5% e goală: piața se socotește fără cotație (rămâne prețul de dinainte, nu se tranzacționează)
+REPORNESTE = "reporneste"                              # fișierul pe care îl pune numai Cosmin, după oprirea de la −20%
+
+
+def amprenta() -> str:
+    """SHA-256 pe regulă, surse și contabilitate; sfârșitul de linie Windows nu contează."""
+    h = hashlib.sha256()
+    for f in INGHETATE:
+        h.update(f.encode() + b"\0" + (DOSAR / f).read_bytes().replace(b"\r\n", b"\n") + b"\0")
+    return h.hexdigest()
+
+
+def scrie_atomic(f, o):
+    """Fișier întreg sau deloc; pe Windows înlocuirea poate aștepta un cititor."""
+    f = Path(f); tmp = f.with_suffix(".tmp"); tmp.write_text(json.dumps(o, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+    for i in range(20):
+        try:
+            tmp.replace(f); return
+        except PermissionError:
+            if i == 19:
+                raise
+            time.sleep(.05)
+
+
+class Copil:
+    """Un proces separat: calculul zilnic sau antrenarea lunară. `stare()`: None = lucrează, altfel (cod, rezultat sau mesaj)."""
+
+    def __init__(self, dosar, a, comanda=None, ce="calcul"):
+        self.iesire, self.jurnal = Path(dosar) / f"{ce}_iesire.json", Path(dosar) / f"{ce}_eroare.txt"; intrare = Path(dosar) / f"{ce}_intrare.json"; prio = "BELOW_NORMAL_PRIORITY_CLASS" if ce == "calcul" else "IDLE_PRIORITY_CLASS"
+        self.iesire.unlink(missing_ok=True); scrie_atomic(intrare, a); self.pana_la = a["pana_la"] + 90; self.f = open(self.jurnal, "wb")
+        self.p = subprocess.Popen([sys.executable, "-X", "utf8", *(comanda or ["-m", f"{__name__}.{ce}"]), str(intrare), str(self.iesire)], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=self.f, cwd=str(DOSAR.parents[1]),
+                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, prio, 0) if os.name == "nt" else 0)
+
+    def stare(self, acum):
+        c = self.p.poll()
+        if c is None and acum <= self.pana_la:
+            return None
+        if c is None:
+            self.opreste(); c = 3
+        self.f.close()
+        if c == 0:
+            return 0, json.loads(self.iesire.read_text(encoding="utf-8"))
+        return c, (self.jurnal.read_text(encoding="utf-8", errors="replace").strip().splitlines() or ["fără mesaj"])[-1][:200]
+
+    def opreste(self):
+        if self.p.poll() is None:
+            self.p.kill()
+        self.p.wait(10)
+
+
+def _rate_istorice(sim) -> dict:
+    """{începutul orei (secunde): rata în USD pe unitate} din istoricul public Kraken, pentru orele în care aplicația nu a mers"""
+    from ..kraken_public_m31 import FUT, citeste
+    from .cotatii import secunde
+    return {int(secunde(x["timestamp"]) // ORA * ORA): float(x["fundingRate"]) for x in citeste(FUT + f"historical-funding-rates?symbol={sim}")[0]["rates"]}
+
+
+class Serviciu:
+    def __init__(self, dosar_date, setari=None, cotatii=None, motor=None, porneste=Copil, rate_istorice=_rate_istorice, ceas=time.time, jurnal=lambda m: None, dormi=time.sleep):
+        from . import cotatii as Q
+        from .cont import Cont
+        from .registru import Registru
+        self.dosar = Path(dosar_date) / SUBDOSAR; self.dosar.mkdir(parents=True, exist_ok=True); self.setari, self.cotatii, self.motor, self.porneste, self.rate_istorice, self.ceas, self.jurnal, self.dormi = setari or (lambda: {}), cotatii or Q.citeste_kraken, motor or (lambda: {}), porneste, rate_istorice, ceas, jurnal, dormi
+        self.semn = amprenta(); a = json.loads((DOSAR / "amprenta.json").read_text(encoding="utf-8"))
+        if self.semn != a["sha256"]:
+            raise RuntimeError("amprenta Contului AI nu se potrivește: un fișier al regulii a fost schimbat")
+        self.reg = Registru(self.dosar / FISIER_DB); self.cont = Cont(self.reg.citeste()); self.stricat = False
+        if self.cont.start is not None and self.cont.amprenta != self.semn:
+            if self.cont.amprenta not in a.get("continua", []):
+                raise RuntimeError("registrul a fost început cu altă regulă; o schimbare de regulă trebuie declarată în amprenta.json")
+            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})])
+        self.cot, self.decalaj, self.urm_cot, self.rate, self.executori, self.copil, self.rez, self.contracte = {}, 0.0, 0.0, {}, {}, None, None, {}; self.antrenor, self.urm_antrenare = None, 0.0; self.fara, self.urm_calcul, self.alarma, self.eroare_calcul, self.refa = {}, 0.0, None, "", bool(self.cont.ordine) or self.cont.alegere_fara_ordine
+        f = self.dosar / "contracte.json"; self.contracte = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
+        try:                                                   # rata orei curente rămâne pe disc: o repornire peste ora fixă nu cere istoricul
+            self.rate = {int(k): v for k, v in json.loads((self.dosar / FISIER_RATE).read_text(encoding="utf-8")).items()}
+        except (OSError, ValueError):
+            pass
+
+    # ---------- registrul ----------
+    def _scrie(self, la, ev):
+        """Întâi se socotesc în memorie, apoi se scriu: un rând care nu se poate socoti nu ajunge în registru. Orice eroare pe drum = serviciul se reface din registru."""
+        from .registru import canon
+        nr = self.cont.nr; self.stricat = True
+        for i, (tip, d) in enumerate(ev, 1):                # exact ce s-ar citi înapoi din bază
+            self.cont.aplica(nr + i, la, tip, json.loads(canon(d)))
+        self.reg.scrie(la, ev); self.stricat = False
+
+    def _mij(self, s):
+        from .plan import mijloc
+        return mijloc(self.cot[s])
+
+    def _preturi(self, sim):
+        return {s: self._mij(s) for s in sorted(sim) if s in self.cot}
+
+    def valoare(self):
+        return self.cont.valoare(self._preturi(self.cont.poz))
+
+    def _fise(self, cu_acum=False) -> dict:
+        """Fișele surselor, cu starea lor de azi. O sursă scoasă de regula ei de oprire nu mai intră în cont, orice ar spune fișierul de comutare; `cu_acum` = se socotește și valoarea de acum (la calcul și la alegere)."""
+        from . import surse
+        from .siguranta import oprire_sursa, regula_text
+        F, c = surse.descriere(self.dosar), self.cont
+        for k, x in F.items():
+            x["reguli"] = " ".join(t for t in (x["reguli"], regula_text(k)) if t); b = c.umbra.get(k)      # în cuvinte, și în registru, și în pagină
+            if x["stare"] == "in_cont" and b and b["zile"]:
+                m = oprire_sursa(k, b["zile"] + ([[b["zile"][-1][0] + 1, c.valoare_umbra(k, self._preturi(b["u"]))]] if cu_acum else []))
+                if m:
+                    F[k] = {**x, "stare": "in_exercitiu", "scoasa": m}
+        return F
+
+    # ---------- un pas ----------
+    def pas(self) -> float:
+        """Un pas; întoarce peste câte secunde e nevoie de următorul."""
+        from . import cotatii as Q
+        from .plan import spread_pb
+        acum = self.ceas() + self.decalaj
+        if self._grabit(acum) or acum >= self.urm_cot:
+            q, la = self.cotatii()
+            if len(q) < 10:
+                raise RuntimeError(f"numai {len(q)} cotații Kraken")
+            self.decalaj, acum = la - self.ceas(), la; self.cot = {s: x for s, x in Q.uneste(q, Q.din_motor(self.motor(), la)).items() if spread_pb(x) <= SPREAD_GOL_PB}; self.urm_cot = la + PERIOADA_COT; self._tine_rata(la, q)
+            if self.cont.start is None:
+                self._deschide_contul(la)
+            self._ore(la); self._limite(la); self._ordine_vii(la); self._zi(la); self._scrie_stare(la)
+        else:
+            self._zi(acum)
+        return PERIOADA_ORDINE if self._grabit(acum) else 20.0
+
+    def _grabit(self, acum) -> bool:
+        """Cotații la 7 secunde numai cât există ordine ori o alegere gata de trimis în minutele ei de lucru."""
+        return bool(self.executori) or (self.rez is not None or self.refa and bool(self.contracte)) and e_ora_de_lucru(acum, True)
+
+    def _deschide_contul(self, la):
+        from .cont import CAMPURI_SURSA
+        F = self._fise(); self._scrie(int(la * 1000), [("start", {"capital": P["capital"], "amprenta": self.semn, "m": {k: 0.0 for k in F}, "surse": {k: {q: x[q] for q in CAMPURI_SURSA} for k, x in F.items()}}),
+                                                                      ("evaluare", {"pret": {}, "btc": self._preturi({"PF_XBTUSD"}).get("PF_XBTUSD")})])
+
+    # ---------- finanțarea și evaluarea pe oră ----------
+    def _tine_rata(self, la, q):
+        """Prima rată văzută în fiecare oră; se țin orele încă nesocotite."""
+        h = int(la // ORA * ORA); noua, prag = h not in self.rate, min(h - ORA, (self.cont.fin_la or la * 1000) / 1000 // ORA * ORA); self.rate = {k: v for k, v in self.rate.items() if k >= prag}
+        self.rate[h] = {**{s: x["rata"] for s, x in q.items() if x["rata"] is not None}, **self.rate.get(h, {})}
+        if noua:
+            scrie_atomic(self.dosar / FISIER_RATE, self.rate)
+
+    def _finantare(self, la) -> list:
+        """Rânduri de finanțare de la ultimul până acum, câte unul pe oră, cu rata acelei ore. Pentru orele cu aplicația oprită, piețele din cont o iau din istoricul public Kraken, iar cele numai din exerciții din ora știută cea mai apropiată."""
+        ev, t, c, ist = [], self.cont.fin_la / 1000, self.cont, None; sim, in_cont = c.piete_tinute(), set(c.poz) | {s for a in c.aloc.values() for s in a}
+        while t < la - 1e-3:
+            h = int(t // ORA * ORA); e = min(h + ORA, la); r = self.rate.get(h)
+            if r is None:
+                ist = self._istoric(in_cont) if ist is None else ist; r = self.rate.get(max((k for k in self.rate if k < h), default=min(self.rate, default=h)), {})
+                r = {**{s: x for s, x in r.items() if s not in in_cont}, **{s: x[h] for s, x in ist.items() if h in x}}
+            ev.append(("finantare", {"pana_la": round(e * 1000), "rate": {s: x for s, x in r.items() if s in sim}})); t = e
+        return ev
+
+    def _istoric(self, sim) -> dict:
+        o = {}
+        for s in sorted(sim):
+            try:
+                o[s] = self.rate_istorice(s)
+            except Exception:  # noqa: BLE001 — ora fără rată se numără ca lipsă
+                o[s] = {}
+            self.dormi(.5)
+        return o
+
+    def _evaluare(self): return ("evaluare", {"pret": self._preturi(self.cont.piete_tinute()), "btc": self._preturi({"PF_XBTUSD"}).get("PF_XBTUSD")})
+
+    def _ore(self, la):
+        t = self.cont.fin_la / 1000
+        if la // ORA > t // ORA and (e_ora_de_lucru(la) or not self.cont.poz or all(h in self.rate for h in range(int(t // ORA * ORA), int(la), ORA))):      # istoricul se cere numai în minutele de lucru
+            self._scrie(int(la * 1000), self._finantare(la) + [self._evaluare()])
+            if self.cont.poz and not self.executori and (self.cont.oprit or self.cont.pauza == int(la // ZI)):      # o piață fără cotație la oprire se închide când revine
+                self.refa = True
+
+    # ---------- limitele ----------
+    def _limite(self, la):
+        c, lim, v, zi = self.cont, limite(self.setari()), self.valoare(), int(la // ZI); f = self.dosar / REPORNESTE
+        if c.oprit and f.exists() and not self.executori:
+            self._scrie(int(la * 1000), self._finantare(la) + [self._evaluare(), ("repornire", {"nota": "repornit de Cosmin"})]); f.unlink(missing_ok=True); self.refa = True
+            return
+        prag = None if c.oprit else ("oprire", {"scadere_pct": round(100 * c.scadere(v), 2), "motiv": f"scădere de {numar(100 * c.scadere(v))}% față de vârf"}) if c.scadere(v) >= lim["oprire"] else \
+            ("pauza", {"zi": zi}) if lim["stop_zilnic"] and c.pauza != zi and v <= self._inceput_de_zi(zi) * (1 - lim["stop_zilnic"]) else None
+        if prag is None:
+            self.alarma = None
+        elif self.alarma is None:                              # o singură cotație greșită nu închide contul: se citește încă o dată, peste câteva secunde
+            self.alarma, self.urm_cot = la, 0.0
+        elif la - self.alarma >= 5:
+            self.alarma = None; self._inchide(la, prag)
+
+    def _inceput_de_zi(self, zi):
+        v = [x[1] for x in self.cont.curba if x[0] < zi * ZI * 1000]; return v[-1] if v else self.cont.capital
+
+    def _inchide(self, la, ev):
+        """Oprirea: ordinele în așteptare se retrag, iar tot ce e deschis se închide imediat."""
+        self._scrie(int(la * 1000), self._finantare(la) + [self._evaluare(), ev] + [("anulare", {"id": i, "motiv": "contul se oprește"}) for i in sorted(self.cont.ordine)]); self.executori, self.rez = {}, None; self._trimite(la, inchide_tot=True)
+
+    # ---------- ordinele ----------
+    def _trimite(self, la, inchide_tot=False):
+        """Ordinele către ținta surselor, socotite din poziția de acum; chemate din nou nu dublează nimic."""
+        from .plan import ordine
+        O, X, refuz = ordine(self.cont, self.cot, self.contracte, limite(self.setari()), int(la // ZI), inchide_tot or bool(self.cont.oprit) or self.cont.pauza == int(la // ZI), {k: x["nume"] for k, x in self._fise().items()})
+        ev = ([("ordin", {"ordine": O, "refuzuri": refuz})] if O or refuz else []) + [("incrucisare", x) for x in X]
+        if ev:
+            self._scrie(int(la * 1000), self._finantare(la) + ev)
+        for o in O:
+            self._executor(o)
+        self.refa = False; self._ordine_vii(la)
+
+    def _executor(self, o):
+        from .executie import ExecutorPasiv, Politica
+        self.executori[o["id"]] = ExecutorPasiv(1 if o["du"] > 0 else -1, o["tick"], abs(o["du"]) * o["mij"], Politica(limita_s=P["asteptare_s"] if o["fel"] == "asteapta" else 0))
+
+    def _ordine_vii(self, la):
+        ev = []
+        for i, x in list(self.executori.items()):
+            o = self.cont.ordine[i]; q = self.cot.get(o["sim"])
+            if q is None or q["oprita"]:
+                if la - self.fara.setdefault(i, la) > FARA_COTATIE_S:
+                    ev.append(("anulare", {"id": i, "motiv": "piața nu mai are cotație"})); del self.executori[i]
+                continue
+            self.fara.pop(i, None); r = x.cotatie(int(q["ts"]), q["bid"], q["ask"], q["ultim"], q["ts_tranzactie"], q["ts"], (q["bid_n"] or 0) * q["bid"] or None, (q["ask_n"] or 0) * q["ask"] or None)
+            if r.gata:
+                ev.append(("umplere", {"id": i, "pret": r.pret, "comision": abs(o["du"]) * r.pret * r.comision_pb / 1e4, "comision_pb": r.comision_pb, "cost_pb": round(r.cost_pb, 4), "imediat_pb": o["imediat_pb"], "secunde": r.secunde, "mutari": r.mutari, "fel": r.stare})); del self.executori[i]
+        if ev:
+            self._scrie(int(la * 1000), self._finantare(la) + ev)
+            if not self.executori:
+                self._scrie(int(la * 1000), [self._evaluare()]); self.cont.verifica()
+
+    # ---------- decizia zilnică ----------
+    def _zi(self, la):
+        zi, sec = int(la // ZI), la % ZI; c = self.cont
+        if c.start is None or not self.cot:
+            return
+        if self.refa and not self.executori and self.contracte and e_ora_de_lucru(la, True):
+            if c.ordine:                                       # ordinele rămase dintr-o oprire a aplicației se retrag și se socotesc din nou
+                self._scrie(int(la * 1000), [("anulare", {"id": i, "motiv": "aplicația s-a oprit cu ordinul în așteptare"}) for i in sorted(c.ordine)])
+            self._trimite(la)
+        if zi in c.zile:
+            self._antreneaza(la, zi)
+            return
+        if sec >= P["pornire_min"] * 60 + P["fereastra_s"] and c.ultima is not None:      # prima alegere se face îndată după pornire, la orice oră de lucru; de a doua zi, numai în fereastră
+            self._scrie(int(la * 1000), [("ratata", {"zi": z}) for z in range(max(c.zile) + 1, zi + 1)])
+            self._opreste_copilul(); self.rez = None
+            return
+        if sec < P["pornire_min"] * 60:
+            return
+        if self.rez is not None:
+            if e_ora_de_lucru(la, True) and not self.executori:
+                r, self.rez = self.rez, None
+                if r["zi"] == zi:
+                    self._decide(la, r)
+        elif self.copil is not None:
+            s = self.copil.stare(la)
+            if s is not None:
+                self.copil = None
+                if s[0] == 0:
+                    self.rez = s[1]
+                else:
+                    self.urm_calcul = (la // ORA + 1) * ORA if s[0] == 3 else la + 600; self.eroare_calcul = "" if s[0] == 3 else str(s[1])
+                    if s[0] != 3:
+                        self.jurnal(f"calculul zilnic a eșuat: {s[1]}")
+        elif la >= self.urm_calcul and e_ora_de_lucru(la, True):
+            self.copil = self.porneste(self.dosar, self._intrare(la, zi))
+
+    def _antreneaza(self, la, zi):
+        """Modelul 2 se reface o dată pe lună, din tot istoricul, noaptea, după alegerea zilei. Până e gata, sau dacă nu iese bun, lucrează cel de dinainte."""
+        luna, D2 = time.strftime("%Y-%m", time.gmtime(la)), self.dosar / "model2"
+        if self.antrenor is not None:
+            s = self.antrenor.stare(la)
+            if s is not None:
+                self.antrenor, self.urm_antrenare = None, la + 6 * ORA if s[0] else la + ZI
+                self._noteaza_model(la, s[1] if s[0] == 0 else {"luna": luna, "eroare": str(s[1])})
+            return
+        ora = la % ZI / ORA
+        if la < self.urm_antrenare or self.executori or self.copil is not None or not P["antrenare_ore"][0] <= ora < P["antrenare_ore"][1] or not e_ora_de_lucru(la, True) or not (D2 / "istoric.npz").exists() or self.cont.surse.get("model2", {}).get("stare", "oprita") == "oprita":
+            return
+        from .m2 import lipseste
+        if lipseste(D2, luna):
+            self.antrenor = self.porneste(self.dosar, {"zi": zi, "luna": luna, "db": str(self.dosar / "piete.db"), "dosar": str(D2), "pana_la": la + 5400}, ce="antrenare")
+        else:
+            self.urm_antrenare = la + 6 * ORA
+
+    def _noteaza_model(self, la, r):
+        """Jurnalul modelului, pentru pagină și pentru oameni"""
+        f = self.dosar / "model2" / "jurnal.json"
+        try:
+            J = json.loads(f.read_text(encoding="utf-8")) if f.exists() else []
+        except (OSError, ValueError):
+            J = []
+        scrie_atomic(f, (J + [{"la": int(la * 1000), **r}])[-60:])
+        if "eroare" in r or not r["bun"]:
+            self.jurnal(f"antrenarea modelului 2: {r.get('eroare') or 'modelul nou nu a trecut verificarea; rămâne cel vechi'}")
+
+    def _opreste_copilul(self):
+        if self.copil is not None:
+            self.copil.opreste(); self.copil = None
+
+    def _intrare(self, la, zi) -> dict:
+        """Tot ce primește calculul: cărțile-umbră la prețul de acum, exercițiul de până acum, spreadurile. Numai citire."""
+        from . import surse
+        from .plan import spread_pb
+        c, F, B = self.cont, self._fise(True), P["baza"]; carti = {}
+        for k in F:
+            if k not in surse.MODULE or F[k]["stare"] == "oprita":
+                continue
+            b = c.umbra.get(k) or {"u": {}, "memorie": {}}; mem = dict(b["memorie"])
+            if "acoperire" in mem and "PF_XBTUSD" in self.cot:      # acoperirea se mișcă odată cu prețul Bitcoin
+                mem["acoperire"] *= self._mij("PF_XBTUSD") / mem["pret"]
+            carti[k] = {"gol": not b["u"], "ponderi": {s: u * (self._mij(s) if s in self.cot else c.pret[s]) / B for s, u in b["u"].items()}, "memorie": mem}
+        return {"zi": zi, "db": str(self.dosar / "piete.db"), "pana_la": (la // ORA) * ORA + P["minut_stop"] * 60, "carti": carti, "spreaduri": {s: round(spread_pb(q), 3) for s, q in self.cot.items() if not q["oprita"]}, "preturi": {s: self._mij(s) for s in self.cot}, "m": {k: c.m.get(k, 0.0) for k in F},
+                "familii": {k: x["familie"] for k, x in F.items()}, "parti": {k: x["parte"] if x["stare"] == "in_cont" else 0.0 for k, x in F.items()}, "direct": c.ultima is None, "reia": la % ZI < P["reia_model2_s"] or c.ultima is None and la - c.start / 1000 < P["reia_model2_s"], "joi": zi % 7 == 0, "tinta_vol": P["tinta_vol"], "levier": limite(self.setari())["levier"],
+                "exercitiu": {k: c.randamente(k) for k in c.umbra}, "expunere": {k: b["exp"] for k, b in c.umbra.items()}}
+
+    def _decide(self, la, r):
+        """O singură dată pe zi, într-o singură tranzacție: cărțile-umbră, multiplicatorii, scara; apoi ordinele."""
+        from . import surse
+        from .cont import CAMPURI_SURSA
+        from .plan import cost_exercitiu, scara, umbra_noua
+        c, F, zi, ms = self.cont, self._fise(True), r["zi"], int(la * 1000); self.contracte = r["contracte"]; scrie_atomic(self.dosar / "contracte.json", self.contracte)
+        schimb = [("sursa", {"id": k, **{q: x[q] for q in CAMPURI_SURSA}}) for k, x in F.items() if c.surse.get(k) != {q: x[q] for q in CAMPURI_SURSA}]
+        if schimb:
+            self._scrie(ms, schimb)
+        vol = {s: x.get("vol") or .05 for s, x in r["piete"].items()}; U = {}
+        for k in c.surse:
+            b = c.umbra[k]; x = r["surse"].get(k) or {"fel": "eroare", "motiv": "sursa nu a răspuns"}
+            if k not in surse.MODULE:
+                continue
+            n = umbra_noua(b, x, self.cot, zi, self.contracte) if F[k]["stare"] != "oprita" else {"u": {s: u for s, u in b["u"].items() if s not in self.cot and s in self.contracte}, "transe": [], "lipsa": 0}
+            n["cost"] = cost_exercitiu(b["u"], n["u"], self.cot, vol); mem = x.get("memorie"); n["memorie"] = {**mem, "pret": self._mij("PF_XBTUSD")} if mem else b["memorie"]; U[k] = n
+            if x["fel"] == "eroare" and F[k]["stare"] != "oprita":
+                self.jurnal(f"{k}: {x.get('motiv')}")
+        tinute = {s for n in U.values() for s in n["u"]} | c.piete_tinute(); pret = self._preturi(tinute); v = c.valoare(pret); m = {k: r["m"].get(k, 0.0) for k in c.surse}; scala, ref = scara(c, m, limite(self.setari()), v, zi % 7 == 0)
+        self._scrie(ms, self._finantare(la) + [self._evaluare(), ("decizie", {"zi": zi, "pret": pret, "umbra": U, "m": m, "scala": scala, "cap_ref": ref, "piete": {s: {"vol": x.get("vol"), "volum": round(x.get("volum") or 0.0)} for s, x in r["piete"].items()}, "motive": {k: x["motive"] for k, x in r["surse"].items() if x.get("motive")},
+                                                                               "erori": {k: x.get("motiv") for k, x in r["surse"].items() if x["fel"] == "eroare"}, "eligibile": r["eligibile"], "regim": r["regim"], "lipsa": r["lipsa"]})])
+        self.eroare_calcul = ""; self.refa = True; self._deconteaza(la); self._trimite(la)
+
+    def _deconteaza(self, la):
+        """O piață scoasă de Kraken (nici cotație, nici contract) se închide la ultimul preț știut, cu comisionul întreg; altfel ar rămâne în cont pentru totdeauna."""
+        c, ev, nr = self.cont, [], self.cont.urm_ordin
+        for s in sorted(set(c.poz) | {s for a in c.aloc.values() for s in a}):
+            if s in self.cot or s in self.contracte:
+                continue
+            p, H, imp = c.pret[s], c.poz.get(s, {}).get("u", 0.0), {k: -a[s] for k, a in c.aloc.items() if a.get(s)}
+            if H:
+                ev += [("ordin", {"ordine": [{"id": nr, "sim": s, "du": -H, "imp": imp, "mij": p, "fel": "decontare", "imediat_pb": 5.0, "motiv": "Kraken a scos piața; se închide la ultimul preț știut."}], "refuzuri": c.refuzuri}),
+                       ("umplere", {"id": nr, "pret": p, "comision": abs(H) * p * 5e-4, "comision_pb": 5.0, "cost_pb": 5.0, "imediat_pb": 5.0, "secunde": 0, "mutari": 0, "fel": "decontare"})]; nr += 1
+            elif imp:
+                ev.append(("incrucisare", {"sim": s, "pret": p, "imp": imp}))
+        if ev:
+            self._scrie(int(la * 1000), ev)
+
+    # ---------- pentru interfață ----------
+    def _scrie_stare(self, la):
+        from . import stare
+        scrie_atomic(self.dosar / FISIER_JSON, stare.construieste(self.cont, self.cot, self._fise(), limite(self.setari()), la, self.executori, self.copil is not None or self.rez is not None, self.eroare_calcul, self.dosar))
+
+    def inchide(self):
+        self._opreste_copilul()
+        if self.antrenor is not None:
+            self.antrenor.opreste(); self.antrenor = None
+
+
+def raspuns(data_dir) -> dict:
+    """Pentru /api/cont-ai: fișierul de stare, neatins."""
+    f = Path(data_dir) / SUBDOSAR / FISIER_JSON
+    try:
+        return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {"stare": "nepornit"}
+    except (OSError, ValueError) as ex:
+        return {"stare": "nepornit", "mesaj": f"starea contului nu se poate citi ({type(ex).__name__})"}
+
+
+def pornit() -> bool:
+    """Contul merge numai cu fișierul CONT_AI din rădăcina aplicației, cu conținutul 1; orice altceva îl ține oprit."""
+    from .. import config
+    try:
+        return (config.ROOT / STEAG).read_text(encoding="utf-8-sig", errors="replace").split()[:1] == ["1"]
+    except OSError:
+        return False
+
+
+def ruleaza(engine, data_dir, oprire: threading.Event | None = None):
+    """Pornit de motor numai cu steagul CONT_AI. Erorile merg în jurnalul local, cel mult o dată la 30 de minute aceeași."""
+    from .. import config
+    if not pornit():
+        return
+    vazute, s, oprire = {}, None, oprire or threading.Event()
+
+    def jurnal(m):
+        k = str(m)[:160]
+        if time.time() - vazute.get(k, 0) > 1800:
+            vazute[k] = time.time()
+            try:
+                engine.store.log(f"contul AI: {k}", "warn")
+            except Exception:  # noqa: BLE001
+                pass
+    while not oprire.is_set():
+        t = 30.0
+        try:
+            s = s or Serviciu(data_dir, setari=config.load, motor=lambda: getattr(engine, "tickers", None) or {}, jurnal=jurnal); t = s.pas()
+        except Exception as ex:  # noqa: BLE001
+            jurnal(f"{type(ex).__name__}: {ex}")
+            if s is None:                                      # fără amprenta corectă sau cu registrul stricat nu se face nimic, dar pagina spune de ce
+                try:
+                    f = Path(data_dir) / SUBDOSAR; f.mkdir(parents=True, exist_ok=True); scrie_atomic(f / FISIER_JSON, {**raspuns(data_dir), "stare": "oprit", "mesaj": str(ex)[:200]})
+                except Exception:  # noqa: BLE001
+                    pass
+            elif s.stricat:                                    # memoria și registrul nu mai sunt la același rând: se recitește registrul
+                s.inchide(); s = None
+        oprire.wait(t)
+    if s:
+        s.inchide()

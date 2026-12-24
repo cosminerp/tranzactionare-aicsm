@@ -1,0 +1,28 @@
+{
+ "versiune": "cont-ai-1",
+ "stare": "scris la 24.12.2026, înainte de prima zi; amprenta (amprenta.json) acoperă regula, sursele, contabilitatea și execuția",
+ "ce_e": "un singur cont virtual de 10.000 USD pe perpetuele Kraken, care adună surse de profit slab legate între ele; numai date publice, niciun ordin, nicio cheie",
+ "configuratia": "hotărâtă de coordonator la 24.12.2026, înainte de deschiderea seifului contului comun: două familii la risc egal. TREND = trend_btc_eth și trend_saptamanal pe Kraken, egale între ele. MODEL = model2. Judecătorul a dat model2 verdictul „real, dar fragil” (25.12.2026), deci partea lui se înjumătățește, iar restul riscului nu se redistribuie: contul stă mai puțin investit. Modelul A, finanțarea și formatorul rămân în exercițiu. Prima hotărâre punea și modelul A în cont, pornind de la o cifră a altei reguli (Sharpe 1,06; regula înghețată are 0,46 pe DEV); a fost schimbată înainte de seif. Partea familiilor nu se mai reglează după rezultate",
+ "decizie": "o dată pe zi, după 00:16 UTC, în proces separat, numai din bare zilnice închise, ca ordinele să plece în prima oră a zilei; fereastră de 6 ore; o zi nescrisă rămâne ratată. Cereri multe și calcul numai în minutele 16-57 ale orei, ca să nu atingă ferestrele planului P+V (minutele 0-15)",
+ "modelul2": "regula agentului MODEL2, neschimbată (surse/model2_semnal.py, surse/model2_date.py); antrenat o dată pe lună, pe calculator, noaptea, în proces separat cu prioritatea cea mai mică; un model care ordonează piețele altfel decât cel de dinainte (corelație sub 0,5) nu se folosește. Până la prima antrenare lucrează modelul lunii 12.2026 din studiu",
+ "surse": "fiecare sursă are o carte-umbră proprie (exercițiu) de 10.000 USD, la expunerea ei naturală, cu costul estimat și finanțarea reală; ea dă volatilitatea, siguranța și verdictul. Numai sursele in_cont pun bani din cont",
+ "marimea": "risc egal pe familii (o familie poate avea o parte mai mică), apoi risc egal în familie; volatilitate pe 60 de zile, podea 0,7 din cea lungă; țintă 15% pe an; o familie poartă cel mult 60% din țintă; se mută joia, numai la diferențe de peste 20%, jumătate din drum. Finanțarea se socotește la o volatilitate de cel puțin 13% pe an (verdictul judecătorului, 24.12.2026). La pornire multiplicatorii sunt cei pe care regula i-ar fi avut pe istoricul înghețat",
+ "compensare": "pe piață se ține suma unităților surselor; numai diferența se tranzacționează, minimum 10 USD; costul, comisionul și finanțarea se împart surselor după partea lor, la cent",
+ "executie": "ordin care așteaptă la cel mai bun preț cel mult 15 minute, apoi intră imediat (ExecutorPasiv); comision 2 pb, respectiv 5 pb",
+ "finantare": "rata reală Kraken, pe oră, pentru timpul ținut; orele cu aplicația oprită se iau din istoricul public",
+ "limite": "se aplică mereu valoarea mai strictă dintre setările aplicației și protocol. Frâna: mărimea x0,75 la -8% față de vârf, x0,5 la -13%, oprire la -20%; repornește numai Cosmin. Pe piață: cel mult 1% din cont pierdut la o mișcare de 2 abateri zilnice",
+ "siguranta_pietei": "nu se intră pe piețe anunțate pentru scoatere (și se închid), cu spread peste 60 pb la decizie, cu volum median pe 30 de zile sub 50.000 USD pe zi, suspendate sau fără cotație proaspătă",
+ "siguranta_afisata": "probabilitatea că media netă e pozitivă: pornește de la jumătate din Sharpe-ul din trecut, cu eroarea lui, și se schimbă numai cu rezultatele din exercițiu",
+ "verdicte": "la 4, 13, 26 și 52 de săptămâni de la pornire; verdictul e o propunere, nu schimbă singur nimic",
+ "oprirea_unei_surse": "o sursă iese definitiv din cont dacă exercițiul ei scade din vârf cu 10% (finanțarea) sau cu 12% (model2), dacă e sub -3% la 26 de săptămâni sau sub zero la 52 (verdictele judecătorului); exercițiul merge mai departe",
+ "model2_la_marime_intreaga": "după 26 de săptămâni, dacă la 13 săptămâni execuția e bună (cost pe latură cel mult 1,5 x studiul, corelație zilnică de cel puțin 0,9 cu fluxul calculat) și netul e pe plus; hotărârea o ia coordonatorul",
+ "seiful": "contul comun a fost măsurat o singură dată pe 2025-2026, după hotărârea configurației și după verdict: +15,9% net pe an, Sharpe 1,49, t 2,59, scădere 5,9%; pe toată fereastra Kraken (07.2022-12.2026) +10,9%, Sharpe 1,06, t 2,49",
+ "finantarea_binance": "numai din contracte care se tranzacționează și au prețul la cel mult 5% de cel Kraken; contractele scoase publică mai departe o finanțare fixă",
+ "parametri": {
+  "capital": 10000.0, "baza": 10000.0, "tinta_vol": 0.15, "levier": 3.0, "risc_piata": 0.01, "frana": [[0.08, 0.75], [0.13, 0.5]], "oprire": 0.20,
+  "cap_familie": 0.60, "vol_marime": {"finantare": 0.13}, "oprire_sursa": {"finantare": {"scadere": 0.10, "praguri": [[26, -0.03], [52, 0.0]]}, "model2": {"scadere": 0.12, "praguri": [[26, -0.03], [52, 0.0]]}}, "binance_pret": 0.05, "vol_zile": 60, "podea": 0.7, "istoric_min": 90, "active_min": 30, "vol_min": 0.03, "cap_sursa": 1.0, "banda": 0.2, "pas": 0.5,
+  "ordin_min_usd": 10.0, "spread_max_pb": 60.0, "volum_min_usd": 50000.0, "cotatie_veche_s": 120,
+  "pornire_min": 16, "fereastra_s": 21600, "minut_start": 16, "minut_stop": 57, "minut_ordine": 43, "reia_model2_s": 5400, "istoric_model2_sha256": "015051146579595f4196a2457f3393c22c297036058b365183ed507cdcbb0c42", "antrenare_ore": [1, 6], "asteptare_s": 900, "verdicte_sapt": [4, 13, 26, 52],
+  "scoatere": {"PF_RUNEUSD": "2026-12-30", "PF_LUNA2USD": "2026-12-30", "PF_CTSIUSD": "2026-12-30", "PF_CATIUSD": "2026-12-30", "PF_GPSUSD": "2026-12-30", "PF_YFIUSD": "2026-12-30", "PF_MOGUSD": "2026-12-30"}, "scoatere_zile": 14
+ }
+}
