@@ -432,6 +432,7 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .scalp-filtre button[aria-pressed="true"]{background:var(--a);color:#fff;border-color:var(--a)}
 .scalp-kpiuri{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .scalp-kpi{text-align:left;min-height:0;background:none}.scalp-kpi[aria-pressed="true"]{border-color:var(--a)}
+.scalp-kpi>.muted b{font-size:1em}.scalp-kpi{align-items:flex-start!important;flex-direction:column;gap:3px}
 .scalp-doua{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px}
 .scalp-t{font-size:.86rem;white-space:normal}.scalp-t td,.scalp-t th{padding:5px 7px;vertical-align:top}
 .scalp-t .larg{text-align:left;min-width:150px}.scalp-cat td:nth-child(2){min-width:330px}
