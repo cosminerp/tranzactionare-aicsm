@@ -172,6 +172,11 @@ class Store:
         if self.conn.in_transaction:
             self.conn.commit()
 
+    def scrie(self, operatie):
+        """Mai multe instrucțiuni într-o singură tranzacție scurtă: `operatie(conexiune)`. Dacă baza e ocupată se reia de la capăt, deci
+        operația nu are voie să schimbe nimic în afara bazei."""
+        return self._scrie(operatie)
+
     def execute(self, sql, params=()):
         return self._scrie(lambda c: c.execute(sql, params))
 

@@ -43,7 +43,10 @@ def ok(c, m):
 
 def continut(st, tabel):
     """Toate rândurile, cu rowid, valoare și tip; numerele reale pe biți."""
-    r = st.conn.execute(f"SELECT rowid, * FROM {tabel} ORDER BY rowid").fetchall()
+    try:
+        r = st.conn.execute(f"SELECT rowid, * FROM {tabel} ORDER BY rowid").fetchall()
+    except sqlite3.OperationalError:                       # tabel fără rowid: cheia dă ordinea
+        r = [(None, *x) for x in st.conn.execute(f"SELECT * FROM {tabel}")]
     return [tuple((type(x).__name__, x.hex() if isinstance(x, float) else x) for x in rand) for rand in r]
 
 
@@ -180,6 +183,39 @@ ok(rez["nou"][0] < 0.6 and rez["nou"][1] < 0.6, f"acum: ținut cel mult {rez['no
 ok(continut(a, "spread_istoric") == continut(b, "spread_istoric") and len(continut(b, "spread_istoric")) == 1, "rândul a ajuns în bază exact o dată")
 cu_alt_scriitor(b, .3, lambda: b.executemany("INSERT INTO log VALUES (?,?,?)", ((i, "info", "gen") for i in range(1200))))
 ok(b.query("SELECT COUNT(*), SUM(ts) FROM log WHERE msg='gen'")[0] == (1200, 1199 * 600), "rânduri date de un generator: niciunul pierdut la reluare")
+
+# mai multe instrucțiuni într-o tranzacție: agentul de execuție, chemat la fiecare trecere a buclei
+from pariuai import agent_executie as AE  # noqa: E402
+
+
+def decizie(st):
+    AE.migreaza(st.conn)
+    q = {"bid": 99.9, "ask": 100.1, "mid": 100.0, "ts": ACUM / 1000 - 60, "spread": .002, "bid_size": 5, "ask_size": 5, "cotatie_bilaterala": True}
+    AE.inregistreaza(st.conn, symbol="A/USD:USD", sens=1, cantitate=1.0, ticker=q, e_net_pb=5.0, spread_pb=20.0, marja_pb=1.0, motor="test", sursa="test", trade_id=None,
+                     de_ce_acum="probă", vol24=.01, atr_pct=.01, semnal_ts=ACUM - 60_000, orizont_ms=6 * H, rezumat=(0, {}))
+    st.conn.commit()
+    return q
+
+
+a, b = pereche("agent")
+cot = [decizie(st) for st in (a, b)][0]
+pasi = []
+for k in range(1, 6):
+    t = {"A/USD:USD": dict(cot, ts=ACUM / 1000 + 90 * k, bid=99.9 + k / 100, ask=100.1 + k / 100)}
+    with a._lock:
+        x = AE.pas(a.conn, t, ACUM + 90_000 * k)
+    y = []
+    if k == 3:                                             # la mijloc scrie altcineva: același pas, reluat, cu același efect
+        tinut, _ = cu_alt_scriitor(b, .5, lambda: y.append(b.scrie(lambda c: AE.pas(c, t, ACUM + 90_000 * k))))
+        ok(tinut < .4, f"agentul de execuție: lacătul ținut cel mult {tinut * 1000:.0f} ms cât scria altcineva")
+        b.execute("DELETE FROM log")
+        y = y[0]
+    else:
+        y = b.scrie(lambda c: AE.pas(c, t, ACUM + 90_000 * k))
+    pasi.append(x == y)
+tabele = [r[0] for r in a.conn.execute("SELECT name FROM sqlite_master WHERE type='table' AND name LIKE 'exec_%'")]
+ok(all(pasi) and all([x[1:] for x in continut(a, t)] == [x[1:] for x in continut(b, t)] for t in tabele if t not in ("exec_decizii", "exec_pasiv")) and len(continut(b, "exec_cotatii")) >= 4,
+   f"agentul de execuție: aceleași cotații și aceiași pași ({len(continut(b, 'exec_cotatii'))} cotații)")
 
 # ---------- 3. conexiunea nu mai rămâne blocată ----------
 for st, bun in ((a, False), (b, True)):

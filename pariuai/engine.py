@@ -651,8 +651,9 @@ class Engine:
         try:  # agentul de execuție: cotațiile ulterioare deciziilor, ordinele pasive, maturizarea (numai măsură, nu ordine)
             if self.s.get("mod") == "simulare":
                 from . import agent_executie
-                with self.store._lock:
-                    pas_agent = agent_executie.pas(self.store.conn, self.tickers)
+                # [24.12] la fiecare trecere a buclei: cât scrie altcineva în bază, așteaptă fără să țină lacătul stopurilor
+                cotatii = self.tickers
+                pas_agent = self.store.scrie(lambda c: agent_executie.pas(c, cotatii))
                 # Istoricul se citește înaintea selecției, în afara ambelor încuietori.
                 # După o eroare păstrăm ultima sinteză completă și reluăm citirea.
                 if config.DOAR_SIMULARE and getattr(self, "_fir_control", None):
