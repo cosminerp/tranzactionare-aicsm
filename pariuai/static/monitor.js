@@ -1298,7 +1298,7 @@ const label=s=>tag(state(s),indicators(s));
 const link=(to,id,name)=>'<button class="link" data-go="'+esc(to)+'" data-id="'+esc(id)+'">'+esc(name)+'</button>';
 const chips=a=>(a||[]).map(x=>'<span class="chip">'+esc(x)+'</span>').join('')||'—';
 const pair=(n,t)=>num(n)+' / '+num(t);
-const nameVoice=k=>({trend:'Trend',revenire:'Revenire',relatii:'Relații',stiri:'Știri',maestri:'Maeștri',ml:'Model complet',istoric:'Istoric',kronos:'Kronos',retea:'Rețea'})[k]||k;
+const nameVoice=k=>({trend:'Trend',revenire:'Revenire',relatii:'Relații',stiri:'Știri',maestri:'Maeștri',ml:'Model complet',istoric:'15 ani',kronos:'Kronos',retea:'Rețea'})[k]||k;
 function growth(units){
   const events=units.filter(x=>x.creat_la).map(x=>[+date(x.creat_la),x.tip]).sort((a,b)=>a[0]-b[0]);
   if(!events.length)return '';
@@ -1393,7 +1393,7 @@ function build(d){
       stamp=g.calculat_la;
       columns=['Versiune și părinte','Stare','Exemple','Brier','Alegeri'];
       summary=[['Variante încercate',num(g.variante_incercate)],['Active la termen',num(g.ultimul_termen?.active)],['Actualizări online',num(d.stare?.actualizari_online)],['Următorul termen',when(d.stare?.urmatorul_termen)]];
-      for(const x of g.candidati||[])row(x,x.id,x.id,x.parinte?'din '+x.parinte:x.tip,x.stare,[label(x.stare),num(x.exemple),num(x.brier,4),num(x.alegeri)]);
+      for(const x of g.candidati||[])row(x,x.id,numeCandidat(x.id),x.parinte?'din '+x.parinte:x.tip,x.stare,[label(x.stare),num(x.exemple),num(x.brier,4),num(x.alegeri)]);
       info='Ultimii 40 de candidați M26. Scor Brier mai mic înseamnă o prognoză mai bună pe exemple comparabile.';break;
     case 'episoade':
       stamp=r.calculat_la;
@@ -1428,7 +1428,7 @@ function build(d){
     case 'mesaje':
     case 'evenimente':
       columns=['Eveniment','Ora locală','Tip'];filterLabel='Toate tipurile';
-      info=tab==='mesaje'?'Ultimele 40 de mesaje ale motorului, de la cel mai recent.':'Ultimele 100 de evenimente ale academiei din '+num(d.total)+' înregistrări.';
+      info='Ultimele '+num((d.mesaje||d.evenimente||[]).length)+(tab==='mesaje'?' mesaje ale motorului, de la cel mai recent.':' evenimente ale academiei din '+num(d.total)+' înregistrate.');
       (d.mesaje||d.evenimente||[]).forEach((x,i)=>row(x,i,x.msg||x.text,x.analyst_id,x.tip||x.nivel,[when(x.ts),label(x.tip||x.nivel)]));break;
   }
   rows=list;
@@ -1542,7 +1542,7 @@ async function inspect(item){
         '<h3>Versiuni ale ansamblului</h3>'+simple(['Model','Antrenare','Exemple','AUC'],(x.b.modele||[]).map(m=>[m.version,when(m.ts),num(m.n_rows),num(m.auc,3)]))+
         note('Ponderea arată influența relativă în model. Acuratețea și profitul se verifică separat.');
     case 'variante':
-      return '<h2>'+esc(x.id)+'</h2>'+note('Creat '+when(x.nascut)+' · '+state(x.tip))+lead(x.ipoteza||x.motiv||'Versiune de referință')+
+      return '<h2>'+esc(numeCandidat(x.id))+'</h2>'+note(x.id+' · creat '+when(x.nascut)+' · '+state(x.tip))+lead(x.ipoteza||x.motiv||'Versiune de referință')+
         fact('Părinte',x.parinte)+fact('Stare',state(x.stare))+fact('Ore de calcul',num(x.ore_calcul,3))+
         fact('Net estimat',x.alegeri?signed(x.net_estimat_pb)+' pb':'Fără alegeri')+note('Estimare pe cohorta 00, la mijlocul cotației, fără execuție.')+
         '<h3>Ce s-a modificat</h3>'+(Object.entries(x.schimbat||{}).map(([k,v])=>fact(k,JSON.stringify(v))).join('')||note('Nu există modificări declarate.'))+note(x.motiv||'');
@@ -1591,7 +1591,9 @@ async function choose(item){
     if(token===detailToken) show('details',html);
   }catch{if(token===detailToken)show('details',empty('Fișa nu este disponibilă. Reîncearcă selectând rândul.'))}
 }
+const numeCandidat=id=>String(id??'—').replace(/^inghetat@(\d+)$/,(_,t)=>'Campionul înghețat la '+when(+t));
 function renderList(){
+  $('list').classList.toggle('jurnal',page==='jurnal');
   const q=normalized($('search').value.trim()),type=$('filter').value;
   items=rows.filter(r=>(!type||r.group===type)&&normalized([r.id,r.title,r.sub,r.group,r.x.birou,r.x.parinte,r.x.motiv].join(' ')).includes(q));
   const pick=items.find(r=>r.id===(requested||detailId))||items[0];

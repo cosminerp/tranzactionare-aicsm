@@ -590,3 +590,5 @@ details.scard.wide{margin:0}
 #studio #firma31{display:none}
 /* pagina Piețe păstrează numai cele două tabele; ce ține de portofoliu și de studiu stă pe Ansamblu */
 #studio.catalog31 :is(#expunere32,#calibrare32,#testNet31,#ritm32,#note31,#tehnic31){display:none}
+/* Jurnal: textul evenimentului folosește toată lățimea coloanei */
+#list.jurnal table{table-layout:fixed}#list.jurnal th:nth-child(n+2){width:128px}#list.jurnal td button{max-width:100%;font-weight:500}
