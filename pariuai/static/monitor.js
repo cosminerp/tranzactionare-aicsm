@@ -56,7 +56,7 @@ const groups = {
   portofoliu:{pozitii:'Poziții deschise',inchise:'Ultimele închideri',semnale:'Semnale principale'},
   jurnal:{mesaje:'Motor',evenimente:'Academie'},
   panou:Object.fromEntries(Object.entries(PANOU).map(([k,v])=>[k,v[0]])),
-  vizual:{decizii:'Decizii și dovezi',trend:'Trend săptămânal',model:'Model antrenat',grafic:'Grafic cu figuri',viu:'Rețeaua vie · cum circulă informația',scalp:'Scalping · reguli măsurate și registru de predicții',astra:'Astra · legătura cu GPT-6.3 Astra, în simulare',simplu:'Cum lucrează firma · model grafic',organigrama:'Companie · arhitectură',harta:'Companie · rețea',retea:'Rețeaua neuronală'}
+  vizual:{decizii:'Decizii și dovezi',trend:'Trend săptămânal',model:'Model antrenat',grafic:'Grafic cu figuri',viu:'Rețeaua vie · cum circulă informația',scalp:'Scalping · reguli măsurate și registru de predicții',astra:'Astra · legătura cu GPT-6.3 Astra, în simulare',simplu:'Cum lucrează firma',organigrama:'Organigramă',harta:'Compania ca rețea',retea:'Rețeaua neuronală'}
 };
 let panouTab='', panouGata=false;
 function panouIds(){const g=PANOU[tab];if(!g)return [];const t=g[1][panouTab]||Object.values(g[1])[0];return t[1]}
@@ -724,9 +724,9 @@ const ORG=[
   ['surse',0,0,'Surse de date','Kraken Futures (WebSocket, la secundă), Kraken spot, știri, finanțare, cărți de ordine.'],
   ['obs',1,0,'Observatorul M26','Verifică fiecare piață în fiecare secundă: cotații, anomalii, bare de minut. Scrie totul în registru.'],
   ['spot',1,2,'Departamentul spot','Aceeași observare pe piețele spot cotate în USD; leagă fiecare pereche de contractul cu aceeași monedă.'],
-  ['retea',2,0,'Rețelele neuronale','Rețeaua „oră” (6 h) și „minut” (60 min) învață din prețuri și cresc neuron cu neuron.'],
-  ['birouri',2,1,'20 de birouri · 200 de analiști','Fiecare birou (piață sau tip de strategie) are 10 analiști care emit prognoze și sunt examinați zilnic.'],
-  ['voci',2,2,'Vocile','Trend, revenire, relații, știri, maeștri, ML, istoric, Kronos, rețea, rang — fiecare spune LONG / SHORT / nimic.'],
+  ['retea',2,0,'Rețelele neuronale','Rețeaua „oră” (6 h) și „minut” (60 min) învață din prețuri și cresc neuron cu neuron. În umbră: prognoza lor se măsoară, dar nu votează.'],
+  ['birouri',2,1,'20 de birouri · 200 de analiști','Fiecare birou (piață sau tip de strategie) are 10 analiști care emit prognoze și sunt examinați zilnic. În umbră: prognozele lor se măsoară, dar nu votează.'],
+  ['voci',2,2,'Vocile','Votează în decizie: fiecare spune LONG, SHORT sau nimic pentru fiecare piață.'],
   ['ceo',3,1,'Coordonatorul (CEO)','Combină vocile într-o singură decizie pe piață; alege sensul și refuză ce nu acoperă costurile.'],
   ['cro',3,2,'CRO · CFO · Audit','Riscul: limitele tale (risc pe tranzacție, levier, stopuri); CFO: contabilitatea; auditul: identitățile.'],
   ['port',4,1,'Portofoliul simulat (100 de locuri)','Deschide până la 100 de poziții LONG și SHORT pe perpetue, mărimea decisă de AI (M15).'],
@@ -736,7 +736,7 @@ const ORG=[
   ['gen',6,1,'Generațiile (la 6 h)','Variante noi se nasc, se antrenează și concurează cu campionul pe date noi; câștigătorul e promovat.'],
   ['cerc',6,2,'Cercetarea pe istoric','Proces separat, în timpul liber: testează variante pe zilele trecute și dă prioritate celor promițătoare.']
 ];
-const FLUX=[['surse','obs'],['surse','spot'],['obs','retea'],['obs','birouri'],['obs','voci'],['retea','voci'],['birouri','voci'],['voci','ceo'],
+const FLUX=[['surse','obs'],['surse','spot'],['obs','retea'],['obs','birouri'],['obs','voci'],['retea','ceo','umbra'],['birouri','ceo','umbra'],['voci','ceo'],
   ['ceo','cro'],['cro','port'],['ceo','port'],['spot','portspot'],['port','verif'],['portspot','verif'],['obs','verif'],['verif','inv'],['verif','gen'],
   ['gen','cerc'],['inv','obs'],['gen','obs'],['cerc','gen']];
 let vizSel='ceo';
@@ -764,9 +764,9 @@ async function vizual(t){
     cerc:o.cercetare?num(o.cercetare.experimente)+' experimente':''};
   const W=1000,H=660,cx=c=>20+c*330,cy=l=>20+l*90,bw=300,bh=58,poz={};
   ORG.forEach(([id,l,c])=>poz[id]=[cx(c),cy(l)]);
-  const sag=FLUX.map(([a,b])=>{const [x1,y1]=poz[a],[x2,y2]=poz[b];const sus=y2<y1;
+  const sag=FLUX.map(([a,b,umbra])=>{const [x1,y1]=poz[a],[x2,y2]=poz[b];const sus=y2<y1;
     const ya=sus?y1:y1+bh, yb=sus?y2+bh:y2; const xa=x1+bw/2, xb=x2+bw/2;
-    return '<path class="fx" data-a="'+a+'" data-b="'+b+'" data-tip="'+(sus?'i':'d')+'" d="M'+xa+','+ya+' C'+xa+','+(ya+(yb-ya)/2)+' '+xb+','+(ya+(yb-ya)/2)+' '+xb+','+yb+'" fill="none" stroke="'+(sus?'#9b59b6':'#8aa4c2')+'" stroke-width="1.6" marker-end="url(#sag'+(sus?'2':'')+')" opacity=".8"/>'}).join('');
+    return '<path class="'+(umbra?'fara-vot':'fx')+'"'+(umbra?' stroke-dasharray="5 5"':'')+' data-a="'+a+'" data-b="'+b+'" data-tip="'+(sus?'i':'d')+'" d="M'+xa+','+ya+' C'+xa+','+(ya+(yb-ya)/2)+' '+xb+','+(ya+(yb-ya)/2)+' '+xb+','+yb+'" fill="none" stroke="'+(sus?'#9b59b6':'#8aa4c2')+'" stroke-width="1.6" marker-end="url(#sag'+(sus?'2':'')+')" opacity=".8"/>'}).join('');
   const noduri=ORG.map(([id,l,c,t])=>{const [x,y]=poz[id];
     return '<g class="nod'+(id===vizSel?' sel':'')+'" data-nod="'+id+'" tabindex="0" role="button" aria-label="'+esc(t)+'"><rect x="'+x+'" y="'+y+'" width="'+bw+'" height="'+bh+'" rx="8"/>'+
       '<text x="'+(x+12)+'" y="'+(y+24)+'" class="t">'+esc(t)+'</text><text x="'+(x+12)+'" y="'+(y+44)+'" class="v">'+esc(vie[id]||'')+'</text></g>'}).join('');
@@ -775,12 +775,12 @@ async function vizual(t){
   let extra='';
   if(vizSel==='birouri')extra='<p>Vezi emiterile pe birouri deasupra organigramei.</p>';
   if(vizSel==='voci'&&(o.voci||[]).length)extra='<p>'+o.voci.map(v=>esc(v.nume)).join(' · ')+'</p>';
-  const intra=FLUX.filter(f=>f[1]===d[0]).map(f=>ORG.find(x=>x[0]===f[0])[3]), iese=FLUX.filter(f=>f[0]===d[0]).map(f=>ORG.find(x=>x[0]===f[1])[3]);
+  const nume=(f,k)=>ORG.find(x=>x[0]===f[k])[3]+(f[2]?' (în umbră)':''), intra=FLUX.filter(f=>f[1]===d[0]).map(f=>nume(f,0)), iese=FLUX.filter(f=>f[0]===d[0]).map(f=>nume(f,1));
   show('vizCorp',panouEmisii(ac)+'<div class="org"><div class="org-graf"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Organigrama companiei și circulația informației">'+
     '<defs><marker id="sag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8aa4c2"/></marker>'+
     '<marker id="sag2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9b59b6"/></marker></defs>'+sag+noduri+'<g class="particule"></g></svg>'+
     '<div class="flux-live" id="fluxLive"></div>'+
-    '<small class="muted">Schema arată traseele prevăzute. Selectează un nod pentru detalii. Influența unei prognoze se verifică separat.</small></div>'+
+    '<small class="muted">Linie plină: informația ajunge în decizie. Linie întreruptă: în umbră, se măsoară, dar nu votează. Selectează un nod pentru detalii.</small></div>'+
     '<aside class="org-det"><h3>'+esc(d[3])+'</h3><p>'+esc(d[4])+'</p>'+(vie[d[0]]?'<p><b>Ultimul raport</b> · '+esc(vie[d[0]])+'</p>':'')+
     '<p><b>Primește de la:</b> '+(intra.map(esc).join(', ')||'—')+'</p><p><b>Trimite către:</b> '+(iese.map(esc).join(', ')||'—')+'</p>'+extra+'</aside></div>');
   filtreEmisii($('vizCorp'));
@@ -871,7 +871,7 @@ async function vizHarta(){
     {t:'Execuție simulată',n:[{id:'P:m15',t:'Portofoliul (100 locuri)',d:o.portofoliu?(o.portofoliu.pozitii===1?'o poziție':num(o.portofoliu.pozitii)+' poziții'):''},{id:'P:spot',t:'Portofoliul spot',d:o.spot?.portofoliu?num(o.spot.portofoliu.deschise)+' deschise':''}]},
     {t:'Verificare și învățare',n:[{id:'L:verif',t:'Verificarea (60 min / 6 h)',d:''},{id:'L:online',t:'Învățarea online',d:''},{id:'L:gen',t:'Generațiile',d:o.generatii?num(o.generatii.concurenti)+' concurenți':''},{id:'L:cerc',t:'Cercetarea pe istoric',d:o.cercetare?num(o.cercetare.experimente)+' experimente':''}]}];
   const W=1400,H=860,poz={};
-  straturi.forEach((L,i)=>{const x=60+i*(W-120)/(straturi.length-1), n=L.n.length;
+  straturi.forEach((L,i)=>{const x=60+i*(W-220)/(straturi.length-1), n=L.n.length;
     L.n.forEach((nd,j)=>{poz[nd.id]=[x,(L.mic?30:60)+(n>1?j*(H-(L.mic?60:120))/(n-1):(H-120)/2)]})});
   const muchii=[];
   const leg=(a,b,tip)=>{if(poz[a]&&poz[b])muchii.push([a,b,tip])};
@@ -879,7 +879,7 @@ async function vizHarta(){
   birouri.forEach(b=>{leg('O:m26',b.id,'d');leg('O:nn',b.id,'d')});
   agenti.forEach(a=>leg('B:'+a.birou,a.id,'d'));
   const voci=(o.voci||[]).map(v=>'V:'+v.k);
-  agenti.forEach((a,i)=>leg(a.id,'D:ceo','d'));
+  agenti.forEach(a=>leg(a.id,'D:ceo','u'));leg('O:nn','D:ceo','u');
   voci.forEach(v=>{leg('O:m26',v,'d');leg(v,'D:ceo','d')});leg('O:nn','V:retea','d');
   leg('D:ceo','D:cro','d');leg('D:cro','P:m15','d');leg('O:spot','P:spot','d');
   leg('P:m15','L:verif','d');leg('P:spot','L:verif','d');leg('O:m26','L:verif','d');
@@ -889,17 +889,17 @@ async function vizHarta(){
   const toate=straturi.flatMap(L=>L.n.map(nd=>({...nd,mic:L.mic})));
   const potr=nd=>!f||(nd.t+' '+(nd.d||'')).toLowerCase().includes(f);
   const lin=muchii.map(([a,b,tip])=>{const [x1,y1]=poz[a],[x2,y2]=poz[b];const act=sel&&(a===sel||b===sel);
-    return '<line class="fx" data-a="'+esc(a)+'" data-b="'+esc(b)+'" data-tip="'+tip+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(tip==='i'?'#9b59b6':act?'#1f6feb':'#b8c7da')+'" stroke-width="'+(act?1.6:0.5)+'" opacity="'+(sel&&!act?0.12:act?0.95:0.45)+'"/>'}).join('');
+    return '<line class="'+(tip==='u'?'fara-vot':'fx')+'" data-a="'+esc(a)+'" data-b="'+esc(b)+'" data-tip="'+tip+'" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+(tip==='i'?'#9b59b6':act?'#1f6feb':'#b8c7da')+'" stroke-width="'+(act?1.6:0.5)+'" opacity="'+(sel&&!act?0.12:act?0.95:0.45)+'"'+(tip==='u'?' stroke-dasharray="3 5"':'')+'/>'}).join('');
   const culoare=nd=>nd.stare==='lucreaza'?'#2e7d32':nd.stare?'#e0a800':nd.id[0]==='B'?'#1f6feb':nd.id[0]==='V'?'#7a4cc2':nd.id[0]==='L'?'#9b59b6':nd.id[0]==='P'?'#e36209':'#476582';
   const nod=toate.map(nd=>{const [x,y]=poz[nd.id];const r=nd.mic?3.2:9, viz=potr(nd), s=nd.id===sel, v=vecini.has(nd.id);
     return '<g class="hn" data-hn="'+esc(nd.id)+'" opacity="'+(!viz||(sel&&!s&&!v)?0.2:1)+'"><circle cx="'+x+'" cy="'+y+'" r="'+(s?r+4:r)+'" fill="'+culoare(nd)+'" stroke="'+(s?'#000':'#fff')+'" stroke-width="'+(s?2:1)+'"><title>'+esc(nd.t+' — '+(nd.d||''))+'</title></circle>'+
       (nd.mic?'':'<text x="'+(x+12)+'" y="'+(y+4)+'" class="hl">'+esc(nd.t.length>28?nd.t.slice(0,27)+'…':nd.t)+'</text>')+'</g>'}).join('');
-  const cap=straturi.map((L,i)=>'<text x="'+(60+i*(W-120)/(straturi.length-1))+'" y="16" text-anchor="middle" class="hc">'+esc(L.t)+'</text>').join('');
+  const cap=straturi.map((L,i)=>'<text x="'+(60+i*(W-220)/(straturi.length-1))+'" y="16" text-anchor="middle" class="hc">'+esc(L.t)+'</text>').join('');
   const d=toate.find(x=>x.id===sel);
   const intra=muchii.filter(m=>m[1]===sel).map(m=>toate.find(x=>x.id===m[0])?.t).filter(Boolean), iese=muchii.filter(m=>m[0]===sel).map(m=>toate.find(x=>x.id===m[1])?.t).filter(Boolean);
   show('vizCorp','<div class="line"><input id="hartaCauta" placeholder="Caută un birou, un agent, o voce…" value="'+esc(hartaFiltru)+'"><span class="muted small right">'+num(toate.length)+' noduri · '+num(muchii.length)+' legături · verde = lucrează, galben = așteaptă / în examinare</span></div>'+
     '<div class="org"><div class="org-graf harta"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Compania ca rețea: '+num(toate.length)+' noduri">'+cap+lin+nod+'<g class="particule"></g></svg><div class="flux-live" id="fluxLive"></div>'+
-    '<small class="muted">Informația curge de la stânga la dreapta; liniile mov sunt întoarcerea învățării. Atinge un nod: se aprind legăturile lui.</small></div>'+
+    '<small class="muted">Informația curge de la stânga la dreapta; liniile mov sunt întoarcerea învățării, cele întrerupte sunt prognoze în umbră, fără vot. Atinge un nod: se aprind legăturile lui.</small></div>'+
     '<aside class="org-det">'+(d?'<h3>'+esc(d.t)+'</h3><p>'+esc(d.d||'')+'</p>'+
       (d.x&&d.x.agent?'<p><b>Birou:</b> '+esc(d.x.birou)+' · <b>Rol:</b> '+esc(d.x.rol||'')+' · <b>Versiune:</b> '+esc(d.x.versiune||'')+'</p><p><b>Părinte:</b> '+esc(d.x.parinte||'—')+' · <b>Origine:</b> '+esc(d.x.origine||'')+'</p><p><b>Schimbări de decizie:</b> '+num(d.x.schimbari)+' · <b>Cazuri comparabile:</b> '+num(d.x.cazuri_comparabile)+'</p><p><a href="#companie/analisti/'+esc(d.x.agent)+'">Fișa completă a agentului</a></p>':'')+
       '<p><b>Primește de la ('+intra.length+'):</b> '+esc(intra.slice(0,12).join(', '))+(intra.length>12?' …':'')+'</p><p><b>Trimite către ('+iese.length+'):</b> '+esc(iese.slice(0,12).join(', '))+(iese.length>12?' …':'')+'</p>'

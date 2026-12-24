@@ -310,7 +310,7 @@ body.cu-panou footer{display:none}
 .net.cine.m3d svg{display:none}.net.cine:not(.m3d) canvas.net3d{display:none}
 .net-bar{display:flex;gap:6px;margin:0 0 6px}
 .net-bar button{background:transparent;color:#cfe0ff;border:1px solid #33416b;border-radius:8px;padding:5px 10px;font-size:.85rem}
-.net-bar button[aria-pressed="true"]{background:#24345f;border-color:#5b7bd6;color:light-dark(#fff,#121d2c)}
+.net-bar button[aria-pressed="true"]{background:#24345f;border-color:#5b7bd6;color:#fff}
 .net-diag{display:flex;flex-direction:column;gap:4px;margin:6px 0 8px;font-size:.92rem}
 .net-diag .warn{color:light-dark(#874706,#ffca78)}.net-diag .down{color:light-dark(#b3263c,#ff8393)}.net-diag .up{color:light-dark(#00744f,#49dbac)}
 
@@ -395,7 +395,7 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .viu .plus{color:#35e08a}.viu .minus{color:#ff5a4d}
 .viu-scena{position:relative;background:#060a14;border:1px solid #1d2a40;border-radius:12px;overflow:hidden}
 #viuCanvas{display:block;width:100%;height:min(68vh,720px);min-height:420px;touch-action:pan-y}
-.viu-legenda{position:absolute;left:12px;bottom:8px;right:12px;display:flex;flex-wrap:wrap;gap:6px 14px;color:#9fb2d2;font-size:.76rem;pointer-events:none}
+.viu-legenda{display:flex;padding:8px 12px 10px;border-top:1px solid #1d2a40;flex-wrap:wrap;gap:6px 14px;color:#9fb2d2;font-size:.76rem;pointer-events:none}
 .viu-legenda i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:baseline}
 .viu-lipsa{position:absolute;right:12px;top:10px;color:#ffb86b;font-size:.78rem;max-width:46%;text-align:right}
 .viu-titlu{margin:6px 0 0;font-size:1.05rem}
@@ -494,7 +494,7 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .spre-piete31{display:block;margin:var(--gap,12px) 0;padding:10px 14px;border:1px solid light-dark(#cfe0f5,#2f4462);border-radius:8px;color:light-dark(#075cae,#6ab9ff);text-decoration:none}
 .spre-piete31:hover{background:light-dark(#eef5ff,#1b2c44)}
 #studio.catalog31 .spre-piete31{display:none}
-#vizual.fara-debit #debit31{display:none}
+#vizual.fara-debit #activitate31{display:none}
 /* filele Vizual repetă meniul la orice lățime */
 #vizTabs{display:none}
 
