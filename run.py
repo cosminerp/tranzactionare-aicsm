@@ -14,6 +14,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -195,22 +196,88 @@ class Supervisor:
             return "bucla motorului a căzut în proba de 10 minute"
         return None
 
-    def run_tests(self):
-        # suitele de bază întâi, apoi orice tests/test_*.py nou (fiecare sarcină orară își adaugă propriul fișier)
+    # ---------- testele ----------
+    # Regula: fiecare fișier de test trece sau versiunea se dă înapoi. Fișierele rulează mai multe deodată, fiecare cu dosarul lui
+    # de date și de fișiere temporare; cel care nu trece așa se mai rulează o dată singur, exact ca înainte, și abia rezultatul
+    # acela respinge versiunea. Dacă rularea deodată nu merge, toate se rulează pe rând. Oprire de mână: fișierul TESTE_PE_RAND
+    # în dosarul aplicației sau EWT_TESTE_DEODATA=1.
+    LUCRATORI_MAX = 6
+
+    def lista_teste(self) -> list:
+        """Suitele de bază întâi, apoi orice tests/test_*.py nou (fiecare sarcină orară își adaugă propriul fișier)."""
         noi = sorted(p.name for p in (ROOT / "tests").glob("test_*.py") if p.name not in TESTE)
-        for t in TESTE + noi:
-            f = ROOT / "tests" / t
-            if not f.exists():
-                continue
-            try:
-                env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8")
-                r = subprocess.run([sys.executable, str(f)], cwd=str(ROOT), capture_output=True, text=True,
-                                   timeout=1800, encoding="utf-8", errors="replace", env=env)
-            except subprocess.TimeoutExpired:
-                return False, f"{t}: a depășit 30 de minute"
-            if r.returncode != 0:
-                tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
-                return False, f"{t}: " + " | ".join(tail)[:300]
+        return [t for t in TESTE + noi if (ROOT / "tests" / t).exists()]
+
+    def lucratori_teste(self) -> int:
+        """Jumătate din firele procesorului, cel mult LUCRATORI_MAX: aplicația continuă să lucreze cât rulează testele."""
+        if (ROOT / "TESTE_PE_RAND").exists():
+            return 1
+        try:
+            return max(1, int(os.environ["EWT_TESTE_DEODATA"]))
+        except (KeyError, ValueError):
+            return max(1, min(self.LUCRATORI_MAX, (os.cpu_count() or 1) // 2))
+
+    def un_test(self, t: str, dosar=None):
+        """(trecut, motiv) pentru un fișier. Cu `dosar`: date și fișiere temporare proprii, prioritate sub cea a aplicației."""
+        env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", EWT_TESTE_DEODATA="1")
+        optiuni = {}
+        if dosar is not None:
+            tmp = Path(dosar) / "tmp"
+            tmp.mkdir(parents=True)
+            env.update(TEMP=str(tmp), TMP=str(tmp), TMPDIR=str(tmp), PARIUAI_DATA=str(Path(dosar) / "date"))
+            for k in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
+                env.setdefault(k, "1")          # două fire de calcul pe fișier se așteaptă activ unul pe altul: pe un procesor ocupat, de 3–4 ori mai lent
+            if os.name == "nt":
+                optiuni["creationflags"] = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
+        try:
+            r = subprocess.run([sys.executable, str(ROOT / "tests" / t)], cwd=str(ROOT), capture_output=True, text=True,
+                               timeout=1800, encoding="utf-8", errors="replace", env=env, **optiuni)
+        except subprocess.TimeoutExpired:
+            return False, f"{t}: a depășit 30 de minute"
+        if r.returncode != 0:
+            tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
+            return False, f"{t}: " + " | ".join(tail)[:300]
+        return True, ""
+
+    def _deodata(self, lista: list, lucratori: int) -> set:
+        """Fișierele care au trecut rulate deodată. După 8 eșecuri nu mai pornește altele: hotărăște rularea pe rând."""
+        from concurrent.futures import ThreadPoolExecutor
+        durate = self.state.setdefault("durate_teste", {})
+        ordine = sorted(lista, key=lambda t: -float(durate.get(t, 1e9)))          # cele lungi (sau necunoscute) întâi
+        trecute, picate = set(), []
+        radacina = Path(tempfile.mkdtemp(prefix="ewt_teste_"))
+        try:
+            def ruleaza(k, t):
+                if len(picate) >= 8:
+                    return
+                t0 = time.time()
+                bun, _ = self.un_test(t, radacina / str(k))
+                durate[t] = round(time.time() - t0, 1)
+                trecute.add(t) if bun else picate.append(t)
+                shutil.rmtree(radacina / str(k), ignore_errors=True)
+            with ThreadPoolExecutor(lucratori) as grup:
+                for f in [grup.submit(ruleaza, k, t) for k, t in enumerate(ordine)]:
+                    f.result()
+        finally:
+            shutil.rmtree(radacina, ignore_errors=True)
+        return trecute
+
+    def run_tests(self):
+        t0, lista, lucratori, reluate = time.time(), self.lista_teste(), self.lucratori_teste(), []
+        baza = [t for t in lista if t in TESTE]
+        for grup in (baza, [t for t in lista if t not in TESTE]):                 # ca înainte: suitele de bază hotărăsc primele
+            trecute = set()
+            if lucratori > 1 and len(grup) > 1:
+                try:
+                    trecute = self._deodata(grup, lucratori)
+                except Exception as e:  # noqa: BLE001 — calea nouă nu are voie să hotărască nimic singură
+                    self.log(f"Testele nu au putut rula deodată ({type(e).__name__}: {str(e)[:120]}); le rulez pe rând.")
+            for t in [t for t in grup if t not in trecute]:                       # picate sau nerulate: singure, exact ca înainte
+                reluate.append(t)
+                ok, why = self.un_test(t)
+                if not ok:
+                    return False, why
+        self.state["teste"] = {"fisiere": len(lista), "deodata": lucratori, "singure": len(reluate), "minute": round((time.time() - t0) / 60, 1)}
         return True, ""
 
     def install_requirements(self) -> bool:
@@ -241,7 +308,9 @@ class Supervisor:
         self.state["proba_pana_la"] = time.time() + 600  # 10 minute de probă
         self.state["versiune_noua"] = new_hash
         self._save()
-        self.log(f"Actualizare instalată ({new_hash}); toate testele au trecut. Urmăresc 10 minute să văd că merge.")
+        te = self.state.get("teste") or {}
+        cat = f" ({te['fisiere']} de fișiere în {te['minute']} min, {te['deodata']} deodată, {te['singure']} rulate singure)" if te else ""
+        self.log(f"Actualizare instalată ({new_hash}); toate testele au trecut{cat}. Urmăresc 10 minute să văd că merge.")
 
     def rollback(self, tag, why, restart=True):
         self.log(f"Actualizare respinsă: {why}. Revin la versiunea bună {tag}.", phone=True)
