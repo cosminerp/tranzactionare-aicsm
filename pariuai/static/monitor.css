@@ -553,6 +553,8 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .trend33 .t33-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:4px 18px;margin:10px 0}.trend33 .t33-lista>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--edge)}
 .trend33 .plus{color:var(--up)}.trend33 .minus{color:var(--down)}
 @media(max-width:650px){.trend33 .t33-cifre{grid-template-columns:1fr 1fr}}
+.m34 h3{margin:0 0 8px}.m34 .t33-lista{grid-template-columns:repeat(auto-fill,minmax(255px,1fr))}.m34 .t33-lista b{overflow-wrap:anywhere}
+.m34 .m34-rand>div,.m34 .m34-zile>div{display:flex;flex-wrap:wrap;gap:4px 18px;padding:6px 0;border-top:1px solid var(--edge)}.m34 .m34-rand b,.m34 .m34-zile b{min-width:62px}
 /* Graficul cu figuri și niveluri */
 .gf-bara{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.gf-bara select{max-width:190px}.gf-bara button[aria-pressed=true],.gf-lista button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
 .gf-svg{display:block;background:var(--panel,transparent);border:1px solid var(--edge);border-radius:10px}.gf-svg text{font-size:11px;fill:currentColor;opacity:.75}.gf-grila{stroke:currentColor;opacity:.12}

@@ -2505,8 +2505,11 @@ class Engine:
                                  ("selectie_m43", "SELECTIE_M43", "selectie-m43"), ("selectie_m43_net", "SELECTIE_M43_NET", "selectie-m43-net"),
                                  ("laborator_virtual", "LABORATOR_VIRTUAL", "laborator-virtual"), ("laborator_oglinda", "LABORATOR_OGLINDA", "laborator-oglinda"),
                                  ("registru_oportunitati", "REGISTRU_OPORTUNITATI", "registru-oportunitati"),
-                                 ("plan_pv", "PLAN_PV", "plan-pv"), ("directia_lenta", "DIRECTIA_LENTA", "directia-lenta")):
+                                 ("plan_pv", "PLAN_PV", "plan-pv"), ("directia_lenta", "DIRECTIA_LENTA", "directia-lenta"),
+                                 ("model_zilnic", "MODEL_ZILNIC", "model-zilnic")):
             if not (config.ROOT / steag).exists():
+                continue
+            if steag == "MODEL_ZILNIC" and (config.ROOT / steag).read_text(encoding="utf-8-sig").strip() != "1":
                 continue
             try:
                 import importlib

@@ -838,6 +838,11 @@ def create_app(engine) -> FastAPI:
         from . import directia_lenta
         return _safe(lambda: directia_lenta.raspuns(config.DATA_DIR))
 
+    @app.get("/api/decizii/model")
+    def decizii_model():  # modelul antrenat, în probă cu bani virtuali: numai citirea rezumatului
+        from . import model_zilnic
+        return _safe(lambda: model_zilnic.raspuns(config.DATA_DIR))
+
     @app.get("/api/decizii/grafic")
     def decizii_grafic(pereche: str = "", interval: str = "1d"):  # figurile trasate și nivelurile calculate, din lumânări publice; informativ
         from . import grafic

@@ -1,0 +1,36 @@
+{
+ "stare": "ÎNGHEȚAT la 24.12.2026, înainte de prima zi; amprenta SHA-256 (amprenta.json) acoperă modelul, regula, universul, contabilitatea și evaluarea",
+ "ce_masoara": "varianta A (tot istoricul Binance până la 23.12.2026, țintă față de piață / volatilitate, 27 de trăsături, LightGBM cu 2 semințe), în umbră, cu bani virtuali, pe perpetuele Kraken; niciun ordin",
+ "model": "antrenat o singură dată; ultima zi de antrenare 14.12.2026 (purjare 9 zile, zile alternate); fără reantrenare",
+ "univers": {
+  "contracte": "PF_*USD cu bid și ask, nesuspendate, admise de univers.py: excluse acțiuni tokenizate, indici, metale, petrol și mărfuri, valute, stabile, împachetate, cu levier; un nume necunoscut listei rămâne afară",
+  "eligibil": "cel puțin 61 de bare zilnice neîntrerupte, volum median pe 30 de zile >= 250.000 USD (volumul Kraken în monede × închidere), volatilitate zilnică pe 60 de zile >= 1%",
+  "prag_justificare": "ales înainte de orice rezultat, numai din volume (extras.db, 7 zile între 15.08 și 13.12.2026): la 250.000 USD rămân 47–65 de piețe cripto, deci mereu cel puțin 40; la 500.000 coboară la 35, la 1 mil. la 19. E și pragul probat de verificator pe volumele Kraken. O poziție are în medie sub 120 USD, sub 0,05% din volumul zilnic minim",
+  "tranzactionat": "primele 40 după volum, minimum 15; SHORT numai din primele 30"
+ },
+ "decizie": "o dată pe zi, după 00:20 UTC, fereastră de 6 ore; numai bare închise (ultima = ziua precedentă); o zi nescrisă în fereastră rămâne ratată și nu se reface",
+ "portofoliu": "1/7 din capitalul curent pe zi; LONG primele 20% din cele 40, SHORT ultimele 20% din cele 30, ponderi invers cu volatilitatea, 0,5 pe sens; ținut 7 zile, ieșire la prima cotație după 00:20 UTC",
+ "costuri": "intrare și ieșire la bid/ask de atunci; 5 pb comision + 3 pb alunecare pe latură; finanțarea reală înregistrată orar, plătită de LONG și încasată de SHORT când rata e pozitivă; orele lipsă se socotesc cu 0 și se declară",
+ "martor_in_paralel": "aceeași carte, cu scorul = −volatilitatea pe 60 de zile; capital virtual 10.000 USD fiecare",
+ "masuri": {
+  "M1": "corelația de rang dintre scor și randamentul pe 7 zile (mijlocul cotației la intrare și la scadență), pe piețele tranzacționabile; medie pe săptămâni joi–miercuri, t Newey-West 4",
+  "M2": "aceeași corelație, parțială față de rangul volatilității",
+  "M3": "netul după costuri din capitalul zilnic, plus alfa săptămânală față de martor (regresie, t Newey-West 4)",
+  "calcul": "evaluare.py, numai din baza proprie; o zi cu prețul final luat la peste 6 ore după scadență nu intră în M1 și M2 și se numără"
+ },
+ "oprire_la_26_saptamani": "dacă t(M1) < 1, se oprește",
+ "decizie_la_52_saptamani": "CONTINUĂ numai dacă t(M1) >= 3 ȘI t(M2) >= 2 ȘI net(M3) > 0; după săptămâna 26 modelul rămâne același, dacă nu se fixează alt protocol",
+ "ce_NU_decide": "câștigul în bani: la zgomotul istoric, dovada t >= 3 ar cere circa 14,5 ani",
+ "reguli": "nicio modificare pe parcurs; orice schimbare a fișierelor din amprentă oprește firul și cere bază nouă, cu ceasul de la zero; se raportează și eșecul",
+ "abateri_de_la_propunere": [
+  "fără reantrenare la 56 de zile: modelul rămâne înghețat cel puțin 26 de săptămâni",
+  "intrare în aceeași zi, după calcul (circa 00:30 UTC), la bid/ask, nu cu o zi mai târziu",
+  "eligibilitate la 250.000 USD pe volumul Kraken, nu 1 mil. USD pe volumul Binance",
+  "trăsăturile se calculează din lumânările perpetuelor Kraken, deși modelul a învățat pe Binance spot: rangul volumului, lichiditatea (Amihud) și vârsta au alt nivel. Pe 3 zile din 2026, ordinea scorurilor pe cele două surse a avut corelația 0,87–0,95",
+  "comision fix de 5 pb + 3 pb alunecare, nu comisionul contului",
+  "fiecare poziție plătește intrarea și ieșirea întregi, chiar dacă aceeași piață e aleasă din nou; studiul plătea numai diferența (aici costul e mai mare)",
+  "capitalul se recalculează zilnic (câștigul se reinvestește); studiul folosea capital constant",
+  "ieșirea fără cotație așteaptă 24 de ore, apoi folosește ultima cotație cunoscută",
+  "univers închis: o monedă care nu era în listă la 24.12.2026 nu intră"
+ ]
+}

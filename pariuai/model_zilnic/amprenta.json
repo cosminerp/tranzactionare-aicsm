@@ -1,0 +1,13 @@
+{
+ "versiune": "model-zilnic-1",
+ "fisiere": [
+  "model.json",
+  "protocol.json",
+  "univers.py",
+  "trasaturi.py",
+  "calcul.py",
+  "registru.py",
+  "evaluare.py"
+ ],
+ "sha256": "9c0def47d0eb8fd55ebc99f5f9e89cd717d2d6af71b714b6b4cb3e64f7f03a20"
+}
