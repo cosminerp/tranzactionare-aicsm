@@ -67,6 +67,7 @@ function potriveste(a, b) {
     const k = nou.nodeType === 1 ? nou.getAttribute('data-k') : null;
     let v = k ? chei.get(k) : cur;
     if (!k && v && v.nodeType === 1 && v.getAttribute('data-k')) v = null;
+    if (k) chei.delete(k);
     if (!v || v.nodeType !== nou.nodeType || v.nodeName !== nou.nodeName) { a.insertBefore(nou, cur); continue; }
     if (v === cur) cur = cur.nextSibling; else a.insertBefore(v, cur);
     if (v.nodeType !== 1) { if (v.nodeValue !== nou.nodeValue) v.nodeValue = nou.nodeValue; continue; }
@@ -100,6 +101,7 @@ const numeSursa = (d, id) => { const s = lista(d.surse).find(x => x.id === id); 
 const surseText = (d, L) => (Array.isArray(L) ? L : []).filter(Array.isArray).map(([id, p], i, a) => numeSursa(d, id) + (a.length > 1 && nr(p) ? ' ' + cifre(100 * p, 0) + '%' : '')).join(', ');
 const altNume = p => p.nume && scoate(p.nume) !== scoate(p.piata);
 const numePiata = p => altNume(p) ? '<b>' + esc(p.nume) + '</b> <span class="cod">' + esc(p.piata) + '</span>' : '<b>' + esc(p.piata) + '</b>';
+const marime = p => Math.abs(p.valoare_usd || 0), idSurse = p => (Array.isArray(p.surse) ? p.surse : []).filter(Array.isArray).map(x => x[0]);
 const motiv = x => x ? esc(x) : '<span class="gol">motivul nu a fost scris</span>';
 const STARI = { nepornit: ['Nepornit', 'gri'], incalzire: ['Se pregătește', 'gri'], ruleaza: ['Lucrează', 'bun'], pauza: ['În pauză', 'atent'], oprit: ['Oprit', 'atent'] };
 const lucreaza = d => ['ruleaza', 'incalzire', 'pauza'].includes(d.stare);
@@ -126,13 +128,19 @@ function perioada(d) {         // perioada aleasă, dacă are istoric; altfel ce
   const libere = PERIOADE.filter((p, i) => i === 0 || p[0] === 'tot' || are > PERIOADE[i - 1][2]).map(p => p[0]);
   return { libere, ales: libere.includes(S.per) ? S.per : 'tot' };
 }
+function puncte(L, st, sf, maxim) {   // toate punctele din perioadă; dacă sunt prea multe, din fiecare felie rămân cel mai mic și cel mai mare, ca vârfurile să nu dispară
+  const P = [[st, laTimp(L, st)], ...L.filter(p => p[0] > st && p[0] < sf), [sf, laTimp(L, sf)]], felii = maxim / 2, m = (P.length - 2) / felii, R = [P[0]]; if (P.length <= maxim) return P;
+  for (let i = 0; i < felii; i++) { const a = P.slice(1 + Math.floor(i * m), 1 + Math.floor((i + 1) * m)); if (!a.length) continue; let j = a[0], s = a[0]; for (const p of a) { if (p[1] < j[1]) j = p; if (p[1] > s[1]) s = p; } R.push(...(j === s ? [j] : j[0] < s[0] ? [j, s] : [s, j])); }
+  return [...R, P[P.length - 1]];
+}
 function fereastra(d, n) {
   const C = serie(d.curba), K = serie(d.btc); if (C.length < 2) return null;
   const { ales } = perioada(d), P = PERIOADE.find(p => p[0] === ales), sf = C[C.length - 1][0], st = P[2] ? Math.max(C[0][0], sf - P[2]) : C[0][0];
   if (sf <= st) return null;
   const btc = K.length > 1, t = [], c = [], b = [];
   for (let i = 0; i <= n; i++) { const x = st + (sf - st) * i / n; t.push(x); c.push(laTimp(C, x)); if (btc) b.push(laTimp(K, x)); }
-  return { st, sf, t, c, b, cp: c.map(v => 100 * (v / c[0] - 1)), bp: b.map(v => 100 * (v / b[0] - 1)), text: P[3], btc };
+  const pc = (L, z) => L.map(v => 100 * (v / z - 1)), linie = (L, z) => n < 2 ? [] : puncte(L, st, sf, 1000).map(p => [p[0], 100 * (p[1] / z - 1)]);
+  return { st, sf, t, c, b, cp: pc(c, c[0]), bp: pc(b, b[0]), lc: linie(C, c[0]), lb: btc ? linie(K, b[0]) : [], text: P[3], btc };
 }
 const scadere = c => nr(c.scadere_max_pct) ? -Math.abs(c.scadere_max_pct) : null;
 function erou(d) {
@@ -152,7 +160,7 @@ function acum(d) {
     (d.stare === 'oprit' ? '<p>Nicio decizie cât timp contul e oprit.</p>' : '<p>' + (nr(u.la) ? '<b class="pana" data-pana="' + u.la + '">' + panaLa(u.la) + '</b> <span class="sters">' + cand(u.la) + '</span>' : '<b>—</b>') + '</p>' + (u.ce ? '<p>' + esc(u.ce) + '</p>' : '')) + '</div></section>';
 }
 function pozitiiMari(d) {
-  const P = lista(d.pozitii).slice().sort((a, b) => (b.valoare_usd || 0) - (a.valoare_usd || 0)), n = 10;      // pe ecran scund se văd primele 6 (ai.css)
+  const P = lista(d.pozitii).slice().sort((a, b) => marime(b) - marime(a)), n = 10;      // pe ecran scund se văd primele 6 (ai.css)
   if (!P.length) return '<section class="a-poz"><h2>Cele mai mari poziții</h2><p class="liber">' + (d.stare === 'incalzire' ? 'Primele poziții apar după prima decizie' + (d.urmatoarea && nr(d.urmatoarea.la) ? ', ' + cand(d.urmatoarea.la) : '') + '.' : 'Contul nu ține nicio poziție.') + '</p></section>';
   return '<section class="a-poz"><h2>Cele mai mari poziții</h2><ul class="randuri">' + P.slice(0, n).map(p => '<li data-k="' + esc(p.piata) + '"><a href="#piete/' + encodeURIComponent(p.piata) + '"><span class="r-nume">' + numePiata(p) + '</span><span class="r-sens">' + sensPoz(p.sens) + '<b>' + usd(p.valoare_usd, 0) + '</b></span>' + rez(p.castig_usd) + '<span class="r-motiv">' + motiv(p.motiv) + '</span></a></li>').join('') + '</ul>' +
     '<p class="mai"><a href="#portofoliu">' + (P.length > 6 ? 'Vezi toate cele ' + numar(P.length, 'o poziție', 'poziții') : 'Vezi portofoliul') + '</a></p></section>';
@@ -160,7 +168,7 @@ function pozitiiMari(d) {
 function bareSurse(d) {
   const L = surseIn(d, 'in_cont').sort((a, b) => (nr(b.castig_usd) ? b.castig_usd : -1e18) - (nr(a.castig_usd) ? a.castig_usd : -1e18)), ex = surseIn(d, 'in_exercitiu').length;
   const sus = Math.max(0, ...L.map(s => s.castig_usd || 0)), jos = Math.max(0, ...L.map(s => -(s.castig_usd || 0))), tot = sus + jos || 1, z = 100 * jos / tot;
-  const bara = v => { if (!nr(v)) return ''; const w = 100 * Math.abs(v) / tot; return '<i class="' + ton(v) + '" style="left:' + (v < 0 ? z - w : z).toFixed(1) + '%;width:' + w.toFixed(1) + '%"></i>'; };
+  const bara = v => { if (!nr(v) || !rot(v, 2)) return ''; const w = 100 * Math.abs(v) / tot; return '<i class="' + ton(v) + '" style="left:' + (v < 0 ? z - w : z).toFixed(1) + '%;width:' + w.toFixed(1) + '%"></i>'; };
   return '<section class="a-surse"><h2>De unde vine câștigul</h2>' + (L.length ? '<ul class="bare">' + L.map(s => '<li data-k="' + esc(s.id) + '"><span>' + esc(numeSursa(d, s.id)) + '</span><span class="bara" aria-hidden="true">' + bara(s.castig_usd) + (jos ? '<b style="left:' + z.toFixed(1) + '%"></b>' : '') + '</span>' + rez(s.castig_usd) + '</li>').join('') + '</ul>' : '<p class="liber">Nicio sursă nu are încă bani din cont.</p>') +
     '<p class="mai sters">' + (ex ? (ex === 1 ? 'Încă o sursă e în exercițiu. ' : 'Încă ' + numar(ex, 'o sursă', 'surse') + ' sunt în exercițiu. ') : '') + '<a href="#creier">Vezi dovezile</a></p></section>';
 }
@@ -195,21 +203,21 @@ function acasa(d) {
 
 // ---- curba contului față de Bitcoin ------------------------------------------------------------------------------------------------------
 let C = null;
-function pasFrumos(x) { const p = 10 ** Math.floor(Math.log10(x)), r = x / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 2.5 ? 2.5 : r <= 5 ? 5 : 10) * p; }
+function pasFrumos(x) { const p = 10 ** Math.floor(Math.log10(x)), r = x / p; return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p; }
 function curba() {
   const el = $('curba'); if (!el || !S.d) return; const W = el.clientWidth, H = el.clientHeight; if (W < 40) return;
-  const w = fereastra(S.d, Math.max(60, Math.min(480, Math.round(W / 2.5)))), ch = !w ? 'gol' : [W, H, w.st, w.sf, w.c[w.c.length - 1], w.bp[w.bp.length - 1], S.per].join();
+  const w = fereastra(S.d, Math.max(60, Math.min(480, Math.round(W / 2.5)))), ch = !w ? 'gol' : [W, H, w.st, w.sf, w.lc.length, w.c[w.c.length - 1], w.bp[w.bp.length - 1], S.per].join();
   if (el.__ch === ch) return; el.__ch = ch; C = null;
   if (!w) { el.innerHTML = '<p class="curba-gol">' + (S.d.stare === 'ruleaza' && !serie(S.d.curba).length ? 'Curba contului nu a fost scrisă încă.' : 'Curba apare după primele ore de lucru.') + '</p>'; el.setAttribute('aria-label', 'Graficul contului: încă fără date'); return; }
-  const R = 58, B = 26, SUS = 8, toate = w.cp.concat(w.bp, 0); let jos = Math.min(...toate), sus = Math.max(...toate); const pas = pasFrumos(Math.max(sus - jos, .05) / 3.2);
+  const R = 58, B = 26, SUS = 8, toate = [0, ...w.lc.map(p => p[1]), ...w.lb.map(p => p[1])]; let jos = Math.min(...toate), sus = Math.max(...toate); const pas = pasFrumos(Math.max(sus - jos, .05) / 3.2);
   jos -= pas * .25; sus += pas * .25;
-  const X = t => (t - w.st) / (w.sf - w.st) * (W - R), Y = p => SUS + (sus - p) / (sus - jos) * (H - B - SUS), z = pas < .1 ? 2 : pas < 1 ? 1 : 0, cale = L => L.map((p, i) => X(w.t[i]).toFixed(1) + ' ' + Y(p).toFixed(1)).join('L');
+  const X = t => (t - w.st) / (w.sf - w.st) * (W - R), Y = p => SUS + (sus - p) / (sus - jos) * (H - B - SUS), z = pas < .1 ? 2 : pas < 1 ? 1 : 0, cale = L => L.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L');
   let h = '';
   for (let p = Math.ceil(jos / pas) * pas; p <= sus + 1e-9; p += pas) { const y = Y(p).toFixed(1), zero = Math.abs(p) < pas / 1e3; h += '<line class="' + (zero ? 'zero' : 'grila') + '" x1="0" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '"/><text x="' + (W - R + 8) + '" y="' + (+y + 5) + '">' + semnat(zero ? 0 : p, z, '%') + '</text>'; }
   const n = Math.max(2, Math.min(7, Math.floor((W - R) / 130))), lung = w.sf - w.st, et = t => lung <= 2 * ZI ? ora(t) : ziMic(t); let ultim = '';
   for (let i = 0; i < n; i++) { const t = w.st + lung * (i + .5) / n, e = et(t); if (e !== ultim) h += '<text class="ax" text-anchor="middle" x="' + X(t).toFixed(1) + '" y="' + (H - 6) + '">' + e + '</text>'; ultim = e; }
-  if (w.btc) h += '<clipPath id="peste"><path d="M0 0L' + cale(w.bp) + 'L' + (W - R) + ' 0Z"/></clipPath><path class="avans" clip-path="url(#peste)" d="M0 ' + H + 'L' + cale(w.cp) + 'L' + (W - R) + ' ' + H + 'Z"/><path class="linie btc" d="M' + cale(w.bp) + '"/>';
-  h += '<path class="linie cont" d="M' + cale(w.cp) + '"/>';
+  if (w.btc) h += '<clipPath id="peste"><path d="M0 0L' + cale(w.lb) + 'L' + (W - R) + ' 0Z"/></clipPath><path class="avans" clip-path="url(#peste)" d="M0 ' + H + 'L' + cale(w.lc) + 'L' + (W - R) + ' ' + H + 'Z"/><path class="linie btc" d="M' + cale(w.lb) + '"/>';
+  h += '<path class="linie cont" d="M' + cale(w.lc) + '"/>';
   const u = w.t.length - 1, punct = (cl, p) => '<circle class="' + cl + '" r="5" cx="' + (W - R) + '" cy="' + Y(p).toFixed(1) + '"/>';
   h += (w.btc ? punct('btc', w.bp[u]) : '') + punct('cont', w.cp[u]) + '<g class="cr" visibility="hidden"><line y1="' + SUS + '" y2="' + (H - B) + '"/>' + (w.btc ? '<circle class="btc" r="5"/>' : '') + '<circle class="cont" r="5"/></g>';
   const rt = [0, .25, .5, .75, 1].map(q => Math.round(q * u));
@@ -245,9 +253,9 @@ function randPozitie(d, p) {
 function portofoliu(d) {
   if (d.stare === 'nepornit') return gol('Portofoliu', 'Contul AI pornește după ce sursele trec verificarea. Aici vor sta pozițiile deschise, ordinele care așteaptă, tranzacțiile închise și costurile.', '<li><a href="/arhiva#portofoliu">Portofoliul vechi</a><span>contul de simulare de până acum, în Arhivă</span></li>', 'Cum se citește',
     '<dl class="roluri"><div><dt>' + sens('LONG') + '</dt><dd>câștigă dacă prețul urcă</dd></div><div><dt>' + sens('SHORT') + '</dt><dd>câștigă dacă prețul scade</dd></div><div><dt>Levier</dt><dd>de câte ori mai mulți bani stau în poziții decât are contul</dd></div><div><dt>Finanțare</dt><dd>suma pe care o plătesc sau o primesc pozițiile, la fiecare oră, pe Kraken</dd></div></dl>');
-  const f = S.poz, P = lista(d.pozitii), ids = [...new Set(P.flatMap(p => (Array.isArray(p.surse) ? p.surse : []).filter(Array.isArray).map(x => x[0])))], nL = P.filter(p => sensul(p.sens) === 'LONG').length, nH = P.filter(p => sensul(p.sens) === 'SHORT').length;
+  const f = S.poz, P = lista(d.pozitii), ids = [...new Set(P.flatMap(idSurse))], nL = P.filter(p => sensul(p.sens) === 'LONG').length, nH = P.filter(p => sensul(p.sens) === 'SHORT').length;
   if (f.sursa && !ids.includes(f.sursa)) f.sursa = '';
-  const V = ordoneaza(P.filter(p => (!f.sens || sensul(p.sens) === f.sens) && (!f.sursa || (p.surse || []).some(x => x[0] === f.sursa))), ORD_P, f), O = lista(d.ordine), I = lista(d.inchise).slice().sort((a, b) => (b.inchis || 0) - (a.inchis || 0));
+  const V = ordoneaza(P.filter(p => (!f.sens || sensul(p.sens) === f.sens) && (!f.sursa || idSurse(p).includes(f.sursa))), ORD_P, f), O = lista(d.ordine), I = lista(d.inchise).slice().sort((a, b) => (b.inchis || 0) - (a.inchis || 0));
   const salt = [['s-poz', numar(P.length, 'o poziție', 'poziții')], ['s-ord', numar(O.length, 'un ordin', 'ordine')], ['s-inc', numar(I.length, 'o tranzacție închisă', 'tranzacții închise')], ['s-cost', 'costuri']];
   let h = '<div class="capat"><h1>Portofoliu</h1><p class="salt">' + salt.map(([k, n]) => '<button type="button" data-act="salt" data-v="' + k + '">' + n + '</button>').join('') + '</p></div>' + fasie(d) + '<div class="r-port"><section id="s-poz" class="s-poz"><div class="cap-tab"><h2>Poziții deschise</h2>';
   if (P.length) h += '<div class="comut" role="group" aria-label="Sensul">' + buton('p-sens', '', 'Toate ' + P.length, !f.sens) + buton('p-sens', 'LONG', 'LONG ' + nL, f.sens === 'LONG') + buton('p-sens', 'SHORT', 'SHORT ' + nH, f.sens === 'SHORT') + '</div>' + alege('p-sursa', f.sursa, '', [['', 'Toate sursele'], ...ids.map(i => [i, numeSursa(d, i)])]) + alege('p-ord', f.ord, 'Ordinea', Object.entries(ORD_P).map(([k, v]) => [k, v[0]])).replace('class="alege"', 'class="alege numai-mic"');
@@ -317,7 +325,7 @@ function sursa(s, max) {
   const v = s.dovada || {}, n = NIVEL(v.t), st = ST_S[s.stare] || [String(s.stare ?? '—').replace(/_/g, ' '), 'nu'], ver = laData(s.verdict_la);
   const b = (e, x) => '<div><dt>' + e + '</dt><dd class="b2" aria-hidden="true">' + (nr(x) && s.stare !== 'oprita' ? '<i class="' + ton(x, 1) + '" style="width:' + (100 * Math.min(1, Math.abs(x) / max)).toFixed(1) + '%"></i>' : '') + '</dd><dd class="n">' + rez(x, '%', 1) + '</dd></div>';
   return '<article data-k="' + esc(s.id) + '" class="sursa"><div class="s-ce"><h3>' + esc(s.nume || Maj(String(s.id ?? '—').replace(/_/g, ' '))) + ' <span class="et ' + st[1] + '">' + esc(st[0]) + '</span></h3><p>' + (s.ce_face ? esc(s.ce_face) : 'Descrierea nu a fost scrisă.') + '</p>' + (s.castiga_cand ? '<p class="cand">Câștigă când ' + esc(String(s.castiga_cand).replace(/\.$/, '')) + '.</p>' : '') + '</div>' +
-    '<div class="s-dov"><h4>Pe trecut, după costuri</h4><dl class="dov">' + b('Pe an, în anii de învățare', v.net_an_pct) + b('Pe an, în anii ținuți închiși', v.inchis_net_an_pct) + b('Cea mai mare scădere', nr(v.scadere_max_pct) ? -Math.abs(v.scadere_max_pct) : null) + '</dl></div>' +
+    '<div class="s-dov"><h4>Pe trecut, după costuri</h4><dl class="dov">' + b('Pe an, în anii de învățare', v.net_an_pct) + b('Pe an, în anii ținuți închiși', v.inchis_net_an_pct) + b('Cea mai mare scădere', scadere(v)) + '</dl></div>' +
     '<div class="s-sig"><h4>' + (n[0] || 'Puterea dovezii') + '</h4><div class="tscala" aria-hidden="true"><b style="left:50%"></b><b style="left:75%"></b>' + (nr(v.t) ? '<i style="left:' + (100 * Math.max(0, Math.min(1, v.t / 4))).toFixed(1) + '%"></i>' : '') + '</div><p>' + Maj((nr(v.t) ? 'scor ' + cifre(v.t, 1) + ', ' : '') + n[1]) + '.' + (nr(v.sharpe) ? ' Câștig pe unitatea de risc: ' + cifre(v.sharpe, 1) + '.' : '') + '</p></div>' +
     '<div class="s-acum"><h4>' + (s.stare === 'in_cont' ? 'În cont, până acum' : s.stare === 'in_exercitiu' ? 'În exercițiu, până acum' : 'Rezultat') + '</h4><p class="s-bani">' + rez(s.castig_usd) + '</p><p>' + (s.stare === 'in_cont' ? 'Ponderea în cont: ' + cifre(s.pondere_pct, 0, '%') + '.' : s.stare === 'in_exercitiu' ? 'Se măsoară separat, fără bani din cont.' : 'Nu mai primește bani.') + ' ' + (s.verdict != null ? 'Verdict: <b>' + esc(rezultat(s.verdict)) + '</b>.' : ver ? 'Verdict pe ' + ziMare(ver) + '.' : 'Data verdictului nu e fixată.') + '</p></div></article>';
 }
@@ -366,7 +374,7 @@ function anunt() {
 }
 function implicita(d) {          // piața arătată la deschidere: cea mai mare poziție care are grafic, altfel cel mai puternic semnal
   if (S.implicita && lista(d.piete).some(p => p.piata === S.implicita) && (!S.perechi || S.perechi.has(S.implicita))) return S.implicita;
-  const P = lista(d.pozitii).slice().sort((a, b) => (b.valoare_usd || 0) - (a.valoare_usd || 0)), M = lista(d.piete), are = x => M.some(p => p.piata === x.piata) && cuGrafic(x);
+  const P = lista(d.pozitii).slice().sort((a, b) => marime(b) - marime(a)), M = lista(d.piete), are = x => M.some(p => p.piata === x.piata) && cuGrafic(x);
   return ((P.find(are) || M.filter(are).sort((a, b) => (b.putere || 0) - (a.putere || 0))[0] || M[0] || {}).piata) || '';
 }
 function deseneaza() {
@@ -435,7 +443,7 @@ noapteaSistem.addEventListener('change', () => tema());
 setInterval(citeste, PAS);
 setInterval(() => { if (document.hidden) return; const schimba = (e, t) => { if (e.textContent !== t) e.textContent = t; }; document.querySelectorAll('[data-pana]').forEach(e => schimba(e, panaLa(+e.dataset.pana))); document.querySelectorAll('[data-varsta]').forEach(e => schimba(e, varsta(+e.dataset.varsta))); }, 1000);
 document.addEventListener('DOMContentLoaded', () => {
-  $('tema').onclick = () => tema(true); tema(); let lat = 0; new ResizeObserver(() => { const w = innerWidth; if (w !== lat) { lat = w; curba(); } }).observe(document.body); mergi(); citeste();
+  $('tema').onclick = () => tema(true); tema(); let lat = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== lat) { lat = w; curba(); if (S.d) grafic(S.d); } }).observe(document.body); mergi(); citeste();
 });
-window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste };   // pentru teste, din consolă
+window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte };   // pentru teste, din consolă
 })();
