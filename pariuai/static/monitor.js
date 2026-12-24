@@ -635,7 +635,7 @@ async function loadStats(force){
   const mu=m26[m26.length-1]||{};
   c.push(card('Eroarea prognozelor pe 60 de minute',mu.brier!=null?num(mu.brier,3):'—',(mu.exemple?num(mu.exemple)+' exemple notate în ultima zi · mai mic = mai bine':'încă fără scoruri'),linie(m26.map(x=>x.brier),{culoare:'var(--b,#7a4cc2)'})));
   const cr=L(d.creiere), crA=cr.filter(x=>Number.isFinite(x.auc)), cu=crA[crA.length-1]||{};
-  c.push(card('Calitatea creierului principal',cu.auc!=null?num(cu.auc,3):'—',num(cr.length)+' versiuni'+(cu.versiune!=null?' · ultima v'+cu.versiune+' ('+esc(cu.stare||'')+')':'')+' · 0,5 = la întâmplare, 1 = perfect',linie(crA.map(x=>x.auc),{ref:0.5,culoare:'var(--b,#7a4cc2)'})));
+  c.push(card('Calitatea creierului principal',cu.auc!=null?num(cu.auc,3):'—',num(cr.length)+' versiuni'+(cu.versiune!=null?' · ultima v'+cu.versiune+' ('+esc(cu.eticheta||cu.stare||'')+')':'')+' · 0,5 = la întâmplare, 1 = perfect',linie(crA.map(x=>x.auc),{ref:0.5,culoare:'var(--b,#7a4cc2)'})));
   const sp=L(d.m26_spot), su=sp[sp.length-1]||{};
   if(sp.length)c.push(card('Eroarea prognozelor spot',num(su.brier,3),num(su.exemple)+' exemple notate în ultima zi',linie(sp.map(x=>x.brier))));
   const vv=voci.filter(v=>v.corect_pct!=null).slice(0,10).map(v=>{
@@ -1369,7 +1369,7 @@ function build(d){
     case 'voci':{
       columns=['Voce','Pondere','AUC','Stare'];
       const w=Object.entries(b.ponderi||{}), sum=w.reduce((s,[,v])=>s+v,0);
-      summary=[['Model principal',b.versiune],['Voci',w.length],['Ultima antrenare',when(b.ultima_antrenare)],['Validare',b.validat?'Trecută':'Neconfirmată']];
+      summary=[['Model principal',b.versiune],['Voci',w.length],['Ultima antrenare',when(b.ultima_antrenare)],['Validare',b.validat?'Validat':'Nevalidat']];
       info='Ponderi normalizate pentru regimul curent · '+(d.regim||'—')+'. Semnalele principale se văd în Portofoliu.';
       for(const [k,v] of w){
         const x=b.experti?.[k]||{}, s=x.motiv?'Fără vot':v?'Cu pondere':'Pondere zero';
@@ -1526,7 +1526,7 @@ async function inspect(item){
     case 'voci':
       return '<h2>'+esc(nameVoice(x.k))+'</h2>'+lead(x.x.motiv||'Pondere în combinația modelului principal · '+pct(x.sum?x.v/x.sum:null))+
         fact('AUC',num(x.x.auc,4))+fact('Sharpe',num(x.x.sr,3))+fact('Pondere brută',num(x.v,3))+
-        '<h3>Versiuni ale ansamblului</h3>'+simple(['Model','Antrenare','Exemple','AUC'],(x.b.modele||[]).map(m=>[m.version,when(m.ts),num(m.n_rows),num(m.auc,3)]))+
+        '<h3>Versiuni ale ansamblului</h3>'+simple(['Model','Antrenare','Exemple','AUC','Stare'],(x.b.modele||[]).map(m=>[m.version,when(m.ts),num(m.n_rows),num(m.auc,3),m.eticheta||'—']))+
         note('Ponderea arată influența relativă în model. Acuratețea și profitul se verifică separat.');
     case 'variante':
       return '<h2>'+esc(x.id)+'</h2>'+note('Creat '+when(x.nascut)+' · '+state(x.tip))+lead(x.ipoteza||x.motiv||'Versiune de referință')+

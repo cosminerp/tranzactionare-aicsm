@@ -3,6 +3,7 @@ diferit pentru fiecare regim de piață; validare anti-noroc; detector de „pia
 import json
 import math
 import pickle
+import re
 import threading
 import time
 
@@ -1143,6 +1144,24 @@ def poarta_retea(store, now_ms: int, bar: int = 3_600_000, horizon: int = 6, zil
     return out
 
 
+PRAG_NE_NOROC = 0.95          # încrederea că nu e noroc cerută unui expert (aceeași ca în `Brain.train`)
+
+
+def eticheta_model(status: str, dsr=None, note: str = None, validat: bool = None) -> str:
+    """Numele cinstit al unei versiuni. În tabelul `models`, „campion” spune numai că versiunea votează (opțiunea lui Cosmin: o
+    versiune nouă intră în folosință și când niciuna nu e validată). Dacă a trecut testul „nu e noroc” se spune separat: cel puțin
+    un expert cu încredere ≥ 95% și câștig pozitiv pe date nevăzute, și la cost dublu. Fără dovadă = nevalidat. Nu schimbă votul."""
+    if validat is None:
+        try:
+            validat = float(dsr) >= PRAG_NE_NOROC
+        except (TypeError, ValueError):
+            validat = False
+        experti = re.findall(r"SR=(-?[\d.]+) SR\(cost x2\)=(-?[\d.]+) DSR=([\d.]+)", note or "")
+        if validat and experti:                    # în notă cifrele sunt rotunjite; pragul exact e cel din coloana `dsr`
+            validat = any(float(a) > 0 and float(b) > 0 and float(d) >= PRAG_NE_NOROC - 0.005 for a, b, d in experti)
+    return ("campion" if status == "campion" else "candidat") + (" validat" if validat else " nevalidat")
+
+
 class Brain:
     _save_lock = threading.Lock()
 
@@ -1816,7 +1835,10 @@ class Brain:
     def status(self, regime=None) -> dict:
         m = self.store.df("SELECT version, ts, status, auc, sharpe, dsr, trials, n_rows, note FROM models "
                           "ORDER BY version DESC LIMIT 5")
+        m["eticheta"] = [eticheta_model(r.status, r.dsr, r.note, bool(self.validated) if r.version == self.version else None)
+                         for r in m.itertuples(index=False)]
         return {"versiune": self.version, "validat": self.validated,
+                "eticheta": eticheta_model("campion", validat=bool(self.validated)),
                 "ponderi": {k: round(v, 3) for k, v in self.current_weights(regime).items()},
                 "calibrare_marime": round(self.calib, 3), "rata_reusita": self.hit_rate, "directie_calculata": getattr(self, "directie_calc", {}), "in_dificultate": self.struggling,
                 "situatie_noua_pct": round(self.ood_now * 100), "experti": self.report,

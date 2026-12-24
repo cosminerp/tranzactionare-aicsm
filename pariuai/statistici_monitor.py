@@ -162,8 +162,9 @@ def calculeaza(engine, data_dir: Path, acum: float | None = None, forteaza: bool
         d["voci"] = {"eroare": str(e)[:200]}
     try:
         with closing(_ro(engine.store.path)) as con:          # evoluția „creierelor”: versiunile modelului principal
-            d["creiere"] = [dict(versiune=v, ts=ts, stare=st, auc=auc, n=n) for v, ts, st, auc, n in con.execute(
-                "SELECT version, ts, status, auc, n_rows FROM models ORDER BY version DESC LIMIT 40")][::-1]
+            from .brain import eticheta_model
+            d["creiere"] = [dict(versiune=v, ts=ts, stare=st, auc=auc, n=n, eticheta=eticheta_model(st, dsr, nota)) for v, ts, st, auc, n, dsr, nota in con.execute(
+                "SELECT version, ts, status, auc, n_rows, dsr, note FROM models ORDER BY version DESC LIMIT 40")][::-1]
     except Exception as e:  # noqa: BLE001
         d["creiere"] = {"eroare": str(e)[:200]}
     for k, sub in (("m26", "m26"), ("m26_spot", "m26_spot")):

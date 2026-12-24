@@ -345,7 +345,9 @@ class Engine:
                 self.say(f"Al doilea creier (meta) amânat: {e}", "warn")
             if res.get("ok"):
                 best = res["cel_mai_bun"]
-                self.say(f"Creier v{res['versiune']} ({res['status']}): cel mai bun expert „{best}”, "
+                from .brain import eticheta_model
+                nume = eticheta_model(res["status"], validat=any(x.get("trece") for x in self.brain.report.values()))
+                self.say(f"Creier v{res['versiune']} ({nume}): cel mai bun expert „{best}”, "
                          f"Sharpe {res['sharpe'][best]:.3f}, încredere că nu e noroc {res['dsr'][best]*100:.0f}%")
                 if res["validat"] and not was_valid:
                     self.say("AI-ul a trecut testul „nu e noroc” pe date nevăzute.", phone=True)
