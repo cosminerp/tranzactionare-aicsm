@@ -252,7 +252,7 @@
     if (!d) { if (!V.d) show('vizCorp', '<p class="panel muted" role="status">Rețeaua vie nu poate fi citită acum. Se reîncearcă.</p>'); return; }
     V.d = d;
     if (!document.getElementById('viuCanvas')) {
-      show('vizCorp', '<section class="viu"><div id="viuCap"></div><div class="viu-scena"><canvas id="viuCanvas" aria-label="Circulația informației prin rețea"></canvas>' +
+      show('vizCorp', '<section class="viu"><div id="viuCap"></div><div class="viu-scena"><canvas id="viuCanvas" role="img" aria-label="Circulația informației prin rețea"></canvas>' +
         '<div class="viu-legenda"><span><b>Fiecare punct este un lucru real</b> — pune cursorul pe el</span><span><i style="background:#35e08a"></i>piață / semnal în sus · LONG</span><span><i style="background:#ff4d3d"></i>în jos · SHORT</span><span><i style="background:#58a6ff"></i>neuron care împinge în sus</span><span><i style="background:#ff6fa3"></i>în jos</span><span><i style="background:#5b6a84"></i>fără efect / fără semnal</span></div>' +
         '<div id="viuLipsa" class="viu-lipsa"></div></div><div id="viuProbleme"></div><h2 class="viu-titlu">Pozițiile, văzute pe grafic</h2><div id="viuCarduri"></div></section>');
       V.cv = document.getElementById('viuCanvas'); V.w = V.h = 0; V.t0 = performance.now(); V.tp = undefined; V.semn = '';
