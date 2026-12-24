@@ -351,7 +351,7 @@ function reteaVie() {            // pornește o singură dată pe ecran; cât de
 }
 function retea() {
   const V = luat('monitor/viu') || {}, v = V.voci || {}, T0 = (V.pozitii || {}).total || {}, re = lista(V.retele).filter(r => !r.eroare), um = lista(v.umbra).filter(u => !u.eroare), a = v.ansamblu || {}, nV = lista(v.lista).length, sb = Array.isArray(v.simboluri) ? v.simboluri.length : 0, pb = lista(V.probleme), rele = pb.filter(x => x.grav === 'rosu').length;
-  const tr = [['Piețele', sb ? numar(sb, 'o piață', 'piețe') + (nr(v.ts) ? ', cu prețuri până ' + when(v.ts + 3600) : '') + '.' : 'Prețurile tuturor piețelor urmărite.'],
+  const tr = [['Piețele', sb ? numar(sb, 'o piață', 'piețe') + (nr(v.ts) ? ', cu prețuri până ' + when(Math.min(v.ts + 3600, Date.now() / 1000)) : '') + '.' : 'Prețurile tuturor piețelor urmărite.'],
     ['Ce se măsoară', (lista(V.familii).length ? Maj(lista(V.familii).map(f => String(f.nume).toLowerCase()).join(', ')) : 'Mișcarea prețului, volatilitatea, volumul, ora') + '.'],
     ['Rețelele neuronale', re.length ? re.map(r => numar(r.neuroni, 'un neuron', 'neuroni') + ' pentru ' + String(r.orizont || '—').replace(' min', ' de minute').replace(' h', ' ore')).join(', ') + '. ' + (um.length && um.every(u => !u.intra_in_decizie) ? 'Sunt în probă: nu intră în decizie.' : '') : 'Învață din prețuri și cresc neuron cu neuron.'],
     ['Vocile', (nV ? Maj(numar(nV, 'o voce', 'voci')) + ', f' : 'F') + 'iecare cu felul ei de a citi piața.'],
