@@ -36,3 +36,5 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - 23.12 21:16 RO: instalarea 2 (be7cfb0d3515) „merge bine”, toate testele trecute. Pe aplicația pornită: listele 0,9–1,1 s (erau 26–36 s), prognozele 1,35 s (erau peste 90 s), relațiile 0,8 s. Trendul săptămânal așteaptă închiderea de la 02:00 RO.
 - 24.12 00:28 RO: Cosmin nu vedea nimic nou; Trendul săptămânal era ascuns în „Decizii și dovezi”. Mutat pe prima pagină (cartonaș cu toate pozițiile) și în meniu. Instalarea 3, numai fișiere de afișare.
 - De reparat la următoarea instalare (nu cât rulează testele): pe ferestre sub ~1280 px, tabelul .vtab din Ansamblu împinge pagina în lateral (1280 px la 1024).
+- 24.12 01:31 RO: instalarea 3 (54898e42ea6a, commit 04e5aa1) „merge bine”.
+- 24.12 02:22 RO: prima alegere a trendului săptămânal: 34 de poziții (3 LONG, 31 SHORT), expunere 60%. Calcul scris separat pe lumânări proaspete: aceleași 34, ponderi și trenduri identice; prețurile de intrare la cel mult 0,57% de deschiderea săptămânii.
