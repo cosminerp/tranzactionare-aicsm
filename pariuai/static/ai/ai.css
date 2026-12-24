@@ -83,6 +83,7 @@ svg.semn{background:none!important}
 .erou{--sters:var(--erou-sters);--plus:var(--erou-plus);--minus:var(--erou-minus);background:var(--erou);color:var(--erou-text);display:grid;grid-template-columns:minmax(330px,27%) minmax(0,1fr);gap:0 clamp(20px,3vw,64px);padding:24px var(--lat) 18px}
 .erou :focus-visible{outline-color:#fff}
 .erou h1{font-size:1.06rem;font-weight:600;color:var(--erou-sters);letter-spacing:0}
+.erou h1 span{font-weight:400}
 .suma{white-space:nowrap;line-height:1.1;margin:4px 0 16px}
 .suma b{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:clamp(2.9rem,4.2cqw,4.7rem);font-weight:650;letter-spacing:-.035em}
 .suma span{color:var(--erou-sters);font-size:1rem}
@@ -127,7 +128,7 @@ svg.semn{background:none!important}
 .erou .comut :focus-visible{outline-color:var(--erou-cont)}
 .alege{display:inline-flex;align-items:center;gap:7px;font-size:var(--mic);color:var(--sters)}
 .alege select,.cauta input{min-height:36px;border:1px solid var(--linie2);border-radius:5px;background:var(--foaie);color:var(--cerneala);padding:5px 9px;max-width:100%}
-.cauta{position:relative;flex:1 1 170px;max-width:280px}
+.cauta{position:relative;flex:1 1 120px;max-width:280px}
 .cauta .ic{position:absolute;left:9px;top:8px;color:var(--sters)}
 .cauta input{width:100%;padding-left:36px}
 .numai-mic{display:none}
@@ -254,7 +255,7 @@ svg.semn{background:none!important}
 .fisa.cu-lista #gfPiata{display:none}
 
 /* graficul cu figuri (static/grafic.js), în hainele acestei pagini */
-.grafic{min-height:300px}
+.grafic{min-height:300px;container:graf/inline-size}
 .grafic .muted{color:var(--sters)}
 .grafic .up,.grafic .down{color:var(--cerneala);font-weight:600}
 .grafic p.down{color:var(--atentie);font-weight:400}
@@ -270,9 +271,9 @@ svg.semn{background:none!important}
 .gf-linie{fill:none;stroke:#d98b1c;stroke-width:2.5}.gf-punct{fill:#d98b1c}
 .gf-zona{fill:var(--long);opacity:.16}
 .gf-doua{display:grid;gap:18px;margin-top:16px;font-size:var(--mic)}
-.gf-doua h3{margin-bottom:6px}.gf-doua p{margin-top:8px}
+.gf-doua>*{min-width:0}.gf-doua h3{margin-bottom:6px}.gf-doua p{margin-top:8px}
 .gf-lista{display:grid}
-.gf-lista button{display:grid;grid-template-columns:minmax(0,1.3fr) 4em 3em minmax(0,1.5fr);gap:4px 10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--linie);background:none;padding:6px 4px;line-height:1.35}
+.gf-lista button{display:grid;grid-template-columns:minmax(0,1fr) 4em 3em minmax(0,1.75fr);gap:4px 10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--linie);background:none;padding:6px 4px;line-height:1.35}
 .gf-lista button:hover{background:var(--atins)}
 .gf-lista button[aria-pressed=true]{background:var(--marca-fond)}
 .gf-niv{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;margin-top:8px}
@@ -335,12 +336,24 @@ svg.semn{background:none!important}
 
 /* lățimi: se măsoară ecranul util, nu fereastra */
 @container ecran (min-width:1560px){
+  .erou{grid-template-columns:auto minmax(0,1fr)}
   .r-acasa{grid-template:"poz surse sigur piata" 1fr/minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr)}
   .a-piata{border-top:0}
-  .gf-doua{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container ecran (max-width:1559px){
   .t-poz .c-timp,.t-poz thead th:nth-child(6){display:none}.t-poz .c-sens small{display:block}
+}
+@container ecran (min-width:1121px) and (max-width:1559px){          /* lista lângă grafic: motivul trece pe rândul al doilea */
+  .t-piete,.t-piete thead,.t-piete tbody{display:block}
+  .t-piete tr{display:grid;grid-template-columns:minmax(0,1fr) 5.6em 6.4em 6em 4.4em;gap:1px 10px;align-items:baseline;border-bottom:1px solid var(--linie)}
+  .t-piete tbody tr{padding:6px 0}
+  .t-piete thead{position:sticky;top:0;z-index:1;background:var(--foaie)}
+  .t-piete thead tr{border-color:var(--linie2)}
+  .t-piete th,.t-piete td{display:block;border:0;padding:0!important}
+  .t-piete th{line-height:32px}
+  .t-piete th:last-child{display:none}
+  .t-piete .c-motiv{grid-column:1/-1;width:auto}
+  .t-piete .c-nume small{display:inline;margin-left:7px}
 }
 @container ecran (max-width:1239px){
   .r-port{grid-template:"poz poz" auto "ord cost" auto "inc inc" auto/minmax(0,1fr) minmax(0,1fr)}
@@ -362,13 +375,12 @@ svg.semn{background:none!important}
   .fisa .inapoi{display:inline-block;margin-bottom:10px;padding:5px 0;font-weight:600}
   .fisa .inapoi::before{content:"‹ "}
   .t-piete tr.ales{background:none}
-  .gf-doua{grid-template-columns:repeat(2,minmax(0,1fr))}
   .sursa{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px}
   .r-inv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .r-inv>section:last-child{border-left:0;border-top:1px solid var(--linie);grid-column:1/-1}
 }
 @container ecran (max-width:760px){
-  .erou,.acum,.gol-doua,.r-comp,.r-inv,.sursa,.gf-doua{grid-template-columns:minmax(0,1fr)}
+  .erou,.acum,.gol-doua,.r-comp,.r-inv,.sursa{grid-template-columns:minmax(0,1fr)}
   .r-acasa{grid-template:"poz" "surse" "piata" "sigur"/minmax(0,1fr)}
   .r-port{grid-template:"poz" "ord" "inc" "cost"/minmax(0,1fr)}
   .s-inc .randuri{columns:1}
@@ -400,9 +412,12 @@ svg.semn{background:none!important}
   .cap-tab .alege{flex:1 1 0;min-width:0}.cap-tab .alege select{flex:1;width:0;min-width:0}
 }
 @container ecran (max-width:460px){
+  .bare{grid-template-columns:minmax(0,1fr) auto}.bare li{row-gap:3px}.bare .bara{grid-row:2;grid-column:1/-1}
+}
+@container graf (min-width:820px){.gf-doua{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 40px}}
+@container graf (max-width:430px){
   .gf-niv{grid-template-columns:minmax(0,1fr)}
   .gf-lista button{grid-template-columns:minmax(0,1fr) auto auto}.gf-lista button span:last-child{grid-column:1/-1}
-  .bare{grid-template-columns:minmax(0,1fr) auto}.bare li{row-gap:3px}.bare .bara{grid-row:2;grid-column:1/-1}
 }
 /* laptop: meniul se strânge */
 @media (max-width:1240px) and (min-width:761px){
