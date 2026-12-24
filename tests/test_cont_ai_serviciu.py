@@ -156,6 +156,23 @@ assert c.surse["model2"]["reducere"] == .5 and c.surse["model"]["reducere"] == 1
 L7.bine = True; L7.mergi(IAN + 4 * ZI); assert len(AN) == 2 and int(AN[1][0] // ZI) == 20_820 and L7.stare()["invatare"]["campion"] == "model2 2027-01" and "0,97" in L7.stare()["invatare"]["jurnal"][0]["text"] and "februarie 2027" in L7.stare()["invatare"]["mesaj"] and L7.stare()["invatare"]["ultima"] > IAN * 1000
 # 14. o piață scoasă de Kraken nu rămâne în cont: se închide la ultimul preț știut, și în exercițiu, și în bani; una fără cotație dar cu contract rămâne
 c = L7.s.cont; assert {"PF_S1USD", "PF_S2USD"} <= set(c.poz) and "PF_S1USD" in c.umbra["model2"]["u"]; L7.raspuns = None; n, v = c.exec["tranzactii"], c.valoare(); L7.scoase, L7.gol = {"PF_S1USD"}, {"PF_S2USD"}; L7.mergi(L7.t + ZI); assert "PF_S1USD" not in c.poz and "PF_S1USD" not in c.umbra["model2"]["u"] and "PF_S2USD" in c.poz and "PF_S2USD" in c.umbra["model2"]["u"] and "scos piața" in c.inchise[-1]["motiv"] and c.exec["tranzactii"] == n + 1 and aprox(c.valoare(), v, 2); c.verifica(); assert Cont(L7.s.reg.citeste()).valoare() == c.valoare()
+# 14b. aplicația moare între alegere și ordine: la repornire ordinele pleacă în aceeași zi, o singură dată; o eroare trecătoare la trimitere se reia la pasul următor
+trimite = M.Serviciu._trimite
+def moare(*a, **k_): raise SystemError("cădere simulată")
+def felurile(l): return [t for _, _, t, _ in l.s.reg.citeste()]
+for repornita in (True, False):
+    L8 = Lume(tempfile.mkdtemp()); L8.m, L8.raspuns, M.Serviciu._trimite = L.m, RASP, moare
+    try: L8.mergi(D1 + ORA); assert False
+    except SystemError: M.Serviciu._trimite = trimite
+    assert felurile(L8)[-1] == "decizie" and L8.t < D1 + 20 * 60 and not L8.s.stricat; L8.t += 60
+    if repornita: L8.porneste()
+    L8.mergi(D1 + ORA); c = L8.s.cont; assert len(c.poz) == 4 and not c.ordine and felurile(L8).count("ordin") == 1 and felurile(L8).count("decizie") == 1, (repornita, "ordinele alegerii de azi nu așteaptă ziua de mâine")
+    n = c.exec["tranzactii"]; L8.porneste(); L8.mergi(D1 + 3 * ORA); assert L8.s.cont.exec["tranzactii"] == n and felurile(L8).count("ordin") == 1; L8.s.cont.verifica()
+# 14c. un preț rupt de o clipă nu urcă vârful, deci nici frâna nu se pune degeaba; o creștere care ține două evaluări îl urcă
+c = L8.s.cont; v0, x = c.varf, L8.pret["PF_XBTUSD"]; L8.mergi(D1 + 4 * ORA - 5); L8.pret["PF_XBTUSD"] = x * 3; L8.t, L8.s.urm_cot = D1 + 4 * ORA + 1, 0.0; L8.s.pas(); assert c.curba[-1][1] > 1.2 * v0 and c.varf == v0, "o singură citire ruptă"
+L8.pret["PF_XBTUSD"] = x; L8.mergi(D1 + 6 * ORA); assert c.varf < 1.001 * v0 and c.scadere(c.valoare()) < .01
+r_ = ("evaluare", {"pret": {"PF_XBTUSD": x * 3}, "btc": None}); L8.s._scrie(int(L8.t * 1000), [r_, r_]); assert c.varf < 1.001 * v0, "două evaluări din aceeași clipă sunt o singură citire"
+L8.t += 1; L8.pret["PF_XBTUSD"] = x * 1.05; L8.mergi(D1 + 9 * ORA); assert aprox(c.varf, max(v_[1] for v_ in c.curba[-2:]), 1) and c.varf > 1.005 * v0; L8.s.cont.verifica(); assert Cont(L8.s.reg.citeste()).varf == c.varf
 # 15. motorul: fără steag sau cu 0 nu pornește; cu 1 pornește firul; o eroare ajunge numai în jurnal și în pagină
 from pariuai import engine as E  # noqa: E402
 class Fals:

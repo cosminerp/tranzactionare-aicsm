@@ -89,7 +89,7 @@ class Serviciu:
             if self.cont.amprenta not in a.get("continua", []):
                 raise RuntimeError("registrul a fost început cu altă regulă; o schimbare de regulă trebuie declarată în amprenta.json")
             self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})])
-        self.cot, self.decalaj, self.urm_cot, self.rate, self.executori, self.copil, self.rez, self.contracte = {}, 0.0, 0.0, {}, {}, None, None, {}; self.antrenor, self.urm_antrenare = None, 0.0; self.fara, self.urm_calcul, self.alarma, self.eroare_calcul, self.refa = {}, 0.0, None, "", bool(self.cont.ordine)
+        self.cot, self.decalaj, self.urm_cot, self.rate, self.executori, self.copil, self.rez, self.contracte = {}, 0.0, 0.0, {}, {}, None, None, {}; self.antrenor, self.urm_antrenare = None, 0.0; self.fara, self.urm_calcul, self.alarma, self.eroare_calcul, self.refa = {}, 0.0, None, "", bool(self.cont.ordine) or self.cont.alegere_fara_ordine
         f = self.dosar / "contracte.json"; self.contracte = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
         try:                                                   # rata orei curente rămâne pe disc: o repornire peste ora fixă nu cere istoricul
             self.rate = {int(k): v for k, v in json.loads((self.dosar / FISIER_RATE).read_text(encoding="utf-8")).items()}
@@ -353,7 +353,7 @@ class Serviciu:
         tinute = {s for n in U.values() for s in n["u"]} | c.piete_tinute(); pret = self._preturi(tinute); v = c.valoare(pret); m = {k: r["m"].get(k, 0.0) for k in c.surse}; scala, ref = scara(c, m, limite(self.setari()), v, zi % 7 == 0)
         self._scrie(ms, self._finantare(la) + [self._evaluare(), ("decizie", {"zi": zi, "pret": pret, "umbra": U, "m": m, "scala": scala, "cap_ref": ref, "piete": {s: {"vol": x.get("vol"), "volum": round(x.get("volum") or 0.0)} for s, x in r["piete"].items()}, "motive": {k: x["motive"] for k, x in r["surse"].items() if x.get("motive")},
                                                                                "erori": {k: x.get("motiv") for k, x in r["surse"].items() if x["fel"] == "eroare"}, "eligibile": r["eligibile"], "regim": r["regim"], "lipsa": r["lipsa"]})])
-        self.eroare_calcul = ""; self._deconteaza(la); self._trimite(la)
+        self.eroare_calcul = ""; self.refa = True; self._deconteaza(la); self._trimite(la)
 
     def _deconteaza(self, la):
         """O piață scoasă de Kraken (nici cotație, nici contract) se închide la ultimul preț știut, cu comisionul întreg; altfel ar rămâne în cont pentru totdeauna."""

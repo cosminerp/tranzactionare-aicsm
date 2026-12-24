@@ -35,7 +35,7 @@ def misca(poz, inchise, s, du, p, c, la, motiv=None) -> dict:
 class Cont:
     def __init__(self, randuri=()):
         self.nr = 0; self.start = None; self.capital = 0.0; self.amprenta = None; self.numerar = 0.0; self.poz, self.pret, self.aloc, self.num_sursa, self.umbra, self.surse = {}, {}, {}, {}, {}, {}
-        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []
+        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []; self.alegere_fara_ordine = False
         self.exec = {"tranzactii": 0, "asteptate": 0, "valoare": 0.0, "cost": 0.0, "comisioane": 0.0, "finantare": 0.0, "economisit": 0.0}
         for r in randuri:
             self.aplica(*r)
@@ -68,6 +68,7 @@ class Cont:
 
     # ---------- evenimente ----------
     def aplica(self, nr, la, tip, d):
+        self.alegere_fara_ordine = tip == "decizie"             # ultimul rând e o alegere: aplicația a căzut înainte de ordine
         if nr != self.nr + 1:
             raise RuntimeError(f"rând lipsă în registru: după {self.nr} vine {nr}")
         getattr(self, "_" + tip)(la, d); self.nr = nr
@@ -102,7 +103,7 @@ class Cont:
         self.fin_la = d["pana_la"]
 
     def _evaluare(self, la, d):
-        self.pret.update(d["pret"]); v = self.valoare(); self.varf = max(self.varf, v); self.scadere_max = max(self.scadere_max, self.scadere(v)); self.curba.append([la, round(v, 2), d.get("btc")])
+        self.pret.update(d["pret"]); v = self.valoare(); p = next((x[1] for x in reversed(self.curba) if x[0] < la), None); self.varf = max(self.varf, v if p is None else min(v, p)); self.scadere_max = max(self.scadere_max, self.scadere(v)); self.curba.append([la, round(v, 2), d.get("btc")])
         for k, b in self.umbra.items():
             if b["zile"]:
                 b["curba"].append([la, round(self.valoare_umbra(k), 2)])
