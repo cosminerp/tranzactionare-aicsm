@@ -1,0 +1,175 @@
+"""Contabilitatea Contului AI ca funcție pură de rânduri: aceeași listă de evenimente dă mereu aceeași stare, la cent.
+Contul real (virtual) ține pe fiecare piață numai suma surselor; `aloc` spune cât din ea e a fiecărei surse. Suma câștigurilor surselor = câștigul contului.
+Cartea-umbră (exercițiul) a fiecărei surse merge separat, pe 10.000 USD, la expunerea ei naturală, fie că sursa e în cont, fie că nu.
+Unitățile au semn: plus = LONG, minus = SHORT. Timpul e în milisecunde UTC."""
+from .regula import P
+
+FEL = ("in_cont", "in_exercitiu", "oprita")
+CAMPURI_SURSA = ("familie", "parte", "reducere", "stare", "reguli")
+
+
+def _zero(x, fata_de=1.0): return abs(x) <= 1e-9 * max(abs(fata_de), 1e-300)
+
+
+def misca(poz, inchise, s, du, p, c, la, motiv=None) -> dict:
+    """O mișcare de `du` unități la prețul p, cu costul c, într-o carte de poziții (a contului sau a unui exercițiu). Întoarce rândul de jurnal: ce s-a făcut și cu ce câștig."""
+    z = poz.get(s); r = {"la": la, "sim": s, "valoare": abs(du) * p, "pret": p, "cost": c, "castig": None, "motiv": motiv}
+    if z is None:
+        poz[s] = {"u": du, "mediu": p, "de_la": la, "castig": 0.0, "com": c, "fin": 0.0}
+        return {**r, "fel": "deschide", "sens": 1 if du > 0 else -1}
+    u0, u1 = z["u"], z["u"] + du; r["sens"] = 1 if u0 > 0 else -1
+    if u0 * du > 0:
+        z.update(u=u1, mediu=(u0 * z["mediu"] + du * p) / u1); z["com"] += c
+        return {**r, "fel": "mărește"}
+    inchis = -du if abs(du) <= abs(u0) else u0; g = inchis * (p - z["mediu"]); parte = abs(inchis) / abs(du); z["castig"] += g; z["com"] += c * parte
+    if u0 * u1 > 0 and not _zero(u1, u0):
+        z["u"] = u1
+        return {**r, "fel": "micșorează", "castig": g - c}
+    net = z["castig"] + z["fin"] - z["com"]; inchise.append({"sim": s, "sens": r["sens"], "castig": net, "cost": z["com"], "fin": z["fin"], "de_la": z["de_la"], "la": la, "valoare": abs(inchis) * z["mediu"], "motiv": motiv}); del poz[s]; del inchise[:-500]
+    if _zero(u1, u0):
+        return {**r, "fel": "închide", "castig": net}
+    poz[s] = {"u": u1, "mediu": p, "de_la": la, "castig": 0.0, "com": c * (1 - parte), "fin": 0.0}        # sensul s-a întors: restul e o poziție nouă
+    return {**r, "fel": "întoarce", "sens": 1 if u1 > 0 else -1, "castig": net}
+
+
+class Cont:
+    def __init__(self, randuri=()):
+        self.nr = 0; self.start = None; self.capital = 0.0; self.amprenta = None; self.numerar = 0.0; self.poz, self.pret, self.aloc, self.num_sursa, self.umbra, self.surse = {}, {}, {}, {}, {}, {}
+        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []
+        self.exec = {"tranzactii": 0, "asteptate": 0, "valoare": 0.0, "cost": 0.0, "comisioane": 0.0, "finantare": 0.0, "economisit": 0.0}
+        for r in randuri:
+            self.aplica(*r)
+
+    # ---------- citiri ----------
+    def valoare(self, pret=None) -> float:
+        """Capitalul la mijlocul cotației; o piață fără cotație nouă rămâne la ultimul preț știut."""
+        q = self.pret if pret is None else {**self.pret, **pret}
+        return self.capital + self.numerar + sum(z["u"] * q[s] for s, z in self.poz.items())
+
+    def castig_sursa(self, id_, pret=None) -> float:
+        q = self.pret if pret is None else {**self.pret, **pret}
+        return self.num_sursa.get(id_, 0.0) + sum(u * q[s] for s, u in self.aloc.get(id_, {}).items())
+
+    def valoare_umbra(self, id_, pret=None) -> float:
+        q = self.pret if pret is None else {**self.pret, **pret}; b = self.umbra[id_]
+        return b["num"] + sum(u * q[s] for s, u in b["u"].items() if s in q)
+
+    def scadere(self, valoare=None) -> float:
+        v = self.valoare() if valoare is None else valoare
+        return max(0.0, 1 - v / self.varf) if self.varf > 0 else 0.0
+
+    def piete_tinute(self) -> set:
+        return set(self.poz) | {s for a in self.aloc.values() for s in a} | {s for b in self.umbra.values() for s in b["u"]}
+
+    def randamente(self, id_) -> list:
+        """[(ziua, randament)] ale exercițiului, de la decizia zilei la decizia următoare, față de baza de 10.000 USD; id_ None = contul, față de capitalul lui de atunci"""
+        z = self.val_zile if id_ is None else self.umbra[id_]["zile"]
+        return [(a[0], (b[1] - a[1]) / (a[1] if id_ is None else P["baza"])) for a, b in zip(z, z[1:])]
+
+    # ---------- evenimente ----------
+    def aplica(self, nr, la, tip, d):
+        if nr != self.nr + 1:
+            raise RuntimeError(f"rând lipsă în registru: după {self.nr} vine {nr}")
+        getattr(self, "_" + tip)(la, d); self.nr = nr
+
+    def _start(self, la, d):
+        self.start, self.capital, self.amprenta, self.varf, self.fin_la, self.cap_ref = la, float(d["capital"]), d["amprenta"], float(d["capital"]), la, float(d["capital"])
+        for k, x in d["surse"].items():
+            self._sursa(la, {"id": k, **x})
+        self.m = dict(d["m"])
+
+    def _versiune(self, la, d):
+        self.versiuni.append([la, self.amprenta]); self.amprenta = d["amprenta"]
+
+    def _sursa(self, la, d):
+        k = d["id"]; self.surse[k] = {x: d.get(x) for x in CAMPURI_SURSA}; self.aloc.setdefault(k, {}); self.num_sursa.setdefault(k, 0.0)
+        self.umbra.setdefault(k, {"u": {}, "transe": [], "num": 0.0, "cost": 0.0, "fin": 0.0, "zile": [], "exp": [], "memorie": {}, "lipsa": 0, "poz": {}, "inchise": [], "curba": [], "miscari": 0}); self.m.setdefault(k, 0.0)
+
+    def _finantare(self, la, d):
+        """rate = USD pe unitate și oră; pozitiv = plătește LONG. Se socotește pe timpul de la ultimul rând de finanțare."""
+        ore = (d["pana_la"] - self.fin_la) / 3.6e6; r = d["rate"]
+        for s, z in self.poz.items():
+            if s in r:
+                x = -z["u"] * r[s] * ore; self.numerar += x; z["fin"] += x; self.exec["finantare"] += x
+            else:
+                self.ore_lipsa += ore
+        for k, a in self.aloc.items():
+            self.num_sursa[k] += sum(-u * r[s] * ore for s, u in a.items() if s in r)
+        for b in self.umbra.values():
+            for s, z in b["poz"].items():
+                if s in r:
+                    x = -z["u"] * r[s] * ore; b["num"] += x; b["fin"] += x; z["fin"] += x
+        self.fin_la = d["pana_la"]
+
+    def _evaluare(self, la, d):
+        self.pret.update(d["pret"]); v = self.valoare(); self.varf = max(self.varf, v); self.scadere_max = max(self.scadere_max, self.scadere(v)); self.curba.append([la, round(v, 2), d.get("btc")])
+        for k, b in self.umbra.items():
+            if b["zile"]:
+                b["curba"].append([la, round(self.valoare_umbra(k), 2)])
+
+    def _decizie(self, la, d):
+        """Cărțile-umbră se mută la mijlocul cotației, cu costul estimat; multiplicatorii și scara surselor se schimbă."""
+        self.pret.update(d["pret"]); zi = d["zi"]; self.val_zile.append([zi, self.valoare()]); self.zile[zi] = "scrisă"; self.ultima = la; self.motive = {**self.motive, **{k: {**{s: t for s, t in self.motive.get(k, {}).items() if s in self.umbra[k]["u"]}, **x} for k, x in d["motive"].items()}}      # între două alegeri ale unei surse rămân motivele ei de atunci
+        for k, x in d["umbra"].items():
+            b = self.umbra[k]; b["zile"].append([zi, self.valoare_umbra(k)])
+            for s in sorted(set(x["u"]) | set(b["u"])):
+                du = x["u"].get(s, 0.0) - b["u"].get(s, 0.0)
+                if du:
+                    c = x["cost"].get(s, 0.0); b["num"] -= du * self.pret[s] + c; b["cost"] += c; b["miscari"] += 1; self._scrie_jurnal(k, misca(b["poz"], b["inchise"], s, du, self.pret[s], c, la, d["motive"].get(k, {}).get(s)))
+            b["u"], b["transe"], b["lipsa"], b["memorie"] = {s: z["u"] for s, z in b["poz"].items()}, x["transe"], x["lipsa"], x.get("memorie") or {}
+            b["exp"] = (b["exp"] + [[zi, sum(abs(u) * self.pret[s] for s, u in b["u"].items()) / P["baza"]]])[-90:]
+        self.m, self.scala, self.cap_ref, self.piete, self.refuzuri, self.regim = dict(d["m"]), dict(d["scala"]), d["cap_ref"], d["piete"], {}, d.get("regim") or {}
+
+    def _scrie_jurnal(self, sursa, r):
+        """Ultimele rânduri, pentru pagină; tot trecutul rămâne în registru."""
+        self.jurnal.append({"sursa": sursa, **r}); del self.jurnal[:-600]
+
+    def _ratata(self, la, d):
+        self.zile[d["zi"]] = "ratată"
+
+    def _ordin(self, la, d):
+        self.refuzuri = d.get("refuzuri") or {}
+        for o in d["ordine"]:
+            self.ordine[o["id"]] = {**o, "la": la}; self.urm_ordin = max(self.urm_ordin, o["id"] + 1)
+
+    def _anulare(self, la, d):
+        self.ordine.pop(d["id"])
+
+    def _umplere(self, la, d):
+        o = self.ordine.pop(d["id"]); p, c = d["pret"], d["comision"]; v = abs(o["du"]) * o["mij"]; e = self.exec; self._misca(la, o["sim"], o["du"], p, c, o["imp"], o.get("motiv"))
+        e["tranzactii"] += 1; e["asteptate"] += d["fel"] == "umplut"; e["valoare"] += v; e["cost"] += v * d["cost_pb"] / 1e4; e["comisioane"] += c; e["economisit"] += v * (d["imediat_pb"] - d["cost_pb"]) / 1e4
+
+    def _incrucisare(self, la, d):
+        """Două surse în sensuri opuse pe aceeași piață: se schimbă între ele, la mijlocul cotației, fără nicio tranzacție și niciun cost."""
+        self._misca(la, d["sim"], 0.0, d["pret"], 0.0, d["imp"])
+
+    def _oprire(self, la, d):
+        self.oprit = {"la": la, **d}
+
+    def _pauza(self, la, d):
+        self.pauza = d["zi"]
+
+    def _repornire(self, la, d):
+        self.oprit = None; self.varf = self.valoare()
+
+    def _misca(self, la, s, du, p, c, imp, motiv=None):
+        tot = sum(abs(x) for x in imp.values()) or 1.0
+        for k, x in imp.items():
+            a = self.aloc[k]; u = a.get(s, 0.0) + x; self.num_sursa[k] += -x * p - c * abs(x) / tot
+            if _zero(u, x):
+                a.pop(s, None)
+            else:
+                a[s] = u
+        self.numerar += -du * p - c; self.pret.setdefault(s, p)
+        if du:
+            self._scrie_jurnal(None, misca(self.poz, self.inchise, s, du, p, c, la, motiv))
+
+    def verifica(self, toleranta=1e-6):
+        """Egalități care trebuie să țină mereu: unitățile și banii surselor însumate dau contul."""
+        for s in self.piete_tinute():
+            a = sum(x.get(s, 0.0) for x in self.aloc.values()); u = self.poz.get(s, {}).get("u", 0.0)
+            if abs(a - u) * self.pret.get(s, 0.0) > toleranta:
+                raise RuntimeError(f"unitățile surselor nu dau poziția pe {s}: {a} față de {u}")
+        d = self.valoare() - self.capital - sum(self.castig_sursa(k) for k in self.surse)
+        if abs(d) > toleranta:
+            raise RuntimeError(f"câștigurile surselor nu dau câștigul contului: diferență {d}")

@@ -1,0 +1,29 @@
+{
+ "versiune": "cont-ai-1",
+ "fisiere": [
+  "protocol.json",
+  "istoric_surse.json",
+  "regula.py",
+  "ponderi.py",
+  "plan.py",
+  "cont.py",
+  "registru.py",
+  "executie.py",
+  "cotatii.py",
+  "date.py",
+  "calcul.py",
+  "m2.py",
+  "siguranta.py",
+  "surse/__init__.py",
+  "surse/trend.py",
+  "surse/finantare.py",
+  "surse/finantare_f7.py",
+  "surse/model_a.py",
+  "surse/model2.py",
+  "surse/model2_semnal.py",
+  "surse/model2_date.py",
+  "surse/model2_parametri.json"
+ ],
+ "sha256": "f29da5ba490fa5c8ee93f00f756e93329859b77c20a5956eaf6575d0da330b22",
+ "continua": []
+}

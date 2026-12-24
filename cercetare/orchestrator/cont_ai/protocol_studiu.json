@@ -1,0 +1,114 @@
+{
+ "tema": "MANAGER: contul virtual comun de 10.000 USD, faza 1 (cercetare)",
+ "scris_la": "24.12.2026, 19:46 UTC, inainte de orice rezultat propriu (citisem numai README-urile, codul si cifrele publicate azi-dimineata de STRATEGII, ANTRENARE, VERIFICATOR)",
+ "de_ce_ar_merge": "surse cu motive diferite de castig: trendul e platit de cei care vand prea devreme si de lichidari; modelul/volatilitatea mica e platit de cei care supraplatesc monedele-loterie; nou venitele (finantare, listari, reziduuri) sunt platite de cei cu pozitii fortate. Daca sunt slab legate, scaderile lor nu cad deodata, iar randamentul pe unitate de risc creste cu radacina numarului de surse. Combinarea NU creeaza avantaj: daca sursele nu castiga, nici contul nu castiga.",
+ "seif": "cele patru fluxuri de baza au fost deja vazute pe 2025-2026 in studiile de azi-dimineata, deci pentru ele seiful NU mai e curat. Aici se alege numai pe DEV (pana la 31.12.2024). Seiful contului comun NU se deschide in faza 1; se deschide o singura data, dupa ce coordonatorul alege sursele.",
+ "fluxuri_de_baza": {
+  "trend_saptamanal": "functia tinte din pariuai/directia_lenta.py, importata neschimbata; Binance spot, universul la data t cu monedele disparute (gol > 7 zile = moneda noua, 8 redenominari corectate ca in studiul STRATEGII); decizie la inchiderea de joi 00:00 UTC, executie la deschiderea de joi, pozitia creste cu pretul intre joi; cost_latura pe suma schimbata; finantare 10% pe an platita de LONG, 0 incasat de SHORT",
+  "trend_btc_eth": "S4 din STRATEGII: media semnelor pe 2/4/8/16 saptamani x min(1; 0,10/sd)/2, numai BTC si ETH, joia",
+  "model_A": "scorurile mergand inainte ale variantei A (reantrenate de mine cu codul lui, comparate cu cele salvate); primele 40 eligibile dupa volum, LONG 20% sus, SHORT 20% jos, ponderi 1/vol60, 1/7 pe zi, tinut 7 zile, intrare la deschiderea d+1; transele se compenseaza intre ele (un singur cont); fara jetoane cu levier, stabile, aur, actiuni tokenizate",
+  "model_A_kraken": "aceleasi scoruri, numai monede care au atunci bara pe perpetuul Kraken si pret la cel mult 5% de Binance (altfel e alta moneda); executie la preturile perpetuului Kraken; primele 40 dupa volumul Binance, minimum 15. Limita: contractele scoase de Kraken lipsesc din fisier",
+  "vol_mica": "aceeasi carte ca model_A, scor = -volatilitatea pe 60 de zile; MARTOR, nu intra in cont"
+ },
+ "cont_de_baza": {
+  "LUNG": [
+   "trend_saptamanal",
+   "trend_btc_eth",
+   "model_A"
+  ],
+  "KRAKEN": [
+   "trend_saptamanal",
+   "trend_btc_eth",
+   "model_A_kraken"
+  ],
+  "alegerea_se_face_pe": "LUNG (2019-2024); KRAKEN (2022-2024) e numai verificare"
+ },
+ "motorul": {
+  "informatie": "ponderile zilei d folosesc numai randamente inchise pana la d 00:00 UTC (ziua d-1 inclusiv)",
+  "sursa_activa": "dupa 90 de zile de istoric",
+  "volatilitate": "abaterea zilnica pe L zile, nu mai mica decat 0,7 x abaterea pe tot trecutul sursei (altfel o sursa care sta pe loc ar primi pondere uriasa)",
+  "familii": {
+   "trend": [
+    "trend_saptamanal",
+    "trend_btc_eth"
+   ],
+   "model": [
+    "model_A",
+    "model_A_kraken",
+    "model2",
+    "vol_mica"
+   ],
+   "regula": "fixate dupa natura sursei, nu dupa rezultat; orice flux nou e familie noua; avertisment daca are corelatie > 0,6 cu alta familie"
+  },
+  "tinta": "12% volatilitate pe an; multiplicator = tinta / volatilitatea amestecului de azi masurata pe ultimele L zile (podea 0,7 x tot trecutul)",
+  "plafoane": "o familie poarta cel mult 60% din tinta de risc (cu o singura familie contul merge la 60% din tinta); expunere bruta totala cel mult levier_global din aplicatie (implicit 2); pe piata cel mult 1% din cont pierdut la o miscare de 2 abateri zilnice (traducerea lui risc_pe_tranzactie 1% pentru pozitii fara stop)",
+  "reponderare": "joia; se schimba multiplicatorul unei surse numai daca tinta difera cu peste 20%, si atunci se muta jumatate din drum; costul mutarii 10 pb x expunerea mutata",
+  "frana": "scaderea fata de varful ultimelor 365 de zile: pana la 4% marime intreaga; liniar la jumatate la 7% (egal cu preventive_scale din risk.py: 70% din stopul total); liniar la un sfert la 10%; ramane un sfert mai jos",
+  "stopuri": "stop zilnic 3% si stop total 10% (valorile implicite din pariuai/config.py): pe zile cu net <= -3% se adauga costul inchiderii si redeschiderii; atingerile stopului total se numara si se raporteaza"
+ },
+ "variante": {
+  "P1_egal_dolari": "aceeasi suma in fiecare sursa",
+  "P2_egal_risc_60": "MARTORUL: 1/volatilitate, L = 60",
+  "P3_egal_risc_30": "L = 30",
+  "P4_egal_risc_90": "L = 90",
+  "P5_erc_micsorat": "contributii egale la risc, corelatii pe 180 de zile micsorate cu 50% spre zero, L = 60",
+  "P6_familii": "egal pe risc intre familii, apoi egal pe risc in familie, L = 60",
+  "P7_familii_sharpe_micsorat": "P6 inclinat cu Sharpe-ul trecut puternic micsorat: S* = (S x ani + 0,5 x 6)/(ani + 6), factor S*/medie, taiat la 0,67-1,5",
+  "P8_fara_tinta_de_volatilitate": "P2 cu volatilitatea pe tot trecutul (marime aproape fixa)",
+  "P9_frana_12": "ponderarea aleasa + frana, tinta 12%",
+  "P10_frana_15": "ponderarea aleasa + frana, tinta 15%",
+  "P11_banda_0_5": "ponderarea aleasa la nivel de pozitii compensate intre surse, banda fara tranzactii 0,5% din cont pe piata, mutare pana la marginea benzii",
+  "P12_banda_1_0": "la fel, banda 1% din cont"
+ },
+ "criteriul_de_alegere": {
+  "ponderarea": "implicit P6 (egal pe risc pe familii) daca Sharpe-ul ei pe DEV nu e mai mic cu peste 0,05 decat al martorului P2; altfel P2. Oricare alta (P3, P4, P5, P7, P8) numai daca are fata de aceasta Sharpe mai mare cu cel putin 0,10, diferenta zilnica (la aceeasi volatilitate) cu t >= 2 si e mai buna in cel putin 2 din 3 perioade",
+  "frana": "se ia daca scade scaderea maxima cu cel putin 15% (relativ) si pierde cel mult 0,10 Sharpe",
+  "tinta": "cea mai mare dintre 12 si 15 la care sansa de a atinge stopul total de 10% intr-un an (bootstrap pe blocuri de 20 de zile) e sub 10%; daca nici 12 nu trece, se raporteaza tinta maxima care trece",
+  "banda": "cea mai mare banda care scade rotatia cu cel putin 20% si nu scade Sharpe-ul net fata de fara banda",
+  "costul": "cost_latura din comun.py; robustete la cost x1,5, o zi intarziere, fiecare sursa scoasa pe rand, 500 de ponderi aleatorii"
+ },
+ "numar_total_variante": "12 in protocol + 3 adaugate dupa (ordin minim 10 USD; tintele 8% si 10%)",
+ "adaugat_dupa": [
+  "20:00 UTC: contul KRAKEN se verifica pe istoric mai lung (Binance pana la primul contract Kraken al sursei, apoi numai contracte Kraken). Verificare, nu varianta de ales.",
+  "20:00 UTC: sansa de stop se simuleaza cu frana aplicata pe fiecare drum (prima rulare reesantiona seria deja franata, ceea ce o subestima).",
+  "20:00 UTC: plase de siguranta dupa o eroare gasita (o sursa adormita, cu volatilitate zero, primea pondere uriasa): volatilitate minima 3% pe an, minimum 30 de zile cu rezultat nenul, cel mult 1x capitalul intr-o sursa. Nu schimba nicio cifra a contului LUNG.",
+  "20:05 UTC: ordin minim de 10 USD (0,1% din cont) la nivel de pozitii: conditie de executie, a 13-a varianta numarata.",
+  "20:09 UTC: agentul LISTARI a gasit ca panoul kraken_zilnic avea numai contractele ramase in viata. O reconstructie provizorie a mea (preturi Binance, date de listare presupuse) a dat pentru model_A_kraken +26,2% pe an fata de +4,8%; inlocuita la 20:13 cu datele reale.",
+  "20:13 UTC, cerut de coordonator: DATE MAI BUNE, ACELEASI VARIANTE. kraken_zilnic() are acum si cele 316 contracte scoase, cu preturile lor Kraken. model_A_kraken refacut pe universul complet; adaugat trend_saptamanal_kraken (aceeasi regula inghetata, numai contractele care existau atunci pe Kraken). Hotarat inainte de cifre: un contract intra daca are volum median pe 30 de zile de cel putin 25.000 USD pe zi pe Kraken (pragul de la LISTARI); contractele scoase platesc costul dupa rangul volumului de atunci. Contul KRAKEN devine cel de referinta pentru coordonator; alegerea ponderarii ramane cea facuta pe LUNG.",
+  "20:23 UTC: tinta de 8% si 10% cu frana, pe istoricul real (variantele 14 si 15 numarate), fiindca la 12% scaderea maxima istorica (10,2%) depaseste stopul total implicit de 10%. ce_lipseste.py: surse inventate, socoteala de plan, nu varianta.",
+  "20:45-20:56 UTC, faza 2, cerut de coordonator: DATE MAI BUNE, ACELEASI VARIANTE. Finantarea nu mai e presupusa (LONG plateste 10% pe an), ci cea zilnica a fiecarui contract Kraken (finantare_zilnica_kraken.csv.gz: reala din 17.12.2025, estimata inainte de agentul FINANTARE); fluxurile de trend si model refacute cu ea.",
+  "20:47 UTC, faza 2, cerut de coordonator ca regula de siguranta: un contract Kraken intra numai cu volum median pe 30 de zile de cel putin 50.000 USD pe zi (inainte 25.000) si cu spreadul zilei de cel mult 60 pb; costul se socoteste cu spreadul istoric al zilei. Schimba model_A_kraken si trend_saptamanal_kraken.",
+  "20:48 UTC, faza 2: finantare intra in calculele contului cu jumatate de parte de risc (PARTI in combina.py), hotararea coordonatorului; in aplicatie porneste in exercitiu.",
+  "20:50-21:00 UTC, faza 2: frana ceruta de coordonator (x0,75 la -8%, x0,5 la -13%, oprire la -20%) la tinta de 15%, verificata pe DEV (lucru/frana15.py), cu frana aplicata pe fiecare drum simulat. Verificare, nu varianta de ales.",
+  "21:05 UTC, faza 2: verifica_replay.py ruleaza codul din aplicatie pe zilele Kraken din 2024 si il compara cu fluxurile studiului. Proba de cod, nu varianta.",
+  "21:39-21:52 UTC, faza 2: contul masurat pe DEV cu model2 (intreg si jumatate), cu modelul A (doua fluxuri), cu finantarea (cont_final.py). Cifre pentru hotararea coordonatorului; alegerea surselor nu s-a facut dupa cel mai bun rezultat (cel mai bun pe DEV era cu fluxul A din studiu, respins fiindca nu e regula care ruleaza).",
+  "22:38 UTC (24.12), dupa verdictul judecatorului (model2: real, dar fragil; jumatate): seiful contului comun deschis o singura data cu configuratia sigilata, varianta fragil: +15,9% pe an, Sharpe 1,49, t 2,59, scadere 5,9% (2025 +16,6; 2026 +14,8). Dupa aceasta configuratia nu se mai schimba."
+ ],
+ "configuratia_finala": {
+  "scris_la": "24.12.2026 21:54 UTC, inainte de deschiderea seifului contului comun",
+  "hotarare": "coordonatorul",
+  "surse": {
+   "trend": [
+    "trend_btc_eth",
+    "trend_saptamanal_kraken"
+   ],
+   "model": [
+    "model2"
+   ]
+  },
+  "regula": "P6_familii: risc egal pe familii, egal in familie; volatilitate 60 de zile, podea 0,7 din cea lunga; tinta 15% pe an; o familie cel mult 60% din tinta; joia, banda 20%, jumatate din drum; levier cel mult 3; frana x0,75 la -8%, x0,5 la -13%, oprire la -20% cu repornire de mana (in masuratoare varful se ia de la capat).",
+  "dupa_verdictul_judecatorului_despre_model2": {
+   "real": "partea intreaga",
+   "fragil": "partea lui model2 se injumatateste; restul riscului nu se redistribuie, contul sta mai putin investit",
+   "nedovedit_sau_gresit": "model2 ramane in exercitiu; contul are numai trendurile"
+  },
+  "in_exercitiu": [
+   "modelul A cu regula inghetata din pariuai/model_zilnic",
+   "finantarea F7",
+   "formatorul"
+  ],
+  "de_ce_fara_A": "Prima hotarare punea si modelul A in cont, pe baza cifrei Sharpe 1,06 pe DEV. Cifra e a fluxului model_A_kraken.csv, care are alt univers (volum Kraken >= 50.000 USD, primele 40 dupa volumul Binance, SHORT din toate 40). Regula inghetata care ruleaza in aplicatie (>= 250.000 USD, primele 40 dupa volumul Kraken, SHORT din primele 30) are pe DEV +9,0% pe an, Sharpe 0,46, t 0,70. Schimbata inainte de seif.",
+  "seif": "deschide_seiful(\"cont_ai\", ...) o singura data, dupa verdict: seria zilnica a contului pe 2025-2026, din fluxurile din comun/fluxuri (trend_btc_eth, trend_saptamanal_kraken, model2). Multiplicatorii sunt cei pe care regula ii are din istoric; frana porneste de la zero la 01.01.2025, ca un cont nou. Dupa deschidere nu se mai schimba nimic in configuratie.",
+  "ce_se_stie_deja_din_2025_2026": "seiful surselor a fost deschis de autorii lor (model2 +15,2% pe an; trendurile au fost vazute de coordonator la 24.12 dimineata), deci seiful contului nu e complet orb."
+ }
+}
