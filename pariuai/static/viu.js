@@ -58,7 +58,7 @@
         info: num(r.neuroni) + ' neuroni (' + num(it.filter(x => x.mort).length) + ' fără efect) · ' + num(r.incercari) + ' încercări · ultima ' + (r.acceptata ? 'păstrată' : 'respinsă') + (r.ic_validare != null ? ' · legătura cu realitatea ' + num(r.ic_validare, 3) : '')}, .39, yr[i] ?? .5, R * (.085 + .0008 * Math.min(256, r.neuroni)), it);
     });
     // 4. vocile: un punct pe piață, colorat după semnalul vocii pe piața aceea
-    const nv = voci.length, vv = voci.map((v, i) => nod({id: 'v_' + v.id, tip: 'voce', nume: 'Vocea „' + v.nume + '”', eticheta: v.id === 'istoric' ? '15 ani' : v.nume, link: 'modele/voci',
+    const nv = voci.length, vv = voci.map((v, i) => nod({id: 'v_' + v.id, tip: 'voce', nume: 'Vocea „' + v.nume + '”', eticheta: v.nume, link: 'modele/voci',
       info: num(v.piete) + ' piețe · ' + num(v.sus) + ' în sus, ' + num(v.jos) + ' în jos · tăria medie ' + num(v.putere, 2)}, .585, nv > 1 ? .07 + i * (.86 / (nv - 1)) : .5, R * .036,
       simb.map((s, k) => { const x = (v.semnale || [])[k]; return {cul: semnCul(x), m: x == null ? 1 : 1.2 + 2.2 * Math.min(1, Math.abs(x) * 2), a: x == null ? .35 : .9, semnal: x, txt: scurt(s) + ' · ' + v.nume + ': ' + spune(x)}; })));
     // 5. decizia: un punct pe piață, colorat după ansamblu
@@ -117,9 +117,9 @@
     V.fluxuri.forEach(e => { g.strokeStyle = e.b.tip === 'pozitii' ? (e.b.culoare === C.verde ? 'rgba(53,224,138,.2)' : 'rgba(255,77,61,.22)') : e.b.tip === 'retea' || e.a.tip === 'retea' ? 'rgba(88,166,255,.17)' : e.b.tip === 'decizie' ? 'rgba(179,136,255,.16)' : 'rgba(233,241,255,.14)';
       e.fire.forEach(f => { g.beginPath(); g.moveTo(f[0], f[1]); g.bezierCurveTo(f[2], f[3], f[4], f[5], f[6], f[7]); g.stroke(); }); });
     // legătura care lipsește: prognoza rețelei nu ajunge la decizie
-    (V.rupturi || []).forEach(q => { g.strokeStyle = 'rgba(255,184,107,.75)'; g.lineWidth = 1.4; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 22, q.y); g.stroke(); g.setLineDash([]);
-      g.beginPath(); g.moveTo(q.x + 27, q.y - 5); g.lineTo(q.x + 37, q.y + 5); g.moveTo(q.x + 37, q.y - 5); g.lineTo(q.x + 27, q.y + 5); g.lineWidth = 2.2; g.strokeStyle = '#ffb86b'; g.stroke();
-      g.font = '600 11px system-ui,Segoe UI,sans-serif'; g.fillStyle = '#ffb86b'; g.textAlign = 'left'; g.fillText('fără vot', q.x - 2, q.y - 12); });
+    (V.rupturi || []).forEach(q => { g.strokeStyle = 'rgba(255,184,107,.75)'; g.lineWidth = 1.4; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 34, q.y); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(q.x + 40, q.y - 6); g.lineTo(q.x + 52, q.y + 6); g.moveTo(q.x + 52, q.y - 6); g.lineTo(q.x + 40, q.y + 6); g.lineWidth = 2.2; g.strokeStyle = '#ffb86b'; g.stroke();
+      g.font = '600 11px system-ui,Segoe UI,sans-serif'; g.fillStyle = '#ffb86b'; g.textAlign = 'left'; g.fillText('nu intră în decizie', q.x - 6, q.y - 12); });
     V.fire = c;
   }
 
