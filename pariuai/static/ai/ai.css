@@ -388,9 +388,20 @@ svg.semn{background:none!important}
 .gol-doua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .gol-doua section{padding:20px var(--lat) 28px}
 .gol-doua section+section{border-left:1px solid var(--linie)}
-.gol-doua.sus,.gol-graf{border-top:1px solid var(--linie)}
-.gol-graf{padding:18px var(--lat) 28px}
-.gol-graf h2{margin-bottom:8px}
+.gol-doua.sus{border-top:1px solid var(--linie)}
+.porti{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.porti a{padding:26px var(--lat) 24px;color:inherit;text-decoration:none;min-width:0}
+.porti a+a{border-left:1px solid var(--linie)}
+.porti a:hover{background:var(--atins)}
+.porti a:focus-visible{outline-offset:-4px}
+.porti h2{margin:18px 0 2px;color:var(--marca);font-size:1.2rem;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.porti p{color:var(--sters)}
+.porti svg{width:100%;max-width:420px;height:auto}
+.porti path{fill:none;stroke:var(--linie2);stroke-width:1.2}
+.porti rect{fill:var(--foaie);stroke:var(--linie2);stroke-width:1.4}
+.porti circle{fill:var(--linie2)}
+.porti .a{fill:var(--long);stroke:var(--long)}.porti .v{fill:var(--short);stroke:var(--short)}.porti .m{fill:var(--erou);stroke:var(--erou)}
+.porti path.l{fill:none;stroke:#d98b1c;stroke-width:2}
 .puncte{margin-top:8px}
 .puncte li{padding:5px 0 5px 20px;position:relative}
 .puncte li::before{content:"";position:absolute;left:0;top:.85em;width:9px;height:2px;background:var(--marca)}
@@ -436,11 +447,12 @@ svg.semn{background:none!important}
   .sursa{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px}
 }
 @container ecran (max-width:760px){
-  .erou,.acum,.gol-doua,.r-inv,.sursa{grid-template-columns:minmax(0,1fr)}
+  .erou,.acum,.gol-doua,.r-inv,.sursa,.porti{grid-template-columns:minmax(0,1fr)}
   .r-acasa{grid-template:"poz" "surse" "piata" "sigur"/minmax(0,1fr)}
   .r-port{grid-template:"poz" "ord" "inc" "cost"/minmax(0,1fr)}
   .s-inc .randuri{columns:1}
-  .registru>section+section,.acum>div+div,.gol-doua section+section,.r-port>section+section{border-left:0;border-top:1px solid var(--linie)}
+  .porti a{padding-block:18px}.porti svg{max-width:260px}.porti h2{margin-top:12px}
+  .registru>section+section,.acum>div+div,.gol-doua section+section,.r-port>section+section,.porti a+a{border-left:0;border-top:1px solid var(--linie)}
   .erou{gap:18px;padding-top:18px}
   .erou-rez{justify-content:stretch;grid-template-columns:1fr auto auto}
   .suma b{font-size:clamp(2.4rem,13cqw,3.6rem)}
