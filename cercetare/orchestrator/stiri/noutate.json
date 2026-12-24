@@ -1,0 +1,32 @@
+{
+ "n": 240,
+ "reciclate_eticheta": 73,
+ "poveste_24h": {
+  "marcate": 68,
+  "corecte": 53,
+  "precizie": 0.779,
+  "acoperire": 0.726
+ },
+ "ratate_mai_vechi_de_24h": 3,
+ "marcate_gresit": [
+  "Bitcoin price falls below $47K after US CPI as ETF outflows return",
+  "Zcash Price Eyes $900 as Anthropic’s Claude Explores Quantum Survival",
+  "Micron Stock Falls. Even Big Buybacks Aren’t Reassuring Wall Street.",
+  "Bitcoin is Flashing a Rare Signal That Preceded a 26% Christmas Rally",
+  "The Fed's Rate Hikes Are Becoming an AI Stress Test",
+  "Update: US Equity Indexes Jump as Big-Tech Software Helps Outweigh Higher Treasury Yields, Stronger Dollar",
+  "What’s next for Nvidia after Lutnick’s grilling in Congress",
+  "The dollar is breaking out ahead of the Fed and key inflation data. Should the stock market worry?",
+  "Tesla’s stock could fall another 26% now that a SpaceX merger is off the table, analyst says",
+  "Why Is Advanced Micro Devices Stock Falling Today?",
+  "Vitalik Buterin explains why Satoshi’s Bitcoin may not survive a quantum upgrade",
+  "Here's what Jim Cramer says Nvidia must do after the stock hit a 1-year low"
+ ],
+ "jaccard_085": {
+  "marcate": 12,
+  "corecte": 12,
+  "precizie": 1.0,
+  "acoperire": 0.164
+ },
+ "toata_baza_live_pct_reciclate_dupa_aplicatie": 25.8
+}

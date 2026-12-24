@@ -21,6 +21,12 @@ Regula:
    la cel mult 3 cuvinte;
 5. ton = (P − N) / (P + N), în [−1, 1]; 0 = fără cuvinte cu ton (lipsa tonului nu e ton neutru: B14).
 Numai textul titlului; fără informații din viitor.
+
+(24.12) Reparație din 280 de titluri etichetate orb (lotul A, etichetator un model Claude): frazele din FRAZE_2 trec
+înaintea celor vechi. Greșelile sistematice: „inflation surges / accelerates” citit ca veste bună și „inflation cools”
+ca veste rea; „inflows drop”, „outflows ease”; „2 months after record high”, „below its record”; „ending ban”;
+„strong dollar”; „quantum threat” ca veste rea în titluri neutre; minimele pe un an, „ends talks”, „scraps” și
+„export curbs” ratate. Tonul rămâne numai în umbră.
 """
 import re
 
@@ -80,6 +86,57 @@ FRAZE = [
     (r"\bstock (is )?down\b", -1),
     (r"\bprice (drop|decline|plunge)\b", -1),
 ]
+# (24.12) fraze care trec înaintea celor de sus; textul e deja normalizat („rate-hike” -> „rate hike”)
+_SUS = r"(surges?|surged|accelerat\w+|jump(s|ed)?|ris(es|ing)|rose|climb(s|ed)?|sticks?|sticky|heats? up|hotter|soar(s|ed)?)"
+_JOS = r"(cool(s|ed|ing)?|eas(es|ed|ing)|slow(s|ed|ing)?|falls?|fell|drop(s|ped)?|declin(es|ed)|peak(s|ed)?|softens?)"
+FRAZE_2 = [
+    # macro: inflația, dobânzile, dolarul (pentru piețe, creșterea lor e veste rea)
+    (r"\b(inflation|cpi|ppi)( \w+){0,2} " + _SUS + r"\b( to( (its|the|a))? (highest|high))?", -1),
+    (r"\b(inflation|cpi|ppi)( \w+){0,3} " + _JOS + r"\b", +1),
+    (r"\b(high|higher|hot|hotter|rising|sticky|stubborn) (inflation|cpi|ppi)\b", -1),
+    (r"\b(lower|cooler|cooling|softer|slowing) (inflation|cpi|ppi)\b", +1),
+    (r"\b(higher|rising|high) (interest |bond |treasury )?(rates|yields)\b", -1),
+    (r"\b(bond |treasury )?yields " + _SUS + r"\b", -1),
+    (r"\b(strong|stronger|surging) dollar\b", -1),
+    (r"\brate hikes? (pause|paused|off the table)\b", +1),
+    (r"\bhawkish(ness)? (peaks?|peaked|fades?)\b", +1),
+    (r"\bhawkish(ness)?\b", -1),
+    (r"\bdovish(ness)?\b", +1),
+    # fluxuri: ce face fluxul, nu numele lui
+    (r"\binflows? (\w+ )?(drop(s|ped)?|fall(s)?|fell|fade[sd]?|shrinks?|shrank|slow(s|ed)?|dry up|dries up|vanish(es)?)\b", -1),
+    (r"\b(outflows?|selling pressure|sell ?offs?|selling) (\w+ )?(eas(es|e|ed)|slow(s|ed)?|fade[sd]?|cool(s|ed)?|ends?|went too far|(is |looks )?overdone)\b", +1),
+    # praguri și comparații
+    (r"\b(after|since|from|below|off|under)( (its|a|the|an))?( all time)? record( highs?)?\b", 0),
+    (r"\b(\d+|one|two|three|four|five|multi)[ -]?(year|month|week) lows?\b", -1),
+    (r"\b(\d+|one|two|three|four|five|multi)[ -]?(year|month|week) highs?\b", +1),
+    (r"\b(red|losing|worst) (year|day|week|month|quarter)\b", -1),
+    (r"\b(best) (year|day|week|month|quarter)\b", +1),
+    (r"\bneeds? an? [\d.]+% (gain|rally|climb|rebound)\b", -1),
+    (r"\b(erase[sd]?|wipe[sd]? out|giv(es|ing) up|gave up)( \w+){0,3} gains\b", -1),
+    (r"\b(erase[sd]?|recoup(s|ed)?|recover(s|ed)?)( \w+){0,3} loss(es)?\b", +1),
+    (r"\b(going|goes) up\b", +1),
+    (r"\b(going|goes) down\b", -1),
+    # negația unui fapt rău / sfârșitul unui fapt bun
+    (r"\b(ends?|ending|ended|lifts?|lifted|lifting|reverses?|drops?) ((its|the|a) )?(ban|lawsuit|probe|investigation|case|halt|suspension)\b", +1),
+    (r"\b(ends?|ended|scraps?|scrapped|cancels?|canceled|cancelled|abandons?|abandoned|calls? off)( [\w-]+){0,2} (talks|deal|merger|plans?|etf|etfs|launch)\b", -1),
+    (r"\b(plays|played) down( \w+){0,2} (scare|fears?|risks?|threats?|concerns?)\b", +1),
+    # reglementare
+    (r"\b(export|chip|trade) (curbs?|controls?|restrictions?|ban)\b", -1),
+    # subiectul cuantic: amenințarea e tema, nu vestea; protecția împotriva ei e veste bună
+    (r"\bquantum( computing)?( and ai)? (threats?|risks?|attacks?|fears?)\b", 0),
+    (r"\b(emerging )?threats?\?", 0),
+    (r"\b(quantum|ai) (resistant|proof|safe|secure)( \w+)? (upgrades?|migration|roadmap|target)\b", +1),
+    # recomandări
+    (r"\b(reiterates?|maintains?|initiated with|keeps?) (a )?(buy|outperform|overweight)( rating)?\b", +1),
+    (r"\btoo cheap\b", +1),
+    (r"\bupper hand\b", +1),
+]
+# (24.12) cuvinte noi, din aceleași erori
+NEG_2 = ["fade", "faded", "fades", "shrink", "shrinks", "shrank", "laggard", "laggards", "hurt", "hurts", "buckle", "drags",
+         "stumbles", "stumbled", "curbs", "curb", "violations", "disruption", "scandal", "sued", "backlash", "insolvency",
+         "pauses", "paused", "pain", "bears", "worries", "crisis", "bedevil"]
+POZ_2 = ["outpace", "outpaces", "supercycle", "secures", "doubled", "doubles", "bulls", "fastest", "undervalued",
+         "overtakes", "calm", "calms"]
 NEGATII = r"\b(not|no|never|without|fails? to|failed to|unable to|unlikely to|won't|wont|can't|cannot|didn't|doesn't|isn't|aren't)\b"
 SECUNDARA = r"(\bas\b|\bafter\b|\bamid\b|\bwhile\b|\bdespite\b|\beven as\b|;|—|\|)"
 GREUTATE_SECUNDARA = 0.5
@@ -111,11 +168,14 @@ def _harta():
         for w in lst:
             for f in ({w} if w in _FARA_FORME else _forme(w)):
                 h.setdefault(f, s)
+    for lst, s in ((POZ_2, +1), (NEG_2, -1)):
+        for w in lst:
+            h.setdefault(w, s)
     return h
 
 
 _HARTA = _harta()
-_FRAZE_RE = [(re.compile(rx), s) for rx, s in FRAZE]
+_FRAZE_RE = [(re.compile(rx), s) for rx, s in FRAZE_2 + FRAZE]
 _NEG_RE = re.compile(NEGATII)
 _SEC_RE = re.compile(SECUNDARA)
 _TOK = re.compile(r"[a-z0-9$%+']+|[;|—]")

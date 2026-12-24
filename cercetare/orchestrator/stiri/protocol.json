@@ -1,0 +1,28 @@
+{
+ "tema": "STIRI", "scris": "2026-12-24, inainte de sosirea extras.db (niciun titlu, nicio reactie calculata)",
+ "partea_1_corectitudine": {
+  "esantion": "A = 240 titluri legate din news (live: avail_ts = received_ts) + 40 nelegate din stiri_vazute (legata=0). B = la fel, disjunct (id si titlu normalizat). Sortare aleatoare fixa: seed 20261224 (A), 20261225 (B). Stratificare: semnul tonului aplicatiei (3) x sursa (primele 8 surse + restul), alocare cat mai egala; titluri identice o singura data.",
+  "orb": "etichetatorul (un model Claude, NU un om) vede numai numarul si titlul, amestecate; eticheta aplicatiei, sursa si stratul se deschid dupa ce fisierul de etichete e scris si are sha256.",
+  "eticheta": "sens pentru activul principal al titlului: +1/-1/0; pietele corecte din lista de piete (multime); tip: E eveniment nou, P pret deja miscat/recapitulare, C comentariu/analiza/prognoza",
+  "noutate": "pas separat, tot fara decizia aplicatiei: pentru fiecare titlu, cele mai apropiate 3 titluri anterioare din 72 h (cosinus pe cuvinte cu ponderi idf); eticheta N noua / R reciclata; comparata cu stiri_poveste (24 h) si Jaccard 0,85",
+  "metrici": "acuratete si macro-F1 pe 3 clase, neponderat si ponderat inapoi la populatie; precizie si acoperire a legarii; matrice pe tonul vechi (news.sentiment = lexicon_sentiment, folosit de voce) si tonul din umbra (stiri_ton)"
+ },
+ "partea_2_reparatie": {
+  "regula": "regulile se scriu numai din erorile lui A. Codul se ingheata (sha256) inainte sa fie deschise titlurile lui B. B se eticheteaza orb.",
+  "prag": "reparatia trece daca pe B acuratetea si macro-F1 cresc, iar limita de jos a bootstrapului 95% pentru diferenta de acuratete (2000 reluari pe titluri) > 0; precizia legarii nu scade. Altfel: nedovedita.",
+  "limite": "lexicon_sentiment (tonul cu care e antrenata vocea) nu se schimba; se repara stiri_ton (umbra) si legarea"
+ },
+ "partea_3_pret": {
+  "ipoteza": "dupa receptie, activul se misca in sensul tonului, peste BTC, mai mult decat la momente aleatoare si peste cost",
+  "evenimente": "news cu avail_ts = received_ts; prima stire a fiecarei povesti (stiri_poveste) pe fiecare piata legata; MACRO exclus; crypto: randament minus BTC (beta 1); BTC insusi: brut; actiuni/traditionale: minus SPYX daca exista, raportate separat, in afara verdictului",
+  "intrare": "deschiderea primei bare orare cu ts >= received_ts; iesire la deschiderea barei de peste h ore; h = 1, 6, 24. Nimic dupa 2026-12-24 00:00 UTC",
+  "deja_miscat": "miscarea semnata cu tonul in (-24h, 0], (-6h, 0] pana la intrare fata de (0, 6h], si (publicare, receptie]; cota = inainte/(inainte+dupa) pe medii",
+  "cost": "pe latura 8 pb + jumatate de spread (5 pb total primele 5 piete dupa volum, 20 pb restul) => 21 / 36 pb dus-intors; finantare 10%/an pe LONG; se raporteaza si brut",
+  "martor": "500 de seturi: aceeasi piata, acelasi sens, aceeasi durata, ora aleatoare in +-7 zile de la eveniment, in fereastra datelor live, fara nicio stire a pietei in +-6 h daca exista destule",
+  "erori": "medii pe zile (UTC), t pe zile; Holm pe toate variantele",
+  "variante": {"D_sens_toate": "3 tonuri (vechi, umbra, reparat) x 3 orizonturi = 9", "D_pe_categorie": "9 categorii x 3 orizonturi, tonul reparat = 27", "D_eveniment_vs_comentariu": "2 x 3 = 6", "D_etichetele_mele_A_si_B": "3", "M_marime": "|randament relativ| fata de martor, toate + 9 categorii, x 3 = 30"},
+  "total_variante": 75,
+  "prag": "REGULI.md punctul 5. Stirile live exista numai din decembrie 2026, deci cerinta a 2 perioade din 3 NU poate fi indeplinita: cel mult 'promitator', niciodata TRECE. Categoriile cu sub 30 de evenimente: descriptive.",
+  "secundar_descriptiv": "arhiva GDELT (avail = publicare + 15 min, nu receptie reala): numai raportata separat, in afara celor 75"
+ }
+}

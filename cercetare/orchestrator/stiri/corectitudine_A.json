@@ -1,0 +1,82 @@
+{
+ "lot": "A",
+ "n_ton": 240,
+ "distributie_etichete": {
+  "-1": 101,
+  "0": 69,
+  "1": 70
+ },
+ "ton": {
+  "voce (lexicon, din bază)": {
+   "acuratete": 0.487,
+   "macro_f1": 0.482,
+   "acuratete_ponderata": 0.464,
+   "semn_opus": 31,
+   "ratat_ton": 52,
+   "ton_inventat": 40
+  },
+  "umbra veche": {
+   "acuratete": 0.554,
+   "macro_f1": 0.54,
+   "acuratete_ponderata": 0.568,
+   "semn_opus": 15,
+   "ratat_ton": 62,
+   "ton_inventat": 30
+  },
+  "umbra reparată": {
+   "acuratete": 0.667,
+   "macro_f1": 0.648,
+   "acuratete_ponderata": 0.663,
+   "semn_opus": 6,
+   "ratat_ton": 45,
+   "ton_inventat": 29
+  }
+ },
+ "legare": {
+  "aplicatia (din bază)": {
+   "legaturi": 282,
+   "gresite": 9,
+   "precizie": 0.968,
+   "ratate": 7,
+   "titluri_cu_gresita": 9
+  },
+  "cod vechi, relegat": {
+   "legaturi": 281,
+   "gresite": 6,
+   "precizie": 0.979,
+   "ratate": 6,
+   "titluri_cu_gresita": 6
+  },
+  "cod reparat": {
+   "legaturi": 283,
+   "gresite": 6,
+   "precizie": 0.979,
+   "ratate": 4,
+   "titluri_cu_gresita": 6
+  }
+ },
+ "delta_reparat_vechi": {
+  "medie": 0.113,
+  "ic95": [
+   0.067,
+   0.158
+  ]
+ },
+ "delta_reparat_voce": {
+  "medie": 0.179,
+  "ic95": [
+   0.117,
+   0.25
+  ]
+ },
+ "tip_pct": {
+  "E": 41.2,
+  "P": 26.7,
+  "C": 32.1
+ },
+ "acuratete_pe_tip_umbra_veche": {
+  "E": 0.455,
+  "P": 0.719,
+  "C": 0.545
+ }
+}

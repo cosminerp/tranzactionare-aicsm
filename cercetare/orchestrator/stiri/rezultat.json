@@ -1,0 +1,643 @@
+{
+ "tema": "STIRI",
+ "etichetator": "un model Claude, nu un om",
+ "corectitudine": {
+  "A_folosit_la_reparatie": {
+   "lot": "A",
+   "n_ton": 240,
+   "distributie_etichete": {
+    "-1": 101,
+    "0": 69,
+    "1": 70
+   },
+   "ton": {
+    "voce (lexicon, din bază)": {
+     "acuratete": 0.487,
+     "macro_f1": 0.482,
+     "acuratete_ponderata": 0.464,
+     "semn_opus": 31,
+     "ratat_ton": 52,
+     "ton_inventat": 40
+    },
+    "umbra veche": {
+     "acuratete": 0.554,
+     "macro_f1": 0.54,
+     "acuratete_ponderata": 0.568,
+     "semn_opus": 15,
+     "ratat_ton": 62,
+     "ton_inventat": 30
+    },
+    "umbra reparată": {
+     "acuratete": 0.667,
+     "macro_f1": 0.648,
+     "acuratete_ponderata": 0.663,
+     "semn_opus": 6,
+     "ratat_ton": 45,
+     "ton_inventat": 29
+    }
+   },
+   "legare": {
+    "aplicatia (din bază)": {
+     "legaturi": 282,
+     "gresite": 9,
+     "precizie": 0.968,
+     "ratate": 7,
+     "titluri_cu_gresita": 9
+    },
+    "cod vechi, relegat": {
+     "legaturi": 281,
+     "gresite": 6,
+     "precizie": 0.979,
+     "ratate": 6,
+     "titluri_cu_gresita": 6
+    },
+    "cod reparat": {
+     "legaturi": 283,
+     "gresite": 6,
+     "precizie": 0.979,
+     "ratate": 4,
+     "titluri_cu_gresita": 6
+    }
+   },
+   "delta_reparat_vechi": {
+    "medie": 0.113,
+    "ic95": [
+     0.067,
+     0.158
+    ]
+   },
+   "delta_reparat_voce": {
+    "medie": 0.179,
+    "ic95": [
+     0.117,
+     0.25
+    ]
+   },
+   "tip_pct": {
+    "E": 41.2,
+    "P": 26.7,
+    "C": 32.1
+   },
+   "acuratete_pe_tip_umbra_veche": {
+    "E": 0.455,
+    "P": 0.719,
+    "C": 0.545
+   }
+  },
+  "B_nefolosit": {
+   "lot": "B",
+   "n_ton": 240,
+   "distributie_etichete": {
+    "-1": 109,
+    "0": 59,
+    "1": 72
+   },
+   "ton": {
+    "voce (lexicon, din bază)": {
+     "acuratete": 0.475,
+     "macro_f1": 0.464,
+     "acuratete_ponderata": 0.393,
+     "semn_opus": 28,
+     "ratat_ton": 60,
+     "ton_inventat": 38
+    },
+    "umbra veche": {
+     "acuratete": 0.562,
+     "macro_f1": 0.557,
+     "acuratete_ponderata": 0.59,
+     "semn_opus": 16,
+     "ratat_ton": 63,
+     "ton_inventat": 26
+    },
+    "umbra reparată": {
+     "acuratete": 0.592,
+     "macro_f1": 0.583,
+     "acuratete_ponderata": 0.607,
+     "semn_opus": 13,
+     "ratat_ton": 59,
+     "ton_inventat": 26
+    }
+   },
+   "legare": {
+    "aplicatia (din bază)": {
+     "legaturi": 286,
+     "gresite": 12,
+     "precizie": 0.958,
+     "ratate": 9,
+     "titluri_cu_gresita": 12
+    },
+    "cod vechi, relegat": {
+     "legaturi": 285,
+     "gresite": 12,
+     "precizie": 0.958,
+     "ratate": 9,
+     "titluri_cu_gresita": 12
+    },
+    "cod reparat": {
+     "legaturi": 285,
+     "gresite": 12,
+     "precizie": 0.958,
+     "ratate": 9,
+     "titluri_cu_gresita": 12
+    }
+   },
+   "delta_reparat_vechi": {
+    "medie": 0.029,
+    "ic95": [
+     0.004,
+     0.054
+    ]
+   },
+   "delta_reparat_voce": {
+    "medie": 0.117,
+    "ic95": [
+     0.058,
+     0.179
+    ]
+   },
+   "tip_pct": {
+    "E": 42.1,
+    "P": 29.2,
+    "C": 28.7
+   },
+   "acuratete_pe_tip_umbra_veche": {
+    "E": 0.416,
+    "P": 0.786,
+    "C": 0.551
+   }
+  },
+  "etichete_vechi_din_proiect_150": {
+   "umbra_veche": 0.713,
+   "umbra_reparata": 0.767
+  }
+ },
+ "noutate": {
+  "n": 240,
+  "reciclate_eticheta": 73,
+  "poveste_24h": {
+   "marcate": 68,
+   "corecte": 53,
+   "precizie": 0.779,
+   "acoperire": 0.726
+  },
+  "ratate_mai_vechi_de_24h": 3,
+  "marcate_gresit": [
+   "Bitcoin price falls below $47K after US CPI as ETF outflows return",
+   "Zcash Price Eyes $900 as Anthropic’s Claude Explores Quantum Survival",
+   "Micron Stock Falls. Even Big Buybacks Aren’t Reassuring Wall Street.",
+   "Bitcoin is Flashing a Rare Signal That Preceded a 26% Christmas Rally",
+   "The Fed's Rate Hikes Are Becoming an AI Stress Test",
+   "Update: US Equity Indexes Jump as Big-Tech Software Helps Outweigh Higher Treasury Yields, Stronger Dollar",
+   "What’s next for Nvidia after Lutnick’s grilling in Congress",
+   "The dollar is breaking out ahead of the Fed and key inflation data. Should the stock market worry?",
+   "Tesla’s stock could fall another 26% now that a SpaceX merger is off the table, analyst says",
+   "Why Is Advanced Micro Devices Stock Falling Today?",
+   "Vitalik Buterin explains why Satoshi’s Bitcoin may not survive a quantum upgrade",
+   "Here's what Jim Cramer says Nvidia must do after the stock hit a 1-year low"
+  ],
+  "jaccard_085": {
+   "marcate": 12,
+   "corecte": 12,
+   "precizie": 1.0,
+   "acoperire": 0.164
+  },
+  "toata_baza_live_pct_reciclate_dupa_aplicatie": 25.8
+ },
+ "reparatie": {
+  "verdict": "trece pragul din protocol pe B (+2,9 pp, IC95 0,4..5,4); efect mic",
+  "legare_B": "0,958 -> 0,958"
+ },
+ "pret": {
+  "verdict": "NU TRECE",
+  "variante_testate": 87,
+  "holm_sub_0.05": 0,
+  "ic95_pe_zile_brut_pb": {
+   "vechi/1h": [
+    -5.8,
+    3.3
+   ],
+   "vechi/6h": [
+    -17.4,
+    9.3
+   ],
+   "vechi/24h": [
+    -17.6,
+    19.9
+   ],
+   "reparat/1h": [
+    -3.3,
+    3.7
+   ],
+   "reparat/6h": [
+    -15.8,
+    18.7
+   ],
+   "reparat/24h": [
+    -19.1,
+    43.1
+   ]
+  },
+  "rezumat_live_crypto": [
+   {
+    "v": "toate/vechi",
+    "h": 1,
+    "n": 1425,
+    "zile": 18,
+    "brut_rel_pb": -1.0,
+    "brut_absolut_pb": -3.8,
+    "net_pb": -27.4,
+    "t_zile_brut": -1.0387546922910158,
+    "t_zile_net": -8.615593490038247,
+    "acord_pct": 48.1,
+    "martor_pb": 0.2,
+    "peste_martori_pct": 27.6,
+    "p": 1.0,
+    "p_holm": 1
+   },
+   {
+    "v": "toate/vechi",
+    "h": 6,
+    "n": 1394,
+    "zile": 18,
+    "brut_rel_pb": -4.3,
+    "brut_absolut_pb": -5.3,
+    "net_pb": -31.1,
+    "t_zile_brut": -0.6749373685663717,
+    "t_zile_net": -3.891227221274724,
+    "acord_pct": 49.0,
+    "martor_pb": 2.1,
+    "peste_martori_pct": 8.8,
+    "p": 0.9999501307622262,
+    "p_holm": 1
+   },
+   {
+    "v": "toate/vechi",
+    "h": 24,
+    "n": 1322,
+    "zile": 17,
+    "brut_rel_pb": 2.7,
+    "brut_absolut_pb": 3.6,
+    "net_pb": -25.2,
+    "t_zile_brut": 0.6697027226930846,
+    "t_zile_net": -1.581386610727123,
+    "acord_pct": 49.4,
+    "martor_pb": 7.1,
+    "peste_martori_pct": 31.2,
+    "p": 0.9431051664985887,
+    "p_holm": 1
+   },
+   {
+    "v": "toate/umbra",
+    "h": 1,
+    "n": 1448,
+    "zile": 18,
+    "brut_rel_pb": -0.4,
+    "brut_absolut_pb": -2.1,
+    "net_pb": -26.7,
+    "t_zile_brut": -1.0144532656622958,
+    "t_zile_net": -4.616569580654054,
+    "acord_pct": 47.9,
+    "martor_pb": 0.0,
+    "peste_martori_pct": 42.4,
+    "p": 0.9999980493237263,
+    "p_holm": 1
+   },
+   {
+    "v": "toate/umbra",
+    "h": 6,
+    "n": 1422,
+    "zile": 18,
+    "brut_rel_pb": -1.2,
+    "brut_absolut_pb": -3.9,
+    "net_pb": -27.9,
+    "t_zile_brut": -0.8343253156764076,
+    "t_zile_net": -2.0487274766025907,
+    "acord_pct": 50.3,
+    "martor_pb": 1.0,
+    "peste_martori_pct": 32.0,
+    "p": 0.9797556145704409,
+    "p_holm": 1
+   },
+   {
+    "v": "toate/umbra",
+    "h": 24,
+    "n": 1348,
+    "zile": 17,
+    "brut_rel_pb": 3.0,
+    "brut_absolut_pb": 7.2,
+    "net_pb": -24.4,
+    "t_zile_brut": -0.683273201703413,
+    "t_zile_net": -1.6608296972275143,
+    "acord_pct": 50.1,
+    "martor_pb": 11.2,
+    "peste_martori_pct": 16.8,
+    "p": 0.9516261725090734,
+    "p_holm": 1
+   },
+   {
+    "v": "toate/reparat",
+    "h": 1,
+    "n": 1449,
+    "zile": 17,
+    "brut_rel_pb": 0.1,
+    "brut_absolut_pb": -1.8,
+    "net_pb": -26.2,
+    "t_zile_brut": -0.038651133039793915,
+    "t_zile_net": -15.287572758740055,
+    "acord_pct": 47.6,
+    "martor_pb": 0.1,
+    "peste_martori_pct": 48.8,
+    "p": 1.0,
+    "p_holm": 1
+   },
+   {
+    "v": "toate/reparat",
+    "h": 6,
+    "n": 1423,
+    "zile": 17,
+    "brut_rel_pb": 1.3,
+    "brut_absolut_pb": -2.0,
+    "net_pb": -25.3,
+    "t_zile_brut": 0.42943687659561125,
+    "t_zile_net": -2.464309821482398,
+    "acord_pct": 50.5,
+    "martor_pb": 0.8,
+    "peste_martori_pct": 54.0,
+    "p": 0.9931361303839186,
+    "p_holm": 1
+   },
+   {
+    "v": "toate/reparat",
+    "h": 24,
+    "n": 1349,
+    "zile": 16,
+    "brut_rel_pb": 13.6,
+    "brut_absolut_pb": 18.3,
+    "net_pb": -13.9,
+    "t_zile_brut": 0.9600050610951847,
+    "t_zile_net": -0.8684107358679901,
+    "acord_pct": 51.0,
+    "martor_pb": 9.6,
+    "peste_martori_pct": 66.4,
+    "p": 0.8074152401523853,
+    "p_holm": 1
+   },
+   {
+    "v": "cat/etf_institutional",
+    "h": 1,
+    "n": 171,
+    "zile": 17,
+    "brut_rel_pb": 11.9,
+    "brut_absolut_pb": 12.6,
+    "net_pb": -12.4,
+    "t_zile_brut": 2.4824837296739877,
+    "t_zile_net": -1.5340713304048346,
+    "acord_pct": 59.1,
+    "martor_pb": -0.3,
+    "peste_martori_pct": 98.8,
+    "p": 0.9374939472460442,
+    "p_holm": 1
+   },
+   {
+    "v": "cat/etf_institutional",
+    "h": 6,
+    "n": 168,
+    "zile": 17,
+    "brut_rel_pb": 27.0,
+    "brut_absolut_pb": 27.9,
+    "net_pb": 2.5,
+    "t_zile_brut": 1.6440048432970087,
+    "t_zile_net": 0.542393739231915,
+    "acord_pct": 59.5,
+    "martor_pb": 0.6,
+    "peste_martori_pct": 98.2,
+    "p": 0.2937736458622622,
+    "p_holm": 1
+   },
+   {
+    "v": "cat/etf_institutional",
+    "h": 24,
+    "n": 161,
+    "zile": 16,
+    "brut_rel_pb": -2.6,
+    "brut_absolut_pb": 19.3,
+    "net_pb": -27.8,
+    "t_zile_brut": 0.6484952201912823,
+    "t_zile_net": -0.22282414361380648,
+    "acord_pct": 52.8,
+    "martor_pb": 8.7,
+    "peste_martori_pct": 33.4,
+    "p": 0.5881638117583075,
+    "p_holm": 1
+   },
+   {
+    "v": "tip/eveniment",
+    "h": 1,
+    "n": 1119,
+    "zile": 17,
+    "brut_rel_pb": 0.7,
+    "brut_absolut_pb": -1.1,
+    "net_pb": -25.3,
+    "t_zile_brut": 0.46830418543568253,
+    "t_zile_net": -9.985799749792369,
+    "acord_pct": 47.7,
+    "martor_pb": -0.1,
+    "peste_martori_pct": 61.0,
+    "p": 1.0,
+    "p_holm": 1
+   },
+   {
+    "v": "tip/eveniment",
+    "h": 6,
+    "n": 1095,
+    "zile": 17,
+    "brut_rel_pb": 1.4,
+    "brut_absolut_pb": -2.0,
+    "net_pb": -24.9,
+    "t_zile_brut": 0.5921812731060029,
+    "t_zile_net": -1.726079883530319,
+    "acord_pct": 51.7,
+    "martor_pb": 0.1,
+    "peste_martori_pct": 60.0,
+    "p": 0.9578334788362514,
+    "p_holm": 1
+   },
+   {
+    "v": "tip/eveniment",
+    "h": 24,
+    "n": 1040,
+    "zile": 16,
+    "brut_rel_pb": 15.2,
+    "brut_absolut_pb": 23.2,
+    "net_pb": -11.8,
+    "t_zile_brut": 1.0841191833627,
+    "t_zile_net": -0.5465354038584225,
+    "acord_pct": 52.2,
+    "martor_pb": 7.9,
+    "peste_martori_pct": 77.4,
+    "p": 0.7076510208779215,
+    "p_holm": 1
+   },
+   {
+    "v": "tip/comentariu",
+    "h": 1,
+    "n": 330,
+    "zile": 17,
+    "brut_rel_pb": -1.8,
+    "brut_absolut_pb": -4.4,
+    "net_pb": -29.5,
+    "t_zile_brut": -1.301424065027691,
+    "t_zile_net": -9.87822394100596,
+    "acord_pct": 47.0,
+    "martor_pb": 0.5,
+    "peste_martori_pct": 25.6,
+    "p": 1.0,
+    "p_holm": 1
+   },
+   {
+    "v": "tip/comentariu",
+    "h": 6,
+    "n": 328,
+    "zile": 17,
+    "brut_rel_pb": 1.3,
+    "brut_absolut_pb": -1.8,
+    "net_pb": -26.7,
+    "t_zile_brut": -0.42248826898973296,
+    "t_zile_net": -2.7480685407698076,
+    "acord_pct": 46.6,
+    "martor_pb": 3.1,
+    "peste_martori_pct": 41.4,
+    "p": 0.9970026262026899,
+    "p_holm": 1
+   },
+   {
+    "v": "tip/comentariu",
+    "h": 24,
+    "n": 309,
+    "zile": 16,
+    "brut_rel_pb": 7.9,
+    "brut_absolut_pb": 1.5,
+    "net_pb": -21.0,
+    "t_zile_brut": -0.07602656442725576,
+    "t_zile_net": -1.665340583128738,
+    "acord_pct": 46.9,
+    "martor_pb": 15.1,
+    "peste_martori_pct": 33.6,
+    "p": 0.9520775868870502,
+    "p_holm": 1
+   },
+   {
+    "v": "etichetele_mele",
+    "h": 1,
+    "n": 132,
+    "zile": 17,
+    "brut_rel_pb": 5.3,
+    "brut_absolut_pb": -10.2,
+    "net_pb": -20.6,
+    "t_zile_brut": 0.9128294414611713,
+    "t_zile_net": -2.8963413641851337,
+    "acord_pct": 50.0,
+    "martor_pb": 0.0,
+    "peste_martori_pct": 82.2,
+    "p": 0.9981122926570438,
+    "p_holm": 1
+   },
+   {
+    "v": "etichetele_mele",
+    "h": 6,
+    "n": 132,
+    "zile": 17,
+    "brut_rel_pb": 28.3,
+    "brut_absolut_pb": 2.5,
+    "net_pb": 2.2,
+    "t_zile_brut": 1.7916495800242815,
+    "t_zile_net": 0.1540708021646354,
+    "acord_pct": 57.6,
+    "martor_pb": 1.6,
+    "peste_martori_pct": 98.0,
+    "p": 0.4387769549304773,
+    "p_holm": 1
+   },
+   {
+    "v": "etichetele_mele",
+    "h": 24,
+    "n": 127,
+    "zile": 16,
+    "brut_rel_pb": 66.3,
+    "brut_absolut_pb": 49.1,
+    "net_pb": 39.6,
+    "t_zile_brut": 1.0917197364238158,
+    "t_zile_net": 0.43821692462232587,
+    "acord_pct": 56.7,
+    "martor_pb": 10.8,
+    "peste_martori_pct": 98.6,
+    "p": 0.330614520475116,
+    "p_holm": 1
+   }
+  ],
+  "deja_miscat": {
+   "vechi": {
+    "6h": {
+     "n": 1394,
+     "inainte_pb": 9.7,
+     "t_inainte": 1.2450827790935928,
+     "dupa_pb": -4.3,
+     "cota_deja_facuta_pct": 180.4
+    },
+    "24h": {
+     "n": 1322,
+     "inainte_pb": 56.6,
+     "t_inainte": 2.8318846516207765,
+     "dupa_pb": 2.7,
+     "cota_deja_facuta_pct": 95.5
+    },
+    "publicare_receptie_pb": 2.4
+   },
+   "umbra": {
+    "6h": {
+     "n": 1422,
+     "inainte_pb": 12.4,
+     "t_inainte": 1.233336364667252,
+     "dupa_pb": -1.2,
+     "cota_deja_facuta_pct": 110.8
+    },
+    "24h": {
+     "n": 1348,
+     "inainte_pb": 57.1,
+     "t_inainte": -0.0008710942728138194,
+     "dupa_pb": 3.0,
+     "cota_deja_facuta_pct": 94.9
+    },
+    "publicare_receptie_pb": 5.2
+   },
+   "reparat": {
+    "6h": {
+     "n": 1423,
+     "inainte_pb": 11.7,
+     "t_inainte": 0.6794969546157721,
+     "dupa_pb": 1.3,
+     "cota_deja_facuta_pct": 89.7
+    },
+    "24h": {
+     "n": 1349,
+     "inainte_pb": 62.5,
+     "t_inainte": 2.070672085777181,
+     "dupa_pb": 13.6,
+     "cota_deja_facuta_pct": 82.2
+    },
+    "publicare_receptie_pb": 3.7
+   }
+  },
+  "intarziere_min": {
+   "mediana": 8.1,
+   "p75": 38.6,
+   "p90": 156.4
+  },
+  "detalii": "pret.json"
+ },
+ "abateri": [
+  "asset_class pune petrolul, cuprul, aurul tokenizat si actiunile fara X la crypto; clasele corectate dupa prima rulare (pret_prima_rulare.json); verdictul e acelasi",
+  "11 categorii in loc de 9: 87 de variante in loc de 75, Holm pe 87",
+  "amprenta codului inghetat a fost scrisa dupa deschiderea lui B; ora fisierelor (10:31-10:32) e dinainte, continutul neschimbat"
+ ]
+}
