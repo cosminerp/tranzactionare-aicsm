@@ -40,6 +40,8 @@ const iconPaths = {
   settings:'M3 6h6m4 0h8M3 12h10m4 0h4M3 18h4m4 0h10M9 4h4v4H9zM13 10h4v4h-4zM7 16h4v4H7z'
 };
 const icon = k => '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+iconPaths[k]+'"/></svg>';
+// ziua contabilă a motorului începe la miezul nopții UTC; pe ecran se scrie ora României (02:00 iarna, 03:00 vara)
+const oraZi = () => new Date(Math.floor(Date.now()/864e5)*864e5).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'});
 const acum = s => s<5400?'acum '+num(s/60)+' min':s<172800?'acum '+num(s/3600)+' ore':'acum '+num(s/86400,1)+' zile';
 const stats = rows => rows.map(([k,v,s,ic])=>'<div class="stat"><div class="k">'+(ic?icon(ic):'')+esc(k)+'</div><b>'+esc(v)+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>').join('');
 const pages = {monitor:'Privire de ansamblu',piete:'Piețe',companie:'Companie AI',modele:'Modele AI',portofoliu:'Portofoliu',jurnal:'Jurnal',panou:'Panou complet',vizual:'Vizual'};
@@ -411,7 +413,7 @@ function erou(d,L){
       kpi('Câștig mediu / pierdere medie',cm!=null&&pm!=null?num(cm,2)+' / '+num(pm,2)+' USD':'—',cm!=null&&pm!=null?(cm>=pm?'câștigurile sunt mai mari decât pierderile':'pierderile sunt mai mari decât câștigurile'):'apare după primele câștiguri și pierderi',cm!=null&&pm!=null?(cm>=pm?'bun':'rau'):'')+
       kpi('Direcția la 6 ore, votul vocilor',pd_!=null?num(pd_,1)+'%':'—',pd_!=null?'corectă în '+num(d.zile||dir.length)+' zile, din '+num(nd)+' prognoze verificate (50% = la întâmplare)':'apare după primele verificări',pd_==null?'':pd_>50?'bun':'rau')+'</div></div>'+
     graficDirectie(rez.map(x=>({zi:x.zi,corect_pct:x.castigatoare_pct,n:x.tranzactii})),prag??50,
-      prag==null?'Procent pe zile UTC. Linia de 50% este doar un reper.':'Procent pe zile UTC. Linia folosește câștigul, pierderea și proporția de rezultate zero din perioada afișată.'));
+      prag==null?'Procent pe zile (o zi începe la '+oraZi()+'). Linia de 50% este doar un reper.':'Procent pe zile (o zi începe la '+oraZi()+'). Linia folosește câștigul, pierderea și proporția de rezultate zero din perioada afișată.'));
 }
 
 // [Tipare §8] secțiunea „decizii” din „Ce merită tranzacționat?”: rânduri selectabile (clic = dovezile), filtre păstrate între reîmprospătări
@@ -518,8 +520,8 @@ async function loadStats(force){
     const rf=x=>'<tr><td><b>'+esc(x.nume)+'</b></td><td class="num">'+num(x.zile_finale)+(x.zile_provizorii?' <span class="muted">+ '+num(x.zile_provizorii)+' provizorii</span>':'')+'</td><td class="num '+(x.total_pct>0?'up':x.total_pct<0?'down':'')+'">'+(x.total_pct>0?'+':'')+num(x.total_pct,2)+'%</td><td class="num">'+num(x.capital,2)+'</td><td class="num">'+sgn(x.finantare_usd)+'</td><td class="num">'+sgn(x.pret_usd)+'</td><td class="num">'+sgn(x.cost_usd==null?null:-x.cost_usd)+'</td><td class="num">'+(x.lichidare_usd==null?'—':num(x.lichidare_usd,2))+'</td><td class="num">'+num(x.lung)+' / '+num(x.scurt)+'</td><td>'+(x.t_brut_cercetare==null?'prea devreme':'t brut '+num(x.t_brut_cercetare,2))+(x.decizii_ratate?' · '+num(x.decizii_ratate)+' ratate':'')+'</td></tr>';
     c.push('<div class="scard wide"><small>Încasarea finanțării — registru separat '+(fz.clasa?esc(fz.clasa):'')+', prima graniță '+(fz.prima_granita?when(fz.prima_granita):'—')+' · capital de test '+num(fz.capital_initial)+' USD pe fiecare rând · '+esc(fz.cost||'')+' · verdict: <b>'+esc(fz.verdict||'avantaj nedovedit')+'</b></small>'+
       '<table class="vtab"><thead><tr><th>Strategie</th><th class="num">Zile</th><th class="num">Total</th><th class="num">Capital USD</th><th class="num">Finanțare USD</th><th class="num">Preț USD</th><th class="num">Cost USD</th><th class="num">Ieșire acum USD</th><th class="num">LONG / SHORT</th><th>Cercetare</th></tr></thead><tbody>'+L(fz.strategii).map(rf).join('')+'</tbody></table>'+
-      '<p class="small muted" style="margin:6px 0 0">Ține poziții pe partea care încasează finanțarea și iese numai când avantajul dispare. Hotărârea se scrie la granița UTC (02:00 ora României) și se execută după, la bid/ask; finanțarea se decontează oră cu oră; o zi cu lipsuri rămâne provizorie. „Ieșire acum” = costul închiderii tuturor pozițiilor. Simulare: nu trimite ordine la bursă.</p></div>');
-  } else if(fz&&fz.stare==='neînceput')c.push('<div class="scard wide"><small>Încasarea finanțării — registru separat</small><p class="muted" style="margin:6px 0 0">Pornește la prima graniță UTC de după instalare (02:00 ora României). Primul rând apare după închiderea acelei zile.</p></div>');
+      '<p class="small muted" style="margin:6px 0 0">Ține poziții pe partea care încasează finanțarea și iese numai când avantajul dispare. Hotărârea se scrie la '+oraZi()+', ora României, și se execută după, la bid/ask; finanțarea se decontează oră cu oră; o zi cu lipsuri rămâne provizorie. „Ieșire acum” = costul închiderii tuturor pozițiilor. Simulare: nu trimite ordine la bursă.</p></div>');
+  } else if(fz&&fz.stare==='neînceput')c.push('<div class="scard wide"><small>Încasarea finanțării — registru separat</small><p class="muted" style="margin:6px 0 0">Pornește la prima oră '+oraZi()+' (ora României) de după instalare. Primul rând apare după închiderea acelei zile.</p></div>');
   // [Tipare §3] selecția intrărilor: A (decizia curentă), B (fără E_net < −15 pb), C (cont selectiv), copia de stop 1,25×
   if(sl&&sl.ferestre){
     const sg=v=>v==null?'—':(v>0?'+':'')+num(v,2);
@@ -812,7 +814,7 @@ let fluxDate={}, fluxSec=0, fluxLoading=false;
 async function vizSimplu(){
   const o=fluxDate.o||{}, d=fluxDate.d||{}, ob=o.observator||{}, net=d.neuronal||{}, l=d.lectii||{};
   const nume=['Piețe Kraken','Observare','Prognoză AI','Selecție','Control de risc','Portofoliu','Verificare','Învățare'];
-  const subt=['Instrumente în catalog','Serii orare indexate','Estimări pe 6 ore','Candidați după filtre','Intrări în ziua UTC','Poziții principale','Prognoze verificate','Runde neuronale'];
+  const subt=['Instrumente în catalog','Serii orare indexate','Estimări pe 6 ore','Candidați după filtre','Intrări de la '+oraZi(),'Poziții principale','Prognoze verificate','Runde neuronale'];
   const cifre=[num(d.piete?.length),num(d.istorice),num(d.analizate),num(d.piete?.filter(x=>x.motiv==='Candidat pentru verificare').length),
     d.azi!=null?num(d.azi)+' / '+num(d.limita):'—',num(d.deschise),num(l.n),num(net.runda||net.ciclu)];
   const detalii=[
@@ -1404,7 +1406,7 @@ function build(d){
     case 'inchise':
     case 'semnale':{
       const s=d.setari||{};
-      summary=[['Capital',num(d.capital,2)+' USD'],['De azi',d.capital!=null&&d.inceput_zi!=null?signed(d.capital-d.inceput_zi,2)+' USD':'—'],['Poziții',num(d.pozitii?.length)],['Închise total',num(d.statistici?.nr)]];
+      summary=[['Capital',num(d.capital,2)+' USD'],['Azi, de la '+oraZi(),d.capital!=null&&d.inceput_zi!=null?signed(d.capital-d.inceput_zi,2)+' USD':'—'],['Poziții',num(d.pozitii?.length)],['Închise total',num(d.statistici?.nr)]];
       info='Contul principal: pozițiile și închiderile sunt execuții înregistrate în registrul contabil; semnalele sunt intenții ale modelului principal, neexecutate; alegerile M26 (Piețe) sunt virtuale, fără ordine. · '+state(s.mod)+' · ultima bară '+when(d.ultima_bara)+'. '+(tab==='semnale'?'Primele 30 de oportunități din ultimul ciclu. Un semnal nu confirmă o execuție.':tab==='inchise'?'Ultimele 30 de închideri. Registrul integral se află în Panou complet.':'Rezultatul deschis variază cu prețul de marcare.');
       if(d.editie && tab!=='semnale'){
         summary=[['Capital simulat',num(d.capital,2)+' USD'],['Intrări deschise',num(d.notional,2)+' USD'],

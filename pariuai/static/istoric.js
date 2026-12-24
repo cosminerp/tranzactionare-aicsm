@@ -198,8 +198,8 @@
   function bridge() {
     const host = el('jPunte'), ref = el('jReper'), src = el('jSurse'), P = data.punte, snapshot = (typeof S !== 'undefined') ? S : null;
     host.replaceChildren(); src.replaceChildren();
-    ref.textContent = 'Modul ' + data.mod + ' · fotografie la ' + loc(data.ts) + ' (' + utc(data.ts) + ' UTC)' +
-      (filter === 'azi' ? ' · ziua contabilă ' + data.zi_utc + ' UTC, începută la ' + loc(data.zi_de_la) + ' ora României (nu «ultimele 24 h»)' : '');
+    ref.textContent = 'Modul ' + data.mod + ' · fotografie la ' + loc(data.ts) +
+      (filter === 'azi' ? ' · ziua contabilă a început la ' + loc(data.zi_de_la) + ', ora României (nu «ultimele 24 h»)' : '');
     if (filter !== 'azi' && filter !== 'start') return;
     if (P && P.disponibil) {
       ref.textContent += ' · reper ' + usd(P.reper_usd) + ' USD la ' + loc(P.reper_la) + ' — ' + P.reper_sursa + '.';

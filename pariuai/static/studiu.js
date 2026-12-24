@@ -76,7 +76,7 @@ async function actualizeaza(){
     const lectii=d.lectii||{},dd=d.varf>0?(d.capital/d.varf-1)*100:null;
     el('ora31').textContent=d.ora?'Actualizat '+data(d.ora):'Colectare în curs';
     el('kpi31').innerHTML=kpi(d.simulare?'Capital simulat':'Capital',n(d.capital,2)+' <small>USD</small>',cifra(dd,2)+'% față de maxim')+
-      kpi('Intrări astăzi · UTC',n(d.azi)+' <small>/ '+n(d.limita)+'</small>',(d.deschise===1?'o poziție principală deschisă':n(d.deschise)+' poziții principale deschise'))+
+      kpi('Intrări azi, de la '+new Date(Math.floor(Date.now()/864e5)*864e5).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'}),n(d.azi)+' <small>/ '+n(d.limita)+'</small>',(d.deschise===1?'o poziție principală deschisă':n(d.deschise)+' poziții principale deschise'))+
       kpi('Piețe Kraken în studiu',n(d.piete?.length),n(d.analizate)+' cu estimare · '+n(d.marja)+' cu marjă')+
       kpi('Lecții verificate · 6 h',n(lectii.n),n(lectii.refuzuri)+' din refuzuri · '+n(lectii.asteptare)+' în așteptare');
     const departament=(loc, nume, text)=>'<a href="#'+loc+'"><b>'+nume+'</b><span>'+esc(text)+'</span></a>';

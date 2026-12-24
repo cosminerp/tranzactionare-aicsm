@@ -1,6 +1,6 @@
 (() => {
   const el=id=>document.getElementById(id);
-  const stamp=t=>t?new Date(t).toISOString().slice(5,16).replace('T',' ')+' UTC':'—';
+  const stamp=t=>t?new Date(t).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
   const bani=n=>Number.isFinite(n)?n.toFixed(2)+' USD':'—';
   function tabel(id,antet,rows){
     const t=el(id);
@@ -25,7 +25,7 @@
         (()=>{const inc=d.control.incomplete||{},k=Object.keys(inc);return k.length?'Decontări în așteptare: '+k.map(t=>stamp(+t)+' ('+inc[t]+' rezultate încă nematurizate)').join(', '):'Decontări în așteptare: niciuna';})()].join(' · ');
       tabel('voci24',['Voce','Termene cu date','Decizii schimbate','Cu voce minus fără voce'],
         Object.entries(d.voci).map(([v,x])=>[v,x.termene_cu_date,x.schimbari,bani(x.usd)]));
-      tabel('zile24',['Zi de maturizare UTC','Termene','Poziții','Direcție cu finanțare','Componentă comună LONG și SHORT','Net'],
+      tabel('zile24',['Ziua maturizării','Termene','Poziții','Direcție cu finanțare','Componentă comună LONG și SHORT','Net'],
         Object.entries(d.pe_zi_de_maturizare||{}).slice(0,14).map(([z,x])=>[z,x.termene,x.pozitii,bani(x.directie_cu_finantare),bani(x.componenta_comuna),bani(x.net)]));
       tabel('gen24',['Termen','Stare','Bare de antrenare','Observații','Piețe','Net','Efectul selecției','Amprentă'],
         d.generatii.map(x=>[stamp(x.t),x.stare,x.bare,x.randuri,x.piete,bani(x.net),bani(x.selectie),x.sha?.slice(0,10)]));
@@ -85,7 +85,7 @@
       tabel('intr25',['Ieșire','Poziții','Direcție favorabilă','Net'],
         Object.entries(im.sumar||{}).map(([k,x])=>[k==='iesire_efectiva'?'efectivă (registru)':'la '+k+' (estimare)',x.n,
           x.directie_favorabila!=null?Math.round(x.directie_favorabila*100)+'%':'—',bani(x.net)]));
-      tabel('rec24',['Zi UTC','Variație capital','Realizat','Comisioane','Finanțare','Hedge','Poziții deschise','Hedge deschis','Externe','Reziduu','Verdict'],
+      tabel('rec24',['Ziua (de la '+oraRo(0)+')','Variație capital','Realizat','Comisioane','Finanțare','Hedge','Poziții deschise','Hedge deschis','Externe','Reziduu','Verdict'],
         (r.zile||[]).map(z=>[z.zi+(z.partiala?' (parțială)':''),bani(z.variatie_capital),bani(z.realizat_la_executie),bani(z.comisioane),bani(z.finantare),
           bani(z.hedge_realizat),bani(z.variatie_pozitii_deschise),bani(z.variatie_hedge_deschis),bani(z.externe),bani(z.reziduu),z.verdict||z.stare]));
       tabel('comp24',['Zi decontare','Episoade','Piață','Selecție','Moment','Durată','Alocare','Execuție','Interacțiuni','Comisioane','Finanțare'],

@@ -1,6 +1,6 @@
 (() => {
   const el=id=>document.getElementById(id);
-  const ora=t=>t?new Date((t>1e11?t:t*1000)).toISOString().slice(5,16).replace('T',' ')+' UTC':'—';
+  const ora=t=>t?new Date((t>1e11?t:t*1000)).toLocaleString('ro-RO',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
   const nr=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—';
   function tabel(id,antet,rows){
     const t=el(id); if(!t)return;
