@@ -333,7 +333,24 @@ button.go{color:#fff} .pill.sim{background:#e6effd;border-color:#b5cbf3;color:#1
 #jExtras .jdect th:first-child,#jExtras .jdect td:first-child{width:26%} #jExtras .jdect th:nth-child(2){width:34%}
 </style>
 <script>/* panou-incorporat: pagina clasică afișată în tema nouă (monitor) */
-if(new URLSearchParams(location.search).has('incorporat'))document.documentElement.classList.add('inc');</script>
+if(new URLSearchParams(location.search).has('incorporat')){
+ document.documentElement.classList.add('inc');
+ // Un raport se citește numai cât timp fila lui e deschisă (înainte, orice filă cerea toate cele 51 de rapoarte, în fiecare minut).
+ const sectiuni={astazi:'secAzi',azi:'secAzi',executie:'secExe',m15:'secM15',m17:'secM17',m18:'secM18 secM20',m20:'secM20',m21:'secM21',m24:'secM24',m26:'secM26',
+  capital:'secCapital',pnl:'secKpi secCapital',pnl_lab:'secCapital',radar:'secRadar detaliu secCapital','radar/calibrare':'secRadar detaliu','radar/carduri':'secAzi',stiri:'secProb',probabilitate:'secProb',
+  tranzactii:'secTrz',miscari:'secMiscari',laborator:'secInvata',retea:'secRetea',generatii:'secGen',companie:'secComp',birou:'secComp',pozitii:'secPoz',control:'secCtl',
+  ciclu:'secCiclu',comparatie_m11:'secCiclu',receptie:'secRecp',recensamant:'secRec',influenta:'secRec',ceo:'secCeo',academie:'secAcad',firma:'secAcad',urmeaza:'secAcad',statie:'secAcad',
+  lucrari:'secAcad',generatia:'secAcad',autonomie:'secAcad','radar/invata':'secAcad','radar/traseu':'secAcad','radar/arbore':'secAcad','radar/organizare':'secAcad'};
+ const alCui=u=>{const p=String(u).replace(location.origin,'').split('?')[0].split('/').slice(2);return sectiuni[p.slice(0,2).join('/')]||(p[0]==='radar'&&p[1]?'':sectiuni[p[0]])};
+ window.raportAscuns=u=>{const s=alCui(u);return !!s&&!s.split(' ').some(id=>document.getElementById(id)?.classList.contains('inc-on'))};
+ const citeste=window.fetch.bind(window), asteapta=new Map();
+ window.fetch=(u,o)=>{
+  if(!window.raportAscuns(u))return citeste(u,o);
+  if(!asteapta.has(u)){let da;asteapta.set(u,{p:new Promise(r=>{da=r}),porneste:()=>{asteapta.delete(u);da(citeste(u,o))}})}
+  return asteapta.get(u).p.then(r=>r.clone());
+ };
+ window.rapoarteDeschise=()=>{for(const [u,x] of [...asteapta])if(!window.raportAscuns(u))x.porneste();window.puneInLucru?.()};
+}</script>
 <style>
 html.inc{--bg:#f4f6f9;--acc:#086ccf}
 html.inc body{font-family:"Segoe UI Variable Text","Segoe UI",Arial,sans-serif}
@@ -915,17 +932,11 @@ let S=null, R=null, CAP=null, P=null, SEL=null, NEWSQ='', charts={}, CAL=null;  
 // pentru pulsul motorului și reunim citirile simultane ale aceluiași raport.
 const citiriPanou=new Map(), rapoartePanou=[];
 let inLucruPanou=0;
-const sectiuniPanou={
-  academie:'secAcad', ceo:'secCeo', companie:'secComp', birou:'secComp',
-  capital:'secCapital', pnl:'secCapital', pnl_lab:'secCapital', pozitii:'secPoz',
-  control:'secCtl', tranzactii:'secTrz', radar:'secRadar', piata:'detaliu',
-  ciclu:'secCiclu', miscari:'secMiscari', probabilitate:'secProb', stiri:'secProb',
-  generatii:'secGen', retea:'secRetea', laborator:'secInvata', recensamant:'secRec'
-};
 function puneInLucru(){
-  while(inLucruPanou<3 && rapoartePanou.length){
-    const activ=rapoartePanou.findIndex(x=>document.getElementById(x.sectiune)?.classList.contains('inc-on'));
-    const [job]=rapoartePanou.splice(activ<0?0:activ,1);
+  while(inLucruPanou<3){
+    const gata=rapoartePanou.findIndex(x=>!window.raportAscuns(x.u)); // cele cu fila închisă așteaptă în coadă
+    if(gata<0)return;
+    const [job]=rapoartePanou.splice(gata,1);
     inLucruPanou++;
     job.citeste().then(job.rezolva,job.respinge).finally(()=>{
       inLucruPanou--;citiriPanou.delete(job.u);puneInLucru();
@@ -941,10 +952,9 @@ async function get(u){
   };
   if(!inc)return citeste();
   if(!citiriPanou.has(u)){
-    const sectiune=sectiuniPanou[u.split(/[/?]/)[2]];
     const p=u==='/api/stare'?citeste().finally(()=>citiriPanou.delete(u)):
       new Promise((rezolva,respinge)=>{
-        rapoartePanou.push({u,sectiune,citeste,rezolva,respinge});
+        rapoartePanou.push({u,citeste,rezolva,respinge});
         setTimeout(puneInLucru,0);
       });
     citiriPanou.set(u,p);
@@ -3579,7 +3589,7 @@ setInterval(()=>{ if(SEL) pick(SEL); }, 60000);
  if(!document.documentElement.classList.contains('inc'))return;
  const sus=m=>{try{parent.postMessage(Object.assign({tip:'tai-clasic'},m),location.origin)}catch(e){}};
  const sectiuni=()=>[...document.querySelectorAll('main>section')];
- const arata=ids=>{const v=new Set(ids||[]);sectiuni().forEach(x=>x.classList.toggle('inc-on',v.has(x.id)));scrollTo(0,0)};
+ const arata=ids=>{const v=new Set(ids||[]);sectiuni().forEach(x=>x.classList.toggle('inc-on',v.has(x.id)));window.rapoarteDeschise?.();scrollTo(0,0)};
  const vizibil=el=>{const s=el&&el.closest('main>section');return !s||s.classList.contains('inc-on')};
  const cere=el=>{const s=el&&el.closest('main>section');if(s&&s.id&&!vizibil(el))sus({mergi:s.id,tinta:el.id||''});};
  const orig=Element.prototype.scrollIntoView;
