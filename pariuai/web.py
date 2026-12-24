@@ -69,9 +69,9 @@ def create_app(engine) -> FastAPI:
         supraveghetor pe stație folosesc date temporare și trebuie să vadă aceeași pagină, oricum ar fi steagul."""
         locuri = [config.DATA_DIR] + ([config.ROOT] if config.DATA_DIR == config.ROOT / "date" else [])
         for loc in locuri:
-            try:
-                return (loc / "INTERFATA_AI").read_text(encoding="utf-8-sig").strip() == "1" and (STATIC / "ai" / "ai.html").is_file()
-            except (OSError, ValueError):
+            try:                                   # orice editor de Windows l-ar fi scris: cu BOM, cu CRLF sau UTF-16 (PowerShell)
+                return (loc / "INTERFATA_AI").read_bytes().strip(b"\xef\xbb\xbf\xff\xfe\x00 \r\n\t") == b"1" and (STATIC / "ai" / "ai.html").is_file()
+            except OSError:
                 continue
         return False
 
