@@ -238,9 +238,11 @@ class Engine:
         self.news.set_markets(self.markets)
         from .exchange import KrakenExchange
         if isinstance(self.ex, KrakenExchange) and not self.fast_test:
-            from .wsfeed import TickerFeed, WS_URL, WS_URL_DEMO
+            from .wsfeed import TickerFeed, WS_URL_DEMO, flux_kraken
             if self.feed is None:
-                self.feed = TickerFeed(WS_URL_DEMO if self.s.get("kraken_demo") else WS_URL)
+                # [25.12] fluxul unificat, cu cel vechi ca rezervă până la 1 martie 2027; fișierul FLUX_KRAKEN cu „vechi” = numai cel vechi
+                self.feed = TickerFeed(WS_URL_DEMO) if self.s.get("kraken_demo") else flux_kraken(
+                    lambda: (self._rest_tickers, self._rest_at), self.store.log, config.ROOT / "FLUX_KRAKEN")
             self.feed.set_markets(self.markets)
             self.feed.start()
         self.say(f"{len(self.markets)} piețe urmărite ({sum(m['clasa']=='crypto' for m in self.markets)} crypto, "
