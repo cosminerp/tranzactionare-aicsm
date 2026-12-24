@@ -145,7 +145,6 @@ svg.semn{background:none!important}
 .acum:has(.acum-sig){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
 .sig{height:8px;margin:6px 0 7px;border-radius:4px;background:var(--drum);overflow:hidden}
 .sig i{display:block;height:100%;background:var(--marca)}
-.r-ce{font-size:var(--mic);color:var(--sters);white-space:nowrap}
 .randuri .n.gol{font-weight:400;font-size:var(--mic)}
 .registru{display:grid}
 .registru>section{padding:18px var(--lat) 24px;min-width:0}
@@ -368,6 +367,8 @@ svg.semn{background:none!important}
 .lab h2,.plasa h2{margin-bottom:4px}
 .lab>p,.plasa>p,.lab .cap-tab>p{max-width:104ch}
 .lab h3{margin:14px 0 2px}
+.plasa .fasie{grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0 8px;border-bottom:1px solid var(--linie)}
+.plasa .fasie>div{padding:9px 14px 10px 0;margin:0;border-width:1px 0 0}
 .lab .cap-tab{margin:16px 0 6px}.lab .cap-tab>p{margin-right:auto}
 .lab .puncte{margin-top:0}
 .lab-leg{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:8px;font-size:var(--mic);color:var(--sters)}
@@ -385,7 +386,7 @@ svg.semn{background:none!important}
 .lab-c[aria-pressed=true]{border-color:var(--marca);box-shadow:0 0 0 1px var(--marca)}
 .lab-fisa{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px clamp(24px,3vw,56px);border-top:2px solid var(--marca);margin-top:12px;padding-top:12px}
 .lab-fisa h3{margin:0 0 3px}
-.lab-fisa dl>div,.plasa dl>div{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border-bottom:1px solid var(--linie)}
+.lab-fisa dl>div{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border-bottom:1px solid var(--linie)}
 .lab-fisa dt{color:var(--sters)}.lab-fisa dd{font-weight:600}
 
 /* organigrama: cutii pe linii subțiri; echipa Contului AI e singura plină */
@@ -554,6 +555,7 @@ svg.semn{background:none!important}
   .t-lab th:not(:first-child):not(.c-ales),.t-lab td:not(.c-ales),.t-lab thead{display:none}
   .t-lab th:first-child{width:62%}.t-lab td .lab-c{min-height:40px}
   .lab-fisa{grid-template-columns:minmax(0,1fr)}
+  .plasa .fasie{grid-template-columns:repeat(2,minmax(0,1fr))}.plasa .fasie>div:first-child{grid-column:auto}.plasa .fasie>div:last-child{grid-column:1/-1}
   .viu-lipsa{position:static;max-width:none;text-align:left;padding:4px var(--lat)}
   .trepte{grid-template-columns:minmax(0,1fr);gap:0}
   .trepte li{padding:8px 0}
