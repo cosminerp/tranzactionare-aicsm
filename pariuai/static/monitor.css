@@ -240,6 +240,7 @@ body.cu-panou footer{display:none}
 .vtab{width:100%;border-collapse:collapse;font-size:.85rem}
 .vtab td,.vtab th{padding:3px 6px;border-bottom:1px solid var(--edge);text-align:left}
 .vtab .num{text-align:right}
+.vtab :is(th,td){white-space:normal;overflow-wrap:break-word}.vtab b{font-size:inherit}
 .vtab .up{color:light-dark(#1a7f37,#49dbac)}.vtab .down{color:light-dark(#c62828,#ff8393)}
 @media (max-width:1100px){.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:550px){.stats-grid{grid-template-columns:1fr}.vtab{font-size:.8rem}}
