@@ -290,8 +290,8 @@ svg.semn{background:none!important}
 .retea-ce{flex:1 1 100%;color:var(--sters)}
 .legenda i.p-sus,.legenda i.p-jos,.legenda i.p-gol{width:10px;height:10px;border-radius:50%;background:#2f9fe6}
 .legenda i.p-jos{background:#7e62e6}.legenda i.p-gol{background:#4f6490}
-.retea-desen{min-height:clamp(480px,54vh,640px)}
-.retea-desen .muted{color:var(--sters);padding:24px var(--lat)}
+.retea-desen{min-height:clamp(480px,54vh,640px);display:grid;grid-template-columns:minmax(0,1fr)}
+.retea-desen .muted{place-self:center;text-align:center;color:var(--sters);padding:24px var(--lat);max-width:60ch}
 #viuCanvas{display:block;width:100%;height:clamp(480px,54vh,640px);touch-action:pan-y;cursor:default!important}
 .viu-scena{position:relative}
 .viu-lipsa{position:absolute;right:var(--lat);top:4px;max-width:46%;text-align:right;font-size:var(--mic);color:#ffca78}
