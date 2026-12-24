@@ -1,0 +1,121 @@
+{
+ "scris_la": "2026-12-24T10:12:14+02:00",
+ "ce_s_a_vazut_inainte": "Numai câte detectări dă fiecare figură pe zilnic (fără niciun randament). Parametrii n-au fost schimbați după numărare.",
+ "ipoteza": "După confirmarea figurii, prețul merge în sensul din manual destul cât să rămână câștig după costuri și mai mult decât la intrări la întâmplare potrivite.",
+ "figuri_si_sens": {
+  "W": "LONG",
+  "M": "SHORT",
+  "coada_jos": "LONG",
+  "coada_sus": "SHORT",
+  "respingere_suport": "LONG",
+  "respingere_rezistenta": "SHORT",
+  "rupere_rezistenta": "LONG",
+  "rupere_suport": "SHORT",
+  "respingere_trend_urcator": "LONG",
+  "respingere_trend_coborator": "SHORT",
+  "rupere_trend_coborator": "LONG",
+  "rupere_trend_urcator": "SHORT",
+  "triunghi_sus": "LONG",
+  "triunghi_jos": "SHORT",
+  "cap_umeri_inversat": "LONG",
+  "cap_umeri": "SHORT"
+ },
+ "definitie": "Codul din figuri.py (amprenta mai jos), un singur set de parametri pe figură, același pe zilnic și pe orar; mărimi în ATR(14) simplu.",
+ "parametri": {
+  "W": {
+   "dist": [
+    5,
+    60
+   ],
+   "egal": 0.75,
+   "inaltime": 2.0,
+   "inainte": 20,
+   "asteptare": 30
+  },
+  "coada": {
+   "fereastra": 20,
+   "parte": 0.6,
+   "corp": 2.0,
+   "marime": 1.0
+  },
+  "nivel": {
+   "memorie": 120,
+   "toleranta": 0.5,
+   "separare": 5,
+   "plecare": 1.5,
+   "viata": 60,
+   "atingere": 0.25,
+   "revenire": 0.5,
+   "strapungere": 1.0,
+   "rupere": 0.5
+  },
+  "trend": {
+   "dist": [
+    10,
+    60
+   ],
+   "panta": 1.0,
+   "tol": 0.25,
+   "plecare": 1.5,
+   "viata": 60,
+   "atingere": 0.25,
+   "revenire": 0.5,
+   "strapungere": 1.0,
+   "rupere": 0.5
+  },
+  "triunghi": {
+   "intindere": [
+    15,
+    60
+   ],
+   "start": 3.0,
+   "ingustare": 0.75,
+   "minim": 0.5,
+   "plat": 0.02,
+   "tol": 0.25,
+   "asteptare": 30
+  },
+  "cap": {
+   "intindere": [
+    10,
+    90
+   ],
+   "umeri": 1.5,
+   "cap": 1.0,
+   "inaltime": 3.0,
+   "raport": 2.5,
+   "asteptare": 30
+  }
+ },
+ "pivot": {
+  "K": 3,
+  "regula": "minim/maxim pe 3 bare de fiecare parte, folosit abia după bara j+3"
+ },
+ "amprente": {
+  "figuri.py": "2d3ca8ffd44437917418696212f12e5991c0a5578807e48c1434c1677c29f49d",
+  "date_fig.py": "85dfe1874cb2a8e2b21521bc3358ec360e518394677907c2458e5099fc401df8"
+ },
+ "piete": "Binance spot USDT, inclusiv delistate; fără stabile, fiat, aur, tokenuri cu levier, acțiuni tokenizate (xxxB din iunie 2026). Segment nou la gol de date sau salt de deschidere peste +50%/-50% (schimbare de unitate). Eligibil: 120 zile (orar 720 ore) de istoric și volum median pe 30 de zile de cel puțin 1 mil. USD pe zi, la data deciziei.",
+ "intrare_iesire": "Intrare la deschiderea barei de după confirmare; ieșire la închiderea barei a H-a de la intrare. Fără stop. Piață oprită înainte: ieșire la ultima închidere. Cazurile fără ieșire până la capătul datelor se elimină. Aceeași figură pe aceeași piață: fără suprapuneri.",
+ "variante": {
+  "zilnic_5z (principal)": 16,
+  "zilnic_10z": 16,
+  "orar_24h (secundar)": 16,
+  "total": 48
+ },
+ "cost": "Pe latură 8 pb + jumătate de spread (5 pb total primele 5 piețe după volumul median la data deciziei, 20 pb restul); LONG plătește în plus 10% pe an; SHORT finanțare 0. Brutul se raportează mereu.",
+ "t": "Media netă pe caz împărțită la eroarea grupată pe săptămâna intrării, plus Newey-West între săptămâni (lag 1 la 5 zile și orar, 2 la 10 zile); se ia eroarea mai mare dintre cu și fără lag.",
+ "martor": "1000 de repetări: toate cazurile dintr-o săptămână se mută împreună cu același număr de zile, la întâmplare, între 10 și 60 (orar 2-30) înainte sau înapoi, pe aceeași piață, cu același sens, durată și cost. Păstrează dependența dintre piețe. Mutările căzute pe bare neeligibile se scot din repetarea aceea. p = (1 + martori cel puțin la fel de buni)/(1001).",
+ "perioade": [
+  "până în 2020",
+  "2021-2023",
+  "din 2024"
+ ],
+ "trece": "net > 0 ȘI (t >= 3 SAU p Holm unilateral pe 48 < 0,05) ȘI mai bun decât 95% dintre martori ȘI net pozitiv în cel puțin 2 din 3 perioade, inclusiv ultima (orar are doar 2 perioade: amândouă).",
+ "descriptiv_fara_verdict": [
+  "W/M intrate la al doilea minim/maxim, cum le vede ochiul după fapt (privit în viitor, imposibil de făcut)",
+  "procentul nimerit al martorilor lângă al figurii",
+  "proba hamului: evenimente la întâmplare și evenimente cu avantaj plantat"
+ ],
+ "samanta": 20261224
+}

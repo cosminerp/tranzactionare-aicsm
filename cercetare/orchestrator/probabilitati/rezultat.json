@@ -1,0 +1,1579 @@
+{
+ "protocol_sha256": "5cefaf183711b1f492a4ab2289135b180bce411cfd015f242563852b188a299e",
+ "variante_volatilitate": {
+  "V1": {
+   "brier_2020_2023": {
+    "corectat": 0.16272,
+    "reflexie_bruta": 0.16324,
+    "frecventa_baza": 0.16272
+   }
+  },
+  "V2": {
+   "brier_2020_2023": {
+    "corectat": 0.15807,
+    "reflexie_bruta": 0.16127,
+    "frecventa_baza": 0.16272
+   }
+  },
+  "V3": {
+   "brier_2020_2023": {
+    "corectat": 0.15809,
+    "reflexie_bruta": 0.16131,
+    "frecventa_baza": 0.16272
+   }
+  }
+ },
+ "ales": "V2",
+ "niveluri": {
+  "1z": {
+   "castig_brier": {
+    "toata proba": {
+     "fata_de_baza_pct": 3.21,
+     "t": 11.3,
+     "fata_de_reflexia_bruta_pct": 2.27,
+     "t_reflexie": 9.5
+    },
+    "pana in 2020": {
+     "fata_de_baza_pct": 3.66,
+     "t": 4.3,
+     "fata_de_reflexia_bruta_pct": 1.45,
+     "t_reflexie": 2.6
+    },
+    "2021-2023": {
+     "fata_de_baza_pct": 3.19,
+     "t": 7.3,
+     "fata_de_reflexia_bruta_pct": 2.04,
+     "t_reflexie": 4.9
+    },
+    "din 2024": {
+     "fata_de_baza_pct": 3.08,
+     "t": 7.8,
+     "fata_de_reflexia_bruta_pct": 2.77,
+     "t_reflexie": 10.4
+    },
+    "2025-2026": {
+     "fata_de_baza_pct": 2.77,
+     "t": 8.8,
+     "fata_de_reflexia_bruta_pct": 3.2,
+     "t_reflexie": 11.6
+    }
+   },
+   "acoperire80": {
+    "toata proba": {
+     "maxim": 80.9,
+     "minim": 81.7,
+     "ramane_intre": 81.5
+    },
+    "pana in 2020": {
+     "maxim": 80.2,
+     "minim": 80.3,
+     "ramane_intre": 80.4
+    },
+    "2021-2023": {
+     "maxim": 80.5,
+     "minim": 82.7,
+     "ramane_intre": 81.4
+    },
+    "din 2024": {
+     "maxim": 81.6,
+     "minim": 81.1,
+     "ramane_intre": 81.9
+    },
+    "2025-2026": {
+     "maxim": 81.1,
+     "minim": 80.8,
+     "ramane_intre": 82.1
+    }
+   },
+   "calibrare": {
+    "din 2024": {
+     "jos 0.5": {
+      "spus": 57.0,
+      "iesit": 58.5,
+      "baza": 56.6
+     },
+     "jos 1.0": {
+      "spus": 28.8,
+      "iesit": 29.0,
+      "baza": 28.2
+     },
+     "jos 1.5": {
+      "spus": 14.8,
+      "iesit": 14.0,
+      "baza": 14.1
+     },
+     "jos 2.0": {
+      "spus": 7.9,
+      "iesit": 6.9,
+      "baza": 7.4
+     },
+     "sus 0.5": {
+      "spus": 53.7,
+      "iesit": 53.1,
+      "baza": 53.5
+     },
+     "sus 1.0": {
+      "spus": 26.6,
+      "iesit": 25.4,
+      "baza": 26.6
+     },
+     "sus 1.5": {
+      "spus": 13.7,
+      "iesit": 12.5,
+      "baza": 13.5
+     },
+     "sus 2.0": {
+      "spus": 7.5,
+      "iesit": 6.7,
+      "baza": 7.2
+     }
+    },
+    "2025-2026": {
+     "jos 0.5": {
+      "spus": 56.5,
+      "iesit": 57.5,
+      "baza": 56.8
+     },
+     "jos 1.0": {
+      "spus": 28.2,
+      "iesit": 27.9,
+      "baza": 28.4
+     },
+     "jos 1.5": {
+      "spus": 14.3,
+      "iesit": 13.3,
+      "baza": 14.2
+     },
+     "jos 2.0": {
+      "spus": 7.6,
+      "iesit": 6.4,
+      "baza": 7.4
+     },
+     "sus 0.5": {
+      "spus": 53.1,
+      "iesit": 51.5,
+      "baza": 53.6
+     },
+     "sus 1.0": {
+      "spus": 25.9,
+      "iesit": 24.1,
+      "baza": 26.6
+     },
+     "sus 1.5": {
+      "spus": 13.2,
+      "iesit": 11.7,
+      "baza": 13.5
+     },
+     "sus 2.0": {
+      "spus": 7.2,
+      "iesit": 6.3,
+      "baza": 7.2
+     }
+    }
+   },
+   "eroare_maxima_puncte": {
+    "din 2024": 1.5,
+    "2025-2026": 1.8
+   },
+   "TRECE_a_calibrare": true,
+   "TRECE_b_acoperire": true,
+   "TRECE_c_brier": true,
+   "TRECE": true
+  },
+  "7z": {
+   "castig_brier": {
+    "toata proba": {
+     "fata_de_baza_pct": 2.2,
+     "t": 6.2,
+     "fata_de_reflexia_bruta_pct": 2.7,
+     "t_reflexie": 6.1
+    },
+    "pana in 2020": {
+     "fata_de_baza_pct": 3.0,
+     "t": 2.5,
+     "fata_de_reflexia_bruta_pct": 0.33,
+     "t_reflexie": 0.1
+    },
+    "2021-2023": {
+     "fata_de_baza_pct": 2.24,
+     "t": 4.6,
+     "fata_de_reflexia_bruta_pct": 2.62,
+     "t_reflexie": 3.7
+    },
+    "din 2024": {
+     "fata_de_baza_pct": 1.88,
+     "t": 3.7,
+     "fata_de_reflexia_bruta_pct": 3.55,
+     "t_reflexie": 6.4
+    },
+    "2025-2026": {
+     "fata_de_baza_pct": 1.41,
+     "t": 3.2,
+     "fata_de_reflexia_bruta_pct": 4.4,
+     "t_reflexie": 7.8
+    }
+   },
+   "acoperire80": {
+    "toata proba": {
+     "maxim": 81.2,
+     "minim": 82.3,
+     "ramane_intre": 81.9
+    },
+    "pana in 2020": {
+     "maxim": 81.4,
+     "minim": 82.0,
+     "ramane_intre": 82.1
+    },
+    "2021-2023": {
+     "maxim": 81.1,
+     "minim": 82.7,
+     "ramane_intre": 81.1
+    },
+    "din 2024": {
+     "maxim": 81.2,
+     "minim": 81.9,
+     "ramane_intre": 82.6
+    },
+    "2025-2026": {
+     "maxim": 81.2,
+     "minim": 83.1,
+     "ramane_intre": 84.3
+    }
+   },
+   "calibrare": {
+    "din 2024": {
+     "jos 0.5": {
+      "spus": 59.6,
+      "iesit": 63.2,
+      "baza": 58.6
+     },
+     "jos 1.0": {
+      "spus": 31.4,
+      "iesit": 33.2,
+      "baza": 30.1
+     },
+     "jos 1.5": {
+      "spus": 16.9,
+      "iesit": 17.0,
+      "baza": 16.0
+     },
+     "jos 2.0": {
+      "spus": 9.7,
+      "iesit": 9.0,
+      "baza": 8.6
+     },
+     "sus 0.5": {
+      "spus": 56.8,
+      "iesit": 53.3,
+      "baza": 55.8
+     },
+     "sus 1.0": {
+      "spus": 30.7,
+      "iesit": 26.3,
+      "baza": 29.5
+     },
+     "sus 1.5": {
+      "spus": 16.7,
+      "iesit": 13.6,
+      "baza": 15.9
+     },
+     "sus 2.0": {
+      "spus": 9.4,
+      "iesit": 7.6,
+      "baza": 8.9
+     }
+    },
+    "2025-2026": {
+     "jos 0.5": {
+      "spus": 59.3,
+      "iesit": 64.0,
+      "baza": 58.9
+     },
+     "jos 1.0": {
+      "spus": 31.2,
+      "iesit": 33.0,
+      "baza": 30.4
+     },
+     "jos 1.5": {
+      "spus": 16.8,
+      "iesit": 15.8,
+      "baza": 16.2
+     },
+     "jos 2.0": {
+      "spus": 9.5,
+      "iesit": 7.7,
+      "baza": 8.8
+     },
+     "sus 0.5": {
+      "spus": 56.3,
+      "iesit": 50.4,
+      "baza": 55.9
+     },
+     "sus 1.0": {
+      "spus": 30.1,
+      "iesit": 23.6,
+      "baza": 29.4
+     },
+     "sus 1.5": {
+      "spus": 16.2,
+      "iesit": 11.9,
+      "baza": 15.8
+     },
+     "sus 2.0": {
+      "spus": 9.1,
+      "iesit": 6.7,
+      "baza": 8.9
+     }
+    }
+   },
+   "eroare_maxima_puncte": {
+    "din 2024": 4.4,
+    "2025-2026": 6.5
+   },
+   "TRECE_a_calibrare": false,
+   "TRECE_b_acoperire": false,
+   "TRECE_c_brier": true,
+   "TRECE": false
+  }
+ },
+ "praguri_procentuale": {
+  "1z": {
+   "castig_brier_fata_de_frecventa_pietei_pct": 6.33,
+   "t": 13.7
+  },
+  "7z": {
+   "castig_brier_fata_de_frecventa_pietei_pct": 3.11,
+   "t": 6.5
+  }
+ },
+ "directie": {
+  "logistica_1z": {
+   "brier": 0.24946608464301723,
+   "brier_baza": 0.2500433420416275,
+   "logloss": 0.6921669763556545,
+   "logloss_baza": 0.6932339856349038,
+   "castig_brier_pct": 0.23086293516031392,
+   "t_brier": 0.8153111072826288,
+   "castig_logloss_pct": 0.15391762397108966,
+   "t_logloss": 0.7316574519080246,
+   "castig_fata_de_50_pct": 0.21356614279311012,
+   "t_fata_de_50": 0.7228795548698018,
+   "perioade": {
+    "2021-2023": {
+     "castig_brier_pct": 0.0247354237635711,
+     "t": 0.04396443980089088
+    },
+    "din 2024": {
+     "castig_brier_pct": 0.030307439090264843,
+     "t": 0.059882092979709714
+    },
+    "pana in 2020": {
+     "castig_brier_pct": 1.4350153623193738,
+     "t": 1.456963737317624
+    }
+   },
+   "ani": {
+    "2020": 1.435,
+    "2021": -0.989,
+    "2022": 1.218,
+    "2023": -0.153,
+    "2024": -0.599,
+    "2025": 0.095,
+    "2026": 0.621
+   },
+   "panta_calibrare": 0.5520152064345932,
+   "calibrare": [
+    {
+     "p_de_la": 0.2,
+     "n": 17,
+     "spus": 0.243,
+     "iesit": 0.351
+    },
+    {
+     "p_de_la": 0.25,
+     "n": 485,
+     "spus": 0.279,
+     "iesit": 0.571
+    },
+    {
+     "p_de_la": 0.3,
+     "n": 3187,
+     "spus": 0.332,
+     "iesit": 0.464
+    },
+    {
+     "p_de_la": 0.35,
+     "n": 24323,
+     "spus": 0.382,
+     "iesit": 0.444
+    },
+    {
+     "p_de_la": 0.4,
+     "n": 114140,
+     "spus": 0.43,
+     "iesit": 0.467
+    },
+    {
+     "p_de_la": 0.45,
+     "n": 190209,
+     "spus": 0.475,
+     "iesit": 0.47
+    },
+    {
+     "p_de_la": 0.5,
+     "n": 111065,
+     "spus": 0.521,
+     "iesit": 0.523
+    },
+    {
+     "p_de_la": 0.55,
+     "n": 36353,
+     "spus": 0.57,
+     "iesit": 0.533
+    },
+    {
+     "p_de_la": 0.6,
+     "n": 9918,
+     "spus": 0.621,
+     "iesit": 0.637
+    },
+    {
+     "p_de_la": 0.65,
+     "n": 2868,
+     "spus": 0.675,
+     "iesit": 0.503
+    },
+    {
+     "p_de_la": 0.7,
+     "n": 1173,
+     "spus": 0.719,
+     "iesit": 0.764
+    },
+    {
+     "p_de_la": 0.75,
+     "n": 625,
+     "spus": 0.771,
+     "iesit": 0.309
+    },
+    {
+     "p_de_la": 0.8,
+     "n": 175,
+     "spus": 0.823,
+     "iesit": 1.0
+    }
+   ],
+   "control_economic": {
+    "tranzactii": 193264,
+    "long": 51112,
+    "net_pe_tranzactie": -0.0012492290517570727,
+    "net_mediu_zilnic": 0.0013056503599520868,
+    "t_saptamanal": 1.30898055983209,
+    "perioade": {
+     "2021-2023": -7.53382372037838e-05,
+     "din 2024": -0.0027988978759909766,
+     "pana in 2020": 0.0025314223402295066
+    },
+    "martor_mediu": -0.0037733176397722027,
+    "bate_martori": 1.0
+   },
+   "p_uni": 0.20744712623451922,
+   "p_holm": 0.8297885049380769,
+   "TRECE_probabilitate": false,
+   "TRECE_economic": false
+  },
+  "arbori_1z": {
+   "brier": 0.2502268116140181,
+   "brier_baza": 0.2500433420416275,
+   "logloss": 0.6937506172659594,
+   "logloss_baza": 0.6932339856349038,
+   "castig_brier_pct": -0.07337510804829524,
+   "t_brier": -0.2172493982949205,
+   "castig_logloss_pct": -0.07452485621900516,
+   "t_logloss": -0.29921517621413907,
+   "castig_fata_de_50_pct": -0.09072464560723252,
+   "t_fata_de_50": -0.2786257092727983,
+   "perioade": {
+    "2021-2023": {
+     "castig_brier_pct": 0.37010591439185553,
+     "t": 0.6029847554697011
+    },
+    "din 2024": {
+     "castig_brier_pct": -0.8350622008256614,
+     "t": -2.3168806665959654
+    },
+    "pana in 2020": {
+     "castig_brier_pct": 0.8435476796923697,
+     "t": 0.835938182838995
+    }
+   },
+   "ani": {
+    "2020": 0.844,
+    "2021": -0.5,
+    "2022": 1.14,
+    "2023": 0.47,
+    "2024": -0.948,
+    "2025": -0.537,
+    "2026": -1.028
+   },
+   "panta_calibrare": 0.45608037565360865,
+   "calibrare": [
+    {
+     "p_de_la": 0.2,
+     "n": 1,
+     "spus": 0.248,
+     "iesit": 1.0
+    },
+    {
+     "p_de_la": 0.25,
+     "n": 820,
+     "spus": 0.29,
+     "iesit": 0.506
+    },
+    {
+     "p_de_la": 0.3,
+     "n": 6898,
+     "spus": 0.33,
+     "iesit": 0.404
+    },
+    {
+     "p_de_la": 0.35,
+     "n": 37097,
+     "spus": 0.382,
+     "iesit": 0.446
+    },
+    {
+     "p_de_la": 0.4,
+     "n": 113485,
+     "spus": 0.428,
+     "iesit": 0.482
+    },
+    {
+     "p_de_la": 0.45,
+     "n": 149930,
+     "spus": 0.475,
+     "iesit": 0.457
+    },
+    {
+     "p_de_la": 0.5,
+     "n": 93461,
+     "spus": 0.523,
+     "iesit": 0.5
+    },
+    {
+     "p_de_la": 0.55,
+     "n": 53202,
+     "spus": 0.572,
+     "iesit": 0.548
+    },
+    {
+     "p_de_la": 0.6,
+     "n": 24573,
+     "spus": 0.622,
+     "iesit": 0.565
+    },
+    {
+     "p_de_la": 0.65,
+     "n": 11357,
+     "spus": 0.673,
+     "iesit": 0.592
+    },
+    {
+     "p_de_la": 0.7,
+     "n": 2498,
+     "spus": 0.718,
+     "iesit": 0.555
+    },
+    {
+     "p_de_la": 0.75,
+     "n": 994,
+     "spus": 0.767,
+     "iesit": 0.636
+    },
+    {
+     "p_de_la": 0.8,
+     "n": 222,
+     "spus": 0.813,
+     "iesit": 0.991
+    }
+   ],
+   "control_economic": {
+    "tranzactii": 251147,
+    "long": 92846,
+    "net_pe_tranzactie": -0.00011898083218491413,
+    "net_mediu_zilnic": 0.0012027698060395593,
+    "t_saptamanal": 0.5411021778743272,
+    "perioade": {
+     "2021-2023": 0.0014990283905972786,
+     "din 2024": -0.0020059252299920293,
+     "pana in 2020": 0.0020998439403889834
+    },
+    "martor_mediu": -0.003775480607558047,
+    "bate_martori": 1.0
+   },
+   "p_uni": 0.5859930052140276,
+   "p_holm": 1,
+   "TRECE_probabilitate": false,
+   "TRECE_economic": false
+  },
+  "logistica_7z": {
+   "brier": 0.25161475805304256,
+   "brier_baza": 0.25020741124520246,
+   "logloss": 0.6967093437550119,
+   "logloss_baza": 0.6935708835073078,
+   "castig_brier_pct": -0.5624720710054919,
+   "t_brier": -0.790169287224965,
+   "castig_logloss_pct": -0.45250749740721063,
+   "t_logloss": -0.8521547863078238,
+   "castig_fata_de_50_pct": -0.6459032212170136,
+   "t_fata_de_50": -0.7006432077351283,
+   "perioade": {
+    "2021-2023": {
+     "castig_brier_pct": -1.2342903570893136,
+     "t": -1.2661759937770887
+    },
+    "din 2024": {
+     "castig_brier_pct": 1.898343638373618,
+     "t": 2.569223956243029
+    },
+    "pana in 2020": {
+     "castig_brier_pct": -5.5700387989472695,
+     "t": -2.3033207053829443
+    }
+   },
+   "ani": {
+    "2020": -5.57,
+    "2021": -3.859,
+    "2022": 1.061,
+    "2023": -0.885,
+    "2024": -0.186,
+    "2025": 2.472,
+    "2026": 3.519
+   },
+   "panta_calibrare": 0.09443400707487908,
+   "calibrare": [
+    {
+     "p_de_la": 0.2,
+     "n": 9,
+     "spus": 0.243,
+     "iesit": 0.716
+    },
+    {
+     "p_de_la": 0.25,
+     "n": 527,
+     "spus": 0.285,
+     "iesit": 0.702
+    },
+    {
+     "p_de_la": 0.3,
+     "n": 4794,
+     "spus": 0.331,
+     "iesit": 0.579
+    },
+    {
+     "p_de_la": 0.35,
+     "n": 36446,
+     "spus": 0.381,
+     "iesit": 0.479
+    },
+    {
+     "p_de_la": 0.4,
+     "n": 154214,
+     "spus": 0.428,
+     "iesit": 0.453
+    },
+    {
+     "p_de_la": 0.45,
+     "n": 187649,
+     "spus": 0.474,
+     "iesit": 0.447
+    },
+    {
+     "p_de_la": 0.5,
+     "n": 88525,
+     "spus": 0.52,
+     "iesit": 0.482
+    },
+    {
+     "p_de_la": 0.55,
+     "n": 18434,
+     "spus": 0.568,
+     "iesit": 0.548
+    },
+    {
+     "p_de_la": 0.6,
+     "n": 2502,
+     "spus": 0.621,
+     "iesit": 0.596
+    },
+    {
+     "p_de_la": 0.65,
+     "n": 1180,
+     "spus": 0.671,
+     "iesit": 0.598
+    },
+    {
+     "p_de_la": 0.7,
+     "n": 244,
+     "spus": 0.716,
+     "iesit": 0.736
+    },
+    {
+     "p_de_la": 0.75,
+     "n": 14,
+     "spus": 0.765,
+     "iesit": 0.195
+    }
+   ],
+   "control_economic": {
+    "tranzactii": 218364,
+    "long": 22374,
+    "net_pe_tranzactie": 0.0004140072335498419,
+    "net_mediu_zilnic": -0.001052052843436969,
+    "t_saptamanal": -0.16338777784330066,
+    "perioade": {
+     "2021-2023": -0.01558750802049675,
+     "din 2024": 0.018322553309616695,
+     "pana in 2020": -0.03416317994535739
+    },
+    "martor_mediu": -0.003313527026796243,
+    "bate_martori": 1.0
+   },
+   "p_uni": 0.7852855450403144,
+   "p_holm": 1,
+   "TRECE_probabilitate": false,
+   "TRECE_economic": false
+  },
+  "arbori_7z": {
+   "brier": 0.2527421235132047,
+   "brier_baza": 0.25020741124520246,
+   "logloss": 0.6992484910328093,
+   "logloss_baza": 0.6935708835073078,
+   "castig_brier_pct": -1.0130444399659648,
+   "t_brier": -1.2199080484190317,
+   "castig_logloss_pct": -0.8186052299067749,
+   "t_logloss": -1.3147019020671047,
+   "castig_fata_de_50_pct": -1.0968494052818865,
+   "t_fata_de_50": -1.14299736856546,
+   "perioade": {
+    "2021-2023": {
+     "castig_brier_pct": -0.9747004279682169,
+     "t": -0.9059083972898957
+    },
+    "din 2024": {
+     "castig_brier_pct": 0.872635573120008,
+     "t": 0.7676065171476992
+    },
+    "pana in 2020": {
+     "castig_brier_pct": -6.45393045139576,
+     "t": -2.5070439072137947
+    }
+   },
+   "ani": {
+    "2020": -6.454,
+    "2021": -3.402,
+    "2022": -0.05,
+    "2023": 0.542,
+    "2024": 0.603,
+    "2025": 2.02,
+    "2026": -0.044
+   },
+   "panta_calibrare": 0.22700185035023315,
+   "calibrare": [
+    {
+     "p_de_la": 0.15,
+     "n": 95,
+     "spus": 0.195,
+     "iesit": 0.4
+    },
+    {
+     "p_de_la": 0.2,
+     "n": 733,
+     "spus": 0.234,
+     "iesit": 0.585
+    },
+    {
+     "p_de_la": 0.25,
+     "n": 3895,
+     "spus": 0.281,
+     "iesit": 0.608
+    },
+    {
+     "p_de_la": 0.3,
+     "n": 20519,
+     "spus": 0.331,
+     "iesit": 0.491
+    },
+    {
+     "p_de_la": 0.35,
+     "n": 73597,
+     "spus": 0.379,
+     "iesit": 0.435
+    },
+    {
+     "p_de_la": 0.4,
+     "n": 108754,
+     "spus": 0.425,
+     "iesit": 0.448
+    },
+    {
+     "p_de_la": 0.45,
+     "n": 100791,
+     "spus": 0.474,
+     "iesit": 0.443
+    },
+    {
+     "p_de_la": 0.5,
+     "n": 87794,
+     "spus": 0.525,
+     "iesit": 0.471
+    },
+    {
+     "p_de_la": 0.55,
+     "n": 60053,
+     "spus": 0.572,
+     "iesit": 0.504
+    },
+    {
+     "p_de_la": 0.6,
+     "n": 25865,
+     "spus": 0.621,
+     "iesit": 0.544
+    },
+    {
+     "p_de_la": 0.65,
+     "n": 9953,
+     "spus": 0.668,
+     "iesit": 0.605
+    },
+    {
+     "p_de_la": 0.7,
+     "n": 2081,
+     "spus": 0.716,
+     "iesit": 0.613
+    },
+    {
+     "p_de_la": 0.75,
+     "n": 368,
+     "spus": 0.77,
+     "iesit": 0.506
+    },
+    {
+     "p_de_la": 0.8,
+     "n": 40,
+     "spus": 0.811,
+     "iesit": 0.049
+    }
+   ],
+   "control_economic": {
+    "tranzactii": 305953,
+    "long": 98360,
+    "net_pe_tranzactie": 0.008109759231406973,
+    "net_mediu_zilnic": 0.0020010356279323697,
+    "t_saptamanal": 0.4755138533631712,
+    "perioade": {
+     "2021-2023": -0.001735044513390147,
+     "din 2024": 0.01919756313616688,
+     "pana in 2020": -0.03382800051074071
+    },
+    "martor_mediu": -0.0035068799871808584,
+    "bate_martori": 1.0
+   },
+   "p_uni": 0.8887501327815159,
+   "p_holm": 1,
+   "TRECE_probabilitate": false,
+   "TRECE_economic": false
+  }
+ },
+ "concluzie": {
+  "directie": "NU TRECE, toate cele 4 variante",
+  "niveluri_1z": "TRECE",
+  "niveluri_7z": "NU TRECE integral"
+ },
+ "verificari": {
+  "functie_2026": {
+   "decizii": 51050,
+   "zile": 351,
+   "ms_pe_piata": 0.473,
+   "spus_iesit_pct": {
+    "prob_sus|1z|0.5vol": [
+     53.1,
+     51.3
+    ],
+    "prob_sus|1z|1vol": [
+     25.9,
+     25.1
+    ],
+    "prob_sus|1z|1.5vol": [
+     13.2,
+     12.9
+    ],
+    "prob_sus|1z|2vol": [
+     7.1,
+     7.1
+    ],
+    "prob_sus|1z|+3%": [
+     45.9,
+     44.2
+    ],
+    "prob_sus|1z|+5%": [
+     27.4,
+     26.2
+    ],
+    "prob_sus|1z|+10%": [
+     9.3,
+     8.8
+    ],
+    "prob_sus|1z|+20%": [
+     2.1,
+     2.2
+    ],
+    "prob_jos|1z|0.5vol": [
+     56.6,
+     57.7
+    ],
+    "prob_jos|1z|1vol": [
+     28.4,
+     27.5
+    ],
+    "prob_jos|1z|1.5vol": [
+     14.4,
+     12.6
+    ],
+    "prob_jos|1z|2vol": [
+     7.6,
+     6.0
+    ],
+    "prob_jos|1z|-3%": [
+     48.0,
+     49.8
+    ],
+    "prob_jos|1z|-5%": [
+     27.9,
+     27.4
+    ],
+    "prob_jos|1z|-10%": [
+     8.2,
+     6.2
+    ],
+    "prob_jos|1z|-20%": [
+     1.4,
+     0.8
+    ],
+    "interval_maxim|1z": [
+     80.0,
+     80.4
+    ],
+    "interval_minim|1z": [
+     80.0,
+     81.3
+    ],
+    "ramane_intre|1z": [
+     80.0,
+     81.9
+    ],
+    "p_sus|1z": [
+     49.1,
+     44.9
+    ],
+    "prob_sus|7z|0.5vol": [
+     55.9,
+     50.6
+    ],
+    "prob_sus|7z|1vol": [
+     29.7,
+     24.4
+    ],
+    "prob_sus|7z|1.5vol": [
+     16.0,
+     12.7
+    ],
+    "prob_sus|7z|2vol": [
+     9.0,
+     7.4
+    ],
+    "prob_sus|7z|+3%": [
+     77.4,
+     74.2
+    ],
+    "prob_sus|7z|+5%": [
+     64.9,
+     60.4
+    ],
+    "prob_sus|7z|+10%": [
+     42.0,
+     36.7
+    ],
+    "prob_sus|7z|+20%": [
+     19.0,
+     15.7
+    ],
+    "prob_jos|7z|0.5vol": [
+     59.7,
+     62.7
+    ],
+    "prob_jos|7z|1vol": [
+     31.6,
+     30.5
+    ],
+    "prob_jos|7z|1.5vol": [
+     16.9,
+     14.9
+    ],
+    "prob_jos|7z|2vol": [
+     9.6,
+     8.0
+    ],
+    "prob_jos|7z|-3%": [
+     80.6,
+     82.8
+    ],
+    "prob_jos|7z|-5%": [
+     67.5,
+     70.7
+    ],
+    "prob_jos|7z|-10%": [
+     40.7,
+     42.8
+    ],
+    "prob_jos|7z|-20%": [
+     14.2,
+     12.9
+    ],
+    "interval_maxim|7z": [
+     80.0,
+     80.2
+    ],
+    "interval_minim|7z": [
+     80.0,
+     83.0
+    ],
+    "ramane_intre|7z": [
+     80.0,
+     83.6
+    ],
+    "p_sus|7z": [
+     47.4,
+     38.9
+    ]
+   }
+  },
+  "orar_si_kraken": {
+   "kraken": {
+    "decizii": {
+     "restul": 22267,
+     "BTC/ETH": 268
+    },
+    "zile": 134,
+    "spus_iesit_pct": {
+     "intai_jos|1z|0.5vol": [
+      46.5,
+      45.7
+     ],
+     "intai_jos|1z|1.5vol": [
+      14.5,
+      14.4
+     ],
+     "intai_jos|1z|1vol": [
+      27.4,
+      27.5
+     ],
+     "intai_jos|1z|2vol": [
+      7.9,
+      7.7
+     ],
+     "intai_jos|7z|0.5vol": [
+      48.5,
+      54.2
+     ],
+     "intai_jos|7z|1.5vol": [
+      17.2,
+      17.1
+     ],
+     "intai_jos|7z|1vol": [
+      30.6,
+      34.9
+     ],
+     "intai_jos|7z|2vol": [
+      9.9,
+      8.8
+     ],
+     "intai_neclar|1z|0.5vol": [
+      0.0,
+      0.2
+     ],
+     "intai_neclar|1z|1.5vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|1z|1vol": [
+      0.0,
+      0.1
+     ],
+     "intai_neclar|1z|2vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|7z|0.5vol": [
+      0.0,
+      0.1
+     ],
+     "intai_neclar|7z|1.5vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|7z|1vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|7z|2vol": [
+      0.0,
+      0.0
+     ],
+     "intai_sus|1z|0.5vol": [
+      42.9,
+      42.0
+     ],
+     "intai_sus|1z|1.5vol": [
+      13.3,
+      13.4
+     ],
+     "intai_sus|1z|1vol": [
+      24.9,
+      24.6
+     ],
+     "intai_sus|1z|2vol": [
+      7.3,
+      7.7
+     ],
+     "intai_sus|7z|0.5vol": [
+      44.6,
+      40.8
+     ],
+     "intai_sus|7z|1.5vol": [
+      16.3,
+      15.8
+     ],
+     "intai_sus|7z|1vol": [
+      28.7,
+      25.6
+     ],
+     "intai_sus|7z|2vol": [
+      9.3,
+      10.6
+     ],
+     "interval_maxim|1z": [
+      80.0,
+      75.9
+     ],
+     "interval_maxim|7z": [
+      80.0,
+      76.8
+     ],
+     "interval_minim|1z": [
+      80.0,
+      72.9
+     ],
+     "interval_minim|7z": [
+      80.0,
+      81.1
+     ],
+     "prob_jos|1z|-10%": [
+      6.4,
+      5.9
+     ],
+     "prob_jos|1z|-20%": [
+      1.0,
+      0.9
+     ],
+     "prob_jos|1z|-3%": [
+      43.2,
+      43.5
+     ],
+     "prob_jos|1z|-5%": [
+      23.9,
+      24.5
+     ],
+     "prob_jos|1z|0.5vol": [
+      57.0,
+      55.3
+     ],
+     "prob_jos|1z|1.5vol": [
+      14.8,
+      14.9
+     ],
+     "prob_jos|1z|1vol": [
+      28.8,
+      29.0
+     ],
+     "prob_jos|1z|2vol": [
+      8.0,
+      7.9
+     ],
+     "prob_jos|7z|-10%": [
+      36.1,
+      42.5
+     ],
+     "prob_jos|7z|-20%": [
+      11.5,
+      10.9
+     ],
+     "prob_jos|7z|-3%": [
+      77.7,
+      81.0
+     ],
+     "prob_jos|7z|-5%": [
+      63.3,
+      70.0
+     ],
+     "prob_jos|7z|0.5vol": [
+      60.4,
+      67.7
+     ],
+     "prob_jos|7z|1.5vol": [
+      17.6,
+      17.5
+     ],
+     "prob_jos|7z|1vol": [
+      32.4,
+      36.4
+     ],
+     "prob_jos|7z|2vol": [
+      10.0,
+      8.9
+     ],
+     "prob_sus|1z|+10%": [
+      7.4,
+      7.6
+     ],
+     "prob_sus|1z|+20%": [
+      1.6,
+      1.8
+     ],
+     "prob_sus|1z|+3%": [
+      41.3,
+      40.4
+     ],
+     "prob_sus|1z|+5%": [
+      23.5,
+      23.6
+     ],
+     "prob_sus|1z|0.5vol": [
+      53.4,
+      51.5
+     ],
+     "prob_sus|1z|1.5vol": [
+      13.6,
+      13.6
+     ],
+     "prob_sus|1z|1vol": [
+      26.4,
+      26.0
+     ],
+     "prob_sus|1z|2vol": [
+      7.4,
+      7.8
+     ],
+     "prob_sus|7z|+10%": [
+      37.6,
+      35.1
+     ],
+     "prob_sus|7z|+20%": [
+      15.8,
+      16.5
+     ],
+     "prob_sus|7z|+3%": [
+      74.5,
+      71.2
+     ],
+     "prob_sus|7z|+5%": [
+      61.0,
+      57.4
+     ],
+     "prob_sus|7z|0.5vol": [
+      56.5,
+      52.1
+     ],
+     "prob_sus|7z|1.5vol": [
+      16.6,
+      16.2
+     ],
+     "prob_sus|7z|1vol": [
+      30.4,
+      27.3
+     ],
+     "prob_sus|7z|2vol": [
+      9.4,
+      10.7
+     ],
+     "ramane_intre|1z": [
+      80.0,
+      78.5
+     ],
+     "ramane_intre|7z": [
+      80.0,
+      79.3
+     ]
+    },
+    "piete": 179
+   },
+   "binance_orar_2026": {
+    "decizii": {
+     "restul": 14257,
+     "BTC/ETH": 702
+    },
+    "zile": 351,
+    "spus_iesit_pct": {
+     "intai_jos|1z|0.5vol": [
+      47.5,
+      48.8
+     ],
+     "intai_jos|1z|1.5vol": [
+      15.3,
+      13.7
+     ],
+     "intai_jos|1z|1vol": [
+      28.7,
+      28.9
+     ],
+     "intai_jos|1z|2vol": [
+      8.3,
+      6.7
+     ],
+     "intai_jos|7z|0.5vol": [
+      49.3,
+      52.4
+     ],
+     "intai_jos|7z|1.5vol": [
+      18.5,
+      16.5
+     ],
+     "intai_jos|7z|1vol": [
+      32.2,
+      31.2
+     ],
+     "intai_jos|7z|2vol": [
+      10.8,
+      9.7
+     ],
+     "intai_neclar|1z|0.5vol": [
+      0.0,
+      0.1
+     ],
+     "intai_neclar|1z|1.5vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|1z|1vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|1z|2vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|7z|0.5vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|7z|1.5vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|7z|1vol": [
+      0.0,
+      0.0
+     ],
+     "intai_neclar|7z|2vol": [
+      0.0,
+      0.0
+     ],
+     "intai_sus|1z|0.5vol": [
+      43.9,
+      42.6
+     ],
+     "intai_sus|1z|1.5vol": [
+      14.0,
+      13.3
+     ],
+     "intai_sus|1z|1vol": [
+      26.1,
+      25.1
+     ],
+     "intai_sus|1z|2vol": [
+      7.7,
+      7.3
+     ],
+     "intai_sus|7z|0.5vol": [
+      45.3,
+      43.1
+     ],
+     "intai_sus|7z|1.5vol": [
+      17.5,
+      13.0
+     ],
+     "intai_sus|7z|1vol": [
+      30.2,
+      25.4
+     ],
+     "intai_sus|7z|2vol": [
+      10.1,
+      7.8
+     ],
+     "interval_maxim|1z": [
+      80.0,
+      81.0
+     ],
+     "interval_maxim|7z": [
+      80.0,
+      80.5
+     ],
+     "interval_minim|1z": [
+      80.0,
+      80.3
+     ],
+     "interval_minim|7z": [
+      80.0,
+      80.8
+     ],
+     "prob_jos|1z|-10%": [
+      5.5,
+      4.3
+     ],
+     "prob_jos|1z|-20%": [
+      0.8,
+      0.4
+     ],
+     "prob_jos|1z|-3%": [
+      40.8,
+      42.5
+     ],
+     "prob_jos|1z|-5%": [
+      21.7,
+      21.8
+     ],
+     "prob_jos|1z|0.5vol": [
+      58.6,
+      59.2
+     ],
+     "prob_jos|1z|1.5vol": [
+      15.6,
+      13.9
+     ],
+     "prob_jos|1z|1vol": [
+      30.1,
+      29.9
+     ],
+     "prob_jos|1z|2vol": [
+      8.4,
+      6.8
+     ],
+     "prob_jos|7z|-10%": [
+      34.0,
+      34.5
+     ],
+     "prob_jos|7z|-20%": [
+      10.3,
+      10.2
+     ],
+     "prob_jos|7z|-3%": [
+      76.8,
+      77.4
+     ],
+     "prob_jos|7z|-5%": [
+      61.8,
+      63.6
+     ],
+     "prob_jos|7z|0.5vol": [
+      62.2,
+      64.2
+     ],
+     "prob_jos|7z|1.5vol": [
+      18.9,
+      16.7
+     ],
+     "prob_jos|7z|1vol": [
+      34.2,
+      32.3
+     ],
+     "prob_jos|7z|2vol": [
+      10.9,
+      9.8
+     ],
+     "prob_sus|1z|+10%": [
+      6.4,
+      6.2
+     ],
+     "prob_sus|1z|+20%": [
+      1.3,
+      1.1
+     ],
+     "prob_sus|1z|+3%": [
+      39.0,
+      37.2
+     ],
+     "prob_sus|1z|+5%": [
+      21.5,
+      21.2
+     ],
+     "prob_sus|1z|0.5vol": [
+      55.0,
+      52.9
+     ],
+     "prob_sus|1z|1.5vol": [
+      14.3,
+      13.6
+     ],
+     "prob_sus|1z|1vol": [
+      27.6,
+      26.5
+     ],
+     "prob_sus|1z|2vol": [
+      7.8,
+      7.4
+     ],
+     "prob_sus|7z|+10%": [
+      35.7,
+      30.8
+     ],
+     "prob_sus|7z|+20%": [
+      14.3,
+      12.2
+     ],
+     "prob_sus|7z|+3%": [
+      73.6,
+      69.8
+     ],
+     "prob_sus|7z|+5%": [
+      59.6,
+      54.8
+     ],
+     "prob_sus|7z|0.5vol": [
+      58.2,
+      53.6
+     ],
+     "prob_sus|7z|1.5vol": [
+      17.8,
+      13.2
+     ],
+     "prob_sus|7z|1vol": [
+      32.1,
+      26.2
+     ],
+     "prob_sus|7z|2vol": [
+      10.2,
+      7.8
+     ],
+     "ramane_intre|1z": [
+      80.0,
+      81.7
+     ],
+     "ramane_intre|7z": [
+      80.0,
+      83.0
+     ]
+    },
+    "piete": 51
+   }
+  }
+ }
+}

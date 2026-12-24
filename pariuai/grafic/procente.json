@@ -1,0 +1,230 @@
+{
+ "1d": {
+  "W": {
+   "procent": 44.7,
+   "procent_martor": 45.4,
+   "cazuri": 3238,
+   "medie_neta_pct": -0.35,
+   "trece": false
+  },
+  "M": {
+   "procent": 53.4,
+   "procent_martor": 52.0,
+   "cazuri": 3423,
+   "medie_neta_pct": 0.34,
+   "trece": false
+  },
+  "coada_jos": {
+   "procent": 51.7,
+   "procent_martor": 44.6,
+   "cazuri": 3605,
+   "medie_neta_pct": -0.43,
+   "trece": false
+  },
+  "coada_sus": {
+   "procent": 54.6,
+   "procent_martor": 53.2,
+   "cazuri": 5617,
+   "medie_neta_pct": -1.03,
+   "trece": false
+  },
+  "respingere_suport": {
+   "procent": 41.0,
+   "procent_martor": 46.7,
+   "cazuri": 4205,
+   "medie_neta_pct": -1.86,
+   "trece": false
+  },
+  "respingere_rezistenta": {
+   "procent": 52.1,
+   "procent_martor": 52.3,
+   "cazuri": 3238,
+   "medie_neta_pct": -1.24,
+   "trece": false
+  },
+  "rupere_rezistenta": {
+   "procent": 46.8,
+   "procent_martor": 47.5,
+   "cazuri": 4482,
+   "medie_neta_pct": 1.08,
+   "trece": false
+  },
+  "rupere_suport": {
+   "procent": 53.1,
+   "procent_martor": 54.7,
+   "cazuri": 6789,
+   "medie_neta_pct": 0.93,
+   "trece": false
+  },
+  "respingere_trend_urcator": {
+   "procent": 43.3,
+   "procent_martor": 49.9,
+   "cazuri": 4389,
+   "medie_neta_pct": -0.33,
+   "trece": false
+  },
+  "respingere_trend_coborator": {
+   "procent": 54.2,
+   "procent_martor": 55.6,
+   "cazuri": 3395,
+   "medie_neta_pct": 0.02,
+   "trece": false
+  },
+  "rupere_trend_coborator": {
+   "procent": 43.8,
+   "procent_martor": 43.9,
+   "cazuri": 17906,
+   "medie_neta_pct": -0.98,
+   "trece": false
+  },
+  "rupere_trend_urcator": {
+   "procent": 55.1,
+   "procent_martor": 51.6,
+   "cazuri": 14514,
+   "medie_neta_pct": 0.22,
+   "trece": false
+  },
+  "triunghi_sus": {
+   "procent": 45.2,
+   "procent_martor": 46.3,
+   "cazuri": 2932,
+   "medie_neta_pct": -0.3,
+   "trece": false
+  },
+  "triunghi_jos": {
+   "procent": 51.4,
+   "procent_martor": 53.9,
+   "cazuri": 3467,
+   "medie_neta_pct": 0.06,
+   "trece": false
+  },
+  "cap_umeri_inversat": {
+   "procent": 47.7,
+   "procent_martor": 46.5,
+   "cazuri": 3924,
+   "medie_neta_pct": 0.06,
+   "trece": false
+  },
+  "cap_umeri": {
+   "procent": 56.0,
+   "procent_martor": 53.0,
+   "cazuri": 5569,
+   "medie_neta_pct": 1.18,
+   "trece": false
+  }
+ },
+ "1h": {
+  "W": {
+   "procent": 45.9,
+   "procent_martor": 48.3,
+   "cazuri": 9594,
+   "medie_neta_pct": -0.42,
+   "trece": false
+  },
+  "M": {
+   "procent": 49.7,
+   "procent_martor": 51.0,
+   "cazuri": 9969,
+   "medie_neta_pct": -0.46,
+   "trece": false
+  },
+  "coada_jos": {
+   "procent": 51.6,
+   "procent_martor": 48.4,
+   "cazuri": 12227,
+   "medie_neta_pct": -0.08,
+   "trece": false
+  },
+  "coada_sus": {
+   "procent": 53.4,
+   "procent_martor": 51.2,
+   "cazuri": 10977,
+   "medie_neta_pct": -0.37,
+   "trece": false
+  },
+  "respingere_suport": {
+   "procent": 47.9,
+   "procent_martor": 48.4,
+   "cazuri": 10551,
+   "medie_neta_pct": -0.5,
+   "trece": false
+  },
+  "respingere_rezistenta": {
+   "procent": 52.1,
+   "procent_martor": 51.2,
+   "cazuri": 9867,
+   "medie_neta_pct": -0.42,
+   "trece": false
+  },
+  "rupere_rezistenta": {
+   "procent": 45.7,
+   "procent_martor": 48.3,
+   "cazuri": 13743,
+   "medie_neta_pct": -0.34,
+   "trece": false
+  },
+  "rupere_suport": {
+   "procent": 47.7,
+   "procent_martor": 50.9,
+   "cazuri": 14896,
+   "medie_neta_pct": -0.54,
+   "trece": false
+  },
+  "respingere_trend_urcator": {
+   "procent": 45.9,
+   "procent_martor": 48.7,
+   "cazuri": 10454,
+   "medie_neta_pct": -0.4,
+   "trece": false
+  },
+  "respingere_trend_coborator": {
+   "procent": 50.0,
+   "procent_martor": 51.3,
+   "cazuri": 10472,
+   "medie_neta_pct": -0.43,
+   "trece": false
+  },
+  "rupere_trend_coborator": {
+   "procent": 47.3,
+   "procent_martor": 48.1,
+   "cazuri": 29658,
+   "medie_neta_pct": -0.38,
+   "trece": false
+  },
+  "rupere_trend_urcator": {
+   "procent": 51.2,
+   "procent_martor": 51.1,
+   "cazuri": 29360,
+   "medie_neta_pct": -0.39,
+   "trece": false
+  },
+  "triunghi_sus": {
+   "procent": 44.9,
+   "procent_martor": 48.4,
+   "cazuri": 7947,
+   "medie_neta_pct": -0.5,
+   "trece": false
+  },
+  "triunghi_jos": {
+   "procent": 50.3,
+   "procent_martor": 51.2,
+   "cazuri": 8174,
+   "medie_neta_pct": -0.46,
+   "trece": false
+  },
+  "cap_umeri_inversat": {
+   "procent": 47.4,
+   "procent_martor": 48.1,
+   "cazuri": 11508,
+   "medie_neta_pct": -0.24,
+   "trece": false
+  },
+  "cap_umeri": {
+   "procent": 49.6,
+   "procent_martor": 50.8,
+   "cazuri": 11365,
+   "medie_neta_pct": -0.43,
+   "trece": false
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "tema": "PROBABILITATI: directia si nivelurile atinse, 1 zi si 7 zile",
+ "scris_la": "2026-12-24, inainte de orice rezultat (pana acum am verificat doar calitatea datelor: goluri, denominari, nume)",
+ "date": "zilnic.csv.gz, Binance spot USDT, inclusiv scoase din tranzactionare; nimic dupa 2026-12-24 00:00 UTC. orar.csv.gz si extras.db (Kraken) numai pentru verificari suplimentare, daca sosesc",
+ "univers": {
+  "excluse_dupa_nume": "stablecoin, valute, tokenuri cu levier (BULL/BEAR), aur",
+  "excluse_cauzal": "mediana ln(h/l) pe ultimele 30 zile < 0.005",
+  "lichiditate": "mediana volumului pe ultimele 30 zile >= 1 mil USD la data deciziei; 0.1-1 mil USD raportat separat, ca grup suplimentar",
+  "istoric_minim": "niveluri: 60 bare continue; directie: 120 bare continue",
+  "goluri": "un gol > 1 zi sau un salt |ln(o/c anterior)| > 0.2 intre bare rupe seria (denominari)",
+  "scoase_din_tranzactionare": "daca seria se termina in orizont, se foloseste ce exista (minimum 1 bara), ultima inchidere ca pret final",
+  "actiuni_tokenizate": "simboluri care se termina in B, listate din iunie 2026: excluse din rezultatul principal, raportate separat"
+ },
+ "decizie": "la inchiderea barei t (00:00 UTC). Pret de referinta S = deschiderea barei t+1. Orizont 1z = bara t+1; 7z = barele t+1..t+7",
+ "validare": "mers inainte, reantrenare anuala: ani de test 2020..2026, antrenare pe toate zilele de decizie cu cel putin 10 zile inainte de 1 ianuarie al anului de test (purjare). Metrica = media pe zile a mediei pe piete (fiecare zi cantareste egal). Erori: medii saptamanale, Newey-West cu 4 intarzieri",
+ "directie": {
+  "tinta": "C(t+h) > O(t+1)",
+  "ipoteza": "variabilele din trecut calculeaza sansa de urcare mai bine decat frecventa de baza",
+  "variabile": ["r1/vol", "r3/vol", "r7/vol", "r30/vol", "r90/vol", "ln vol", "ln(vol EWMA / vol 90z)", "ln(volum1/volum30)", "ln(volum7/volum30)", "pozitie in canal 20z", "pozitie in canal 55z", "BTC r1", "BTC r7", "BTC r30", "ln vol BTC", "randament mediu piata 1z", "randament mediu piata 7z", "latimea pietei: % piete peste media 50z"],
+  "modele": {
+   "logistica": "L2, C=0.01, variabile standardizate si taiate la +-5, ponderi egale pe zi",
+   "arbori": "HistGradientBoostingClassifier: 200 iteratii, rata 0.03, adancime 3, min 2000 pe frunza, l2=10, fara oprire timpurie, ponderi egale pe zi"
+  },
+  "variante_total": 4,
+  "martor": "frecventa de baza = frecventa urcarilor in datele de antrenare; suplimentar 50% fix",
+  "trece_daca": "castig Brier fata de frecventa de baza > 0 cu t >= 3 pe 2020-2026 (sau p Holm pe 4 < 0.05), castig log-loss > 0, castig in cel putin 2 din 3 perioade inclusiv ultima, panta calibrarii in [0.5, 1.5]",
+  "control_economic": "informativ si obligatoriu pentru cuvantul avantaj: LONG daca p >= 0.55, SHORT daca p <= 0.45, tinut h, cost 8 pb + jumatate de spread pe latura (5 pb total primele 5 dupa volum, 20 pb restul), finantare 10%/an pe LONG, 500 de martori aleatorii potriviti pe piata, perioada si sens; prag net > 0, t >= 3, peste 95% din martori"
+ },
+ "niveluri": {
+  "unitate": "s = vol EWMA (lambda 0.94) a randamentelor zilnice inchidere-inchidere, cunoscuta la decizie; nivelul = S*exp(+-x*s*sqrt(h)), x in 0.5, 1, 1.5, 2",
+  "atins": "maximul (minimul) barelor din orizont ajunge la nivel",
+  "volatilitate_variante": {
+   "V1": "EWMA lambda 0.94",
+   "V2": "HAR log pe varianta Parkinson: regresie comuna pe ln medie 1z, 7z, 30z, 90z (cat exista) si ln s^2, separat pe orizont",
+   "V3": "V2 + ln varianta BTC 1z si 7z"
+  },
+  "formula": "reflexie: P(atinge) = 2*(1-Phi(z)), z = nivel_ln/(vol_h). Corectie empirica: functia de supravietuire a maximului (minimului) impartit la vol_h, din antrenare, separat pe sens si orizont",
+  "variante_total": "3 volatilitati x 2 (reflexie bruta / corectata) = 6; alegerea se face numai pe 2020-2023: V3 se ia doar daca reduce Brier cu >= 1% fata de V2, V2 doar daca reduce fata de V1; 2024-2026 e proba neatinsa a alegerii",
+  "martor": "frecventa de baza = frecventa atingerii aceluiasi x, sens, orizont in antrenare",
+  "praguri_procentuale": "suplimentar: +-3%, 5%, 10%, 20% fix; martor: frecventa aceleiasi piete in ultimele 365 zile (min 60)",
+  "care_intai": "P(sus intai), P(jos intai), P(niciunul) pentru perechea simetrica +-x; pe zilnic, ziua in care se ating amandoua e neclara si se raporteaza ca atare; pe orar se rezolva. Calcul: P(sus intai) = P(sus) - 0.5*P(amandoua), P(amandoua) empirica din antrenare",
+  "interval80": "cuantilele 10% si 90% ale maximului si minimului; plus banda [a,b] in care pretul ramane cu 80%",
+  "trece_daca": "pe varianta aleasa: (a) |frecventa observata - calculata| <= 3 puncte pe toate cele 16 combinatii (4x, 2 sensuri, 2 orizonturi), in 2024-2026 si in 2025-2026; (b) acoperirea intervalului de 80% intre 77% si 83% in 2021-2023, 2024-2026 si 2025-2026; (c) Brier mai mic decat martorul, t >= 3, medie pe cele 16; ultima perioada pozitiva. Daca pica doar o parte, se spune care",
+  "grupuri_raportate": "lichiditate (primele 5, 6-50, restul, 0.1-1 mil), ani, treimi de volatilitate"
+ },
+ "livrare_parametri": "parametrii livrati sunt antrenati pana la 2025-12-22, deci 2026 e proba reala a exact acelui fisier",
+ "costuri": "nivelurile sunt probabilitati, nu tranzactii: nu au cost; directia are controlul economic de mai sus"
+}

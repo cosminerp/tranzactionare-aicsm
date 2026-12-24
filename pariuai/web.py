@@ -838,6 +838,11 @@ def create_app(engine) -> FastAPI:
         from . import directia_lenta
         return _safe(lambda: directia_lenta.raspuns(config.DATA_DIR))
 
+    @app.get("/api/decizii/grafic")
+    def decizii_grafic(pereche: str = "", interval: str = "1d"):  # figurile trasate și nivelurile calculate, din lumânări publice; informativ
+        from . import grafic
+        return _safe(lambda: grafic.grafic(pereche, interval))
+
     @app.get("/api/decizii/relatii")
     def decizii_relatii(ore: int = 24):
         return _safe(lambda: citire_separata.cere("relatii", engine.store.path, max(1, min(ore, 72))))

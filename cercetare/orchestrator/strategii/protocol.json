@@ -1,0 +1,57 @@
+{
+ "nume": "STRATEGII: trendul săptămânal pe Binance (cu perechi delistate) + familie de 8 stiluri",
+ "fixat_utc": "2026-12-24T08:12:01Z",
+ "inainte_de_rezultate": "da; înainte s-a verificat numai calitatea datelor (goluri, redenominări, simboluri), nicio strategie",
+ "date": {
+  "sursa": "zilnic.csv.gz, Binance spot USDT, 2017-08-17..2026-12-23 (ultima închidere = 24.12.2026 00:00 UTC)",
+  "excluse": "STAB din directia_lenta.py + celelalte stabile/valute/aur + tokenuri cu levier (BULL/BEAR și *BULL/*BEAR; JUP și SYRUP rămân) + dubluri împachetate (WBTC, WBETH, BETH, BNSOL) + acțiuni tokenizate (simbol terminat în B, listat după 01.06.2026)",
+  "redenominari": "preț vechi înmulțit cu factorul oficial: BNX .01, BTCST .1, COCOS 1000, DREP 100, QUICK .001, STRAX .1, SUN .001, VIDT .1",
+  "goluri": "gol peste 7 zile (fără redenominare) = monedă nouă (LUNA, FTT, VEN, KEY, CVC); barele cu volum zero se scot",
+  "delistare": "poziția deschisă iese la ultima închidere disponibilă, cu cost normal; nu se intră dacă nu există bară în ziua intrării"
+ },
+ "partea_1": {
+  "nume": "T_trend_saptamanal",
+  "regula": "funcția tinte din pariuai/directia_lenta.py, importată nemodificată; săptămâni de joi 00:00 UTC, deschidere=prima zi, închidere=ultima zi, volum=suma",
+  "executie": "decizie la închiderea săptămânii, intrare la deschiderea următoare, ieșire după 7 zile",
+  "verificare_cod": "același cod pe saptamanal.json (Kraken) trebuie să dea din nou aproximativ +35,0%/an, t 2,61",
+  "descriptive_care_nu_pot_fi_promovate": [
+   "LONG și SHORT separat",
+   "întârziere 1-7 zile",
+   "săptămâni care încep în celelalte 6 zile",
+   "numai supraviețuitoare",
+   "numai monede aflate și în fișierul Kraken",
+   "aceeași fereastră pe Kraken și corelația",
+   "cost x1,5",
+   "fără cele mai bune 10 săptămâni",
+   "stres delistare: LONG pierde încă 50%, SHORT nu câștigă nimic în săptămâna delistării"
+  ],
+  "replica_criteriul_vechi_daca": "net>0, t>=2, net>0 în ultima perioadă, peste 95% dintre martori, pozitiv la cost x1,5 (separat de TRECE)"
+ },
+ "partea_2": {
+  "univers": "același ca regula: minimum 26 de săptămâni, 10 din ultimele 12 randamente, volum median 8 săptămâni >= 500.000 USD, primele 40; fix o săptămână. sd = abaterea săptămânală pe 12 săptămâni. Expunere totală cel mult 1",
+  "S1_moment_transversal": "săptămânal; randament pe 4 săptămâni; LONG cincimea de sus, SHORT cincimea de jos, +-0,5 capital pe parte, ponderi egale; minimum 10 piețe",
+  "S2_revenire_1_5_zile": "zilnic; scor = media pe k=1..5 a randamentului pe k zile/(sigma30 zile*radical k); LONG cincimea cu scorul cel mai mic, SHORT cea mai mare, +-0,5; cinci tranșe ținute câte 5 zile; minimum 10 piețe",
+  "S3_canal_55_20_ATR": "zilnic; intrare când închiderea trece de maximul (minimul) celor 55 de zile anterioare; ieșire când închiderea trece de minimul (maximul) a 20 de zile sau la 2 ATR20 de prețul de intrare; toate la deschiderea următoare; mărime min(1,0,10/sd)/N fixată la intrare, readusă la mărime joia",
+  "S4_trend_BTC_ETH": "semnalul din T numai pe BTC și ETH, LONG și SHORT, câte 1/2*min(1,0,10/sd)",
+  "S5_sezonalitate_zi": "coș egal al primelor 5 piețe; pentru ziua săptămânii care vine: semnul (media trecută a acelei zile - media trecută a tuturor zilelor), fereastră crescătoare, minimum 52 de săptămâni; o zi",
+  "S6_volatilitate_mica_minus_mare": "săptămânal; LONG cincimea cu sd minim, SHORT cincimea cu sd maxim, +-0,5; minimum 10 piețe",
+  "S7_tinere_egala": "LONG toate, 1/N, săptămânal",
+  "S8_combinatie": "candidați în ordinea fixă T,S1,S2,S3,S5,S6,S4; la 1 ianuarie (prima joi din an) se ia candidatul dacă |corelația| randamentelor săptămânale nete pe ultimele 104 săptămâni (minimum 52) cu toți cei deja luați < 0,3; părți egale; fără nicio alegere după randament; tranzacțiile brațelor se compensează"
+ },
+ "cost": "pe latură 8 pb + jumătate de spread (5 pb total primele 5 după volum, 20 restul), pe suma schimbată; finanțare 10%/an pe LONG, 0 pe SHORT (SHORT pe toate monedele e o presupunere)",
+ "masuratoare": "randamente aditive la capital constant, strânse pe săptămâni joi-joi; t Newey-West 4 întârzieri; p bilateral",
+ "martori": {
+  "M1": "2000 de deplasări circulare ale pozițiilor fiecărei piețe în interiorul perioadei, pe zilele când piața e în univers (păstrează piață, perioadă, sens, durată, cost); aceeași fracție de deplasare pentru toate piețele, ca dependența dintre ele să rămână",
+  "M2": "2000 de sensuri întoarse pe blocuri de 4 săptămâni pe tot portofoliul"
+ },
+ "perioade": [
+  "până în 2020",
+  "2021-2023",
+  "din 2024"
+ ],
+ "numar_total_variante": 9,
+ "trece_daca": "net>0; t>=3 SAU p Holm (9 variante) < 0,05; peste 95% la M1 și la M2; net>0 în cel puțin 2 din 3 perioade, inclusiv ultima",
+ "limita_declarata_dinainte": "Binance și Kraken au aceleași monede în aceiași ani: e o probă independentă de sursa datelor și de lista de azi, NU de timp. Fereastra Binance începe în 2018 și nu conține 2017.",
+ "rulari": "una; corectarea unei erori de cod se declară în README",
+ "semninta": 20261224
+}

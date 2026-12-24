@@ -1,0 +1,2589 @@
+{
+ "tema": "figuri pe grafic",
+ "protocol_sha256": "25fc23bbdc937ccff5e39a35abd877ac5ac38914699c22f520ab2d15bc02ef57",
+ "raspuns": "0 din 48 variante trec",
+ "date": {
+  "zilnic": {
+   "bare": 818706,
+   "piete": 591,
+   "segmente": 605,
+   "excluse": 170,
+   "bare_eligibile": 504780,
+   "de_la": "2017-08-17 00:00:00",
+   "pana_la": "2026-12-23 00:00:00"
+  },
+  "orar": {
+   "bare": 1545468,
+   "piete": 41,
+   "segmente": 41,
+   "excluse": 19,
+   "bare_eligibile": 1501916,
+   "de_la": "2021-01-01 00:00:00",
+   "pana_la": "2026-12-23 23:00:00"
+  }
+ },
+ "variante": {
+  "zilnic_5z|W": {
+   "sens": "LONG",
+   "cazuri": 3238,
+   "piete": 498,
+   "saptamani": 343,
+   "nimerit_pct": 44.719,
+   "castig_net_pct": 43.2674,
+   "brut_pct": 0.1449,
+   "net_pct": -0.3473,
+   "net_median_pct": -1.7812,
+   "t": -0.4314,
+   "t_brut": 0.1799,
+   "p_t": 0.6669,
+   "martor_net_pct": -0.8019,
+   "martor_nimerit_pct": 45.4172,
+   "peste_martor_pct": 0.4546,
+   "martor_q95_net_pct": 0.501,
+   "p_martor": 0.2737,
+   "bate_martori_pct": 72.7,
+   "p_nimerit": 0.5984,
+   "martor_pastrat_pct": 92.5523,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 170,
+     "net_pct": 3.2109,
+     "brut_pct": 3.6805,
+     "nimerit_pct": 55.2941,
+     "t": 1.826
+    },
+    "2021-2023": {
+     "cazuri": 1624,
+     "net_pct": -0.4059,
+     "brut_pct": 0.0879,
+     "nimerit_pct": 43.4729,
+     "t": -0.3159
+    },
+    "din 2024": {
+     "cazuri": 1444,
+     "net_pct": -0.7002,
+     "brut_pct": -0.2074,
+     "nimerit_pct": 44.8753,
+     "t": -0.6522
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|M": {
+   "sens": "SHORT",
+   "cazuri": 3423,
+   "piete": 517,
+   "saptamani": 276,
+   "nimerit_pct": 53.3742,
+   "castig_net_pct": 52.2057,
+   "brut_pct": 0.6997,
+   "net_pct": 0.3445,
+   "net_median_pct": 0.4695,
+   "t": 0.4656,
+   "t_brut": 0.9456,
+   "p_t": 0.3208,
+   "martor_net_pct": -0.7789,
+   "martor_nimerit_pct": 52.0425,
+   "peste_martor_pct": 1.1234,
+   "martor_q95_net_pct": 0.7214,
+   "p_martor": 0.1079,
+   "bate_martori_pct": 89.3,
+   "p_nimerit": 0.3357,
+   "martor_pastrat_pct": 87.6845,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 153,
+     "net_pct": -2.5267,
+     "brut_pct": -2.203,
+     "nimerit_pct": 42.4837,
+     "t": -0.9955
+    },
+    "2021-2023": {
+     "cazuri": 1410,
+     "net_pct": 0.8603,
+     "brut_pct": 1.2173,
+     "nimerit_pct": 54.6809,
+     "t": 0.7119
+    },
+    "din 2024": {
+     "cazuri": 1860,
+     "net_pct": 0.1896,
+     "brut_pct": 0.5462,
+     "nimerit_pct": 53.2796,
+     "t": 0.1877
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|coada_jos": {
+   "sens": "LONG",
+   "cazuri": 3605,
+   "piete": 496,
+   "saptamani": 244,
+   "nimerit_pct": 51.6782,
+   "castig_net_pct": 49.8197,
+   "brut_pct": 0.0628,
+   "net_pct": -0.4284,
+   "net_median_pct": -0.0365,
+   "t": -0.2855,
+   "t_brut": 0.0419,
+   "p_t": 0.6124,
+   "martor_net_pct": -1.0886,
+   "martor_nimerit_pct": 44.5993,
+   "peste_martor_pct": 0.6602,
+   "martor_q95_net_pct": 1.2454,
+   "p_martor": 0.3297,
+   "bate_martori_pct": 67.1,
+   "p_nimerit": 0.1099,
+   "martor_pastrat_pct": 90.3242,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 153,
+     "net_pct": -5.2288,
+     "brut_pct": -4.7652,
+     "nimerit_pct": 43.1373,
+     "t": -1.4733
+    },
+    "2021-2023": {
+     "cazuri": 1233,
+     "net_pct": 0.9512,
+     "brut_pct": 1.4426,
+     "nimerit_pct": 57.2587,
+     "t": 0.3391
+    },
+    "din 2024": {
+     "cazuri": 2219,
+     "net_pct": -0.864,
+     "brut_pct": -0.371,
+     "nimerit_pct": 49.1663,
+     "t": -0.4781
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|coada_sus": {
+   "sens": "SHORT",
+   "cazuri": 5617,
+   "piete": 530,
+   "saptamani": 378,
+   "nimerit_pct": 54.5843,
+   "castig_net_pct": 53.1422,
+   "brut_pct": -0.6722,
+   "net_pct": -1.0293,
+   "net_median_pct": 0.8143,
+   "t": -1.5409,
+   "t_brut": -1.0063,
+   "p_t": 0.9383,
+   "martor_net_pct": -0.5361,
+   "martor_nimerit_pct": 53.2152,
+   "peste_martor_pct": -0.4932,
+   "martor_q95_net_pct": 0.5405,
+   "p_martor": 0.7782,
+   "bate_martori_pct": 22.2,
+   "p_nimerit": 0.2617,
+   "martor_pastrat_pct": 88.3041,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 223,
+     "net_pct": -3.4038,
+     "brut_pct": -3.0674,
+     "nimerit_pct": 51.1211,
+     "t": -2.3318
+    },
+    "2021-2023": {
+     "cazuri": 3044,
+     "net_pct": -1.7549,
+     "brut_pct": -1.3972,
+     "nimerit_pct": 52.9238,
+     "t": -1.9824
+    },
+    "din 2024": {
+     "cazuri": 2350,
+     "net_pct": 0.136,
+     "brut_pct": 0.4942,
+     "nimerit_pct": 57.0638,
+     "t": 0.1212
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|respingere_suport": {
+   "sens": "LONG",
+   "cazuri": 4205,
+   "piete": 525,
+   "saptamani": 350,
+   "nimerit_pct": 40.975,
+   "castig_net_pct": 39.025,
+   "brut_pct": -1.3635,
+   "net_pct": -1.8563,
+   "net_median_pct": -2.3782,
+   "t": -2.4911,
+   "t_brut": -1.8298,
+   "p_t": 0.9936,
+   "martor_net_pct": -0.5862,
+   "martor_nimerit_pct": 46.6635,
+   "peste_martor_pct": -1.27,
+   "martor_q95_net_pct": 0.5144,
+   "p_martor": 0.965,
+   "bate_martori_pct": 3.5,
+   "p_nimerit": 0.99,
+   "martor_pastrat_pct": 90.0035,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 170,
+     "net_pct": 1.5571,
+     "brut_pct": 2.0326,
+     "nimerit_pct": 53.5294,
+     "t": 1.4523
+    },
+    "2021-2023": {
+     "cazuri": 1731,
+     "net_pct": -1.5281,
+     "brut_pct": -1.0348,
+     "nimerit_pct": 42.8654,
+     "t": -1.1976
+    },
+    "din 2024": {
+     "cazuri": 2304,
+     "net_pct": -2.3547,
+     "brut_pct": -1.861,
+     "nimerit_pct": 38.6285,
+     "t": -2.4644
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|respingere_rezistenta": {
+   "sens": "SHORT",
+   "cazuri": 3238,
+   "piete": 494,
+   "saptamani": 363,
+   "nimerit_pct": 52.0692,
+   "castig_net_pct": 50.8647,
+   "brut_pct": -0.8806,
+   "net_pct": -1.2361,
+   "net_median_pct": 0.1986,
+   "t": -1.6997,
+   "t_brut": -1.2109,
+   "p_t": 0.9554,
+   "martor_net_pct": -0.6974,
+   "martor_nimerit_pct": 52.3469,
+   "peste_martor_pct": -0.5387,
+   "martor_q95_net_pct": 0.292,
+   "p_martor": 0.8052,
+   "bate_martori_pct": 19.5,
+   "p_nimerit": 0.5504,
+   "martor_pastrat_pct": 88.7312,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 154,
+     "net_pct": -4.2606,
+     "brut_pct": -3.9269,
+     "nimerit_pct": 51.9481,
+     "t": -2.743
+    },
+    "2021-2023": {
+     "cazuri": 1628,
+     "net_pct": -1.9238,
+     "brut_pct": -1.5666,
+     "nimerit_pct": 48.0958,
+     "t": -1.7997
+    },
+    "din 2024": {
+     "cazuri": 1456,
+     "net_pct": -0.1473,
+     "brut_pct": 0.2087,
+     "nimerit_pct": 56.5247,
+     "t": -0.1359
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|rupere_rezistenta": {
+   "sens": "LONG",
+   "cazuri": 4482,
+   "piete": 518,
+   "saptamani": 366,
+   "nimerit_pct": 46.8095,
+   "castig_net_pct": 45.27,
+   "brut_pct": 1.5662,
+   "net_pct": 1.0754,
+   "net_median_pct": -1.4232,
+   "t": 1.2662,
+   "t_brut": 1.8439,
+   "p_t": 0.1027,
+   "martor_net_pct": -0.0792,
+   "martor_nimerit_pct": 47.5287,
+   "peste_martor_pct": 1.1545,
+   "martor_q95_net_pct": 0.9894,
+   "p_martor": 0.038,
+   "bate_martori_pct": 96.3,
+   "p_nimerit": 0.6324,
+   "martor_pastrat_pct": 91.028,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 276,
+     "net_pct": 2.2528,
+     "brut_pct": 2.7232,
+     "nimerit_pct": 47.8261,
+     "t": 2.0763
+    },
+    "2021-2023": {
+     "cazuri": 2209,
+     "net_pct": 1.4107,
+     "brut_pct": 1.9036,
+     "nimerit_pct": 45.2694,
+     "t": 1.0907
+    },
+    "din 2024": {
+     "cazuri": 1997,
+     "net_pct": 0.5416,
+     "brut_pct": 1.0332,
+     "nimerit_pct": 48.3726,
+     "t": 0.4188
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": true,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|rupere_suport": {
+   "sens": "SHORT",
+   "cazuri": 6789,
+   "piete": 549,
+   "saptamani": 302,
+   "nimerit_pct": 53.1448,
+   "castig_net_pct": 51.8191,
+   "brut_pct": 1.284,
+   "net_pct": 0.9279,
+   "net_median_pct": 0.5349,
+   "t": 1.0175,
+   "t_brut": 1.4079,
+   "p_t": 0.1545,
+   "martor_net_pct": 0.0168,
+   "martor_nimerit_pct": 54.6686,
+   "peste_martor_pct": 0.9111,
+   "martor_q95_net_pct": 1.3195,
+   "p_martor": 0.1339,
+   "bate_martori_pct": 86.7,
+   "p_nimerit": 0.6873,
+   "martor_pastrat_pct": 88.7719,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 276,
+     "net_pct": 0.1122,
+     "brut_pct": 0.445,
+     "nimerit_pct": 47.4638,
+     "t": 0.0485
+    },
+    "2021-2023": {
+     "cazuri": 2732,
+     "net_pct": 1.8175,
+     "brut_pct": 2.1744,
+     "nimerit_pct": 55.2343,
+     "t": 1.2621
+    },
+    "din 2024": {
+     "cazuri": 3781,
+     "net_pct": 0.3447,
+     "brut_pct": 0.7019,
+     "nimerit_pct": 52.0497,
+     "t": 0.2762
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|respingere_trend_urcator": {
+   "sens": "LONG",
+   "cazuri": 4389,
+   "piete": 515,
+   "saptamani": 368,
+   "nimerit_pct": 43.2673,
+   "castig_net_pct": 41.6496,
+   "brut_pct": 0.1581,
+   "net_pct": -0.3343,
+   "net_median_pct": -2.0464,
+   "t": -0.4684,
+   "t_brut": 0.2215,
+   "p_t": 0.6802,
+   "martor_net_pct": 0.6105,
+   "martor_nimerit_pct": 49.8519,
+   "peste_martor_pct": -0.9449,
+   "martor_q95_net_pct": 1.6231,
+   "p_martor": 0.9221,
+   "bate_martori_pct": 7.8,
+   "p_nimerit": 0.998,
+   "martor_pastrat_pct": 88.6713,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 211,
+     "net_pct": -0.1207,
+     "brut_pct": 0.3542,
+     "nimerit_pct": 46.9194,
+     "t": -0.0787
+    },
+    "2021-2023": {
+     "cazuri": 1967,
+     "net_pct": -0.0672,
+     "brut_pct": 0.4258,
+     "nimerit_pct": 42.908,
+     "t": -0.0648
+    },
+    "din 2024": {
+     "cazuri": 2211,
+     "net_pct": -0.5924,
+     "brut_pct": -0.0987,
+     "nimerit_pct": 43.2384,
+     "t": -0.5563
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|respingere_trend_coborator": {
+   "sens": "SHORT",
+   "cazuri": 3395,
+   "piete": 507,
+   "saptamani": 363,
+   "nimerit_pct": 54.1679,
+   "castig_net_pct": 52.4595,
+   "brut_pct": 0.3745,
+   "net_pct": 0.0193,
+   "net_median_pct": 0.5482,
+   "t": 0.0311,
+   "t_brut": 0.6045,
+   "p_t": 0.4876,
+   "martor_net_pct": 0.3792,
+   "martor_nimerit_pct": 55.6237,
+   "peste_martor_pct": -0.3599,
+   "martor_q95_net_pct": 1.4508,
+   "p_martor": 0.7043,
+   "bate_martori_pct": 29.6,
+   "p_nimerit": 0.7233,
+   "martor_pastrat_pct": 90.3328,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 154,
+     "net_pct": -2.406,
+     "brut_pct": -2.0743,
+     "nimerit_pct": 46.1039,
+     "t": -2.5741
+    },
+    "2021-2023": {
+     "cazuri": 1422,
+     "net_pct": -0.826,
+     "brut_pct": -0.4695,
+     "nimerit_pct": 49.9297,
+     "t": -0.862
+    },
+    "din 2024": {
+     "cazuri": 1819,
+     "net_pct": 0.8854,
+     "brut_pct": 1.2416,
+     "nimerit_pct": 58.1638,
+     "t": 1.0387
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|rupere_trend_coborator": {
+   "sens": "LONG",
+   "cazuri": 17906,
+   "piete": 561,
+   "saptamani": 438,
+   "nimerit_pct": 43.8456,
+   "castig_net_pct": 42.2037,
+   "brut_pct": -0.486,
+   "net_pct": -0.9788,
+   "net_median_pct": -2.0357,
+   "t": -1.5807,
+   "t_brut": -0.7849,
+   "p_t": 0.943,
+   "martor_net_pct": -1.1518,
+   "martor_nimerit_pct": 43.9008,
+   "peste_martor_pct": 0.1731,
+   "martor_q95_net_pct": -0.2788,
+   "p_martor": 0.3666,
+   "bate_martori_pct": 63.4,
+   "p_nimerit": 0.5015,
+   "martor_pastrat_pct": 90.274,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 866,
+     "net_pct": 1.0347,
+     "brut_pct": 1.5023,
+     "nimerit_pct": 48.4988,
+     "t": 1.161
+    },
+    "2021-2023": {
+     "cazuri": 7858,
+     "net_pct": -0.78,
+     "brut_pct": -0.2861,
+     "nimerit_pct": 45.126,
+     "t": -0.8805
+    },
+    "din 2024": {
+     "cazuri": 9182,
+     "net_pct": -1.3388,
+     "brut_pct": -0.8446,
+     "nimerit_pct": 42.311,
+     "t": -1.4243
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|rupere_trend_urcator": {
+   "sens": "SHORT",
+   "cazuri": 14514,
+   "piete": 555,
+   "saptamani": 408,
+   "nimerit_pct": 55.0916,
+   "castig_net_pct": 53.6999,
+   "brut_pct": 0.5701,
+   "net_pct": 0.2155,
+   "net_median_pct": 0.8515,
+   "t": 0.3197,
+   "t_brut": 0.8457,
+   "p_t": 0.3746,
+   "martor_net_pct": -1.0707,
+   "martor_nimerit_pct": 51.5556,
+   "peste_martor_pct": 1.2862,
+   "martor_q95_net_pct": 0.0598,
+   "p_martor": 0.028,
+   "bate_martori_pct": 97.3,
+   "p_nimerit": 0.0819,
+   "martor_pastrat_pct": 87.8675,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 786,
+     "net_pct": -1.0318,
+     "brut_pct": -0.7035,
+     "nimerit_pct": 43.5115,
+     "t": -0.6714
+    },
+    "2021-2023": {
+     "cazuri": 5936,
+     "net_pct": 0.4025,
+     "brut_pct": 0.758,
+     "nimerit_pct": 55.4245,
+     "t": 0.3662
+    },
+    "din 2024": {
+     "cazuri": 7792,
+     "net_pct": 0.199,
+     "brut_pct": 0.5555,
+     "nimerit_pct": 56.0062,
+     "t": 0.2155
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": true,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|triunghi_sus": {
+   "sens": "LONG",
+   "cazuri": 2932,
+   "piete": 497,
+   "saptamani": 358,
+   "nimerit_pct": 45.191,
+   "castig_net_pct": 43.6903,
+   "brut_pct": 0.1909,
+   "net_pct": -0.301,
+   "net_median_pct": -1.6673,
+   "t": -0.4359,
+   "t_brut": 0.2765,
+   "p_t": 0.6685,
+   "martor_net_pct": -0.2393,
+   "martor_nimerit_pct": 46.2839,
+   "peste_martor_pct": -0.0617,
+   "martor_q95_net_pct": 0.8372,
+   "p_martor": 0.5355,
+   "bate_martori_pct": 46.5,
+   "p_nimerit": 0.6833,
+   "martor_pastrat_pct": 88.8547,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 152,
+     "net_pct": 5.2051,
+     "brut_pct": 5.6655,
+     "nimerit_pct": 56.5789,
+     "t": 2.1234
+    },
+    "2021-2023": {
+     "cazuri": 1446,
+     "net_pct": -0.2105,
+     "brut_pct": 0.283,
+     "nimerit_pct": 44.675,
+     "t": -0.2533
+    },
+    "din 2024": {
+     "cazuri": 1334,
+     "net_pct": -1.0264,
+     "brut_pct": -0.5328,
+     "nimerit_pct": 44.4528,
+     "t": -0.8635
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|triunghi_jos": {
+   "sens": "SHORT",
+   "cazuri": 3467,
+   "piete": 499,
+   "saptamani": 341,
+   "nimerit_pct": 51.4277,
+   "castig_net_pct": 49.8125,
+   "brut_pct": 0.4161,
+   "net_pct": 0.0593,
+   "net_median_pct": -0.0429,
+   "t": 0.0673,
+   "t_brut": 0.4722,
+   "p_t": 0.4732,
+   "martor_net_pct": -0.2264,
+   "martor_nimerit_pct": 53.9453,
+   "peste_martor_pct": 0.2857,
+   "martor_q95_net_pct": 1.1859,
+   "p_martor": 0.3646,
+   "bate_martori_pct": 63.6,
+   "p_nimerit": 0.7922,
+   "martor_pastrat_pct": 89.1443,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 157,
+     "net_pct": -0.4617,
+     "brut_pct": -0.1151,
+     "nimerit_pct": 46.4968,
+     "t": -0.2547
+    },
+    "2021-2023": {
+     "cazuri": 1391,
+     "net_pct": -0.4094,
+     "brut_pct": -0.0532,
+     "nimerit_pct": 49.2451,
+     "t": -0.3658
+    },
+    "din 2024": {
+     "cazuri": 1919,
+     "net_pct": 0.4417,
+     "brut_pct": 0.7997,
+     "nimerit_pct": 53.4132,
+     "t": 0.325
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|cap_umeri_inversat": {
+   "sens": "LONG",
+   "cazuri": 3924,
+   "piete": 489,
+   "saptamani": 332,
+   "nimerit_pct": 47.6809,
+   "castig_net_pct": 45.7951,
+   "brut_pct": 0.5506,
+   "net_pct": 0.0592,
+   "net_median_pct": -1.0736,
+   "t": 0.073,
+   "t_brut": 0.6793,
+   "p_t": 0.4709,
+   "martor_net_pct": -0.5379,
+   "martor_nimerit_pct": 46.533,
+   "peste_martor_pct": 0.5971,
+   "martor_q95_net_pct": 0.6067,
+   "p_martor": 0.2108,
+   "bate_martori_pct": 79.0,
+   "p_nimerit": 0.3556,
+   "martor_pastrat_pct": 92.6501,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 211,
+     "net_pct": 2.4782,
+     "brut_pct": 2.9411,
+     "nimerit_pct": 54.9763,
+     "t": 2.0544
+    },
+    "2021-2023": {
+     "cazuri": 1734,
+     "net_pct": -0.4679,
+     "brut_pct": 0.0251,
+     "nimerit_pct": 44.233,
+     "t": -0.4292
+    },
+    "din 2024": {
+     "cazuri": 1979,
+     "net_pct": 0.2631,
+     "brut_pct": 0.7561,
+     "nimerit_pct": 49.9242,
+     "t": 0.2054
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_5z|cap_umeri": {
+   "sens": "SHORT",
+   "cazuri": 5569,
+   "piete": 539,
+   "saptamani": 354,
+   "nimerit_pct": 56.0244,
+   "castig_net_pct": 54.6418,
+   "brut_pct": 1.54,
+   "net_pct": 1.1841,
+   "net_median_pct": 1.0723,
+   "t": 1.2593,
+   "t_brut": 1.638,
+   "p_t": 0.104,
+   "martor_net_pct": -0.5614,
+   "martor_nimerit_pct": 53.0014,
+   "peste_martor_pct": 1.7455,
+   "martor_q95_net_pct": 0.8799,
+   "p_martor": 0.021,
+   "bate_martori_pct": 98.0,
+   "p_nimerit": 0.1668,
+   "martor_pastrat_pct": 86.3556,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 245,
+     "net_pct": 2.8172,
+     "brut_pct": 3.152,
+     "nimerit_pct": 53.0612,
+     "t": 0.9335
+    },
+    "2021-2023": {
+     "cazuri": 2308,
+     "net_pct": 1.7811,
+     "brut_pct": 2.1378,
+     "nimerit_pct": 57.1924,
+     "t": 1.0934
+    },
+    "din 2024": {
+     "cazuri": 3016,
+     "net_pct": 0.5946,
+     "brut_pct": 0.9516,
+     "nimerit_pct": 55.3714,
+     "t": 0.508
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": true,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|W": {
+   "sens": "LONG",
+   "cazuri": 3149,
+   "piete": 498,
+   "saptamani": 342,
+   "nimerit_pct": 45.0937,
+   "castig_net_pct": 43.6964,
+   "brut_pct": 1.8934,
+   "net_pct": 1.2644,
+   "net_median_pct": -2.5356,
+   "t": 0.8653,
+   "t_brut": 1.2956,
+   "p_t": 0.1934,
+   "martor_net_pct": -0.8372,
+   "martor_nimerit_pct": 44.3414,
+   "peste_martor_pct": 2.1016,
+   "martor_q95_net_pct": 1.11,
+   "p_martor": 0.036,
+   "bate_martori_pct": 96.5,
+   "p_nimerit": 0.3946,
+   "martor_pastrat_pct": 92.4928,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 164,
+     "net_pct": 7.6934,
+     "brut_pct": 8.2989,
+     "nimerit_pct": 59.1463,
+     "t": 2.1983
+    },
+    "2021-2023": {
+     "cazuri": 1575,
+     "net_pct": 2.3922,
+     "brut_pct": 3.023,
+     "nimerit_pct": 46.3492,
+     "t": 1.1267
+    },
+    "din 2024": {
+     "cazuri": 1410,
+     "net_pct": -0.7431,
+     "brut_pct": -0.1134,
+     "nimerit_pct": 42.0567,
+     "t": -0.337
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": true,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|M": {
+   "sens": "SHORT",
+   "cazuri": 3374,
+   "piete": 517,
+   "saptamani": 275,
+   "nimerit_pct": 55.0385,
+   "castig_net_pct": 54.1494,
+   "brut_pct": 0.3987,
+   "net_pct": 0.0435,
+   "net_median_pct": 1.3081,
+   "t": 0.0398,
+   "t_brut": 0.3645,
+   "p_t": 0.4841,
+   "martor_net_pct": -0.778,
+   "martor_nimerit_pct": 54.3055,
+   "peste_martor_pct": 0.8215,
+   "martor_q95_net_pct": 1.2626,
+   "p_martor": 0.2647,
+   "bate_martori_pct": 73.6,
+   "p_nimerit": 0.4126,
+   "martor_pastrat_pct": 87.6247,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 152,
+     "net_pct": -2.1719,
+     "brut_pct": -1.8484,
+     "nimerit_pct": 44.0789,
+     "t": -0.825
+    },
+    "2021-2023": {
+     "cazuri": 1390,
+     "net_pct": 0.2674,
+     "brut_pct": 0.6243,
+     "nimerit_pct": 57.9856,
+     "t": 0.1725
+    },
+    "din 2024": {
+     "cazuri": 1832,
+     "net_pct": 0.0575,
+     "brut_pct": 0.414,
+     "nimerit_pct": 53.7118,
+     "t": 0.0353
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|coada_jos": {
+   "sens": "LONG",
+   "cazuri": 3379,
+   "piete": 496,
+   "saptamani": 242,
+   "nimerit_pct": 43.7408,
+   "castig_net_pct": 41.5508,
+   "brut_pct": -0.8514,
+   "net_pct": -1.4793,
+   "net_median_pct": -2.3376,
+   "t": -0.746,
+   "t_brut": -0.4294,
+   "p_t": 0.7722,
+   "martor_net_pct": -2.1294,
+   "martor_nimerit_pct": 40.8592,
+   "peste_martor_pct": 0.6501,
+   "martor_q95_net_pct": 1.0835,
+   "p_martor": 0.3746,
+   "bate_martori_pct": 62.6,
+   "p_nimerit": 0.2877,
+   "martor_pastrat_pct": 89.9993,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 151,
+     "net_pct": -2.494,
+     "brut_pct": -1.8938,
+     "nimerit_pct": 45.6954,
+     "t": -0.6279
+    },
+    "2021-2023": {
+     "cazuri": 1188,
+     "net_pct": 1.5629,
+     "brut_pct": 2.1914,
+     "nimerit_pct": 53.4512,
+     "t": 0.5597
+    },
+    "din 2024": {
+     "cazuri": 2040,
+     "net_pct": -3.1759,
+     "brut_pct": -2.5462,
+     "nimerit_pct": 37.9412,
+     "t": -1.1328
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|coada_sus": {
+   "sens": "SHORT",
+   "cazuri": 5178,
+   "piete": 529,
+   "saptamani": 375,
+   "nimerit_pct": 55.1564,
+   "castig_net_pct": 54.5771,
+   "brut_pct": -1.5566,
+   "net_pct": -1.9137,
+   "net_median_pct": 2.0278,
+   "t": -1.4032,
+   "t_brut": -1.1414,
+   "p_t": 0.9197,
+   "martor_net_pct": -1.1586,
+   "martor_nimerit_pct": 54.036,
+   "peste_martor_pct": -0.7551,
+   "martor_q95_net_pct": 0.5945,
+   "p_martor": 0.7702,
+   "bate_martori_pct": 23.0,
+   "p_nimerit": 0.3457,
+   "martor_pastrat_pct": 88.098,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 212,
+     "net_pct": -6.0686,
+     "brut_pct": -5.7312,
+     "nimerit_pct": 47.1698,
+     "t": -2.9011
+    },
+    "2021-2023": {
+     "cazuri": 2787,
+     "net_pct": -2.3263,
+     "brut_pct": -1.9685,
+     "nimerit_pct": 53.4984,
+     "t": -1.2853
+    },
+    "din 2024": {
+     "cazuri": 2179,
+     "net_pct": -0.9817,
+     "brut_pct": -0.6237,
+     "nimerit_pct": 58.0542,
+     "t": -0.4256
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|respingere_suport": {
+   "sens": "LONG",
+   "cazuri": 3944,
+   "piete": 525,
+   "saptamani": 347,
+   "nimerit_pct": 39.3509,
+   "castig_net_pct": 37.145,
+   "brut_pct": -2.1606,
+   "net_pct": -2.7903,
+   "net_median_pct": -3.61,
+   "t": -2.3989,
+   "t_brut": -1.8575,
+   "p_t": 0.9918,
+   "martor_net_pct": -1.0457,
+   "martor_nimerit_pct": 43.8521,
+   "peste_martor_pct": -1.7447,
+   "martor_q95_net_pct": 0.654,
+   "p_martor": 0.953,
+   "bate_martori_pct": 4.7,
+   "p_nimerit": 0.956,
+   "martor_pastrat_pct": 89.8174,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 164,
+     "net_pct": 1.4407,
+     "brut_pct": 2.0516,
+     "nimerit_pct": 53.0488,
+     "t": 0.5471
+    },
+    "2021-2023": {
+     "cazuri": 1615,
+     "net_pct": -2.2515,
+     "brut_pct": -1.621,
+     "nimerit_pct": 41.7957,
+     "t": -1.1254
+    },
+    "din 2024": {
+     "cazuri": 2165,
+     "net_pct": -3.5128,
+     "brut_pct": -2.8822,
+     "nimerit_pct": 36.4896,
+     "t": -2.3697
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|respingere_rezistenta": {
+   "sens": "SHORT",
+   "cazuri": 3035,
+   "piete": 494,
+   "saptamani": 360,
+   "nimerit_pct": 54.4646,
+   "castig_net_pct": 53.7068,
+   "brut_pct": -1.6813,
+   "net_pct": -2.0368,
+   "net_median_pct": 1.5427,
+   "t": -1.3644,
+   "t_brut": -1.1263,
+   "p_t": 0.9138,
+   "martor_net_pct": -1.2992,
+   "martor_nimerit_pct": 52.6696,
+   "peste_martor_pct": -0.7376,
+   "martor_q95_net_pct": 0.21,
+   "p_martor": 0.7842,
+   "bate_martori_pct": 21.6,
+   "p_nimerit": 0.2418,
+   "martor_pastrat_pct": 88.526,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 149,
+     "net_pct": -8.0273,
+     "brut_pct": -7.6934,
+     "nimerit_pct": 40.9396,
+     "t": -3.7235
+    },
+    "2021-2023": {
+     "cazuri": 1520,
+     "net_pct": -3.6572,
+     "brut_pct": -3.2999,
+     "nimerit_pct": 49.2763,
+     "t": -1.7892
+    },
+    "din 2024": {
+     "cazuri": 1366,
+     "net_pct": 0.4196,
+     "brut_pct": 0.7757,
+     "nimerit_pct": 61.713,
+     "t": 0.1749
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|rupere_rezistenta": {
+   "sens": "LONG",
+   "cazuri": 4257,
+   "piete": 517,
+   "saptamani": 361,
+   "nimerit_pct": 46.0888,
+   "castig_net_pct": 44.9612,
+   "brut_pct": 2.9748,
+   "net_pct": 2.3472,
+   "net_median_pct": -2.4253,
+   "t": 1.3354,
+   "t_brut": 1.6923,
+   "p_t": 0.0909,
+   "martor_net_pct": 0.6316,
+   "martor_nimerit_pct": 47.6165,
+   "peste_martor_pct": 1.7156,
+   "martor_q95_net_pct": 2.3967,
+   "p_martor": 0.0599,
+   "bate_martori_pct": 94.1,
+   "p_nimerit": 0.6893,
+   "martor_pastrat_pct": 90.9241,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 267,
+     "net_pct": 5.8277,
+     "brut_pct": 6.4347,
+     "nimerit_pct": 53.9326,
+     "t": 2.678
+    },
+    "2021-2023": {
+     "cazuri": 2090,
+     "net_pct": 3.0708,
+     "brut_pct": 3.7006,
+     "nimerit_pct": 46.8421,
+     "t": 1.1713
+    },
+    "din 2024": {
+     "cazuri": 1900,
+     "net_pct": 1.0621,
+     "brut_pct": 1.6902,
+     "nimerit_pct": 44.1579,
+     "t": 0.3842
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|rupere_suport": {
+   "sens": "SHORT",
+   "cazuri": 6454,
+   "piete": 549,
+   "saptamani": 300,
+   "nimerit_pct": 53.3623,
+   "castig_net_pct": 52.2467,
+   "brut_pct": 0.709,
+   "net_pct": 0.3528,
+   "net_median_pct": 0.7047,
+   "t": 0.2806,
+   "t_brut": 0.5639,
+   "p_t": 0.3895,
+   "martor_net_pct": 0.7335,
+   "martor_nimerit_pct": 58.0929,
+   "peste_martor_pct": -0.3808,
+   "martor_q95_net_pct": 2.7485,
+   "p_martor": 0.6094,
+   "bate_martori_pct": 39.1,
+   "p_nimerit": 0.9161,
+   "martor_pastrat_pct": 88.7205,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 266,
+     "net_pct": -1.0918,
+     "brut_pct": -0.7583,
+     "nimerit_pct": 40.2256,
+     "t": -0.4414
+    },
+    "2021-2023": {
+     "cazuri": 2632,
+     "net_pct": 0.9638,
+     "brut_pct": 1.3208,
+     "nimerit_pct": 56.9909,
+     "t": 0.4803
+    },
+    "din 2024": {
+     "cazuri": 3556,
+     "net_pct": 0.0086,
+     "brut_pct": 0.3658,
+     "nimerit_pct": 51.6592,
+     "t": 0.005
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|respingere_trend_urcator": {
+   "sens": "LONG",
+   "cazuri": 4160,
+   "piete": 515,
+   "saptamani": 365,
+   "nimerit_pct": 42.9567,
+   "castig_net_pct": 41.3221,
+   "brut_pct": 0.3048,
+   "net_pct": -0.3246,
+   "net_median_pct": -3.2647,
+   "t": -0.2537,
+   "t_brut": 0.2383,
+   "p_t": 0.6002,
+   "martor_net_pct": 1.5437,
+   "martor_nimerit_pct": 49.8648,
+   "peste_martor_pct": -1.8683,
+   "martor_q95_net_pct": 3.0757,
+   "p_martor": 0.968,
+   "bate_martori_pct": 3.2,
+   "p_nimerit": 0.994,
+   "martor_pastrat_pct": 88.4966,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 203,
+     "net_pct": 1.5953,
+     "brut_pct": 2.2071,
+     "nimerit_pct": 45.3202,
+     "t": 0.701
+    },
+    "2021-2023": {
+     "cazuri": 1863,
+     "net_pct": 0.426,
+     "brut_pct": 1.0561,
+     "nimerit_pct": 45.5717,
+     "t": 0.2095
+    },
+    "din 2024": {
+     "cazuri": 2094,
+     "net_pct": -1.1785,
+     "brut_pct": -0.548,
+     "nimerit_pct": 40.4011,
+     "t": -0.6696
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|respingere_trend_coborator": {
+   "sens": "SHORT",
+   "cazuri": 3296,
+   "piete": 507,
+   "saptamani": 361,
+   "nimerit_pct": 55.0971,
+   "castig_net_pct": 54.2779,
+   "brut_pct": 0.3493,
+   "net_pct": -0.0058,
+   "net_median_pct": 1.4195,
+   "t": -0.0048,
+   "t_brut": 0.2894,
+   "p_t": 0.5019,
+   "martor_net_pct": 1.171,
+   "martor_nimerit_pct": 58.713,
+   "peste_martor_pct": -1.1768,
+   "martor_q95_net_pct": 2.6779,
+   "p_martor": 0.9011,
+   "bate_martori_pct": 9.9,
+   "p_nimerit": 0.9221,
+   "martor_pastrat_pct": 90.4615,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 152,
+     "net_pct": -6.2355,
+     "brut_pct": -5.9031,
+     "nimerit_pct": 32.8947,
+     "t": -2.5098
+    },
+    "2021-2023": {
+     "cazuri": 1370,
+     "net_pct": -0.1499,
+     "brut_pct": 0.2065,
+     "nimerit_pct": 54.3796,
+     "t": -0.0846
+    },
+    "din 2024": {
+     "cazuri": 1774,
+     "net_pct": 0.6393,
+     "brut_pct": 0.9954,
+     "nimerit_pct": 57.5536,
+     "t": 0.3675
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|rupere_trend_coborator": {
+   "sens": "LONG",
+   "cazuri": 15085,
+   "piete": 559,
+   "saptamani": 434,
+   "nimerit_pct": 42.592,
+   "castig_net_pct": 41.1468,
+   "brut_pct": -0.3934,
+   "net_pct": -1.023,
+   "net_median_pct": -3.2365,
+   "t": -0.9264,
+   "t_brut": -0.3563,
+   "p_t": 0.8229,
+   "martor_net_pct": -1.9125,
+   "martor_nimerit_pct": 41.2245,
+   "peste_martor_pct": 0.8896,
+   "martor_q95_net_pct": -0.5782,
+   "p_martor": 0.1479,
+   "bate_martori_pct": 85.3,
+   "p_nimerit": 0.2507,
+   "martor_pastrat_pct": 89.996,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 726,
+     "net_pct": 2.4735,
+     "brut_pct": 3.0776,
+     "nimerit_pct": 50.1377,
+     "t": 1.5036
+    },
+    "2021-2023": {
+     "cazuri": 6622,
+     "net_pct": -0.3581,
+     "brut_pct": 0.2726,
+     "nimerit_pct": 44.0954,
+     "t": -0.2155
+    },
+    "din 2024": {
+     "cazuri": 7737,
+     "net_pct": -1.9201,
+     "brut_pct": -1.2891,
+     "nimerit_pct": 40.5971,
+     "t": -1.192
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|rupere_trend_urcator": {
+   "sens": "SHORT",
+   "cazuri": 12940,
+   "piete": 555,
+   "saptamani": 405,
+   "nimerit_pct": 57.3802,
+   "castig_net_pct": 56.306,
+   "brut_pct": 0.6808,
+   "net_pct": 0.3259,
+   "net_median_pct": 1.8759,
+   "t": 0.335,
+   "t_brut": 0.6998,
+   "p_t": 0.3688,
+   "martor_net_pct": -1.5904,
+   "martor_nimerit_pct": 52.6985,
+   "peste_martor_pct": 1.9163,
+   "martor_q95_net_pct": 0.1607,
+   "p_martor": 0.037,
+   "bate_martori_pct": 96.4,
+   "p_nimerit": 0.037,
+   "martor_pastrat_pct": 87.8099,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 707,
+     "net_pct": -2.2692,
+     "brut_pct": -1.94,
+     "nimerit_pct": 42.2914,
+     "t": -1.1422
+    },
+    "2021-2023": {
+     "cazuri": 5322,
+     "net_pct": 0.0729,
+     "brut_pct": 0.4288,
+     "nimerit_pct": 58.6058,
+     "t": 0.0457
+    },
+    "din 2024": {
+     "cazuri": 6911,
+     "net_pct": 0.7862,
+     "brut_pct": 1.143,
+     "nimerit_pct": 57.98,
+     "t": 0.5941
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": true,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|triunghi_sus": {
+   "sens": "LONG",
+   "cazuri": 2859,
+   "piete": 497,
+   "saptamani": 358,
+   "nimerit_pct": 44.0364,
+   "castig_net_pct": 42.6023,
+   "brut_pct": 1.1352,
+   "net_pct": 0.5065,
+   "net_median_pct": -2.6538,
+   "t": 0.4058,
+   "t_brut": 0.9095,
+   "p_t": 0.3425,
+   "martor_net_pct": -0.1186,
+   "martor_nimerit_pct": 44.5666,
+   "peste_martor_pct": 0.6251,
+   "martor_q95_net_pct": 1.5529,
+   "p_martor": 0.2637,
+   "bate_martori_pct": 73.7,
+   "p_nimerit": 0.5754,
+   "martor_pastrat_pct": 88.8332,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 150,
+     "net_pct": 8.2212,
+     "brut_pct": 8.8191,
+     "nimerit_pct": 56.6667,
+     "t": 1.9694
+    },
+    "2021-2023": {
+     "cazuri": 1412,
+     "net_pct": 1.7048,
+     "brut_pct": 2.3352,
+     "nimerit_pct": 44.9008,
+     "t": 0.9915
+    },
+    "din 2024": {
+     "cazuri": 1297,
+     "net_pct": -1.6903,
+     "brut_pct": -1.0598,
+     "nimerit_pct": 41.6345,
+     "t": -0.89
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|triunghi_jos": {
+   "sens": "SHORT",
+   "cazuri": 3388,
+   "piete": 499,
+   "saptamani": 339,
+   "nimerit_pct": 53.3353,
+   "castig_net_pct": 51.9481,
+   "brut_pct": -0.3898,
+   "net_pct": -0.7467,
+   "net_median_pct": 0.565,
+   "t": -0.6745,
+   "t_brut": -0.3521,
+   "p_t": 0.75,
+   "martor_net_pct": 0.1603,
+   "martor_nimerit_pct": 56.7819,
+   "peste_martor_pct": -0.9069,
+   "martor_q95_net_pct": 2.0963,
+   "p_martor": 0.7642,
+   "bate_martori_pct": 23.6,
+   "p_nimerit": 0.8452,
+   "martor_pastrat_pct": 89.1204,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 152,
+     "net_pct": -0.3993,
+     "brut_pct": -0.0531,
+     "nimerit_pct": 49.3421,
+     "t": -0.1663
+    },
+    "2021-2023": {
+     "cazuri": 1354,
+     "net_pct": -2.2872,
+     "brut_pct": -1.9309,
+     "nimerit_pct": 52.4372,
+     "t": -1.0944
+    },
+    "din 2024": {
+     "cazuri": 1882,
+     "net_pct": 0.3337,
+     "brut_pct": 0.6917,
+     "nimerit_pct": 54.3039,
+     "t": 0.2683
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|cap_umeri_inversat": {
+   "sens": "LONG",
+   "cazuri": 3646,
+   "piete": 489,
+   "saptamani": 330,
+   "nimerit_pct": 46.5716,
+   "castig_net_pct": 45.2825,
+   "brut_pct": 1.3433,
+   "net_pct": 0.7149,
+   "net_median_pct": -1.9426,
+   "t": 0.4668,
+   "t_brut": 0.877,
+   "p_t": 0.3203,
+   "martor_net_pct": -0.5222,
+   "martor_nimerit_pct": 45.5772,
+   "peste_martor_pct": 1.2372,
+   "martor_q95_net_pct": 1.3782,
+   "p_martor": 0.1459,
+   "bate_martori_pct": 85.5,
+   "p_nimerit": 0.3816,
+   "martor_pastrat_pct": 92.5662,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 197,
+     "net_pct": 7.4925,
+     "brut_pct": 8.093,
+     "nimerit_pct": 59.3909,
+     "t": 3.5562
+    },
+    "2021-2023": {
+     "cazuri": 1625,
+     "net_pct": 0.2335,
+     "brut_pct": 0.8634,
+     "nimerit_pct": 45.7846,
+     "t": 0.1153
+    },
+    "din 2024": {
+     "cazuri": 1824,
+     "net_pct": 0.4119,
+     "brut_pct": 1.0418,
+     "nimerit_pct": 45.8882,
+     "t": 0.1653
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "zilnic_10z|cap_umeri": {
+   "sens": "SHORT",
+   "cazuri": 5089,
+   "piete": 539,
+   "saptamani": 350,
+   "nimerit_pct": 57.1232,
+   "castig_net_pct": 56.1407,
+   "brut_pct": 1.3513,
+   "net_pct": 0.9954,
+   "net_median_pct": 1.9729,
+   "t": 0.7623,
+   "t_brut": 1.0349,
+   "p_t": 0.2229,
+   "martor_net_pct": -0.5786,
+   "martor_nimerit_pct": 55.1283,
+   "peste_martor_pct": 1.5741,
+   "martor_q95_net_pct": 1.3031,
+   "p_martor": 0.0899,
+   "bate_martori_pct": 91.1,
+   "p_nimerit": 0.2627,
+   "martor_pastrat_pct": 86.1878,
+   "perioade": {
+    "până în 2020": {
+     "cazuri": 240,
+     "net_pct": 0.7967,
+     "brut_pct": 1.1317,
+     "nimerit_pct": 48.75,
+     "t": 0.2536
+    },
+    "2021-2023": {
+     "cazuri": 2138,
+     "net_pct": 1.3486,
+     "brut_pct": 1.7053,
+     "nimerit_pct": 58.5594,
+     "t": 0.6011
+    },
+    "din 2024": {
+     "cazuri": 2711,
+     "net_pct": 0.7345,
+     "brut_pct": 1.0916,
+     "nimerit_pct": 56.7318,
+     "t": 0.4418
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": true,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": true
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|W": {
+   "sens": "LONG",
+   "cazuri": 9594,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 45.9454,
+   "castig_net_pct": 42.0367,
+   "brut_pct": -0.0588,
+   "net_pct": -0.42,
+   "net_median_pct": -0.6887,
+   "t": -3.5585,
+   "t_brut": -0.4981,
+   "p_t": 0.9998,
+   "martor_net_pct": -0.2873,
+   "martor_nimerit_pct": 48.3318,
+   "peste_martor_pct": -0.1327,
+   "martor_q95_net_pct": -0.1072,
+   "p_martor": 0.8841,
+   "bate_martori_pct": 11.6,
+   "p_nimerit": 0.99,
+   "martor_pastrat_pct": 98.7207,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4034,
+     "net_pct": -0.3401,
+     "brut_pct": 0.016,
+     "nimerit_pct": 46.6039,
+     "t": -1.7775
+    },
+    "din 2024": {
+     "cazuri": 5560,
+     "net_pct": -0.4779,
+     "brut_pct": -0.113,
+     "nimerit_pct": 45.4676,
+     "t": -3.0585
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|M": {
+   "sens": "SHORT",
+   "cazuri": 9969,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 49.664,
+   "castig_net_pct": 45.9625,
+   "brut_pct": -0.1253,
+   "net_pct": -0.4586,
+   "net_median_pct": -0.352,
+   "t": -3.5805,
+   "t_brut": -0.9776,
+   "p_t": 0.9998,
+   "martor_net_pct": -0.4185,
+   "martor_nimerit_pct": 50.9532,
+   "peste_martor_pct": -0.04,
+   "martor_q95_net_pct": -0.234,
+   "p_martor": 0.6214,
+   "bate_martori_pct": 37.9,
+   "p_nimerit": 0.8841,
+   "martor_pastrat_pct": 98.6433,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4123,
+     "net_pct": -0.6485,
+     "brut_pct": -0.3218,
+     "nimerit_pct": 46.5438,
+     "t": -3.192
+    },
+    "din 2024": {
+     "cazuri": 5846,
+     "net_pct": -0.3246,
+     "brut_pct": 0.0134,
+     "nimerit_pct": 51.8645,
+     "t": -1.9802
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|coada_jos": {
+   "sens": "LONG",
+   "cazuri": 12227,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 51.6153,
+   "castig_net_pct": 47.297,
+   "brut_pct": 0.2814,
+   "net_pct": -0.0788,
+   "net_median_pct": -0.1978,
+   "t": -0.6099,
+   "t_brut": 2.1795,
+   "p_t": 0.729,
+   "martor_net_pct": -0.2953,
+   "martor_nimerit_pct": 48.3573,
+   "peste_martor_pct": 0.2165,
+   "martor_q95_net_pct": -0.0931,
+   "p_martor": 0.041,
+   "bate_martori_pct": 96.0,
+   "p_nimerit": 0.002,
+   "martor_pastrat_pct": 98.7585,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4935,
+     "net_pct": -0.0239,
+     "brut_pct": 0.3291,
+     "nimerit_pct": 52.7254,
+     "t": -0.1285
+    },
+    "din 2024": {
+     "cazuri": 7292,
+     "net_pct": -0.1159,
+     "brut_pct": 0.2492,
+     "nimerit_pct": 50.864,
+     "t": -0.6572
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": true,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|coada_sus": {
+   "sens": "SHORT",
+   "cazuri": 10977,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 53.3752,
+   "castig_net_pct": 49.8132,
+   "brut_pct": -0.0389,
+   "net_pct": -0.3732,
+   "net_median_pct": -0.025,
+   "t": -3.1167,
+   "t_brut": -0.3244,
+   "p_t": 0.9991,
+   "martor_net_pct": -0.4215,
+   "martor_nimerit_pct": 51.2125,
+   "peste_martor_pct": 0.0483,
+   "martor_q95_net_pct": -0.2555,
+   "p_martor": 0.3337,
+   "bate_martori_pct": 66.7,
+   "p_nimerit": 0.012,
+   "martor_pastrat_pct": 98.6105,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4500,
+     "net_pct": -0.3287,
+     "brut_pct": 0.0008,
+     "nimerit_pct": 53.9333,
+     "t": -1.749
+    },
+    "din 2024": {
+     "cazuri": 6477,
+     "net_pct": -0.4042,
+     "brut_pct": -0.0664,
+     "nimerit_pct": 52.9875,
+     "t": -2.5037
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|respingere_suport": {
+   "sens": "LONG",
+   "cazuri": 10551,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 47.8628,
+   "castig_net_pct": 43.5693,
+   "brut_pct": -0.1412,
+   "net_pct": -0.5046,
+   "net_median_pct": -0.5074,
+   "t": -4.4546,
+   "t_brut": -1.2474,
+   "p_t": 1.0,
+   "martor_net_pct": -0.2836,
+   "martor_nimerit_pct": 48.4268,
+   "peste_martor_pct": -0.221,
+   "martor_q95_net_pct": -0.1251,
+   "p_martor": 0.987,
+   "bate_martori_pct": 1.3,
+   "p_nimerit": 0.7522,
+   "martor_pastrat_pct": 98.8212,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4200,
+     "net_pct": -0.3548,
+     "brut_pct": 0.0022,
+     "nimerit_pct": 49.3333,
+     "t": -2.0694
+    },
+    "din 2024": {
+     "cazuri": 6351,
+     "net_pct": -0.6036,
+     "brut_pct": -0.236,
+     "nimerit_pct": 46.8903,
+     "t": -4.0374
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|respingere_rezistenta": {
+   "sens": "SHORT",
+   "cazuri": 9867,
+   "piete": 41,
+   "saptamani": 308,
+   "nimerit_pct": 52.0827,
+   "castig_net_pct": 48.2315,
+   "brut_pct": -0.0896,
+   "net_pct": -0.4242,
+   "net_median_pct": -0.1457,
+   "t": -4.0086,
+   "t_brut": -0.8468,
+   "p_t": 1.0,
+   "martor_net_pct": -0.4012,
+   "martor_nimerit_pct": 51.2464,
+   "peste_martor_pct": -0.023,
+   "martor_q95_net_pct": -0.2435,
+   "p_martor": 0.6084,
+   "bate_martori_pct": 39.2,
+   "p_nimerit": 0.1748,
+   "martor_pastrat_pct": 98.8152,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4136,
+     "net_pct": -0.5519,
+     "brut_pct": -0.2227,
+     "nimerit_pct": 50.3868,
+     "t": -3.2742
+    },
+    "din 2024": {
+     "cazuri": 5731,
+     "net_pct": -0.332,
+     "brut_pct": 0.0064,
+     "nimerit_pct": 53.3066,
+     "t": -2.4301
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|rupere_rezistenta": {
+   "sens": "LONG",
+   "cazuri": 13743,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 45.6669,
+   "castig_net_pct": 42.0723,
+   "brut_pct": 0.0247,
+   "net_pct": -0.3361,
+   "net_median_pct": -0.7011,
+   "t": -2.7921,
+   "t_brut": 0.2049,
+   "p_t": 0.9974,
+   "martor_net_pct": -0.2915,
+   "martor_nimerit_pct": 48.2614,
+   "peste_martor_pct": -0.0445,
+   "martor_q95_net_pct": -0.1166,
+   "p_martor": 0.6474,
+   "bate_martori_pct": 35.3,
+   "p_nimerit": 0.997,
+   "martor_pastrat_pct": 98.7551,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 5690,
+     "net_pct": -0.235,
+     "brut_pct": 0.1201,
+     "nimerit_pct": 45.7118,
+     "t": -1.224
+    },
+    "din 2024": {
+     "cazuri": 8053,
+     "net_pct": -0.4075,
+     "brut_pct": -0.0428,
+     "nimerit_pct": 45.6352,
+     "t": -2.4908
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|rupere_suport": {
+   "sens": "SHORT",
+   "cazuri": 14896,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 47.6974,
+   "castig_net_pct": 44.2803,
+   "brut_pct": -0.2049,
+   "net_pct": -0.5402,
+   "net_median_pct": -0.518,
+   "t": -4.3833,
+   "t_brut": -1.6624,
+   "p_t": 1.0,
+   "martor_net_pct": -0.4122,
+   "martor_nimerit_pct": 50.9492,
+   "peste_martor_pct": -0.128,
+   "martor_q95_net_pct": -0.222,
+   "p_martor": 0.8591,
+   "bate_martori_pct": 14.1,
+   "p_nimerit": 1.0,
+   "martor_pastrat_pct": 98.8208,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 5840,
+     "net_pct": -0.7258,
+     "brut_pct": -0.3973,
+     "nimerit_pct": 45.1712,
+     "t": -3.8048
+    },
+    "din 2024": {
+     "cazuri": 9056,
+     "net_pct": -0.4205,
+     "brut_pct": -0.0808,
+     "nimerit_pct": 49.3264,
+     "t": -2.6168
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|respingere_trend_urcator": {
+   "sens": "LONG",
+   "cazuri": 10454,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 45.8676,
+   "castig_net_pct": 41.8883,
+   "brut_pct": -0.0372,
+   "net_pct": -0.3981,
+   "net_median_pct": -0.6878,
+   "t": -3.4878,
+   "t_brut": -0.3257,
+   "p_t": 0.9998,
+   "martor_net_pct": -0.2472,
+   "martor_nimerit_pct": 48.723,
+   "peste_martor_pct": -0.1509,
+   "martor_q95_net_pct": -0.0759,
+   "p_martor": 0.9291,
+   "bate_martori_pct": 7.1,
+   "p_nimerit": 0.997,
+   "martor_pastrat_pct": 98.65,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4316,
+     "net_pct": -0.2166,
+     "brut_pct": 0.1391,
+     "nimerit_pct": 46.7099,
+     "t": -1.12
+    },
+    "din 2024": {
+     "cazuri": 6138,
+     "net_pct": -0.5257,
+     "brut_pct": -0.1611,
+     "nimerit_pct": 45.2753,
+     "t": -3.5428
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|respingere_trend_coborator": {
+   "sens": "SHORT",
+   "cazuri": 10472,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 50.0286,
+   "castig_net_pct": 45.9511,
+   "brut_pct": -0.0952,
+   "net_pct": -0.4294,
+   "net_median_pct": -0.3073,
+   "t": -3.9447,
+   "t_brut": -0.8742,
+   "p_t": 1.0,
+   "martor_net_pct": -0.4104,
+   "martor_nimerit_pct": 51.3079,
+   "peste_martor_pct": -0.0189,
+   "martor_q95_net_pct": -0.2415,
+   "p_martor": 0.5794,
+   "bate_martori_pct": 42.1,
+   "p_nimerit": 0.9211,
+   "martor_pastrat_pct": 98.7522,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4105,
+     "net_pct": -0.464,
+     "brut_pct": -0.1364,
+     "nimerit_pct": 48.5993,
+     "t": -2.6151
+    },
+    "din 2024": {
+     "cazuri": 6367,
+     "net_pct": -0.4071,
+     "brut_pct": -0.0686,
+     "nimerit_pct": 50.9502,
+     "t": -2.9227
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|rupere_trend_coborator": {
+   "sens": "LONG",
+   "cazuri": 29658,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 47.2824,
+   "castig_net_pct": 43.2362,
+   "brut_pct": -0.0167,
+   "net_pct": -0.3779,
+   "net_median_pct": -0.5337,
+   "t": -3.8212,
+   "t_brut": -0.169,
+   "p_t": 0.9999,
+   "martor_net_pct": -0.3011,
+   "martor_nimerit_pct": 48.1432,
+   "peste_martor_pct": -0.0767,
+   "martor_q95_net_pct": -0.146,
+   "p_martor": 0.8052,
+   "bate_martori_pct": 19.5,
+   "p_nimerit": 0.8701,
+   "martor_pastrat_pct": 98.7146,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 11829,
+     "net_pct": -0.2151,
+     "brut_pct": 0.1399,
+     "nimerit_pct": 48.4487,
+     "t": -1.4191
+    },
+    "din 2024": {
+     "cazuri": 17829,
+     "net_pct": -0.4859,
+     "brut_pct": -0.1206,
+     "nimerit_pct": 46.5085,
+     "t": -3.7075
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|rupere_trend_urcator": {
+   "sens": "SHORT",
+   "cazuri": 29360,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 51.1751,
+   "castig_net_pct": 47.0708,
+   "brut_pct": -0.0538,
+   "net_pct": -0.3871,
+   "net_median_pct": -0.2171,
+   "t": -3.7713,
+   "t_brut": -0.5235,
+   "p_t": 0.9999,
+   "martor_net_pct": -0.3988,
+   "martor_nimerit_pct": 51.1196,
+   "peste_martor_pct": 0.0117,
+   "martor_q95_net_pct": -0.2539,
+   "p_martor": 0.4555,
+   "bate_martori_pct": 54.5,
+   "p_nimerit": 0.4675,
+   "martor_pastrat_pct": 98.7442,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 12029,
+     "net_pct": -0.4857,
+     "brut_pct": -0.1582,
+     "nimerit_pct": 50.0125,
+     "t": -2.708
+    },
+    "din 2024": {
+     "cazuri": 17331,
+     "net_pct": -0.3187,
+     "brut_pct": 0.0187,
+     "nimerit_pct": 51.982,
+     "t": -2.547
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|triunghi_sus": {
+   "sens": "LONG",
+   "cazuri": 7947,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 44.9352,
+   "castig_net_pct": 41.0218,
+   "brut_pct": -0.1423,
+   "net_pct": -0.5035,
+   "net_median_pct": -0.7387,
+   "t": -4.1768,
+   "t_brut": -1.1811,
+   "p_t": 1.0,
+   "martor_net_pct": -0.2583,
+   "martor_nimerit_pct": 48.3819,
+   "peste_martor_pct": -0.2452,
+   "martor_q95_net_pct": -0.0716,
+   "p_martor": 0.984,
+   "bate_martori_pct": 1.6,
+   "p_nimerit": 1.0,
+   "martor_pastrat_pct": 98.592,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 3357,
+     "net_pct": -0.4755,
+     "brut_pct": -0.1201,
+     "nimerit_pct": 45.9637,
+     "t": -2.4037
+    },
+    "din 2024": {
+     "cazuri": 4590,
+     "net_pct": -0.524,
+     "brut_pct": -0.1586,
+     "nimerit_pct": 44.183,
+     "t": -3.2633
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|triunghi_jos": {
+   "sens": "SHORT",
+   "cazuri": 8174,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 50.2814,
+   "castig_net_pct": 46.5011,
+   "brut_pct": -0.1279,
+   "net_pct": -0.4623,
+   "net_median_pct": -0.2743,
+   "t": -3.6382,
+   "t_brut": -1.0062,
+   "p_t": 0.9999,
+   "martor_net_pct": -0.4064,
+   "martor_nimerit_pct": 51.2152,
+   "peste_martor_pct": -0.0559,
+   "martor_q95_net_pct": -0.2186,
+   "p_martor": 0.7023,
+   "bate_martori_pct": 29.8,
+   "p_nimerit": 0.8462,
+   "martor_pastrat_pct": 98.7423,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 3439,
+     "net_pct": -0.6456,
+     "brut_pct": -0.3166,
+     "nimerit_pct": 49.1422,
+     "t": -2.9692
+    },
+    "din 2024": {
+     "cazuri": 4735,
+     "net_pct": -0.3291,
+     "brut_pct": 0.0092,
+     "nimerit_pct": 51.1088,
+     "t": -2.1778
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|cap_umeri_inversat": {
+   "sens": "LONG",
+   "cazuri": 11508,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 47.4279,
+   "castig_net_pct": 43.2482,
+   "brut_pct": 0.1192,
+   "net_pct": -0.2404,
+   "net_median_pct": -0.536,
+   "t": -1.9878,
+   "t_brut": 0.9859,
+   "p_t": 0.9766,
+   "martor_net_pct": -0.3141,
+   "martor_nimerit_pct": 48.1237,
+   "peste_martor_pct": 0.0737,
+   "martor_q95_net_pct": -0.1313,
+   "p_martor": 0.2607,
+   "bate_martori_pct": 74.0,
+   "p_nimerit": 0.7532,
+   "martor_pastrat_pct": 98.8499,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 5032,
+     "net_pct": -0.1816,
+     "brut_pct": 0.1718,
+     "nimerit_pct": 47.5556,
+     "t": -1.1262
+    },
+    "din 2024": {
+     "cazuri": 6476,
+     "net_pct": -0.286,
+     "brut_pct": 0.0784,
+     "nimerit_pct": 47.3286,
+     "t": -1.6253
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  },
+  "orar_24h|cap_umeri": {
+   "sens": "SHORT",
+   "cazuri": 11365,
+   "piete": 41,
+   "saptamani": 309,
+   "nimerit_pct": 49.5557,
+   "castig_net_pct": 46.0537,
+   "brut_pct": -0.0941,
+   "net_pct": -0.4274,
+   "net_median_pct": -0.36,
+   "t": -3.544,
+   "t_brut": -0.7804,
+   "p_t": 0.9998,
+   "martor_net_pct": -0.4415,
+   "martor_nimerit_pct": 50.8335,
+   "peste_martor_pct": 0.014,
+   "martor_q95_net_pct": -0.2624,
+   "p_martor": 0.4406,
+   "bate_martori_pct": 56.0,
+   "p_nimerit": 0.9131,
+   "martor_pastrat_pct": 98.6158,
+   "perioade": {
+    "2021-2023": {
+     "cazuri": 4485,
+     "net_pct": -0.6146,
+     "brut_pct": -0.288,
+     "nimerit_pct": 47.068,
+     "t": -3.2621
+    },
+    "din 2024": {
+     "cazuri": 6880,
+     "net_pct": -0.3055,
+     "brut_pct": 0.0323,
+     "nimerit_pct": 51.1773,
+     "t": -1.9271
+    }
+   },
+   "p_holm": 1,
+   "conditii": {
+    "net_pozitiv": false,
+    "t_sau_holm": false,
+    "bate_95_martori": false,
+    "perioade": false
+   },
+   "verdict": "NU TRECE"
+  }
+ },
+ "descriptiv": {
+  "zilnic": {
+   "W_cu_ochiul_dupa_fapt": {
+    "cazuri": 3273,
+    "nimerit_pct": 92.3006,
+    "brut_pct": 13.1052
+   },
+   "M_cu_ochiul_dupa_fapt": {
+    "cazuri": 3469,
+    "nimerit_pct": 92.6492,
+    "brut_pct": 11.1316
+   },
+   "proba_ham": {
+    "la_intamplare_p_martor": [
+     0.338,
+     0.527,
+     0.383,
+     0.522,
+     0.647,
+     0.517,
+     0.527,
+     0.682,
+     0.761,
+     0.657,
+     0.353,
+     0.552,
+     0.537,
+     0.801,
+     0.527,
+     0.612,
+     0.726,
+     0.736,
+     0.766,
+     0.761
+    ],
+    "la_intamplare_t": [
+     -0.49,
+     -1.09,
+     -0.74,
+     -0.89,
+     -1.11,
+     -0.75,
+     -0.58,
+     -1.06,
+     -1.28,
+     -1.34,
+     -0.49,
+     -1.05,
+     -0.59,
+     -1.55,
+     -0.82,
+     -1.08,
+     -1.38,
+     -0.99,
+     -1.34,
+     -1.23
+    ],
+    "plantat": {
+     "net_pct": 2.0266,
+     "t": 3.8969,
+     "p_martor": 0.005,
+     "nimerit_pct": 58.1874
+    }
+   }
+  },
+  "orar": {
+   "W_cu_ochiul_dupa_fapt": {
+    "cazuri": 10728,
+    "nimerit_pct": 83.2774,
+    "brut_pct": 3.6992
+   },
+   "M_cu_ochiul_dupa_fapt": {
+    "cazuri": 11176,
+    "nimerit_pct": 85.8178,
+    "brut_pct": 3.4499
+   },
+   "proba_ham": {
+    "la_intamplare_p_martor": [
+     0.159,
+     0.448,
+     0.861,
+     0.9,
+     0.846,
+     0.229,
+     0.677,
+     0.706,
+     0.313,
+     0.164,
+     0.861,
+     0.537,
+     0.08,
+     0.607,
+     0.095,
+     0.522,
+     0.219,
+     0.393,
+     0.139,
+     0.189
+    ],
+    "la_intamplare_t": [
+     -1.45,
+     -2.27,
+     -3.3,
+     -3.72,
+     -3.37,
+     -1.6,
+     -2.89,
+     -2.08,
+     -1.78,
+     -1.33,
+     -3.23,
+     -2.32,
+     -0.89,
+     -2.81,
+     -0.77,
+     -2.22,
+     -1.56,
+     -1.98,
+     -1.18,
+     -1.67
+    ],
+    "plantat": {
+     "net_pct": 0.6232,
+     "t": 4.1345,
+     "p_martor": 0.005,
+     "nimerit_pct": 60.3639
+    }
+   }
+  }
+ }
+}

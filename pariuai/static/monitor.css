@@ -553,3 +553,12 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .trend33 .t33-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:4px 18px;margin:10px 0}.trend33 .t33-lista>div{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--edge)}
 .trend33 .plus{color:var(--up)}.trend33 .minus{color:var(--down)}
 @media(max-width:650px){.trend33 .t33-cifre{grid-template-columns:1fr 1fr}}
+/* Graficul cu figuri și niveluri */
+.gf-bara{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.gf-bara select{max-width:190px}.gf-bara button[aria-pressed=true],.gf-lista button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:-2px}
+.gf-svg{display:block;background:var(--panel,transparent);border:1px solid var(--edge);border-radius:10px}.gf-svg text{font-size:11px;fill:currentColor;opacity:.75}.gf-grila{stroke:currentColor;opacity:.12}
+.gf-sus line{stroke:var(--up)}.gf-sus rect,path.gf-sus{fill:var(--up)}.gf-jos line{stroke:var(--down)}.gf-jos rect,path.gf-jos{fill:var(--down)}.gf-semn{cursor:pointer;opacity:.55}.gf-semn.ales{opacity:1;stroke:currentColor;stroke-width:1.5}
+.gf-linie{fill:none;stroke:#f2b134;stroke-width:2.5}.gf-punct{fill:#f2b134}.gf-zona{fill:#4c8dff;opacity:.22}
+.gf-doua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--gap);margin-top:var(--gap)}.gf-lista{display:grid;gap:4px}.gf-lista button{display:grid;grid-template-columns:minmax(0,1.5fr) 56px 88px minmax(0,1.7fr);gap:8px;text-align:left;align-items:center;white-space:normal}
+.gf-niv{display:grid;grid-template-columns:1fr 1fr;gap:18px}.gf-niv>div>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--edge)}.gf-niv b{text-align:right}
+@media(max-width:800px){.gf-doua{grid-template-columns:minmax(0,1fr)}.gf-lista button{grid-template-columns:minmax(0,1fr) auto auto}.gf-lista button span:last-child{grid-column:1/-1}}
+.gf-niv>div>div{white-space:nowrap}@media(max-width:650px){.gf-niv{grid-template-columns:minmax(0,1fr)}}

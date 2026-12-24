@@ -1,0 +1,498 @@
+{
+ "fara_viitor": {
+  "explicatie": "[diferența maximă până la ziua stricată inclusiv (trebuie 0), diferența după (trebuie >0, altfel testul nu simte nimic)]",
+  "max": {
+   "T_trend_saptamanal": [
+    0.0,
+    0.05
+   ],
+   "S1_moment_transversal": [
+    0.0,
+    0.125
+   ],
+   "S2_revenire_1_5_zile": [
+    0.0,
+    0.1125
+   ],
+   "S3_canal_55_20_ATR": [
+    0.0,
+    0.05
+   ],
+   "S4_trend_BTC_ETH": [
+    0.0,
+    0.75
+   ],
+   "S5_sezonalitate_zi": [
+    0.0,
+    0.4
+   ],
+   "S6_volatilitate_mica_minus_mare": [
+    0.0,
+    0.125
+   ],
+   "S7_tinere_egala": [
+    0.0,
+    0.025
+   ]
+  }
+ },
+ "delistari": [
+  {
+   "moneda": "BCHABC",
+   "saptamana": "2019-11-28",
+   "pondere_pct": -1.66,
+   "randament_pct": 0.4
+  },
+  {
+   "moneda": "NPXS",
+   "saptamana": "2021-04-01",
+   "pondere_pct": 0.47,
+   "randament_pct": -11.4
+  },
+  {
+   "moneda": "LUNA",
+   "saptamana": "2022-05-12",
+   "pondere_pct": -0.75,
+   "randament_pct": -100.0
+  },
+  {
+   "moneda": "HNT",
+   "saptamana": "2022-10-13",
+   "pondere_pct": -1.01,
+   "randament_pct": 2.6
+  },
+  {
+   "moneda": "COCOS",
+   "saptamana": "2023-05-25",
+   "pondere_pct": 0.99,
+   "randament_pct": 18.4
+  },
+  {
+   "moneda": "RNDR",
+   "saptamana": "2024-07-18",
+   "pondere_pct": -2.19,
+   "randament_pct": 5.4
+  },
+  {
+   "moneda": "MATIC",
+   "saptamana": "2024-09-05",
+   "pondere_pct": -2.18,
+   "randament_pct": -0.5
+  },
+  {
+   "moneda": "FTM",
+   "saptamana": "2025-01-09",
+   "pondere_pct": -0.65,
+   "randament_pct": 1.2
+  },
+  {
+   "moneda": "BNX",
+   "saptamana": "2025-03-13",
+   "pondere_pct": 0.09,
+   "randament_pct": 73.9
+  },
+  {
+   "moneda": "EOS",
+   "saptamana": "2025-05-22",
+   "pondere_pct": 0.82,
+   "randament_pct": 3.0
+  }
+ ],
+ "S4_intarziere_zile": {
+  "0": {
+   "total": {
+    "saptamani": 462,
+    "net_pct_an": 40.8,
+    "interval95_pct_an": [
+     9.7,
+     71.8
+    ],
+    "vol_pct_an": 44.0,
+    "sharpe": 0.93,
+    "t": 2.57,
+    "scadere_max_pct": 51.4,
+    "sapt_plus_pct": 47.8
+   },
+   "perioade": {
+    "pana_in_2020": 76.2,
+    "2021_2023": 13.6,
+    "din_2024": 33.6
+   }
+  },
+  "1": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 38.6,
+    "interval95_pct_an": [
+     8.3,
+     69.0
+    ],
+    "vol_pct_an": 43.8,
+    "sharpe": 0.88,
+    "t": 2.49,
+    "scadere_max_pct": 43.9,
+    "sapt_plus_pct": 48.6
+   },
+   "perioade": {
+    "pana_in_2020": 73.5,
+    "2021_2023": 15.2,
+    "din_2024": 28.2
+   }
+  },
+  "2": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 32.7,
+    "interval95_pct_an": [
+     2.1,
+     63.3
+    ],
+    "vol_pct_an": 43.6,
+    "sharpe": 0.75,
+    "t": 2.1,
+    "scadere_max_pct": 39.9,
+    "sapt_plus_pct": 46.6
+   },
+   "perioade": {
+    "pana_in_2020": 66.3,
+    "2021_2023": 12.0,
+    "din_2024": 20.9
+   }
+  },
+  "3": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 28.8,
+    "interval95_pct_an": [
+     -1.4,
+     58.9
+    ],
+    "vol_pct_an": 44.2,
+    "sharpe": 0.65,
+    "t": 1.87,
+    "scadere_max_pct": 48.9,
+    "sapt_plus_pct": 46.4
+   },
+   "perioade": {
+    "pana_in_2020": 60.5,
+    "2021_2023": 5.5,
+    "din_2024": 21.3
+   }
+  },
+  "4": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 28.5,
+    "interval95_pct_an": [
+     -2.0,
+     59.0
+    ],
+    "vol_pct_an": 43.4,
+    "sharpe": 0.66,
+    "t": 1.83,
+    "scadere_max_pct": 48.9,
+    "sapt_plus_pct": 46.6
+   },
+   "perioade": {
+    "pana_in_2020": 55.9,
+    "2021_2023": 10.0,
+    "din_2024": 20.4
+   }
+  },
+  "5": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 25.7,
+    "interval95_pct_an": [
+     -4.6,
+     56.0
+    ],
+    "vol_pct_an": 44.2,
+    "sharpe": 0.58,
+    "t": 1.66,
+    "scadere_max_pct": 60.7,
+    "sapt_plus_pct": 46.9
+   },
+   "perioade": {
+    "pana_in_2020": 40.6,
+    "2021_2023": 23.0,
+    "din_2024": 13.8
+   }
+  },
+  "6": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 19.6,
+    "interval95_pct_an": [
+     -10.9,
+     50.0
+    ],
+    "vol_pct_an": 45.2,
+    "sharpe": 0.43,
+    "t": 1.26,
+    "scadere_max_pct": 75.4,
+    "sapt_plus_pct": 46.6
+   },
+   "perioade": {
+    "pana_in_2020": 26.0,
+    "2021_2023": 22.0,
+    "din_2024": 10.8
+   }
+  },
+  "7": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 20.1,
+    "interval95_pct_an": [
+     -11.3,
+     51.6
+    ],
+    "vol_pct_an": 45.3,
+    "sharpe": 0.44,
+    "t": 1.25,
+    "scadere_max_pct": 90.3,
+    "sapt_plus_pct": 45.6
+   },
+   "perioade": {
+    "pana_in_2020": 25.6,
+    "2021_2023": 20.9,
+    "din_2024": 14.0
+   }
+  }
+ },
+ "S4_t_dupa_intarzieri_NW": {
+  "0": 2.76,
+  "4": 2.57,
+  "8": 2.47,
+  "13": 2.42
+ },
+ "S4_fara_10_cele_mai_bune": {
+  "saptamani": 452,
+  "net_pct_an": 14.0,
+  "interval95_pct_an": [
+   -9.1,
+   37.0
+  ],
+  "vol_pct_an": 35.7,
+  "sharpe": 0.39,
+  "t": 1.19,
+  "scadere_max_pct": 60.1,
+  "sapt_plus_pct": 46.7
+ },
+ "S4_alta_zi_de_inceput": {
+  "1": {
+   "total": {
+    "saptamani": 460,
+    "net_pct_an": 41.1,
+    "interval95_pct_an": [
+     8.0,
+     74.3
+    ],
+    "vol_pct_an": 46.8,
+    "sharpe": 0.88,
+    "t": 2.43,
+    "scadere_max_pct": 78.3,
+    "sapt_plus_pct": 49.6
+   },
+   "perioade": {
+    "pana_in_2020": 54.7,
+    "2021_2023": 35.9,
+    "din_2024": 33.4
+   }
+  },
+  "2": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 39.6,
+    "interval95_pct_an": [
+     7.2,
+     72.0
+    ],
+    "vol_pct_an": 46.0,
+    "sharpe": 0.86,
+    "t": 2.39,
+    "scadere_max_pct": 67.1,
+    "sapt_plus_pct": 50.1
+   },
+   "perioade": {
+    "pana_in_2020": 67.2,
+    "2021_2023": 24.2,
+    "din_2024": 28.4
+   }
+  },
+  "3": {
+   "total": {
+    "saptamani": 459,
+    "net_pct_an": 31.9,
+    "interval95_pct_an": [
+     -0.3,
+     64.2
+    ],
+    "vol_pct_an": 45.8,
+    "sharpe": 0.7,
+    "t": 1.94,
+    "scadere_max_pct": 72.9,
+    "sapt_plus_pct": 48.4
+   },
+   "perioade": {
+    "pana_in_2020": 59.4,
+    "2021_2023": 21.8,
+    "din_2024": 15.9
+   }
+  },
+  "4": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 43.3,
+    "interval95_pct_an": [
+     11.3,
+     75.3
+    ],
+    "vol_pct_an": 45.2,
+    "sharpe": 0.96,
+    "t": 2.65,
+    "scadere_max_pct": 50.1,
+    "sapt_plus_pct": 49.5
+   },
+   "perioade": {
+    "pana_in_2020": 74.5,
+    "2021_2023": 35.1,
+    "din_2024": 21.3
+   }
+  },
+  "5": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 36.7,
+    "interval95_pct_an": [
+     7.3,
+     66.0
+    ],
+    "vol_pct_an": 43.2,
+    "sharpe": 0.85,
+    "t": 2.44,
+    "scadere_max_pct": 41.5,
+    "sapt_plus_pct": 50.1
+   },
+   "perioade": {
+    "pana_in_2020": 60.2,
+    "2021_2023": 17.9,
+    "din_2024": 32.8
+   }
+  },
+  "6": {
+   "total": {
+    "saptamani": 461,
+    "net_pct_an": 31.3,
+    "interval95_pct_an": [
+     1.5,
+     61.1
+    ],
+    "vol_pct_an": 45.3,
+    "sharpe": 0.69,
+    "t": 2.06,
+    "scadere_max_pct": 64.7,
+    "sapt_plus_pct": 49.9
+   },
+   "perioade": {
+    "pana_in_2020": 61.0,
+    "2021_2023": 10.1,
+    "din_2024": 23.7
+   }
+  }
+ },
+ "combinatii_ilustrative_post_hoc": {
+  "T_trend_saptamanal": {
+   "total": {
+    "saptamani": 422,
+    "net_pct_an": 21.8,
+    "interval95_pct_an": [
+     1.2,
+     42.4
+    ],
+    "vol_pct_an": 32.2,
+    "sharpe": 0.68,
+    "t": 2.07,
+    "scadere_max_pct": 29.5,
+    "sapt_plus_pct": 56.6
+   },
+   "perioade": {
+    "pana_in_2020": 21.6,
+    "2021_2023": 24.4,
+    "din_2024": 19.3
+   }
+  },
+  "T_trend_saptamanal + S4_trend_BTC_ETH": {
+   "total": {
+    "saptamani": 422,
+    "net_pct_an": 32.8,
+    "interval95_pct_an": [
+     9.0,
+     56.6
+    ],
+    "vol_pct_an": 34.8,
+    "sharpe": 0.94,
+    "t": 2.7,
+    "scadere_max_pct": 35.2,
+    "sapt_plus_pct": 57.3
+   },
+   "perioade": {
+    "pana_in_2020": 61.0,
+    "2021_2023": 19.0,
+    "din_2024": 26.4
+   }
+  },
+  "T_trend_saptamanal + S6_volatilitate_mica_minus_mare": {
+   "total": {
+    "saptamani": 422,
+    "net_pct_an": 18.9,
+    "interval95_pct_an": [
+     4.7,
+     33.2
+    ],
+    "vol_pct_an": 23.0,
+    "sharpe": 0.82,
+    "t": 2.6,
+    "scadere_max_pct": 24.0,
+    "sapt_plus_pct": 58.3
+   },
+   "perioade": {
+    "pana_in_2020": 14.3,
+    "2021_2023": 15.6,
+    "din_2024": 25.6
+   }
+  },
+  "T_trend_saptamanal + S4_trend_BTC_ETH + S6_volatilitate_mica_minus_mare": {
+   "total": {
+    "saptamani": 422,
+    "net_pct_an": 27.2,
+    "interval95_pct_an": [
+     10.2,
+     44.2
+    ],
+    "vol_pct_an": 25.3,
+    "sharpe": 1.07,
+    "t": 3.13,
+    "scadere_max_pct": 21.1,
+    "sapt_plus_pct": 55.2
+   },
+   "perioade": {
+    "pana_in_2020": 43.0,
+    "2021_2023": 14.9,
+    "din_2024": 28.2
+   }
+  }
+ },
+ "holm_unilateral_numai_informativ": {
+  "S4_trend_BTC_ETH": 0.0458,
+  "T_trend_saptamanal": 0.1112,
+  "S6_volatilitate_mica_minus_mare": 0.3994,
+  "S3_canal_55_20_ATR": 0.5407,
+  "S1_moment_transversal": 1.0,
+  "S7_tinere_egala": 1.0,
+  "S8_combinatie": 1.0,
+  "S5_sezonalitate_zi": 1.0,
+  "S2_revenire_1_5_zile": 1.0
+ },
+ "S2_nota": "brutul negativ înseamnă că mișcarea de 1-5 zile continuă; inversul ar avea brut +28,8 și cost circa 24, deci net circa +4%/an, insuficient; nenumărat ca variantă"
+}

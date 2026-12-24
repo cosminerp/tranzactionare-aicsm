@@ -55,7 +55,7 @@ const groups = {
   portofoliu:{pozitii:'Poziții deschise',inchise:'Ultimele închideri',semnale:'Semnale principale'},
   jurnal:{mesaje:'Motor',evenimente:'Academie'},
   panou:Object.fromEntries(Object.entries(PANOU).map(([k,v])=>[k,v[0]])),
-  vizual:{decizii:'Decizii și dovezi',trend:'Trend săptămânal',viu:'Rețeaua vie · cum circulă informația',scalp:'Scalping · reguli măsurate și registru de predicții',astra:'Astra · legătura cu GPT-6.3 Astra, în simulare',simplu:'Cum lucrează firma · model grafic',organigrama:'Companie · arhitectură',harta:'Companie · rețea',retea:'Rețeaua neuronală'}
+  vizual:{decizii:'Decizii și dovezi',trend:'Trend săptămânal',grafic:'Grafic cu figuri',viu:'Rețeaua vie · cum circulă informația',scalp:'Scalping · reguli măsurate și registru de predicții',astra:'Astra · legătura cu GPT-6.3 Astra, în simulare',simplu:'Cum lucrează firma · model grafic',organigrama:'Companie · arhitectură',harta:'Companie · rețea',retea:'Rețeaua neuronală'}
 };
 let panouTab='', panouGata=false;
 function panouIds(){const g=PANOU[tab];if(!g)return [];const t=g[1][panouTab]||Object.values(g[1])[0];return t[1]}
@@ -730,10 +730,10 @@ let vizSel='ceo';
 async function vizual(t){
   show('vizCorp','<p class="panel muted" role="status">Se citesc indicatorii companiei…</p>');
   // Scalping și Astra au antetul lor: banda de activitate a rețelei nu se repetă acolo
-  $('vizual').classList.toggle('fara-debit',t==='scalp'||t==='astra'||t==='decizii'||t==='trend');
+  $('vizual').classList.toggle('fara-debit',t==='scalp'||t==='astra'||t==='decizii'||t==='trend'||t==='grafic');
   show('vizTabs',Object.entries(groups.vizual).map(([k,v])=>'<button data-vtab="'+k+'" aria-pressed="'+(k===t)+'">'+esc(v)+'</button>').join(''));
   // paginile din fișiere separate (viu.js, scalp.js) se încarcă după acest fișier: la prima deschidere se așteaptă până apar
-  if(t==='viu'||t==='scalp'||t==='astra'||t==='decizii'||t==='trend'){const f=window[{viu:'vizViu',scalp:'vizScalp',astra:'vizAstra',decizii:'vizDecizii',trend:'vizDecizii'}[t]];if(f)return f();return setTimeout(()=>{if(page==='vizual'&&tab===t)vizual(t)},200)}
+  if(t==='viu'||t==='scalp'||t==='astra'||t==='decizii'||t==='trend'||t==='grafic'){const f=window[{viu:'vizViu',scalp:'vizScalp',astra:'vizAstra',decizii:'vizDecizii',trend:'vizDecizii',grafic:'vizGrafic'}[t]];if(f)return f();return setTimeout(()=>{if(page==='vizual'&&tab===t)vizual(t)},200)}
   if(t==='simplu')return vizSimplu();
   if(t==='retea')return vizRetea();
   if(t==='harta')return vizHarta();
@@ -1639,7 +1639,7 @@ function navigate(){
   const sub=groups[page];
   tab=sub?(Object.hasOwn(sub,view)?view:Object.keys(sub)[0]):'';
   const menu=[
-    ['Monitorizare'],['monitor','Ansamblu','grid'],['vizual/trend','Trend săptămânal','piete'],['piete','Piețe'],['portofoliu','Portofoliu'],
+    ['Monitorizare'],['monitor','Ansamblu','grid'],['vizual/trend','Trend săptămânal','piete'],['vizual/grafic','Grafic cu figuri','piete'],['piete','Piețe'],['portofoliu','Portofoliu'],
     ['Companie AI'],['companie/birouri','Birouri','building'],['companie/analisti','Analiști','group'],
     ['vizual/decizii','Decizii și dovezi','group'],['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Istoric departamente','history'],
     ['Cercetare'],['modele','Modele AI'],['vizual/scalp','Scalping','piete'],['vizual/astra','Astra','piete'],['jurnal','Jurnal'],
