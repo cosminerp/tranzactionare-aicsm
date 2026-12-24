@@ -99,14 +99,16 @@ L2.setari = {"risc_pe_tranzactie_pct": 900, "stop_zilnic_pct": 3.0}
 for x in ("PF_XBTUSD", "PF_ETHUSD"): L2.pret[x] *= .97
 L2.mergi(L2.t + 900); assert c.pauza == Z0 + 4 and not c.poz and L2.stare()["stare"] == "pauza"; L2.mergi((Z0 + 5) * ZI + ORA); assert c.poz and L2.stare()["stare"] == "ruleaza"; regula.P["risc_piata"] = regula_risc
 # 10. amprenta: fișier schimbat = nu pornește; regulă nouă declarată = merge mai departe și rămâne scris
-vechi = M.amprenta
+vechi, ing = M.amprenta, (M.inghetat.AMPRENTA, M.inghetat.CONTINUA)
 M.amprenta = lambda: "alta"
 try: L2.porneste(); assert False
 except RuntimeError as ex: assert "nu se potrivește" in str(ex)
-M.amprenta = vechi; f = M.DOSAR; tmp = Path(tempfile.mkdtemp()); (tmp / "amprenta.json").write_text(json.dumps({"sha256": "noua", "continua": []}), encoding="utf-8"); M.DOSAR, M.amprenta = tmp, lambda: "noua"
+M.amprenta, M.inghetat.AMPRENTA, M.inghetat.CONTINUA = lambda: "noua", "noua", ()
 try: L2.porneste(); assert False
 except RuntimeError as ex: assert "altă regulă" in str(ex)
-(tmp / "amprenta.json").write_text(json.dumps({"sha256": "noua", "continua": [vechi_ for vechi_ in [c.amprenta]]}), encoding="utf-8"); L2.porneste(); assert L2.s.cont.amprenta == "noua" and len(L2.s.cont.versiuni) == 1 and L2.s.cont.poz.keys() == c.poz.keys(); M.DOSAR, M.amprenta = f, vechi
+nr_ = L2.s.reg.ultimul(); M.inghetat.CONTINUA = (c.amprenta,); L2.porneste(); assert L2.s.cont.amprenta == "noua" and len(L2.s.cont.versiuni) == 1 and L2.s.cont.poz.keys() == c.poz.keys(); M.amprenta = vechi; M.inghetat.AMPRENTA, M.inghetat.CONTINUA = ing
+from pariuai.cont_ai.registru import Registru  # noqa: E402
+cop = Registru(L2.s.dosar / f"cont_ai_inainte_{c.amprenta[:8]}.db"); assert cop.ultimul() == nr_ == L2.s.reg.ultimul() - 1 and cop.ultima_amprenta() == c.amprenta and L2.s.reg.ultima_amprenta() == "noua" and Cont(cop.citeste()).valoare() == c.valoare() and not list(L2.s.dosar.glob("*.tmp")), "registrul de dinainte rămâne întreg, pentru drumul înapoi"
 zi0 = Lume(tempfile.mkdtemp(), ora=10.02); zi0.m, zi0.raspuns = L.m, RASP; zi0.mergi(Z0 * ZI + 10.2 * ORA); assert not zi0.calcule and zi0.stare()["urmatoarea"]["la"] == (Z0 * ZI + 10 * ORA + 16 * 60) * 1000; zi0.mergi(Z0 * ZI + 11 * ORA); assert zi0.calcule[0][1]["reia"] and zi0.s.cont.zile == {Z0: "scrisă"} and len(zi0.s.cont.poz) == 4 and 16 * 60 <= zi0.calcule[0][0] % ORA < 18 * 60; d_ = zi0.stare()["decizia"]; assert d_["zi_date"] == "2026-12-24" and d_["date_pana_la"] == Z0 * ZI * 1000 and 10.2 < d_["intarziere_ore"] < 10.4 and "24.12.2026" in zi0.stare()["mesaj"] and "10,3 ore" in d_["text"], d_; zi0.mergi(D1 + ORA); assert zi0.stare()["decizia"]["intarziere_ore"] < .4 and "minute" in zi0.stare()["decizia"]["text"] and "24.12" not in zi0.stare()["mesaj"]; assert zi0.s.cont.zile == {Z0: "scrisă", Z0 + 1: "scrisă"} and len(zi0.calcule) == 2, "prima alegere vine îndată după pornire, a doua la 00:16"
 # 11. 29 de zile: nicio cerere multă, niciun calcul și niciun ordin nou în minutele planului P+V (0–15 la orele cu ora de la epocă % 5 = 0)
 lin = Lume(tempfile.mkdtemp(), ora=6.6); lin.cod = 3; lin.mergi(D1 - ORA); ds = [b - a for a, b in zip(lin.cereri, lin.cereri[1:])]; assert 300 <= min(ds) <= max(ds) <= 321, "fără ordine: o cerere ușoară la 5 minute"
@@ -114,7 +116,7 @@ M.PERIOADA_COT = 1500.0; L3 = Lume(tempfile.mkdtemp(), stari={"finantare": "in_c
 def mereu(a): k[0] += 1; s_ = 1 if k[0] % 2 else -1; return {"trend_btc_eth": tinta(XBT=.4 * s_, ETH=.4 * s_), "finantare": tinta(S3=.5 * s_, S4=-.5 * s_)}
 L3.raspuns = mereu; L3.mergi((Z0 + 30) * ZI); pv = lambda t: int(t // ORA) % 5 == 0 and t % ORA < 16 * 60; assert len(L3.calcule) == 29 and set(L3.s.cont.zile.values()) == {"scrisă"} and not any(pv(t) for t, _ in L3.calcule) and not any(pv(la / 1000) for _, la, t, _ in L3.s.reg.citeste() if t in ("ordin", "umplere", "decizie"))
 assert min(b - a for a, b in zip(L3.cereri, L3.cereri[1:])) >= 6.9 and sum(1 for t in L3.cereri if pv(t)) < 30 * 5 * 3, "în ferestre rămâne numai cererea ușoară de evaluare"
-x = L3.stare(); assert len(x["judecator"]) == 4 and x["judecator"][0]["rezultat"].startswith("Siguranță") and x["judecator"][1]["rezultat"] is None and len(x["curba"]) < 400 and x["surse"][0]["verdict"] and len(json.dumps(x)) < 200_000 and Cont(L3.s.reg.citeste()).valoare() == L3.s.cont.valoare()
+x = L3.stare(); assert len(x["judecator"]) == 4 and "% de la pornire. Siguranță " in x["judecator"][0]["rezultat"] and L3.s.cont.verificari[4]["tranzactii"] > 50 and x["judecator"][1]["rezultat"] is None and len(x["curba"]) < 400 and x["surse"][0]["verdict"] and len(json.dumps(x)) < 200_000 and Cont(L3.s.reg.citeste()).valoare() == L3.s.cont.valoare()
 # 12. o carte de ordine goală nu strică nimic; un rând care nu se poate socoti nu ajunge în registru; ce nu s-a închis la oprire se închide când revine cotația
 L4 = Lume(tempfile.mkdtemp()); L4.m, L4.raspuns, L4.gol = L.m, RASP, {"PF_S1USD"}; L4.mergi(D1 + ORA); c = L4.s.cont; assert c.zile == {Z0 + 1: "scrisă"} and len(c.poz) == 3 and "PF_S1USD" not in c.poz and "PF_S1USD" not in c.umbra["trend_saptamanal"]["u"] and "PF_S2USD" in c.umbra["trend_saptamanal"]["u"]; c.verifica()
 nr = L4.s.reg.ultimul()
@@ -173,6 +175,27 @@ c = L8.s.cont; v0, x = c.varf, L8.pret["PF_XBTUSD"]; L8.mergi(D1 + 4 * ORA - 5);
 L8.pret["PF_XBTUSD"] = x; L8.mergi(D1 + 6 * ORA); assert c.varf < 1.001 * v0 and c.scadere(c.valoare()) < .01
 r_ = ("evaluare", {"pret": {"PF_XBTUSD": x * 3}, "btc": None}); L8.s._scrie(int(L8.t * 1000), [r_, r_]); assert c.varf < 1.001 * v0, "două evaluări din aceeași clipă sunt o singură citire"
 L8.t += 1; L8.pret["PF_XBTUSD"] = x * 1.05; L8.mergi(D1 + 9 * ORA); assert aprox(c.varf, max(v_[1] for v_ in c.curba[-2:]), 1) and c.varf > 1.005 * v0; L8.s.cont.verifica(); assert Cont(L8.s.reg.citeste()).varf == c.varf
+# 14d. datele fixate la pornire: la 4 săptămâni se scrie o singură dată ce a adus așteptarea ordinelor; la 13 numai cum stă contul
+def sari(l, z, sec=600): l.t = z * ZI + sec; l.porneste(); return l.s.cont          # aplicația a stat oprită până în ziua aceea
+L9 = Lume(tempfile.mkdtemp()); L9.m, L9.raspuns = L.m, lambda a: {"trend_btc_eth": tinta(XBT=.4, ETH=.4)}; L9.mergi(D1 + ORA); L9.raspuns = None; x = L9.stare(); z0 = L9.s.cont.start // 1000 // ZI; J_ = lambda l: {q["saptamani"]: q for q in l.stare()["judecator"]}
+assert [(q["saptamani"], q["sansa_minus_pct"], q["interval_pct"], q["prag_pct"], q["total_pct"], q["trece"], q["rezultat"]) for q in x["judecator"]] == [(4, 44, [-2.4, 4.0], None, None, None, None), (13, 36, [-3.9, 8.0], None, None, None, None), (26, 30, [-4.9, 12.5], -5.0, None, None, None), (52, 24, [-5.4, 19.9], 0.0, None, None, None)]
+assert x["versiune"] == "c2" and x["cont"]["asteptat_an_pct"] == 7 and x["cont"]["regula_oprire"] == "Contul închide tot și se oprește la −20% față de vârf, la 26 de săptămâni dacă e sub −5% și la 52 de săptămâni dacă e sub zero. Repornește numai Cosmin." and x["executie"]["asteptare"]["propunere"] is None and x["executie"]["asteptare"]["verificare_la"] == x["judecator"][0]["data"] and "se vede dacă așteptarea" in x["executie"]["asteptare"]["text"]
+c = sari(L9, z0 + 28); L9.mergi((z0 + 28) * ZI + 15 * 60 + 50); assert not c.verificari; e_ = dict(c.exec); L9.mergi((z0 + 28) * ZI + 2 * ORA); w = c.verificari[4]; assert set(c.verificari) == {4} and w["trece"] and w["tranzactii"] == e_["tranzactii"] == 2 and aprox(w["economisit_usd"], e_["economisit"], .006) and aprox(w["total_pct"], 100 * (w["valoare"] / 1e4 - 1), .006)
+a_ = L9.stare()["executie"]["asteptare"]; assert e_["economisit"] < 0 and a_["propunere"] == "imediat" and a_["economisit_usd"] == w["economisit_usd"] and "a pierdut" in a_["text"] and "Propunere: ordinele să intre imediat." in a_["text"] and J_(L9)[4]["total_pct"] == w["total_pct"] and "de la pornire" in J_(L9)[4]["rezultat"] and felurile(L9).count("verificare") == 1
+c.verificari[4] = {**w, "economisit_usd": 3.1, "economisit_t": .4}; from pariuai.cont_ai.stare import _asteptare  # noqa: E402
+a_ = _asteptare(c); assert a_["propunere"] == "asteapta" and "a adus 3,10 USD, deci ordinele așteaptă în continuare. Diferența e mică și poate fi întâmplare." in a_["text"]; c.verificari[4] = w
+# 14e. la 26 de săptămâni sub −5%: a doua citire confirmă, contul închide tot și se oprește; o singură citire greșită nu îl oprește; după repornirea lui Cosmin aceeași dată nu îl mai oprește
+p_ = dict(L9.pret)
+for x in ("PF_XBTUSD", "PF_ETHUSD"): L9.pret[x] *= .83
+c = sari(L9, z0 + 91); L9.mergi((z0 + 91) * ZI + ORA); assert c.verificari[13]["trece"] and c.verificari[13]["total_pct"] < -5 and not c.oprit and len(c.poz) == 2, "la 13 săptămâni nu e niciun prag"
+c = sari(L9, z0 + 182, 16 * 60 + 5); L9.s.pas(); assert not c.oprit and 26 not in c.verificari and L9.s.alarma; q_ = dict(L9.pret); L9.pret = p_; L9.t += 20; L9.s.urm_cot = 0; L9.s.pas(); assert c.verificari[26]["trece"] and not c.oprit and len(c.poz) == 2, "o singură citire greșită nu închide contul"
+L10 = Lume(tempfile.mkdtemp()); L10.m, L10.raspuns = L9.m, lambda a: {"trend_btc_eth": tinta(XBT=.4, ETH=.4)}; L10.mergi(D1 + ORA); L10.raspuns = None; L10.pret = q_; c = sari(L10, z0 + 182); L10.mergi((z0 + 182) * ZI + ORA); w = c.verificari[26]; x = L10.stare()
+assert set(c.verificari) == {4, 13, 26} and c.oprit and not c.poz and not c.ordine and w["trece"] is False and w["total_pct"] < -5 and c.scadere(c.valoare()) < .08 and x["stare"] == "oprit" and x["mesaj"].startswith("Oprit: la 26 de săptămâni contul e la −") and "sub pragul de −5%; judecătorul îl rejudecă. Repornește numai Cosmin." in x["mesaj"] and "sub pragul de −5%: contul s-a oprit." in J_(L10)[26]["rezultat"] and J_(L10)[26]["trece"] is False
+f_ = felurile(L10); assert f_.count("verificare") == 3 and f_.count("oprire") == 1; (L10.s.dosar / "reporneste").write_text(""); L10.raspuns = lambda a: {"trend_btc_eth": tinta(XBT=.4, ETH=.4)}; L10.mergi((z0 + 184) * ZI); assert not c.oprit and len(c.poz) == 2 and felurile(L10).count("oprire") == 1; L10.raspuns = None
+# 14f. la 52 de săptămâni sub zero contul se oprește; pe plus merge mai departe; un cont oprit deja primește numai rândul cu ce era; registrul recitit dă aceeași stare
+c = sari(L10, z0 + 364); L10.mergi((z0 + 364) * ZI + ORA); assert c.oprit and c.verificari[52]["trece"] is False and not c.poz and "la 52 de săptămâni contul e la −" in c.oprit["motiv"] and ", sub zero; " in c.oprit["motiv"] and "sub zero: contul s-a oprit." in J_(L10)[52]["rezultat"]; k_ = Cont(L10.s.reg.citeste()); assert k_.verificari == c.verificari and k_.valoare() == c.valoare() and k_.exec == c.exec; c.verifica()
+L9.pret = {x: v * 1.3 for x, v in p_.items()}; c = sari(L9, z0 + 364); L9.mergi((z0 + 364) * ZI + ORA); assert c.verificari[52]["trece"] and c.verificari[52]["total_pct"] > 0 and not c.oprit and len(c.poz) == 2; c.verifica()
+L11 = Lume(tempfile.mkdtemp()); L11.mergi(D1 + 60); L11.s._scrie(int(L11.t * 1000), [("oprire", {"scadere_pct": 20.0, "motiv": "de probă"})]); L11.s.cont.capital *= 1.2; w = L11.s._verificari(L11.s.valoare() / 1.2, z0 + 182); assert [bool(m) for _, m in w] == [False, False, True]; L11.s.cont.capital /= 1.2
 # 15. motorul: fără steag sau cu 0 nu pornește; cu 1 pornește firul; o eroare ajunge numai în jurnal și în pagină
 from pariuai import engine as E  # noqa: E402
 class Fals:

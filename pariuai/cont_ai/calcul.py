@@ -90,8 +90,12 @@ def calculeaza(a, kraken=D._kraken, binance=D._binance, dormi=time.sleep, ceas=t
 
 
 def main(intrare, iesire, **k) -> int:
+    from . import amprenta
+    a = json.loads(Path(intrare).read_text(encoding="utf-8"))
+    if a.get("amprenta") not in (None, amprenta()):             # o actualizare e în curs: aplicația pornită are altă regulă decât fișierele de pe disc
+        print("codul de pe disc are altă regulă decât aplicația pornită; se reia la ora următoare", file=sys.stderr); return 3
     try:
-        r = calculeaza(json.loads(Path(intrare).read_text(encoding="utf-8")), **k)
+        r = calculeaza(a, **k)
     except D.PreaTarziu as ex:
         print(ex, file=sys.stderr); return 3
     tmp = Path(iesire).with_suffix(".tmp"); tmp.write_text(json.dumps(r, ensure_ascii=False, allow_nan=False), encoding="utf-8"); tmp.replace(iesire); return 0

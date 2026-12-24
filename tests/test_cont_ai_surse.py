@@ -106,6 +106,7 @@ def asteapta(p):
     while p.stare(time.time()) is None and time.time() - t < 600: time.sleep(.1)
     return p
 c = asteapta(ruleaza("bun")).stare(time.time()); assert c[0] == 0 and c[1]["zi"] == Z0 and c[1]["surse"]["trend_btc_eth"]["fel"] == "eroare" and "PF_ETHUSD" in c[1]["surse"]["trend_btc_eth"]["motiv"], c
-assert asteapta(ruleaza("tarziu")).stare(time.time()) == (3, "gata ora"); c = asteapta(ruleaza("cade")).stare(time.time()); assert c[0] == 1 and "s-a rupt: ș" in c[1]; p = ruleaza("lung"); assert p.stare(time.time()) is None and p.stare(time.time() + 999)[0] == 3 and p.p.poll() is not None
+assert asteapta(ruleaza("tarziu")).stare(time.time()) == (3, "gata ora"); c = asteapta(ruleaza("cade")).stare(time.time()); assert c[0] == 1 and "s-a rupt: ș" in c[1]; c = asteapta(ruleaza("altul", amprenta="alta")).stare(time.time()); assert c[0] == 3 and "altă regulă" in c[1] and asteapta(ruleaza("la_fel", amprenta=M.amprenta())).stare(time.time())[0] == 0, "în timpul unei actualizări, calculul nu amestecă două reguli"
+p = ruleaza("lung"); assert p.stare(time.time()) is None and p.stare(time.time() + 999)[0] == 3 and p.p.poll() is not None
 c = subprocess.run([sys.executable, "-X", "utf8", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from pariuai.cont_ai import calcul; print('gata')", str(R)], capture_output=True, text=True, timeout=600, encoding="utf-8"); assert c.stdout.strip() == "gata", c.stderr
 print("OK contul AI: sursele")

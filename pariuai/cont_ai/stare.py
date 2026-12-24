@@ -4,6 +4,7 @@ import time
 from pathlib import Path
 
 from . import siguranta
+from .fise import FISE
 from .plan import mijloc
 from .regula import ORA, P, ZI, e_ora_de_lucru, frana, numar
 from ..model_zilnic.univers import moneda
@@ -132,16 +133,16 @@ def construieste(c, cot, F, lim, la, executori, calculeaza, eroare, dosar) -> di
     e = c.exec; n = e["tranzactii"]; vb = e["valoare"]; urm = zi * ZI + P["pornire_min"] * 60 + (ZI if zi in c.zile or la % ZI >= P["pornire_min"] * 60 + P["fereastra_s"] else 0); btc0 = next((p[2] for p in c.curba if p[2]), None); K = _curba(c, la)
     if c.ultima is None and la % ZI >= P["pornire_min"] * 60:      # prima alegere nu așteaptă noaptea
         urm = int(la) if e_ora_de_lucru(la, True) else int(la // ORA + (la % ORA >= P["minut_start"] * 60)) * ORA + P["minut_start"] * 60; urm = max(urm, urm // ZI * ZI + P["pornire_min"] * 60)
-    zc = c.randamente(None); jud = siguranta.verdicte(c.start or ms, ms, zc, P_DOVADA["sharpe"], P_DOVADA["ani"]); NV = {4: "Prima verificare, la 4 săptămâni", 13: "A doua verificare, la 13 săptămâni", 26: "Verificarea de la 26 de săptămâni", 52: "Verdictul de la 52 de săptămâni"}
-    return {"la": ms, "stare": st, "mesaj": mesaj, "versiune": "c1",
+    zc = c.randamente(None)
+    return {"la": ms, "stare": st, "mesaj": mesaj, "versiune": "c2",
             "cont": {"start_usd": c.capital, "start_la": c.start, "valoare_usd": _r(v), "azi_usd": _r(v - azi0), "azi_pct": _r(100 * (v / azi0 - 1)), "total_usd": _r(v - c.capital), "total_pct": _r(100 * (v / c.capital - 1)), "scadere_max_pct": _r(100 * scad), "scadere_acum_pct": _r(100 * c.scadere(v)),
-                     "expunere_bruta_pct": _r(100 * brut / v, 1), "expunere_neta_pct": _r(100 * net / v, 1), "levier": _r(brut / v), "risc_tinta_pct": _r(100 * P["tinta_vol"], 1), "risc_tinta_acum_pct": _risc_acum(F), "marime_dupa_frana_pct": _r(100 * f, 0), "siguranta_pct": siguranta.probabilitate(P_DOVADA["sharpe"], P_DOVADA["ani"], [r for _, r in zc])},
+                     "expunere_bruta_pct": _r(100 * brut / v, 1), "expunere_neta_pct": _r(100 * net / v, 1), "levier": _r(brut / v), "risc_tinta_pct": _r(100 * P["tinta_vol"], 1), "risc_tinta_acum_pct": _risc_acum(F), "marime_dupa_frana_pct": _r(100 * f, 0), "siguranta_pct": siguranta.probabilitate(P_DOVADA["sharpe"], P_DOVADA["ani"], [r for _, r in zc]), "asteptat_an_pct": P_DOVADA["asteptari"]["an_pct"], "regula_oprire": siguranta.regula_cont(lim)},
             "curba": [[p[0], p[1]] for p in K] + [[ms, _r(v)]], "btc": [[p[0], _r(c.capital * p[2] / btc0)] for p in K if p[2]] + ([[ms, _r(c.capital * pr["PF_XBTUSD"] / btc0)]] if btc0 and "PF_XBTUSD" in pr else []), "pozitii": P_,
             "ordine": [{"piata": moneda(o["sim"]), "sens": "LONG" if o["du"] > 0 else "SHORT", "valoare_usd": _r(abs(o["du"]) * o["mij"]), "fel": o["fel"], "pret": executori[i].r.pret if i in executori else None, "de_la": o["la"]} for i, o in sorted(c.ordine.items())],
             "inchise": [{"piata": moneda(x["sim"]), "sens": "LONG" if x["sens"] > 0 else "SHORT", "castig_usd": _r(x["castig"]), "cost_usd": _r(x["cost"]), "finantare_usd": _r(x["fin"]), "deschis": x["de_la"], "inchis": x["la"], "motiv": x.get("motiv") or "Sursele nu o mai țin."} for x in reversed(c.inchise[-60:])], "jurnal": _jurnal(c, F), "surse": surse, "piete": piete, "regim": _regim(c.regim, ms),
-            "executie": {"tranzactii": n, "asteptare_pct": _r(100 * e["asteptate"] / n, 1) if n else None, "cost_mediu_pb": _r(1e4 * e["cost"] / vb) if vb else None, "comisioane_usd": _r(e["comisioane"]), "spread_usd": _r(e["cost"] - e["comisioane"]), "finantare_usd": _r(e["finantare"]), "economisit_usd": _r(e["economisit"]), "ore_finantare_lipsa": _r(c.ore_lipsa, 1)},
+            "executie": {"tranzactii": n, "asteptare_pct": _r(100 * e["asteptate"] / n, 1) if n else None, "cost_mediu_pb": _r(1e4 * e["cost"] / vb) if vb else None, "comisioane_usd": _r(e["comisioane"]), "spread_usd": _r(e["cost"] - e["comisioane"]), "finantare_usd": _r(e["finantare"]), "economisit_usd": _r(e["economisit"]), "ore_finantare_lipsa": _r(c.ore_lipsa, 1), "asteptare": _asteptare(c)},
             "decizia": _decizia(c), "urmatoarea": {"la": urm * 1000, "ce": "Calculează acum toate piețele." if calculeaza else "Recalculează toate piețele și mută doar ce merită."}, "invatare": _invatare(dosar, la),
-            "judecator": [{"data": q["data"], "ce": NV[q["saptamani"]], "rezultat": None if q["rezultat"] is None else f"Siguranță {q['rezultat']['siguranta_pct']:.0f}%: {q['rezultat']['propunere']}."} for q in jud]}
+            "judecator": _judecator(c, ms, zc)}
 
 
 LIVRAT = json.loads((Path(__file__).with_name("surse") / "model2_parametri.json").read_text(encoding="utf-8"))["luna"][:7]
@@ -162,7 +163,34 @@ def _risc_acum(F) -> float:
     return _r(100 * P["tinta_vol"] * min(1.0, sum((P["cap_familie"] * sum(v) / len(v)) ** 2 for v in G.values()) ** .5), 1)
 
 
-P_DOVADA = json.loads(Path(__file__).with_name("surse.json").read_text(encoding="utf-8"))["cont"]
+P_DOVADA = FISE["cont"]
+NV = {4: "Prima verificare, la 4 săptămâni", 13: "A doua verificare, la 13 săptămâni", 26: "Verificarea de la 26 de săptămâni", 52: "Verdictul de la 52 de săptămâni"}
+
+
+def _judecator(c, ms, zc) -> list:
+    """Datele fixate la pornire: șansa ca un cont ca al nostru să fie atunci pe minus, pragul de oprire și, după ce a trecut data, ce a fost"""
+    o, prag = [], {s: x for s, x in P["oprire_cont"]}
+    for q in siguranta.verdicte(c.start or ms, ms, zc, P_DOVADA["sharpe"], P_DOVADA["ani"]):
+        s, r = q["saptamani"], q["rezultat"]; a, w = P_DOVADA["asteptari"]["sapt"][str(s)], c.verificari.get(s); L = []
+        if w:
+            L.append(f"{numar(w['total_pct'], semn=True)}% de la pornire" + ("" if w["trece"] else f", sub {f'pragul de {numar(100 * prag[s], 0)}%' if prag[s] else 'zero'}: contul s-a oprit"))
+        if r and (w is None or w["trece"]):
+            L.append(f"Siguranță {r['siguranta_pct']:.0f}%: {r['propunere']}")
+        o.append({"data": q["data"], "ce": NV[s], "saptamani": s, "sansa_minus_pct": a["minus_pct"], "interval_pct": [a["de_la_pct"], a["pana_la_pct"]], "prag_pct": _r(100 * prag[s], 1) if s in prag else None,
+                  "total_pct": w["total_pct"] if w else None, "trece": w["trece"] if w else None, "rezultat": ". ".join(L) + "." if L else None})
+    return o
+
+
+def _asteptare(c) -> dict:
+    """Merită să aștepte ordinele? Se judecă o singură dată, la 4 săptămâni; propunerea nu schimbă singură nimic."""
+    s = P["verdicte_sapt"][0]; w = c.verificari.get(s); zi = time.strftime("%d.%m.%Y", time.gmtime(((c.start or 0) // 1000 // ZI + 7 * s) * ZI)) if c.start else None; e = w["economisit_usd"] if w else None; t = w.get("economisit_t") if w else None
+    if w is None:
+        text = f"Pe {zi} se vede dacă așteptarea ordinelor aduce sau pierde bani." if zi else None
+    elif not w["tranzactii"]:
+        text = f"În primele {s} săptămâni nu a fost nicio tranzacție, deci nu e nimic de judecat."
+    else:
+        text = f"În primele {s} săptămâni așteptarea ordinelor a {'pierdut' if e < 0 else 'adus'} {numar(abs(e), 2)} USD" + (". Propunere: ordinele să intre imediat." if e < 0 else ", deci ordinele așteaptă în continuare.") + (" Diferența e mică și poate fi întâmplare." if t is not None and abs(t) < 1 else "")
+    return {"verificare_la": time.strftime("%Y-%m-%d", time.gmtime((c.start // 1000 // ZI + 7 * s) * ZI)) if c.start else None, "economisit_usd": _r(e), "propunere": None if not w or not w["tranzactii"] else "imediat" if e < 0 else "asteapta", "text": text}
 
 
 def _sd(x, alt):
