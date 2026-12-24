@@ -283,6 +283,35 @@ svg.semn{background:none!important}
 .gf-niv>div>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:4px 0;border-bottom:1px solid var(--linie);white-space:nowrap}
 .gf-niv b{text-align:right}
 
+/* rețeaua vie (static/viu.js): aceeași suprafață de cobalt ca banda contului; din paginile ei vechi rămâne numai desenul */
+.retea{--sters:var(--erou-sters);background:#071736;color:var(--erou-text);padding:16px 0 20px}
+.retea :focus-visible{outline-color:#fff}
+.retea-cap{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 28px;padding:0 var(--lat) 4px}
+.retea-cap h2{font-size:1.2rem}
+.retea-ce{flex:1 1 100%;color:var(--sters)}
+.legenda i.p-sus,.legenda i.p-jos,.legenda i.p-gol{width:10px;height:10px;border-radius:50%;background:#2f9fe6}
+.legenda i.p-jos{background:#7e62e6}.legenda i.p-gol{background:#4f6490}
+.retea-desen{min-height:clamp(480px,54vh,640px)}
+.retea-desen .muted{color:var(--sters);padding:24px var(--lat)}
+#viuCanvas{display:block;width:100%;height:clamp(480px,54vh,640px);touch-action:pan-y;cursor:default!important}
+.viu-scena{position:relative}
+.viu-lipsa{position:absolute;right:var(--lat);top:4px;max-width:46%;text-align:right;font-size:var(--mic);color:#ffca78}
+#viuCap,.viu-legenda,#viuProbleme,.viu>.viu-titlu,#viuCarduri{display:none}
+.trepte{counter-reset:t;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 18px;padding:6px var(--lat) 0;font-size:var(--mic)}
+.trepte li{counter-increment:t;border-top:1px solid var(--erou-linie);padding-top:9px}
+.trepte b{display:block;font-size:1rem}
+.trepte b::before{content:counter(t) ". ";color:var(--erou-cont)}
+.trepte span{color:var(--sters)}
+.slabe{padding:10px var(--lat);border-bottom:1px solid var(--linie)}
+.slabe summary{cursor:pointer;font-weight:600;padding:4px 0}
+.slabe ol{columns:2;column-gap:44px;margin-top:6px}
+.slabe li{break-inside:avoid;display:grid;grid-template-columns:11.5em minmax(0,1fr);gap:0 14px;padding:6px 0;border-top:1px solid var(--linie)}
+.slabe li b{font-weight:600}
+.slabe li span:last-child{color:var(--sters)}
+.slabe p{margin:10px 0 4px}
+.simplu{border:1px solid var(--linie2);background:none;border-radius:5px;padding:5px 12px;font-size:var(--mic)}
+.simplu:hover{background:var(--atins)}
+
 /* creier */
 .surse{border-top:1px solid var(--linie)}
 .sursa{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1.35fr) minmax(0,.9fr) minmax(0,.9fr);gap:0 clamp(18px,2.4vw,44px);padding:16px var(--lat) 18px;border-bottom:1px solid var(--linie)}
@@ -410,6 +439,14 @@ svg.semn{background:none!important}
   .t-piete .c-pret{grid-area:2/1;text-align:left!important}.t-piete .c-zi{grid-area:2/2;text-align:left!important;color:var(--sters)}.t-piete .c-put{grid-area:2/3}
   .cap-tab .comut{flex:1 0 100%}.cap-tab .comut button{flex:1 1 auto;padding-inline:8px}
   .cap-tab .alege{flex:1 1 0;min-width:0}.cap-tab .alege select{flex:1;width:0;min-width:0}
+}
+@container ecran (max-width:920px){.trepte{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}}
+@container ecran (max-width:760px){       /* pe telefon desenul rămâne fără scris, iar pașii îl explică dedesubt */
+  .retea-desen{min-height:250px}#viuCanvas{height:250px;pointer-events:none}
+  .viu-lipsa{position:static;max-width:none;text-align:left;padding:4px var(--lat)}
+  .trepte{grid-template-columns:minmax(0,1fr);gap:0}
+  .trepte li{padding:8px 0}
+  .slabe ol{columns:1}.slabe li{grid-template-columns:minmax(0,1fr)}
 }
 @container ecran (max-width:460px){
   .bare{grid-template-columns:minmax(0,1fr) auto}.bare li{row-gap:3px}.bare .bara{grid-row:2;grid-column:1/-1}

@@ -8,7 +8,11 @@
 (() => {
   const TAU = Math.PI * 2;
   const num = (v, d = 0) => Number.isFinite(v) ? v.toLocaleString('ro-RO', {maximumFractionDigits: d, minimumFractionDigits: d}) : '—';   // aceeași formă ca în monitor.js, care e închis într-o funcție
-  const C = {alb: '#e9f1ff', rosu: '#ff4d3d', verde: '#35e08a', albastru: '#58a6ff', roz: '#ff6fa3', gri: '#5b6a84', mov: '#b388ff', fundal: '#060a14'};
+  // [Contul AI] pagina care refolosește desenul poate da, în window.VIU_STIL, culorile ei, scrisul cel mai mic (px) și dacă se scriu etichetele; fără el, desenul e cel de mai jos
+  const ST = window.VIU_STIL || {};
+  const C = Object.assign({alb: '#e9f1ff', rosu: '#ff4d3d', verde: '#35e08a', albastru: '#58a6ff', roz: '#ff6fa3', gri: '#5b6a84', mov: '#b388ff', fundal: '#060a14', inel: '#ff4d3d'}, ST.culori);
+  const rgba = (hex, a) => 'rgba(' + [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(',') + ',' + a + ')';
+  const scris = (gros, px) => gros + Math.max(px, ST.text || 0) + 'px system-ui,Segoe UI,sans-serif';
   const V = {d: null, raf: 0, nodes: [], fluxuri: [], parts: [], fire: null, w: 0, h: 0, dpr: 1, t0: 0, hover: null, hoverPt: null, timer: 0, sprite: {}, cv: null, semn: '', mx: -1, my: -1};
   const usd = (x, z = 2) => x == null ? '—' : (x > 0 ? '+' : x < 0 ? '−' : '') + num(Math.abs(x), z) + ' $';
   const scurt = s => String(s || '').split('/')[0];
@@ -59,7 +63,7 @@
     });
     // 4. vocile: un punct pe piață, colorat după semnalul vocii pe piața aceea
     const nv = voci.length, vv = voci.map((v, i) => nod({id: 'v_' + v.id, tip: 'voce', nume: 'Vocea „' + v.nume + '”', eticheta: v.nume, link: 'modele/voci',
-      info: num(v.piete) + ' piețe · ' + num(v.sus) + ' în sus, ' + num(v.jos) + ' în jos · tăria medie ' + num(v.putere, 2)}, .585, nv > 1 ? .07 + i * (.86 / (nv - 1)) : .5, R * .036,
+      info: num(v.piete) + ' piețe · ' + num(v.sus) + ' în sus, ' + num(v.jos) + ' în jos · tăria medie ' + num(v.putere, 2)}, .585, nv > 1 ? (ST.text ? .06 + i * (.84 / (nv - 1)) : .07 + i * (.86 / (nv - 1))) : .5, R * .036,
       simb.map((s, k) => { const x = (v.semnale || [])[k]; return {cul: semnCul(x), m: x == null ? 1 : 1.2 + 2.2 * Math.min(1, Math.abs(x) * 2), a: x == null ? .35 : .9, semnal: x, txt: scurt(s) + ' · ' + v.nume + ': ' + spune(x)}; })));
     // 5. decizia: un punct pe piață, colorat după ansamblu
     const dec = nod({id: 'decizie', tip: 'decizie', nume: 'Decizia (ansamblul vocilor)', eticheta: 'Decizia', inel: true, contur: true, link: 'panou/decizii', glow: C.mov,
@@ -71,7 +75,7 @@
       txt: scurt(p.simbol) + ' · ' + (s > 0 ? 'LONG' : 'SHORT') + ' ' + num(p.usd, 0) + ' $ · ' + (p.pnl_usd == null ? 'fără preț recent' : 'rezultat ' + usd(p.pnl_usd)) + (p.stop == null ? ' · fără stop' : '')}));
       return nod({id: s > 0 ? 'long' : 'short', tip: 'pozitii', nume, cifra: it.length, culoare: cul, inel: true, link: 'portofoliu', glow: cul, info: num(it.length) + ' deschise · ' + num(ale.reduce((a, p) => a + p.usd, 0), 0) + ' $'},
         .935, y, R * (.045 + .05 * Math.sqrt(it.length / Math.max(1, poz.length))), it); };
-    const lg = parte(1, C.verde, .27, 'Poziții LONG'), sh = parte(-1, C.rosu, .73, 'Poziții SHORT');
+    const np = ST.pozitii || 'Poziții', lg = parte(1, C.verde, .27, np + ' LONG'), sh = parte(-1, C.rosu, .73, np + ' SHORT');
 
     // ————— fluxurile: fiecare punct care pleacă este o legătură sau un semnal anume —————
     const flux = (a, b, rata, alege, grosime) => { if (a && b && a.items.length && b.items.length && rata > 0) fluxuri.push({a, b, rata, alege, grosime: grosime ?? rata}); };
@@ -86,7 +90,7 @@
     // neuron → prognoza rețelei (un punct pe piață). Dacă rețeaua nu are voce în ansamblu, drumul se oprește aici: „în umbră”.
     const vr = vv.find(v => v.id === 'v_retea'), rupturi = [];
     retele.forEach((r, ri) => { const a = r.a || [], u = ((d.voci || {}).umbra || []).find(x => x.id === r.id && !x.eroare); if (!u) return;
-      const sc = u.scala || 1, nu = nod({id: 'u_' + r.id, tip: 'umbra', nume: u.nume, eticheta: 'Prognoza „' + r.id + '”' + (u.intra_in_decizie ? '' : ' · în umbră'), contur: true,
+      const sc = u.scala || 1, nu = nod({id: 'u_' + r.id, tip: 'umbra', nume: u.nume, eticheta: 'Prognoza „' + r.id + '”' + (u.intra_in_decizie || ST.text ? '' : ' · în umbră'), sub: ST.text && !u.intra_in_decizie ? 'nu intră în decizie' : '', contur: true,
         info: num(u.piete) + ' piețe · ' + num(u.sus) + ' în sus, ' + num(u.jos) + ' în jos · scrisă ' + when(u.ts) + (u.intra_in_decizie ? '' : ' · NU intră în decizie')}, .49, nr[ri].y / H, R * .042,
         simb.map((sy, k) => { const x = u.semnale[k]; return {cul: semnCul(x), m: x == null ? 1 : 1.3 + 2.4 * Math.min(1, Math.abs(x) / sc), a: x == null ? .3 : .9, txt: scurt(sy) + ' · rețeaua „' + r.id + '”: ' + (x == null ? 'fără prognoză' : (x > 0 ? 'în sus' : x < 0 ? 'în jos' : 'neutru') + ', ' + num(100 * x, 3) + '%')}; }));
       if (a.length) { const ro = roata(a.map(Math.abs)); flux(nr[ri], nu, 9, () => { const j = ro.ia(); return {i: j, j: (rnd() * nu.items.length) | 0, cul: a[j] > 0 ? C.albastru : C.roz}; }, .45); }
@@ -114,12 +118,12 @@
   }
   function stratFire() {
     const c = document.createElement('canvas'); c.width = V.w * V.dpr; c.height = V.h * V.dpr; const g = c.getContext('2d'); g.scale(V.dpr, V.dpr); g.lineWidth = .6;
-    V.fluxuri.forEach(e => { g.strokeStyle = e.b.tip === 'pozitii' ? (e.b.culoare === C.verde ? 'rgba(53,224,138,.2)' : 'rgba(255,77,61,.22)') : e.b.tip === 'retea' || e.a.tip === 'retea' ? 'rgba(88,166,255,.17)' : e.b.tip === 'decizie' ? 'rgba(179,136,255,.16)' : 'rgba(233,241,255,.14)';
+    V.fluxuri.forEach(e => { g.strokeStyle = e.b.tip === 'pozitii' ? (e.b.culoare === C.verde ? rgba(C.verde, .2) : rgba(C.rosu, .22)) : e.b.tip === 'retea' || e.a.tip === 'retea' ? rgba(C.albastru, .17) : e.b.tip === 'decizie' ? rgba(C.mov, .16) : rgba(C.alb, .14);
       e.fire.forEach(f => { g.beginPath(); g.moveTo(f[0], f[1]); g.bezierCurveTo(f[2], f[3], f[4], f[5], f[6], f[7]); g.stroke(); }); });
     // legătura care lipsește: prognoza rețelei nu ajunge la decizie
-    (V.rupturi || []).forEach(q => { g.strokeStyle = 'rgba(255,184,107,.75)'; g.lineWidth = 1.4; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + 34, q.y); g.stroke(); g.setLineDash([]);
-      g.beginPath(); g.moveTo(q.x + 40, q.y - 6); g.lineTo(q.x + 52, q.y + 6); g.moveTo(q.x + 52, q.y - 6); g.lineTo(q.x + 40, q.y + 6); g.lineWidth = 2.2; g.strokeStyle = '#ffb86b'; g.stroke();
-      g.font = '600 11px system-ui,Segoe UI,sans-serif'; g.fillStyle = '#ffb86b'; g.textAlign = 'left'; g.fillText('nu intră în decizie', q.x - 6, q.y - 12); });
+    (V.rupturi || []).forEach(q => { const l = ST.text ? Math.max(12, Math.min(34, V.w * .095 - 92)) : 34; g.strokeStyle = 'rgba(255,184,107,.75)'; g.lineWidth = 1.4; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + l, q.y); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.moveTo(q.x + l + 6, q.y - 6); g.lineTo(q.x + l + 18, q.y + 6); g.moveTo(q.x + l + 18, q.y - 6); g.lineTo(q.x + l + 6, q.y + 6); g.lineWidth = 2.2; g.strokeStyle = '#ffb86b'; g.stroke();
+      if (!ST.text) { g.font = '600 11px system-ui,Segoe UI,sans-serif'; g.fillStyle = '#ffb86b'; g.textAlign = 'left'; g.fillText('nu intră în decizie', q.x - 6, q.y - 12); } });
     V.fire = c;
   }
 
@@ -160,10 +164,12 @@
         if (m > 3.2) { g.beginPath(); g.arc(n.px[i], n.py[i], m / 2, 0, TAU); g.fill(); } else g.fillRect(n.px[i] - m / 2, n.py[i] - m / 2, m, m);
         if (z > -.25) { const dd = Math.hypot(n.px[i] - V.mx, n.py[i] - V.my); if (dd < dmin) { dmin = dd; aproape = {n, i}; } } }
       g.globalAlpha = 1;
-      if (n.inel) { g.save(); g.translate(n.x, n.y); g.rotate(-.3); g.scale(1, .42); g.strokeStyle = n.tip === 'pozitii' ? n.culoare : C.rosu; g.globalAlpha = .8; g.lineWidth = 2.2; g.lineCap = 'round';
+      if (n.inel) { g.save(); g.translate(n.x, n.y); g.rotate(-.3); g.scale(1, .42); g.strokeStyle = n.tip === 'pozitii' ? n.culoare : C.inel; g.globalAlpha = .8; g.lineWidth = 2.2; g.lineCap = 'round';
         g.setLineDash([2, 10]); g.lineDashOffset = -t * 18 * Math.sign(n.vit); g.beginPath(); g.arc(0, 0, n.r * 1.3, 0, TAU); g.stroke(); g.restore(); }
-      g.font = (n.tip === 'voce' || n.tip === 'intrari' || n.tip === 'umbra' ? '500 11px' : '600 12.5px') + ' system-ui,Segoe UI,sans-serif'; g.textAlign = 'center'; g.fillStyle = V.hover === n ? '#fff' : 'rgba(214,226,246,.88)';
+      if (ST.etichete === false || ST.text && n.tip === 'umbra' && V.w < 1000) return;   // pe desen îngust, scrisul mare ar călca vocile
+      g.font = n.tip === 'voce' || n.tip === 'intrari' || n.tip === 'umbra' ? scris('500 ', 11) : scris('600 ', 12.5); g.textAlign = 'center'; g.fillStyle = V.hover === n ? '#fff' : 'rgba(214,226,246,.88)';
       g.fillText(n.eticheta || n.nume, n.x, n.y + n.r * (n.inel ? 1.08 : 1) + 15);
+      if (n.sub) { g.fillStyle = '#ffb86b'; g.fillText(n.sub, n.x, n.y + n.r + 33); }
       if (n.tip === 'pozitii') { g.font = '700 17px system-ui,Segoe UI,sans-serif'; g.fillStyle = '#fff'; g.globalAlpha = .9; g.fillText(num(n.cifra), n.x, n.y - n.r * 1.2); g.globalAlpha = 1; }
     });
     V.hoverPt = V.mx >= 0 ? aproape : null;
@@ -172,11 +178,11 @@
     if (hn) {
       if (hp) { g.strokeStyle = '#fff'; g.lineWidth = 1.4; g.beginPath(); g.arc(hp.n.px[hp.i], hp.n.py[hp.i], 6, 0, TAU); g.stroke(); }
       const l1 = hp ? hp.n.items[hp.i].txt : hn.nume, l2 = hp ? (hn.eticheta || hn.nume) + ' — un punct = ' + ({piete: 'o piață', intrari: 'o intrare a rețelei', retea: 'un neuron', voce: 'o piață, văzută de această voce', umbra: 'o piață, după prognoza rețelei', decizie: 'o piață, după ansamblu', pozitii: 'o poziție deschisă'})[hn.tip] : (hn.info || '');
-      g.font = '600 12.5px system-ui,Segoe UI,sans-serif'; const w1 = g.measureText(l1).width; g.font = '12px system-ui,Segoe UI,sans-serif';
+      g.font = scris('600 ', 12.5); const w1 = g.measureText(l1).width; g.font = scris('', 12);
       const w = Math.max(w1, g.measureText(l2).width) + 22, ax = hp ? hp.n.px[hp.i] : hn.x, ay = hp ? hp.n.py[hp.i] : hn.y - hn.r;
       const x = Math.max(8, Math.min(V.w - w - 8, ax - w / 2)), y = ay - 60 < 8 ? ay + 14 : ay - 60;
       g.fillStyle = 'rgba(10,16,30,.95)'; g.strokeStyle = 'rgba(120,150,200,.55)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x, y, w, 46, 7); g.fill(); g.stroke();
-      g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '600 12.5px system-ui,Segoe UI,sans-serif'; g.fillText(l1, x + 11, y + 19); g.fillStyle = 'rgba(200,214,238,.9)'; g.font = '12px system-ui,Segoe UI,sans-serif'; g.fillText(l2, x + 11, y + 36);
+      g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = scris('600 ', 12.5); g.fillText(l1, x + 11, y + 19); g.fillStyle = 'rgba(200,214,238,.9)'; g.font = scris('', 12); g.fillText(l2, x + 11, y + 36);
     }
     if (miscare || !V.desenat) V.raf = requestAnimationFrame(cadru);
     V.desenat = true;
