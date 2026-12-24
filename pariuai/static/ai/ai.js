@@ -55,6 +55,7 @@ function panaLa(t) {
   if (ms < 600000 && !linistit.matches) { const s = Math.ceil(ms / 1000); return 'peste ' + (s >= 60 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s' : s + ' s'); }
   return 'peste ' + durata(Math.ceil(ms / 60000) * 60000);
 }
+const varsta = t => Date.now() - t < 60000 ? '' : ', de acum ' + durata(Date.now() - t, true);
 const deLa = t => nr(t) ? durata(Date.now() - t, true) : '—';
 const laData = s => { const t = Date.parse(String(s || '').slice(0, 10) + 'T12:00:00Z'); return nr(t) ? t : null; };
 
@@ -356,7 +357,7 @@ function stareJos() {
 }
 function anunt() {
   const d = S.d, t = d && nr(d.la) ? d.la : S.primit; let x = '';
-  if (S.er && d) x = '<b>Motorul nu răspunde.</b> Cifrele sunt cele de la ' + ora(t) + ', de acum <span data-varsta="' + t + '">' + durata(Date.now() - t, true) + '</span>. Reîncerc singur la 15 secunde.';
+  if (S.er && d) x = '<b>Motorul nu răspunde.</b> Cifrele sunt cele de la ' + ora(t) + '<span data-varsta="' + t + '">' + varsta(t) + '</span>. Reîncerc singur la 15 secunde.';
   else if (d && lucreaza(d) && nr(d.la) && Date.now() - d.la > VECHI) x = '<b>Contul nu a mai scris date de ' + durata(Date.now() - d.la, true) + '.</b> Cifrele sunt cele de ' + cand(d.la) + ', nu cele de acum.';
   else if (d && d.stare === 'oprit') x = '<b>Contul este oprit.</b> ' + esc(d.mesaj || 'Motivul nu a fost scris.');
   else if (d && d.stare === 'pauza') x = '<b>Contul e în pauză.</b> ' + esc(d.mesaj || 'Pierderea zilei a atins limita.');
@@ -431,7 +432,7 @@ document.addEventListener('keydown', e => { if (e.target.id !== 'curba' || !C) r
 addEventListener('hashchange', mergi); document.addEventListener('visibilitychange', () => { if (!document.hidden) citeste(); });
 noapteaSistem.addEventListener('change', () => tema());
 setInterval(citeste, PAS);
-setInterval(() => { if (document.hidden) return; const schimba = (e, t) => { if (e.textContent !== t) e.textContent = t; }; document.querySelectorAll('[data-pana]').forEach(e => schimba(e, panaLa(+e.dataset.pana))); document.querySelectorAll('[data-varsta]').forEach(e => schimba(e, durata(Date.now() - e.dataset.varsta, true))); }, 1000);
+setInterval(() => { if (document.hidden) return; const schimba = (e, t) => { if (e.textContent !== t) e.textContent = t; }; document.querySelectorAll('[data-pana]').forEach(e => schimba(e, panaLa(+e.dataset.pana))); document.querySelectorAll('[data-varsta]').forEach(e => schimba(e, varsta(+e.dataset.varsta))); }, 1000);
 document.addEventListener('DOMContentLoaded', () => {
   $('tema').onclick = () => tema(true); tema(); let lat = 0; new ResizeObserver(() => { const w = innerWidth; if (w !== lat) { lat = w; curba(); } }).observe(document.body); mergi(); citeste();
 });

@@ -36,7 +36,7 @@ steag, veche, noua = DATE / "INTERFATA_AI", (AI.parent / "monitor.html").read_by
 ok(ia("/")[1] == veche and ia("/arhiva")[1] == veche, "fără steag: prima pagină și Arhiva sunt pagina veche, neatinsă")
 for continut, nou in (("1", 1), ("0", 0), ("1\r\n", 1), ("", 0), ("da", 0), ("\ufeff1", 1)):
     steag.write_bytes(continut.encode("utf-8")); c, b, h = ia("/"); ok(c == 200 and b == (noua if nou else veche) and h["Cache-Control"] == "no-cache", f"steagul {continut!r} → pagina {'nouă' if nou else 'veche'}, fără repornire")
-steag.write_text("1"); c, b, h = ia("/arhiva"); ok(c == 200 and vechi_cu(b) and h["Cache-Control"] == "no-cache" and b.replace("\n      <a class=\"mode\" href=\"/\" title=\"Înapoi la Contul AI\">‹ Contul AI</a>".encode(), b"") == veche, "Arhiva = pagina veche plus numai legătura înapoi")
+steag.write_text("1"); c, b, h = ia("/arhiva"); ok(c == 200 and vechi_cu(b) and h["Cache-Control"] == "no-cache" and re.sub(rb'(<aside>)<a class="mode" href="/"[^>]*>[^<]*</a>', rb"\1", b) == veche != b, "Arhiva = pagina veche plus numai legătura înapoi")
 ok(b"Monitor AI" in ia("/clasic")[1] and ia("/static/monitor.js")[0] == 200, "/clasic și fișierele vechi răspund ca înainte")
 steag.unlink(); ok(ia("/")[1] == veche, "steagul șters: revenire instantanee")
 # steagul din rădăcină contează numai la instalarea reală: altfel supraveghetorul ar respinge actualizările din cauza testelor vechi
