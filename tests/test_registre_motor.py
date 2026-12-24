@@ -68,4 +68,61 @@ ok((d / S.FISIER).read_text(encoding="utf-8") == '{"versiune": "x", "ferestre": 
 (d / "SELECTIE_M43").unlink()
 ok(S.raspuns(d, d / "SELECTIE_M43") == {"versiune": "x", "ferestre": {}}, "fără steag, răspunsul e cel dinainte")
 
+# ---- M38 și M39: motorul le aduce la zi fără pagină, fără lacătul bazei; o eroare într-unul nu îl oprește pe celălalt
+import sqlite3  # noqa: E402
+
+from pariuai import trend_m38 as T38, vwap_m39 as V39  # noqa: E402
+from pariuai.store import Store  # noqa: E402
+
+d2 = Path(tempfile.mkdtemp())
+st = Store(d2 / "memorie.db")
+H, ZI = 3_600_000, 86_400_000
+acum = int(time.time() * 1000)
+azi = acum // ZI
+c = sqlite3.connect(d2 / "memorie.db", timeout=30)
+col = [r[1] for r in c.execute("PRAGMA table_info(candles)")]
+pret = lambda k, i: 100 * (1 + k) * (1 + .002 * ((i * (k + 3)) % 17 - 8))
+c.executemany(f"INSERT OR REPLACE INTO candles({','.join(col[:7])}) VALUES (?,?,?,?,?,?,?)",
+              [(f"S{k}/USD:USD", (azi - 80 + z) * ZI + 23 * H, *[pret(k, z)] * 4, 1.0) for k in range(6) for z in range(80)])
+c.execute("CREATE TABLE IF NOT EXISTS candles_1m (symbol TEXT, ts INTEGER, o REAL, h REAL, l REAL, c REAL, v REAL, PRIMARY KEY (symbol, ts))")
+c.executemany("INSERT OR REPLACE INTO candles_1m VALUES (?,?,?,?,?,?,?)", [("S0/USD:USD", acum // 60_000 * 60_000 - i * 60_000, 100, 101, 99, 100, 1.0) for i in range(1, 400)])
+c.commit(); c.close()
+jurnal2, gata = [], [False]
+mot2 = types.SimpleNamespace(_stop=threading.Event(), store=types.SimpleNamespace(path=st.path, log=lambda *a: jurnal2.append(a[0])), _gata_pentru_rapoarte=lambda: gata[0])
+vechi_data = config.DATA_DIR
+asteapta = lambda f, s=20: next((True for _ in range(int(s / .05)) if f() or time.sleep(.05)), False)
+try:
+    config.DATA_DIR = d2
+    fir = threading.Thread(target=Engine._tine_registrele, args=(mot2, .05), daemon=True); fir.start()
+    time.sleep(.4)
+    ok(not (d2 / "trend_m38.db").exists() and not (d2 / "vwap_m39.db").exists(), "înainte ca motorul să fie gata, registrele nu pornesc")
+    st._lock.acquire()                                  # motorul ține lacătul bazei: registrele nu au voie să-l aștepte
+    try:
+        gata[0] = True
+        ok(asteapta(lambda: T38._cache["d"] is not None and V39._cache["d"] is not None), "ambele registre se scriu fără pagină, cât timp lacătul bazei e ținut de altcineva")
+    finally:
+        st._lock.release()
+    with sqlite3.connect(d2 / "trend_m38.db") as r:
+        ok(r.execute("SELECT COUNT(*) FROM trend_ponderi").fetchone()[0] == len(T38.STRATEGII), "M38 are pozițiile zilei în registru")
+    with sqlite3.connect(d2 / "vwap_m39.db") as r:
+        ok(dict(r.execute("SELECT cheie, valoare FROM vwap_meta").fetchall()).get("pana_la"), "M39 are minutul până la care a ajuns")
+    t38, t39 = T38._cache["t"], V39._cache["t"]
+    time.sleep(.5)
+    ok((T38._cache["t"], V39._cache["t"]) == (t38, t39), "ritmul rămâne al registrelor (10 și 2 minute), oricât de des le cheamă motorul sau pagina")
+    chemat = []
+    bun, rau = V39.raspuns, T38.raspuns
+    T38.raspuns = lambda *a: (_ for _ in ()).throw(ValueError("defect de probă"))
+    V39.raspuns = lambda *a: chemat.append(a) or {}
+    try:
+        ok(asteapta(lambda: len(chemat) >= 3), "o eroare la M38 nu oprește M39")
+        ok(len([x for x in jurnal2 if "defect de probă" in x]) == 1, "aceeași eroare se scrie o singură dată în jurnal")
+    finally:
+        T38.raspuns, V39.raspuns = rau, bun
+    mot2._stop.set(); fir.join(5)
+    ok(not fir.is_alive(), "firul se oprește odată cu motorul")
+finally:
+    mot2._stop.set(); config.DATA_DIR = vechi_data
+src = (ROOT / "pariuai" / "engine.py").read_text(encoding="utf-8")
+ok('target=self._tine_registrele, daemon=True, name="registre-trend-vwap"' in src, "motorul pornește firul la start, numai în simulare")
+
 print(f"TOATE CELE {n} VERIFICĂRI AU TRECUT")

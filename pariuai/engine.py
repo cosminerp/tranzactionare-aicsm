@@ -2526,6 +2526,27 @@ class Engine:
                 except Exception:  # noqa: BLE001
                     pass
 
+    def _tine_registrele(self, perioada_s: float = 300.0):
+        """[25.12] Registrele M38 (trend) și M39 (VWAP) se aduceau la zi numai când cineva deschidea pagina „Ansamblu”. Acum le cheamă și
+        motorul, la 5 minute, ca pagina. `raspuns` pornește el un singur fir de calcul, cu limita lui de timp (10, respectiv 2 minute), și
+        citește baza numai în citire: aici nu se ia lacătul motorului și nu se atinge niciun ordin."""
+        import importlib
+        spus = {}
+        while not self._stop.wait(perioada_s):
+            if not self._gata_pentru_rapoarte():
+                continue
+            for nume in ("trend_m38", "vwap_m39"):
+                try:
+                    er = importlib.import_module(f".{nume}", __package__).raspuns(self.store.path, config.DATA_DIR).get("eroare")
+                except Exception as ex:  # noqa: BLE001 — un registru defect nu îl oprește pe celălalt
+                    er = f"{type(ex).__name__}: {str(ex)[:160]}"
+                if er and er != spus.get(nume):
+                    try:
+                        self.store.log(f"{nume}: registrul nu a fost adus la zi: {er}", "warn")
+                    except Exception:  # noqa: BLE001
+                        pass
+                spus[nume] = er
+
     def start(self):
         self._fir_analiza = threading.Thread(target=self.run, daemon=True, name="analiza-piete")
         self._fir_analiza.start()
@@ -2541,6 +2562,7 @@ class Engine:
                                  name="cercetare-cotatii-e2").start()
                 threading.Thread(target=self._servicii_studiu, daemon=True, name="planificator-studiu").start()
                 self._porneste_studii_separate()   # [ASTRA 02 §10] scalp + Astra: un modul defect nu are voie să oprească pornirea restului
+                threading.Thread(target=self._tine_registrele, daemon=True, name="registre-trend-vwap").start()
                 threading.Thread(target=self._veghe_control, daemon=True, name="masurare-control").start()
                 threading.Thread(target=cercetare_m33.urmareste, args=(self,config.DATA_DIR), daemon=True,
                                  name="cercetare-birouri").start()
