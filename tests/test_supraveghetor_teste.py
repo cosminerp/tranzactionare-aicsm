@@ -3,6 +3,7 @@ Pe un dosar mic, cu fișiere de test inventate, calea nouă și calea veche (pe 
 import importlib.util
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import time
@@ -11,15 +12,34 @@ from unittest.mock import patch
 
 APP = Path(__file__).resolve().parent.parent
 T = Path(tempfile.mkdtemp(prefix="supr_"))
-os.environ.pop("EWT_TESTE_DEODATA", None)
-n = 0
+# Testul poate fi rulat chiar de supraveghetorul nou sau de o probă, care îi dau dosar de date și numărul de lucrători. Aplicațiile false de
+# mai jos trebuie să le primească numai de la supraveghetorul pe care îl verifică: cu un PARIUAI_DATA moștenit, pe rând ar scrie toate în el.
+for _k in ("EWT_TESTE_DEODATA", "PARIUAI_DATA"):
+    os.environ.pop(_k, None)
+n, IESIRI = 0, []
 
 
-def ok(c, m):
+def ok(c, m, *valori):
+    """La eșec: valorile comparate și tot ce au scris testele false care au picat (supraveghetorul păstrează numai ultimele 3 rânduri)."""
     global n
-    assert c, m
+    if not c:
+        print("NU:", m, *(f"\n  valoare: {x!r}" for x in valori), *(f"\n  a picat {x}" for x in IESIRI[-6:]), file=sys.stderr, flush=True)
+    assert c, m + " | " + " | ".join(repr(x)[:120] for x in valori)
     n += 1
     print("ok:", m)
+
+
+class Subproces:
+    """`subprocess`, dar ține minte ieșirea întreagă a testelor false care pică."""
+    def __getattr__(self, k):
+        return getattr(subprocess, k)
+
+    @staticmethod
+    def run(a, **k):
+        r = subprocess.run(a, **k)
+        if r.returncode:
+            IESIRI.append(f"{a} cod {r.returncode}, PARIUAI_DATA={(k.get('env') or {}).get('PARIUAI_DATA')}: {(r.stdout or '') + (r.stderr or '')}")
+        return r
 
 
 JURNAL = """import os, pathlib, sys, tempfile, time
@@ -53,7 +73,7 @@ def dosar(nume, teste, baza):
     spec = importlib.util.spec_from_file_location("run_" + nume, r / "run.py")
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
-    m.ROOT, m.VERS, m.DATA, m.TESTE = r, r / ".versiuni", r / "date", baza
+    m.ROOT, m.VERS, m.DATA, m.TESTE, m.subprocess = r, r / ".versiuni", r / "date", baza, Subproces()
     return m, m.Supervisor(8798, False), r
 
 
@@ -73,24 +93,24 @@ def ambele(nume, teste, baza=("test_a.py",)):
 
 multe = {f"test_{c}.py": TRECE for c in "abcdefghij"} | {f"test_izolat{i}.py": IZOLAT for i in range(6)} | {"ajutor.py": "raise SystemExit('nu e test')"}
 v, d = ambele("trec", multe)
-ok(v[0] == d[0] == (True, ""), "toate trec: același verdict")
-ok(v[1] == d[1] == sorted(t for t in multe if t.startswith("test_")) and len(d[1]) == 16, "aceleași 16 fișiere, fiecare rulat exact o dată")
+ok(v[0] == d[0] == (True, ""), "toate trec: același verdict", v[:2], d[:2])
+ok(v[1] == d[1] == sorted(t for t in multe if t.startswith("test_")) and len(d[1]) == 16, "aceleași 16 fișiere, fiecare rulat exact o dată", v[1], d[1])
 ok(d[2].state["teste"]["fisiere"] == 16 and d[2].state["teste"]["singure"] == 1 and v[2].state["teste"]["singure"] == 16,
-   "jurnalul spune câte fișiere au rulat și câte singure (suita de bază)")
+   "jurnalul spune câte fișiere au rulat și câte singure (suita de bază)", v[2].state.get("teste"), d[2].state.get("teste"))
 urme = [f.read_text().split("|") for f in (d[3].ROOT / "jurnal").iterdir() if not f.name.startswith("test_a.py")]
-ok(len({u[0] for u in urme}) == len({u[1] for u in urme}) == 15, "fiecare fișier are dosarul lui de date și de fișiere temporare")
+ok(len({u[0] for u in urme}) == len({u[1] for u in urme}) == 15, "fiecare fișier are dosarul lui de date și de fișiere temporare", urme)
 # în Windows antivirusul poate ține deschis un fișier abia scris: un dosar rămas din când în când nu e o greșeală
-ok(sum(Path(u[1]).exists() for u in urme) <= (3 if os.name == "nt" else 0), "dosarele temporare sunt șterse la final")
+ok(sum(Path(u[1]).exists() for u in urme) <= (3 if os.name == "nt" else 0), "dosarele temporare sunt șterse la final", [u[1] for u in urme if Path(u[1]).exists()])
 
 v, d = ambele("pica", dict(multe, **{"test_e.py": PICA}))
-ok(v[0] == d[0] and d[0][0] is False and d[0][1] == "test_e.py: un rând | motivul picării", f"un fișier pică: aceeași respingere, același mesaj ({d[0][1]})")
-ok(d[1].count("test_e.py") == 2 and all(d[1].count(t) == 1 for t in multe if t.startswith("test_") and t != "test_e.py"), "cel picat a mai fost rulat o dată singur înainte de verdict")
+ok(v[0] == d[0] and d[0][0] is False and d[0][1] == "test_e.py: un rând | motivul picării", f"un fișier pică: aceeași respingere, același mesaj ({d[0][1]})", v[:2], d[:2])
+ok(d[1].count("test_e.py") == 2 and all(d[1].count(t) == 1 for t in multe if t.startswith("test_") and t != "test_e.py"), "cel picat a mai fost rulat o dată singur înainte de verdict", d[1])
 
 v, d = ambele("baza", dict(multe, **{"test_a.py": PICA}))
-ok(v[0] == d[0] and v[1] == d[1] == ["test_a.py"], "o suită de bază pică: respingere imediată, restul nu mai pornesc")
+ok(v[0] == d[0] and v[1] == d[1] == ["test_a.py"], "o suită de bază pică: respingere imediată, restul nu mai pornesc", v[:2], d[:2])
 
 v, d = ambele("singuratic", {"test_a.py": TRECE, **{f"test_s{i}.py": SINGURATIC for i in range(4)}})
-ok(v[0] == d[0] == (True, "") and d[2].state["teste"]["singure"] >= 2, "un test care nu suportă vecini trece la rularea singură: versiunea nu e respinsă degeaba")
+ok(v[0] == d[0] == (True, "") and d[2].state["teste"]["singure"] >= 2, "un test care nu suportă vecini trece la rularea singură: versiunea nu e respinsă degeaba", v[:2], d[:2], d[2].state.get("teste"))
 
 m, sv, r = dosar("stricat", dict(multe, **{"test_j.py": PICA}), ["test_a.py"])
 mesaje = []
