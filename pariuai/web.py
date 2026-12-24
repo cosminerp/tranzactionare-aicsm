@@ -63,9 +63,40 @@ def create_app(engine) -> FastAPI:
     from .monitor import Monitor
     monitor = Monitor(engine)
 
+    def _interfata_noua() -> bool:
+        """Steagul INTERFATA_AI („1” = prima pagină e interfața Contului AI), citit la fiecare cerere: revenirea e instantanee, fără repornire.
+        Cel din folderul de date are întâietate. Cel din rădăcină contează numai la instalarea reală, ca SIMULARE_M31: testele rulate de
+        supraveghetor pe stație folosesc date temporare și trebuie să vadă aceeași pagină, oricum ar fi steagul."""
+        locuri = [config.DATA_DIR] + ([config.ROOT] if config.DATA_DIR == config.ROOT / "date" else [])
+        for loc in locuri:
+            try:
+                return (loc / "INTERFATA_AI").read_text(encoding="utf-8-sig").strip() == "1"
+            except (OSError, ValueError):
+                continue
+        return False
+
     @app.get("/")
     def monitor_ui():
-        return FileResponse(STATIC / "monitor.html", headers=FARA_CACHE)
+        return FileResponse(STATIC / "ai" / "ai.html" if _interfata_noua() else STATIC / "monitor.html", headers=FARA_CACHE)
+
+    @app.get("/arhiva")
+    def arhiva():
+        """Pagina de dinaintea Contului AI, întreagă, cu toate adresele ei #…; în plus are numai legătura înapoi, când prima pagină e cea nouă."""
+        html = (STATIC / "monitor.html").read_text(encoding="utf-8")
+        if _interfata_noua():
+            html = html.replace('<div class="tools right">', '<div class="tools right">\n      <a class="mode" href="/" title="Înapoi la Contul AI">‹ Contul AI</a>', 1)
+        return Response(html, media_type="text/html; charset=utf-8", headers=FARA_CACHE)
+
+    @app.get("/api/cont-ai")
+    def cont_ai():
+        """Contul AI: starea scrisă atomic de procesul contului (date/cont_ai/stare.json). Numai citirea fișierului: fără bază de date, fără calcule."""
+        cale = config.DATA_DIR / "cont_ai" / "stare.json"
+        if not cale.is_file():
+            return JSONResponse({"stare": "nepornit"}, headers=FARA_CACHE)
+        r = _json_fisier(cale)
+        if b"NaN" in r.body or b"Infinity" in r.body:   # json.dumps le scrie așa, dar browserul nu le poate citi
+            r = JSONResponse(clean(json.loads(r.body)), headers=FARA_CACHE)
+        return r
 
     @app.get("/api/monitor/studiu")
     def studiu_m31():
@@ -1591,6 +1622,13 @@ def create_app(engine) -> FastAPI:
     @app.get("/api/m22/istoric")
     def m22_istoric_api():  # [M22] reluarea istorică a pachetului (fișier static, exploratoriu)
         return FileResponse(STATIC / "m22_istoric.json", headers=FARA_CACHE)
+
+    @app.get("/static/ai/{nume}")
+    def static_ai(nume: str):  # interfața Contului AI, cu aceleași reguli ca fișierele de mai jos
+        f = (STATIC / "ai" / nume).resolve()
+        if f.parent != (STATIC / "ai").resolve() or not f.is_file() or f.suffix not in (".js", ".css", ".svg", ".png"):
+            return JSONResponse({"eroare": "nu există"}, 404)
+        return FileResponse(f, headers=FARA_CACHE)
 
     @app.get("/static/{nume}")
     def static_file(nume: str):

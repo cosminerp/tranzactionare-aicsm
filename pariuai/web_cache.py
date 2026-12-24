@@ -25,7 +25,7 @@ TTL_MIN = 15.0
 PAUZA_START = 5.0
 MAX_VARSTA = 600.0          # peste 10 minute fără recalculare reușită: se calculează din nou, pe loc
 ACTIV_S = 900.0             # o adresă se ține caldă cât a fost cerută în ultimele 15 minute
-NU_PASTRA = ("/api/repornire", "/api/monitor/")
+NU_PASTRA = ("/api/repornire", "/api/monitor/", "/api/cont-ai")   # cont-ai: un fișier mic, citit pe loc; memoria l-ar face doar mai vechi
 ANTET = "x-incalzire"
 CALDE_LA_PORNIRE = ("/api/stare", "/api/m15", "/api/capital", "/api/pnl", "/api/astazi", "/api/executie",
                     "/api/tranzactii", "/api/pozitii", "/api/radar", "/api/statie")

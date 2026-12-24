@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Contul AI | Electric Wall TAI</title>
+  <link rel="icon" type="image/png" href="/static/ewt-favicon.png">
+  <script>
+    /* Înainte de desen: tema aleasă și adresele vechi (#vizual/…, #companie/birouri…), care duc în Arhivă. */
+    (function () {
+      try { var t = localStorage.getItem('ai-tema'); if (t === 'zi' || t === 'noapte') document.documentElement.dataset.tema = t; } catch (e) { /* tema sistemului */ }
+      window.eAdresaVeche = function () { var h = location.hash.slice(1); return !!h && h !== 'monitor' && h !== 'main' && !/^(acasa|portofoliu|creier|companie|piete(\/[^\/]*)?)$/.test(h); };
+      if (window.eAdresaVeche()) location.replace('/arhiva' + location.hash);
+    })();
+  </script>
+  <link rel="stylesheet" href="/static/ai/ai.css">
+  <script defer src="/static/ai/ai.js"></script>
+  <script defer src="/static/grafic.js"></script>
+</head>
+<body>
+  <a class="sari" href="#main">Sari la conținut</a>
+  <div class="cadru">
+    <header class="sina">
+      <a class="marca" href="#acasa" aria-label="Electric Wall TAI, prima pagină">
+        <svg viewBox="0 0 46 40" fill="none" aria-hidden="true">
+          <path fill="#035bc7" d="M1 7h10l10 27h-7a4 4 0 0 1-3.8-2.7Z"/>
+          <path fill="#16a8ed" d="M11 32 19 9a4 4 0 0 1 4-3h6L19 34h-5a3.5 3.5 0 0 1-3-2Z"/>
+          <path fill="#2439a8" class="lit3" d="M20 7.5A4 4 0 0 1 23 6h6l9 23-2 5h-4a4 4 0 0 1-4-3Z"/>
+          <path fill="#087be6" d="M30 33.5 39 5a4 4 0 0 1 4-3h3L37 31a4 4 0 0 1-4 3h-1Z"/>
+        </svg>
+        <span class="marca-nume">Electric Wall <b>TAI</b></span>
+      </a>
+      <span class="virtual" title="Contul lucrează cu bani virtuali, pe prețuri reale. Nu trimite niciun ordin cu bani adevărați.">bani virtuali</span>
+      <nav id="meniu" aria-label="Ecrane"></nav>
+      <div class="sina-jos">
+        <div id="stare" class="stare"></div>
+        <button id="tema" type="button"></button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <div id="anunt" role="status"></div>
+      <div id="ecran"><p class="citeste">Se citește contul…</p></div>
+      <noscript><p class="citeste">Pagina are nevoie de JavaScript ca să arate contul.</p></noscript>
+    </main>
+  </div>
+</body>
+</html>
