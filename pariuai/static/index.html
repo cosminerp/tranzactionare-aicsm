@@ -2090,7 +2090,7 @@ function renderCeo(C){
   $('ceoK').innerHTML=T.join('');
   const dot = s => s==='proaspăt'?'on':(s==='întârziat'?'off':'stop');
   $('ceoSis').innerHTML = S.map(s=>`<span class="chip" title="${esc(`${s.sursa}: ${s.nota}; ultimul rând ${ceoT(s.ts)}, complet la ${ceoT(s.complet_la)}; ritmul așteptat ≤ ${s.prag_min} min; stare: ${s.stare}`)}"><span class="dot ${dot(s.stare)}"></span>${esc(s.eticheta)} ${ceoVarsta(s.varsta_min)}</span>`).join('')
-    + (C.cfo?`<span class="chip" title="${esc('Sursa: comp_registru (company.finance.situatie) · '+ceoT(C.cfo.ts)+' · detaliile: secțiunea CRO · CFO · Audit')}"><span class="dot on"></span>contul firmei, regula companie-v1 (CFO): ${fmt(C.cfo.equity,2)} $ · <span class="${cls(C.cfo.net_pct)}">${sg(C.cfo.net_pct,2)}%</span> · scădere max. ${fmt(C.cfo.dd_max_pct,2)}%</span>`:'')
+    + (C.cfo?`<span class="chip" title="${esc('Sursa: comp_registru (company.finance.situatie) · '+ceoT(C.cfo.ts)+' · detaliile: secțiunea CRO · CFO · Audit')}"><span class="dot on"></span>contul companiei (CFO), regula companie-v1: ${fmt(C.cfo.equity,2)} $ · <span class="${cls(C.cfo.net_pct)}">${sg(C.cfo.net_pct,2)}%</span> · scădere max. ${fmt(C.cfo.dd_max_pct,2)}%</span>`:'')
     + (C.lipsa||[]).map(l=>`<span class="chip" title="${esc(l.de_ce)}"><span class="dot"></span>lipsă: ${esc(l.ce)}</span>`).join('');
   const sv=C.supraveghetor||{};
   $('ceoInfo').textContent = `· la ${ceoT(C.as_of)}` + (sv.ultimul?` · supraveghetorul: ${sv.ultimul.mesaj.slice(0,70)} (${ceoT(sv.ultimul.ts)})`:'');
@@ -2376,10 +2376,10 @@ const CR_ET = {ok:'eficient', def:'deficiență', proiect:'proiectare', oprit:'d
 const crH = (titlu, sursa, ts, extra) => `<h3 title="${esc('Sursa: '+sursa+(ts?' · '+crT(ts):''))}">${titlu} <span class="mut">${extra||''}</span></h3>`;
 const crU = x => x==null ? '—' : `<span class="${cls(x)}">${sg(x,2)}</span>`;
 function crCfo(F, R){
-  if(!F || !F.exista) return crH('CFO · contul firmei, regula companie-v1','comp_registru',null,'')+`<div class="mut">${esc((F&&F.de_ce)||'lipsă')}</div>`;
+  if(!F || !F.exista) return crH('CFO · contul companiei, regula companie-v1','comp_registru',null,'')+`<div class="mut">${esc((F&&F.de_ce)||'lipsă')}</div>`;
   const P=F.pe_tip||{}, B=F.birouri||[], L=F.pe_latura||{}, Z=(F.pe_zi||[]).slice(-4);
   const idOk=F.identitati_ok===F.identitati_total;
-  return crH('CFO · contul firmei, regula companie-v1', F.sursa, F.ts, `(virtual, în umbră · ${fmt(F.pozitii,0)} poziții)`)+
+  return crH('CFO · contul companiei, regula companie-v1', F.sursa, F.ts, `(virtual, în umbră · ${fmt(F.pozitii,0)} poziții)`)+
     `<div class="crk"><div><small>Equity</small><b data-cr="equity">${fmt(F.equity,2)}</b></div><div><small>Net</small><b class="${cls(F.net_pct)}">${sg(F.net_pct,2)}%</b></div>`+
     `<div><small>Scădere max.</small><b class="dn">${fmt(F.dd_max_pct,2)}%</b></div><div><small>Identități</small><b class="${idOk?'up':'dn'}" data-cr="ident">${F.identitati_ok}/${F.identitati_total}</b></div></div>`+
     `<span class="crl" title="Σ celor patru = netul">brut ${crU(P.brut)} · comision ${crU(P.comision)} · spread ${crU(P.spread)} · funding ${crU(P.funding)} $</span>`+
