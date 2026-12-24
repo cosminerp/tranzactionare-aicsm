@@ -57,7 +57,7 @@ svg.semn{background:none!important}
 
 /* cadrul */
 .cadru{display:grid;grid-template-columns:auto minmax(0,1fr);min-height:100vh}
-.sina{position:sticky;top:0;height:100vh;width:214px;display:flex;flex-direction:column;background:var(--pagina);border-right:1px solid var(--linie);padding:18px 12px 14px;z-index:5}
+.sina{position:sticky;top:0;height:100vh;width:clamp(214px,13.6rem,242px);display:flex;flex-direction:column;background:var(--pagina);border-right:1px solid var(--linie);padding:18px 12px 14px;z-index:5}
 .marca{display:flex;align-items:center;gap:9px;padding:0 8px;color:inherit;text-decoration:none;font-size:1.1rem;font-weight:600;letter-spacing:-.02em;line-height:1.15}
 .marca svg{width:36px;height:32px;flex:none}
 .marca b{color:var(--marca);font-weight:700}
@@ -88,7 +88,7 @@ svg.semn{background:none!important}
 .suma span{color:var(--erou-sters);font-size:1rem}
 .erou-rez{display:grid;grid-template-columns:auto auto auto;justify-content:start;gap:0 20px}
 .erou-rez>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;padding:6px 0;border-top:1px solid var(--erou-linie)}
-.erou-rez dt{color:var(--erou-sters)}
+.erou-rez dt{color:var(--erou-sters)}.erou-rez dt:nth-last-child(2){grid-column:span 2}
 .erou-rez dd{text-align:right;font-weight:600}
 .erou-grafic{min-width:0;display:flex;flex-direction:column}
 .erou-sus{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;margin-bottom:8px}
@@ -97,12 +97,12 @@ svg.semn{background:none!important}
 .legenda .cand{color:var(--erou-sters)}
 .l-cont,.l-btc{display:inline-block;width:18px;height:3px;border-radius:2px;background:var(--erou-cont);flex:none}
 .l-btc{background:var(--erou-btc)}
-#curba{position:relative;height:clamp(190px,27vh,330px);touch-action:pan-y;cursor:crosshair}
+#curba{position:relative;height:clamp(190px,27vh,400px);touch-action:pan-y;cursor:crosshair}
 #curba svg{position:absolute;inset:0;overflow:visible}
 #curba text{font-size:14px;fill:var(--erou-sters)}
 #curba .grila{stroke:var(--erou-linie)}#curba .zero{stroke:var(--erou-zero)}
 #curba .linie{fill:none;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-#curba .linie.cont{stroke:var(--erou-cont);stroke-width:2.6}#curba .linie.btc{stroke:var(--erou-btc)}
+#curba .linie.cont{stroke:var(--erou-cont);stroke-width:3}#curba .linie.btc{stroke:var(--erou-btc);stroke-width:1.5}
 #curba .avans{fill:var(--erou-cont);opacity:.2}
 #curba circle{stroke:var(--erou);stroke-width:2;fill:var(--erou-cont)}#curba circle.btc{fill:var(--erou-btc)}
 #curba .cr line{stroke:var(--erou-sters)}
@@ -134,7 +134,7 @@ svg.semn{background:none!important}
 .mai{display:inline-block;margin-top:10px;font-size:var(--mic);font-weight:600}
 
 /* registrul: coloane despărțite de linii */
-.acum{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);border-bottom:1px solid var(--linie)}
+.acum{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);border-bottom:1px solid var(--linie)}
 .acum>div{padding:16px var(--lat)}
 .acum>div+div{border-left:1px solid var(--linie)}
 .acum h2,.acum-urm h2{font-size:var(--mic);font-weight:600;color:var(--sters)}
@@ -147,16 +147,19 @@ svg.semn{background:none!important}
 .a-poz{grid-area:poz}.a-surse{grid-area:surse}.a-sigur{grid-area:sigur}.a-piata{grid-area:piata}
 .a-surse,.a-sigur,.a-piata{border-left:1px solid var(--linie)}
 .a-piata{border-top:1px solid var(--linie)}
+.randuri{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:0 14px}
+.randuri>li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
 .randuri>li+li{border-top:1px solid var(--linie)}
-.randuri li>a,.randuri li>div{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(96px,auto);gap:1px 16px;align-items:baseline;padding:8px 0;color:inherit;text-decoration:none}
+.randuri li>a,.randuri li>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;row-gap:1px;align-items:baseline;padding:8px 0;color:inherit;text-decoration:none}
 .randuri li>a:hover{background:var(--atins);box-shadow:-8px 0 var(--atins),8px 0 var(--atins)}
 .randuri .n{text-align:right;font-weight:600}
-.r-sens{font-size:var(--mic);white-space:nowrap}
-.r-sens .sens{margin-right:4px}
+.r-sens{display:grid;grid-column:span 2;grid-template-columns:subgrid;font-size:var(--mic);white-space:nowrap;align-items:baseline}
+.r-sens b{font-weight:500;text-align:right}
 .r-motiv{grid-column:1/-1;color:var(--sters);font-size:var(--mic)}
 .randuri li:first-child>*{padding-top:0}
-.bare li{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(60px,1fr) auto;gap:14px;align-items:center;padding:6px 0}
-.bare .n{text-align:right;font-weight:600;min-width:92px}
+.bare{display:grid;grid-template-columns:fit-content(46%) minmax(48px,1fr) auto;gap:0 14px}
+.bare li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;padding:6px 0}
+.bare .n{text-align:right;font-weight:600}
 .bara{position:relative;height:14px}
 .bara i{position:absolute;top:0;bottom:0;min-width:2px;background:var(--plus);border-radius:0 3px 3px 0}
 .bara i.minus{background:var(--minus);border-radius:3px 0 0 3px}
@@ -165,7 +168,9 @@ svg.semn{background:none!important}
 .drum i{position:absolute;left:0;top:0;bottom:0;min-width:10px;background:var(--marca);border-radius:5px}
 .drum b{position:absolute;top:-4px;width:3px;height:18px;margin-left:-3px;background:var(--linie2);box-shadow:0 0 0 2px var(--foaie)}
 .drum b.urm{background:var(--cerneala)}.drum b.gata{background:var(--marca)}
-.verdicte li{display:grid;grid-template-columns:minmax(9.2em,auto) minmax(0,1fr);gap:0 14px;padding:3px 0;color:var(--sters);font-size:var(--mic)}
+.verdicte,.jurnal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 14px}
+.verdicte li,.jurnal li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
+.verdicte li{padding:3px 0;color:var(--sters);font-size:var(--mic)}
 .verdicte li.urm{color:var(--cerneala);font-weight:600}
 .regim{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;font-size:1.06rem}
 .regim .ic{width:24px;height:24px;color:var(--marca)}
@@ -184,10 +189,11 @@ svg.semn{background:none!important}
 .capat p{margin-top:4px;color:var(--sters);max-width:88ch}
 .salt{display:flex;flex-wrap:wrap;gap:6px}
 .salt button{border:1px solid var(--linie2);background:none;border-radius:5px;padding:4px 11px;font-size:var(--mic);min-height:32px;color:var(--marca)}
-.e-portofoliu .capat{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px}
-.e-portofoliu .capat p{margin:0}
-.fasie{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));border-block:1px solid var(--linie);overflow:hidden}
-.fasie>div{padding:10px 14px 11px var(--lat);margin-left:-1px;border-left:1px solid var(--linie)}
+.capat:has(.salt){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px}
+.capat .salt{margin:0}
+.fasie{display:grid;grid-template-columns:repeat(7,auto);border-bottom:1px solid var(--linie);overflow:hidden}
+.fasie>div{padding:10px 14px 11px var(--lat);margin-left:-1px;border:solid var(--linie);border-width:1px 0 0 1px}
+.fasie>div:last-child{grid-column-end:-1}
 .fasie dt,.fasie .sub{font-size:var(--mic);color:var(--sters)}
 .fasie dd{font-size:1.2rem;font-weight:600;line-height:1.35}
 .fasie .sub{font-weight:400;line-height:1.35}
@@ -211,6 +217,7 @@ svg.semn{background:none!important}
 .tab td a{color:inherit;text-decoration:none}
 .tab td small{display:block}
 .c-cas,.c-cas small{font-weight:600}
+.t-poz .c-sens small{display:none;white-space:nowrap}
 .c-motiv{width:38%}
 .t-poz .c-sens,.t-poz .c-timp{padding-top:7px}
 .r-port{display:grid;grid-template:"poz poz poz" auto "ord inc cost" auto/minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr)}
@@ -231,8 +238,9 @@ svg.semn{background:none!important}
 .r-piete.singur{grid-template-columns:minmax(0,1fr)}
 .fisa.cu-lista{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;border-left:1px solid var(--linie)}
 .fisa .inapoi{display:none}
-.t-piete .c-nume .cod{display:inline-block}
-.t-piete .et{margin-left:7px}
+.t-piete .c-nume{white-space:nowrap}
+.t-piete .c-nume small{white-space:normal}
+.t-piete .et{margin-left:5px}
 .t-piete .c-motiv{width:34%;color:var(--sters);font-size:var(--mic)}
 .t-piete tr.ales{background:var(--marca-fond)}
 .put{display:inline-block;width:46px;height:8px;background:var(--linie);border-radius:4px;overflow:hidden;margin-right:8px;vertical-align:1px}
@@ -264,7 +272,7 @@ svg.semn{background:none!important}
 .gf-doua{display:grid;gap:18px;margin-top:16px;font-size:var(--mic)}
 .gf-doua h3{margin-bottom:6px}.gf-doua p{margin-top:8px}
 .gf-lista{display:grid}
-.gf-lista button{display:grid;grid-template-columns:minmax(0,1.3fr) 54px 48px minmax(0,1.5fr);gap:4px 10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--linie);background:none;padding:6px 4px;line-height:1.35}
+.gf-lista button{display:grid;grid-template-columns:minmax(0,1.3fr) 4em 3em minmax(0,1.5fr);gap:4px 10px;align-items:baseline;text-align:left;border:0;border-bottom:1px solid var(--linie);background:none;padding:6px 4px;line-height:1.35}
 .gf-lista button:hover{background:var(--atins)}
 .gf-lista button[aria-pressed=true]{background:var(--marca-fond)}
 .gf-niv{display:grid;grid-template-columns:1fr 1fr;gap:8px 28px;margin-top:8px}
@@ -279,7 +287,8 @@ svg.semn{background:none!important}
 .sursa p{margin-top:3px}
 .sursa .cand,.s-sig p,.s-acum p{color:var(--sters);font-size:var(--mic)}
 .sursa .s-bani{font-size:1.2rem;font-weight:600;margin-top:0;line-height:1.35}
-.dov>div{display:grid;grid-template-columns:minmax(0,10.6em) minmax(30px,1fr) auto;gap:12px;align-items:center;padding:2px 0}
+.dov{display:grid;grid-template-columns:auto minmax(30px,1fr) auto;gap:0 12px}
+.dov>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;padding:2px 0}
 .dov dt{font-size:var(--mic)}
 .dov .n{font-weight:600;text-align:right;min-width:66px}
 .b2 i{display:block;height:9px;min-width:2px;background:var(--plus);border-radius:0 3px 3px 0}
@@ -294,7 +303,7 @@ svg.semn{background:none!important}
 .duel>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:6px 0;border-top:1px solid var(--linie)}
 .duel dt{color:var(--sters)}.duel dd{font-weight:600}
 .sters{font-size:var(--mic)}
-.jurnal li{display:grid;grid-template-columns:minmax(8.4em,auto) minmax(0,1fr);gap:0 14px;padding:5px 0;border-top:1px solid var(--linie)}
+.jurnal li{padding:5px 0;border-top:1px solid var(--linie)}
 .jurnal time{color:var(--sters);font-size:var(--mic);line-height:1.6}
 
 /* companie și stările goale */
@@ -311,11 +320,15 @@ svg.semn{background:none!important}
 .legaturi li{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:0 16px;padding:7px 0;border-top:1px solid var(--linie)}
 .legaturi a{font-weight:600}
 .legaturi span{color:var(--sters)}
-.buton{display:inline-flex;align-items:center;gap:9px;background:var(--marca);color:var(--foaie);text-decoration:none;font-weight:600;border-radius:5px;padding:8px 15px;margin:10px 12px 6px 0}
+.buton{display:inline-flex;align-items:center;gap:9px;background:var(--marca);color:var(--foaie);text-decoration:none;font-weight:600;border-radius:5px;padding:8px 15px;margin-top:12px}
 .gol-doua{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .gol-doua section{padding:20px var(--lat) 28px}
 .gol-doua section+section{border-left:1px solid var(--linie)}
-.capat+.gol-doua{border-top:1px solid var(--linie);grid-template-columns:minmax(0,1fr)}
+.gol-doua.sus,.gol-graf{border-top:1px solid var(--linie)}
+.gol-graf{padding:18px var(--lat) 28px}
+.gol-graf h2{margin-bottom:8px}
+.pasi.scurt{grid-template-columns:minmax(0,1fr)}
+.pasi.scurt li{border-top:0;border-left:3px solid var(--marca);padding:0 0 13px 14px}
 .puncte{margin-top:8px}
 .puncte li{padding:5px 0 5px 20px;position:relative}
 .puncte li::before{content:"";position:absolute;left:0;top:.85em;width:9px;height:2px;background:var(--marca)}
@@ -334,6 +347,9 @@ svg.semn{background:none!important}
   .erou{grid-template-columns:minmax(290px,34%) minmax(0,1fr)}
   .r-port{grid-template:"poz poz" auto "ord cost" auto "inc inc" auto/minmax(0,1fr) minmax(0,1fr)}
   .s-inc{border-left:0}
+  .fasie{grid-template-columns:repeat(4,minmax(0,1fr))}.fasie>div:last-child{grid-column:3/-1}
+  .t-poz .c-timp,.t-poz thead th:nth-child(6){display:none}.t-poz .c-sens small{display:block}
+  .e-piete:has(.cu-ales) .capat p{display:none}
   .r-piete{--ingust:1;grid-template-columns:minmax(0,1fr)}
   .fisa.cu-lista{display:none;position:static;max-height:none;border-left:0}
   .cu-ales .m-lista{display:none}.cu-ales .fisa.cu-lista{display:block}
@@ -356,31 +372,30 @@ svg.semn{background:none!important}
   .erou-sus{gap:10px}
   .erou .comut{width:100%}.erou .comut button{flex:1;padding-inline:4px}
   #curba{height:210px}
-  .fasie{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .fasie>div{padding-left:var(--lat);border-bottom:1px solid var(--linie);margin-bottom:-1px}
+  .fasie{grid-template-columns:repeat(2,minmax(0,1fr))}.fasie>div:last-child{grid-column:1/-1}
   .numai-mic{display:inline-flex}
   .cap-tab h2{flex:1 0 100%}
   .cauta{max-width:none;flex-basis:100%}
-  .m-lista .comut{width:100%}.m-lista .comut button{flex:1 1 auto;padding-inline:8px}
   .pasi{grid-template-columns:minmax(0,1fr);gap:0}
   .pasi li{border-top:0;border-left:3px solid var(--marca);padding:0 0 14px 14px}
   .legaturi li{grid-template-columns:minmax(0,1fr)}
   /* fiecare rând de tabel devine o fișă pe două coloane */
   .tab thead{display:none}
   .tab tbody,.tab{display:block}
-  .tab tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:9px 0;border-bottom:1px solid var(--linie)}
-  .tab td{display:block;border:0;padding:0;width:auto!important}
-  .t-poz .c-nume{grid-area:1/1}.t-poz .c-cas{grid-area:1/2/3/3}
-  .t-poz .c-sens{grid-area:2/1;padding:0}.t-poz .c-val{grid-area:3/1;text-align:left!important}
-  .t-poz .c-pret{grid-area:3/2}.t-poz .c-motiv{grid-area:4/1/5/3;margin-top:3px}.t-poz .c-timp{display:none}
-  .t-piete .c-nume{grid-area:1/1}.t-piete .c-sens{grid-area:1/2;text-align:right}
-  .t-piete .c-pret{grid-area:2/1;text-align:left!important}.t-piete .c-put{grid-area:2/2}
-  .t-piete .c-zi{grid-area:3/2}.t-piete .c-motiv{grid-area:3/1}
+  .tab tbody tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1px 10px;align-items:baseline;padding:9px 0;border-bottom:1px solid var(--linie)}
+  .tab td{display:block;border:0;padding:0!important;width:auto!important}
+  .tab .c-nume{grid-area:1/1/2/3;white-space:normal}.tab .c-motiv{grid-area:3/1/4/4}
+  .t-poz .c-cas{grid-area:1/3/3/4}.t-poz .c-sens{grid-area:2/1}.t-poz .c-sens small{display:none}.t-poz .c-val{grid-area:2/2;text-align:left!important}
+  .t-poz .c-val small{display:inline;margin-left:8px}.t-poz .c-pret,.t-poz .c-timp{display:none}
+  .t-piete .c-sens{grid-area:1/3;text-align:right}.t-piete .c-nume small{display:inline;margin-left:6px}
+  .t-piete .c-pret{grid-area:2/1;text-align:left!important}.t-piete .c-zi{grid-area:2/2;text-align:left!important;color:var(--sters)}.t-piete .c-put{grid-area:2/3}
+  .cap-tab .comut{flex:1 0 100%}.cap-tab .comut button{flex:1 1 auto;padding-inline:8px}
+  .cap-tab .alege{flex:1 1 0;min-width:0}.cap-tab .alege select{flex:1;width:0;min-width:0}
 }
 @container ecran (max-width:460px){
   .gf-niv{grid-template-columns:minmax(0,1fr)}
   .gf-lista button{grid-template-columns:minmax(0,1fr) auto auto}.gf-lista button span:last-child{grid-column:1/-1}
-  .bare li{grid-template-columns:minmax(0,1fr) auto;gap:3px 14px}.bare .bara{grid-row:2;grid-column:1/-1}
+  .bare{grid-template-columns:minmax(0,1fr) auto}.bare li{row-gap:3px}.bare .bara{grid-row:2;grid-column:1/-1}
 }
 /* laptop: meniul se strânge */
 @media (max-width:1240px) and (min-width:761px){
@@ -407,6 +422,7 @@ svg.semn{background:none!important}
   #main{padding-bottom:78px}
 }
 @media (max-width:374px){.marca-nume{display:none}}
+@media (max-height:1120px),(max-width:760px){.a-poz li:nth-child(n+7){display:none!important}}
 @media (prefers-reduced-motion:no-preference){#meniu a,.comut button,.tab tbody tr,.randuri li>a{transition:background-color .12s}}
 @media (forced-colors:active){.bara i,.b2 i,.put i,.b-bara i,.drum i,.tscala i,.stare b i{forced-color-adjust:none}}
 @media print{.sina,.comut,#tema{display:none}.cadru{display:block}}
