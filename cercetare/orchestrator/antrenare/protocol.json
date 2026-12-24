@@ -1,0 +1,32 @@
+{
+ "versiune": "antrenare-1", "scris_la": "2026-12-24, inainte de orice rezultat; extras.db si orar.csv.gz nu sosisera",
+ "limita_date": "nicio bara cu ts >= 2026-12-24 00:00 UTC",
+ "cost": "pe latura: 8 pb + jumatate de spread; spread total 5 pb la primele 5 piete dupa volum, 20 pb la rest => 10,5 / 18 pb pe latura; finantare 10% pe an platita de LONG; SHORT nu primeste nimic",
+ "P3_principal": {
+  "ipoteza": "acelasi model (LightGBM, hiperparametrii expertilor din brain.py: 220 arbori, 15 frunze, lr 0,03, min_child 200, subsample 0,7, colsample 0,7, lambda 5) antrenat pe istoricul mare cu tinta relativa/volatilitate alege mai bine pietele decat antrenat pe 6 luni si castiga dupa costuri",
+  "date": "zilnic.csv.gz, inclusiv scoase din tranzactionare; un gol de peste o zi rupe simbolul in doua active distincte (redenominari, LUNA)",
+  "eligibil_la_ziua_d": ">= 60 de zile de istoric, volum median 30 zile >= 1 mil USD, volatilitate zilnica 60 zile >= 1% (scoate stabilele la momentul respectiv), fara jetoane cu levier BULL/BEAR",
+  "antrenare_pe": "toate pietele eligibile, zile alternate", "tranzactionat": "primele 40 eligibile dupa volumul median 30 zile; minimum 15, altfel numerar",
+  "tinta": "ln(deschidere[d+8]/deschidere[d+1]) minus mediana pietelor eligibile in ziua d, impartit la vol60*sqrt(7), taiat la +-3; activ disparut: ultimul pret cunoscut",
+  "trasaturi": "numai preturi si volum pana la inchiderea zilei d: r1,r3,r7,r14,r30,r90 minus mediana pietei si impartite la volatilitate; vol7,vol30,vol60, vol7/vol30, rsi14, distante EMA 20/50/200 pe volatilitate, atr14, pozitia in interval 20 si 100, volum z 30, rang volum, iliquiditate Amihud 30, maximul zilnic pe 30 zile, varsta, rangurile r7 si r30, piata r7/r30, dispersia r7",
+  "reantrenare": "la 56 de zile, fereastra care creste; purjare 9 zile intre ultima zi de antrenare si prima zi de test; media a 2 seminte", "test_de_la": "2018-10-01",
+  "portofoliu": "in fiecare zi 1/7 din capital: LONG primele 20% si SHORT ultimele 20% din cele tranzactionate dupa scor, ponderi invers cu volatilitatea, brut 1 (0,5 pe sens), tinut 7 zile, intrare la deschiderea zilei d+1; costuri pe rulajul real",
+  "variante_zilnic": {"A": "PRINCIPALA: tot istoricul + tinta de mai sus", "B": "identic, numai ultimele 183 de zile", "C": "ca in aplicatie: ultimele 183 de zile, clasificare 'creste/scade' brut, ponderata cu |miscarea|/vol"},
+  "comparatie": "A-B si A-C pe aceleasi saptamani, diferenta cu t"},
+ "P3_orar_secundar": {
+  "date": "orar.csv.gz (60 de piete alese AZI: favorizeaza LONG; portofoliul e LONG+SHORT egal, dar biasul ramane si se declara)",
+  "tinta": "6 ore, de la deschiderea barei t+1 la deschiderea t+7, minus mediana, / vol24*sqrt(6), taiat +-3", "trasaturi": "cele de pret din features._wide_features (aplicatia) + rel24, rel72, lead_r1/6/24, ora, ziua; fara stiri, finantare, macro, ll",
+  "antrenare": "fiecare a 3-a ora, reantrenare la 56 de zile, purjare 8 ore, test de la 2022-01-01, o samanta", "eligibil": "volum mediu 24h x 24 >= 1 mil USD, vol24 pe ora >= 0,1%; minimum 15 piete",
+  "portofoliu": "6 felii orare, primele/ultimele 20%, ponderi inverse volatilitatii, brut 1", "variante": {"HA": "tot istoricul + tinta relativa", "HB": "183 zile, aceeasi tinta", "HC": "183 zile, creste/scade ca in aplicatie"},
+  "fata_de_actual": "pe momentele si pietele comune cu vocea 'ansamblu' din extras.db: corelatia de rang pe moment, HA minus ansamblu, erori pe zile"},
+ "martor": "1000 de selectii aleatorii: aceleasi zile, aceleasi piete tranzactionate, acelasi numar LONG si SHORT, aceeasi durata si ponderare; primesc EXACT costul si finantarea modelului (sa nu piarda doar din rulaj)",
+ "t": "pe suma saptamanala a netului, Newey-West cu 4 intarzieri",
+ "prag": "TRECE: net > 0, t >= 3 sau Holm 5% pe cele 6 variante, peste 95% dintre martori, net pozitiv in cel putin 2 din 3 perioade inclusiv ultima (la orar exista numai 2 perioade: ambele)",
+ "perioade": ["pana in 2020", "2021-2023", "din 2024"], "variante_total": 6,
+ "P2_voci": {
+  "masura": "pentru fiecare voce si orizont, pe momente (ts): corelatia de rang semnal-realizat intre piete (minimum 20), % directie nimerita (semnal != 0, realizat != 0), net 'urmeaza semnul' (egal pe piete) si net 'primele 20% LONG, ultimele 20% SHORT', dupa cost dus-intors si finantare. Media pe zile, t pe zile (Newey-West 3)",
+  "piete": "volum 24 h >= 250.000 USD (din lumanari, trecut); raportat si pe toate", "salt_bid_ask": "repetat cu realizatul mutat cu o bara (de la inchiderea t+1), daca lumanarile permit; daca exista mijloc de cotatie si pe mijloc",
+  "invata": "corelatia medie in ultima treime minus prima treime a zilelor + panta pe zile, cu t; 'invata' numai daca t >= 2 si ultima treime > 0",
+  "decizie": "numai pe PRIMA jumatate a zilelor: inverseaza daca t(corelatie) <= -2; opreste daca -2 < t < 2 sau netul celor 20% <= 0; pastreaza altfel. Verificare pe A DOUA jumatate: inversarea e confirmata numai daca -corelatie are t >= 2 si netul inversat > 0; Holm pe toate perechile voce x orizont"},
+ "P4_bucla": "mutare/accelerare acceptata numai cu rezultate identice bit cu bit pe un test automat"
+}

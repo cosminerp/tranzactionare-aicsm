@@ -373,6 +373,7 @@ class Laborator:
         self._paza_validari = threading.Lock()
         self._validare_ceruta = None
         self._validare_activa = False
+        self._p4_cerut, self._p4_activ = None, False
         self.file = DATA_DIR / "laborator.json"
         store.execute("""CREATE TABLE IF NOT EXISTS lab_strategii (id TEXT PRIMARY KEY, nume TEXT, params TEXT,
                          adaugat INTEGER, activ INTEGER DEFAULT 1, sursa TEXT)""")
@@ -580,7 +581,10 @@ class Laborator:
             self._examen_pas(ts)
         self._k3_pas(ts)
         self._m9_pas(ts)
-        self._p4_pas(ts)
+        if separat:                       # P4 reface tot istoricul: în proces separat, bucla motorului nu mai așteaptă după el
+            self._planifica_atributia(ts)
+        else:
+            self._p4_pas(ts)
         if not separat:
             self._n3_pas(ts)
             self._n3c_pas(ts)
@@ -668,6 +672,36 @@ class Laborator:
                     setattr(self, nume, {"eroare": type(exc).__name__})
                     try:
                         self.store.log(f"Validare {nume} amânată ({type(exc).__name__})", "warn")
+                    except Exception:
+                        pass
+
+    def _planifica_atributia(self, ts):
+        """P4 în afara buclei motorului: un singur calcul odată, în proces separat; barele sosite între timp se comasează în ultima."""
+        with self._paza_validari:
+            self._p4_cerut = max(ts, self._p4_cerut or ts)
+            if self._p4_activ:
+                return
+            self._p4_activ = True
+            try:
+                threading.Thread(target=self._atributia, name="atributie-separata", daemon=True).start()
+            except Exception:
+                self._p4_activ = False
+                raise
+
+    def _atributia(self):
+        while True:
+            with self._paza_validari:
+                ts, self._p4_cerut = self._p4_cerut, None
+                if ts is None:
+                    self._p4_activ = False
+                    return
+            try:
+                self._p4 = validare_atributie.pas_separat(self.store, int(ts) + H)
+            except Exception as e:  # rămâne raportul anterior; se reia la bara următoare
+                if "_p4" not in self._erori:
+                    self._erori.add("_p4")
+                    try:
+                        self.store.log(f"Laboratorul: atribuția P4 a sărit bara: {type(e).__name__}: {e}", "warn")
                     except Exception:
                         pass
 

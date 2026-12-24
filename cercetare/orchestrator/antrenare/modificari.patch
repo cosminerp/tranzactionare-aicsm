@@ -1,0 +1,183 @@
+diff -ruN a/pariuai/atributie_separata.py b/pariuai/atributie_separata.py
+--- a/pariuai/atributie_separata.py	1970-01-01 02:00:00.000000000 +0200
++++ b/pariuai/atributie_separata.py	2026-12-24 10:20:05.412629413 +0200
+@@ -0,0 +1,41 @@
++"""Atribuția P4 a laboratorului într-un proces separat. Calculul reface tot istoricul la fiecare bară (minute întregi, crește zilnic) și
++rula în firul buclei motorului. Copilul numai citește baza, într-o singură tranzacție; părintele scrie rândul, ca înainte.
++Același cod (`validare_atributie._calcul`), aceleași semințe, aceleași biblioteci: rezultatul e identic bit cu bit pentru aceeași bază."""
++from __future__ import annotations
++
++import os
++import pickle
++import sqlite3
++import subprocess
++import sys
++from pathlib import Path
++
++LIMITA_S = 1500
++
++
++def calculeaza(cale, acum: int, seminte: int, anterioara=None, limita_s: float = LIMITA_S):
++    """→ (rezultat, cheie) ca `_calcul`; (None, None) când starea bazei e cea din `anterioara` (nimic de recalculat)."""
++    r = subprocess.run([sys.executable, "-B", "-X", "utf8", "-m", "pariuai.atributie_separata"], input=pickle.dumps((str(cale), int(acum), int(seminte), anterioara)),
++                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=str(Path(__file__).resolve().parents[1]), timeout=limita_s,
++                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0)
++    if r.returncode:
++        raise RuntimeError("atribuția separată a eșuat: " + (r.stderr.decode("utf-8", "replace").strip().splitlines() or ["fără mesaj"])[-1][:200])
++    return pickle.loads(r.stdout)
++
++
++def _copil(cale, acum, seminte, anterioara):
++    from . import validare_atributie as A
++    c = sqlite3.connect(cale, timeout=30, isolation_level=None)
++    try:
++        c.execute("PRAGMA query_only = 1"); c.execute("BEGIN")
++        if anterioara is not None:
++            A._CACHE.update(cheie=anterioara, rez=None)      # aceeași stare a bazei: `_calcul` întoarce imediat (None, None)
++        return A._calcul(c, acum, seminte, cale)
++    finally:
++        c.close()
++
++
++if __name__ == "__main__":
++    _iesire, sys.stdout = sys.stdout.buffer, sys.stderr      # numai rezultatul pe ieșire
++    _iesire.write(pickle.dumps(_copil(*pickle.loads(sys.stdin.buffer.read()))))
++    _iesire.flush()
+diff -ruN a/pariuai/laborator.py b/pariuai/laborator.py
+--- a/pariuai/laborator.py	2026-12-24 10:20:05.396495711 +0200
++++ b/pariuai/laborator.py	2026-12-24 10:20:05.412507862 +0200
+@@ -373,6 +373,7 @@
+         self._paza_validari = threading.Lock()
+         self._validare_ceruta = None
+         self._validare_activa = False
++        self._p4_cerut, self._p4_activ = None, False
+         self.file = DATA_DIR / "laborator.json"
+         store.execute("""CREATE TABLE IF NOT EXISTS lab_strategii (id TEXT PRIMARY KEY, nume TEXT, params TEXT,
+                          adaugat INTEGER, activ INTEGER DEFAULT 1, sursa TEXT)""")
+@@ -580,7 +581,10 @@
+             self._examen_pas(ts)
+         self._k3_pas(ts)
+         self._m9_pas(ts)
+-        self._p4_pas(ts)
++        if separat:                       # P4 reface tot istoricul: în proces separat, bucla motorului nu mai așteaptă după el
++            self._planifica_atributia(ts)
++        else:
++            self._p4_pas(ts)
+         if not separat:
+             self._n3_pas(ts)
+             self._n3c_pas(ts)
+@@ -671,6 +675,36 @@
+                     except Exception:
+                         pass
+ 
++    def _planifica_atributia(self, ts):
++        """P4 în afara buclei motorului: un singur calcul odată, în proces separat; barele sosite între timp se comasează în ultima."""
++        with self._paza_validari:
++            self._p4_cerut = max(ts, self._p4_cerut or ts)
++            if self._p4_activ:
++                return
++            self._p4_activ = True
++            try:
++                threading.Thread(target=self._atributia, name="atributie-separata", daemon=True).start()
++            except Exception:
++                self._p4_activ = False
++                raise
++
++    def _atributia(self):
++        while True:
++            with self._paza_validari:
++                ts, self._p4_cerut = self._p4_cerut, None
++                if ts is None:
++                    self._p4_activ = False
++                    return
++            try:
++                self._p4 = validare_atributie.pas_separat(self.store, int(ts) + H)
++            except Exception as e:  # rămâne raportul anterior; se reia la bara următoare
++                if "_p4" not in self._erori:
++                    self._erori.add("_p4")
++                    try:
++                        self.store.log(f"Laboratorul: atribuția P4 a sărit bara: {type(e).__name__}: {e}", "warn")
++                    except Exception:
++                        pass
++
+     def _examen_pas(self, ts: int):
+         """[LAB] A3 (rularea 20): examenul 2 al academiei, o dată pe bară și numai când scorurile ei s-au schimbat.
+         Citește registrul academiei, scrie doar `lab_examen2` și, o singură dată pe încercare, `lab_examen2_sigiliu`.
+diff -ruN a/pariuai/validare_atributie.py b/pariuai/validare_atributie.py
+--- a/pariuai/validare_atributie.py	2026-12-24 10:20:05.404539136 +0200
++++ b/pariuai/validare_atributie.py	2026-12-24 10:20:05.412574892 +0200
+@@ -467,6 +467,21 @@
+ _CACHE: dict = {}
+ 
+ 
++def pas_separat(store, acum: int, seminte: int = SEMINTE) -> dict:
++    """Ca `pas`, dar calculul rulează într-un proces separat (`atributie_separata`): firul care cheamă nu ține interpretorul motorului.
++    Scrierea rămâne aici, scurtă, sub lacăt."""
++    from . import atributie_separata
++    cale = str(store.path)
++    rez, cheie = atributie_separata.calculeaza(cale, acum, seminte, _CACHE.get("cheie") if _CACHE.get("rez") is not None else None)
++    if rez is None:
++        return _CACHE["rez"]
++    if cheie is not None:
++        with store._lock:
++            _scrie(_db(store), acum, rez)
++        _CACHE.update(cheie=cheie, rez=rez)
++    return rez
++
++
+ def _calcul(con, acum: int, seminte: int, ident):
+     """Numai citire. → (rezultat, cheie nouă) sau (rezultat, None) când nu e nimic de scris."""
+     for t in ("acad_decizii", "acad_coord_x", "lab_scenarii"):
+diff -ruN a/tests/test_atributie_separata.py b/tests/test_atributie_separata.py
+--- a/tests/test_atributie_separata.py	1970-01-01 02:00:00.000000000 +0200
++++ b/tests/test_atributie_separata.py	2026-12-24 10:20:05.414034303 +0200
+@@ -0,0 +1,49 @@
++"""P4 în proces separat: rezultat identic bit cu bit cu drumul vechi, același rând salvat, firul care planifică nu așteaptă, copilul nu scrie,
++aceeași stare nu se recalculează, o eroare păstrează raportul anterior."""
++import os, pickle, sqlite3, sys, tempfile, threading, time
++from pathlib import Path
++sys.path.insert(0, str(Path(__file__).resolve().parents[1])); sys.path.insert(0, str(Path(__file__).resolve().parent))
++import test_lab_24 as L  # noqa: E402
++from pariuai import atributie_separata as S, laborator, validare_atributie as A  # noqa: E402
++SQL = "SELECT * FROM lab_atributie"
++
++
++class Store:
++    def __init__(self, cale):
++        self.path = cale; self._lock = threading.RLock(); self.conn = sqlite3.connect(cale, check_same_thread=False, timeout=5); self.jurnal = []
++
++    def log(self, m, n="info"): self.jurnal.append(m)
++
++
++def baza(mem):
++    cale = os.path.join(tempfile.mkdtemp(), "m.db"); d = sqlite3.connect(cale); d.execute("PRAGMA journal_mode=WAL"); mem.backup(d); d.commit(); d.close(); return Store(cale)
++
++
++def main():
++    mem = L.construieste(); acum = L.acum_final(); v, n = baza(mem), baza(mem)
++    A._CACHE.clear(); vechi = A.pas(v, acum); A._CACHE.clear(); nou = A.pas_separat(n, acum)
++    assert pickle.dumps(nou) == pickle.dumps(pickle.loads(pickle.dumps(vechi))) and repr(nou) == repr(vechi) and nou.get("n_pozitii", 0) > 0
++    assert n.conn.execute(SQL).fetchall() == v.conn.execute(SQL).fetchall() and len(v.conn.execute(SQL).fetchall()) == 1
++    t = time.time(); assert A.pas_separat(n, acum) is nou                    # aceeași stare: fără recalcul
++    lab = laborator.Laborator.__new__(laborator.Laborator); lab.store, lab._erori, lab._p4 = n, set(), {}
++    lab._paza_validari = threading.Lock(); lab._p4_cerut, lab._p4_activ = None, False; A._CACHE.clear()
++    t = time.time(); lab._planifica_atributia(acum - 2 * laborator.H); lab._planifica_atributia(acum - laborator.H); durata = time.time() - t
++    assert durata < .2, durata
++    for _ in range(1200):
++        if not lab._p4_activ: break
++        time.sleep(.05)
++    assert not lab._p4_activ and not lab._erori and repr(lab._p4) == repr(vechi), (lab._erori, n.jurnal)
++    orig = S.calculeaza; S.calculeaza = lambda *a: (_ for _ in ()).throw(RuntimeError("proba"))
++    try:
++        lab._planifica_atributia(acum)
++        for _ in range(100):
++            if not lab._p4_activ: break
++            time.sleep(.02)
++    finally: S.calculeaza = orig
++    assert repr(lab._p4) == repr(vechi) and lab._erori == {"_p4"} and not lab._p4_activ
++    gol = Store(os.path.join(tempfile.mkdtemp(), "g.db")); A._CACHE.clear(); assert A.pas_separat(gol, acum)["stare"] == "fara_tabele"
++    print("OK   rezultat și rând identice; planificarea nu așteaptă; aceeași stare fără recalcul; eroarea păstrează raportul")
++
++
++if __name__ == "__main__":
++    main(); print("REZULTAT: TOATE OK")

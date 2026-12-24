@@ -467,6 +467,21 @@ def pas(store, acum: int, seminte: int = SEMINTE) -> dict:
 _CACHE: dict = {}
 
 
+def pas_separat(store, acum: int, seminte: int = SEMINTE) -> dict:
+    """Ca `pas`, dar calculul rulează într-un proces separat (`atributie_separata`): firul care cheamă nu ține interpretorul motorului.
+    Scrierea rămâne aici, scurtă, sub lacăt."""
+    from . import atributie_separata
+    cale = str(store.path)
+    rez, cheie = atributie_separata.calculeaza(cale, acum, seminte, _CACHE.get("cheie") if _CACHE.get("rez") is not None else None)
+    if rez is None:
+        return _CACHE["rez"]
+    if cheie is not None:
+        with store._lock:
+            _scrie(_db(store), acum, rez)
+        _CACHE.update(cheie=cheie, rez=rez)
+    return rez
+
+
 def _calcul(con, acum: int, seminte: int, ident):
     """Numai citire. → (rezultat, cheie nouă) sau (rezultat, None) când nu e nimic de scris."""
     for t in ("acad_decizii", "acad_coord_x", "lab_scenarii"):
