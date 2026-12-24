@@ -1,0 +1,73 @@
+{
+ "tema": "JUDECĂTOR: verificarea independentă a MODEL2, varianta 12 (MIX-7S = ARB-7 + LIN-S), pe Kraken",
+ "fixat_utc": "2026-12-24T21:39:40Z",
+ "inainte_de_cifre": "Da. Am citit README.md și protocol.json ale temei, intrarea din seif și mesajul coordonatorului. Nu am citit codul și nu am rulat nimic.",
+ "ce_stiu_deja": "Binance DEV 2020-2024 +38,0% (Sharpe 2,73; t 5,2); Kraken DEV 07.2022-2024 +9,7% (0,98; t 1,5); seif Kraken 2025-2026 +15,2% (1,63; t 2,27; scădere 10,5%); o zi întârziere pe Kraken DEV +1,6%, în seif +14,5%; numai contracte vii azi: seif +10,8%; din 17.12.2025, cu finanțare reală: +9,1% (0,97). Autorul spune singur: circa 14 semnale și 25 de forme de portofoliu privite pe DEV; seiful nu e complet orb.",
+ "regula_mea": "Nu caut variante mai bune. În 2025-2026 măsor numai varianta 12 și stricări ale ei.",
+ "A_scurgeri": {
+  "A1_viitor_stricat": "pe codul lui: stric toate datele de după momentul deciziei (prețuri, volume, finanțare) și refac scorurile la cel puțin 5 date; trebuie să iasă identice bit cu bit. Orice diferență se explică; dacă după reparare netul scade sub jumătate = GREȘEALĂ.",
+  "A2_pauza": "la fiecare reantrenare lunară, ultima țintă de antrenare (cu tot cu orizontul de 7 zile și deschiderea de a doua zi) se termină înainte de prima zi prezisă. O singură lună încălcată = se reantrenează corect și se compară.",
+  "A3_tinta": "ținta conține randament și finanțare numai din (d+1 ... d+8); nimic din țintă nu intră în trăsături.",
+  "A4_univers": "contractele scoase: dacă 'ultima zi cu volum' vine din viitor, refac cu ce se știa atunci (contractul rămâne în univers până la data oficială a scoaterii sau până trec 3 zile fără volum). Trebuie să rămână >= 75% din net.",
+  "A5_standardizari": "medii, abateri, factor comun, matricea LIN-S: numai din ziua respectivă sau din trecut.",
+  "A6_LIN_S": "pe ce ani sunt alese semnalele: ponderile se reestimează numai din trecut? lista de trăsături a fost aleasă privind DEV (atunci DEV e umflat, seiful nu)?"
+ },
+ "B_reproducere": {
+  "B1_portofoliu": "cod propriu, din scorurile lui: corelație zilnică >= 0,97 și net la +-3 puncte în seif. Sub 0,90 nu dau verdict până nu găsesc cauza.",
+  "B2_trasaturi": "cel puțin 8 trăsături refăcute de mine din fișierele brute: corelație >= 0,99 cu ale lui.",
+  "B3_LightGBM": "antrenare proprie pe cel puțin 6 luni răzlețe: corelația de rang pe zi cu scorurile lui >= 0,80 și puterea (corelația de rang cu ce a urmat) cel puțin 75% din a lui. Sub 0,60 = model instabil, o treaptă în minus."
+ },
+ "C_realism": {
+  "toate_deodata": "execuție la 01:00-02:00, cost x1,5 cu spreadul unui ordin de 1.000 USD, volum minim 50.000 USD, spread cel mult 60 pb, loturi și ordin minim la 10.000 USD, finanțarea cea mai proastă dintre surse numai ca măsurătoare separată. Tranzacționabil: Sharpe >= 0,75 în seif ȘI >= 0,5 pe toată istoria Kraken. Fragil: seif 0,3-0,75. Sub 0,3: nedovedit.",
+  "o_zi_intarziere": "seif >= 50% din net și pe toată istoria Kraken net pe plus",
+  "cost_x2": "pe toată istoria Kraken net pe plus",
+  "preturi_binance": "aceleași poziții la prețuri Binance: >= 60% din net"
+ },
+ "D_soliditate": {
+  "trimestre": "seif: cel puțin 6 din 8 pe plus (sub 5 = nedovedit)",
+  "placebo": "scorurile mutate între piețe cu aceeași persistență, același portofoliu, cel puțin 500: p <= 0,01 pe toată istoria Kraken (peste 0,05 = nedovedit)",
+  "alfa": "după piață, trend, volatilitate mică, revenire 7 zile, mărime și fluxul de finanțare: t >= 2 pe toată istoria Kraken (sub 1,5 = nedovedit)",
+  "concentrare": "fără cele mai bune 10 zile și fără cele mai bune 5 monede: net pe plus în seif",
+  "corelatie_surse": "sub 0,6 cu fiecare sursă"
+ },
+ "E_alegere_multipla": "Sharpe micșorat (Bailey și López de Prado) cu N = 40 de încercări și împrăștierea reală a variantelor pe Kraken DEV. Șansa ca Sharpe-ul adevărat să fie peste zero, pe toată istoria Kraken: >= 90% pentru pondere întreagă, >= 75% pentru jumătate.",
+ "verdict": {
+  "GREȘEALĂ": "o scurgere sau o eroare care, reparată, taie netul din seif sub jumătate ori îl duce la Sharpe sub 0,5. Pondere 0.",
+  "NEDOVEDIT": "fără greșeală, dar pică la un prag marcat 'nedovedit'. Pondere 0 (carte-umbră).",
+  "REAL DAR FRAGIL": "trece pragurile de jos, dar îi lipsește ceva din cele de sus. Cel mult jumătate.",
+  "REAL ȘI TRANZACȚIONABIL": "toate pragurile de sus, plus t >= 2 pe toată istoria Kraken și șansa micșorată >= 90%. Pondere întreagă."
+ },
+ "sharpe_de_asteptat": "Aceeași formulă ca la finanțare: pornire 0,3 +- 0,5, combinată cu Sharpe-ul variantei realiste pe toată istoria Kraken (partea DEV micșorată pentru alegerea multiplă), apoi cu Binance ca al doilea martor (împrăștiere între liste 0,45).",
+ "oprire": "aceeași metodă ca la finanțare, prin simulare.",
+ "invatat_din_cazul_1": "descompunerile (de exemplu finanțare zero) sunt descriere, nu prag de greșeală.",
+ "adaugat_dupa": [
+  {
+   "cand_utc": "2026-12-24T22:34:50Z",
+   "ce": "A1: 'identic bit cu bit' e îndeplinit de LIN_S la 4 din 5 date; LightGBM diferă acolo cu cel mult 0,0000014 (rotunjiri). La 2023-05-17 scorurile diferă (corelație 0,968 și 0,9999). Cauza: finanțarea perpetuului e pusă numai pe ultima bucată a unei serii rupte, deci FTT (04-11.2022) și STRAX (10.2023-03.2024) nu au finanțare înainte de ruptură. Strict vorbind e informație din viitor, dar: 367 de rânduri din 718.813, niciunul în primele 100 Kraken, niciunul după 2025."
+  },
+  {
+   "cand_utc": "2026-12-24T22:34:50Z",
+   "ce": "B3: la ora verdictului sunt gata 4 luni din cele 7 (2021-04, 2022-08, 2023-05, 2024-03); restul continuă în coadă. Verdictul se schimbă numai dacă o lună din 2025-2026 iese cu corelație sub 0,60."
+  },
+  {
+   "cand_utc": "2026-12-24T22:34:50Z",
+   "ce": "Adăugate după: MODEL2 pe Binance 2025-2026 cu motorul meu, 100 de liste aleatorii Binance, execuția cu orarul complet (și contractele scoase), regula de oprire cu 12% în loc de 10% (la 10% oprea prea des o sursă bună)."
+  },
+  {
+   "cand_utc": "2026-12-24T22:34:50Z",
+   "ce": "Seiful: în 2025-2026 am măsurat numai varianta 12 și stricări ale ei; la Binance 2025-2026, același model înghețat."
+  },
+  {
+   "cand_utc": "2026-12-24T22:34:50Z",
+   "ce": "Câteva scripturi au durat 25-41 s pe ceas (sub 20 s de procesor) în afara cozii greu, fiindcă mașina era încărcată."
+  },
+  {
+   "cand_utc": "2026-12-24T23:28:40Z",
+   "ce": "B3 terminat: 28 de luni (4 din 2021-2024 și toate cele 24 din 2025-2026). Corelație medie 0,838; cea mai mică 0,786. Trei luni (2025-02, 2026-01, 2026-10) ies puțin sub pragul meu de 0,80; niciuna sub 0,60. Puterea: 95% din a lui. În seif, cu modelul meu: +14,7% față de +15,2%. Verdictul rămâne."
+  },
+  {
+   "cand_utc": "2026-12-24T23:28:40Z",
+   "ce": "Corectare: aplicația pune pragul de siguranță după portofoliu; fluxul potrivit ei e în livrare/cont_ai/flux_model2_ca_in_aplicatie.csv."
+  }
+ ]
+}

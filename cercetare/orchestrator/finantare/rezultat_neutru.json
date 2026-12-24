@@ -1,0 +1,2259 @@
+{
+ "verdict": "Pozitiv la prețuri și spreaduri reale, dar numai 6 luni de istorie și fără DEV: de pornit virtual, nedovedit.",
+ "pe_tot_contul_cu_modulul": {
+  "30%_intreaga": {
+   "net_pe_cont_an_pct": 1.48,
+   "ultimele_180z_an_pct": 2.93,
+   "ultimele_90z_an_pct": 3.4,
+   "ultimele_90z_pe_capital_folosit_an_pct": 11.7,
+   "scadere_max_pe_cont_pct": 0.343,
+   "capital_folosit_mediu_pct": 13.4,
+   "din_august_an_pct": 3.44,
+   "din_august_pe_capital_folosit_an_pct": 11.9,
+   "din_august_capital_folosit_pct": 29.0,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.058,
+    "26-07": 0.072,
+    "26-08": 0.312,
+    "26-09": 0.222,
+    "26-10": 0.257,
+    "26-11": 0.299,
+    "26-12": 0.275
+   }
+  },
+  "30%_jumatate": {
+   "net_pe_cont_an_pct": 0.51,
+   "ultimele_180z_an_pct": 1.08,
+   "ultimele_90z_an_pct": 1.31,
+   "ultimele_90z_pe_capital_folosit_an_pct": 4.6,
+   "scadere_max_pe_cont_pct": 0.31,
+   "capital_folosit_mediu_pct": 13.4,
+   "din_august_an_pct": 1.36,
+   "din_august_pe_capital_folosit_an_pct": 4.7,
+   "din_august_capital_folosit_pct": 29.1,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.052,
+    "26-07": -0.007,
+    "26-08": 0.132,
+    "26-09": 0.063,
+    "26-10": 0.052,
+    "26-11": 0.181,
+    "26-12": 0.111
+   }
+  },
+  "30%_spread_x3": {
+   "net_pe_cont_an_pct": 1.28,
+   "ultimele_180z_an_pct": 2.58,
+   "ultimele_90z_an_pct": 3.05,
+   "ultimele_90z_pe_capital_folosit_an_pct": 10.5,
+   "scadere_max_pe_cont_pct": 0.35,
+   "capital_folosit_mediu_pct": 13.4,
+   "din_august_an_pct": 3.07,
+   "din_august_pe_capital_folosit_an_pct": 10.6,
+   "din_august_capital_folosit_pct": 29.1,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.071,
+    "26-07": 0.048,
+    "26-08": 0.286,
+    "26-09": 0.175,
+    "26-10": 0.184,
+    "26-11": 0.271,
+    "26-12": 0.305
+   }
+  },
+  "30%_ordin_care_asteapta": {
+   "net_pe_cont_an_pct": 1.74,
+   "ultimele_180z_an_pct": 3.39,
+   "ultimele_90z_an_pct": 3.73,
+   "ultimele_90z_pe_capital_folosit_an_pct": 12.7,
+   "scadere_max_pe_cont_pct": 0.337,
+   "capital_folosit_mediu_pct": 13.5,
+   "din_august_an_pct": 3.91,
+   "din_august_pe_capital_folosit_an_pct": 13.4,
+   "din_august_capital_folosit_pct": 29.2,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.032,
+    "26-07": 0.102,
+    "26-08": 0.37,
+    "26-09": 0.272,
+    "26-10": 0.271,
+    "26-11": 0.329,
+    "26-12": 0.311
+   }
+  },
+  "35%_intreaga": {
+   "net_pe_cont_an_pct": 1.72,
+   "ultimele_180z_an_pct": 3.42,
+   "ultimele_90z_an_pct": 3.96,
+   "ultimele_90z_pe_capital_folosit_an_pct": 11.7,
+   "scadere_max_pe_cont_pct": 0.4,
+   "capital_folosit_mediu_pct": 15.6,
+   "din_august_an_pct": 4.01,
+   "din_august_pe_capital_folosit_an_pct": 11.9,
+   "din_august_capital_folosit_pct": 33.8,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.068,
+    "26-07": 0.084,
+    "26-08": 0.363,
+    "26-09": 0.259,
+    "26-10": 0.3,
+    "26-11": 0.349,
+    "26-12": 0.32
+   }
+  },
+  "35%_jumatate": {
+   "net_pe_cont_an_pct": 0.6,
+   "ultimele_180z_an_pct": 1.26,
+   "ultimele_90z_an_pct": 1.53,
+   "ultimele_90z_pe_capital_folosit_an_pct": 4.6,
+   "scadere_max_pe_cont_pct": 0.361,
+   "capital_folosit_mediu_pct": 15.6,
+   "din_august_an_pct": 1.58,
+   "din_august_pe_capital_folosit_an_pct": 4.7,
+   "din_august_capital_folosit_pct": 34.0,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.06,
+    "26-07": -0.008,
+    "26-08": 0.154,
+    "26-09": 0.073,
+    "26-10": 0.061,
+    "26-11": 0.212,
+    "26-12": 0.13
+   }
+  },
+  "35%_spread_x3": {
+   "net_pe_cont_an_pct": 1.5,
+   "ultimele_180z_an_pct": 3.01,
+   "ultimele_90z_an_pct": 3.56,
+   "ultimele_90z_pe_capital_folosit_an_pct": 10.5,
+   "scadere_max_pe_cont_pct": 0.408,
+   "capital_folosit_mediu_pct": 15.7,
+   "din_august_an_pct": 3.59,
+   "din_august_pe_capital_folosit_an_pct": 10.6,
+   "din_august_capital_folosit_pct": 34.0,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.083,
+    "26-07": 0.056,
+    "26-08": 0.333,
+    "26-09": 0.204,
+    "26-10": 0.214,
+    "26-11": 0.316,
+    "26-12": 0.356
+   }
+  },
+  "35%_ordin_care_asteapta": {
+   "net_pe_cont_an_pct": 2.03,
+   "ultimele_180z_an_pct": 3.96,
+   "ultimele_90z_an_pct": 4.36,
+   "ultimele_90z_pe_capital_folosit_an_pct": 12.7,
+   "scadere_max_pe_cont_pct": 0.393,
+   "capital_folosit_mediu_pct": 15.7,
+   "din_august_an_pct": 4.56,
+   "din_august_pe_capital_folosit_an_pct": 13.4,
+   "din_august_capital_folosit_pct": 34.0,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.037,
+    "26-07": 0.119,
+    "26-08": 0.431,
+    "26-09": 0.317,
+    "26-10": 0.316,
+    "26-11": 0.383,
+    "26-12": 0.363
+   }
+  },
+  "40%_intreaga": {
+   "net_pe_cont_an_pct": 1.97,
+   "ultimele_180z_an_pct": 3.91,
+   "ultimele_90z_an_pct": 4.53,
+   "ultimele_90z_pe_capital_folosit_an_pct": 11.7,
+   "scadere_max_pe_cont_pct": 0.457,
+   "capital_folosit_mediu_pct": 17.8,
+   "din_august_an_pct": 4.58,
+   "din_august_pe_capital_folosit_an_pct": 11.9,
+   "din_august_capital_folosit_pct": 38.6,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.077,
+    "26-07": 0.095,
+    "26-08": 0.415,
+    "26-09": 0.296,
+    "26-10": 0.342,
+    "26-11": 0.399,
+    "26-12": 0.366
+   }
+  },
+  "40%_jumatate": {
+   "net_pe_cont_an_pct": 0.69,
+   "ultimele_180z_an_pct": 1.44,
+   "ultimele_90z_an_pct": 1.75,
+   "ultimele_90z_pe_capital_folosit_an_pct": 4.6,
+   "scadere_max_pe_cont_pct": 0.413,
+   "capital_folosit_mediu_pct": 17.9,
+   "din_august_an_pct": 1.81,
+   "din_august_pe_capital_folosit_an_pct": 4.7,
+   "din_august_capital_folosit_pct": 38.8,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.069,
+    "26-07": -0.009,
+    "26-08": 0.176,
+    "26-09": 0.083,
+    "26-10": 0.069,
+    "26-11": 0.242,
+    "26-12": 0.148
+   }
+  },
+  "40%_spread_x3": {
+   "net_pe_cont_an_pct": 1.71,
+   "ultimele_180z_an_pct": 3.44,
+   "ultimele_90z_an_pct": 4.07,
+   "ultimele_90z_pe_capital_folosit_an_pct": 10.5,
+   "scadere_max_pe_cont_pct": 0.466,
+   "capital_folosit_mediu_pct": 17.9,
+   "din_august_an_pct": 4.1,
+   "din_august_pe_capital_folosit_an_pct": 10.6,
+   "din_august_capital_folosit_pct": 38.8,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.095,
+    "26-07": 0.064,
+    "26-08": 0.381,
+    "26-09": 0.234,
+    "26-10": 0.245,
+    "26-11": 0.361,
+    "26-12": 0.407
+   }
+  },
+  "40%_ordin_care_asteapta": {
+   "net_pe_cont_an_pct": 2.32,
+   "ultimele_180z_an_pct": 4.52,
+   "ultimele_90z_an_pct": 4.98,
+   "ultimele_90z_pe_capital_folosit_an_pct": 12.7,
+   "scadere_max_pe_cont_pct": 0.449,
+   "capital_folosit_mediu_pct": 17.9,
+   "din_august_an_pct": 5.21,
+   "din_august_pe_capital_folosit_an_pct": 13.4,
+   "din_august_capital_folosit_pct": 38.9,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.042,
+    "26-07": 0.136,
+    "26-08": 0.493,
+    "26-09": 0.362,
+    "26-10": 0.361,
+    "26-11": 0.438,
+    "26-12": 0.415
+   }
+  },
+  "35%_cu_marja_35%": {
+   "ultimele_90z_an_pct": 3.67,
+   "din_august_an_pct": 3.71
+  },
+  "a_doua_contabilitate_pct": [
+   1.6079,
+   1.6079
+  ],
+  "media_14z_a_perechilor_deschise_an_pct": {
+   "26-06": 30.0,
+   "26-07": 28.9,
+   "26-08": 26.2,
+   "26-09": 20.3,
+   "26-10": 17.6,
+   "26-11": 22.3,
+   "26-12": 14.4
+  },
+  "luni_pe_plus_din_iulie": [
+   6,
+   6
+  ],
+  "cel_mai_slab_8_saptamani_din_august_pct": 0.344
+ },
+ "rulari_R1_R7": {
+  "R1_de_baza": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 1.66,
+   "din_finantare": 2.25,
+   "din_baza": -0.03,
+   "cost": 0.56,
+   "capital_folosit_mediu_pct": 16.2,
+   "net_pe_capital_folosit_an_pct": 10.2,
+   "vol_pe_cont_an_pct": 0.87,
+   "scadere_max_pe_cont_pct": 0.466,
+   "perechi_medii": 4.7,
+   "t": 3.54,
+   "ultimele_180z_an_pct": 3.19,
+   "ultimele_90z_an_pct": 3.75,
+   "ultimele_90z_pe_capital_folosit_an_pct": 10.9,
+   "cea_mai_rea_zi_pct": -0.244,
+   "cea_mai_rea_zi_short_pct": -1.59,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.016,
+    "26-07": 0.027,
+    "26-08": 0.38,
+    "26-09": 0.248,
+    "26-10": 0.329,
+    "26-11": 0.295,
+    "26-12": 0.284
+   },
+   "pe_actiune_pct_din_cont": {
+    "PF_TSLAXUSD": 0.251,
+    "PF_NVDAXUSD": 0.234,
+    "PF_CRCLXUSD": 0.203,
+    "PF_MSTRXUSD": 0.177,
+    "PF_SNDKUSD": 0.116,
+    "PF_GOOGLXUSD": 0.105,
+    "PF_SPYXUSD": 0.099,
+    "PF_SKHYUSD": 0.085,
+    "PF_METAXUSD": 0.083,
+    "PF_SPCXXUSD": 0.082,
+    "PF_QQQXUSD": 0.069,
+    "PF_HOODXUSD": 0.03,
+    "PF_COINXUSD": 0.021,
+    "PF_INTCUSD": 0.02,
+    "PF_AMZNXUSD": 0.015,
+    "PF_AAPLXUSD": 0.001,
+    "PF_ANTXUSD": -0.019,
+    "PF_AMDUSD": -0.024
+   },
+   "jurnal": [
+    [
+     "2026-06-06",
+     "PF_SPYXUSD",
+     "intră",
+     42.9
+    ],
+    [
+     "2026-06-08",
+     "PF_SPYXUSD",
+     "iese",
+     48.9
+    ],
+    [
+     "2026-06-13",
+     "PF_SPYXUSD",
+     "intră",
+     36.2
+    ],
+    [
+     "2026-06-18",
+     "PF_SPYXUSD",
+     "iese",
+     22.2
+    ],
+    [
+     "2026-06-28",
+     "PF_SPYXUSD",
+     "intră",
+     6.8
+    ],
+    [
+     "2026-06-29",
+     "PF_SPYXUSD",
+     "iese",
+     5.8
+    ],
+    [
+     "2026-07-01",
+     "PF_SPYXUSD",
+     "intră",
+     6.2
+    ],
+    [
+     "2026-07-02",
+     "PF_SPYXUSD",
+     "iese",
+     3.6
+    ],
+    [
+     "2026-07-07",
+     "PF_SPCXXUSD",
+     "intră",
+     64.8
+    ],
+    [
+     "2026-07-16",
+     "PF_NVDAXUSD",
+     "intră",
+     42.3
+    ],
+    [
+     "2026-07-21",
+     "PF_SPYXUSD",
+     "intră",
+     47.6
+    ],
+    [
+     "2026-07-23",
+     "PF_CRCLXUSD",
+     "intră",
+     51.7
+    ],
+    [
+     "2026-07-30",
+     "PF_TSLAXUSD",
+     "intră",
+     18.7
+    ],
+    [
+     "2026-08-03",
+     "PF_TSLAXUSD",
+     "iese",
+     14.7
+    ],
+    [
+     "2026-08-04",
+     "PF_TSLAXUSD",
+     "intră",
+     15.5
+    ],
+    [
+     "2026-08-19",
+     "PF_QQQXUSD",
+     "intră",
+     30.6
+    ],
+    [
+     "2026-08-20",
+     "PF_GOOGLXUSD",
+     "intră",
+     51.1
+    ],
+    [
+     "2026-08-20",
+     "PF_SPCXXUSD",
+     "iese",
+     4.0
+    ],
+    [
+     "2026-08-23",
+     "PF_GOOGLXUSD",
+     "iese",
+     60.6
+    ],
+    [
+     "2026-08-24",
+     "PF_SPCXXUSD",
+     "intră",
+     6.9
+    ],
+    [
+     "2026-08-26",
+     "PF_GOOGLXUSD",
+     "intră",
+     60.5
+    ],
+    [
+     "2026-08-29",
+     "PF_MSTRXUSD",
+     "intră",
+     15.4
+    ],
+    [
+     "2026-08-30",
+     "PF_SPCXXUSD",
+     "iese",
+     2.9
+    ],
+    [
+     "2026-09-08",
+     "PF_GOOGLXUSD",
+     "iese",
+     45.5
+    ],
+    [
+     "2026-09-09",
+     "PF_GOOGLXUSD",
+     "intră",
+     47.0
+    ],
+    [
+     "2026-09-10",
+     "PF_HOODXUSD",
+     "intră",
+     27.1
+    ],
+    [
+     "2026-09-10",
+     "PF_SPYXUSD",
+     "iese",
+     3.9
+    ],
+    [
+     "2026-09-13",
+     "PF_QQQXUSD",
+     "iese",
+     17.7
+    ],
+    [
+     "2026-09-14",
+     "PF_QQQXUSD",
+     "intră",
+     14.8
+    ],
+    [
+     "2026-09-15",
+     "PF_AAPLXUSD",
+     "intră",
+     27.8
+    ],
+    [
+     "2026-09-16",
+     "PF_SPYXUSD",
+     "intră",
+     6.7
+    ],
+    [
+     "2026-09-19",
+     "PF_SPCXXUSD",
+     "intră",
+     6.3
+    ],
+    [
+     "2026-09-20",
+     "PF_QQQXUSD",
+     "iese",
+     10.3
+    ],
+    [
+     "2026-09-21",
+     "PF_GOOGLXUSD",
+     "iese",
+     31.5
+    ],
+    [
+     "2026-09-23",
+     "PF_GOOGLXUSD",
+     "intră",
+     21.6
+    ],
+    [
+     "2026-09-23",
+     "PF_QQQXUSD",
+     "intră",
+     17.0
+    ],
+    [
+     "2026-09-23",
+     "PF_SPCXXUSD",
+     "iese",
+     3.9
+    ],
+    [
+     "2026-09-25",
+     "PF_SPYXUSD",
+     "iese",
+     3.7
+    ],
+    [
+     "2026-09-26",
+     "PF_SPCXXUSD",
+     "intră",
+     5.8
+    ],
+    [
+     "2026-09-27",
+     "PF_SPYXUSD",
+     "intră",
+     7.0
+    ],
+    [
+     "2026-09-30",
+     "PF_COINXUSD",
+     "intră",
+     45.2
+    ],
+    [
+     "2026-10-02",
+     "PF_METAXUSD",
+     "intră",
+     10.6
+    ],
+    [
+     "2026-10-04",
+     "PF_QQQXUSD",
+     "iese",
+     13.5
+    ],
+    [
+     "2026-10-05",
+     "PF_COINXUSD",
+     "iese",
+     37.7
+    ],
+    [
+     "2026-10-05",
+     "PF_SNDKUSD",
+     "intră",
+     10.5
+    ],
+    [
+     "2026-10-06",
+     "PF_COINXUSD",
+     "intră",
+     33.2
+    ],
+    [
+     "2026-10-07",
+     "PF_QQQXUSD",
+     "intră",
+     10.5
+    ],
+    [
+     "2026-10-12",
+     "PF_AAPLXUSD",
+     "iese",
+     11.0
+    ],
+    [
+     "2026-10-13",
+     "PF_AAPLXUSD",
+     "intră",
+     10.3
+    ],
+    [
+     "2026-10-13",
+     "PF_HOODXUSD",
+     "iese",
+     2.6
+    ],
+    [
+     "2026-10-19",
+     "PF_AAPLXUSD",
+     "iese",
+     9.1
+    ],
+    [
+     "2026-10-20",
+     "PF_AAPLXUSD",
+     "intră",
+     10.0
+    ],
+    [
+     "2026-10-22",
+     "PF_COINXUSD",
+     "iese",
+     21.9
+    ],
+    [
+     "2026-10-25",
+     "PF_SKHYUSD",
+     "intră",
+     6.3
+    ],
+    [
+     "2026-10-28",
+     "PF_COINXUSD",
+     "intră",
+     27.1
+    ],
+    [
+     "2026-11-05",
+     "PF_INTCUSD",
+     "intră",
+     43.6
+    ],
+    [
+     "2026-11-07",
+     "PF_AMZNXUSD",
+     "intră",
+     20.1
+    ],
+    [
+     "2026-11-11",
+     "PF_AAPLXUSD",
+     "iese",
+     1.8
+    ],
+    [
+     "2026-11-23",
+     "PF_AMDUSD",
+     "intră",
+     34.3
+    ],
+    [
+     "2026-11-23",
+     "PF_CRCLXUSD",
+     "iese",
+     2.8
+    ],
+    [
+     "2026-11-25",
+     "PF_HOODXUSD",
+     "intră",
+     6.8
+    ],
+    [
+     "2026-11-28",
+     "PF_HOODXUSD",
+     "iese",
+     3.9
+    ],
+    [
+     "2026-12-03",
+     "PF_SPYXUSD",
+     "iese",
+     2.8
+    ],
+    [
+     "2026-12-06",
+     "PF_HOODXUSD",
+     "intră",
+     5.9
+    ],
+    [
+     "2026-12-07",
+     "PF_AAPLXUSD",
+     "intră",
+     5.6
+    ],
+    [
+     "2026-12-09",
+     "PF_QQQXUSD",
+     "iese",
+     2.2
+    ],
+    [
+     "2026-12-14",
+     "PF_AMZNXUSD",
+     "iese",
+     11.2
+    ],
+    [
+     "2026-12-14",
+     "PF_ANTXUSD",
+     "intră",
+     10.6
+    ],
+    [
+     "2026-12-15",
+     "PF_AAPLXUSD",
+     "iese",
+     3.8
+    ],
+    [
+     "2026-12-16",
+     "PF_AMZNXUSD",
+     "intră",
+     12.0
+    ],
+    [
+     "2026-12-18",
+     "PF_SKHYUSD",
+     "iese",
+     4.0
+    ],
+    [
+     "2026-12-19",
+     "PF_AAPLXUSD",
+     "intră",
+     6.2
+    ],
+    [
+     "2026-12-19",
+     "PF_CRCLXUSD",
+     "intră",
+     6.3
+    ],
+    [
+     "2026-12-20",
+     "PF_AMZNXUSD",
+     "iese",
+     10.3
+    ],
+    [
+     "2026-12-20",
+     "PF_ANTXUSD",
+     "iese",
+     0.9
+    ],
+    [
+     "2026-12-20",
+     "PF_INTCUSD",
+     "iese",
+     10.9
+    ],
+    [
+     "2026-12-21",
+     "PF_QQQXUSD",
+     "intră",
+     9.7
+    ],
+    [
+     "2026-12-21",
+     "PF_SNDKUSD",
+     "iese",
+     3.0
+    ],
+    [
+     "2026-12-22",
+     "PF_SNDKUSD",
+     "intră",
+     5.7
+    ]
+   ]
+  },
+  "R2_cele_13": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 1.59,
+   "din_finantare": 2.23,
+   "din_baza": -0.09,
+   "cost": 0.56,
+   "capital_folosit_mediu_pct": 16.0,
+   "net_pe_capital_folosit_an_pct": 9.9,
+   "vol_pe_cont_an_pct": 0.64,
+   "scadere_max_pe_cont_pct": 0.352,
+   "perechi_medii": 4.1,
+   "t": 3.73,
+   "ultimele_180z_an_pct": 3.07,
+   "ultimele_90z_an_pct": 3.51,
+   "ultimele_90z_pe_capital_folosit_an_pct": 10.4,
+   "cea_mai_rea_zi_pct": -0.155,
+   "cea_mai_rea_zi_short_pct": -1.59,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.016,
+    "26-07": 0.027,
+    "26-08": 0.38,
+    "26-09": 0.248,
+    "26-10": 0.346,
+    "26-11": 0.293,
+    "26-12": 0.211
+   }
+  },
+  "R3_ordin_care_asteapta": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 1.89,
+   "din_finantare": 2.24,
+   "din_baza": -0.1,
+   "cost": 0.25,
+   "capital_folosit_mediu_pct": 16.2,
+   "net_pe_capital_folosit_an_pct": 11.7,
+   "vol_pe_cont_an_pct": 0.87,
+   "scadere_max_pe_cont_pct": 0.462,
+   "perechi_medii": 4.7,
+   "t": 3.87,
+   "ultimele_180z_an_pct": 3.59,
+   "ultimele_90z_an_pct": 3.81,
+   "ultimele_90z_pe_capital_folosit_an_pct": 11.1,
+   "cea_mai_rea_zi_pct": -0.241,
+   "cea_mai_rea_zi_short_pct": -1.59,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": 0.015,
+    "26-07": 0.068,
+    "26-08": 0.459,
+    "26-09": 0.303,
+    "26-10": 0.32,
+    "26-11": 0.298,
+    "26-12": 0.302
+   }
+  },
+  "R4_spread_x3": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 1.39,
+   "din_finantare": 2.22,
+   "din_baza": -0.04,
+   "cost": 0.79,
+   "capital_folosit_mediu_pct": 16.0,
+   "net_pe_capital_folosit_an_pct": 8.7,
+   "vol_pe_cont_an_pct": 0.88,
+   "scadere_max_pe_cont_pct": 0.469,
+   "perechi_medii": 4.6,
+   "t": 3.11,
+   "ultimele_180z_an_pct": 2.71,
+   "ultimele_90z_an_pct": 3.27,
+   "ultimele_90z_pe_capital_folosit_an_pct": 9.7,
+   "cea_mai_rea_zi_pct": -0.246,
+   "cea_mai_rea_zi_short_pct": -1.59,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.031,
+    "26-07": -0.004,
+    "26-08": 0.332,
+    "26-09": 0.196,
+    "26-10": 0.259,
+    "26-11": 0.254,
+    "26-12": 0.293
+   }
+  },
+  "R5_finantare_la_jumatate": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 0.46,
+   "din_finantare": 1.12,
+   "din_baza": -0.12,
+   "cost": 0.54,
+   "capital_folosit_mediu_pct": 15.9,
+   "net_pe_capital_folosit_an_pct": 2.9,
+   "vol_pe_cont_an_pct": 0.9,
+   "scadere_max_pe_cont_pct": 0.544,
+   "perechi_medii": 4.1,
+   "t": 1.33,
+   "ultimele_180z_an_pct": 0.92,
+   "ultimele_90z_an_pct": 1.18,
+   "ultimele_90z_pe_capital_folosit_an_pct": 3.6,
+   "cea_mai_rea_zi_pct": -0.271,
+   "cea_mai_rea_zi_short_pct": -1.64,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.024,
+    "26-07": -0.07,
+    "26-08": 0.135,
+    "26-09": 0.087,
+    "26-10": 0.097,
+    "26-11": 0.126,
+    "26-12": 0.078
+   }
+  },
+  "R6_cu_frane": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 1.72,
+   "din_finantare": 2.22,
+   "din_baza": 0.12,
+   "cost": 0.62,
+   "capital_folosit_mediu_pct": 15.6,
+   "net_pe_capital_folosit_an_pct": 11.0,
+   "vol_pe_cont_an_pct": 0.89,
+   "scadere_max_pe_cont_pct": 0.4,
+   "perechi_medii": 4.3,
+   "t": 3.32,
+   "ultimele_180z_an_pct": 3.42,
+   "ultimele_90z_an_pct": 3.96,
+   "ultimele_90z_pe_capital_folosit_an_pct": 11.7,
+   "cea_mai_rea_zi_pct": -0.271,
+   "cea_mai_rea_zi_short_pct": -1.52,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.068,
+    "26-07": 0.084,
+    "26-08": 0.363,
+    "26-09": 0.259,
+    "26-10": 0.3,
+    "26-11": 0.349,
+    "26-12": 0.32
+   },
+   "pe_actiune_pct_din_cont": {
+    "PF_TSLAXUSD": 0.237,
+    "PF_NVDAXUSD": 0.218,
+    "PF_CRCLXUSD": 0.182,
+    "PF_MSTRXUSD": 0.179,
+    "PF_SNDKUSD": 0.17,
+    "PF_SPCXXUSD": 0.146,
+    "PF_GOOGLXUSD": 0.119,
+    "PF_METAXUSD": 0.083,
+    "PF_COINXUSD": 0.083,
+    "PF_SKHYUSD": 0.072,
+    "PF_QQQXUSD": 0.059,
+    "PF_SPYXUSD": 0.041,
+    "PF_INTCUSD": 0.022,
+    "PF_AMZNXUSD": 0.016,
+    "PF_HOODXUSD": 0.01,
+    "PF_AAPLXUSD": -0.003,
+    "PF_AMDUSD": -0.026
+   },
+   "jurnal": [
+    [
+     "2026-06-06",
+     "PF_SPYXUSD",
+     "intră",
+     42.9
+    ],
+    [
+     "2026-06-08",
+     "PF_SPYXUSD",
+     "iese",
+     48.9
+    ],
+    [
+     "2026-06-13",
+     "PF_SPYXUSD",
+     "intră",
+     36.2
+    ],
+    [
+     "2026-06-14",
+     "PF_SPYXUSD",
+     "iese",
+     21.6
+    ],
+    [
+     "2026-06-28",
+     "PF_SPYXUSD",
+     "intră",
+     6.8
+    ],
+    [
+     "2026-06-29",
+     "PF_SPYXUSD",
+     "iese",
+     5.8
+    ],
+    [
+     "2026-07-01",
+     "PF_SPYXUSD",
+     "intră",
+     6.2
+    ],
+    [
+     "2026-07-02",
+     "PF_SPYXUSD",
+     "iese",
+     3.6
+    ],
+    [
+     "2026-07-07",
+     "PF_SPCXXUSD",
+     "intră",
+     64.8
+    ],
+    [
+     "2026-07-16",
+     "PF_NVDAXUSD",
+     "intră",
+     42.3
+    ],
+    [
+     "2026-07-21",
+     "PF_SPYXUSD",
+     "intră",
+     47.6
+    ],
+    [
+     "2026-07-23",
+     "PF_CRCLXUSD",
+     "intră",
+     51.7
+    ],
+    [
+     "2026-08-08",
+     "PF_TSLAXUSD",
+     "intră",
+     16.4
+    ],
+    [
+     "2026-08-14",
+     "PF_SPCXXUSD",
+     "iese",
+     9.3
+    ],
+    [
+     "2026-08-18",
+     "PF_SPYXUSD",
+     "iese",
+     18.4
+    ],
+    [
+     "2026-08-19",
+     "PF_QQQXUSD",
+     "intră",
+     30.6
+    ],
+    [
+     "2026-08-20",
+     "PF_GOOGLXUSD",
+     "intră",
+     51.1
+    ],
+    [
+     "2026-08-22",
+     "PF_SPYXUSD",
+     "intră",
+     16.7
+    ],
+    [
+     "2026-08-23",
+     "PF_GOOGLXUSD",
+     "iese",
+     60.6
+    ],
+    [
+     "2026-08-26",
+     "PF_GOOGLXUSD",
+     "intră",
+     60.5
+    ],
+    [
+     "2026-08-26",
+     "PF_SPCXXUSD",
+     "intră",
+     5.5
+    ],
+    [
+     "2026-08-29",
+     "PF_MSTRXUSD",
+     "intră",
+     15.4
+    ],
+    [
+     "2026-08-30",
+     "PF_SPCXXUSD",
+     "iese",
+     2.9
+    ],
+    [
+     "2026-09-08",
+     "PF_GOOGLXUSD",
+     "iese",
+     45.5
+    ],
+    [
+     "2026-09-09",
+     "PF_GOOGLXUSD",
+     "intră",
+     47.0
+    ],
+    [
+     "2026-09-09",
+     "PF_SPYXUSD",
+     "iese",
+     4.7
+    ],
+    [
+     "2026-09-10",
+     "PF_HOODXUSD",
+     "intră",
+     27.1
+    ],
+    [
+     "2026-09-13",
+     "PF_QQQXUSD",
+     "iese",
+     17.7
+    ],
+    [
+     "2026-09-14",
+     "PF_QQQXUSD",
+     "intră",
+     14.8
+    ],
+    [
+     "2026-09-15",
+     "PF_AAPLXUSD",
+     "intră",
+     27.8
+    ],
+    [
+     "2026-09-19",
+     "PF_SPCXXUSD",
+     "intră",
+     6.3
+    ],
+    [
+     "2026-09-20",
+     "PF_QQQXUSD",
+     "iese",
+     10.3
+    ],
+    [
+     "2026-09-21",
+     "PF_GOOGLXUSD",
+     "iese",
+     31.5
+    ],
+    [
+     "2026-09-23",
+     "PF_GOOGLXUSD",
+     "intră",
+     21.6
+    ],
+    [
+     "2026-09-23",
+     "PF_QQQXUSD",
+     "intră",
+     17.0
+    ],
+    [
+     "2026-09-23",
+     "PF_SPCXXUSD",
+     "iese",
+     3.9
+    ],
+    [
+     "2026-09-26",
+     "PF_SPCXXUSD",
+     "intră",
+     5.8
+    ],
+    [
+     "2026-09-27",
+     "PF_SPYXUSD",
+     "intră",
+     7.0
+    ],
+    [
+     "2026-09-29",
+     "PF_TSLAXUSD",
+     "iese",
+     11.8
+    ],
+    [
+     "2026-09-30",
+     "PF_COINXUSD",
+     "intră",
+     45.2
+    ],
+    [
+     "2026-10-02",
+     "PF_METAXUSD",
+     "intră",
+     10.6
+    ],
+    [
+     "2026-10-02",
+     "PF_TSLAXUSD",
+     "intră",
+     12.6
+    ],
+    [
+     "2026-10-04",
+     "PF_QQQXUSD",
+     "iese",
+     13.5
+    ],
+    [
+     "2026-10-05",
+     "PF_COINXUSD",
+     "iese",
+     37.7
+    ],
+    [
+     "2026-10-05",
+     "PF_CRCLXUSD",
+     "iese",
+     14.4
+    ],
+    [
+     "2026-10-05",
+     "PF_SNDKUSD",
+     "intră",
+     10.5
+    ],
+    [
+     "2026-10-06",
+     "PF_COINXUSD",
+     "intră",
+     33.2
+    ],
+    [
+     "2026-10-07",
+     "PF_NVDAXUSD",
+     "iese",
+     7.9
+    ],
+    [
+     "2026-10-10",
+     "PF_HOODXUSD",
+     "iese",
+     11.1
+    ],
+    [
+     "2026-10-11",
+     "PF_CRCLXUSD",
+     "intră",
+     20.0
+    ],
+    [
+     "2026-10-11",
+     "PF_NVDAXUSD",
+     "intră",
+     9.0
+    ],
+    [
+     "2026-10-12",
+     "PF_AAPLXUSD",
+     "iese",
+     11.0
+    ],
+    [
+     "2026-10-13",
+     "PF_AAPLXUSD",
+     "intră",
+     10.3
+    ],
+    [
+     "2026-10-17",
+     "PF_QQQXUSD",
+     "intră",
+     12.1
+    ],
+    [
+     "2026-10-19",
+     "PF_AAPLXUSD",
+     "iese",
+     9.1
+    ],
+    [
+     "2026-10-20",
+     "PF_AAPLXUSD",
+     "intră",
+     10.0
+    ],
+    [
+     "2026-10-22",
+     "PF_COINXUSD",
+     "iese",
+     21.9
+    ],
+    [
+     "2026-10-25",
+     "PF_SKHYUSD",
+     "intră",
+     6.3
+    ],
+    [
+     "2026-10-28",
+     "PF_COINXUSD",
+     "intră",
+     27.1
+    ],
+    [
+     "2026-11-01",
+     "PF_AAPLXUSD",
+     "iese",
+     7.2
+    ],
+    [
+     "2026-11-05",
+     "PF_INTCUSD",
+     "intră",
+     43.6
+    ],
+    [
+     "2026-11-07",
+     "PF_AMZNXUSD",
+     "intră",
+     20.1
+    ],
+    [
+     "2026-11-16",
+     "PF_COINXUSD",
+     "iese",
+     24.3
+    ],
+    [
+     "2026-11-19",
+     "PF_COINXUSD",
+     "intră",
+     23.8
+    ],
+    [
+     "2026-11-22",
+     "PF_CRCLXUSD",
+     "iese",
+     4.2
+    ],
+    [
+     "2026-11-23",
+     "PF_AMDUSD",
+     "intră",
+     34.3
+    ],
+    [
+     "2026-11-23",
+     "PF_SPYXUSD",
+     "iese",
+     18.3
+    ],
+    [
+     "2026-11-25",
+     "PF_COINXUSD",
+     "iese",
+     17.1
+    ],
+    [
+     "2026-11-25",
+     "PF_QQQXUSD",
+     "iese",
+     11.0
+    ],
+    [
+     "2026-11-29",
+     "PF_SKHYUSD",
+     "iese",
+     7.7
+    ],
+    [
+     "2026-11-30",
+     "PF_COINXUSD",
+     "intră",
+     15.9
+    ],
+    [
+     "2026-12-05",
+     "PF_SNDKUSD",
+     "iese",
+     34.0
+    ],
+    [
+     "2026-12-06",
+     "PF_HOODXUSD",
+     "intră",
+     5.9
+    ],
+    [
+     "2026-12-07",
+     "PF_SNDKUSD",
+     "intră",
+     31.5
+    ],
+    [
+     "2026-12-08",
+     "PF_AAPLXUSD",
+     "intră",
+     5.7
+    ],
+    [
+     "2026-12-12",
+     "PF_SKHYUSD",
+     "intră",
+     8.1
+    ],
+    [
+     "2026-12-14",
+     "PF_AMZNXUSD",
+     "iese",
+     11.2
+    ],
+    [
+     "2026-12-15",
+     "PF_AAPLXUSD",
+     "iese",
+     3.8
+    ],
+    [
+     "2026-12-16",
+     "PF_AMZNXUSD",
+     "intră",
+     12.0
+    ],
+    [
+     "2026-12-18",
+     "PF_SKHYUSD",
+     "iese",
+     4.0
+    ],
+    [
+     "2026-12-19",
+     "PF_AAPLXUSD",
+     "intră",
+     6.2
+    ],
+    [
+     "2026-12-19",
+     "PF_CRCLXUSD",
+     "intră",
+     6.3
+    ],
+    [
+     "2026-12-20",
+     "PF_AMZNXUSD",
+     "iese",
+     10.3
+    ],
+    [
+     "2026-12-20",
+     "PF_INTCUSD",
+     "iese",
+     10.9
+    ],
+    [
+     "2026-12-21",
+     "PF_QQQXUSD",
+     "intră",
+     9.7
+    ],
+    [
+     "2026-12-21",
+     "PF_SNDKUSD",
+     "iese",
+     3.0
+    ],
+    [
+     "2026-12-22",
+     "PF_SNDKUSD",
+     "intră",
+     5.7
+    ]
+   ]
+  },
+  "R7_tinute_mereu": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 1.27,
+   "din_finantare": 1.88,
+   "din_baza": -0.12,
+   "cost": 0.49,
+   "capital_folosit_mediu_pct": 18.2,
+   "net_pe_capital_folosit_an_pct": 7.0,
+   "vol_pe_cont_an_pct": 0.85,
+   "scadere_max_pe_cont_pct": 0.426,
+   "perechi_medii": 5.5,
+   "t": 2.25,
+   "ultimele_180z_an_pct": 3.05,
+   "ultimele_90z_an_pct": 3.11,
+   "ultimele_90z_pe_capital_folosit_an_pct": 8.7,
+   "cea_mai_rea_zi_pct": -0.228,
+   "cea_mai_rea_zi_short_pct": -1.68,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": -0.031,
+    "26-06": -0.255,
+    "26-07": 0.082,
+    "26-08": 0.377,
+    "26-09": 0.289,
+    "26-10": 0.249,
+    "26-11": 0.261,
+    "26-12": 0.211
+   }
+  },
+  "R1_A30": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 1.42,
+   "din_finantare": 1.93,
+   "din_baza": -0.03,
+   "cost": 0.48,
+   "capital_folosit_mediu_pct": 13.9,
+   "net_pe_capital_folosit_an_pct": 10.2,
+   "vol_pe_cont_an_pct": 0.75,
+   "scadere_max_pe_cont_pct": 0.4,
+   "perechi_medii": 4.7,
+   "t": 3.54,
+   "ultimele_180z_an_pct": 2.74,
+   "ultimele_90z_an_pct": 3.22,
+   "ultimele_90z_pe_capital_folosit_an_pct": 10.9,
+   "cea_mai_rea_zi_pct": -0.209,
+   "cea_mai_rea_zi_short_pct": -1.36,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.014,
+    "26-07": 0.024,
+    "26-08": 0.326,
+    "26-09": 0.213,
+    "26-10": 0.282,
+    "26-11": 0.253,
+    "26-12": 0.243
+   }
+  },
+  "R1_A40": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 1.89,
+   "din_finantare": 2.57,
+   "din_baza": -0.03,
+   "cost": 0.64,
+   "capital_folosit_mediu_pct": 18.5,
+   "net_pe_capital_folosit_an_pct": 10.2,
+   "vol_pe_cont_an_pct": 1.0,
+   "scadere_max_pe_cont_pct": 0.533,
+   "perechi_medii": 4.7,
+   "t": 3.54,
+   "ultimele_180z_an_pct": 3.65,
+   "ultimele_90z_an_pct": 4.29,
+   "ultimele_90z_pe_capital_folosit_an_pct": 10.9,
+   "cea_mai_rea_zi_pct": -0.279,
+   "cea_mai_rea_zi_short_pct": -1.82,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.018,
+    "26-07": 0.031,
+    "26-08": 0.434,
+    "26-09": 0.284,
+    "26-10": 0.376,
+    "26-11": 0.337,
+    "26-12": 0.325
+   }
+  },
+  "R5_A40": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 0.52,
+   "din_finantare": 1.28,
+   "din_baza": -0.14,
+   "cost": 0.62,
+   "capital_folosit_mediu_pct": 18.2,
+   "net_pe_capital_folosit_an_pct": 2.9,
+   "vol_pe_cont_an_pct": 1.03,
+   "scadere_max_pe_cont_pct": 0.622,
+   "perechi_medii": 4.1,
+   "t": 1.33,
+   "ultimele_180z_an_pct": 1.05,
+   "ultimele_90z_an_pct": 1.35,
+   "ultimele_90z_pe_capital_folosit_an_pct": 3.6,
+   "cea_mai_rea_zi_pct": -0.309,
+   "cea_mai_rea_zi_short_pct": -1.87,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.028,
+    "26-07": -0.08,
+    "26-08": 0.154,
+    "26-09": 0.099,
+    "26-10": 0.111,
+    "26-11": 0.144,
+    "26-12": 0.089
+   }
+  },
+  "R5_A30": {
+   "zile": 341,
+   "net_pe_cont_an_pct": 0.39,
+   "din_finantare": 0.96,
+   "din_baza": -0.1,
+   "cost": 0.46,
+   "capital_folosit_mediu_pct": 13.6,
+   "net_pe_capital_folosit_an_pct": 2.9,
+   "vol_pe_cont_an_pct": 0.77,
+   "scadere_max_pe_cont_pct": 0.467,
+   "perechi_medii": 4.1,
+   "t": 1.33,
+   "ultimele_180z_an_pct": 0.79,
+   "ultimele_90z_an_pct": 1.01,
+   "ultimele_90z_pe_capital_folosit_an_pct": 3.6,
+   "cea_mai_rea_zi_pct": -0.232,
+   "cea_mai_rea_zi_short_pct": -1.4,
+   "luni_pct": {
+    "26-01": 0.0,
+    "26-02": 0.0,
+    "26-03": 0.0,
+    "26-04": 0.0,
+    "26-05": 0.0,
+    "26-06": -0.021,
+    "26-07": -0.06,
+    "26-08": 0.116,
+    "26-09": 0.075,
+    "26-10": 0.083,
+    "26-11": 0.108,
+    "26-12": 0.067
+   }
+  }
+ },
+ "baza_zilnic_orar": {
+  "zilnic": {
+   "PF_AAPLXUSD": {
+    "zile_lichide": 98,
+    "mediana": 4.7,
+    "p05": -7.7,
+    "p95": 19.8,
+    "min": -26.0,
+    "max": 24.6,
+    "raport_pret_median": 1.0007,
+    "spread_spot_pb": 0.58
+   },
+   "PF_AMDUSD": {
+    "zile_lichide": 29,
+    "mediana": 2.2,
+    "p05": -100.3,
+    "p95": 44.5,
+    "min": -144.8,
+    "max": 93.9,
+    "raport_pret_median": 1.0009,
+    "spread_spot_pb": 2.5
+   },
+   "PF_AMZNXUSD": {
+    "zile_lichide": 36,
+    "mediana": 0.5,
+    "p05": -44.4,
+    "p95": 24.8,
+    "min": -68.8,
+    "max": 151.1,
+    "raport_pret_median": 1.0002,
+    "spread_spot_pb": 1.83
+   },
+   "PF_COINXUSD": {
+    "zile_lichide": 65,
+    "mediana": 3.2,
+    "p05": -54.5,
+    "p95": 34.3,
+    "min": -710.3,
+    "max": 164.0,
+    "raport_pret_median": 1.0003,
+    "spread_spot_pb": 1.98
+   },
+   "PF_CRCLXUSD": {
+    "zile_lichide": 154,
+    "mediana": 4.7,
+    "p05": -39.2,
+    "p95": 54.1,
+    "min": -145.8,
+    "max": 117.4,
+    "raport_pret_median": 1.0002,
+    "spread_spot_pb": 10.55
+   },
+   "PF_GOOGLXUSD": {
+    "zile_lichide": 120,
+    "mediana": 6.5,
+    "p05": -12.1,
+    "p95": 30.2,
+    "min": -49.2,
+    "max": 48.5,
+    "raport_pret_median": 1.0007,
+    "spread_spot_pb": 0.34
+   },
+   "PF_HOODXUSD": {
+    "zile_lichide": 105,
+    "mediana": 3.7,
+    "p05": -34.1,
+    "p95": 42.2,
+    "min": -83.5,
+    "max": 73.8,
+    "raport_pret_median": 1.0003,
+    "spread_spot_pb": 2.62
+   },
+   "PF_INTCUSD": {
+    "zile_lichide": 40,
+    "mediana": 4.3,
+    "p05": -75.8,
+    "p95": 83.5,
+    "min": -281.0,
+    "max": 132.8,
+    "raport_pret_median": 1.0005,
+    "spread_spot_pb": 3.53
+   },
+   "PF_METAXUSD": {
+    "zile_lichide": 65,
+    "mediana": 5.6,
+    "p05": -14.3,
+    "p95": 37.1,
+    "min": -116.3,
+    "max": 54.7,
+    "raport_pret_median": 1.0009,
+    "spread_spot_pb": 2.99
+   },
+   "PF_MSTRXUSD": {
+    "zile_lichide": 137,
+    "mediana": 3.8,
+    "p05": -20.4,
+    "p95": 45.3,
+    "min": -61.2,
+    "max": 109.9,
+    "raport_pret_median": 1.0001,
+    "spread_spot_pb": 1.54
+   },
+   "PF_NVDAXUSD": {
+    "zile_lichide": 165,
+    "mediana": 14.2,
+    "p05": -9.9,
+    "p95": 46.8,
+    "min": -42.9,
+    "max": 99.2,
+    "raport_pret_median": 1.0016,
+    "spread_spot_pb": 2.84
+   },
+   "PF_QQQXUSD": {
+    "zile_lichide": 162,
+    "mediana": 17.2,
+    "p05": -7.2,
+    "p95": 41.1,
+    "min": -88.4,
+    "max": 110.3,
+    "raport_pret_median": 1.0018,
+    "spread_spot_pb": 1.03
+   },
+   "PF_SKHYUSD": {
+    "zile_lichide": 63,
+    "mediana": 67.5,
+    "p05": -23.5,
+    "p95": 151.4,
+    "min": -108.9,
+    "max": 232.7,
+    "raport_pret_median": 1.0093,
+    "spread_spot_pb": 4.83
+   },
+   "PF_SNDKUSD": {
+    "zile_lichide": 71,
+    "mediana": 69826.2,
+    "p05": -76.0,
+    "p95": 70276.5,
+    "min": -226.2,
+    "max": 71069.1,
+    "raport_pret_median": 7.9918,
+    "spread_spot_pb": 3.44
+   },
+   "PF_SPCXXUSD": {
+    "zile_lichide": 175,
+    "mediana": 1.9,
+    "p05": -25.3,
+    "p95": 31.1,
+    "min": -56.5,
+    "max": 336.0,
+    "raport_pret_median": 1.0001,
+    "spread_spot_pb": 3.23
+   },
+   "PF_SPYXUSD": {
+    "zile_lichide": 175,
+    "mediana": 40.6,
+    "p05": 14.7,
+    "p95": 59.8,
+    "min": -3.6,
+    "max": 150.7,
+    "raport_pret_median": 1.0046,
+    "spread_spot_pb": 0.41
+   },
+   "PF_TSLAXUSD": {
+    "zile_lichide": 146,
+    "mediana": 2.5,
+    "p05": -22.6,
+    "p95": 22.3,
+    "min": -128.6,
+    "max": 29.3,
+    "raport_pret_median": 1.0002,
+    "spread_spot_pb": 2.29
+   }
+  },
+  "orar": {
+   "bursa deschisă": {
+    "ore": 140,
+    "mediana_abs_pb": 14.1,
+    "p95_abs": 90.8,
+    "p99_abs": 167.1,
+    "max_abs": 407.4,
+    "mediana": 4.5
+   },
+   "înainte/după bursă": {
+    "ore": 199,
+    "mediana_abs_pb": 11.2,
+    "p95_abs": 58.7,
+    "p99_abs": 133.7,
+    "max_abs": 396.5,
+    "mediana": 3.9
+   },
+   "noapte": {
+    "ore": 128,
+    "mediana_abs_pb": 11.7,
+    "p95_abs": 70.9,
+    "p99_abs": 159.6,
+    "max_abs": 501.8,
+    "mediana": 3.7
+   },
+   "weekend": {
+    "ore": 208,
+    "mediana_abs_pb": 10.5,
+    "p95_abs": 51.3,
+    "p99_abs": 110.4,
+    "max_abs": 291.6,
+    "mediana": 4.1
+   },
+   "sărbătoare": {
+    "ore": 24,
+    "mediana_abs_pb": 12.5,
+    "p95_abs": 92.9,
+    "p99_abs": 150.3,
+    "max_abs": 315.1,
+    "mediana": 4.2
+   }
+  },
+  "miscari_mari": {
+   "ore_cu_miscare_peste_2pct": 388,
+   "baza_abs_mediana_pb": 19.8,
+   "p95": 150.5,
+   "max": 402.4,
+   "ore_linistite_mediana_abs": 10.7
+  },
+  "ore_cu_baza_peste_1pct": {
+   "numar": 289,
+   "pe_piata": {
+    "PF_AMDUSD": 29,
+    "PF_AMZNXUSD": 3,
+    "PF_ANTXUSD": 4,
+    "PF_COINXUSD": 11,
+    "PF_CRCLXUSD": 19,
+    "PF_GLDXUSD": 8,
+    "PF_HOODXUSD": 22,
+    "PF_INTCUSD": 29,
+    "PF_METAXUSD": 2,
+    "PF_MSTRXUSD": 3,
+    "PF_SKHYUSD": 93,
+    "PF_SNDKUSD": 66
+   }
+  },
+  "urcari": {
+   "max_zi_varf_pct": {
+    "PF_NVDAXUSD": 26.7,
+    "PF_SNDKUSD": 22.6,
+    "PF_MSTRXUSD": 18.2,
+    "PF_SPCXXUSD": 18.0,
+    "PF_ANTXUSD": 16.3,
+    "PF_CRCLXUSD": 16.2,
+    "PF_SKHYUSD": 14.6,
+    "PF_COINXUSD": 13.8
+   },
+   "max_zi_inchidere_pct": {
+    "PF_NVDAXUSD": 21.8,
+    "PF_SNDKUSD": 21.6,
+    "PF_SPCXXUSD": 17.4,
+    "PF_MSTRXUSD": 16.3,
+    "PF_CRCLXUSD": 15.1,
+    "PF_SKHYUSD": 12.7,
+    "PF_ANTXUSD": 11.7,
+    "PF_COINXUSD": 11.4
+   },
+   "max_zi_media_tuturor_pct": 6.0
+  }
+ },
+ "baza_orar_ambele_picioare_tranzactionate": {
+  "7 mari | bursa deschisa": {
+   "ore": 881.0,
+   "mediana_pb": 9.4,
+   "p95": 33.1,
+   "p99": 48.2,
+   "max": 96.4
+  },
+  "7 mari | inainte/dupa": {
+   "ore": 1481.0,
+   "mediana_pb": 9.4,
+   "p95": 32.0,
+   "p99": 46.4,
+   "max": 88.2
+  },
+  "7 mari | noapte": {
+   "ore": 1160.0,
+   "mediana_pb": 9.1,
+   "p95": 33.3,
+   "p99": 53.2,
+   "max": 166.1
+  },
+  "7 mari | weekend": {
+   "ore": 1216.0,
+   "mediana_pb": 8.4,
+   "p95": 31.2,
+   "p99": 48.5,
+   "max": 100.3
+  },
+  "7 mari | ore cu miscare >2%": {
+   "ore": 96.0,
+   "mediana_pb": 14.3,
+   "p95": 56.0,
+   "p99": 96.6,
+   "max": 100.3
+  },
+  "restul | bursa deschisa": {
+   "ore": 1139.0,
+   "mediana_pb": 16.7,
+   "p95": 99.8,
+   "p99": 153.8,
+   "max": 251.2
+  },
+  "restul | inainte/dupa": {
+   "ore": 1837.0,
+   "mediana_pb": 11.9,
+   "p95": 89.3,
+   "p99": 159.7,
+   "max": 407.4
+  },
+  "restul | noapte": {
+   "ore": 1277.0,
+   "mediana_pb": 13.1,
+   "p95": 90.6,
+   "p99": 152.3,
+   "max": 232.3
+  },
+  "restul | weekend": {
+   "ore": 636.0,
+   "mediana_pb": 10.3,
+   "p95": 57.8,
+   "p99": 110.4,
+   "max": 198.5
+  },
+  "restul | ore cu miscare >2%": {
+   "ore": 231.0,
+   "mediana_pb": 29.0,
+   "p95": 154.9,
+   "p99": 230.6,
+   "max": 397.6
+  }
+ },
+ "marja_si_pierdere_temporara": {
+  "orar_24nov_23dec": {
+   "ore": 699,
+   "net_pct_din_cont": 0.467,
+   "scadere_max_orara_pct_din_cont": 0.436,
+   "cea_mai_rea_ora_pct_din_cont": -0.141,
+   "cand": "2026-12-23 14:00:00",
+   "cea_mai_mare_pierdere_temporara_pe_o_pereche_pct_din_valoarea_ei": -6.66
+  },
+  "spot_tranzactionat_in_weekend_pct_din_ore": {
+   "PF_AAPLXUSD": 97,
+   "PF_AMDUSD": 27,
+   "PF_AMZNXUSD": 32,
+   "PF_COINXUSD": 44,
+   "PF_CRCLXUSD": 71,
+   "PF_GOOGLXUSD": 93,
+   "PF_HOODXUSD": 66,
+   "PF_INTCUSD": 15,
+   "PF_METAXUSD": 2,
+   "PF_MSTRXUSD": 93,
+   "PF_NVDAXUSD": 100,
+   "PF_QQQXUSD": 87,
+   "PF_SKHYUSD": 30,
+   "PF_SNDKUSD": 2,
+   "PF_SPCXXUSD": 86,
+   "PF_TSLAXUSD": 89
+  },
+  "short_pierdere_max_pct_din_cont": {
+   "1z": -1.52,
+   "5z": -2.98,
+   "20z": -5.34,
+   "de_la_varf_la_minim": 7.57,
+   "expunere_short_max_pct_din_cont": 33.1
+  },
+  "lichidare_izolata": {
+   "+20% intr-o zi": {
+    "marja_necesara_pct_din_valoarea_SHORT": 26.0,
+    "pct_din_cont_la_pereche_medie_2.2%": 0.57,
+    "pct_din_cont_la_pereche_maxima_8%": 2.08
+   },
+   "+30% intr-o zi": {
+    "marja_necesara_pct_din_valoarea_SHORT": 36.5,
+    "pct_din_cont_la_pereche_medie_2.2%": 0.8,
+    "pct_din_cont_la_pereche_maxima_8%": 2.92
+   },
+   "+50% intr-o zi": {
+    "marja_necesara_pct_din_valoarea_SHORT": 57.5,
+    "pct_din_cont_la_pereche_medie_2.2%": 1.26,
+    "pct_din_cont_la_pereche_maxima_8%": 4.6
+   }
+  },
+  "urcarea_care_lichideaza_la_marja": {
+   "25%": 19.0,
+   "35%": 28.6,
+   "50%": 42.9,
+   "60%": 52.4
+  },
+  "toate_urca_odata": {
+   "+10%": 4.34,
+   "+20%": 7.28,
+   "+30%": 10.22
+  },
+  "cu_xstock_pus_garantie_reducere_20pct": {
+   "urcare_care_lichideaza_pct": 300.0
+  },
+  "salturi_istorice_actiune_reala_2024_2026": {
+   "SOXL": {
+    "max_zi_pct": 58.7,
+    "data": "2025-04-09",
+    "zile_peste_20": 12,
+    "zile_peste_30": 3
+   },
+   "MRVL": {
+    "max_zi_pct": 45.2,
+    "data": "2026-06-02",
+    "zile_peste_20": 2,
+    "zile_peste_30": 1
+   },
+   "CRCL": {
+    "max_zi_pct": 38.2,
+    "data": "2025-06-18",
+    "zile_peste_20": 6,
+    "zile_peste_30": 3
+   },
+   "SNDK": {
+    "max_zi_pct": 34.2,
+    "data": "2026-07-30",
+    "zile_peste_20": 4,
+    "zile_peste_30": 1
+   },
+   "MSTR": {
+    "max_zi_pct": 32.8,
+    "data": "2024-11-11",
+    "zile_peste_20": 5,
+    "zile_peste_30": 2
+   },
+   "HOOD": {
+    "max_zi_pct": 30.6,
+    "data": "2025-04-09",
+    "zile_peste_20": 2,
+    "zile_peste_30": 1
+   },
+   "NVDA": {
+    "max_zi_pct": 27.7,
+    "data": "2026-11-23",
+    "zile_peste_20": 2,
+    "zile_peste_30": 0
+   },
+   "COIN": {
+    "max_zi_pct": 27.6,
+    "data": "2024-11-06",
+    "zile_peste_20": 3,
+    "zile_peste_30": 0
+   },
+   "AMD": {
+    "max_zi_pct": 26.3,
+    "data": "2025-04-09",
+    "zile_peste_20": 3,
+    "zile_peste_30": 0
+   },
+   "PLTR": {
+    "max_zi_pct": 25.4,
+    "data": "2025-02-03",
+    "zile_peste_20": 2,
+    "zile_peste_30": 0
+   },
+   "TSLA": {
+    "max_zi_pct": 23.1,
+    "data": "2025-04-09",
+    "zile_peste_20": 1,
+    "zile_peste_30": 0
+   },
+   "MU": {
+    "max_zi_pct": 23.0,
+    "data": "2026-07-30",
+    "zile_peste_20": 4,
+    "zile_peste_30": 0
+   },
+   "INTC": {
+    "max_zi_pct": 22.1,
+    "data": "2025-09-18",
+    "zile_peste_20": 1,
+    "zile_peste_30": 0
+   },
+   "SPCX": {
+    "max_zi_pct": 19.4,
+    "data": "2026-06-15",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   },
+   "META": {
+    "max_zi_pct": 18.7,
+    "data": "2025-04-09",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   },
+   "AAPL": {
+    "max_zi_pct": 16.7,
+    "data": "2025-04-09",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   },
+   "AMZN": {
+    "max_zi_pct": 14.1,
+    "data": "2025-04-09",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   },
+   "QQQ": {
+    "max_zi_pct": 13.6,
+    "data": "2025-04-09",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   },
+   "GOOGL": {
+    "max_zi_pct": 12.6,
+    "data": "2024-04-25",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   },
+   "EWY": {
+    "max_zi_pct": 12.5,
+    "data": "2026-06-11",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   },
+   "SPY": {
+    "max_zi_pct": 11.3,
+    "data": "2025-04-09",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   },
+   "GLD": {
+    "max_zi_pct": 6.6,
+    "data": "2026-01-28",
+    "zile_peste_20": 0,
+    "zile_peste_30": 0
+   }
+  }
+ },
+ "toate_urca_odata_istoric": {
+  "data": "2025-04-09",
+  "media_13_actiuni_pct": 19.4
+ }
+}

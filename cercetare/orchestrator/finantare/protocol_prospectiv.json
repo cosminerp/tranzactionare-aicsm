@@ -1,0 +1,16 @@
+{
+ "ce_este": "Propunere de urmărire pe date noi, scrisă după seif. Nu schimbă nicio regulă din studiu și nu cere niciun ordin real.",
+ "A_portofoliu_relativ_F7": {
+  "regula": "semnal.py, varianta 3_F7, neschimbată (semnal: finanțarea Binance pe 7 zile; execuție pe perpetuele Kraken)",
+  "masura": "net zilnic la expunere brută 1, cu spreadul din momentul execuției și finanțarea Kraken reală, din prima zi după instalare",
+  "oprire": "pierdere cumulată peste 13% (scăderea maximă de pe Binance DEV) sau rotație peste 0,30 pe zi (studiu: 0,16-0,18)",
+  "decizie": "la 26 și la 52 de săptămâni: rămâne dacă netul e pozitiv, Sharpe >= 0,5 și corelația cu celelalte surse < 0,6",
+  "ce_urmaresc_in_plus": "dispersia finanțării pe Kraken (abaterea în secțiune a mediei pe 7 zile): 14-16% pe an în 2022-2024, 29-32% în 2025-2026. Dacă recade la nivelul vechi, sursa are mai puțin de încasat."
+ },
+ "B_neutru_actiuni_tokenizate": {
+  "regula": "semnal_neutru.py, neschimbată: LONG spot xStock + SHORT perpetuul, intrare și ieșire după media finanțării pe 30 de zile",
+  "de_masurat_intai": "spreadul spot xStock pe Kraken (am presupus 15 pb total), abaterea prețului spot de la acțiunea reală, disponibilitatea și marja pentru contul lui",
+  "piciorul_spot_in_simulare": "indicele perpetuului sau cotația spot xStock, cu 0,08% comision la ordin imediat",
+  "decizie": "la 13 săptămâni: rămâne dacă netul pe capital trece de 7% pe an (4% fără risc + 3%) și costurile măsurate nu depășesc presupunerile"
+ }
+}

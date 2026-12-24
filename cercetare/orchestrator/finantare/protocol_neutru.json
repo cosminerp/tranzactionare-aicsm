@@ -1,0 +1,36 @@
+{
+ "tema": "NEUTRU PE ACȚIUNI: LONG spot xStock + SHORT perpetuul aceleiași acțiuni, pe Kraken",
+ "fixat_utc": "2026-12-24T21:50:06Z",
+ "inainte_de_rezultate": "Da, înainte de orice calcul cu prețul spot real. Am văzut deja: rezultatele primului studiu (aceeași regulă, spread presupus 15 pb, acțiunea reală de la Yahoo în loc de xStock): +11,4% … +13,6% pe an pe capital din aprilie 2026; finanțarea lunară pe piață; acoperirea și volumele fișierelor xStock (fără randamente).",
+ "ce_NU_poate_dovedi": "Toate datele sunt din ultimul an. Nu există DEV, deci nimic de aici nu e o alegere verificată pe date nevăzute. Perechile au același motor (cererea de LONG pe levier pe acțiuni americane), deci 13-17 perechi nu sunt 13-17 dovezi independente.",
+ "de_ce_exista_castigul": "Cine vrea acțiuni americane pe levier, 24/7, în conturi crypto, cumpără perpetuul și îl ține puțin peste preț; plătește finanțare orară. Sunt puțini vânzători naturali. Noi vindem perpetuul și ținem acțiunea tokenizată, deci prețul acțiunii nu contează. Precedent care ne avertizează: aceeași afacere pe BTC a scăzut de la 34% pe an în 2021 la 2-3% în 2026, când au venit destui arbitrajori.",
+ "regula": "NESCHIMBATĂ din semnal_neutru.py: zilnic la 00:00 UTC, media finanțării perpetuului pe ultimele 30 de zile complete, pe an; intră dacă trece de 4% + costul dus-întors împărțit la 90 de zile; iese dacă scade sub 4%.",
+ "pereche": "același număr de unități pe amândouă picioarele; câștig = mișcarea spotului - mișcarea perpetuului + finanțarea orară absolută (USD pe unitate) - costuri. Intrare și ieșire la deschiderea zilei UTC, marcaj la închiderea zilei UTC.",
+ "univers_la_data_t": "perpetuul și spotul xStock au bare; volum median pe 30 de zile: spot >= 50.000 USD, perpetuu >= 100.000 USD; spread spot măsurat azi <= 20 pb (singura informație de azi folosită, declarată)",
+ "capital": "cont 10.000 USD; partea alocată perechilor A = 35% (raportez și 30%, 40%); capitalul unei perechi = spot + marjă de 25% din valoarea SHORT-ului; pe pereche min(10% din cont, A / max(5, numărul de perechi)); mărimea se reface numai când se abate cu peste 30% de la țintă (cu cost)",
+ "cost": "spot: comision 0,08% + jumătate din spreadul măsurat; perpetuu: 0,05% + jumătate de spread + 1 pb. Cu ordin care așteaptă: spot 0% + 2 pb presupuși selecție adversă; perpetuu după formula EXECUȚIE.",
+ "rulari_declarate": {
+  "R1": "de bază: universul la data t, regula, cost imediat",
+  "R2": "numai cele 13 acțiuni din primul studiu",
+  "R3": "ordine care așteaptă",
+  "R4": "spread spot și perpetuu ×3",
+  "R5": "finanțarea la jumătate, aceeași regulă",
+  "R6": "regula + frânele de mai jos (așa rulează modulul)",
+  "R7": "fără regulă: ținute mereu toate perechile din univers"
+ },
+ "alegere": "Nu se alege nimic după cifre. Modulul pornește cu regula neschimbată plus frânele, hotărâte acum.",
+ "frane_hotarate_dinainte": {
+  "pe_pereche": "media finanțării pe 14 zile sub 0 (noi plătim) -> se închide perechea imediat; reintrare numai după regula de 30 de zile și cu media pe 14 zile peste 4%",
+  "pe_tot": "media finanțării pe 14 zile, peste perechile deschise, sub 4% pe an -> se închid toate și nu se mai deschide nimic până nu revine peste 4%",
+  "piata": "spread spot peste 30 pb sau volum spot sub prag -> nicio intrare nouă; bază |perpetuu/spot - 1| peste 3% timp de 24 de ore -> se închide perechea"
+ },
+ "semne_ca_mecanismul_s_a_stricat": [
+  "media finanțării pe 14 zile a perechilor deschise sub 4% pe an",
+  "net pe 8 săptămâni sub zero",
+  "baza se depărtează și nu revine: abaterea mediană pe 7 zile peste 1% la mai mult de 2 perechi",
+  "tokenul nu mai urmărește acțiunea (peste 2% față de acțiunea reală la ora 16:00 New York) sau emitentul oprește emiterea ori răscumpărarea",
+  "Kraken schimbă formula finanțării, comisionul spot xStock sau marja"
+ ],
+ "ce_ar_insemna_bine": "R1 și R6 pozitive după costuri, peste 4% pe an pe capitalul folosit, și încă pozitive la spread ×3; scădere pe întreg contul sub 2%",
+ "semninta": 20261224
+}

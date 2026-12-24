@@ -1,0 +1,1 @@
+{"id": "laborator_2027_01", "script": "lent/laborator/laborator_lunar.py", "python": "sistem", "args": [], "resursa": "laborator", "timeout_min": 120, "descriere": "Laboratorul permanent: reia metodele înghețate pe toate piețele (numai citire publică, prioritate mică)"}

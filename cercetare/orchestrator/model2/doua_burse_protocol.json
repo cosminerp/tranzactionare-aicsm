@@ -1,0 +1,44 @@
+{
+ "tema": "model2, doua burse (Kraken + OKX EU X-Perps)",
+ "scris_la": "2026-12-25 01:09, inainte de orice cifra de cost comparat sau de castig; pana acum am vazut numai structura fisierelor, datele listarilor si volumele",
+ "neschimbat": "Scorul (fisierele s4v_ARB_7 si s4v_LIN_S), portofoliul PROP (neutru la dolari, BTC, ETH, media pietei, primul factor comun; plafon 3/n; banda radacina cubica), pragurile de eligibilitate. Nimic nu se regleaza dupa rezultat; se raporteaza toate variantele de mai jos.",
+ "ce_stiu_deja": "Seiful MODEL2 e deschis (2026: +10,6% pe Kraken). Judecatorul a gasit ca pe Binance 2025-2026 regula face +33% pe an si ca peste 95% din listele aleatorii Binance bat lista Kraken. Deci directia raspunsului nu imi e necunoscuta. Preturile OKX nu le-am folosit inca.",
+ "taiere": "Nimic de la 2026-12-24 00:00 UTC. Ultima zi de castig: 22.12 (iesire la 23.12, 01:00). Cotatiile si registrele din 24.12 22:42 UTC servesc numai la cost, nu la castig.",
+ "monede": "Numai monede (categoria 1 la OKX). Actiunile si marfurile nu intra: MODEL2 nu are scor pentru ele. O moneda numai la OKX intra daca are scor, adica istoric pe Binance.",
+ "executie": "Decizie cu datele pana la 00:00 UTC; executie la inchiderea primei bare orare cu volum care incepe la 00:00 sau dupa (cel mai devreme 01:00). Daca piata nu are volum in ziua aceea, pozitia ramane cum e. Valabil pe ambele burse; castigul zilei t = de la executia zilei t la executia zilei t+1, la pretul bursei pe care sta pozitia.",
+ "cost_pe_latura": {
+  "formula": "imediat = 5 pb comision + jumatate din spreadul efectiv + 1 pb alunecare, pe ambele burse (comisioanele sunt egale: 2 / 5 pb). Ordinul care asteapta, formula masurata pe Kraken (2,85 + 0,40 spread + 0,0065 volatilitate pe ora), numai ca varianta: la OKX nu e masurata.",
+  "Kraken": "spreadul istoric de la data t, ca in studiu; pentru comparatia din registre: cotatia din 24.12 22:42 si mediana din cost_kraken.json",
+  "OKX": "spreadul efectiv al unui ordin de 50 / 100 / 300 USD, mers prin registrul de 50 de trepte (150 de contracte); la celelalte, cotatia cea mai buna",
+  "corectia_momentului": "o singura fotografie, in seara de Ajun. Inmultesc spreadul OKX cu raportul median (mediana Kraken pe 3 luni / fotografia Kraken de atunci), pe aceleasi monede. Raportez si fara corectie."
+ },
+ "alegerea_bursei": "pe moneda, fix: bursa cu costul mai mic la 300 USD; la egalitate sub 0,5 pb, Kraken. Moneda trece la OKX numai din ziua in care e eligibila acolo; mutarea pozitiei se plateste (iesire + intrare).",
+ "eligibilitate_OKX": "aceeasi regula ca pe Kraken: cel putin 30 de bare zilnice pe bursa si volum in cel putin 20 din ultimele 30 de zile. Sensibilitate: 7 zile.",
+ "univers": "primele N dupa volumul median pe 30 de zile (USD) al bursei pe care s-ar tranzactiona; piete detinute pana la locul 1,3 N",
+ "finantare": "Kraken: finantare_zilnica_kraken. OKX: cea realizata, din 22.09.2026; inainte, finantarea Binance a monedei (raportez cat de bine seamana pe zilele comune).",
+ "variante_toate_raportate": {
+  "K100": "Kraken singur, primele 100 (reperul)",
+  "K100c": "exact aceleasi monede si pozitii tinta ca reperul, dar fiecare pe bursa mai ieftina: izoleaza costul",
+  "U100": "uniunea, primele 100",
+  "U150": "uniunea, primele 150",
+  "U200": "uniunea, primele 200",
+  "O100": "OKX singur",
+  "S100": "ca U100, dar doua portofolii separate, fiecare neutru singur; capitalul impartit dupa cate piete are fiecare bursa in U100"
+ },
+ "ferestre": {
+  "principala": "din prima zi cu cel putin 20 de monede eligibile la OKX pana la 22.12.2026, aceleasi zile pentru toate",
+  "finantare_reala": "din 22.09.2026",
+  "orientativa": "2024-01-01 ... 2026-12-22, preturi si finantare Binance, listele de AZI (Kraken de azi fata de uniunea de azi), costul de azi; are avantajul supravietuitorilor si al monedelor alese de OKX in 2026, pe ambele parti"
+ },
+ "masuri": "net, brut, cost, finantare, Sharpe, rotatie; diferenta zilnica U - K cu t (Newey-West 10) si cu marimea celei mai mici diferente pe care fereastra ar putea-o dovedi (2 erori standard)",
+ "risc_practic": [
+  "castigul fiecarei burse separat",
+  "cea mai mare pierdere cumulata a unei burse fata de capitalul ei, fara transferuri",
+  "cate transferuri ar trebui daca se reechilibreaza cand o parte ajunge sub 80% din cealalta",
+  "ce parte din castigul U100 ramane in S100"
+ ],
+ "recomandare_fixata_dinainte": "Recomand OKX daca: (1) costul scade cu cel putin 1 punct pe an sau netul U e mai mare decat K si in fereastra principala, si in cea orientativa; SI (2) S100 pastreaza cel putin 70% din netul U100. Daca numai (1) e indeplinita: proba cu bani virtuali. Daca niciuna: nu.",
+ "adaugat_dupa": [
+  "Dupa primele cifre am adaugat, marcat asa in raport: jumatate Kraken 100 + jumatate OKX 100; cost dublu la OKX; pragul de siguranta al aplicatiei (50.000 USD, 60 pb); K150; aceleasi pozitii la preturi Binance (sa vad daca profitul OKX e zgomot de pret); impartirea ferestrei in doua; acoperirea primelor 100 Binance. Niciuna nu schimba recomandarea fixata dinainte."
+ ]
+}

@@ -1,0 +1,707 @@
+{
+ "verdict": {
+  "Q1_arbitraj_regula_scrisa_dinainte": "NU (DEV -0,002% din cont)",
+  "Q1_varianta_adaugata_dupa_DEV_8_A14L": "candidat pentru umbră: trece perioada închisă, dar fragilă la cost și la finanțare",
+  "Q2_neutra_largita": "NU aduce nimic în plus față de Kraken",
+  "Q3_diferente_de_pret": "NU: -37 pb pe tranzacție cu prețuri de după semnal",
+  "Q4_cont_10000_usd": "46 USD pe lună în 93 de zile, interval 22-75 dacă regimul rămâne"
+ },
+ "variante_numarate": "8: 7 scrise dinainte + 1 adăugată după DEV",
+ "dev": {
+  "1_A14": {
+   "zile": 55,
+   "net_pe_cont_pct": -0.002,
+   "net_pe_cont_an_pct": -0.01,
+   "finantare_an": 2.51,
+   "pret_an": -0.16,
+   "cost_an": 2.36,
+   "capital_folosit_mediu_pct": 17.7,
+   "net_pe_capital_folosit_an_pct": -0.1,
+   "t": -0.02,
+   "perechi_medii": 18.4,
+   "rotatie_zi": 0.0337,
+   "scadere_max_pct": 0.092,
+   "net_an_cost_x1.5": -1.19,
+   "pierdere_temporara_orara_pct": 0.117,
+   "min_kraken_pct": -4.37,
+   "min_okx_pct": -0.96,
+   "intrari": 85,
+   "perechi_fin_plus_pct": 85
+  },
+  "2_A7": {
+   "zile": 55,
+   "net_pe_cont_pct": -0.029,
+   "net_pe_cont_an_pct": -0.19,
+   "finantare_an": 2.9,
+   "pret_an": -0.04,
+   "cost_an": 3.04,
+   "capital_folosit_mediu_pct": 21.3,
+   "net_pe_capital_folosit_an_pct": -0.9,
+   "t": -0.3,
+   "perechi_medii": 21.8,
+   "rotatie_zi": 0.0431,
+   "scadere_max_pct": 0.119,
+   "net_an_cost_x1.5": -1.71,
+   "pierdere_temporara_orara_pct": 0.138,
+   "min_kraken_pct": -5.61,
+   "min_okx_pct": -0.22,
+   "intrari": 106,
+   "perechi_fin_plus_pct": 86
+  },
+  "3_A30": {
+   "zile": 55,
+   "net_pe_cont_pct": -0.033,
+   "net_pe_cont_an_pct": -0.22,
+   "finantare_an": 1.71,
+   "pret_an": -0.36,
+   "cost_an": 1.57,
+   "capital_folosit_mediu_pct": 10.6,
+   "net_pe_capital_folosit_an_pct": -2.1,
+   "t": -0.39,
+   "perechi_medii": 11.4,
+   "rotatie_zi": 0.0216,
+   "scadere_max_pct": 0.089,
+   "net_an_cost_x1.5": -1.01,
+   "pierdere_temporara_orara_pct": 0.112,
+   "min_kraken_pct": -5.03,
+   "min_okx_pct": -0.03,
+   "intrari": 60,
+   "perechi_fin_plus_pct": 70
+  },
+  "4_W30": {
+   "zile": 55,
+   "net_pe_cont_pct": 0.515,
+   "net_pe_cont_an_pct": 3.42,
+   "finantare_an": 5.29,
+   "pret_an": -0.27,
+   "cost_an": 1.59,
+   "capital_folosit_mediu_pct": 35.9,
+   "net_pe_capital_folosit_an_pct": 9.5,
+   "t": 1.88,
+   "perechi_medii": 11.2,
+   "rotatie_zi": 0.0,
+   "scadere_max_pct": 0.276,
+   "net_an_cost_x1.5": 2.62,
+   "parte_short_pe_okx_pct": 2.3
+  },
+  "5_W14": {
+   "zile": 55,
+   "net_pe_cont_pct": 0.415,
+   "net_pe_cont_an_pct": 2.75,
+   "finantare_an": 5.13,
+   "pret_an": -0.32,
+   "cost_an": 2.05,
+   "capital_folosit_mediu_pct": 35.1,
+   "net_pe_capital_folosit_an_pct": 7.9,
+   "t": 1.58,
+   "perechi_medii": 11.2,
+   "rotatie_zi": 0.0,
+   "scadere_max_pct": 0.279,
+   "net_an_cost_x1.5": 1.73,
+   "parte_short_pe_okx_pct": 3.5
+  },
+  "numai_Kraken_30": {
+   "zile": 55,
+   "net_pe_cont_pct": 0.529,
+   "net_pe_cont_an_pct": 3.51,
+   "finantare_an": 5.27,
+   "pret_an": -0.27,
+   "cost_an": 1.5,
+   "capital_folosit_mediu_pct": 35.5,
+   "net_pe_capital_folosit_an_pct": 9.9,
+   "t": 1.95,
+   "perechi_medii": 11.1,
+   "rotatie_zi": 0.0,
+   "scadere_max_pct": 0.274,
+   "net_an_cost_x1.5": 2.76,
+   "parte_short_pe_okx_pct": 0.0
+  },
+  "numai_Kraken_14": {
+   "zile": 55,
+   "net_pe_cont_pct": 0.481,
+   "net_pe_cont_an_pct": 3.19,
+   "finantare_an": 5.38,
+   "pret_an": -0.28,
+   "cost_an": 1.91,
+   "capital_folosit_mediu_pct": 35.2,
+   "net_pe_capital_folosit_an_pct": 9.1,
+   "t": 1.83,
+   "perechi_medii": 10.9,
+   "rotatie_zi": 0.0,
+   "scadere_max_pct": 0.274,
+   "net_an_cost_x1.5": 2.24,
+   "parte_short_pe_okx_pct": 0.0
+  },
+  "6_P15": {
+   "tranzactii": 497,
+   "piete": 44,
+   "abatere_medie_pb": 83.2,
+   "brut_mediu_pb": 85.7,
+   "cost_mediu_pb": 37.8,
+   "net_mediu_pb": 47.4,
+   "net_median_pb": 43.0,
+   "castigatoare_pct": 89,
+   "ore_medii": 1.7,
+   "t_pe_zile": 6.56,
+   "pierdut_pana_la_executie_pb": 8.7,
+   "ATENTIE": "cu prețul vechi, FALS; vezi dev_diferente_de_pret"
+  },
+  "7_P25": {
+   "tranzactii": 133,
+   "piete": 23,
+   "abatere_medie_pb": 125.0,
+   "brut_mediu_pb": 131.0,
+   "cost_mediu_pb": 36.6,
+   "net_mediu_pb": 94.1,
+   "net_median_pb": 85.4,
+   "castigatoare_pct": 94,
+   "ore_medii": 1.7,
+   "t_pe_zile": 5.56,
+   "pierdut_pana_la_executie_pb": 13.5,
+   "ATENTIE": "cu prețul vechi, FALS; vezi dev_diferente_de_pret"
+  },
+  "8_A14L": {
+   "zile": 55,
+   "net_pe_cont_pct": 0.137,
+   "net_pe_cont_an_pct": 0.91,
+   "finantare_an": 2.45,
+   "pret_an": -0.27,
+   "cost_an": 1.28,
+   "capital_folosit_mediu_pct": 17.5,
+   "net_pe_capital_folosit_an_pct": 5.2,
+   "t": 1.43,
+   "perechi_medii": 18.6,
+   "rotatie_zi": 0.0182,
+   "scadere_max_pct": 0.05,
+   "net_an_cost_x1.5": 0.27,
+   "intrari": 51
+  }
+ },
+ "dev_diferente_de_pret": {
+  "6_P15_deschidere_falsa": {
+   "tranzactii": 497,
+   "piete": 44,
+   "abatere_medie_pb": 83.2,
+   "brut_mediu_pb": 85.7,
+   "cost_mediu_pb": 37.8,
+   "net_mediu_pb": 47.4,
+   "net_median_pb": 43.0,
+   "castigatoare_pct": 89,
+   "ore_medii": 1.7,
+   "t_pe_zile": 6.56,
+   "pierdut_pana_la_executie_pb": 8.7
+  },
+  "6_P15_inchiderea_orei_urmatoare": {
+   "tranzactii": 497,
+   "piete": 44,
+   "abatere_medie_pb": 83.2,
+   "brut_mediu_pb": 0.7,
+   "cost_mediu_pb": 37.8,
+   "net_mediu_pb": -37.7,
+   "net_median_pb": -35.8,
+   "castigatoare_pct": 17,
+   "ore_medii": 1.7,
+   "t_pe_zile": -6.25,
+   "pierdut_pana_la_executie_pb": 59.2
+  },
+  "6_P15_tranzactii_reale": {
+   "semnale_cu_date": 344,
+   "executabile_in_60_min": 319,
+   "aceleasi_cu_deschiderea_falsa_net_pb": 51.3,
+   "brut_mediu_pb": -8.4,
+   "net_mediu_pb": -39.1,
+   "net_median_pb": -42.4,
+   "castigatoare_pct": 25,
+   "t_pe_zile": -4.83,
+   "asteptare_mediana_intrare_min": 3.7
+  },
+  "7_P25_deschidere_falsa": {
+   "tranzactii": 133,
+   "piete": 23,
+   "abatere_medie_pb": 125.0,
+   "brut_mediu_pb": 131.0,
+   "cost_mediu_pb": 36.6,
+   "net_mediu_pb": 94.1,
+   "net_median_pb": 85.4,
+   "castigatoare_pct": 94,
+   "ore_medii": 1.7,
+   "t_pe_zile": 5.56,
+   "pierdut_pana_la_executie_pb": 13.5
+  },
+  "7_P25_inchiderea_orei_urmatoare": {
+   "tranzactii": 133,
+   "piete": 23,
+   "abatere_medie_pb": 125.0,
+   "brut_mediu_pb": -1.6,
+   "cost_mediu_pb": 36.6,
+   "net_mediu_pb": -38.5,
+   "net_median_pb": -40.5,
+   "castigatoare_pct": 20,
+   "ore_medii": 1.7,
+   "t_pe_zile": -4.84,
+   "pierdut_pana_la_executie_pb": 96.2
+  },
+  "7_P25_tranzactii_reale": {
+   "semnale_cu_date": 97,
+   "executabile_in_60_min": 88,
+   "aceleasi_cu_deschiderea_falsa_net_pb": 101.8,
+   "brut_mediu_pb": -29.8,
+   "net_mediu_pb": -60.3,
+   "net_median_pb": -63.8,
+   "castigatoare_pct": 23,
+   "t_pe_zile": -3.28,
+   "asteptare_mediana_intrare_min": 3.9
+  }
+ },
+ "perioada_inchisa": {
+  "1_A14": {
+   "zile": 38,
+   "net_pe_cont_pct": 0.268,
+   "net_pe_cont_an_pct": 2.57,
+   "finantare_an": 3.73,
+   "pret_an": 0.04,
+   "cost_an": 1.19,
+   "capital_folosit_mediu_pct": 23.2,
+   "net_pe_capital_folosit_an_pct": 11.1,
+   "t": 4.27,
+   "perechi_medii": 25.0,
+   "rotatie_zi": 0.017,
+   "scadere_max_pct": 0.033,
+   "net_an_cost_x1.5": 1.98,
+   "pierdere_temporara_orara_pct": 0.131,
+   "perechi_fin_plus_pct": 91,
+   "perechi_folosite": 43,
+   "actiuni": {
+    "fin_pct": 0.141,
+    "cost_pct": 0.055
+   },
+   "monede": {
+    "fin_pct": 0.247,
+    "cost_pct": 0.069
+   },
+   "intrari": 23,
+   "iesiri": 23
+  },
+  "8_A14L": {
+   "zile": 38,
+   "net_pe_cont_pct": 0.288,
+   "net_pe_cont_an_pct": 2.77,
+   "finantare_an": 3.4,
+   "pret_an": 0.09,
+   "cost_an": 0.73,
+   "capital_folosit_mediu_pct": 23.5,
+   "net_pe_capital_folosit_an_pct": 11.8,
+   "t": 3.76,
+   "perechi_medii": 25.0,
+   "rotatie_zi": 0.0099,
+   "scadere_max_pct": 0.036,
+   "net_an_cost_x1.5": 2.4,
+   "pierdere_temporara_orara_pct": 0.118,
+   "perechi_fin_plus_pct": 89,
+   "perechi_folosite": 35,
+   "actiuni": {
+    "fin_pct": 0.131,
+    "cost_pct": 0.035
+   },
+   "monede": {
+    "fin_pct": 0.223,
+    "cost_pct": 0.041
+   },
+   "intrari": 11,
+   "iesiri": 11
+  },
+  "4_W30": {
+   "zile": 38,
+   "net_pe_cont_pct": 0.44,
+   "net_pe_cont_an_pct": 4.23,
+   "finantare_an": 3.33,
+   "pret_an": 1.92,
+   "cost_an": 1.03,
+   "capital_folosit_mediu_pct": 32.6,
+   "net_pe_capital_folosit_an_pct": 13.0,
+   "t": 1.99,
+   "perechi_medii": 12.2,
+   "rotatie_zi": 0.0,
+   "scadere_max_pct": 0.293,
+   "net_an_cost_x1.5": 3.71,
+   "parte_short_pe_okx_pct": 2.6
+  },
+  "numai_Kraken_30": {
+   "zile": 38,
+   "net_pe_cont_pct": 0.453,
+   "net_pe_cont_an_pct": 4.35,
+   "finantare_an": 3.38,
+   "pret_an": 2.0,
+   "cost_an": 1.03,
+   "capital_folosit_mediu_pct": 32.2,
+   "net_pe_capital_folosit_an_pct": 13.5,
+   "t": 1.97,
+   "perechi_medii": 11.9,
+   "rotatie_zi": 0.0,
+   "scadere_max_pct": 0.298,
+   "net_an_cost_x1.5": 3.84,
+   "parte_short_pe_okx_pct": 0.0
+  },
+  "6_P15_pret_vechi_FALS": {
+   "tranzactii": 426,
+   "piete": 38,
+   "abatere_medie_pb": 81.9,
+   "brut_mediu_pb": 77.4,
+   "cost_mediu_pb": 38.9,
+   "net_mediu_pb": 38.5,
+   "net_median_pb": 34.0,
+   "castigatoare_pct": 82,
+   "ore_medii": 1.6,
+   "t_pe_zile": 5.53,
+   "pierdut_pana_la_executie_pb": 11.7
+  },
+  "6_P15_inchiderea_orei_urmatoare": {
+   "tranzactii": 426,
+   "piete": 38,
+   "abatere_medie_pb": 81.9,
+   "brut_mediu_pb": 2.4,
+   "cost_mediu_pb": 38.9,
+   "net_mediu_pb": -36.6,
+   "net_median_pb": -35.7,
+   "castigatoare_pct": 13,
+   "ore_medii": 1.6,
+   "t_pe_zile": -7.79,
+   "pierdut_pana_la_executie_pb": 58.6
+  },
+  "6_P15_tranzactii_reale": {
+   "n": 359,
+   "brut_mediu_pb": -4.5,
+   "net_mediu_pb": -36.1,
+   "castigatoare_pct": 24
+  }
+ },
+ "marja_si_descriere": {
+  "expunere_neta_pe_kraken_pct_din_cont": {
+   "monede": [
+    5.0,
+    23.0
+   ],
+   "actiuni": [
+    -13.0,
+    -3.6
+   ],
+   "total": [
+    -1.1,
+    17.3
+   ]
+  },
+  "mutari_marja_40": {
+   "mutari": 0,
+   "lista_pct_din_cont": [],
+   "marja_minima_pct_din_valoare": [
+    23.0,
+    39.9
+   ]
+  },
+  "mutari_marja_25": {
+   "mutari": 1,
+   "lista_pct_din_cont": [
+    [
+     "2026-12-03 05",
+     "spre Kraken",
+     4.78
+    ]
+   ],
+   "marja_minima_pct_din_valoare": [
+    11.5,
+    16.7
+   ]
+  },
+  "castig_pe_burse_pct_din_cont": {
+   "kraken": [
+    -6.45,
+    0.21,
+    -2.8
+   ],
+   "okx": [
+    -0.24,
+    6.75,
+    3.21
+   ]
+  },
+  "pierdere_temporara_max_pct_din_cont": 0.118,
+  "distanta_intre_burse_pb": {
+   "toate": {
+    "mediana": 10.0,
+    "p95": 42.3,
+    "p99": 79.4,
+    "max": 1779.1
+   },
+   "monede": {
+    "mediana": 10.9,
+    "p95": 40.3,
+    "p99": 69.7,
+    "max": 317.3
+   },
+   "actiuni": {
+    "mediana": 8.1,
+    "p95": 46.9,
+    "p99": 99.1,
+    "max": 1779.1
+   }
+  },
+  "soc_pe_o_pereche": {
+   "30%": {
+    "SHORT_urcare_marja_necesara_pct": 36.5,
+    "LONG_scadere_marja_necesara_pct": 33.5
+   },
+   "50%": {
+    "SHORT_urcare_marja_necesara_pct": 57.5,
+    "LONG_scadere_marja_necesara_pct": 52.5
+   }
+  },
+  "lichidare_la_marja_40_pct": {
+   "SHORT_la_urcare": 33.0,
+   "LONG_la_scadere": 37.0
+  },
+  "actiuni_numai_okx": {
+   "numar": 34,
+   "finantare_mediana_an_pct": 0.4,
+   "peste_8pct": {
+    "AAOI": 9.5
+   }
+  },
+  "de_masurat_spread_spot": {
+   "PLTR": [
+    25.2,
+    218.0
+   ],
+   "MU": [
+    17.9,
+    124.0
+   ],
+   "NBIS": [
+    15.1,
+    362.0
+   ],
+   "SOXL": [
+    12.6,
+    233.0
+   ],
+   "AAOI": [
+    9.5,
+    115.0
+   ]
+  },
+  "finantare_mediana_93z_an_pct": {
+   "actiuni": [
+    17.0,
+    2.6
+   ],
+   "monede": [
+    -2.1,
+    9.7
+   ]
+  },
+  "ordine_care_asteapta": {
+   "dev_pct": 0.176,
+   "inchisa_pct": 0.291
+  },
+  "usd_pe_luna_la_10000": {
+   "neutru": {
+    "26-09": -1,
+    "26-10": 31,
+    "26-11": 35,
+    "26-12": 32
+   },
+   "arbitraj": {
+    "26-09": 0,
+    "26-10": 3,
+    "26-11": 28,
+    "26-12": 12
+   },
+   "total": {
+    "26-09": -1,
+    "26-10": 34,
+    "26-11": 63,
+    "26-12": 44
+   }
+  },
+  "total_93_zile": {
+   "usd": 141,
+   "cost_inchidere_neplatit_usd": 10,
+   "pe_luna_usd": 46,
+   "pe_luna_cu_inchiderea_platita_usd": 43,
+   "an_pct": 5.5,
+   "capital_folosit_mediu_pct": 54.1,
+   "scadere_max_pct": 0.32,
+   "corelatie_zi": 0.05,
+   "t": 3.49,
+   "saptamani_pe_plus_pct": 71
+  },
+  "arbitraj_93_zile": {
+   "zile": 93,
+   "net_pe_cont_pct": 0.425,
+   "net_pe_cont_an_pct": 1.67,
+   "finantare_an": 2.84,
+   "pret_an": -0.12,
+   "cost_an": 1.05,
+   "capital_folosit_mediu_pct": 20.0,
+   "net_pe_capital_folosit_an_pct": 8.4,
+   "t": 3.43,
+   "perechi_medii": 21.2,
+   "rotatie_zi": 0.0148,
+   "scadere_max_pct": 0.05,
+   "net_an_cost_x1.5": 1.14
+  }
+ },
+ "sensibilitate": {
+  "arb_studiul": {
+   "dev_pct_cont": 0.137,
+   "inchisa_pct_cont": 0.288,
+   "total_an_pct_cont": 1.67,
+   "total_pe_capital_an_pct": 8.4,
+   "capital_pct": 20.0
+  },
+  "arb_fara_ANTHROPIC (asa ruleaza modulul)": {
+   "dev_pct_cont": 0.137,
+   "inchisa_pct_cont": 0.279,
+   "total_an_pct_cont": 1.63,
+   "total_pe_capital_an_pct": 8.2,
+   "capital_pct": 19.9
+  },
+  "arb_cost_x1.5": {
+   "dev_pct_cont": 0.003,
+   "inchisa_pct_cont": 0.23,
+   "total_an_pct_cont": 0.92,
+   "total_pe_capital_an_pct": 4.5,
+   "capital_pct": 20.5
+  },
+  "arb_cost_x2": {
+   "dev_pct_cont": -0.144,
+   "inchisa_pct_cont": 0.206,
+   "total_an_pct_cont": 0.24,
+   "total_pe_capital_an_pct": 1.2,
+   "capital_pct": 20.8
+  },
+  "arb_finantare_la_jumatate": {
+   "dev_pct_cont": -0.17,
+   "inchisa_pct_cont": 0.145,
+   "total_an_pct_cont": -0.1,
+   "total_pe_capital_an_pct": -0.5,
+   "capital_pct": 21.1
+  },
+  "arb_numai_monede": {
+   "dev_pct_cont": 0.048,
+   "inchisa_pct_cont": 0.314,
+   "total_an_pct_cont": 1.42,
+   "total_pe_capital_an_pct": 7.1,
+   "capital_pct": 20.0
+  },
+  "arb_numai_actiuni": {
+   "dev_pct_cont": 0.195,
+   "inchisa_pct_cont": 0.082,
+   "total_an_pct_cont": 1.08,
+   "total_pe_capital_an_pct": 5.2,
+   "capital_pct": 20.7
+  },
+  "neutru_de_baza_numai_Kraken": {
+   "dev_pct_cont": 0.529,
+   "inchisa_pct_cont": 0.453,
+   "total_an_pct_cont": 3.86,
+   "total_pe_capital_an_pct": 11.3,
+   "capital_pct": 34.2,
+   "perechi_medii": 11.9,
+   "pe_okx_pct": 0.0,
+   "noi_folosite": []
+  },
+  "neutru_plus_PLTR_MU_NBIS_SOXL_AAOI_EWY_MRVL_la_20pb": {
+   "dev_pct_cont": 0.559,
+   "inchisa_pct_cont": 0.585,
+   "total_an_pct_cont": 4.49,
+   "total_pe_capital_an_pct": 12.7,
+   "capital_pct": 35.5,
+   "perechi_medii": 15.6,
+   "pe_okx_pct": 3.2,
+   "noi_folosite": [
+    "MU",
+    "NBIS",
+    "SOXL"
+   ]
+  },
+  "neutru_plus_toate_la_20pb": {
+   "dev_pct_cont": 0.559,
+   "inchisa_pct_cont": 0.585,
+   "total_an_pct_cont": 4.49,
+   "total_pe_capital_an_pct": 12.7,
+   "capital_pct": 35.5,
+   "perechi_medii": 15.6,
+   "pe_okx_pct": 3.2,
+   "noi_folosite": [
+    "MU",
+    "NBIS",
+    "SOXL"
+   ]
+  },
+  "caderea_10_10_2025": {
+   "monede": 86,
+   "minim_mediu_pct": -37.3,
+   "minim_median_pct": -38.2,
+   "dupa_6_ore_mediu_pct": -11.5,
+   "peste_50pct_jos_pct_din_monede": 9
+  },
+  "marja_ramasa_pct_din_valoare_la_soc_pe_toate_monedele": {
+   "monede -30%: Kraken": 23.0,
+   "monede -40%: Kraken": 15.0,
+   "monede -50%: Kraken": 5.1,
+   "monede +30%: OKX": 14.7,
+   "monede +40%: OKX": 8.2,
+   "monede +50%: OKX": 2.3
+  }
+ },
+ "cont_10000_usd": {
+  "de baza": {
+   "neutru_usd_pe_luna": 32.1,
+   "arbitraj_usd_pe_luna": 13.6,
+   "total_usd_pe_luna": 45.7,
+   "an_pct_cont": 5.49,
+   "interval_95_usd_pe_luna": [
+    22,
+    75
+   ],
+   "luni": {
+    "26-09": [
+     -1,
+     0
+    ],
+    "26-10": [
+     31,
+     3
+    ],
+    "26-11": [
+     35,
+     28
+    ],
+    "26-12": [
+     32,
+     11
+    ]
+   },
+   "cea_mai_rea_saptamana_usd": -5,
+   "saptamani_pe_plus": [
+    10,
+    14
+   ],
+   "scadere_max_usd": 32,
+   "capital_mediu_pct": 54.1,
+   "din_1_noiembrie_usd_pe_luna": 61
+  },
+  "finantare la jumatate": {
+   "neutru_usd_pe_luna": 15.0,
+   "arbitraj_usd_pe_luna": -0.8,
+   "total_usd_pe_luna": 14.1,
+   "an_pct_cont": 1.7
+  },
+  "cost x1.5": {
+   "neutru_usd_pe_luna": 27.7,
+   "arbitraj_usd_pe_luna": 7.6,
+   "total_usd_pe_luna": 35.3,
+   "an_pct_cont": 4.24
+  }
+ }
+}

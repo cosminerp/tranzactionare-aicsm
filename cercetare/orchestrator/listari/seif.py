@@ -1,0 +1,16 @@
+"""Se rulează O SINGURĂ dată, după ce varianta aleasă e scrisă în protocol.json (câmpul `aleasa`). Deschide seiful 2025–2026 pe TC și scrie fluxul zilnic comun/fluxuri/listari.csv."""
+import sys; sys.path.insert(0, '/home/claude/orch/s_listari/livrare'); from motor import *; from studiu import cur, desc
+P = json.load(open('/home/claude/orch/s_listari/livrare/protocol.json')); ales = P['aleasa']['varianta']; v = VAR[ales]; U = pd.Timestamp('2026-12-23')
+B, K, C = Fata('B', pana=U), Fata('K', pana=U), Fata('KC', pana=U); b, k, c = simuleaza(B, v), simuleaza(K, v, de_la=KR0), simuleaza(C, v, de_la=KR0); TC, T = lipeste(b, c), lipeste(b, k)
+# proba de scurgere: pe DEV, fluxul calculat cu toate datele trebuie să fie identic cu cel calculat pe date tăiate la 31.12.2024 (în afară de ultima zi, care nu are deschiderea următoare)
+vechi = pd.read_pickle('/home/claude/orch/s_listari/lucru/fluxuri_dev.pkl')[ales]['TC'].net; dif = float((TC.net[:'2024-12-30'] - vechi[:'2024-12-30']).abs().max()); print('diferența DEV între cele două calcule', dif); assert dif < 1e-9
+rez = deschide_seiful('listari', {'varianta': ales, 'parametri': {k_: x for k_, x in v.items()}, 'suprafata': 'TC: B până la 22.03.2022, apoi universul Kraken corectat (rămase + scoase)', 'amprenta_protocol': __import__('hashlib').sha256(open('/home/claude/orch/s_listari/livrare/protocol.json', 'rb').read()).hexdigest()[:16]}, TC.net, motiv=P['aleasa']['motiv'])
+print('SEIF', rez); flux('/home/claude/orch/comun/fluxuri/listari.csv', TC.brut, TC.cost, TC.finantare, TC.expunere)
+s = lambda d: d['2025':]; a = lambda x: round(36500 * float(x.mean()), 1); R = {'TC': rez}
+def bucata(d):
+    d = s(d); x = d.net; e = x.cumsum(); L = regim_luni(); L.index = L.index.to_period('M'); g = pd.Series(x.index.to_period('M'), index=x.index).map(L.to_dict())
+    return {'net_an_pct': a(x), 'brut': a(d.brut), 'cost': a(d.cost), 'finantare': a(d.finantare), 'short_pret': a(d.scurt), 'long_pret': a(d.lung), 'finantare_short': a(d.fin_scurt), 'sharpe': round(float(x.mean() / x.std() * 365 ** .5), 2), 't': round(nw_t(x), 2), 'scadere_max_pct': round(100 * float((e.cummax().clip(lower=0) - e).max()), 1), 'net_x1_5_cost': a(d.brut - 1.5 * d.cost + d.finantare),
+            '2025': round(100 * float(x['2025':'2025'].sum()), 1), '2026': round(100 * float(x['2026':].sum()), 1), 'monede': round(float(d.n.mean()), 1), 'expunere': round(float(d.expunere.mean()), 2), 'rotatie_zi_pct': round(100 * float(d.rotatie.mean()), 2), 'cea_mai_rea_zi_pct': round(100 * float(x.min()), 1), 'cele_mai_rele_30_zile_pct': round(100 * float(x.rolling(30).sum().min()), 1),
+            'regimuri': {q: {'zile': int((g == q).sum()), 'net_an_pct': a(x[g == q]), 't': round(nw_t(x[g == q]), 2)} for q in ('urcare', 'coborare', 'lateral')}}
+R['TC_detaliu'] = bucata(TC); R['T_numai_ramasele_detaliu'] = bucata(T); R['B_toate_Binance_detaliu'] = bucata(b); J = json.load(open('/home/claude/orch/s_listari/livrare/rezultat.json')); J['seif'] = cur(R); json.dump(J, open('/home/claude/orch/s_listari/livrare/rezultat.json', 'w'), ensure_ascii=False, indent=1); print(json.dumps(cur(R), ensure_ascii=False, indent=0))
+pd.to_pickle({'TC': TC, 'T': T, 'B': b}, '/home/claude/orch/s_listari/lucru/fluxuri_toate.pkl')

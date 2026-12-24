@@ -1,0 +1,51 @@
+{
+ "tema": "LABORATORUL PERMANENT: aceleași metode înghețate, pe toate piețele, o dată pe lună",
+ "scris": "25.12.2026, 00:17, înainte de primul tabel. Văzusem deja: rapoartele studiilor din 24.12 (trend tradițional, finanțare, model2, perechea neutră, listări, C3, stiluri pe monede). Nevăzut de nimeni: trendul pe aur, energie și indici în 2025–2026 (seif nedeschis), finanțarea și ordonarea pe acțiuni, revenirea după șoc pe piețele tradiționale.",
+ "ce_NU_face": "Nu pornește nicio tranzacție și nu schimbă nicio sursă din cont. Numai propune. O metodă intră în exercițiu numai cu protocol nou și judecător. Nu citește nimic din planul P+V sau H-V1.",
+ "metode": {
+  "trend": "TREND PE SERIE PROPRIE (studiul TRADIȚIONAL, varianta tărie): mișcarea pe 1, 3 și 12 luni raportată la volatilitate, combinate egal; mărime invers volatilității, țintă 10% pe an, expunere cel mult 1; decizie miercuri, executată cu o zi întreagă întârziere, bandă 20%. La monede: 30, 91, 365 de zile, pe barele Kraken.",
+  "trend_cont": "TRENDUL DIN CONT (regula aplicației, directia-lenta-1): media semnelor pe 2, 4, 8, 16 săptămâni, primele 40 de monede, joia; în coloana monedelor mari: numai Bitcoin și Ethereum.",
+  "ordonare": "ORDONARE DUPĂ MIȘCAREA PE 28 DE ZILE (studiul STRATEGII, S1): joia, LONG prima cincime, SHORT ultima, câte jumătate de capital; minimum 10 piețe și 26 de săptămâni de istoric.",
+  "finantare": "FINANȚARE F7 (studiul FINANȚARE): LONG finanțare mică, SHORT finanțare mare, media pe 7 zile, beta zero față de BTC. La acțiuni: aceeași regulă, semnalul e finanțarea Kraken, acoperirea e QQQX.",
+  "revenire": "REVENIRE DUPĂ ȘOC: după o zi cu mișcare de cel puțin 2 abateri obișnuite (30 de zile), poziție contra ei de la deschiderea următoare; media ținerilor de 1, 2, 3, 4 și 5 zile; 20% din capital pe piață, total cel mult 1. Pragul 2 vine din REZIDUURI (A1), fereastra și ținerea din STRATEGII (S2); fixate acum, înainte de cifre.",
+  "model2": "MODELUL ZILNIC 2 (studiul MODEL2, MIX-7S), neschimbat; se reantrenează la începutul fiecărei luni, cum e regula lui.",
+  "neutru": "PERECHEA NEUTRĂ: LONG acțiunea spot tokenizată + SHORT perpetuul ei (neutru_actiuni.py, cu frânele lui), pe capitalul folosit.",
+  "c3": "SOXL + SOXS: SHORT pe amândouă, în 5 tranșe readuse câte una pe zi. E ipoteza născută după seif, deci se judecă numai pe zile de la 24.12.2026 încolo.",
+  "listari": "LISTĂRI NOI (studiul LISTĂRI, F14_90): SHORT pe monedele de 14–90 de zile, acoperit cu BTC și ETH, lunea."
+ },
+ "clase": "aur/argint/cupru; energie; indici; acțiuni SUA; acțiuni Asia; valute; monede mari (locurile 1–20 după volumul pe 30 de zile, la zi); monede mici (21–100); monede toate (1–100). O piață nouă intră singură în clasa ei după categoria dată de Kraken. Fondurile cu levier intră numai în C3; companiile nelistate, nicăieri.",
+ "bani": "Net = mișcarea prețului − costul Kraken (jumătate din spreadul median de atunci + 5 pb comision + 1 pb) + finanțarea Kraken reală, cu semnul ei. La aur, energie și indici, lunile dinaintea listării pe Kraken folosesc prețul de pe bursă și presupunerea aspră (LONG plătește cel puțin 10% pe an, SHORT nu încasează). La acțiuni se măsoară numai de când piața se tranzacționa pe Kraken, fiindcă lista e făcută din câștigători.",
+ "coloane": "luna trecută (ultima lună calendaristică încheiată), ultimele 12 luni, de la pornirea laboratorului (24.12.2026).",
+ "nevazut_de_la": {
+  "implicit": "2025-01-01 (regulile au fost alese pe date până în 2024)",
+  "trend|monede_mari": "2026-12-24",
+  "trend|monede_mici": "2026-12-24",
+  "ordonare|monede_mari": "2026-12-24",
+  "ordonare|monede_mici": "2026-12-24",
+  "revenire|monede_mari": "2026-12-24",
+  "revenire|monede_mici": "2026-12-24",
+  "trend_cont|monede": "2026-12-24",
+  "trend_cont|monede_mari": "2026-12-24",
+  "neutru|actiuni_sua": "2026-12-24",
+  "c3|actiuni_sua": "2026-12-24"
+ },
+ "verdictul": {
+  "de propus": "TOATE: cel puțin 730 de zile nevăzute; t pe zilele nevăzute cel puțin cât pragul din registru (niciodată sub 3); pe plus la cost ×1,5; pe plus în fiecare jumătate a perioadei nevăzute; pe plus pe ultimele 12 luni; piețele se pot tranzacționa.",
+  "pragul": "t = max(3; valoarea normală pentru șansa 5% împărțită la TOATE încercările din registru). Prima rulare: 3,0; după 1 an: 3,6; după 2 ani: 3,8; după 10 ani: 4,2.",
+  "de urmarit": "nu ajunge la propunere, dar e pe plus la cost ×1,5 și are t cel puțin 1 pe zile nevăzute; sub 180 de zile nevăzute se cere t cel puțin 2 pe tot istoricul.",
+  "s-a stricat": "numai pentru metodele din cont sau din exercițiu: pierde pe ultimele 12 luni și e cu peste 1,64 abateri sub ce promitea istoricul ei până la 23.12.2026; sau e sub vârf cu mai mult de 1,5 ori scăderea maximă din acel istoric (la F7: 13%, din protocolul ei).",
+  "nu": "restul, inclusiv clasele fără volum."
+ },
+ "proba_regulii": "Făcută înainte de cifre, pe 4.000 de laboratoare cu numai zgomot, 28 de căsuțe, uitat în fiecare lună: 7% propun ceva fals în 10 ani (0,08 propuneri false pe laborator). Puterea: o sursă adevărată cu Sharpe 2 e propusă în 3 ani în 82% din cazuri dacă are deja 2 ani nevăzuți și în 52% dacă pleacă de la zero; una cu Sharpe 1 e propusă rar (17%, respectiv 7%).",
+ "registrul": "Fiecare căsuță măsurată până într-o zi anume = o încercare. Fișier la care numai se adaugă, cu amprente legate; dacă un rând e șters sau schimbat, laboratorul se oprește. Pornește cu deschiderile de seif de până acum.",
+ "trecutul_ramane_scris": "Zilele deja arhivate ale fiecărui flux nu se mai schimbă. Dacă recalcularea dă altceva decât arhiva cu peste 0,5 puncte pe an, apare un avertisment.",
+ "piata_netranzactionabila": "Piață ne-crypto cu volum median sub 50.000 USD pe zi (10 zile): nu se tranzacționează.",
+ "adaugat_dupa": [
+  "După primul calcul de probă (25.12.2026, 00:23): (1) SNDK avea împărțire 8 la 1 pe 20.11.2026, iar perpetuul rămăsese în unități vechi; acum unitățile se refac singure, după prețul de pe bursă. (2) La aur, energie și indici, o piață deja listată intră în portofoliu numai cât are volum; în proba dintâi EWZ rămânea și fără volum. Registrul pornește cu rularea corectată.",
+  "După primul tabel, numai la afișare: o metodă din cont sau din exercițiu, nestricată și cu sub 180 de zile nevăzute, primește „de urmărit”, nu „nu”. Nu poate duce la „de propus”.",
+  "La prima rulare, „ce s-a schimbat” se compară cu tabelul de acum 30 de zile, refăcut cu aceleași reguli; nu se numără ca încercare.",
+  "Corectură găsită de al doilea calcul, scris separat (25.12.2026, 00:50), înainte de livrare: în ultima zi a datelor se plătea ieșirea din toate pozițiile, ca și cum contractele ar fi fost scoase. Cu arhiva înghețată, fiecare rulare ar fi scris un cost care nu există. Acum ieșirea se plătește numai la contractele scoase cu adevărat. Față de fluxurile studiilor diferă numai costul ultimei zile (23.12.2026).",
+  "Corectură de execuție, cerută de coordonator după primul tabel și scrisă aici ÎNAINTE de orice cifră nouă (25.12.2026, 01:11). Motivul: în barele Kraken Futures deschiderea e exact închiderea barei dinainte (100% din 8,9 milioane de bare orare). Deci „execut la deschidere” însemna ultima tranzacție dinainte de semnal, uneori veche: prima tranzacție a zilei vine în prima oră în 98% din zile la monedele mari, 83% la cele mici, 58–71% la metale, indici și acțiuni SUA. REGULA: orice schimbare de poziție pe Kraken se execută la închiderea primei bare orare cu volum din ziua ei; din câștigul zilei se scade (schimbarea poziției) × (mișcarea de la deschidere până la acea închidere). Fără bară orară cu volum: la închiderea zilei. Se aplică la TOATE metodele, nu numai la revenirea după șoc și la listări. Perechea neutră: barele orare ale acțiunilor spot există numai pe 30 de zile, deci ambele părți se execută la închiderea zilei, iar partea schimbată nu ia finanțarea acelei zile. Modelul 2: fluxul studiului se corectează la fel, din pozițiile lui zilnice. Neschimbate: perioada de dinainte de Kraken (prețuri de bursă, unde deschiderea e adevărată), ieșirea din contractele scoase (ultimul lor preț), semnalele, costurile, regula verdictului. Nicio metodă nu se alege și nu se reglează după cifrele noi.",
+  "Registrul, tot înainte de cifrele noi: cele 27 de căsuțe măsurate din nou se numără ca încercări noi (33 + 27 = 60). De acum, aceeași zi măsurată cu o regulă sau un cod schimbat numără din nou. Stația continuă registrul și tabelul de aici, nu pornește de la zero."
+ ]
+}

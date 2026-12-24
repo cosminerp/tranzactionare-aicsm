@@ -1,0 +1,20 @@
+"""Punctul 1 (marcaj orar, pierdere temporară, marjă pentru SHORT). Pozițiile sunt cele din rularea R6 (regula + frâne, așa cum merge modulul)."""
+from neutru_spot import *
+P_ = pd.read_pickle(L + 'neutru_R6_cu_frane.pkl'); d, W = P_['d'], P_['W']; Z = date_curate(); H = orar(); R = {}
+q = (W / Z['sc'].ffill()).replace([np.inf, -np.inf], np.nan).fillna(0); t = H['z']; zi = t.floor('D'); Q = q.reindex(zi).to_numpy(); s, p = H['sc'].ffill().to_numpy(), H['pc'].ffill().to_numpy(); ds, dp = np.diff(s, axis=0, prepend=s[:1]), np.diff(p, axis=0, prepend=p[:1]); f = np.nan_to_num(H['fa'].to_numpy()); C = list(W.columns)
+viu = H['sn'].to_numpy() > 0; g = np.nan_to_num(Q * (ds - dp)); fi = Q * f; x = pd.DataFrame(g, index=t, columns=C); tot = pd.Series(g.sum(1) + fi.sum(1), index=t); c = tot.cumsum(); dd = (c.cummax().clip(lower=0) - c); cp = x.add(pd.DataFrame(fi, index=t, columns=C)).cumsum(); val = pd.DataFrame(Q * np.nan_to_num(s), index=t, columns=C)
+rel = pd.DataFrame(np.nan_to_num(-(p / s - 1)), index=t, columns=C).where(val > 0); R['orar_24nov_23dec'] = {'ore': len(t), 'net_pct_din_cont': round(100 * float(tot.sum()), 3), 'scadere_max_orara_pct_din_cont': round(100 * float(dd.max()), 3), 'cea_mai_rea_ora_pct_din_cont': round(100 * float(tot.min()), 3), 'cand': str(tot.idxmin()), 'cea_mai_mare_pierdere_temporara_pe_o_pereche_pct_din_valoarea_ei': round(100 * float((x / val.shift(1).where(val.shift(1) > 0)).rolling(24, min_periods=1).sum().min().min()), 2)}
+print(R['orar_24nov_23dec'])
+we = pd.Series(viu.tolist(), index=t); wk = (t.dayofweek == 5) | ((t.dayofweek == 6) & (t.hour < 22)); R['spot_tranzactionat_in_weekend_pct_din_ore'] = {C[i]: round(100 * float(viu[wk, i].mean())) for i in range(len(C)) if (Q[:, i] != 0).any()}; print('ore de weekend cu tranzacții spot, %:', R['spot_tranzactionat_in_weekend_pct_din_ore'])
+# picioarele SHORT singure, pe zile, ca parte din cont
+sh = d.short_pl; n = d.spot * 1.0; k = {f'{h}z': round(100 * float(sh.rolling(h).sum().min()), 2) for h in (1, 5, 20)}; cum = sh.cumsum(); R['short_pierdere_max_pct_din_cont'] = {**k, 'de_la_varf_la_minim': round(100 * float((cum.cummax().clip(lower=0) - cum).max()), 2), 'expunere_short_max_pct_din_cont': round(100 * float(n.max()), 1)}; print('SHORT singur:', R['short_pierdere_max_pct_din_cont'])
+mm = .05; R['lichidare_izolata'] = {f'+{int(100 * u)}% intr-o zi': {'marja_necesara_pct_din_valoarea_SHORT': round(100 * (u + mm * (1 + u)), 1), 'pct_din_cont_la_pereche_medie_2.2%': round(2.2 * (u + mm * (1 + u)), 2), 'pct_din_cont_la_pereche_maxima_8%': round(8 * (u + mm * (1 + u)), 2)} for u in (.2, .3, .5)}; R['urcarea_care_lichideaza_la_marja'] = {f'{int(100 * r)}%': round(100 * (r - mm) / (1 + mm), 1) for r in (.25, .35, .5, .6)}; R['toate_urca_odata'] = {f'+{int(100 * u)}%': round(28 * (u + mm * (1 + u)), 2) for u in (.1, .2, .3)}
+hc = .8; R['cu_xstock_pus_garantie_reducere_20pct'] = {'urcare_care_lichideaza_pct': round(100 * (hc - mm) / (1 + mm - hc), 0)}; print(json.dumps({k: R[k] for k in ('lichidare_izolata', 'urcarea_care_lichideaza_la_marja', 'toate_urca_odata', 'cu_xstock_pus_garantie_reducere_20pct')}, ensure_ascii=False))
+# cât de mari sunt salturile reale: Yahoo din 01.2024
+T = pd.read_csv(D + 'actiuni_orar_yahoo.csv.gz', usecols=['simbol', 'ts', 'o', 'h', 'c']); T['t'] = pd.to_datetime(T.ts, unit='s'); T = T[T.t < TAIERE]; o = {}
+for pf in PERECHI:
+    a = moneda(pf); a = a[:-1] if a.endswith('X') else a; a = {'SPC': 'SPCX', 'SPCX': 'SPCX'}.get(a, a); y = T[T.simbol == a].set_index('t')
+    if len(y) < 200: continue
+    c1 = y.c.resample('D').last().dropna(); r = c1.pct_change(); r = r[(r < 1.5) & (r > -.7)]; o[a] = (round(100 * float(r.max()), 1), str(r.idxmax().date()), int((r > .2).sum()), int((r > .3).sum()))
+o = dict(sorted(o.items(), key=lambda k: -k[1][0])); R['salturi_istorice_actiune_reala_2024_2026'] = {k: {'max_zi_pct': v[0], 'data': v[1], 'zile_peste_20': v[2], 'zile_peste_30': v[3]} for k, v in o.items()}; print('cele mai mari urcări într-o zi, 2024-2026:', {k: v for k, v in list(o.items())[:9]})
+json.dump(R, open(L + 'neutru_marja.json', 'w'), ensure_ascii=False, indent=1)

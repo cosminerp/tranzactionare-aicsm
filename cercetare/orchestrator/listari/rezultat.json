@@ -1,0 +1,6349 @@
+{
+ "tema": "LISTĂRI NOI",
+ "perioada_alegere": "până la 31.12.2024 (DEV)",
+ "finantare": {
+  "B": "Binance",
+  "T/TC": "Binance+Kraken",
+  "acoperire_reala_pct": {
+   "B": 100.0,
+   "K": 99.2,
+   "KC": 91.6
+  }
+ },
+ "variante": {
+  "F3_30": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 7.3,
+     "cost": 1.0,
+     "finantare": -0.4,
+     "net": 5.9
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -7.0,
+     "cost": 0.8,
+     "finantare": 1.3
+    },
+    "numai_long_pret_pe_an_pct": 14.3,
+    "short_singur_fara_btc": {
+     "beta": -0.057,
+     "corelatie": -0.244,
+     "net_an_fara_btc_pct": -2.0,
+     "t_fara_btc": -0.31
+    },
+    "rotatie_pe_zi_pct": 1.45,
+    "expunere_medie": 0.2,
+    "monede_medie": 2.2,
+    "cost_x1_5": {
+     "net_an_pct": 5.4,
+     "t": 0.77
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": 5.9,
+      "vol_an_pct": 14.1,
+      "sharpe": 0.42,
+      "t": 0.84,
+      "scadere_max_pct": 24.1,
+      "sapt_plus_pct": 39.4,
+      "cea_mai_rea_zi_pct": -5.1
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 37.8,
+      "vol_an_pct": 10.6,
+      "sharpe": 3.56,
+      "t": 2.56,
+      "scadere_max_pct": 4.7,
+      "sapt_plus_pct": 63.0,
+      "cea_mai_rea_zi_pct": -2.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -3.2,
+      "vol_an_pct": 6.6,
+      "sharpe": -0.49,
+      "t": -0.55,
+      "scadere_max_pct": 16.3,
+      "sapt_plus_pct": 23.8,
+      "cea_mai_rea_zi_pct": -2.7
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 7.0,
+      "vol_an_pct": 19.4,
+      "sharpe": 0.36,
+      "t": 0.49,
+      "scadere_max_pct": 20.2,
+      "sapt_plus_pct": 49.1,
+      "cea_mai_rea_zi_pct": -5.1
+     },
+     "ani_net_pct": {
+      "2020": 19.2,
+      "2021": -2.7,
+      "2022": -3.8,
+      "2023": -6.6,
+      "2024": 20.6
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 10.6,
+      "t": 0.98
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 7.1,
+      "t": 0.88
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -1.4,
+      "t": -0.15
+     }
+    },
+    "btc": {
+     "beta": 0.008,
+     "corelatie": 0.039,
+     "net_an_fara_btc_pct": 4.5,
+     "t_fara_btc": 0.76
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": 0.9,
+     "cost": 0.3,
+     "finantare": -0.6,
+     "net": -0.0
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -5.0,
+     "cost": 0.2,
+     "finantare": 0.1
+    },
+    "numai_long_pret_pe_an_pct": 5.9,
+    "short_singur_fara_btc": {
+     "beta": -0.024,
+     "corelatie": -0.202,
+     "net_an_fara_btc_pct": -2.8,
+     "t_fara_btc": -0.79
+    },
+    "rotatie_pe_zi_pct": 0.68,
+    "expunere_medie": 0.06,
+    "monede_medie": 0.7,
+    "cost_x1_5": {
+     "net_an_pct": -0.2,
+     "t": -0.04
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": -0.0,
+      "vol_an_pct": 7.4,
+      "sharpe": -0.0,
+      "t": -0.0,
+      "scadere_max_pct": 25.7,
+      "sapt_plus_pct": 23.3,
+      "cea_mai_rea_zi_pct": -3.3
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 37.8,
+      "vol_an_pct": 10.6,
+      "sharpe": 3.56,
+      "t": 2.56,
+      "scadere_max_pct": 4.7,
+      "sapt_plus_pct": 63.0,
+      "cea_mai_rea_zi_pct": -2.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -1.5,
+      "vol_an_pct": 5.9,
+      "sharpe": -0.26,
+      "t": -0.31,
+      "scadere_max_pct": 13.4,
+      "sapt_plus_pct": 18.1,
+      "cea_mai_rea_zi_pct": -2.7
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -8.1,
+      "vol_an_pct": 7.6,
+      "sharpe": -1.07,
+      "t": -1.46,
+      "scadere_max_pct": 22.0,
+      "sapt_plus_pct": 18.9,
+      "cea_mai_rea_zi_pct": -3.3
+     },
+     "ani_net_pct": {
+      "2020": 19.2,
+      "2021": -2.7,
+      "2022": -0.4,
+      "2023": 0.9,
+      "2024": -17.1
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 6.3,
+      "t": 1.11
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 0.9,
+      "t": 0.33
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -6.6,
+      "t": -1.13
+     }
+    },
+    "btc": {
+     "beta": 0.003,
+     "corelatie": 0.029,
+     "net_an_fara_btc_pct": -0.2,
+     "t_fara_btc": -0.06
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": 3.4,
+     "cost": 0.4,
+     "finantare": -0.5,
+     "net": 2.5
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -4.2,
+     "cost": 0.3,
+     "finantare": 0.3
+    },
+    "numai_long_pret_pe_an_pct": 7.6,
+    "short_singur_fara_btc": {
+     "beta": -0.027,
+     "corelatie": -0.202,
+     "net_an_fara_btc_pct": -1.9,
+     "t_fara_btc": -0.48
+    },
+    "rotatie_pe_zi_pct": 0.79,
+    "expunere_medie": 0.08,
+    "monede_medie": 0.8,
+    "cost_x1_5": {
+     "net_an_pct": 2.3,
+     "t": 0.55
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": 2.5,
+      "vol_an_pct": 8.6,
+      "sharpe": 0.29,
+      "t": 0.6,
+      "scadere_max_pct": 20.7,
+      "sapt_plus_pct": 27.5,
+      "cea_mai_rea_zi_pct": -5.1
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 37.8,
+      "vol_an_pct": 10.6,
+      "sharpe": 3.56,
+      "t": 2.56,
+      "scadere_max_pct": 4.7,
+      "sapt_plus_pct": 63.0,
+      "cea_mai_rea_zi_pct": -2.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -1.5,
+      "vol_an_pct": 5.9,
+      "sharpe": -0.26,
+      "t": -0.31,
+      "scadere_max_pct": 13.4,
+      "sapt_plus_pct": 18.1,
+      "cea_mai_rea_zi_pct": -2.7
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -2.5,
+      "vol_an_pct": 10.2,
+      "sharpe": -0.25,
+      "t": -0.39,
+      "scadere_max_pct": 20.7,
+      "sapt_plus_pct": 28.3,
+      "cea_mai_rea_zi_pct": -5.1
+     },
+     "ani_net_pct": {
+      "2020": 19.2,
+      "2021": -2.7,
+      "2022": -0.4,
+      "2023": 4.8,
+      "2024": -9.9
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 8.7,
+      "t": 1.38
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 1.0,
+      "t": 0.33
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -3.7,
+      "t": -0.63
+     }
+    },
+    "btc": {
+     "beta": 0.005,
+     "corelatie": 0.038,
+     "net_an_fara_btc_pct": 1.8,
+     "t_fara_btc": 0.51
+    }
+   }
+  },
+  "F7_60": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 8.2,
+     "cost": 1.1,
+     "finantare": -0.5,
+     "net": 6.6
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -15.7,
+     "cost": 0.9,
+     "finantare": 2.7
+    },
+    "numai_long_pret_pe_an_pct": 23.9,
+    "short_singur_fara_btc": {
+     "beta": -0.121,
+     "corelatie": -0.358,
+     "net_an_fara_btc_pct": -4.3,
+     "t_fara_btc": -0.45
+    },
+    "rotatie_pe_zi_pct": 1.57,
+    "expunere_medie": 0.36,
+    "monede_medie": 4.3,
+    "cost_x1_5": {
+     "net_an_pct": 6.1,
+     "t": 0.65
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": 6.6,
+      "vol_an_pct": 17.8,
+      "sharpe": 0.37,
+      "t": 0.71,
+      "scadere_max_pct": 40.0,
+      "sapt_plus_pct": 54.2,
+      "cea_mai_rea_zi_pct": -6.5
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 78.0,
+      "vol_an_pct": 17.4,
+      "sharpe": 4.49,
+      "t": 2.73,
+      "scadere_max_pct": 5.4,
+      "sapt_plus_pct": 70.4,
+      "cea_mai_rea_zi_pct": -2.0
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -7.4,
+      "vol_an_pct": 9.5,
+      "sharpe": -0.77,
+      "t": -0.92,
+      "scadere_max_pct": 22.7,
+      "sapt_plus_pct": 51.4,
+      "cea_mai_rea_zi_pct": -2.7
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 2.4,
+      "vol_an_pct": 23.2,
+      "sharpe": 0.1,
+      "t": 0.14,
+      "scadere_max_pct": 35.1,
+      "sapt_plus_pct": 52.8,
+      "cea_mai_rea_zi_pct": -6.5
+     },
+     "ani_net_pct": {
+      "2020": 39.8,
+      "2021": -2.1,
+      "2022": -12.7,
+      "2023": -14.3,
+      "2024": 19.1
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 9.2,
+      "t": 0.55
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 7.1,
+      "t": 0.62
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 1.5,
+      "t": 0.16
+     }
+    },
+    "btc": {
+     "beta": 0.007,
+     "corelatie": 0.028,
+     "net_an_fara_btc_pct": 5.2,
+     "t_fara_btc": 0.65
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": 4.4,
+     "cost": 0.5,
+     "finantare": -0.6,
+     "net": 3.3
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -8.3,
+     "cost": 0.4,
+     "finantare": 1.1
+    },
+    "numai_long_pret_pe_an_pct": 12.7,
+    "short_singur_fara_btc": {
+     "beta": -0.067,
+     "corelatie": -0.337,
+     "net_an_fara_btc_pct": -2.2,
+     "t_fara_btc": -0.41
+    },
+    "rotatie_pe_zi_pct": 0.9,
+    "expunere_medie": 0.16,
+    "monede_medie": 1.7,
+    "cost_x1_5": {
+     "net_an_pct": 3.1,
+     "t": 0.52
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": 3.3,
+      "vol_an_pct": 10.7,
+      "sharpe": 0.31,
+      "t": 0.55,
+      "scadere_max_pct": 32.0,
+      "sapt_plus_pct": 37.7,
+      "cea_mai_rea_zi_pct": -3.4
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 78.0,
+      "vol_an_pct": 17.4,
+      "sharpe": 4.49,
+      "t": 2.73,
+      "scadere_max_pct": 5.4,
+      "sapt_plus_pct": 70.4,
+      "cea_mai_rea_zi_pct": -2.0
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -1.8,
+      "vol_an_pct": 8.6,
+      "sharpe": -0.2,
+      "t": -0.25,
+      "scadere_max_pct": 19.0,
+      "sapt_plus_pct": 38.1,
+      "cea_mai_rea_zi_pct": -2.7
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -10.7,
+      "vol_an_pct": 10.3,
+      "sharpe": -1.04,
+      "t": -1.51,
+      "scadere_max_pct": 26.1,
+      "sapt_plus_pct": 29.2,
+      "cea_mai_rea_zi_pct": -3.4
+     },
+     "ani_net_pct": {
+      "2020": 39.8,
+      "2021": -2.1,
+      "2022": -1.4,
+      "2023": 0.7,
+      "2024": -22.1
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 10.5,
+      "t": 0.97
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 0.7,
+      "t": 0.12
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -3.6,
+      "t": -0.56
+     }
+    },
+    "btc": {
+     "beta": 0.005,
+     "corelatie": 0.031,
+     "net_an_fara_btc_pct": 2.5,
+     "t_fara_btc": 0.5
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": 6.4,
+     "cost": 0.5,
+     "finantare": -0.5,
+     "net": 5.4
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -7.4,
+     "cost": 0.4,
+     "finantare": 1.4
+    },
+    "numai_long_pret_pe_an_pct": 13.9,
+    "short_singur_fara_btc": {
+     "beta": -0.073,
+     "corelatie": -0.325,
+     "net_an_fara_btc_pct": -0.9,
+     "t_fara_btc": -0.16
+    },
+    "rotatie_pe_zi_pct": 1.01,
+    "expunere_medie": 0.18,
+    "monede_medie": 2.0,
+    "cost_x1_5": {
+     "net_an_pct": 5.1,
+     "t": 0.84
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": 5.4,
+      "vol_an_pct": 12.2,
+      "sharpe": 0.44,
+      "t": 0.89,
+      "scadere_max_pct": 29.3,
+      "sapt_plus_pct": 40.7,
+      "cea_mai_rea_zi_pct": -4.1
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 78.0,
+      "vol_an_pct": 17.4,
+      "sharpe": 4.49,
+      "t": 2.73,
+      "scadere_max_pct": 5.4,
+      "sapt_plus_pct": 70.4,
+      "cea_mai_rea_zi_pct": -2.0
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -1.8,
+      "vol_an_pct": 8.6,
+      "sharpe": -0.2,
+      "t": -0.25,
+      "scadere_max_pct": 19.0,
+      "sapt_plus_pct": 38.1,
+      "cea_mai_rea_zi_pct": -2.7
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -6.0,
+      "vol_an_pct": 13.6,
+      "sharpe": -0.45,
+      "t": -0.79,
+      "scadere_max_pct": 26.0,
+      "sapt_plus_pct": 35.8,
+      "cea_mai_rea_zi_pct": -4.1
+     },
+     "ani_net_pct": {
+      "2020": 39.8,
+      "2021": -2.1,
+      "2022": -1.4,
+      "2023": 3.2,
+      "2024": -15.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 12.0,
+      "t": 1.11
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 0.9,
+      "t": 0.16
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -0.9,
+      "t": -0.13
+     }
+    },
+    "btc": {
+     "beta": 0.006,
+     "corelatie": 0.034,
+     "net_an_fara_btc_pct": 4.2,
+     "t_fara_btc": 0.82
+    }
+   }
+  },
+  "F14_90": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 15.7,
+     "cost": 1.1,
+     "finantare": -0.5,
+     "net": 14.1
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -13.3,
+     "cost": 1.0,
+     "finantare": 3.7
+    },
+    "numai_long_pret_pe_an_pct": 29.0,
+    "short_singur_fara_btc": {
+     "beta": -0.164,
+     "corelatie": -0.431,
+     "net_an_fara_btc_pct": 1.2,
+     "t_fara_btc": 0.13
+    },
+    "rotatie_pe_zi_pct": 1.52,
+    "expunere_medie": 0.48,
+    "monede_medie": 6.2,
+    "cost_x1_5": {
+     "net_an_pct": 13.5,
+     "t": 1.4
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": 14.1,
+      "vol_an_pct": 19.3,
+      "sharpe": 0.73,
+      "t": 1.46,
+      "scadere_max_pct": 30.0,
+      "sapt_plus_pct": 59.3,
+      "cea_mai_rea_zi_pct": -7.0
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 79.9,
+      "vol_an_pct": 25.0,
+      "sharpe": 3.2,
+      "t": 2.19,
+      "scadere_max_pct": 12.6,
+      "sapt_plus_pct": 70.4,
+      "cea_mai_rea_zi_pct": -4.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -8.4,
+      "vol_an_pct": 12.7,
+      "sharpe": -0.66,
+      "t": -0.74,
+      "scadere_max_pct": 26.1,
+      "sapt_plus_pct": 61.0,
+      "cea_mai_rea_zi_pct": -5.2
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 19.8,
+      "vol_an_pct": 22.7,
+      "sharpe": 0.87,
+      "t": 1.3,
+      "scadere_max_pct": 27.8,
+      "sapt_plus_pct": 55.7,
+      "cea_mai_rea_zi_pct": -7.0
+     },
+     "ani_net_pct": {
+      "2020": 40.7,
+      "2021": -8.9,
+      "2022": -7.9,
+      "2023": -2.5,
+      "2024": 42.2
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 15.4,
+      "t": 0.88
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 15.0,
+      "t": 1.21
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 7.1,
+      "t": 0.69
+     }
+    },
+    "btc": {
+     "beta": 0.012,
+     "corelatie": 0.045,
+     "net_an_fara_btc_pct": 11.2,
+     "t_fara_btc": 1.36
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": 6.0,
+     "cost": 0.5,
+     "finantare": -0.7,
+     "net": 4.8
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -14.9,
+     "cost": 0.4,
+     "finantare": 1.9
+    },
+    "numai_long_pret_pe_an_pct": 20.9,
+    "short_singur_fara_btc": {
+     "beta": -0.096,
+     "corelatie": -0.381,
+     "net_an_fara_btc_pct": -5.4,
+     "t_fara_btc": -0.81
+    },
+    "rotatie_pe_zi_pct": 1.02,
+    "expunere_medie": 0.24,
+    "monede_medie": 2.8,
+    "cost_x1_5": {
+     "net_an_pct": 4.5,
+     "t": 0.61
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": 4.8,
+      "vol_an_pct": 13.7,
+      "sharpe": 0.35,
+      "t": 0.64,
+      "scadere_max_pct": 33.4,
+      "sapt_plus_pct": 43.6,
+      "cea_mai_rea_zi_pct": -5.2
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 79.9,
+      "vol_an_pct": 25.0,
+      "sharpe": 3.2,
+      "t": 2.19,
+      "scadere_max_pct": 12.6,
+      "sapt_plus_pct": 70.4,
+      "cea_mai_rea_zi_pct": -4.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -3.8,
+      "vol_an_pct": 11.7,
+      "sharpe": -0.32,
+      "t": -0.36,
+      "scadere_max_pct": 26.1,
+      "sapt_plus_pct": 41.9,
+      "cea_mai_rea_zi_pct": -5.2
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -5.9,
+      "vol_an_pct": 11.1,
+      "sharpe": -0.53,
+      "t": -0.79,
+      "scadere_max_pct": 22.8,
+      "sapt_plus_pct": 38.7,
+      "cea_mai_rea_zi_pct": -3.5
+     },
+     "ani_net_pct": {
+      "2020": 40.7,
+      "2021": -8.9,
+      "2022": 1.4,
+      "2023": 0.6,
+      "2024": -12.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 15.2,
+      "t": 1.14
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 3.6,
+      "t": 0.5
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -6.6,
+      "t": -0.84
+     }
+    },
+    "btc": {
+     "beta": 0.012,
+     "corelatie": 0.06,
+     "net_an_fara_btc_pct": 3.3,
+     "t_fara_btc": 0.53
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": 8.6,
+     "cost": 0.6,
+     "finantare": -0.7,
+     "net": 7.3
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -13.7,
+     "cost": 0.5,
+     "finantare": 2.2
+    },
+    "numai_long_pret_pe_an_pct": 22.4,
+    "short_singur_fara_btc": {
+     "beta": -0.103,
+     "corelatie": -0.378,
+     "net_an_fara_btc_pct": -3.8,
+     "t_fara_btc": -0.54
+    },
+    "rotatie_pe_zi_pct": 1.19,
+    "expunere_medie": 0.27,
+    "monede_medie": 3.1,
+    "cost_x1_5": {
+     "net_an_pct": 6.9,
+     "t": 0.92
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1647,
+      "net_an_pct": 7.3,
+      "vol_an_pct": 14.9,
+      "sharpe": 0.49,
+      "t": 0.96,
+      "scadere_max_pct": 28.6,
+      "sapt_plus_pct": 46.2,
+      "cea_mai_rea_zi_pct": -5.2
+     },
+     "pana_2020": {
+      "zile": 186,
+      "net_an_pct": 79.9,
+      "vol_an_pct": 25.0,
+      "sharpe": 3.2,
+      "t": 2.19,
+      "scadere_max_pct": 12.6,
+      "sapt_plus_pct": 70.4,
+      "cea_mai_rea_zi_pct": -4.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -3.6,
+      "vol_an_pct": 11.7,
+      "sharpe": -0.31,
+      "t": -0.35,
+      "scadere_max_pct": 26.1,
+      "sapt_plus_pct": 42.9,
+      "cea_mai_rea_zi_pct": -5.2
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -0.4,
+      "vol_an_pct": 14.2,
+      "sharpe": -0.03,
+      "t": -0.04,
+      "scadere_max_pct": 20.0,
+      "sapt_plus_pct": 43.4,
+      "cea_mai_rea_zi_pct": -4.8
+     },
+     "ani_net_pct": {
+      "2020": 40.7,
+      "2021": -8.9,
+      "2022": 1.7,
+      "2023": 2.4,
+      "2024": -3.1
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": 17.6,
+      "t": 1.29
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 5.1,
+      "t": 0.68
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -4.4,
+      "t": -0.54
+     }
+    },
+    "btc": {
+     "beta": 0.013,
+     "corelatie": 0.062,
+     "net_an_fara_btc_pct": 5.3,
+     "t_fara_btc": 0.84
+    }
+   }
+  },
+  "F30_180": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 3.2,
+     "cost": 1.1,
+     "finantare": -0.5,
+     "net": 1.7
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -30.0,
+     "cost": 0.9,
+     "finantare": 5.9
+    },
+    "numai_long_pret_pe_an_pct": 33.2,
+    "short_singur_fara_btc": {
+     "beta": -0.299,
+     "corelatie": -0.584,
+     "net_an_fara_btc_pct": -4.3,
+     "t_fara_btc": -0.35
+    },
+    "rotatie_pe_zi_pct": 1.5,
+    "expunere_medie": 0.68,
+    "monede_medie": 11.4,
+    "cost_x1_5": {
+     "net_an_pct": 1.2,
+     "t": 0.1
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 1.7,
+      "vol_an_pct": 22.8,
+      "sharpe": 0.07,
+      "t": 0.14,
+      "scadere_max_pct": 96.2,
+      "sapt_plus_pct": 49.6,
+      "cea_mai_rea_zi_pct": -9.5
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 54.9,
+      "vol_an_pct": 18.5,
+      "sharpe": 2.97,
+      "t": 2.44,
+      "scadere_max_pct": 11.7,
+      "sapt_plus_pct": 42.6,
+      "cea_mai_rea_zi_pct": -4.2
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -38.9,
+      "vol_an_pct": 25.4,
+      "sharpe": -1.53,
+      "t": -1.77,
+      "scadere_max_pct": 90.5,
+      "sapt_plus_pct": 47.6,
+      "cea_mai_rea_zi_pct": -9.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 18.5,
+      "vol_an_pct": 21.6,
+      "sharpe": 0.86,
+      "t": 1.28,
+      "scadere_max_pct": 28.5,
+      "sapt_plus_pct": 53.8,
+      "cea_mai_rea_zi_pct": -5.2
+     },
+     "ani_net_pct": {
+      "2020": 49.1,
+      "2021": -64.9,
+      "2022": -12.9,
+      "2023": 5.7,
+      "2024": 31.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -5.4,
+      "t": -0.24
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 6.5,
+      "t": 0.29
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 5.8,
+      "t": 0.46
+     }
+    },
+    "btc": {
+     "beta": 0.012,
+     "corelatie": 0.036,
+     "net_an_fara_btc_pct": 0.8,
+     "t_fara_btc": 0.07
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": -1.7,
+     "cost": 0.7,
+     "finantare": -0.2,
+     "net": -2.6
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -31.1,
+     "cost": 0.6,
+     "finantare": 5.0
+    },
+    "numai_long_pret_pe_an_pct": 29.4,
+    "short_singur_fara_btc": {
+     "beta": -0.223,
+     "corelatie": -0.517,
+     "net_an_fara_btc_pct": -10.5,
+     "t_fara_btc": -0.93
+    },
+    "rotatie_pe_zi_pct": 1.31,
+    "expunere_medie": 0.44,
+    "monede_medie": 5.7,
+    "cost_x1_5": {
+     "net_an_pct": -2.9,
+     "t": -0.27
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -2.6,
+      "vol_an_pct": 19.5,
+      "sharpe": -0.13,
+      "t": -0.24,
+      "scadere_max_pct": 89.5,
+      "sapt_plus_pct": 42.6,
+      "cea_mai_rea_zi_pct": -9.5
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 54.9,
+      "vol_an_pct": 18.5,
+      "sharpe": 2.97,
+      "t": 2.44,
+      "scadere_max_pct": 11.7,
+      "sapt_plus_pct": 42.6,
+      "cea_mai_rea_zi_pct": -4.2
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -31.3,
+      "vol_an_pct": 23.6,
+      "sharpe": -1.32,
+      "t": -1.54,
+      "scadere_max_pct": 81.4,
+      "sapt_plus_pct": 34.3,
+      "cea_mai_rea_zi_pct": -9.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 0.5,
+      "vol_an_pct": 14.8,
+      "sharpe": 0.03,
+      "t": 0.04,
+      "scadere_max_pct": 28.5,
+      "sapt_plus_pct": 50.0,
+      "cea_mai_rea_zi_pct": -3.0
+     },
+     "ani_net_pct": {
+      "2020": 49.1,
+      "2021": -64.9,
+      "2022": 2.3,
+      "2023": 4.7,
+      "2024": -3.8
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -10.6,
+      "t": -0.5
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 17.8,
+      "t": 1.24
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -4.4,
+      "t": -0.38
+     }
+    },
+    "btc": {
+     "beta": 0.01,
+     "corelatie": 0.034,
+     "net_an_fara_btc_pct": -3.0,
+     "t_fara_btc": -0.31
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": -0.2,
+     "cost": 0.8,
+     "finantare": -0.5,
+     "net": -1.5
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -29.7,
+     "cost": 0.6,
+     "finantare": 4.8
+    },
+    "numai_long_pret_pe_an_pct": 29.5,
+    "short_singur_fara_btc": {
+     "beta": -0.229,
+     "corelatie": -0.52,
+     "net_an_fara_btc_pct": -9.1,
+     "t_fara_btc": -0.79
+    },
+    "rotatie_pe_zi_pct": 1.43,
+    "expunere_medie": 0.45,
+    "monede_medie": 6.2,
+    "cost_x1_5": {
+     "net_an_pct": -1.9,
+     "t": -0.18
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -1.5,
+      "vol_an_pct": 19.8,
+      "sharpe": -0.08,
+      "t": -0.14,
+      "scadere_max_pct": 87.6,
+      "sapt_plus_pct": 43.0,
+      "cea_mai_rea_zi_pct": -9.5
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 54.9,
+      "vol_an_pct": 18.5,
+      "sharpe": 2.97,
+      "t": 2.44,
+      "scadere_max_pct": 11.7,
+      "sapt_plus_pct": 42.6,
+      "cea_mai_rea_zi_pct": -4.2
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -32.6,
+      "vol_an_pct": 23.6,
+      "sharpe": -1.38,
+      "t": -1.6,
+      "scadere_max_pct": 81.4,
+      "sapt_plus_pct": 36.2,
+      "cea_mai_rea_zi_pct": -9.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 4.4,
+      "vol_an_pct": 15.6,
+      "sharpe": 0.28,
+      "t": 0.38,
+      "scadere_max_pct": 27.9,
+      "sapt_plus_pct": 49.1,
+      "cea_mai_rea_zi_pct": -3.5
+     },
+     "ani_net_pct": {
+      "2020": 49.1,
+      "2021": -64.9,
+      "2022": -0.3,
+      "2023": 4.0,
+      "2024": 4.8
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -9.1,
+      "t": -0.43
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 17.1,
+      "t": 1.14
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -3.0,
+      "t": -0.25
+     }
+    },
+    "btc": {
+     "beta": 0.009,
+     "corelatie": 0.032,
+     "net_an_fara_btc_pct": -2.0,
+     "t_fara_btc": -0.2
+    }
+   }
+  },
+  "F30_365": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 8.1,
+     "cost": 0.9,
+     "finantare": -1.2,
+     "net": 6.0
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -28.8,
+     "cost": 0.8,
+     "finantare": 5.9
+    },
+    "numai_long_pret_pe_an_pct": 37.0,
+    "short_singur_fara_btc": {
+     "beta": -0.394,
+     "corelatie": -0.654,
+     "net_an_fara_btc_pct": 2.9,
+     "t_fara_btc": 0.22
+    },
+    "rotatie_pe_zi_pct": 1.41,
+    "expunere_medie": 0.89,
+    "monede_medie": 25.2,
+    "cost_x1_5": {
+     "net_an_pct": 5.5,
+     "t": 0.45
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 6.0,
+      "vol_an_pct": 23.6,
+      "sharpe": 0.25,
+      "t": 0.49,
+      "scadere_max_pct": 75.8,
+      "sapt_plus_pct": 55.1,
+      "cea_mai_rea_zi_pct": -7.7
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 49.7,
+      "vol_an_pct": 21.5,
+      "sharpe": 2.31,
+      "t": 1.73,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.3
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -23.1,
+      "vol_an_pct": 26.7,
+      "sharpe": -0.87,
+      "t": -1.04,
+      "scadere_max_pct": 75.8,
+      "sapt_plus_pct": 53.3,
+      "cea_mai_rea_zi_pct": -7.7
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 15.6,
+      "vol_an_pct": 21.1,
+      "sharpe": 0.74,
+      "t": 1.04,
+      "scadere_max_pct": 27.3,
+      "sapt_plus_pct": 53.8,
+      "cea_mai_rea_zi_pct": -4.8
+     },
+     "ani_net_pct": {
+      "2020": 44.4,
+      "2021": -61.4,
+      "2022": 15.1,
+      "2023": 12.2,
+      "2024": 19.1
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -3.8,
+      "t": -0.17
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 17.6,
+      "t": 0.74
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 8.6,
+      "t": 0.62
+     }
+    },
+    "btc": {
+     "beta": 0.016,
+     "corelatie": 0.045,
+     "net_an_fara_btc_pct": 4.5,
+     "t_fara_btc": 0.4
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": 2.0,
+     "cost": 0.7,
+     "finantare": -0.7,
+     "net": 0.7
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -34.2,
+     "cost": 0.5,
+     "finantare": 5.6
+    },
+    "numai_long_pret_pe_an_pct": 36.2,
+    "short_singur_fara_btc": {
+     "beta": -0.293,
+     "corelatie": -0.574,
+     "net_an_fara_btc_pct": -8.4,
+     "t_fara_btc": -0.67
+    },
+    "rotatie_pe_zi_pct": 1.33,
+    "expunere_medie": 0.59,
+    "monede_medie": 12.9,
+    "cost_x1_5": {
+     "net_an_pct": 0.3,
+     "t": 0.03
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 0.7,
+      "vol_an_pct": 20.2,
+      "sharpe": 0.03,
+      "t": 0.06,
+      "scadere_max_pct": 75.8,
+      "sapt_plus_pct": 51.2,
+      "cea_mai_rea_zi_pct": -6.3
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 49.7,
+      "vol_an_pct": 21.5,
+      "sharpe": 2.31,
+      "t": 1.73,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.3
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -25.5,
+      "vol_an_pct": 23.3,
+      "sharpe": -1.09,
+      "t": -1.32,
+      "scadere_max_pct": 75.8,
+      "sapt_plus_pct": 40.0,
+      "cea_mai_rea_zi_pct": -6.3
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 4.9,
+      "vol_an_pct": 15.8,
+      "sharpe": 0.31,
+      "t": 0.44,
+      "scadere_max_pct": 19.0,
+      "sapt_plus_pct": 56.6,
+      "cea_mai_rea_zi_pct": -3.6
+     },
+     "ani_net_pct": {
+      "2020": 44.4,
+      "2021": -61.4,
+      "2022": 10.3,
+      "2023": 8.4,
+      "2024": 1.5
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -7.5,
+      "t": -0.37
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 20.2,
+      "t": 1.32
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -1.2,
+      "t": -0.1
+     }
+    },
+    "btc": {
+     "beta": 0.01,
+     "corelatie": 0.033,
+     "net_an_fara_btc_pct": -0.0,
+     "t_fara_btc": -0.0
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": 2.4,
+     "cost": 0.8,
+     "finantare": -0.7,
+     "net": 0.9
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -33.3,
+     "cost": 0.6,
+     "finantare": 5.6
+    },
+    "numai_long_pret_pe_an_pct": 35.7,
+    "short_singur_fara_btc": {
+     "beta": -0.297,
+     "corelatie": -0.579,
+     "net_an_fara_btc_pct": -7.5,
+     "t_fara_btc": -0.6
+    },
+    "rotatie_pe_zi_pct": 1.47,
+    "expunere_medie": 0.6,
+    "monede_medie": 14.0,
+    "cost_x1_5": {
+     "net_an_pct": 0.5,
+     "t": 0.05
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 0.9,
+      "vol_an_pct": 20.4,
+      "sharpe": 0.04,
+      "t": 0.08,
+      "scadere_max_pct": 75.8,
+      "sapt_plus_pct": 52.3,
+      "cea_mai_rea_zi_pct": -6.3
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 49.7,
+      "vol_an_pct": 21.5,
+      "sharpe": 2.31,
+      "t": 1.73,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.3
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -26.9,
+      "vol_an_pct": 23.3,
+      "sharpe": -1.15,
+      "t": -1.39,
+      "scadere_max_pct": 75.8,
+      "sapt_plus_pct": 41.9,
+      "cea_mai_rea_zi_pct": -6.3
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 6.8,
+      "vol_an_pct": 16.2,
+      "sharpe": 0.42,
+      "t": 0.59,
+      "scadere_max_pct": 20.0,
+      "sapt_plus_pct": 57.5,
+      "cea_mai_rea_zi_pct": -3.6
+     },
+     "ani_net_pct": {
+      "2020": 44.4,
+      "2021": -61.4,
+      "2022": 7.6,
+      "2023": 9.5,
+      "2024": 4.2
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -7.6,
+      "t": -0.37
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 18.7,
+      "t": 1.19
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 0.1,
+      "t": 0.01
+     }
+    },
+    "btc": {
+     "beta": 0.008,
+     "corelatie": 0.026,
+     "net_an_fara_btc_pct": 0.3,
+     "t_fara_btc": 0.03
+    }
+   }
+  },
+  "BTC": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 2.1,
+     "cost": 0.9,
+     "finantare": -0.0,
+     "net": 1.1
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -29.6,
+     "cost": 0.8,
+     "finantare": 6.1
+    },
+    "numai_long_pret_pe_an_pct": 31.7,
+    "short_singur_fara_btc": {
+     "beta": -0.392,
+     "corelatie": -0.652,
+     "net_an_fara_btc_pct": 2.1,
+     "t_fara_btc": 0.16
+    },
+    "rotatie_pe_zi_pct": 1.39,
+    "expunere_medie": 0.88,
+    "monede_medie": 25.2,
+    "cost_x1_5": {
+     "net_an_pct": 0.7,
+     "t": 0.05
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 1.1,
+      "vol_an_pct": 27.9,
+      "sharpe": 0.04,
+      "t": 0.08,
+      "scadere_max_pct": 111.2,
+      "sapt_plus_pct": 53.9,
+      "cea_mai_rea_zi_pct": -7.8
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 51.2,
+      "vol_an_pct": 26.8,
+      "sharpe": 1.91,
+      "t": 1.56,
+      "scadere_max_pct": 16.7,
+      "sapt_plus_pct": 63.8,
+      "cea_mai_rea_zi_pct": -5.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -44.7,
+      "vol_an_pct": 31.1,
+      "sharpe": -1.44,
+      "t": -1.86,
+      "scadere_max_pct": 110.5,
+      "sapt_plus_pct": 50.5,
+      "cea_mai_rea_zi_pct": -7.8
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 24.5,
+      "vol_an_pct": 24.8,
+      "sharpe": 0.99,
+      "t": 1.37,
+      "scadere_max_pct": 33.4,
+      "sapt_plus_pct": 52.8,
+      "cea_mai_rea_zi_pct": -5.6
+     },
+     "ani_net_pct": {
+      "2020": 45.8,
+      "2021": -101.5,
+      "2022": 12.2,
+      "2023": 23.2,
+      "2024": 25.9
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -10.2,
+      "t": -0.4
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 13.8,
+      "t": 0.59
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 5.6,
+      "t": 0.35
+     }
+    },
+    "btc": {
+     "beta": 0.005,
+     "corelatie": 0.011,
+     "net_an_fara_btc_pct": 0.7,
+     "t_fara_btc": 0.06
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": -4.5,
+     "cost": 0.7,
+     "finantare": 0.6,
+     "net": -4.5
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -34.8,
+     "cost": 0.5,
+     "finantare": 5.8
+    },
+    "numai_long_pret_pe_an_pct": 30.3,
+    "short_singur_fara_btc": {
+     "beta": -0.291,
+     "corelatie": -0.573,
+     "net_an_fara_btc_pct": -9.0,
+     "t_fara_btc": -0.72
+    },
+    "rotatie_pe_zi_pct": 1.33,
+    "expunere_medie": 0.58,
+    "monede_medie": 12.9,
+    "cost_x1_5": {
+     "net_an_pct": -4.9,
+     "t": -0.4
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -4.5,
+      "vol_an_pct": 24.0,
+      "sharpe": -0.19,
+      "t": -0.37,
+      "scadere_max_pct": 111.2,
+      "sapt_plus_pct": 49.2,
+      "cea_mai_rea_zi_pct": -7.5
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 51.2,
+      "vol_an_pct": 26.8,
+      "sharpe": 1.91,
+      "t": 1.56,
+      "scadere_max_pct": 16.7,
+      "sapt_plus_pct": 63.8,
+      "cea_mai_rea_zi_pct": -5.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -45.0,
+      "vol_an_pct": 27.6,
+      "sharpe": -1.63,
+      "t": -2.09,
+      "scadere_max_pct": 110.5,
+      "sapt_plus_pct": 36.2,
+      "cea_mai_rea_zi_pct": -7.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 11.0,
+      "vol_an_pct": 17.8,
+      "sharpe": 0.62,
+      "t": 0.87,
+      "scadere_max_pct": 22.5,
+      "sapt_plus_pct": 54.7,
+      "cea_mai_rea_zi_pct": -4.5
+     },
+     "ani_net_pct": {
+      "2020": 45.8,
+      "2021": -101.5,
+      "2022": 11.5,
+      "2023": 10.7,
+      "2024": 11.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -14.6,
+      "t": -0.63
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 11.0,
+      "t": 0.69
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -1.6,
+      "t": -0.11
+     }
+    },
+    "btc": {
+     "beta": 0.003,
+     "corelatie": 0.007,
+     "net_an_fara_btc_pct": -4.3,
+     "t_fara_btc": -0.39
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": -3.8,
+     "cost": 0.7,
+     "finantare": 0.5,
+     "net": -4.0
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -33.9,
+     "cost": 0.6,
+     "finantare": 5.7
+    },
+    "numai_long_pret_pe_an_pct": 30.2,
+    "short_singur_fara_btc": {
+     "beta": -0.295,
+     "corelatie": -0.578,
+     "net_an_fara_btc_pct": -8.1,
+     "t_fara_btc": -0.65
+    },
+    "rotatie_pe_zi_pct": 1.45,
+    "expunere_medie": 0.59,
+    "monede_medie": 14.0,
+    "cost_x1_5": {
+     "net_an_pct": -4.4,
+     "t": -0.36
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -4.0,
+      "vol_an_pct": 24.1,
+      "sharpe": -0.17,
+      "t": -0.33,
+      "scadere_max_pct": 111.2,
+      "sapt_plus_pct": 48.8,
+      "cea_mai_rea_zi_pct": -7.5
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 51.2,
+      "vol_an_pct": 26.8,
+      "sharpe": 1.91,
+      "t": 1.56,
+      "scadere_max_pct": 16.7,
+      "sapt_plus_pct": 63.8,
+      "cea_mai_rea_zi_pct": -5.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -46.2,
+      "vol_an_pct": 27.6,
+      "sharpe": -1.67,
+      "t": -2.15,
+      "scadere_max_pct": 110.5,
+      "sapt_plus_pct": 36.2,
+      "cea_mai_rea_zi_pct": -7.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 13.5,
+      "vol_an_pct": 18.3,
+      "sharpe": 0.74,
+      "t": 1.06,
+      "scadere_max_pct": 23.6,
+      "sapt_plus_pct": 53.8,
+      "cea_mai_rea_zi_pct": -4.3
+     },
+     "ani_net_pct": {
+      "2020": 45.8,
+      "2021": -101.5,
+      "2022": 9.1,
+      "2023": 12.3,
+      "2024": 14.9
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -14.1,
+      "t": -0.61
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 9.7,
+      "t": 0.6
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -0.1,
+      "t": -0.01
+     }
+    },
+    "btc": {
+     "beta": 0.001,
+     "corelatie": 0.003,
+     "net_an_fara_btc_pct": -3.7,
+     "t_fara_btc": -0.33
+    }
+   }
+  },
+  "VECHI": {
+   "B": {
+    "pe_an_pct": {
+     "brut": -4.6,
+     "cost": 1.5,
+     "finantare": 1.1,
+     "net": -5.1
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -29.2,
+     "cost": 0.9,
+     "finantare": 6.1
+    },
+    "numai_long_pret_pe_an_pct": 24.6,
+    "short_singur_fara_btc": {
+     "beta": -0.427,
+     "corelatie": -0.656,
+     "net_an_fara_btc_pct": 4.6,
+     "t_fara_btc": 0.33
+    },
+    "rotatie_pe_zi_pct": 2.12,
+    "expunere_medie": 0.87,
+    "monede_medie": 25.2,
+    "cost_x1_5": {
+     "net_an_pct": -5.9,
+     "t": -0.56
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -5.1,
+      "vol_an_pct": 19.5,
+      "sharpe": -0.26,
+      "t": -0.49,
+      "scadere_max_pct": 62.7,
+      "sapt_plus_pct": 52.7,
+      "cea_mai_rea_zi_pct": -5.9
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 7.2,
+      "vol_an_pct": 17.7,
+      "sharpe": 0.41,
+      "t": 0.31,
+      "scadere_max_pct": 14.3,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -20.3,
+      "vol_an_pct": 22.5,
+      "sharpe": -0.9,
+      "t": -1.04,
+      "scadere_max_pct": 51.6,
+      "sapt_plus_pct": 47.6,
+      "cea_mai_rea_zi_pct": -5.9
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 4.6,
+      "vol_an_pct": 16.9,
+      "sharpe": 0.27,
+      "t": 0.36,
+      "scadere_max_pct": 29.0,
+      "sapt_plus_pct": 53.8,
+      "cea_mai_rea_zi_pct": -4.0
+     },
+     "ani_net_pct": {
+      "2020": 6.5,
+      "2021": -42.2,
+      "2022": 1.7,
+      "2023": 17.4,
+      "2024": -8.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -33.2,
+      "t": -1.78
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 28.5,
+      "t": 2.1
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 6.4,
+      "t": 0.48
+     }
+    },
+    "btc": {
+     "beta": -0.022,
+     "corelatie": -0.077,
+     "net_an_fara_btc_pct": -3.3,
+     "t_fara_btc": -0.34
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": -3.8,
+     "cost": 1.0,
+     "finantare": -0.3,
+     "net": -5.0
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -35.6,
+     "cost": 0.6,
+     "finantare": 5.8
+    },
+    "numai_long_pret_pe_an_pct": 31.8,
+    "short_singur_fara_btc": {
+     "beta": -0.311,
+     "corelatie": -0.574,
+     "net_an_fara_btc_pct": -8.5,
+     "t_fara_btc": -0.64
+    },
+    "rotatie_pe_zi_pct": 1.71,
+    "expunere_medie": 0.58,
+    "monede_medie": 12.9,
+    "cost_x1_5": {
+     "net_an_pct": -5.5,
+     "t": -0.54
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -5.0,
+      "vol_an_pct": 17.7,
+      "sharpe": -0.28,
+      "t": -0.5,
+      "scadere_max_pct": 70.1,
+      "sapt_plus_pct": 50.4,
+      "cea_mai_rea_zi_pct": -5.9
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 7.2,
+      "vol_an_pct": 17.7,
+      "sharpe": 0.41,
+      "t": 0.31,
+      "scadere_max_pct": 14.3,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -19.0,
+      "vol_an_pct": 20.7,
+      "sharpe": -0.92,
+      "t": -1.02,
+      "scadere_max_pct": 51.6,
+      "sapt_plus_pct": 38.1,
+      "cea_mai_rea_zi_pct": -5.9
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 3.5,
+      "vol_an_pct": 14.1,
+      "sharpe": 0.25,
+      "t": 0.29,
+      "scadere_max_pct": 33.4,
+      "sapt_plus_pct": 56.6,
+      "cea_mai_rea_zi_pct": -3.9
+     },
+     "ani_net_pct": {
+      "2020": 6.5,
+      "2021": -42.2,
+      "2022": 4.2,
+      "2023": 7.6,
+      "2024": -0.6
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -25.4,
+      "t": -1.36
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 21.1,
+      "t": 1.93
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 2.8,
+      "t": 0.22
+     }
+    },
+    "btc": {
+     "beta": -0.022,
+     "corelatie": -0.083,
+     "net_an_fara_btc_pct": -3.3,
+     "t_fara_btc": -0.35
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": -2.5,
+     "cost": 1.0,
+     "finantare": -0.4,
+     "net": -3.9
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -34.6,
+     "cost": 0.7,
+     "finantare": 5.7
+    },
+    "numai_long_pret_pe_an_pct": 32.1,
+    "short_singur_fara_btc": {
+     "beta": -0.315,
+     "corelatie": -0.578,
+     "net_an_fara_btc_pct": -7.5,
+     "t_fara_btc": -0.57
+    },
+    "rotatie_pe_zi_pct": 1.85,
+    "expunere_medie": 0.58,
+    "monede_medie": 14.0,
+    "cost_x1_5": {
+     "net_an_pct": -4.4,
+     "t": -0.44
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -3.9,
+      "vol_an_pct": 17.8,
+      "sharpe": -0.22,
+      "t": -0.38,
+      "scadere_max_pct": 65.4,
+      "sapt_plus_pct": 50.8,
+      "cea_mai_rea_zi_pct": -5.9
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 7.2,
+      "vol_an_pct": 17.7,
+      "sharpe": 0.41,
+      "t": 0.31,
+      "scadere_max_pct": 14.3,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.1
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -19.5,
+      "vol_an_pct": 20.7,
+      "sharpe": -0.94,
+      "t": -1.05,
+      "scadere_max_pct": 51.6,
+      "sapt_plus_pct": 38.1,
+      "cea_mai_rea_zi_pct": -5.9
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 6.8,
+      "vol_an_pct": 14.4,
+      "sharpe": 0.47,
+      "t": 0.55,
+      "scadere_max_pct": 26.4,
+      "sapt_plus_pct": 57.5,
+      "cea_mai_rea_zi_pct": -3.6
+     },
+     "ani_net_pct": {
+      "2020": 6.5,
+      "2021": -42.2,
+      "2022": 3.2,
+      "2023": 6.8,
+      "2024": 6.7
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -24.3,
+      "t": -1.31
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 21.4,
+      "t": 1.92
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 4.1,
+      "t": 0.32
+     }
+    },
+    "btc": {
+     "beta": -0.024,
+     "corelatie": -0.09,
+     "net_an_fara_btc_pct": -2.1,
+     "t_fara_btc": -0.22
+    }
+   }
+  },
+  "EGAL": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 6.5,
+     "cost": 0.9,
+     "finantare": -1.3,
+     "net": 4.4
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -30.6,
+     "cost": 0.7,
+     "finantare": 5.9
+    },
+    "numai_long_pret_pe_an_pct": 37.1,
+    "short_singur_fara_btc": {
+     "beta": -0.396,
+     "corelatie": -0.652,
+     "net_an_fara_btc_pct": 1.4,
+     "t_fara_btc": 0.1
+    },
+    "rotatie_pe_zi_pct": 1.34,
+    "expunere_medie": 0.89,
+    "monede_medie": 25.2,
+    "cost_x1_5": {
+     "net_an_pct": 3.9,
+     "t": 0.31
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 4.4,
+      "vol_an_pct": 24.1,
+      "sharpe": 0.18,
+      "t": 0.34,
+      "scadere_max_pct": 80.5,
+      "sapt_plus_pct": 54.3,
+      "cea_mai_rea_zi_pct": -7.9
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 50.2,
+      "vol_an_pct": 22.1,
+      "sharpe": 2.27,
+      "t": 1.72,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.7
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -25.7,
+      "vol_an_pct": 27.1,
+      "sharpe": -0.95,
+      "t": -1.13,
+      "scadere_max_pct": 78.5,
+      "sapt_plus_pct": 51.4,
+      "cea_mai_rea_zi_pct": -7.9
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 13.9,
+      "vol_an_pct": 21.5,
+      "sharpe": 0.65,
+      "t": 0.9,
+      "scadere_max_pct": 31.4,
+      "sapt_plus_pct": 53.8,
+      "cea_mai_rea_zi_pct": -5.1
+     },
+     "ani_net_pct": {
+      "2020": 44.8,
+      "2021": -63.8,
+      "2022": 12.4,
+      "2023": 10.9,
+      "2024": 17.0
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -6.1,
+      "t": -0.27
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 13.6,
+      "t": 0.55
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 9.1,
+      "t": 0.64
+     }
+    },
+    "btc": {
+     "beta": 0.016,
+     "corelatie": 0.046,
+     "net_an_fara_btc_pct": 3.0,
+     "t_fara_btc": 0.26
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": 1.0,
+     "cost": 0.6,
+     "finantare": -0.6,
+     "net": -0.3
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -35.4,
+     "cost": 0.5,
+     "finantare": 5.7
+    },
+    "numai_long_pret_pe_an_pct": 36.4,
+    "short_singur_fara_btc": {
+     "beta": -0.293,
+     "corelatie": -0.572,
+     "net_an_fara_btc_pct": -9.4,
+     "t_fara_btc": -0.74
+    },
+    "rotatie_pe_zi_pct": 1.3,
+    "expunere_medie": 0.59,
+    "monede_medie": 12.9,
+    "cost_x1_5": {
+     "net_an_pct": -0.6,
+     "t": -0.06
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -0.3,
+      "vol_an_pct": 20.6,
+      "sharpe": -0.01,
+      "t": -0.03,
+      "scadere_max_pct": 78.2,
+      "sapt_plus_pct": 50.8,
+      "cea_mai_rea_zi_pct": -6.2
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 50.2,
+      "vol_an_pct": 22.1,
+      "sharpe": 2.27,
+      "t": 1.72,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.7
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -26.6,
+      "vol_an_pct": 23.6,
+      "sharpe": -1.13,
+      "t": -1.36,
+      "scadere_max_pct": 78.2,
+      "sapt_plus_pct": 39.0,
+      "cea_mai_rea_zi_pct": -6.2
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 3.5,
+      "vol_an_pct": 16.0,
+      "sharpe": 0.22,
+      "t": 0.31,
+      "scadere_max_pct": 22.1,
+      "sapt_plus_pct": 56.6,
+      "cea_mai_rea_zi_pct": -3.7
+     },
+     "ani_net_pct": {
+      "2020": 44.8,
+      "2021": -63.8,
+      "2022": 10.5,
+      "2023": 8.4,
+      "2024": -1.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -8.4,
+      "t": -0.4
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 18.6,
+      "t": 1.21
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -1.8,
+      "t": -0.14
+     }
+    },
+    "btc": {
+     "beta": 0.011,
+     "corelatie": 0.037,
+     "net_an_fara_btc_pct": -1.0,
+     "t_fara_btc": -0.1
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": 1.7,
+     "cost": 0.7,
+     "finantare": -0.7,
+     "net": 0.2
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -34.5,
+     "cost": 0.6,
+     "finantare": 5.6
+    },
+    "numai_long_pret_pe_an_pct": 36.2,
+    "short_singur_fara_btc": {
+     "beta": -0.297,
+     "corelatie": -0.576,
+     "net_an_fara_btc_pct": -8.5,
+     "t_fara_btc": -0.67
+    },
+    "rotatie_pe_zi_pct": 1.44,
+    "expunere_medie": 0.6,
+    "monede_medie": 14.0,
+    "cost_x1_5": {
+     "net_an_pct": -0.2,
+     "t": -0.01
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 0.2,
+      "vol_an_pct": 20.7,
+      "sharpe": 0.01,
+      "t": 0.02,
+      "scadere_max_pct": 78.2,
+      "sapt_plus_pct": 52.0,
+      "cea_mai_rea_zi_pct": -6.2
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 50.2,
+      "vol_an_pct": 22.1,
+      "sharpe": 2.27,
+      "t": 1.72,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 61.7,
+      "cea_mai_rea_zi_pct": -4.7
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -28.0,
+      "vol_an_pct": 23.6,
+      "sharpe": -1.19,
+      "t": -1.43,
+      "scadere_max_pct": 78.2,
+      "sapt_plus_pct": 41.0,
+      "cea_mai_rea_zi_pct": -6.2
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 6.1,
+      "vol_an_pct": 16.4,
+      "sharpe": 0.37,
+      "t": 0.52,
+      "scadere_max_pct": 21.3,
+      "sapt_plus_pct": 57.5,
+      "cea_mai_rea_zi_pct": -3.6
+     },
+     "ani_net_pct": {
+      "2020": 44.8,
+      "2021": -63.8,
+      "2022": 7.7,
+      "2023": 9.5,
+      "2024": 2.8
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -7.8,
+      "t": -0.37
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 16.9,
+      "t": 1.07
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -0.3,
+      "t": -0.03
+     }
+    },
+    "btc": {
+     "beta": 0.01,
+     "corelatie": 0.031,
+     "net_an_fara_btc_pct": -0.4,
+     "t_fara_btc": -0.04
+    }
+   }
+  },
+  "ZILNIC": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 8.2,
+     "cost": 1.2,
+     "finantare": -1.4,
+     "net": 5.6
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -28.1,
+     "cost": 1.0,
+     "finantare": 5.5
+    },
+    "numai_long_pret_pe_an_pct": 36.4,
+    "short_singur_fara_btc": {
+     "beta": -0.401,
+     "corelatie": -0.664,
+     "net_an_fara_btc_pct": 3.3,
+     "t_fara_btc": 0.26
+    },
+    "rotatie_pe_zi_pct": 1.8,
+    "expunere_medie": 0.88,
+    "monede_medie": 25.3,
+    "cost_x1_5": {
+     "net_an_pct": 5.0,
+     "t": 0.43
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1788,
+      "net_an_pct": 5.6,
+      "vol_an_pct": 23.1,
+      "sharpe": 0.24,
+      "t": 0.48,
+      "scadere_max_pct": 69.8,
+      "sapt_plus_pct": 52.9,
+      "cea_mai_rea_zi_pct": -7.2
+     },
+     "pana_2020": {
+      "zile": 327,
+      "net_an_pct": 43.7,
+      "vol_an_pct": 21.5,
+      "sharpe": 2.03,
+      "t": 1.62,
+      "scadere_max_pct": 15.5,
+      "sapt_plus_pct": 60.4,
+      "cea_mai_rea_zi_pct": -4.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -21.7,
+      "vol_an_pct": 25.5,
+      "sharpe": -0.85,
+      "t": -1.05,
+      "scadere_max_pct": 69.4,
+      "sapt_plus_pct": 52.4,
+      "cea_mai_rea_zi_pct": -7.2
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 15.8,
+      "vol_an_pct": 21.0,
+      "sharpe": 0.75,
+      "t": 1.07,
+      "scadere_max_pct": 21.3,
+      "sapt_plus_pct": 50.0,
+      "cea_mai_rea_zi_pct": -3.8
+     },
+     "ani_net_pct": {
+      "2020": 39.1,
+      "2021": -58.6,
+      "2022": 15.2,
+      "2023": 8.5,
+      "2024": 23.2
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -1.4,
+      "t": -0.07
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 15.1,
+      "t": 0.61
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 6.6,
+      "t": 0.52
+     }
+    },
+    "btc": {
+     "beta": 0.015,
+     "corelatie": 0.044,
+     "net_an_fara_btc_pct": 4.2,
+     "t_fara_btc": 0.4
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": 1.1,
+     "cost": 0.9,
+     "finantare": -0.9,
+     "net": -0.6
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -35.0,
+     "cost": 0.7,
+     "finantare": 5.2
+    },
+    "numai_long_pret_pe_an_pct": 36.1,
+    "short_singur_fara_btc": {
+     "beta": -0.297,
+     "corelatie": -0.584,
+     "net_an_fara_btc_pct": -9.5,
+     "t_fara_btc": -0.79
+    },
+    "rotatie_pe_zi_pct": 1.79,
+    "expunere_medie": 0.59,
+    "monede_medie": 12.9,
+    "cost_x1_5": {
+     "net_an_pct": -1.1,
+     "t": -0.11
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1788,
+      "net_an_pct": -0.6,
+      "vol_an_pct": 19.6,
+      "sharpe": -0.03,
+      "t": -0.06,
+      "scadere_max_pct": 69.4,
+      "sapt_plus_pct": 50.6,
+      "cea_mai_rea_zi_pct": -6.0
+     },
+     "pana_2020": {
+      "zile": 327,
+      "net_an_pct": 43.7,
+      "vol_an_pct": 21.5,
+      "sharpe": 2.03,
+      "t": 1.62,
+      "scadere_max_pct": 15.5,
+      "sapt_plus_pct": 60.4,
+      "cea_mai_rea_zi_pct": -4.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -23.6,
+      "vol_an_pct": 21.8,
+      "sharpe": -1.08,
+      "t": -1.37,
+      "scadere_max_pct": 69.4,
+      "sapt_plus_pct": 40.0,
+      "cea_mai_rea_zi_pct": -6.0
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 2.5,
+      "vol_an_pct": 16.0,
+      "sharpe": 0.16,
+      "t": 0.22,
+      "scadere_max_pct": 20.9,
+      "sapt_plus_pct": 55.7,
+      "cea_mai_rea_zi_pct": -3.9
+     },
+     "ani_net_pct": {
+      "2020": 39.1,
+      "2021": -58.6,
+      "2022": 11.4,
+      "2023": 5.5,
+      "2024": -0.5
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -8.2,
+      "t": -0.43
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 18.6,
+      "t": 1.23
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -2.6,
+      "t": -0.23
+     }
+    },
+    "btc": {
+     "beta": 0.01,
+     "corelatie": 0.034,
+     "net_an_fara_btc_pct": -1.2,
+     "t_fara_btc": -0.13
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": 1.5,
+     "cost": 1.0,
+     "finantare": -0.9,
+     "net": -0.5
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -33.9,
+     "cost": 0.8,
+     "finantare": 5.1
+    },
+    "numai_long_pret_pe_an_pct": 35.4,
+    "short_singur_fara_btc": {
+     "beta": -0.301,
+     "corelatie": -0.589,
+     "net_an_fara_btc_pct": -8.4,
+     "t_fara_btc": -0.7
+    },
+    "rotatie_pe_zi_pct": 1.98,
+    "expunere_medie": 0.6,
+    "monede_medie": 14.0,
+    "cost_x1_5": {
+     "net_an_pct": -1.0,
+     "t": -0.1
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1788,
+      "net_an_pct": -0.5,
+      "vol_an_pct": 19.7,
+      "sharpe": -0.03,
+      "t": -0.05,
+      "scadere_max_pct": 69.4,
+      "sapt_plus_pct": 52.5,
+      "cea_mai_rea_zi_pct": -6.0
+     },
+     "pana_2020": {
+      "zile": 327,
+      "net_an_pct": 43.7,
+      "vol_an_pct": 21.5,
+      "sharpe": 2.03,
+      "t": 1.62,
+      "scadere_max_pct": 15.5,
+      "sapt_plus_pct": 60.4,
+      "cea_mai_rea_zi_pct": -4.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -24.8,
+      "vol_an_pct": 21.8,
+      "sharpe": -1.14,
+      "t": -1.43,
+      "scadere_max_pct": 69.4,
+      "sapt_plus_pct": 41.9,
+      "cea_mai_rea_zi_pct": -6.0
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 4.0,
+      "vol_an_pct": 16.2,
+      "sharpe": 0.25,
+      "t": 0.35,
+      "scadere_max_pct": 22.0,
+      "sapt_plus_pct": 58.5,
+      "cea_mai_rea_zi_pct": -4.0
+     },
+     "ani_net_pct": {
+      "2020": 39.1,
+      "2021": -58.6,
+      "2022": 9.0,
+      "2023": 6.7,
+      "2024": 1.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -7.9,
+      "t": -0.41
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 17.7,
+      "t": 1.14
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -2.2,
+      "t": -0.19
+     }
+    },
+    "btc": {
+     "beta": 0.009,
+     "corelatie": 0.029,
+     "net_an_fara_btc_pct": -1.0,
+     "t_fara_btc": -0.11
+    }
+   }
+  },
+  "PERP": {
+   "B": {
+    "pe_an_pct": {
+     "brut": -0.0,
+     "cost": 0.9,
+     "finantare": -0.8,
+     "net": -1.7
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -39.7,
+     "cost": 0.8,
+     "finantare": 7.0
+    },
+    "numai_long_pret_pe_an_pct": 39.7,
+    "short_singur_fara_btc": {
+     "beta": -0.467,
+     "corelatie": -0.752,
+     "net_an_fara_btc_pct": -1.9,
+     "t_fara_btc": -0.16
+    },
+    "rotatie_pe_zi_pct": 1.46,
+    "expunere_medie": 0.97,
+    "monede_medie": 48.3,
+    "cost_x1_5": {
+     "net_an_pct": -2.1,
+     "t": -0.18
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1808,
+      "net_an_pct": -1.7,
+      "vol_an_pct": 22.6,
+      "sharpe": -0.07,
+      "t": -0.14,
+      "scadere_max_pct": 93.9,
+      "sapt_plus_pct": 47.9,
+      "cea_mai_rea_zi_pct": -7.8
+     },
+     "pana_2020": {
+      "zile": 347,
+      "net_an_pct": 29.2,
+      "vol_an_pct": 20.2,
+      "sharpe": 1.45,
+      "t": 1.2,
+      "scadere_max_pct": 20.1,
+      "sapt_plus_pct": 54.0,
+      "cea_mai_rea_zi_pct": -3.7
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -31.7,
+      "vol_an_pct": 26.5,
+      "sharpe": -1.2,
+      "t": -1.47,
+      "scadere_max_pct": 93.9,
+      "sapt_plus_pct": 45.7,
+      "cea_mai_rea_zi_pct": -7.8
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 13.6,
+      "vol_an_pct": 19.0,
+      "sharpe": 0.72,
+      "t": 0.98,
+      "scadere_max_pct": 18.0,
+      "sapt_plus_pct": 48.1,
+      "cea_mai_rea_zi_pct": -3.3
+     },
+     "ani_net_pct": {
+      "2020": 27.8,
+      "2021": -75.8,
+      "2022": 12.4,
+      "2023": 7.0,
+      "2024": 20.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -7.5,
+      "t": -0.35
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 10.1,
+      "t": 0.43
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -1.5,
+      "t": -0.13
+     }
+    },
+    "btc": {
+     "beta": 0.025,
+     "corelatie": 0.076,
+     "net_an_fara_btc_pct": -3.1,
+     "t_fara_btc": -0.29
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": -5.9,
+     "cost": 0.7,
+     "finantare": -0.2,
+     "net": -6.8
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -45.6,
+     "cost": 0.6,
+     "finantare": 6.9
+    },
+    "numai_long_pret_pe_an_pct": 39.8,
+    "short_singur_fara_btc": {
+     "beta": -0.375,
+     "corelatie": -0.682,
+     "net_an_fara_btc_pct": -13.2,
+     "t_fara_btc": -1.11
+    },
+    "rotatie_pe_zi_pct": 1.49,
+    "expunere_medie": 0.69,
+    "monede_medie": 23.0,
+    "cost_x1_5": {
+     "net_an_pct": -7.2,
+     "t": -0.71
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1808,
+      "net_an_pct": -6.8,
+      "vol_an_pct": 20.1,
+      "sharpe": -0.34,
+      "t": -0.67,
+      "scadere_max_pct": 91.4,
+      "sapt_plus_pct": 46.7,
+      "cea_mai_rea_zi_pct": -6.5
+     },
+     "pana_2020": {
+      "zile": 347,
+      "net_an_pct": 29.2,
+      "vol_an_pct": 20.2,
+      "sharpe": 1.45,
+      "t": 1.2,
+      "scadere_max_pct": 20.1,
+      "sapt_plus_pct": 54.0,
+      "cea_mai_rea_zi_pct": -3.7
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -34.5,
+      "vol_an_pct": 23.2,
+      "sharpe": -1.49,
+      "t": -1.87,
+      "scadere_max_pct": 91.4,
+      "sapt_plus_pct": 34.3,
+      "cea_mai_rea_zi_pct": -6.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 3.8,
+      "vol_an_pct": 16.3,
+      "sharpe": 0.23,
+      "t": 0.34,
+      "scadere_max_pct": 21.4,
+      "sapt_plus_pct": 55.7,
+      "cea_mai_rea_zi_pct": -4.4
+     },
+     "ani_net_pct": {
+      "2020": 27.8,
+      "2021": -75.8,
+      "2022": 6.7,
+      "2023": 5.9,
+      "2024": 1.7
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -15.7,
+      "t": -0.78
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 13.4,
+      "t": 0.87
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -7.0,
+      "t": -0.68
+     }
+    },
+    "btc": {
+     "beta": 0.017,
+     "corelatie": 0.056,
+     "net_an_fara_btc_pct": -7.4,
+     "t_fara_btc": -0.78
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": -5.4,
+     "cost": 0.9,
+     "finantare": -0.5,
+     "net": -6.8
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -44.4,
+     "cost": 0.7,
+     "finantare": 6.7
+    },
+    "numai_long_pret_pe_an_pct": 39.0,
+    "short_singur_fara_btc": {
+     "beta": -0.397,
+     "corelatie": -0.711,
+     "net_an_fara_btc_pct": -10.9,
+     "t_fara_btc": -0.94
+    },
+    "rotatie_pe_zi_pct": 1.78,
+    "expunere_medie": 0.75,
+    "monede_medie": 25.0,
+    "cost_x1_5": {
+     "net_an_pct": -7.3,
+     "t": -0.7
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1808,
+      "net_an_pct": -6.8,
+      "vol_an_pct": 20.4,
+      "sharpe": -0.33,
+      "t": -0.66,
+      "scadere_max_pct": 91.4,
+      "sapt_plus_pct": 47.5,
+      "cea_mai_rea_zi_pct": -6.5
+     },
+     "pana_2020": {
+      "zile": 347,
+      "net_an_pct": 29.2,
+      "vol_an_pct": 20.2,
+      "sharpe": 1.45,
+      "t": 1.2,
+      "scadere_max_pct": 20.1,
+      "sapt_plus_pct": 54.0,
+      "cea_mai_rea_zi_pct": -3.7
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -36.4,
+      "vol_an_pct": 23.4,
+      "sharpe": -1.55,
+      "t": -1.95,
+      "scadere_max_pct": 91.4,
+      "sapt_plus_pct": 37.1,
+      "cea_mai_rea_zi_pct": -6.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 5.6,
+      "vol_an_pct": 16.9,
+      "sharpe": 0.33,
+      "t": 0.48,
+      "scadere_max_pct": 20.4,
+      "sapt_plus_pct": 54.7,
+      "cea_mai_rea_zi_pct": -4.3
+     },
+     "ani_net_pct": {
+      "2020": 27.8,
+      "2021": -75.8,
+      "2022": 3.0,
+      "2023": 5.8,
+      "2024": 5.5
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -15.2,
+      "t": -0.75
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 10.2,
+      "t": 0.61
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -5.9,
+      "t": -0.57
+     }
+    },
+    "btc": {
+     "beta": 0.017,
+     "corelatie": 0.056,
+     "net_an_fara_btc_pct": -7.4,
+     "t_fara_btc": -0.77
+    }
+   }
+  },
+  "FILTRU_FIN": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 6.2,
+     "cost": 1.2,
+     "finantare": 0.1,
+     "net": 5.1
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -29.7,
+     "cost": 1.1,
+     "finantare": 7.2
+    },
+    "numai_long_pret_pe_an_pct": 35.9,
+    "short_singur_fara_btc": {
+     "beta": -0.395,
+     "corelatie": -0.654,
+     "net_an_fara_btc_pct": 3.0,
+     "t_fara_btc": 0.23
+    },
+    "rotatie_pe_zi_pct": 1.84,
+    "expunere_medie": 0.88,
+    "monede_medie": 24.0,
+    "cost_x1_5": {
+     "net_an_pct": 4.4,
+     "t": 0.36
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 5.1,
+      "vol_an_pct": 23.7,
+      "sharpe": 0.21,
+      "t": 0.41,
+      "scadere_max_pct": 74.8,
+      "sapt_plus_pct": 54.7,
+      "cea_mai_rea_zi_pct": -7.7
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 43.7,
+      "vol_an_pct": 21.0,
+      "sharpe": 2.08,
+      "t": 1.57,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 57.4,
+      "cea_mai_rea_zi_pct": -4.0
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -21.3,
+      "vol_an_pct": 27.0,
+      "sharpe": -0.79,
+      "t": -0.95,
+      "scadere_max_pct": 74.8,
+      "sapt_plus_pct": 54.3,
+      "cea_mai_rea_zi_pct": -7.7
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 14.1,
+      "vol_an_pct": 21.0,
+      "sharpe": 0.67,
+      "t": 0.95,
+      "scadere_max_pct": 26.8,
+      "sapt_plus_pct": 53.8,
+      "cea_mai_rea_zi_pct": -4.8
+     },
+     "ani_net_pct": {
+      "2020": 39.0,
+      "2021": -59.2,
+      "2022": 16.7,
+      "2023": 10.3,
+      "2024": 17.9
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -3.6,
+      "t": -0.16
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 20.8,
+      "t": 0.89
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 4.7,
+      "t": 0.35
+     }
+    },
+    "btc": {
+     "beta": 0.012,
+     "corelatie": 0.036,
+     "net_an_fara_btc_pct": 3.9,
+     "t_fara_btc": 0.34
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": -0.7,
+     "cost": 0.8,
+     "finantare": 0.5,
+     "net": -1.1
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -35.7,
+     "cost": 0.7,
+     "finantare": 6.7
+    },
+    "numai_long_pret_pe_an_pct": 35.0,
+    "short_singur_fara_btc": {
+     "beta": -0.291,
+     "corelatie": -0.569,
+     "net_an_fara_btc_pct": -9.1,
+     "t_fara_btc": -0.72
+    },
+    "rotatie_pe_zi_pct": 1.62,
+    "expunere_medie": 0.58,
+    "monede_medie": 12.1,
+    "cost_x1_5": {
+     "net_an_pct": -1.5,
+     "t": -0.14
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -1.1,
+      "vol_an_pct": 20.4,
+      "sharpe": -0.05,
+      "t": -0.1,
+      "scadere_max_pct": 74.8,
+      "sapt_plus_pct": 49.6,
+      "cea_mai_rea_zi_pct": -6.8
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 43.7,
+      "vol_an_pct": 21.0,
+      "sharpe": 2.08,
+      "t": 1.57,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 57.4,
+      "cea_mai_rea_zi_pct": -4.0
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -24.7,
+      "vol_an_pct": 23.7,
+      "sharpe": -1.04,
+      "t": -1.26,
+      "scadere_max_pct": 74.8,
+      "sapt_plus_pct": 40.0,
+      "cea_mai_rea_zi_pct": -6.8
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 2.5,
+      "vol_an_pct": 15.9,
+      "sharpe": 0.16,
+      "t": 0.22,
+      "scadere_max_pct": 20.6,
+      "sapt_plus_pct": 54.7,
+      "cea_mai_rea_zi_pct": -3.7
+     },
+     "ani_net_pct": {
+      "2020": 39.0,
+      "2021": -59.2,
+      "2022": 9.9,
+      "2023": 6.1,
+      "2024": -1.1
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -7.9,
+      "t": -0.38
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 21.7,
+      "t": 1.4
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -5.5,
+      "t": -0.47
+     }
+    },
+    "btc": {
+     "beta": 0.008,
+     "corelatie": 0.026,
+     "net_an_fara_btc_pct": -1.5,
+     "t_fara_btc": -0.15
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": 0.3,
+     "cost": 0.9,
+     "finantare": 0.4,
+     "net": -0.2
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -34.7,
+     "cost": 0.8,
+     "finantare": 6.6
+    },
+    "numai_long_pret_pe_an_pct": 35.1,
+    "short_singur_fara_btc": {
+     "beta": -0.294,
+     "corelatie": -0.572,
+     "net_an_fara_btc_pct": -8.2,
+     "t_fara_btc": -0.65
+    },
+    "rotatie_pe_zi_pct": 1.77,
+    "expunere_medie": 0.59,
+    "monede_medie": 13.1,
+    "cost_x1_5": {
+     "net_an_pct": -0.7,
+     "t": -0.06
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": -0.2,
+      "vol_an_pct": 20.5,
+      "sharpe": -0.01,
+      "t": -0.02,
+      "scadere_max_pct": 74.8,
+      "sapt_plus_pct": 50.0,
+      "cea_mai_rea_zi_pct": -6.8
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 43.7,
+      "vol_an_pct": 21.0,
+      "sharpe": 2.08,
+      "t": 1.57,
+      "scadere_max_pct": 16.6,
+      "sapt_plus_pct": 57.4,
+      "cea_mai_rea_zi_pct": -4.0
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -25.2,
+      "vol_an_pct": 23.7,
+      "sharpe": -1.06,
+      "t": -1.29,
+      "scadere_max_pct": 74.8,
+      "sapt_plus_pct": 41.0,
+      "cea_mai_rea_zi_pct": -6.8
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 5.2,
+      "vol_an_pct": 16.2,
+      "sharpe": 0.32,
+      "t": 0.45,
+      "scadere_max_pct": 21.0,
+      "sapt_plus_pct": 54.7,
+      "cea_mai_rea_zi_pct": -3.6
+     },
+     "ani_net_pct": {
+      "2020": 39.0,
+      "2021": -59.2,
+      "2022": 8.7,
+      "2023": 7.0,
+      "2024": 3.5
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -8.0,
+      "t": -0.38
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 21.5,
+      "t": 1.36
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -3.4,
+      "t": -0.28
+     }
+    },
+    "btc": {
+     "beta": 0.006,
+     "corelatie": 0.018,
+     "net_an_fara_btc_pct": -0.5,
+     "t_fara_btc": -0.05
+    }
+   }
+  },
+  "LONG_LISTARE": {
+   "B": {
+    "pe_an_pct": {
+     "brut": -5.4,
+     "cost": 1.1,
+     "finantare": 1.8,
+     "net": -4.7
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -3.7,
+     "cost": 0.3,
+     "finantare": 0.6
+    },
+    "numai_long_pret_pe_an_pct": -1.7,
+    "short_singur_fara_btc": {
+     "beta": -0.021,
+     "corelatie": -0.39,
+     "net_an_fara_btc_pct": -1.9,
+     "t_fara_btc": -1.32
+    },
+    "rotatie_pe_zi_pct": 2.06,
+    "expunere_medie": 0.05,
+    "monede_medie": 0.6,
+    "cost_x1_5": {
+     "net_an_pct": -5.3,
+     "t": -1.62
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1839,
+      "net_an_pct": -4.7,
+      "vol_an_pct": 7.0,
+      "sharpe": -0.67,
+      "t": -1.45,
+      "scadere_max_pct": 31.2,
+      "sapt_plus_pct": 20.1,
+      "cea_mai_rea_zi_pct": -3.2
+     },
+     "pana_2020": {
+      "zile": 378,
+      "net_an_pct": -12.1,
+      "vol_an_pct": 5.0,
+      "sharpe": -2.41,
+      "t": -2.11,
+      "scadere_max_pct": 13.6,
+      "sapt_plus_pct": 21.8,
+      "cea_mai_rea_zi_pct": -1.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -3.9,
+      "vol_an_pct": 5.0,
+      "sharpe": -0.79,
+      "t": -1.31,
+      "scadere_max_pct": 11.3,
+      "sapt_plus_pct": 16.2,
+      "cea_mai_rea_zi_pct": -2.3
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -1.7,
+      "vol_an_pct": 9.3,
+      "sharpe": -0.18,
+      "t": -0.24,
+      "scadere_max_pct": 13.3,
+      "sapt_plus_pct": 22.6,
+      "cea_mai_rea_zi_pct": -3.2
+     },
+     "ani_net_pct": {
+      "2019": 0.0,
+      "2020": -12.6,
+      "2021": -3.2,
+      "2022": -4.6,
+      "2023": -2.1,
+      "2024": -1.3
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -0.8,
+      "t": -0.17
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": -5.2,
+      "t": -1.99
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -7.7,
+      "t": -1.33
+     }
+    },
+    "btc": {
+     "beta": -0.0,
+     "corelatie": -0.003,
+     "net_an_fara_btc_pct": -4.5,
+     "t_fara_btc": -1.44
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": -3.5,
+     "cost": 0.8,
+     "finantare": -0.0,
+     "net": -4.3
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -2.5,
+     "cost": 0.2,
+     "finantare": 0.5
+    },
+    "numai_long_pret_pe_an_pct": -1.1,
+    "short_singur_fara_btc": {
+     "beta": -0.019,
+     "corelatie": -0.4,
+     "net_an_fara_btc_pct": -0.8,
+     "t_fara_btc": -0.67
+    },
+    "rotatie_pe_zi_pct": 1.66,
+    "expunere_medie": 0.04,
+    "monede_medie": 0.5,
+    "cost_x1_5": {
+     "net_an_pct": -4.7,
+     "t": -2.56
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1839,
+      "net_an_pct": -4.3,
+      "vol_an_pct": 4.3,
+      "sharpe": -1.01,
+      "t": -2.35,
+      "scadere_max_pct": 23.2,
+      "sapt_plus_pct": 20.1,
+      "cea_mai_rea_zi_pct": -1.6
+     },
+     "pana_2020": {
+      "zile": 378,
+      "net_an_pct": -12.1,
+      "vol_an_pct": 5.0,
+      "sharpe": -2.41,
+      "t": -2.11,
+      "scadere_max_pct": 13.6,
+      "sapt_plus_pct": 21.8,
+      "cea_mai_rea_zi_pct": -1.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -1.9,
+      "vol_an_pct": 4.9,
+      "sharpe": -0.38,
+      "t": -0.64,
+      "scadere_max_pct": 8.1,
+      "sapt_plus_pct": 21.0,
+      "cea_mai_rea_zi_pct": -1.2
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -2.8,
+      "vol_an_pct": 3.0,
+      "sharpe": -0.93,
+      "t": -1.47,
+      "scadere_max_pct": 7.4,
+      "sapt_plus_pct": 17.9,
+      "cea_mai_rea_zi_pct": -1.0
+     },
+     "ani_net_pct": {
+      "2019": 0.0,
+      "2020": -12.6,
+      "2021": -3.2,
+      "2022": -0.6,
+      "2023": -1.5,
+      "2024": -4.0
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -4.8,
+      "t": -1.87
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": -2.3,
+      "t": -0.88
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -4.4,
+      "t": -1.33
+     }
+    },
+    "btc": {
+     "beta": 0.0,
+     "corelatie": 0.008,
+     "net_an_fara_btc_pct": -4.1,
+     "t_fara_btc": -2.37
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": -4.7,
+     "cost": 1.8,
+     "finantare": 0.4,
+     "net": -6.2
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -6.2,
+     "cost": 0.5,
+     "finantare": 0.8
+    },
+    "numai_long_pret_pe_an_pct": 1.5,
+    "short_singur_fara_btc": {
+     "beta": -0.036,
+     "corelatie": -0.366,
+     "net_an_fara_btc_pct": -3.3,
+     "t_fara_btc": -1.19
+    },
+    "rotatie_pe_zi_pct": 3.44,
+    "expunere_medie": 0.09,
+    "monede_medie": 1.0,
+    "cost_x1_5": {
+     "net_an_pct": -7.1,
+     "t": -2.14
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1839,
+      "net_an_pct": -6.2,
+      "vol_an_pct": 7.0,
+      "sharpe": -0.88,
+      "t": -1.87,
+      "scadere_max_pct": 35.9,
+      "sapt_plus_pct": 22.3,
+      "cea_mai_rea_zi_pct": -3.5
+     },
+     "pana_2020": {
+      "zile": 378,
+      "net_an_pct": -12.1,
+      "vol_an_pct": 5.0,
+      "sharpe": -2.41,
+      "t": -2.11,
+      "scadere_max_pct": 13.6,
+      "sapt_plus_pct": 21.8,
+      "cea_mai_rea_zi_pct": -1.6
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -2.2,
+      "vol_an_pct": 5.4,
+      "sharpe": -0.41,
+      "t": -0.65,
+      "scadere_max_pct": 9.6,
+      "sapt_plus_pct": 21.0,
+      "cea_mai_rea_zi_pct": -1.9
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": -7.1,
+      "vol_an_pct": 9.1,
+      "sharpe": -0.78,
+      "t": -1.02,
+      "scadere_max_pct": 20.4,
+      "sapt_plus_pct": 23.6,
+      "cea_mai_rea_zi_pct": -3.5
+     },
+     "ani_net_pct": {
+      "2019": 0.0,
+      "2020": -12.6,
+      "2021": -3.2,
+      "2022": -1.3,
+      "2023": -0.6,
+      "2024": -13.7
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -8.4,
+      "t": -1.48
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": -3.0,
+      "t": -0.87
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": -4.8,
+      "t": -0.95
+     }
+    },
+    "btc": {
+     "beta": -0.003,
+     "corelatie": -0.029,
+     "net_an_fara_btc_pct": -5.7,
+     "t_fara_btc": -1.81
+    }
+   }
+  },
+  "VECHI_LARG": {
+   "B": {
+    "pe_an_pct": {
+     "brut": 9.0,
+     "cost": 1.4,
+     "finantare": -0.2,
+     "net": 7.4
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -28.4,
+     "cost": 0.9,
+     "finantare": 6.0
+    },
+    "numai_long_pret_pe_an_pct": 37.4,
+    "short_singur_fara_btc": {
+     "beta": -0.424,
+     "corelatie": -0.655,
+     "net_an_fara_btc_pct": 5.2,
+     "t_fara_btc": 0.36
+    },
+    "rotatie_pe_zi_pct": 1.74,
+    "expunere_medie": 0.88,
+    "monede_medie": 25.2,
+    "cost_x1_5": {
+     "net_an_pct": 6.7,
+     "t": 0.77
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 7.4,
+      "vol_an_pct": 17.3,
+      "sharpe": 0.43,
+      "t": 0.85,
+      "scadere_max_pct": 31.1,
+      "sapt_plus_pct": 58.2,
+      "cea_mai_rea_zi_pct": -5.5
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 10.4,
+      "vol_an_pct": 17.6,
+      "sharpe": 0.59,
+      "t": 0.45,
+      "scadere_max_pct": 14.4,
+      "sapt_plus_pct": 59.6,
+      "cea_mai_rea_zi_pct": -4.2
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": 4.7,
+      "vol_an_pct": 19.4,
+      "sharpe": 0.25,
+      "t": 0.32,
+      "scadere_max_pct": 24.5,
+      "sapt_plus_pct": 54.3,
+      "cea_mai_rea_zi_pct": -5.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 8.7,
+      "vol_an_pct": 14.9,
+      "sharpe": 0.58,
+      "t": 0.78,
+      "scadere_max_pct": 15.8,
+      "sapt_plus_pct": 60.4,
+      "cea_mai_rea_zi_pct": -3.7
+     },
+     "ani_net_pct": {
+      "2020": 9.3,
+      "2021": -7.2,
+      "2022": 16.7,
+      "2023": 11.7,
+      "2024": 5.6
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -10.0,
+      "t": -0.65
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 23.3,
+      "t": 2.15
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 14.8,
+      "t": 1.36
+     }
+    },
+    "btc": {
+     "beta": -0.014,
+     "corelatie": -0.055,
+     "net_an_fara_btc_pct": 7.7,
+     "t_fara_btc": 0.96
+    }
+   },
+   "T": {
+    "pe_an_pct": {
+     "brut": 5.5,
+     "cost": 1.0,
+     "finantare": -0.5,
+     "net": 4.1
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -35.5,
+     "cost": 0.6,
+     "finantare": 5.8
+    },
+    "numai_long_pret_pe_an_pct": 41.0,
+    "short_singur_fara_btc": {
+     "beta": -0.311,
+     "corelatie": -0.573,
+     "net_an_fara_btc_pct": -8.4,
+     "t_fara_btc": -0.64
+    },
+    "rotatie_pe_zi_pct": 1.7,
+    "expunere_medie": 0.58,
+    "monede_medie": 12.9,
+    "cost_x1_5": {
+     "net_an_pct": 3.6,
+     "t": 0.42
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 4.1,
+      "vol_an_pct": 16.3,
+      "sharpe": 0.25,
+      "t": 0.48,
+      "scadere_max_pct": 31.1,
+      "sapt_plus_pct": 52.3,
+      "cea_mai_rea_zi_pct": -5.5
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 10.4,
+      "vol_an_pct": 17.6,
+      "sharpe": 0.59,
+      "t": 0.45,
+      "scadere_max_pct": 14.4,
+      "sapt_plus_pct": 59.6,
+      "cea_mai_rea_zi_pct": -4.2
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": 0.0,
+      "vol_an_pct": 17.6,
+      "sharpe": 0.0,
+      "t": 0.0,
+      "scadere_max_pct": 24.5,
+      "sapt_plus_pct": 46.7,
+      "cea_mai_rea_zi_pct": -5.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 5.2,
+      "vol_an_pct": 14.3,
+      "sharpe": 0.37,
+      "t": 0.47,
+      "scadere_max_pct": 29.0,
+      "sapt_plus_pct": 53.8,
+      "cea_mai_rea_zi_pct": -3.9
+     },
+     "ani_net_pct": {
+      "2020": 9.3,
+      "2021": -7.2,
+      "2022": 7.2,
+      "2023": 8.5,
+      "2024": 2.0
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -4.5,
+      "t": -0.29
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 11.9,
+      "t": 1.37
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 7.7,
+      "t": 0.72
+     }
+    },
+    "btc": {
+     "beta": -0.016,
+     "corelatie": -0.067,
+     "net_an_fara_btc_pct": 4.8,
+     "t_fara_btc": 0.61
+    }
+   },
+   "TC": {
+    "pe_an_pct": {
+     "brut": 4.6,
+     "cost": 1.2,
+     "finantare": -0.6,
+     "net": 2.9
+    },
+    "numai_short_pe_an_pct": {
+     "pret": -34.3,
+     "cost": 0.7,
+     "finantare": 5.7
+    },
+    "numai_long_pret_pe_an_pct": 38.9,
+    "short_singur_fara_btc": {
+     "beta": -0.315,
+     "corelatie": -0.578,
+     "net_an_fara_btc_pct": -7.2,
+     "t_fara_btc": -0.55
+    },
+    "rotatie_pe_zi_pct": 1.96,
+    "expunere_medie": 0.59,
+    "monede_medie": 14.0,
+    "cost_x1_5": {
+     "net_an_pct": 2.3,
+     "t": 0.27
+    },
+    "masura": {
+     "dev_total": {
+      "zile": 1787,
+      "net_an_pct": 2.9,
+      "vol_an_pct": 16.1,
+      "sharpe": 0.18,
+      "t": 0.34,
+      "scadere_max_pct": 31.8,
+      "sapt_plus_pct": 52.3,
+      "cea_mai_rea_zi_pct": -5.5
+     },
+     "pana_2020": {
+      "zile": 326,
+      "net_an_pct": 10.4,
+      "vol_an_pct": 17.6,
+      "sharpe": 0.59,
+      "t": 0.45,
+      "scadere_max_pct": 14.4,
+      "sapt_plus_pct": 59.6,
+      "cea_mai_rea_zi_pct": -4.2
+     },
+     "2021_2022": {
+      "zile": 730,
+      "net_an_pct": -0.7,
+      "vol_an_pct": 17.6,
+      "sharpe": -0.04,
+      "t": -0.05,
+      "scadere_max_pct": 24.5,
+      "sapt_plus_pct": 45.7,
+      "cea_mai_rea_zi_pct": -5.5
+     },
+     "2023_2024": {
+      "zile": 731,
+      "net_an_pct": 3.0,
+      "vol_an_pct": 13.7,
+      "sharpe": 0.22,
+      "t": 0.28,
+      "scadere_max_pct": 30.0,
+      "sapt_plus_pct": 54.7,
+      "cea_mai_rea_zi_pct": -4.2
+     },
+     "ani_net_pct": {
+      "2020": 9.3,
+      "2021": -7.2,
+      "2022": 5.8,
+      "2023": 9.7,
+      "2024": -3.6
+     }
+    },
+    "regimuri": {
+     "urcare": {
+      "zile": 763,
+      "net_an_pct": -6.1,
+      "t": -0.4
+     },
+     "coborare": {
+      "zile": 390,
+      "net_an_pct": 11.3,
+      "t": 1.27
+     },
+     "lateral": {
+      "zile": 789,
+      "net_an_pct": 6.8,
+      "t": 0.63
+     }
+    },
+    "btc": {
+     "beta": -0.018,
+     "corelatie": -0.075,
+     "net_an_fara_btc_pct": 3.8,
+     "t_fara_btc": 0.48
+    }
+   }
+  }
+ },
+ "alegere": {
+  "scoruri": {
+   "F3_30": {
+    "scor": 0.72,
+    "pozitiv_pe_amandoua": true,
+    "rotatie": 0.79
+   },
+   "F7_60": {
+    "scor": 0.8,
+    "pozitiv_pe_amandoua": true,
+    "rotatie": 1.01
+   },
+   "F14_90": {
+    "scor": 1.21,
+    "pozitiv_pe_amandoua": true,
+    "rotatie": 1.19
+   },
+   "F30_180": {
+    "scor": 0.0,
+    "pozitiv_pe_amandoua": false,
+    "rotatie": 1.43
+   },
+   "F30_365": {
+    "scor": 0.285,
+    "pozitiv_pe_amandoua": true,
+    "rotatie": 1.47
+   },
+   "BTC": {
+    "scor": -0.125,
+    "pozitiv_pe_amandoua": false,
+    "rotatie": 1.45
+   },
+   "VECHI": {
+    "scor": -0.435,
+    "pozitiv_pe_amandoua": false,
+    "rotatie": 1.85
+   },
+   "EGAL": {
+    "scor": 0.18,
+    "pozitiv_pe_amandoua": true,
+    "rotatie": 1.44
+   },
+   "ZILNIC": {
+    "scor": 0.215,
+    "pozitiv_pe_amandoua": false,
+    "rotatie": 1.98
+   },
+   "PERP": {
+    "scor": -0.4,
+    "pozitiv_pe_amandoua": false,
+    "rotatie": 1.78
+   },
+   "FILTRU_FIN": {
+    "scor": 0.195,
+    "pozitiv_pe_amandoua": false,
+    "rotatie": 1.77
+   },
+   "LONG_LISTARE": {
+    "scor": -1.66,
+    "pozitiv_pe_amandoua": false,
+    "rotatie": 3.44
+   },
+   "VECHI_LARG": {
+    "scor": 0.595,
+    "pozitiv_pe_amandoua": true,
+    "rotatie": 1.96
+   }
+  },
+  "aleasa": "F14_90",
+  "pe_plus_TC": 6,
+  "pe_plus_B": 10,
+  "din": 13
+ },
+ "verificari_varianta_aleasa": {
+  "pragul_de_volum_Kraken_USD_pe_zi": {
+   "0": {
+    "net_an_pct": 7.7,
+    "t": 0.97,
+    "sharpe": 0.5,
+    "scadere_max_pct": 28.7,
+    "ani": {
+     "2020": 40.7,
+     "2021": -8.9,
+     "2022": 3.3,
+     "2023": 2.7,
+     "2024": -2.9
+    }
+   },
+   "100000": {
+    "net_an_pct": 8.2,
+    "t": 1.15,
+    "sharpe": 0.62,
+    "scadere_max_pct": 26.1,
+    "ani": {
+     "2020": 40.7,
+     "2021": -8.9,
+     "2022": 3.3,
+     "2023": 2.3,
+     "2024": -0.2
+    }
+   }
+  },
+  "ziua_reechilibrarii_L_D": [
+   {
+    "net_an_pct": 7.3,
+    "t": 0.96,
+    "sharpe": 0.49,
+    "scadere_max_pct": 28.6,
+    "ani": {
+     "2020": 40.7,
+     "2021": -8.9,
+     "2022": 1.7,
+     "2023": 2.4,
+     "2024": -3.1
+    }
+   },
+   {
+    "net_an_pct": 7.1,
+    "t": 0.93,
+    "sharpe": 0.47,
+    "scadere_max_pct": 26.9,
+    "ani": {
+     "2020": 43.3,
+     "2021": -7.2,
+     "2022": 1.1,
+     "2023": 0.7,
+     "2024": -5.7
+    }
+   },
+   {
+    "net_an_pct": 7.9,
+    "t": 1.04,
+    "sharpe": 0.53,
+    "scadere_max_pct": 27.0,
+    "ani": {
+     "2020": 39.5,
+     "2021": -2.0,
+     "2022": 0.6,
+     "2023": -0.3,
+     "2024": -2.3
+    }
+   },
+   {
+    "net_an_pct": 10.6,
+    "t": 1.37,
+    "sharpe": 0.69,
+    "scadere_max_pct": 23.4,
+    "ani": {
+     "2020": 38.9,
+     "2021": -1.8,
+     "2022": 3.6,
+     "2023": 2.5,
+     "2024": 4.3
+    }
+   },
+   {
+    "net_an_pct": 10.9,
+    "t": 1.44,
+    "sharpe": 0.71,
+    "scadere_max_pct": 22.9,
+    "ani": {
+     "2020": 41.8,
+     "2021": -1.7,
+     "2022": 3.2,
+     "2023": 2.6,
+     "2024": 3.5
+    }
+   },
+   {
+    "net_an_pct": 10.4,
+    "t": 1.38,
+    "sharpe": 0.68,
+    "scadere_max_pct": 24.1,
+    "ani": {
+     "2020": 42.1,
+     "2021": -4.3,
+     "2022": 4.0,
+     "2023": 2.0,
+     "2024": 3.4
+    }
+   },
+   {
+    "net_an_pct": 7.9,
+    "t": 1.05,
+    "sharpe": 0.51,
+    "scadere_max_pct": 23.4,
+    "ani": {
+     "2020": 38.0,
+     "2021": -3.1,
+     "2022": 2.7,
+     "2023": 2.3,
+     "2024": -4.4
+    }
+   }
+  ],
+  "plafon": {
+   "0.03": {
+    "net_an_pct": 7.1,
+    "t": 1.15,
+    "sharpe": 0.58,
+    "scadere_max_pct": 21.6,
+    "ani": {
+     "2020": 38.0,
+     "2021": -6.8,
+     "2022": 1.2,
+     "2023": 1.8,
+     "2024": -2.1
+    }
+   },
+   "0.05": {
+    "net_an_pct": 7.5,
+    "t": 0.84,
+    "sharpe": 0.44,
+    "scadere_max_pct": 35.6,
+    "ani": {
+     "2020": 45.9,
+     "2021": -11.3,
+     "2022": 2.1,
+     "2023": 3.0,
+     "2024": -5.8
+    }
+   }
+  },
+  "martor_monede_vechi": {
+   "TC": {
+    "net_an_pct": -1.9,
+    "t": -0.18,
+    "sharpe": -0.09,
+    "scadere_max_pct": 80.7,
+    "ani": {
+     "2019": -0.4,
+     "2020": 30.8,
+     "2021": -63.7,
+     "2022": 7.5,
+     "2023": -2.9,
+     "2024": 19.2
+    }
+   },
+   "B": {
+    "net_an_pct": -3.0,
+    "t": -0.28,
+    "sharpe": -0.14,
+    "scadere_max_pct": 90.9,
+    "ani": {
+     "2019": -0.4,
+     "2020": 30.8,
+     "2021": -63.7,
+     "2022": 1.3,
+     "2023": 0.4,
+     "2024": 16.3
+    }
+   }
+  },
+  "spot_cu_disparute": {
+   "toate": {
+    "net_an_pct": 5.6,
+    "t": 0.43,
+    "sharpe": 0.23,
+    "scadere_max_pct": 78.5,
+    "ani": {
+     "2019": 0.2,
+     "2020": 35.7,
+     "2021": -43.4,
+     "2022": -8.0,
+     "2023": -1.8,
+     "2024": 46.1
+    }
+   },
+   "numai_cu_perpetuu_azi": {
+    "net_an_pct": 4.3,
+    "t": 0.34,
+    "sharpe": 0.18,
+    "scadere_max_pct": 77.3,
+    "ani": {
+     "2019": 0.2,
+     "2020": 37.0,
+     "2021": -46.2,
+     "2022": -7.9,
+     "2023": -6.6,
+     "2024": 45.5
+    }
+   },
+   "numai_disparute_din_lista": {
+    "net_an_pct": 10.3,
+    "t": 1.7,
+    "sharpe": 0.81,
+    "scadere_max_pct": 25.9,
+    "ani": {
+     "2020": 25.0,
+     "2021": 12.1,
+     "2022": 4.3,
+     "2023": 6.6,
+     "2024": 1.9
+    }
+   }
+  },
+  "aceleasi_pozitii_Kraken_pe_preturi_Binance": {
+   "short_pret_Kraken_pct_total": -22.98,
+   "short_pret_Binance_pct_total": -21.14,
+   "zile_moneda": 1587
+  },
+  "cel_mai_rau_caz": {
+   "B": {
+    "monede_tinute": 168,
+    "monede_pe_plus_pct_numai_short": 53.6,
+    "cele_mai_rele_monede_total_pct": {
+     "GALAUSDT": -11.5,
+     "GRTUSDT": -8.6,
+     "WIFUSDT": -8.0,
+     "BIGTIMEUSDT": -6.9,
+     "ORDIUSDT": -6.3
+    },
+    "cele_mai_rele_7_zile_pe_o_moneda": {
+     "GALAUSDT 2021-11-21": -8.4,
+     "BIGTIMEUSDT 2023-12-05": -8.0,
+     "GMTUSDT 2022-04-01": -7.1,
+     "ORDIUSDT 2023-12-05": -5.5,
+     "WIFUSDT 2024-03-03": -5.5
+    },
+    "cos_zi_7z_30z_pct": [
+     -7.0,
+     -17.8,
+     -24.8
+    ],
+    "pondere_maxima_pct": 6.0
+   },
+   "KC": {
+    "monede_tinute": 58,
+    "monede_pe_plus_pct_numai_short": 51.7,
+    "cele_mai_rele_monede_total_pct": {
+     "PF_WIFUSD": -13.7,
+     "PF_POPCATUSD": -5.7,
+     "PF_JUPUSD": -3.7,
+     "PF_COWUSD": -3.7,
+     "PF_TIAUSD": -3.5
+    },
+    "cele_mai_rele_7_zile_pe_o_moneda": {
+     "PF_WIFUSD 2024-03-03": -8.0,
+     "PF_COWUSD 2024-12-16": -4.0,
+     "PF_MEWUSD 2024-07-21": -3.9,
+     "PF_POPCATUSD 2024-07-19": -3.5,
+     "PF_TURBOUSD 2024-07-21": -3.5
+    },
+    "cos_zi_7z_30z_pct": [
+     -4.8,
+     -8.9,
+     -10.5
+    ],
+    "pondere_maxima_pct": 6.0
+   }
+  },
+  "soc_teoretic_pierdere_pct_din_capital": {
+   "x10 intr-o zi": 36.0,
+   "x10 in 7 zile": 12.7,
+   "x5 in 7 zile": 8.0,
+   "x3 intr-o zi": 8.0
+  },
+  "corelatie_DEV_cu_sursele_existente": {
+   "model_A": 0.205,
+   "model_A_kraken": 0.097,
+   "reziduuri": 0.032,
+   "trend_btc_eth": 0.064,
+   "trend_saptamanal": -0.047,
+   "trend_saptamanal_kraken": -0.016,
+   "vol_mica": 0.289
+  },
+  "intamplare": {
+   "t_simplu_al_alesei": 1.04,
+   "probabilitate_ca_maximul_din_13_sa_fie_cel_putin_atat": 0.646
+  }
+ },
+ "prag_DEV": {
+  "t>=2": false,
+  "majoritatea_pe_plus": false,
+  "pe_plus_la_cost_x1_5": true,
+  "corelatie<0,6": true
+ },
+ "curba_dupa_listare": {
+  "Binance perpetue, varsta de la nastere": {
+   "monede": 209,
+   "pe_zile": {
+    "1-2": {
+     "medie_pb_zi": 24.5,
+     "interval95_pb": [
+      -243.6,
+      273.7
+     ],
+     "t_blocuri": 0.18,
+     "mediana_pb_zi": -260.8,
+     "n_zile_moneda": 239,
+     "ani_pb": {
+      "2020": -313.3,
+      "2021": -1152.9,
+      "2022": 926.2,
+      "2023": -78.4,
+      "2024": 145.9
+     }
+    },
+    "3-6": {
+     "medie_pb_zi": -132.4,
+     "interval95_pb": [
+      -267.3,
+      2.6
+     ],
+     "t_blocuri": -1.87,
+     "mediana_pb_zi": -245.0,
+     "n_zile_moneda": 504,
+     "ani_pb": {
+      "2020": -155.7,
+      "2021": -184.6,
+      "2022": 123.4,
+      "2023": -205.4,
+      "2024": -112.3
+     }
+    },
+    "7-13": {
+     "medie_pb_zi": 6.0,
+     "interval95_pb": [
+      -79.8,
+      85.1
+     ],
+     "t_blocuri": 0.14,
+     "mediana_pb_zi": -165.4,
+     "n_zile_moneda": 941,
+     "ani_pb": {
+      "2020": -146.7,
+      "2021": -60.6,
+      "2022": 136.6,
+      "2023": 35.5,
+      "2024": 16.8
+     }
+    },
+    "14-29": {
+     "medie_pb_zi": -28.3,
+     "interval95_pb": [
+      -75.4,
+      18.7
+     ],
+     "t_blocuri": -1.17,
+     "mediana_pb_zi": -125.0,
+     "n_zile_moneda": 2169,
+     "ani_pb": {
+      "2020": -202.5,
+      "2021": 3.3,
+      "2022": 71.6,
+      "2023": 52.4,
+      "2024": -34.3
+     }
+    },
+    "30-59": {
+     "medie_pb_zi": -6.6,
+     "interval95_pb": [
+      -41.8,
+      29.0
+     ],
+     "t_blocuri": -0.37,
+     "mediana_pb_zi": -101.1,
+     "n_zile_moneda": 4090,
+     "ani_pb": {
+      "2020": -82.6,
+      "2021": 20.7,
+      "2022": 60.9,
+      "2023": 22.6,
+      "2024": -9.6
+     }
+    },
+    "60-89": {
+     "medie_pb_zi": -36.7,
+     "interval95_pb": [
+      -68.7,
+      -2.1
+     ],
+     "t_blocuri": -2.2,
+     "mediana_pb_zi": -87.3,
+     "n_zile_moneda": 4014,
+     "ani_pb": {
+      "2020": -89.4,
+      "2021": 15.9,
+      "2022": -28.9,
+      "2023": -33.1,
+      "2024": -34.8
+     }
+    },
+    "90-179": {
+     "medie_pb_zi": -0.1,
+     "interval95_pb": [
+      -29.5,
+      31.1
+     ],
+     "t_blocuri": -0.0,
+     "mediana_pb_zi": -72.6,
+     "n_zile_moneda": 12370,
+     "ani_pb": {
+      "2020": -89.9,
+      "2021": 78.8,
+      "2022": 16.6,
+      "2023": -6.1,
+      "2024": -25.6
+     }
+    },
+    "180-365": {
+     "medie_pb_zi": -3.7,
+     "interval95_pb": [
+      -19.2,
+      13.3
+     ],
+     "t_blocuri": -0.45,
+     "mediana_pb_zi": -55.0,
+     "n_zile_moneda": 24866,
+     "ani_pb": {
+      "2020": -31.5,
+      "2021": 14.7,
+      "2022": -17.7,
+      "2023": -3.8,
+      "2024": -11.1
+     }
+    }
+   },
+   "cumulat_de_la_ziua_1": {
+    "7": [
+     -5.5,
+     -12.6,
+     0.4
+    ],
+    "14": [
+     -4.4,
+     -14.7,
+     3.3
+    ],
+    "30": [
+     -8.1,
+     -23.2,
+     3.2
+    ],
+    "60": [
+     -11.3,
+     -34.4,
+     8.2
+    ],
+    "90": [
+     -22.6,
+     -51.6,
+     3.4
+    ],
+    "180": [
+     -22.2,
+     -68.4,
+     24.4
+    ],
+    "365": [
+     -29.9,
+     -95.1,
+     37.8
+    ]
+   },
+   "cumulat_de_la_ziua_14": {
+    "30": [
+     -3.7,
+     -11.4,
+     3.7
+    ],
+    "60": [
+     -6.9,
+     -22.9,
+     9.2
+    ],
+    "90": [
+     -18.2,
+     -40.0,
+     4.9
+    ],
+    "180": [
+     -17.8,
+     -58.4,
+     25.5
+    ],
+    "365": [
+     -25.5,
+     -88.2,
+     38.4
+    ]
+   },
+   "cumulat_de_la_ziua_30": {
+    "60": [
+     -2.4,
+     -13.0,
+     8.4
+    ],
+    "90": [
+     -13.7,
+     -31.8,
+     4.4
+    ],
+    "180": [
+     -13.3,
+     -52.0,
+     27.4
+    ],
+    "365": [
+     -20.9,
+     -82.3,
+     42.0
+    ]
+   }
+  },
+  "Binance perpetue, varsta de la contractul perpetuu": {
+   "monede": 352,
+   "pe_zile": {
+    "1-2": {
+     "medie_pb_zi": -75.4,
+     "interval95_pb": [
+      -191.5,
+      50.7
+     ],
+     "t_blocuri": -1.21,
+     "mediana_pb_zi": -264.2,
+     "n_zile_moneda": 675,
+     "ani_pb": {
+      "2019": 36.8,
+      "2020": -194.3,
+      "2021": -303.4,
+      "2022": 431.6,
+      "2023": -168.7,
+      "2024": 63.4
+     }
+    },
+    "3-6": {
+     "medie_pb_zi": -54.7,
+     "interval95_pb": [
+      -115.3,
+      5.7
+     ],
+     "t_blocuri": -1.75,
+     "mediana_pb_zi": -153.3,
+     "n_zile_moneda": 1348,
+     "ani_pb": {
+      "2019": -4.4,
+      "2020": -96.2,
+      "2021": 96.0,
+      "2022": -85.3,
+      "2023": -93.5,
+      "2024": -53.2
+     }
+    },
+    "7-13": {
+     "medie_pb_zi": -15.2,
+     "interval95_pb": [
+      -62.8,
+      29.4
+     ],
+     "t_blocuri": -0.64,
+     "mediana_pb_zi": -113.5,
+     "n_zile_moneda": 2354,
+     "ani_pb": {
+      "2019": 139.7,
+      "2020": -1.3,
+      "2021": -59.6,
+      "2022": -52.9,
+      "2023": -3.3,
+      "2024": -10.2
+     }
+    },
+    "14-29": {
+     "medie_pb_zi": -32.0,
+     "interval95_pb": [
+      -57.3,
+      -3.3
+     ],
+     "t_blocuri": -2.3,
+     "mediana_pb_zi": -92.8,
+     "n_zile_moneda": 5199,
+     "ani_pb": {
+      "2020": -65.7,
+      "2021": -17.0,
+      "2022": -4.7,
+      "2023": -6.2,
+      "2024": -42.9
+     }
+    },
+    "30-59": {
+     "medie_pb_zi": -16.7,
+     "interval95_pb": [
+      -46.6,
+      14.6
+     ],
+     "t_blocuri": -1.07,
+     "mediana_pb_zi": -76.4,
+     "n_zile_moneda": 9302,
+     "ani_pb": {
+      "2020": -59.8,
+      "2021": 29.2,
+      "2022": 21.6,
+      "2023": -26.0,
+      "2024": -13.1
+     }
+    },
+    "60-89": {
+     "medie_pb_zi": -24.9,
+     "interval95_pb": [
+      -39.5,
+      -7.2
+     ],
+     "t_blocuri": -3.03,
+     "mediana_pb_zi": -65.6,
+     "n_zile_moneda": 8915,
+     "ani_pb": {
+      "2020": -37.4,
+      "2021": 11.0,
+      "2022": -19.2,
+      "2023": -20.6,
+      "2024": -38.6
+     }
+    },
+    "90-179": {
+     "medie_pb_zi": 7.2,
+     "interval95_pb": [
+      -14.2,
+      31.8
+     ],
+     "t_blocuri": 0.62,
+     "mediana_pb_zi": -50.1,
+     "n_zile_moneda": 24630,
+     "ani_pb": {
+      "2020": -29.3,
+      "2021": 82.4,
+      "2022": -5.1,
+      "2023": -1.2,
+      "2024": -18.2
+     }
+    },
+    "180-365": {
+     "medie_pb_zi": -3.3,
+     "interval95_pb": [
+      -17.2,
+      11.1
+     ],
+     "t_blocuri": -0.47,
+     "mediana_pb_zi": -48.8,
+     "n_zile_moneda": 44899,
+     "ani_pb": {
+      "2020": -52.5,
+      "2021": 22.2,
+      "2022": -12.1,
+      "2023": 3.6,
+      "2024": -11.4
+     }
+    }
+   },
+   "cumulat_de_la_ziua_1": {
+    "7": [
+     -5.0,
+     -8.1,
+     -1.8
+    ],
+    "14": [
+     -5.1,
+     -10.0,
+     -0.3
+    ],
+    "30": [
+     -10.4,
+     -18.2,
+     -2.8
+    ],
+    "60": [
+     -14.9,
+     -29.6,
+     0.8
+    ],
+    "90": [
+     -22.5,
+     -40.0,
+     -2.8
+    ],
+    "180": [
+     -15.7,
+     -48.0,
+     22.2
+    ],
+    "365": [
+     -21.8,
+     -76.4,
+     40.0
+    ]
+   },
+   "cumulat_de_la_ziua_14": {
+    "30": [
+     -5.7,
+     -10.0,
+     -0.9
+    ],
+    "60": [
+     -10.1,
+     -21.6,
+     2.7
+    ],
+    "90": [
+     -17.7,
+     -32.3,
+     -0.9
+    ],
+    "180": [
+     -11.0,
+     -41.7,
+     25.3
+    ],
+    "365": [
+     -17.0,
+     -70.1,
+     42.4
+    ]
+   },
+   "cumulat_de_la_ziua_30": {
+    "60": [
+     -5.0,
+     -14.0,
+     4.8
+    ],
+    "90": [
+     -12.6,
+     -24.4,
+     1.2
+    ],
+    "180": [
+     -5.8,
+     -34.1,
+     28.2
+    ],
+    "365": [
+     -11.9,
+     -62.2,
+     45.5
+    ]
+   }
+  },
+  "Binance spot, toate (si cele scoase)": {
+   "monede": 400,
+   "pe_zile": {
+    "1-2": {
+     "medie_pb_zi": -161.8,
+     "interval95_pb": [
+      -328.5,
+      29.1
+     ],
+     "t_blocuri": -1.77,
+     "mediana_pb_zi": -414.8,
+     "n_zile_moneda": 746,
+     "ani_pb": {
+      "2018": -127.4,
+      "2019": -339.9,
+      "2020": -303.7,
+      "2021": -190.3,
+      "2022": -374.4,
+      "2023": -32.8,
+      "2024": 282.9
+     }
+    },
+    "3-6": {
+     "medie_pb_zi": -100.4,
+     "interval95_pb": [
+      -181.8,
+      -21.2
+     ],
+     "t_blocuri": -2.43,
+     "mediana_pb_zi": -227.6,
+     "n_zile_moneda": 1496,
+     "ani_pb": {
+      "2018": 322.6,
+      "2019": -17.9,
+      "2020": -130.2,
+      "2021": -103.0,
+      "2022": -78.6,
+      "2023": -74.2,
+      "2024": -137.9
+     }
+    },
+    "7-13": {
+     "medie_pb_zi": -41.1,
+     "interval95_pb": [
+      -88.0,
+      12.4
+     ],
+     "t_blocuri": -1.64,
+     "mediana_pb_zi": -150.7,
+     "n_zile_moneda": 2624,
+     "ani_pb": {
+      "2018": 196.3,
+      "2019": 14.7,
+      "2020": -16.7,
+      "2021": -91.7,
+      "2022": -44.1,
+      "2023": -34.5,
+      "2024": -5.7
+     }
+    },
+    "14-29": {
+     "medie_pb_zi": -7.4,
+     "interval95_pb": [
+      -45.6,
+      32.0
+     ],
+     "t_blocuri": -0.37,
+     "mediana_pb_zi": -115.5,
+     "n_zile_moneda": 5944,
+     "ani_pb": {
+      "2018": -79.8,
+      "2019": -78.0,
+      "2020": -13.1,
+      "2021": 1.4,
+      "2022": 23.0,
+      "2023": -3.1,
+      "2024": -18.6
+     }
+    },
+    "30-59": {
+     "medie_pb_zi": -12.1,
+     "interval95_pb": [
+      -38.8,
+      17.3
+     ],
+     "t_blocuri": -0.85,
+     "mediana_pb_zi": -90.6,
+     "n_zile_moneda": 10995,
+     "ani_pb": {
+      "2018": 26.9,
+      "2019": -7.4,
+      "2020": -44.7,
+      "2021": 6.1,
+      "2022": -3.9,
+      "2023": 5.1,
+      "2024": -20.3
+     }
+    },
+    "60-89": {
+     "medie_pb_zi": -15.8,
+     "interval95_pb": [
+      -40.9,
+      9.2
+     ],
+     "t_blocuri": -1.26,
+     "mediana_pb_zi": -78.0,
+     "n_zile_moneda": 10926,
+     "ani_pb": {
+      "2018": 72.3,
+      "2019": -19.8,
+      "2020": -46.0,
+      "2021": 26.6,
+      "2022": -24.7,
+      "2023": -28.1,
+      "2024": -39.8
+     }
+    },
+    "90-179": {
+     "medie_pb_zi": 6.2,
+     "interval95_pb": [
+      -17.0,
+      29.6
+     ],
+     "t_blocuri": 0.52,
+     "mediana_pb_zi": -66.5,
+     "n_zile_moneda": 32527,
+     "ani_pb": {
+      "2018": -15.9,
+      "2019": -86.2,
+      "2020": -27.7,
+      "2021": 53.1,
+      "2022": -3.7,
+      "2023": -4.3,
+      "2024": -25.6
+     }
+    },
+    "180-365": {
+     "medie_pb_zi": 1.9,
+     "interval95_pb": [
+      -16.0,
+      20.6
+     ],
+     "t_blocuri": 0.2,
+     "mediana_pb_zi": -51.5,
+     "n_zile_moneda": 65338,
+     "ani_pb": {
+      "2018": 2.5,
+      "2019": -60.2,
+      "2020": -31.5,
+      "2021": 21.9,
+      "2022": -3.4,
+      "2023": -0.6,
+      "2024": -7.3
+     }
+    }
+   },
+   "cumulat_de_la_ziua_1": {
+    "7": [
+     -7.5,
+     -12.8,
+     -2.3
+    ],
+    "14": [
+     -9.6,
+     -16.4,
+     -2.7
+    ],
+    "30": [
+     -10.5,
+     -22.1,
+     1.7
+    ],
+    "60": [
+     -14.9,
+     -31.6,
+     3.1
+    ],
+    "90": [
+     -19.3,
+     -41.5,
+     4.1
+    ],
+    "180": [
+     -14.2,
+     -54.0,
+     26.8
+    ],
+    "365": [
+     -11.0,
+     -80.1,
+     59.7
+    ]
+   },
+   "cumulat_de_la_ziua_14": {
+    "30": [
+     -0.4,
+     -6.9,
+     6.4
+    ],
+    "60": [
+     -4.7,
+     -17.3,
+     8.7
+    ],
+    "90": [
+     -9.1,
+     -27.5,
+     10.1
+    ],
+    "180": [
+     -4.1,
+     -40.9,
+     33.7
+    ],
+    "365": [
+     -0.8,
+     -65.8,
+     67.3
+    ]
+   },
+   "cumulat_de_la_ziua_30": {
+    "60": [
+     -3.5,
+     -12.0,
+     5.4
+    ],
+    "90": [
+     -8.0,
+     -22.6,
+     7.3
+    ],
+    "180": [
+     -2.9,
+     -36.1,
+     31.1
+    ],
+    "365": [
+     0.4,
+     -62.5,
+     66.2
+    ]
+   }
+  },
+  "Binance spot, numai monede FARA perpetuu in lista de azi": {
+   "monede": 121,
+   "pe_zile": {
+    "1-2": {
+     "medie_pb_zi": -363.5,
+     "interval95_pb": [
+      -626.9,
+      -92.1
+     ],
+     "t_blocuri": -2.67,
+     "mediana_pb_zi": -448.4,
+     "n_zile_moneda": 234,
+     "ani_pb": {
+      "2018": -166.2,
+      "2019": -444.2,
+      "2020": -458.1,
+      "2021": -336.8,
+      "2022": -487.4,
+      "2023": -33.1,
+      "2024": -390.4
+     }
+    },
+    "3-6": {
+     "medie_pb_zi": -231.5,
+     "interval95_pb": [
+      -320.6,
+      -151.9
+     ],
+     "t_blocuri": -5.27,
+     "mediana_pb_zi": -256.5,
+     "n_zile_moneda": 468,
+     "ani_pb": {
+      "2018": -256.2,
+      "2019": -118.6,
+      "2020": -243.4,
+      "2021": -222.0,
+      "2022": -412.5,
+      "2023": -81.9,
+      "2024": -489.7
+     }
+    },
+    "7-13": {
+     "medie_pb_zi": -86.7,
+     "interval95_pb": [
+      -143.0,
+      -27.1
+     ],
+     "t_blocuri": -2.99,
+     "mediana_pb_zi": -147.7,
+     "n_zile_moneda": 819,
+     "ani_pb": {
+      "2018": 14.4,
+      "2019": -46.6,
+      "2020": -27.8,
+      "2021": -127.9,
+      "2022": -72.8,
+      "2023": -115.4,
+      "2024": -274.7
+     }
+    },
+    "14-29": {
+     "medie_pb_zi": -13.9,
+     "interval95_pb": [
+      -56.9,
+      31.3
+     ],
+     "t_blocuri": -0.6,
+     "mediana_pb_zi": -107.8,
+     "n_zile_moneda": 1872,
+     "ani_pb": {
+      "2018": -163.2,
+      "2019": -88.9,
+      "2020": 9.0,
+      "2021": -10.6,
+      "2022": -21.8,
+      "2023": -38.1,
+      "2024": -96.8
+     }
+    },
+    "30-59": {
+     "medie_pb_zi": -26.6,
+     "interval95_pb": [
+      -59.4,
+      8.5
+     ],
+     "t_blocuri": -1.54,
+     "mediana_pb_zi": -87.2,
+     "n_zile_moneda": 3483,
+     "ani_pb": {
+      "2018": -13.4,
+      "2019": 16.5,
+      "2020": -46.9,
+      "2021": -7.6,
+      "2022": -9.6,
+      "2023": -43.9,
+      "2024": -133.2
+     }
+    },
+    "60-89": {
+     "medie_pb_zi": -17.0,
+     "interval95_pb": [
+      -44.7,
+      12.0
+     ],
+     "t_blocuri": -1.19,
+     "mediana_pb_zi": -77.1,
+     "n_zile_moneda": 3477,
+     "ani_pb": {
+      "2018": 38.0,
+      "2019": 5.5,
+      "2020": -45.2,
+      "2021": 9.9,
+      "2022": -11.2,
+      "2023": -38.7,
+      "2024": -17.9
+     }
+    },
+    "90-179": {
+     "medie_pb_zi": 6.7,
+     "interval95_pb": [
+      -17.3,
+      34.3
+     ],
+     "t_blocuri": 0.52,
+     "mediana_pb_zi": -62.3,
+     "n_zile_moneda": 10283,
+     "ani_pb": {
+      "2018": -1.3,
+      "2019": -14.1,
+      "2020": -19.9,
+      "2021": 50.8,
+      "2022": -15.6,
+      "2023": -25.2,
+      "2024": 10.1
+     }
+    },
+    "180-365": {
+     "medie_pb_zi": -1.6,
+     "interval95_pb": [
+      -21.5,
+      19.9
+     ],
+     "t_blocuri": -0.15,
+     "mediana_pb_zi": -51.1,
+     "n_zile_moneda": 20397,
+     "ani_pb": {
+      "2018": 13.4,
+      "2019": 236.9,
+      "2020": -55.4,
+      "2021": 14.4,
+      "2022": 3.3,
+      "2023": -7.9,
+      "2024": -7.0
+     }
+    }
+   },
+   "cumulat_de_la_ziua_1": {
+    "7": [
+     -16.2,
+     -24.3,
+     -8.6
+    ],
+    "14": [
+     -22.4,
+     -31.3,
+     -13.2
+    ],
+    "30": [
+     -25.3,
+     -39.3,
+     -10.8
+    ],
+    "60": [
+     -32.8,
+     -52.7,
+     -13.2
+    ],
+    "90": [
+     -36.8,
+     -61.6,
+     -12.7
+    ],
+    "180": [
+     -33.2,
+     -74.9,
+     11.0
+    ],
+    "365": [
+     -34.8,
+     -107.6,
+     45.3
+    ]
+   },
+   "cumulat_de_la_ziua_14": {
+    "30": [
+     -2.7,
+     -9.9,
+     4.7
+    ],
+    "60": [
+     -10.2,
+     -25.3,
+     5.3
+    ],
+    "90": [
+     -14.2,
+     -34.5,
+     5.7
+    ],
+    "180": [
+     -10.6,
+     -47.4,
+     29.9
+    ],
+    "365": [
+     -12.2,
+     -80.6,
+     65.6
+    ]
+   },
+   "cumulat_de_la_ziua_30": {
+    "60": [
+     -7.9,
+     -18.9,
+     3.1
+    ],
+    "90": [
+     -12.0,
+     -27.8,
+     3.2
+    ],
+    "180": [
+     -8.4,
+     -41.9,
+     28.4
+    ],
+    "365": [
+     -10.0,
+     -74.7,
+     62.8
+    ]
+   }
+  },
+  "Kraken complet (si cele scoase), varsta de la nastere": {
+   "monede": 128,
+   "pe_zile": {
+    "1-2": {
+     "medie_pb_zi": 53.7,
+     "interval95_pb": [
+      -168.8,
+      248.1
+     ],
+     "t_blocuri": 0.51,
+     "mediana_pb_zi": -6.3,
+     "n_zile_moneda": 63,
+     "ani_pb": {
+      "2022": -147.7,
+      "2023": 121.2,
+      "2024": 71.8
+     }
+    },
+    "3-6": {
+     "medie_pb_zi": -152.6,
+     "interval95_pb": [
+      -280.7,
+      -16.3
+     ],
+     "t_blocuri": -2.27,
+     "mediana_pb_zi": -213.3,
+     "n_zile_moneda": 153,
+     "ani_pb": {
+      "2022": -399.4,
+      "2023": -171.6,
+      "2024": -117.5
+     }
+    },
+    "7-13": {
+     "medie_pb_zi": 42.9,
+     "interval95_pb": [
+      -90.6,
+      145.7
+     ],
+     "t_blocuri": 0.74,
+     "mediana_pb_zi": -85.0,
+     "n_zile_moneda": 343,
+     "ani_pb": {
+      "2022": 291.9,
+      "2023": -134.9,
+      "2024": 43.4
+     }
+    },
+    "14-29": {
+     "medie_pb_zi": -22.3,
+     "interval95_pb": [
+      -55.8,
+      11.1
+     ],
+     "t_blocuri": -1.35,
+     "mediana_pb_zi": -108.9,
+     "n_zile_moneda": 874,
+     "ani_pb": {
+      "2022": -55.1,
+      "2023": -85.7,
+      "2024": -8.4
+     }
+    },
+    "30-59": {
+     "medie_pb_zi": 32.5,
+     "interval95_pb": [
+      -0.8,
+      71.3
+     ],
+     "t_blocuri": 1.75,
+     "mediana_pb_zi": -75.7,
+     "n_zile_moneda": 1720,
+     "ani_pb": {
+      "2022": 0.4,
+      "2023": -6.1,
+      "2024": 41.6
+     }
+    },
+    "60-89": {
+     "medie_pb_zi": -20.2,
+     "interval95_pb": [
+      -58.9,
+      20.5
+     ],
+     "t_blocuri": -0.99,
+     "mediana_pb_zi": -62.5,
+     "n_zile_moneda": 1658,
+     "ani_pb": {
+      "2022": -31.2,
+      "2023": -7.2,
+      "2024": -21.3
+     }
+    },
+    "90-179": {
+     "medie_pb_zi": -11.9,
+     "interval95_pb": [
+      -34.2,
+      18.7
+     ],
+     "t_blocuri": -0.88,
+     "mediana_pb_zi": -72.6,
+     "n_zile_moneda": 4945,
+     "ani_pb": {
+      "2022": 47.9,
+      "2023": -21.3,
+      "2024": -15.9
+     }
+    },
+    "180-365": {
+     "medie_pb_zi": -11.3,
+     "interval95_pb": [
+      -31.6,
+      13.1
+     ],
+     "t_blocuri": -0.98,
+     "mediana_pb_zi": -57.8,
+     "n_zile_moneda": 8641,
+     "ani_pb": {
+      "2022": -25.5,
+      "2023": -15.8,
+      "2024": -8.9
+     }
+    }
+   },
+   "cumulat_de_la_ziua_1": {
+    "7": [
+     -4.1,
+     -16.1,
+     5.4
+    ],
+    "14": [
+     -2.3,
+     -14.4,
+     9.4
+    ],
+    "30": [
+     -4.9,
+     -17.9,
+     7.7
+    ],
+    "60": [
+     4.0,
+     -12.4,
+     20.9
+    ],
+    "90": [
+     -1.3,
+     -20.8,
+     19.6
+    ],
+    "180": [
+     -12.2,
+     -45.1,
+     28.6
+    ],
+    "365": [
+     -35.7,
+     -97.7,
+     44.0
+    ]
+   },
+   "cumulat_de_la_ziua_14": {
+    "30": [
+     -3.0,
+     -9.3,
+     2.4
+    ],
+    "60": [
+     5.9,
+     -7.3,
+     20.6
+    ],
+    "90": [
+     0.6,
+     -18.9,
+     22.5
+    ],
+    "180": [
+     -10.3,
+     -45.2,
+     31.3
+    ],
+    "365": [
+     -33.8,
+     -98.3,
+     50.7
+    ]
+   },
+   "cumulat_de_la_ziua_30": {
+    "60": [
+     9.3,
+     -0.8,
+     21.2
+    ],
+    "90": [
+     3.9,
+     -12.7,
+     22.5
+    ],
+    "180": [
+     -7.0,
+     -38.4,
+     33.1
+    ],
+    "365": [
+     -30.5,
+     -93.3,
+     51.6
+    ]
+   }
+  },
+  "Kraken complet, varsta de la listarea pe Kraken": {
+   "monede": 315,
+   "pe_zile": {
+    "1-2": {
+     "medie_pb_zi": 14.4,
+     "interval95_pb": [
+      -29.0,
+      73.0
+     ],
+     "t_blocuri": 0.56,
+     "mediana_pb_zi": -74.1,
+     "n_zile_moneda": 600,
+     "ani_pb": {
+      "2022": 24.3,
+      "2023": 58.6,
+      "2024": 4.8
+     }
+    },
+    "3-6": {
+     "medie_pb_zi": -44.6,
+     "interval95_pb": [
+      -99.6,
+      -1.2
+     ],
+     "t_blocuri": -1.76,
+     "mediana_pb_zi": -64.1,
+     "n_zile_moneda": 1223,
+     "ani_pb": {
+      "2022": -24.2,
+      "2023": -87.0,
+      "2024": -43.6
+     }
+    },
+    "7-13": {
+     "medie_pb_zi": -21.5,
+     "interval95_pb": [
+      -56.4,
+      10.9
+     ],
+     "t_blocuri": -1.24,
+     "mediana_pb_zi": -62.1,
+     "n_zile_moneda": 2069,
+     "ani_pb": {
+      "2022": 34.1,
+      "2023": -17.4,
+      "2024": -38.9
+     }
+    },
+    "14-29": {
+     "medie_pb_zi": -2.8,
+     "interval95_pb": [
+      -21.8,
+      14.4
+     ],
+     "t_blocuri": -0.3,
+     "mediana_pb_zi": -62.1,
+     "n_zile_moneda": 4550,
+     "ani_pb": {
+      "2022": -8.9,
+      "2023": 5.4,
+      "2024": -2.2
+     }
+    },
+    "30-59": {
+     "medie_pb_zi": -4.3,
+     "interval95_pb": [
+      -17.9,
+      10.8
+     ],
+     "t_blocuri": -0.6,
+     "mediana_pb_zi": -44.9,
+     "n_zile_moneda": 7604,
+     "ani_pb": {
+      "2022": -6.7,
+      "2023": -23.7,
+      "2024": 0.0
+     }
+    },
+    "60-89": {
+     "medie_pb_zi": -6.0,
+     "interval95_pb": [
+      -28.3,
+      13.9
+     ],
+     "t_blocuri": -0.55,
+     "mediana_pb_zi": -42.9,
+     "n_zile_moneda": 6457,
+     "ani_pb": {
+      "2022": -5.9,
+      "2023": -8.4,
+      "2024": -5.4
+     }
+    },
+    "90-179": {
+     "medie_pb_zi": -9.9,
+     "interval95_pb": [
+      -28.7,
+      10.6
+     ],
+     "t_blocuri": -0.99,
+     "mediana_pb_zi": -48.2,
+     "n_zile_moneda": 16877,
+     "ani_pb": {
+      "2022": -34.3,
+      "2023": 5.7,
+      "2024": -10.1
+     }
+    },
+    "180-365": {
+     "medie_pb_zi": -16.1,
+     "interval95_pb": [
+      -30.9,
+      1.1
+     ],
+     "t_blocuri": -1.93,
+     "mediana_pb_zi": -43.2,
+     "n_zile_moneda": 22228,
+     "ani_pb": {
+      "2022": -57.5,
+      "2023": -17.3,
+      "2024": -13.2
+     }
+    }
+   },
+   "cumulat_de_la_ziua_1": {
+    "7": [
+     -1.8,
+     -4.3,
+     0.2
+    ],
+    "14": [
+     -2.6,
+     -6.4,
+     0.7
+    ],
+    "30": [
+     -4.0,
+     -8.9,
+     0.3
+    ],
+    "60": [
+     -4.1,
+     -11.4,
+     3.3
+    ],
+    "90": [
+     -7.1,
+     -19.1,
+     4.7
+    ],
+    "180": [
+     -16.6,
+     -41.5,
+     10.1
+    ],
+    "365": [
+     -46.0,
+     -91.1,
+     6.2
+    ]
+   },
+   "cumulat_de_la_ziua_14": {
+    "30": [
+     -1.0,
+     -4.2,
+     1.9
+    ],
+    "60": [
+     -1.1,
+     -7.3,
+     4.8
+    ],
+    "90": [
+     -4.1,
+     -15.0,
+     6.8
+    ],
+    "180": [
+     -13.6,
+     -37.4,
+     12.3
+    ],
+    "365": [
+     -43.0,
+     -87.8,
+     9.2
+    ]
+   },
+   "cumulat_de_la_ziua_30": {
+    "60": [
+     -0.7,
+     -5.1,
+     3.9
+    ],
+    "90": [
+     -3.7,
+     -12.6,
+     5.4
+    ],
+    "180": [
+     -13.2,
+     -35.7,
+     11.5
+    ],
+    "365": [
+     -42.6,
+     -86.4,
+     8.5
+    ]
+   }
+  },
+  "Kraken NUMAI cele vii azi, varsta de la nastere (partinitor)": {
+   "monede": 49,
+   "pe_zile": {
+    "1-2": {
+     "medie_pb_zi": 190.6,
+     "interval95_pb": [
+      -73.3,
+      349.9
+     ],
+     "t_blocuri": 1.71,
+     "mediana_pb_zi": 129.8,
+     "n_zile_moneda": 27,
+     "ani_pb": {
+      "2022": -43.6,
+      "2023": -305.0,
+      "2024": 365.7
+     }
+    },
+    "3-6": {
+     "medie_pb_zi": -33.6,
+     "interval95_pb": [
+      -297.1,
+      241.1
+     ],
+     "t_blocuri": -0.24,
+     "mediana_pb_zi": -101.0,
+     "n_zile_moneda": 70,
+     "ani_pb": {
+      "2022": -501.8,
+      "2023": -56.6,
+      "2024": 82.4
+     }
+    },
+    "7-13": {
+     "medie_pb_zi": 59.1,
+     "interval95_pb": [
+      -145.4,
+      197.6
+     ],
+     "t_blocuri": 0.67,
+     "mediana_pb_zi": -111.7,
+     "n_zile_moneda": 169,
+     "ani_pb": {
+      "2022": 41.6,
+      "2023": -81.7,
+      "2024": 92.2
+     }
+    },
+    "14-29": {
+     "medie_pb_zi": 20.7,
+     "interval95_pb": [
+      -34.2,
+      75.8
+     ],
+     "t_blocuri": 0.73,
+     "mediana_pb_zi": -93.3,
+     "n_zile_moneda": 425,
+     "ani_pb": {
+      "2022": -0.4,
+      "2023": -72.1,
+      "2024": 52.0
+     }
+    },
+    "30-59": {
+     "medie_pb_zi": 36.0,
+     "interval95_pb": [
+      -17.6,
+      107.4
+     ],
+     "t_blocuri": 1.14,
+     "mediana_pb_zi": -75.5,
+     "n_zile_moneda": 921,
+     "ani_pb": {
+      "2022": 48.4,
+      "2023": -1.2,
+      "2024": 43.8
+     }
+    },
+    "60-89": {
+     "medie_pb_zi": -5.9,
+     "interval95_pb": [
+      -50.6,
+      41.5
+     ],
+     "t_blocuri": -0.26,
+     "mediana_pb_zi": -56.3,
+     "n_zile_moneda": 978,
+     "ani_pb": {
+      "2022": 3.6,
+      "2023": 14.5,
+      "2024": -10.6
+     }
+    },
+    "90-179": {
+     "medie_pb_zi": -0.1,
+     "interval95_pb": [
+      -31.0,
+      34.4
+     ],
+     "t_blocuri": -0.01,
+     "mediana_pb_zi": -65.7,
+     "n_zile_moneda": 2929,
+     "ani_pb": {
+      "2022": 64.6,
+      "2023": 10.0,
+      "2024": -9.9
+     }
+    },
+    "180-365": {
+     "medie_pb_zi": -12.3,
+     "interval95_pb": [
+      -31.4,
+      9.8
+     ],
+     "t_blocuri": -1.17,
+     "mediana_pb_zi": -59.3,
+     "n_zile_moneda": 4537,
+     "ani_pb": {
+      "2022": -16.0,
+      "2023": -25.5,
+      "2024": -8.5
+     }
+    }
+   },
+   "cumulat_de_la_ziua_1": {
+    "7": [
+     2.6,
+     -20.0,
+     19.0
+    ],
+    "14": [
+     7.8,
+     -14.1,
+     24.9
+    ],
+    "30": [
+     9.6,
+     -16.7,
+     30.1
+    ],
+    "60": [
+     19.5,
+     -12.2,
+     48.1
+    ],
+    "90": [
+     18.0,
+     -12.0,
+     48.5
+    ],
+    "180": [
+     17.4,
+     -25.0,
+     66.2
+    ],
+    "365": [
+     -6.9,
+     -76.1,
+     66.6
+    ]
+   },
+   "cumulat_de_la_ziua_14": {
+    "30": [
+     3.6,
+     -7.0,
+     13.4
+    ],
+    "60": [
+     13.5,
+     -8.2,
+     38.6
+    ],
+    "90": [
+     12.0,
+     -14.8,
+     42.9
+    ],
+    "180": [
+     11.4,
+     -31.8,
+     60.6
+    ],
+    "365": [
+     -12.9,
+     -82.9,
+     64.4
+    ]
+   },
+   "cumulat_de_la_ziua_30": {
+    "60": [
+     10.1,
+     -7.8,
+     31.9
+    ],
+    "90": [
+     8.6,
+     -16.4,
+     37.8
+    ],
+    "180": [
+     8.0,
+     -34.4,
+     55.5
+    ],
+    "365": [
+     -16.3,
+     -86.5,
+     60.4
+    ]
+   }
+  },
+  "Kraken numai cele scoase intre timp, varsta de la nastere (partinitor)": {
+   "monede": 79,
+   "pe_zile": {
+    "1-2": {
+     "medie_pb_zi": -49.0,
+     "interval95_pb": [
+      -298.2,
+      260.3
+     ],
+     "t_blocuri": -0.34,
+     "mediana_pb_zi": -68.4,
+     "n_zile_moneda": 36,
+     "ani_pb": {
+      "2022": -408.1,
+      "2023": 547.3,
+      "2024": -104.6
+     }
+    },
+    "3-6": {
+     "medie_pb_zi": -253.0,
+     "interval95_pb": [
+      -329.4,
+      -143.8
+     ],
+     "t_blocuri": -5.18,
+     "mediana_pb_zi": -240.7,
+     "n_zile_moneda": 83,
+     "ani_pb": {
+      "2022": -92.2,
+      "2023": -286.6,
+      "2024": -258.2
+     }
+    },
+    "7-13": {
+     "medie_pb_zi": 27.2,
+     "interval95_pb": [
+      -126.9,
+      173.9
+     ],
+     "t_blocuri": 0.37,
+     "mediana_pb_zi": -78.3,
+     "n_zile_moneda": 174,
+     "ani_pb": {
+      "2022": 1042.9,
+      "2023": -233.6,
+      "2024": 4.6
+     }
+    },
+    "14-29": {
+     "medie_pb_zi": -63.0,
+     "interval95_pb": [
+      -134.7,
+      4.7
+     ],
+     "t_blocuri": -1.86,
+     "mediana_pb_zi": -121.7,
+     "n_zile_moneda": 449,
+     "ani_pb": {
+      "2022": -219.3,
+      "2023": -122.5,
+      "2024": -52.0
+     }
+    },
+    "30-59": {
+     "medie_pb_zi": 28.5,
+     "interval95_pb": [
+      -7.4,
+      53.6
+     ],
+     "t_blocuri": 1.86,
+     "mediana_pb_zi": -75.8,
+     "n_zile_moneda": 799,
+     "ani_pb": {
+      "2022": -143.4,
+      "2023": -19.8,
+      "2024": 39.6
+     }
+    },
+    "60-89": {
+     "medie_pb_zi": -40.8,
+     "interval95_pb": [
+      -105.4,
+      6.1
+     ],
+     "t_blocuri": -1.48,
+     "mediana_pb_zi": -74.4,
+     "n_zile_moneda": 680,
+     "ani_pb": {
+      "2022": -104.9,
+      "2023": -57.2,
+      "2024": -35.3
+     }
+    },
+    "90-179": {
+     "medie_pb_zi": -28.9,
+     "interval95_pb": [
+      -65.8,
+      11.6
+     ],
+     "t_blocuri": -1.46,
+     "mediana_pb_zi": -84.9,
+     "n_zile_moneda": 2016,
+     "ani_pb": {
+      "2022": 6.0,
+      "2023": -69.7,
+      "2024": -24.3
+     }
+    },
+    "180-365": {
+     "medie_pb_zi": -10.3,
+     "interval95_pb": [
+      -35.4,
+      21.4
+     ],
+     "t_blocuri": -0.7,
+     "mediana_pb_zi": -56.5,
+     "n_zile_moneda": 4104,
+     "ani_pb": {
+      "2022": -41.9,
+      "2023": -6.3,
+      "2024": -9.4
+     }
+    }
+   },
+   "cumulat_de_la_ziua_1": {
+    "7": [
+     -9.8,
+     -17.1,
+     -1.3
+    ],
+    "14": [
+     -11.1,
+     -21.3,
+     2.9
+    ],
+    "30": [
+     -17.9,
+     -34.9,
+     -3.9
+    ],
+    "60": [
+     -11.1,
+     -36.7,
+     5.0
+    ],
+    "90": [
+     -22.3,
+     -57.1,
+     0.4
+    ],
+    "180": [
+     -48.9,
+     -102.4,
+     -6.9
+    ],
+    "365": [
+     -69.9,
+     -147.0,
+     21.6
+    ]
+   },
+   "cumulat_de_la_ziua_14": {
+    "30": [
+     -9.3,
+     -23.6,
+     0.1
+    ],
+    "60": [
+     -2.6,
+     -27.4,
+     11.5
+    ],
+    "90": [
+     -13.8,
+     -48.2,
+     5.8
+    ],
+    "180": [
+     -40.4,
+     -94.1,
+     2.2
+    ],
+    "365": [
+     -61.3,
+     -139.7,
+     29.5
+    ]
+   },
+   "cumulat_de_la_ziua_30": {
+    "60": [
+     7.4,
+     -4.1,
+     13.2
+    ],
+    "90": [
+     -3.9,
+     -30.6,
+     11.3
+    ],
+    "180": [
+     -30.5,
+     -76.5,
+     8.9
+    ],
+    "365": [
+     -51.4,
+     -125.0,
+     38.8
+    ]
+   }
+  }
+ },
+ "seif": {
+  "TC": {
+   "zile": 722,
+   "net_an_pct": 12.1,
+   "sharpe": 0.93,
+   "t": 1.34,
+   "scadere_max_pct": 10.6,
+   "2025": 20.6,
+   "2026": 3.3
+  },
+  "TC_detaliu": {
+   "net_an_pct": 12.1,
+   "brut": 14.4,
+   "cost": 0.6,
+   "finantare": -1.7,
+   "short_pret": 28.8,
+   "long_pret": -14.4,
+   "finantare_short": -1.1,
+   "sharpe": 0.93,
+   "t": 1.34,
+   "scadere_max_pct": 10.6,
+   "net_x1_5_cost": 11.8,
+   "2025": 20.6,
+   "2026": 3.3,
+   "monede": 2.6,
+   "expunere": 0.2,
+   "rotatie_zi_pct": 0.88,
+   "cea_mai_rea_zi_pct": -4.4,
+   "cele_mai_rele_30_zile_pct": -8.2,
+   "regimuri": {
+    "urcare": {
+     "zile": 122,
+     "net_an_pct": 0.1,
+     "t": 0.01
+    },
+    "coborare": {
+     "zile": 200,
+     "net_an_pct": -9.7,
+     "t": -0.46
+    },
+    "lateral": {
+     "zile": 400,
+     "net_an_pct": 26.6,
+     "t": 1.83
+    }
+   }
+  },
+  "T_numai_ramasele_detaliu": {
+   "net_an_pct": 4.6,
+   "brut": 6.3,
+   "cost": 0.4,
+   "finantare": -1.3,
+   "short_pret": 18.0,
+   "long_pret": -11.8,
+   "finantare_short": -0.8,
+   "sharpe": 0.43,
+   "t": 0.65,
+   "scadere_max_pct": 12.4,
+   "net_x1_5_cost": 4.4,
+   "2025": 6.6,
+   "2026": 2.5,
+   "monede": 1.6,
+   "expunere": 0.16,
+   "rotatie_zi_pct": 0.77,
+   "cea_mai_rea_zi_pct": -3.9,
+   "cele_mai_rele_30_zile_pct": -7.0,
+   "regimuri": {
+    "urcare": {
+     "zile": 122,
+     "net_an_pct": -1.5,
+     "t": -0.33
+    },
+    "coborare": {
+     "zile": 200,
+     "net_an_pct": -15.1,
+     "t": -0.87
+    },
+    "lateral": {
+     "zile": 400,
+     "net_an_pct": 16.3,
+     "t": 1.47
+    }
+   }
+  },
+  "B_toate_Binance_detaliu": {
+   "net_an_pct": -8.8,
+   "brut": 5.0,
+   "cost": 2.1,
+   "finantare": -11.8,
+   "short_pret": 13.3,
+   "long_pret": -8.3,
+   "finantare_short": -10.0,
+   "sharpe": -0.33,
+   "t": -0.48,
+   "scadere_max_pct": 58.0,
+   "net_x1_5_cost": -9.9,
+   "2025": 1.7,
+   "2026": -19.2,
+   "monede": 29.4,
+   "expunere": 0.82,
+   "rotatie_zi_pct": 2.5,
+   "cea_mai_rea_zi_pct": -7.2,
+   "cele_mai_rele_30_zile_pct": -20.7,
+   "regimuri": {
+    "urcare": {
+     "zile": 122,
+     "net_an_pct": -3.8,
+     "t": -0.08
+    },
+    "coborare": {
+     "zile": 200,
+     "net_an_pct": -66.6,
+     "t": -2.46
+    },
+    "lateral": {
+     "zile": 400,
+     "net_an_pct": 18.6,
+     "t": 0.68
+    }
+   }
+  }
+ },
+ "dupa_seif_numai_descriere": {
+  "toata_perioada_2019_2026": {
+   "TC": {
+    "net_an_pct": 8.7,
+    "sharpe": 0.61,
+    "t": 1.47,
+    "scadere_max_pct": 28.6
+   },
+   "T": {
+    "net_an_pct": 4.7,
+    "sharpe": 0.37,
+    "t": 0.84,
+    "scadere_max_pct": 33.4
+   },
+   "B": {
+    "net_an_pct": 7.1,
+    "sharpe": 0.33,
+    "t": 0.81,
+    "scadere_max_pct": 58.0
+   }
+  },
+  "numai_Kraken_real_08_2022_12_2026": {
+   "net_an_pct": 5.1,
+   "t": 0.94,
+   "monede_medie": 2.5,
+   "zile_fara_pozitie_pct": 37.7
+  },
+  "pe_monede": {
+   "KC DEV": {
+    "monede": 58,
+    "pe_plus_pct": 52,
+    "short_singur_total_pct": -16.5,
+    "fara_cele_mai_bune_3": -24.6,
+    "cele_mai_bune": {
+     "PF_WUSD": 2.9,
+     "PF_DYMUSD": 2.8,
+     "PF_ENAUSD": 2.4,
+     "PF_DEGENUSD": 2.2
+    },
+    "cele_mai_rele": {
+     "PF_WIFUSD": -13.7,
+     "PF_POPCATUSD": -5.7,
+     "PF_JUPUSD": -3.7,
+     "PF_COWUSD": -3.7,
+     "PF_TIAUSD": -3.5
+    },
+    "finantare_short_total_pct": 4.4,
+    "cos_1z_7z_30z_pct": [
+     -4.8,
+     -8.9,
+     -10.5
+    ]
+   },
+   "KC SEIF": {
+    "monede": 46,
+    "pe_plus_pct": 78,
+    "short_singur_total_pct": 53.8,
+    "fara_cele_mai_bune_3": 36.5,
+    "cele_mai_bune": {
+     "PF_PONSUSD": 6.1,
+     "PF_XPLUSD": 6.0,
+     "PF_PENGUUSD": 5.2,
+     "PF_GRIFFAINUSD": 4.8
+    },
+    "cele_mai_rele": {
+     "PF_PUMPUSD": -4.0,
+     "PF_ALCHUSD": -3.8,
+     "PF_SPXUSD": -2.8,
+     "PF_SYRUPUSD": -0.9,
+     "PF_EIGENUSD": -0.7
+    },
+    "finantare_short_total_pct": -2.2,
+    "cos_1z_7z_30z_pct": [
+     -4.4,
+     -8.6,
+     -8.2
+    ]
+   },
+   "B DEV": {
+    "monede": 168,
+    "pe_plus_pct": 54,
+    "short_singur_total_pct": -48.1,
+    "fara_cele_mai_bune_3": -58.5,
+    "cele_mai_bune": {
+     "LINAUSDT": 4.2,
+     "ENSUSDT": 3.2,
+     "APEUSDT": 3.0,
+     "REZUSDT": 3.0
+    },
+    "cele_mai_rele": {
+     "GALAUSDT": -11.5,
+     "GRTUSDT": -8.6,
+     "WIFUSDT": -8.0,
+     "BIGTIMEUSDT": -6.9,
+     "ORDIUSDT": -6.3
+    },
+    "finantare_short_total_pct": 16.5,
+    "cos_1z_7z_30z_pct": [
+     -7.0,
+     -17.8,
+     -24.8
+    ]
+   },
+   "B SEIF": {
+    "monede": 294,
+    "pe_plus_pct": 64,
+    "short_singur_total_pct": 2.5,
+    "fara_cele_mai_bune_3": -11.2,
+    "cele_mai_bune": {
+     "PONSUSDT": 6.1,
+     "BILLUSDT": 4.8,
+     "EDGEUSDT": 2.8,
+     "ZESTUSDT": 2.6
+    },
+    "cele_mai_rele": {
+     "MYXUSDT": -10.6,
+     "BTWUSDT": -9.2,
+     "CAPUSDT": -7.2,
+     "POWERUSDT": -5.7,
+     "HYPERUSDT": -5.6
+    },
+    "finantare_short_total_pct": -19.8,
+    "cos_1z_7z_30z_pct": [
+     -7.2,
+     -17.1,
+     -20.7
+    ]
+   }
+  },
+  "monede_eligibile_Kraken_pe_trimestru": {
+   "2022Q3": 0.4,
+   "2022Q4": 0.2,
+   "2023Q1": 0.6,
+   "2023Q2": 1.5,
+   "2023Q3": 0.3,
+   "2023Q4": 0.8,
+   "2024Q1": 3.7,
+   "2024Q2": 4.9,
+   "2024Q3": 4.5,
+   "2024Q4": 7.9,
+   "2025Q1": 13.4,
+   "2025Q2": 2.0,
+   "2025Q3": 1.7,
+   "2025Q4": 2.2,
+   "2026Q1": 0.6,
+   "2026Q2": 0.1,
+   "2026Q3": 0.0,
+   "2026Q4": 0.8
+  },
+  "finantare_monede_tinere_din_17_12_2025_pct_an": {
+   "Kraken": 0.4,
+   "Binance": -43.6,
+   "zile_moneda": 319
+  }
+ },
+ "verdict": "NU intra in contul comun: pe DEV t 0,96 (sub 2) si numai 6 din 13 variante pe plus pe universul Kraken real; seiful e pe plus (+12,1% pe an, Sharpe 0,93, t 1,34), dar pe cosul larg Binance aceeasi regula pierde 8,8% pe an in 2025-2026."
+}

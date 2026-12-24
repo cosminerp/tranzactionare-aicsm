@@ -1,0 +1,226 @@
+{
+ "tema": "model2",
+ "versiune": "model2-1",
+ "scris_la": "2026-12-24 ~21:55, inainte de orice rezultat propriu (pana acum am verificat numai acoperirea si calitatea datelor)",
+ "ce_stiam_deja": "Din README-urile modelului A si ale verificatorului stiu rezultatele lui A pe ani, INCLUSIV 2025 (+74% pe Kraken) si 2026 (-4%). Seiful meu nu e deci complet orb pentru idei inrudite cu A (volatilitate mica). Nu folosesc aceste cifre la nicio alegere.",
+ "de_ce_ar_exista_castigul": {
+  "cine_pierde": [
+   "cumparatorii de monede-loterie (volatilitate mare, maxim recent, varsta mica, volum umflat): platesc prea mult pentru sansa unui castig mare",
+   "LONG-ul cu levier care plateste finantare si prima mari in piete aglomerate; e lichidat primul",
+   "cei care cumpara agresiv la piata dupa stiri (flux agresiv mare fara continuare de pret)",
+   "cei care vand tarziu castigatorii lenti (trend rezidual pe 2-12 saptamani in monedele mari)"
+  ],
+  "de_ce_nu_dispare": "SHORT-ul pe monede mici e riscant si incomod, conturile mari nu incap, iar castigul e mic pe piata si se vede numai pe zeci de piete deodata"
+ },
+ "date": {
+  "panou": "o moneda = o serie: perpetuul Binance cand exista (taiat la ultima zi cu volum: fisierul are bare cu pret inghetat dupa scoatere), altfel spotul Binance, altfel Kraken; un gol de peste o zi sau o nepotrivire spot/perpetuu peste 3% = active distincte",
+  "biasuri_declarate": [
+   "kraken_zilnic contine numai piete existente azi",
+   "fisierul de perpetue Binance nu are cateva scoase demult (LUNA, SRM, BTT, MATIC, EOS...): in proba Binance le tin prin pretul spot daca erau in primele 60 dupa volumul spot",
+   "spreadurile Kraken sunt masurate in 2026 si aplicate in tot trecutul"
+  ]
+ },
+ "antrenare": {
+  "randuri": "toate monedele cu >= 60 de zile de istoric, volum median 30 zile (spot + perpetuu) >= 1 mil USD, volatilitate zilnica 60 zile >= 1%, fara stabile, aur, jetoane cu levier; din 2017-10",
+  "ponderi": "0,25 + 0,75 x rangul lichiditatii in ziua respectiva; greutatea totala a unei zile proportionala cu radacina numarului de piete",
+  "mers_inainte": "reantrenare in prima zi a fiecarei luni din 2020-01, fereastra care creste, pauza = orizontul cel mai lung al tintei + 2 zile (30 de zile la MULTI, 9 la 7 zile)",
+  "LIN": "regresie ridge pe rangurile din zi (varianta 1), lambda = 0,3 x numarul de randuri, toate zilele + interactiuni context x semnal scrise mai jos",
+  "ARB": "LightGBM: 300 arbori, 15 frunze, rata 0,03, minimum 500 pe frunza, 70% din randuri, 50% din trasaturi, lambda 5, 63 de trepte, zile alternate, media a 2 seminte",
+  "MIX": "media celor doua scoruri standardizate in ziua respectiva",
+  "fara_reglare": "hiperparametrii de mai sus sunt ficsi, nu se cauta altii"
+ },
+ "tinte": {
+  "rezidual": "randamentul de la deschiderea zilei d+1 la deschiderea d+1+H, minus beta la BTC x BTC, minus beta la ETH (partea independenta de BTC) x ETH, minus finantarea platita de LONG (de cand soseste fisierul de finantare; pana atunci fara), minus media pietelor eligibile; impartit la volatilitatea pe 60 de zile x radical(H); taiat la +-3",
+  "7": "H = 7",
+  "MULTI": "media tintelor pe H = 3, 7, 14, 28"
+ },
+ "grupuri_de_trasaturi": {
+  "G0": "cele ale modelului A: r1,r3,r7,r14,r30,r90 pe volatilitate; vol7, vol30, vol60, vol7/vol30, rsi14, distanta la mediile 20/50/200, atr14, pozitia in intervalul 20 si 100, volum z, rang volum, iliquiditate, maximul zilei pe 30, varsta",
+  "G1_flux": "cumparari agresive / volum pe 1, 3, 7, 30 zile, abaterea fata de normalul propriu, fluxul fara pretul care l-a urmat",
+  "G2_perpetuu": "varsta contractului, are/nu are perpetuu, volum perpetuu / spot (nivel si schimbare), volum 7 zile / 60 zile",
+  "G3_prima_finantare": "prima pe 1, 7, 30 zile si schimbarea ei; finantarea pe 1, 7, 30 zile si schimbarea ei",
+  "G4_pozitii": "interes deschis: schimbare 1, 7, 30 zile, raport la volum; raport LONG/SHORT: nivel si schimbare; pozitiile marilor traderi (Binance metrics) daca sosesc",
+  "G5_risc": "beta la BTC, volatilitate reziduala, trend rezidual 7/30/90, asimetrie, media celor mai mari 5 zile, cea mai rea zi, distanta fata de maximul pe 180 zile, r180, autocorelatie",
+  "G6_context": "trend BTC 30/90, trend piata 7/30, volatilitatea pietei, dispersie, BTC minus piata pe 30 zile, frica/lacomie, stablecoins 30 zile; intra numai ca interactiuni (LIN: x r7, r30, vol60, beta, prima/finantare, flux; ARB: trasaturi comune zilei)"
+ },
+ "portofoliu_PROP": {
+  "universuri": {
+   "Kraken": "piete Kraken cu bare in acea zi, >= 30 zile pe Kraken, volum nenul in >= 20 din ultimele 30 zile, eligibile la antrenare; primele N dupa volumul median 30 zile Kraken; din prima zi cu >= 20 de piete",
+   "Binance": "primele N dupa volumul total, cu perpetuu sau in primele 60 dupa volumul spot; din 2020-01, minimum 20 de piete"
+  },
+  "pondere": "scorul z (taiat la +-2,5) / volatilitate 60 zile; suma ponderilor zero, beta la BTC zero, beta la media pietei zero (90 zile, micsorate cu 1/3 spre medie); plafon 3/N pe piata; expunere bruta 1",
+  "banda": "se tranzactioneaza numai daca |z tinta - z detinut| > b, pana la marginea benzii; b = 2 x cost_latura / (0,05 x volatilitate zilnica x radical(orizontul mediu)); 0,05 = corelatie presupusa dinainte; orizont mediu 13 zile la MULTI, 7 la '7'",
+  "executie": "decizie la inchiderea zilei d, executie la deschiderea d+1; ponderile deriva cu pretul; randamente adunate, nu compuse",
+  "cost": "cost_latura(simbol) imediat; pentru piete Binance fara Kraken: dupa rangul de volum",
+  "finantare": "10% pe an platita de LONG, 0 pentru SHORT pana soseste finantarea reala; apoi finantarea Binance (Kraken in perioada in care exista), pe ambele sensuri; raportez amandoua"
+ },
+ "variante": {
+  "1": "MIX-MULTI, primele 100, PROP, imediat  (PRINCIPALA)",
+  "2": "LIN-MULTI, 100",
+  "3": "ARB-MULTI, 100",
+  "4": "LIN-S, 100 (vezi adaugat_dupa; inlocuieste MIX-7, care nu a fost rulata)",
+  "5": "LIN-7, 100",
+  "6": "ARB-7, 100",
+  "7": "MIX-MULTI, primele 60",
+  "8": "MIX-MULTI, 100, portofoliul modelului A (20% sus / 20% jos, 7 felii): numai referinta pentru cat aduce portofoliul",
+  "9": "MIX-MULTI numai cu G0 (ce stia A): cat aduce informatia noua",
+  "10": "MIX-MULTI, 100, scorul curatat in fiecare zi de volatilitate, trend 30 zile si beta (regresie pe ranguri): merge si fara 'volatilitate mica'?",
+  "11": "MIX-MULTI, 100, ordin care asteapta (cost masurat, cost_latura fel='asteptare' cu volatilitatea pe ora a pietei; banda se ingusteaza singura)",
+  "12": "MIX-S = ARB-MULTI + LIN-S, 100 (vezi adaugat_dupa)"
+ },
+ "alegere": "Numai pe DEV (pana la 31.12.2024), la cost imediat. Eligibile: net > 0 si la cost x1,5, si pe Kraken 2022-2024, si pe Binance 2020-2024. Nota = media Sharpe-ului net pe an calendaristic (5 ani Binance + 3 ani Kraken) minus jumatate din abaterea standard dintre ani. Ramane varianta 1 daca nicio alta (dintre 1-7, 9, 10) n-o depaseste cu peste 0,15. Varianta 11 e doar o fata de executie, 8 doar referinta.",
+ "diagnostice_care_nu_aleg": [
+  "scoaterea pe rand a fiecarui grup G1-G6 (pe LIN; pe ARB daca timpul permite)",
+  "regresia fluxului pe piata, BTC, volatilitate mica, trend 30 zile",
+  "luni de urcare/coborare/lateral",
+  "o zi intarziere",
+  "cost x1,5",
+  "LONG si SHORT separat",
+  "corelatia cu modelul A"
+ ],
+ "flux_oficial": "pretul Kraken din prima zi cu >= 20 de piete Kraken; inainte, din 2020, proba Binance; acelasi scor si aceleasi reguli",
+ "criteriu_final": "REGULI2 punctul 6: DEV t >= 2, majoritatea variantelor pe plus, plus la cost x1,5, seif plus cu Sharpe >= 0,5",
+ "martori": "200 de scoruri amestecate intre piete in aceeasi zi, pastrate blocuri de 28 de zile, trecute prin acelasi portofoliu (brut)",
+ "adaugat_dupa": [
+  {
+   "cand": "24.12 22:01, inainte de orice rezultat propriu",
+   "ce": "Varianta 11 foloseste costul MASURAT al ordinului care asteapta (coordonator + agentul EXECUTIE): 2,85 + 0,40 x spread + 0,0065 x volatilitatea pe ora (pb), plafonat la costul imediat; peste 18 pb spread = costul imediat. Volatilitatea pe ora = volatilitatea zilnica pe 60 de zile / radical(24). Nu e o varianta in plus."
+  },
+  {
+   "cand": "24.12 22:01, inainte de orice rezultat propriu",
+   "ce": "Informatie primita de la coordonator (numai DEV): modelul A pe universul Kraken face +4,8% pe an, Sharpe 0,20 (2022 +17, 2023 -5,5, 2024 +1; in lunile de urcare -67% pe an). Nu schimb protocolul: neutralizarea beta (BTC si media pietei) si varianta 10 (scor curatat de volatilitate, trend, beta) erau deja scrise si raspund exact la problema SHORT-ului strivit in urcari. Diagnosticul pe luni de urcare devine obligatoriu pentru fiecare varianta."
+  },
+  {
+   "cand": "24.12 22:17, dupa prima proba (numai LIN-MULTI si LIN-7, pe DEV, pe panoul Kraken vechi)",
+   "ce": "DATE MAI BUNE, ACELEASI VARIANTE: panoul Kraken include acum si cele ~316 contracte scoase intre timp (inainte avea numai supravietuitorii). Toata evaluarea Kraken se reface pe universul complet. Cifrele LIN de pe panoul vechi (Kraken +3,5% si +2,0% pe an) nu se folosesc la nimic. Cand sosesc: finantarea Binance intra in tinta si in cont, spreadul istoric Kraken inlocuieste spreadul din 2026, analitica Kraken intra in G4 numai daca are istoric din 2022-2024."
+  },
+  {
+   "cand": "24.12 22:24, dupa ce am vazut pe DEV variantele 1, 2, 3 (Binance si Kraken complet) si corelatiile trasaturilor pe ani",
+   "rezultate_vazute": "net pe an: LIN Kraken -0,4 / Binance +3,4; ARB -1,8 / +12,5; MIX -0,2 / +11,3 (finantare fixa). Pe Kraken banda taia castigul BRUT de la 21,7% la 9,1%.",
+   "ce": [
+    "PORTOFOLIU, schimbat pentru toate variantele: scorul se mediaza pe ultimele 7 zile (cele 7 felii ale modelului A), apoi banda. Motiv: scorul zilnic are zgomot mare (autocorelatie 0,88 la o zi, dar semnalul scade incet: la 7 zile mai are 60% din putere), iar banda veche raspundea la zgomot. Latimea noua a benzii = legea radacinii cubice pentru costuri proportionale: b = (1,5 x cost_latura x s2 / (volatilitate x 0,05/radical(orizont)))^(1/3), s2 = 0,016 (cat se misca pe zi un scor mediat pe 7 zile).",
+    "Varianta 4 (MIX-7, nerulata) se INLOCUIESTE cu LIN-S: model liniar care cauta stabilitate, nu eroare mica: fiecare trasatura = un mic portofoliu (rangul mediat pe 7 zile x randamentul rezidual al zilei urmatoare pe volatilitate, fara media pietei si fara beta); ponderile = (covarianta in timp + gama x I)^-1 x media, gama = urma covariantei / (0,011 x numarul de zile) (Sharpe asteptat 2 pe an, fixat dinainte); reestimare lunara, numai din zile trecute; fara interactiuni.",
+    "Varianta 12 (rezerva) = MIX-S: media scorurilor standardizate ARB-MULTI si LIN-S.",
+    "Totalul ramane 12 variante. Alegerea se face numai dupa ce toate se refac pe datele finale (finantare Binance, spreaduri istorice Kraken)."
+   ]
+  },
+  {
+   "cand": "24.12 22:33, inainte de orice rezultat pe datele finale (finantare Binance completa, spread istoric Kraken, frica/lacomie, stablecoins)",
+   "vazut_pana_acum_pe_date_partiale_DEV": [
+    "portofoliu: banda veche; mediere 1/2/3/5/7/10 zile fara banda; mediere 1/3/7 cu banda noua; 20/20; universuri 40/60/100/200",
+    "semnale: LIN-MULTI, ARB-MULTI, MIX-MULTI, LIN-7, ARB-7, LIN-S, MIX-S (ARB-MULTI+LIN-S), ARB-7+LIN-S, ARB-7+LIN-7",
+    "corelatiile de rang ale trasaturilor pe ani"
+   ],
+   "de_ce_schimb": "Medierea pe 7 zile a stricat partea rapida a semnalului (pe Kraken brutul scadea de la 22,6% la 10,5%); banda ingusta pusa direct pe scorul zilei pastreaza mai mult din castig la rotatie de 15-22% pe zi. ARB invatat pe 7 zile e mai bun decat pe media orizonturilor, inclusiv la corelatia cu media orizonturilor. Media ARB-7 + LIN-S e pe plus in toti anii pe ambele universuri.",
+   "configuratia_finala_a_portofoliului": "PROP: scorul zilei (fara mediere), banda cu legea radacinii cubice (s2 = 0,016), orizont 7 zile in formula benzii pentru variantele la 7 zile si 13 pentru MULTI; costul = spreadul istoric Kraken de la data t; finantarea = Binance reala pe ambele sensuri (Kraken unde exista)",
+   "trasaturi_adaugate_in_grupuri": {
+    "G1_flux": [
+     "im14",
+     "im60",
+     "fu3/fu7/fu14 = miscarea de pret NEexplicata de fluxul agresiv (impact estimat pe moneda, 60 de zile)",
+     "fx7/fx30 = partea explicata"
+    ],
+    "G3_prima": "finantarea, cum era scris"
+   },
+   "G4_pozitii": "NU intra: analitica Kraken exista numai pentru contractele vii azi, deci simplul fapt ca lipseste ar spune modelului cine va fi scos (scurgere din viitor); Bybit si Binance metrics nu au sosit.",
+   "lista_finala_12": {
+    "1": "MIX-7SL = ARB-7L + LIN-S (tinta taiata la +-8)",
+    "2": "LIN-MULTI",
+    "3": "ARB-7L (tinta taiata la +-8)",
+    "4": "LIN-S",
+    "5": "LIN-7",
+    "6": "ARB-7",
+    "7": "MIX-7S, primele 60",
+    "8": "MIX-7S, portofoliul 20/20 al modelului A (numai referinta)",
+    "9": "MIX-7S numai cu G0 (ce stia A)",
+    "10": "MIX-7S, scor curatat de volatilitate, trend 30 zile, beta",
+    "11": "MIX-7S, ordin care asteapta (numai fata de executie)",
+    "12": "MIX-7S = ARB-7 + LIN-S, primele 100, imediat (noul candidat principal)"
+   },
+   "alegere": "aceeasi nota; ramane varianta 12 daca nicio alta dintre 1-7, 9, 10 n-o depaseste cu peste 0,15"
+  },
+  {
+   "cand": "24.12 22:38, inainte de a rula pe datele finale vreun model LightGBM",
+   "ce": [
+    "In lista finala, variantele 1 (MIX-MULTI) si 3 (ARB-MULTI), deja masurate pe datele partiale si mult sub ARB-7 (nota 0,31 si 0,14 fata de 0,72), se inlocuiesc cu: 3 = ARB-7L (acelasi model, dar tinta taiata la +-8 in loc de +-3) si 1 = MIX-7SL = ARB-7L + LIN-S.",
+    "Motivul, din DEV: 0,98% din tinte trec de +3 abateri si numai 0,07% sub -3. Taierea la +-3 ascunde modelului exact salturile care strivesc SHORT-ul in lunile de urcare: monedele-loterie par mai rele decat sunt. (In portofoliul liniar, volatilitatea mica nu aduce nimic dupa scoaterea beta: Sharpe 0,09 pe 2020-2024, desi corelatia de rang o arata buna.)",
+    "Totalul rulat pe datele finale ramane 12; pe datele partiale s-au vazut inca 9 semnale si circa 10 forme de portofoliu (scrise mai sus)."
+   ]
+  },
+  {
+   "cand": "24.12 22:53, dupa ce am vazut runda pe datele finale (fara variantele 1, 3, 9, inca in antrenare)",
+   "vazut": "MIX-7S: Binance +36,4% pe an (Sharpe 2,57), Kraken complet +6,6% (Sharpe 0,62; lunile de urcare -9,8%).",
+   "ce": [
+    "PORTOFOLIU, pentru toate variantele: inca doua conditii de neutralitate: beta la ETH (partea independenta de BTC; tinta de invatare o scotea deja, portofoliul nu) si primul factor comun al reziduurilor (120 de zile). Am incercat 0, 1, 3, 5 factori pe ARB-7 si MIX-7S: toate ajuta pe Kraken (Sharpe 0,62 -> 0,94...1,08), 1 factor e cel mai bun sau la egalitate pe ambele universuri; il iau pe cel mai simplu (1).",
+    "Incercate si respinse: acoperirea beta cu pozitii separate BTC/ETH in loc de neutralizare (nota 1,08 fata de 1,19); LIN-S fara taierea salturilor (0,19 fata de 0,50); risc constant in loc de expunere constanta (+0,02...+0,1, il face oricum managerul); datele Bybit (interes deschis, LONG/SHORT) nu intra: lipsesc la 96% din contractele scoase, ar fi scurgere din viitor."
+   ]
+  },
+  {
+   "cand": "24.12 22:57, dupa ce am vazut runda pe DEV cu portofoliul nou (12: Binance +38,0% / Kraken +9,5%; 1: +39,2% / +8,8%); seiful inca inchis",
+   "ce": [
+    "DATE MAI BUNE, ACELEASI VARIANTE (cerut de coordonator): pe Kraken contabilitatea foloseste finantare_zilnica_kraken.csv.gz (reala din 17.12.2025, inainte estimata din Binance + diferenta pe treapta de volum: pe pietele mici plateste SHORT-ul), pe ambele sensuri. In tinta de invatare ramane finantarea Binance: antrenarea e pe ~800 de monede din 2019, iar cea Kraken de dinainte de 12.2025 e doar Binance plus o constanta pe trepte, deci n-ar aduce informatie, numai o inclinare masurata in perioada seifului.",
+    "DECLAR: in acelasi mesaj coordonatorul mi-a spus un rezultat 2025-2026 al altei teme (portofoliul simplu pe finantare: +21,6% pe an pe Kraken, Sharpe 2,38; pe Kraken DEV -6%). Modelul meu avea deja finantarea printre trasaturi, deci seiful meu nu mai e complet orb pentru partea de finantare. Nu schimb nimic din cauza asta: alegerea se face cu aceeasi nota, numai pe DEV. La final raportez corelatia cu fluxul finantare.csv si ce ramane dupa scoaterea lui.",
+    "Regula de alegere, neschimbata: ramane varianta 12 daca nicio alta dintre 1-7, 9, 10 n-o depaseste cu peste 0,15."
+   ]
+  }
+ ],
+ "varianta_aleasa": {
+  "scris_la": "24.12 23:17, inainte de deschiderea seifului",
+  "id": "12",
+  "nume": "MIX-7S = media scorurilor standardizate ARB-7 (LightGBM, tinta 7 zile) si LIN-S (liniar, castig pe risc), primele 100 de piete Kraken, cost imediat cu spreadul istoric, finantare zilnica Kraken, portofoliu PROP neutru la dolari, BTC, ETH, media pietei si primul factor comun",
+  "note_DEV": {
+   "1": [
+    "MIX-7SL",
+    1.463
+   ],
+   "2": [
+    "LIN-MULTI",
+    0.228
+   ],
+   "3": [
+    "ARB-7L",
+    1.24
+   ],
+   "4": [
+    "LIN-S",
+    0.497
+   ],
+   "5": [
+    "LIN-7",
+    0.469
+   ],
+   "6": [
+    "ARB-7",
+    1.335
+   ],
+   "7": [
+    "MIX-7S top 60",
+    1.261
+   ],
+   "8": [
+    "MIX-7S 20/20",
+    0.888
+   ],
+   "9": [
+    "MIX-7S numai G0",
+    1.037
+   ],
+   "10": [
+    "MIX-7S curatat",
+    1.446
+   ],
+   "11": [
+    "MIX-7S asteptare",
+    1.612
+   ],
+   "12": [
+    "MIX-7S",
+    1.437
+   ]
+  },
+  "de_ce": "Nicio alta varianta dintre 1-7, 9, 10 nu trece de nota ei (1,437) cu peste 0,15: cele mai apropiate sunt 1 (1,463) si 10 (1,446). Regula din protocol spune ca ramane 12.",
+  "ce_se_masoara_in_seif": "fluxul Kraken (univers complet), 2025-01-01 ... 2026-12-23, cost imediat; o singura data. Dupa seif nu se mai schimba nimic.",
+  "asteptare_scrisa_inainte": "Pe Kraken DEV Sharpe-ul e 0,98 (t 1,5), deci intervalul onest pentru seif e larg: orice intre -0,5 si +2,5 e compatibil cu DEV. Prag de intrare: net > 0 si Sharpe >= 0,5.",
+  "criteriul_t_2": "Pe Binance DEV t = 5,2; pe Kraken DEV singur t = 1,5, adica SUB pragul de 2. O spun asa in README, indiferent ce arata seiful."
+ }
+}

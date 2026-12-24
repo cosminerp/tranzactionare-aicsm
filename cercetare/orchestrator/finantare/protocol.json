@@ -1,0 +1,171 @@
+{
+ "tema": "FINANȚARE: portofoliu relativ pe finanțare, aglomerare, neutru pur, Kraken față de Binance",
+ "fixat_utc": "2026-12-24T19:49:47Z",
+ "inainte_de_rezultate": "Da. Înainte de acest fișier am verificat numai calitatea datelor (acoperire, zerouri, potrivirea simbolurilor Kraken-Binance prin corelația prețurilor până la 31.12.2024, sensul câmpurilor de finanțare Kraken: rata/preț = rata_relativa) și am citit literatura. Nicio strategie nu a fost calculată.",
+ "stiut_din_afara": "Din temă și dintr-un studiu public (30 de perpetue Binance, prețuri spot, 2023-2026, terțile, 7 zile, săptămânal) știu dinainte că 2025-2026 a fost bun pentru regula LONG finanțare mică / SHORT finanțare mare (Sharpe 2023 -0,57; 2024 0,45; 2025 1,17). Deci seiful nu e complet orb pentru SEMN; alegerea dintre variante se face numai pe DEV.",
+ "de_ce_ar_exista_castigul": "Cine cumpără pe levier și se grăbește plătește finanțare. Plătitorii (LONG aglomerat, mai ales mici investitori) pierd de două ori: dau finanțarea și, când poziția aglomerată se descarcă (lichidări, închideri), prețul se întoarce contra lor. Noi stăm de partea cealaltă: LONG pe piețele unde se plătește puțin sau se încasează, SHORT pe cele unde se plătește mult. Riscul: aglomerarea poate continua (moment), iar un SHORT pe o monedă încinsă poate sări mult într-o zi.",
+ "semn": "Fixat economic: LONG finanțare mică, SHORT finanțare mare. Dacă pe DEV majoritatea variantelor pierd, verdictul e NU; semnul nu se întoarce. Dacă semnul întors ar fi net clar pozitiv pe ambele piețe (t >= 3 brut) se notează 'adăugat după' și se numără.",
+ "date": {
+  "semnal": "finanțarea Binance (binance_finantare.csv.gz) a aceleiași monede, adunată pe zi UTC: ziua d = plățile din intervalul (d 00:00, d+1 00:00]. Până sosește fișierul, prima zilnică Binance (media dintre deschidere și închidere, ×3 pe zi) e substitut numai pentru punerea la punct a codului; cifrele provizorii pe primă se raportează ca provizorii și nu intră în alegere.",
+  "pret_kraken": "kraken_zilnic.csv.gz, deschidere la deschidere",
+  "pret_binance": "binance_perp_zilnic.csv.gz, inclusiv contractele scoase; poziția unui contract scos iese la ultima închidere, cu cost",
+  "finantare_incasata_binance": "finanțarea Binance reală",
+  "finantare_incasata_kraken": "din 17.12.2025 cea Kraken reală (suma ratelor orare relative din zi). Înainte nu există: se folosește a + b × finanțarea Binance, unde a și b vin din regresia pe monedă-săptămână pe anul comun (tăiere la 1% și 99%), b plafonat între 0 și 1. E o măsurătoare de cost din perioada seifului, nu un randament, și e aceeași pentru toate variantele. Raportez și cu finanțarea Binance neschimbată.",
+  "excluse": "stabile, metale, energie, acțiuni, indici (lista din comun.py și tipul contractului); 1000000BOBUSDT (dublură)",
+  "discontinuitati": "salt peste 50% între închiderea zilei și deschiderea următoare = redenominare sau pauză: randamentul acelei nopți se pune zero și moneda iese 30 de zile din univers"
+ },
+ "univers": {
+  "binance": "la ziua d: primele 100 după volumul median în USD pe 30 de zile (până la d-1), minimum 30 de zile de istoric; iese când trece de locul 120",
+  "kraken": "la ziua d: primele 100 după volumul median Kraken pe 30 de zile, minimum 25.000 USD, minimum 30 de zile de istoric, cu perpetuu Binance pentru semnal",
+  "minimum": "10 piețe, altfel portofoliul e gol",
+  "limita": "fișierul Kraken are numai piețe listate azi; efectul se măsoară pe Binance (toate față de numai cele aflate azi pe Kraken)"
+ },
+ "portofoliu_relativ": {
+  "decizie": "zilnic la 00:00 UTC, cu finanțarea și închiderile de până atunci; execuție la deschiderea zilei d; randament deschidere d -> deschidere d+1",
+  "scor": "rangul centrat al semnalului în univers (egalitățile primesc rangul mediu)",
+  "pondere": "-(rang centrat) / volatilitate pe 30 de zile (volatilitatea limitată între 0,5 și 3 ori mediana); cele două părți se aduc la aceeași beta față de BTC; expunere brută 1; maximum 10% pe piață",
+  "beta": "0,5 + 0,5 × beta pe 90 de zile (minimum 30), restul de beta se acoperă cu BTC dacă trece de 1% din capital",
+  "banda": "o piață se tranzacționează numai dacă ținta diferă de poziție cu peste jumătate din ponderea medie (0,5/N); atunci se merge la țintă; ieșirea din univers se execută mereu",
+  "raportare": "la expunere brută medie 1 (împărțit la o constantă: expunerea medie pe DEV)"
+ },
+ "cost": "cost_latura(simbol) la execuție imediată (5 pb + jumătate de spread + 1 pb) pe fiecare latură schimbată, inclusiv acoperirea cu BTC; stres ×1,5 și ×2; varianta cu ordin care așteaptă (5 pb) numai informativ",
+ "variante": {
+  "1_F1": "semnal = finanțarea din ultima zi",
+  "2_F3": "semnal = media pe 3 zile",
+  "3_F7": "semnal = media pe 7 zile",
+  "4_F14": "semnal = media pe 14 zile",
+  "5_FM": "media rangurilor pe 1, 3, 7 și 14 zile (fără alegere de fereastră)",
+  "6_FS7": "media pe 7 zile minus media proprie pe 60 de zile (surpriza)",
+  "7_FX7": "media pe 7 zile, numai extremele: LONG cele mai mici 20%, SHORT cele mai mari 20%, în 7 tranșe zilnice ținute câte 7 zile",
+  "8_FR7": "media pe 7 zile curățată de moment: restul regresiei transversale a rangului pe rangurile randamentului pe 7 și pe 30 de zile",
+  "9_A1": "aglomerare pe monede: finanțarea medie pe 3 zile în extrema propriului an (peste 95% sau sub 5%, minimum 180 de zile) ȘI interesul deschis (în monede) în creștere pe 7 zile; contra mulțimii (SHORT la extrema de sus, LONG la cea de jos), 7 zile, invers volatilității, maximum 10% pe piață, beta zero cu BTC",
+  "10_A2": "aceeași regulă numai pe BTC și ETH, fără acoperire, ±50% fiecare, 7 zile",
+  "11_N": "neutru pur pe Kraken: LONG spot + SHORT perpetuu pe orice piață (monede și acțiuni tokenizate) a cărei finanțare medie pe 30 de zile, pe an, depășește 4% + costul dus-întors împărțit la o ținere de 90 de zile; ieșire când media pe 30 de zile scade sub 4%. Numai ultimul an (nu există altă dată), fără nicio alegere; se raportează și ținerea fixă tot anul, pe fiecare piață.",
+  "rezerva": "ocupată de 12_PP (vezi amendamente); total 12",
+  "12_PP": "adăugat după: perechi de perpetue Kraken pe același activ (aur, Nasdaq-100), aceeași regulă ca 11_N"
+ },
+ "masuratori_descriptive_care_nu_se_pot_alege": [
+  "tabelul evenimentelor de aglomerare la 1, 3, 7, 14 zile, cu și fără creșterea interesului deschis",
+  "LONG și SHORT separat; preț și finanțare separat",
+  "întârziere de o oră și de o zi",
+  "aceleași poziții la prețurile Binance",
+  "Binance: toate monedele față de cele aflate azi pe Kraken",
+  "cost ×1,5 și ×2; ordin care așteaptă",
+  "fără cele mai bune 10 zile",
+  "Kraken față de Binance: nivel, pantă, corelație a finanțării"
+ ],
+ "alegere": "Numai pe DEV (până la 31.12.2024). Scor = media dintre t net pe Binance (2020-2024) și t net pe Kraken (03.2022-2024), printre variantele 1-10 cu net pozitiv pe amândouă. La diferență sub 0,2 câștigă rotația mai mică. Varianta care contează e cea pe Kraken.",
+ "trece_daca": "pe Kraken DEV net t >= 2; pozitiv și pe Binance DEV; majoritatea variantelor 1-8 pe plus; pozitiv la cost ×1,5; în seif pozitiv cu Sharpe >= 0,5; corelație sub 0,6 cu sursele existente. Altfel NU TRECE.",
+ "seif": "2025-2026 o singură dată, cu varianta aleasă, după ce alegerea e scrisă aici în 'aleasa'. Dacă nicio variantă nu trece pe DEV, deschid seiful cu cea cu scorul cel mai mare, numai informativ, și verdictul rămâne NU.",
+ "spot_kraken": "Comisioane spot Kraken Pro, treapta de bază, citite pe pagina oficială la 24.12.2026: 0,40% ordin care așteaptă / 0,80% imediat (mărite la 09.07.2026; 0,25/0,40% din temă e tariful vechi); acțiuni tokenizate xStocks 0,00% / 0,08%; perpetue 0,02% / 0,05%. SHORT pe spot cere împrumut: 0,02-0,04% la fiecare 4 ore, adică 44-88% pe an.",
+ "semninta": 20261224,
+ "amendamente": [
+  {
+   "cand_utc": "2026-12-24T20:28:18Z",
+   "ce": "Date mai bune, aceleași variante (cerut de coordonator): universul Kraken include și cele 316 contracte scoase (kraken_zilnic complet); costul pe Kraken folosește spreadul de la data t (cost_istoric); ordinul care așteaptă folosește formula măsurată de EXECUȚIE. Făcut înainte de a avea finanțarea reală, deci înainte de cifrele care contează la alegere."
+  },
+  {
+   "cand_utc": "2026-12-24T20:28:18Z",
+   "ce": "Corecturi tehnice înainte de cifrele finale: mediile de finanțare se rotunjesc la 1e-9 ca ratele de bază egale să fie egale la ordonare."
+  },
+  {
+   "cand_utc": "2026-12-24T20:28:18Z",
+   "ce": "ADĂUGAT DUPĂ ce am văzut tabela finanțării Kraken (nu și randamentele): varianta 12_PP ocupă rezerva. Perechi de perpetue Kraken pe ACELAȘI activ, neutre, numai cu instrumente PF_: grupuri fixe aur {XAU, XAUT, PAXG, GLDX} și Nasdaq-100 {US100, QQQX}. În fiecare zi, în fiecare grup, SHORT pe cel cu finanțarea medie pe 30 de zile cea mai mare și LONG pe cel cu cea mai mică, dacă diferența pe an trece de 4% + costul celor patru laturi împărțit la 90 de zile; ieșire când diferența perechii scade sub 4%. Aceiași parametri ca la 11_N, fără reglare. Marcat la prețurile Kraken. Numai ultimul an, deci numai măsurătoare: nu poate fi 'aleasă' pe DEV."
+  },
+  {
+   "cand_utc": "2026-12-24T20:33:28Z",
+   "ce": "La 9_A1 și 10_A2, interesul deschis Bybit nu sosise la ora alegerii: pe Kraken s-a folosit interesul deschis Kraken (din 03.2023, numai contracte vii), pe Binance regula fără condiția de interes deschis. Niciuna nu putea depăși scorul ales."
+  },
+  {
+   "cand_utc": "2026-12-24T20:47:42Z",
+   "ce": "După deschiderea seifului a sosit interesul deschis Bybit (22:35). Am refăcut 9_A1 și 10_A2 exact cum sunt definite, numai pe DEV: 9_A1 Binance +1,7% (t 0,13), Kraken -4,8% (t -0,28); 10_A2 Binance +18,6% (t 1,07), Kraken +1,1% (t 0,07). 10_A2 devine singura pe plus pe amândouă, dar nu trece pragul (t 0,07 < 2), iar scorul ei (0,57) rămâne sub 3_F7 (1,455), deci alegerea pentru seiful informativ nu s-ar fi schimbat. Seiful NU s-a redeschis."
+  }
+ ],
+ "aleasa": {
+  "cand_utc": "2026-12-24T20:33:28Z",
+  "varianta": "3_F7",
+  "de_ce": "Nicio variantă nu are net pozitiv pe amândouă piețele pe DEV (toate 10 pierd pe Kraken 2022-2024), deci după protocol VERDICTUL PE DEV ESTE NU. Deschid seiful numai informativ, cu cea cu scorul cel mai mare: 3_F7 (1,455) și 5_FM (1,425) sunt la sub 0,2 distanță, câștigă rotația mai mică (0,184 față de 0,250 pe zi). Regula nu se mai schimbă după deschidere.",
+  "scoruri_dev": {
+   "1_F1": {
+    "t_binance": 1.22,
+    "t_kraken": -2.6,
+    "scor": -0.69,
+    "net_binance": 8.9,
+    "net_kraken": -22.1,
+    "rotatie_kraken": 0.65
+   },
+   "2_F3": {
+    "t_binance": 3.44,
+    "t_kraken": -1.1,
+    "scor": 1.17,
+    "net_binance": 23.8,
+    "net_kraken": -10.0,
+    "rotatie_kraken": 0.329
+   },
+   "3_F7": {
+    "t_binance": 3.55,
+    "t_kraken": -0.64,
+    "scor": 1.455,
+    "net_binance": 25.2,
+    "net_kraken": -6.1,
+    "rotatie_kraken": 0.184
+   },
+   "4_F14": {
+    "t_binance": 2.74,
+    "t_kraken": -0.9,
+    "scor": 0.92,
+    "net_binance": 18.7,
+    "net_kraken": -8.3,
+    "rotatie_kraken": 0.123
+   },
+   "5_FM": {
+    "t_binance": 3.6,
+    "t_kraken": -0.75,
+    "scor": 1.425,
+    "net_binance": 25.2,
+    "net_kraken": -6.9,
+    "rotatie_kraken": 0.25
+   },
+   "6_FS7": {
+    "t_binance": 3.15,
+    "t_kraken": -1.38,
+    "scor": 0.885,
+    "net_binance": 19.7,
+    "net_kraken": -12.2,
+    "rotatie_kraken": 0.213
+   },
+   "7_FX7": {
+    "t_binance": 2.4,
+    "t_kraken": -1.28,
+    "scor": 0.56,
+    "net_binance": 19.4,
+    "net_kraken": -15.5,
+    "rotatie_kraken": 0.153
+   },
+   "8_FR7": {
+    "t_binance": 3.01,
+    "t_kraken": -1.12,
+    "scor": 0.945,
+    "net_binance": 19.4,
+    "net_kraken": -9.7,
+    "rotatie_kraken": 0.25
+   },
+   "9_A1": {
+    "t_binance": -0.63,
+    "t_kraken": -0.59,
+    "scor": -0.61,
+    "net_binance": -9.2,
+    "net_kraken": -9.9,
+    "rotatie_kraken": 0.122
+   },
+   "10_A2": {
+    "t_binance": 0.82,
+    "t_kraken": -0.27,
+    "scor": 0.275,
+    "net_binance": 16.4,
+    "net_kraken": -3.2,
+    "rotatie_kraken": 0.033
+   }
+  }
+ }
+}

@@ -1,0 +1,7 @@
+"""Deschide seiful 2025-2026 O SINGURĂ dată, cu varianta scrisă în protocol la 'aleasa', și scrie fluxul zilnic. Nu alege nimic."""
+from motor import *
+p = json.load(open(V + 'protocol.json')); var = p['aleasa']['varianta']; ab = json.load(open(L + 'kraken_fata_de_binance.json')); Fb = finantare_binance(); P = pregateste(piata('kraken'), vmin=25000.); F = aliniaza(P, Fb); K = costuri(P); Fp = ab['a_zi'] + ab['b'] * F; FK = finantare_kraken().reindex(index=P['zile'], columns=P['S']).to_numpy(); real = ~np.isnan(FK); Fp = np.where(real, FK, Fp)
+d = simuleaza(P, semnale(P, F)[var], Fp, K); g = norma(d, 'kraken'); x = d / g; x.attrs = {}; x = x[ANDEV['kraken']:]; net = pd.Series((x.pret + x.fin - x.cost).to_numpy(), index=x.index)
+varianta = {'nume': var, 'piata': 'Kraken, univers complet, primele 100 după volum, minimum 25.000 USD', 'semnal': 'finanțarea Binance, media pe 7 zile', 'cost': 'cost_istoric imediat', 'finantare': 'Kraken reală din 17.12.2025; înainte a + b × Binance', 'norma': round(g, 5)}
+rez = deschide_seiful('finantare', varianta, net, motiv='Informativ: pe DEV verdictul e NU (Kraken 2022-2024 negativ), pe Binance DEV t 3,55.'); print('SEIF', rez)
+flux('/home/claude/orch/comun/fluxuri/finantare.csv', x.pret, x.cost, x.fin, x['exp']); x.to_pickle(L + 'seif_serie.pkl'); json.dump({'varianta': varianta, 'seif': rez}, open(L + 'seif.json', 'w'), ensure_ascii=False, indent=1)

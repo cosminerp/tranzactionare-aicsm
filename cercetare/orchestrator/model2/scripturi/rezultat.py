@@ -1,0 +1,12 @@
+"""Aduna totul in livrare/rezultat.json si copiaza scripturile."""
+import json, os, shutil
+B = '/home/claude/orch/s_model2/'; L, V = B + 'lucru/', B + 'livrare/'
+def ia(f): return json.load(open(L + f)) if os.path.exists(L + f) else None
+o = {'nota': 'DEV = pana la 31.12.2024; pe Binance din 2020, pe Kraken (univers complet, cu contractele scoase) din 13.07.2022. net/brut/cost/fin in % pe an la expunere bruta ~0,9; Sharpe si t pe zile (Newey-West 10).',
+     'variante_runda_finala_DEV': ia('runda_v4.json'), 'verificari_varianta_aleasa_DEV': ia('verificari.json'), 'seif': ia('seif_model2.json'), 'dupa_seif': ia('dupa_seif.json'), 'dupa_seif_preturi_si_concentrare': ia('dupa_seif2.json'), 'fata_de_modelul_A_pe_acelasi_Kraken': ia('fata_de_A.json'),
+     'ablatie_pe_grupuri_LIN_S_DEV': ia('ablatie_lin.json'), 'pe_ce_se_bazeaza_LightGBM': ia('importanta.json'), 'martori_DEV': ia('martori.json'), 'ora_executiei_DEV': ia('ora_executie.json'), 'ordin_minim_10_USD_DEV': ia('ordin_minim.json'), 'masuratori_semnal': ia('masuratori_semnal.json'), 'defectul_gasit_la_test': ia('defect_segmente.json'), 'teste': {'test_semnal 31.10.2024 (viitor stricat)': 'identic, diferenta maxima 0,000002', 'test_semnal 10.06.2026 (viitor stricat)': 'identic, diferenta maxima 0,000001', 'test_semnal 28.02.2024 (viitor stricat)': 'diferit pana la 0,0049 pe piata, din cauza defectului de mai sus', 'test_date_zilnice': 'trecut', 'martori': '60, cu scoruri inventate de aceeasi inertie; protocolul spunea 200 de scoruri amestecate'}}
+json.dump(o, open(V + 'rezultat.json', 'w'), ensure_ascii=False, indent=1, default=float); print({k: (v is not None) for k, v in o.items()})
+os.makedirs(V + 'scripturi', exist_ok=True)
+for f in ('date_m2.py', 'context_m2.py', 'nucleu2.py', 'portofoliu.py', 'fa_tablou.py', 'fa_y7L.py', 'antreneaza.py', 'antreneaza_s.py', 'evalueaza.py', 'runda.py', 'verificari.py', 'ora_executie.py', 'ordin_minim.py', 'ablatie_lin.py', 'martori.py', 'importanta.py', 'ic_trasaturi.py', 'factori_ani.py', 'diag_univers.py', 'diag_risc.py', 'diag_g4.py', 'final.py', 'dupa_seif.py', 'dupa_seif2.py', 'ramane.py', 'fata_de_A.py', 'fa_semnal.py', 'rezultat.py', 'nucleu2_nou.py', 'defect_segmente.py', 'fa_istoric.py', 'diag_univers.py', 'diag_consist.py', 'diag_viteza.py'):
+    if os.path.exists(B + 'cod/' + f): shutil.copy(B + 'cod/' + f, V + 'scripturi/' + f)
+shutil.copy(L + 'amprenta_protocol.txt', V + 'protocol.sha256')

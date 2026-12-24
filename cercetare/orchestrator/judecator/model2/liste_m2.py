@@ -1,0 +1,13 @@
+"""Liste aleatorii Binance cu tot atatea piete ca lista Kraken a zilei; acelasi scor, acelasi portofoliu. Factorul comun se ia din universul Binance larg (aproximare)."""
+from rapid_m2 import *; from rapid_m2 import _c
+sys.path.insert(0, '/home/claude/orch/comun'); from comun import cost_latura
+t0 = time.time(); NR = int(sys.argv[1]); W0 = Lume(); K0 = Rapid(W0); nk = np.minimum(K0.k.sum(1), 100); kb = pd.read_pickle(LM + 'repro.pkl')['f'].net; W = Lume(); a = np.load(M2 + 'aux_v4.npz'); vp = np.nan_to_num(a['vp'].astype(float)); R = W.R
+p = np.where(np.isfinite(R), np.cumprod(1 + np.nan_to_num(R), 0) / (1 + np.nan_to_num(R)), np.nan); W.ko = p; W.kc = np.where(np.isfinite(R), p * (1 + np.nan_to_num(R)), np.nan); W.kvm = a['volm'].astype(float); W.varsta = np.full(R.shape, 99.); W.viu = np.full(R.shape, 30.); W.fk = np.nan_to_num(W.fb)
+W.sp = np.tile(np.array([2 * (cost_latura(str(k) if k else None) - 6) if k else (2 * (cost_latura(str(x)) - 6) if x else 7.8) for k, x in zip(W.kr, a['perp'])]), (W.n, 1)); ok = W.E & (vp > 0) & np.isfinite(R); K = Rapid(W, kr=ok); d0 = W.T.get_loc(pd.Timestamp('2022-07-12')); inc = np.zeros((W.n, W.N))
+for d in range(d0, W.n - 1): i = np.flatnonzero(K.rg[d] <= 200); inc[d, i] = factor1(W.rezid, d, i, W.vol)
+K.inc = _c(inc); rg0 = K.rg.copy(); rng = np.random.default_rng(4); V = []; top0 = rg0 <= 200; print('pregatit', round(time.time() - t0, 1), 's; piete Kraken pe ani:', pd.Series(nk, W.T)['2022-07-13':].groupby(lambda x: x.year).mean().round(0).to_dict())
+for _ in range(NR):
+    pr = rng.random(W.N); m = np.where(top0, pr[None], np.inf); o = np.argsort(m[d0:], 1, kind='stable'); rg = np.full((W.n, W.N), 10 ** 9, 'int32'); x = np.empty((W.n - d0, W.N), 'int32'); np.put_along_axis(x, o, np.broadcast_to(np.arange(1, W.N + 1, dtype='int32'), x.shape).copy(), 1); x[~top0[d0:]] = 10 ** 9; x[x > nk[d0:, None]] = 10 ** 9; rg[d0:] = x; K.rg = np.ascontiguousarray(rg); f = K.fa(); V.append([36500 * f.net.mean(), 36500 * f.net[:'2024'].mean(), 36500 * f.net['2025':].mean(), f.net.mean() / f.net.std() * 365 ** .5, 100 * (f.net.cumsum().cummax().clip(lower=0) - f.net.cumsum()).max()])
+V = np.array(V); o = [36500 * kb.mean(), 36500 * kb[:'2024'].mean(), 36500 * kb['2025':].mean(), kb.mean() / kb.std() * 365 ** .5]; R_ = {}
+for j, n in enumerate(('net tot', 'net DEV', 'net seif', 'Sharpe tot')): q = np.quantile(V[:, j], [.05, .5, .95]); R_[n] = {'p5': q[0], 'mediana': q[1], 'p95': q[2], 'sd': V[:, j].std(), 'KRAKEN': o[j], 'percentila': 100 * (V[:, j] <= o[j]).mean()}; print(n, {k: round(float(v), 2) for k, v in R_[n].items()})
+json.dump({'N': NR, **R_}, open(LM + 'rez_liste.json', 'w'), default=float, indent=1); print('timp', round(time.time() - t0, 1))

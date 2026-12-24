@@ -1,0 +1,3 @@
+import sys; from evalueaza import *
+et=sys.argv[1]; x=np.load(L+f'aux_{et}.npz'); A={k:x[k] for k in ('E','v60','b1','b2','gama')}; P={'nume':x['activ'],'fb':x['fb']}; rows=np.load(L+f'tablou_{et}.npz')['rows']
+y3=tinta(P,A,x['R'],7).ravel()[rows]; y=tinta(P,A,x['R'],7,taie=8.).ravel()[rows]; v=np.load(L+f'tablou_{et}.npz')['y7']; k=np.isfinite(v); print('identic cu tinta din tablou la taietura 3:',np.nanmax(np.abs(y3-v)),(np.isfinite(y3)==k).all()); T=pd.DatetimeIndex(x['T'])[rows//len(x['activ'])]; dv=(T<='2024-12-31')&k; print('DEV: cat % peste 3 sigma sus',round(100*float((y[dv]>3).mean()),2),'jos',round(100*float((y[dv]<-3).mean()),2),'abatere',round(float(y[dv].std()),3)); np.save(L+f'y7L_{et}.npy',y)

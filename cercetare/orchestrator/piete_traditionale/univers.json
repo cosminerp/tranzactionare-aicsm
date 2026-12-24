@@ -1,0 +1,225 @@
+{
+ "scris": "24.12.2026 22:09, inainte de primul calcul pe istoria lunga",
+ "scoase": {
+  "^BVSP": "indice in reali, cu hiperinflatia din 1993-94 in pret (profit fals); ramane EWZ in dolari",
+  "BRL=X": "dobanda locala mult peste cea a dolarului: fara diferenta de dobanda trendul e profit fals",
+  "TRY=X": "la fel",
+  "ZAR=X": "la fel",
+  "MXN=X": "la fel",
+  "ZN=F": "futures lipit; ramane obligatiunea calculata din ^TNX",
+  "ZB=F": "futures lipit; ramane TLT",
+  "ZF=F": "futures lipit",
+  "^DJI": "dublura ^GSPC",
+  "^VIX": "nu e o piata de trend",
+  "CL=F NG=F BZ=F HO=F RB=F ZC=F ZW=F ZS=F KC=F CT=F SB=F LE=F": "futures lipite la expirare: saltul de rostogolire si sezonul falsifica trendul (protocol)",
+  "Brent": "nu exista fondul BNO in date, iar BZ=F e lipit; Brentul merge aproape identic cu WTI"
+ },
+ "bare_gresite_scoase": {
+  "EURUSD=X": 4,
+  "JPY=X": 2,
+  "CAD=X": 1,
+  "CHF=X": 1,
+  "KRW=X": 7,
+  "NOK=X": 6,
+  "PA=F": 1,
+  "PL=F": 1
+ },
+ "lung": {
+  "DX-Y.NYB": [
+   "valute",
+   "1971-01-04"
+  ],
+  "EURUSD=X": [
+   "valute",
+   "2003-12-01"
+  ],
+  "GC=F": [
+   "metale",
+   "2000-08-30"
+  ],
+  "HG=F": [
+   "metale",
+   "2000-08-30"
+  ],
+  "HYG": [
+   "obligatiuni",
+   "2007-04-11"
+  ],
+  "JPY=X": [
+   "valute",
+   "1996-10-30"
+  ],
+  "SI=F": [
+   "metale",
+   "2000-08-30"
+  ],
+  "TLT": [
+   "obligatiuni",
+   "2002-07-30"
+  ],
+  "^GDAXI": [
+   "indici",
+   "1987-12-30"
+  ],
+  "^GSPC": [
+   "indici",
+   "1970-01-02"
+  ],
+  "^HSI": [
+   "indici",
+   "1986-12-31"
+  ],
+  "^N225": [
+   "indici",
+   "1970-01-05"
+  ],
+  "^NDX": [
+   "indici",
+   "1985-10-01"
+  ],
+  "^RUT": [
+   "indici",
+   "1987-09-10"
+  ],
+  "AUDUSD=X": [
+   "valute",
+   "2006-05-16"
+  ],
+  "CAD=X": [
+   "valute",
+   "2003-09-17"
+  ],
+  "CHF=X": [
+   "valute",
+   "2003-09-17"
+  ],
+  "EEM": [
+   "indici",
+   "2003-04-14"
+  ],
+  "EFA": [
+   "indici",
+   "2001-08-27"
+  ],
+  "EWT": [
+   "indici",
+   "2000-06-23"
+  ],
+  "EWZ": [
+   "indici",
+   "2000-07-14"
+  ],
+  "GBPUSD=X": [
+   "valute",
+   "2003-12-01"
+  ],
+  "KRW=X": [
+   "valute",
+   "2003-12-01"
+  ],
+  "NOK=X": [
+   "valute",
+   "2001-07-16"
+  ],
+  "NZDUSD=X": [
+   "valute",
+   "2003-12-01"
+  ],
+  "PA=F": [
+   "metale",
+   "1998-09-28"
+  ],
+  "PL=F": [
+   "metale",
+   "1997-10-29"
+  ],
+  "SEK=X": [
+   "valute",
+   "2001-07-16"
+  ],
+  "SMH": [
+   "indici",
+   "2000-06-05"
+  ],
+  "UNG": [
+   "energie",
+   "2007-04-18"
+  ],
+  "USO": [
+   "energie",
+   "2006-04-10"
+  ],
+  "^FTSE": [
+   "indici",
+   "1984-01-03"
+  ],
+  "^KS11": [
+   "indici",
+   "1996-12-11"
+  ],
+  "^STOXX50E": [
+   "indici",
+   "2007-03-30"
+  ],
+  "OBL10": [
+   "obligatiuni",
+   "1970-01-02"
+  ]
+ },
+ "kraken": {
+  "GC=F": [
+   "metale",
+   "2000-08-30",
+   7.6,
+   10.0
+  ],
+  "SI=F": [
+   "metale",
+   "2000-08-30",
+   8.4,
+   25.7
+  ],
+  "HG=F": [
+   "metale",
+   "2000-08-30",
+   14.3,
+   15.3
+  ],
+  "USO": [
+   "energie",
+   "2006-04-10",
+   8.4,
+   10.0
+  ],
+  "UNG": [
+   "energie",
+   "2007-04-18",
+   12.9,
+   10.0
+  ],
+  "^NDX": [
+   "indici",
+   "1985-10-01",
+   7.6,
+   10.0
+  ],
+  "^GSPC": [
+   "indici",
+   "1970-01-02",
+   8.1,
+   10.0
+  ],
+  "EWY": [
+   "indici",
+   "2000-05-12",
+   15.0,
+   10.0
+  ],
+  "EWZ": [
+   "indici",
+   "2000-07-14",
+   20.5,
+   10.0
+  ]
+ }
+}

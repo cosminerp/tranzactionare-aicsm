@@ -1,0 +1,6 @@
+"""C, toate deodata: executie la media 01:00-02:00, spreadul ordinului de 1.000 USD, cost x1,5, volum minim 50.000, spread cel mult 60 pb, loturi si ordin minim 5 USD la 10.000 USD."""
+from portofoliul_meu import *
+t0 = time.time(); W = Lume(); sp = np.load(LM + 'sp1k.npy'); m = np.load(LM + 'ore_m2.npz')['m12']; I = {x['symbol']: x for x in json.load(open(D + 'kraken_instrumente.json'))}; ult = np.array([W.kc[np.flatnonzero(np.isfinite(W.kc[:, i]))[-1], i] if np.isfinite(W.kc[:, i]).any() else np.nan for i in range(W.N)]); lot = np.array([10. ** (-(I[k].get('contractValueTradePrecision') or 0)) if k in I else (1. / u if u == u and u > 0 else np.nan) for k, u in zip(W.kr, ult)]); R = {}
+def sc(k, f): R[k] = fisa(f); print(linie(k, R[k]), '| ordine/zi %.0f' % f.ordine['2025':].mean())
+f = ruleaza_m2(W, pret=m, stres=1.5, sp=sp, volmin=50e3, spread_max=60, cap=10000, lot=lot, minim=5.0); sc('C TOATE DEODATA', f); f.to_csv(LM + 'flux_realist_m2.csv')
+g = ruleaza_m2(W, pret=m, stres=1.0, sp=sp, volmin=50e3, spread_max=60, cap=10000, lot=lot, minim=5.0); sc('   la fel, cost x1 (ordin real de 1.000 USD)', g); g.to_csv(LM + 'flux_cinstit_m2.csv'); sc('loturi si ordin minim 5 USD, capital 10.000', ruleaza_m2(W, cap=10000, lot=lot, minim=5.0)); json.dump(R, open(LM + 'rez_c2.json', 'w'), default=float, indent=1); print('timp', round(time.time() - t0, 1))

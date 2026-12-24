@@ -1,0 +1,80 @@
+{
+ "tema": "LISTARI NOI (s_listari)",
+ "scris": "24.12.2026 21:47, inainte de orice randament calculat. Pana aici am numarat doar date, contracte si zile fara volum.",
+ "ipoteza": "Monedele proaspat listate au oferta care se deblocheaza (investitori timpurii, echipa, airdrop) si creatori de piata care vand, iar cumparatorii vin din noutate. Pierde cumparatorul atras de noutate si de cotatia mare pe putine monede libere; castiga cine sta SHORT pe un cos larg, acoperit cu LONG pe piata. Contra-forta: SHORT-ul e aglomerat, deci finantarea poate fi foarte negativa (SHORT plateste), iar o moneda poate creste de 5-10 ori intr-o saptamana.",
+ "date": {
+  "B": "Binance perpetue USDT (inclusiv cele oprite care mai sunt in lista), 08.09.2019 - 31.12.2024. Dovada lunga.",
+  "T": "varianta tranzactionabila: Binance pana la 22.03.2022, apoi NUMAI contracte existente pe Kraken in ziua respectiva, pe preturile Kraken (din 23.03.2022).",
+  "excluse": "stabile, aur, metale, energie, actiuni, indici, MOONSHOTX, OURAX"
+ },
+ "varsta": {
+  "nastere": "prima zi cu volum a monedei oriunde in datele noastre (Binance spot USDT, Binance perpetuu, Kraken perpetuu). Ziua listarii = varsta 0. Monedele cu nasterea inainte de 08.09.2019 (inceputul perpetuelor) sunt socotite vechi (varsta reala necunoscuta). Cele numai pe Kraken si vechi in realitate (CRO, CSPR, MNT, ZIG) = vechi.",
+  "redenumiri": "moneda redenumita mosteneste varsta numelui vechi (lista fixa in motor.py: POL<-MATIC, S<-FTM, A<-EOS, RENDER<-RNDR, KAIA<-KLAY etc.), fiindca nu e o moneda noua.",
+  "varsta_la_decizie": "zile intregi intre nastere si ziua d"
+ },
+ "regula": {
+  "decizie": "la 00:00 UTC in ziua d, cu date numai pana la inchiderea zilei d-1",
+  "executie": "la deschiderea zilei d; castigul se masoara de la deschidere la deschidere. Contract oprit: pozitia se inchide la ultimul pret viu",
+  "eligibil": "varsta in fereastra; contract cu volum in fiecare din ultimele 3 zile; volum median zilnic pe ultimele 14 zile (minimum 3) de cel putin 25.000 USD pe Kraken, 1.000.000 USD pe Binance",
+  "marime_short": "total SHORT 50% din capital, plafon 4% din capital pe moneda (restul ramane neinvestit daca sunt putine monede; se redistribuie doar pana la plafon). Invers volatilitatii: pondere proportionala cu 1/sigma, sigma = abaterea zilnica pe ultimele max 30 de zile, trasa spre 8% pe zi cu greutate de 10 zile, minimum 3%. Egal: 50%/N, maximum 4%",
+  "acoperire": "LONG = suma ponderilor x beta. Beta pe moneda = regresie pe ultimele max 60 de zile (randamente taiate la +-30%), trasa cu greutate de 30 de zile spre beta comuna a monedelor tinere (cosul egal al monedelor cu varsta 3-365, ultimele 90 de zile; 1,2 daca sunt sub 30 de zile; limitata la 0,6-1,8). Instrument: BTC+ETH jumatate-jumatate; sau numai BTC; sau cos egal din primele 20 de monede vechi (peste 365 de zile) dupa volumul median pe 30 de zile, fara BTC si ETH, refacut lunar",
+  "expunere_bruta": "SHORT + LONG cel mult 1 din capital; daca trece, se micsoreaza tot proportional",
+  "reechilibrare": "saptamanal, luni 00:00 UTC (sau zilnic la varianta 9). O moneda se tranzactioneaza doar la intrare, iesire sau daca diferenta e de cel putin 20% din tinta; acoperirea la 10%",
+  "plafon_zilnic": "in fiecare zi, o pozitie SHORT care a crescut peste 6% din capital (1,5 x plafon) e taiata inapoi la 4% la deschiderea urmatoare. E limita de risc, nu stop; scrisa acum, aceeasi la toate variantele",
+  "iesire": "la depasirea varstei (la reechilibrare) sau cand contractul se opreste. Fara stop, fara tinta de profit"
+ },
+ "cost": "cost_latura(simbol) pe fiecare latura (5 pb comision + jumatate de spread + 1 pb). Moneda care nu e pe Kraken: treapta rang 150 (18,9 pb); vechile primele 20 care nu sunt pe Kraken: rang 40 (9,2 pb). Stres: x1,5",
+ "finantare": "Pana sosesc datele: LONG plateste 10% pe an la expunere, SHORT incaseaza 0. Cand soseste finantarea reala (Binance pentru B, Kraken pentru T; unde lipseste Kraken, Binance pe aceeasi moneda; unde lipsesc ambele, presupunerea), TOATE variantele se remasoara cu ea si alegerea se face pe masuratoarea cu finantare reala. Daca nu soseste in termen, alegerea se face pe presupunere si se spune clar.",
+ "variante": {
+  "F3_30": "fereastra 3-30 zile, BTC+ETH, invers volatilitatii, saptamanal",
+  "F7_60": "fereastra 7-60",
+  "F14_90": "fereastra 14-90",
+  "F30_180": "fereastra 30-180",
+  "F30_365": "fereastra 30-365 = BAZA pentru variantele de mai jos (cele mai multe monede pe Kraken)",
+  "BTC": "baza, acoperire numai BTC",
+  "VECHI": "baza, acoperire cos de 20 de monede vechi",
+  "EGAL": "baza, marime egala",
+  "ZILNIC": "baza, reechilibrare zilnica cu acelasi prag",
+  "PERP": "baza, dar varsta se numara de la prima zi a contractului perpetuu (Binance sau Kraken, care e prima), nu de la nastere",
+  "FILTRU_FIN": "baza, plus: nu se intra si se iese la reechilibrare daca SHORT a platit in medie peste 0,10% pe zi in ultimele 3 zile (cere finantarea reala; fara ea nu se poate masura si se declara neevaluata)",
+  "LONG_LISTARE": "ipoteza opusa: LONG 4% pe moneda la deschiderea zilei 1 dupa prima zi pe Kraken a unei monede tranzactionate in alta parte de cel putin 7 zile, tinut 5 zile, acoperit cu SHORT BTC+ETH x beta; total LONG maximum 50%. Pe B si inainte de 2022: acelasi lucru la prima zi a perpetuului Binance. Prima zi a platformei Kraken (23.03.2022) nu e eveniment",
+  "VECHI_LARG (adaugata dupa)": "baza, acoperire LONG pe toate monedele vechi eligibile, invers volatilitatii"
+ },
+ "numar_variante": "12 inainte + 1 adaugata dupa = 13",
+ "criteriu_alegere": "numai pe DEV (pana la 31.12.2024): cel mai mare scor = media dintre t-ul net pe B si t-ul net pe T, cu netul pozitiv pe amandoua; la diferente sub 0,1 castiga rotatia mai mica. O singura varianta merge la seif.",
+ "prag_de_trecere": "pe T, DEV: t >= 2, majoritatea celor 12 pe plus, pe plus la cost x1,5; seif 2025-2026 pe T: pe plus cu Sharpe >= 0,5; corelatie sub 0,6 cu sursele existente",
+ "verificari_declarate_dinainte_nu_se_alege_dupa_ele": [
+  "curba randamentului mediu dupa listare pe varsta 1-365, fata de BTC+ETH x beta, cu interval pe blocuri de luni calendaristice, an de an",
+  "SHORT singur, LONG singur, partea fara BTC",
+  "martor: aceeasi regula pe monede vechi (peste 365 de zile): daca da la fel, nu listarea aduce castigul",
+  "monede disparute: aceeasi regula pe Binance spot (are si perechile scoase), cu si fara monedele care lipsesc din lista de perpetue",
+  "cel mai rau caz pe o moneda, pe zi, saptamana si cos; sase zile de reechilibrare diferite; plafon 3% si 5%; T recalculat pe preturile Binance"
+ ],
+ "adaugat_dupa": [
+  {
+   "nr": 1,
+   "cand": "24.12.2026 21:57",
+   "ce": "UNIVERS CORECTAT (TC). Pagina oficiala Kraken cu contractele scoase arata 317 contracte (306 lipsesc din panoul nostru Kraken, care are numai supravietuitori: 150 de monede). Regula 3 cere universul de atunci, inclusiv disparutele. TC = B pana la 22.03.2022, apoi contractele ramase (preturi Kraken) + cele scoase (preturi Binance, de la nastere + 30 de zile, nu inainte de 01.08.2022, pana la data oficiala a scoaterii). Decizia si seiful se masoara pe TC; T (numai ramasele) se raporteaza alaturi. Sensibilitate la intarziere: 7 si 90 de zile.",
+   "ce_vazusem": "primele cifre DEV pe B si T cu finantare presupusa (niciuna nu trecea). E o corectie a datelor, nu o varianta de strategie; motivul e extern (lista oficiala), nu rezultatul."
+  },
+  {
+   "nr": 2,
+   "cand": "24.12.2026 21:57",
+   "ce": "Varianta 13, VECHI_LARG: baza 30-365, dar LONG pe TOATE monedele vechi eligibile (peste 365 de zile, fara BTC si ETH), ponderate invers cu volatilitatea, suma = SHORT x beta fata de acest cos. VECHI din protocol folosea doar primele 20 dupa volum, adica monedele fierbinti ale momentului, nu un cos larg.",
+   "ce_vazusem": "martorul declarat (aceeasi regula pe monede vechi): diferenta tinere minus vechi era pe plus in fiecare an 2020-2024 pe DEV, t 1,2 pe B si 1,7 pe TC. Deci varianta e nascuta din date si se numara: 13 in total. Judecata curata ramane seiful, inca nedeschis."
+  },
+  {
+   "nr": 3,
+   "cand": "24.12.2026 22:20",
+   "ce": "DATE MAI BUNE, ACELEASI VARIANTE (cerut de coordonator). TC foloseste acum istoricul zilnic REAL Kraken al contractelor scoase (kraken_scoase_zilnic.csv.gz), cu ziua reala a listarii pe Kraken, in locul preturilor Binance si al presupunerii nastere + 30 de zile (care era gresita pentru 2022-2023: intarzierea reala e ~300 de zile; pentru 2024-2025 ~20). Costul pe Kraken = spreadul de ATUNCI (cost_istoric). Pragul de volum de 25.000 USD pe zi, scris in protocol, se aplica acum volumului Kraken real si scoate multe contracte aproape netranzactionate. Contract oprit = pauza de cel putin 7 zile fara volum. Monedele care exista numai pe Kraken si-au primit lansarea reala (lista LANSARE in motor.py). Alegerea si seiful raman dupa sosirea finantarii Binance complete."
+  }
+ ],
+ "aleasa": {
+  "varianta": "F14_90",
+  "cand": "24.12.2026 22:31",
+  "masurata_cu": "finantare reala Binance (completa, 22:29) si Kraken, spreadul Kraken de atunci, universul Kraken complet",
+  "motiv": "cel mai mare scor din 13 (media t pe B si TC = 1.21; urmatoarele F7_60 0.8, F3_30 0.72, VECHI_LARG 0.595). DEV: B 14.1% pe an, t 1.46; TC 7.3% pe an, t 0.96.",
+  "verdict_DEV_inainte_de_seif": "NU trece: t 0.96 sub 2 pe TC si numai 6 din 13 variante pe plus pe TC (pe B 10 din 13). Orice ar arata seiful, sursa nu intra in contul comun ca sursa validata; seiful se deschide o singura data fiindca asa cere tema, ca informatie.",
+  "suprafata_seifului": "TC (Kraken complet, contracte ramase si scoase); alaturi, fara alegere, se raporteaza T (numai ramasele) si B (Binance)"
+ }
+}

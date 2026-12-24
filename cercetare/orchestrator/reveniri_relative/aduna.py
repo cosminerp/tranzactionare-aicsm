@@ -1,0 +1,9 @@
+"""Strange rezultatele partiale din lucru/ in rezultat.json."""
+import json, time
+L = '/home/claude/orch/s_reziduuri/lucru/'; J = lambda f: json.load(open(L + f)); R, K, V = J('rezultat_brut.json'), J('rezultat_kraken.json'), J('verificari_aleasa.json'); s = [json.loads(l) for l in open('/home/claude/orch/comun/seif.jsonl') if l.strip()]
+o = {'tema': 'reziduuri', 'scris_la': time.strftime('%d.%m.%Y %H:%M'), 'verdict': 'NU: niciuna dintre cele 12 variante nu trece; nimic de pus in contul comun', 'aleasa_pentru_documentare': 'C1',
+     'seif_2025_2026 (deschis o data)': [l for l in s if l['tema'] == 'reziduuri'], 'masura_comuna': 'procente pe an din capital, la expunerea din coloana expunere_medie; DEV = 2021-2024; net_prudent = cost imediat; net_asteptare = costul masurat al ordinului care asteapta; finantare 10% pe an pe LONG',
+     'variante': {n: {'binance_DEV': R[n], 'kraken_orar_DEV (aceeasi regula)': K.get(n, 'nu se poate: panoul Kraken nu are cumparari agresive')} for n in ('A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'B1', 'B2', 'C1', 'C2', 'C3', 'D1')},
+     'verificari_C1_si_cost': V, 'tabele_descriptive': J('tabele.json'), 'supravietuire (zilnic, cu cele scoase, fata de lista de azi)': J('supravietuire.json'), 'lista_de_azi_fata_de_restul': open(L + 'dif_lista.txt').read().strip().splitlines(), 'pista_nu_varianta (adaugat dupa)': J('pista.json'), 'date_mai_bune (cost istoric Kraken, finantare reala Binance; aceleasi decizii)': J('date_bune.json'),
+     'probe': {'al_doilea_cod': 'reziduuri, A2, C1, D1 refacute separat: identice', 'martor_pozitiv': 'revenire sadita in preturi: 6% in 24 h -> A1 brut t 2,2; 15% -> t 6,6 si net +53% pe an; A6 cu 10% pe 3 zile -> brut t 4,3', 'viitorul_adaugat': 'deciziile din DEV identice bit cu bit', 'semnal.py': '1.122 de ore verificate, 0 diferente'}}
+json.dump(o, open('rezultat.json', 'w'), ensure_ascii=False, indent=1, default=str); print('rezultat.json', len(json.dumps(o)) // 1024, 'KB')

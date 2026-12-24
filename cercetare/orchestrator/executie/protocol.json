@@ -1,0 +1,107 @@
+{
+ "tema": "executie",
+ "scris_la": "24.12.2026 21:49 (ora mașinii), înainte de orice cost măsurat; până acum am verificat numai calitatea datelor (goluri, pași de preț, ceasuri, cantități)",
+ "intrebare": "Cât costă o latură pe Kraken Futures dacă ordinul așteaptă în registru (2 pb) față de intrarea imediată (5 pb + jumătate de spread + alunecare), pentru ordine de 100–500 USD?",
+ "de_ce_ar_exista_castigul": "Cine are grabă plătește spreadul și comisionul mare; cine așteaptă le încasează / le evită. Se pierde înapoi prin selecție adversă (suntem umpluți tocmai când prețul vine peste noi) și prin prețul care fuge când semnalul are dreptate.",
+ "date": {
+  "sursa": "date/scalp/zi/2026-12-20..23.db, tabelul l1 (Kraken Futures, cel mult un rând pe secundă)",
+  "zile": 4,
+  "piete": 49,
+  "limita": "numai 4 zile, numai primele ~20 de piețe după volum în fiecare oră; nu avem adâncimea și nici tranzacțiile una câte una",
+  "taiere": "nimic de la 24.12.2026 00:00 UTC"
+ },
+ "decizii": {
+  "ritm": "una pe minut pe fiecare piață, într-o secundă aleasă la întâmplare din minut (sămânța 20261224), ambele sensuri",
+  "conditii": "cel puțin 15 minute bune din ultimele 30 pentru spread și volatilitate; date fără goluri >60 s până la limita de timp",
+  "esantion_comun": "date bune 120 min + 5 s după decizie; toate politicile se compară pe ACELEAȘI decizii"
+ },
+ "marime_ordin_usd": {
+  "baza": 300,
+  "sensibilitate": [
+   100,
+   500
+  ]
+ },
+ "latenta_s": 1,
+ "regula_ordin": "Decizia la secunda t folosește cotația din t; ordinul e în registru de la t+1; prima umplere posibilă la t+2. Dacă la sosire prețul nostru ar atinge partea opusă, ordinul (post-only) e respins și reașezat. La mutare: ordin nou cu aceeași latență, fără umplere în secunda așezării; cât timp se mută nu se numără umpleri. Mutăm numai când piața fuge de noi (există un preț strict mai bun decât al nostru pe partea noastră); când piața vine spre noi rămânem pe loc.",
+ "umplere": {
+  "conservatoare": "(a) o tranzacție cu ora serverului după secunda așezării, la un preț STRICT mai rău decât al nostru (a trecut prin noi), și mesajul de preț e cel puțin la fel de nou ca tranzacția; sau (b) partea opusă a ajuns la/peste prețul nostru",
+  "optimista": "ca mai sus, dar și tranzacție exact la prețul nostru",
+  "concluzia": "numai pe cea conservatoare"
+ },
+ "cost": {
+  "definitie": "implementation shortfall față de mijlocul din secunda deciziei: sens*(preț execuție − mijloc)/mijloc în pb, plus comision",
+  "comision_pasiv_pb": 2,
+  "comision_imediat_pb": 5,
+  "alunecare_imediat": "cantitatea de la primul nivel la prețul ei; restul ordinului la nivelul următor, estimat pe piață ca saltul median al celui mai bun preț când primul nivel (sub 300 USD) dispare",
+  "renunta": "neumplut = nicio tranzacție, niciun comision; se raportează separat mișcarea pierdută până la limită"
+ },
+ "politici": {
+  "1_imediat": "martorul: ordin imediat",
+  "2_asteapta_5m": "cel mai bun preț, verificat la 10 s, limită 5 min, apoi imediat",
+  "3_asteapta_15m": "idem, 15 min",
+  "4_asteapta_30m": "idem, 30 min",
+  "5_asteapta_60m": "idem, 60 min",
+  "6_asteapta_120m": "idem, 120 min",
+  "7_asteapta_30m_la60s": "30 min, prețul verificat la 60 s",
+  "8_fix_30m": "nu mută deloc prețul; după 30 min imediat",
+  "9_treapta_5m": "un pas în interiorul spreadului când spreadul are ≥2 pași (altfel cel mai bun preț), verificat la 10 s, 5 min, apoi imediat",
+  "10_treapta_30m": "idem, 30 min",
+  "11_treapta_120m": "idem, 120 min",
+  "12_renunta_30m": "cel mai bun preț, verificat la 10 s; după 30 min renunță"
+ },
+ "masuri": [
+  "medie, mediană, percentila 90 a costului total",
+  "procent umplut pasiv",
+  "timp până la umplere",
+  "selecția adversă la 1, 5, 30, 60 min după umplere, față de prețul de umplere și față de mijlocul de atunci",
+  "diferența pereche față de imediat"
+ ],
+ "erori": "blocuri de o oră (toate piețele și ambele sensuri dintr-o oră = un bloc), cu corecție Newey-West pe 3 blocuri pentru suprapuneri",
+ "trepte_spread": "mediana spreadului total pe ultimele 30 min, cunoscută la decizie: sub 2, 2–5, 5–10, peste 10 pb",
+ "trepte_volatilitate": "volatilitatea pe oră = rădăcina din suma pătratelor randamentelor de 1 min pe ultimele 30 min × radical(2), în pb; treimi calculate pe 20–21.12",
+ "alegere": "Politica implicită = cel mai mic cost mediu conservator pe 20–21.12, pe eșantionul comun. O treaptă de spread primește altă politică numai dacă e mai ieftină cu ≥0,5 pb și t≥3 pe diferența pereche, tot pe 20–21.12. Verificare o singură dată pe 22–23.12. 'Treapta' presupune că ceilalți nu reacționează la ordinul nostru; intră în formulă numai dacă o susține un control separat al reacției (cât de des e depășit un ordin mic care intră în spread); altfel se raportează ca posibil câștig în plus.",
+ "conditionat_de_semnal": {
+  "direct": "costul pe cincimi ale mișcării viitoare la 60 min, în sensul ordinului",
+  "inclinare": "ponderi exponențiale pe mișcarea viitoare (Girsanov), ca media ei să fie cea a unui semnal cu viteza u pb/oră în sensul ordinului; costul politicii sub aceste ponderi, față de imediat; orizontul ponderării = limita politicii (minimum 60 min)"
+ },
+ "formula": {
+  "forma": "cost_latura_pasiv(spread_pb, volatilitate, urgenta) = c0 + c1*spread + c2*vol_ora + urgenta*tau(spread, vol)/60, cu podea la comisionul de 2 pb dacă datele nu arată clar mai puțin",
+  "urgenta": "viteza așteptată a semnalului în sensul ordinului, pb pe oră, cât timp așteptăm (0 = semnal lent)",
+  "tau": "minute de așteptare efectivă, din înclinare",
+  "fixare": "parametrii numai pe 20–21.12 (cele mai mici pătrate pe celule treaptă×volatilitate×bloc), plus marjă de prudență de 1,64 erori standard",
+  "verificare": "pe 22–23.12: costul real pe fiecare treaptă trebuie să fie cel mult cel din formulă (plus o eroare standard)"
+ },
+ "aplicare": "cost_kraken.json: costul pe latură imediat (5+spread/2+alunecare) și pasiv pe trepte; economie pe an = rotație × diferență × 365, rotație = suma |schimbărilor de pondere| pe zi (fiecare latură o dată), la 5%, 20%, 100%, 400%",
+ "variante_total": 12,
+ "adaugat_dupa": [
+  "termenul p_umplut(limita/tau) și plafonul 'cel mult 3 pb economie' au fost adăugate după protocol, dar înainte de verificare, fiindcă piețele cu spread mare și puțină mișcare (APE, CHZ, ATOM: câte o oră de date) nu se umplu în 15 minute",
+  "eșantionul scurt (30 min înainte) pentru piețele cu numai o oră de date",
+  "controale pe politica aleasă, fără nicio alegere nouă: mărimea 100/500 USD, latență 2–3 s, umplere mai strictă, fără ora serverului, verificare la 5/30 s, decizie fix la începutul minutului, treapta cu reacție, numai monede, piețe cu pondere egală (robust*.py)",
+  "observații cerute de coordonator la 22:00: spread sub 2 pb și trecerea pe taker când prețul fuge (inteligent.py); observații proprii: agitație extremă, piețe una câte una, ore, miezul nopții UTC, mișcarea de dinainte, dezechilibrul primului nivel (agitat.py, miezul.py, conditionat.py)",
+  "în executie.py: la spread peste 18 pb formula se folosește numai dacă spread/volatilitate ≤ 0,2; altfel costul imediat"
+ ],
+ "ales_pe_20_21_12": {
+  "scris_la": "24.12.2026 21:56, înainte de a privi 22–23.12",
+  "politica_implicita": "3_asteapta_15m (cel mai bun preț, verificat la 10 s, limită 15 min, apoi imediat)",
+  "de_ce": "pe 20–21.12, cost mediu conservator: imediat 7,74; așteaptă 5m 5,17; 15m = 30m = 60m = 120m 5,14; 30m la 60 s 5,18; fix 30m 5,14 (dar de trei ori mai nesigur); treaptă 30m/120m 5,07; renunță 5,14. La egalitate, limita cea mai scurtă. Treapta e cu 0,07 pb mai ieftină, dar presupune că nimeni nu reacționează la ordinul nostru: nu merită riscul.",
+  "exceptii_pe_trepte": "niciuna (fix 30m pe peste 10 pb: -1,1 pb, dar sub t=3)",
+  "formula": {
+   "x": "spread_pb/vol_ora_pb",
+   "tau_min": "0,2 + 3,5*x + 85*x^2 (timpul mediu până revine prețul cu un spread; potrivit pe toate piețele cu ≥10 decizii, 20–21.12, limită 30 min)",
+   "p_umplut": "1 - exp(-limita/tau)",
+   "umplut": "max(2,85 + 0,40*spread + 0,0065*vol, imediat - 3)",
+   "imediat": "5,2 + 0,5*spread (alunecare măsurată 0,2 pb la 300 USD)",
+   "cost_pasiv": "imediat - p*(imediat - umplut) + urgenta*tau*p/60"
+  },
+  "regresia_bruta": "2,690(±0,092) + 0,384(±0,023)*spread + 0,0062(±0,0012)*vol; formula = predicția + ~1,64 erori standard, rotunjit în sus",
+  "verificare": "pe 22–23.12, pe fiecare treaptă: cost real ≤ formula + 1 eroare standard; timpul de așteptare și panta pe mișcarea viitoare ca în formulă ±30%"
+ },
+ "verificare_22_23_12": {
+  "facuta_la": "24.12.2026 21:56, o singură dată, după scrierea alegerii",
+  "cost": "trece pe toate cele 4 trepte (real ≤ formula + 1 eroare standard); pe 5–10 pb la limită: real 6,49±0,25, formula 6,37",
+  "asteptare": "în ±30% pe toate treptele (formula mai mare cu 11–28%)",
+  "panta_pe_miscarea_viitoare": "NU se încadrează în ±30% pe 2–5 și 5–10 pb: real 0,47±0,10 și 0,56±0,10 min, formula 0,88 și 0,91; abaterea e în sensul prudent (formula taxează graba mai mult decât datele)"
+ },
+ "nr_politici_incercate": 12
+}

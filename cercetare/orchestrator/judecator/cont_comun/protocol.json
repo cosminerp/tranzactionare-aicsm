@@ -1,0 +1,13 @@
+{
+ "tema": "JUDECĂTOR: contul comun = trend_btc_eth + trend_saptamanal_kraken + model2 (finanțarea separat)",
+ "fixat_utc": "2026-12-24T21:49:03Z",
+ "inainte_de_cifre": "Da pentru contul comun. Știu cifrele publicate ale fiecărei surse (trend BTC/ETH ales din opt stiluri; trendurile au fost văzute și pe 2025-2026) și ale contului făcut de MANAGER fără MODEL2.",
+ "fereastra": "13.07.2022-23.12.2026 (prima zi MODEL2 pe Kraken). DEV = până la 31.12.2024, seif = după. Trendurile au și istorie lungă, din 2018.",
+ "familii": "trend = trend_btc_eth + trend_saptamanal_kraken (risc egal între ele), model = model2; risc egal între cele două familii. Ca sensibilitate: trei surse la risc egal; plus finanțarea F7 cu jumătate de risc.",
+ "marime": "volatilitatea fiecărei surse pe ultimele 60 de zile, cunoscută ieri (minimum jumătate din media ei pe 365 de zile, ca să nu crească brusc); covarianța pe 90 de zile, micșorată la jumătate spre corelație zero; ținta 15% pe an; expunere brută cel mult 3; mărimile se schimbă săptămânal, joia, și plătesc cost la schimbare (rulajul mărimii x expunerea sursei x 8 pb).",
+ "fluxuri": {"publicat": "cele din comun/fluxuri", "cinstit": "model2 = varianta mea cu ordin real de 1.000 USD și execuție 01:00-02:00; trendurile cu cost x1,5"},
+ "reproducere": "trend_btc_eth și trend_saptamanal_kraken refăcute cu cod propriu: corelație zilnică >= 0,98 și net la +-3 puncte pe an; altfel caut cauza înainte de verdict.",
+ "asteptare_cinstita": "Sharpe-ul fiecărei surse micșorat cu aceeași formulă (pornire 0,3 +- 0,5; toată istoria ei; trend_btc_eth cu pragul celui mai bun din 8 stiluri), apoi Sharpe-ul contului din corelațiile măsurate și ponderile de risc. Scăderea așteptată: simulare pe blocuri de 20 de zile din fluxul contului, cu media adusă la Sharpe-ul micșorat: mediana și percentila 95 pe 1 an și pe 4,5 ani.",
+ "praguri": "Contul e DOVEDIT dacă pe toată fereastra t >= 3 cu fluxurile cinstite; PROMIȚĂTOR la t 2-3; altfel NEDOVEDIT. Ținta de volatilitate se scade dacă șansa de a atinge o scădere de 20% într-un an trece de 10%.",
+ "adaugat_dupa": []
+}

@@ -1,0 +1,13 @@
+"""Descrierea variantei alese după deschiderea seifului (nu schimbă nimic): descompunere, regimuri, stres, corelații cu celelalte fluxuri."""
+from motor import *
+x = pd.read_pickle(L + 'seif_serie.pkl'); s = x['2025':]; net = x.pret + x.fin - x.cost; n = net['2025':]; a = lambda v: round(36500 * float(v.mean()), 1); sh = lambda v: round(float(v.mean() / v.std() * 365 ** .5), 2); R = {}
+R['seif'] = {'pret_an': a(s.pret), 'finantare_an': a(s.fin), 'cost_an': a(s.cost), 'net_an': a(n), 'sharpe': sh(n), 't': round(nw_t(n), 2), 't_pret': round(nw_t(s.pret), 2), 'vol_an': round(100 * float(n.std()) * 365 ** .5, 1), 'rotatie_zi': round(float(s.rot.mean()), 3), 'piete': round(float(s.nr.mean()), 1), 'long_pret': a(s.pl), 'short_pret': a(s.ps), 'long_fin': a(s.fl), 'short_fin': a(s.fs), 'btc_acoperire_pret': a(s.ph), 'cost_x1.5': a(s.pret + s.fin - 1.5 * s.cost), 'cost_x2': a(s.pret + s.fin - 2 * s.cost), 'fara_10_cele_mai_bune_zile': a(n.drop(n.nlargest(10).index)), 'cea_mai_rea_zi_pct': round(100 * float(n.min()), 2), 'cea_mai_rea_luna_pct': round(100 * float(n.resample('ME').sum().min()), 2), 'luni_pe_plus_pct': round(100 * float((n.resample('ME').sum() > 0).mean())), 'trimestre_pct': {str(k): round(100 * float(v), 1) for k, v in n.groupby(n.index.to_period('Q')).sum().items()}}
+q = n[n.index >= '2025-12-17']; sq = s[s.index >= '2025-12-17']; R['numai_cu_finantare_kraken_reala'] = {'zile': len(q), 'pret_an': a(sq.pret), 'finantare_an': a(sq.fin), 'cost_an': a(sq.cost), 'net_an': a(q), 't': round(nw_t(q), 2)}
+R['regimuri_seif'] = pe_regim(n, pana=TAIERE); R['btc_seif'] = fata_de_btc(n, pana=TAIERE); R['toata_istoria_kraken'] = {'net_an': a(net), 'sharpe': sh(net), 't': round(nw_t(net), 2), 'zile': len(net), 'ani': {int(y): round(100 * float(v.sum()), 1) for y, v in net.groupby(net.index.year)}}
+co = {}; F_ = '/home/claude/orch/comun/fluxuri/'
+for f in sorted(os.listdir(F_)):
+    if not f.endswith('.csv') or f == 'finantare.csv': continue
+    try:
+        y = pd.read_csv(F_ + f, index_col=0, parse_dates=True); y = y['net'] if 'net' in y else y.iloc[:, -1]; j = pd.concat([net.rename('a'), y.rename('b')], axis=1, sort=True).dropna(); w = j.resample('W').sum(); co[f[:-4]] = {'zi_dev': round(float(j[:DEV_PANA].corr().iloc[0, 1]), 2), 'sapt_dev': round(float(w[:DEV_PANA].corr().iloc[0, 1]), 2), 'zi_seif': round(float(j['2025':].corr().iloc[0, 1]), 2) if len(j['2025':]) > 30 else None, 'zile': len(j)}
+    except Exception as e: co[f[:-4]] = repr(e)[:80]
+R['corelatii'] = co; json.dump(R, open(L + 'dupa_seif.json', 'w'), ensure_ascii=False, indent=1); print(json.dumps(R, ensure_ascii=False, indent=0)[:6000])

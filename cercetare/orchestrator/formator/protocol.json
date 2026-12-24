@@ -1,0 +1,209 @@
+{
+ "tema": "formator",
+ "scris_la": "24.12.2026, 22:17 (ora mașinii), înainte de sosirea fișierelor cu tranzacții și înainte de orice rezultat",
+ "intrebare": "Dacă punem ordine care așteaptă pe ambele părți, pe perpetuele Kraken cu spread mare, la un preț calculat din Binance, câștigăm spreadul după comision, selecție adversă, stoc și finanțare?",
+ "de_ce_ar_exista_castigul": "Cine cumpără sau vinde imediat pe o piață subțire plătește jumătate din spread; un cont mic poate lua o felie de 50–300 USD fără să miște piața. Plătesc: cei grăbiți și lichidările. Cine ne poate lua banii înapoi: cei care văd Binance mai repede decât ne mutăm noi ordinul (o dată pe minut).",
+ "corectie_primita": "Coordonatorul (24.12, înainte de rezultate): fișierul _minut e un instantaneu reînnoit la ~5 minute, deci se folosește NUMAI pentru nivelul obișnuit al spreadului. Reperul vine din Binance, corectat cu diferența obișnuită față de marcajul Kraken. Post-only se verifică din tranzacții.",
+ "impartire": {
+  "DEV": "01.10–22.11.2026 (1–14.10 = încălzire pentru alegeri; toate variantele se compară pe 15.10–22.11, 39 de zile)",
+  "SEIF": "23.11–23.12.2026 (31 de zile), deschis o singură dată; fișierele lui se țin separat și nu se citesc înainte"
+ },
+ "reper": {
+  "F": "închiderea minutului Binance care se termină la T (strict dinainte de T) × exp(diferența obișnuită)",
+  "diferenta_obisnuita": "media exponențială a log(marcaj Kraken / Binance interpolat la clipa tranzacției), numai tranzacții dinainte de T; timpul de înjumătățire se alege la pasul 3 după eroarea de calcul a prețului viitor, nu după câștig",
+  "fara_Binance": "piața nu se cotează"
+ },
+ "marimi": {
+  "S": "mediana spreadului din fișierul de minut pe ultimele 24 h, pb",
+  "sigma": "abaterea pe 1 minut a prețului Binance, medie exponențială cu înjumătățire 30 min, pb",
+  "w": "jumătatea lățimii noastre, pb = max(5, a·S/2 + k·sigma)"
+ },
+ "cotare": {
+  "ritm": "o dată pe minut, la începutul minutului T, activ după latență (1 s); până atunci rămâne ordinul vechi; dacă prețul și partea nu se schimbă, ordinul rămâne pe loc (își păstrează rândul)",
+  "pret": "cumpărare la F·(1−w−înclinare), vânzare la F·(1+w−înclinare), rotunjit la pasul de preț, în defavoarea umplerii",
+  "inclinare": "w·(poziție/plafon): la plafon, ordinul de ieșire ajunge la F",
+  "plus_inclinare_total": "w·(net total/plafon net), limitat la ±w",
+  "marime": "100 USD; partea care închide = max(100 USD, toată poziția)",
+  "plafon": "300 USD pe piață, 10.000 USD brut în total, 3.000 USD net (în BTC-echivalent); peste plafon numai ordine care reduc",
+  "retragere": "dacă Binance s-a mișcat în ultimul minut cu peste 4·sigma, în minutul următor nu se deschide poziție nouă pe acea piață",
+  "iesire": "după 4 h ordinul de ieșire se pune la F (tot în așteptare); după 24 h iese imediat (5 pb + S/2 + 1 pb)",
+  "volum": "cel mult 5% din volumul mediu zilnic al ultimelor 14 zile, pe piață și pe zi"
+ },
+ "umplere": {
+  "baza": [
+   "tranzacție cu taker=S la preț < P: ne umple întâi pe noi, cel mult cantitatea tranzacționată",
+   "la preț = P: numai dacă ordinul executat a fost așezat după al nostru",
+   "ordin de vânzare nou (văzut din executarea lui ulterioară) așezat la preț ≤ P cât timp stăm noi: s-ar fi lovit de noi, deci ne umple (adăugat de mine, prudent)",
+   "simetric la vânzare"
+  ],
+  "post_only": "ordinul nu se pune dacă (a) atinge ultima tranzacție a părții opuse din ultimul minut sau (b) un ordin al părții opuse, așezat înainte și executat după, arată că am fi trecut peste piață",
+  "moment": "numai evenimente de după activarea ordinului"
+ },
+ "stresuri": {
+  "strict": "umplut numai când prețul trece strict prin noi (fără umplerile la preț egal)",
+  "jumatate": "numai jumătate din cantitatea umplută acolo unde eram mai buni decât cel mai bun preț",
+  "arbitrajist": "în plus, dacă în minutul respectiv Binance corectat trece dincolo de prețul nostru cu peste 6 pb (comisionul lor imediat + 1), suntem umpluți complet, chiar dacă pe Kraken nu s-a tranzacționat nimic (cineva ar fi luat ordinul nostru rămas în urmă)",
+  "latenta": "1, 5, 20 s"
+ },
+ "cost": "maker 2 pb pe latură, imediat 5 pb + S/2 + 1 pb; finanțarea reală, orar; acoperirea cu BTC 6 pb pe latură",
+ "evaluare": "poziția rămasă se evaluează la Binance corectat cu diferența mediană din ±30 min (numai pentru evaluare, nu pentru decizii); la final se închide imediat, cu cost",
+ "variante": {
+  "G1": "a=0,5 k=0 (în interiorul spreadului), toate piețele",
+  "G2": "a=1 k=0 (la marginea obișnuită a spreadului), toate piețele",
+  "G3": "a=1 k=1, toate piețele",
+  "G4": "a=1 k=2, toate piețele",
+  "G5": "a=1 k=3,5, toate piețele",
+  "G6": "a=1 k=6 (adânc: prinde numai vânzările și cumpărările forțate), toate piețele",
+  "L1": "G3 numai pe piețele unde G3 a fost pe plus în ultimele 14 zile",
+  "L2": "pe fiecare piață lățimea (G1–G6) cu cel mai bun scor net din ultimele 14 zile; fără poziție dacă niciuna nu e pe plus",
+  "L3": "L2 + acoperire cu BTC când netul trece de 1.500 USD",
+  "L4": "L2 + ieșire rapidă (la F după 1 h, imediat după 4 h)",
+  "rezerva_1": "liberă; se scrie aici, cu ora, înainte de rulare, numai dacă pasul 2 (economia brută) arată un motiv",
+  "rezerva_2": "liberă, la fel"
+ },
+ "scorul_din_14_zile": "suma netă pe zile / (abaterea pe zi · radical din numărul de zile + o constantă de prudență de 0,5 USD); se cer minimum 7 zile și 20 de umpleri",
+ "piete": "toate cele sosite, cu Binance și cu spread obișnuit ≥ 5 pb; nicio piață scoasă după rezultate",
+ "alegere": "varianta cu cel mai mare t pe zile (DEV 15.10–22.11, latență 1 s) dintre cele care rămân pe plus la toate cele trei stresuri și la 5 s latență",
+ "trece_daca": [
+  "t ≥ 2 pe DEV, cu erori pe zile (Newey-West, 3 zile)",
+  "majoritatea variantelor pe plus",
+  "pe plus la toate stresurile și la 5 s",
+  "nicio categorie de zile BTC (urcă > +1%, coboară < −1%, stă) cu pierdere clară (t < −1)",
+  "rămâne pe plus fără cele mai bune 3 zile și fără cea mai bună piață",
+  "apoi în seif: pe plus, cu Sharpe ≥ 0,5"
+ ],
+ "descriptiv": "Pașii 2 și 3 (economia brută, prețul corect) sunt măsurători pe DEV, nu variante. Alegerea reperului se face după eroarea de calcul a prețului viitor.",
+ "verificare_registru": "cerut coordonatorului, înainte de rezultate: toate evenimentele de ordine pe XMR, FET, STRK, FARTCOIN, MON, SOXL în 28.10, 04.11, 12.11; compar umplerile din simulator cu umplerile din registrul reconstruit",
+ "adaugat_dupa": [
+  {
+   "cand": "24.12.2026 22:46",
+   "stare": "după primele cifre pe 7 piețe, numai pe DEV; înainte de sosirea registrului și fără nicio privire în seif",
+   "ce_am_vazut": "G1–G6 (ordin mutat o dată pe minut) pierd toate, 5–17 pb pe USD rulat. Pierderea vine din umplerile la care piața plecase și prețul nostru rămăsese cel mai bun. Umplerile adânci, din valuri care trec de cel mai bun preț, câștigă. Mutarea după fiecare tranzacție publică nu ajunge.",
+   "ce_schimb": "L2, L3, L4 și cele două rezerve se înlocuiesc cu R1–R5 (coordonatorul a cerut regula). Totalul rămâne 12.",
+   "regula_R": {
+    "idee": "plasă adâncă: nu stăm niciodată la cel mai bun preț la intrare; prindem numai valurile de ordine Market și lichidările; ieșim pasiv spre mijloc",
+    "intrare_cumparare": "min( cel mai bun bid · (1 − 7 pb), F · (1 − S/2 − k·sigma) ); vânzarea simetric; 100 USD pe ordin, plafon 300 USD pe piață, înclinare după stoc ca la G",
+    "F": "ultimul preț Binance Futures (la milisecundă) × exp(diferența obișnuită față de marcajul Kraken, înjumătățire 60 min, numai din trecut)",
+    "retragere": "fără ordin de intrare pe partea respectivă dacă (a) Binance s-a mișcat împotriva ei în ultimele 3 s cu peste max(5 pb, 1·sigma) sau (b) adâncimea Kraken de partea noastră, la 20 pb de cel mai bun preț, e sub 40% din media ei pe 30 min; după retragere pauză 3 s",
+    "iesire": "ordin care așteaptă la cel mai bun preț al părții opuse, dar nu sub F; după 4 h la F; după 24 h imediat",
+    "reactie": "ordinul se recalculează la orice schimbare a celui mai bun preț Kraken sau a prețului Binance; se mută dacă ținta s-a depărtat cu peste 1 pb (retragere) sau s-a apropiat cu peste 3 pb; un singur mesaj în zbor pe parte",
+    "latenta_de_baza": "250 ms; sensibilitate 50 ms, 1 s, 3 s",
+    "stresuri": [
+     "numai jumătate din cantitatea umplută",
+     "fără umpleri la preț egal",
+     "orice ordin real de sens opus care ar ajunge la prețul nostru ne umple"
+    ]
+   },
+   "variante": {
+    "R1": "k=1",
+    "R2": "k=2",
+    "R3": "k=3,5",
+    "R4": "R2 numai pe piețele pe plus în ultimele 14 zile",
+    "R5": "pe fiecare piață k din {1; 2; 3,5} cu cel mai bun scor net din ultimele 14 zile, fără poziție dacă niciunul nu e pe plus"
+   },
+   "cum_se_masoara": [
+    "registrul adevărat: 04.11, 12.11, 28.10 pe 6 piețe și încă 6 zile pe FET și SOXL (07.10, 14.10, 20.10, 09.11, 17.11, 20.11), alese înainte de rezultate",
+    "tranzacțiile publice, pe toate piețele și zilele DEV (simulatorul sim3: marcajul de acum o secundă, intrare la 7 pb în spatele celui mai bun preț, ieșire niciodată mai bună decât cel mai bun preț), înmulțite cu raportul măsurat registru/tranzacții de la primul punct, niciodată peste 1"
+   ],
+   "trece_daca_in_plus": [
+    "pe registru: net pe plus la 250 ms și la 1 s, cu t ≥ 2 pe zile-piață",
+    "dacă e pe plus numai sub 100 ms, linia se oprește",
+    "restul criteriilor din protocol rămân"
+   ]
+  },
+  {
+   "cand": "24.12.2026 22:54",
+   "stare": "după prima zi de registru (MON, 04.11), numai pe DEV",
+   "corectie_de_simulare": "„un singur mesaj în zbor pe parte” dubla latența reală: anularea aștepta confirmarea mutării dinainte. Acum fiecare mesaj pleacă singur și are efect după latență; depărtarea de piață se trimite imediat, apropierea cel mult o dată pe secundă pe parte. Regula R (prețuri, praguri, mărimi) nu s-a schimbat.",
+   "verificare_registru_MON": "0 momente încrucișate; în 98,5% din valuri prima tranzacție e exact la cel mai bun preț reconstruit"
+  },
+  {
+   "cand": "24.12.2026 22:54",
+   "stare": "numai pe DEV",
+   "piete_fara_Binance": "acțiunile tokenizate fără fișier Binance (CRCLX, MSTRX, NVDAX și altele care mai sosesc) intră și ele la regula R, cu marcajul Kraken drept reper F; aceleași variante R1–R5, univers mai larg; rezultatul se raportează și separat, pentru piețele cu Binance"
+  },
+  {
+   "cand": "24.12.2026 23:21",
+   "stare": "numai pe DEV, înainte de datele noi",
+   "plan_de_masurare_schimbat": "cu acordul coordonatorului: registrul adevărat rămâne pe 04.11 și 12.11 (6 piețe), pentru verificarea metodei; pentru putere statistică, regula R se rulează cu Binance la 100 ms pe 16 piețe × 19 zile pare (16.10–22.11), alese înainte de rezultate, cu registru sintetic (cel mai bun preț = Binance corectat ∓ jumătate din spreadul obișnuit, plus urma ultimelor tranzacții). Motivul: zgomotul e de ~1 USD pe zi și piață, efectul căutat ~0,2 USD.",
+   "descriptiv_cerut": "mărimea (100–500 USD pe ordin) și prezența numai când valul e probabil (volatilitate, ore, după mișcări mari Binance): măsurători din tranzacții, nu variante noi; dacă una merită, înlocuiește o variantă din cele 12 și se notează"
+  },
+  {
+   "cand": "24.12.2026 23:58",
+   "stare": "înainte de rezultatele pe Binance la 100 ms; cerut de coordonator",
+   "seif": "se deschide numai după binance100 și cu cel puțin 45 de piețe cu tranzacții",
+   "riscul_valului_general": "se raportează cea mai proastă oră din DEV, cu toate umplerile în aceeași direcție, cu și fără plafon net de 1.500 USD și acoperire în BTC",
+   "capital": "marja blocată de ordinele care așteaptă și limita de ordine deschise la un cont de 10.000 USD",
+   "mesaje": "câte mesaje cere regula și ce se pierde dacă le rărim"
+  },
+  {
+   "cand": "25.12.2026 00:05",
+   "stare": "numai pe DEV",
+   "corectie_de_simulare": "pe piețele rare, simulatorul nu cota dacă nu fuseseră cel puțin ~3 tranzacții recente (artefact: live, marcajul Kraken se vede continuu). Eroarea diferenței obișnuite nu crește cu vechimea (PORTAL 13,8 pb sub 5 min, 12,0 pb la 2–6 h; RIVER 10,5 și 9,0; SOXS 11,5 și 9,2), deci cotăm cât timp ultima observație are sub 6 ore. Motivul e stabilitatea diferenței, nu câștigul."
+  },
+  {
+   "cand": "25.12.2026 00:30",
+   "stare": "înainte de a vedea vreun rezultat pe cele 42 de piețe noi",
+   "piete_noi": "42 de piețe au numai tranzacții: reperul lor e marcajul Kraken (ca la celelalte piețe fără Binance), iar S = spreadul zilnic Kraken al zilei precedente (spread_istoric_pb din comun.py). Regula și variantele rămân neschimbate. Universul final de alegere: toate cele 68 de piețe sosite (minus cele fără tranzacții în DEV).",
+   "seif": "coordonatorul a cerut (00:29) deschiderea seifului o singură dată după rularea pe toate piețele, oricare ar fi rezultatul față de pragul de folos"
+  }
+ ],
+ "prag_de_folos": {
+  "scris_la": "24.12.2026 23:21, înainte de datele Binance la 100 ms și înainte de seif; cerut de coordonator",
+  "regula": "linia merită construită în aplicație numai dacă plafonul realist trece de 10 USD pe zi pe 60–80 de piețe, cu ordine de 100–200 USD (circa 35% pe an pe contul de 10.000 USD)",
+  "plafon_realist": "cel mai mic dintre rezultatele la 250 ms și la 1 s, sub stresul „numai jumătate din cantitatea umplută”, înmulțit cu numărul de piețe (media pe piață × 70)",
+  "sub_prag": "verdict: „real, dar prea mic pentru complexitatea lui”; seiful se deschide numai dacă varianta aleasă trece și criteriile de semnificație și pragul acesta"
+ },
+ "alegere_finala": {
+  "cand": "25.12.2026 00:36, înainte de deschiderea seifului",
+  "varianta": "R5",
+  "de_ce": "cel mai mare t pe DEV (5,8) dintre variantele pe plus la toate stresurile și la 5 s (regula din protocol); R4 4,8, R3 4,6, R2 4,2, R1 2,4; G1–G6 și L1 pe minus",
+  "parametri": {
+   "ordin_usd": 100,
+   "plafon_piata_usd": 300,
+   "plafon_net_usd": 3000,
+   "plafon_brut_usd": 10000,
+   "k_posibil": [
+    1,
+    2,
+    3.5
+   ],
+   "alegere": "scorul din ultimele 14 zile, pe piață, în fiecare zi la 00:00 UTC",
+   "latenta_marcaj_ms": 1000,
+   "sub_cel_mai_bun_pb": 7,
+   "iesire": "la cel mai bun preț al părții opuse, ultimii la rând, nu sub marcaj; 4 h la marcaj; 24 h imediat"
+  },
+  "univers": "toate cele 68 de piețe sosite până la 00:30; cele fără istoric în DEV intră singure când au 7 zile și 20 de umpleri",
+  "DEV_100_usd": {
+   "net_usd_zi": 12.69,
+   "t": 5.8,
+   "la_50pct": 6.34
+  },
+  "DEV_200_usd": {
+   "net_usd_zi": 20.22,
+   "t": 5.2,
+   "la_50pct": 10.11
+  },
+  "criterii_DEV": {
+   "t≥2": "da",
+   "pe plus la stresuri și 5 s": "da",
+   "nicio categorie BTC cu pierdere clară": "da (t 4,3 / 4,5 / 3,4)",
+   "fără cele mai bune 3 zile și fără cea mai bună piață": "da (9,2 și 10,1 USD pe zi)",
+   "majoritatea variantelor pe plus": "NU: 5 din 12; cele 7 mutate o dată pe minut pierd",
+   "prag de folos": "la margine: 10,1 USD pe zi la 200 USD pe ordin și 50% umpleri pe 64 de piețe; 6,3 la 100 USD"
+  },
+  "asteptare_in_seif": "același fel de măsură (din tranzacții, ordin 100 USD): între 6 și 19 USD pe zi, adică jumătate până la o dată și jumătate din DEV; trece dacă e pe plus cu Sharpe ≥ 0,5",
+  "cum_se_deschide": "o singură dată, 23.11–23.12.2026, 31 de zile, cu deschide_seiful('formator', …); se raportează și la 200 USD, la 50% și pe categorii BTC, fără nicio schimbare după"
+ },
+ "seif_deschis": {
+  "cand": "25.12.2026 00:38, o singură dată, prin deschide_seiful('formator', …)",
+  "rezultat_R5_100_usd": {
+   "net_usd_zi": 20.53,
+   "t": 3.7,
+   "sharpe": 12.9,
+   "zile_plus_pct": 81,
+   "cea_mai_rea_zi_usd": -54.5
+  },
+  "dupa_deschidere": "nicio schimbare de regulă; numai descriere (piețe, zile BTC, 200 USD, oră proastă) și riscul valului general măsurat pe DEV"
+ }
+}

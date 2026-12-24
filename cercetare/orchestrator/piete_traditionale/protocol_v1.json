@@ -1,0 +1,52 @@
+{
+ "tema": "TRADITIONAL: metale, energie, indici, actiuni tokenizate pe Kraken Futures",
+ "scris": "24.12.2026, inainte de orice rezultat de strategie",
+ "ce_am_vazut_inainte": "Numai calitatea datelor: acoperirea seriilor Yahoo, spreadul si volumul Kraken, orele fara tranzactii (perpetuele pe actiuni au avut 90% ore goale in februarie-aprilie 2026) si FINANTAREA MEDIE pe piata pe tot 2026, inclusiv septembrie-decembrie. Ultima conteaza la C4 si C5: seiful lor nu e complet orb (stiam ca LONG pe aur XAU a platit ~16% pe an si pe XAUT ~8%, ca US100 a platit mai mult decat QQQX). Niciun profit de strategie nu a fost calculat.",
+ "perioade": {
+  "A, C1, C2, C3": "alegere: tot istoricul pana la 31.12.2024; seif: 01.01.2025-23.12.2026",
+  "B, C4, C5": "nu exista ani de istorie: alegere = de la listare (dec. 2025 / feb. 2026) pana la 31.08.2026; seif = 01.09-23.12.2026",
+  "seif": "cel mult trei deschideri: traditional_trend (A), traditional_noapte (B), traditional_relativ (o singura varianta din C). Daca familia pica la alegere, seiful ei NU se deschide."
+ },
+ "familia_A_trend": {
+  "de_ce_ar_exista": "Preturile se ajusteaza incet la vesti mari, cei care isi acopera riscul (producatori, importatori, fonduri cu mandat) platesc o prima, iar banii vin in valuri. Pierd: cei care isi acopera riscul si cei care vand castigatorii prea devreme. Dovedit public pe zeci de piete si peste 100 de ani (Moskowitz-Ooi-Pedersen 2012, Hurst-Ooi-Pedersen).",
+  "semnal": "randamentul pretului pe 21, 63 si 252 de zile de bursa, combinate egal. SEMN: media semnelor. TARIE: media lui clip(randament/(sigma*radical(zile)), -2, 2)/2.",
+  "sigma": "abaterea standard zilnica pe 60 de zile, cel putin jumatate din cea pe 252 de zile; piata intra numai dupa 252 de zile de istorie",
+  "marime": "risc egal pe clasa, apoi egal pe piata in clasa: pondere = semnal * 1/(clase active * piete in clasa) / sigma; tot portofoliul scalat la volatilitate 10% pe an (volatilitatea ultimelor 126 de zile cu ponderile de azi)",
+  "expunere_maxima": {"A1_A2": 3.0, "A3_A4": 1.0},
+  "ritm": "decizie miercuri dupa inchidere; executie cu O ZI INTREAGA intarziere, la inchiderea de joi (in aplicatie: joi 00:00 UTC; testul e mai aspru)",
+  "banda": "pozitia unei piete se schimba numai daca difera de tinta cu peste 20% din cea mai mare dintre ele sau daca trece prin zero",
+  "univers_lung_A1_A2": "tot ce nu e actiune individuala sau moneda crypto in traditional_zilnic + traditional_lung: indici bursieri, metale (futures), valute, obligatiuni (fonduri; plus obligatiunea pe 10 ani calculata din ^TNX daca exista), energie si agricole NUMAI prin fonduri care duc rostogolirea in pret (USO, BNO, UNG, DBA ...), nu prin seriile lipite CL=F, NG=F, ZC=F, unde saltul de rostogolire si sezonul falsifica trendul. Dubluri scoase (SPY langa ^GSPC, GLD langa GC=F etc.: ramane seria cea mai lunga). VIX si dobanzile ca atare: scoase. Lista exacta se scrie in univers.json inainte de primul calcul.",
+  "univers_kraken_A3_A4": {"metale": ["aur GC=F", "argint SI=F", "cupru HG=F"], "energie": ["WTI prin USO", "Brent prin BNO", "gaz prin UNG"], "actiuni": ["US100 prin ^NDX", "SPY prin ^GSPC", "Coreea prin EWY", "Brazilia prin EWZ"]},
+  "scoase_din_A_dinainte": "EUR, GBP, CHF pe Kraken: spread 27 / 892 / 316 pb si volum median 622 / 1 / 0 USD pe zi, nu se pot tranzactiona. Actiunile individuale: lista Kraken e facuta azi din castigatorii ultimilor ani (NVDA, PLTR, SNDK...), deci un trend masurat pe ele in trecut e umflat prin selectie.",
+  "cost_lung_A1_A2": "5 pb pe latura; randamente peste dobanda: pret + 2% dividend - dobanda ^IRX la indici de pret, pret - ^IRX la metale, fonduri si DAX (indice cu dividende incluse), 0 la valute",
+  "cost_kraken_A3_A4": "cost_latura(simbol) pe fiecare latura; finantare: LONG plateste maximul dintre 10% pe an si media masurata in 2026 pe instrumentul folosit (aur prin XAUT, argint XAG, cupru XCU, WTI, Brent, gaz, QQQX, SPYX, EWY, EWZ; la energie fondul contine deja rostogolirea, deci 10%), SHORT incaseaza 0. In seif: finantarea reala, pe zilele in care exista.",
+  "variante": {"A1": "SEMN, univers lung", "A2": "TARIE, univers lung", "A3": "SEMN, univers Kraken", "A4": "TARIE, univers Kraken"},
+  "alegere": "A1 si A2 sunt dovada fenomenului; poate intra in cont numai A3 sau A4, cea cu t net mai mare pana la 31.12.2024"
+ },
+ "familia_B_noapte": {
+  "de_ce_ar_exista": "Cand bursa e inchisa, perpetuul are lichiditate mica si numai clienti mici: poate exagera (se intoarce la deschidere) sau poate afla vestile primul (continua). Cine tine peste noapte e platit pentru riscul de gol.",
+  "univers": "perpetuele pe actiuni si fonduri listate in SUA: AAPLX NVDAX TSLAX GOOGLX MSTRX CRCLX HOODX SPYX QQQX COINX METAX AMZNX, iar in seif si SNDK MU INTC NBIS AMD MRVL PLTR EWY EWZ. Afara: fonduri cu levier, aur, piete coreene, companii nelistate.",
+  "conditii": "bara semnalului si bara executiei au volum > 0; volum median pe ultimele 10 zile >= 50.000 USD pe zi. Zile de sarbatoare SUA scoase dupa calendarul Yahoo.",
+  "B1_noaptea_LONG": "in fiecare zi de bursa cumpara la ora inchiderii oficiale (20:00 UTC vara, 21:00 iarna), vinde la prima ora intreaga dupa deschidere (14:00 / 15:00 UTC); parti egale, expunere 1",
+  "B2_contra_abaterii": "abaterea = pretul perpetuului la 00:00 UTC (luni-joi noaptea) sau duminica la 21:00 UTC fata de pretul lui la inchiderea oficiala. Daca |abaterea| >= 1%: pozitie contra ei de la deschiderea barei urmatoare pana la prima ora intreaga dupa deschiderea bursei; 0,2 din capital pe pozitie, expunere cel mult 1",
+  "B3_cu_abaterea": "la fel, in sensul abaterii",
+  "cost": "cost_latura pe fiecare latura, finantarea reala orara (LONG plateste, SHORT incaseaza, cu semnul ei)",
+  "plus_descriptiv": "panta deschidere~abatere; randamentul noapte/zi pe Yahoo pana in 2024 (numai masurare, nu varianta)"
+ },
+ "familia_C_relativ": {
+  "de_ce_ar_exista": "Doua active legate se departeaza cand clientii mici se aglomereaza in unul din ele; cine sta de partea cealalta e platit prin revenire (C1), prin continuare (C2), prin uzura fondurilor cu levier (C3) sau direct prin finantare (C4, C5).",
+  "perechi_C1_C2": ["aur/argint (GC=F, SI=F)", "WTI/Brent (USO, BNO)", "US100/SPY (^NDX, ^GSPC)", "NVDA/AMD", "NVDA/MU", "AMD/MU", "MSTR/BTC", "COIN/BTC"],
+  "constructie": "picioare invers proportionale cu volatilitatea pe 60 de zile; X = suma diferentelor zilnice de randament impartite la volatilitate; perechile primesc risc egal, expunere totala cel mult 1; executie cu o zi intreaga intarziere",
+  "C1_revenire": "z = (X - media 60 zile)/abaterea 60 zile; intra contra cand |z| >= 2, iese cand z trece prin 0; evaluare zilnica",
+  "C2_trend_pe_raport": "media semnelor schimbarii lui X pe 21, 63, 252 de zile; saptamanal, banda 20%",
+  "C3_SOXL_SOXS": "SHORT 0,5 pe SOXL si SHORT 0,5 pe SOXS (preturi reale ale fondurilor din 2010), readuse la 0,5/0,5 joia numai daca au derivat peste 20%; pozitiile deriva intre readuceri",
+  "C4_acelasi_activ_doua_perpetue": "grupe: aur {XAU, XAUT, PAXG, GLDX}, Nasdaq {US100, QQQX}. Zilnic la 00:00 UTC: media finantarii pe ultimele 14 zile; SHORT pe cel mai scump, LONG pe cel mai ieftin, 0,5 fiecare, daca venitul pe 30 de zile acopera costul dus-intors al ambelor picioare; se tine pana cand diferenta trece sub 0",
+  "C5_finantare_relativa_la_actiuni": "saptamanal, joi 00:00 UTC: actiuni si fonduri pe actiuni (fara cele cu levier), listate de peste 14 zile, volum median 14 zile >= 50.000 USD: LONG treimea cu finantarea medie pe 14 zile cea mai mica, SHORT treimea cu cea mai mare; 0,5 pe parte, invers volatilitatii; minimum 6 piete",
+  "cost": "C1-C3: cost_latura; pana in 2024 LONG plateste max(10%, media 2026 a instrumentului), SHORT incaseaza 0; in seif finantarea reala unde exista. C4-C5: finantarea reala orara."
+ },
+ "numar_total_variante": 12,
+ "lista": ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "C1", "C2", "C3", "C4", "C5"],
+ "criteriu": "in familie se alege varianta executabila pe Kraken cu t net maxim la alegere; intra in contul comun numai daca: t net >= 2, majoritatea variantelor familiei pe plus, plus la cost x1,5, in seif plus cu Sharpe >= 0,5, corelatie < 0,6 cu sursele existente",
+ "verificari_care_nu_aleg": ["fara intarziere / intarziere 3 zile", "alta zi de decizie", "LONG si SHORT separat", "fara cele mai bune 10 saptamani", "cost x1,5", "viitor stricat intentionat: deciziile dinainte raman identice", "CL=F lipit fata de USO", "comparatie cu perpetuele Kraken reale dupa deschiderea seifului"],
+ "adaugat_dupa": []
+}

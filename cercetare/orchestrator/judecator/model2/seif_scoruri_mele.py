@@ -1,0 +1,3 @@
+"""MODEL2 in seif cu LightGBM-ul antrenat de mine (zile impare, alta samanta) in locul celui al autorului; LIN_S neschimbat."""
+from rapid_m2 import *
+W = Lume(); K = Rapid(W); K.inc = np.load(LM + 'inc_baza.npy'); b = K.fa(); q = np.load(LM + 'scor_arb_meu.npz'); o = np.full((W.n, W.N), np.nan); f = np.isfinite(q['s']); o.ravel()[q['rows'][f]] = q['s'][f]; d0 = W.T.get_loc(pd.Timestamp('2025-01-01')); A = W.sc['ARB_7'].copy(); A[d0:] = o[d0:]; r = K.fa(sA=np.ascontiguousarray(A)); print(linie('scorurile autorului', fisa(b))); print(linie('LightGBM antrenat de mine', fisa(r))); print('corelatie zilnica in seif', round(r.net['2025':].corr(b.net['2025':]), 3)); json.dump({'autor': fisa(b), 'al_meu': fisa(r)}, open(LM + 'rez_scor_meu.json', 'w'), default=float)

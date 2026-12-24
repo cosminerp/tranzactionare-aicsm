@@ -1,0 +1,12 @@
+"""Măsurători descriptive din protocol, numai DEV, pe varianta dată (implicit 3_F7): aceleași poziții la prețurile Binance, contribuții pe monede, întârzieri, liste de piețe."""
+from motor import *
+var = sys.argv[1] if len(sys.argv) > 1 else '3_F7'; Fb = finantare_binance(); ab = json.load(open(L + 'kraken_fata_de_binance.json')); P = pregateste(piata('kraken'), vmin=25000.); F = aliniaza(P, Fb); K = costuri(P); Fp = ab['a_zi'] + ab['b'] * F; W = semnale(P, F)[var]; Z = P['zile']; dev = (Z >= ANDEV['kraken']) & (Z <= DEV_PANA); R = {}
+def scurt(y): return {k: y[k] for k in ('pret_an', 'finantare_an', 'cost_an', 'net_an', 't')} | {'ani': y['masura']['ani_net_pct']} if 'masura' in y else y
+d0 = simuleaza(P, W, Fp, K); R['de_baza_preturi_kraken'] = scurt(fisa(d0, 'kraken')); g = norma(d0, 'kraken')
+B = pregateste(piata('binance')); ib = {s: i for i, s in enumerate(B['S'])}; rb = pd.DataFrame(B['r'], index=B['zile']).reindex(Z).to_numpy()[:, [ib[s] for s in P['sb']]]; r2 = np.where(np.isnan(rb) | np.isnan(P['r']), P['r'], rb); R['aceleasi_pozitii_la_preturi_binance'] = scurt(fisa(simuleaza(P, W, Fp, K, r=r2), 'kraken'))
+R['intarziere_o_zi'] = scurt(fisa(simuleaza(P, W, Fp, K, intarziere=1), 'kraken')); R['intarziere_o_zi_preturi_binance'] = scurt(fisa(simuleaza(P, W, Fp, K, intarziere=1, r=r2), 'kraken'))
+for k, v in R.items(): print(k, v)
+# diferenta de randament Kraken - Binance pe piete din univers (calitatea preturilor)
+u = P['U'] & dev[:, None]; dif = (P['r'] - rb)[u]; dif = dif[~np.isnan(dif)] * 1e4; print('diferenta zilnica Kraken-Binance pb: mediana abs', round(float(np.median(np.abs(dif))), 1), 'p95', round(float(np.quantile(np.abs(dif), .95)), 1), 'p99', round(float(np.quantile(np.abs(dif), .99)), 1))
+Poz = d0.attrs['poz'].astype('float64') / g; r0 = np.nan_to_num(P['r']); c = pd.Series((Poz * r0)[dev].sum(0) * 100, index=P['S']); cb = pd.Series((Poz * np.nan_to_num(r2))[dev].sum(0) * 100, index=P['S']); q = pd.DataFrame({'pret_kraken_pct': c, 'pret_binance_pct': cb, 'zile': (Poz[dev] != 0).sum(0), 'pond_medie_pct': (Poz[dev].sum(0) / np.maximum((Poz[dev] != 0).sum(0), 1) * 100)}).round(2); print(q.sort_values('pret_kraken_pct').head(14).to_string()); print(q.sort_values('pret_kraken_pct').tail(8).to_string()); q['dif'] = q.pret_kraken_pct - q.pret_binance_pct; print('cele mai mari diferente de sursa:'); print(q.sort_values('dif').head(8).to_string())
+json.dump(R, open(L + f'diagnostic_{var}.json', 'w'), ensure_ascii=False, indent=1, default=str)

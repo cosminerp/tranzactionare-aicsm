@@ -1,0 +1,2184 @@
+{
+ "sursa": "finantare F7",
+ "verdict": "REAL DAR FRAGIL",
+ "pondere": 0.5,
+ "conditie_pondere": "exceptie de la regula 6 (DEV Kraken t -0,58); fara acordul coordonatorului ponderea e 0",
+ "oprire_la_expunere_1": {
+  "scadere_din_varf_pct": 10,
+  "la_26_saptamani_sub_pct": -3,
+  "la_52_saptamani_sub_pct": 0,
+  "rejudecare_pentru_intreaga": "52 de saptamani cu net >= +10%"
+ },
+ "volatilitate_de_folosit_la_marime_pct": 13,
+ "corecturi_pentru_live": [
+  "semnal numai din contracte Binance care se tranzactioneaza (volum > 0 ieri) si cu pretul la cel mult 5% de cel Kraken",
+  "costul pe piete subtiri: maximul dintre spreadul din cost_istoric si cel al unui ordin real de 1.000 USD (16,3 pb fata de 11,7 pb)"
+ ],
+ "B_greseli": {
+  "BAZA (reproducere)": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.1,
+    "sharpe": 2.33,
+    "t": 3.28,
+    "scadere": 5.6
+   },
+   "2025": 22.7,
+   "2026": 18.9,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.6,
+    "sharpe": -0.43,
+    "t": -0.58,
+    "scadere": 51.1
+   }
+  },
+  "B1 semnal fara plata de la 00:00": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.1,
+    "sharpe": 2.31,
+    "t": 3.33,
+    "scadere": 5.9
+   },
+   "2025": 23.5,
+   "2026": 18.3,
+   "DEV": {
+    "zile": 985,
+    "net_an": -9.2,
+    "sharpe": -0.72,
+    "t": -0.99,
+    "scadere": 59.1
+   }
+  },
+  "B1b semnal vechi de inca o zi (pana la d-1)": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 19.2,
+    "sharpe": 2.1,
+    "t": 2.9,
+    "scadere": 6.5
+   },
+   "2025": 21.6,
+   "2026": 16.3,
+   "DEV": {
+    "zile": 985,
+    "net_an": -7.5,
+    "sharpe": -0.58,
+    "t": -0.8,
+    "scadere": 57.1
+   }
+  },
+  "B2 aceleasi pozitii, preturi Binance (motor)": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 18.2,
+    "sharpe": 1.96,
+    "t": 2.72,
+    "scadere": 5.9
+   },
+   "2025": 20.2,
+   "2026": 15.9,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.3,
+    "sharpe": -0.42,
+    "t": -0.55,
+    "scadere": 50.0
+   }
+  },
+  "B2b exact aceleasi pozitii x randament Binance": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 19.7,
+    "sharpe": 2.19,
+    "t": 3.02,
+    "scadere": 6.4
+   },
+   "2025": 20.6,
+   "2026": 18.4,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.2,
+    "sharpe": -0.41,
+    "t": -0.55,
+    "scadere": 50.1
+   }
+  },
+  "B3 numai piete cu date orare, la 00:00": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 24.2,
+    "sharpe": 2.68,
+    "t": 3.84,
+    "scadere": 7.0
+   },
+   "2025": 30.3,
+   "2026": 17.5,
+   "DEV": {
+    "zile": 985,
+    "net_an": -1.3,
+    "sharpe": -0.09,
+    "t": -0.13,
+    "scadere": 41.6
+   }
+  },
+  "B3 aceleasi piete, executie la 01:00": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 23.8,
+    "sharpe": 2.62,
+    "t": 3.81,
+    "scadere": 6.5
+   },
+   "2025": 30.0,
+   "2026": 17.2,
+   "DEV": {
+    "zile": 985,
+    "net_an": -1.5,
+    "sharpe": -0.11,
+    "t": -0.15,
+    "scadere": 41.9
+   }
+  },
+  "B3 aceleasi piete, executie la 02:00": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 22.2,
+    "sharpe": 2.46,
+    "t": 3.68,
+    "scadere": 5.8
+   },
+   "2025": 28.4,
+   "2026": 15.5,
+   "DEV": {
+    "zile": 985,
+    "net_an": -1.7,
+    "sharpe": -0.13,
+    "t": -0.18,
+    "scadere": 42.5
+   }
+  },
+  "B3 aceleasi piete, executie la 03:00": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 22.0,
+    "sharpe": 2.35,
+    "t": 3.8,
+    "scadere": 5.0
+   },
+   "2025": 27.2,
+   "2026": 16.3,
+   "DEV": {
+    "zile": 985,
+    "net_an": -3.0,
+    "sharpe": -0.21,
+    "t": -0.3,
+    "scadere": 45.0
+   }
+  },
+  "B3 aceleasi piete, executie la 06:00": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 23.2,
+    "sharpe": 2.41,
+    "t": 3.79,
+    "scadere": 4.9
+   },
+   "2025": 29.7,
+   "2026": 16.1,
+   "DEV": {
+    "zile": 985,
+    "net_an": -1.7,
+    "sharpe": -0.12,
+    "t": -0.17,
+    "scadere": 43.0
+   }
+  },
+  "B4 finantare zero": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 8.6,
+    "sharpe": 0.95,
+    "t": 1.34,
+    "scadere": 11.4
+   },
+   "2025": 9.9,
+   "2026": 7.1,
+   "DEV": {
+    "zile": 985,
+    "net_an": -14.3,
+    "sharpe": -1.11,
+    "t": -1.5,
+    "scadere": 71.2
+   }
+  },
+  "B4 finantare Binance neschimbata": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.3,
+    "sharpe": 2.36,
+    "t": 3.33,
+    "scadere": 5.4
+   },
+   "2025": 22.9,
+   "2026": 19.3,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.7,
+    "sharpe": -0.44,
+    "t": -0.59,
+    "scadere": 51.3
+   }
+  },
+  "B4 cea mai proasta dintre surse, pe fiecare pozitie": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 12.1,
+    "sharpe": 1.34,
+    "t": 1.84,
+    "scadere": 13.7
+   },
+   "2025": 18.8,
+   "2026": 5.2,
+   "DEV": {
+    "zile": 985,
+    "net_an": -9.3,
+    "sharpe": -0.73,
+    "t": -0.98,
+    "scadere": 59.8
+   }
+  },
+  "B5 fara perechi cu pret diferit peste 5% ieri": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 23.6,
+    "sharpe": 2.6,
+    "t": 3.62,
+    "scadere": 5.5
+   },
+   "2025": 26.0,
+   "2026": 20.7,
+   "DEV": {
+    "zile": 985,
+    "net_an": -6.2,
+    "sharpe": -0.48,
+    "t": -0.64,
+    "scadere": 52.2
+   }
+  },
+  "B5 fara perechi cu abatere mediana 30z peste 2%": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.7,
+    "sharpe": 2.36,
+    "t": 3.32,
+    "scadere": 5.6
+   },
+   "2025": 24.0,
+   "2026": 18.9,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.2,
+    "sharpe": -0.4,
+    "t": -0.53,
+    "scadere": 50.6
+   }
+  },
+  "B6 PRIMA RULARE, GRESITA (socotea ultima zi din date drept scoatere); cifra buna e in C_realism": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 15.4,
+    "sharpe": 1.33,
+    "t": 1.83,
+    "scadere": 11.6
+   },
+   "2025": 22.3,
+   "2026": 8.2,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.6,
+    "sharpe": -0.44,
+    "t": -0.59,
+    "scadere": 51.2
+   }
+  }
+ },
+ "C_realism": {
+  "B6 scoase: inca 10% pierdere la iesire": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 20.5,
+    "sharpe": 2.27,
+    "t": 3.2,
+    "scadere": 5.7
+   },
+   "2025": 22.3,
+   "2026": 18.2,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.6,
+    "sharpe": -0.44,
+    "t": -0.59,
+    "scadere": 51.2
+   }
+  },
+  "BAZA": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.1,
+    "sharpe": 2.33,
+    "t": 3.28,
+    "scadere": 5.6
+   },
+   "2025": 22.7,
+   "2026": 18.9,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.6,
+    "sharpe": -0.43,
+    "t": -0.58,
+    "scadere": 51.1
+   }
+  },
+  "C decizie 00:40, pret 01:00 (scoasele la 00:00)": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.5,
+    "sharpe": 2.31,
+    "t": 3.34,
+    "scadere": 5.7
+   },
+   "2025": 22.8,
+   "2026": 19.7,
+   "DEV": {
+    "zile": 985,
+    "net_an": -6.1,
+    "sharpe": -0.46,
+    "t": -0.64,
+    "scadere": 51.7
+   }
+  },
+  "C o zi intarziere": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 17.5,
+    "sharpe": 1.9,
+    "t": 2.61,
+    "scadere": 6.5
+   },
+   "2025": 21.1,
+   "2026": 13.6,
+   "DEV": {
+    "zile": 985,
+    "net_an": -9.7,
+    "sharpe": -0.75,
+    "t": -1.0,
+    "scadere": 64.5
+   }
+  },
+  "C doua zile intarziere": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 13.7,
+    "sharpe": 1.49,
+    "t": 2.07,
+    "scadere": 7.5
+   },
+   "2025": 15.8,
+   "2026": 11.3,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.0,
+    "sharpe": -0.4,
+    "t": -0.52,
+    "scadere": 55.3
+   }
+  },
+  "C cost x1.5": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 17.4,
+    "sharpe": 1.93,
+    "t": 2.72,
+    "scadere": 7.4
+   },
+   "2025": 18.9,
+   "2026": 15.5,
+   "DEV": {
+    "zile": 985,
+    "net_an": -9.2,
+    "sharpe": -0.71,
+    "t": -0.96,
+    "scadere": 59.4
+   }
+  },
+  "C cost x2.0": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 13.8,
+    "sharpe": 1.53,
+    "t": 2.15,
+    "scadere": 9.3
+   },
+   "2025": 15.2,
+   "2026": 12.1,
+   "DEV": {
+    "zile": 985,
+    "net_an": -12.8,
+    "sharpe": -0.99,
+    "t": -1.33,
+    "scadere": 67.6
+   }
+  },
+  "C cost x3.0": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 6.5,
+    "sharpe": 0.72,
+    "t": 1.02,
+    "scadere": 13.1
+   },
+   "2025": 7.7,
+   "2026": 5.3,
+   "DEV": {
+    "zile": 985,
+    "net_an": -20.0,
+    "sharpe": -1.55,
+    "t": -2.08,
+    "scadere": 84.1
+   }
+  },
+  "C volum minim 50000": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 22.4,
+    "sharpe": 2.33,
+    "t": 3.42,
+    "scadere": 7.1
+   },
+   "2025": 28.2,
+   "2026": 16.2,
+   "DEV": {
+    "zile": 985,
+    "net_an": -7.7,
+    "sharpe": -0.59,
+    "t": -0.82,
+    "scadere": 56.3
+   }
+  },
+  "C volum minim 200000": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 20.9,
+    "sharpe": 1.9,
+    "t": 2.72,
+    "scadere": 7.3
+   },
+   "2025": 23.8,
+   "2026": 17.5,
+   "DEV": {
+    "zile": 985,
+    "net_an": -1.9,
+    "sharpe": -0.14,
+    "t": -0.23,
+    "scadere": 34.3
+   }
+  },
+  "C volum minim 1000000": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 16.5,
+    "sharpe": 1.17,
+    "t": 1.82,
+    "scadere": 8.6
+   },
+   "2025": 24.3,
+   "2026": 8.2,
+   "DEV": {
+    "zile": 985,
+    "net_an": 16.5,
+    "sharpe": 1.41,
+    "t": 2.42,
+    "scadere": 10.9
+   }
+  },
+  "C spread maxim 100 pb": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.5,
+    "sharpe": 2.42,
+    "t": 3.36,
+    "scadere": 5.7
+   },
+   "2025": 23.0,
+   "2026": 19.6,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.4,
+    "sharpe": -0.42,
+    "t": -0.56,
+    "scadere": 51.3
+   }
+  },
+  "C spread maxim 60 pb": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 22.5,
+    "sharpe": 2.56,
+    "t": 3.62,
+    "scadere": 4.7
+   },
+   "2025": 22.7,
+   "2026": 21.8,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.1,
+    "sharpe": -0.39,
+    "t": -0.53,
+    "scadere": 50.3
+   }
+  },
+  "C spread maxim 30 pb": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 25.1,
+    "sharpe": 2.91,
+    "t": 4.08,
+    "scadere": 4.2
+   },
+   "2025": 24.3,
+   "2026": 25.5,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.8,
+    "sharpe": -0.45,
+    "t": -0.6,
+    "scadere": 53.3
+   }
+  },
+  "C fara SHORT sub 60 de zile": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 20.8,
+    "sharpe": 2.33,
+    "t": 3.31,
+    "scadere": 6.2
+   },
+   "2025": 23.5,
+   "2026": 17.7,
+   "DEV": {
+    "zile": 985,
+    "net_an": -4.3,
+    "sharpe": -0.34,
+    "t": -0.46,
+    "scadere": 44.8
+   }
+  },
+  "C fara SHORT sub 120 de zile": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.4,
+    "sharpe": 2.43,
+    "t": 3.41,
+    "scadere": 6.1
+   },
+   "2025": 23.7,
+   "2026": 18.7,
+   "DEV": {
+    "zile": 985,
+    "net_an": -4.1,
+    "sharpe": -0.35,
+    "t": -0.45,
+    "scadere": 47.4
+   }
+  },
+  "C numai contracte vii azi": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 24.2,
+    "sharpe": 2.68,
+    "t": 3.84,
+    "scadere": 7.0
+   },
+   "2025": 30.3,
+   "2026": 17.5,
+   "DEV": {
+    "zile": 985,
+    "net_an": -1.3,
+    "sharpe": -0.09,
+    "t": -0.13,
+    "scadere": 41.6
+   }
+  }
+ },
+ "C_costuri_loturi_toate_deodata": {
+  "baza": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.1,
+    "sharpe": 2.33,
+    "t": 3.28,
+    "scadere": 5.6
+   },
+   "2025": 22.7,
+   "2026": 18.9,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.6,
+    "sharpe": -0.43,
+    "t": -0.58,
+    "scadere": 51.1
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 5.7,
+    "sharpe": 0.5,
+    "t": 0.91,
+    "scadere": 51.1
+   }
+  },
+  "cost din ordinul real de 1.000 USD (maximul surselor)": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 19.9,
+    "sharpe": 2.2,
+    "t": 3.09,
+    "scadere": 6.5
+   },
+   "2025": 21.9,
+   "2026": 17.4,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.9,
+    "sharpe": -0.46,
+    "t": -0.62,
+    "scadere": 51.8
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 5.0,
+    "sharpe": 0.44,
+    "t": 0.8,
+    "scadere": 51.8
+   }
+  },
+  "loturi si ordin minim 5 USD, capital 10000": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 20.9,
+    "sharpe": 2.31,
+    "t": 3.29,
+    "scadere": 5.6
+   },
+   "2025": 22.3,
+   "2026": 18.9,
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.6,
+    "sharpe": -0.44,
+    "t": -0.59,
+    "scadere": 50.2
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 5.6,
+    "sharpe": 0.49,
+    "t": 0.91,
+    "scadere": 50.2
+   }
+  },
+  "loturi si ordin minim 5 USD, capital 5000": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.1,
+    "sharpe": 2.33,
+    "t": 3.33,
+    "scadere": 5.6
+   },
+   "2025": 22.9,
+   "2026": 18.9,
+   "DEV": {
+    "zile": 985,
+    "net_an": -2.8,
+    "sharpe": -0.22,
+    "t": -0.29,
+    "scadere": 42.7
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 7.3,
+    "sharpe": 0.64,
+    "t": 1.17,
+    "scadere": 42.7
+   }
+  },
+  "loturi si ordin minim 5 USD, capital 2500": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 20.6,
+    "sharpe": 2.27,
+    "t": 3.24,
+    "scadere": 5.7
+   },
+   "2025": 21.6,
+   "2026": 19.1,
+   "DEV": {
+    "zile": 985,
+    "net_an": -3.9,
+    "sharpe": -0.31,
+    "t": -0.41,
+    "scadere": 45.5
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 6.5,
+    "sharpe": 0.57,
+    "t": 1.05,
+    "scadere": 45.5
+   }
+  },
+  "C TOATE DEODATA (01:00, cost x1,5, 50k, 60 pb, 60 zile, loturi)": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 20.3,
+    "sharpe": 2.18,
+    "t": 3.32,
+    "scadere": 7.0
+   },
+   "2025": 26.4,
+   "2026": 13.9,
+   "DEV": {
+    "zile": 985,
+    "net_an": -9.3,
+    "sharpe": -0.7,
+    "t": -0.98,
+    "scadere": 58.1
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 3.3,
+    "sharpe": 0.28,
+    "t": 0.53,
+    "scadere": 58.1
+   }
+  },
+  "   la fel, cost din ordin real, capital 5000": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 18.7,
+    "sharpe": 1.99,
+    "t": 3.05,
+    "scadere": 7.9
+   },
+   "2025": 25.2,
+   "2026": 11.7,
+   "DEV": {
+    "zile": 985,
+    "net_an": -11.2,
+    "sharpe": -0.82,
+    "t": -1.19,
+    "scadere": 62.6
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 1.4,
+    "sharpe": 0.12,
+    "t": 0.23,
+    "scadere": 62.6
+   }
+  },
+  "   la fel + o zi intarziere (fara loturi)": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 17.1,
+    "sharpe": 1.8,
+    "t": 2.73,
+    "scadere": 5.4
+   },
+   "2025": 19.8,
+   "2026": 14.1,
+   "DEV": {
+    "zile": 985,
+    "net_an": -13.0,
+    "sharpe": -0.98,
+    "t": -1.39,
+    "scadere": 69.3
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": -0.2,
+    "sharpe": -0.02,
+    "t": -0.04,
+    "scadere": 69.3
+   }
+  }
+ },
+ "D_soliditate": {
+  "trimestre": {
+   "2025-03": 8.4,
+   "2025-06": 2.5,
+   "2025-09": 4.4,
+   "2025-12": 7.3,
+   "2026-03": 13.5,
+   "2026-06": -2.4,
+   "2026-09": -1.1,
+   "2026-12": 8.9
+  },
+  "luni_plus": [
+   18,
+   24
+  ],
+  "regimuri": {
+   "urcare": [
+    122,
+    -1.2,
+    -0.08
+   ],
+   "lateral": [
+    400,
+    23.3,
+    2.68
+   ],
+   "coborare": [
+    200,
+    30.1,
+    2.37
+   ]
+  },
+  "beta_btc": NaN,
+  "LONG": {
+   "pret": -19.498778034424635,
+   "pret_dupa_btc": -2.8608001576748423,
+   "t_dupa_btc": -0.21071849567200707,
+   "pret_dupa_piata": 20.4635196288178,
+   "t_dupa_piata": 2.293491697781545,
+   "finantare": 11.714478393794765
+  },
+  "SHORT": {
+   "pret": 35.548663179578874,
+   "pret_dupa_btc": 18.918694670485326,
+   "t_dupa_btc": 1.2490172599491305,
+   "pret_dupa_piata": -4.302185101367084,
+   "t_dupa_piata": -0.5283970291755029,
+   "finantare": 0.874744283520019
+  },
+  "fara_10_zile": {
+   "zile": 712,
+   "net_an": 13.7,
+   "sharpe": 1.62,
+   "t": 2.26,
+   "scadere": 7.6
+  },
+  "fara_10_bune_si_10_rele": {
+   "zile": 702,
+   "net_an": 20.4,
+   "sharpe": 2.56,
+   "t": 3.73,
+   "scadere": 4.1
+  },
+  "fara_5_monede": {
+   "zile": 722,
+   "net_an": 12.1,
+   "sharpe": 1.35,
+   "t": 1.81,
+   "scadere": 12.7
+  },
+  "fara_10_monede": {
+   "zile": 722,
+   "net_an": 10.4,
+   "sharpe": 1.15,
+   "t": 1.54,
+   "scadere": 16.5
+  },
+  "placebo": {
+   "N": 1000,
+   "net_adevarat": 21.073314932232634,
+   "net_mediu": -6.461796447854998,
+   "net_p99": 5.865230690088552,
+   "p_net": 0.000999000999000999,
+   "p_sharpe": 0.000999000999000999,
+   "pret_adevarat": 15.886113428950848,
+   "pret_mediu": 0.6440786752672388,
+   "pret_sd": 5.185916112592926,
+   "p_pret": 0.003996003996003996,
+   "finantare_adevarat": 12.443608395096959,
+   "finantare_medie": -0.05185212307659166,
+   "rotatie_adevarat": 0.16222215641160023,
+   "rotatie_placebo": 0.16455014156703016
+  }
+ },
+ "D_factori_si_corelatii": {
+  "2025-26 net": {
+   "alfa_an": 17.82731773378765,
+   "t": 2.9073223066424823,
+   "r2": 0.06401226738351307,
+   "bete": {
+    "trend30": 0.047,
+    "revenire7": 0.008,
+    "vol_mica": 0.103,
+    "marime_mic": -0.104,
+    "trend90": -0.037,
+    "piata_egal": 0.015,
+    "btc": -0.044
+   },
+   "t_bete": {
+    "trend30": 1.0,
+    "revenire7": 0.2,
+    "vol_mica": 2.8,
+    "marime_mic": -2.2,
+    "trend90": -0.8,
+    "piata_egal": 1.2,
+    "btc": -2.8
+   }
+  },
+  "2025-26 brut": {
+   "alfa_an": 12.621907588477729,
+   "t": 2.074539999042769,
+   "r2": 0.06427612342403366,
+   "bete": {
+    "trend30": 0.05,
+    "revenire7": 0.012,
+    "vol_mica": 0.104,
+    "marime_mic": -0.104,
+    "trend90": -0.039,
+    "piata_egal": 0.015,
+    "btc": -0.045
+   },
+   "t_bete": {
+    "trend30": 1.0,
+    "revenire7": 0.3,
+    "vol_mica": 2.8,
+    "marime_mic": -2.2,
+    "trend90": -0.8,
+    "piata_egal": 1.3,
+    "btc": -2.8
+   }
+  },
+  "DEV net": {
+   "alfa_an": -4.7707860729944045,
+   "t": -0.5329380686713251,
+   "r2": 0.054272598373535375,
+   "bete": {
+    "trend30": -0.019,
+    "revenire7": -0.044,
+    "vol_mica": 0.017,
+    "marime_mic": -0.162,
+    "trend90": -0.146,
+    "piata_egal": 0.024,
+    "btc": -0.041
+   },
+   "t_bete": {
+    "trend30": -0.2,
+    "revenire7": -0.7,
+    "vol_mica": 0.2,
+    "marime_mic": -1.9,
+    "trend90": -2.4,
+    "piata_egal": 0.8,
+    "btc": -1.3
+   }
+  },
+  "DEV brut": {
+   "alfa_an": -6.291053762918593,
+   "t": -0.7102301210760416,
+   "r2": 0.05515524893151347,
+   "bete": {
+    "trend30": -0.018,
+    "revenire7": -0.042,
+    "vol_mica": 0.015,
+    "marime_mic": -0.164,
+    "trend90": -0.149,
+    "piata_egal": 0.023,
+    "btc": -0.041
+   },
+   "t_bete": {
+    "trend30": -0.2,
+    "revenire7": -0.6,
+    "vol_mica": 0.2,
+    "marime_mic": -2.0,
+    "trend90": -2.5,
+    "piata_egal": 0.8,
+    "btc": -1.3
+   }
+  },
+  "toata istoria net": {
+   "alfa_an": 4.827659642734013,
+   "t": 0.808109577262162,
+   "r2": 0.044521702806154306,
+   "bete": {
+    "trend30": 0.009,
+    "revenire7": -0.022,
+    "vol_mica": 0.056,
+    "marime_mic": -0.14,
+    "trend90": -0.096,
+    "piata_egal": 0.016,
+    "btc": -0.037
+   },
+   "t_bete": {
+    "trend30": 0.2,
+    "revenire7": -0.5,
+    "vol_mica": 0.9,
+    "marime_mic": -2.3,
+    "trend90": -2.0,
+    "piata_egal": 0.9,
+    "btc": -1.9
+   }
+  },
+  "toata istoria brut": {
+   "alfa_an": 1.7408411372274513,
+   "t": 0.2949255961681424,
+   "r2": 0.044883291434040906,
+   "bete": {
+    "trend30": 0.011,
+    "revenire7": -0.019,
+    "vol_mica": 0.055,
+    "marime_mic": -0.142,
+    "trend90": -0.098,
+    "piata_egal": 0.016,
+    "btc": -0.037
+   },
+   "t_bete": {
+    "trend30": 0.2,
+    "revenire7": -0.4,
+    "vol_mica": 0.8,
+    "marime_mic": -2.3,
+    "trend90": -2.1,
+    "piata_egal": 0.9,
+    "btc": -1.9
+   }
+  },
+  "corelatii 2025-26": {
+   "listari": 0.168,
+   "model_A": 0.175,
+   "model_A_kraken": 0.144,
+   "reziduuri": -0.117,
+   "trend_btc_eth": 0.074,
+   "trend_saptamanal": 0.033,
+   "trend_saptamanal_kraken": 0.026,
+   "vol_mica": 0.139
+  },
+  "alfa_fluxuri 2025-26": {
+   "alfa_an": 13.464991397834925,
+   "t": 2.171651731747606,
+   "r2": 0.08667416997658417
+  },
+  "corelatii DEV": {
+   "listari": 0.162,
+   "model_A": 0.119,
+   "model_A_kraken": 0.104,
+   "reziduuri": 0.028,
+   "trend_btc_eth": -0.115,
+   "trend_saptamanal": -0.125,
+   "trend_saptamanal_kraken": -0.114,
+   "vol_mica": 0.105
+  },
+  "alfa_fluxuri DEV": {
+   "alfa_an": -6.584492935813393,
+   "t": -0.7178059935500206,
+   "r2": 0.05560684382247172
+  },
+  "btc": {
+   "beta": -0.030567135843586158,
+   "corelatie": -0.15579177600570296
+  }
+ },
+ "E_liste_aleatorii": {
+  "dev_100": {
+   "p5": {
+    "net_2022": -20.4849063238,
+    "net_2023": -19.2585989779,
+    "net_2024": 20.9861437547,
+    "pret_2022": -23.691145306,
+    "pret_2023": -18.8891481608,
+    "pret_2024": 20.4155445084,
+    "net": 0.769053015,
+    "sharpe": 0.0519516523,
+    "pret": -0.2878515182,
+    "scadere": 14.2270442976,
+    "vol": 14.0912377297,
+    "n": 51.7472081218
+   },
+   "mediana": {
+    "net_2022": 4.8283854815,
+    "net_2023": 0.6499345281,
+    "net_2024": 27.474200889,
+    "pret_2022": 1.9959307372,
+    "pret_2023": -0.3077832567,
+    "pret_2024": 26.7468025611,
+    "net": 12.7157998623,
+    "sharpe": 0.7727162395,
+    "pret": 11.29287193,
+    "scadere": 27.4075744318,
+    "vol": 15.4107404394,
+    "n": 51.7472081218
+   },
+   "p95": {
+    "net_2022": 35.4962359685,
+    "net_2023": 20.7558930863,
+    "net_2024": 32.9696501003,
+    "pret_2022": 35.1316975275,
+    "pret_2023": 19.9375826907,
+    "pret_2024": 32.1712856426,
+    "net": 25.0812729557,
+    "sharpe": 1.4230004997,
+    "pret": 23.5490255223,
+    "scadere": 49.8512263886,
+    "vol": 23.3578263067,
+    "n": 51.7472081218
+   },
+   "medie": {
+    "net_2022": 6.1129431273,
+    "net_2023": 0.9570797533,
+    "net_2024": 27.2924039463,
+    "pret_2022": 3.883817619,
+    "pret_2023": 0.263075814,
+    "pret_2024": 26.4684416638,
+    "net": 12.7332850679,
+    "sharpe": 0.7625359276,
+    "pret": 11.344768843,
+    "scadere": 28.5776896769,
+    "vol": 16.466944388,
+    "n": 51.7472081218
+   },
+   "sd": {
+    "net_2022": 17.4927779598,
+    "net_2023": 11.7478985277,
+    "net_2024": 3.6846071098,
+    "pret_2022": 17.6600005716,
+    "pret_2023": 11.2742165135,
+    "pret_2024": 3.6495615237,
+    "net": 7.5584015459,
+    "sharpe": 0.4253529303,
+    "pret": 7.4627189747,
+    "scadere": 10.9467986521,
+    "vol": 3.1059847521,
+    "n": 0.0
+   },
+   "KRAKEN": {
+    "net_2022": -12.8939386916,
+    "net_2023": -16.6667203905,
+    "net_2024": 14.5217123489,
+    "pret_2022": -16.0510553886,
+    "pret_2023": -17.5077628503,
+    "pret_2024": 14.4455458624,
+    "net": -5.5728076727,
+    "sharpe": -0.4326929565,
+    "pret": -7.0825831649,
+    "scadere": 51.1244295711,
+    "vol": 12.8793584211,
+    "n": 52.4507614213
+   },
+   "percentila": {
+    "net_2022": 13.0,
+    "net_2023": 7.0,
+    "net_2024": 0.0,
+    "pret_2022": 12.0,
+    "pret_2023": 6.3333333333,
+    "pret_2024": 0.0,
+    "net": 0.3333333333,
+    "sharpe": 0.0,
+    "pret": 0.3333333333,
+    "scadere": 95.6666666667,
+    "vol": 0.0,
+    "n": 100.0
+   }
+  },
+  "dev_40": {
+   "p5": {
+    "net_2022": -30.4496554766,
+    "net_2023": -6.5591879766,
+    "net_2024": 39.0498766397,
+    "pret_2022": -35.3322923666,
+    "pret_2023": -12.2843668428,
+    "pret_2024": 38.5275607633,
+    "net": 4.7518031964,
+    "sharpe": 0.2873285424,
+    "pret": 0.5808067203,
+    "scadere": 15.2467975443,
+    "vol": 15.8919578963,
+    "n": 32.3654822335
+   },
+   "mediana": {
+    "net_2022": -7.5934519211,
+    "net_2023": 3.9958889364,
+    "net_2024": 39.0498766397,
+    "pret_2022": -12.4854697428,
+    "pret_2023": -2.6031841161,
+    "pret_2024": 38.5275607633,
+    "net": 12.5241618637,
+    "sharpe": 0.7467726729,
+    "pret": 8.5724307282,
+    "scadere": 23.6693576593,
+    "vol": 16.8086999869,
+    "n": 32.3654822335
+   },
+   "p95": {
+    "net_2022": 11.2333531591,
+    "net_2023": 14.3787792846,
+    "net_2024": 39.3078055617,
+    "pret_2022": 6.6751518655,
+    "pret_2023": 7.4216857424,
+    "pret_2024": 38.7834813896,
+    "net": 20.6613344675,
+    "sharpe": 1.2518069552,
+    "pret": 16.8247111127,
+    "scadere": 40.8428072381,
+    "vol": 17.7895333804,
+    "n": 32.3654822335
+   },
+   "medie": {
+    "net_2022": -8.4466426591,
+    "net_2023": 3.9673678878,
+    "net_2024": 39.0842671626,
+    "pret_2022": -12.9173685455,
+    "pret_2023": -2.5950130459,
+    "pret_2024": 38.5616835135,
+    "net": 12.8231697693,
+    "sharpe": 0.7641577289,
+    "pret": 8.5411118798,
+    "scadere": 25.6121147899,
+    "vol": 16.8341814187,
+    "n": 32.3654822335
+   },
+   "sd": {
+    "net_2022": 12.189031035,
+    "net_2023": 6.2382924672,
+    "net_2024": 0.0878254717,
+    "pret_2022": 12.4804004008,
+    "pret_2023": 5.9420715989,
+    "pret_2024": 0.0871416418,
+    "net": 4.942137404,
+    "sharpe": 0.2988131197,
+    "pret": 4.9248258332,
+    "scadere": 7.9349723891,
+    "vol": 0.5690011182,
+    "n": 0.0
+   },
+   "KRAKEN": {
+    "net_2022": -12.8939386916,
+    "net_2023": -16.6667203905,
+    "net_2024": 14.5217123489,
+    "pret_2022": -16.0510553886,
+    "pret_2023": -17.5077628503,
+    "pret_2024": 14.4455458624,
+    "net": -5.5728076727,
+    "sharpe": -0.4326929565,
+    "pret": -7.0825831649,
+    "scadere": 51.1244295711,
+    "vol": 12.8793584211,
+    "n": 52.4507614213
+   },
+   "percentila": {
+    "net_2022": 36.0,
+    "net_2023": 0.0,
+    "net_2024": 0.0,
+    "pret_2022": 41.3333333333,
+    "pret_2023": 0.6666666667,
+    "pret_2024": 0.0,
+    "net": 0.0,
+    "sharpe": 0.0,
+    "pret": 0.0,
+    "scadere": 99.6666666667,
+    "vol": 0.0,
+    "n": 100.0
+   }
+  },
+  "seif_100": {
+   "p5": {
+    "net_2025": 31.6846593363,
+    "net_2026": -5.4873131023,
+    "pret_2025": 13.0169309282,
+    "pret_2026": -30.2988398403,
+    "net": 13.4800789792,
+    "sharpe": 0.9547746397,
+    "pret": -8.5182392789,
+    "scadere": 8.405888733,
+    "vol": 13.7919697589,
+    "n": 98.5637119114
+   },
+   "mediana": {
+    "net_2025": 32.2950883463,
+    "net_2026": -0.6019167822,
+    "pret_2025": 13.6504952052,
+    "pret_2026": -25.7069426091,
+    "net": 16.0098080698,
+    "sharpe": 1.1411661652,
+    "pret": -6.0644299083,
+    "scadere": 11.063665719,
+    "vol": 14.0517226181,
+    "n": 98.5637119114
+   },
+   "p95": {
+    "net_2025": 32.7467384694,
+    "net_2026": 3.2073613603,
+    "pret_2025": 14.1171064777,
+    "pret_2026": -21.3180669319,
+    "net": 18.0089285858,
+    "sharpe": 1.2927131226,
+    "pret": -3.8736828543,
+    "scadere": 14.6924918111,
+    "vol": 14.2213271832,
+    "n": 98.5637119114
+   },
+   "medie": {
+    "net_2025": 32.2679133753,
+    "net_2026": -0.6550480308,
+    "pret_2025": 13.6224009457,
+    "pret_2026": -25.7106430758,
+    "net": 15.9815732005,
+    "sharpe": 1.1386844872,
+    "pret": -6.1110919356,
+    "scadere": 11.2916029478,
+    "vol": 14.0384747216,
+    "n": 98.5637119114
+   },
+   "sd": {
+    "net_2025": 0.3467116018,
+    "net_2026": 2.790204449,
+    "pret_2025": 0.3496282433,
+    "pret_2026": 2.8216868945,
+    "net": 1.4495725335,
+    "sharpe": 0.1058652205,
+    "pret": 1.4652250707,
+    "scadere": 1.9118384263,
+    "vol": 0.1345145782,
+    "n": 0.0
+   },
+   "KRAKEN": {
+    "net_2025": 22.7091453135,
+    "net_2026": 18.9322048516,
+    "pret_2025": 17.4365178544,
+    "pret_2026": 13.9446285301,
+    "net": 21.0513750835,
+    "sharpe": 2.3290065733,
+    "pret": 15.8644299589,
+    "scadere": 5.5666610186,
+    "vol": 9.0387787329,
+    "n": 103.9515235457
+   },
+   "percentila": {
+    "net_2025": 0.0,
+    "net_2026": 100.0,
+    "pret_2025": 100.0,
+    "pret_2026": 100.0,
+    "net": 100.0,
+    "sharpe": 100.0,
+    "pret": 100.0,
+    "scadere": 0.0,
+    "vol": 0.0,
+    "n": 100.0
+   }
+  },
+  "seif_200": {
+   "p5": {
+    "net_2025": -0.5089243322,
+    "net_2026": -28.208202076,
+    "pret_2025": -19.8719366759,
+    "pret_2026": -51.8637141718,
+    "net": -10.9052998084,
+    "sharpe": -0.699364219,
+    "pret": -33.0311809731,
+    "scadere": 14.8960611479,
+    "vol": 13.4586976414,
+    "n": 103.9515235457
+   },
+   "mediana": {
+    "net_2025": 11.7074307914,
+    "net_2026": -10.3220726106,
+    "pret_2025": -6.2179273683,
+    "pret_2026": -32.9100285437,
+    "net": 0.7229389686,
+    "sharpe": 0.0484508689,
+    "pret": -19.9019065918,
+    "scadere": 27.7051939468,
+    "vol": 14.5392297327,
+    "n": 103.9515235457
+   },
+   "p95": {
+    "net_2025": 25.0196210822,
+    "net_2026": 5.6744259306,
+    "pret_2025": 8.3350053209,
+    "pret_2026": -14.7910221829,
+    "net": 11.2097307223,
+    "sharpe": 0.8213955104,
+    "pret": -8.7561768011,
+    "scadere": 42.0241954472,
+    "vol": 15.7292444008,
+    "n": 103.9515235457
+   },
+   "medie": {
+    "net_2025": 11.959759721,
+    "net_2026": -11.0726901834,
+    "pret_2025": -6.1806370693,
+    "pret_2026": -33.2851487475,
+    "net": 0.4484492814,
+    "sharpe": 0.0370702245,
+    "pret": -19.9515399212,
+    "scadere": 28.145923401,
+    "vol": 14.5835005897,
+    "n": 103.9515235457
+   },
+   "sd": {
+    "net_2025": 7.6714700516,
+    "net_2026": 10.7806822922,
+    "pret_2025": 7.8881412837,
+    "pret_2026": 10.7249102341,
+    "net": 6.756914122,
+    "sharpe": 0.4616779713,
+    "pret": 6.9752193364,
+    "scadere": 8.1582023565,
+    "vol": 0.7082105806,
+    "n": 0.0
+   },
+   "KRAKEN": {
+    "net_2025": 22.7091453135,
+    "net_2026": 18.9322048516,
+    "pret_2025": 17.4365178544,
+    "pret_2026": 13.9446285301,
+    "net": 21.0513750835,
+    "sharpe": 2.3290065733,
+    "pret": 15.8644299589,
+    "scadere": 5.5666610186,
+    "vol": 9.0387787329,
+    "n": 103.9515235457
+   },
+   "percentila": {
+    "net_2025": 91.5,
+    "net_2026": 100.0,
+    "pret_2025": 99.5,
+    "pret_2026": 100.0,
+    "net": 100.0,
+    "sharpe": 100.0,
+    "pret": 100.0,
+    "scadere": 0.0,
+    "vol": 0.0,
+    "n": 100.0
+   }
+  }
+ },
+ "viitor_semn_dubluri_placebo": {
+  "taierea_viitorului_dif_max": 0,
+  "semn": [
+   0.599583532203126,
+   0.26206880333321825,
+   -0.0426472035952831
+  ],
+  "dubluri": [],
+  "placebo DEV": {
+   "N": 300,
+   "net": -5.572807672696683,
+   "net_amestecat": -8.158446296105648,
+   "p_net": 0.34551495016611294,
+   "pret": -7.0825831648752855,
+   "pret_amestecat": -0.3792225482950866,
+   "p_pret": 0.8471760797342193
+  },
+  "placebo toata istoria": {
+   "N": 200,
+   "net": 5.688270212446906,
+   "net_amestecat": -6.75840120182912,
+   "p_net": 0.004975124378109453,
+   "pret": 2.6231833702099565,
+   "pret_amestecat": 0.7420225861879685,
+   "p_pret": 0.34328358208955223
+  }
+ },
+ "semn_kraken": {
+  "semn_kraken": [
+   0.4267274598992163,
+   0.39583292894579497,
+   0.706572447859495
+  ]
+ },
+ "contracte_binance_moarte": {
+  "cum era": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.1,
+    "sharpe": 2.33,
+    "t": 3.28,
+    "scadere": 5.6
+   },
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.6,
+    "sharpe": -0.43,
+    "t": -0.58,
+    "scadere": 51.1
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 5.7,
+    "sharpe": 0.5,
+    "t": 0.91,
+    "scadere": 51.1
+   }
+  },
+  "fara contracte moarte": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.6,
+    "sharpe": 2.35,
+    "t": 3.31,
+    "scadere": 5.6
+   },
+   "DEV": {
+    "zile": 985,
+    "net_an": -5.3,
+    "sharpe": -0.42,
+    "t": -0.55,
+    "scadere": 50.4
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 6.1,
+    "sharpe": 0.53,
+    "t": 0.96,
+    "scadere": 50.4
+   }
+  }
+ },
+ "sharpe_asteptat_si_ordin_care_asteapta": {
+  "cost imediat": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.1,
+    "sharpe": 2.33,
+    "t": 3.28,
+    "scadere": 5.6
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 5.7,
+    "sharpe": 0.5,
+    "t": 0.91,
+    "scadere": 51.1
+   }
+  },
+  "cost asteapta": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 22.5,
+    "sharpe": 2.49,
+    "t": 3.5,
+    "scadere": 5.5
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 7.3,
+    "sharpe": 0.64,
+    "t": 1.17,
+    "scadere": 47.0
+   }
+  },
+  "sharpe_asteptat": {
+   "formula_fixata": [
+    0.2876917642385344,
+    -0.14685084741054938,
+    0.7222343758876182
+   ],
+   "cu_binance": [
+    0.5969712492673104,
+    0.14676195419136123,
+    1.0471805443432596
+   ],
+   "realist_tot": 0.2771645092814519
+  }
+ },
+ "regula_de_oprire_simulata": [
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": -0.5,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 58.0,
+   "oprit in 52s %": 84.5333333333,
+   "rezultat median %": -3.8983123018
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": -0.5,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 46.6166666667,
+   "oprit in 52s %": 76.5833333333,
+   "rezultat median %": -4.6808791924
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": -0.5,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 44.7666666667,
+   "oprit in 52s %": 73.8,
+   "rezultat median %": -4.9319243292
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": -0.5,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 9.95,
+   "oprit in 52s %": 69.4833333333,
+   "rezultat median %": -5.7147264875
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.0,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 43.5,
+   "oprit in 52s %": 70.55,
+   "rezultat median %": -2.3126454909
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.0,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 32.2,
+   "oprit in 52s %": 58.95,
+   "rezultat median %": -2.6150521072
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.0,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 30.7166666667,
+   "oprit in 52s %": 54.5333333333,
+   "rezultat median %": -2.7447139378
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.0,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 5.3,
+   "oprit in 52s %": 48.5166666667,
+   "rezultat median %": -1.7154604672
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.3,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 34.3666666667,
+   "oprit in 52s %": 59.05,
+   "rezultat median %": -0.4494326728
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.3,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 23.9333333333,
+   "oprit in 52s %": 45.2166666667,
+   "rezultat median %": 0.2408856112
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.3,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 22.1333333333,
+   "oprit in 52s %": 40.9,
+   "rezultat median %": 0.704326937
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.3,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 3.5,
+   "oprit in 52s %": 35.35,
+   "rezultat median %": 2.8004245949
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.5,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 29.1,
+   "oprit in 52s %": 52.4166666667,
+   "rezultat median %": 1.6720494049
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.5,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 19.3666666667,
+   "oprit in 52s %": 38.8666666667,
+   "rezultat median %": 4.0664325694
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.5,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 17.9166666667,
+   "oprit in 52s %": 34.3333333333,
+   "rezultat median %": 6.3528711628
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.5,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 2.3333333333,
+   "oprit in 52s %": 28.3833333333,
+   "rezultat median %": 8.2539827854
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.7,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 24.95,
+   "oprit in 52s %": 46.3333333333,
+   "rezultat median %": 4.6806733528
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.7,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 16.4666666667,
+   "oprit in 52s %": 32.8166666667,
+   "rezultat median %": 8.997424509
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.7,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 15.35,
+   "oprit in 52s %": 28.7166666667,
+   "rezultat median %": 10.9829530812
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 0.7,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 1.6166666667,
+   "oprit in 52s %": 22.8833333333,
+   "rezultat median %": 12.508509084
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 1.0,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 18.4333333333,
+   "oprit in 52s %": 34.95,
+   "rezultat median %": 12.1149087828
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 1.0,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 11.1,
+   "oprit in 52s %": 22.2666666667,
+   "rezultat median %": 17.3760487247
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 1.0,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 10.0,
+   "oprit in 52s %": 18.4,
+   "rezultat median %": 18.6461879896
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 1.0,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 1.0833333333,
+   "oprit in 52s %": 13.8,
+   "rezultat median %": 19.4834059792
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 2.0,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 5.25,
+   "oprit in 52s %": 11.1833333333,
+   "rezultat median %": 36.7243977
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 2.0,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 1.8,
+   "oprit in 52s %": 4.4833333333,
+   "rezultat median %": 37.9657751096
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 2.0,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 1.4333333333,
+   "oprit in 52s %": 2.6,
+   "rezultat median %": 38.1234278053
+  },
+  {
+   "vol": "vol 2025-26",
+   "Sharpe adevarat": 2.0,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 0.1166666667,
+   "oprit in 52s %": 1.3833333333,
+   "rezultat median %": 38.1884006883
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": -0.5,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 81.7833333333,
+   "oprit in 52s %": 97.45,
+   "rezultat median %": -5.2575250041
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": -0.5,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 70.1333333333,
+   "oprit in 52s %": 92.7,
+   "rezultat median %": -6.1784691415
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": -0.5,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 62.3833333333,
+   "oprit in 52s %": 87.2333333333,
+   "rezultat median %": -6.529628622
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": -0.5,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 43.85,
+   "oprit in 52s %": 82.6,
+   "rezultat median %": -8.0526431781
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.0,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 72.3833333333,
+   "oprit in 52s %": 93.15,
+   "rezultat median %": -3.4482479157
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.0,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 57.25,
+   "oprit in 52s %": 84.2833333333,
+   "rezultat median %": -3.6901088201
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.0,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 48.3333333333,
+   "oprit in 52s %": 75.4833333333,
+   "rezultat median %": -3.9873566384
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.0,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 31.7833333333,
+   "oprit in 52s %": 69.1166666667,
+   "rezultat median %": -4.1654767535
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.3,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 66.8,
+   "oprit in 52s %": 89.9666666667,
+   "rezultat median %": -2.3244378443
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.3,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 51.2,
+   "oprit in 52s %": 78.95,
+   "rezultat median %": -2.3273729669
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.3,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 41.7166666667,
+   "oprit in 52s %": 68.2666666667,
+   "rezultat median %": -2.2618815992
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.3,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 26.4166666667,
+   "oprit in 52s %": 60.5166666667,
+   "rezultat median %": -1.4255551219
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.5,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 60.5333333333,
+   "oprit in 52s %": 86.8,
+   "rezultat median %": -0.7685253656
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.5,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 45.2166666667,
+   "oprit in 52s %": 72.7166666667,
+   "rezultat median %": -0.052400785
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.5,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 36.6166666667,
+   "oprit in 52s %": 61.55,
+   "rezultat median %": 0.1555416391
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.5,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 22.5,
+   "oprit in 52s %": 54.0333333333,
+   "rezultat median %": 1.1933879359
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.7,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 58.6666666667,
+   "oprit in 52s %": 85.3,
+   "rezultat median %": 0.1852053203
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.7,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 42.1,
+   "oprit in 52s %": 69.85,
+   "rezultat median %": 1.5999031385
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.7,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 33.0833333333,
+   "oprit in 52s %": 57.1666666667,
+   "rezultat median %": 2.6453727963
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 0.7,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 20.2833333333,
+   "oprit in 52s %": 49.45,
+   "rezultat median %": 4.7160265812
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 1.0,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 51.45,
+   "oprit in 52s %": 79.0666666667,
+   "rezultat median %": 2.5636098557
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 1.0,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 34.5166666667,
+   "oprit in 52s %": 61.8333333333,
+   "rezultat median %": 5.7369429421
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 1.0,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 25.3,
+   "oprit in 52s %": 47.2666666667,
+   "rezultat median %": 8.8342206133
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 1.0,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 14.7833333333,
+   "oprit in 52s %": 38.7166666667,
+   "rezultat median %": 12.8835962109
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 2.0,
+   "scadere": 0.08,
+   "prag 26s": -0.02,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 34.85,
+   "oprit in 52s %": 59.5,
+   "rezultat median %": 17.5118100419
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 2.0,
+   "scadere": 0.1,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 18.7833333333,
+   "oprit in 52s %": 37.4666666667,
+   "rezultat median %": 31.4952688137
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 2.0,
+   "scadere": 0.12,
+   "prag 26s": -0.03,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 11.3333333333,
+   "oprit in 52s %": 23.45,
+   "rezultat median %": 44.2796698056
+  },
+  {
+   "vol": "vol DEV",
+   "Sharpe adevarat": 2.0,
+   "scadere": 0.13,
+   "prag 26s": -1.0,
+   "prag 52s": 0.0,
+   "oprit in 26s %": 6.95,
+   "oprit in 52s %": 17.4333333333,
+   "rezultat median %": 47.8243258126
+  }
+ ],
+ "executie_01_02_cu_orarul_complet": {
+  "01:00": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 21.5,
+    "sharpe": 2.32,
+    "t": 3.31,
+    "scadere": 5.9
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 5.8,
+    "sharpe": 0.49,
+    "t": 0.92,
+    "scadere": 51.4
+   }
+  },
+  "02:00": {
+   "2025-26": {
+    "zile": 722,
+    "net_an": 20.2,
+    "sharpe": 2.2,
+    "t": 3.17,
+    "scadere": 6.2
+   },
+   "tot": {
+    "zile": 1707,
+    "net_an": 6.0,
+    "sharpe": 0.51,
+    "t": 0.96,
+    "scadere": 49.6
+   }
+  }
+ }
+}

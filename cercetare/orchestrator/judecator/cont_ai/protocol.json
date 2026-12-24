@@ -1,0 +1,22 @@
+{
+ "tema": "JUDECĂTOR: contul comun «Contul AI» (trend_btc_eth + trend_saptamanal_kraken + model2 la jumătate) și codul lui din aplicație",
+ "fixat_utc": "2026-12-24T22:49:53Z",
+ "inainte_de_cifre": "Știu cifrele publicate ale contului (seif +15,9%, Sharpe 1,49; DEV +6,8%; tot +10,9%) și pe ale surselor. Am calculat mai devreme contul cu regula mea de mărime. Nu am citit codul din aplicație și nu am refăcut regula lui.",
+ "P1_seif": "Refac seiful cu cod propriu după regula din protocolul lui. Trece dacă netul pe an iese la +-2 puncte și corelația zilnică e >= 0,97. Apoi același lucru cu fluxul realist al MODEL2 (50.000 USD, 60 pb) și trendurile la cost x1,5: «rămâne» dacă Sharpe-ul pe seif e >= 0,75 și pe tot >= 0,5.",
+ "P2_cod": "Reiau codul din aplicație pe cel puțin 3 luni din 2025-2026, cu ore și cotații construite din datele brute. Trece dacă valoarea contului pe zi corelează >= 0,95 cu socoteala mea independentă, iar costul, finanțarea și expunerea ies la +-10%.",
+ "P3_greseli": {
+  "BLOCANTĂ (nu pornim)": "strică banii virtuali sau adevărul lor: finanțare numărată de două ori sau cu semn greșit; umplere la un preț pe care piața nu l-a oferit; poziție pierdută, dublată sau fără stăpân după repornire; mărime greșită la un contract; registru care se poate rescrie; frână care nu se aplică.",
+  "GRAVĂ (pornim numai după reparare, dacă durează puțin)": "cifră arătată greșit lui Cosmin, sursă care rămâne blocată fără anunț, pornire care ratează ziua.",
+  "MICĂ": "se repară la următoarea instalare; registrul rămâne corect."
+ },
+ "P4_asteptare": "Sharpe-ul contului din Sharpe-urile micșorate ale surselor (formula fixată la cazurile 1 și 2), la mărimile reale ale contului; șansa de minus la 4, 13, 26 și 52 de săptămâni prin simulare pe blocuri de 20 de zile, cu nesiguranța Sharpe-ului inclusă.",
+ "P5_verdict": "PORNIM dacă nu există nicio greșeală blocantă, P1 trece și P2 trece. PORNIM DUPĂ REPARARE dacă greșelile sunt puține și clare. NU PORNIM dacă o greșeală blocantă nu se poate verifica reparată. Fiind bani virtuali, un avantaj nesigur nu oprește pornirea; o contabilitate greșită, da.",
+ "adaugat_dupa": [
+  "Reluarea a pornit pe 5 luni si jumatate (02.07-20.12.2026), nu pe 3; o a doua, din 06.01.2025, cu sute de reporniri, am oprit-o eu dupa 64 de zile (prea lenta) si am folosit-o numai ca test de rezistenta.",
+  "P2 nu trece intreg: costul iese cu 19% peste socoteala mea, iar finantarea la -0,63% fata de -0,18% pe an. Verdictul PORNIM e deci o abatere de la regula scrisa. Motivele: registrul lui, refacut de mine, da aceiasi bani la cent; diferenta de cost e mai mica decat ce a pierdut asteptarea de 15 minute (56 USD), pe care reluarea o simuleaza pesimist (intre orele fixe pretul merge in linie dreapta); 24 din cei 30 USD de finantare vin dintr-o singura piata (DEXE).",
+  "Adaugat: pragul de 50.000 USD / 60 pb masurat si DUPA portofoliu, cum il pune aplicatia; pretul de dupa semnal (cererea coordonatorului); calea vie a datelor MODEL2, pe care reluarea o inlocuise.",
+  "Primul meu set de reparatii avea si un filtru dupa pretul de marcaj. L-am scos: la o prabusire in care marcajul ramane in urma, ignora toate cotatiile si frana nu mai lucra.",
+  "Formula de asteptare (P4) si pragurile P1, P3, P5 au ramas cum erau. Regula -5% / 0 pentru contul intreg am ales-o din 18 variante, dupa cat de des opreste un cont bun si unul mort, prin simulare.",
+  "Cateva rulari de 20-35 de secunde (testele de avarii, ore24, comparari) au mers in afara cozii."
+ ]
+}

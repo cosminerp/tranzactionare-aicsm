@@ -1,0 +1,6 @@
+"""De unde vine diferenta din 2023-05-17: monede cu perpetuu activ dar fara finantare in panoul facut pe toata istoria (finantarea e pusa numai pe ultima bucata a seriei)."""
+import numpy as np, pandas as pd
+a = np.load('/home/claude/orch/s_model2/lucru/aux_v4.npz'); T = pd.DatetimeIndex(a['T']); act = a['activ']; E = a['E'].astype(bool); vp = np.isfinite(a['vp']) & (np.nan_to_num(a['vp']) > 0); fb = np.isfinite(a['fb']); kr = np.isfinite(a['kc']); lip = vp & ~fb; print('zile-moneda cu perpetuu activ si fara finantare: %d din %d; eligibile la antrenare: %d din %d' % (lip.sum(), vp.sum(), (lip & E).sum(), E.sum()))
+s = pd.Series((lip & E).sum(0), act).sort_values(ascending=False); print(s[s > 0].head(12).to_dict()); 
+for x in s[s > 5].index[:6]: i = list(act).index(x); z = np.flatnonzero((lip & E)[:, i]); print(x, a['perp'][i], T[z[0]].date(), T[z[-1]].date(), '| alte bucati:', [str(y) for y in act if y.split('#')[0].split('~')[0] == x.split('#')[0].split('~')[0]])
+kv = a['kvm']; rk = (-pd.DataFrame(np.where(E & kr & (a['kvarsta'] >= 30) & (a['kviu'] >= 20), kv, np.nan))).rank(axis=1).to_numpy(); print('din ele, in primele 100 Kraken:', int(((lip & E) & (rk <= 100)).sum()), '| dupa 01.01.2025, eligibile:', int((lip & E)[T >= '2025-01-01'].sum()), '| luni cu antrenare din ele:', str(T[np.flatnonzero((lip & E).any(1))[[0, -1]]].date))

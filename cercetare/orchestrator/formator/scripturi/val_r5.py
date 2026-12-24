@@ -1,0 +1,9 @@
+"""Valul general pentru varianta aleasă (R5), pe toate piețele, DEV: plafon net și acoperire în BTC. python3 val_r5.py 100"""
+from val_general import *
+import resource
+Q=float(sys.argv[1]); P=Piete(); B=btc_minut(P.NM); P.btc=B; W_={n:latime(P,1,k) for n,k in KR.items()}; kw=dict(Q=Q,cap=3*Q); S={n:umbra(P,w,**kw) for n,w in W_.items()}; K,A5=masti(P,S); w,on=aplica(P,K,A5,W_)
+for nume,x in (('fără plafon net',dict(Nmax=1e12,Gmax=1e12)),('plafon net 3.000 (varianta aleasă)',{}),('plafon net 1.500',dict(Nmax=1500.)),('net 1.500 + BTC peste 750',dict(Nmax=1500.,acoperire=1,Hon=750.))): r=r3(P,w,on=on,umpleri=True,**{**kw,**x}); pl,net,I=raport(P,'R5, %d USD, %s'%(Q,nume),r)
+r=r3(P,w,on=on,umpleri=True,**kw); pl,brut,net=minute(P,r); a=14*1440; pl,brut,net=pl[a:],brut[a+1:],net[a+1:]; h=pd.Series(pl).rolling(60).sum().to_numpy(); f=r['fil']; f=f[(f['minut']>=a)&(f['x']==0)]; print('Cele mai proaste 4 ore (varianta aleasă):'); x=np.nan_to_num(h,nan=1e9)
+for _ in range(4):
+    k=int(x.argmin()); g=f[(f['minut']-a>k-60)&(f['minut']-a<=k)]; u=g['p']*g['q']; print('   până la %s: %.1f USD | intrări cumpărare %.0f USD pe %d piețe, vânzare %.0f USD pe %d piețe | net la final %.0f | BTC %.2f%%'%(time.strftime('%d.%m %H:%M',time.gmtime(T0+(a+k)*60)),x[k],u[g['sens']>0].sum(),len(set(g['m'][g['sens']>0])),u[g['sens']<0].sum(),len(set(g['m'][g['sens']<0])),net[k],100*(B[a+k+1]/B[a+k-59]-1))); x[max(0,k-60):k+61]=1e9
+s=np.bincount(f['minut']-a,f['p']*f['q']*(f['sens']>0),len(pl)); c=pd.Series(s).rolling(5).sum().to_numpy(); k=int(np.nanargmax(c)); print('Cele mai multe cumpărări în 5 minute: %.0f USD, %s; câștigul din ora următoare %.1f USD'%(c[k],time.strftime('%d.%m %H:%M',time.gmtime(T0+(a+k)*60)),pl[k+1:k+61].sum())); print('memorie',resource.getrusage(resource.RUSAGE_SELF).ru_maxrss//1024,'MB')

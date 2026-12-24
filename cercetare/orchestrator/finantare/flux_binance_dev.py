@@ -1,0 +1,3 @@
+"""Fluxul zilnic al variantei 3_F7 pe perpetuele Binance, NUMAI 2020-2024 (DEV): ajută la corelații pe o istorie mai lungă. Nu e instrumentul pe care tranzacționăm; nu conține nimic din 2025-2026."""
+from motor import *
+P = pregateste(piata('binance')); F = aliniaza(P, finantare_binance()); K = costuri(P); d = simuleaza(P, semnale(P, F)['3_F7'], F, K); g = norma(d, 'binance'); x = (d / g)[ANDEV['binance']:DEV_PANA]; x.attrs = {}; y = flux(V + 'flux_binance_dev.csv', x.pret, x.cost, x.fin, x['exp']); print(len(y), round(36500 * float(y.net.mean()), 1), round(nw_t(y.net), 2), y.index[0].date(), y.index[-1].date())

@@ -1,0 +1,5 @@
+"""Cat se bazeaza LightGBM pe fiecare grup (castigul arborilor), modelul lunii 12.2024."""
+from evalueaza import *
+z=np.load(L+'tablou_v4.npz'); x=np.load(L+'aux_v4.npz'); T=pd.DatetimeIndex(x['T']); N=len(x['activ']); rows=z['rows']; zi=rows//N; f=T[zi]<=pd.Timestamp('2024-12-01'); rows,zi=rows[f],zi[f]; X=z['X'][f]; nume=list(z['nume']); G=json.loads(str(z['G'])); Cn=list(z['Cn']); j,cx=alege_coloane(nume,G,list(G)+['G6_context'],Cn)
+M=np.concatenate([X[:,j],z['C'][zi][:,cx]],1); w=greutati(rows,N,X[:,nume.index('rangvol')]); g,k=invata_arb(M,z['y7'][f],w,zi,int(np.searchsorted(T,pd.Timestamp('2024-12-01'))),9,(1,)); i=g[0].feature_importance('gain'); nm=[nume[q] for q in j]+[Cn[q] for q in cx]; gr={a:b for b,v in G.items() for a in v}; s=pd.Series(i,nm); s=100*s/s.sum(); print(s.groupby([gr.get(a,'G6_context') for a in s.index]).sum().round(1).sort_values(ascending=False).to_dict()); print(s.sort_values(ascending=False).head(22).round(1).to_dict())
+json.dump({'pe_grupuri_pct':s.groupby([gr.get(a,'G6_context') for a in s.index]).sum().round(1).to_dict(),'primele':s.sort_values(ascending=False).head(22).round(1).to_dict()},open(L+'importanta.json','w'))

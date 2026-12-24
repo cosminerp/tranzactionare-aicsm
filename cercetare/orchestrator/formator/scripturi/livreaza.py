@@ -1,0 +1,31 @@
+"""Fluxul zilnic, rezultat.json, protocolul închis, scripturile. Nu recalculează nimic și nu alege nimic."""
+import sys,json,time,hashlib,shutil,glob,os; sys.path.insert(0,'/home/claude/orch/comun'); sys.path.insert(0,'/home/claude/orch/s_formator/lucru')
+import numpy as np,pandas as pd,comun as cm
+from baza import nw
+W='/home/claude/orch/s_formator/lucru/'; LV='/home/claude/orch/s_formator/livrare/'; J=lambda n:json.load(open(W+'rez/'+n))
+z=np.load(W+'rez/r5_plin_100.npz'); zile=pd.to_datetime('2026-10-01')+pd.to_timedelta(np.arange(84),unit='D'); net=z['net'].sum(0)/1e4; fin=z['fin'].sum(0)/1e4; cost=(z['tax'].sum(0)+z['imed'].sum(0))/1e4; brut=net+cost-fin; ex=z['expo'][:,0]/1e4; s=slice(14,84); S=lambda x,k:pd.Series(x[s]*k,index=zile[s])
+a=cm.flux('/home/claude/orch/comun/fluxuri/formator.csv',S(brut,.5),S(cost,.5),S(fin,.5),S(ex,.5)); b=cm.flux(LV+'flux_plin.csv',S(brut,1),S(cost,1),S(fin,1),S(ex,1)); print('flux:',len(a),'zile, media netă pe zi (jumătate) %.2f USD, plin %.2f USD'%(a.net.mean()*1e4,b.net.mean()*1e4)); assert abs(b.net.sum()-net[s].sum())<1e-9
+curat=lambda d:{k:({x:y for x,y in v.items() if x!='pe_zile_usd'} if isinstance(v,dict) else v) for k,v in d.items()}
+g,r1,r2=J('g_toate.json'),J('r_toate_100.json'),J('r_toate_200.json'); old=json.load(open(LV+'rezultat.json')); d1,d2=J('dupa_seif_100.json'),J('dupa_seif_200.json')
+O=dict(tema='formator',scris=time.strftime('%d.%m.2026 %H:%M'),verdict='real (DEV și seif pe plus), dar pragul de folos e atins numai la limită: recomandat ca sursă în exercițiu pe fluxurile live, nu încă în cont',
+ perioade=dict(DEV='15.10–22.11.2026, 39 de zile (1–14.10 încălzire)',SEIF='23.11–23.12.2026, 31 de zile, deschis o singură dată la 25.12 00:38'),piete=dict(sosite=68,cu_istoric_in_DEV=64),cont_usd=10000,
+ variante_DEV_100_usd={**{k:curat(v) for k,v in g.items()},**{k:{'baza':{x:y for x,y in v.items() if x!='pe_zile_usd'},'jumatate':{'net_usd_zi':round(v['net_usd_zi']/2,2)}} for k,v in r1.items()}},
+ variante_DEV_200_usd={k:{x:y for x,y in v.items() if x!='pe_zile_usd'} for k,v in r2.items()},R5_latenta_marcaj={'250 ms':{'net_usd_zi':13.75,'t':6.5},'1 s (baza)':{'net_usd_zi':12.69,'t':5.8},'5 s':{'net_usd_zi':13.24,'t':5.1}},
+ ales='R5',SEIF={'100_usd':d1['SEIF'],'200_usd':d2['SEIF'],'fara_MOVR_si_RIVER_100_usd':{'net_usd_zi':8.54,'t':1.9,'DEV_la_fel':{'net_usd_zi':10.52,'t':5.0}}},DEV_varianta_aleasa={'100_usd':d1['DEV'],'200_usd':d2['DEV']},
+ verificare_reactie=dict(binance_100ms_16_piete_19_zile=old['binance_100ms'],registru_adevarat=dict(zile_piata=5,potrivire_cel_mai_bun_pret='98,5–99,6%',castig_intrari_la_5_min_usd={'R1 măsura optimistă':7.51,'R1 motorul pe registru, 250 ms':5.02,'R2 măsura optimistă':1.53,'R2 motorul pe registru, 250 ms':0.15}),
+  factor_reactie={'la 250 ms':'0,87 (între 0,79 și 1) din estimarea pe tranzacții','la 1 s':'0,72 (între 0,52 și 1)','cum':'R5 pe 16×19: optimist 7,63 / 5,71, pesimist 4,16 / 2,73, din tranzacții 5,24 USD pe zi; motorul pe registru păstrează 57–66% din măsura optimistă'}),
+ retragere_R2='52% din intrări vin după o mișcare Binance împotriva noastră și pierd 2,1 USD pe zi pe 16 piețe; semnalul apare cu ≥100 ms înainte la 63% dintre ele, ≥250 ms la 56%, ≥1 s la 42%',
+ val_general=dict(DEV_100_usd={'cele_mai_rele_60_min_usd':-24.8,'cumparari_max_in_5_min_usd':3773,'net_max_usd':4818},DEV_200_usd={'cele_mai_rele_60_min_usd':-47.9,'cumparari_max_in_5_min_usd':6812,'net_max_usd':9314},seif_100_usd={'cele_mai_rele_60_min_usd':-52.9},plafon_net_1500_si_BTC='nu ajută: umplerile vin în același minut; net maxim 4.256 USD la 100 USD pe ordin',
+  cadere_ca_10_10_2025={'mediana_minimului_zilei_pct':-50,'mediana_inchiderii_pct':-28,'pierdere_estimata_primul_strat_usd':{'43 de piețe × 100':[-1157,-2099],'43 × 200':[-2330,-4229],'30 × 100':[-810,-1470],'30 × 200':[-1620,-2940]},'ordine':'[la închidere, la minim]'},numai_30_de_piete_100_usd={'net_usd_zi_DEV':10.51,'t':6.9}),
+ capital='43–48 de piețe × 2 ordine × 100 USD ≈ 9.000 USD ordine deschise; la marja inițială de 10% (retail UE, din fișa instrumentelor) ≈ 900 USD blocați, plus ≤ 300 USD pentru poziții; la 200 USD pe ordin, dublu',
+ mesaje={'regula de bază':'≈ 44.000 pe zi și piață (24 pe secundă la 48 de piețe)','rărită (toleranță 5/15 pb, pauză 15 s)':'≈ 6.400 pe zi și piață (3,5 pe secundă), câștig apropiat, în limita zgomotului','limita Kraken':'500 de unități la 10 s, o mutare = 10'},
+ prag_de_folos=dict(cu_50pct_si_factor_250ms={'DEV 100 USD':5.5,'DEV 200 USD':8.8,'seif 100 USD':8.9,'seif 200 USD':15.6},numai_reactie_250ms_fara_50pct={'DEV 100 USD':11.0,'seif 100 USD':17.9,'DEV 100 USD, 30 de piețe':9.1}),
+ criterii={'t ≥ 2 pe DEV':'da (5,8)','majoritatea variantelor pe plus':'NU (5 din 12)','pe plus la stresuri și la 5 s':'da','nicio categorie BTC cu pierdere clară':'da','fără 3 zile / fără cea mai bună piață':'da','seif pe plus, Sharpe ≥ 0,5':'da (12,9)','prag de folos':'la limită'})
+json.dump(O,open(LV+'rezultat.json','w'),ensure_ascii=False,indent=1)
+f=LV+'protocol.json'; P=json.load(open(f)); P['seif_deschis']={"cand":"25.12.2026 00:38, o singură dată, prin deschide_seiful('formator', …)","rezultat_R5_100_usd":{"net_usd_zi":20.53,"t":3.7,"sharpe":12.9,"zile_plus_pct":81,"cea_mai_rea_zi_usd":-54.5},"dupa_deschidere":"nicio schimbare de regulă; numai descriere (piețe, zile BTC, 200 USD, oră proastă) și riscul valului general măsurat pe DEV"}
+json.dump(P,open(f,'w'),ensure_ascii=False,indent=1); open(f.replace('.json','.sha256'),'a').write(time.strftime('%d.%m %H:%M ')+hashlib.sha256(open(f,'rb').read()).hexdigest()+' (închis, cu rezultatul seifului)\n')
+os.makedirs(LV+'scripturi',exist_ok=True)
+for n in 'baza incarca pregateste motor alegere evaluare r_toate g_toate realist val_general val_r5 cadere seif deschide dupa_seif registru sintetic serie serie2 serie3 retragere analiza2 combina potrivire diferente trei_masuri refacere mesaje economie reper valuri umpleri grila marime paritate paritate3 paritate_mare test_sim4 livreaza'.split():
+    if os.path.exists(W+n+'.py'): shutil.copy(W+n+'.py',LV+'scripturi/')
+for n in ('sim.c','sim2.c','sim3.c','sim4.c','registru.c'): shutil.copy(W+n,LV+'scripturi/')
+shutil.rmtree(LV+'__pycache__',ignore_errors=True); print(sorted(os.listdir(LV)),len(os.listdir(LV+'scripturi')),'scripturi')

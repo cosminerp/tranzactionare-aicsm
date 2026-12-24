@@ -1,0 +1,132 @@
+{
+ "tema": "DOUĂ BURSE: Kraken Futures (PF_) și OKX Europe (X-Perps). Arbitraj de finanțare, pereche neutră lărgită, diferențe de preț.",
+ "fixat_utc": "2026-12-24T22:58:02Z",
+ "inainte_de_rezultate": "Da. Datele istorice OKX nu sosiseră încă; am văzut numai lista de contracte, datele de listare, potrivirea numelor și cotațiile unui instantaneu. Pe partea Kraken însă am văzut deja finanțarea lunară pe piață până la 23.12.2026 și rezultatul perechii neutre numai pe Kraken: perioada închisă NU e oarbă pentru partea Kraken, e oarbă pentru OKX și pentru diferențele dintre burse.",
+ "perioade": {
+  "DEV": "22.09-15.11.2026",
+  "inchisa": "16.11-23.12.2026 (nimic de la 24.12 00:00 UTC), deschisă O SINGURĂ dată, după ce rezultatul DEV e scris aici"
+ },
+ "de_ce_ar_exista_castigul": "Finanțarea se stabilește separat pe fiecare bursă, din dezechilibrul clienților ei. Pe Kraken, la monede mici, SHORT plătește; la alte burse rata de bază e pozitivă și plătește LONG. Diferența rămâne fiindcă banii nu se compensează între burse: ca s-o încasezi ții marjă pe amândouă și muți bani când prețul fuge. Suntem plătiți pentru marja dublă.",
+ "comun": {
+  "decizie": "zilnic la 00:00 UTC, numai cu date de până atunci; execuție la prima cotație a orei 00:00 pe amândouă bursele, aceleași unități pe ambele părți",
+  "finantare": "Kraken: ratele orare relative reale; OKX: rata realizată la fiecare plată, ziua d = plățile din (d 00:00, d+1 00:00]",
+  "cost_pe_latura": "imediat: 5 pb comision + jumătate din spreadul din instantaneul din 24.12 + 1 pb alunecare, pe fiecare bursă; stres ×1,5",
+  "univers_la_data_t": "contract listat de minimum 14 zile pe fiecare bursă folosită; volum median pe 30 de zile (minimum 10 zile) >= 100.000 USD pe zi pe fiecare; spread din instantaneu <= 20 pb",
+  "marja": "40% din valoarea fiecărui picior de perpetuu la arbitraj (80% capital la 1 USD pereche); 25% la perechea neutră cu spot; se simulează separat pe fiecare bursă",
+  "fara_risc": "4% pe an pe capitalul blocat"
+ },
+ "variante": {
+  "Q1_arbitraj_de_finantare": {
+   "regula": "diferența d = finanțarea OKX - finanțarea Kraken, media pe N zile, pe an. Dacă media > 3,2% + cost(4 execuții) × 365/H: LONG Kraken + SHORT OKX; dacă media < -(același prag): invers. Ieșire când media, în sensul poziției, scade sub 3,2% (4% × 0,8 capital).",
+   "frane": "pe pereche: media pe 7 zile în sensul poziției sub zero -> închidere; prețurile celor două burse la peste 3% una de alta 24 de ore -> închidere. Pe tot: media pe 14 zile a perechilor deschise sub 3,2% pe an -> se închid toate.",
+   "marime": "25% din cont, cel mult 25 de perechi (cele mai mari medii; cele ținute își păstrează locul), capital pe pereche min(5% din cont, 25%/max(8, n)); mărimea se reface la abatere de peste 30%",
+   "1_A14": "PRINCIPALA, hotărâtă acum: N = 14, H = 30",
+   "2_A7": "martor de robustețe: N = 7, H = 30",
+   "3_A30": "martor de robustețe: N = 30, H = 90 (tiparul perechii neutre)"
+  },
+  "Q2_neutra_largita": {
+   "regula": "regula perechii neutre neschimbată (medie 30 de zile, prag 4% + cost/90 zile, ieșire sub 4%, frânele ei), LONG spot xStock Kraken, SHORT pe bursa cu media mai mare dintre cele lichide; se mută SHORT-ul numai dacă cealaltă bursă plătește în plus mai mult decât costul mutării împărțit la 90 de zile",
+   "univers": "acțiunile cu spot xStock pe Kraken și perpetuu pe Kraken sau OKX; spot: volum median 30 de zile >= 50.000 USD, spread măsurat <= 20 pb",
+   "4_W30": "PRINCIPALA: media pe 30 de zile",
+   "5_W14": "martor: media pe 14 zile (istoria OKX e scurtă)",
+   "comparatie": "aceeași rulare numai cu Kraken (ce aveam deja), pe aceleași zile"
+  },
+  "Q3_diferente_de_pret": {
+   "regula": "la oră: abaterea = ln(preț OKX / preț Kraken) minus mediana ei pe ultimele 168 de ore; numai ore în care s-au tranzacționat amândouă. Când |abaterea| > k × costul celor 4 execuții, se vinde bursa scumpă și se cumpără cea ieftină la deschiderea orei URMĂTOARE; ieșire la deschiderea orei următoare celei în care abaterea revine sub un sfert din cost, sau după 48 de ore.",
+   "6_P15": "PRINCIPALA: k = 1,5",
+   "7_P25": "martor: k = 2,5"
+  },
+  "total": "8 (7 dinainte + 1 adăugată după DEV)",
+  "Q1_adaugata_dupa_DEV": {
+   "8_A14L": "ADĂUGATĂ DUPĂ DEV, înainte de deschiderea perioadei închise. Motiv găsit pe DEV: principala ține o pereche 7 zile, deși costul e împărțit la 30; 36 din 60 de ieșiri vin de la frâna pe 7 zile, iar diferența de finanțare e persistentă (medie trecută 7-20% pe an -> 10% pe an în următoarele 14 zile, semn păstrat în 92% din cazuri). Schimbare unică: fără frâna pe 7 zile, ieșire când media pe 14 zile în sensul poziției scade sub 0 (în loc de 3,2%). Intrarea, mărimea, universul, frâna pe tot și frâna pe preț rămân. Singura probă care contează pentru ea e perioada închisă. Verdictul principalei rămâne NU."
+  }
+ },
+ "alegere": "Principalele sunt hotărâte acum, nu după cifre. DEV e poartă: dacă principala pierde pe DEV, verdictul e NU și nu o înlocuiesc cu un martor care a ieșit mai bine.",
+ "trece_daca": {
+  "Q1": "net > 0 pe DEV la cost imediat; în perioada închisă net pe capitalul folosit >= 4% pe an și pozitiv la cost ×1,5; pierdere temporară a contului sub 2%; cel puțin 60% dintre perechi pe plus din finanțare",
+  "Q2": "în perioada închisă net pe capitalul folosit >= 4% pe an și câștig pe cont mai mare decât varianta numai Kraken",
+  "Q3": "net mediu pe tranzacție > 0 după costul imediat, pe DEV și în perioada închisă, cu t >= 2 pe zile"
+ },
+ "semne_ca_s_a_stricat": [
+  "media pe 14 zile a diferenței la perechile deschise sub 3,2% pe an",
+  "net pe 8 săptămâni sub zero",
+  "o bursă schimbă formula, plafonul sau intervalul finanțării",
+  "volum sub prag la peste un sfert din perechi",
+  "retragerile sau depunerile pe o bursă durează peste o zi"
+ ],
+ "ce_nu_poate_dovedi": "93 de zile, un singur regim de piață, contracte OKX listate mai ales în iunie-octombrie 2026. Perechile au motor comun, deci zecile de perechi nu sunt zeci de dovezi.",
+ "semninta": 20261225,
+ "amendamente": [
+  {
+   "cand_utc": "2026-12-24T23:05:21Z",
+   "ce": "EROARE DE DATE găsită pe DEV: în fișierele Kraken deschiderea barei = închiderea barei precedente (100% din bare), deci «deschiderea orei următoare» e un preț de dinaintea semnalului. Reparat la toate trei: prețul de execuție se ia de după semnal (Q1, Q2: închiderea primei ore tranzacționate; Q3: închiderea orei următoare și, unde există, tranzacțiile reale Kraken). Regulile, pragurile și variantele au rămas neschimbate. Cifrele cu prețul vechi se raportează numai ca exemplu de capcană."
+  }
+ ],
+ "rezultat_dev": {
+  "scris_utc": "2026-12-24T23:06:56Z",
+  "Q1": "1_A14 (principala): -0,002% din cont în 55 de zile (finanțare +2,51% pe an, cost 2,36%, preț -0,16%): NU trece poarta. Martorii: 2_A7 -0,029%, 3_A30 -0,033%.",
+  "Q2": "4_W30 (principala): +0,515% din cont (9,5% pe an pe capitalul folosit), dar numai Kraken dă +0,529%; SHORT pe OKX numai 2,3% din valoare. 5_W14: +0,415%.",
+  "Q3": "NU: cu prețuri de după semnal, netul mediu e -37,7 pb (închiderea orei următoare) și -39,1 pb (tranzacții reale Kraken); +47,4 pb era numai prețul vechi."
+ },
+ "deschis": {
+  "cand_utc": "2026-12-24T23:07:54Z",
+  "rezultat": {
+   "1_A14": {
+    "net_pe_cont_pct": 0.268,
+    "net_pe_cont_an_pct": 2.57,
+    "net_pe_capital_folosit_an_pct": 11.1,
+    "net_an_cost_x1.5": 1.98
+   },
+   "8_A14L": {
+    "net_pe_cont_pct": 0.288,
+    "net_pe_cont_an_pct": 2.77,
+    "net_pe_capital_folosit_an_pct": 11.8,
+    "net_an_cost_x1.5": 2.4
+   },
+   "4_W30": {
+    "net_pe_cont_pct": 0.44,
+    "net_pe_cont_an_pct": 4.23,
+    "net_pe_capital_folosit_an_pct": 13.0,
+    "net_an_cost_x1.5": 3.71
+   },
+   "numai_Kraken_30": {
+    "net_pe_cont_pct": 0.453,
+    "net_pe_cont_an_pct": 4.35,
+    "net_pe_capital_folosit_an_pct": 13.5,
+    "net_an_cost_x1.5": 3.84
+   },
+   "6_P15_pret_vechi_FALS": {
+    "tranzactii": 426,
+    "piete": 38,
+    "abatere_medie_pb": 81.9,
+    "brut_mediu_pb": 77.4,
+    "cost_mediu_pb": 38.9,
+    "net_mediu_pb": 38.5,
+    "net_median_pb": 34.0,
+    "castigatoare_pct": 82,
+    "ore_medii": 1.6,
+    "t_pe_zile": 5.53,
+    "pierdut_pana_la_executie_pb": 11.7
+   },
+   "6_P15_inchiderea_orei_urmatoare": {
+    "tranzactii": 426,
+    "piete": 38,
+    "abatere_medie_pb": 81.9,
+    "brut_mediu_pb": 2.4,
+    "cost_mediu_pb": 38.9,
+    "net_mediu_pb": -36.6,
+    "net_median_pb": -35.7,
+    "castigatoare_pct": 13,
+    "ore_medii": 1.6,
+    "t_pe_zile": -7.79,
+    "pierdut_pana_la_executie_pb": 58.6
+   },
+   "6_P15_tranzactii_reale": {
+    "n": 359,
+    "brut_mediu_pb": -4.5,
+    "net_mediu_pb": -36.1,
+    "castigatoare_pct": 24
+   }
+  }
+ }
+}

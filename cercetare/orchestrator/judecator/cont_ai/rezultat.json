@@ -1,0 +1,883 @@
+{
+ "tema": "contul comun «Contul AI»: judecata independenta",
+ "verdict": "PORNIM (bani virtuali), cu o abatere declarata de la protocolul meu",
+ "amprenta_judecata": "f29da5ba490fa5c8ee93f00f756e93329859b77c20a5956eaf6575d0da330b22",
+ "greseli_blocante": 0,
+ "P1_refacere": {
+  "corelatie_zilnica_pe_seif": 0.99999,
+  "diferenta_maxima_pe_zi": 0.0005,
+  "DEV_cu_frana_masurata_ca_la_MANAGER (puncte din capitalul initial)": {
+   "net_an": 6.8,
+   "sharpe": 0.7,
+   "t": 1.12,
+   "scadere": 10.5,
+   "pe_ani": {
+    "2022": -7.0,
+    "2023": 6.9,
+    "2024": 17.1
+   }
+  },
+  "variante (frana fata de varf, ca in aplicatie)": {
+   "publicat": {
+    "seif": {
+     "zile": 722.0,
+     "net_an": 15.9,
+     "sharpe": 1.49,
+     "t": 2.6,
+     "scadere": 5.9,
+     "vol": 10.7
+    },
+    "DEV": {
+     "zile": 903.0,
+     "net_an": 8.4,
+     "sharpe": 0.83,
+     "t": 1.35,
+     "scadere": 10.5,
+     "vol": 10.1
+    },
+    "tot": {
+     "zile": 1625.0,
+     "net_an": 11.8,
+     "sharpe": 1.13,
+     "t": 2.66,
+     "scadere": 10.5,
+     "vol": 10.4
+    },
+    "brut_seif": 0.57,
+    "marimi_medii_seif": {
+     "trend_btc_eth": 0.129,
+     "trend_saptamanal": 0.145,
+     "model2": 0.467
+    },
+    "contributii_seif_an": {
+     "trend_btc_eth": 5.7,
+     "trend_saptamanal": 3.2,
+     "model2": 7.0
+    }
+   },
+   "publicat, cost x1,5": {
+    "seif": {
+     "zile": 722.0,
+     "net_an": 13.4,
+     "sharpe": 1.25,
+     "t": 2.18,
+     "scadere": 6.2,
+     "vol": 10.7
+    },
+    "DEV": {
+     "zile": 903.0,
+     "net_an": 5.1,
+     "sharpe": 0.52,
+     "t": 0.84,
+     "scadere": 11.1,
+     "vol": 9.8
+    },
+    "tot": {
+     "zile": 1625.0,
+     "net_an": 8.8,
+     "sharpe": 0.86,
+     "t": 2.02,
+     "scadere": 11.1,
+     "vol": 10.2
+    },
+    "brut_seif": 0.57,
+    "marimi_medii_seif": {
+     "trend_btc_eth": 0.129,
+     "trend_saptamanal": 0.145,
+     "model2": 0.466
+    },
+    "contributii_seif_an": {
+     "trend_btc_eth": 5.6,
+     "trend_saptamanal": 3.1,
+     "model2": 4.7
+    }
+   },
+   "MODEL2 realist (50.000 USD, 60 pb, ordin real)": {
+    "seif": {
+     "zile": 722.0,
+     "net_an": 18.2,
+     "sharpe": 1.73,
+     "t": 2.92,
+     "scadere": 5.8,
+     "vol": 10.5
+    },
+    "DEV": {
+     "zile": 903.0,
+     "net_an": 4.0,
+     "sharpe": 0.44,
+     "t": 0.7,
+     "scadere": 13.5,
+     "vol": 9.2
+    },
+    "tot": {
+     "zile": 1625.0,
+     "net_an": 10.3,
+     "sharpe": 1.05,
+     "t": 2.42,
+     "scadere": 13.5,
+     "vol": 9.8
+    },
+    "brut_seif": 0.58,
+    "marimi_medii_seif": {
+     "trend_btc_eth": 0.129,
+     "trend_saptamanal": 0.145,
+     "model2": 0.478
+    },
+    "contributii_seif_an": {
+     "trend_btc_eth": 5.7,
+     "trend_saptamanal": 3.2,
+     "model2": 9.3
+    }
+   },
+   "MODEL2 ca in aplicatie (prag dupa portofoliu)": {
+    "seif": {
+     "zile": 722.0,
+     "net_an": 16.9,
+     "sharpe": 1.57,
+     "t": 2.73,
+     "scadere": 6.0,
+     "vol": 10.7
+    },
+    "DEV": {
+     "zile": 903.0,
+     "net_an": 7.6,
+     "sharpe": 0.8,
+     "t": 1.3,
+     "scadere": 11.2,
+     "vol": 9.6
+    },
+    "tot": {
+     "zile": 1625.0,
+     "net_an": 11.7,
+     "sharpe": 1.16,
+     "t": 2.74,
+     "scadere": 11.2,
+     "vol": 10.1
+    },
+    "brut_seif": 0.53,
+    "marimi_medii_seif": {
+     "trend_btc_eth": 0.128,
+     "trend_saptamanal": 0.145,
+     "model2": 0.508
+    },
+    "contributii_seif_an": {
+     "trend_btc_eth": 5.7,
+     "trend_saptamanal": 3.2,
+     "model2": 8.0
+    }
+   },
+   "realist + trenduri la cost x1,5": {
+    "seif": {
+     "zile": 722.0,
+     "net_an": 18.1,
+     "sharpe": 1.71,
+     "t": 2.9,
+     "scadere": 5.8,
+     "vol": 10.5
+    },
+    "DEV": {
+     "zile": 903.0,
+     "net_an": 4.0,
+     "sharpe": 0.43,
+     "t": 0.69,
+     "scadere": 13.3,
+     "vol": 9.2
+    },
+    "tot": {
+     "zile": 1625.0,
+     "net_an": 10.2,
+     "sharpe": 1.04,
+     "t": 2.39,
+     "scadere": 13.3,
+     "vol": 9.8
+    },
+    "brut_seif": 0.58,
+    "marimi_medii_seif": {
+     "trend_btc_eth": 0.129,
+     "trend_saptamanal": 0.145,
+     "model2": 0.478
+    },
+    "contributii_seif_an": {
+     "trend_btc_eth": 5.6,
+     "trend_saptamanal": 3.1,
+     "model2": 9.3
+    }
+   },
+   "MODEL2 realist la cost x1,5 + trenduri x1,5": {
+    "seif": {
+     "zile": 722.0,
+     "net_an": 16.3,
+     "sharpe": 1.54,
+     "t": 2.6,
+     "scadere": 5.9,
+     "vol": 10.5
+    },
+    "DEV": {
+     "zile": 903.0,
+     "net_an": 1.3,
+     "sharpe": 0.15,
+     "t": 0.23,
+     "scadere": 13.6,
+     "vol": 8.8
+    },
+    "tot": {
+     "zile": 1625.0,
+     "net_an": 7.9,
+     "sharpe": 0.83,
+     "t": 1.9,
+     "scadere": 13.6,
+     "vol": 9.6
+    },
+    "brut_seif": 0.56,
+    "marimi_medii_seif": {
+     "trend_btc_eth": 0.129,
+     "trend_saptamanal": 0.145,
+     "model2": 0.473
+    },
+    "contributii_seif_an": {
+     "trend_btc_eth": 5.6,
+     "trend_saptamanal": 3.1,
+     "model2": 7.5
+    }
+   }
+  }
+ },
+ "pret_de_dupa_semnal": {
+  "trend BTC/ETH (preturi Kraken)": {
+   "la deschidere": {
+    "seif": {
+     "zile": 722,
+     "net_an": 37.5,
+     "sharpe": 0.97,
+     "t": 1.64,
+     "scadere": 21.1
+    },
+    "DEV": {
+     "zile": 903,
+     "net_an": 1.4,
+     "sharpe": 0.04,
+     "t": 0.06,
+     "scadere": 49.6
+    },
+    "tot": {
+     "zile": 1625,
+     "net_an": 17.4,
+     "sharpe": 0.47,
+     "t": 1.11,
+     "scadere": 49.6
+    }
+   },
+   "la prima bara de dupa": {
+    "seif": {
+     "zile": 722,
+     "net_an": 38.9,
+     "sharpe": 1.03,
+     "t": 1.71,
+     "scadere": 21.2
+    },
+    "DEV": {
+     "zile": 903,
+     "net_an": 2.9,
+     "sharpe": 0.08,
+     "t": 0.14,
+     "scadere": 44.7
+    },
+    "tot": {
+     "zile": 1625,
+     "net_an": 18.9,
+     "sharpe": 0.52,
+     "t": 1.22,
+     "scadere": 44.7
+    }
+   }
+  },
+  "trend saptamanal Kraken": {
+   "la deschidere": {
+    "seif": {
+     "zile": 722,
+     "net_an": 15.7,
+     "sharpe": 0.45,
+     "t": 0.79,
+     "scadere": 40.0
+    },
+    "DEV": {
+     "zile": 903,
+     "net_an": 16.9,
+     "sharpe": 0.51,
+     "t": 0.81,
+     "scadere": 35.0
+    },
+    "tot": {
+     "zile": 1625,
+     "net_an": 16.4,
+     "sharpe": 0.48,
+     "t": 1.12,
+     "scadere": 40.0
+    }
+   },
+   "la prima bara de dupa": {
+    "seif": {
+     "zile": 722,
+     "net_an": 16.7,
+     "sharpe": 0.49,
+     "t": 0.84,
+     "scadere": 40.4
+    },
+    "DEV": {
+     "zile": 903,
+     "net_an": 17.4,
+     "sharpe": 0.53,
+     "t": 0.84,
+     "scadere": 32.9
+    },
+    "tot": {
+     "zile": 1625,
+     "net_an": 17.1,
+     "sharpe": 0.51,
+     "t": 1.18,
+     "scadere": 40.4
+    }
+   }
+  },
+  "MODEL2 publicat": {
+   "la deschidere": {
+    "seif": {
+     "zile": 722,
+     "net_an": 15.2,
+     "sharpe": 1.63,
+     "t": 2.27,
+     "scadere": 10.5
+    },
+    "DEV": {
+     "zile": 903,
+     "net_an": 9.5,
+     "sharpe": 0.96,
+     "t": 1.51,
+     "scadere": 11.4
+    },
+    "tot": {
+     "zile": 1625,
+     "net_an": 12.1,
+     "sharpe": 1.25,
+     "t": 2.62,
+     "scadere": 11.4
+    }
+   },
+   "la prima bara de dupa": {
+    "seif": {
+     "zile": 722,
+     "net_an": 14.5,
+     "sharpe": 1.55,
+     "t": 2.19,
+     "scadere": 11.2
+    },
+    "DEV": {
+     "zile": 903,
+     "net_an": 7.8,
+     "sharpe": 0.78,
+     "t": 1.24,
+     "scadere": 12.3
+    },
+    "tot": {
+     "zile": 1625,
+     "net_an": 10.8,
+     "sharpe": 1.11,
+     "t": 2.36,
+     "scadere": 12.3
+    }
+   }
+  },
+  "MODEL2 ca in aplicatie (prag, ordin real, minim 10 USD)": {
+   "la deschidere": {
+    "seif": {
+     "zile": 722,
+     "net_an": 17.6,
+     "sharpe": 2.07,
+     "t": 2.98,
+     "scadere": 4.9
+    },
+    "DEV": {
+     "zile": 903,
+     "net_an": 7.3,
+     "sharpe": 0.84,
+     "t": 1.32,
+     "scadere": 7.0
+    },
+    "tot": {
+     "zile": 1625,
+     "net_an": 11.9,
+     "sharpe": 1.38,
+     "t": 2.93,
+     "scadere": 7.0
+    }
+   },
+   "la prima bara de dupa": {
+    "seif": {
+     "zile": 722,
+     "net_an": 16.6,
+     "sharpe": 1.94,
+     "t": 2.78,
+     "scadere": 5.4
+    },
+    "DEV": {
+     "zile": 903,
+     "net_an": 6.9,
+     "sharpe": 0.75,
+     "t": 1.26,
+     "scadere": 7.6
+    },
+    "tot": {
+     "zile": 1625,
+     "net_an": 11.2,
+     "sharpe": 1.26,
+     "t": 2.77,
+     "scadere": 7.6
+    }
+   }
+  },
+  "contul la deschidere (preturi Kraken)": {
+   "seif": {
+    "zile": 722.0,
+    "net_an": 17.3,
+    "sharpe": 1.58,
+    "t": 2.75,
+    "scadere": 5.9,
+    "vol": 10.9
+   },
+   "DEV": {
+    "zile": 903.0,
+    "net_an": 8.0,
+    "sharpe": 0.83,
+    "t": 1.35,
+    "scadere": 11.0,
+    "vol": 9.6
+   },
+   "tot": {
+    "zile": 1625.0,
+    "net_an": 12.1,
+    "sharpe": 1.19,
+    "t": 2.8,
+    "scadere": 11.0,
+    "vol": 10.2
+   }
+  },
+  "contul la prima bara de dupa": {
+   "seif": {
+    "zile": 722.0,
+    "net_an": 17.2,
+    "sharpe": 1.61,
+    "t": 2.71,
+    "scadere": 5.9,
+    "vol": 10.7
+   },
+   "DEV": {
+    "zile": 903.0,
+    "net_an": 7.7,
+    "sharpe": 0.79,
+    "t": 1.28,
+    "scadere": 10.8,
+    "vol": 9.7
+   },
+   "tot": {
+    "zile": 1625.0,
+    "net_an": 11.9,
+    "sharpe": 1.17,
+    "t": 2.72,
+    "scadere": 10.8,
+    "vol": 10.2
+   }
+  }
+ },
+ "contul_cu_pret_de_dupa_semnal": {
+  "pe_ani_pct": {
+   "2022": -9.3,
+   "2023": 12.8,
+   "2024": 15.5,
+   "2025": 19.7,
+   "2026": 14.4
+  },
+  "luni_pe_plus_pct": 63,
+  "cea_mai_rea_luna_pct": -3.8,
+  "pe_regimuri": {
+   "tot": {
+    "urcare": {
+     "zile": 447,
+     "net_an_pct": 19.2,
+     "t": 2.21
+    },
+    "coborare": {
+     "zile": 322,
+     "net_an_pct": 21.3,
+     "t": 1.83
+    },
+    "lateral": {
+     "zile": 856,
+     "net_an_pct": 4.6,
+     "t": 0.9
+    }
+   },
+   "seif": {
+    "urcare": {
+     "zile": 122,
+     "net_an_pct": 6.8,
+     "t": 0.65
+    },
+    "coborare": {
+     "zile": 200,
+     "net_an_pct": 39.2,
+     "t": 2.63
+    },
+    "lateral": {
+     "zile": 400,
+     "net_an_pct": 9.4,
+     "t": 1.38
+    }
+   },
+   "DEV": {
+    "urcare": {
+     "zile": 325,
+     "net_an_pct": 23.8,
+     "t": 2.15
+    },
+    "coborare": {
+     "zile": 122,
+     "net_an_pct": -8.0,
+     "t": -0.56
+    },
+    "lateral": {
+     "zile": 456,
+     "net_an_pct": 0.4,
+     "t": 0.05
+    }
+   }
+  }
+ },
+ "P2_cod": {
+  "reluare_R2": {
+   "interval": "02.07-20.12.2026, 172 zile, serviciul nemodificat",
+   "zile": 168,
+   "corelatie": 0.9784718746262067,
+   "corelatie_sapt": 0.9899466795930427,
+   "app_pct": 7.565160707170018,
+   "eu_pct": 7.096789268432879,
+   "volatilitate_an_pct": [
+    10.9,
+    10.9
+   ],
+   "expunere_medie": [
+    0.48,
+    0.52
+   ],
+   "cost_an_pct": [
+    4.5,
+    3.77
+   ],
+   "finantare_an_pct": [
+    -0.63,
+    -0.18
+   ],
+   "costul_asteptarii_usd": 56.28,
+   "finantare_refacuta_din_rata_bruta_usd": -28.67,
+   "cea_mai_mare_plata_de_finantare": [
+    "PF_DEXEUSD",
+    -24.4
+   ],
+   "ordine_pe_zi": 28,
+   "rulaj_pe_zi_usd": 838,
+   "audit": {
+    "randuri": 19719,
+    "lant_rupt": 0,
+    "tipuri": {
+     "start": 1,
+     "evaluare": 4472,
+     "finantare": 10063,
+     "decizie": 172,
+     "ordin": 176,
+     "incrucisare": 67,
+     "umplere": 4768
+    },
+    "umpleri": 4768,
+    "ordine_ramase": 0,
+    "ordine_dublate": 0,
+    "umpleri_imposibile": 5,
+    "exemple": [
+     [
+      5090,
+      "PF_ACEUSD",
+      3.39,
+      0.04,
+      "trecut_pe_imediat"
+     ],
+     [
+      6008,
+      "PF_ACEUSD",
+      0.16,
+      0.04,
+      "trecut_pe_imediat"
+     ],
+     [
+      7601,
+      "PF_ARBUSD",
+      1.09,
+      0.54,
+      "trecut_pe_imediat"
+     ],
+     [
+      14035,
+      "PF_ACEUSD",
+      0.19,
+      0.08,
+      "trecut_pe_imediat"
+     ],
+     [
+      19518,
+      "PF_PEPEUSD",
+      0.52,
+      0.25,
+      "trecut_pe_imediat"
+     ]
+    ],
+    "finantare": -29.773096281306238,
+    "comisioane": 58.41145036367513,
+    "ore_finantare_peste_o_ora": 0,
+    "pozitii": 83,
+    "cost_mediu_pb": 9.120699111965505,
+    "pasive_pct": 29.429051217464313,
+    "valoare_mea": 10698.1788999707,
+    "valoare_lui": 10698.178899970759,
+    "finantare_lui": -29.77309628130849,
+    "com_lui": 58.41145036367513,
+    "dif_unitati_usd": 0.0,
+    "ore_lipsa_lui": 1.1477777777777778,
+    "dif_max_curba": 0.004999363634851761
+   }
+  },
+  "reluare_R1_cu_reporniri_dese (din 06.01.2025, oprita de mine dupa 64 de zile)": {
+   "randuri": 10908,
+   "lant_rupt": 0,
+   "tipuri": {
+    "start": 1,
+    "evaluare": 625,
+    "finantare": 2997,
+    "decizie": 21,
+    "ordin": 662,
+    "incrucisare": 356,
+    "umplere": 822,
+    "anulare": 5381,
+    "ratata": 43
+   },
+   "umpleri": 822,
+   "ordine_ramase": 2,
+   "ordine_dublate": 0,
+   "umpleri_imposibile": 2,
+   "exemple": [
+    [
+     20,
+     "PF_UXLINKUSD",
+     0.2,
+     0.06,
+     "trecut_pe_imediat"
+    ],
+    [
+     5016,
+     "PF_TAOUSD",
+     0.44,
+     0.25,
+     "trecut_pe_imediat"
+    ]
+   ],
+   "finantare": -2.3289813165354314,
+   "comisioane": 7.695856097778156,
+   "ore_finantare_peste_o_ora": 0,
+   "pozitii": 94,
+   "cost_mediu_pb": 6.33368871534084,
+   "pasive_pct": 73.0816077953715,
+   "valoare_mea": 9891.707383616933,
+   "valoare_lui": 9891.71064203052,
+   "finantare_lui": -2.3289813165354416,
+   "com_lui": 7.695856097778156,
+   "dif_unitati_usd": 0.0,
+   "ore_lipsa_lui": 28.518888888888892,
+   "dif_max_curba": 0.004995637433239608
+  },
+  "calea_vie_MODEL2": {
+   "istoricul livrat are amprenta din protocol": true,
+   "prima zi de dupa istoric": "2026-12-24",
+   "zile": {
+    "2026-12-06": {
+     "model": "2026-12",
+     "piete": [
+      139,
+      139
+     ],
+     "scoruri comune": 100,
+     "corelatie scoruri": 1.0,
+     "pozitii": [
+      74,
+      74
+     ],
+     "corelatie ponderi": 1.0,
+     "suma diferentelor de pondere": 0.0001,
+     "expunere": 0.59
+    },
+    "2026-12-13": {
+     "model": "2026-12",
+     "piete": [
+      140,
+      140
+     ],
+     "scoruri comune": 100,
+     "corelatie scoruri": 1.0,
+     "pozitii": [
+      71,
+      71
+     ],
+     "corelatie ponderi": 1.0,
+     "suma diferentelor de pondere": 3e-05,
+     "expunere": 0.63
+    },
+    "2026-12-20": {
+     "model": "2026-12",
+     "piete": [
+      141,
+      141
+     ],
+     "scoruri comune": 100,
+     "corelatie scoruri": 1.0,
+     "pozitii": [
+      67,
+      67
+     ],
+     "corelatie ponderi": 1.0,
+     "suma diferentelor de pondere": 3e-05,
+     "expunere": 0.634
+    }
+   }
+  },
+  "pragul_meu_de_10_pct": "corelatia si expunerea trec; costul (+19%) si finantarea nu trec"
+ },
+ "P3": {
+  "mici": [
+   "o singura cotatie gresita la ora evaluarii ridica fals varful (BTC x1,5: 10.027 -> 10.306; toate LONG x2: 11.889)",
+   "caderea exact intre alegere si ordine pierde ordinele zilei; se refac a doua zi",
+   "contractSize nu se verifica; azi toate cele 195 de contracte PF_ au 1"
+  ],
+  "reparatii": "reparatii_propuse.patch (primele doua), probate pe o copie: avariile 1, 2, 3, 5 si testele oficiale bani, executie, surse, serviciu trec",
+  "regula_de_oprire_MODEL2": "taie exact la -12% din varf, -3% la 26 de saptamani, 0 la 52"
+ },
+ "P4_asteptare": {
+  "sharpe": 0.655918230786756,
+  "abatere": 0.2823116171723048,
+  "vol": 0.1015582160402126,
+  "castig_an": 0.0666138853869554,
+  "cinstit (Sharpe 0.66, cu nesiguranta lui)": {
+   "4 sapt": {
+    "minus_pct": 43.8,
+    "p10_pct": -2.425819836153291,
+    "mediana_pct": 0.3593222206748181,
+    "p90_pct": 4.000956887851645
+   },
+   "13 sapt": {
+    "minus_pct": 35.504999999999995,
+    "p10_pct": -3.9312938990130513,
+    "mediana_pct": 1.6831183243927406,
+    "p90_pct": 8.017729436099202
+   },
+   "26 sapt": {
+    "minus_pct": 29.849999999999998,
+    "p10_pct": -4.933849487166536,
+    "mediana_pct": 3.495494712120406,
+    "p90_pct": 12.479973685353231
+   },
+   "52 sapt": {
+    "minus_pct": 23.669999999999998,
+    "p10_pct": -5.395442481936891,
+    "mediana_pct": 7.137159996176856,
+    "p90_pct": 19.937278539768993
+   },
+   "scadere_maxima_intr_un_an": {
+    "mediana": 6.923012533269452,
+    "p95": 13.203343309254262,
+    "ating_8": 37.03,
+    "ating_13": 5.405,
+    "ating_20": 0.04
+   }
+  },
+  "fara avantaj (Sharpe 0)": {
+   "4 sapt": {
+    "minus_pct": 54.290000000000006,
+    "p10_pct": -2.950311944335813,
+    "mediana_pct": -0.24532513582567472,
+    "p90_pct": 3.4248568198268545
+   },
+   "13 sapt": {
+    "minus_pct": 51.044999999999995,
+    "p10_pct": -5.585924318174551,
+    "mediana_pct": -0.1140365440884028,
+    "p90_pct": 6.080489650227009
+   },
+   "26 sapt": {
+    "minus_pct": 50.370000000000005,
+    "p10_pct": -8.026246324096817,
+    "mediana_pct": -0.07660485863575928,
+    "p90_pct": 8.650831295862622
+   },
+   "52 sapt": {
+    "minus_pct": 50.295,
+    "p10_pct": -10.555234939555982,
+    "mediana_pct": -0.06658855590362944,
+    "p90_pct": 12.229932571792796
+   },
+   "scadere_maxima_intr_un_an": {
+    "mediana": 9.189547040074725,
+    "p95": 15.48811665184216,
+    "ating_8": 62.529999999999994,
+    "ating_13": 16.85,
+    "ating_20": 0.15
+   }
+  },
+  "ca in trecut (Sharpe 1,17)": {
+   "4 sapt": {
+    "minus_pct": 36.33,
+    "p10_pct": -2.0353403750257772,
+    "mediana_pct": 0.734426300392732,
+    "p90_pct": 4.400061845707423
+   },
+   "13 sapt": {
+    "minus_pct": 25.0,
+    "p10_pct": -2.5620552516392614,
+    "mediana_pct": 2.9599198858629605,
+    "p90_pct": 9.000465671491554
+   },
+   "26 sapt": {
+    "minus_pct": 16.79,
+    "p10_pct": -1.96900189066306,
+    "mediana_pct": 6.035357086936677,
+    "p90_pct": 14.610535371078237
+   },
+   "52 sapt": {
+    "minus_pct": 8.935,
+    "p10_pct": 0.5801023993979751,
+    "mediana_pct": 12.264666151961467,
+    "p90_pct": 24.097094719378124
+   },
+   "scadere_maxima_intr_un_an": {
+    "mediana": 5.804660452099764,
+    "p95": 10.83727358069696,
+    "ating_8": 20.49,
+    "ating_13": 1.25,
+    "ating_20": 0.0
+   }
+  }
+ },
+ "P5": {
+  "conditie_de_oprire_a_contului": "se inchide si se rejudeca daca la 26 de saptamani e sub -5% sau la 52 de saptamani e sub 0; oprirea la -20% ramane",
+  "cat_opreste_intr_un_an_pct": {
+   "-0.5": 72.5,
+   "0.0": 51.9,
+   "0.3": 38.6,
+   "0.66": 24.4,
+   "1.17": 10.5
+  }
+ }
+}

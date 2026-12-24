@@ -1,0 +1,24 @@
+# DUPA seif, numai descriere (nu se mai schimba nimic): concentrare pe monede, toata perioada, cel mai rau caz, ce ar tine azi
+import sys; sys.path.insert(0,'/home/claude/orch/s_listari/livrare'); from motor import *; import semnal
+Z={}
+U=pd.Timestamp('2026-12-23'); B,C=Fata('B',pana=U),Fata('KC',pana=U); v=VAR['F14_90']; X=pd.read_pickle('/home/claude/orch/s_listari/lucru/fluxuri_toate.pkl')
+for n in ('TC','T','B'): r=X[n].net; r=r.loc[(r!=0).idxmax():]; e=r.cumsum(); Z.setdefault('toata_perioada_2019_2026',{})[n]={'net_an_pct':round(36500*float(r.mean()),1),'sharpe':round(float(r.mean()/r.std()*365**.5),2),'t':round(nw_t(r),2),'scadere_max_pct':round(100*float((e.cummax().clip(lower=0)-e).max()),1)}; print(n,'TOATA perioada: net/an',round(36500*r.mean(),1),'sharpe',round(r.mean()/r.std()*365**.5,2),'t',round(nw_t(r),2),'dd',round(100*float((e.cummax().clip(lower=0)-e).max()),1))
+r=X['TC'][KR0:]; r=r.loc[(r.net!=0).idxmax():]; Z['numai_Kraken_real_08_2022_12_2026']={'net_an_pct':round(36500*float(r.net.mean()),1),'t':round(nw_t(r.net),2),'monede_medie':round(float(r.n.mean()),1),'zile_fara_pozitie_pct':round(100*float((r.n==0).mean()),1)}; print('numai Kraken real 08.2022-12.2026: net/an',round(36500*r.net.mean(),1),'t',round(nw_t(r.net),2),'monede in medie',round(r.n.mean(),1),'zile fara nicio pozitie %',round(100*float((r.n==0).mean()),1))
+for n,F,de in (('KC',C,KR0),('B',B,None)):
+    d,Det,Poz=simuleaza(F,v,de_la=de,detaliu=True); D=pd.DataFrame(Det,index=F.zile,columns=F.S); P=pd.DataFrame(Poz,index=F.zile,columns=F.S)
+    for per,a,b in (('DEV','2019','2024'),('SEIF','2025','2026')):
+        q=D[a:b]; t=100*q.sum()[(P[a:b]<0).any()]; w=100*D.rolling(7).sum()[a:b].min().nsmallest(5); net=100*d.net[a:b]; f=100*(-(P[a:b]*F.Fshort[F.zile.slice_indexer(a,b)]))
+        Z.setdefault('pe_monede',{})[n+' '+per]={'monede':len(t),'pe_plus_pct':round(100*float((t>0).mean())),'short_singur_total_pct':round(float(t.sum()),1),'fara_cele_mai_bune_3':round(float(t.sum()-t.nlargest(3).sum()),1),'cele_mai_bune':t.nlargest(4).round(1).to_dict(),'cele_mai_rele':t.nsmallest(5).round(1).to_dict(),'finantare_short_total_pct':round(float(f.sum().sum()),1),'cos_1z_7z_30z_pct':[round(float(net.min()),1),round(float(net.rolling(7).sum().min()),1),round(float(net.rolling(30).sum().min()),1)]}
+        print(n,per,'monede',len(t),'pe plus %',round(100*float((t>0).mean())),'SHORT singur total',round(t.sum(),1),'| fara cele mai bune 3',round(t.sum()-t.nlargest(3).sum(),1),'| bune',t.nlargest(4).round(1).to_dict(),'| rele',t.nsmallest(5).round(1).to_dict(),'| 7 zile rele',{f'{k} {D[k].rolling(7).sum()[a:b].idxmin().date()}':round(float(x),1) for k,x in w.items()},'| finantare SHORT total',round(float(f.sum().sum()),1),'cele mai scumpe',f.sum().nsmallest(4).round(1).to_dict(),'| cos 1z/7z/30z',round(net.min(),1),round(net.rolling(7).sum().min(),1),round(net.rolling(30).sum().min(),1))
+A,_=nasteri(); n=pd.Series(((C.varsta>=14)&(C.varsta<=90)&C.ok3&(C.vmed>=25e3)).sum(1),index=C.zile); Z['monede_eligibile_Kraken_pe_trimestru']={str(k):round(float(x),1) for k,x in n['2022-07':].groupby(n['2022-07':].index.to_period('Q')).mean().items()}; print('monede eligibile pe Kraken, medie pe trimestru',{str(k):round(float(x),1) for k,x in n['2024':].groupby(n['2024':].index.to_period('Q')).mean().items()})
+V=pd.DataFrame(np.where(C.viu,C.V,np.nan),index=C.zile,columns=C.S); CC=pd.DataFrame(C.C,index=C.zile,columns=C.S); nast={x:A.get(m,pd.Timestamp('2018-01-01')) for x,m in zip(C.S,C.M)}
+for z in ('2026-10-05','2026-11-02','2026-12-07','2026-12-21'): print(z,{k:round(100*x,1) for k,x in semnal.tinte({'c':CC,'vol_usd':V,'nasteri':nast,'btc':'PF_XBTUSD','eth':'PF_ETHUSD'},z).items()})
+# finantarea Kraken fata de Binance pe monede tinere, unde exista amandoua (din 17.12.2025)
+k=pd.read_pickle('/home/claude/orch/s_listari/lucru/kraken_finantare_zi.pkl'); b=pd.read_pickle('/home/claude/orch/s_listari/lucru/binance_finantare_zi.pkl'); mb={moneda(x):x for x in b.columns}; vr=pd.DataFrame(C.varsta,index=C.zile,columns=C.S); L=[]
+for s in k.columns:
+    if moneda(s) in mb and s in C.S: j=pd.concat([k[s],b[mb[moneda(s)]],vr[s]],axis=1,keys=['k','b','v'],sort=True).dropna(); L.append(j[(j.v>=14)&(j.v<=90)])
+j=pd.concat(L); print('monede tinere, zile comune',len(j),'finantare Kraken %/an',round(36500*j.k.mean(),1),'Binance %/an',round(36500*j.b.mean(),1),'corelatie',round(float(j.k.corr(j.b)),2))
+
+Z['finantare_monede_tinere_din_17_12_2025_pct_an']={'Kraken':round(36500*float(j.k.mean()),1),'Binance':round(36500*float(j.b.mean()),1),'zile_moneda':len(j)}
+from studiu import cur
+J=json.load(open('/home/claude/orch/s_listari/livrare/rezultat.json')); J['dupa_seif_numai_descriere']=cur(Z); json.dump(J,open('/home/claude/orch/s_listari/livrare/rezultat.json','w'),ensure_ascii=False,indent=1)

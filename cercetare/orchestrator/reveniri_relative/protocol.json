@@ -1,0 +1,106 @@
+{
+ "tema": "reziduuri",
+ "versiune": 1,
+ "scris_la": "24.12.2026, inainte de orice randament calculat de mine (am verificat numai acoperirea datelor: ce piete exista si de cand)",
+ "intrebarea": "Exista o sursa de profit care castiga cand piata sta pe loc si nu depinde de directie, dupa costurile Kraken?",
+ "ce_stiam_dinainte": [
+  "Revenirea bruta pe 1-5 zile (tema strategii, zilnic): brut -28,8% pe an, net -53%. Deci la 1-5 zile monedele mari CONTINUA mai degraba decat revin. Nu o refac. Am vazut in acel raport si cifrele ei din 2025-2026.",
+  "Modelul orar la 6 ore (tema antrenare): brut +54% pe an, rotatie de circa 4 pe zi, adica 3,5 pb castig pe fiecare dolar tranzactionat, fata de 8 pb cost. Ordonarea exista, dar e prea mica daca tranzactionezi des.",
+  "Literatura: Bianchi, Babiak, Dickerson 2022 (monede 2017-2022): revenirea la o zi e mare la volum neobisnuit de mic si dispare la volum mare; la monedele mari si lichide e aproape zero. Fil si Kristoufek 2020 (26 de monede Binance): perechile zilnice nu castiga, cele intrazilnice castiga, dar sunt foarte sensibile la cost. Quantpedia: BTC LONG circa 21/22-23/24 UTC, +33% pe an brut 2015-2021, costuri neraportate."
+ ],
+ "cine_pierde_si_de_ce": {
+  "A": "cel care trebuie sa cumpere sau sa vanda repede o moneda, fara vreo stire (volum mic pentru marimea miscarii), plateste pe cel care ii sta impotriva; o miscare cu volum mare poarta informatie si continua",
+  "B": "banii care se muta intre doua monede cu aceeasi poveste imping prea tare una dintre ele",
+  "C": "cei lichidati vand fortat, la orice pret; dupa ce se termina vanzarea fortata pretul isi revine in parte",
+  "D": "cererea din orele in care bursele mari sunt inchise"
+ },
+ "date": {
+  "orar": "orar.csv.gz (Binance spot orar, din 2021). Dupa scoaterea stabilelor, aurului, valutelor si actiunilor raman 23-34 de monede in DEV. Lista e aleasa AZI: lipsesc monedele prabusite (LUNA, FTT), iar asta favorizeaza exact cumpararea celor ramase in urma; se declara si se masoara la varianta aleasa pe panoul zilnic cu delistate",
+  "zilnic_perp": "binance_perp_zilnic.csv.gz (perpetue din 2019, inclusiv cele scoase), numai pentru A6",
+  "verificare": "kraken_orar.csv.gz (din 23.03.2022, instrumentele pe care tranzactionam): aceleasi reguli, neschimbate, numai DEV; nu sunt variante noi",
+  "dev": "tot ce se alege se alege pe date pana la 31.12.2024 23:00; datele sunt taiate fizic la 01.01.2025 in codul de alegere",
+  "moneda_eligibila_la_ora_t": "moneda (e_moneda), cel putin 1440 de ore (60 de zile) de istoric complet, volum median orar pe 30 de zile x 24 >= 1 milion USD; pe Kraken orar: tranzactii in cel putin 90% dintre orele ultimelor 30 de zile"
+ },
+ "model_de_reziduu": "Refacut zilnic la 00:00 UTC pe ultimele 1440 de ore (60 de zile). Pas 1: regresie pe BTC si ETH (coeficienti, fara termen liber scazut). Pas 2: primele 3 componente principale ale resturilor standardizate. Reziduul orei urmatoare e = r - beta_BTC*r_BTC - beta_ETH*r_ETH - partea explicata de cele 3 componente, cu coeficienti numai din trecut. sigma_e = abaterea reziduurilor orare pe 720 de ore, terminate inaintea ferestrei masurate. BTC si ETH nu se tranzactioneaza ca reziduu, numai ca acoperire.",
+ "executie": {
+  "decizie": "la inchiderea barei t; executie la deschiderea barei t+1 (proba de intarziere: t+2)",
+  "pozitii": "A1-A5 si C2: felii egale de 10% din capital pe moneda, cel mult 10 deodata (la inghesuiala, intai abaterea mai mare); A6: 5%, cel mult 20; numarul de unitati se fixeaza la intrare",
+  "acoperire": "A1-A6 si C2: expunerea ramasa pe BTC si pe ETH (suma pondere x beta) se acopera cu BTC si ETH, dar numai cand una dintre ele trece de 10% din capital, atunci se aduce la zero (banda fara tranzactii); acoperirea plateste cost",
+  "cost_imediat": "cost_latura(simbol, fel='imediat'), pe fiecare latura, pe suma tranzactionata",
+  "cost_asteptare": "cost_latura(fel='asteptare') = 5 pb pe latura, la aceleasi preturi",
+  "finantare": "10% pe an platit pe orice LONG (si pe acoperire), 0 incasat pe SHORT; finantarea reala Kraken exista numai din 17.12.2025, deci nu acopera DEV",
+  "net_prudent": "brut - cost imediat - finantare; dupa el se alege"
+ },
+ "variante": {
+  "A1": "Reziduu 24 h, toate volumele. z24 = suma reziduurilor pe 24 h / (sigma_e*radical 24). Intrare cand |z24| trece de 2 (era sub 2 la ora dinainte): LONG cea ramasa in urma, SHORT cea scapata inainte. Iesire cand |z24| <= 0,5 in sensul pozitiei sau dupa 48 h.",
+  "A2": "A1, dar numai daca abaterea s-a facut cu volum mic pentru marimea ei: ln(volum 24 h / normal) sub mediana acestei marimi la toate abaterile cu |z24| >= 2 din ultimele 180 de zile (toate monedele, minimum 200 de observatii). Volum normal = mediana orara pe 720 de ore dinaintea ferestrei.",
+  "A3": "Prag mai mare si tinere mai lunga decat formarea: reziduu pe 6 h, |z6| trece de 3, aceeasi conditie de volum mic (fata de abaterile |z6| >= 3 din ultimele 180 de zile), tinere fixa 24 h.",
+  "A4": "Pretul rezidual pe 10 zile (tip Avellaneda-Lee): X = suma reziduurilor; s = (X - media pe 240 h)/abaterea pe 240 h. Intrare cand |s| trece de 2, impotriva abaterii; iesire la |s| <= 0,5 sau dupa 120 h.",
+  "A5": "Invatata mergand inainte, orar. Trasaturi: reziduul standardizat pe segmentele 0-6, 6-24, 24-72, 72-168 h si acelasi lucru inmultit cu volumul neobisnuit al segmentului (8 trasaturi, taiate la +-5, volumul la +-1,5 in logaritm). Tinta: castigul pe 24 h al monedei acoperite cu BTC si ETH, de la deschiderea t+1 la t+25, impartit la sigma_e*radical 24. Regresie ridge (penalizare 0,1 x numarul de exemple), fereastra care creste, minimum 180 de zile, refacuta la inceputul fiecarei luni, pauza de 25 de ore; exemple si decizii la fiecare 6 ore (00, 06, 12, 18 UTC). Intrare cand castigul calculat pe 24 h trece de costul dus-intors imediat al monedei; iesire cand isi schimba semnul (banda fara tranzactii).",
+  "A6": "Invatata mergand inainte, zilnic, pe perpetue Binance cu tot cu cele scoase: primele 60 dupa volumul median pe 30 de zile, minimum 90 de zile de istoric; acelasi model de reziduu pe 90 de zile. Trasaturi pe segmentele ziua 1, zilele 2-3, zilele 4-7: reziduul standardizat, reziduul x volumul neobisnuit, dezechilibrul cumpararilor agresive standardizat pe 30 de zile (9 trasaturi). Tinta: castigul acoperit pe 3 zile, de la deschiderea d+1 la d+4. Ridge 0,1n, fereastra care creste, minimum 365 de zile, refacuta lunar, pauza 4 zile. Intrare cand castigul calculat trece de costul dus-intors; iesire la schimbarea semnului. Cost: simbolul Kraken daca exista, altfel dupa rangul de volum.",
+  "B1": "Perechi cu aceeasi poveste, alese lunar numai pe trecut: pe ultimele 90 de zile, randamente orare minus beta x media egala a pietei; cele mai corelate 8 perechi (o moneda in cel mult 2 perechi). Raport ln(Pa/Pb), z pe 720 h. Intrare cand |z| trece de 2, iesire la |z| <= 0,5, abandon la |z| >= 4 sau dupa 168 h. 6,25% din capital pe fiecare picior.",
+  "B2": "Perechi alese dupa castigul lor trecut: aceeasi regula rulata pe toate perechile; lunar, cele 8 cu cel mai mare t al profitului zilnic net (cost imediat) pe ultimele 180 de zile, pozitiv si cu minimum 3 tranzactii; o moneda in cel mult 2 perechi; se tranzactioneaza luna urmatoare.",
+  "C1": "Cadere violenta a pietei. Indice = media BTC si ETH. Semnal: randament orar <= -5 sigma robuste (1,4826 x MAD pe 720 h dinainte) si volum BTC+ETH >= 5 x mediana pe 720 h. LONG jumatate BTC, jumatate ETH la deschiderea orei urmatoare, 24 h de la ultimul semnal. Numai caderi, fiindca levierul din piata e in majoritate LONG, deci vanzarile fortate sunt la cadere.",
+  "C2": "Soc pe o singura moneda: reziduul orar |e| >= 8 sigma robuste (720 h) si volumul ei >= 5 x mediana. Impotriva socului, in ambele sensuri, tinere fixa 24 h, acoperit cu BTC si ETH.",
+  "C3": "Semnalul din C1, dar cu ordin care asteapta: cumparare la inchiderea socului x (1 - 0,25 x marimea socului acelui instrument), valabil 6 ore, separat pe BTC si ETH; umplere numai daca minimul orei e sub pret cu peste 0,1%; din ora umplerii se trece pierderea, nu si castigul; iesire la 24 h dupa ultimul soc. Intrarea plateste costul de asteptare, iesirea pe cel imediat.",
+  "D1": "Orele 21-23 UTC: LONG jumatate BTC, jumatate ETH de la deschiderea orei 21 la deschiderea orei 23, in fiecare zi."
+ },
+ "numar_variante": 12,
+ "tabele_descriptive_nu_sunt_variante": [
+  "ce urmeaza dupa socuri la 1, 2, 4, 8, 12, 24, 48 h (piata si monede; cadere si urcare; volum sub si peste 5 x)",
+  "castigul acoperit pe urmatoarele 24 h dupa marimea lui z si treimea de volum",
+  "profitul mediu pe ora zilei x an si pe ziua saptamanii x an (BTC, ETH, cos). O ora ajunge propunere numai daca are acelasi semn in toti cei 4 ani si bate costul dus-intors; altfel e cel mult un sfat de ora pentru ordinele altor strategii"
+ ],
+ "criteriul_de_alegere": {
+  "ordinea": "varianta cu cel mai mare t (Newey-West, 10) al netului prudent zilnic pe DEV, dintre cele care indeplinesc toate conditiile",
+  "conditii": [
+   "cel putin 60 de tranzactii in DEV",
+   "net prudent pe plus si la cost x 1,5",
+   "net prudent pe plus cu o ora intarziere (A6: o zi)",
+   "pe plus in cel putin 3 din 4 ani 2021-2024 (sau in toti minus unul dintre anii disponibili)"
+  ],
+  "daca_niciuna": "se ia cea cu t cel mai mare, seiful se deschide o data numai pentru documentare, iar verdictul e NU",
+  "trece_in_contul_comun": "t >= 2 pe DEV, majoritatea variantelor din aceeasi familie pe plus, plus la cost x 1,5, in seif plus si Sharpe >= 0,5, corelatie < 0,6 cu sursele existente",
+  "oglinzi": "Daca o varianta are brutul negativ cu t < -2, spun ca sensul invers ar fi castigat, cu costul lui, ca adaugat dupa; nu poate fi aleasa",
+  "corectie": "raportez si p corectat Holm pe cele 12 variante"
+ },
+ "verificari_pentru_varianta_aleasa": [
+  "intarziere o ora",
+  "cost x 1,5",
+  "ordine care asteapta simulate explicit (umplere stricta 0,1%, fara castigul barei)",
+  "Kraken orar (DEV)",
+  "fara cele mai bune 10 zile",
+  "1000 de deplasari circulare ale semnalului (martor)",
+  "picioarele LONG si SHORT separat",
+  "decizii identice cand se adauga viitorul"
+ ],
+ "adaugat_dupa": [
+  {
+   "cand": "24.12.2026, 20:00 UTC, dupa prima rulare pe DEV",
+   "fel": "cost masurat, nu reglaj",
+   "ce": "Coordonatorul a inlocuit costul provizoriu al ordinului care asteapta (5 pb pe latura) cu formula masurata de agentul EXECUTIE pe cotatii reale la secunda (183.712 decizii): 2,85 + 0,40 x spread + 0,0065 x volatilitatea pe ora, in pb, plafonat la costul imediat; peste 18 pb spread se ia costul imediat. Am refacut toate neturile cu ea. Volatilitatea pe ora la decizie = cea mai mare dintre media patratica a ultimelor 24 de ore si intinderea ultimei ore (Parkinson), deci dupa socuri costul creste. Variantele, pragurile si criteriul de alegere (netul la executie imediata) au ramas neschimbate."
+  },
+  {
+   "cand": "24.12.2026, 20:12 UTC",
+   "fel": "date mai bune, aceleasi variante",
+   "ce": "Panoul Kraken zilnic din comun.py contine acum si cele 316 contracte scoase intre timp. Variantele mele nu l-au folosit: A6 sta pe perpetuele Binance (cu tot cu cele scoase), iar kraken.py pe kraken_orar.csv.gz, care are numai contractele de azi. Il folosesc acum la proba de supravietuire (ce urmeaza dupa socuri si abateri mari, fara prejudecata listei de azi). Cand soseste orarul celor scoase (kraken_scoase_orar.csv.gz), kraken.py se reia cu universul complet, cu aceleasi reguli."
+  },
+  {
+   "cand": "24.12.2026, 20:32 UTC, dupa seif",
+   "fel": "date mai bune, aceleasi variante",
+   "ce": "Au sosit spreadul istoric Kraken (cost_istoric) si finantarea reala Binance. Am refacut neturile din DEV cu ele (date_bune.py), cu aceleasi decizii; nu am ales din nou si nu am redeschis seiful. Concluzia nu se schimba. Pe Kraken finantarea Binance e un inlocuitor, fiindca cea Kraken exista numai din 17.12.2025."
+  },
+  {
+   "cand": "24.12.2026, 20:15-20:34 UTC",
+   "fel": "descriptiv, nu e varianta",
+   "ce": "supravietuire.py si dif_lista.py (cat umfla lista de azi) si pista.py (urcari relative cu volum mare, pe ani si regimuri). Nealese, fara seif."
+  }
+ ],
+ "aleasa": {
+  "scris_la": "24.12.2026, 20:16 UTC, inainte de deschiderea seifului",
+  "varianta": "C1",
+  "de_ce": "Niciuna dintre cele 12 variante nu indeplineste conditiile. C1 are cel mai mare t al netului prudent pe DEV (0,50; +5,1% pe an), e pe plus la cost x 1,5 si cu o ora intarziere, dar numai in 2 din 4 ani si bate doar 72% dintre martori.",
+  "verdict_dinainte_de_seif": "NU. Seiful se deschide o singura data, numai pentru documentare, cum scrie in criteriul de alegere; orice ar arata, verdictul ramane NU.",
+  "regula_exacta": "cea de la variante.C1, neschimbata; cost imediat, finantare 10% pe an pe LONG"
+ }
+}
