@@ -363,6 +363,29 @@ ok(isinstance(e.feed, W.FluxDublu) and e.feed.activ.url == W.WS_URL_NOU and e.fe
 e = motor(kraken_demo=True)
 ok(type(e.feed) is W.TickerFeed and e.feed.url == W.WS_URL_DEMO and not e.feed.nou, "mediul demo: fluxul de până acum")
 
+# biblioteca nu mai verifică UTF-8 literă cu literă în Python; mesajele ajung ca octeți, pe amândouă modulele
+import websocket  # noqa: E402
+
+from pariuai.wsfeed_spot import SpotFeed  # noqa: E402
+
+pornit = []
+
+
+class App:
+    def __init__(self, url, **k): self.k = k
+    def run_forever(self, **k): pornit.append(k)
+    def close(self): pass
+
+
+sp = SpotFeed("ws://proba", get=lambda *a: {})
+sp.cat, sp.ult_catalog, sp.ws2sym = [1], time.time(), {"BTC/USD": "BTC/USD"}
+with patch.object(websocket, "WebSocketApp", App):
+    for x in (W.TickerFeed("ws://proba/v2"), W.TickerFeed("ws://proba/ws/v1"), sp):
+        x._stop.wait = lambda s, x=x: x._stop.set()
+        x._run()
+sp._on_message(tk(symbol="BTC/USD").encode(), primit=T_TK)
+ok(len(pornit) == 3 and all(k.get("skip_utf8_validation") and k["ping_interval"] == 30 for k in pornit) and sp.data["BTC/USD"]["bid"] == .10025, "fără verificarea UTF-8 în Python; mesajele ca octeți se citesc la fel", pornit)
+
 # ---------- 4. pe servere locale: cade cel nou, preia cel vechi, se întoarce cel nou ----------
 import websockets  # noqa: E402
 
