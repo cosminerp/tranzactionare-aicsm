@@ -19,7 +19,7 @@ FAMILII = (("pret", "Mișcarea prețului", ("randament",)),
            ("piata", "Piața întreagă", ("piața pe", "dispersia")),
            ("ora", "Ora din zi", ("ora (",)))
 VOCI = {"trend": "Trend", "revenire": "Revenire", "relatii": "Relații", "stiri": "Știri", "maestri": "Maeștri", "ml": "Model complet",
-        "istoric": "Istoric", "kronos": "Kronos", "retea": "Rețea neuronală"}
+        "istoric": "15 ani", "kronos": "Kronos", "retea": "Rețea neuronală"}
 MAX_POZITII_DESENATE = 8
 MAX_NEURONI = 256            # cât desenăm dintr-o rețea (rețeaua însăși nu trece de atât)
 _cache: dict = {"t": 0.0, "d": None}

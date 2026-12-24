@@ -234,7 +234,7 @@
     return '<div class="viu-cap">' + k('Neuroni', re.length ? re.map(r => num(r.neuroni)).join(' + ') : '—') + k('Încercări de creștere', re.length ? num(re.reduce((s, r) => s + r.incercari, 0)) : '—') +
       k('Voci · piețe', num(voci.length) + ' · ' + num(((d.voci || {}).simboluri || []).length)) + k('Poziții LONG / SHORT', '<span class="plus">' + num(tot.long || 0) + '</span> / <span class="minus">' + num(tot.short || 0) + '</span>') +
       k('Expunere', num(tot.expunere_usd || 0, 0) + ' $') + k('Rezultat deschis', usd(tot.pnl_usd), tot.pnl_usd > 0 ? 'plus' : tot.pnl_usd < 0 ? 'minus' : '') +
-      k('Probleme văzute', pr.length ? num(pr.filter(x => x.grav === 'rosu').length) + ' grave · ' + num(pr.length) + ' în total' : 'niciuna', pr.some(x => x.grav === 'rosu') ? 'minus' : '') + '</div>';
+      k('Probleme văzute', pr.length ? num(pr.length) + ' · ' + num(pr.filter(x => x.grav === 'rosu').length) + ' grave' : 'niciuna', pr.some(x => x.grav === 'rosu') ? 'minus' : '') + '</div>';
   }
   // lista de probleme: aceleași date ca desenul, scrise ca rânduri care pot fi copiate într-o sarcină
   function textProbleme(d) { const pr = d.probleme || []; return 'Electric Wall TAI · Rețeaua vie · ' + new Date((d.calculat_la || 0) * 1000).toLocaleString('ro-RO') + '\n' + (pr.length ? pr.map((x, i) => (i + 1) + '. [' + (x.grav === 'rosu' ? 'GRAV' : 'atenție') + '] ' + x.unde + ': ' + x.text).join('\n') : 'Nicio problemă văzută în datele de acum.'); }

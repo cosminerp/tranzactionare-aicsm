@@ -15,7 +15,7 @@
 <section><div class="line"><h2>Profit net cumulat</h2><span id="myline">USD · după costuri și finanțare</span></div>
 <div id="curve"></div><div class="note" id="caption"></div></section>
 <div class="split"><section><div class="line"><h2>Tranzacții simulate</h2><select id="sort" aria-label="Ordonează pozițiile"><option value="win">Câștiguri mari</option><option value="loss">Pierderi mari</option><option value="date">Cele mai recente</option><option value="miss">Plus la 6 h, minus la 24 h</option><option value="back">Minus la 6 h, plus la 24 h</option></select></div>
-<div class="note">Selectează un instrument pentru evoluția orară.</div><div class="scroll"><table><thead><tr><th>Contract</th><th>Data UTC</th><th>6 h</th><th>24 h</th><th id="dynamic">Net</th></tr></thead><tbody id="list"></tbody></table></div></section>
+<div class="note">Selectează un instrument pentru evoluția orară.</div><div class="scroll"><table><thead><tr><th>Contract</th><th>Data</th><th>6 h</th><th>24 h</th><th id="dynamic">Net</th></tr></thead><tbody id="list"></tbody></table></div></section>
 <section><div id="drill"></div></section></div>
 <section><details><summary>Ce am calculat și ce limite au datele</summary>
 <p>Semnalele de 24 h sunt aceleași în toate scenariile. Se schimbă doar ora ieșirii. Fiecare poziție activă pleacă de la cel mult 1.666,67 USD, cu rotunjire în jos la lot. Se folosesc cotații orare agregate, o intrare aproximată la o oră după semnal, prețuri bid/ask, comision de 5 puncte de bază și alunecare de 3 puncte pe latură, plus finanțare orară. Se închide fiecare episod separat. Nu se compensează ordinele consecutive.</p>
@@ -39,7 +39,7 @@ function chart(id,x,labels,mark){
 function render(){
  h=+el('dur').value;el('hours').textContent=h+' h';
  document.querySelectorAll('button[data-h]').forEach(b=>b.classList.toggle('on',+b.dataset.h===h));
- if(!rows.length){el('kpi').innerHTML='<div class="card">'+(sursa==='prospectiv'?'Încă nicio predicție economică de 24 h maturizată în registrul prospectiv. Prima decizie de 24 h e la 00:00 UTC; rezultatul apare la +24 h.':'Fără date.')+'</div>';el('list').innerHTML='';el('drill').innerHTML='';el('curve').innerHTML='';el('caption').textContent='';return}
+ if(!rows.length){el('kpi').innerHTML='<div class="card">'+(sursa==='prospectiv'?'Încă nicio predicție economică de 24 h maturizată în registrul prospectiv. Prima decizie de 24 h e la 02:00, ora României; rezultatul apare la +24 h.':'Fără date.')+'</div>';el('list').innerHTML='';el('drill').innerHTML='';el('curve').innerHTML='';el('caption').textContent='';return}
  const d=days.filter(t=>!el('omit').checked||!exc.includes(t)),a=rows.filter(r=>d.includes(r[0])),v=a.map(r=>r[4][h]),w=v.filter(y=>y>0).sort((a,b)=>a-b),mid=(w[(w.length-1)>>1]+w[w.length>>1])/2;
  el('cnt').textContent=a.length+' intrări · '+d.length+' zile';
  el('kpi').innerHTML=[['Profit net, USD',money(sum(v)),tint(sum(v))],['Câștigătoare',w.length+' / '+v.length,''],['Câștig median, USD',fmt(mid),''],['Câștiguri ≥ 100 USD',v.filter(y=>y>=100).length,'']].map(([l,x,c])=>'<div class="card">'+l+'<strong class="'+c+'">'+x+'</strong></div>').join('');
