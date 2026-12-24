@@ -495,7 +495,8 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .spre-piete31:hover{background:light-dark(#eef5ff,#1b2c44)}
 #studio.catalog31 .spre-piete31{display:none}
 #vizual.fara-debit #debit31{display:none}
-@media(min-width:1031px){#vizTabs{display:none}}
+/* filele Vizual repetă meniul la orice lățime */
+#vizTabs{display:none}
 
 /* Activitatea Academiei la ultima bară */
 .ew30{border:1px solid var(--edge);background:var(--panel);color:var(--text);padding:18px 20px;margin:0 0 16px;border-radius:12px;min-width:0;font-size:14px;line-height:1.45}
@@ -564,3 +565,12 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 .gf-niv{display:grid;grid-template-columns:1fr 1fr;gap:18px}.gf-niv>div>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--edge)}.gf-niv b{text-align:right}
 @media(max-width:800px){.gf-doua{grid-template-columns:minmax(0,1fr)}.gf-lista button{grid-template-columns:minmax(0,1fr) auto auto}.gf-lista button span:last-child{grid-column:1/-1}}
 .gf-niv>div>div{white-space:nowrap}@media(max-width:650px){.gf-niv{grid-template-columns:minmax(0,1fr)}}
+/* Meniul pe grupe: 12 intrări la vedere, restul sub „Tot restul” */
+#totRestul{margin-top:14px;border-top:1px solid var(--edge);padding-top:6px}
+#totRestul>summary{display:flex;align-items:center;gap:11px;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600;font-size:.92rem;color:light-dark(#344359,#c6d3e6);list-style:none}
+#totRestul>summary::-webkit-details-marker{display:none}
+#totRestul>summary small{margin-left:auto;color:var(--muted);font-weight:500}
+#totRestul>summary::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:rotate(45deg) translate(-2px,-2px)}
+#totRestul[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
+#totRestul>summary:hover{background:light-dark(#f3f6fa,#192639)}
+#totRestul>div{color:light-dark(#657387,#a0b1c9);font-weight:600;font-size:.75rem;margin:10px 0 3px;padding-left:12px}

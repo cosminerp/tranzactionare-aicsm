@@ -1630,6 +1630,16 @@ $('refresh').onclick=()=>readReport(true);
 let debounce;
 $('search').oninput=()=>{clearTimeout(debounce);debounce=setTimeout(renderList,180)};
 $('filter').onchange=renderList;
+const menu=[
+  ['Portofolii',[['monitor','Ansamblu','grid'],['portofoliu','Portofoliu'],['vizual/trend','Trend săptămânal','monitor'],['vizual/model','Model antrenat','modele']]],
+  ['Piețe și decizii',[['piete','Piețe'],['vizual/grafic','Grafic cu figuri','monitor'],['vizual/decizii','Decizii și dovezi','check'],['jurnal','Jurnal']]],
+  ['Hărți vii',[['vizual/viu','Rețeaua vie','scan'],['vizual/organigrama','Organigramă','companie'],['vizual/harta','Compania ca rețea','group'],['vizual/retea','Rețeaua neuronală','modele']]]
+], rest=[
+  ['Companie și cercetare',[['companie/birouri','Birouri','building'],['companie/analisti','Analiști','agent'],['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele','companie/arbore'],['companie/istorie','Istoric departamente','history','companie/arbore'],['modele','Modele AI'],['vizual/simplu','Cum lucrează firma','grid'],['vizual/scalp','Scalping','piete'],['vizual/astra','Astra','search']]],
+  ['Panou complet',[['panou/economie','Economie','portofoliu'],['panou/decizii','Decizii și direcție','check'],['panou/invatare','Învățare și creiere','modele'],['panou/firma','Compania completă','companie']]]
+];
+let restDeschis=false;
+$('nav').onclick=e=>{if(e.target.closest('summary'))restDeschis=!$('totRestul').open};
 function navigate(){
   const [name,view,key]=location.hash.slice(1).split('/');
   page=Object.hasOwn(pages,name)?name:'monitor';
@@ -1638,18 +1648,14 @@ function navigate(){
   if(key){try{requested=decodeURIComponent(key)}catch{}}
   const sub=groups[page];
   tab=sub?(Object.hasOwn(sub,view)?view:Object.keys(sub)[0]):'';
-  const menu=[
-    ['Monitorizare'],['monitor','Ansamblu','grid'],['vizual/trend','Trend săptămânal','piete'],['vizual/model','Model antrenat','modele'],['vizual/grafic','Grafic cu figuri','piete'],['piete','Piețe'],['portofoliu','Portofoliu'],
-    ['Companie AI'],['companie/birouri','Birouri','building'],['companie/analisti','Analiști','group'],
-    ['vizual/decizii','Decizii și dovezi','group'],['companie/arbore','Genealogie','companie'],['companie/unitati','Departamente','modele'],['companie/istorie','Istoric departamente','history'],
-    ['Cercetare'],['modele','Modele AI'],['vizual/scalp','Scalping','piete'],['vizual/astra','Astra','piete'],['jurnal','Jurnal'],
-    ['Vizual'],['vizual/viu','Rețeaua vie','modele'],['vizual/simplu','Model grafic','grid'],['vizual/organigrama','Organigramă','companie'],['vizual/harta','Companie ca rețea','group'],['vizual/retea','Rețeaua neuronală','modele'],
-    ['Panou complet'],['panou/economie','Economie','portofoliu'],['panou/decizii','Decizii și direcție','piete'],['panou/invatare','Învățare și creiere','modele'],['panou/firma','Compania completă','companie']
-  ];
   const route=page==='companie'||page==='panou'||page==='vizual'?page+'/'+tab:page;
-  show('compact',menu.map(([k,v])=>v?'<option value="'+k+'" '+(route===k?'selected':'')+'>'+v+'</option>':'<option disabled>— '+k+' —</option>').join(''));
+  // Meniul (24.12): 12 intrări la vedere, pe grupe; restul stă sub „Tot restul”. Paginile fără intrare proprie (al patrulea câmp: rândul care le ține) se deschid din filele lor.
+  const activ=k=>k===route||menu.concat(rest).some(g=>g[1].some(x=>x[0]===route&&x[3]===k));
+  const grupe=l=>l.map(([g,r])=>'<div>'+g+'</div>'+r.filter(x=>!x[3]).map(([k,v,i])=>'<a href="#'+k+'" '+(activ(k)?'aria-current="page"':'')+'>'+icon(i||k)+v+'</a>').join('')).join('');
+  const nrRest=rest.reduce((n,g)=>n+g[1].filter(x=>!x[3]).length,0), inRest=rest.some(g=>g[1].some(x=>x[0]===route));
+  show('compact',menu.concat(rest).map(([g,r])=>'<optgroup label="'+g+'">'+r.map(([k,v])=>'<option value="'+k+'" '+(route===k?'selected':'')+'>'+v+'</option>').join('')+'</optgroup>').join(''));
   $('compact').value=route;
-  show('nav',menu.map(([k,v,i])=>v?'<a href="#'+k+'" '+(route===k?'aria-current="page"':'')+'>'+icon(i||k)+v+'</a>':'<div>'+k+'</div>').join(''));
+  show('nav',grupe(menu)+'<details id="totRestul"'+(restDeschis||inRest?' open':'')+'><summary>'+icon('settings')+'Tot restul<small>'+nrRest+'</small></summary>'+grupe(rest)+'</details>');
   txt('title',page==='companie'||page==='panou'||page==='vizual'?sub[tab]:pages[page]);
   $('overview').hidden=page!=='monitor';
   const studio=$('studio');
@@ -1673,8 +1679,9 @@ function navigate(){
     txt('marketTitle',page==='monitor'?'Prognoze pe piețe':'Prognoze la o oră · M26');
     markets(true);
   }else{
-    $('subnav').hidden=page==='companie';
-    show('subnav',Object.entries(sub).map(([k,v])=>'<button data-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+esc(v)+'</button>').join(''));
+    const file=page==='companie'?['arbore','unitati','istorie']:null; // departamentele și istoricul lor stau ca file lângă genealogie
+    $('subnav').hidden=!!file&&!file.includes(tab);
+    show('subnav',Object.entries(sub).filter(([k])=>!file||file.includes(k)).map(([k,v])=>'<button data-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+esc(v)+'</button>').join(''));
     $('search').value='';$('filter').value='';
     txt('listTitle',({birouri:'Birouri de bază',analisti:'Registrul analiștilor',arbore:'Agenți și generații',unitati:'Structura companiei',istorie:'Istoricul schimbărilor'})[tab]||sub[tab]);
     readReport();
