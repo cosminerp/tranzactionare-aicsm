@@ -128,7 +128,7 @@ svg.semn{background:none!important}
 .erou .comut :focus-visible{outline-color:var(--erou-cont)}
 .alege{display:inline-flex;align-items:center;gap:7px;font-size:var(--mic);color:var(--sters)}
 .alege select,.cauta input{min-height:36px;border:1px solid var(--linie2);border-radius:5px;background:var(--foaie);color:var(--cerneala);padding:5px 9px;max-width:100%}
-.cauta{position:relative;flex:1 1 120px;max-width:280px}
+.cauta{position:relative;flex:1 1 146px;max-width:280px}
 .cauta .ic{position:absolute;left:9px;top:8px;color:var(--sters)}
 .cauta input{width:100%;padding-left:36px}
 .numai-mic{display:none}
@@ -194,9 +194,8 @@ svg.semn{background:none!important}
 .salt button{border:1px solid var(--linie2);background:none;border-radius:5px;padding:4px 11px;font-size:var(--mic);min-height:32px;color:var(--marca)}
 .capat:has(.salt){display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 24px}
 .capat .salt{margin:0}
-.fasie{display:grid;grid-template-columns:repeat(7,auto);border-bottom:1px solid var(--linie);overflow:hidden}
+.fasie{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--linie);overflow:hidden}
 .fasie>div{padding:10px 14px 11px var(--lat);margin-left:-1px;border:solid var(--linie);border-width:1px 0 0 1px}
-.fasie>div:last-child{grid-column-end:-1}
 .fasie dt,.fasie .sub{font-size:var(--mic);color:var(--sters)}
 .fasie dd{font-size:1.2rem;font-weight:600;line-height:1.35}
 .fasie .sub{font-weight:400;line-height:1.35}
@@ -329,8 +328,8 @@ svg.semn{background:none!important}
 .tscala{position:relative;height:8px;margin:9px 6px 8px 0;border-radius:4px;background:var(--drum)}
 .tscala b{position:absolute;top:-3px;height:14px;width:2px;background:var(--sters)}
 .tscala i{position:absolute;top:-4px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--marca);border:2px solid var(--foaie)}
-.r-inv,.r-comp{grid-template-columns:repeat(3,minmax(0,1fr))}
-.r-inv>section+section,.r-comp>section+section{border-left:1px solid var(--linie)}
+.r-inv{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+.r-inv>section+section{border-left:1px solid var(--linie)}
 .duel{margin:12px 0}
 .duel>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 16px;padding:6px 0;border-top:1px solid var(--linie)}
 .duel dt{color:var(--sters)}.duel dd{font-weight:600}
@@ -338,13 +337,49 @@ svg.semn{background:none!important}
 .jurnal li{padding:5px 0;border-top:1px solid var(--linie)}
 .jurnal time{color:var(--sters);font-size:var(--mic);line-height:1.6}
 
+/* organigrama: cutii pe linii subțiri; echipa Contului AI e singura plină */
+.org-sect{padding:0 var(--lat) 22px;border-bottom:1px solid var(--linie)}
+.org-sect>p{color:var(--sters);max-width:104ch;margin:3px 0 14px}
+.org{position:relative;display:grid;grid-template-columns:clamp(132px,11.5%,210px) repeat(6,minmax(0,1fr));column-gap:clamp(24px,2vw,40px)}
+.org-fire{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.org-fire path{fill:none;stroke:var(--sters);stroke-width:1.5}
+.org-fire .inapoi{stroke-dasharray:5 4;stroke:var(--linie2)}
+.org-fire .ales{stroke:var(--marca);stroke-width:2.5}
+.org-fire marker path,.org-fire marker.ales path{fill:var(--sters);stroke:none}.org-fire marker.ales path{fill:var(--marca)}
+.ech{display:contents}
+.o-fn{grid-row:1;grid-column:calc(var(--c) + 1);color:var(--sters);font-size:var(--mic)}
+.o-ech{grid-row:calc(var(--r)*2);grid-column:2/-1;padding:10px 0 7px;font-size:1.06rem}
+.o-ech small{margin-left:8px}
+.nod{position:relative;display:grid;align-content:start;gap:3px;text-align:left;border:1px solid var(--linie2);border-radius:4px;background:var(--foaie);padding:9px 11px 10px;line-height:1.3;min-width:0}
+.ech .nod{grid-row:calc(var(--r)*2 + 1);grid-column:calc(var(--c) + 1);margin-bottom:22px;min-height:92px}
+.n-date{grid-row:3/8;grid-column:1;align-content:center;margin-bottom:22px;gap:8px}
+.nod b{font-weight:650}
+.nod em{display:none;font-style:normal}
+.nod span{font-size:var(--mic);color:var(--sters)}
+.nod:hover{border-color:var(--marca)}
+.nod[aria-expanded=true]{border-color:var(--marca);box-shadow:0 0 0 1px var(--marca);background:var(--marca-fond)}
+.e-cont .nod{background:var(--erou);border-color:var(--erou);color:var(--erou-text)}
+.e-cont .nod span,.e-cont .nod em{color:var(--erou-sters)}
+.e-cont .nod:hover{border-color:var(--erou-cont)}
+.e-cont .nod[aria-expanded=true]{border-color:var(--erou-cont);box-shadow:0 0 0 2px var(--erou-cont)}
+.fisa-rol{grid-row:9;grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px clamp(24px,3vw,56px);align-items:start;border-top:2px solid var(--marca);background:var(--foaie);padding:13px 0 4px}
+.fisa-rol h3{margin-bottom:3px}
+.fisa-rol dl>div{display:grid;grid-template-columns:11.5em minmax(0,1fr);gap:0 14px;padding:4px 0;border-bottom:1px solid var(--linie)}
+.fisa-rol dt{color:var(--sters)}
+.tab-rol{grid-column:1/-1;border-collapse:collapse;font-size:var(--mic)}
+.tab-rol th{text-align:left;font-weight:500;color:var(--sters)}
+.tab-rol tbody,.tab-rol thead{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));column-gap:clamp(24px,3vw,56px)}
+.tab-rol tr{display:grid;grid-template-columns:minmax(0,1fr) 5.6em 7.2em;gap:0 10px;border-bottom:1px solid var(--linie);padding:4px 0}
+.tab-rol th,.tab-rol td{padding:0}
+.tab-rol .n{text-align:right;white-space:normal}
+.arh-sect{display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,1fr);gap:0 clamp(24px,3vw,56px);padding:20px var(--lat) 28px}
+.arh-sect .legaturi{columns:2;column-gap:clamp(24px,3vw,56px);margin:0}
+.arh-sect .legaturi li{break-inside:avoid;grid-template-columns:minmax(0,1fr)}
+
 /* companie și stările goale */
-.pasi-sect{padding:4px var(--lat) 24px;border-bottom:1px solid var(--linie)}
-.pasi{counter-reset:p;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:10px}
-.pasi li{counter-increment:p;position:relative;border-top:3px solid var(--marca);padding:12px 18px 0 0;display:grid;align-content:start;gap:2px}
+.pasi{counter-reset:p}
+.pasi li{counter-increment:p;display:grid;gap:2px;border-left:3px solid var(--marca);padding:0 0 13px 14px}
 .pasi li b::before{content:counter(p) ". ";color:var(--marca)}
-.pasi em{font-style:normal;font-size:var(--mic);color:var(--sters)}
-.r-comp{grid-template-columns:repeat(2,minmax(0,1fr))}
 .roluri{margin-top:12px}
 .roluri>div{padding:7px 0;border-top:1px solid var(--linie)}
 .roluri dt{font-weight:600}.roluri dd{color:var(--sters)}
@@ -359,8 +394,6 @@ svg.semn{background:none!important}
 .gol-doua.sus,.gol-graf{border-top:1px solid var(--linie)}
 .gol-graf{padding:18px var(--lat) 28px}
 .gol-graf h2{margin-bottom:8px}
-.pasi.scurt{grid-template-columns:minmax(0,1fr)}
-.pasi.scurt li{border-top:0;border-left:3px solid var(--marca);padding:0 0 13px 14px}
 .puncte{margin-top:8px}
 .puncte li{padding:5px 0 5px 20px;position:relative}
 .puncte li::before{content:"";position:absolute;left:0;top:.85em;width:9px;height:2px;background:var(--marca)}
@@ -396,7 +429,6 @@ svg.semn{background:none!important}
 @container ecran (max-width:1120px){
   .r-acasa{grid-template:"poz surse" auto "poz piata" 1fr "sigur sigur" auto/minmax(0,1.15fr) minmax(0,1fr)}
   .a-sigur{border-left:0;border-top:1px solid var(--linie)}
-  .fasie{grid-template-columns:repeat(4,minmax(0,1fr))}.fasie>div:last-child{grid-column:3/-1}
   .e-piete:has(.cu-ales) .capat p{display:none}
   .r-piete{--ingust:1;grid-template-columns:minmax(0,1fr)}
   .fisa.cu-lista{display:none;position:static;max-height:none;border-left:0}
@@ -405,11 +437,9 @@ svg.semn{background:none!important}
   .fisa .inapoi::before{content:"‹ "}
   .t-piete tr.ales{background:none}
   .sursa{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px}
-  .r-inv{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-  .r-inv>section:last-child{border-left:0;border-top:1px solid var(--linie);grid-column:1/-1}
 }
 @container ecran (max-width:760px){
-  .erou,.acum,.gol-doua,.r-comp,.r-inv,.sursa{grid-template-columns:minmax(0,1fr)}
+  .erou,.acum,.gol-doua,.r-inv,.sursa{grid-template-columns:minmax(0,1fr)}
   .r-acasa{grid-template:"poz" "surse" "piata" "sigur"/minmax(0,1fr)}
   .r-port{grid-template:"poz" "ord" "inc" "cost"/minmax(0,1fr)}
   .s-inc .randuri{columns:1}
@@ -420,12 +450,10 @@ svg.semn{background:none!important}
   .erou-sus{gap:10px}
   .erou .comut{width:100%}.erou .comut button{flex:1;padding-inline:4px}
   #curba{height:210px}
-  .fasie{grid-template-columns:repeat(2,minmax(0,1fr))}.fasie>div:last-child{grid-column:1/-1}
+  .fasie{grid-template-columns:repeat(2,minmax(0,1fr))}.fasie>div:first-child{grid-column:1/-1}
   .numai-mic{display:inline-flex}
   .cap-tab h2{flex:1 0 100%}
   .cauta{max-width:none;flex-basis:100%}
-  .pasi{grid-template-columns:minmax(0,1fr);gap:0}
-  .pasi li{border-top:0;border-left:3px solid var(--marca);padding:0 0 14px 14px}
   .legaturi li{grid-template-columns:minmax(0,1fr)}
   /* fiecare rând de tabel devine o fișă pe două coloane */
   .tab thead{display:none}
@@ -440,6 +468,17 @@ svg.semn{background:none!important}
   .cap-tab .comut{flex:1 0 100%}.cap-tab .comut button{flex:1 1 auto;padding-inline:8px}
   .cap-tab .alege{flex:1 1 0;min-width:0}.cap-tab .alege select{flex:1;width:0;min-width:0}
 }
+@container ecran (max-width:1239px){      /* organigrama se ridică în picioare: echipele pe coloane, rolurile de sus în jos, fișa sub rândul apăsat */
+  .org{grid-template-columns:auto repeat(3,minmax(0,1fr));column-gap:clamp(26px,3.4vw,40px)}
+  .n-date{grid-row:1;grid-column:2/-1;margin-bottom:0;gap:3px}
+  .o-ech{grid-row:3;grid-column:calc(var(--r) + 1);padding:14px 0 9px 24px;align-self:end}.o-ech small{display:block;margin:0}
+  .o-fn{grid-column:1;grid-row:calc(var(--c)*2 + 2);padding-top:10px;max-width:6em}
+  .ech .nod{grid-row:calc(var(--c)*2 + 2);grid-column:calc(var(--r) + 1);min-height:0;margin-bottom:24px}
+  .fisa-rol{grid-row:calc(var(--c)*2 + 3);position:relative;margin:-6px 0 24px;border:solid var(--marca);border-width:2px 0 1px;padding:12px 0 14px}
+  .f-date{grid-row:2;margin:14px 0 0}
+  .fisa-rol.implicit{display:none}
+  .arh-sect{grid-template-columns:minmax(0,1fr)}.arh-sect .legaturi{margin-top:14px}
+}
 @container ecran (max-width:920px){.trepte{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}}
 @container ecran (max-width:760px){       /* pe telefon desenul rămâne fără scris, iar pașii îl explică dedesubt */
   .retea-desen{min-height:250px}#viuCanvas{height:250px;pointer-events:none}
@@ -447,6 +486,17 @@ svg.semn{background:none!important}
   .trepte{grid-template-columns:minmax(0,1fr);gap:0}
   .trepte li{padding:8px 0}
   .slabe ol{columns:1}.slabe li{grid-template-columns:minmax(0,1fr)}
+}
+@container ecran (max-width:760px){       /* pe telefon: o listă pe echipe, cu treapta fiecăruia scrisă lângă nume */
+  .org,.ech{display:block}.org-fire,.o-fn{display:none}
+  .o-ech{padding:20px 0 8px}
+  .nod,.ech .nod{width:100%;margin:0;border-radius:0;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;padding:9px 12px 10px}
+  .ech .nod+.nod,.ech .fisa-rol+.nod{border-top:0}
+  .e-cont .nod+.nod{border-top:1px solid var(--erou-linie)!important}
+  .nod em{display:block;font-size:var(--mic);color:var(--sters)}.nod span{grid-column:1/-1}
+  .fisa-rol{grid-template-columns:minmax(0,1fr);margin:0;padding:12px 12px 16px;border-width:0 0 1px;background:var(--marca-fond)}
+  .fisa-rol dl>div{grid-template-columns:minmax(0,1fr)}
+  .arh-sect .legaturi{columns:1}
 }
 @container ecran (max-width:460px){
   .bare{grid-template-columns:minmax(0,1fr) auto}.bare li{row-gap:3px}.bare .bara{grid-row:2;grid-column:1/-1}
