@@ -358,6 +358,9 @@ html.inc header>.brand,html.inc header>a[href="/"],html.inc header>button[title^
 html.inc main>section:not(.inc-on){display:none!important}
 html.inc main{padding-top:6px}
 html.inc a[href^="/api/"]{display:none!important} /* duceau la date brute, fără pagină */
+/* în fila deschisă e loc: textele mici se scriu întregi, fără „…”, iar tabelele nu mai cer derulare stânga–dreapta */
+html.inc :is(.ct small,.ct b,.ct i,.cvc>h3,.cvr .q small,.cvr i,.cvr em,#ciD .cil,#cbD .cil,#domD .cil,#trBox .tra,#ufLeg .ufe,.rtk small,.rtk i,.dk .h .nm,.acd .nm,.acd .l,.lant h4,.crk small,.crk b,.crl.u,#tCrC td,#tCrA td){white-space:normal;overflow:visible;text-overflow:clip}
+html.inc .scroll :is(td,th){white-space:normal}
 </style>
 </head>
 <body>

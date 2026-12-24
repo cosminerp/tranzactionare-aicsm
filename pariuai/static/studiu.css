@@ -14,6 +14,7 @@ html{scroll-padding-top:80px}
 #vizCorp .org-graf{min-width:0;overflow:auto;border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:8px}
 #vizCorp .org-graf svg{min-width:870px;max-width:1340px;margin:auto}
 #vizCorp .org-graf.harta svg{min-width:1130px}
+@media(min-width:800px) and (max-width:1390px){#vizCorp .org-graf.harta svg{min-width:0}.harta .hl{font-size:12.5px}.harta .hc{font-size:14px}}
 #debit31{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0 16px}
 #debit31>div{min-width:0;padding:10px 12px;border-left:2px solid var(--a);background:var(--panel)}
 #debit31 small,#debit31 p{font-size:.77rem;color:var(--muted)}
