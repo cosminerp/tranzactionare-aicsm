@@ -107,6 +107,8 @@ class Lacat:
 
 
 class Store:
+    PAGINI_WAL = 10_000            # 40 MB
+
     def __init__(self, path: Path = None):
         self.path = Path(path or DATA_DIR / "memorie.db")
         self._lock = Lacat()
@@ -114,6 +116,9 @@ class Store:
         self._jurnal_simulare = None
         self.conn = sqlite3.connect(self.path, check_same_thread=False, timeout=30)
         self.conn.execute("PRAGMA journal_mode=WAL")
+        # Mutarea jurnalului WAL în bază (după fiecare 1.000 de pagini, cu tot ce s-a adunat cât citea altcineva) cădea pe o scriere
+        # oarecare de aici, cu lacătul ținut. Conexiunile fără lacăt o fac la 1.000 de pagini; aceasta numai dacă ele nu apucă.
+        self.conn.execute(f"PRAGMA wal_autocheckpoint={self.PAGINI_WAL}")
         self.conn.executescript(SCHEMA)
         self.conn.commit()
 
@@ -249,7 +254,9 @@ class Store:
     # 13.12 seara: și firul reacțiilor la știri (citește 400 de zile de lumânări, ~2 mil. rânduri): sub lacăt ținea baza până la
     # 279 s (paznicul, 21:28) și bucla rata stopurile. Firul doar citește lumânările; scrierile lui merg tot pe lacăt.
     PREFIXE_FIRE_CITIRE = ("AnyIO worker", "web-cache", "pariuai-reactii", "analiza-piete", "control-pozitii", "pariuai-stiri",
-                            "statistici-monitor", "pariuai-antrenare-minut", "pariuai-academie-periodica")
+                            "statistici-monitor", "pariuai-antrenare-minut", "pariuai-academie-periodica",
+                            # 24.12: firele fără nume citeau cu lacătul comun ținut (cotațiile orare, piețele de studiu, istoricul zilnic)
+                            "istoric15-", "piete-studiu", "rutina-zilnica", "spread-orar", "antrenare-creier")
 
     @classmethod
     def _fir_de_citire(cls) -> bool:

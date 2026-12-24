@@ -162,6 +162,7 @@ class Cronometru:
         self._ultima_bara = None
         self.scrise = 0
         self.ultimul_gol = None
+        self.harta = None         # harta_fire.Harta, pornită numai de aplicație (engine.start)
 
     # ---------- ferestre ----------
     def _fereastra(self, acum_s: float) -> int:
@@ -245,6 +246,11 @@ class Cronometru:
                 out["wal_mb"] = round(os.path.getsize(p + "-wal") / 1e6, 1) if os.path.exists(p + "-wal") else 0.0
         except Exception:
             pass
+        try:   # [24.12] cine consumă procesorul și cât se așteaptă după GIL, pe fereastra încheiată
+            if self.harta is not None:
+                out.update(self.harta.ia())
+        except Exception:
+            pass
         return out
 
     # ---------- scrierea ferestrei ----------
@@ -308,6 +314,12 @@ def instaleaza(engine):
         mod = "simulare"
     c = Cronometru(getattr(engine, "store", None), mod=mod)
     engine._cronometru = c
+    if getattr(engine, "fast_test", True) is False:
+        try:
+            from .harta_fire import Harta
+            c.harta = Harta().porneste()
+        except Exception:  # noqa: BLE001 — harta lipsește, restul cronometrului merge
+            c.harta = None
     perf = time.perf_counter
 
     def _pozitii():

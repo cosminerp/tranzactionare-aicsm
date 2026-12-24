@@ -1165,7 +1165,7 @@ class Engine:
         if not self.longmem.signals and self.longmem.model is not None:
             self._safe(self.longmem.refresh_signals, self.markets)
         if self.longmem.signals and time.time() - self.longmem.last_update > 6 * 3600:
-            threading.Thread(target=self._safe, args=(self.longmem.refresh_signals, self.markets), daemon=True).start()
+            threading.Thread(target=self._safe, args=(self.longmem.refresh_signals, self.markets), daemon=True, name="istoric15-semnale").start()
         try:
             rg = self.regime_model.predict(df[df["ts"] >= newest - 3 * self.bar_ms])
             self.regime_now = int(rg.iloc[-1]) if len(rg) else None
@@ -2283,7 +2283,7 @@ class Engine:
                 self.say(f"Arhiva de știri GDELT (90 de zile): {n} știri adăugate în memoria evenimentelor")
             threading.Thread(target=_arhiva, daemon=True).start()
         if not self.fast_test:
-            threading.Thread(target=self.study_15y, daemon=True).start()
+            threading.Thread(target=self.study_15y, daemon=True, name="istoric15-zilnic").start()
         if not self.state.get("funding_istoric") and hasattr(self.ex, "funding_history") and not self.fast_test:
             def _funding():
                 since = int(time.time() * 1000) - 200 * 86400_000
@@ -2445,7 +2445,7 @@ class Engine:
                     threading.Thread(target=self._academie, daemon=True).start()
                 if pregatit and time.time() - last_react > 3600:
                     last_react = time.time()
-                    threading.Thread(target=self._safe, args=(self.universe.update_all,), daemon=True).start()
+                    threading.Thread(target=self._safe, args=(self.universe.update_all,), daemon=True, name="piete-studiu").start()
                     threading.Thread(target=self._neuronal, daemon=True).start()  # rețeaua care crește singură (umbră)
                     threading.Thread(target=self._companie, daemon=True).start()  # compania, în umbră (MANDAT_COMPANIE)
                     if getattr(self, "_fir_reactii", None) is not None:  # [CONT] A8 pasul 3: în firul lor (1,6–6,5 s)
@@ -2458,23 +2458,23 @@ class Engine:
                         self.say(f"Eroare temporară (reacții la știri): {r}", "warn")
                 if time.time() - last_long > 24 * 3600:  # o dată pe zi: zilele noi din cei 15 ani + semnalele de azi
                     last_long = time.time()
-                    threading.Thread(target=self.study_15y, daemon=True).start()
+                    threading.Thread(target=self.study_15y, daemon=True, name="istoric15-zilnic").start()
                 self._faza_motor = "Cercetare"
                 self._cercetare_m19()   # [M18/M19] colectorul Kraken, studiul știrilor: fire proprii, fără bază ținută
                 today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
                 if self.state.get("rutina_zi") != today and not self._daily_busy:
                     self._daily_busy = True
-                    threading.Thread(target=self.daily, args=(today,), daemon=True).start()
+                    threading.Thread(target=self.daily, args=(today,), daemon=True, name="rutina-zilnica").start()
                 # [AI] P0.3 + [LAB] rularea 21: o încercare în fiecare oră, la ≥ 2 min după oră (înainte: la 6 ore)
                 incearca, descarca = validare_cotatii.planifica(time.time(), self._spread_ist_incercare,
                                                                 self.state.get("spread_istoric_ts"))
                 if not self.fast_test and not self._spread_ist_busy and incearca:
                     self._spread_ist_incercare = time.time()
-                    threading.Thread(target=self._safe, args=(self._spread_istoric, descarca), daemon=True).start()
+                    threading.Thread(target=self._safe, args=(self._spread_istoric, descarca), daemon=True, name="spread-orar").start()
                 retrain = time.time() - self.brain.last_train > self.s["reantrenare_ore"] * 3600
                 if not self._train_lock.locked() and (retrain or (self.brain.struggling and time.time() - self.brain.last_train > 6 * 3600)):
                     threading.Thread(target=self.train, args=("(programat)" if retrain else "(AI-ul greșește, reînvăț)",),
-                                     daemon=True).start()
+                                     daemon=True, name="antrenare-creier").start()
             except Exception as e:
                 if "database is locked" in str(e):
                     try:   # [13.12] cine ține baza: stivele TUTUROR firelor în clipa erorii (cel mult o dată la 10 min)
@@ -2522,6 +2522,9 @@ class Engine:
                     pass
 
     def start(self):
+        if not self.fast_test:
+            from .harta_fire import comutare_rapida
+            comutare_rapida()                          # [24.12] un fir primește GIL-ul în ~1 ms, nu în 5–15 ms
         self._fir_analiza = threading.Thread(target=self.run, daemon=True, name="analiza-piete")
         self._fir_analiza.start()
         if not self.fast_test and self.s.get("mod") == "simulare":
