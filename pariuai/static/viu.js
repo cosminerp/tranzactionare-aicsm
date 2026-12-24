@@ -59,11 +59,11 @@
       const it = a.length ? a.map((x, j) => { const mort = Math.abs(x) < .02 * amax; return {cul: mort ? C.gri : x > 0 ? C.albastru : C.roz, m: 3 + 6.5 * Math.abs(x) / amax, a: mort ? .7 : 1, mort, tare: Math.abs(x) > .6 * amax, txt: 'Neuronul ' + (j + 1) + ' din ' + a.length + ' · greutate spre ieșire ' + (x > 0 ? '+' : '') + num(x, 3) + (mort ? ' · fără efect' : x > 0 ? ' · împinge prognoza în sus' : ' · împinge prognoza în jos')}; })
         : Array.from({length: r.neuroni}, (_, j) => ({cul: C.albastru, m: 3.5, a: .8, txt: 'Neuronul ' + (j + 1) + ' · legăturile nu pot fi citite acum'}));
       return nod({id: 'r_' + r.id, tip: 'retea', nume: 'Rețeaua „' + r.id + '” · prezice ' + (r.orizont || ''), eticheta: 'Rețeaua „' + r.id + '” · ' + num(r.neuroni) + ' neuroni', inel: true, contur: true, link: 'vizual/retea', glow: C.albastru,
-        info: num(r.neuroni) + ' neuroni (' + num(it.filter(x => x.mort).length) + ' fără efect) · ' + num(r.incercari) + ' încercări · ultima ' + (r.acceptata ? 'păstrată' : 'respinsă') + (r.ic_validare != null ? ' · legătura cu realitatea ' + num(r.ic_validare, 3) : '')}, .39, yr[i] ?? .5, R * (.085 + .0008 * Math.min(256, r.neuroni)), it);
+        info: num(r.neuroni) + ' neuroni (' + num(it.filter(x => x.mort).length) + ' fără efect) · ' + num(r.incercari) + ' încercări · ultima ' + (r.acceptata ? 'păstrată' : 'respinsă') + (r.ic_validare != null ? ' · legătura cu realitatea ' + num(r.ic_validare, 3) : '')}, .39, yr[i] ?? .5, R * (.085 + (ST.text ? .0004 : .0008) * Math.min(256, r.neuroni)), it);
     });
     // 4. vocile: un punct pe piață, colorat după semnalul vocii pe piața aceea
     const nv = voci.length, vv = voci.map((v, i) => nod({id: 'v_' + v.id, tip: 'voce', nume: 'Vocea „' + v.nume + '”', eticheta: v.nume, link: 'modele/voci',
-      info: num(v.piete) + ' piețe · ' + num(v.sus) + ' în sus, ' + num(v.jos) + ' în jos · tăria medie ' + num(v.putere, 2)}, .585, nv > 1 ? (ST.text ? .06 + i * (.84 / (nv - 1)) : .07 + i * (.86 / (nv - 1))) : .5, R * .036,
+      info: num(v.piete) + ' piețe · ' + num(v.sus) + ' în sus, ' + num(v.jos) + ' în jos · tăria medie ' + num(v.putere, 2)}, ST.text ? .6 : .585, nv > 1 ? (ST.text ? .06 + i * (.84 / (nv - 1)) : .07 + i * (.86 / (nv - 1))) : .5, R * .036,
       simb.map((s, k) => { const x = (v.semnale || [])[k]; return {cul: semnCul(x), m: x == null ? 1 : 1.2 + 2.2 * Math.min(1, Math.abs(x) * 2), a: x == null ? .35 : .9, semnal: x, txt: scurt(s) + ' · ' + v.nume + ': ' + spune(x)}; })));
     // 5. decizia: un punct pe piață, colorat după ansamblu
     const dec = nod({id: 'decizie', tip: 'decizie', nume: 'Decizia (ansamblul vocilor)', eticheta: 'Decizia', inel: true, contur: true, link: 'panou/decizii', glow: C.mov,
@@ -121,7 +121,7 @@
     V.fluxuri.forEach(e => { g.strokeStyle = e.b.tip === 'pozitii' ? (e.b.culoare === C.verde ? rgba(C.verde, .2) : rgba(C.rosu, .22)) : e.b.tip === 'retea' || e.a.tip === 'retea' ? rgba(C.albastru, .17) : e.b.tip === 'decizie' ? rgba(C.mov, .16) : rgba(C.alb, .14);
       e.fire.forEach(f => { g.beginPath(); g.moveTo(f[0], f[1]); g.bezierCurveTo(f[2], f[3], f[4], f[5], f[6], f[7]); g.stroke(); }); });
     // legătura care lipsește: prognoza rețelei nu ajunge la decizie
-    (V.rupturi || []).forEach(q => { const l = ST.text ? Math.max(12, Math.min(34, V.w * .095 - 92)) : 34; g.strokeStyle = 'rgba(255,184,107,.75)'; g.lineWidth = 1.4; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + l, q.y); g.stroke(); g.setLineDash([]);
+    (V.rupturi || []).forEach(q => { const l = ST.text ? Math.max(4, Math.min(34, V.w * .11 - 110)) : 34; g.strokeStyle = 'rgba(255,184,107,.75)'; g.lineWidth = 1.4; g.setLineDash([3, 5]); g.beginPath(); g.moveTo(q.x, q.y); g.lineTo(q.x + l, q.y); g.stroke(); g.setLineDash([]);
       g.beginPath(); g.moveTo(q.x + l + 6, q.y - 6); g.lineTo(q.x + l + 18, q.y + 6); g.moveTo(q.x + l + 18, q.y - 6); g.lineTo(q.x + l + 6, q.y + 6); g.lineWidth = 2.2; g.strokeStyle = '#ffb86b'; g.stroke();
       if (!ST.text) { g.font = '600 11px system-ui,Segoe UI,sans-serif'; g.fillStyle = '#ffb86b'; g.textAlign = 'left'; g.fillText('nu intră în decizie', q.x - 6, q.y - 12); } });
     V.fire = c;

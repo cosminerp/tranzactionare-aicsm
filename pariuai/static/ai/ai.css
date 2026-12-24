@@ -346,7 +346,7 @@ svg.semn{background:none!important}
 .org-fire .inapoi{stroke-dasharray:5 4;stroke:var(--linie2)}
 .org-fire .ales{stroke:var(--marca);stroke-width:2.5}
 .org-fire marker path,.org-fire marker.ales path{fill:var(--sters);stroke:none}.org-fire marker.ales path{fill:var(--marca)}
-.ech{display:contents}
+.ech{display:contents}.fara-sageti{display:none}
 .o-fn{grid-row:1;grid-column:calc(var(--c) + 1);color:var(--sters);font-size:var(--mic)}
 .o-ech{grid-row:calc(var(--r)*2);grid-column:2/-1;padding:10px 0 7px;font-size:1.06rem}
 .o-ech small{margin-left:8px}
@@ -377,7 +377,7 @@ svg.semn{background:none!important}
 .arh-sect .legaturi li{break-inside:avoid;grid-template-columns:minmax(0,1fr)}
 
 /* companie și stările goale */
-.pasi{counter-reset:p}
+.pasi{counter-reset:p;margin-top:10px}
 .pasi li{counter-increment:p;display:grid;gap:2px;border-left:3px solid var(--marca);padding:0 0 13px 14px}
 .pasi li b::before{content:counter(p) ". ";color:var(--marca)}
 .roluri{margin-top:12px}
@@ -482,6 +482,7 @@ svg.semn{background:none!important}
 @container ecran (max-width:920px){.trepte{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 18px}}
 @container ecran (max-width:760px){       /* pe telefon desenul rămâne fără scris, iar pașii îl explică dedesubt */
   .retea-desen{min-height:250px}#viuCanvas{height:250px;pointer-events:none}
+  .cu-cursor{display:none}
   .viu-lipsa{position:static;max-width:none;text-align:left;padding:4px var(--lat)}
   .trepte{grid-template-columns:minmax(0,1fr);gap:0}
   .trepte li{padding:8px 0}
@@ -491,8 +492,8 @@ svg.semn{background:none!important}
   .org,.ech{display:block}.org-fire,.o-fn{display:none}
   .o-ech{padding:20px 0 8px}
   .nod,.ech .nod{width:100%;margin:0;border-radius:0;grid-template-columns:minmax(0,1fr) auto;gap:1px 12px;padding:9px 12px 10px}
-  .ech .nod+.nod,.ech .fisa-rol+.nod{border-top:0}
-  .e-cont .nod+.nod{border-top:1px solid var(--erou-linie)!important}
+  .ech .nod~.nod{border-top:0}.e-cont .nod~.nod{border-top:1px solid var(--erou-linie)}
+  .cu-sageti{display:none}.fara-sageti{display:inline}
   .nod em{display:block;font-size:var(--mic);color:var(--sters)}.nod span{grid-column:1/-1}
   .fisa-rol{grid-template-columns:minmax(0,1fr);margin:0;padding:12px 12px 16px;border-width:0 0 1px;background:var(--marca-fond)}
   .fisa-rol dl>div{grid-template-columns:minmax(0,1fr)}
