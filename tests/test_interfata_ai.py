@@ -1,0 +1,108 @@
+"""Interfața Contului AI: steagul INTERFATA_AI, Arhiva, GET /api/cont-ai și regulile paginii (fără biblioteci externe, fără cuvinte interzise).
+Fără motor, fără rețea, cu date temporare. Merge și fără httpx (server uvicorn adevărat) și fără node (partea de JavaScript se sare, spus pe față)."""
+import json, os, re, shutil, socket, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
+from pathlib import Path
+from types import SimpleNamespace as NS
+R = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(R)); DATE = Path(tempfile.mkdtemp(prefix="interfata_ai_")); os.environ["PARIUAI_DATA"] = str(DATE)
+for _s in (sys.stdout, sys.stderr):
+    try: _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception: pass  # noqa: BLE001
+import uvicorn  # noqa: E402
+from pariuai import config, web  # noqa: E402
+
+config.DATA_DIR = DATE; AI = R / "pariuai" / "static" / "ai"; n = 0
+
+
+def ok(c, ce):
+    global n
+    if not c: print("PICAT:", ce); sys.exit(1)
+    n += 1; print("ok:", ce)
+
+
+with socket.socket() as s: s.bind(("127.0.0.1", 0)); PORT = s.getsockname()[1]
+app = web.create_app(NS()); srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=PORT, log_level="error")); threading.Thread(target=srv.run, daemon=True).start()
+for _ in range(200):
+    if srv.started: break
+    time.sleep(.05)
+
+
+def ia(cale):
+    try: r = urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{PORT}{cale}", headers={"X-Panou": "monitor"}), timeout=20); return r.status, r.read(), r.headers
+    except urllib.error.HTTPError as e: return e.code, e.read(), e.headers
+
+
+# 1. steagul: citit la fiecare cerere; numai „1” pornește pagina nouă; Arhiva rămâne pagina veche, întreagă
+steag, veche, noua = DATE / "INTERFATA_AI", (AI.parent / "monitor.html").read_bytes(), (AI / "ai.html").read_bytes(); vechi_cu = lambda b: b"/static/monitor.js" in b and b'id="overview"' in b
+ok(ia("/")[1] == veche and ia("/arhiva")[1] == veche, "fără steag: prima pagină și Arhiva sunt pagina veche, neatinsă")
+for continut, nou in (("1", 1), ("0", 0), ("1\r\n", 1), ("", 0), ("da", 0), ("\ufeff1", 1)):
+    steag.write_bytes(continut.encode("utf-8")); c, b, h = ia("/"); ok(c == 200 and b == (noua if nou else veche) and h["Cache-Control"] == "no-cache", f"steagul {continut!r} → pagina {'nouă' if nou else 'veche'}, fără repornire")
+steag.write_text("1"); c, b, h = ia("/arhiva"); ok(c == 200 and vechi_cu(b) and h["Cache-Control"] == "no-cache" and b.replace("\n      <a class=\"mode\" href=\"/\" title=\"Înapoi la Contul AI\">‹ Contul AI</a>".encode(), b"") == veche, "Arhiva = pagina veche plus numai legătura înapoi")
+ok(b"Monitor AI" in ia("/clasic")[1] and ia("/static/monitor.js")[0] == 200, "/clasic și fișierele vechi răspund ca înainte")
+steag.unlink(); ok(ia("/")[1] == veche, "steagul șters: revenire instantanee")
+# steagul din rădăcină contează numai la instalarea reală: altfel supraveghetorul ar respinge actualizările din cauza testelor vechi
+rad = Path(tempfile.mkdtemp(prefix="rad_")); (rad / "INTERFATA_AI").write_text("1"); (rad / "date").mkdir(); radacina = config.ROOT; config.ROOT = rad
+ok(ia("/")[1] == veche, "cu date temporare, steagul din rădăcină nu schimbă pagina"); config.DATA_DIR = rad / "date"; ok(ia("/")[1] == noua, "la instalarea reală, steagul din rădăcină pornește pagina nouă")
+(rad / "date" / "INTERFATA_AI").write_text("0"); ok(ia("/")[1] == veche, "steagul din folderul de date are întâietate"); config.ROOT, config.DATA_DIR = radacina, DATE
+
+# 2. fișierele: fără memorie veche, numai din folderul lor
+for f in ("ai.css", "ai.js"): c, b, h = ia(f"/static/ai/{f}"); ok(c == 200 and b == (AI / f).read_bytes() and h["Cache-Control"] == "no-cache", f"{f} se servește cu no-cache")
+for f in ("ai.html", "lipsa.js", "..%2Fmonitor.js", "..%2F..%2Fweb.py", "%2E%2E%5Cmonitor.js"): ok(ia(f"/static/ai/{f}")[0] == 404, f"refuzat: {f}")
+
+# 3. citirea stării: nepornit, exact fișierul, NaN făcut null, înlocuire atomică, nimic păstrat, nimic calculat
+D = DATE / "cont_ai"; F = D / "stare.json"; c, b, h = ia("/api/cont-ai"); ok(c == 200 and json.loads(b) == {"stare": "nepornit"} and h["Cache-Control"] == "no-cache", "fără fișier: nepornit"); D.mkdir()
+
+
+def scrie(t): F.with_suffix(".tmp").write_text(t, encoding="utf-8"); os.replace(F.with_suffix(".tmp"), F)
+
+
+scrie('{"la":1,"stare":"ruleaza","mesaj":"Bună, ț și ș"}'); c, b, h = ia("/api/cont-ai"); ok(b == F.read_bytes() and h["Content-Type"].startswith("application/json"), "cu fișier: exact conținutul lui")
+scrie('{"la":2,"stare":"ruleaza"}'); c, b, h = ia("/api/cont-ai"); ok(json.loads(b)["la"] == 2 and h.get("X-Cache-Varsta") is None and "/api/cont-ai" not in app.state.web_cache.d, "scris din nou: se vede imediat, fără memoria web")
+scrie('{"stare":"ruleaza","cont":{"levier":NaN,"azi_usd":-Infinity,"valoare_usd":10042.1},"mesaj":"NaN"}'); c, b, h = ia("/api/cont-ai"); d = json.loads(b, parse_constant=lambda x: 1 / 0); ok(d["cont"] == {"levier": None, "azi_usd": None, "valoare_usd": 10042.1} and d["mesaj"] == "NaN", "NaN și infinit devin null, textul rămâne")
+mare = json.dumps({"la": 3, "stare": "ruleaza", "curba": [[1798100000000 + i, 10000.5] for i in range(9000)], "piete": [{"piata": f"M{i}", "motiv": "x" * 80} for i in range(170)]}); scrie(mare); t = []
+for _ in range(20): t0 = time.perf_counter(); ia("/api/cont-ai"); t.append(time.perf_counter() - t0)
+ok(sorted(t)[10] < .05, f"răspuns sub 50 ms și la {len(mare) // 1024} KB (mediana {sorted(t)[10] * 1000:.0f} ms)")
+stop, rele = [False], []
+def scriitor():
+    i = 0
+    while not stop[0]:
+        i += 1
+        try: scrie(json.dumps({"la": i, "stare": "ruleaza", "x": "y" * (i % 7) * 4000}))
+        except PermissionError: pass            # pe Windows, fișierul poate fi citit chiar atunci; scriitorul adevărat reîncearcă
+fir = threading.Thread(target=scriitor); fir.start()
+for _ in range(120):
+    c, b, h = ia("/api/cont-ai")
+    if c == 200 and json.loads(b).get("stare") != "ruleaza" or c not in (200, 503): rele.append(b[:80])
+stop[0] = True; fir.join(); ok(not rele, "citit în timp ce se rescrie: mereu un răspuns întreg")
+srv.should_exit = True
+
+# 4. pagina: nimic din afară, cinci ecrane, „bani virtuali”, fără cuvinte interzise
+T = {f: (AI / f).read_text(encoding="utf-8") for f in ("ai.html", "ai.css", "ai.js")}; tot = "\n".join(T.values())
+ok(not re.search(r"https?://(?!www\.w3\.org)|@import|//cdn|url\((?!data:|#)", tot), "nicio adresă din afară"); ok('type="module"' not in tot, "scripturi clasice (pe Windows, modulele pot primi alt tip de fișier)")
+ok(not re.search(r"ghici|garanta(t|m)|profit sigur", tot, re.I), "fără cuvinte interzise și fără promisiuni"); ok("bani virtuali" in T["ai.html"], "„bani virtuali” e în cadrul paginii, deci pe toate ecranele")
+ok([x for x in re.findall(r"\['(\w+)', '(\w+)'\]", re.search(r"const ECRANE = (\[.*?\]);", T["ai.js"]).group(1))] == [("acasa", "Acasă"), ("portofoliu", "Portofoliu"), ("piete", "Piețe"), ("creier", "Creier"), ("companie", "Companie")], "cele cinci ecrane")
+ok("fetch('/api/cont-ai'" in T["ai.js"] and set(re.findall(r"fetch\('(/[^'?]*)", T["ai.js"])) == {"/api/cont-ai", "/api/decizii/grafic"} and "method" not in T["ai.js"], "citește numai Contul AI și graficul existent; nu trimite nicio comandă")
+ok("ş" not in tot and "ţ" not in tot, "diacritice corecte (ș, ț cu virgulă)")
+ok(not [x for x in re.findall(r"font(?:-size)?:[^;}]*?(\d*\.?\d+)px", T["ai.css"]) if 2 < float(x) < 14], "niciun text sub 14 px în stil")
+veche_js = (AI.parent / "monitor.js").read_text(encoding="utf-8"); grup = {k: set(re.findall(r"(\w+):", v)) for k, v in re.findall(r"^  (companie|vizual|panou|portofoliu):\{(.*?)\},?$", veche_js, re.M)}
+leg = re.findall(r"\['([\w/]+)', '[^']+', '[^']+'\]", re.search(r"const ARHIVA = (\[.*?\]);", T["ai.js"]).group(1)) + re.findall(r"/arhiva#([\w/]+)", T["ai.js"]); pag = set(re.findall(r"(\w+):'", re.search(r"const pages = \{(.*?)\};", veche_js).group(1)))
+ok(len(leg) >= 10 and all(x.split("/")[0] in pag and ("/" not in x or x.startswith("panou/") or x.split("/")[1] in grup[x.split("/")[0]]) for x in leg), "legăturile spre Arhivă duc la pagini care există")
+
+# 5. calculele paginii, rulate în node (cifre, plural, durate, adrese vechi)
+node = shutil.which("node")
+if node:
+    js = r"""
+const fs=require('fs'),vm=require('vm'),A=process.argv[1];const el=()=>({addEventListener(){},dataset:{},style:{},setAttribute(){},getAttribute(){},children:[],childNodes:[]});
+const doc={...el(),documentElement:el(),createElement:()=>({...el(),content:el()}),getElementById:()=>null,querySelectorAll:()=>[],hidden:false};
+const w={document:doc,addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),setInterval(){},setTimeout(){},localStorage:{getItem(){},setItem(){}},location:{hash:'',replace(u){w.dus=u}},Intl,Date,Math,Number,String,Object,Array,Set,Map,JSON,console,isNaN};w.window=w;vm.createContext(w);
+const html=fs.readFileSync(A+'/ai.html','utf8'),cap=html.match(/<script>([\s\S]*?)<\/script>/)[1];const R={};
+for(const h of ['','#acasa','#monitor','#piete','#piete/BTC','#portofoliu','#companie','#main','#vizual/trend','#companie/birouri','#portofoliu/inchise','#panou/economie','#modele','#jurnal']){w.dus=null;w.location.hash=h;vm.runInContext(cap,w);R[h]=w.dus}
+vm.runInContext(fs.readFileSync(A+'/ai.js','utf8'),w);const c=w.contAI,z=864e5,t=Date.parse('2026-12-24T12:00:00Z');
+console.log(JSON.stringify({adrese:R,c:[c.cifre(10042.1),c.cifre(null),c.cifre(undefined),c.cifre(NaN),c.cifre('5'),c.cifre(-0.001),c.cifre(-1234.5)],s:[c.semnat(3.3),c.semnat(-3.3),c.semnat(0),c.semnat(-0.004),c.semnat(null)],
+n:[0,1,2,19,20,43,100,101,119,120].map(x=>c.numar(x,'o poziție','poziții')),o:[c.numar(0,'un ordin','ordine'),c.numar(1,'un ordin','ordine')],d:[c.durata(45e3),c.durata(45e3,1),c.durata(12*6e4),c.durata(3*36e5+12*6e4),c.durata(36*36e5,1),c.durata(3*z),c.durata(29*z),c.durata(null)]}));"""
+    r = subprocess.run([node, "-e", js, str(AI)], capture_output=True, text=True, encoding="utf-8"); ok(r.returncode == 0, "ai.js se încarcă fără erori " + r.stderr[-300:]); J = json.loads(r.stdout)
+    ok(J["c"] == ["10.042,10", "—", "—", "—", "—", "0,00", "−1.234,50"], "un câmp lipsă se arată „—”, niciodată 0 fals"); ok(J["s"] == ["+3,30", "−3,30", "0,00", "0,00", "—"], "câștigul și pierderea au mereu semn")
+    ok(J["n"] == ["nicio poziție", "o poziție", "2 poziții", "19 poziții", "20 de poziții", "43 de poziții", "100 de poziții", "101 poziții", "119 poziții", "120 de poziții"] and J["o"] == ["niciun ordin", "un ordin"], "pluralul românesc")
+    ok(J["d"] == ["45 s", "sub 1 min", "12 min", "3 h 12 min", "36 h", "3 zile", "29 de zile", "—"], "duratele în cuvinte")
+    ok({k for k, v in J["adrese"].items() if v} == {"#vizual/trend", "#companie/birouri", "#portofoliu/inchise", "#panou/economie", "#modele", "#jurnal"} and J["adrese"]["#vizual/trend"] == "/arhiva#vizual/trend", "adresele vechi duc în Arhivă, cele noi rămân")
+else: print("node lipsește: calculele din pagină nu s-au verificat aici")
+print(f"TOATE CELE {n} VERIFICĂRI AU TRECUT")

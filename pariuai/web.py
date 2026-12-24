@@ -82,10 +82,10 @@ def create_app(engine) -> FastAPI:
     @app.get("/arhiva")
     def arhiva():
         """Pagina de dinaintea Contului AI, întreagă, cu toate adresele ei #…; în plus are numai legătura înapoi, când prima pagină e cea nouă."""
-        html = (STATIC / "monitor.html").read_text(encoding="utf-8")
+        html, loc = (STATIC / "monitor.html").read_bytes(), b'<div class="tools right">'
         if _interfata_noua():
-            html = html.replace('<div class="tools right">', '<div class="tools right">\n      <a class="mode" href="/" title="Înapoi la Contul AI">‹ Contul AI</a>', 1)
-        return Response(html, media_type="text/html; charset=utf-8", headers=FARA_CACHE)
+            html = html.replace(loc, loc + '\n      <a class="mode" href="/" title="Înapoi la Contul AI">‹ Contul AI</a>'.encode(), 1)
+        return Response(html, media_type="text/html", headers=FARA_CACHE)
 
     @app.get("/api/cont-ai")
     def cont_ai():
