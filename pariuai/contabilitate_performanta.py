@@ -58,7 +58,13 @@ DESCRIERE_PASI = {
     "stiri": "durata `news.collect` (din 10.12, rularea 16: în firul știrilor, nu mai ține bucla; înainte: în buclă)",
     "stiri_rapide": "durata `check_important_news` (calea rapidă la știri importante)",
     "reactii": "durata `news.update_reactions` (o dată pe oră; din rularea 17 [CONT] în firul ei, nu mai ține bucla)",
-    "proces": "proba procesului la închiderea ferestrei (CPU, RAM, fire, mărimea bazei) — în `detalii`",
+    "decizia": "media vocilor și contextul lor (`brain.decide`), la bară și pe calea rapidă",
+    "invatare": "învățarea din rezultate (`brain.learn_from_outcomes`), înaintea tranzacționării",
+    "masuratori": "măsurătorile barei care nu intră în decizie (`brain.masoara_amanate`), după tranzacționare",
+    "portofolii_m17": "portofoliile paralele M17, la bară", "comparatie_m11": "conturile de comparație M11, la bară",
+    "stiri_citire": "citirea fluxurilor (`news.fetch_rss`: rețea și desfacerea XML)", "stiri_scriere": "legarea și scrierea știrilor (`news.ingest`)",
+    "stiri_sanatate": "starea surselor după fiecare ciclu",
+    "proces": "proba procesului la închiderea ferestrei (CPU, RAM, fire, mărimea bazei; din 24.12 și procesorul pe fir) — în `detalii`",
 }
 
 
@@ -436,6 +442,15 @@ def instaleaza(engine):
         _inveleste(engine.brain, "voices", "voci")
     if getattr(engine, "lab", None) is not None:
         _inveleste(engine.lab, "step", "laborator")
+    # [24.12] restul barei și al știrilor, pe bucăți: din „bara” și „stiri” se vedea numai totalul (până la 1.091 s și 957 s)
+    if getattr(engine, "brain", None) is not None:
+        for nume, pas in (("decide", "decizia"), ("learn_from_outcomes", "invatare"), ("masoara_amanate", "masuratori")):
+            _inveleste(engine.brain, nume, pas)
+    for nume, pas in (("_m17_pas", "portofolii_m17"), ("_m11_pas", "comparatie_m11")):
+        _inveleste(engine, nume, pas)
+    if news is not None:
+        for nume, pas in (("fetch_rss", "stiri_citire"), ("ingest", "stiri_scriere"), ("sanatate_dupa_ciclu", "stiri_sanatate")):
+            _inveleste(news, nume, pas, orice_fir=True)
     return c
 
 
