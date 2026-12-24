@@ -197,7 +197,7 @@ function balanta(d) {
 function acasa(d) {
   if (d.stare === 'nepornit') return '<section class="erou gol"><div><h1>Contul AI nu a pornit încă</h1><p class="mare">Contul AI pornește după ce sursele trec verificarea. Va lucra numai cu bani virtuali, pe prețurile reale de pe Kraken.</p></div></section>' +
     '<div class="gol-doua"><section><h2>Ce vei vedea aici</h2><ul class="puncte"><li>câți bani are contul și cât a câștigat sau a pierdut azi;</li><li>curba lui față de Bitcoin;</li><li>cele mai mari poziții, fiecare cu motivul în cuvinte;</li><li>de unde vine câștigul și când vine verdictul.</li></ul></section>' +
-    '<section><h2>Ce rulează până atunci</h2><ul class="legaturi"><li><a href="/arhiva#vizual/trend">Trend săptămânal</a><span>portofoliu virtual, o alegere pe săptămână</span></li><li><a href="/arhiva#vizual/model">Model antrenat</a><span>portofoliu virtual, o alegere pe zi</span></li><li><a href="#piete">Graficele piețelor</a><span>figuri și niveluri calculate pentru 60 de monede</span></li></ul></section></div><section class="gol-graf"><h2>Piața acum</h2>' + graficul() + '</section>';
+    '<section><h2>Ce poți vedea până atunci</h2><ul class="legaturi"><li><a href="/arhiva#vizual/trend">Trend săptămânal</a><span>portofoliu virtual, o alegere pe săptămână</span></li><li><a href="/arhiva#vizual/model">Model antrenat</a><span>portofoliu virtual, o alegere pe zi</span></li><li><a href="#piete">Graficele piețelor</a><span>figuri și niveluri calculate pentru 60 de monede</span></li></ul></section></div><section class="gol-graf"><h2>Piața acum</h2>' + graficul() + '</section>';
   return erou(d) + acum(d) + '<div class="registru r-acasa">' + pozitiiMari(d) + bareSurse(d) + siguranta(d) + piataAcum(d) + '</div>';
 }
 
