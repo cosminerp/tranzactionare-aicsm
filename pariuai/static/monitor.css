@@ -574,3 +574,19 @@ nav a,.classic{min-width:0}nav a span,nav a{text-overflow:ellipsis}
 #totRestul[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}
 #totRestul>summary:hover{background:light-dark(#f3f6fa,#192639)}
 #totRestul>div{color:light-dark(#657387,#a0b1c9);font-weight:600;font-size:.75rem;margin:10px 0 3px;padding-left:12px}
+/* Ansamblu: casetele late sunt rânduri care se deschid la cerere; textul îngroșat din fraze rămâne de mărimea frazei */
+.scap{grid-column:1/-1;margin:14px 0 0;font-size:.95rem;color:var(--muted)}
+.scard.wide b{font-size:inherit}
+details.scard.wide{display:block;padding:0}details.scard.wide>:not(summary){margin-inline:14px!important}details.scard.wide>table{width:calc(100% - 28px)}details.scard.wide[open]{padding-bottom:12px}
+details.scard.wide>summary{display:flex;align-items:baseline;gap:4px 12px;padding:10px 14px;cursor:pointer;list-style:none}
+details.scard.wide>summary::-webkit-details-marker{display:none}
+details.scard.wide>summary::before{content:"";align-self:center;flex:none;width:7px;height:7px;border:solid var(--muted);border-width:0 1.6px 1.6px 0;transform:rotate(-45deg)}
+details.scard.wide[open]>summary::before{transform:rotate(45deg)}
+details.scard.wide>summary>b{flex:none;max-width:100%;font-size:1rem}
+details.scard.wide:not([open])>summary>small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media(max-width:760px){details.scard.wide>summary{flex-wrap:wrap}}
+details.scard.wide{margin:0}
+/* fâșia „Observare … Compania AI” repeta cifrele de deasupra și legăturile din meniu */
+#studio #firma31{display:none}
+/* pagina Piețe păstrează numai cele două tabele; ce ține de portofoliu și de studiu stă pe Ansamblu */
+#studio.catalog31 :is(#expunere32,#calibrare32,#testNet31,#ritm32,#note31,#tehnic31){display:none}
