@@ -72,6 +72,7 @@ def baza(cale):
 # ---------- 2. motorul: întâi tranzacționarea, apoi măsurătorile; deciziile nu se schimbă ----------
 def motor(amana):
     """8 bare pe piața inventată, într-un proces cu dosarul lui de date (numerarul simulat se ține în fișier)."""
+    config.save({"pornit": True, "mod": "simulare"})       # în profilul stației, fără fișier de setări robotul stă oprit și nu tranzacționează
     ordine, dec = [], []
     ex = SyntheticExchange(n_crypto=24, n_stocks=2, bars=700)
     ex.cursor = 690
@@ -130,13 +131,15 @@ ok(inainte[1][0]["frontiera"] == "{}" and inainte[0][1] == 0 and inainte[0][0] =
 
 rez = []
 for amana in (0, 1):
-    env = dict(os.environ, PARIUAI_DATA=str(T / f"motor{amana}"), PYTHONUTF8="1")
+    # EWT_SIMULARE=1: profilul în care lucrează stația, oricum ar fi pornit testul (de mână, de supraveghetor, dintr-o probă)
+    env = dict(os.environ, PARIUAI_DATA=str(T / f"motor{amana}"), PYTHONUTF8="1", EWT_SIMULARE="1")
     r = subprocess.run([sys.executable, __file__, "motor", str(amana)], env=env, capture_output=True, timeout=600)
     assert r.returncode == 0, r.stderr.decode("utf-8", "replace")[-1500:]
     rez.append(pickle.loads((T / f"motor{amana}" / "rezultat.pkl").read_bytes()))
 ok(rez[1][5][:3] == ["învăț", "decid", "măsor 1"] and rez[1][5][-1] == "măsor 2", f"ordinea în motor: {rez[1][5][-3:]}")
 ok(rez[0][0] == rez[1][0] and len(rez[0][0]) == 8, "8 bare: aceleași decizii pe toate piețele")
-ok(rez[0][1:5] == rez[1][1:5] and len(rez[0][1]) >= 5, f"aceleași tranzacții ({len(rez[0][1])}), predicții ({len(rez[0][2])}), ponderi și numerar ({rez[0][4]})")
+ok(len(rez[0][1]) >= 5, f"motorul din test tranzacționează ({len(rez[0][1])} tranzacții), deci are ce compara")
+ok(rez[0][1:5] == rez[1][1:5], f"aceleași tranzacții ({len(rez[0][1])}), predicții ({len(rez[0][2])}), ponderi și numerar ({rez[0][4]})")
 
 e = Engine.__new__(Engine)
 cad = B.Brain.__new__(B.Brain)
