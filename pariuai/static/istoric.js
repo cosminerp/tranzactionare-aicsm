@@ -109,8 +109,8 @@
   const pb = n => Number.isFinite(n) ? (n > 0 ? '+' : '') + num(n, 1) + ' pb' : '—';
   async function decizie(wrap, id, version) {
     try {
-      const [d, c] = await Promise.all([get('/api/radar/decizie/' + id + '?mod=' + encodeURIComponent(data.mod)),
-        get('/api/radar/decizie_control').catch(() => null)]);
+      const control = get('/api/radar/decizie_control').catch(() => null);   // trece prin toată baza (minute): fișa se arată fără să o aștepte
+      const d = await get('/api/radar/decizie/' + id + '?mod=' + encodeURIComponent(data.mod));
       if (version !== detailGeneration) return;
       wrap.replaceChildren();
       if (d.eroare) { wrap.textContent = 'Decizia motorului la bară: ' + d.eroare; return; }
@@ -153,12 +153,13 @@
       const tt = table(['Ce', 'Valoare', 'Sursa'], rows); tt.classList.add('jdect'); wrap.append(tt);
       const V = d.verificari || [], tv = table(['Verificare', '', 'Detaliu'], V.map(x => [[x.nume], [bifa(x.ok), x.ok === false ? 'dn' : x.ok ? 'up' : 'mut'], [x.detaliu || '']]));
       tv.classList.add('jdecc'); wrap.append(tv);
-      const pf = document.createElement('p'); pf.className = 'mut jdecctl';
-      if (c && c.disponibil) pf.textContent = 'Pe toate cele ' + c.n + ' poziții ale modului: legate de predicții ' + c.legate.predictii + '/' + c.n + ', de fotografie ' + c.legate.fotografie + '/' + c.n +
+      const pf = document.createElement('p'); pf.className = 'mut jdecctl'; wrap.append(pf);
+      const controlul = c => {
+      if (c === undefined) pf.textContent = 'Controlul pe toate pozițiile se calculează…';
+      else if (c && c.disponibil) pf.textContent = 'Pe toate cele ' + c.n + ' poziții ale modului: legate de predicții ' + c.legate.predictii + '/' + c.n + ', de fotografie ' + c.legate.fotografie + '/' + c.n +
         ', de ciclul care le-a deschis ' + c.legate.ciclu + '/' + c.n + ' · controlul pe alt drum (SQL): DB = API ' + c.n_ok + '/' + c.n_verificari +
         (c.abateri_pe_pozitii && c.abateri_pe_pozitii.length ? ' · ' + c.abateri_pe_pozitii.length + ' abateri pe poziții' : '') + '.';
       else pf.textContent = 'Controlul pe toate pozițiile: ' + ((c && c.motiv) || 'indisponibil') + '.';
-      wrap.append(pf);
       /* UI = API: ce s-a scris în fișă față de răspuns */
       const ui = [code.textContent === (d.id_decizie || '—'), (wrap.querySelector('table.jdecv') ? wrap.querySelector('table.jdecv').tBodies[0].rows.length : 0) === P.length,
         tv.tBodies[0].rows.length === V.length, !c || !c.disponibil || pf.textContent.includes('predicții ' + c.legate.predictii + '/' + c.n)];
@@ -167,6 +168,9 @@
         ' · verificări ' + d.verificari_ok + '/' + d.verificari_judecate + ' · UI = API ' + uo + '/' + ui.length;
       ins.dataset.ui = uo + '/' + ui.length;
       if (uo !== ui.length) ins.className = 'acver jdecins av';
+      };
+      controlul(undefined);
+      control.then(c => { if (version === detailGeneration) controlul(c); });
     } catch { if (version === detailGeneration) wrap.textContent = 'Decizia motorului la bară: indisponibilă.'; }
   }
 
