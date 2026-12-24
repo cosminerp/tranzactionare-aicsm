@@ -27,7 +27,7 @@ const ton = (v, z = 2) => nr(v) ? rot(v, z) > 0 ? 'plus' : rot(v, z) < 0 ? 'minu
 const rez = (v, u = MIC + 'USD', z = 2) => '<span class="n ' + ton(v, z) + '">' + semnat(v, z, u) + '</span>';     // câștig sau pierdere: mereu cu semn
 const usd = (v, z = 2) => cifre(v, z, MIC + 'USD');
 const pret = v => nr(v) ? v.toLocaleString(RO, { maximumSignificantDigits: Math.abs(v) >= 1000 ? 7 : 5 }).replace('-', '−') : '—';
-const numar = (n, unu, multe) => n === 1 ? unu : n === 0 ? unu.replace(/^o /, 'nicio ').replace(/^un /, 'niciun ') : n + (n % 100 >= 1 && n % 100 <= 19 ? ' ' : ' de ') + multe;
+const numar = (n, unu, multe) => n === 1 ? unu : n === 0 ? unu.replace(/^o /, 'nicio ').replace(/^un /, 'niciun ') : (n < 1000 ? n : fmt(n, 0)) + (n % 100 >= 1 && n % 100 <= 19 ? ' ' : ' de ') + multe;
 const Maj = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const D = {};
 const data = (t, k, o) => (D[k] ??= new Intl.DateTimeFormat(k === 'cheie' ? 'sv-SE' : RO, { timeZone: TZ, ...o })).format(t);
@@ -51,7 +51,7 @@ function durata(ms, scurt) {
 const linistit = matchMedia('(prefers-reduced-motion: reduce)');
 function panaLa(t) {
   const ms = t - Date.now();
-  if (ms <= 0) return 'se calculează acum';
+  if (ms <= 0) return ms > -1800000 ? 'se calculează acum' : 'întârzie de ' + durata(-ms, true);
   if (ms < 600000 && !linistit.matches) { const s = Math.ceil(ms / 1000); return 'peste ' + (s >= 60 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s' : s + ' s'); }
   return 'peste ' + durata(Math.ceil(ms / 60000) * 60000);
 }
@@ -145,24 +145,24 @@ function erou(d) {
 }
 function acum(d) {
   const P = lista(d.pozitii), O = lista(d.ordine), n = s => P.filter(p => sensul(p.sens) === s).length, L = n('LONG'), H = n('SHORT'), u = d.urmatoarea || {};
-  const cu = L && H ? ': ' + L + ' LONG, care câștigă dacă prețul urcă, și ' + H + ' SHORT, care câștigă dacă prețul scade' : L && L === P.length ? ', toate LONG: câștigă dacă prețul urcă' : H && H === P.length ? ', toate SHORT: câștigă dacă prețul scade' : '';
-  const tine = P.length ? 'Ține <b>' + numar(P.length, 'o poziție', 'poziții') + '</b>' + cu + '.' : d.stare === 'incalzire' ? 'Încă nu ține nicio poziție.' : 'Nu ține nicio poziție.';
+  const cu = L && H ? ': ' + L + ' LONG, care câștigă dacă prețul urcă, și ' + H + ' SHORT, care câștigă dacă prețul scade' : L && L === P.length ? (L > 1 ? ', toate' : ',') + ' LONG: câștigă dacă prețul urcă' : H && H === P.length ? (H > 1 ? ', toate' : ',') + ' SHORT: câștigă dacă prețul scade' : '';
+  const ce = P.length ? 'Ține <b>' + numar(P.length, 'o poziție', 'poziții') + '</b>' + cu + '.' : d.stare === 'incalzire' ? 'Încă nu ține nicio poziție.' : 'Nu ține nicio poziție.';
   const t = { incalzire: '<b>Se pregătește.</b> ' + esc(d.mesaj || 'Strânge prețuri și calculează.') + ' ', pauza: '<b>E în pauză:</b> nu deschide poziții noi. ', oprit: '<b>Este oprit.</b> ' }[d.stare] || '';
-  return '<section class="acum"><div><h2>Ce face AI-ul acum</h2><p>' + t + tine + (O.length ? ' ' + Maj(numar(O.length, 'un ordin', 'ordine')) + ' așteaptă un preț mai bun.' : '') + '</p>' + (d.stare === 'ruleaza' && d.mesaj ? '<p class="sters">' + esc(d.mesaj) + '</p>' : '') + '</div><div class="acum-urm"><h2>Următoarea decizie</h2>' +
+  return '<section class="acum"><div><h2>Ce face AI-ul acum</h2><p>' + t + ce + (O.length ? ' ' + Maj(numar(O.length, 'un ordin', 'ordine')) + ' așteaptă un preț mai bun.' : '') + '</p>' + (d.stare === 'ruleaza' && d.mesaj ? '<p class="sters">' + esc(d.mesaj) + '</p>' : '') + '</div><div class="acum-urm"><h2>Următoarea decizie</h2>' +
     (d.stare === 'oprit' ? '<p>Nicio decizie cât timp contul e oprit.</p>' : '<p>' + (nr(u.la) ? '<b class="pana" data-pana="' + u.la + '">' + panaLa(u.la) + '</b> <span class="sters">' + cand(u.la) + '</span>' : '<b>—</b>') + '</p>' + (u.ce ? '<p>' + esc(u.ce) + '</p>' : '')) + '</div></section>';
 }
 function pozitiiMari(d) {
   const P = lista(d.pozitii).slice().sort((a, b) => (b.valoare_usd || 0) - (a.valoare_usd || 0)), n = 10;      // pe ecran scund se văd primele 6 (ai.css)
   if (!P.length) return '<section class="a-poz"><h2>Cele mai mari poziții</h2><p class="liber">' + (d.stare === 'incalzire' ? 'Primele poziții apar după prima decizie' + (d.urmatoarea && nr(d.urmatoarea.la) ? ', ' + cand(d.urmatoarea.la) : '') + '.' : 'Contul nu ține nicio poziție.') + '</p></section>';
   return '<section class="a-poz"><h2>Cele mai mari poziții</h2><ul class="randuri">' + P.slice(0, n).map(p => '<li data-k="' + esc(p.piata) + '"><a href="#piete/' + encodeURIComponent(p.piata) + '"><span class="r-nume">' + numePiata(p) + '</span><span class="r-sens">' + sensPoz(p.sens) + '<b>' + usd(p.valoare_usd, 0) + '</b></span>' + rez(p.castig_usd) + '<span class="r-motiv">' + motiv(p.motiv) + '</span></a></li>').join('') + '</ul>' +
-    '<a class="mai" href="#portofoliu">' + (P.length > 6 ? 'Vezi toate cele ' + numar(P.length, 'o poziție', 'poziții') : 'Vezi portofoliul') + '</a></section>';
+    '<p class="mai"><a href="#portofoliu">' + (P.length > 6 ? 'Vezi toate cele ' + numar(P.length, 'o poziție', 'poziții') : 'Vezi portofoliul') + '</a></p></section>';
 }
 function bareSurse(d) {
   const L = surseIn(d, 'in_cont').sort((a, b) => (nr(b.castig_usd) ? b.castig_usd : -1e18) - (nr(a.castig_usd) ? a.castig_usd : -1e18)), ex = surseIn(d, 'in_exercitiu').length;
   const sus = Math.max(0, ...L.map(s => s.castig_usd || 0)), jos = Math.max(0, ...L.map(s => -(s.castig_usd || 0))), tot = sus + jos || 1, z = 100 * jos / tot;
   const bara = v => { if (!nr(v)) return ''; const w = 100 * Math.abs(v) / tot; return '<i class="' + ton(v) + '" style="left:' + (v < 0 ? z - w : z).toFixed(1) + '%;width:' + w.toFixed(1) + '%"></i>'; };
   return '<section class="a-surse"><h2>De unde vine câștigul</h2>' + (L.length ? '<ul class="bare">' + L.map(s => '<li data-k="' + esc(s.id) + '"><span>' + esc(numeSursa(d, s.id)) + '</span><span class="bara" aria-hidden="true">' + bara(s.castig_usd) + (jos ? '<b style="left:' + z.toFixed(1) + '%"></b>' : '') + '</span>' + rez(s.castig_usd) + '</li>').join('') + '</ul>' : '<p class="liber">Nicio sursă nu are încă bani din cont.</p>') +
-    '<a class="mai" href="#creier">' + (ex ? (ex === 1 ? 'Încă o sursă e în exercițiu. ' : 'Încă ' + numar(ex, 'o sursă', 'surse') + ' sunt în exercițiu. ') : '') + 'Vezi dovezile</a></section>';
+    '<p class="mai sters">' + (ex ? (ex === 1 ? 'Încă o sursă e în exercițiu. ' : 'Încă ' + numar(ex, 'o sursă', 'surse') + ' sunt în exercițiu. ') : '') + '<a href="#creier">Vezi dovezile</a></p></section>';
 }
 function siguranta(d) {
   const L = praguri(d), t0 = (d.cont || {}).start_la, az = Date.now(), urm = L.find(x => x.rezultat == null && x.t >= az - ZI) || L.find(x => x.rezultat == null), sf = L.length ? L[L.length - 1].t : null;
@@ -297,12 +297,12 @@ async function citestePerechi() {
 }
 /* Graficul cu figuri este componenta existentă (static/grafic.js), neschimbată. Ea citește aceste cinci nume, la fel ca în pagina din Arhivă,
    iar piața i se dă pe drumul pe care îl știe: ca și cum ar fi aleasă în lista ei. */
-Object.defineProperties(window, { page: { get: () => $('vizCorp') ? 'vizual' : '' }, tab: { get: () => 'grafic' }, paused: { get: () => false } });
+Object.defineProperties(window, { page: { get: () => $('vizCorp')?.clientWidth ? 'vizual' : '' }, tab: { get: () => 'grafic' }, paused: { get: () => false } });
 window.esc = esc; window.show = (id, html) => { const e = $(id); if (e && e.innerHTML !== html) e.innerHTML = html; };
 function grafic(d) {
-  const c = $('vizCorp'), lat = c && c.clientWidth; if (!lat || !window.vizGrafic) return; citestePerechi();       // ascuns pe ecran îngust: nu se citește degeaba
+  const c = $('vizCorp'), lat = c && c.clientWidth; if (!lat) return; citestePerechi();       // ascuns pe ecran îngust: nu se citește degeaba
   const spune = t => { S.grafPer = ''; if (c.__t !== t || c.querySelector('svg')) { c.innerHTML = '<p class="liber" role="status">' + esc(t) + '</p>'; c.__t = t; } };
-  if (!S.perechi) return spune(S.perechiEr || 'Se citește graficul…');
+  if (!window.vizGrafic) return spune('Graficul nu s-a încărcat. Reîncarcă pagina.'); if (!S.perechi) return spune(S.perechiEr || 'Se citește graficul…');
   const sim = S.piata || S.implicita, per = sim ? S.perechi.get(sim) : [...S.perechi.values()][0];
   if (!per) return spune('Pentru ' + sim + ' nu există încă grafic. Avem grafice pentru primele ' + S.perechi.size + ' de monede după volum.');
   if (c.querySelector('.gf') && (!sim || S.grafPer === per)) { if (c.__lat !== lat) { c.__lat = lat; window.vizGrafic(); } return; }

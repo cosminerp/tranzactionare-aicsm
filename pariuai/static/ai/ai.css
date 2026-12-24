@@ -84,8 +84,8 @@ svg.semn{background:none!important}
 .erou :focus-visible{outline-color:#fff}
 .erou h1{font-size:1.06rem;font-weight:600;color:var(--erou-sters);letter-spacing:0}
 .erou h1 span{font-weight:400}
-.suma{white-space:nowrap;line-height:1.1;margin:4px 0 16px}
-.suma b{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:clamp(2.9rem,4.2cqw,4.7rem);font-weight:650;letter-spacing:-.035em}
+.suma{line-height:1.1;margin:4px 0 16px}
+.suma b{white-space:nowrap;font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-size:clamp(2.9rem,4.2cqw,4.7rem);font-weight:650;letter-spacing:-.035em}
 .suma span{color:var(--erou-sters);font-size:1rem}
 .erou-rez{display:grid;grid-template-columns:auto auto auto;justify-content:start;gap:0 20px}
 .erou-rez>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;padding:6px 0;border-top:1px solid var(--erou-linie)}
@@ -132,7 +132,8 @@ svg.semn{background:none!important}
 .cauta .ic{position:absolute;left:9px;top:8px;color:var(--sters)}
 .cauta input{width:100%;padding-left:36px}
 .numai-mic{display:none}
-.mai{display:inline-block;margin-top:10px;font-size:var(--mic);font-weight:600}
+.mai{margin-top:10px;font-size:var(--mic)}
+.mai a{font-weight:600}
 
 /* registrul: coloane despărțite de linii */
 .acum{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);border-bottom:1px solid var(--linie)}
@@ -158,7 +159,7 @@ svg.semn{background:none!important}
 .r-sens b{font-weight:500;text-align:right}
 .r-motiv{grid-column:1/-1;color:var(--sters);font-size:var(--mic)}
 .randuri li:first-child>*{padding-top:0}
-.bare{display:grid;grid-template-columns:fit-content(46%) minmax(48px,1fr) auto;gap:0 14px}
+.bare{display:grid;grid-template-columns:fit-content(52%) minmax(48px,1fr) auto;gap:0 14px}
 .bare li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:center;padding:6px 0}
 .bare .n{text-align:right;font-weight:600}
 .bara{position:relative;height:14px}
