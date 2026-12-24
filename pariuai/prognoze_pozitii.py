@@ -14,6 +14,8 @@ from collections import defaultdict
 from contextlib import closing
 from pathlib import Path
 
+from . import net_episod
+
 ALIAS = {"XBT": "BTC", "XDG": "DOGE"}
 COST_MIC_PB = 25.0
 
@@ -141,7 +143,12 @@ def _motor(db, de, acum):
         if "trades" in t:
             for s, side, ts in c.execute("SELECT symbol, side, entry_ts FROM trades WHERE mode = 'simulare' AND exit_ts IS NULL"):
                 poz[s] = 1 if side == "long" else -1
-            tr = c.execute("SELECT symbol, side, entry_ts, pnl FROM trades WHERE mode = 'simulare' AND exit_ts IS NOT NULL AND entry_ts >= ? AND exit_ts <= ?", (de * 1000, acum * 1000)).fetchall()
+            lim = (de * 1000, acum * 1000)
+            if "jurnal_contabil" in t:   # netul din registru (ambele comisioane + finanțarea), ca pe Ansamblu; trades.pnl are numai ultima închidere
+                intr = {r[0]: r[1:] for r in c.execute("SELECT id, symbol, side, entry_ts FROM trades WHERE mode = 'simulare' AND exit_ts IS NOT NULL AND entry_ts >= ? AND exit_ts <= ?", lim)}
+                tr = [(*intr[e["id"]], e["net"]) for e in net_episod.episoade(c.execute, "simulare", *lim) if e["id"] in intr and e["net"] is not None]
+            else:
+                tr = c.execute("SELECT symbol, side, entry_ts, pnl FROM trades WHERE mode = 'simulare' AND exit_ts IS NOT NULL AND entry_ts >= ? AND exit_ts <= ?", lim).fetchall()
         if "m19_decizii" in t:
             b = c.execute("SELECT MAX(bara_ts) FROM m19_decizii").fetchone()[0]
             for s, el, es, ts in c.execute("SELECT simbol, e_long_pb, e_short_pb, ts FROM m19_decizii WHERE bara_ts = ? ORDER BY ts", (b,)) if b else ():

@@ -76,15 +76,15 @@ async function actualizeaza(){
     const lectii=d.lectii||{},dd=d.varf>0?(d.capital/d.varf-1)*100:null;
     el('ora31').textContent=d.ora?'Actualizat '+data(d.ora):'Colectare în curs';
     el('kpi31').innerHTML=kpi(d.simulare?'Capital simulat':'Capital',n(d.capital,2)+' <small>USD</small>',cifra(dd,2)+'% față de maxim')+
-      kpi('Intrări astăzi · UTC',n(d.azi)+' <small>/ '+n(d.limita)+'</small>',n(d.deschise)+' poziții principale deschise')+
-      kpi('Piețe urmărite',n(d.piete?.length),n(d.analizate)+' cu estimare · '+n(d.marja)+' cu marjă')+
+      kpi('Intrări azi, de la '+new Date(Math.floor(Date.now()/864e5)*864e5).toLocaleTimeString('ro-RO',{hour:'2-digit',minute:'2-digit'}),n(d.azi)+' <small>/ '+n(d.limita)+'</small>',(d.deschise===1?'o poziție principală deschisă':n(d.deschise)+' poziții principale deschise'))+
+      kpi('Piețe Kraken în studiu',n(d.piete?.length),n(d.analizate)+' cu estimare · '+n(d.marja)+' cu marjă')+
       kpi('Lecții verificate · 6 h',n(lectii.n),n(lectii.refuzuri)+' din refuzuri · '+n(lectii.asteptare)+' în așteptare');
     const departament=(loc, nume, text)=>'<a href="#'+loc+'"><b>'+nume+'</b><span>'+esc(text)+'</span></a>';
     el('firma31').innerHTML=departament('piete','Observare',n(d.piete?.length)+' instrumente')+
       departament('vizual/retea','Cercetare AI',d.neuronal?.ciclu?'Antrenare · '+n(d.neuronal.ciclu):d.neuronal?.runda?'Runda '+n(d.neuronal.runda):'Pregătire modele')+
       departament('vizual/simplu','Selecție',n(d.motive?.['Candidat pentru verificare']??0)+' din '+n(d.analizate)+' estimări la 6 h')+
       departament('panou/economie/control','Risc',d.pauza?'Pauză':n(d.azi)+' din '+n(d.limita)+' intrări')+
-      departament('portofoliu','Portofoliu',n(d.deschise)+' poziții principale')+
+      departament('portofoliu','Portofoliu',d.deschise===1?'o poziție principală':n(d.deschise)+' poziții principale')+
       departament('vizual/organigrama','Compania AI','Vezi organigrama ↗');
     const erori=Object.keys(d.erori||{});
     el('note31').innerHTML='<div><b>Paznic de risc</b> · '+(d.pauza?'Intrări suspendate':'Limite active')+' · '+n(d.ordin,2)+'% / poziție · '+n(d.zi,1)+'% / zi · '+n(d.total,1)+'% față de maxim · levier max. '+n(d.levier)+'×</div><div>Specialistul istoric ordonează oportunitățile. Decizia finală rămâne la portofoliu. '+(erori.length?'Surse indisponibile: '+esc(erori.join(', '))+'. ':'')+(d.alerta?'Reconectare în curs.':'')+'</div>';
@@ -105,24 +105,19 @@ async function actualizeaza(){
       diff.textContent='Verificare contabilă · soldul simulat diferă de registru cu '+n(d.abatere_usd,4)+' USD. Rezultatele rămân provizorii.';
       el('note31').prepend(diff);
     }
-    const bani=d.financiar||{};
-    if(bani.n){
-      const perf=document.createElement('div');
-      perf.innerHTML='<b>Randament · 14 zile</b> · câștig / pierdere '+n(bani.raport,2)+' · prag de echilibru '+pct(bani.prag)+' · câștigătoare '+pct(bani.rata)+' · medie netă '+cifra(bani.medie,2)+' USD · net '+cifra(bani.net,2)+' USD pe '+n(bani.n)+' închideri';
-      el('note31').prepend(perf);
-    }
+    const tehnic=el('note31b');tehnic.textContent='';   // câte exemple a văzut studiul: la cerere, nu în mijlocul paginii
     const trend=d.tendinte||{};
     if(trend.ts){
       const nota=document.createElement('div');
       nota.textContent='Studiu pe toate clasele · '+n(trend.active)+' estimări curente · '+n(trend.n)+' mișcări verificate · '+n(trend.stationare)+' fără schimbare · Brier '+n(trend.brier,4)+' față de '+n(trend.reper,4)+' pentru reperul pe clasă · ultima citire '+data(trend.ts);
-      el('note31').append(nota);
+      tehnic.append(nota);
     }
     const gpu=d.neuronal||{};
     const info=document.createElement('div');
     info.textContent='Istorice indexate '+n(d.istorice)+' · '+n(d.arhiva?.bare||0)+' bare recuperate · '+n(d.fire)+' fire · '+(gpu.test?
       gpu.dispozitiv+' · ciclu '+n(gpu.ciclu||gpu.runda)+' · '+gpu.stare+' · '+n(gpu.bare)+' bare · precizie în test '+pct(gpu.corecte/gpu.test)+' pe '+n(gpu.test)+' exemple · Brier '+n(gpu.brier,4)+' față de '+n(gpu.reper,4)+' · model în evaluare':
       (gpu.stare||'Se pregătește verificarea neuronală'));
-    el('note31').append(info);
+    tehnic.append(info);el('tehnic31').hidden=false;
     if(d.pauza||d.azi>=d.limita){
       const avertizare=document.createElement('b');
       avertizare.textContent='Paznicul a suspendat intrările. Analiza continuă.';
