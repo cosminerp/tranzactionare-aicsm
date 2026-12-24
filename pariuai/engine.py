@@ -2509,6 +2509,11 @@ class Engine:
                                  ("model_zilnic", "MODEL_ZILNIC", "model-zilnic")):
             if not (config.ROOT / steag).exists():
                 continue
+            try:
+                if (config.ROOT / steag).read_text(encoding="utf-8-sig", errors="replace").split()[:1] == ["0"]:
+                    continue                 # studiu oprit fără ștergere: steagul începe cu 0, iar registrul lui rămâne pe disc
+            except OSError:
+                pass
             if steag == "MODEL_ZILNIC" and (config.ROOT / steag).read_text(encoding="utf-8-sig").strip() != "1":
                 continue
             try:
