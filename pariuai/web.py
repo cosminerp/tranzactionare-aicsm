@@ -161,7 +161,7 @@ def create_app(engine) -> FastAPI:
     def monitor_selectie():
         """Selecția intrărilor A / B / C și copia de stop (mandatul „Tipare” §3): NUMAI citire a rezultatului scris de firul motorului."""
         from . import selectie_m43
-        return JSONResponse(selectie_m43.raspuns(config.DATA_DIR), headers={"Cache-Control": "no-store"})
+        return JSONResponse(selectie_m43.raspuns(config.DATA_DIR, config.ROOT / "SELECTIE_M43"), headers={"Cache-Control": "no-store"})
 
     @app.get("/api/monitor/selectie_net")
     def monitor_selectie_net():

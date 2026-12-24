@@ -68,6 +68,14 @@ v(eng._marime_ai["varf"] == 110, "vârful 110 reținut între recalculări")
 eq[0] = 104; k = call(T + 15 * 86400 + 40)
 v(k == 1.0 and json.loads((base / R.FISIER).read_text())["k"] == 1.0, "scădere 5,45% → k = 1, persistat")
 
+# frâna cu factorul deja 1 nu blochează calculul: vârful pornește de la capitalul curent, apoi media se recalculează la termen
+reset(); eq[0] = 100; call(T + 15 * 86400 + 100); vechi = eng._marime_ai["calculat"]
+eq[0] = 90; k = call(T + 15 * 86400 + 900)
+v(k == 1.0 and eng._marime_ai["varf"] == 90 and eng._marime_ai["motiv"].startswith("frână"), "scădere 10% cu factorul 1 → vârful pornește de la 90")
+k = call(T + 15 * 86400 + 1000)
+v(k == 1.0 and eng._marime_ai["calculat"] > vechi and not eng._marime_ai["motiv"].startswith("frână"), f"apelul următor recalculează media: {eng._marime_ai['motiv']}")
+v([call(T + 15 * 86400 + 1000 + 400 * i) for i in range(1, 4)] == [1.0] * 3 and eng._marime_ai["calculat"] == T + 15 * 86400 + 2200, "cât stă contul pe loc, calculul rămâne la zi")
+
 # viitor, străine, cantitate schimbată
 reset(); eq[0] = 100
 inchide(T + 30 * 86400, 1.0)                    # închidere „viitoare” față de acum

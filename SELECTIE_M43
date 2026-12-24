@@ -1,2 +1,4 @@
-Steag: pornește registrele ipotetice de selecție A / B / C și copia de stop 1,25× (pariuai/selectie_m43.py) în firul motorului. Simulare, numai citire din memorie, fără ordine; nu schimbă contul principal.
-Șterge fișierul ca să-l oprești (la următoarea pornire a aplicației).
+0
+Oprit din 25.12.2026: aceeași probă, cu toate costurile, rulează în SELECTIE_M43_NET (pariuai/selectie_m43_net.py).
+Registrul lui (date/selectie_m43.json, selectie_m43.db) și calibrarea înghețată rămân pe disc, neatinse: M43-net folosește calibrarea ca martor.
+Șterge primul rând ca să-l repornești (la următoarea pornire a aplicației).

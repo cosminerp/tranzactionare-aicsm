@@ -237,9 +237,15 @@ def scrie(cale_memorie, data_dir, acum_ms=None) -> dict:
     return r
 
 
-def raspuns(data_dir) -> dict:
-    """Pentru pagină: numai citește ultimul rezultat scris de fir (fără calcul, fără scriere)."""
+def raspuns(data_dir, steag=None) -> dict:
+    """Pentru pagină: numai citește ultimul rezultat scris de fir (fără calcul, fără scriere). Proba oprită (steagul începe cu 0)
+    spune că e oprită și de când; nu mai arată cifre vechi ca și cum ar fi de acum. Registrul rămâne pe disc."""
     f = Path(data_dir) / FISIER
+    try: oprita = steag is not None and Path(steag).read_text(encoding="utf-8-sig", errors="replace").split()[:1] == ["0"]
+    except OSError: oprita = False
+    if oprita:
+        ultim = time.strftime(" Ultimul calcul: %d.%m.%Y, %H:%M.", time.localtime(f.stat().st_mtime)) if f.exists() else ""
+        return {"versiune": VERSIUNE, "oprita": True, "stare": "Oprită: aceeași probă, cu toate costurile, e la „Selecția pe netul contabil”." + ultim + " Registrul rămâne pe disc."}
     if not f.exists(): return {"versiune": VERSIUNE, "stare": "în așteptare: primul calcul rulează în firul motorului"}
     try: return json.loads(f.read_text(encoding="utf-8"))
     except (OSError, ValueError) as ex: return {"versiune": VERSIUNE, "eroare": type(ex).__name__}

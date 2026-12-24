@@ -158,11 +158,12 @@ def factor(engine, data_dir: Path, interval_s: float = 300.0) -> float:
         schimbat = varf != d.get("varf")
         d["varf"], d["capital"], d["scadere"] = varf, eq, round(scadere, 6)
         if scadere >= SCADERE_RESET:
-            if float(d.get("k") or 1.0) > 1.0 or schimbat:
-                d.update({"k": 1.0, "motiv": f"frână: contul e cu {scadere * 100:.1f}% sub vârf → mărimea de bază",
-                          "frana_ts": int(acum * 1000), "varf": eq, "ultim_id": d.get("ultim_id_vazut", d.get("ultim_id") or 0),
-                          "crestere_ts": int(acum * 1000)})
-                schimbat = True
+            # Frâna pornește vârful din nou de la capitalul curent și când factorul e deja 1. Altfel (21–24.12.2026) scăderea rămânea
+            # măsurată față de vârful vechi, fiecare apel se oprea aici și nici media, nici motivul nu se mai calculau.
+            d.update({"k": 1.0, "motiv": f"frână: contul e cu {scadere * 100:.1f}% sub vârf → mărimea de bază",
+                      "frana_ts": int(acum * 1000), "varf": eq, "ultim_id": d.get("ultim_id_vazut", d.get("ultim_id") or 0),
+                      "crestere_ts": int(acum * 1000)})
+            schimbat = True
         elif acum - float(d.get("calculat", 0)) >= interval_s:
             ex, nel = exemple(engine.store, int(acum * 1000))
             fer = statistica([r for _, _, r in ex])
