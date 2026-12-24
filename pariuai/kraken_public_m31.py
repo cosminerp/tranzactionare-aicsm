@@ -141,7 +141,6 @@ def istoric_local(store, tip, param=()):
 
 
 def cadru_local(cale, tip, *param):
-    import pandas as pd
     import os
     import subprocess
     import sys
@@ -150,8 +149,58 @@ def cadru_local(cale, tip, *param):
     r = subprocess.run([sys.executable, "-I", "-X", "utf8", __file__, str(cale), tip, *map(str, map(int, param))],
                        stdout=subprocess.PIPE, check=True, timeout=45,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0)
-    cols, rows = json.loads(r.stdout)
-    return pd.DataFrame.from_records(rows, columns=cols)
+    return despacheteaza(r.stdout)
+
+
+# 24.12.2026. Copilul trimitea rândurile ca JSON; motorul le desfăcea și refăcea tabelul cu GIL-ul ținut (0,5–4 s pe citire, timp în
+# care niciun alt fir nu merge, nici controlul stopurilor). Acum coloanele de numere vin ca octeți, iar textul ca listă de valori
+# distincte + numere de ordine. Coloanele amestecate (lipsuri, tipuri diferite) trec tot prin JSON și prin aceeași deducere pandas.
+def impacheteaza(nume, randuri) -> bytes:
+    """Numai biblioteca standard: rulează în procesul copil."""
+    from array import array
+    antet, corpuri = [], []
+    for j, n in enumerate(nume):
+        col = [r[j] for r in randuri]
+        tipuri = set(map(type, col))
+        if tipuri == {int}:
+            fel, corp = "q", array("q", col).tobytes()
+        elif tipuri == {float}:
+            if not math.isfinite(max(map(abs, col))):
+                raise ValueError("valoare infinită")          # ca `allow_nan=False` până acum
+            fel, corp = "d", array("d", col).tobytes()
+        elif tipuri == {str}:
+            distincte = dict.fromkeys(col)
+            for k, v in enumerate(distincte):
+                distincte[v] = k
+            fel, corp = list(distincte), array("i", map(distincte.__getitem__, col)).tobytes()
+        else:
+            fel, corp = "j", json.dumps(col, separators=(",", ":"), allow_nan=False).encode("utf-8")
+        antet.append([n, fel, len(corp)])
+        corpuri.append(corp)
+    a = json.dumps([len(randuri), antet]).encode("utf-8")
+    return b"".join([len(a).to_bytes(8, "little"), a, *corpuri])
+
+
+def despacheteaza(date: bytes):
+    import numpy as np
+    import pandas as pd
+    la = 8 + int.from_bytes(date[:8], "little")
+    n, antet = json.loads(date[8:la])
+    if not n:
+        return pd.DataFrame.from_records([], columns=[a[0] for a in antet])
+    coloane = []
+    for nume, fel, lung in antet:
+        if fel == "j":
+            v = pd.DataFrame.from_records([[x] for x in json.loads(date[la:la + lung])], columns=[nume])[nume]
+        elif isinstance(fel, list):
+            v = pd.DataFrame.from_records([[x] for x in fel], columns=[nume])[nume].take(np.frombuffer(date, "i4", n, la)).reset_index(drop=True)
+        else:
+            v = pd.Series(np.frombuffer(date, {"q": "i8", "d": "f8"}[fel], n, la).copy())
+        coloane.append(v)
+        la += lung
+    t = pd.concat(coloane, axis=1, keys=range(len(coloane)))
+    t.columns = [a[0] for a in antet]
+    return t
 
 
 if __name__ == "__main__":
@@ -162,5 +211,5 @@ if __name__ == "__main__":
     fisier, tip, *param = sys.argv[1:]
     with closing(sqlite3.connect(Path(fisier).resolve().as_uri() + "?mode=ro", uri=True, timeout=4)) as db:
         cursor = db.execute(SELECTII[tip], tuple(map(int, param)))
-        rezultat = [list(c[0] for c in cursor.description), cursor.fetchall()]
-    sys.stdout.buffer.write(json.dumps(rezultat, separators=(",", ":"), allow_nan=False).encode("utf-8"))
+        rezultat = impacheteaza([c[0] for c in cursor.description], cursor.fetchall())
+    sys.stdout.buffer.write(rezultat)
