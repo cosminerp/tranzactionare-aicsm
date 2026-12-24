@@ -48,3 +48,4 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - Studiul stopurilor: 0 din 5 variante trec la trend; pe contul vechi stopul mai larg cu poziție mai mică pierde mai puțin, mai ales fiindcă tranzacționează mai puțin. Intră la verificarea din 28.12.
 - 24.12 11:20 RO: model antrenat (varianta A) construit în umbră, `pariuai/model_zilnic/`, amprenta 9c0def47…03a20. Verificare independentă: +19,8%/an pe Kraken, t 2,07, nedovedit. Proba live pe stație (bază temporară): 149 de perpetue admise, 57 eligibile, 14 + 14 poziții, 261 s, a doua chemare nu dublează; finanțarea și volumul verificate ca unități. Verdict la 26 și 52 de săptămâni.
 - Instalarea 6, după fereastra de la 13:00: model_zilnic + steag, atribuția P4 separată, tonul din umbră.
+- 24.12 11:37 RO: instalarea 5 (commit 2e9326e) „merge bine”; graficul verificat în aplicație, zilnic și orar, sub 1 s. Trend săptămânal 9.900,15 USD, 5 din 34 pe plus.
