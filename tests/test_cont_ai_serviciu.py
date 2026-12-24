@@ -3,7 +3,7 @@ import json, math, sys, tempfile, threading, time
 from pathlib import Path
 R = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(R))
 from pariuai import cont_ai as M  # noqa: E402
-from pariuai.cont_ai import regula, surse  # noqa: E402
+from pariuai.cont_ai import regula, stare, surse  # noqa: E402,F401
 from pariuai.cont_ai.cont import Cont  # noqa: E402
 
 ZI, ORA = 86_400, 3_600; aprox = lambda a, b, e=1e-6: abs(a - b) <= e; NUME = ["PF_XBTUSD", "PF_ETHUSD"] + [f"PF_S{i}USD" for i in range(12)]; Z0 = 20_815 // 7 * 7 + 1         # vineri
@@ -68,6 +68,12 @@ pista = [t for _, _, t, _ in L.s.reg.citeste()]; assert pista.count("decizie") =
 # 4. o zi întreagă: finanțarea pe oră intră la cent, pe poziții și pe surse; exercițiul modelului se mișcă, dar nu în bani
 L.raspuns = None; L.rata = .002; L.mergi(D1 + ORA); f0, u = c.exec["finantare"], {k: z["u"] for k, z in c.poz.items()}; e0 = c.umbra["model"]["fin"]; L.mergi(D1 + 11 * ORA); ore = c.fin_la / 3.6e6 - (D1 + ORA) / ORA; assert ore >= 9; assert aprox(c.exec["finantare"] - f0, -sum(u.values()) * .002 * ore, 1e-6) and c.ore_lipsa == 0 and aprox(c.umbra["model"]["fin"] - e0, -sum(c.umbra["model"]["u"].values()) * .002 * ore, 1e-6) and c.castig_sursa("model") == 0; c.verifica()
 pz = {q["piata"]: q for q in L.stare()["pozitii"]}; assert pz["BTC"]["sens"] == "LONG" and [q[0] for q in pz["BTC"]["surse"]] == ["trend_btc_eth", "trend_saptamanal"] and pz["BTC"]["motiv"].startswith("Trend Bitcoin și Ethereum: Urcă.") and pz["S2"]["sens"] == "SHORT" and aprox(sum(q["castig_usd"] for q in L.stare()["surse"] if q["stare"] == "in_cont"), L.stare()["cont"]["total_usd"], .05) and L.stare()["regim"]["acum"] == "lateral"
+# 4b. lista piețelor: sensul poziției și motivul sursei din cont care trage cel mai mult în sensul ei, nu al unui exercițiu; o dată de început imposibilă a stării pieței devine null
+assert L.stare()["regim"] == {"acum": "lateral", "de_la": None} and M.stare._regim({"acum": "urcare", "de_la": 1_798_000_000_000}, 1_798_200_000_000)["de_la"] == 1_798_000_000_000 and M.stare._regim({"acum": "urcare", "de_la": 1_798_300_000_000}, 1_798_200_000_000)["de_la"] is None and M.stare._regim({}, 5) == {"acum": None, "de_la": None}
+Lp = Lume(tempfile.mkdtemp()); Lp.m = {**L.m, "model2": .8}; spune = lambda t, **w: {**tinta(**w), "motive": {f"PF_{k}USD": t for k in w}}
+Lp.raspuns = lambda a: {"finantare": spune("Exercițiu, deci LONG.", XBT=.9, S5=.3), "model": spune("Alt exercițiu, deci LONG.", XBT=.8, S7=-.2), "trend_saptamanal": spune("Trag puțin, deci SHORT.", XBT=-.1, S3=.05), "trend_btc_eth": spune("Trag cel mai mult, deci SHORT.", XBT=-.35), "model2": {**spune("Trag invers, deci LONG.", XBT=.05, S3=-.12), "pastrate": {}}}; Lp.mergi(D1 + ORA)
+pt, ps = {q["piata"]: q for q in Lp.stare()["piete"]}, {q["piata"]: q["sens"] for q in Lp.stare()["pozitii"]}; assert ps["BTC"] == pt["BTC"]["sens"] == "SHORT" and pt["BTC"]["motiv"] == "Trag cel mai mult, deci SHORT." and pt["BTC"]["in_cont"] and pt["S3"]["sens"] == ps["S3"] == "SHORT" and pt["S3"]["motiv"] == "Trag invers, deci LONG." and not pt["S5"]["in_cont"] and (pt["S5"]["sens"], pt["S5"]["motiv"]) == ("LONG", "Exercițiu, deci LONG.") and (pt["S7"]["sens"], pt["S7"]["motiv"]) == ("SHORT", "Alt exercițiu, deci LONG."), pt
+assert all(q["motiv"] != "Exercițiu, deci LONG." for q in pt.values() if q["in_cont"])
 assert not L.calcule[1:] and "trend_btc_eth" in c.motive
 # 5. aplicația oprită o noapte: ziua rămâne ratată, orele de finanțare vin din istoricul public, pozițiile rămân
 n = c.exec["tranzactii"]; f0 = c.exec["finantare"]; t0 = c.fin_la; assert not L.ist; L.t = (Z0 + 2) * ZI + 9 * ORA; L.porneste(); c = L.s.cont; L.s.pas(); assert not L.ist and c.fin_la == t0, "istoricul mare nu se cere în primele 16 minute ale orei"; L.mergi((Z0 + 2) * ZI + 9.4 * ORA); L.t += 300; L.s.pas(); assert {x for _, x in L.ist} == set(c.poz) and len(L.ist) == len(c.poz) and all(t % ORA >= 960 for t, _ in L.ist), "numai piețele din cont, o singură dată"; L.mergi((Z0 + 2) * ZI + 10 * ORA + 60); L.t = c.fin_la / 1000; assert c.zile[Z0 + 2] == "ratată" and c.exec["tranzactii"] == n and aprox(c.exec["finantare"] - f0, -sum(u.values()) * .002 * (L.t - t0 / 1000) / ORA, 1e-6) and c.ore_lipsa == 0; assert not [q for q in L.calcule if q[1]["zi"] == Z0 + 2]

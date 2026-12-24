@@ -23,6 +23,22 @@ def _curba(c, acum):
     return o
 
 
+def _sens(c, s, t) -> int:
+    """Sensul arătat al unei piețe: al poziției din cont, dacă există; altfel încotro trag sursele din cont, iar fără ele exercițiile"""
+    z = c.poz.get(s); return 1 if (z["u"] if z else t[0] or t[1]) > 0 else -1
+
+
+def _motiv_piata(trag, sens):
+    """Motivul sursei din cont care trage cel mai mult în sensul arătat; un exercițiu vorbește numai despre o piață pe care nu o ține nicio sursă din cont. trag = [(în cont, în total, motiv)]"""
+    cont = [x for x in trag if x[0]]; L = [(p * sens, m) for p, _, m in cont if p * sens > 0] if cont else [(q * sens, m) for _, q, m in trag if q * sens > 0]
+    return max(L, key=lambda x: x[0])[1] if L else None
+
+
+def _regim(r, ms) -> dict:
+    """Starea pieței; fără o dată de început posibilă, null, niciodată una inventată"""
+    r = r or {}; d = r.get("de_la"); return {"acum": r.get("acum"), "de_la": d if isinstance(d, (int, float)) and 1.4e12 < d <= ms else None}
+
+
 def _motiv(c, F, s, u) -> str:
     """Motivele surselor din cont care trag în sensul poziției, în ordinea părții lor"""
     L = sorted(((abs(a.get(s, 0.0)), k) for k, a in c.aloc.items() if a.get(s, 0.0) * u > 0), reverse=True); t = [f"{F[k]['nume']}: {c.motive.get(k, {}).get(s) or 'în ținta ei de azi.'}" for _, k in L if k in F]
@@ -109,9 +125,9 @@ def construieste(c, cot, F, lim, la, executori, calculeaza, eroare, dosar) -> di
     for k, b in c.umbra.items():
         a = c.scala.get(k, 0.0); e = a or (c.m.get(k) or .1) * v / P["baza"]
         for s, u in b["u"].items():
-            t = T.setdefault(s, [0.0, 0.0, []]); x = u * pr.get(s, c.pret.get(s, 0.0)); t[0] += a * x; t[1] += e * x; t[2] += [c.motive.get(k, {}).get(s)] if c.motive.get(k, {}).get(s) else []
+            t = T.setdefault(s, [0.0, 0.0, []]); x = u * pr.get(s, c.pret.get(s, 0.0)); t[0] += a * x; t[1] += e * x; t[2].append((a * x, e * x, c.motive.get(k, {}).get(s)))
     mx = max((abs(t[0] or t[1]) for t in T.values()), default=0) or 1.0
-    piete = [{"piata": moneda(s), "nume": NUME.get(moneda(s), moneda(s)), "clasa": "monede", "sens": "LONG" if (t[0] or t[1]) > 0 else "SHORT", "putere": _r(abs(t[0] or t[1]) / mx), "pret": pr.get(s, c.pret.get(s)), "zi_pct": _r((cot.get(s) or {}).get("zi_pct")), "in_cont": s in c.poz, "motiv": c.refuzuri.get(s) and f"Nu intră acum: {c.refuzuri[s]}." or (t[2][0] if t[2] else None)}
+    piete = [{"piata": moneda(s), "nume": NUME.get(moneda(s), moneda(s)), "clasa": "monede", "sens": "LONG" if _sens(c, s, t) > 0 else "SHORT", "putere": _r(abs(t[0] or t[1]) / mx), "pret": pr.get(s, c.pret.get(s)), "zi_pct": _r((cot.get(s) or {}).get("zi_pct")), "in_cont": s in c.poz, "motiv": c.refuzuri.get(s) and f"Nu intră acum: {c.refuzuri[s]}." or _motiv_piata(t[2], _sens(c, s, t))}
              for s, t in sorted(T.items(), key=lambda q: (-abs(q[1][0]), -abs(q[1][1]))) if t[0] or t[1]]
     e = c.exec; n = e["tranzactii"]; vb = e["valoare"]; urm = zi * ZI + P["pornire_min"] * 60 + (ZI if zi in c.zile or la % ZI >= P["pornire_min"] * 60 + P["fereastra_s"] else 0); btc0 = next((p[2] for p in c.curba if p[2]), None); K = _curba(c, la)
     if c.ultima is None and la % ZI >= P["pornire_min"] * 60:      # prima alegere nu așteaptă noaptea
@@ -122,7 +138,7 @@ def construieste(c, cot, F, lim, la, executori, calculeaza, eroare, dosar) -> di
                      "expunere_bruta_pct": _r(100 * brut / v, 1), "expunere_neta_pct": _r(100 * net / v, 1), "levier": _r(brut / v), "risc_tinta_pct": _r(100 * P["tinta_vol"], 1), "risc_tinta_acum_pct": _risc_acum(F), "marime_dupa_frana_pct": _r(100 * f, 0), "siguranta_pct": siguranta.probabilitate(P_DOVADA["sharpe"], P_DOVADA["ani"], [r for _, r in zc])},
             "curba": [[p[0], p[1]] for p in K] + [[ms, _r(v)]], "btc": [[p[0], _r(c.capital * p[2] / btc0)] for p in K if p[2]] + ([[ms, _r(c.capital * pr["PF_XBTUSD"] / btc0)]] if btc0 and "PF_XBTUSD" in pr else []), "pozitii": P_,
             "ordine": [{"piata": moneda(o["sim"]), "sens": "LONG" if o["du"] > 0 else "SHORT", "valoare_usd": _r(abs(o["du"]) * o["mij"]), "fel": o["fel"], "pret": executori[i].r.pret if i in executori else None, "de_la": o["la"]} for i, o in sorted(c.ordine.items())],
-            "inchise": [{"piata": moneda(x["sim"]), "sens": "LONG" if x["sens"] > 0 else "SHORT", "castig_usd": _r(x["castig"]), "cost_usd": _r(x["cost"]), "finantare_usd": _r(x["fin"]), "deschis": x["de_la"], "inchis": x["la"], "motiv": x.get("motiv") or "Sursele nu o mai țin."} for x in reversed(c.inchise[-60:])], "jurnal": _jurnal(c, F), "surse": surse, "piete": piete, "regim": c.regim or {"acum": None, "de_la": None},
+            "inchise": [{"piata": moneda(x["sim"]), "sens": "LONG" if x["sens"] > 0 else "SHORT", "castig_usd": _r(x["castig"]), "cost_usd": _r(x["cost"]), "finantare_usd": _r(x["fin"]), "deschis": x["de_la"], "inchis": x["la"], "motiv": x.get("motiv") or "Sursele nu o mai țin."} for x in reversed(c.inchise[-60:])], "jurnal": _jurnal(c, F), "surse": surse, "piete": piete, "regim": _regim(c.regim, ms),
             "executie": {"tranzactii": n, "asteptare_pct": _r(100 * e["asteptate"] / n, 1) if n else None, "cost_mediu_pb": _r(1e4 * e["cost"] / vb) if vb else None, "comisioane_usd": _r(e["comisioane"]), "spread_usd": _r(e["cost"] - e["comisioane"]), "finantare_usd": _r(e["finantare"]), "economisit_usd": _r(e["economisit"]), "ore_finantare_lipsa": _r(c.ore_lipsa, 1)},
             "decizia": _decizia(c), "urmatoarea": {"la": urm * 1000, "ce": "Calculează acum toate piețele." if calculeaza else "Recalculează toate piețele și mută doar ce merită."}, "invatare": _invatare(dosar, la),
             "judecator": [{"data": q["data"], "ce": NV[q["saptamani"]], "rezultat": None if q["rezultat"] is None else f"Siguranță {q['rezultat']['siguranta_pct']:.0f}%: {q['rezultat']['propunere']}."} for q in jud]}
