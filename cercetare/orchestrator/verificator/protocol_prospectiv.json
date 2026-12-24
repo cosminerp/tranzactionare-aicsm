@@ -1,0 +1,13 @@
+{
+ "stare": "PROPUNERE, neinghetata: coordonatorul o ingheata (amprenta SHA-256 pe cod + model) inainte de prima zi",
+ "ce_masoara": "varianta A neschimbata (aceleasi trasaturi, tinta, hiperparametri, 2 seminte, reantrenare la 56 zile), in umbra, fara ordine",
+ "univers": "in fiecare zi, contractele perpetue Kraken tranzactionabile ATUNCI, primele 40 dupa volumul median 30 zile, eligibilitatea din protocolul initial; fara jetoane-actiuni, aur, stabile",
+ "decizie": "la 00:00 UTC, scorurile scrise si semnate inainte de orice pret ulterior; intrare simulata la o zi dupa; SHORT numai din primele 30; tinut 7 zile, 1/7 pe zi",
+ "costuri": "comisionul contului, spread si finantare reale inregistrate la fiecare ora, pe ambele sensuri",
+ "martor_in_paralel": "aceeasi carte cu scorul = -volatilitatea pe 60 zile",
+ "masuri": {"M1": "corelatia de rang scor-randament 7 zile, medie saptamanala, t Newey-West 4", "M2": "aceeasi corelatie dupa scoaterea rangului volatilitatii", "M3": "net dupa costuri reale si alfa fata de regula simpla"},
+ "oprire_la_26_saptamani": "daca t(M1) < 1, se opreste; daca efectul istoric tine, sansa de oprire gresita e ~2-3%",
+ "decizie_la_52_saptamani": "CONTINUA numai daca t(M1) >= 3 SI t(M2) >= 2 SI net(M3) > 0. Daca efectul istoric Kraken tine: sanse ~89%, ~89%, ~80% luate separat",
+ "ce_NU_decide": "castigul in bani: la randamentul si zgomotul istoric K1 (t 2,08 in 7 ani) t>=2 cere ~6,5 ani, t>=3 ~14,5 ani. La 52 de saptamani se decide daca ordonarea pietelor e reala pe Kraken, nu daca suma castigata e dovedita",
+ "reguli": "nicio modificare pe parcurs; orice schimbare porneste ceasul de la zero; se raporteaza si esecul"
+}

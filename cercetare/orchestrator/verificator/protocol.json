@@ -1,0 +1,12 @@
+{
+ "scris_la": "2026-12-24, inainte de orice cifra proprie; am citit numai protocol.json al agentului ANTRENARE (nu scripturile, README sau rezultat.json); cifra lui (+34,5%/an, t 3,86) o stiu din mandat",
+ "limita_date": "nicio bara cu ts >= 2026-12-24 00:00 UTC",
+ "R0_reproducere": "cod propriu dupa protocolul lui, varianta A. Contabilitate pe unitati detinute (fara reechilibrare gratuita), rulaj net intre felii, randament aritmetic pe an, t pe saptamani Newey-West 4",
+ "principala_pentru_verdict": "K1: numai piete listate pe Kraken la acel moment (lumanarea saptamanala Kraken incheiata, pret care se potriveste cu Binance la 5%), primele 40 dupa volumul median 30 zile, LONG primele 20% / SHORT ultimele 20%, dar SHORT numai din primele 30 dupa volum, intrare cu o zi intarziere, cost normal",
+ "stres": ["univers fara jetoane cu levier UP/DOWN/BULL/BEAR", "intarziere 1 zi", "cost dublu", "LONG-only", "SHORT-only (toate / primele 30)", "fara cele mai bune 5% zile", "fara 1% extreme pe pozitie", "fara cele mai bune 5 monede", "Kraken la momentul respectiv", "volum propriu Kraken", "executie la preturile saptamanale Kraken", "costul de imprumut SHORT la care profitul devine zero"],
+ "scurgeri": ["preturi stricate dupa t: scorurile pana la t identice bit cu bit (codul meu SI al lui)", "purjare 9 vs 30 zile", "tinta deplasata (placebo: tinta permutata in interiorul zilei)"],
+ "factori": "regresie saptamanala HAC 4 pe piata (egal ponderata, primele 40), BTC, volatilitate mica minus mare, trend 30 zile (castigatori minus pierzatori): alfa si t",
+ "dincolo_de_regula_simpla": "regula: aceleasi piete, zile, ponderi, costuri, dar scorul = -vol60. Diferenta model-regula cu t si alfa modelului peste regula cu t. DA numai daca t(alfa) >= 3 dupa costuri; 2-3 = nedovedit",
+ "praguri_verdict": {"REAL SI TRANZACTIONABIL": "K1 net>0, t>=3, ultima perioada pozitiva, supravietuieste cost dublu cu t>=2 si alfa peste factori t>=2", "REAL DAR NETRANZACTIONABIL": "R0 rezista (t>=3) la univers curat, intarziere, scurgeri, dar K1 pica", "GRESIT": "scurgere sau univers defect care, corectat, scoate t sub 2", "NEDOVEDIT": "altfel"},
+ "nota": "toate variantele se raporteaza, nicio reglare dupa rezultat"
+}
