@@ -70,7 +70,7 @@ def create_app(engine) -> FastAPI:
         locuri = [config.DATA_DIR] + ([config.ROOT] if config.DATA_DIR == config.ROOT / "date" else [])
         for loc in locuri:
             try:
-                return (loc / "INTERFATA_AI").read_text(encoding="utf-8-sig").strip() == "1"
+                return (loc / "INTERFATA_AI").read_text(encoding="utf-8-sig").strip() == "1" and (STATIC / "ai" / "ai.html").is_file()
             except (OSError, ValueError):
                 continue
         return False

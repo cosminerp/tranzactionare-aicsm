@@ -169,7 +169,7 @@ function bareSurse(d) {
   const L = surseIn(d, 'in_cont').sort((a, b) => (nr(b.castig_usd) ? b.castig_usd : -1e18) - (nr(a.castig_usd) ? a.castig_usd : -1e18)), ex = surseIn(d, 'in_exercitiu').length;
   const sus = Math.max(0, ...L.map(s => s.castig_usd || 0)), jos = Math.max(0, ...L.map(s => -(s.castig_usd || 0))), tot = sus + jos || 1, z = 100 * jos / tot;
   const bara = v => { if (!nr(v) || !rot(v, 2)) return ''; const w = 100 * Math.abs(v) / tot; return '<i class="' + ton(v) + '" style="left:' + (v < 0 ? z - w : z).toFixed(1) + '%;width:' + w.toFixed(1) + '%"></i>'; };
-  return '<section class="a-surse"><h2>De unde vine câștigul</h2>' + (L.length ? '<ul class="bare">' + L.map(s => '<li data-k="' + esc(s.id) + '"><span>' + esc(numeSursa(d, s.id)) + '</span><span class="bara" aria-hidden="true">' + bara(s.castig_usd) + (jos ? '<b style="left:' + z.toFixed(1) + '%"></b>' : '') + '</span>' + rez(s.castig_usd) + '</li>').join('') + '</ul>' : '<p class="liber">Nicio sursă nu are încă bani din cont.</p>') +
+  return '<section class="a-surse"><h2>De unde vine ' + (suma(L, s => s.castig_usd) < 0 ? 'pierderea' : 'câștigul') + '</h2>' + (L.length ? '<ul class="bare">' + L.map(s => '<li data-k="' + esc(s.id) + '"><span>' + esc(numeSursa(d, s.id)) + '</span><span class="bara" aria-hidden="true">' + bara(s.castig_usd) + (jos ? '<b style="left:' + z.toFixed(1) + '%"></b>' : '') + '</span>' + rez(s.castig_usd) + '</li>').join('') + '</ul>' : '<p class="liber">Nicio sursă nu are încă bani din cont.</p>') +
     '<p class="mai sters">' + (ex ? (ex === 1 ? 'Încă o sursă e în exercițiu. ' : 'Încă ' + numar(ex, 'o sursă', 'surse') + ' sunt în exercițiu. ') : '') + '<a href="#creier">Vezi dovezile</a></p></section>';
 }
 function siguranta(d) {
@@ -192,7 +192,7 @@ function balanta(d) {
   const a = pc('SHORT'), b = pc('LONG'), n = (d.cont || {}).expunere_neta_pct; if (!P.length || a == null) return '';
   const m = Math.max(a, b, 1);
   return '<div class="balanta"><div class="b-cap"><span>' + semn('SHORT') + 'SHORT ' + cifre(a, 0) + '%</span><span>LONG ' + cifre(b, 0) + '%' + semn('LONG') + '</span></div><div class="b-bara" aria-hidden="true"><span><i class="short" style="width:' + (100 * a / m).toFixed(1) + '%"></i></span><span><i class="long" style="width:' + (100 * b / m).toFixed(1) + '%"></i></span></div>' +
-    '<p>' + (!nr(n) ? 'Procente din valoarea contului.' : Math.abs(n) < 15 ? 'Procente din cont. Cele două părți sunt aproape egale, deci contează puțin încotro merge piața.' : n > 0 ? 'Contul e înclinat spre urcare cu ' + cifre(n, 0) + '% din valoarea lui.' : 'Contul e înclinat spre coborâre cu ' + cifre(-n, 0) + '% din valoarea lui.') + '</p></div>';
+    '<p>' + (!nr(n) ? 'Procente din valoarea contului.' : Math.abs(n) < 15 ? 'Procente din cont. Cele două părți sunt aproape egale, deci contează puțin încotro merge piața.' : n > 0 ? 'Înclinat spre urcare cu ' + cifre(n, 0) + '% din cont.' : 'Înclinat spre coborâre cu ' + cifre(-n, 0) + '% din cont.') + '</p></div>';
 }
 function acasa(d) {
   if (d.stare === 'nepornit') return '<section class="erou gol"><div><h1>Contul AI nu a pornit încă</h1><p class="mare">Contul AI pornește după ce sursele trec verificarea. Va lucra numai cu bani virtuali, pe prețurile reale de pe Kraken.</p></div></section>' +
