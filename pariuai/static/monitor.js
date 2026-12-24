@@ -1684,9 +1684,9 @@ function navigate(){
 }
 $('compact').onchange=e=>{location.hash=e.target.value};
 $('subnav').onclick=e=>{if(e.target.dataset.tab)location.hash=page+'/'+e.target.dataset.tab};
-// puntea pentru paginile din fișiere separate: starea curentă (numai citire) și cele trei unelte comune
+// puntea pentru paginile din fișiere separate: starea curentă (numai citire) și cele patru unelte comune
 Object.defineProperties(window,{page:{get:()=>page,configurable:true},tab:{get:()=>tab,configurable:true},paused:{get:()=>paused,configurable:true},pulse:{get:()=>pulse,configurable:true},cerut:{get:()=>requested,configurable:true}});
-Object.assign(window,{get,show,esc});
+Object.assign(window,{get,show,esc,when});
 window.addEventListener('hashchange',navigate);
 navigate();
 })();
