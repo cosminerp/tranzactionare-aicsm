@@ -593,3 +593,5 @@ details.scard.wide{margin:0}
 #studio.catalog31 :is(#expunere32,#calibrare32,#testNet31,#ritm32,#note31,#tehnic31){display:none}
 /* Jurnal: textul evenimentului folosește toată lățimea coloanei */
 #list.jurnal table{table-layout:fixed}#list.jurnal th:nth-child(n+2){width:128px}#list.jurnal td button{max-width:100%;font-weight:500}
+/* fișa din dreapta: tabelele încap în ea, fără derulare stânga–dreapta */
+#details table{white-space:normal}#details :is(td,th){padding-inline:5px;overflow-wrap:normal}
