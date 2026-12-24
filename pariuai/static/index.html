@@ -3293,7 +3293,7 @@ async function loadM17(){ // [M17] aceleași bare, registre separate: ce politic
     document.getElementById('m17C').innerHTML = Object.keys(nume).filter(k => P[k]).map(k => {
       const x = P[k]; const v = x.variatie_capital_usd ?? x.net_inchise_usd;
       return nume[k] + ' <b class="' + (v >= 0 ? 'up' : 'dn') + '">' + n(v) + '</b> USD (' + x.inchise + ' închise, ' + x.deschise + ' deschise)';
-    }).join(' · ') + ' · numerar <b>+0.00</b>';
+    }).join(' · ') + ' · numerar <b>+0.00</b> · <span class="mut">la prețul de acum; aceleași portofolii, la prețul de ieșire, sunt la „Progres economic”</span>';
   }catch(e){}
 }
 loadM17(); setInterval(loadM17, 120000);
@@ -3305,8 +3305,8 @@ async function loadM18(){ // [M18] verdictul pe capitalul întreg + statistici p
     const v = r.verdict || {}, P = r.politici || {};
     const f = (x, d=2) => (x === null || x === undefined) ? '—' : Number(x).toFixed(d);
     const sg = x => (x === null || x === undefined) ? '—' : '<b class="' + (x >= 0 ? 'up' : 'dn') + '">' + (x >= 0 ? '+' : '') + Number(x).toFixed(2) + '</b>';
-    const nume = {m18:'m18 (fără rotație)', corectat:'corectat', selectiv:'selectiv', economic:'economic', stiri:'știri', m16_inghetat:'M17 înghețat',
-                  aleator_risc_egal:'aleator', vol_simplu:'volatilitate simplă', proportional:'proporțional (avantaj)'};
+    const nume = {m18:'m18 (fără rotație)', corectat:'corectat', selectiv:'învățare selectivă', economic:'economic (0–100)', stiri:'știri (zecila de sus)', m16_inghetat:'M16 înghețat',
+                  aleator_risc_egal:'aleator, risc egal', vol_simplu:'volatilitate simplă', proportional:'proporțional (avantaj)'};
     document.getElementById('m18H').textContent = '· ' + (v.stare || '—') + (v.zile_comune !== undefined ? ' · ' + v.zile_comune + ' zile complete comune' : '');
     const cap = ['Politica','Δ capital la lichidare','Deschise','Închise: câștig median','pierdere medie','profit factor','R / risc inițial','fără top 5','reintrări bara+1','continuări fără execuție'];
     const rows = Object.keys(nume).filter(k => P[k]).map(k => { const x = P[k]; const re = x.reintrari_acelasi_sens || {}; const ev = x.evenimente_m18 || {};
