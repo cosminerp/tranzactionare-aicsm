@@ -20,7 +20,7 @@ B["S5"] = [x for x in B["S5"] if x[0] != Z0 - 100]; B["S6"] = B["S6"][:-1]      
 t = T.calculeaza(B, Z0 - 1, 2.5e5); assert "S6" not in t and aprox(t["S5"]["varsta"], math.log1p(99))
 try:
     import numpy as np, pandas as pd
-    src = (R / "cercetare/orchestrator/antrenare/studiu_zilnic.py").read_text(encoding="utf-8").replace(", lightgbm as lgb", "").replace("volm >= 1e6", "volm >= 2.5e5"); g = {"__name__": "studiu"}; exec(compile(src, "studiu", "exec"), g)
+    src = (R / "tests/studiu_zilnic_referinta.py").read_text(encoding="utf-8").replace(", lightgbm as lgb", "").replace("volm >= 1e6", "volm >= 2.5e5"); g = {"__name__": "studiu"}; exec(compile(src, "studiu", "exec"), g)
     S = {k: T.segment(b, Z0 - 1) or b for k, b in B.items()}; W = {k: pd.DataFrame({s: pd.Series({x[0]: x[i] for x in b}) for s, b in S.items()}).sort_index() for i, k in enumerate(("o", "h", "l", "c", "vol_usd"), 1)}
     F, el, *_ = g["trasaturi"](W); assert set(el.columns[el.iloc[-1]]) == set(t) and len(t) > 20
     for k in mod["antet"]["trasaturi"]:
