@@ -41,6 +41,7 @@ class Baza:
         self.c.execute("PRAGMA journal_mode=WAL")
         self.c.execute("PRAGMA synchronous=" + self.SINCRON)
         self.c.executescript(SCHEMA)
+        self.c.execute("PRAGMA user_version=1")
 
     def __enter__(self):
         self.lacat.acquire()

@@ -695,6 +695,12 @@ def test_fara_claude():
     assert x.nu(tip="claude", ce="gandeste_acum")[0] == 409
     x.p.fel = "neconectat"
     assert x.cere(tip="claude", ce="verifica")["claude"]["stare"] == "neconectat"
+    x.t[0] += 30 * ORA                                       # a doua zi, la un mesaj nou, i se spune din nou
+    x.pas(1, 2)
+    assert len(x.e()["discutie"]) == 3
+    x.cere(tip="mesaj", text="Și azi?")
+    x.pas(1, 2)
+    assert [q["cine"] for q in x.e()["discutie"]] == ["cosmin", "cosmin", "aplicatia", "cosmin", "aplicatia"]
     x.p.fel = "alt_cont"
     e = x.cere(tip="claude", ce="verifica")
     assert e["claude"]["stare"] == "neconectat" and "nu cu abonamentul" in e["claude"]["text"]
@@ -702,7 +708,7 @@ def test_fara_claude():
     x.cere(tip="claude", ce="verifica")
     x.pas(1)
     e = x.e()
-    assert len(x.p.q) == 1 and "[1] Cosmin" in x.p.q[0] and "[2] Cosmin" in x.p.q[0] and [q["stare"] for q in e["discutie"]] == ["raspuns"] * 4 and e["claude"]["stare"] == "gata"                     # conectat: răspunde la toate dintr-un singur apel
+    assert len(x.p.q) == 1 and "[1] Cosmin" in x.p.q[0] and "[2] Cosmin" in x.p.q[0] and [q["stare"] for q in e["discutie"]] == ["raspuns"] * 6 and e["claude"]["stare"] == "gata"                     # conectat: răspunde la toate dintr-un singur apel
     e = x.cere(tip="claude", ce="opreste")
     assert e["claude"]["stare"] == "oprit" and e["setari"]["claude_pornit"] is False and x.p.opriri
     x.cere(tip="mesaj", text="Acum?")
@@ -790,6 +796,22 @@ def test_gandirea_programata():
         x.curajos(x.t[0] % 977, stare=stare, scris_la=x.t[0] + scris)
         x.pas(1)
         assert q() == n and x.e()["claude"]["urmatorul_la"] is None
+    # oprit chiar de Claude: se uită mai departe, la trei ore, ca să îl poată porni; oprit de Cosmin: nu
+    H.aplica(x.D.baza, x.D.L, [{"ce": "curajos.pornit", "valoare": False}], "claude", x.t[0])
+    x.curajos(1, stare="oprit", scris_la=x.t[0])
+    x.p.r = [{"raspuns": "", "bilant": "", "hotarari": []}] * 200
+    u = x.D.baza.una("SELECT MAX(t) FROM apeluri")
+    x.t[0] = u + 3 * ORA + 60
+    x.pas(1)
+    assert q() == n + 1
+    x.pas(2 * ORA)
+    assert q() == n + 1
+    x.pas(2 * ORA)
+    assert q() == n + 2
+    x.cere(tip="setare", cheie="curajos_pornit", valoare=False)
+    x.pas(9 * ORA)
+    assert q() == n + 2
+    x.cere(tip="setare", cheie="curajos_pornit", valoare=True)
     # o zi întreagă, cu ceva nou mereu: cel mult apeluri_max, cu loc lăsat pentru discuție, întinse până la miezul nopții
     x.t[0] = time.mktime((2026, 12, 30, 0, 0, 30, 0, 0, -1))
     n, ore = q(), []

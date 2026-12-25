@@ -175,6 +175,8 @@ class Dirijor:
                     with self.baza:
                         self.baza.pune("INSERT INTO cutie (amprenta, t, fisier) VALUES (?,?,?)", amp, t, f.name[:120])
                         r = H.primeste(self.baza, self.L, d, "orchestrator", t, None, la, 10)
+                        if r["raspuns"]:
+                            self.baza.seteaza("explicat", 0, t=t)
                     self.murdar = True
                     self.jurnal(f"cutie {f.name}: " + self._pe_scurt(r))
                 self._muta(f, "facute")
@@ -224,7 +226,7 @@ class Dirijor:
             self.jurnal(f"conectare: {inainte} → {s['fel']}")
             if s["fel"] == "gata":
                 self.necaz, self.caderi, self.veghe_pana = None, 0, 0.0
-                self.baza.seteaza("explicat", False, t=t)
+                self.baza.seteaza("explicat", 0, t=t)
         self.murdar = True
 
     # ---------- când se cheamă Claude ----------
@@ -233,14 +235,19 @@ class Dirijor:
         return self.baza.una("SELECT COUNT(*) FROM apeluri WHERE consumat=1 AND t>=?", inceputul_zilei(t)) or 0
 
     def urmatorul(self, S, t) -> float | None:
-        """Clipa gândirii programate: la cel puțin o oră după ultimul apel, rărită singură ca apelurile zilei să ajungă până la miezul nopții. None cât timp contul curajos nu merge."""
-        if self.L.curajos_stare != "merge" or not 0 <= t - self.L.curajos_la < 600:
+        """Clipa gândirii programate: la cel puțin o oră după ultimul apel, rărită singură ca apelurile zilei să ajungă până la miezul nopții. None cât timp contul curajos nu merge;
+        dacă l-a oprit chiar Claude (nu Cosmin), se uită mai departe la trei ore, altfel nu l-ar mai porni nimeni."""
+        oprit = self._oprit_de_claude(S)
+        if not oprit and (self.L.curajos_stare != "merge" or not 0 <= t - self.L.curajos_la < 600):
             return None
         ramase, sfarsit = S["apeluri_max"] - min(REZERVA, S["apeluri_max"] // 2) - self._azi(t), miezul_noptii(t)
         if ramase <= 0:
             return sfarsit + 60
         u = self.baza.una("SELECT MAX(t) FROM apeluri")
-        return t if u is None else u + max(RITM_S, (sfarsit - u) / (ramase + 1))
+        return t if u is None else u + max(3 * RITM_S if oprit else RITM_S, (sfarsit - u) / (ramase + 1))
+
+    def _oprit_de_claude(self, S) -> bool:
+        return not S["curajos_pornit"] and "curajos_pornit" not in self.baza.fixate()
 
     def _ce_urmeaza(self, S, t):
         """(felul, mesajele, ideile) apelului de făcut acum, sau None."""
@@ -255,7 +262,7 @@ class Dirijor:
         if not self.baza.una("SELECT 1 FROM apeluri WHERE rezultat='raspuns' LIMIT 1"):
             return "prima", [], []
         u = self.urmatorul(S, t)
-        return ("gandire", [], []) if u is not None and t >= u and S_.semn(self.F, self.baza) != self.baza.ia("semn") else None
+        return ("gandire", [], []) if u is not None and t >= u and (self._oprit_de_claude(S) or S_.semn(self.F, self.baza) != self.baza.ia("semn")) else None
 
     def _apeleaza(self, S, t):
         if self.lucreaza:
@@ -276,12 +283,16 @@ class Dirijor:
         self.fir.start()
 
     def _explica(self, S, t):
-        """Un mesaj al lui Cosmin care nu poate primi curând răspuns: i se spune de ce, o singură dată, nu la fiecare mesaj."""
-        if self.conect["la"] == 0.0 and S["claude_pornit"] or self.necaz and self.conect["fel"] == "gata" and self.necaz["pana_la"] - t < 600 or self.baza.ia("explicat") or not self.baza.una("SELECT 1 FROM mesaje WHERE cine='cosmin' AND stare='trimis' LIMIT 1"):
+        """Un mesaj al lui Cosmin care nu poate primi curând răspuns: i se spune de ce, cel mult o dată pe zi, nu la fiecare mesaj."""
+        if self.conect["la"] == 0.0 and S["claude_pornit"] or self.necaz and self.conect["fel"] == "gata" and self.necaz["pana_la"] - t < 600:
+            return
+        u = self.baza.una("SELECT MAX(t) FROM mesaje WHERE cine='cosmin' AND stare='trimis'")
+        spus = self.baza.ia("explicat", 0)
+        if u is None or u <= spus or t - spus < ZI:
             return
         with self.baza:
             self._anunta(PASTRAT.format(motiv=self.claude(S, t)["text"]), t)
-            self.baza.seteaza("explicat", True, t=t)
+            self.baza.seteaza("explicat", t, t=t)
 
     def _apel(self, fel, mesaje, idei):
         """Un apel întreg, în firul lui: verificarea contului, raportul, întrebarea, aplicarea răspunsului."""
@@ -329,7 +340,7 @@ class Dirijor:
                 if vorba(d.get("bilant"), 900):
                     self.baza.seteaza("bilant", vorba(d.get("bilant"), 900), t=t)
                 self.baza.seteaza("semn", S_.semn(F, self.baza), t=t)
-                self.baza.seteaza("explicat", False, t=t)
+                self.baza.seteaza("explicat", 0, t=t)
             self.necaz, self.caderi = None, 0
             self.jurnal(f"{fel}: " + self._pe_scurt(x))
             return
@@ -429,7 +440,7 @@ class Dirijor:
             self.necaz["pana_la"] = 0
 
     def _comutat(self, pornit):
-        self.baza.seteaza("explicat", False, t=self.ceas())
+        self.baza.seteaza("explicat", 0, t=self.ceas())
         if not pornit:
             self.cerut = False
             self.punte.opreste()
