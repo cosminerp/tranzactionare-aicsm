@@ -270,6 +270,11 @@ def test_locurile():
     for p in pf:
         M.la_eveniment(dict(piata=p, t=80000, fel="binance", pret=100.0))
     assert egal(usd(B) + M.stoc_parte()[B], 3500.0) and egal(M.P["P0"].cred[B][1], 5.0) and M.P["P2"].cred[B] is None
+    M.P["P1"].cota, M.P["P1"].rulat = 5000.0, 5000.0         # o piață cu limita de volum atinsă, una fără date și una închisă nu ocupă loc
+    M.la_eveniment(dict(cotatie_ev("P0", 81000, 0, 0, 0.01)))
+    M.inchise.add("P2")
+    M.aloca(3500.0, ordine)
+    assert M.alocat[B] == {"P3": 1000.0, "P4": 1000.0}
     M.aloca(0.0, ordine)
     assert not M.alocat[B] and not M.alocat[S]
     T = marimi()
@@ -933,6 +938,9 @@ def test_creiere():
                 P.secunda(C.t)
                 P.minut(C.t)
         minute(1)
+        for pf, p in P.piete.items():                        # motoarele văd registrul și reperul
+            P.carte(p, C.t)
+            P.reper(p, C.t, "marcaj")
         assert set(P.inv.creiere) == {"ada-1", "bob-1"} and P.conduce["creier"] is None and P.n_erori == 1      # prea puțină istorie; modelul lipsă s-a notat o dată
         minute(3)
         ada = P.inv.creiere["ada-1"].umbra
@@ -1028,6 +1036,31 @@ def test_univers():
     assert U["PF_NOUAUSD"].marja(1.0) == (0.1, 0.05) and egal(U["PF_NOUAUSD"].lot, 0.1)
     U = univers()
     assert len(U) == 68 and U["PF_XMRUSD"].marja(1.0) == (0.5, 0.25)
+    # repornire fără internet: fișele de data trecută, deci poziția de pe o piață nestudiată nu se pierde
+    d, merge = dosar(), [True]
+
+    def get(url, _t=0):
+        if not merge[0]:
+            raise OSError("fără internet")
+        return {"instruments": I} if url.endswith("instruments") else {"tickers": T}
+    P = Proces(d / "curajos", ceas=CeasFals(T0), get=get, jucatori=())
+    prima = set(P.piete)
+    assert "PF_NOUAUSD" in prima and P.cu_fise
+    P.casa.cont.umplere("plasa", "PF_NOUAUSD", 1, 10.0, 100.0, T0, 0, MAKER)
+    P.casa.murdar = True
+    P.piete["PF_NOUAUSD"].marcaj = 11.0
+    P.inchide()
+    merge[0] = False
+    P = Proces(d / "curajos", ceas=CeasFals(T0 + 60000), get=get, jucatori=())
+    c = P.casa.cont
+    assert not P.cu_fise and set(P.piete) == prima and P.piete["PF_NOUAUSD"].marja(1.0) == (0.1, 0.05)
+    assert egal(c.poz[("plasa", "PF_NOUAUSD")].cant, 100.0) and egal(c.valoare, 10100.0 - 0.2)
+    P.inchide()
+    (d / "curajos" / "fise.json").unlink()                   # nici fișele nu mai sunt: poziția se încheie la ultimul marcaj știut, banii nu dispar
+    P = Proces(d / "curajos", ceas=CeasFals(T0 + 120000), get=get, jucatori=())
+    c = P.casa.cont
+    assert "PF_NOUAUSD" not in P.piete and c.poz[("plasa", "PF_NOUAUSD")].cant == 0 and egal(c.valoare, 10100.0 - 0.2)
+    P.inchide()
 
 
 def test_sursele():

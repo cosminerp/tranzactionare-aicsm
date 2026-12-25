@@ -29,6 +29,7 @@ ZI = 86400000
 ACOPERIRE_ZI = 0.75                                          # o zi vie intră la alegere numai cu date bune trei sferturi din ea
 COTA_VOLUM = 0.05                                            # rulajul pe o piață: cel mult 5% din volumul ei mediu pe zi
 JUCATORI = ("directie",)                                     # modulele celorlalți jucători; lipsă = nu joacă
+CAMPURI_FISA = ("symbol", "tickSize", "contractValueTradePrecision", "tradeable", "isExpired", "suspended", "postOnly", "makerProtectionMillis", "marginSchedules", "marginLevels")
 COMENZI = {"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion": "automat", "viata_noua": 0}
 
 
@@ -100,7 +101,8 @@ class Proces:
 
     # ---------- pornire ----------
     def _piete(self, g) -> dict:
-        """Piețele de la bursă (fișele cu marja și treptele de preț, volumul pe 24 de ore); fără răspuns, lista de pe disc."""
+        """Piețele de la bursă (fișele cu marja și treptele de preț, volumul pe 24 de ore). Fără răspuns (calculatorul abia pornit, internetul încă nu): fișele păstrate de la pornirea trecută, ca
+        nicio poziție să nu rămână fără piață; dacă nu sunt nici ele, lista din aplicație."""
         get, r = self._get or fx.citeste, []
         for ce in ("instruments", "tickers"):
             for i in range(3):
@@ -114,8 +116,17 @@ class Proces:
                     elif self._get is None:
                         time.sleep(1 + 2 * i)
         self.cu_fise = bool(r[0])
+        if not self.cu_fise:
+            try:
+                d = json.loads((self.dosar / "fise.json").read_text(encoding="utf-8"))
+                r = [d["instruments"], d["tickers"]]
+            except (OSError, ValueError, KeyError):
+                pass
         o = univers(*r, pastreaza=set(g.get("piete_cu_pozitii") or ()), vechi=set(self.reg.ia("piete") or ()))
-        self.reg.pune("piete", list(o))
+        if self.cu_fise:
+            self.reg.pune("piete", list(o))
+            self._fisier("fise.json", {"instruments": [{k: x.get(k) for k in CAMPURI_FISA} for x in r[0] if x["symbol"] in o],
+                                       "tickers": [{k: x.get(k) for k in ("symbol", "volumeQuote", "bid", "ask")} for x in r[1] or () if x.get("symbol") in o]})
         return o
 
     def _jucatori_din_module(self, nume):
@@ -207,6 +218,15 @@ class Proces:
     def _la_umplere_umbra(self, u, pf, sens, pret, cant, t, fel, inchide, com, poz_dupa):
         self.reg.adauga("umpleri_umbre", u.nume, u.nr, pf, int(t), sens, fel, int(bool(inchide)), pret, cant, self.piete[pf].marcaj)
         self.inv.umplere(u, pf, t, sens, pret, cant, com)
+
+    def arata_umbrei(self, u, t):
+        """O umbră nouă (un creier abia sosit) vede piețele așa cum sunt acum, fără să aștepte următoarea schimbare."""
+        u.motor.inchise = self.inchise
+        for pf, p in self.piete.items():
+            u.motor.la_eveniment(dict(fel="marime", piata=pf, t=t, S=p.S, sigma=p.sigma, baza=p.baza if p.baza is not None else 0.0))
+            if p.date_bune and p.carte.buna and p.reper():
+                u.bursa[pf].reper(t, dict(fel="binance", piata=pf, t=t, pret=p.reper()))
+                u.bursa[pf].cotatie(t, p.carte.bb, p.carte.ba, cotatie_ev(pf, t, p.carte.bb, p.carte.ba, p.pas))
 
     # ---------- ce spune fluxul ----------
     def inainte(self, t):

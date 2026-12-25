@@ -99,20 +99,23 @@ class FormatorMare(Formator):
                 o[JOS if x.poz > 0 else SUS] += abs(x.poz) * (s.F(x) or 0.0)
         return o
 
+    def poate(s, x, parte) -> bool:
+        """Acum poate sta un ordin de intrare pe partea asta? Altfel piața nu ocupă un loc: fără date bune, închisă, ținând poziția opusă sau cu limita de volum a zilei atinsă."""
+        return bool(x.bid and x.ask and x.S and x.sigma and x.bin) and x.nume not in s.inchise and x.poz * (1 if parte == JOS else -1) >= 0 and x.rulat < x.cota
+
     def aloca(s, plafon_parte: float, ordinea: dict):
         """Dă locurile: pe fiecare parte, plafonul minus stocul ținut se împarte ordinelor de intrare, în ordinea dată ({parte: [piețe]}); cel care nu încape întreg se micșorează."""
         stoc, al = s.stoc_parte(), {JOS: {}, SUS: {}}
         for parte, L in ordinea.items():
-            liber, sg = plafon_parte - stoc[parte], 1 if parte == JOS else -1
+            liber = plafon_parte - stoc[parte]
             for pf in L:
                 if liber < s.p['minim_usd']:
                     break
                 x = s.P[pf]
-                if s.k_de(pf, parte) is None or x.poz * sg < 0:
+                if s.k_de(pf, parte) is None or not s.poate(x, parte):
                     continue
-                F = s.F(x)
-                q = min(s.q_parte[parte].get(pf, s.p['Q']), s.plafon_pe.get(pf, s.p['plafon']) - abs(x.poz) * (F or 0.0), liber)
-                if q >= s.p['minim_usd'] and F:
+                q = min(s.q_parte[parte].get(pf, s.p['Q']), s.plafon_pe.get(pf, s.p['plafon']) - abs(x.poz) * s.F(x), liber)
+                if q >= s.p['minim_usd']:
                     al[parte][pf] = q
                     liber -= q
         s.alocat = al

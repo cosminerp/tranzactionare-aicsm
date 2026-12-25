@@ -36,13 +36,11 @@ class CreierViu:
         """Pentru un motor anume (umbra creierului sau plasa mare), după ce ține el acum: lățimea pe parte, ordinea la locuri și suma fiecărui ordin. plafon = USD pe o parte."""
         stoc, K, Q, O = motor.stoc_parte(), {}, {}, {}
         for s, parte in enumerate((JOS, SUS)):
-            sg, loc = 1 if parte == JOS else -1, [0.0] * len(simboluri)
+            loc = [0.0] * len(simboluri)
             for j, pf in enumerate(simboluri):
-                if self.k[j, s] >= 0 and pf not in motor.inchise:
-                    x = motor.P[pf]
-                    u = x.poz * (motor.F(x) or 0.0)
-                    if u * sg >= 0:                          # pe partea care închide nu se intră
-                        loc[j] = min(m["usd_pe_ordin"], m["usd_pe_piata"] - abs(u))
+                x = motor.P[pf]
+                if self.k[j, s] >= 0 and motor.poate(x, parte):
+                    loc[j] = min(m["usd_pe_ordin"], m["usd_pe_piata"] - abs(x.poz) * motor.F(x))
             q = R.imparte(self.pret[:, s], self.suma[:, s], loc, plafon - stoc[parte])
             sus = sorted((j for j in range(len(simboluri)) if q[j] > 0), key=lambda j: -self.pret[j, s])
             O[parte] = [simboluri[j] for j in sus]
@@ -214,6 +212,7 @@ class Invatare:
                 model = self.R.incarca(cale)
                 u = Umbra("c:" + i, str(v.get("nume") or i), P.piete, P.lat, P.cota, la_umplere=P._la_umplere_umbra, **P.marime_umbra)
                 P.reia_umbra(u)
+                P.arata_umbrei(u, t)
                 self.creiere[i] = CreierViu(i, u.titlu, model, sha, u)
                 schimbat = True
                 P.eveniment(t, "creier", f"{u.titlu} ({i}) stă pe umbra lui")
