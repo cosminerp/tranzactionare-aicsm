@@ -90,15 +90,15 @@ def multiplicatori(randamente: dict) -> dict:
 
 
 def riscul(poz: dict, zile: dict, vol: dict) -> float:
-    """Oscilația pe zi (fracție din cont) a unor poziții date ca fracții din cont: cum ar fi mers ele în ultimele 60 de zile (80%), plus riscul fiecăreia luat separat (20%), ca o potrivire întâmplătoare să nu le ascundă."""
-    k = [p for p in poz if poz[p]]
+    """Oscilația pe zi (fracție din cont) a unor poziții date ca fracții din cont: cum ar fi mers ele în ultimele 60 de zile (80%), plus riscul fiecăreia luat separat (20%), ca o potrivire întâmplătoare să nu le ascundă.
+    O piață fără istoric se socotește ca și cum s-ar mișca odată cu toate celelalte, contra noastră: lipsa datelor nu are voie să mărească pozițiile."""
+    k, fara = [p for p in poz if poz[p] and p in zile], sum(abs(x) * vol.get(p, 0.05) for p, x in poz.items() if p not in zile)
     if not k:
-        return 0.0
+        return fara
     w = np.array([poz[p] for p in k])
-    gol = np.zeros(ZILE_RISC)
-    x = np.nan_to_num(np.array([zile.get(p, gol) for p in k])).T @ w
+    x = np.nan_to_num(np.array([zile[p] for p in k])).T @ w
     v = np.array([vol.get(p, 0.05) for p in k])
-    return float(math.sqrt(0.8 * x.var() + 0.2 * float(((w * v) ** 2).sum())))
+    return float(math.sqrt(0.8 * x.var() + 0.2 * float(((w * v) ** 2).sum()))) + fara
 
 
 def tinte(carti: dict, tarie: dict, m: dict, zile: dict, vol: dict, volum: dict, valoare: float, indrazneala: int, putere: float = PUTERE, loc_usd: float | None = None, oprite=()) -> dict:
@@ -216,6 +216,7 @@ class Directia(Baza):
         self.cont_ai, self.eroare, self.alegerea = Cont(), None, None
         self.zi_risc, self.zile, self.m = None, {}, {}
         self.cerute, self.detalii, self.ora_facuta, self.treapta = {}, {}, None, None
+        self.de_facut = True                                 # e ceva de socotit: alegere nouă, treaptă nouă, ora de verificare
         self.in_lucru: dict = {}                             # {piata: [când am cerut, cât]}, până ajunge poziția la țintă
         self.cal = convingere.Calibrare()
         self.zise: deque = deque()                           # ce am zis despre fiecare poziție, până se împlinesc 7 zile
@@ -280,18 +281,19 @@ class Directia(Baza):
         self.alegerea = self.cont_ai.ultima
         return nou and self.alegerea is not None
 
-    def _riscuri(self, zi, piete):
-        """O dată pe zi (și când apare o piață nouă): mișcările ultimelor 60 de zile și multiplicatorii surselor."""
+    def _riscuri(self, zi, piete) -> bool:
+        """O dată pe zi (și când apare o piață nouă): mișcările ultimelor 60 de zile și multiplicatorii surselor. False dacă baza Contului AI e ocupată chiar acum."""
         if self.zi_risc != zi:
             self.zile = {}
         lipsa = [p for p in piete if p not in self.zile]
-        if lipsa:
+        if lipsa and self.bare.exists():
             try:
                 self.zile.update(zilele(self.bare, lipsa, zi))
             except sqlite3.Error:
-                pass
+                return False
         if self.zi_risc != zi or not self.m:
             self.m, self.zi_risc = multiplicatori(randamente_surse(self.cont_ai, zi, self.istoric)), zi
+        return True
 
     def _scoase(self, zi) -> set:
         try:
@@ -301,8 +303,8 @@ class Directia(Baza):
         return {p for p in {q for s in SURSE for q in self.cont_ai.umbra.get(s, {"u": {}})["u"]} if plan.e_scoasa(p, C.get(p), zi)}
 
     # ---------- socoteala ----------
-    def socoteste(self, t_ms: int) -> list:
-        """Pozițiile dorite acum și ce trebuie mutat."""
+    def socoteste(self, t_ms: int) -> list | None:
+        """Pozițiile dorite acum și ce trebuie mutat; None dacă datele nu se pot citi chiar acum (se reia peste un minut)."""
         self.t, zi, A, v = t_ms, t_ms // 1000 // ZI_S, self.cont_ai, self.gazda.cont.valoare
         tinut = self._tinut()
         vechi = self.alegerea is None or t_ms - self.alegerea > VECHI_S * 1000
@@ -321,7 +323,8 @@ class Directia(Baza):
                 if pret and u and p in self.piete:
                     w[p] = u * pret / BAZA
             carti[s] = w
-        self._riscuri(zi, {p for w in carti.values() for p in w})
+        if not self._riscuri(zi, {p for w in carti.values() for p in w}):
+            return None
         tarie = {s: tarii(s, A.motive.get(s, {}), w, vol) for s, w in carti.items()}
         ind, loc = int(self.gazda.indrazneala), (getattr(self.gazda, "loc", None) or {}).get(self.id)
         oprite = self._scoase(zi)
@@ -394,12 +397,12 @@ class Directia(Baza):
         ora, minut = t_ms // 3_600_000, t_ms // 60_000 % 60
         self._voturi(t_ms)
         self._ziua(t_ms)
-        schimbat = self.treapta is not None and self.treapta != int(self.gazda.indrazneala)
         tine = self._tine(t_ms)
-        if not (nou or schimbat or self.ora_facuta is None or (minut >= MINUT and self.ora_facuta != ora)):
+        self.de_facut |= nou or self.treapta != int(self.gazda.indrazneala) or self.ora_facuta is None or (minut >= MINUT and self.ora_facuta != ora)
+        o = self.socoteste(t_ms) if self.de_facut else None
+        if o is None:
             return tine
-        self.ora_facuta, self.treapta = ora if minut >= MINUT else ora - 1, int(self.gazda.indrazneala)
-        o = self.socoteste(t_ms)
+        self.de_facut, self.ora_facuta, self.treapta = False, ora if minut >= MINUT else ora - 1, int(self.gazda.indrazneala)
         self._zise(t_ms)
         return tine + o                                      # dacă o poziție se mută din nou chiar acum, contează ultima cerere
 
@@ -433,7 +436,7 @@ class Directia(Baza):
         g = min(1.0, 10 / max(len(k), 1) / ORIZONT_ZILE)     # pozițiile unei zile câștigă și pierd împreună, iar zilele se suprapun: toate la un loc cântăresc cât circa 1,5 rezultate pe zi
         for p, u in k:
             f = self._fisa(p, u)
-            self.zise.append({"t": t_ms, "p": p, "s": 1 if u > 0 else -1, "pret": self._pret(p), "g": g, **{a: f[a] for a in ("siguranta_pct", "siguranta_bruta_pct", "mu_pb", "sd_pb")}})
+            self.zise.append({"t": t_ms, "p": p, "s": 1 if u > 0 else -1, "pret": self._pret(p), "g": round(g, 5), **{a: round(f[a], 2) for a in ("siguranta_pct", "siguranta_bruta_pct", "mu_pb", "sd_pb")}})
 
     # ---------- votul orar: numai notat ----------
     def _noteaza_vot(self, p, sens):
