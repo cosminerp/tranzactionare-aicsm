@@ -2,6 +2,7 @@
 import math
 
 from . import executie
+from .cont import ALATURATE
 from .regula import P, ZI, frana
 
 
@@ -72,7 +73,7 @@ def scara(cont, m, lim, valoare, joi) -> tuple:
     """(cât din unitățile cărții-umbră intră în cont, pentru fiecare sursă; capitalul de referință). Capitalul de referință se mută joia, ca să nu se tranzacționeze zilnic pentru câțiva dolari.
     `reducere` = cât din mărimea socotită ia sursa în cont; restul riscului nu se dă altcuiva, contul stă mai puțin investit."""
     ref = valoare if joi or cont.ultima is None else cont.cap_ref; f = 0.0 if cont.oprit else frana(cont.scadere(valoare), lim)
-    return {k: m.get(k, 0.0) * x["reducere"] * f * ref / P["baza"] if x["stare"] == "in_cont" else 0.0 for k, x in cont.surse.items()}, ref
+    return {k: m.get(k, 0.0) * x["reducere"] * f * ref / P["baza"] if x["stare"] == "in_cont" else 0.0 for k, x in cont.surse.items() if k not in ALATURATE}, ref
 
 
 def _rotunjeste(x, pas): return math.copysign(math.floor(abs(x) / pas + 1e-9) * pas, x) if x else 0.0

@@ -137,6 +137,7 @@ class SpotFeed:
 
     def _run(self):
         import websocket
+        websocket.setdefaulttimeout(30)                        # ca în wsfeed: fără el, un server mut la conectare blochează firul
         backoff = 1.0
         while not self._stop.is_set():
             if not self.cat or time.time() - self.ult_catalog > 86400:
@@ -159,7 +160,8 @@ class SpotFeed:
                                               on_close=on_close, on_error=lambda ws, e: setattr(self, "last_error", str(e)[:200]))
             t0 = time.time()
             try:
-                self._ws.run_forever(ping_interval=30, ping_timeout=10)
+                # [25.12] fără verificarea UTF-8 a bibliotecii, scrisă în Python (~100 µs de GIL pe mesaj); json o face oricum
+                self._ws.run_forever(ping_interval=30, ping_timeout=10, skip_utf8_validation=True)
             except Exception as e:  # noqa: BLE001
                 self.last_error = f"{type(e).__name__}: {e}"[:200]
             self.connected = False

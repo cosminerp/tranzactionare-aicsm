@@ -1,4 +1,5 @@
 """Scrie pariuai/cont_ai/istoric_surse.json (netul zilnic inghetat al surselor, numai pentru volatilitate si corelatii) si dovezile din surse.json.
+A facut fisierele versiunii 1. Nu se mai ruleaza peste un pachet livrat: un .json livrat nu se schimba niciodata, iar fisele surselor stau acum in fise.py.
 Ruleaza dupa fluxuri_baza.py si fluxuri_baza.py aplicatie: python3 -W ignore exporta_istoric.py <real|fragil> (verdictul judecatorului despre model2). Dovezile sunt DEV (pana la 31.12.2024), pe contracte Kraken pentru modele; unde seiful sursei e deja deschis de agentul ei, se adauga si el."""
 from cont_final import *
 PK = '/home/claude/orch/s_manager/copie/pariuai/cont_ai/'

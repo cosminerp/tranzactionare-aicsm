@@ -66,10 +66,20 @@ def run_app(a):
 
 
 # ======================= supraveghetorul =======================
+def _e_date(rel: Path) -> bool:
+    """[25.12.2026] Fișier care nu e cod, dar codul nu merge fără el: parametri înghețați, modele, protocoale și amprentele lor (`pariuai`), datele
+    testelor (`tests/date_*`). Fără ele în copie, o actualizare respinsă ar lăsa parametrii noi lângă codul vechi."""
+    p = rel.parts
+    if len(p) < 2 or rel.suffix == ".py":
+        return False
+    return (p[0] == "pariuai" and p[1] != "static" and rel.suffix in (".json", ".sha256")) or (p[0] == "tests" and p[1].startswith("date_"))
+
+
 def _files():
     out = [ROOT / "run.py", ROOT / "requirements.txt"]
     out += sorted((ROOT / "pariuai").rglob("*.py")) + sorted((ROOT / "pariuai" / "static").rglob("*"))
     out += sorted((ROOT / "tests").glob("*.py"))
+    out += sorted(f for d in ("pariuai", "tests") for f in (ROOT / d).rglob("*") if _e_date(f.relative_to(ROOT)))
     return [f for f in out if f.is_file() and "__pycache__" not in f.parts]
 
 
@@ -142,8 +152,9 @@ class Supervisor:
         for rel in saved:
             (ROOT / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src / rel, ROOT / rel)
+        fara_date = not any(map(_e_date, saved))  # versiune salvată înainte să se copieze și fișierele de date: lipsa lor nu spune nimic
         for rel in current - saved:  # fișiere apărute în actualizarea respinsă
-            if rel.parts[0] in ("pariuai", "tests"):
+            if rel.parts[0] in ("pariuai", "tests") and not (fara_date and _e_date(rel)):
                 (ROOT / rel).unlink(missing_ok=True)
         return True
 

@@ -34,6 +34,7 @@ const data = (t, k, o) => (D[k] ??= new Intl.DateTimeFormat(k === 'cheie' ? 'sv-
 const cheie = t => data(t, 'cheie', { year: 'numeric', month: '2-digit', day: '2-digit' });
 const ora = t => nr(t) ? data(t, 'ora', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—';
 const ziMic = t => data(t, 'ziMic', { day: 'numeric', month: 'short' });
+const ziAn = t => nr(t) ? data(t, 'ziAn', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const ziMare = t => nr(t) ? data(t, 'ziMare', { day: 'numeric', month: 'long', year: 'numeric' }) : '—';
 function cand(t) {
   if (!nr(t)) return '—';
@@ -94,7 +95,7 @@ const IC = {
   creier: 'M12 5a3 3 0 0 0-5.6-1.4A3.4 3.4 0 0 0 4 9.6 3.6 3.6 0 0 0 5 16a3.4 3.4 0 0 0 7 1.5zm0 0a3 3 0 0 1 5.6-1.4A3.4 3.4 0 0 1 20 9.6a3.6 3.6 0 0 1-1 6.4 3.4 3.4 0 0 1-7 1.5M12 5v12.5',
   companie: 'M9 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M1.500 19v-1.500a4.500 4.500 0 0 1 9 0V19M21 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0M13.500 19v-1.500a4.500 4.500 0 0 1 9 0V19',
   arhiva: 'M3 4h18v5H3zM5 9v11h14V9M10 13h4', soare: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2m0 16v2M4.900 4.900l1.400 1.400m11.400 11.400 1.400 1.400M2 12h2m16 0h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400',
-  luna: 'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500', urca: 'M4 18 11 11l3 3 6-8m-5 0h5v5', coboara: 'M4 6l7 7 3-3 6 8m-5 0h5v-5', sta: 'M3 12h18m-4-4 4 4-4 4', atentie: 'M12 4 2.500 20h19zM12 10v4.500m0 2.500v.1', cauta: 'M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0M15.500 15.500 21 21'
+  luna: 'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500', urca: 'M4 18 11 11l3 3 6-8m-5 0h5v5', coboara: 'M4 6l7 7 3-3 6 8m-5 0h5v-5', sta: 'M3 12h18m-4-4 4 4-4 4', reia: 'M20 12a8 8 0 1 1-2.400-5.700M20 3.500V8h-4.500', atentie: 'M12 4 2.500 20h19zM12 10v4.500m0 2.500v.1', cauta: 'M17 10.500a6.500 6.500 0 1 1-13 0 6.500 6.500 0 0 1 13 0M15.500 15.500 21 21'
 };
 const icon = k => '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + IC[k] + '"/></svg>';
 const ECRANE = [['acasa', 'Acasă'], ['portofoliu', 'Portofoliu'], ['piete', 'Piețe'], ['creier', 'Creier'], ['companie', 'Companie']];
@@ -134,12 +135,14 @@ const lucreaza = d => ['ruleaza', 'incalzire', 'pauza'].includes(d.stare);
 const surseIn = (d, st) => lista(d.surse).filter(s => s.stare === st);
 const scoate = s => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
-function praguri(d) {          // verificările fixate dinainte, în ordine; verdictul surselor intră numai dacă nu e deja pe listă
-  const L = lista(d.judecator).map(x => ({ t: laData(x.data), ce: x.ce || 'Verificare', rezultat: x.rezultat })).filter(x => x.t);
-  const v = lista(d.surse).filter(s => s.verdict == null && s.stare !== 'oprita').map(s => laData(s.verdict_la)).filter(Boolean).sort((a, b) => a - b)[0];
-  if (v && !L.some(x => Math.abs(x.t - v) < 4 * ZI)) L.push({ t: v, ce: 'Verdictul surselor', rezultat: null });
+function praguri(d) {          // verificările fixate dinainte, în ordine; verdictul surselor din cont intră numai dacă nu e deja pe listă
+  const L = lista(d.judecator).map(x => ({ t: laData(x.data), ce: x.ce || 'Verificare', rezultat: x.rezultat ?? null, minus: x.sansa_minus_pct, loc: Array.isArray(x.interval_pct) && x.interval_pct.length === 2 && x.interval_pct.every(nr) ? x.interval_pct : null, prag: x.prag_pct, total: x.total_pct, gata: x.rezultat != null || nr(x.total_pct) })).filter(x => x.t);
+  const v = surseIn(d, 'in_cont').filter(s => s.verdict == null).map(s => laData(s.verdict_la)).filter(Boolean).sort((a, b) => a - b)[0];
+  if (v && !L.some(x => x.loc || Math.abs(x.t - v) < 4 * ZI)) L.push({ t: v, ce: 'Verdictul surselor', rezultat: null });
   return L.sort((a, b) => a.t - b.t);
 }
+const tu = t => String(t).replace(/Repornește numai \S+\.$/, 'Îl repornești numai tu.');      // motorul scrie numele; pagina vorbește cu omul
+const inProba = d => /proba de \d+ (de )?minute/.test(d && d.mesaj || '') && !(nr(d.la) && Date.now() - d.la > 25 * 60000);      // versiune nouă la probă: contul stă pe loc cel mult 13 minute
 
 // ---- Acasă -------------------------------------------------------------------------------------------------------------------------------
 const PERIOADE = [['h24', '24 h', ZI, 'în ultimele 24 de ore'], ['z7', '7 zile', 7 * ZI, 'în ultimele 7 zile'], ['z30', '30 de zile', 30 * ZI, 'în ultimele 30 de zile'], ['tot', 'Tot', 0, 'de la început']];
@@ -182,7 +185,7 @@ function acum(d) {
   const cu = L && H ? ': ' + L + ' LONG, care câștigă dacă prețul urcă, și ' + H + ' SHORT, care câștigă dacă prețul scade' : L && L === P.length ? (L > 1 ? ', toate' : ',') + ' LONG: câștigă dacă prețul urcă' : H && H === P.length ? (H > 1 ? ', toate' : ',') + ' SHORT: câștigă dacă prețul scade' : '';
   const ce = P.length ? 'Ține <b>' + numar(P.length, 'o poziție', 'poziții') + '</b>' + cu + '.' : d.stare === 'incalzire' ? 'Încă nu ține nicio poziție.' : 'Nu ține nicio poziție.';
   const t = { incalzire: '<b>Se pregătește.</b> ' + esc(d.mesaj || 'Strânge prețuri și calculează.') + ' ', pauza: '<b>E în pauză:</b> nu deschide poziții noi. ', oprit: '<b>Este oprit.</b> ' }[d.stare] || '';
-  const spus = d.stare === 'ruleaza' ? String(d.mesaj || '').replace(/^(Contul r|R)ulează cu bani virtuali\.?\s*/, '').replace(String(a.text || '\u0000'), '').trim() : '';
+  const spus = d.stare === 'ruleaza' && !inProba(d) ? String(d.mesaj || '').replace(/^(Contul r|R)ulează cu bani virtuali\.?\s*/, '').replace(String(a.text || '\u0000'), '').trim() : '';
   const rar = surseIn(d, 'in_cont').filter(s => /numai joia/i.test(s.reguli || '')), des = surseIn(d, 'in_cont').filter(s => !rar.includes(s)), joi = nr(u.la) && new Date(u.la).getUTCDay() === 4, trend = rar.length > 1 && rar.every(s => /^Trend/.test(s.nume)) ? 'trendurile' : rar.map(s => s.nume).join(' și '), noapte = nr(u.la) && u.la - Date.now() < 30 * 36e5 && +data(u.la, 'oraN', { hour: 'numeric', hour12: false }) % 24 < 7;
   return '<section class="acum"><div><h2>Ce face AI-ul acum</h2><p>' + t + ce + (O.length ? ' ' + Maj(numar(O.length, 'un ordin', 'ordine')) + ' așteaptă un preț mai bun.' : '') + '</p>' + (nr(c.marime_dupa_frana_pct) && c.marime_dupa_frana_pct < 100 ? '<p>Frâna ține pozițiile la ' + cifre(c.marime_dupa_frana_pct, 0) + '% din mărime, fiindcă contul a scăzut.</p>' : '') + (spus ? '<p class="sters">' + esc(spus) + '</p>' : '') +
     (candva(a.la) ? '<p class="sters">Ultima alegere: ' + cand(a.la) + (nr(a.intarziere_ore) && a.intarziere_ore > 2 ? ', cu ' + cifre(a.intarziere_ore, 0) + ' ore întârziere' : '') + '.</p>' : '') + '</div>' +
@@ -190,7 +193,7 @@ function acum(d) {
 }
 function catDeSigur(d) {
   const p = (d.cont || {}).siguranta_pct, t0 = (d.cont || {}).start_la; if (!nr(p)) return ''; const z = nr(t0) ? Math.max(0, Math.round((Date.now() - t0) / ZI)) : null;
-  return '<div class="acum-sig"><h2>Cât de sigur e</h2><p><b class="pana">' + sigur(p) + '</b> <span class="sters">' + dinSuta(p) + '</span></p>' + baraSig(p) + '<p class="sters">Atâtea șanse sunt ca regula să câștige cu adevărat, nu din noroc. ' + (z == null || !candva((d.decizia || {}).la) && d.stare === 'incalzire' ? 'Socotit numai din trecut: contul nu a făcut încă nicio alegere.' : z > 90 ? '' : 'Socotit mai ales din trecut: contul lucrează de ' + (z ? zile(z) : 'mai puțin de o zi') + '.') + '</p></div>';
+  return '<div class="acum-sig"><h2>Cât de sigur e</h2><p><b class="pana">' + sigur(p) + '</b> <span class="sters">' + dinSuta(p) + '</span></p>' + baraSig(p) + '<p class="sters">Șansa ca regula să câștige cu adevărat, nu din noroc. ' + (z == null || !candva((d.decizia || {}).la) && d.stare === 'incalzire' ? 'Vine numai din trecut: contul nu a făcut încă nicio alegere.' : z > 90 ? '' : 'Vine mai ales din trecut: contul lucrează de ' + (z ? zile(z) : 'mai puțin de o zi') + '.') + '</p>' + (nr((d.cont || {}).asteptat_an_pct) ? '<p>Cinstit de așteptat: circa <b>' + cifre(d.cont.asteptat_an_pct, 0) + '% pe an</b>.</p>' : '') + '</div>';
 }
 function jurnalScurt(d) {        // ultima noapte de lucru: cele mai mari mișcări, cu rezultatul lor
   const J = miscari(d); if (!J) return ''; const u = ture(J)[0], b = u ? incasat(u) : null;
@@ -207,17 +210,26 @@ function bareSurse(d) {
   const sus = Math.max(0, ...L.map(s => s.castig_usd || 0)), jos = Math.max(0, ...L.map(s => -(s.castig_usd || 0))), tot = sus + jos || 1, z = 100 * jos / tot;
   const bara = v => { if (!nr(v) || !rot(v, 2)) return ''; const w = 100 * Math.abs(v) / tot; return '<i class="' + ton(v) + '" style="left:' + (v < 0 ? z - w : z).toFixed(1) + '%;width:' + w.toFixed(1) + '%"></i>'; };
   return '<section class="a-surse"><h2>De unde vine ' + (suma(L, s => s.castig_usd) < 0 ? 'pierderea' : 'câștigul') + ' <span class="sters">în USD</span></h2>' + (L.length ? '<ul class="bare">' + L.map(s => '<li data-k="' + esc(s.id) + '"><span>' + esc(numeSursa(d, s.id)) + '</span><span class="bara" aria-hidden="true">' + bara(s.castig_usd) + (jos ? '<b style="left:' + z.toFixed(1) + '%"></b>' : '') + '</span>' + rez(s.castig_usd, '') + '</li>').join('') + '</ul>' : '<p class="liber">Nicio sursă nu are încă bani din cont.</p>') +
-    '<p class="mai sters">' + (ex ? (ex === 1 ? 'Încă o sursă e în exercițiu. ' : 'Încă ' + numar(ex, 'o sursă', 'surse') + ' sunt în exercițiu. ') : '') + '<a href="#creier">Vezi dovezile</a></p></section>';
+    '<p class="mai sters">' + (ex ? (ex === 1 ? 'Încă una e în exercițiu, fără bani din cont. ' : 'Încă ' + ex + ' sunt în exercițiu, fără bani din cont. ') : '') + '<a href="#creier" data-sari="s-surse">Vezi dovezile</a></p></section>';
 }
 function siguranta(d) {
-  const L = praguri(d), t0 = (d.cont || {}).start_la, az = Date.now(), urm = L.find(x => x.rezultat == null && x.t >= az - ZI) || L.find(x => x.rezultat == null), sf = L.length ? L[L.length - 1].t : null;
-  const areSig = nr((d.cont || {}).siguranta_pct); let h = '<section class="a-sigur"><h2>' + (areSig ? 'Când aflăm sigur' : 'Cât de sigur e') + '</h2>';
-  if (!urm && L.length) return h + '<p><b>Verificările s-au încheiat.</b> Ultimul verdict: ' + esc(rezultat(L[L.length - 1].rezultat)) + '.</p></section>';
-  if (!urm || !nr(t0)) return h + '<p>Data verificării nu e fixată încă. Până la un verdict, și câștigul, și pierderea pot fi întâmplare.</p></section>';
-  const tr = Math.max(0, Math.round((az - t0) / ZI)), lipsa = Math.ceil((urm.t - az) / ZI), poz = t => Math.min(100, Math.max(0, 100 * (t - t0) / (sf - t0 || 1)));
-  h += '<p>' + (areSig ? '' : '<b>Încă nedovedit.</b> Contul lucrează de ' + (tr ? zile(tr) : 'mai puțin de o zi') + '. ') + (lipsa > 0 ? 'Verificarea următoare vine peste ' + zile(lipsa) + '. Până atunci, și câștigul, și pierderea pot fi întâmplare.' : 'Verificarea era pe ' + ziMare(urm.t) + ' și rezultatul nu a fost scris încă.') + '</p>';
-  h += '<div class="drum" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(poz(az)) + '" aria-label="Drumul până la ultimul verdict"><i style="width:' + poz(az).toFixed(1) + '%"></i>' + L.map(x => '<b class="' + (x.rezultat != null ? 'gata' : x === urm ? 'urm' : '') + '" style="left:' + poz(x.t).toFixed(1) + '%"></b>').join('') + '</div>';
-  return h + '<ul class="verdicte">' + L.map(x => '<li' + (x === urm ? ' class="urm"' : '') + '><span>' + ziMare(x.t) + '</span><span>' + esc(x.ce) + (x.rezultat != null ? ': <b>' + esc(rezultat(x.rezultat)) + '</b>' : '') + '</span></li>').join('') + '</ul></section>';
+  const L = praguri(d), c = d.cont || {}, t0 = c.start_la, az = Date.now(), urm = L.find(x => !x.gata && x.t >= az - ZI) || L.find(x => !x.gata), bare = L.some(x => x.loc || nr(x.minus)), areSig = nr(c.siguranta_pct);
+  let h = '<section class="a-sigur"><h2>' + (areSig ? 'Când aflăm sigur' : 'Cât de sigur e') + '</h2>'; if (!L.length || urm && !nr(t0)) return h + '<p>Data verificării nu e fixată încă. Până la un verdict, și câștigul, și pierderea pot fi întâmplare.</p></section>';
+  const tr = Math.max(0, Math.round((az - t0) / ZI)), lipsa = urm ? Math.ceil((urm.t - az) / ZI) : 0, poz = t => Math.min(100, Math.max(0, 100 * (t - t0) / (L[L.length - 1].t - t0 || 1)));
+  h += '<p>' + (!urm ? '<b>Verificările s-au încheiat.</b>' + (bare ? '' : ' Ultimul verdict: ' + esc(rezultat(L[L.length - 1].rezultat)) + '.') : d.stare === 'oprit' ? 'Contul e oprit, deci verificările rămase așteaptă repornirea.' : (areSig ? '' : '<b>Încă nedovedit.</b> Contul lucrează de ' + (tr ? zile(tr) : 'mai puțin de o zi') + '. ') + (lipsa > 0 ? 'Verificarea următoare vine peste ' + zile(lipsa) + '. Până atunci, și câștigul, și pierderea pot fi întâmplare.' : 'Verificarea era pe ' + ziMare(urm.t) + ' și rezultatul nu a fost scris încă.')) + '</p>';
+  if (bare) return h + verificari(d, L, urm) + '</section>';
+  if (!urm) return h + '</section>';
+  h += '<div class="drum" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(poz(az)) + '" aria-label="Drumul până la ultimul verdict"><i style="width:' + poz(az).toFixed(1) + '%"></i>' + L.map(x => '<b class="' + (x.gata ? 'gata' : x === urm ? 'urm' : '') + '" style="left:' + poz(x.t).toFixed(1) + '%"></b>').join('') + '</div>';
+  return h + '<ul class="verdicte">' + L.map(x => '<li' + (x === urm ? ' class="urm"' : '') + '><span>' + ziMare(x.t) + '</span><span>' + esc(x.ce) + (x.gata ? ': <b>' + esc(rezultat(x.rezultat)) + '</b>' : '') + '</span></li>').join('') + '</ul></section>';
+}
+function verificari(d, L, urm) { // pe aceeași scară: între ce câștiguri ajung 8 conturi din 10, unde se oprește contul și, după dată, unde a ajuns
+  const c = d.cont || {}, V = [0, ...L.flatMap(x => [...(x.loc || []), x.prag, x.total])].filter(nr), jos = Math.min(...V, -1), sus = Math.max(...V, 1), X = v => (100 * (v - jos) / (sus - jos)).toFixed(1) + '%', redus = nr(c.risc_tinta_acum_pct) && c.risc_tinta_acum_pct < .8 * c.risc_marime_intreaga_pct, varf = /la −?-?(\d+(?:,\d+)?)% față de vârf/.exec(c.regula_oprire || '');
+  const bucata = (a, b, cl) => b > a ? '<i class="' + cl + '" style="left:' + X(a) + ';right:' + (100 - parseFloat(X(b))).toFixed(1) + '%"></i>' : '', prag = v => rot(v, 1) ? cifre(v, Number.isInteger(v) ? 0 : 1, '%') : 'zero';
+  const spus = x => x.rezultat == null ? '' : Maj(rezultat(x.rezultat).replace(nr(x.total) ? /^[+−-]?[\d.,]+% de la pornire[.,]?\s*/ : /^$/, '').replace(/Siguranță (\d+)%/, 'Siguranță $1 din 100'));
+  return (urm ? '<p class="sters">Mai jos: câte din 100 de conturi ca al nostru sunt încă pe minus atunci. Bara arată unde ajung 8 din 10' + (redus ? ', la mărime întreagă; acum pozițiile sunt mai mici' : '') + '.</p>' : '') +
+    '<ol class="verif">' + L.map(x => { const [a, b] = x.loc || [], nota = x.gata ? spus(x) : nr(x.prag) ? 'Sub ' + prag(x.prag) + ', contul se oprește' : ''; return '<li data-k="v' + x.t + '"' + (x === urm ? ' class="urm"' : '') + '><p class="v-cap"><b>' + ziAn(x.t) + '</b>' + (x.gata ? nr(x.total) ? rez(x.total, '%', 1) : '' : nr(x.minus) ? '<span><b>' + cifre(x.minus, 0) + '</b> din 100 pe minus</span>' : '') + '</p>' +
+      (x.loc ? '<p class="v-rand"><span class="ascuns">8 din 10 ajung între</span><span>' + semnat(a, 1, '%') + '</span><span class="v-bara" aria-hidden="true">' + bucata(a, Math.min(b, 0), 'v-jos') + bucata(Math.max(a, 0), b, 'v-sus') + '<b style="left:' + X(0) + '"></b>' + (nr(x.prag) ? '<u style="left:' + X(x.prag) + '"></u>' : '') + (nr(x.total) ? '<em style="left:' + X(x.total) + '"></em>' : '') + '</span><span>' + semnat(b, 1, '%') + '</span></p>' : '') + (nota ? '<p class="v-nota">' + esc(nota) + '.</p>' : '') + '</li>'; }).join('') + '</ol>' +
+    (c.regula_oprire && d.stare !== 'oprit' ? '<p class="sters">' + (varf ? 'Oricând ajunge la −' + varf[1] + '% față de vârf, contul se oprește. Îl repornești numai tu.' : esc(tu(c.regula_oprire))) + '</p>' : '');
 }
 const rezultat = r => String(r === true ? 'trecut' : r === false ? 'nu a trecut' : typeof r === 'object' ? r.text || r.verdict || 'scris' : r).replace(/\.$/, '');
 function piataAcum(d) {
@@ -288,8 +300,19 @@ function ordoneaza(L, O, f) {
 }
 const cap = (act, f, O, k, cl = '') => '<th scope="col"' + (cl ? ' class="' + cl + '"' : '') + (f.ord === k ? ' aria-sort="' + (f.jos ? 'descending' : 'ascending') + '"' : '') + '><button type="button" data-act="' + act + '" data-v="' + k + '">' + O[k][0].split(',')[0] + '<span class="sag" aria-hidden="true">' + (f.ord === k ? f.jos ? '▼' : '▲' : '') + '</span></button></th>';
 function fasie(d) {              // numai ce nu e pe Acasă: valoarea contului, câștigul pe zi și scăderea stau acolo
-  const c = d.cont || {}, P = lista(d.pozitii), g = P.length && P.some(p => nr(p.castig_usd)) ? suma(P, p => p.castig_usd) : null, x = (n, v, s) => '<div><dt>' + n + '</dt><dd>' + v + '</dd><dd class="sub">' + s + '</dd></div>';
-  return '<dl class="fasie">' + x('Câștigul pozițiilor deschise', rez(g), 'se schimbă până la închidere') + x('Bani în poziții', cifre(c.expunere_bruta_pct, 0, '%'), 'din valoarea contului, adică levier ' + cifre(c.levier, 2, '×')) + x('Risc țintit', cifre(c.risc_tinta_acum_pct ?? c.risc_tinta_pct, 0, '%'), 'atât se poate legăna contul într-un an obișnuit' + (nr(c.risc_tinta_acum_pct) && nr(c.risc_tinta_pct) && Math.round(c.risc_tinta_acum_pct) < Math.round(c.risc_tinta_pct) ? '; limita e ' + cifre(c.risc_tinta_pct, 0, '%') : '')) + '</dl>';
+  const c = d.cont || {}, P = lista(d.pozitii), g = P.length && P.some(p => nr(p.castig_usd)) ? suma(P, p => p.castig_usd) : null, x = (n, v, s) => '<div><dt>' + n + '</dt><dd>' + v + '</dd><dd class="sub">' + s + '</dd></div>', B = lista(d.burse).filter(b => nr(b.bani_usd) && rot(b.bani_usd, 2) > 0);
+  const an = 'atât se poate legăna contul într-un an obișnuit', a = c.risc_tinta_acum_pct, i = c.risc_marime_intreaga_pct, r = v => cifre(v, Math.abs(v) < 10 && !Number.isInteger(v) ? 1 : 0, '%');
+  const risc = nr(i) ? nr(a) ? x('Risc acum', r(a), an + (a < .8 * i ? '; la mărime întreagă ar fi circa ' + cifre(i, 0, '%') : '')) : x('Risc la mărime întreagă', r(i), an + '; se umple treptat, după prima decizie') : x('Risc țintit', cifre(a ?? c.risc_tinta_pct, 0, '%'), an + (nr(a) && nr(c.risc_tinta_pct) && Math.round(a) < Math.round(c.risc_tinta_pct) ? '; limita e ' + cifre(c.risc_tinta_pct, 0, '%') : ''));
+  return '<dl class="fasie">' + x('Câștigul pozițiilor deschise', rez(g), 'se schimbă până la închidere') + x('Bani în poziții', cifre(c.expunere_bruta_pct, 0, '%'), 'din valoarea contului, adică levier ' + cifre(c.levier, 2, '×')) + risc +
+    (B.length > 1 ? x('Banii pe burse', '<ul class="pe-burse">' + B.map(b => '<li>' + esc(b.nume || b.id) + ' ' + usd(b.bani_usd, 0) + '</li>').join('') + '</ul>', 'cu ' + B.map(b => cifre(b.deschis_usd, 0)).join(' și ') + ' USD în poziții') : '') + '</dl>' + note(d) + inghetate(d, new Set(P.map(p => p.piata)));
+}
+function note(d) {               // fapte despre cont, scrise în registru: miezul se vede, restul se deschide
+  return lista(d.note).filter(x => x.text).map(x => { const t = String(x.text), i = t.indexOf(': '), cap = i > 20 && i < 220 ? t.slice(0, i) + '.' : '', rest = cap ? Maj(t.slice(i + 2)) : t; return cap ? '<details class="nota-cont" data-k="nota' + esc(x.la) + '"><summary>' + esc(cap) + '</summary><p>' + esc(rest) + (candva(x.la) ? ' Scris ' + cand(x.la) + '.' : '') + '</p></details>' : '<p class="nota-cont">' + esc(rest) + '</p>'; }).join('');
+}
+const din = t => { const s = cand(t); return (/^(azi|ieri|mâine)/.test(s) ? 'de ' : 'din ') + s; };
+function inghetate(d, tinute) {  // un preț oprit la ultima valoare sigură se spune acolo unde se vede cifra lui; `tinute` = numai piețele acestea
+  const L = lista(d.inghetate).filter(x => x.piata && (!tinute || tinute.has(x.piata))); if (!L.length) return '';
+  return '<p class="anunt in-pagina">' + icon('atentie') + '<span><b>' + L.map(x => esc(x.piata) + ' stă la ' + pret(x.pret_sigur) + ' USD' + (candva(x.de_la) ? ', prețul ' + din(x.de_la) : '')).join('; ') + '.</b> ' + esc(punct(L[0].motiv || 'Prețul a sărit brusc și încă nu se știe de ce.')) + '</span></p>';
 }
 function deCe(d, p) {             // câte un rând pe sursă: cine, cât din poziție, de ce
   const M = motive(d, p), pc = w => nr(w) && M.length > 1 ? ' (' + cifre(100 * w, 0) + '%)' : ''; if (!M.length) return motiv('') + '<small>' + esc(surseText(d, p.surse) || 'sursa nu a fost scrisă') + '</small>';
@@ -326,7 +349,7 @@ function jurnalul(d, J, I) {     // tot ce a cumpărat și a vândut contul, pe 
 function costuri(d) {
   const e = d.executie || {}, tot = nr(e.comisioane_usd) && nr(e.spread_usd) ? e.comisioane_usd + e.spread_usd : null, r = (n, v, s, cl = '') => '<div' + (cl ? ' class="' + cl + '"' : '') + '><dt>' + n + (s ? '<small>' + s + '</small>' : '') + '</dt><dd>' + v + '</dd></div>';
   return '<section id="s-cost" class="s-cost"><h2>Costuri</h2><dl class="cont-cost">' + r('Comisioane', usd(e.comisioane_usd)) + r('Diferența dintre cumpărare și vânzare', usd(e.spread_usd)) + r('Plătit în total', usd(tot), '', 'total') +
-    r(nr(e.economisit_usd) && e.economisit_usd < 0 ? 'Așteptarea a costat în plus' : 'Economisit prin așteptare', usd(nr(e.economisit_usd) ? Math.abs(e.economisit_usd) : null), nr(e.asteptare_pct) ? cifre(e.asteptare_pct, 0) + '% din ' + (nr(e.tranzactii) ? numar(e.tranzactii, 'o tranzacție', 'tranzacții') : 'tranzacții') + ' au așteptat un preț mai bun' : '') +
+    r(nr(e.economisit_usd) && e.economisit_usd < 0 ? 'Așteptarea a costat în plus' : 'Economisit prin așteptare', usd(nr(e.economisit_usd) ? Math.abs(e.economisit_usd) : null), nr(e.asteptare_pct) ? cifre(e.asteptare_pct, 0) + '% din ' + (nr(e.tranzactii) ? numar(e.tranzactii, 'o tranzacție', 'tranzacții') : 'tranzacții') + ' au așteptat un preț mai bun' + ((e.asteptare || {}).text ? '. ' + esc(e.asteptare.text) : '') : esc((e.asteptare || {}).text || '')) +
     r('Finanțare', rez(e.finantare_usd), 'minus = plătită, plus = încasată' + (e.ore_finantare_lipsa > 0 ? '; lipsesc ' + cifre(e.ore_finantare_lipsa, 0) + ' ore, trecute cu zero' : '')) + r('Cost mediu pe tranzacție', cifre(nr(e.cost_mediu_pb) ? e.cost_mediu_pb / 100 : null, 3, '%'), 'din suma mutată') + '</dl></section>';
 }
 
@@ -339,7 +362,7 @@ function filtrate(d) {
 }
 const putere = p => nr(p.putere) && sensul(p.sens) ? '<span class="put" title="Cât de puternic e semnalul, de la 0 la 100"><i class="' + sensul(p.sens).toLowerCase() + '" style="width:' + Math.round(100 * Math.min(1, Math.abs(p.putere))) + '%"></i></span>' + Math.round(100 * Math.abs(p.putere)) : '<span class="gol">—</span>';
 function piete(d) {
-  const T0 = lista(d.piete), f = S.pt, nu = d.stare === 'nepornit' || !T0.length, n = s => T0.filter(p => sensul(p.sens) === s).length, L = n('LONG'), H = n('SHORT'), cl = [...new Set(T0.map(p => p.clasa).filter(Boolean))].sort();
+  const T0 = lista(d.piete), f = S.pt, nu = d.stare === 'nepornit' || !T0.length, n = s => T0.filter(p => sensul(p.sens) === s).length, L = n('LONG'), H = n('SHORT'), cl = [...new Set(T0.map(p => p.clasa).filter(x => x && typeof x === 'string'))].sort();
   if (nu) return '<div class="capat"><h1>Piețe</h1><p>' + (d.stare === 'nepornit' ? 'Contul AI pornește după ce sursele trec verificarea. Atunci apare aici părerea lui despre fiecare piață. Graficele merg de pe acum.' : 'Lista piețelor apare după primul calcul al contului. Graficele merg de pe acum.') + '</p></div><div class="r-piete singur"><section class="fisa" data-k="fisa">' + graficul() + '</section></div>';
   const V = filtrate(d), x = T0.find(p => p.piata === S.piata) || null;
   const rand = p => '<tr data-k="' + esc(p.piata) + '"' + (x === p || !S.piata && p.piata === S.implicita ? ' class="ales"' : '') + '><td class="c-nume"><a href="#piete/' + encodeURIComponent(p.piata) + '"' + (x === p ? ' aria-current="true"' : '') + '><b>' + esc(p.piata) + '</b></a>' + (p.in_cont ? ' <span class="et">în cont</span>' : '') + (altNume(p) ? '<small>' + esc(p.nume) + '</small>' : '') + '</td><td class="c-sens">' + sens(p.sens) + '</td><td class="c-put n">' + putere(p) + '</td><td class="c-pret n">' + pret(p.pret) + '</td><td class="c-zi n">' + semnat(p.zi_pct, 1, '%') + '</td><td class="c-motiv">' + (esc(motivPiata(d, p)) || '<span class="gol">—</span>') + '</td></tr>';
@@ -350,7 +373,7 @@ function piete(d) {
 }
 function motivPiata(d, p) {      // de ce crede asta: poziția din cont, altfel sursa care ține piața în același sens; un motiv care spune invers nu se arată
   const z = lista(d.pozitii).find(x => x.piata === p.piata && sensul(x.sens) === sensul(p.sens)); if (z && z.motiv) return pescurt(d, z); if (/^Nu intră acum/.test(p.motiv || '')) return p.motiv;
-  for (const s of [...surseIn(d, 'in_cont'), ...surseIn(d, 'in_exercitiu')]) { const e = lista((s.exercitiu || {}).pozitii).find(x => x.piata === p.piata && sensul(x.sens) === sensul(p.sens) && x.motiv); if (e) return numeSursa(d, s.id) + (s.stare === 'in_cont' ? '' : ', în exercițiu') + ': ' + omeneste(e.motiv); }
+  for (const s of [...surseIn(d, 'in_cont'), ...surseIn(d, 'in_exercitiu').filter(s => !s.alaturi && s.id !== 'formator')]) { const e = lista((s.exercitiu || {}).pozitii).find(x => x.piata === p.piata && sensul(x.sens) === sensul(p.sens) && x.motiv); if (e) return numeSursa(d, s.id) + (s.stare === 'in_cont' ? '' : ', în exercițiu') + ': ' + omeneste(e.motiv); }
   const spus = (/deci (LONG|SHORT)/.exec(p.motiv || '') || [])[1]; return spus && spus !== sensul(p.sens) ? '' : omeneste(p.motiv || '');
 }
 function fisa(d) {
@@ -414,18 +437,47 @@ function retea() {
     '<div id="vizCorp" class="retea-desen" data-fix></div><ol class="trepte">' + tr.map(([n, t]) => '<li><b>' + n + '</b><span>' + esc(t) + '</span></li>').join('') + '</ol></section>' +
     (pb.length ? '<details class="slabe" data-k="slabe"><summary>Slăbiciuni văzute acum în rețea: ' + pb.length + (rele ? ', ' + (rele === 1 ? 'una importantă' : rele + ' importante') : '') + '</summary><ol>' + pb.map(x => '<li><b>' + esc(x.unde) + (x.grav === 'rosu' ? ' <span class="et">important</span>' : '') + '</b><span>' + esc(x.text) + '</span></li>').join('') + '</ol><p><button type="button" class="simplu" data-act="copiaza">Copiază lista</button> <span class="sters" role="status">' + esc(S.copiat || '') + '</span></p></details>' : '');
 }
-const ST_S = { in_cont: ['în cont', 'da'], in_exercitiu: ['în exercițiu', 'ex'], oprita: ['oprită', 'nu'] };
 function firCurba(C, baza) {     // drumul exercițiului, fără cifre: linia dreaptă e punctul de plecare
   const L = serie(C); if (L.length < 3) return ''; const v = L.map(p => p[1]), jos = Math.min(baza, ...v), sus = Math.max(baza, ...v), W = 220, H = 40, X = t => (t - L[0][0]) / (L[L.length - 1][0] - L[0][0] || 1) * W, Y = x => 3 + (sus - x) / (sus - jos || 1) * (H - 6);
   return '<svg class="fir" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="' + W + '" y1="' + Y(baza).toFixed(1) + '" y2="' + Y(baza).toFixed(1) + '"/><path d="M' + L.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L') + '"/></svg>';
 }
+/* Sursele cu bani din cont și exercițiile au aceeași formă: ce face, ce se știe din trecut, cât de sigur e și când vine verdictul, câți bani a făcut */
+const numeS = s => s.nume || Maj(String(s.id ?? '—').replace(/_/g, ' ')), et = (t, da) => t ? ' <span class="et' + (da ? ' da' : '') + '">' + esc(t) + '</span>' : '';
+const sCe = (s, semn) => '<div class="s-ce"><h3>' + esc(numeS(s)) + (semn || '') + '</h3><p>' + (s.ce_face ? esc(s.ce_face) : 'Descrierea nu a fost scrisă.') + '</p>' + (s.castiga_cand ? '<p class="cand">Câștigă când ' + esc(String(s.castiga_cand).replace(/\.$/, '')) + '.</p>' : '') + (s.reguli ? '<details class="reguli" data-k="r' + esc(s.id) + '"><summary>Regulile</summary><p>' + esc(s.reguli) + '</p></details>' : '') + '</div>';
+const sSig = (q, v) => '<div class="s-sig"><h4>Cât de sigur e</h4>' + (nr(q) ? '<p class="s-vorba"><b>' + sigur(q) + '</b> ' + dinSuta(q) + '</p>' + baraSig(q) : '<p>Încă nu se știe.</p>') + '<p>' + v + '</p></div>';
+const sBani = (t, bani, C, txt) => '<div class="s-acum"><h4>' + t + '</h4><p class="s-bani">' + rez(bani) + '</p>' + firCurba(C, 10000) + '<p>' + txt + '</p></div>';
+const sMic = (t, L) => '<div class="s-dov"><h4>' + t + '</h4><dl class="mic">' + L.map(([n, v]) => '<div><dt>' + n + '</dt><dd>' + v + '</dd></div>').join('') + '</dl></div>';
+const peste = t => { const z = Math.ceil((t - Date.now()) / ZI); return z > 0 ? 'peste ' + zile(z) : ''; };
+function trecut(s, max) {
+  const v = s.dovada || {}, b = (e, y) => '<div><dt>' + e + '</dt><dd class="b2" aria-hidden="true">' + (nr(y) && s.stare !== 'oprita' ? '<i class="' + ton(y, 1) + '" style="width:' + (100 * Math.min(1, Math.abs(y) / max)).toFixed(1) + '%"></i>' : '') + '</dd><dd class="n">' + rez(y, '%', 1) + '</dd></div>';
+  return '<div class="s-dov"><h4>Pe trecut, după costuri</h4>' + ([v.net_an_pct, v.inchis_net_an_pct, v.scadere_max_pct].some(nr) ? '<dl class="dov">' + [['Pe an, în anii de învățare', v.net_an_pct], ['Pe an, în anii ținuți închiși', v.inchis_net_an_pct], ['Cea mai mare scădere', scadere(v)]].filter(x => nr(x[1])).map(x => b(...x)).join('') + '</dl>' : '<p>Nu are cifre din trecut; se judecă numai după exercițiu.</p>') + '</div>';
+}
+function verdictul(s) {          // a venit, vine peste atâtea zile, sau trebuia să vină
+  const v = laData(s.verdict_la), t = s.verdict == null ? '' : rezultat(s.verdict); if (t) return /^A ieșit singură/.test(t) ? '<b>' + esc(t) + '</b>.' : 'Verdict: <b>' + esc(t) + '</b>.';
+  return !v ? 'Data verdictului nu e fixată.' : peste(v) ? 'Verdict pe ' + ziMare(v) + ', ' + peste(v) + '.' : 'Verdictul era pe ' + ziMare(v) + ' și nu a fost scris încă.';
+}
 function sursa(s, max) {
-  const v = s.dovada || {}, st = ST_S[s.stare] || [String(s.stare ?? '—').replace(/_/g, ' '), 'nu'], ver = laData(s.verdict_la), x = s.exercitiu || {}, inCont = s.stare === 'in_cont', bani = inCont ? s.castig_usd : s.exercitiu_usd ?? s.castig_usd, z = s.zile_exercitiu;
-  const b = (e, y) => '<div><dt>' + e + '</dt><dd class="b2" aria-hidden="true">' + (nr(y) && s.stare !== 'oprita' ? '<i class="' + ton(y, 1) + '" style="width:' + (100 * Math.min(1, Math.abs(y) / max)).toFixed(1) + '%"></i>' : '') + '</dd><dd class="n">' + rez(y, '%', 1) + '</dd></div>';
-  return '<article data-k="' + esc(s.id) + '" class="sursa"><div class="s-ce"><h3>' + esc(s.nume || Maj(String(s.id ?? '—').replace(/_/g, ' '))) + ' <span class="et ' + st[1] + '">' + esc(st[0]) + '</span></h3><p>' + (s.ce_face ? esc(s.ce_face) : 'Descrierea nu a fost scrisă.') + '</p>' + (s.castiga_cand ? '<p class="cand">Câștigă când ' + esc(String(s.castiga_cand).replace(/\.$/, '')) + '.</p>' : '') + (s.reguli ? '<details class="reguli" data-k="r' + esc(s.id) + '"><summary>Regulile ei</summary><p>' + esc(s.reguli) + '</p></details>' : '') + '</div>' +
-    '<div class="s-dov"><h4>Pe trecut, după costuri</h4>' + ([v.net_an_pct, v.inchis_net_an_pct, v.scadere_max_pct].some(nr) ? '<dl class="dov">' + [['Pe an, în anii de învățare', v.net_an_pct], ['Pe an, în anii ținuți închiși', v.inchis_net_an_pct], ['Cea mai mare scădere', scadere(v)]].filter(x => nr(x[1])).map(x => b(...x)).join('') + '</dl>' : '<p>Nu are cifre din trecut; se judecă numai după exercițiu.</p>') + '</div>' +
-    '<div class="s-sig"><h4>Cât de sigur e</h4>' + (nr(v.siguranta_pct) ? '<p class="s-vorba"><b>' + sigur(v.siguranta_pct) + '</b> ' + dinSuta(v.siguranta_pct) + '</p>' + baraSig(v.siguranta_pct) : '<p>Încă nu se știe.</p>') + '<p>' + (s.verdict != null ? 'Verdict: <b>' + esc(rezultat(s.verdict)) + '</b>.' : ver ? 'Verdict pe ' + ziMare(ver) + '.' : 'Data verdictului nu e fixată.') + '</p></div>' +
-    '<div class="s-acum"><h4>' + (inCont ? 'Adus în cont, până acum' : s.stare === 'in_exercitiu' ? 'În exercițiu, la 10.000 USD' : 'Rezultat') + '</h4><p class="s-bani">' + rez(bani) + '</p>' + firCurba(x.curba, 10000) + '<p>' + (inCont ? 'Poartă ' + cifre(s.pondere_pct, 0, '%') + ' din riscul contului.' : s.stare === 'in_exercitiu' ? (nr(bani) ? (nr(z) ? 'În ' + zile(z) + ', fără' : 'Fără') + ' bani din cont.' : s.id === 'formator' && plasa() ? 'Lucrează separat: vezi „Plasa adâncă”, mai jos.' : 'Exercițiul nu a început.') : 'Nu mai primește bani.') + '</p></div></article>';
+  const inCont = s.stare === 'in_cont';
+  return '<article data-k="' + esc(s.id) + '" class="sursa">' + sCe(s, inCont ? '' : et(s.stare === 'oprita' ? 'oprită' : String(s.stare ?? '—').replace(/_/g, ' '))) + trecut(s, max) + sSig((s.dovada || {}).siguranta_pct, verdictul(s)) + sBani(inCont ? 'Adus în cont, până acum' : 'Rezultat', inCont ? s.castig_usd : s.exercitiu_usd ?? s.castig_usd, (s.exercitiu || {}).curba, inCont ? 'Poartă ' + cifre(s.pondere_pct, 0, '%') + ' din riscul contului.' : 'Nu mai primește bani.') + '</article>';
+}
+const deZile = z => !nr(z) ? '' : z >= 1 ? 'În ' + zile(Math.round(z)) + '.' : 'A început azi.';
+function exercitiu(s, max) {     // cu banii lui, separați de cont
+  const x = s.exercitiu || {}, bani = s.exercitiu_usd ?? s.castig_usd, are = nr(bani), B = lista(x.burse), per = Array.isArray(x.perechi), prag = /peste (\d+)% pe an pe capitalul folosit/.exec(s.reguli || '');
+  const parti = per && are ? [['finanțare', x.finantare_usd], ['costuri', nr(x.cost_usd) ? -x.cost_usd : null], ['dividende', x.dividende_usd || null]].filter(q => nr(q[1])).map(q => q[0] + ' ' + rez(q[1], '')).join(', ') : '';
+  return '<article data-k="' + esc(s.id) + '" class="sursa">' + sCe(s, x.iesit ? et('oprit definitiv') : x.oprit ? et('așteaptă') : are ? et('lucrează', 1) : et('nu a început')) +
+    (B.length ? sMic('Banii la cele ' + (B.length === 2 ? 'două' : B.length) + ' burse', B.map(b => [esc(b.nume || b.id), '<b>' + usd(b.bani_usd) + '</b><small>' + (b.deschis_usd > 0 ? usd(b.deschis_usd, 0) + ' în poziții' : 'nimic deschis') + (nr(b.marja_pct) && b.marja_pct < 20 ? '; puțini bani, se mută singuri' : '') + '</small>'])) : trecut(s, max)) + sSig((s.dovada || {}).siguranta_pct, verdictul(s)) +
+    sBani('Rezultat până acum', are ? bani : null, x.curba, are ? deZile(s.zile_exercitiu) + (parti ? ' Din care ' + parti + '.' : '') + (nr(x.net_an_capital_pct) ? ' Pe an, pe banii folosiți: ' + rez(x.net_an_capital_pct, '%', 1) + (prag ? '; îi trebuie peste ' + prag[1] + '%' : '') + '.' : '') : 'Exercițiul nu a început.') + (per && are ? perechi(s, x) : '') + '</article>';
+}
+function perechi(s, x) {         // câte un rând pe pereche; peste 10, restul se deschid la cerere
+  const L = lista(x.perechi); if (!L.length) return x.iesit ? '' : '<p class="s-per liber">Nicio pereche deschisă' + (x.oprit ? ': câștigul din finanțare e prea mic acum. Intră din nou singur când crește.' : ' acum.') + '</p>';
+  const toate = L.length <= 10 || (S.perToate || {})[s.id], un = new Set(L.map(p => p.sens)).size === 1 ? L[0].sens : '', dif = L.some(p => nr(p.diferenta_an_pct)), sirul = t => String(t || '').replace('perpetuul', 'contractul ei');
+  return '<div class="s-per"><p><b>' + Maj(numar(L.length, 'o pereche deschisă', 'perechi deschise')) + '</b>' + (un ? ', ' + (L.length > 1 ? 'fiecare ' : '') + esc(sirul(un)) : '') + '. Amândouă părțile sunt la fel de mari, deci prețul contează puțin.' + (nr(x.capital_folosit_pct) ? ' Folosesc ' + cifre(x.capital_folosit_pct, 1, '%') + ' din cei 10.000 USD.' : '') + '</p><table class="t-per"><thead><tr><th scope="col">Perechea</th><th scope="col" class="n">Fiecare parte</th><th scope="col" class="n">Câștig</th><th scope="col" class="n p-fin">din care finanțare</th><th scope="col" class="n">' + (dif ? 'Diferența' : 'Finanțarea') + ' pe an</th><th scope="col" class="n">Ținută de</th></tr></thead><tbody>' +
+    (toate ? L : L.slice(0, 8)).map(p => '<tr data-k="' + esc(p.piata + (p.sens || '')) + '"><th scope="row">' + esc(p.piata) + (un ? '' : '<small>' + esc(sirul(p.sens)) + '</small>') + '</th><td class="n p-val">' + usd(p.valoare_usd, 0) + '</td><td class="n p-cas">' + rez(p.castig_usd) + '</td><td class="n p-fin">' + rez(p.finantare_usd) + '</td><td class="n p-an">' + cifre(p.diferenta_an_pct ?? p.finantare_an_pct, 1, '%') + '</td><td class="n p-timp">' + deLa(p.de_la) + '</td></tr>').join('') + '</tbody></table>' +
+    (L.length > 10 ? '<p><button type="button" class="simplu" data-act="per-toate" data-v="' + esc(s.id) + '" aria-expanded="' + !!toate + '">' + (toate ? 'Arată mai puține' : 'Vezi toate cele ' + numar(L.length, 'o pereche', 'perechi')) + '</button></p>' : '') + '</div>';
+}
+function exercitii(d, max = 10) {  // toate într-un singur loc; „Plasa adâncă” o singură dată, din fișierul ei
+  const L = surseIn(d, 'in_exercitiu'), p = plasa(L.find(s => s.id === 'formator')), n = L.filter(s => s.id !== 'formator').length + (p ? 1 : 0); if (!n) return '';
+  return '<section id="s-exe"><div class="capat"><h2>Exerciții, fără bani din cont</h2><p>' + (n > 1 ? 'Fiecare are' : 'Are') + ' 10.000 USD virtuali ai lui și nu schimbă valoarea contului. Poate intra în cont numai după un verdict bun.</p>' + inghetate(d) + '</div><div class="surse">' + (L.some(s => s.id === 'formator') ? L.map(s => s.id === 'formator' ? p : exercitiu(s, max)).join('') : L.map(s => exercitiu(s, max)).join('') + p) + '</div></section>';
 }
 async function copiaza() {
   const V = luat('monitor/viu') || {}, spune = t => { S.copiat = t; deseneaza(); };
@@ -435,12 +487,11 @@ async function copiaza() {
 }
 function creier(d) {
   const cap0 = b => '<div class="capat"><h1>Creier</h1><p class="salt">' + b.map(([k, n]) => '<button type="button" data-act="salt" data-v="' + k + '">' + n + '</button>').join('') + '</p></div>' + retea();
-  if (d.stare === 'nepornit') return cap0([['s-surse', 'Surse de profit']]) + gol('Surse de profit', 'Sunt la verificare. Cele care trec apar aici, fiecare cu ce face, când câștigă, dovada pe trecut și data verdictului.', '<li><a href="/arhiva#vizual/trend">Trend săptămânal</a><span>rezultatul pe fiecare an, în Arhivă</span></li><li><a href="/arhiva#vizual/decizii">Decizii și dovezi</a><span>verificările făcute până acum, în Arhivă</span></li>', 'Cum trece o sursă verificarea',
-    '<ol class="pasi scurt"><li><b>Regula se scrie întâi</b><span>înainte de orice rezultat, cu toate variantele numărate.</span></li><li><b>Se alege pe anii până în 2024</b><span>cu tot cu monedele dispărute între timp.</span></li><li><b>Se scad costurile reale</b><span>și trebuie să rămână pe plus chiar dacă ele cresc cu jumătate.</span></li><li><b>Anii 2025 și 2026 se deschid o singură dată</b><span>după ce alegerea e scrisă; apoi nu se mai schimbă nimic.</span></li><li><b>Urmează exercițiul cu bani virtuali</b><span>și un verdict la o dată fixată dinainte.</span></li></ol>', 's-surse') + plasa() + laborator();
-  const R = { in_cont: 0, in_exercitiu: 1, oprita: 2 }, L = lista(d.surse).slice().sort((a, b) => (R[a.stare] ?? 3) - (R[b.stare] ?? 3) || (b.pondere_pct || 0) - (a.pondere_pct || 0)), n = k => L.filter(s => s.stare === k).length;
-  const max = Math.max(10, ...L.filter(s => s.stare !== 'oprita').flatMap(s => { const v = s.dovada || {}; return [v.net_an_pct, v.inchis_net_an_pct, v.scadere_max_pct].filter(nr).map(Math.abs); }));
-  const t = [[n('in_cont'), 'în cont'], [n('in_exercitiu'), 'în exercițiu'], [n('oprita'), n('oprita') === 1 ? 'oprită' : 'oprite']].filter(x => x[0]).map(x => x.join(' ')).join(', ');
-  return cap0([['s-surse', 'Surse de profit'], ...(plasa() ? [['s-plasa', 'Plasa adâncă']] : []), ...(laborator() ? [['s-lab', 'Laboratorul']] : []), ['s-inv', 'Ce a învățat']]) + '<section id="s-surse"><div class="capat"><h2>Surse de profit</h2><p>' + (L.length ? Maj(numar(L.length, 'o sursă', 'surse')) + ': ' + t + '. Anii ținuți închiși sunt cei pe care regula nu i-a văzut când a fost aleasă. Trecutul nu garantează viitorul, de aceea fiecare sursă are o dată de verdict.' : 'Sursele de profit nu au fost scrise încă.') + '</p></div>' + (L.length ? '<div class="surse">' + L.map(s => sursa(s, max)).join('') + '</div>' : '') + '</section>' + plasa() + laborator() + invatarea(d);
+  const R = { in_cont: 0, oprita: 1 }, L = lista(d.surse).filter(s => s.stare !== 'in_exercitiu').sort((a, b) => (R[a.stare] ?? 2) - (R[b.stare] ?? 2) || (b.pondere_pct || 0) - (a.pondere_pct || 0)), n = surseIn(d, 'in_cont').length, o = surseIn(d, 'oprita').length;
+  const max = Math.max(10, ...lista(d.surse).filter(s => s.stare !== 'oprita').flatMap(s => { const v = s.dovada || {}; return [v.net_an_pct, v.inchis_net_an_pct, v.scadere_max_pct].filter(nr).map(Math.abs); })), ex = exercitii(d, max), lab = laborator(), salt = [['s-surse', 'Surse de profit'], ...(ex ? [['s-exe', 'Exerciții']] : []), ...(lab ? [['s-lab', 'Laboratorul']] : [])];
+  if (d.stare === 'nepornit') return cap0(salt) + gol('Surse de profit', 'Sunt la verificare. Cele care trec apar aici, fiecare cu ce face, când câștigă, dovada pe trecut și data verdictului.', '<li><a href="/arhiva#vizual/trend">Trend săptămânal</a><span>rezultatul pe fiecare an, în Arhivă</span></li><li><a href="/arhiva#vizual/decizii">Decizii și dovezi</a><span>verificările făcute până acum, în Arhivă</span></li>', 'Cum trece o sursă verificarea',
+    '<ol class="pasi scurt"><li><b>Regula se scrie întâi</b><span>înainte de orice rezultat, cu toate variantele numărate.</span></li><li><b>Se alege pe anii până în 2024</b><span>cu tot cu monedele dispărute între timp.</span></li><li><b>Se scad costurile reale</b><span>și trebuie să rămână pe plus chiar dacă ele cresc cu jumătate.</span></li><li><b>Anii 2025 și 2026 se deschid o singură dată</b><span>după ce alegerea e scrisă; apoi nu se mai schimbă nimic.</span></li><li><b>Urmează exercițiul cu bani virtuali</b><span>și un verdict la o dată fixată dinainte.</span></li></ol>', 's-surse') + ex + lab;
+  return cap0([...salt, ['s-inv', 'Ce a învățat']]) + '<section id="s-surse"><div class="capat"><h2>Surse de profit</h2><p>' + (n ? Maj(numar(n, 'o sursă are', 'surse au')) + ' bani din cont' + (o ? '; ' + (o === 1 ? 'una a fost oprită' : o + ' au fost oprite') : '') + '. Anii ținuți închiși sunt cei pe care regula nu i-a văzut când a fost aleasă. Trecutul nu garantează viitorul, de aceea fiecare sursă are o dată de verdict.' : L.length || ex ? 'Nicio sursă nu are acum bani din cont.' : 'Sursele de profit nu au fost scrise încă.') + '</p></div>' + (L.length ? '<div class="surse">' + L.map(s => sursa(s, max)).join('') + '</div>' : '') + '</section>' + ex + lab + invatarea(d);
 }
 const numeModel = m => { const r = /(\d{4})-(\d\d)$/.exec(m || ''); return r ? 'cel din ' + data(Date.UTC(+r[1], +r[2] - 1, 15), 'luna', { month: 'long', year: 'numeric' }) : m; };
 function invatarea(d) {
@@ -449,17 +500,21 @@ function invatarea(d) {
     '<section><h2>Jurnal</h2>' + (J.length ? '<ol class="jurnal">' + J.slice(0, 12).map(j => '<li data-k="' + esc(j.la) + '"><time>' + cand(j.la) + '</time><span>' + esc(j.text) + '</span></li>').join('') + '</ol>' : '<p class="liber">Aici apare ce s-a învățat, după fiecare antrenare.</p>') + '</section></div>';
 }
 
-// ---- Creier: „Plasa adâncă” și „Laboratorul”, scrise de procesele lor; fără date nu se vede nimic din ele ------------------------------------
+// ---- Creier: „Plasa adâncă” și „Laboratorul”, scrise de procesele lor; fără date nu se vede nimic din ele -----------------------------------
 function cereCreier() {          // numai cât se vede ecranul: plasa la un minut, laboratorul la 10 minute (tabelul lui se schimbă o dată pe lună)
   if (document.hidden) return; S.cerut = S.cerut || {};
   for (const [c, ms] of [['plasa', 60000], ['laborator', 600000]]) if (Date.now() - ((LUAT[c] || {}).t || 0) > ms && Date.now() - (S.cerut[c] || 0) > 30000) { S.cerut[c] = Date.now(); window.get(c, 12000).catch(() => { /* rămâne ce era */ }); }
 }
-function plasa() {               // timpul vine în secunde; contul ei e separat și de Contul AI, și de exercițiile surselor
-  const p = luat('plasa'), c = p && p.cont; if (!c || typeof c !== 'object' || p.stare === 'nepornit') return '';
-  const la = t => nr(t) ? t < 1e11 ? 1000 * t : t : null, v1 = la(p.verdict_intermediar_la), v2 = la(p.verdict_final_la), v = v1 && v1 > Date.now() ? v1 : v2, s = la(p.scris_la), vechi = s && LUAT.plasa.t - s > 6e4, vd = p.verdict && typeof p.verdict === 'object' ? p.verdict : null, n = x => nr(x) ? fmt(x, 0) : '—', x = (t, val, sub) => '<div><dt>' + t + '</dt><dd>' + val + '</dd><dd class="sub">' + sub + '</dd></div>';
-  return '<section class="plasa" id="s-plasa"><h2>Plasa adâncă <span class="et ex">' + (p.stare === 'oprit' ? 'oprită' : 'în exercițiu') + '</span></h2><p>Ține ordine virtuale departe de preț, de ambele părți, și prinde vânzările și cumpărările grăbite. Bani separați: ' + usd(p.capital_usd, 0) + ' virtuali.</p>' +
-    '<dl class="fasie">' + x('Net azi', rez(c.net_azi), 'după costuri') + x('Net de la pornire', rez(c.net_total), nr(p.zile_de_la_pornire) ? 'în ' + zile(Math.max(1, Math.round(p.zile_de_la_pornire))) : '') + x('Ordine prinse azi', n(c.umpleri_azi), nr(c.umpleri_total) ? n(c.umpleri_total) + ' de la pornire' : '') + x('Ordine care așteaptă', n(c.ordine_deschise), nr(c.piete_active) ? 'pe ' + numar(c.piete_active, 'o piață', 'piețe') : '') + x(v === v1 ? 'Primul verdict' : 'Verdictul final', v ? ziMare(v) : '—', v ? v > Date.now() ? 'cel mai devreme, peste ' + zile(Math.ceil((v - Date.now()) / ZI)) : 'așteaptă destule zile cu date bune' : '') + '</dl>' +
-    (vd && vd.text ? '<p><b>Socoteala de până acum:</b> ' + esc(punct(simplu(vd.text))) + '</p>' : '') + '<p class="sters">' + (vechi ? 'Nu a mai scris date de ' + durata(Date.now() - s, true) + '; cifrele sunt de atunci.' : esc(punct(p.text || ''))) + '</p></section>';
+const PLASA = { id: 'formator', nume: 'Plasa adâncă', ce_face: 'Ține ordine virtuale departe de preț, de ambele părți, și prinde vânzările și cumpărările grăbite.', castiga_cand: 'cineva cumpără sau vinde în grabă, iar prețul revine' };
+function plasa(s) {              // cifrele vin din fișierul procesului ei (timpul în secunde), altfel de la cont, care citește același fișier; s = sursa „formator”, dacă există
+  const p = luat('plasa') || {}, c = p.stare !== 'nepornit' && p.cont && typeof p.cont === 'object' ? p.cont : null, x = (s || {}).exercitiu || {}, are = c || nr((s || {}).exercitiu_usd); if (!are) return s ? exercitiu(s, 10) : '';
+  const la = t => nr(t) ? t < 1e11 ? 1000 * t : t : null, K = serie(x.curba), scris = c ? la(p.scris_la) : K.length ? K[K.length - 1][0] : null, tace = c ? scris && LUAT.plasa.t - scris > 6e4 : x.vechi, stop = c ? p.stare === 'oprit' || !!c.oprit : /^oprit/i.test(s.mesaj || ''), n = v => nr(v) ? fmt(v, 0) : '—';
+  const v1 = la(p.verdict_intermediar_la), v2 = c ? la(p.verdict_final_la) : laData(s.verdict_la), v = v1 && v1 > Date.now() ? v1 : v2, vd = c ? p.verdict && p.verdict.text : s.verdict, stare = c ? p.text : s.mesaj, z = c ? p.zile_de_la_pornire : s.zile_exercitiu, azi = c ? c.net_azi : x.azi_usd;
+  const spus = String(stare || '').replace(/(\d+) piețe/g, (_, k) => numar(+k, 'o piață', 'piețe')).replace(/^Merge: o/, 'O');
+  return '<article data-k="formator" class="sursa">' + sCe({ ...PLASA, reguli: (s || {}).nume === PLASA.nume ? s.reguli : '' }, stop ? et('oprit definitiv') : tace ? et('nu mai scrie') : p.stare === 'incalzire' ? et('se pregătește') : p.stare === 'asteapta_date' ? et('așteaptă date') : et('lucrează', 1)) +
+    sMic('Azi', [['Rezultat, după costuri', rez(azi)], ...(c ? [['Ordine prinse', '<b>' + n(c.umpleri_azi) + '</b>' + (nr(c.umpleri_total) ? '<small>' + n(c.umpleri_total) + ' de la pornire</small>' : '')], ['Ordine care așteaptă', '<b>' + n(c.ordine_deschise) + '</b>' + (nr(c.piete_active) ? '<small>pe ' + numar(c.piete_active, 'o piață', 'piețe') + '</small>' : '')]] : [])]) +
+    sSig(null, vd ? 'Socoteala de până acum: ' + esc(punct(simplu(vd))) + (v && peste(v) ? ' ' + (v === v2 ? 'Verdictul final' : 'Primul verdict') + ' pe ' + ziMare(v) + ', cel mai devreme.' : '') : !v ? 'Data verdictului nu e fixată.' : (v === v1 ? 'Primul verdict' : 'Verdictul final') + (peste(v) ? ' pe ' + ziMare(v) + ', cel mai devreme ' + peste(v) + '.' : ' așteaptă destule zile cu date bune.')) +
+    sBani('Rezultat până acum', c ? c.net_total : s.exercitiu_usd, x.curba, deZile(z) + ' ' + (tace && !stop ? 'Nu a mai scris date' + (scris ? ' de ' + durata(Date.now() - scris, true) : '') + '; cifrele sunt de atunci.' : esc(punct(spus)))) + '</article>';
 }
 const VERD = { 'de propus': 'v-prop', 'de urmărit': 'v-urm', 's-a stricat': 'v-rau', nu: 'v-nu' };
 const simplu = t => String(t || '').replace(/ \(t [^)]*\)/g, '').replace(/ și t \d+(,\d+)?/g, ' și o dovadă mai puternică').replace(/, t [-−]?\d+(,\d+)?/g, '').replace(/(^|[^\d\w])-(\d)/g, '$1−$2');
@@ -549,17 +604,20 @@ function companie(d) {
 const gol = (titlu, text, leg, h, extra, id) => '<div class="capat"' + (id ? ' id="' + id + '"><h2>' + titlu + '</h2>' : '><h1>' + titlu + '</h1>') + '<p>' + text + '</p></div><div class="gol-doua sus"><section><h2>' + h + '</h2>' + extra + '</section><section><h2>Până atunci</h2><ul class="legaturi">' + leg + '</ul></section></div>';
 const FA = { acasa, portofoliu, piete, creier, companie };
 function meniu() { pune($('meniu'), ECRANE.map(([k, n]) => '<a href="#' + k + '"' + (S.ecran === k ? ' aria-current="page"' : '') + '>' + icon(k) + '<span>' + n + '</span></a>').join('')); }
+const scurta = () => S.er && Date.now() - (S.erDe || 0) < 120000;      // primele două minute fără răspuns: de obicei e o repornire
 function stareJos() {
-  const d = S.d, st = d && STARI[d.stare] || ['—', 'gri'], t = d && nr(d.la) ? d.la : S.primit;
-  pune($('stare'), S.er ? '<b class="atent"><i></i>Fără legătură</b>' + (t ? '<span>date de la ' + ora(t) + '</span>' : '') : d ? '<b class="' + st[1] + '"><i></i>' + esc(st[0]) + '</b>' + (nr(d.la) ? '<span>date de la ' + ora(d.la) + '</span>' : '') : '<b class="gri"><i></i>Se citește</b>');
+  const d = S.d, st = d && STARI[d.stare] || ['—', 'gri'], t = d && nr(d.la) ? d.la : S.primit, pune1 = (cl, n, la) => pune($('stare'), '<b class="' + cl + '"><i></i>' + n + '</b>' + (la ? '<span>date de la ' + ora(la) + '</span>' : ''));
+  if (d && inProba(d)) pune1('bun', 'Se actualizează', t); else if (S.er) pune1(d && scurta() ? 'gri' : 'atent', d && scurta() ? 'Reia legătura' : 'Fără legătură', t); else if (d) pune1(st[1], esc(st[0]), d.la); else pune1('gri', 'Se citește');
 }
 function anunt() {
-  const d = S.d, t = d && nr(d.la) ? d.la : S.primit; let x = '';
-  if (S.er && d) x = '<b>Motorul nu răspunde.</b> Cifrele sunt cele de la ' + ora(t) + '<span data-varsta="' + t + '">' + varsta(t) + '</span>. Reîncerc singur la 15 secunde.';
+  const d = S.d, t = d && nr(d.la) ? d.la : S.primit, gata = t + 13 * 60000; let x = '', calm = false;
+  if (d && inProba(d)) { calm = true; x = '<b>Se instalează o versiune nouă a aplicației.</b> Contul își păstrează pozițiile și continuă singur' + (gata > Date.now() ? ', cel târziu pe la ' + ora(gata) : ' îndată ce se termină proba') + '. Cifrele sunt cele de la ' + ora(t) + '.'; }
+  else if (d && scurta()) { calm = true; x = '<b>Aplicația nu răspunde de câteva clipe.</b> După o actualizare revine singură în cel mult două minute. Cifrele sunt cele de la ' + ora(t) + '.'; }
+  else if (S.er && d) x = '<b>Motorul nu răspunde.</b> Cifrele sunt cele de la ' + ora(t) + '<span data-varsta="' + t + '">' + varsta(t) + '</span>. Reîncerc singur la 15 secunde.';
   else if (d && lucreaza(d) && nr(d.la) && Date.now() - d.la > VECHI) x = '<b>Contul nu a mai scris date de ' + durata(Date.now() - d.la, true) + '.</b> Cifrele sunt cele de ' + cand(d.la) + ', nu cele de acum.';
-  else if (d && d.stare === 'oprit') x = '<b>Contul este oprit.</b> ' + esc(Maj(String(d.mesaj || 'Motivul nu a fost scris.').replace(/^Oprit: /, '')).replace(/Repornește numai \S+\.$/, 'Îl repornești numai tu.'));
+  else if (d && d.stare === 'oprit') x = '<b>Contul este oprit.</b> ' + esc(tu(Maj(String(d.mesaj || 'Motivul nu a fost scris.').replace(/^Oprit: /, ''))));
   else if (d && d.stare === 'pauza') x = '<b>Contul e în pauză' + (/^Pauză până mâine/.test(d.mesaj || '') ? ' până mâine' : '') + '.</b> ' + esc(Maj(String(d.mesaj || 'Pierderea zilei a atins limita.').replace(/^Pauză până mâine: /, '')));
-  pune($('anunt'), x ? '<p class="anunt">' + icon('atentie') + '<span>' + x + '</span></p>' : '');
+  pune($('anunt'), x ? '<p class="anunt' + (calm ? ' calm' : '') + '">' + icon(calm ? 'reia' : 'atentie') + '<span>' + x + '</span></p>' : '');
 }
 function implicita(d) {          // piața arătată la deschidere: cea mai mare poziție care are grafic, altfel cel mai puternic semnal
   if (S.implicita && lista(d.piete).some(p => p.piata === S.implicita) && (!S.perechi || S.perechi.has(S.implicita))) return S.implicita;
@@ -576,6 +634,14 @@ function deseneaza() {
   if (S.ecran === 'acasa') curba(); if (S.ecran === 'companie') { cereCompania(); fire(); } else if (S.ecran === 'creier') cereCreier(); grafic(d);
   const c = d.cont || {}, n = ECRANE.find(x => x[0] === S.ecran)[1]; document.title = (nr(c.azi_pct) && lucreaza(d) ? semnat(c.azi_pct, 2, '%') + ' azi | ' : '') + (S.ecran === 'acasa' ? 'Contul AI' : n) + ' | Electric Wall TAI';
 }
+let amprenta = '';
+async function versiuneaPaginii() {      // o versiune nouă a paginii se încarcă singură, fără F5: la revenirea aplicației și la 10 minute; niciodată cât scrii într-un câmp
+  if (document.hidden) return; const a = [];
+  try {
+    for (const f of ['ai.js', 'ai.css']) { const r = await fetch('/static/ai/' + f, { cache: 'no-store' }), e = r.ok && (r.headers.get('etag') || r.headers.get('last-modified')); if (r.body) r.body.cancel().catch(() => {}); if (!e) return; a.push(e); }
+  } catch { return; }                     // aplicația repornește; se mai încearcă
+  const n = a.join(' '); if (!amprenta) amprenta = n; else if (n !== amprenta && !document.querySelector('input:focus, select:focus')) location.reload();
+}
 let lucru = false, ratate = 0;
 async function citeste() {
   if (lucru || document.hidden) return; lucru = true; const c = new AbortController(), id = setTimeout(() => c.abort(), 12000); let er = '';
@@ -588,7 +654,7 @@ async function citeste() {
       else { S.d = d; S.primit = Date.now(); }
     }
   } catch (e) { er = e.name === 'SyntaxError' ? 'Răspunsul nu se poate citi.' : 'Nu primesc niciun răspuns.'; }
-  clearTimeout(id); lucru = false; ratate = er ? ratate + 1 : 0;
+  clearTimeout(id); lucru = false; if (er && !ratate) S.erDe = Date.now(); if (!er && ratate) versiuneaPaginii(); ratate = er ? ratate + 1 : 0;
   if (ratate === 1) setTimeout(citeste, 3000); else S.er = er;      // o singură citire ratată nu e o pană: se mai încearcă o dată, apoi se spune
   deseneaza();
 }
@@ -617,6 +683,7 @@ document.addEventListener('click', e => {
   else if (a === 'j-ce') S.jurCe = v; else if (a === 'lab') S.lab = S.lab === v ? '' : v;
   else if (a === 'salt') { const x = $(v); if (x) { x.scrollIntoView({ behavior: linistit.matches ? 'auto' : 'smooth', block: 'start' }); } return; }
   else if (a === 'copiaza') { copiaza(); return; }
+  else if (a === 'per-toate') S.perToate = { ...S.perToate, [v]: !(S.perToate || {})[v] };
   else if (a === 'rol') { S.rol = S.rol === v ? '' : v; deseneaza(); const f = document.querySelector('.fisa-rol:not(.implicit)'); if (f) f.scrollIntoView({ behavior: linistit.matches ? 'auto' : 'smooth', block: 'nearest' }); return; }
   deseneaza();
 });
@@ -635,10 +702,10 @@ document.documentElement.addEventListener('pointerleave', ascunde); document.add
 document.addEventListener('keydown', e => { if (e.target.id !== 'curba' || !C) return; const n = C.w.t.length - 1, p = { ArrowLeft: -1, ArrowRight: 1, PageUp: -Math.round(n / 10), PageDown: Math.round(n / 10), Home: -n, End: n }[e.key]; if (p) { e.preventDefault(); arata(C.i + p); } else if (e.key === 'Escape') ascunde(); });
 addEventListener('hashchange', mergi); document.addEventListener('visibilitychange', () => { if (!document.hidden) citeste(); });
 noapteaSistem.addEventListener('change', () => tema());
-setInterval(citeste, PAS);
+setInterval(citeste, PAS); setInterval(versiuneaPaginii, 600000);
 setInterval(() => { if (document.hidden) return; const schimba = (e, t) => { if (e.textContent !== t) e.textContent = t; }; document.querySelectorAll('[data-pana]').forEach(e => schimba(e, panaLa(+e.dataset.pana))); document.querySelectorAll('[data-varsta]').forEach(e => schimba(e, varsta(+e.dataset.varsta))); }, 1000);
 document.addEventListener('DOMContentLoaded', () => {
-  $('tema').onclick = () => tema(true); tema(); let lat = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== lat) { lat = w; curba(); fire(); if (S.d) grafic(S.d); } }).observe(document.body); mergi(); citeste();
+  $('tema').onclick = () => tema(true); tema(); let lat = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== lat) { lat = w; curba(); fire(); if (S.d) grafic(S.d); } }).observe(document.body); mergi(); citeste(); versiuneaPaginii();
 });
-window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, LUAT };   // pentru teste, din consolă
+window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT, versiuneaPaginii };   // pentru teste, din consolă
 })();

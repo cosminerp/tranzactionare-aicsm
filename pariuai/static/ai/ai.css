@@ -78,6 +78,9 @@ svg.semn{background:none!important}
 #main{min-width:0;container:ecran/inline-size}
 .anunt{display:flex;gap:10px;align-items:flex-start;padding:10px var(--lat);background:var(--atentie-fond);color:var(--atentie)}
 .anunt .ic{margin-top:1px}
+.anunt.calm{background:var(--marca-fond);color:var(--cerneala)}
+.anunt.calm .ic{color:var(--marca)}
+.anunt.in-pagina{color:var(--atentie);padding:8px 12px;border-radius:5px;margin-top:10px;max-width:none}
 
 /* banda contului */
 .erou{--sters:var(--erou-sters);--plus:var(--erou-plus);--minus:var(--erou-minus);background:var(--erou);color:var(--erou-text);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 clamp(20px,3vw,64px);padding:24px var(--lat) 18px}
@@ -151,8 +154,8 @@ svg.semn{background:none!important}
 .registru h2{margin-bottom:10px}
 .registru h2 .sters{font-weight:400}
 .r-acasa{grid-template:"poz surse sigur" auto "poz piata sigur" 1fr/minmax(0,1.32fr) minmax(0,1fr) minmax(0,1fr)}
-.r-acasa.cu-jur{grid-template:"poz jur surse" auto "poz jur piata" auto "poz jur sigur" 1fr/minmax(0,1.22fr) minmax(0,1.12fr) minmax(0,.96fr)}
-.r-acasa.cu-jur .a-sigur{border-top:1px solid var(--linie)}
+.r-acasa.cu-jur{grid-template:"poz jur surse" auto "poz jur piata" 1fr "sigur sigur sigur" auto/minmax(0,1.22fr) minmax(0,1.12fr) minmax(0,.96fr)}
+.r-acasa.cu-jur .a-sigur{border-top:1px solid var(--linie);border-left:0}
 .a-jur{grid-area:jur;border-left:1px solid var(--linie)}
 .a-jur>p+.randuri{margin-top:10px}
 .a-poz{grid-area:poz}.a-surse{grid-area:surse}.a-sigur{grid-area:sigur}.a-piata{grid-area:piata}
@@ -183,6 +186,22 @@ svg.semn{background:none!important}
 .verdicte li,.jurnal li{display:grid;grid-column:1/-1;grid-template-columns:subgrid}
 .verdicte li{padding:3px 0;color:var(--sters);font-size:var(--mic)}
 .verdicte li.urm{color:var(--cerneala);font-weight:600}
+/* când aflăm sigur: o bară pe dată, toate pe aceeași scară; gri = pe minus, albastru = pe plus, linia = banii de la pornire */
+.verif{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,232px),1fr));gap:0 clamp(20px,2.4vw,40px);margin:8px 0;font-size:var(--mic)}
+.verif li{border-top:1px solid var(--linie);padding:7px 0 8px}
+.v-cap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 10px}
+.v-cap>b{font-weight:500}.verif .urm .v-cap>b{font-weight:650}
+.v-cap>.n{font-weight:600}
+.v-cap>span:not(.n){color:var(--sters)}.v-cap span b{color:var(--cerneala);font-weight:650}
+.v-rand{display:grid;grid-template-columns:3.4em minmax(0,1fr) 3.9em;gap:8px;align-items:center;margin-top:2px;white-space:nowrap}
+.v-rand>span:last-child{text-align:right}
+.v-bara{position:relative;height:10px}
+.v-bara>*{position:absolute;top:0;bottom:0}
+.v-jos{background:var(--linie2);border-radius:5px 0 0 5px}.v-sus{background:var(--marca);opacity:.55;border-radius:0 5px 5px 0}
+.v-bara b{width:1px;top:-5px;bottom:-5px;background:var(--sters)}
+.v-bara u{width:3px;margin-left:-1px;top:-3px;bottom:-3px;background:var(--atentie)}
+.v-bara em{width:12px;height:12px;top:-1px;margin-left:-6px;border-radius:50%;background:var(--cerneala);box-shadow:0 0 0 2px var(--foaie)}
+.v-nota{margin-top:3px;color:var(--sters)}
 .regim{display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px;font-size:1.06rem}
 .regim .ic{width:24px;height:24px;color:var(--marca)}
 .regim span,.balanta p{color:var(--sters)}
@@ -208,6 +227,12 @@ svg.semn{background:none!important}
 .fasie dd{font-size:1.2rem;font-weight:600;line-height:1.35}
 .fasie .sub{font-weight:400;line-height:1.35}
 .fasie .sub .n{font-weight:600}
+.fasie:has(>div:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.pe-burse{font-size:1rem}
+.nota-cont{padding:9px var(--lat);border-bottom:1px solid var(--linie);font-size:var(--mic);color:var(--sters)}
+.nota-cont summary{cursor:pointer;color:var(--cerneala)}
+.nota-cont p{margin-top:4px;max-width:120ch}
+.fasie~.anunt.in-pagina{margin:10px var(--lat)}
 .cap-tab{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:8px}
 .cap-tab h2{margin-right:auto}
 
@@ -351,6 +376,19 @@ svg.semn{background:none!important}
 .fir path{fill:none;stroke:var(--marca);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .fir line{stroke:var(--linie2);vector-effect:non-scaling-stroke;stroke-dasharray:4 4}
 .reguli{margin-top:6px;font-size:var(--mic)}
+.mic>div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:4px 0;border-bottom:1px solid var(--linie);font-size:var(--mic)}
+.mic dd{text-align:right}.mic dd b,.mic .n{font-weight:600;font-size:1rem}.mic small{display:block}
+/* perechile unui exercițiu: un rând pe pereche, sub povestea lui */
+.s-per{grid-column:1/-1;margin-top:12px}
+.sursa .s-per>p{font-size:var(--mic);margin:0 0 4px}
+.sursa p.s-per{font-size:var(--mic)}
+.t-per{width:100%;max-width:74rem;border-collapse:collapse;line-height:1.35}
+.t-per th,.t-per td{padding:4px 0 4px 14px;border-bottom:1px solid var(--linie);vertical-align:top}
+.t-per thead th{font-size:var(--mic);font-weight:500;color:var(--sters);text-align:left;border-color:var(--linie2)}
+.t-per tbody th{text-align:left;font-weight:600}.t-per th:first-child{padding-left:0}
+.t-per tbody th small{margin-left:8px}
+.t-per .n{text-align:right}.t-per .p-cas{font-weight:600}
+.s-per .simplu{margin-top:6px}
 .reguli summary{cursor:pointer;color:var(--marca);font-weight:600}
 .reguli p{color:var(--sters)}
 .r-inv{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
@@ -362,13 +400,14 @@ svg.semn{background:none!important}
 .jurnal li{padding:5px 0;border-top:1px solid var(--linie)}
 .jurnal time{color:var(--sters);font-size:var(--mic);line-height:1.6}
 
-/* laboratorul și plasa: culoarea căsuței e verdictul, nu câștigul */
-.lab,.plasa{padding:20px var(--lat) 24px;border-top:1px solid var(--linie)}
-.lab h2,.plasa h2{margin-bottom:4px}
-.lab>p,.plasa>p,.lab .cap-tab>p{max-width:104ch}
+#s-exe>.capat{background:var(--pagina);border-top:1px solid var(--linie2)}
+#s-exe .capat p:not(.anunt){max-width:110ch}
+
+/* laboratorul: culoarea căsuței e verdictul, nu câștigul */
+.lab{padding:20px var(--lat) 24px;border-top:1px solid var(--linie)}
+.lab h2{margin-bottom:4px}
+.lab>p,.lab .cap-tab>p{max-width:104ch}
 .lab h3{margin:14px 0 2px}
-.plasa .fasie{grid-template-columns:repeat(5,minmax(0,1fr));margin:12px 0 8px;border-bottom:1px solid var(--linie)}
-.plasa .fasie>div{padding:9px 14px 10px 0;margin:0;border-width:1px 0 0}
 .lab .cap-tab{margin:16px 0 6px}.lab .cap-tab>p{margin-right:auto}
 .lab .puncte{margin-top:0}
 .lab-leg{display:flex;flex-wrap:wrap;gap:4px 20px;margin-bottom:8px;font-size:var(--mic);color:var(--sters)}
@@ -463,7 +502,7 @@ svg.semn{background:none!important}
   .r-acasa{grid-template:"poz surse sigur piata" 1fr/minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr)}
   .r-acasa:not(.cu-jur) .a-piata{border-top:0}
   .r-acasa.cu-jur{grid-template:"poz jur surse sigur" auto "poz jur piata sigur" 1fr/minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,.95fr) minmax(0,.95fr)}
-  .r-acasa.cu-jur .a-sigur{border-top:0}
+  .r-acasa.cu-jur .a-sigur{border-top:0;border-left:1px solid var(--linie)}
 }
 @container ecran (max-width:1559px){
   .t-poz .c-timp,.t-poz thead th:nth-child(6){display:none}.t-poz .c-sens small{display:block}
@@ -555,7 +594,13 @@ svg.semn{background:none!important}
   .t-lab th:not(:first-child):not(.c-ales),.t-lab td:not(.c-ales),.t-lab thead{display:none}
   .t-lab th:first-child{width:62%}.t-lab td .lab-c{min-height:40px}
   .lab-fisa{grid-template-columns:minmax(0,1fr)}
-  .plasa .fasie{grid-template-columns:repeat(2,minmax(0,1fr))}.plasa .fasie>div:first-child{grid-column:auto}.plasa .fasie>div:last-child{grid-column:1/-1}
+  .fasie:has(>div:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}.fasie>div:nth-child(4){grid-column:1/-1}
+  .t-per,.t-per tbody{display:block}.t-per thead,.t-per .p-fin{display:none}      /* pe telefon: două rânduri pe pereche */
+  .t-per tr{display:grid;grid-template-columns:5em auto minmax(0,1fr);gap:0 14px;padding:6px 0;border-bottom:1px solid var(--linie)}
+  .t-per th,.t-per td{border:0;padding:0!important}
+  .t-per tbody th{grid-area:1/1/2/3}.t-per tbody th small{display:block;margin:0}.t-per .p-cas{grid-area:1/3}
+  .t-per .p-val,.t-per .p-an,.t-per .p-timp{grid-row:2;font-size:var(--mic);color:var(--sters);text-align:left}.t-per .p-timp{text-align:right}
+  .t-per .p-an::after{content:" pe an"}.t-per .p-timp::before{content:"de "}
   .viu-lipsa{position:static;max-width:none;text-align:left;padding:4px var(--lat)}
   .trepte{grid-template-columns:minmax(0,1fr);gap:0}
   .trepte li{padding:8px 0}
