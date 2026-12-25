@@ -241,7 +241,7 @@ function balanta(d) {
   const a = pc('SHORT'), b = pc('LONG'), n = (d.cont || {}).expunere_neta_pct; if (!P.length || a == null) return '';
   const m = Math.max(a, b, 1);
   return '<div class="balanta"><div class="b-cap"><span>' + semn('SHORT') + 'SHORT ' + cifre(a, 0) + '%</span><span>LONG ' + cifre(b, 0) + '%' + semn('LONG') + '</span></div><div class="b-bara" aria-hidden="true"><span><i class="short" style="width:' + (100 * a / m).toFixed(1) + '%"></i></span><span><i class="long" style="width:' + (100 * b / m).toFixed(1) + '%"></i></span></div>' +
-    '<p>' + (!nr(n) ? 'Procente din valoarea contului.' : Math.abs(n) < 15 ? 'Procente din cont. Cele două părți sunt aproape egale, deci contează puțin încotro merge piața.' : n > 0 ? 'Înclinat spre urcare cu ' + cifre(n, 0) + '% din cont.' : 'Înclinat spre coborâre cu ' + cifre(-n, 0) + '% din cont.') + '</p></div>';
+    '<p>' + (!nr(n) ? 'Procente din valoarea contului.' : Math.abs(n) < Math.min(15, .25 * (a + b)) ? 'Procente din cont. Cele două părți sunt aproape egale, deci contează puțin încotro merge piața.' : n > 0 ? 'Înclinat spre urcare cu ' + cifre(n, 0) + '% din cont.' : 'Înclinat spre coborâre cu ' + cifre(-n, 0) + '% din cont.') + '</p></div>';
 }
 /* Cele trei porți de pe Acasă, cât contul nu a pornit: desene simple, fără cifre (cifrele sunt pe ecranele lor) */
 const PORTI = [
@@ -354,7 +354,7 @@ function costuri(d) {
 }
 
 // ---- Piețe -------------------------------------------------------------------------------------------------------------------------------
-const ORD_M = { nume: ['Piața', p => String(p.piata), 1], sens: ['Părerea AI', p => sensul(p.sens) || null, 1], putere: ['Putere', p => p.putere], zi: ['Azi', p => p.zi_pct] };
+const ORD_M = { nume: ['Piața', p => String(p.piata), 1], sens: ['Părerea AI', p => sensul(p.sens) || null, 1], putere: ['Putere', p => p.putere], zi: ['24 h', p => p.zi_pct] };
 const cuGrafic = p => !S.perechi || S.perechi.has(p.piata);
 function filtrate(d) {
   const f = S.pt, q = scoate(f.q).trim();
@@ -379,7 +379,7 @@ function motivPiata(d, p) {      // de ce crede asta: poziția din cont, altfel 
 function fisa(d) {
   const T0 = lista(d.piete), p = T0.find(x => x.piata === (S.piata || S.implicita)), z = p && lista(d.pozitii).find(x => x.piata === p.piata);
   if (!p) return S.piata ? '<a class="inapoi" href="#piete">Toate piețele</a><p class="liber">Contul AI nu urmărește piața „' + esc(S.piata) + '”.</p>' : graficul();
-  return '<a class="inapoi" href="#piete">Toate piețele</a><h2 class="fisa-nume">' + numePiata(p) + '</h2><p class="fisa-pret"><b>' + pret(p.pret) + '</b> USD <span>' + semnat(p.zi_pct, 1, '%') + ' azi</span></p><p class="fisa-parere">' + sens(p.sens) + (nr(p.putere) && sensul(p.sens) ? ' <span>putere ' + Math.round(100 * Math.abs(p.putere)) + ' din 100</span>' : '') + '</p>' +
+  return '<a class="inapoi" href="#piete">Toate piețele</a><h2 class="fisa-nume">' + numePiata(p) + '</h2><p class="fisa-pret"><b>' + pret(p.pret) + '</b> USD <span>' + semnat(p.zi_pct, 1, '%') + ' în 24 h</span></p><p class="fisa-parere">' + sens(p.sens) + (nr(p.putere) && sensul(p.sens) ? ' <span>putere ' + Math.round(100 * Math.abs(p.putere)) + ' din 100</span>' : '') + '</p>' +
     (z ? '<p class="fisa-cont">În cont: ' + usd(z.valoare_usd, 0) + ', acum ' + rez(z.castig_usd) + '.</p><div class="fisa-dece">' + deCe(d, z) + '</div>' : '<p>' + (esc(punct(Maj(motivPiata(d, p)))) || 'Motivul nu a fost scris.') + '</p><p class="fisa-cont">Contul nu ține această piață acum.</p>') + graficul();
 }
 const graficul = () => '<div id="vizCorp" class="grafic" data-fix></div><p class="g-nota">Pe grafic, albastru înseamnă că prețul a urcat, violet că a scăzut.</p>';
@@ -707,5 +707,5 @@ setInterval(() => { if (document.hidden) return; const schimba = (e, t) => { if 
 document.addEventListener('DOMContentLoaded', () => {
   $('tema').onclick = () => tema(true); tema(); let lat = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== lat) { lat = w; curba(); fire(); if (S.d) grafic(S.d); } }).observe(document.body); mergi(); citeste(); versiuneaPaginii();
 });
-window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT, versiuneaPaginii };   // pentru teste, din consolă
+window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT, versiuneaPaginii, balanta };   // pentru teste, din consolă
 })();
