@@ -422,10 +422,10 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 .l-tinta{display:inline-block;width:18px;height:0;border-top:2px dashed #dfe9fa;flex:none}
 .nota .l-tinta{border-color:#4d5f7a}
 #curba .linie.btc.tinta{stroke:#dfe9fa;stroke-dasharray:5 5}#curba circle.tinta{fill:#dfe9fa}
-.acum.tr{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr)}
+.acum.tr{grid-template-columns:minmax(0,1.15fr) minmax(0,1.15fr) minmax(0,1fr)}.acum.tr p+p{margin-top:5px}
 .acum .mic{margin-bottom:6px}.acum .mic dt{font-size:1rem}
 .t-vorba{width:100%;border-collapse:collapse;margin-top:8px;font-size:var(--mic)}
-.t-vorba th{font-weight:400;color:var(--sters);text-align:left;padding:0 0 2px}
+.t-vorba th{font-weight:400;color:var(--sters);text-align:left;padding:0 0 2px;white-space:nowrap}
 .t-vorba td{padding:2px 0;white-space:nowrap}
 .t-vorba td:nth-child(2){width:62%;padding-inline:4px 16px}
 .t-vorba :is(th,td):nth-child(n+3){text-align:right;padding-left:12px}
@@ -460,7 +460,7 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
   .t-viu .v-nume{order:-2;flex:1 1 55%}.t-viu .v-rez{order:-1}.t-viu .v-dece{flex:1 1 100%}
   .t-viu :is(.v-sig,.v-risc,.v-lev,.v-tine){text-align:left;font-size:var(--mic)}
   .t-viu :is(.v-sig,.v-risc,.v-lev,.v-tine)::before{content:attr(data-e) " ";color:var(--sters)}
-  .v-sig .put{display:none}.v-tine small{display:inline!important;margin-left:.3em;color:inherit;font-weight:inherit}
+  .v-sig .put{display:none}.v-tine small{display:inline!important;margin-left:.3em;color:inherit;font-weight:inherit}.v-tine .voia{margin-left:0}.v-tine .voia::before{content:", "}
   .t-viu:not(.toate) tbody tr:nth-child(n+6){display:none}
 }
 .v-tine small{display:block}
@@ -481,7 +481,7 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 .v-zile .mic dd{display:flex;align-items:center;gap:8px;white-space:nowrap}.v-zile .mic .masura{width:70px}
 .v-zile .mic+p,.v-zile p+p.sters{margin-top:8px}
 .b-juc li{row-gap:2px;padding:7px 0;border-bottom:1px solid var(--linie)}
-.b-juc small{grid-column:1/-1}.b-juc small .n{font-weight:600}
+.b-juc :is(small,.reguli){grid-column:1/-1}.b-juc .reguli{margin-top:0}.b-juc small .n{font-weight:600}
 .v-vieti>p{margin-bottom:10px}
 .viata{border-top:1px solid var(--linie);padding:9px 0}
 .viata summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;cursor:pointer}
@@ -511,7 +511,7 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 [aria-busy=true]{opacity:.6;cursor:progress}
 .d-conect{border:1px solid var(--linie2);border-radius:6px;padding:16px 18px;margin-bottom:12px}
 .d-but{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.d-but .buton{margin:0}
-.d-conect .pasi{margin:12px 0 0}.d-conect .pasi span{color:var(--sters)}
+.d-conect h2+p{margin-top:5px}.d-conect .pasi{margin:12px 0 0}.d-conect .pasi span{color:var(--sters)}
 .d-fir{flex:1 1 0;min-height:220px;overflow-y:auto;border-top:1px solid var(--linie);padding:12px 4px 10px 0;display:flex;flex-direction:column;gap:14px;overscroll-behavior:auto}
 .d-fir>li{max-width:88%}
 .d-fir time{color:var(--sters);font-size:var(--mic)}
@@ -556,7 +556,8 @@ button.buton{border:0;font-size:1rem}
 .m-trepte [aria-pressed=true] b{background:#fff;color:var(--erou);border-radius:4px;padding:0 10px}
 .m-trepte span{font-variant-numeric:tabular-nums;white-space:nowrap}
 .m-trepte small{color:inherit}
-.m-trepte [aria-pressed=true] span{color:var(--erou-text)}
+.m-trepte [aria-pressed=true] span:not(.minus){color:var(--erou-text)}
+.maner .minus{color:var(--erou-minus)}
 .lacat{display:inline-flex;align-items:center;gap:5px;font-size:var(--mic);color:var(--sters);white-space:nowrap}
 .lacat .ic{width:16px;height:16px}.lacat .leg{padding:2px 0}
 .maner .leg{color:#8fd0fa}
@@ -812,7 +813,7 @@ button.buton{border:0;font-size:1rem}
   .f-stinsi{grid-template-columns:auto minmax(0,1fr)}.f-stinsi li>span:last-child{grid-column:1/-1}
   .d-chat{min-height:0}.d-fir{flex:none;min-height:160px;max-height:min(42vh,460px)}.d-fir>li{max-width:94%}
   .d-scrie .buton span{display:none}.d-idei .d-scrie .buton{padding-inline:14px}
-  .t-dp .t-n{display:none}.m-trepte span{display:grid;justify-items:center;line-height:1.2}
+  .t-dp .t-n{display:none}.m-trepte small{display:none}
   .r-acasa{grid-template:"poz" "surse" "piata" "sigur"/minmax(0,1fr)}
   .r-acasa.cu-jur{grid-template:"poz" "jur" "surse" "piata" "sigur"/minmax(0,1fr)}
   .r-port{grid-template:"poz" "ord" "inc" "cost"/minmax(0,1fr)}
@@ -882,7 +883,7 @@ button.buton{border:0;font-size:1rem}
   .ech .nod~.nod{border-top:0}.plin .nod~.nod{border-top:1px solid var(--erou-linie)}
   .cu-sageti{display:none}.fara-sageti{display:inline}
   .nod em{display:block;font-size:var(--mic);color:var(--sters)}.nod span{grid-column:1/-1}
-  .fisa-rol{scroll-margin:76px 0 72px;grid-template-columns:minmax(0,1fr);margin:0;padding:12px 12px 16px;border-width:0 0 1px;background:var(--marca-fond)}
+  .fisa-rol,.patru .fisa-rol{scroll-margin:76px 0 72px;grid-template-columns:minmax(0,1fr);margin:0;padding:12px 12px 16px;border-width:0 0 1px;background:var(--marca-fond)}
   .fisa-rol dl>div{grid-template-columns:minmax(0,1fr)}
   .arh-sect .legaturi{columns:1}
 }
