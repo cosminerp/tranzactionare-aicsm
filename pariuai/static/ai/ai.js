@@ -634,6 +634,14 @@ function deseneaza() {
   if (S.ecran === 'acasa') curba(); if (S.ecran === 'companie') { cereCompania(); fire(); } else if (S.ecran === 'creier') cereCreier(); grafic(d);
   const c = d.cont || {}, n = ECRANE.find(x => x[0] === S.ecran)[1]; document.title = (nr(c.azi_pct) && lucreaza(d) ? semnat(c.azi_pct, 2, '%') + ' azi | ' : '') + (S.ecran === 'acasa' ? 'Contul AI' : n) + ' | Electric Wall TAI';
 }
+let amprenta = '';
+async function versiuneaPaginii() {      // o versiune nouă a paginii se încarcă singură, fără F5: la revenirea aplicației și la 10 minute; niciodată cât scrii într-un câmp
+  if (document.hidden) return; const a = [];
+  try {
+    for (const f of ['ai.js', 'ai.css']) { const r = await fetch('/static/ai/' + f, { cache: 'no-store' }), e = r.ok && (r.headers.get('etag') || r.headers.get('last-modified')); if (r.body) r.body.cancel().catch(() => {}); if (!e) return; a.push(e); }
+  } catch { return; }                     // aplicația repornește; se mai încearcă
+  const n = a.join(' '); if (!amprenta) amprenta = n; else if (n !== amprenta && !document.querySelector('input:focus, select:focus')) location.reload();
+}
 let lucru = false, ratate = 0;
 async function citeste() {
   if (lucru || document.hidden) return; lucru = true; const c = new AbortController(), id = setTimeout(() => c.abort(), 12000); let er = '';
@@ -646,7 +654,7 @@ async function citeste() {
       else { S.d = d; S.primit = Date.now(); }
     }
   } catch (e) { er = e.name === 'SyntaxError' ? 'Răspunsul nu se poate citi.' : 'Nu primesc niciun răspuns.'; }
-  clearTimeout(id); lucru = false; if (er && !ratate) S.erDe = Date.now(); ratate = er ? ratate + 1 : 0;
+  clearTimeout(id); lucru = false; if (er && !ratate) S.erDe = Date.now(); if (!er && ratate) versiuneaPaginii(); ratate = er ? ratate + 1 : 0;
   if (ratate === 1) setTimeout(citeste, 3000); else S.er = er;      // o singură citire ratată nu e o pană: se mai încearcă o dată, apoi se spune
   deseneaza();
 }
@@ -694,10 +702,10 @@ document.documentElement.addEventListener('pointerleave', ascunde); document.add
 document.addEventListener('keydown', e => { if (e.target.id !== 'curba' || !C) return; const n = C.w.t.length - 1, p = { ArrowLeft: -1, ArrowRight: 1, PageUp: -Math.round(n / 10), PageDown: Math.round(n / 10), Home: -n, End: n }[e.key]; if (p) { e.preventDefault(); arata(C.i + p); } else if (e.key === 'Escape') ascunde(); });
 addEventListener('hashchange', mergi); document.addEventListener('visibilitychange', () => { if (!document.hidden) citeste(); });
 noapteaSistem.addEventListener('change', () => tema());
-setInterval(citeste, PAS);
+setInterval(citeste, PAS); setInterval(versiuneaPaginii, 600000);
 setInterval(() => { if (document.hidden) return; const schimba = (e, t) => { if (e.textContent !== t) e.textContent = t; }; document.querySelectorAll('[data-pana]').forEach(e => schimba(e, panaLa(+e.dataset.pana))); document.querySelectorAll('[data-varsta]').forEach(e => schimba(e, varsta(+e.dataset.varsta))); }, 1000);
 document.addEventListener('DOMContentLoaded', () => {
-  $('tema').onclick = () => tema(true); tema(); let lat = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== lat) { lat = w; curba(); fire(); if (S.d) grafic(S.d); } }).observe(document.body); mergi(); citeste();
+  $('tema').onclick = () => tema(true); tema(); let lat = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== lat) { lat = w; curba(); fire(); if (S.d) grafic(S.d); } }).observe(document.body); mergi(); citeste(); versiuneaPaginii();
 });
-window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT };   // pentru teste, din consolă
+window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT, versiuneaPaginii };   // pentru teste, din consolă
 })();

@@ -159,5 +159,9 @@ let cereri=0,acum=1e12,rasp={ok:true,json:async()=>({x:1})};w.AbortController=Ab
 vm.runInContext(fs.readFileSync(A+'/ai.js','utf8'),w);(async()=>{const R=[];const g=async()=>{try{return await w.get('monitor/viu')}catch(e){return e.message}};await g();await g();R.push(cereri);acum+=18000;await g();R.push(cereri);acum+=2000;await g();R.push(cereri);
 rasp={ok:true,json:async()=>({se_calculeaza:true})};acum+=20000;await g();await g();R.push(cereri);rasp={ok:false,status:500};R.push(await g());rasp={ok:true,json:async()=>null};R.push(await g());console.log(JSON.stringify(R))})();"""
     r = ruleaza(js2); ok(r.returncode == 0 and json.loads(r.stdout) == [1, 1, 2, 4, "cod 500", "răspuns gol"], "rețeaua vie: cel mult o citire la 19 s, oricâte schimbări de ecran; erorile se spun " + r.stderr[-200:])
+    js3 = js.split("vm.runInContext(fs.readFileSync(A+'/ai.js'")[0] + r"""
+let e='"a"',camp=null,dusa=0,pica=false,cai=[];w.location.hash='';w.location.reload=()=>{dusa++};doc.querySelector=()=>camp;w.fetch=async(u)=>{cai.push(u);if(pica)throw new Error('oprit');return {ok:true,headers:{get:k=>k==='etag'?e:null},body:null}};
+vm.runInContext(fs.readFileSync(A+'/ai.js','utf8'),w);(async()=>{const v=w.contAI.versiuneaPaginii,R=[];await v();await v();R.push(dusa);pica=true;e='"b"';await v();R.push(dusa);pica=false;camp={};await v();R.push(dusa);camp=null;doc.hidden=true;await v();R.push(dusa);doc.hidden=false;await v();R.push(dusa,cai.every(x=>/^\/static\/ai\/ai\.(js|css)$/.test(x)));console.log(JSON.stringify(R))})();"""
+    r = ruleaza(js3); ok(r.returncode == 0 and json.loads(r.stdout) == [0, 0, 0, 0, 1, True], "o versiune nouă a paginii se încarcă singură; nu la o cădere, nu cât scrii și nu în fundal " + r.stdout[-100:] + r.stderr[-200:])
 else: print("node lipsește: calculele din pagină nu s-au verificat aici")
 print(f"TOATE CELE {n} VERIFICĂRI AU TRECUT")
