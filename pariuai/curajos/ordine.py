@@ -199,7 +199,7 @@ class BursaCont:
     # ---------- piața ----------
     def _de_inchis(self, o) -> float:
         """Cât mai are de închis cel al cui e ordinul: un ordin de închidere nu deschide niciodată poziția opusă (la bursă: „reduce only”)."""
-        x = self.cont.poz.get(((o.info or {}).get("jucator") or o.jucator, o.pf))
+        x = self.cont.poz.get((o.info.get("jucator") or o.jucator if isinstance(o.info, dict) else o.jucator, o.pf))
         return 0.0 if x is None else max(-x.cant if o.parte == JOS else x.cant, 0.0)
 
     def _umple(self, o: Ordin, q, t, cum):
@@ -217,8 +217,10 @@ class BursaCont:
         return q
 
     def _umplere(self, t, jucator, loc, pf, parte, pret, q, cum, inchide, info, comision):
-        """`jucator` primește răspunsul; banii și poziția sunt ale celui din `info` (executantul lucrează în numele altora)."""
+        """`jucator` primește răspunsul; banii și poziția sunt ale celui din `info` (executantul lucrează în numele altora). `info` poate fi o funcție: ce se scrie la umplere se socotește atunci."""
         sens = 1 if parte == JOS else -1
+        if callable(info):
+            info = info(t, pf, parte, pret, cum) if not inchide else None
         self.cont.umplere((info or {}).get("jucator") or jucator, pf, sens, pret, q, t, cum, comision, info)
         self._spune(t, jucator, loc, {"fel": "umplere", "sens": sens, "pret": pret, "cant": q, "cum": cum, "inchide": inchide})
 

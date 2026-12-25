@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from ..plasa.bursa import ATINS, Bursa
 from ..plasa.conturi import RAR, Cont
@@ -118,11 +119,19 @@ class Umbra(Cont):
             setattr(self.stoc[pf], k, v)
 
 
-def alege_batranul(zile: dict) -> dict:
-    """zile: {piață: {k: (câștig pe zile la 100 USD pe ordin, umpleri pe zile)}}, ultimele 14 zile, numai din trecut. Întoarce {piață: (k, scor)} unde scorul e pe plus: regula R5."""
+def seminte() -> dict:
+    """Ce știam despre brațe înainte de prima pornire (vezi `seminte_brate.json`)."""
+    return json.loads(Path(__file__).with_name("seminte_brate.json").read_text(encoding="utf-8"))
+
+
+def alege_batranul(trecut: dict) -> dict:
+    """trecut: {piață: {k: {ziua: (câștig, umpleri)}}}, numai zile încheiate. Întoarce {piață: (k, scor)} unde scorul pe ultimele 14 zile e pe plus: regula R5."""
     o = {}
-    for pf, u in zile.items():
-        s = {k: scor(*u[k]) for k in K_BATRAN if k in u}
+    for pf, u in trecut.items():
+        s = {}
+        for k in K_BATRAN:
+            z14 = [u[k][z] for z in sorted(u.get(k) or ())[-14:]]
+            s[k] = scor([x[0] for x in z14], [x[1] for x in z14])
         if s:
             k = max(s, key=lambda a: s[a])
             if s[k] > 0:

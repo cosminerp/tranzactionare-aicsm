@@ -204,7 +204,7 @@ class FluxViu:
         elif n == "I":
             self._instrumente(it[1], t)
         elif n == "E":
-            self.g.eroare("REST", it[1])
+            self.g.eroare("fir ajutător", it[1])
 
     def _intarziere(self, ora_bursei, t):
         x = t - ora_bursei
