@@ -28,7 +28,7 @@
   "latenta": "un ordin pus, mutat sau anulat are efect la 250 ms după ce l-am hotărât (decizia se ia când mesajul a ajuns și a fost prelucrat la noi), plus cât e fluxul Kraken în urmă peste 100 ms, plus așteptarea la limita de mesaje",
   "post_only": "ordinul care la sosire ar trece peste piață e refuzat",
   "umplere": [
-   "o tranzacție publică (fill sau lichidare; fără blocuri) trece strict prin prețul nostru: cel mult cantitatea ei",
+   "o tranzacție publică (normală sau orice fel de lichidare, întreagă sau parțială; fără blocuri) trece strict prin prețul nostru: cel mult cantitatea ei. Un tip de tranzacție necunoscut nu umple nimic, dar se numără și se arată în stare",
    "la preț egal: numai după ce tranzacțiile de la prețul acela au consumat toată cantitatea care stătea în față la sosirea ordinului nostru; anulările altora nu ne avansează",
    "cel mai bun preț al părții opuse ajunge la ordinul nostru fără tranzacții: umplut tot (umplerile proaste, ca în studiu)"
   ],
@@ -103,5 +103,22 @@
   "o cădere generală ca la 10.10.2025 (estimat −800…−1.500 USD la 30 de piețe) poate să nu apară în 30 de zile",
   "Kraken închide fluxul public folosit aici la 1 martie 2027"
  ],
- "abateri": []
+ "abateri": [
+  {
+   "cand": "25.12.2026 12:45, ora României (scrisă înainte de instalare)",
+   "ce": "procesul primea de la bursă tranzacții de tipul „partialLiquidation”, dar numai „fill” și „liquidation” puteau umple ordinele. Tipul nu e în documentația bursei; s-a văzut în mesajele de pe stație (2 din 653 la proba din 25.12, ora 02:06)",
+   "cat_conteaza": "pe DEV, lichidările parțiale dădeau 19% din câștigul intrărilor R5 (7,6 intrări și 2,7 USD pe zi). Greșeala micșora deci rezultatul probei, nu îl mărea",
+   "ce_s_a_schimbat": [
+    "orice lichidare care trece prin registru ne poate umple, și la conturi, și la simulatorul studiului cu care se compară",
+    "tipurile necunoscute nu umplu nimic, dar se numără și se arată în `date.tipuri_necunoscute`"
+   ],
+   "ce_nu_s_a_schimbat": "regula, conturile, limitele, pragurile verdictului, universul",
+   "numaratoarea": "schimbă umplerile, deci zilele se numără din nou de la prima pornire cu acest fișier. Conturile și umbrele încep de la zero; ziua dinainte rămâne în bază la conturile cu „@1” și în tabelul `numaratori`, cu in_calcul = 0",
+   "hotarat_de": "coordonator, 25.12.2026"
+  }
+ ],
+ "numaratoare": {
+  "nr": 2,
+  "de_ce": "procesul nu număra lichidările parțiale, deci umplerile primei zile sunt mai puține decât cele adevărate"
+ }
 }

@@ -6,7 +6,8 @@ Rândurile sunt text, cu diferențe față de rândul dinainte (dt = ms de la r�
   #{json}                                        antet: versiunea, ora de început, piețele (indice, simbol, pas)
   A,dt,i,bid,ask,marcaj,binance,rata,bune        starea piețelor la începutul fișierului; prețurile bid/ask în pași, celelalte în sutimi de pas; bune = 1 dacă piața avea date bune
   Q,dt,i,dbid,dask                               cel mai bun preț s-a schimbat (pași)
-  T,dt,i,parte,pret,cant,intarziere,fel          tranzacție publică: parte 1 = cumpărare grăbită, 0 = vânzare; întârzierea = ms de la ora bursei; fel f/l/b/t/a sau r = recuperată
+  T,dt,i,parte,pret,cant,intarziere,fel          tranzacție publică: parte 1 = cumpărare grăbită, 0 = vânzare; întârzierea = ms de la ora bursei; fel f normală, l lichidare, p lichidare parțială,
+                                                 c lichidare acoperită, b bloc, t terminare, a atribuire, x tip necunoscut (până la 25.12.2026 și „p” se scria „x”), r recuperată după o ruptură
   M,dt,i,dmarcaj,rata                            marcajul (sutimi de pas) și rata de finanțare pe oră (×1e9)
   B,dt,i,dpret                                   prețul Binance adus la unitatea Kraken (sutimi de pas)
   N,dt,i,0|1                                     piața a rămas fără date bune (0) sau le are din nou (1)"""
@@ -20,7 +21,8 @@ import zlib
 from pathlib import Path
 
 VERSIUNE = 1
-FELURI = {"fill": "f", "liquidation": "l", "block": "b", "termination": "t", "assignment": "a"}
+FELURI = {"fill": "f", "liquidation": "l", "partialLiquidation": "p", "coveredLiquidation": "c", "block": "b", "termination": "t", "assignment": "a"}
+PRIN_REGISTRU = "flpc"                                       # numai acestea trec prin registru, deci ne pot umple
 
 
 class Inregistrare:

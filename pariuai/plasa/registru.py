@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS alegeri (zi TEXT NOT NULL, piata TEXT NOT NULL, k REA
 CREATE TABLE IF NOT EXISTS pasi (piata TEXT PRIMARY KEY, pas REAL NOT NULL, lot REAL);
 CREATE TABLE IF NOT EXISTS evenimente (t INTEGER NOT NULL, fel TEXT NOT NULL, text TEXT);
 CREATE TABLE IF NOT EXISTS stare (cheie TEXT PRIMARY KEY, valoare TEXT);
+CREATE TABLE IF NOT EXISTS numaratori (nr INTEGER PRIMARY KEY, de_la INTEGER, pana_la INTEGER, in_calcul INTEGER NOT NULL, net REAL, umpleri INTEGER, motiv TEXT);
 """
 
 
@@ -50,6 +51,38 @@ class Registru:
 
     def eveniment(self, t, fel, text=""):
         self.evenimente.append((int(t), fel, text[:400]))
+
+    # ---------- numărătoarea ----------
+    def numaratoare(self, nr: int, motiv: str, t: int) -> dict:
+        """A câta numărătoare a zilelor cere protocolul. Dacă e una nouă, conturile și umbrele încep de la zero acum, iar ce a fost înainte rămâne în bază, neschimbat, la conturile cu „@1”
+        (`cont@1`, `k1@1`…), cu un rând în tabelul `numaratori` care spune că nu intră în calcul și de ce. O singură tranzacție: ori se face toată, ori deloc. Întoarce {nr, de_la (ms)}."""
+        acum = self.ia("numaratoare")
+        g = self.ia("general")
+        if acum is None:
+            acum = {"nr": 1, "de_la": (g or {}).get("pornit_la") or t} if g else {"nr": nr, "de_la": t}
+        if acum["nr"] >= nr:
+            if self.ia("numaratoare") is None:
+                self.pune("numaratoare", acum)
+            self.c.execute("INSERT OR IGNORE INTO numaratori VALUES (?,?,NULL,1,NULL,NULL,NULL)", (acum["nr"], acum["de_la"]))
+            return acum
+        v = acum["nr"]
+        self.c.execute("BEGIN IMMEDIATE")
+        try:
+            net = self.c.execute("SELECT net FROM minute WHERE cont='cont' ORDER BY t DESC LIMIT 1").fetchone()
+            n = self.c.execute("SELECT COUNT(*) FROM umpleri WHERE cont='cont'").fetchone()[0]
+            for tabel in ("umpleri", "stoc", "zile", "ore", "minute"):
+                self.c.execute(f"UPDATE {tabel} SET cont = cont || ? WHERE instr(cont, '@') = 0", (f"@{v}",))
+            self.c.execute("UPDATE stare SET cheie = cheie || ? WHERE instr(cheie, '@') = 0 AND (cheie = 'general' OR substr(cheie, 1, 5) = 'cont_')", (f"@{v}",))
+            self.c.execute("INSERT OR REPLACE INTO numaratori VALUES (?,?,?,0,?,?,?)", (v, acum["de_la"], t, net[0] if net else None, n, motiv))
+            self.c.execute("INSERT OR REPLACE INTO numaratori VALUES (?,?,NULL,1,NULL,NULL,NULL)", (nr, t))
+            self.c.execute("INSERT INTO evenimente VALUES (?,?,?)", (t, "numaratoare", f"numărătoarea {nr} începe de la zero; numărătoarea {v} rămâne în bază, neluată în calcul: {motiv}"[:400]))
+            acum = {"nr": nr, "de_la": t}
+            self.pune("numaratoare", acum)
+            self.c.execute("COMMIT")
+        except BaseException:
+            self.c.execute("ROLLBACK")
+            raise
+        return acum
 
     # ---------- scriere ----------
     def scrie(self, conturi, extra=None):
