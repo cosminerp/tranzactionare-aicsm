@@ -63,6 +63,14 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 .marca svg{width:36px;height:32px;flex:none}
 .marca b{color:var(--marca);font-weight:700}
 .virtual{align-self:flex-start;margin:10px 8px 20px;font-size:var(--mic);line-height:1.4;color:var(--sters);border:1px dashed var(--linie2);border-radius:4px;padding:1px 8px;cursor:help}
+.cl{display:flex;align-items:baseline;gap:8px;margin:-9px 8px 18px;font-size:var(--mic);line-height:1.4;font-weight:600;color:inherit;text-decoration:none}
+.cl[hidden]{display:none}.cl:hover span{text-decoration:underline;text-underline-offset:3px}
+.cl i,#salut i{width:9px;height:9px;border-radius:50%;background:var(--sters);flex:none}
+.cl.da i,#salut i{background:var(--plus)}.cl.gand i{background:var(--marca)}.cl.atent{color:var(--atentie)}.cl.atent i{background:currentColor}
+#salut p{position:fixed;z-index:9;left:50%;top:20px;transform:translateX(-50%);display:flex;align-items:baseline;gap:11px;width:max-content;max-width:min(92vw,34rem);padding:14px 20px;border:1px solid var(--linie2);border-radius:8px;background:var(--foaie);color:var(--cerneala);font-size:1.06rem;box-shadow:0 10px 34px rgba(7,23,54,.38);cursor:pointer}
+@media (prefers-reduced-motion:no-preference){.cl.gand i{animation:puls 1.5s ease-in-out infinite}#salut p{animation:vine .35s ease-out}}
+@keyframes puls{50%{opacity:.25;transform:scale(.72)}}
+@keyframes vine{from{opacity:0;top:0}}
 #meniu{display:grid;gap:3px}
 #meniu a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:5px;color:inherit;text-decoration:none;font-weight:500}
 #meniu a:hover{background:var(--atins)}
@@ -900,6 +908,7 @@ button.buton{border:0;font-size:1rem}
   .sina{width:104px;padding-inline:8px;align-items:center}
   .marca{flex-direction:column;text-align:center;font-size:14px;padding:0;gap:5px}
   .virtual{align-self:center;margin:10px 0 14px;padding:1px 5px;text-align:center}
+  .cl:not([hidden]){display:block;margin:-4px 0 12px;text-align:center;line-height:1.3}.cl i{display:inline-block;margin-right:6px}
   #meniu{width:100%}
   #meniu a{position:relative;flex-direction:column;gap:3px;padding:9px 2px;font-size:14px;text-align:center}
   .nou-m{position:absolute;top:8px;right:24px}
@@ -914,6 +923,8 @@ button.buton{border:0;font-size:1rem}
   .marca{padding:0;font-size:1rem}.marca svg{width:30px;height:27px}
   .virtual{align-self:center;margin:0;padding:0 6px}
   .sina-jos{margin:0 0 0 auto;padding:0;display:flex;align-items:center}
+  .sina{flex-wrap:wrap}.cl{order:9;flex:1 1 100%;margin:0 -16px -9px;padding:6px 16px 7px;border-top:1px solid var(--linie)}      /* semnul lui Claude: o dungă subțire sub siglă, cât lățimea */
+  #salut p{top:auto;bottom:calc(90px + env(safe-area-inset-bottom));width:92vw}
   .stare{display:none}
   #tema span{display:none}#tema{padding:8px;min-width:40px;min-height:40px;justify-content:center}
   #meniu{position:fixed;inset:auto 0 0;z-index:6;grid-template-columns:repeat(6,auto);justify-content:space-between;gap:0;background:var(--foaie);border-top:1px solid var(--linie2);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
@@ -925,4 +936,4 @@ button.buton{border:0;font-size:1rem}
 @media (max-height:1120px),(max-width:760px){.a-poz li:nth-child(n+7){display:none!important}}
 @media (prefers-reduced-motion:no-preference){#meniu a,.comut button,.tab tbody tr,.randuri li>a{transition:background-color .12s}}
 @media (forced-colors:active){.bara i,.b2 i,.put i,.b-bara i,.drum i,.sig i,.stare b i{forced-color-adjust:none}}
-@media print{.sina,.comut,#tema{display:none}.cadru{display:block}}
+@media print{#salut,.sina,.comut,#tema{display:none}.cadru{display:block}}
