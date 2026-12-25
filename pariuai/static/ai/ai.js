@@ -241,7 +241,7 @@ function balanta(d) {
   const a = pc('SHORT'), b = pc('LONG'), n = (d.cont || {}).expunere_neta_pct; if (!P.length || a == null) return '';
   const m = Math.max(a, b, 1);
   return '<div class="balanta"><div class="b-cap"><span>' + semn('SHORT') + 'SHORT ' + cifre(a, 0) + '%</span><span>LONG ' + cifre(b, 0) + '%' + semn('LONG') + '</span></div><div class="b-bara" aria-hidden="true"><span><i class="short" style="width:' + (100 * a / m).toFixed(1) + '%"></i></span><span><i class="long" style="width:' + (100 * b / m).toFixed(1) + '%"></i></span></div>' +
-    '<p>' + (!nr(n) ? 'Procente din valoarea contului.' : Math.abs(n) < 15 ? 'Procente din cont. Cele două părți sunt aproape egale, deci contează puțin încotro merge piața.' : n > 0 ? 'Înclinat spre urcare cu ' + cifre(n, 0) + '% din cont.' : 'Înclinat spre coborâre cu ' + cifre(-n, 0) + '% din cont.') + '</p></div>';
+    '<p>' + (!nr(n) ? 'Procente din valoarea contului.' : Math.abs(n) < Math.min(15, .25 * (a + b)) ? 'Procente din cont. Cele două părți sunt aproape egale, deci contează puțin încotro merge piața.' : n > 0 ? 'Înclinat spre urcare cu ' + cifre(n, 0) + '% din cont.' : 'Înclinat spre coborâre cu ' + cifre(-n, 0) + '% din cont.') + '</p></div>';
 }
 /* Cele trei porți de pe Acasă, cât contul nu a pornit: desene simple, fără cifre (cifrele sunt pe ecranele lor) */
 const PORTI = [
@@ -707,5 +707,5 @@ setInterval(() => { if (document.hidden) return; const schimba = (e, t) => { if 
 document.addEventListener('DOMContentLoaded', () => {
   $('tema').onclick = () => tema(true); tema(); let lat = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== lat) { lat = w; curba(); fire(); if (S.d) grafic(S.d); } }).observe(document.body); mergi(); citeste(); versiuneaPaginii();
 });
-window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT, versiuneaPaginii };   // pentru teste, din consolă
+window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT, versiuneaPaginii, balanta };   // pentru teste, din consolă
 })();
