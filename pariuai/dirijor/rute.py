@@ -9,6 +9,8 @@ from fastapi import Request
 from fastapi.responses import Response
 from starlette.concurrency import run_in_threadpool
 
+from ..paza_web import goleste
+
 ADRESA, MAX_OCTETI = "/api/dirijor", 65_536
 ANTETE = {"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Cross-Origin-Resource-Policy": "same-origin"}
 
@@ -46,11 +48,16 @@ def paza(req) -> tuple[int, str] | None:
 
 
 async def _corp(req) -> bytes | None:
-    """Corpul cererii, sau None dacă e prea mare (nu se citește mai mult de atât, orice ar spune antetul)."""
-    b = b""
-    async for x in req.stream():
-        b += x
+    """Corpul cererii, sau None dacă e prea mare (nu se păstrează mai mult de atât, orice ar spune antetul; restul se aruncă)."""
+    b, mai = b"", True
+    while mai:
+        m = await req.receive()
+        if m["type"] != "http.request":
+            return None
+        b, mai = b + (m.get("body") or b""), m.get("more_body")
         if len(b) > MAX_OCTETI:
+            if mai:
+                await goleste(req.receive)
             return None
     return b
 
@@ -93,6 +100,7 @@ def rute(app, engine):
     async def dirijor_comanda(req: Request):
         nu = paza(req)
         if nu:
+            await goleste(req.receive)
             return _json({"eroare": nu[1]}, nu[0])
         b = await _corp(req)
         if b is None:

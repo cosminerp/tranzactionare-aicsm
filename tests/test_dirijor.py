@@ -953,7 +953,8 @@ def test_cutia():
     assert {h["cine"] for h in e["hotarari"]} == {"orchestrator"} and [h["stare"] for h in e["hotarari"]].count("respinsa") == 1                                       # cine scrie în fișier „cosmin” tot coordonator rămâne
     m = {q["id"]: q for q in e["discutie"]}
     assert m[1]["stare"] == "raspuns" and any(q["cine"] == "orchestrator" for q in e["discutie"])
-    assert sorted(f.name for f in (c / "facute").iterdir()) == ["a1.json", "a2.json", "a3.json"] and sorted(f.name for f in (c / "gresite").iterdir()) == ["a4.json", "a5.json", "a6.json"] and (c / "nu_e.txt").exists() and not list(c.glob("*.json"))
+    assert sorted(f.name for f in (c / "facute").iterdir()) == ["a1.json", "a2.json", "a3.json"] and sorted(f.name for f in (c / "gresite").iterdir()) == [x + y for x in ("a4.json", "a5.json", "a6.json") for y in ("", ".motiv.txt")] and (c / "nu_e.txt").exists() and not list(c.glob("*.json"))
+    assert "nu e un dicționar" in (c / "gresite/a5.json.motiv.txt").read_text(encoding="utf-8") and "256 KB" in (c / "gresite/a6.json.motiv.txt").read_text(encoding="utf-8")
     # căzut între scriere și mutare: la repornire fișierul e tot în cutie, dar nu se aplică a doua oară
     f = c / "b.json"
     f.write_text(json.dumps({"raspuns": "O singură dată.", "hotarari": [{"ce": "creiere.naste", "valoare": NASTE}]}))
@@ -972,6 +973,156 @@ def test_cutia():
     assert not muta or g.exists() or (c / "facute" / "c.json").exists()
 
 
+def test_fisierul_care_amuteste():
+    """Găsit de audit: o valoare ciudată din cutie ridica o eroare la fiecare pas, iar Cosmin nu mai primea răspuns. Acum valoarea se respinge, un fișier imposibil trece la greșite cu motivul, iar restul merge."""
+    x = Banc("amutit")
+    U.scrie_atomic(x.d / "date/creiere/stare.json", {"scris_la": x.t[0], "specii": [{"id": "pescar", "nume": "Pescari"}], "creiere": []})
+    x.pas(1)
+    c, H_ = x.d / "date/dirijor/cutie", bucla.H
+
+    def pune(nume, d):
+        f = c / nume
+        f.write_text(json.dumps(d), encoding="utf-8")
+        os.utime(f, (time.time() - 60, time.time() - 60))
+    x.cere(tip="mesaj", text="Mă auzi?")
+    pune("1.json", {"raspuns": "Primul.", "la": [10 ** 40, -1, True, "x"], "hotarari": [{"ce": "creiere.naste", "valoare": {**NASTE, "specie": ["pescar"]}}, {"ce": "creiere.naste", "valoare": {**NASTE, "specie": {"a": 1}}}, {"ce": "creiere.ritm_ore", "valoare": 3}],
+                    "idei_stare": [{"id": 10 ** 40, "stare": "studiu", "motiv": "m"}, {"id": -1, "stare": "studiu", "motiv": "m"}]})
+    pune("2.json", {"raspuns": "Imposibil.", "hotarari": [{"ce": "creiere.putere", "valoare": "mare"}], "lectii": ["o lecție destul de lungă"]})
+    pune("3.json", {"raspuns": "Ultimul."})
+    pune("4.json", {"raspuns": "Baza e ocupată."})
+    lectie, mesaj = H_.lectie, x.D.baza.mesaj
+    H_.lectie = lambda *a, **k: (_ for _ in ()).throw(OverflowError("prea mare: C:\\Users\\cineva\\x.txt"))
+    x.D.baza.mesaj = lambda cine, text, *a, **k: (_ for _ in ()).throw(sqlite3.OperationalError("database is locked")) if text.startswith("Baza") else mesaj(cine, text, *a, **k)
+    try:
+        x.pas(4)
+    finally:
+        H_.lectie = lectie
+    e, t = x.e(), [m["text"] for m in x.e()["discutie"]]
+    assert "Primul." in t and "Ultimul." in t and "Imposibil." not in t and e["setari"]["ritm_ore"] == 3 and e["setari"]["putere"] == "medie"                    # din fișierul greșit nu s-a aplicat nimic, nici pe jumătate
+    assert [m["stare"] for m in e["discutie"] if m["text"] == "Mă auzi?"] == ["raspuns"] and x.p.q[-1].count("Mă auzi?") == 1                                 # iar Cosmin a primit răspuns
+    assert [h["motiv"] for h in e["hotarari"] if h["stare"] == "respinsa"] and all("Specia nu există" in h["motiv"] for h in e["hotarari"] if h["stare"] == "respinsa")
+    g = (c / "gresite/2.json.motiv.txt").read_text(encoding="utf-8")
+    assert sorted(f.name for f in c.glob("*.json")) == ["4.json"] and "OverflowError" in g and "[cale]" in g and "cineva" not in g
+    for _ in range(45):                                      # o bază mereu ocupată: se încearcă de 40 de ori, apoi la greșite
+        x.t[0] += 4
+        x.D.pas()
+    assert not list(c.glob("*.json")) and "după 40 de încercări" in (c / "gresite/4.json.motiv.txt").read_text(encoding="utf-8")
+    del x.D.baza.mesaj
+    x.cere(tip="mesaj", text="Și acum?")
+    x.pas(4)
+    assert x.e()["discutie"][-1]["cine"] == "claude"
+
+
+def test_plasele():
+    """O eroare neașteptată într-un loc (hotărâri, verdict, stare, comenzi) nu oprește răspunsurile către Cosmin și nici pagina."""
+    x = Banc("plase")
+    x.pas(1)
+    B, bum = x.D.baza, lambda *a, **k: (_ for _ in ()).throw(RuntimeError("neprevăzut"))
+    H.aplica(B, x.D.L, [{"ce": "curajos.indrazneala", "valoare": 4}], "claude", x.t[0])
+    H.idee(B, "O idee", "cu text", "claude", x.t[0])
+    H.lectie(B, "O lecție destul de lungă.", "claude", x.t[0])
+    H.aplica(B, x.D.L, [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", x.t[0])
+
+    def raspunde(text):
+        n = len(x.p.q)
+        x.cere(tip="mesaj", text=text)
+        x.pas(16)                                            # destul cât să treacă prin toți pașii buclei, și prin celelalte module
+        e = x.e()
+        return len(x.p.q) == n + 1 and [m["stare"] for m in e["discutie"] if m["text"] == text] == ["raspuns"] and e["discutie"][-1]["cine"] == "claude" and e["claude"]["stare"] in ("gata", "eroare")
+    for ob, nume in ((H, "confirma"), (H, "masoara"), (H, "scrie_comenzi"), (S, "conduce"), (S, "tinta"), (S, "semn"), (S, "piata"), (x.D, "_cutia"), (x.D, "_noutati"), (x.D, "_conectarea"), (x.D, "claude"), (x.D, "comenzi")):
+        vechi, propriu = getattr(ob, nume), nume in vars(ob)
+        setattr(ob, nume, bum)
+        try:
+            if nume in ("tinta", "semn", "piata"):           # au plasa lor: aici se strică înăuntru
+                setattr(ob, nume, vechi)
+                (cale := S.nr, setattr(S, "nr", bum))
+            r = raspunde("Pică " + nume) if nume != "claude" else (x.cere(tip="mesaj", text="Pică claude"), x.pas(16), x.e()["discutie"][-1]["cine"] == "claude")[-1]
+        finally:
+            if nume in ("tinta", "semn", "piata"):
+                S.nr = cale
+            setattr(ob, nume, vechi) if propriu else delattr(ob, nume)
+        assert r, nume
+    # rânduri stricate în bază: rândul lipsește sau rămâne fără efect, restul se vede
+    for sql in ("UPDATE hotarari SET t='x', cont_la='y', viata=1, stare='aplicata'", "UPDATE hotarari SET stare='asteapta', valoare='{stricat', tip='creiere.naste'", "UPDATE idei SET t='x', schimbat_la='y'", "UPDATE lectii SET t='x'", "UPDATE mesaje SET t='x' WHERE id=1", "UPDATE apeluri SET t='x' WHERE id=1"):
+        B.pune(sql)
+        assert raspunde("După " + sql[7:30].strip()), sql
+    jur = (x.d / "date/dirijor/jurnal.log").read_text(encoding="utf-8")
+    assert "eroare la măsurarea hotărârilor: RuntimeError" in jur and "eroare la cutie" in jur and jur.count("eroare la cutie") == 1                              # o dată pe oră, nu la fiecare pas
+    # hotărâri imposibil de aplicat în răspunsul lui Claude: Cosmin primește oricum textul
+    y = Banc("numai_text")
+    y.pas(1)
+    y.p.r = [{"raspuns": "Textul ajunge.", "hotarari": [{"ce": "creiere.ritm_ore", "valoare": 2, "de_ce": "", "gresit_daca": ""}], "lectii": ["o lecție destul de lungă"]}]
+    vechi, H.lectie = H.lectie, bum
+    try:
+        y.cere(tip="mesaj", text="Mă auzi?")
+        y.pas(1)
+    finally:
+        H.lectie = vechi
+    assert y.e()["discutie"][-1]["text"] == "Textul ajunge." and y.e()["setari"]["ritm_ore"] == 6 and [m["stare"] for m in y.e()["discutie"]][-2:] == ["raspuns"] * 2
+
+
+def test_campionul_lui_cosmin():
+    """Creierul pus de Cosmin să conducă nu poate fi scos la pensie sau înlocuit de Claude ori din cutie, nici dacă cererea era deja pe drum."""
+    B, L = baza("campion"), lume(campion="ada-4")            # fabrica are alt campion: tocmai cazul găsit de audit
+    assert una(B, "creiere.pensioneaza", "ada-3")["stare"] == "asteapta" and H.comenzi(B)["creiere"]["pensionari"] == ["ada-3"]
+    assert all("la pensie" in una(B, "curajos.campion", "ada-3", T0, cine)["motiv"] for cine in ("claude", "orchestrator"))      # cine așteaptă pensia nu mai poate conduce, decât dacă îl alege Cosmin
+    H.setare(B, L, "campion", "ada-3", T0 + 1)
+    assert H.comenzi(B)["creiere"]["pensionari"] == [] and B.una("SELECT motiv FROM hotarari WHERE tip='creiere.pensioneaza'") == "A fost ales să conducă."
+    for cine in ("claude", "orchestrator"):
+        r = una(B, "creiere.pensioneaza", "ada-3", T0 + 2, cine)
+        assert r["stare"] == "respinsa" and "Cosmin l-a ales" in r["motiv"]
+        for v in ("automat", "batranul", "ada-4"):
+            assert una(B, "curajos.campion", v, T0 + 2, cine)["motiv"] == H.FIXAT
+    assert H.comenzi(B)["creiere"]["pensionari"] == [] and H.comenzi(B)["curajos"]["campion"] == "ada-3"
+    B.pune("INSERT INTO hotarari (t, cine, tip, valoare, ce, stare) VALUES (?,'claude','creiere.pensioneaza','\"ada-3\"','x','asteapta')", T0)                    # orice ar fi în bază, comanda nu pleacă
+    assert H.comenzi(B)["creiere"]["pensionari"] == []
+    B.pune("DELETE FROM hotarari WHERE ce='x'")
+    H.elibereaza(B, "campion", T0 + 3)                       # eliberat: mai întâi se schimbă campionul, apoi pensia
+    assert "schimbă întâi campionul" in una(B, "creiere.pensioneaza", "ada-3", T0 + 4)["motiv"] and una(B, "curajos.campion", "automat", T0 + 4)["stare"] == "aplicata" and una(B, "creiere.pensioneaza", "ada-3", T0 + 5)["stare"] == "asteapta"
+
+
+def test_marunte():
+    """Defectele mici din audit: apelul întrerupt se socotește, cel mult 50 de cereri citite, un răspuns uriaș și ciudat nu ține aplicația în loc, un număr de viață imposibil nu strică setările."""
+    x = Banc("intrerupt")
+    x.pas(1)
+    n = x.e()["claude"]["apeluri_azi"]
+    x.cere(tip="mesaj", text="Mă auzi?")
+    for i in range(1, 4):                                    # aplicația cade de trei ori, mereu în mijlocul apelului
+        assert x.e()["discutie"][-1]["stare"] == "trimis"
+        x.D._apel = lambda *a: None                          # firul moare fără urmă
+        x.D.pas()
+        x.D.fir.join(5)
+        x.D.baza.pune("INSERT INTO apeluri (t, fel) VALUES (?,'mesaj')", x.t[0])
+        x.porneste()
+        x.t[0] += 5
+        assert x.D._azi(x.t[0]) == n + i
+    assert [(m["cine"], m["stare"]) for m in x.e()["discutie"][-2:]] == [("cosmin", "eroare"), ("aplicatia", "raspuns")]
+    x.p.r = [("fara_internet",)] * 5                         # o pană de net nu se pune la socoteala mesajului
+    x.cere(tip="mesaj", text="Alo?")
+    for _ in range(5):
+        x.pas(4000)
+    x.pas(4000)
+    assert [m["stare"] for m in x.e()["discutie"] if m["text"] == "Alo?"] == ["raspuns"]
+    B, t = baza("multe"), time.monotonic()
+    H.aplica(B, lume(), [{"ce": f"ceva.{i}"} for i in range(12_000)], "claude", T0)
+    assert B.una("SELECT COUNT(*) FROM hotarari") == 50 and time.monotonic() - t < 5
+    for text in ("```{" * 50_000, "{" * 200_000, "```json" + "[" * 200_000, '{"a":' * 40_000):
+        t = time.monotonic()
+        assert P._json(text) is None and time.monotonic() - t < 2, text[:10]
+    assert P._json("Folosesc {a}:\n```json\n{\"b\": 1}\n```\nGata {c}.") == {"b": 1} and P._json("```\n{\"b\": 2}\n```") == {"b": 2}
+    x.curajos(1, viata={"nr": 10 ** 30, "pornita_la": T0})
+    x.pas(20)
+    assert x.D.L.viata is None and x.cere(tip="setare", cheie="indrazneala", valoare=2)["setari"]["indrazneala"] == 2
+    # două scrieri la aceeași bătaie a ceasului (Windows: ~15 ms), cu aceeași mărime: tot se vede cea nouă
+    f = x.d / "date/curajos/stare.json"
+    vazut = []
+    for k in (5, 6):
+        x.curajos(k, scris_la=T0)
+        os.utime(f, ns=(1_800_000_000_000_000_000,) * 2)
+        vazut.append((f.stat().st_size, S.citeste(x.d / "date")["curajos"]["cont"]["tranzactii_total"]))
+    assert vazut[0][0] == vazut[1][0] and [v for _, v in vazut] == [5, 6], vazut
+
+
 def test_repornirea():
     """Căzut în orice clipă: o hotărâre se aplică o singură dată, comenzile se refac, mesajele se reiau."""
     x = Banc("repornire")
@@ -988,11 +1139,13 @@ def test_repornirea():
     b = x.com()
     assert {**a, "scris_la": 0} == {**b, "scris_la": 0} and len(x.e()["hotarari"]) == n and x.D.conect["fel"] == "gata"
     # căzut în mijlocul tranzacției: nu rămâne nimic pe jumătate
-    vechi, H.lectie = H.lectie, lambda *a, **k: (_ for _ in ()).throw(RuntimeError("pană de curent"))
+    x.D.baza.mesaj = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("pană de curent"))
     x.p.r = [{"raspuns": "Pe jumătate.", "hotarari": [{"ce": "creiere.ritm_ore", "valoare": 2, "de_ce": "", "gresit_daca": ""}], "lectii": ["o lecție destul de lungă"]}]
+    del x.D.baza.mesaj
     x.cere(tip="mesaj", text="Încă o schimbare")
+    x.D.baza.mesaj = lambda *a, **k: (_ for _ in ()).throw(RuntimeError("pană de curent"))
     x.pas(1)
-    H.lectie = vechi
+    del x.D.baza.mesaj
     e = x.e()
     assert e["setari"]["ritm_ore"] == 6 and e["discutie"][-1]["text"] == "Încă o schimbare" and e["discutie"][-1]["stare"] == "trimis" and x.com()["nr"] == 2
     # apel întrerupt de repornire: mesajul „gandeste” redevine „trimis” și primește un singur răspuns

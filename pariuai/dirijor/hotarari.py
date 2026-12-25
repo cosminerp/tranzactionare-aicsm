@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -12,7 +13,7 @@ from .baza import SURSE, Baza
 from .unelte import ORA, ZI, cate, curata, durata, nr, ro, scrie_atomic, scurt, vorba
 
 RITM_INDRAZNEALA_S = 6 * ORA
-MAX_PIETE, MAX_PIETE_COSMIN, MAX_NASTERI, MIN_VII, GOLIT_USD, MAX_IDEI = 10, 60, 4, 3, 1000, 12
+MAX_PIETE, MAX_PIETE_COSMIN, MAX_NASTERI, MIN_VII, GOLIT_USD, MAX_IDEI, MAX_CERERI = 10, 60, 4, 3, 1000, 12, 50
 PUTERI, BATRANUL = ("mica", "medie", "mare"), "batranul"
 STARI_IDEE = ("noua", "studiu", "exercitiu", "cont", "respinsa")
 PIATA, ID = re.compile(r"PF_[A-Z0-9]{2,24}USD"), re.compile(r"[a-z0-9][a-z0-9_-]{0,39}")
@@ -110,6 +111,8 @@ def _campion(v, S, L, B, cine, t):
         raise Respins("Poate conduce numai un creier viu, Bătrânul sau „automat”.")
     if v == S["campion"]:
         raise LaFel
+    if cine != "cosmin" and B.una("SELECT 1 FROM hotarari WHERE tip='creiere.pensioneaza' AND stare='asteapta' AND valoare=?", json.dumps(v)):
+        raise Respins("Așteaptă să iasă la pensie; nu mai poate conduce.")
     return v, "Campionul se alege singur" if v == "automat" else f"Conduce {L.vii.get(v, 'Bătrânul')}", {"campion": v}
 
 
@@ -134,7 +137,7 @@ def _naste(v, S, L, B, cine, t):
         raise Respins("Fabrica de creiere e oprită din pagină.")
     if not L.specii:
         raise Respins("Fabrica de creiere nu a pornit încă.")
-    if v.get("specie") not in L.specii:
+    if not isinstance(v.get("specie"), str) or v["specie"] not in L.specii:
         raise Respins("Specia nu există. Există: " + ", ".join(L.specii) + ".")
     par = v.get("parinte")
     if par is not None and not (isinstance(par, str) and (par in L.creiere or par in L.vii)):
@@ -171,8 +174,8 @@ def _pensioneaza(v, S, L, B, cine, t):
         raise Respins("Bătrânul rămâne mereu: cu el se compară toate.")
     if not isinstance(v, str) or v not in L.vii:
         raise Respins("Nu e printre creierele vii.")
-    if v == L.campion and S["campion"] == v:
-        raise Respins("Conduce acum la cererea ta; schimbă întâi campionul.")
+    if v == S["campion"]:                                    # ales anume, nu de fabrică: cine l-a ales îl schimbă întâi
+        raise Respins("Cosmin l-a ales să conducă: rămâne până îl schimbă sau îl eliberează el." if cine != "cosmin" and "campion" in B.fixate() else "A fost ales să conducă; schimbă întâi campionul.")
     asteapta = [json.loads(r["valoare"]) for r in B.randuri("SELECT valoare FROM hotarari WHERE tip='creiere.pensioneaza' AND stare='asteapta'")]
     if v in asteapta:
         raise LaFel
@@ -272,7 +275,7 @@ def aplica(B: Baza, L: Lume, lista, cine: str, t: float, apel=None, maxim=3) -> 
     """Trece fiecare cerere prin lista închisă și scrie ce s-a hotărât. Întoarce [{tip, ce, stare, motiv}] pentru jurnal; „la_fel” = era deja așa, nu se scrie nimic."""
     voie, rez, nou = COSMIN if cine == "cosmin" else CLAUDE, [], False
     with B:
-        for i, h in enumerate(lista if isinstance(lista, list) else [lista]):
+        for i, h in enumerate(lista[:MAX_CERERI] if isinstance(lista, list) else [lista]):
             h = h if isinstance(h, dict) else {"ce": h if isinstance(h, str) else None}
             tip, v = h.get("ce"), h.get("valoare")
             de_ce, gresit = (vorba(h.get(k), 400) for k in ("de_ce", "gresit_daca"))
@@ -290,7 +293,11 @@ def aplica(B: Baza, L: Lume, lista, cine: str, t: float, apel=None, maxim=3) -> 
                 except LaFel:
                     rez.append({"tip": tip, "ce": nume, "stare": "la_fel", "motiv": None})
                     continue
-                except Respins as e:
+                except sqlite3.Error:
+                    raise                                    # baza, nu cererea: totul se dă înapoi și se reia
+                except Exception as e:  # noqa: BLE001 — o valoare ciudată se respinge; nu oprește restul răspunsului
+                    if not isinstance(e, Respins):
+                        e = "Valoarea nu se poate citi."
                     motiv = FIXAT if cine != "cosmin" and cheie and cheie in B.fixate() else str(e)
                     v = json.loads(json.dumps(v, default=str)[:400]) if _scurt_json(v) else None
                     ce = nume if v is None or isinstance(v, (dict, bool)) else f"{nume}: {curata(', '.join(scurt(str(x)) for x in v) if isinstance(v, list) else str(v), 80)}"
@@ -308,6 +315,8 @@ def aplica(B: Baza, L: Lume, lista, cine: str, t: float, apel=None, maxim=3) -> 
                 v = {"id": f"c-{B.ia('nr')}-{i + 1}", **v, "cerut_de": "cosmin" if cine == "cosmin" else "claude", "de_ce": de_ce}
             for k, x in schimb.items():
                 B.seteaza(k, x, cine, t, True if cine == "cosmin" and k == cheie and k in FIXABILE else None)
+            if tip == "curajos.campion":                     # ales de Cosmin: o pensionare cerută înainte și încă nefăcută cade
+                B.pune("UPDATE hotarari SET stare='respinsa', motiv='A fost ales să conducă.' WHERE tip='creiere.pensioneaza' AND stare='asteapta' AND valoare=?", json.dumps(v, ensure_ascii=False))
             _scrie(B, t, cine, tip, v, ce, de_ce, gresit, stare, None, apel, L)
             rez.append({"tip": tip, "ce": ce, "stare": stare, "motiv": None})
     return rez
@@ -342,6 +351,11 @@ def elibereaza(B: Baza, cheie, t: float):
 
 
 # ---------- idei și lecții ----------
+def numar_de_rand(x) -> bool:
+    """Un număr care poate fi al unui rând din bază (SQLite nu primește întregi mai mari de 63 de biți)."""
+    return isinstance(x, int) and not isinstance(x, bool) and 0 < x < 1 << 63
+
+
 def _amprenta(text) -> str:
     return re.sub(r"\W+", " ", text).casefold().strip()
 
@@ -362,7 +376,7 @@ def idee(B: Baza, titlu, text, cine, t: float) -> int | None:
 
 def idee_stare(B: Baza, id_, stare, motiv, cine, t: float):
     """Verdictul nu-l dă cel care a avut ideea și nici Claude: „cont” vine din socoteală (coordonatorul, cu motivul ei) sau de la Cosmin; ideea proprie nu și-o respinge și nu și-o laudă nimeni."""
-    r = B.rand("SELECT * FROM idei WHERE id=?", id_) if isinstance(id_, int) and not isinstance(id_, bool) else None
+    r = B.rand("SELECT * FROM idei WHERE id=?", id_) if numar_de_rand(id_) else None
     if r is None:
         raise Respins("Ideea nu există.")
     if stare not in STARI_IDEE:
@@ -458,7 +472,7 @@ def comenzi(B: Baza) -> dict:
     val = lambda tip: [json.loads(r["valoare"]) for r in B.randuri("SELECT valoare FROM hotarari WHERE tip=? AND stare='asteapta' ORDER BY id", tip)]
     return {"versiune": 1, "scris_la": 0, "nr": S["nr"],
             "curajos": {"pornit": S["curajos_pornit"], "indrazneala": S["indrazneala"], "piete_oprite": S["piete_oprite"], "piete_favorite": S["piete_favorite"], "campion": S["campion"], "viata_noua": S["viata_noua"]},
-            "creiere": {"pornit": S["creiere_pornit"], "ritm_ore": S["ritm_ore"], "putere": S["putere"], "vii_max": S["vii_max"], "surse": S["surse"], "nasteri": val("creiere.naste"), "pensionari": val("creiere.pensioneaza")}}
+            "creiere": {"pornit": S["creiere_pornit"], "ritm_ore": S["ritm_ore"], "putere": S["putere"], "vii_max": S["vii_max"], "surse": S["surse"], "nasteri": val("creiere.naste"), "pensionari": [x for x in val("creiere.pensioneaza") if x != S["campion"]]}}
 
 
 def scrie_comenzi(B: Baza, dosar, t: float, vechi: dict | None) -> bool:

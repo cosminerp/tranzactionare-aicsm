@@ -35,7 +35,7 @@ def citeste(data_dir) -> dict:
             _CITITE.pop(str(f), None)
             o[k] = None
             continue
-        semn_ = (x.st_mtime_ns, x.st_size)
+        semn_ = (x.st_mtime_ns, x.st_size, x.st_ino)          # și numărul fișierului: pe Windows ceasul merge în pași de ~15 ms, deci două scrieri pot avea aceeași oră și aceeași mărime
         if (_CITITE.get(str(f)) or (None,))[0] != semn_:
             _CITITE[str(f)] = semn_, citeste_json(f)
         o[k] = _CITITE[str(f)][1]
@@ -85,7 +85,7 @@ def lume(F: dict, engine=None) -> Lume:
     return Lume(piete=frozenset(x for x in piete if isinstance(x, str) and PIATA.fullmatch(x)), vii=v, creiere=toate, campion=_id(k.get("campion")) or _id(_d(F.get("vii")).get("campion")),
                 specii={s["id"]: _t(s.get("nume"), 40) or s["id"] for s in _l(k.get("specii")) if _id(s.get("id"))}, preluate=frozenset(x for x in (k.get("preluate") if isinstance(k.get("preluate"), list) else []) if isinstance(x, str)),
                 creiere_la=nr(k.get("scris_la")) or 0.0, curajos_la=nr(c.get("scris_la")) or 0.0, curajos_stare=c.get("stare") if isinstance(c.get("stare"), str) else None,
-                valoare=nr(_d(c.get("cont")).get("valoare")), viata=int(viata) if viata is not None else None, reper=um.get(BATRANUL))
+                valoare=nr(_d(c.get("cont")).get("valoare")), viata=int(viata) if viata is not None and 0 <= viata <= 1_000_000 else None, reper=um.get(BATRANUL))
 
 
 def conduce(c) -> tuple[str, str] | None:
@@ -96,7 +96,11 @@ def conduce(c) -> tuple[str, str] | None:
 
 
 # ---------- ținta ----------
-@_sigur(lambda c, t: tinta(None, t))
+def _fara_tinta() -> dict:
+    return {"pct_zi": TINTA, "masurat_24h_pct": None, "masurat_7z_pct": None, "de_la_inceput_pct_zi": None, "zile": 0, "usd_zi_necesar": CAPITAL * TINTA / 100, "usd_zi_masurat": None, "explicatie": "Ținta nu se poate socoti acum."}
+
+
+@_sigur(lambda c, t: tinta(None, t) if c else _fara_tinta())
 def tinta(c: dict | None, t: float) -> dict:
     """Ținta față de ce s-a măsurat. Totul în % pe zi, față de valoarea contului la începutul intervalului; ce nu se poate măsura încă e null."""
     c = _d(c)
@@ -293,6 +297,7 @@ def _piata(o, t) -> list[str]:
     return [" ".join(r)]
 
 
+@_NECITIT
 def _setari(B: Baza) -> list[str]:
     S, fix = B.setari(), B.fixate()
     p = lambda L: ", ".join(map(scurt, L)) or "niciuna"
@@ -302,6 +307,7 @@ def _setari(B: Baza) -> list[str]:
             "Fixate de Cosmin (nu le poți schimba): " + (", ".join(fix) or "nimic") + "."]
 
 
+@_NECITIT
 def _hotarari(B: Baza, L: Lume, t, f) -> list[str]:
     R = []
     for r in B.randuri("SELECT * FROM hotarari WHERE stare!='respinsa' OR t>? ORDER BY id DESC LIMIT ?", t - 3 * ZI, max(4, int(18 * f))):
@@ -325,6 +331,12 @@ def _hotarari(B: Baza, L: Lume, t, f) -> list[str]:
     return R or ["Nicio hotărâre încă."]
 
 
+@_NECITIT
+def _lectii(B: Baza, f) -> list[str]:
+    return [neutru(r["text"]) for r in B.randuri("SELECT text FROM lectii ORDER BY id DESC LIMIT ?", max(3, int(14 * f)))] or ["Nicio lecție încă."]
+
+
+@_NECITIT
 def _idei(B: Baza, t, f) -> list[str]:
     R = [f"[{r['id']}] {CINE.get(r['cine'], r['cine'])}, acum {durata(t - r['t'])}, starea „{r['stare']}”: {neutru(r['titlu'])}. {neutru(curata(r['text'], int(320 * f)))}" + (f" ({neutru(r['motiv'][:200])})" if r["motiv"] else "")
          for r in B.randuri("SELECT * FROM idei WHERE stare IN ('noua','studiu','exercitiu') ORDER BY id DESC LIMIT ?", max(3, int(14 * f)))]
@@ -332,6 +344,7 @@ def _idei(B: Baza, t, f) -> list[str]:
     return R or ["Nicio idee încă."]
 
 
+@_NECITIT
 def _discutie(B: Baza, t, f, noi=()) -> list[str]:
     """Discuția, cele mai vechi întâi. Fiecare rând al unui mesaj începe cu „| ”: un text lipit nu poate imita un titlu al raportului."""
     R = []
@@ -366,7 +379,7 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
         S = [("Ținta", [ti["explicatie"], f"Măsurat, % pe zi: 24 h {ro(ti['masurat_24h_pct'], 2, True)}, 7 zile {ro(ti['masurat_7z_pct'], 2, True)}, de la început {ro(ti['de_la_inceput_pct_zi'], 2, True)}."]),
              ("Contul curajos", _curajos(F.get("curajos"), t, f)), ("Creierele", _creiere(F.get("creiere"), L, t, f)), ("Piața", _piata(pia, t)), ("Plasa adâncă", _plasa(F.get("plasa"), t)), ("Contul AI prudent", _prudent(F.get("cont_ai"), t)),
              ("Setările", _setari(B)), ("Ultimele hotărâri și ce a urmat", _hotarari(B, L, t, f)), ("Bilanțul tău de data trecută", [neutru(B.ia("bilant") or "Încă niciunul.")]), ("Idei", _idei(B, t, f)),
-             ("Lecții", [f"{neutru(r['text'])}" for r in B.randuri("SELECT text FROM lectii ORDER BY id DESC LIMIT ?", max(3, int(14 * f)))] or ["Nicio lecție încă."]), ("Discuția de până acum", _discutie(B, t, f, noi))]
+             ("Lecții", _lectii(B, f)), ("Discuția de până acum", _discutie(B, t, f, noi))]
         cap = f"Starea aplicației Electric Wall TAI la {time.strftime('%d.%m.%Y %H:%M', time.localtime(t))}, ora calculatorului. Bani virtuali, sume în USD, cifre scrise românește (10.143,20).\n"
         text, coada = cap + "\n".join(f"\n## {a}\n" + "\n".join(b) for a, b in S), "\n\n## CE AI DE FĂCUT ACUM\n" + s
         if len(text) + len(coada) <= MAX_SEMNE:
