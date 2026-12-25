@@ -272,6 +272,7 @@ class FluxViu:
             self.n["marcaje_suspecte"] += 1
             self.g.eveniment(t, "marcaj", f"{p.simbol}: marcaj {mk:g}, registrul la {m:g}; aștept încă un ticker")
             return
+        p.marcaj_ant = p.marcaj if p.t_marcaj else None      # marcajul reluat din registru la pornire nu e un ticker
         p.marcaj, p.t_marcaj = float(mk), t
         r = d.get("relative_funding_rate")
         if r is None:

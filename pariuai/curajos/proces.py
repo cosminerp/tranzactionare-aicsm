@@ -21,7 +21,7 @@ from .brate import BRATE, Umbra, alege_batranul, seminte
 from .casa import CAPITAL_USD, Casa
 from .ecran import ecranul
 from .flux import MIN, FluxViu, univers
-from .invatare import Invatare
+from .invatare import Invatare, semnatura
 from .plasa_mare import PlasaMare, marimi
 from .registru import Registru
 
@@ -93,7 +93,7 @@ class Proces:
         self.curba: list = []                                # [secunda epoch, valoarea], cel mult 400 de puncte: când se umple, pasul se dublează
         self.curba_pas = 60
         self.t_zbor = self.t_scris = self.t_comenzi = self.t_spread = self.t_vii = 0
-        self._cmd_mtime = None
+        self._cmd_semn = None
         self._cpu = (time.process_time(), time.perf_counter())
         self.cpu_pct = 0.0
         self._incarca(g)
@@ -483,13 +483,13 @@ class Proces:
     def _citeste_comenzi(self, t):
         f = self.date / "dirijor" / "comenzi.json"
         try:
-            m = f.stat().st_mtime_ns
-            if m == self._cmd_mtime:
+            m = semnatura(f)
+            if m == self._cmd_semn:
                 return
             d = json.loads(f.read_text(encoding="utf-8")).get("curajos") or {}
         except (OSError, ValueError, AttributeError):
             return                                           # lipsește sau e pe jumătate scris: rămân cele știute
-        self._cmd_mtime = m
+        self._cmd_semn = m
         c = dict(self.comenzi)
         if isinstance(d.get("pornit"), bool):
             c["pornit"] = d["pornit"]
@@ -503,7 +503,7 @@ class Proces:
         v = d.get("viata_noua")
         if isinstance(v, (int, float)):
             if int(v) > int(c["viata_noua"]) and not self.casa.preturi_proaspete(t):
-                self._cmd_mtime = None                       # după o repornire: întâi prețuri noi, apoi închiderea; se încearcă din nou peste 5 secunde
+                self._cmd_semn = None                       # după o repornire: întâi prețuri noi, apoi închiderea; se încearcă din nou peste 5 secunde
                 return
             cerut = int(v) > int(c["viata_noua"]) and "viata_noua" in (self.reg.ia("general", {}) or {}).get("comenzi", {})      # la prima pornire numărătorul de acum e punctul de plecare
             c["viata_noua"] = int(v)

@@ -174,13 +174,13 @@ class ContCurajos:
             v = abs(vechi) if not inch else 0.0
             if not v:
                 x.t0 = t
-            if info and info.get("siguranta_pct") is not None:
-                x.sig_s += info["siguranta_pct"] * pret * rest
-                x.sig_u += pret * rest
             x.mediu = (x.mediu * v + pret * rest) / (v + rest)
             x.t = (x.t * v + t * rest) / (v + rest)
             x.com += com * rest / cant
             x.info = info or x.info
+            if x.info and x.info.get("siguranta_pct") is not None:
+                x.sig_s += x.info["siguranta_pct"] * pret * rest
+                x.sig_u += pret * rest
         if abs(x.cant) * pret < 1e-6:
             x.cant = x.com = x.fin = 0.0
         self.net_cant[pf] = n = self.net_cant.get(pf, 0.0) + sens * cant
@@ -272,15 +272,23 @@ class ContCurajos:
         return v, mm
 
     def evalueaza(self) -> float:
-        v = self.capital + self.bani_total
+        """Valoarea la marcajele de acum. Maximul și scăderea maximă se mută numai cât confirmă și tickerul dinainte al fiecărei piețe (după o repornire: abia de la al doilea ticker): un marcaj
+        greșit o secundă nu lasă urme pe ecran."""
+        v = jos = sus = self.capital + self.bani_total
+        confirmat = True
         for (j, pf), x in self.poz.items():
             if x.cant:
-                v += x.cant * (self.piete[pf].marcaj or x.mediu)
+                p = self.piete[pf]
+                m = p.marcaj or x.mediu
+                u, ant = x.cant * m, x.cant * (p.marcaj_ant or m)
+                v += u
+                jos += min(u, ant)
+                sus += max(u, ant)
+                confirmat = confirmat and p.marcaj_ant is not None
         self.valoare = v
-        if v > self.maxim:
-            self.maxim = v
-        if self.maxim > 0:
-            self.scadere_max = max(self.scadere_max, 1 - v / self.maxim)
+        if confirmat:
+            self.maxim = max(self.maxim, jos)
+            self.scadere_max = max(self.scadere_max, 1 - sus / self.maxim)
         return v
 
     def reface_marja(self):

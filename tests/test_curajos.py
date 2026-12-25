@@ -538,12 +538,27 @@ def test_marcaj_gresit():
     assert p.marcaj == 70.1 and c.viata == 1 and c.valoare < 1000
     secunda(100.0, 100.0)
     assert c.viata == 1 and c.valoare == v and P.casa.dubiu is None
-    c.piete["PF_AUSD"].marcaj = 70.0                         # greșit fără niciun ticker nou: oricâte secunde trec, nu e o confirmare
-    p.t_marcaj = C.t - 1
+    secunda(100.0, 100.0)
+    p.marcaj, p.t_marcaj = 70.0, C.t - 1                     # greșit fără niciun ticker nou: oricâte secunde trec, nu e o confirmare
     for _ in range(5):
         secunda(100.0)
-    assert c.viata == 1
+    assert c.viata == 1 and c.maxim == 10000.0 and c.scadere_max < 0.0021      # singura scădere adevărată: comisionul intrării
     secunda(100.0, 100.0)
+    # maximul și scăderea maximă: numai ce confirmă două tickere la rând (aici marcaje greșite cu 9%, pe care registrul nu le respinge)
+    mx, sc = c.maxim, c.scadere_max
+    for rau in (109.0, 91.0):
+        secunda(100.0, rau)
+        assert abs(c.valoare - v) > 3500 and c.maxim == mx and c.scadere_max == sc, rau
+        secunda(100.0)                                       # nici dacă nu mai vine niciun ticker
+        assert c.maxim == mx and c.scadere_max == sc
+        secunda(100.0, 100.0)
+        secunda(100.0, 100.0)
+    secunda(102.0, 102.0)
+    secunda(102.0, 102.0)
+    assert egal(c.maxim, v + 800.0) and c.scadere_max == sc
+    secunda(100.0, 100.0)
+    secunda(100.0, 100.0)
+    assert egal(c.scadere_max, 800.0 / (v + 800.0))
     # o cădere de 1% pe secundă, registru și marcaj împreună: din secunda în care nu mai are marja de întreținere, cel mult două
     pret, mort_la = 100.0, None
     for i in range(60):
@@ -920,7 +935,7 @@ def test_comenzi():
 
     def scrie(**k):
         f.write_text(json.dumps({"versiune": 1, "curajos": k}), encoding="utf-8")
-        os.utime(f, ns=(time.time_ns(), _nr[0] * 10**9 + scrie.n))
+        os.utime(f, ns=(time.time_ns(), _nr[0] * 10**9 + scrie.n * 1_000_000))      # pași de 1 ms: ceasul fișierelor de pe Windows nu ține nanosecunde
         scrie.n += 1
     scrie.n = 1
     scrie(pornit=True, indrazneala=3, viata_noua=5)          # numărătorul de la prima pornire e punctul de plecare, nu o comandă
@@ -950,6 +965,7 @@ def test_comenzi():
     treci()
     assert P.casa.cont.viata == 2 and not P.casa.cont.net_cant and P.casa.cont.general and "PF_BUSD" not in pl.motor.inchise and P.prudent.cont.viata == 1
     scrie(indrazneala=5, viata_noua=6, pornit=False)
+    os.utime(f, ns=(0, _nr[0] * 10**9 + (scrie.n - 2) * 1_000_000))      # aceeași oră ca la scrierea dinainte: se vede după mărime
     treci()
     assert not P.casa.deschide and not pl.pornit and ecran.ecranul(P, C.t)["stare"] == "oprit"
     P.inchide()

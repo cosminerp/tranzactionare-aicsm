@@ -20,6 +20,12 @@ VII_MAX = 24
 MINUTE_CREIER = 60                                           # sub o oră de istorie intrările de o oră sunt sărace: creierele nu hotărăsc încă
 
 
+def semnatura(f) -> tuple:
+    """După ce se vede că un fișier s-a schimbat: ora și mărimea lui (numai ora nu ajunge: pe Windows ceasul fișierelor merge în pași)."""
+    s = f.stat()
+    return s.st_mtime_ns, s.st_size
+
+
 class CreierViu:
     """Un creier viu: modelul înghețat la naștere, umbra pe care e măsurat și hotărârea din minutul acesta."""
 
@@ -53,7 +59,7 @@ class Invatare:
     def __init__(self, P):
         self.P, self.creiere, self.campion, self.motiv = P, {}, None, None
         self.I = self.H = self.R = self.X = None
-        self._vii_mtime, self._respinse = None, {}
+        self._vii_semn, self._respinse = None, {}
         self.fir = None
         self.nr_brat = {u.nume: b for b, u in enumerate(P.brate.values())}
         try:
@@ -187,14 +193,14 @@ class Invatare:
         P, dos = self.P, self.P.date / "creiere"
         f = dos / "vii.json"
         try:
-            m = f.stat().st_mtime_ns
-            if m == self._vii_mtime:
+            m = semnatura(f)
+            if m == self._vii_semn:
                 return
             d = json.loads(f.read_text(encoding="utf-8"))
             vii = {str(v["id"]): v for v in d["vii"][:VII_MAX]}
         except (OSError, ValueError, KeyError, TypeError):
             return                                           # lipsește sau e pe jumătate scris: rămân cei știuți
-        self._vii_mtime, schimbat = m, False
+        self._vii_semn, schimbat = m, False
         for i in [i for i in self.creiere if i not in vii]:
             del self.creiere[i]
             schimbat = True
