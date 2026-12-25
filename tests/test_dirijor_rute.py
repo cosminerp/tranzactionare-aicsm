@@ -82,7 +82,18 @@ GAZDA = f"127.0.0.1:{PORT}"
 BUNE = {"Host": GAZDA, "Origin": f"http://{GAZDA}", "Content-Type": "application/json", "X-Panou": "monitor", "Sec-Fetch-Site": "same-origin"}
 
 
-def cere(metoda, corp=None, antete=None, cale="/api/dirijor", fara=(), dublu=()):
+def cere(*a, **k):
+    """O legătură tăiată de sistem (Windows, stație încărcată) nu e un răspuns: se mai întreabă, de cel mult cinci ori."""
+    for i in range(5):
+        try:
+            return _cere(*a, **k)
+        except ConnectionError:
+            if i == 4:
+                raise
+            time.sleep(.3)
+
+
+def _cere(metoda, corp=None, antete=None, cale="/api/dirijor", fara=(), dublu=()):
     """O cerere cu exact antetele date (și Host îl punem noi)."""
     c = http.client.HTTPConnection("127.0.0.1", PORT, timeout=20)
     c.putrequest(metoda, cale, skip_host=True, skip_accept_encoding=True)

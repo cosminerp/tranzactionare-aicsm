@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sqlite3
 import threading
 import time
 from pathlib import Path
@@ -13,7 +14,7 @@ from pathlib import Path
 from . import activ, hotarari as H, rol, stare as S_
 from .baza import Baza
 from .punte import NT, TIMP_MAX_S, Punte
-from .unelte import ORA, ZI, ascunde, citeste_json, curata, durata, inceputul_zilei, miezul_noptii, nr, ora, pare_secret, scrie_atomic, vorba
+from .unelte import ORA, ZI, ascunde, cate, citeste_json, curata, durata, inceputul_zilei, miezul_noptii, nr, ora, pare_secret, scrie_atomic, vorba
 
 RITM_S, RITM_MINIM_S = 3600, 900   # gândirea programată: cel mult o dată pe oră; mai des numai dacă Cosmin a cerut peste 24 pe zi
 REZERVA = 6                        # a șasea parte din apelurile zilei (4 din 24) nu o ia gândirea programată: rămâne discuției
@@ -61,11 +62,16 @@ class Dirijor:
         self.conect = {"fel": self.baza.ia("conect"), "expira": self.baza.ia("conect_expira"), "plan": None, "la": 0.0}      # ultima stare știută, până la prima verificare
         self.verifica, self.veghe_pana, self.deschis_la = None, 0.0, 0.0
         self.vazut_la = self.vecini_la = self.publicat_la = self.scris_la = self.cutie_la = 0.0
-        self.murdar, self.corp, self._ultim_fisier, self._spus, self._nr_scris, self.comenzi_la = True, b"", None, {}, None, 0.0
+        self.murdar, self.corp, self._ultim_fisier, self._spus, self._nr_scris, self.comenzi_la, self._reluari = True, b"", None, {}, None, 0.0, {}
         self.F = S_.citeste(self.data)
         self.L = S_.lume(self.F, engine)
-        self.baza.pune("UPDATE mesaje SET stare='trimis' WHERE stare='gandeste'")      # un apel întrerupt de o repornire se reia; hotărârile lui nu s-au scris, deci nu se dublează
+        self._reia_mesajele()                                # un apel întrerupt de o repornire se reia; hotărârile lui nu s-au scris, deci nu se dublează
         rol.scrie(self.dosar)
+
+    def _reia_mesajele(self):
+        """La pornire: mesajele prinse într-un apel întrerupt se reiau; al treilea apel întrerupt la rând nu mai e o întâmplare."""
+        self._renunta((), self.ceas())
+        self.baza.pune("UPDATE mesaje SET stare='trimis' WHERE stare='gandeste'")
 
     # ---------- jurnalul tehnic ----------
     def jurnal(self, m: str):
@@ -85,6 +91,14 @@ class Dirijor:
         if t - self._spus.get(cheie, -1e9) > ORA:
             self._spus[cheie] = t
             self.jurnal(m)
+
+    def _plasa(self, unde, f, *a):
+        """Un pas al buclei sau o bucată de ecran: ceva neprevăzut se scrie în jurnal (o dată pe oră), iar restul merge mai departe. Răspunsurile către Cosmin nu stau niciodată după o eroare din altă parte."""
+        try:
+            return f(*a)
+        except Exception as e:  # noqa: BLE001
+            self._o_data(f"{unde}{type(e).__name__}", f"eroare la {unde}: {type(e).__name__}: {ascunde(str(e), 200)}")
+            return None
 
     # ---------- bucla ----------
     def ruleaza(self, oprire: threading.Event, pas_s=1.0):
@@ -107,29 +121,34 @@ class Dirijor:
             self.murdar = True
             self.jurnal("pornit din steag" if self.pornit else "oprit din steag")
         if t - self.vecini_la >= (5 if t - self.vazut_la < 60 else 15) or t < self.vecini_la:
-            self._vecini(t)
+            self.vecini_la = t
+            self._plasa("celelalte module", self._vecini, t)
         if not self.pornit:
             if self.lucreaza:
                 self.punte.opreste()
         else:
             if t - self.cutie_la >= 3 or t < self.cutie_la:
                 self.cutie_la = t
-                self._cutia(t)
+                self._plasa("cutie", self._cutia, t)
             S = self.baza.setari()
-            self._conectarea(S, t)
-            self._apeleaza(S, t)
-        self.comenzi(t)
-        self.publica(t)
+            self._plasa("conectare", self._conectarea, S, t)
+            self._plasa("apel", self._apeleaza, S, t)
+        self._plasa("comenzi", self.comenzi, t)
+        self._plasa("stare", self.publica, t)
 
     def _vecini(self, t):
         """Ce mai fac celelalte module: nașteri preluate, viață nouă, campion nou, efectul hotărârilor după 24 de ore."""
-        self.vecini_la = t
         self.F = S_.citeste(self.data)
         self.L = S_.lume(self.F, self.engine)
         if not self.pornit:
             return
-        H.confirma(self.baza, self.L, t)
-        H.masoara(self.baza, self.L, t)
+        self._plasa("confirmarea hotărârilor", H.confirma, self.baza, self.L, t)
+        self._plasa("măsurarea hotărârilor", H.masoara, self.baza, self.L, t)
+        with self.baza:                                      # anunțul și „l-am văzut” intră împreună: o eroare nu îl repetă la fiecare pas
+            self._noutati(t)
+        self.murdar = True
+
+    def _noutati(self, t):
         c, v, n = S_._d(self.F.get("curajos")), self.baza.ia("vazut", {}), {}
         cap = S_.conduce(c)
         if self.L.viata is not None:
@@ -146,7 +165,6 @@ class Dirijor:
                     self._anunta(f"{cap[1]} conduce acum plasa mare din contul curajos.", t)
         if {**v, **n} != v:
             self.baza.seteaza("vazut", {**v, **n}, t=t)
-        self.murdar = True
 
     def _anunta(self, text, t):
         self.baza.mesaj("aplicatia", vorba(text, 700), "raspuns", t)
@@ -154,25 +172,31 @@ class Dirijor:
 
     # ---------- cutia coordonatorului ----------
     def _cutia(self, t):
-        """`cutie/*.json`: aceeași formă ca răspunsul lui Claude, aceeași verificare, cine = orchestrator. Fiecare fișier se aplică o singură dată, și după o cădere între scriere și mutare."""
+        """`cutie/*.json`: aceeași formă ca răspunsul lui Claude, aceeași verificare, cine = orchestrator. Fiecare fișier se aplică o singură dată, și după o cădere între scriere și mutare.
+        Unul care nu se poate aplica trece în `gresite/`, cu motivul alături, și nu îi ține în loc pe ceilalți."""
         c = self.dosar / "cutie"
         for f in sorted(c.glob("*.json"))[:20]:
             try:
                 x = f.lstat()
                 varsta = time.time() - x.st_mtime
                 if f.is_symlink() or not f.is_file() or x.st_size > 256_000:
-                    self._muta(f, "gresite")
+                    self._gresit(f, "nu e un fișier obișnuit sau trece de 256 KB")
                     continue
                 if 0 <= varsta < 1:
                     continue                                 # poate se mai scrie
                 b = f.read_bytes()
                 amp = hashlib.sha256(f"{f.name}|{x.st_mtime_ns}|".encode() + b).hexdigest()
                 if not self.baza.una("SELECT 1 FROM cutie WHERE amprenta=?", amp):
-                    d = json.loads(b.decode("utf-8-sig"))
+                    try:
+                        d = json.loads(b.decode("utf-8-sig"))
+                    except (ValueError, RecursionError):
+                        if 0 <= varsta <= 30:
+                            continue                         # poate se mai scrie
+                        raise
                     d = {"hotarari": d} if isinstance(d, list) else {"hotarari": [d]} if isinstance(d, dict) and "ce" in d else d
                     if not isinstance(d, dict):
                         raise ValueError("nu e un dicționar")
-                    la = [i for i in (d.get("la") if isinstance(d.get("la"), list) else []) if isinstance(i, int) and not isinstance(i, bool)][:50]
+                    la = [i for i in (d.get("la") if isinstance(d.get("la"), list) else []) if H.numar_de_rand(i)][:50]
                     self.L = S_.lume(self.F, self.engine)
                     with self.baza:
                         self.baza.pune("INSERT INTO cutie (amprenta, t, fisier) VALUES (?,?,?)", amp, t, f.name[:120])
@@ -182,18 +206,33 @@ class Dirijor:
                     self.murdar = True
                     self.jurnal(f"cutie {f.name}: " + self._pe_scurt(r))
                 self._muta(f, "facute")
-            except (ValueError, RecursionError) as e:
-                if varsta > 30:
-                    self.jurnal(f"cutie {f.name}: nu se poate citi ({type(e).__name__})")
-                    self._muta(f, "gresite")
-            except OSError as e:
+                self._reluari.pop(f.name, None)
+            except (OSError, sqlite3.Error) as e:            # fișierul e prins de altcineva sau baza e ocupată: se reia, dar nu la nesfârșit
+                n = self._reluari[f.name] = self._reluari.get(f.name, 0) + 1
                 self._o_data("cutie" + f.name, f"cutie {f.name}: {type(e).__name__}, reiau")
+                if n >= 40:
+                    self._gresit(f, f"nu s-a putut aplica nici după {cate(n, 'o încercare', 'încercări')}: {type(e).__name__}: {e}")
+            except Exception as e:  # noqa: BLE001 — orice altceva: de vină e fișierul; nimic din el nu s-a aplicat
+                self._gresit(f, f"nu se poate citi: {type(e).__name__}: {e}")
 
-    def _muta(self, f: Path, unde):
+    def _muta(self, f: Path, unde) -> Path:
         d = f.parent / unde
         d.mkdir(exist_ok=True)
         g = d / f.name
-        os.replace(f, g if not g.exists() else d / f"{f.stem}_{time.time_ns()}{f.suffix}")
+        g = g if not g.exists() else d / f"{f.stem}_{time.time_ns()}{f.suffix}"
+        os.replace(f, g)
+        return g
+
+    def _gresit(self, f: Path, motiv):
+        """Mută fișierul în `gresite/` și lasă lângă el motivul (`nume.json.motiv.txt`)."""
+        motiv = ascunde(motiv, 300)
+        self._o_data(f"gresit{f.name}{motiv}", f"cutie {f.name}: neaplicat, trece la greșite ({motiv})")
+        try:
+            g = self._muta(f, "gresite")
+            g.with_name(g.name + ".motiv.txt").write_text(motiv + "\n", encoding="utf-8")
+            self._reluari.pop(f.name, None)
+        except OSError as e:
+            self._o_data("mut" + f.name, f"cutie {f.name}: nu se poate muta ({type(e).__name__})")
 
     @staticmethod
     def _pe_scurt(r) -> str:
@@ -240,8 +279,8 @@ class Dirijor:
 
     # ---------- când se cheamă Claude ----------
     def _azi(self, t, gandiri=False) -> int:
-        """Apelurile de azi care au consumat ceva din abonament; `gandiri` = fără cele la care a răspuns în discuție."""
-        return self.baza.una("SELECT COUNT(*) FROM apeluri WHERE consumat=1 AND t>=?" + (" AND fel!='mesaj'" if gandiri else ""), inceputul_zilei(t)) or 0
+        """Apelurile de azi care au consumat ceva din abonament, cu tot cu cele întrerupte (nu se știe cât au consumat); `gandiri` = fără cele la care a răspuns în discuție."""
+        return self.baza.una("SELECT COUNT(*) FROM apeluri WHERE (consumat=1 OR rezultat IS NULL) AND t>=?" + (" AND fel!='mesaj'" if gandiri else ""), inceputul_zilei(t)) or 0
 
     @staticmethod
     def _pasul(S) -> tuple[int, float]:
@@ -291,11 +330,16 @@ class Dirijor:
         if ce is None:
             return
         self.lucreaza, self.cerut = ce[0], False
-        for m in ce[1]:
-            self.baza.pune("UPDATE mesaje SET stare='gandeste' WHERE id=?", m)
-        self.murdar = True
-        self.fir = threading.Thread(target=self._apel, args=ce, daemon=True, name="dirijor-apel")
-        self.fir.start()
+        try:
+            for m in ce[1]:
+                self.baza.pune("UPDATE mesaje SET stare='gandeste', incercari=incercari+1 WHERE id=?", m)      # se numără dinainte: și o cădere a aplicației în mijlocul apelului e o încercare
+            self.murdar = True
+            self.fir = threading.Thread(target=self._apel, args=ce, daemon=True, name="dirijor-apel")
+            self.fir.start()
+        except Exception:                                    # firul nu a pornit: nu rămâne „gândește” pentru totdeauna
+            self.lucreaza = None
+            self.baza.pune("UPDATE mesaje SET stare='trimis' WHERE stare='gandeste'")
+            raise
 
     def _explica(self, S, t):
         """Un mesaj al lui Cosmin care nu poate primi curând răspuns: i se spune de ce, cel mult o dată pe zi, nu la fiecare mesaj."""
@@ -316,6 +360,7 @@ class Dirijor:
             s = self.punte.starea()                          # înainte de fiecare apel: numai abonamentul, niciodată o cheie
             self._conect(s)
             if s["fel"] != "gata":
+                self._nu_e_vina(mesaje)
                 return
             t = self.ceas()
             F = S_.citeste(self.data)
@@ -328,6 +373,7 @@ class Dirijor:
         except Exception as e:  # noqa: BLE001 — o eroare aici lasă mesajele la loc și motorul neatins
             self.jurnal(f"apelul nu s-a încheiat: {type(e).__name__}: {ascunde(str(e), 200)}")
             self._pauza("eroare", None)
+            self._plasa("încercări", self._renunta, idei, self.ceas())
         finally:
             for m in mesaje:
                 self.baza.pune("UPDATE mesaje SET stare='trimis' WHERE id=? AND stare='gandeste'", m)
@@ -346,8 +392,14 @@ class Dirijor:
                 d["raspuns"] = curata(d.get("bilant"), 600) or "Am citit. Nu am nimic de schimbat acum."
             F = S_.citeste(self.data)
             L = S_.lume(F, self.engine)
+            try:
+                with self.baza:
+                    x = H.primeste(self.baza, L, d, "claude", t, id_, mesaje)
+            except Exception as e:  # noqa: BLE001 — ceva neprevăzut în hotărâri, idei sau lecții: Cosmin primește oricum răspunsul
+                self.jurnal(f"{fel}: numai răspunsul, restul nu s-a putut aplica ({type(e).__name__}: {ascunde(str(e), 200)})")
+                with self.baza:
+                    x = H.primeste(self.baza, L, {"raspuns": d.get("raspuns")}, "claude", t, id_, mesaje)
             with self.baza:
-                x = H.primeste(self.baza, L, d, "claude", t, id_, mesaje)
                 for i in idei:
                     self.baza.pune("UPDATE idei SET vazuta=1 WHERE id=?", i)
                 self.baza.pune("UPDATE apeluri SET rezultat=?, consumat=1, model=?, durata_s=?, cost_estimat_usd=?, intrare=?, iesire=?, nota=? WHERE id=?", "raspuns", r["model"], r["durata_s"], r["cost"], r["intrare"], r["iesire"],
@@ -359,6 +411,8 @@ class Dirijor:
             self.necaz, self.caderi = None, 0
             self.jurnal(f"{fel}: " + self._pe_scurt(x))
             return
+        if r["fel"] not in ("raspuns_gresit", "timp", "eroare"):
+            self._nu_e_vina(mesaje)
         self.baza.pune("UPDATE apeluri SET rezultat=?, consumat=?, model=?, durata_s=?, cost_estimat_usd=?, intrare=?, iesire=?, nota=? WHERE id=?", r["fel"], int(r["consumat"]), r["model"], r["durata_s"], r["cost"], r["intrare"],
                        r["iesire"], r["detaliu"][:400], id_)
         if r["fel"] in ("oprit", "ocupat"):
@@ -370,17 +424,22 @@ class Dirijor:
                 return
             r = {**r, "fel": "respins"}                      # programul se știe conectat, dar Claude nu îi mai primește conectarea (parola schimbată, cont închis)
         self._pauza(r["fel"], r["reia_la"])
-        if r["fel"] in ("raspuns_gresit", "timp", "eroare"):                # același mesaj nu se reîncearcă la nesfârșit
-            for m in mesaje:
-                self.baza.pune("UPDATE mesaje SET incercari=incercari+1 WHERE id=?", m)
-            greu = [m for m in mesaje if (self.baza.una("SELECT incercari FROM mesaje WHERE id=?", m) or 0) >= 3]
-            if greu:
-                with self.baza:
-                    for m in greu:
-                        self.baza.pune("UPDATE mesaje SET stare='eroare' WHERE id=?", m)
-                    self._anunta("Am încercat de trei ori și Claude nu a dat un răspuns pe care să-l pot citi. Scrie-mi din nou, mai scurt sau altfel.", t)
-            for i in idei if self.caderi >= 3 else ():
-                self.baza.pune("UPDATE idei SET vazuta=1 WHERE id=?", i)                                          # rămâne pe listă; o vede la gândirea următoare
+        if r["fel"] in ("raspuns_gresit", "timp", "eroare"):
+            self._renunta(idei, t)
+
+    def _nu_e_vina(self, mesaje):
+        """Fără net, la limită, oprit de Cosmin: apelul nu se pune la socoteala mesajului."""
+        for m in mesaje:
+            self.baza.pune("UPDATE mesaje SET incercari=MAX(0,incercari-1) WHERE id=?", m)
+
+    def _renunta(self, idei, t):
+        """Același mesaj nu se reîncearcă la nesfârșit: după trei apeluri din care nu a ieșit nimic, i se spune."""
+        with self.baza:
+            if self.baza.una("SELECT 1 FROM mesaje WHERE stare='gandeste' AND incercari>=3 LIMIT 1"):
+                self.baza.pune("UPDATE mesaje SET stare='eroare' WHERE stare='gandeste' AND incercari>=3")
+                self._anunta("Am încercat de trei ori și Claude nu a dat un răspuns pe care să-l pot citi. Scrie-mi din nou, mai scurt sau altfel.", t)
+        for i in idei if self.caderi >= 3 else ():
+            self.baza.pune("UPDATE idei SET vazuta=1 WHERE id=?", i)                                              # rămâne pe listă; o vede la gândirea următoare
 
     def _pauza(self, fel, reia_la):
         t = self.ceas()
@@ -422,7 +481,7 @@ class Dirijor:
                 raise Refuz(400, "Comandă necunoscută.")
         except H.Respins as e:
             raise Refuz(400, str(e)) from None
-        self.comenzi(t)
+        self._plasa("comenzi", self.comenzi, t)
         self.murdar = True
         self.semnal.set()
         return self.publica(t, True)
@@ -558,13 +617,19 @@ class Dirijor:
             if v is None or vi != r["viata"]:
                 return None
             return {"usd": round(v - r["cont_la"], 2), "ore": round((la - r["t"]) / ORA, 1), "batranul_usd": round(rep - r["reper_la"], 2) if rep is not None and r["reper_la"] is not None else None}
-        return {"versiune": 1, "scris_la": _s(t), "simulare": True, "claude": self.claude(S, t), "tinta": S_.tinta(self.F.get("curajos"), t),
+
+        def lista(unde, sql, f):
+            """Un rând stricat lipsește de pe ecran; celelalte rămân."""
+            return [y for y in (self._plasa(unde, f, r) for r in self._plasa(unde, B.randuri, sql) or ()) if y is not None]
+        cl = self._plasa("starea lui Claude", self.claude, S, t) or {"stare": "eroare", "text": TEXTE["eroare_stare"], "model": None, "apeluri_azi": None, "apeluri_max": S["apeluri_max"], "raspunsuri_azi": None, "ultimul_la": None, "urmatorul_la": None, "conectare_expira": None}
+        return {"versiune": 1, "scris_la": _s(t), "simulare": True, "claude": cl, "tinta": S_.tinta(self.F.get("curajos"), t),
                 "setari": {**{k: S[k] for k in ("indrazneala", "piete_favorite", "piete_oprite", "putere", "surse", "curajos_pornit", "creiere_pornit", "claude_pornit", "apeluri_max", "campion", "ritm_ore")}, "fixate": B.fixate()},
-                "discutie": [{"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "text": r["text"], "stare": r["stare"]} for r in reversed(B.randuri("SELECT * FROM mesaje ORDER BY id DESC LIMIT 60"))],
-                "hotarari": [{"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "ce": r["ce"], "de_ce": r["de_ce"], "stare": r["stare"], "motiv": r["motiv"], "gresit_daca": r["gresit_daca"], "efect": efect(r)} for r in B.randuri("SELECT * FROM hotarari ORDER BY id DESC LIMIT 60")],
-                "idei": [{"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "titlu": r["titlu"], "text": r["text"], "stare": r["stare"], "motiv": r["motiv"], "schimbat_la": _s(r["schimbat_la"])}
-                         for r in B.randuri("SELECT * FROM idei ORDER BY stare IN ('cont','respinsa'), id DESC LIMIT 60")],
-                "lectii": [{"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "text": r["text"]} for r in B.randuri("SELECT * FROM lectii ORDER BY id DESC LIMIT 40")]}
+                "discutie": lista("discuție", "SELECT * FROM mesaje ORDER BY id DESC LIMIT 60", lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "text": r["text"], "stare": r["stare"]})[::-1],
+                "hotarari": lista("hotărâri", "SELECT * FROM hotarari ORDER BY id DESC LIMIT 60",
+                                  lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "ce": r["ce"], "de_ce": r["de_ce"], "stare": r["stare"], "motiv": r["motiv"], "gresit_daca": r["gresit_daca"], "efect": self._plasa("efectul hotărârilor", efect, r)}),
+                "idei": lista("idei", "SELECT * FROM idei ORDER BY stare IN ('cont','respinsa'), id DESC LIMIT 60",
+                              lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "titlu": r["titlu"], "text": r["text"], "stare": r["stare"], "motiv": r["motiv"], "schimbat_la": _s(r["schimbat_la"])}),
+                "lectii": lista("lecții", "SELECT * FROM lectii ORDER BY id DESC LIMIT 40", lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "text": r["text"]})}
 
     def publica(self, t, acum=False) -> bytes:
         """Face starea pentru ecran (în memorie) și o scrie în `stare.json`: la schimbare, altfel la 30 de secunde."""

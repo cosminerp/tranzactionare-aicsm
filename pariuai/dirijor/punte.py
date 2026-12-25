@@ -162,8 +162,12 @@ def intelege(cod, out, err, acum: float) -> dict:
 def _json(t) -> dict | None:
     """Primul dicționar adevărat din text: tot textul, un bloc ```json sau de la prima acoladă la ultima. Un șir de evenimente = ultimul de felul „result”."""
     t = t.strip().lstrip("\ufeff") if isinstance(t, str) else ""
-    m = re.search(r"```(?:json)?\s*(\{.*\})\s*```", t, re.S)
-    for x in (t, m.group(1) if m else "", t[t.find("{"):t.rfind("}") + 1] if "{" in t else ""):
+
+    def bucati():                                            # restul se caută numai dacă textul întreg nu e JSON, și prin tăiere simplă: o expresie putea ține toată aplicația în loc pe un răspuns lung și ciudat
+        yield t
+        yield from (x.removeprefix("json") for x in t.split("```", 11)[1::2])
+        yield t[t.find("{"):t.rfind("}") + 1] if "{" in t else ""
+    for x in bucati():
         try:
             d = json.loads(x) if x else None
         except (ValueError, RecursionError):

@@ -1774,4 +1774,5 @@ def create_app(engine) -> FastAPI:
             return JSONResponse({"eroare": "acțiune necunoscută"}, 400)
         return JSONResponse({"ok": True})
 
+    from . import paza_web; paza_web.instaleaza(app)   # noqa: E702 — ultimul strat pus vede primul cererea: nicio pagină străină nu poate schimba ceva aici
     return app
