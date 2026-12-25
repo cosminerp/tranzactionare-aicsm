@@ -16,7 +16,12 @@ from pathlib import Path
 from pariuai import cont_ai as M
 from pariuai.cont_ai.cont import Cont
 from pariuai.cont_ai.registru import Registru
-R = Registru(Path(date) / "cont_ai" / "cont_ai.db").citeste(); c = Cont(R); t = R[-1][1] / 1000 + 45
+try:
+    R = Registru(Path(date) / "cont_ai" / "cont_ai.db").citeste(); c = Cont(R); t = R[-1][1] / 1000 + 45
+except Exception as ex:                                       # codul vechi nu cunoaște rândurile celui nou: și acesta e un refuz
+    if ce != "merge":
+        raise
+    print(json.dumps({"refuza": f"{type(ex).__name__}: {ex}"}, ensure_ascii=False)); sys.exit()
 def spune(c, **k):
     v = {x: y for x, y in vars(c).items() if x != "alegere_fara_ordine"}
     v["randamente"] = {str(q): c.randamente(q) for q in [None, *c.umbra]}; print(json.dumps({"stare": v, "valoare": c.valoare(), "nr": c.nr, "poz": {s: z["u"] for s, z in c.poz.items()}, "ordine": len(c.ordine), **k}, ensure_ascii=False, sort_keys=True))

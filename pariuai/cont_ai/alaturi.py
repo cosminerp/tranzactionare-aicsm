@@ -1,4 +1,4 @@
-"""Exercițiile alăturate contului: perechea neutră pe acțiuni (LONG spot xStock + SHORT perpetuul aceleiași acțiuni, Kraken). Nu ating contul: nici ordine, nici mărimi, nici decizia zilnică.
+"""Exercițiile alăturate contului: perechea neutră pe acțiuni (LONG spot xStock + SHORT perpetuul aceleiași acțiuni, Kraken) și cele două burse (burse.py). Nu ating contul: nici ordine, nici mărimi, nici decizia zilnică.
 Procesul separat (python -m pariuai.cont_ai.alaturi <intrare.json> <iesire.json>) pornește o dată pe zi, după ce alegerea contului e scrisă și ordinele ei s-au terminat; aduce date publice și cheamă modulele înghețate ale autorilor (perechi/).
 Coduri de ieșire: 0 gata, 3 fereastra orei s-a terminat (se reia la ora următoare), 1 eroare. Restul funcțiilor sunt pure și lucrează în serviciu."""
 import json
@@ -8,7 +8,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-from .instrumente import baza, cost_imediat_pb
+from .instrumente import baza, cost_imediat_pb, e_actiune
 from .plan import mijloc, spread_pb
 from .protocol import PROTOCOL
 from .regula import P, ZI, numar
@@ -17,6 +17,8 @@ NEUTRU, Q = "pereche_neutra", PROTOCOL["parametri"]["pereche_neutra"]
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS spot (sim TEXT, zi INTEGER, usd REAL, PRIMARY KEY (sim, zi)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS fin_zi (sim TEXT, zi INTEGER, rel REAL, PRIMARY KEY (sim, zi)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS fin_ora (sim TEXT, ora INTEGER, rel REAL, PRIMARY KEY (sim, ora)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS fin_cerut (sim TEXT PRIMARY KEY, zi INTEGER);
 """
 
 
@@ -95,9 +97,38 @@ def _http(cale):
     return citeste((SPOT if cale.startswith("OHLC") else FUT) + cale)[0]
 
 
-def deschide(db):
-    c = sqlite3.connect(str(db), timeout=30); c.executescript(SCHEMA)
+def deschide(db, asteapta=30):
+    c = sqlite3.connect(str(db), timeout=asteapta); c.executescript(SCHEMA)
     return closing(c)
+
+
+def noteaza_rate(db, ora, rate):
+    """Rata relativă a orei, pentru toate perpetuele Kraken, din cotația pe care contul o citește oricum; altfel ar trebui cerute zilnic istorice întregi, zeci de MB"""
+    with deschide(db, 3) as c, c:
+        c.executemany("INSERT OR IGNORE INTO fin_ora VALUES (?,?,?)", [(s, int(ora), float(x)) for s, x in rate.items()])
+
+
+def finantare_zile(c, sim, zi, n, pana_la, http, dormi, ceas) -> dict:
+    """Umple finanțarea ultimelor n zile încheiate: întâi din ratele notate în fiecare oră (cel puțin 20 pe zi), apoi din istoricul public, numai la piețele cărora le lipsesc zile. Întoarce {PF_…: motivul}."""
+    from .date import PAUZA_S, PreaTarziu
+    from .perechi import neutru_actiuni as N
+    lipsa = {}
+    with c:
+        c.execute("INSERT OR IGNORE INTO fin_zi SELECT sim, ora / 24, SUM(rel) FROM fin_ora WHERE ora >= ? AND ora < ? GROUP BY sim, ora / 24 HAVING COUNT(*) >= 20", ((zi - 40) * 24, zi * 24)); c.execute("DELETE FROM fin_ora WHERE ora < ?", ((zi - 45) * 24,))
+    for p in sim:
+        are = {z for (z,) in c.execute("SELECT zi FROM fin_zi WHERE sim = ? AND zi >= ?", (p, zi - n))}; r = c.execute("SELECT zi FROM fin_cerut WHERE sim = ?", (p,)).fetchone()
+        if not [z for z in range(zi - n, zi) if z not in are and z >= (r[0] if r else 0)]:
+            continue
+        if ceas() >= pana_la:
+            raise PreaTarziu(f"finanțarea: s-a ajuns la {p}")
+        try:
+            f = N.finantare_pe_zi({p: http(f"historical-funding-rates?symbol={p}")["rates"]})[p].dropna()
+            with c:
+                c.executemany("INSERT OR REPLACE INTO fin_zi VALUES (?,?,?)", [(p, int(t.timestamp()) // ZI, float(v)) for t, v in f.items() if zi - 60 <= int(t.timestamp()) // ZI < zi]); c.execute("INSERT OR REPLACE INTO fin_cerut VALUES (?,?)", (p, zi))
+        except Exception as ex:  # noqa: BLE001 — o piață fără finanțare nu se deschide; celelalte merg
+            lipsa[p] = f"finanțarea: {type(ex).__name__}"
+        dormi(PAUZA_S)
+    return lipsa
 
 
 def aduce_neutru(db, zi, deschise, pana_la, http=_http, kraken=None, dormi=time.sleep, ceas=time.time) -> dict:
@@ -128,17 +159,7 @@ def aduce_neutru(db, zi, deschise, pana_la, http=_http, kraken=None, dormi=time.
                 lipsa[p] = f"spotul: {type(ex).__name__}"
             dormi(D.PAUZA_S)
         vol = {p: sorted([u for (u,) in c.execute("SELECT usd FROM spot WHERE sim = ? AND zi >= ? AND zi < ?", (x, zi - 30, zi))] + [0.0] * 30)[-30:] for p, x in per.items()}
-        for p in per:
-            if p not in deschise and sum(vol[p][14:16]) / 2 < N.VOL_SPOT_MIN or c.execute("SELECT 1 FROM fin_zi WHERE sim = ? AND zi = ?", (p, zi - 1)).fetchone():
-                continue
-            timp(p)
-            try:
-                f = N.finantare_pe_zi({p: http(f"historical-funding-rates?symbol={p}")["rates"]})[p].dropna()
-                with c:
-                    c.executemany("INSERT OR REPLACE INTO fin_zi VALUES (?,?,?)", [(p, int(t.timestamp()) // ZI, float(v)) for t, v in f.items() if zi - 60 <= int(t.timestamp()) // ZI < zi])
-            except Exception as ex:  # noqa: BLE001
-                lipsa[p] = f"finanțarea: {type(ex).__name__}"
-            dormi(D.PAUZA_S)
+        lipsa.update(finantare_zile(c, [p for p in per if p in deschise or sum(vol[p][14:16]) / 2 >= N.VOL_SPOT_MIN], zi, N.ZILE_MEDIE, pana_la, http, dormi, ceas))
     return lipsa
 
 
@@ -164,8 +185,41 @@ def calcul_neutru(db, zi, a) -> dict:
     return {**N.tinte(d, z), "fin_30z": {p: float(v) for p, v in m.items() if v == v}}
 
 
-def lucreaza(a, http=_http, kraken=None, yahoo=None, dormi=time.sleep, ceas=time.time) -> dict:
+def lucreaza_burse(a, http, kraken, yahoo, okx, dormi, ceas) -> tuple:
+    """(răspunsul modulului cu regulile din protocol, piețele fără date). Volumele Kraken vin din lumânările deja aduse de cont; numai ce nu are contul se cere aici."""
+    from . import burse as B, date as D, evenimente as V
+    x, zi, vol, prima = a[B.ID], a["zi"], {}, {}
+    with D.deschide(a["db"]):
+        pass
+    with deschide(a["db"]) as c:
+        X, lipsa = B.aduce(c, zi, x, a["pana_la"], okx or B.citeste_okx, dormi, ceas); lipsa.update({k: v for k, v in finantare_zile(c, [x["harta"][n] for n in X], zi, 14, a["pana_la"], http, dormi, ceas).items()})
+        for n in X:
+            for db in (a["piete"], a["db"]):
+                with closing(sqlite3.connect(str(db), timeout=30)) as k:
+                    try:
+                        L = dict(k.execute("SELECT zi, usd FROM bare WHERE sim = ? AND zi >= ? AND zi < ?", (x["harta"][n], zi - 31, zi)).fetchall()); z0 = k.execute("SELECT MIN(zi) FROM bare WHERE sim = ?", (x["harta"][n],)).fetchone()[0]
+                    except sqlite3.Error:
+                        L, z0 = {}, None
+                if zi - 1 not in L and db == a["db"]:
+                    try:
+                        D.lumanari(db, zi, [x["harta"][n]], a["pana_la"], kraken or D._kraken, dormi, ceas)
+                        L = dict(c.execute("SELECT zi, usd FROM bare WHERE sim = ? AND zi >= ? AND zi < ?", (x["harta"][n], zi - 31, zi)).fetchall()); z0 = c.execute("SELECT MIN(zi) FROM bare WHERE sim = ?", (x["harta"][n],)).fetchone()[0]
+                    except RuntimeError:
+                        lipsa[n] = "perpetuul Kraken nu are bara de ieri"
+                if zi - 1 in L:
+                    vol[n], prima[n] = L, z0
+                    break
+        F = {n: dict(c.execute("SELECT zi, rel FROM fin_zi WHERE sim = ? AND zi >= ? AND zi < ?", (x["harta"][n], zi - 31, zi)).fetchall()) for n in X}; r = B.calcul(c, zi, x, X, F, vol, prima)
+    L = V.lista(a["dosar"]); de_citit = [n for n, t in r["perechi"].items() if t["actiune"] == "deschide" and e_actiune(x["harta"][n]) and ceas() - L.get(n, {}).get("la", 0) > 3 * ZI]
+    if de_citit:
+        V.aduce(a["dosar"], de_citit, *([yahoo] if yahoo else []), dormi=dormi, ceas=ceas, pana_la=a["pana_la"])
+    return B.frane(r, x, V.lista(a["dosar"]), zi), lipsa
+
+
+def lucreaza(a, http=_http, kraken=None, yahoo=None, dormi=time.sleep, ceas=time.time, okx=None) -> dict:
     from . import evenimente as V
+    from .burse import ID as BURSE
+    from .date import PreaTarziu
     r = {"zi": a["zi"], "surse": {}, "lipsa": {}}
     if a["actiuni"]:                                           # întâi evenimentele: o împărțire nescrisă strică tot restul
         r["lipsa_evenimente"] = V.aduce(a["dosar"], a["actiuni"], *([yahoo] if yahoo else []), dormi=dormi, ceas=ceas, pana_la=a["pana_la"])
@@ -176,11 +230,17 @@ def lucreaza(a, http=_http, kraken=None, yahoo=None, dormi=time.sleep, ceas=time
             if de_citit:
                 r["lipsa_evenimente"] = {**r.get("lipsa_evenimente", {}), **V.aduce(a["dosar"], de_citit, *([yahoo] if yahoo else []), dormi=dormi, ceas=ceas, pana_la=a["pana_la"])}
             r["surse"][NEUTRU] = frane(x, a[NEUTRU], V.lista(a["dosar"]), a["zi"])
+        except PreaTarziu:
+            raise
         except Exception as ex:  # noqa: BLE001 — un exercițiu căzut nu le oprește pe celelalte
-            from .date import PreaTarziu
-            if isinstance(ex, PreaTarziu):
-                raise
             r["surse"][NEUTRU] = {"eroare": f"{type(ex).__name__}: {ex}"[:200]}
+    if a.get(BURSE) is not None:
+        try:
+            r["surse"][BURSE], r["lipsa"][BURSE] = lucreaza_burse(a, http, kraken, yahoo, okx, dormi, ceas)
+        except PreaTarziu as ex:                               # prima dată aduce multe istorice; ce s-a adus rămâne, iar perechea neutră nu așteaptă după el
+            r["surse"][BURSE] = {"eroare": f"datele nu au încăput în ora aceasta ({ex}); se continuă mâine"}
+        except Exception as ex:  # noqa: BLE001
+            r["surse"][BURSE] = {"eroare": f"{type(ex).__name__}: {ex}"[:200]}
     return r
 
 

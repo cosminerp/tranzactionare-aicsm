@@ -49,7 +49,7 @@ def misca(poz, inchise, s, du, p, c, la, motiv=None) -> dict:
 class Cont:
     def __init__(self, randuri=()):
         self.nr = 0; self.start = None; self.capital = 0.0; self.amprenta = None; self.numerar = 0.0; self.poz, self.pret, self.aloc, self.num_sursa, self.umbra, self.surse = {}, {}, {}, {}, {}, {}
-        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []; self.alegere_fara_ordine = False; self.verificari = {}; self.burse, self.evenimente, self.zile_alaturi = {"kraken": 0.0}, [], {}
+        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []; self.alegere_fara_ordine = False; self.verificari = {}; self.burse, self.evenimente, self.zile_alaturi, self.platit, self.extern = {"kraken": 0.0}, [], {}, {}, {}
         self.exec = {"tranzactii": 0, "asteptate": 0, "valoare": 0.0, "cost": 0.0, "comisioane": 0.0, "finantare": 0.0, "economisit": 0.0, "economisit2": 0.0, "dividende": 0.0}
         for r in randuri:
             self.aplica(*r)
@@ -158,6 +158,23 @@ class Cont:
     def _mutare(self, la, d):
         """Bani mutați de la o bursă la alta, într-un exercițiu."""
         b = self.umbra[d["sursa"]]["burse"]; b[d["din"]] = b.get(d["din"], 0.0) - d["suma"]; b[d["in"]] = b.get(d["in"], 0.0) + d["suma"]
+
+    def _plata(self, la, d):
+        """Finanțarea OKX, plătită de câteva ori pe zi de bursă: `suma` = USD pe unitate, plus = plătește LONG. Se socotește o dată pe zi, înainte de mutare."""
+        s = d["sim"]; self.platit[s] = d["pana_la"]
+        for b in self.umbra.values():
+            z = b["poz"].get(s)
+            if z:
+                x = -z["u"] * d["suma"]; b["num"] += x; b["fin"] += x; z["fin"] += x; _pune(b["burse"], s, x)
+
+    def _inchidere(self, la, d):
+        """Un exercițiu alăturat iese definitiv: tot ce ține se închide, iar de ce rămâne scris."""
+        self.pret.update(d["pret"]); k = d["sursa"]; b = self.umbra[k]
+        self._muta_umbra(la, d["zi"], k, {"u": {}, "cost": d["cost"], "transe": [], "lipsa": 0, "memorie": {"oprit": True, "iesit": d["motiv"]}}, {s: d["motiv"] for s in b["u"]}); b["perechi"], b["departe"], self.motive[k] = {}, {}, {}
+
+    def _extern(self, la, d):
+        """O valoare pe zi dintr-un exercițiu cu procesul lui (plasa adâncă); numai citită."""
+        self.extern.setdefault(d["sursa"], []).append([la, d["net_total"]])
 
     def _eveniment(self, la, d):
         """Împărțirea sau dividendul unei acțiuni, pe toate cărțile care o țin.

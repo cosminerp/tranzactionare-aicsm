@@ -17,6 +17,12 @@ Mărimile, pragurile și sursele sunt cele din versiunea 1. Aceeași lume simula
 - **Dividende:** SHORT-ul plătește brutul, spotul primește 70% în jetoane.
 - **Proba vie**, pe calculatorul lui, numai citire: `python cercetare/orchestrator/cont_ai/proba_perechi.py`.
 
+## Versiunea 2, al treilea pachet: două burse și plasa adâncă, numai în exercițiu
+- **Două burse** (`burse.py`, regula în `perechi/doua_burse_modul.py`, neschimbată): aceeași monedă sau acțiune LONG la o bursă și SHORT la cealaltă, Kraken și OKX Europe, pentru diferența de finanțare. 25% din cartea ei stă în două conturi de marjă. La fiecare oră: sub 20% banii se egalează, sub 5% exercițiul închide tot și iese definitiv. Judecătorul nu a judecat-o încă; protocolul e scris înainte de orice cifră (`protocol_doua_burse.json`). OKX nu plătește dividende pe aceste contracte, deci o pereche SHORT Kraken / LONG OKX pe o acțiune pierde tot dividendul; exercițiul îl scade.
+- **Ieșirea exercițiilor alăturate:** netul pe 8 săptămâni sub zero închide tot, până la o versiune nouă.
+- **Plasa adâncă** lucrează în procesul ei; contul numai citește `date/plasa/stare.json` și notează o valoare pe zi. Apare în locul „Formatorului de piață”, cu același id (`formator`).
+- **Date:** ratele Kraken se notează din oră în oră în `date/cont_ai/alaturi.db`, din cotațiile pe care contul le citește oricum. Prima zi cere istorice întregi (zeci de MB, o singură dată); dacă nu încap în ora aceea, continuă a doua zi, iar perechea neutră nu așteaptă după ele.
+
 ## Ce ține contul
 Două familii la risc egal: **trendul** (Bitcoin și Ethereum, plus cele mai tranzacționate 40 de piețe Kraken) și **modelul zilnic 2**, acesta din urmă la jumătate din mărime, după verdictul judecătorului („real, dar fragil”). Riscul rămas nu se dă altcuiva: contul stă mai puțin investit. În exercițiu, cu bani separați și jurnal propriu: modelul zilnic A, finanțarea F7, formatorul de piață. Configurația a fost hotărâtă de coordonator înainte de seif și e scrisă în `protocol.py`.
 

@@ -26,6 +26,9 @@ PROTOCOL = json.loads(r"""
  "verificari": "la 4, 13, 26 și 52 de săptămâni se scrie în registru ce era atunci: valoarea, câștigul total, costul execuției și cât a adus așteptarea ordinelor. Dacă la 4 săptămâni așteptarea pierde bani, pagina propune ca ordinele să intre imediat; hotărârea o ia coordonatorul",
  "actualizarea": "supraveghetorul salvează și dă înapoi numai fișierele .py și static/. De aceea un .json livrat în pariuai/ nu se mai schimbă niciodată, iar ce se schimbă stă în .py. O versiune cu altă amprentă scrie în registru numai după proba de 10 minute a supraveghetorului și face întâi o copie a registrului",
  "exercitii_alaturate": "perechea neutră nu atinge contul: are cartea ei de 10.000 USD, procesul ei și rândurile ei în registru (alaturi), scrise numai după ce alegerea contului e gata. Trecerea ei în cont e blocată în cod până la verdictul judecătorului. Protocolul ei, scris înainte de cifre: protocol_pereche_neutra.json, sha256 08e0a71d56bc42d0234cf6ce68447558c8d162a830a27b46c34f9147746aedb6. Adaosul din 25.12.2026, după verdict, sha256 df3e0881f2db4059342fae7c9ac24b47e691d7f49176cadbc4e6618404046227: două opriri hotărâte după cifre și notate așa (finanțarea medie pe 30 de zile sub 10% pe an; nicio pereche peste un dividend de peste 1% din preț)",
+ "doua_burse": "aceeași monedă sau acțiune, LONG la o bursă și SHORT la cealaltă (Kraken și OKX Europe), numai în exercițiu, cu 25% din cartea ei în două conturi de marjă. Protocolul, scris înainte de cifre: protocol_doua_burse.json, sha256 7f901d1de544142c5522a3e3d8a69bcb4dae9599da44cc90e26156764077c940",
+ "iesirea_exercitiilor": "un exercițiu alăturat al cărui net pe 8 săptămâni e sub zero închide tot și nu mai deschide nimic până la o versiune nouă; se socotește numai dacă a avut poziții cel puțin 45 din cele 56 de zile",
+ "plasa": "„Plasa adâncă” lucrează în procesul ei, cu protocolul și banii ei; contul numai citește date/plasa/stare.json și notează o valoare pe zi. Pondere zero",
  "impartiri_si_dividende": "o împărțire de acțiuni nu aduce câștig și nu ia nimic: cantitatea se înmulțește, prețul se împarte. O acțiune al cărei preț sare de peste 1,5 ori stă la ultimul preț sigur până confirmă lista publică a evenimentelor; dacă lista citită la 24 de ore după salt nu are nicio împărțire, mișcarea e adevărată. La monede nu se îngheață nimic. La dividend SHORT-ul plătește brutul, spotul primește netul (după 30% impozit) în jetoane",
  "parametri": {
   "capital": 10000.0,
@@ -133,12 +136,24 @@ PROTOCOL = json.loads(r"""
    "marja": 0.35,
    "sapt_verdict": 13,
    "prag_an": 0.07,
-   "net_8_sapt": 0.0,
    "finantare_min": 0.1,
    "dividend_max": 0.01,
    "zile_inainte": 5,
    "zile_dupa": 1,
    "loc_aniversare": 12
+  },
+  "doua_burse": {
+   "parte": 0.25,
+   "mutare": 0.2,
+   "lichidare": 0.05,
+   "volum24_min": 50000.0,
+   "spread_max_pb": 30.0,
+   "sapt_verdict": 13,
+   "prag_an": 0.07
+  },
+  "iesire_alaturate": {
+   "zile": 56,
+   "cu_pozitii": 45
   }
  }
 }

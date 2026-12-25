@@ -16,7 +16,7 @@ from . import inghetat
 from .regula import DOSAR, ORA, P, ZI, e_ora_de_lucru, limite, numar
 
 VERSIUNE, STEAG, SUBDOSAR, FISIER_DB, FISIER_JSON, FISIER_RATE = "cont-ai-2", "CONT_AI", "cont_ai", "cont_ai.db", "stare.json", "rate.json"
-INGHETATE = ("protocol.py", "istoric_surse.json", "instrumente.py", "evenimente.py", "alaturi.py", "perechi/neutru_actiuni.py", "regula.py", "ponderi.py", "plan.py", "cont.py", "registru.py", "executie.py", "cotatii.py", "date.py", "calcul.py", "m2.py", "siguranta.py",
+INGHETATE = ("protocol.py", "istoric_surse.json", "instrumente.py", "evenimente.py", "alaturi.py", "burse.py", "perechi/neutru_actiuni.py", "perechi/doua_burse_modul.py", "regula.py", "ponderi.py", "plan.py", "cont.py", "registru.py", "executie.py", "cotatii.py", "date.py", "calcul.py", "m2.py", "siguranta.py",
              "surse/__init__.py", "surse/trend.py", "surse/finantare.py", "surse/finantare_f7.py", "surse/model_a.py", "surse/model2.py", "surse/model2_semnal.py", "surse/model2_date.py", "surse/model2_parametri.json")
 PERIOADA_COT, PERIOADA_ORDINE, FARA_COTATIE_S = 300.0, 7.0, 1_800
 FISIER_INGHETATE = "inghetate.json"                    # acțiunile al căror preț a sărit, de când și de la ce preț
@@ -95,7 +95,7 @@ class Serviciu:
             self.reg.copie(self.dosar / f"cont_ai_inainte_{self.cont.amprenta[:8]}.db")
             self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})])
         self.cot, self.decalaj, self.urm_cot, self.rate, self.executori, self.copil, self.rez, self.contracte = {}, 0.0, 0.0, {}, {}, None, None, {}; self.antrenor, self.urm_antrenare = None, 0.0; self.fara, self.urm_calcul, self.alarma, self.eroare_calcul, self.refa = {}, 0.0, None, "", bool(self.cont.ordine) or self.cont.alegere_fara_ordine
-        self.cotatii_alaturi = cotatii_alaturi or (_cotatii_alaturi if cotatii is None else lambda: {}); self.cot_alaturi, self.urm_alaturi, self.vecin, self.rez_vecin, self.urm_vecin, self.urm_lista = {}, 0.0, None, None, 0.0, 0.0
+        self.cotatii_alaturi = cotatii_alaturi or (self._cere_alaturi if cotatii is None else lambda: {}); self.cot_alaturi, self.urm_alaturi, self.vecin, self.rez_vecin, self.urm_vecin, self.urm_lista = {}, 0.0, None, None, 0.0, 0.0
         try:
             self.inghetate = json.loads((self.dosar / FISIER_INGHETATE).read_text(encoding="utf-8"))
         except (OSError, ValueError):
@@ -171,7 +171,7 @@ class Serviciu:
         h = int(la // ORA * ORA); noua, prag = h not in self.rate, min(h - ORA, (self.cont.fin_la or la * 1000) / 1000 // ORA * ORA); self.rate = {k: v for k, v in self.rate.items() if k >= prag}
         self.rate[h] = {**{s: x["rata"] for s, x in q.items() if x["rata"] is not None}, **self.rate.get(h, {})}
         if noua:
-            scrie_atomic(self.dosar / FISIER_RATE, self.rate)
+            scrie_atomic(self.dosar / FISIER_RATE, self.rate); self._noteaza_rate(h // ORA, q)
 
     def _finantare(self, la) -> list:
         """Rânduri de finanțare de la ultimul până acum, câte unul pe oră, cu rata acelei ore. Pentru orele cu aplicația oprită, piețele din cont o iau din istoricul public Kraken, iar cele numai din exerciții din ora știută cea mai apropiată."""
@@ -199,7 +199,7 @@ class Serviciu:
     def _ore(self, la):
         t = self.cont.fin_la / 1000
         if la // ORA > t // ORA and (e_ora_de_lucru(la) or not self.cont.poz or all(h in self.rate for h in range(int(t // ORA * ORA), int(la), ORA))):      # istoricul se cere numai în minutele de lucru
-            self._scrie(int(la * 1000), self._finantare(la) + [self._evaluare()])
+            self._scrie(int(la * 1000), self._finantare(la) + [self._evaluare()]); self._marje(la); self._plasa(la)
             if self.cont.poz and not self.executori and (self.cont.oprit or self.cont.pauza == int(la // ZI)):      # o piață fără cotație la oprire se închide când revine
                 self.refa = True
 
@@ -312,6 +312,69 @@ class Serviciu:
     # ---------- exercițiile alăturate, împărțirile și dividendele ----------
     def _alaturate(self) -> list: return [k for k, x in self._fise().items() if x.get("alaturi") and x["stare"] != "oprita"]
 
+    def _cere_alaturi(self) -> dict:
+        """Cotațiile publice ale exercițiilor alăturate, pe lângă perpetuele Kraken: spotul Kraken și contractele OKX Europe. Dacă una dintre surse nu răspunde, cealaltă merge."""
+        from . import alaturi as A, burse as B
+        V, o, er = self._alaturate(), {}, []
+        for k, f in ((A.NEUTRU, _cotatii_alaturi), (B.ID, lambda: B.din_tickere(B.citeste_okx("market/tickers?instType=FUTURES"), self.ceas() + self.decalaj))):
+            if k in V:
+                try:
+                    o.update(f())
+                except Exception as ex:  # noqa: BLE001
+                    er.append(f"{'spot Kraken' if k == A.NEUTRU else 'OKX'}: {type(ex).__name__}")
+        if er and not o:
+            raise RuntimeError("; ".join(er))
+        if er:
+            self.jurnal(f"cotații alăturate lipsă ({'; '.join(er)})")
+        return o
+
+    def _noteaza_rate(self, ora, q):
+        """Ratele orei, pentru exercițiile alăturate; o bază ocupată nu ține firul pe loc și nu oprește contul"""
+        import sqlite3
+        from . import alaturi as A
+        from .plan import mijloc
+        if self._alaturate():
+            try:
+                A.noteaza_rate(self.dosar / "alaturi.db", ora, {s: x["rata"] / mijloc(x) for s, x in q.items() if x.get("rata") is not None})
+            except sqlite3.Error as ex:
+                self.jurnal(f"ratele orei nu s-au notat: {ex}")
+
+    def _marje(self, la):
+        """La fiecare oră, marja celor două burse: sub 20% se egalează banii, sub 5% exercițiul închide tot și iese"""
+        from . import burse as B
+        b = self.cont.umbra.get(B.ID)
+        if not b or not b["poz"]:
+            return
+        x = B.verifica_marja(self.cont.pe_burse(B.ID, self._preturi(b["poz"])))
+        if x[0] == "mutare":
+            self._scrie(int(la * 1000), [("mutare", {"sursa": B.ID, "din": x[1], "in": x[2], "suma": x[3]})])
+        elif x[0] == "inchide":
+            self._iese(la, B.ID, x[1])
+
+    def _iese(self, la, k, motiv):
+        """Un exercițiu alăturat iese definitiv: închide tot, la cotația de acum sau la ultimul preț sigur, cu costul ordinului imediat"""
+        from .instrumente import cost_imediat_pb
+        from .plan import spread_pb
+        c = self.cont; b = c.umbra[k]; pret = {s: self._mij(s) if s in self.cot else c.pret[s] for s in b["u"]}
+        self._scrie(int(la * 1000), [("inchidere", {"sursa": k, "zi": int(la // ZI), "pret": pret, "motiv": motiv, "cost": {s: abs(u) * pret[s] * cost_imediat_pb(s, spread_pb(self.cot[s]) if s in self.cot else 20.0) / 1e4 for s, u in b["u"].items()}})]); self.jurnal(f"exercițiul {k} a ieșit: {motiv}")
+
+    def _de_iesit(self, k, zi) -> str | None:
+        """Netul pe 8 săptămâni sub zero, dacă în cele mai multe zile a avut poziții"""
+        r, b = P["iesire_alaturate"], self.cont.umbra[k]; v = [x for z, x in b["zile"] if z <= zi - r["zile"]]
+        if not v or sum(1 for z, e in b["exp"] if z > zi - r["zile"] and e > 0) < r["cu_pozitii"]:
+            return None
+        n = self.cont.valoare_umbra(k, self._preturi(b["u"])) - v[-1]; return f"netul pe ultimele 8 săptămâni e {numar(n, 2)} USD, sub zero" if n < 0 else None
+
+    def _plasa(self, la):
+        """O dată pe zi, câștigul exercițiului „Plasa adâncă”, citit din fișierul procesului ei"""
+        from . import burse as B
+        zi, L = int(la // ZI), self.cont.extern.get("formator", [])
+        if L and L[-1][0] // 1000 // ZI == zi:
+            return
+        x = B.plasa(self.dosar.parent, la)
+        if x and not x["vechi"]:
+            self._scrie(int(la * 1000), [("extern", {"sursa": "formator", "zi": zi, "net_total": x["net_total"], "stare": x["stare"], "scris_la": x["scris_la"]})])
+
     def _cot_alaturi(self, la):
         """Cotațiile spotului: o cerere ușoară la 5 minute, iar după un eșec la 2 minute. Fără ele perechile stau la ultimul preț știut; contul nu depinde de ele."""
         if la >= self.urm_alaturi and self._alaturate():
@@ -367,7 +430,7 @@ class Serviciu:
             x, p = L.get(baza(s)), self._mij(s)
             for z, k in V.intarziate(p, de_la[s], x, self._scrise(s, "impartire"), zi):
                 ev.append(("eveniment", {"fel": "impartire", "sim": s, "zi": z, "factor": k, "pret": p, "dupa_zi": True}))
-            for z, d in V.dividende(de_la[s], x, self._scrise(s, "dividend"), zi):
+            for z, d in V.dividende(de_la[s], x, self._scrise(s, "dividend"), zi) if s[:3] != "OX_" else ():      # OKX nu plătește și nu cere dividende pe aceste contracte
                 ev.append(("eveniment", {"fel": "dividend", "sim": s, "zi": z, "suma": d, "impozit": V.IMPOZIT, "pret": p, "dupa_zi": True}))
         return ev
 
@@ -404,27 +467,43 @@ class Serviciu:
         self.vecin = self.porneste(self.dosar, a, ce="alaturi"); return True
 
     def _intrare_alaturi(self, la, zi) -> dict:
-        from . import alaturi as A
+        from . import alaturi as A, burse as B
         from .instrumente import baza, e_actiune
-        c = self.cont; a = {"zi": zi, "amprenta": self.semn, "dosar": str(self.dosar), "db": str(self.dosar / "alaturi.db"), "pana_la": (la // ORA) * ORA + P["minut_stop"] * 60, "actiuni": sorted({baza(s) for s in c.piete_tinute() if e_actiune(s)})}
-        if A.NEUTRU in self._alaturate():
+        c = self.cont; V = [k for k in self._alaturate() if not (c.umbra.get(k) or {"memorie": {}})["memorie"].get("iesit")]; a = {"zi": zi, "amprenta": self.semn, "dosar": str(self.dosar), "db": str(self.dosar / "alaturi.db"), "piete": str(self.dosar / "piete.db"), "pana_la": (la // ORA) * ORA + P["minut_stop"] * 60, "actiuni": sorted({baza(s) for s in c.piete_tinute() if e_actiune(s)})}
+        if A.NEUTRU in V:
             a[A.NEUTRU] = A.intrare_neutru(c.umbra.get(A.NEUTRU), self.cot, la, self.inghetate)
+        if B.ID in V:
+            a[B.ID] = B.intrare(c.umbra.get(B.ID), self.cot, la)
         return a
 
     def _decide_alaturi(self, la, r):
         """Întâi evenimentele acțiunilor ținute, apoi mutarea fiecărui exercițiu, într-un singur rând. Un exercițiu fără răspuns rămâne cum e."""
-        from . import alaturi as A
+        from . import alaturi as A, burse as B
         from .cont import CAMPURI_SURSA
         c, F, ms, U, M, E = self.cont, self._fise(), int(la * 1000), {}, {}, {}
         self._scrie(ms, self._finantare(la) + [self._evaluare()] + [("sursa", {"id": k, **{q: F[k][q] for q in CAMPURI_SURSA}}) for k in self._alaturate() if c.surse.get(k) != {q: F[k][q] for q in CAMPURI_SURSA}])
         ev = self._din_lista(la, r["zi"])
         if ev:
             self._scrie(ms, ev)
+        b = c.umbra.get(B.ID); x = r["surse"].get(B.ID) or {}
+        if b and "okx" not in b["burse"]:                      # întâi banii de marjă ajung la a doua bursă
+            self._scrie(ms, [("mutare", {"sursa": B.ID, "din": "kraken", "in": "okx", "suma": P["baza"] * P["doua_burse"]["parte"] / 2})])
+        plati = []
+        for n, L in (x.get("plati_okx") or {}).items():
+            s = "OX_" + n; de = max(c.platit.get(s, 0), (b["poz"].get(s) or {"de_la": ms})["de_la"]); L = [q for q in L if de < q[0] <= ms]
+            if L:
+                p = self._mij(s) if s in self.cot else c.pret[s]; plati.append(("plata", {"sim": s, "suma": sum(q[1] for q in L) * p, "pana_la": L[-1][0], "n": len(L)}))
+        if plati:
+            self._scrie(ms, plati)
         for k, x in r["surse"].items():
             if "eroare" in x:
                 E[k] = x["eroare"]
+            elif self._de_iesit(k, r["zi"]):
+                self._iese(la, k, self._de_iesit(k, r["zi"]))
             elif k == A.NEUTRU:
                 U[k], M[k] = A.carte_neutru(c.umbra[k], x, self.cot)
+            elif k == B.ID:
+                U[k], M[k] = B.carte(c.umbra[k], x, self.cot)
         self._scrie(ms, [("alaturi", {"zi": r["zi"], "pret": self._preturi({s for n in U.values() for s in n["u"]} | c.piete_tinute()), "umbra": U, "motive": M, "erori": E, "lipsa": r.get("lipsa") or {}, "fara_evenimente": r.get("lipsa_evenimente") or {}, "masuri": A.masuri_neutru(self.cot), "fin_30z": {k: x["fin_30z"] for k, x in r["surse"].items() if "fin_30z" in x}})])
         for k, m in E.items():
             self.jurnal(f"exercițiul {k}: {m}")

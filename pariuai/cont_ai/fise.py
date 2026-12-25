@@ -146,14 +146,14 @@ FISE = json.loads(r"""
   },
   {
    "id": "formator",
-   "nume": "Formator de piață",
+   "nume": "Plasa adâncă",
    "familie": "formator",
    "parte": 1.0,
    "reducere": 1.0,
    "stare": "in_exercitiu",
-   "reguli": "Lucrează numai în exercițiu, cu motorul lui separat.",
-   "ce_face": "Pune ordine de ambele părți și câștigă diferența dintre ele, de sute de ori pe zi.",
-   "castiga_cand": "piața stă pe loc și se tranzacționează mult",
+   "reguli": "Lucrează în procesul ei, cu 10.000 USD virtuali ai ei și cu regula ei de oprire: la −5% se oprește definitiv. Contul numai o citește. Verdictul vine după cel puțin 30 de zile bune.",
+   "ce_face": "Ține ordine virtuale departe de preț, de ambele părți, și prinde vânzările și cumpărările grăbite.",
+   "castiga_cand": "cineva cumpără sau vinde în grabă, iar prețul revine",
    "dovada": {
     "net_an_pct": null,
     "sharpe": null,
@@ -181,6 +181,27 @@ FISE = json.loads(r"""
     "t": null,
     "inchis_net_an_pct": 3.3,
     "scadere_max_pct": 0.5,
+    "ani": null
+   },
+   "vol_zi": null
+  },
+  {
+   "id": "doua_burse",
+   "nume": "Două burse",
+   "familie": "burse",
+   "parte": 1.0,
+   "reducere": 1.0,
+   "stare": "in_exercitiu",
+   "alaturi": true,
+   "reguli": "Numai în exercițiu; judecătorul nu a judecat-o încă. Folosește 25% din 10.000 USD, împărțiți între Kraken și OKX, cel mult 25 de perechi. Marja se verifică în fiecare oră: sub 20% la o bursă, banii se egalează; sub 5% se închide tot, definitiv. O pereche se închide când diferența de finanțare s-a întors sau când prețurile celor două burse stau o zi la peste 3% unul de altul. Dacă netul pe 8 săptămâni e sub zero, se închide tot.",
+   "ce_face": "Ține aceeași monedă sau acțiune LONG la o bursă și SHORT la cealaltă, la fel de mare, și încasează diferența dintre finanțările lor.",
+   "castiga_cand": "cele două burse plătesc diferit pentru același lucru; încotro merge prețul nu contează",
+   "dovada": {
+    "net_an_pct": null,
+    "sharpe": null,
+    "t": null,
+    "inchis_net_an_pct": null,
+    "scadere_max_pct": null,
     "ani": null
    },
    "vol_zi": null
