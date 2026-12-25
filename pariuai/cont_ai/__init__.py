@@ -21,6 +21,7 @@ INGHETATE = ("protocol.py", "istoric_surse.json", "regula.py", "ponderi.py", "pl
 PERIOADA_COT, PERIOADA_ORDINE, FARA_COTATIE_S = 300.0, 7.0, 1_800
 SPREAD_GOL_PB = 500.0                                  # o carte de ordine cu spread peste 5% e goală: piața se socotește fără cotație (rămâne prețul de dinainte, nu se tranzacționează)
 REPORNESTE = "reporneste"                              # fișierul pe care îl pune numai Cosmin, după o oprire a contului
+NOTA_PORNIRE = "Contul a pornit la circa jumătate din mărimea din protocol, dintr-un defect al primului calcul: ziua dintre istoricul înghețat și pornire era o joi fără date, iar multiplicatorii au fost luați de la zero. Mărimea crește singură, numai joia, câte jumătate din drumul rămas. Defectul e reparat pentru conturile noi; mărimea acestui cont nu a fost atinsă."
 PROBA_FARA_S, PROBA_MAX_S = 900, 3_600                 # cât așteaptă o regulă nouă: fără starea supraveghetorului (proba lui are 10 minute) și cel mult
 MESAJ_PROBA = "Versiunea nouă a aplicației e în proba de 10 minute. Contul își păstrează pozițiile și continuă îndată după ea."
 
@@ -92,7 +93,9 @@ class Serviciu:
             if self.cont.amprenta not in inghetat.CONTINUA:
                 raise RuntimeError("registrul a fost început cu altă regulă; o schimbare de regulă trebuie declarată în inghetat.py")
             self.reg.copie(self.dosar / f"cont_ai_inainte_{self.cont.amprenta[:8]}.db")
-            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})])
+            prima = next((d for _, _, tip, d in self.reg.citeste() if tip == "decizie"), None); start = self.cont.versiuni[0][1] if self.cont.versiuni else self.cont.amprenta
+            jumatate = prima and start in inghetat.PORNIRE_LA_JUMATATE and not any(x["cheie"] == "pornire_la_jumatate" for x in self.cont.note)
+            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})] + ([("nota", {"cheie": "pornire_la_jumatate", "zi": prima["zi"], "m": {k: x for k, x in prima["m"].items() if x}, "text": NOTA_PORNIRE})] if jumatate else []))
         self.cot, self.decalaj, self.urm_cot, self.rate, self.executori, self.copil, self.rez, self.contracte = {}, 0.0, 0.0, {}, {}, None, None, {}; self.antrenor, self.urm_antrenare = None, 0.0; self.fara, self.urm_calcul, self.alarma, self.eroare_calcul, self.refa = {}, 0.0, None, "", bool(self.cont.ordine) or self.cont.alegere_fara_ordine
         f = self.dosar / "contracte.json"; self.contracte = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
         try:                                                   # rata orei curente rămâne pe disc: o repornire peste ora fixă nu cere istoricul
