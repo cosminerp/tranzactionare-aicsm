@@ -20,6 +20,7 @@ REZERVA = 4                        # apeluri pe zi pe care gândirea programată
 PLAFON_ZI = 200                    # nici discuția nu trece de atât într-o zi (o buclă greșită nu are voie să golească abonamentul)
 PAUZE_S = (60, 300, 900, 3600)     # după eșecuri la rând
 SCRISE_SINGUR_MAX = 8              # câte mesaje îi poate scrie Claude lui Cosmin neîntrebat, pe zi
+VERIFICA_S = 12                    # cât ține „Verifică” pagina în loc (ea renunță la 20 s); dacă programul răspunde mai târziu, starea se schimbă singură
 SCHEMA = H.schema()
 TEXTE = {
     "neinstalat": "Programul Claude nu e instalat pe calculatorul acesta. Apasă „Conectează” și urmează pașii din fereastra care se deschide.",
@@ -27,7 +28,8 @@ TEXTE = {
     "alt_cont": "Claude e conectat cu o cheie plătită separat, nu cu abonamentul tău, deci nu îl folosesc. Apasă „Conectează” și intră cu contul care are abonament.",
     "eroare_stare": "Programul Claude e pe calculator, dar nu răspunde. Mai încerc singur; dacă ține, apasă „Verifică”.",
     "limita": "Abonamentul a atins limita pentru acum. Claude revine singur {cand}.",
-    "credit": "Contul Claude a atins plafonul de cheltuială pus în claude.ai. Mai încerc {cand}.",
+    "credit": "S-a consumat ce e inclus în abonament, iar creditul suplimentar din claude.ai a ajuns la plafon. Mai încerc {cand}.",
+    "respins": "Claude nu mai primește conectarea de pe calculatorul acesta. Apasă „Conectează” și conectează-te din nou în fereastra care se deschide.",
     "fara_acces": "Contul conectat nu are acces la Claude Code: îi trebuie un abonament plătit. Apasă „Conectează” și intră cu contul care are abonament.",
     "fara_internet": "Nu am ajuns la Claude; pare o problemă de internet. Reîncerc {cand}.",
     "server": "Serverele Claude sunt aglomerate. Reîncerc {cand}.",
@@ -55,8 +57,8 @@ class Dirijor:
         self.baza = Baza(self.dosar)
         self.punte = punte or Punte(self.dosar, self.jurnal)
         self.pornit, self.fir, self.lucreaza, self.cerut = activ(self.rad), None, None, False
-        self.necaz, self.caderi = None, 0                    # necaz = {fel, la, pana_la}: de ce nu se poate apela acum
-        self.conect = {"fel": self.baza.ia("conect"), "expira": self.baza.ia("conect_expira"), "la": 0.0}      # ultima stare știută, până la prima verificare
+        self.necaz, self.caderi = None, 0                    # necaz = {fel, la, revine_la, pana_la}: de ce nu se poate apela acum; ce oră se arată; când se încearcă din nou
+        self.conect = {"fel": self.baza.ia("conect"), "expira": self.baza.ia("conect_expira"), "plan": None, "la": 0.0}      # ultima stare știută, până la prima verificare
         self.verifica, self.veghe_pana, self.deschis_la = None, 0.0, 0.0
         self.vazut_la = self.vecini_la = self.publicat_la = self.scris_la = self.cutie_la = 0.0
         self.murdar, self.corp, self._ultim_fisier, self._spus, self._nr_scris, self.comenzi_la = True, b"", None, {}, None, 0.0
@@ -202,10 +204,14 @@ class Dirijor:
         """Când întrebăm programul dacă e conectat: la pornire, des cât timp Cosmin e în fereastra de conectare, rar în rest. Se face într-un fir separat."""
         if self.verifica or self.lucreaza or not S["claude_pornit"]:
             return
-        gata, varsta = self.conect["fel"] == "gata", t - self.conect["la"]
-        if varsta >= (6 * ORA if gata else 6 if t < self.veghe_pana else 60 if t - self.vazut_la < 120 else 900) or varsta < 0:
-            self.verifica = threading.Thread(target=self.vezi_conectarea, daemon=True, name="dirijor-conectare")
-            self.verifica.start()
+        gata, veghe, varsta = self.conect["fel"] == "gata", t < self.veghe_pana, t - self.conect["la"]
+        if varsta >= ((20 if veghe else 6 * ORA) if gata else 6 if veghe else 60 if t - self.vazut_la < 120 else 900) or varsta < 0:
+            self._verifica()
+
+    def _verifica(self) -> threading.Thread:
+        f = self.verifica = threading.Thread(target=self.vezi_conectarea, daemon=True, name="dirijor-conectare")
+        f.start()
+        return f
 
     def vezi_conectarea(self):
         try:
@@ -214,19 +220,22 @@ class Dirijor:
             self._o_data("conectare", f"verificarea conectării: {type(e).__name__}")
             self._conect({"fel": "eroare", "expira": None})
         finally:
-            self.verifica = None
+            if self.verifica is threading.current_thread():
+                self.verifica = None
             self.semnal.set()
 
     def _conect(self, s):
-        t, inainte = self.ceas(), self.conect["fel"]
-        self.conect = {"fel": s["fel"], "expira": s.get("expira"), "la": t}
-        if s["fel"] != inainte:
-            self.baza.seteaza("conect", s["fel"], t=t)
-            self.baza.seteaza("conect_expira", s.get("expira"), t=t)
-            self.jurnal(f"conectare: {inainte} → {s['fel']}")
-            if s["fel"] == "gata":
-                self.necaz, self.caderi, self.veghe_pana = None, 0, 0.0
+        t, v = self.ceas(), self.conect
+        n = self.conect = {"fel": s["fel"], "expira": s.get("expira"), "plan": s.get("plan"), "la": t}
+        if (n["fel"], n["expira"]) != (v["fel"], v["expira"]):
+            self.baza.seteaza("conect", n["fel"], t=t)
+            self.baza.seteaza("conect_expira", n["expira"], t=t)
+        if n["fel"] != v["fel"]:
+            self.jurnal(f"conectare: {v['fel']} → {n['fel']}")
+            if n["fel"] == "gata":
                 self.baza.seteaza("explicat", 0, t=t)
+        if n["fel"] == "gata" and (v["fel"] != "gata" or v["la"] and (n["expira"], n["plan"]) != (v["expira"], v["plan"])):
+            self.necaz, self.caderi, self.veghe_pana = None, 0, 0.0                        # conectare nouă, poate cu alt cont sau alt abonament: ce nu mergea înainte nu mai contează
         self.murdar = True
 
     # ---------- când se cheamă Claude ----------
@@ -349,8 +358,11 @@ class Dirijor:
         if r["fel"] in ("oprit", "ocupat"):
             return
         if r["fel"] in ("neinstalat", "neconectat"):
-            self._conect({"fel": r["fel"], "expira": None})
-            return
+            s = self.punte.starea(True) if r["fel"] == "neconectat" else r
+            if s["fel"] != "gata":
+                self._conect({"fel": s["fel"], "expira": None})
+                return
+            r = {**r, "fel": "respins"}                      # programul se știe conectat, dar Claude nu îi mai primește conectarea (parola schimbată, cont închis)
         self._pauza(r["fel"], r["reia_la"])
         if r["fel"] in ("raspuns_gresit", "timp", "eroare"):                # același mesaj nu se reîncearcă la nesfârșit
             for m in mesaje:
@@ -368,13 +380,10 @@ class Dirijor:
         t = self.ceas()
         self.caderi += 1
         p = PAUZE_S[min(self.caderi, len(PAUZE_S)) - 1]
-        if fel == "limita":
-            pana = reia_la + 90 if reia_la and t < reia_la < t + 9 * ZI else t + max(1800, p)
-        elif fel in ("credit", "fara_acces", "vechi"):
-            pana = reia_la if reia_la and t < reia_la < t + 40 * ZI else t + 6 * ORA
-        else:
-            pana = t + p
-        self.necaz = {"fel": fel, "la": t, "pana_la": pana}
+        revine = t + {"limita": max(1800, p), "credit": 6 * ORA, "fara_acces": 6 * ORA, "vechi": 6 * ORA, "respins": ORA}.get(fel, p)
+        if fel in ("limita", "credit") and reia_la and t < reia_la < t + (9 if fel == "limita" else 40) * ZI:
+            revine = reia_la + 90
+        self.necaz = {"fel": fel, "la": t, "revine_la": revine, "pana_la": min(revine, t + 6 * ORA)}      # la o limită lungă se încearcă și mai devreme: abonamentul se poate schimba, iar o încercare refuzată nu consumă nimic
         self.murdar = True
 
     # ---------- comenzile din pagină ----------
@@ -451,9 +460,8 @@ class Dirijor:
             H.setare(self.baza, self.L, "claude_pornit", ce == "porneste", t)
             self._comutat(ce == "porneste")
         elif ce == "verifica":
-            self._conect(self.punte.starea(True))
-            if self.necaz and self.necaz["fel"] != "limita":
-                self.necaz = None
+            self._verifica().join(VERIFICA_S)
+            self.necaz = None
         elif ce == "gandeste_acum":
             if self.lucreaza:
                 raise Refuz(409, "Claude gândește deja.")
@@ -499,7 +507,7 @@ class Dirijor:
         """Starea lui Claude, cu propoziția ei."""
         n, fel, cand = self.necaz if self.necaz and t < self.necaz["pana_la"] else None, self.conect["fel"], ""
         if n:
-            o = ora(n["pana_la"], t)
+            o = ora(n["revine_la"], t)
             cand = f"la {o}" if len(o) == 5 else f"pe {o}"
         u = self.urmatorul(S, t) if S["claude_pornit"] and fel == "gata" else None
         if not self.pornit:
@@ -512,20 +520,20 @@ class Dirijor:
             st, tx = "neconectat", "Verific dacă Claude e conectat."
         elif fel != "gata":
             st, tx = ("eroare", TEXTE["eroare_stare"]) if fel == "eroare" else ("neinstalat" if fel == "neinstalat" else "neconectat", TEXTE[fel])
-            if t < self.veghe_pana:
-                tx = "S-a deschis o fereastră: urmează pașii din ea. Când ești conectat, aici se schimbă singur."
         elif n:
-            st, tx = "limita" if n["fel"] in ("limita", "credit") else "eroare", TEXTE.get(n["fel"], TEXTE["eroare"]).replace("{cand}", cand)
+            st, tx = {"limita": "limita", "credit": "limita", "respins": "neconectat", "fara_acces": "neconectat"}.get(n["fel"], "eroare"), TEXTE.get(n["fel"], TEXTE["eroare"]).replace("{cand}", cand)
         elif self._azi(t) >= PLAFON_ZI:
             st, tx = "limita", f"Azi s-au făcut deja {PLAFON_ZI} de apeluri; continui după miezul nopții."
         else:
             st, tx = "gata", "Claude e conectat cu abonamentul tău. " + ("Se uită singur la cont cam o dată pe oră." if u is not None else "Îți răspunde aici; la cont se uită singur când pornește contul curajos.")
+        if t < self.veghe_pana and fel and (st in ("neinstalat", "neconectat") or st == fel == "eroare"):
+            tx = "S-a deschis o fereastră: urmează pașii din ea. Când ești conectat, aici se schimbă singur."
         x = self.conect.get("expira") if fel == "gata" else None
         if x and st in ("gata", "limita") and x - t < 7 * ZI:
             tx += f" Conectarea expiră pe {ora(x, t).split(',')[0]}: apasă „Conectează” înainte." if x > t + ZI else " Conectarea expiră azi: apasă „Conectează”."
         l = self.baza.rand("SELECT t, model FROM apeluri WHERE rezultat='raspuns' ORDER BY id DESC LIMIT 1") or {}
         return {"stare": st, "text": tx, "model": l.get("model"), "apeluri_azi": self._azi(t), "apeluri_max": S["apeluri_max"], "ultimul_la": _s(l.get("t")),
-                "urmatorul_la": _s(n["pana_la"]) if n and st in ("limita", "eroare") else _s(u if u > t else (t // 300 + 1) * 300) if u is not None and st in ("gata", "gandeste") else None, "conectare_expira": _s(x)}
+                "urmatorul_la": _s(n["revine_la"]) if n and st in ("limita", "eroare") else _s(u if u > t else (t // 300 + 1) * 300) if u is not None and st in ("gata", "gandeste") else None, "conectare_expira": _s(x)}
 
     def ecran(self, t) -> dict:
         """Exact forma din contract, plus: la hotărâri `gresit_daca` și `efect`, la setări `campion` și `ritm_ore`."""

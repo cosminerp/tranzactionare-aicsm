@@ -198,10 +198,16 @@ def test_ce_a_spus_programul():
                    (eroare("API Error: Request rejected (429) · This request would exceed your account's rate limit.", api_error_status=429, api_error_type="rate_limit_error"), "server"),
                    (eroare("You've hit your 5-hour limit · resets 2:18pm (Europe/Bucharest)", api_error="usage_limit_reached", api_error_status=429), "limita"), (eroare("alt text cândva", api_error="usage_limit_reached", api_error_status=429), "limita"),
                    (eroare("You've hit your monthly spend limit · raise it at https://claude.ai/settings/usage", api_error="usage_limit_reached"), "credit"), (eroare("Credit balance is too low"), "credit"),
+                   (eroare("You're out of usage credits. /model to switch models."), "credit"), (eroare("Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh.", api_error="server_error"), "server"),
+                   (eroare("Claude Opus is not available with the Claude Pro plan. If you have updated your subscription plan recently, run /logout and /login for the plan to take effect."), "model"),      # pomenește /login, dar nu e o deconectare
+                   (eroare("There's an issue with the selected model (claude-sonnet-5). It may not exist or you may not have access to it. Run --model to pick a different model.", api_error_status=404, api_error_type="not_found_error"), "model"),
+                   (eroare("API Error: Server is temporarily limiting requests (not your usage limit) · This model requires usage credits.", api_error_status=429, api_error_type="rate_limit_error"), "model"),
                    ({**BAZA_J, "subtype": "error_max_structured_output_retries", "terminal_reason": "structured_output_retry_exhausted", "errors": ["Failed to provide valid structured output"]}, "raspuns_gresit"),
-                   (eroare("There's an issue with the selected model (opus)."), "eroare"), ({**BAZA_J, "subtype": "error_during_execution", "errors": []}, "eroare")):
+                   (eroare("Ceva ce nu știm încă"), "eroare"), ({**BAZA_J, "subtype": "error_during_execution", "errors": []}, "eroare")):
         r = I(j)
         assert r["fel"] == fel and r["date"] is None, (j, r)
+    r = I(eroare("You've hit your individual spend limit · ask your admin to raise it at https://claude.ai/admin-settings/usage · your 5-hour limit resets 3:04pm (Europe/Bucharest)", api_error="usage_limit_reached", api_error_status=429))
+    assert r["fel"] == "credit" and time.localtime(r["reia_la"])[2:5] == (28, 15, 4)
     d = {"bilant": "", "raspuns": "bună", "hotarari": []}
     assert I(bun(d), 0)["date"] == d and I({**bun(d), "structured_output": None}, 0)["date"] == d                              # structured_output poate lipsi: JSON-ul e și în result
     fara = {k: v for k, v in bun(d).items() if k != "structured_output"}
@@ -256,6 +262,19 @@ def test_steag_necunoscut_si_sonnet():
     p.uita()
     r = y.intreaba("rol", "q", SCHEMA)
     assert r["fel"] == "limita" and r["reia_la"] == time.mktime((2026, 12, 30, 14, 18, 0, 0, 0, -1)) and len(p.apeluri()) == 1
+    # abonamentul nu are Opus: pe Sonnet, fără să mai întrebe de Opus o zi; dacă nici Sonnet nu se poate, contul nu are acces
+    nu = {"out": eroare("Claude Opus is not available with the Claude Pro plan. If you have updated your subscription plan recently, run /logout and /login for the plan to take effect."), "cod": 1}
+    p.mod(pasi=[nu, {"out": bun({"raspuns": "s"}, "claude-sonnet-5-6")}])
+    p.uita()
+    z, t[0] = punte(p, "faraopus"), T0
+    z.ceas = lambda: t[0]
+    assert z.intreaba("rol", "q", SCHEMA)["model"] == "Claude Sonnet 5.6" and z.intreaba("rol", "q", SCHEMA)["fel"] == "raspuns"
+    t[0] += 25 * ORA
+    z.intreaba("rol", "q", SCHEMA)
+    assert [c["a"][c["a"].index("--model") + 1] for c in p.apeluri()] == ["opus", "sonnet", "sonnet", "opus"]
+    p.mod(pasi=[nu])
+    p.uita()
+    assert punte(p, "nimic").intreaba("rol", "q", SCHEMA)["fel"] == "fara_acces" and len(p.apeluri()) == 2
 
 
 def _traieste(pid):
@@ -582,11 +601,13 @@ def test_tinta():
 class FalsaPunte:
     """În locul programului: răspunsuri pregătite, fără procese."""
     def __init__(self, fel="gata"):
-        self.fel, self.r, self.q, self.stari, self.opriri, self.tine = fel, [], [], 0, 0, None
+        self.fel, self.r, self.q, self.stari, self.opriri, self.tine, self.expira, self.plan, self.greu = fel, [], [], 0, 0, None, None, None, None
 
     def starea(self, din_nou=False):
         self.stari += 1
-        return {"fel": self.fel, "expira": None, "plan": None, "la": 0}
+        if self.greu:
+            self.greu.wait(10)
+        return {"fel": self.fel, "expira": self.expira, "plan": self.plan, "la": 0}
 
     def intreaba(self, rol_, q, schema, timp_max=240):
         self.q.append(q)
@@ -623,13 +644,17 @@ class Banc:
         U.scrie_atomic(f, {**x, **k})
 
     def pas(self, dt=0.0, n=1):
-        """Trece timpul, face un pas și așteaptă firele pornite de el."""
+        """Trece timpul și face pași până se liniștește: așteaptă de fiecare dată firele pornite."""
         for _ in range(n):
             self.t[0] += dt
-            self.D.pas()
-            for f in (self.D.verifica, self.D.fir):
-                if f is not None and not self.p.tine:
-                    f.join(10)
+            for _ in range(6):
+                urma = self.p.stari, len(self.p.q)
+                self.D.pas()
+                for f in (self.D.verifica, self.D.fir):
+                    if f is not None and not self.p.tine:
+                        f.join(10)
+                if (self.p.stari, len(self.p.q)) == urma:
+                    break
             self.D.pas()
         return self.D
 
@@ -724,8 +749,8 @@ def test_caderile():
     x = Banc("caderi")
     x.pas(1)
     n = len(x.p.q)
-    for fel, k, stare, bucata in (("fara_internet", {}, "eroare", "internet"), ("server", {}, "eroare", "aglomerate"), ("timp", {"consumat": True}, "eroare", "4 minute"), ("eroare", {}, "eroare", "eroare"), ("fara_acces", {}, "eroare", "abonament plătit"), ("vechi", {}, "eroare", "prea vechi"),
-                                  ("credit", {}, "limita", "plafonul"), ("limita", {}, "limita", "revine singur"), ("limita", {"reia_la": T0 + 5 * ORA}, "limita", "revine singur la 15:01")):
+    for fel, k, stare, bucata in (("fara_internet", {}, "eroare", "internet"), ("server", {}, "eroare", "aglomerate"), ("timp", {"consumat": True}, "eroare", "4 minute"), ("eroare", {}, "eroare", "eroare"), ("fara_acces", {}, "neconectat", "abonament plătit"), ("vechi", {}, "eroare", "prea vechi"),
+                                  ("credit", {}, "limita", "a ajuns la plafon"), ("limita", {}, "limita", "revine singur"), ("limita", {"reia_la": T0 + 5 * ORA}, "limita", "revine singur la 15:01")):
         x.D.necaz, x.D.caderi, x.t[0] = None, 0, T0 + 60
         x.p.r = [(fel, k)]
         x.D.baza.pune("DELETE FROM mesaje")
@@ -733,7 +758,7 @@ def test_caderile():
         x.pas(1)
         e = x.e()
         assert e["claude"]["stare"] == stare and bucata in e["claude"]["text"], (fel, e["claude"])
-        assert e["discutie"][0]["stare"] == "trimis" and e["claude"]["urmatorul_la"] > x.t[0]
+        assert e["discutie"][0]["stare"] == "trimis" and (e["claude"]["urmatorul_la"] is None if stare == "neconectat" else e["claude"]["urmatorul_la"] > x.t[0])
         n += 1
         x.pas(5, 3)
         assert len(x.p.q) == n, fel                          # nu insistă
@@ -765,11 +790,59 @@ def test_caderile():
     for _ in range(6):
         x.pas(4000)
     assert len(x.p.q) == n + 3 and [(m["cine"], m["stare"]) for m in x.e()["discutie"][-2:]] == [("cosmin", "eroare"), ("aplicatia", "raspuns")]
-    # abonamentul s-a deconectat între timp
-    x.p.r, x.p.fel, x.D.necaz = [("neconectat",)], "gata", None
-    x.cere(tip="mesaj", text="Alo")
+
+
+def test_conectarea_se_schimba():
+    x = Banc("schimba")
+    x.p.expira, x.p.plan = T0 + 60 * ZI, "pro"
     x.pas(1)
-    assert x.D.conect["fel"] in ("neconectat", "gata") and x.e()["discutie"][-1]["text"] and any(m["text"] == "Alo" for m in x.e()["discutie"])
+    n = len(x.p.q)
+    c = lambda: x.e()["claude"]
+
+    def scrie(text, *r):
+        x.p.r = list(r)
+        x.cere(tip="mesaj", text=text)
+        x.pas(1)
+    # s-a deconectat între timp: programul însuși o spune
+    x.p.tine = None
+    apel = x.p.intreaba
+    x.p.intreaba = lambda *a, **k: (setattr(x.p, "fel", "neconectat"), apel(*a, **k))[1]
+    scrie("Alo", ("neconectat",))
+    assert c()["stare"] == "neconectat" and "Claude nu e conectat" in c()["text"] and c()["conectare_expira"] is None and x.e()["discutie"][-2]["stare"] == "trimis"
+    x.p.intreaba, x.p.fel = apel, "gata"
+    x.pas(1000)
+    assert x.e()["discutie"][-1]["cine"] == "claude" and c()["stare"] == "gata" and c()["conectare_expira"] == T0 + 60 * ZI                                       # după conectare răspunde singur
+    # programul se crede conectat, dar Claude nu îi mai primește conectarea: nicio buclă, propoziția potrivită, iar o conectare nouă se vede singură
+    n = len(x.p.q)
+    scrie("Mai mergi?", *[("neconectat",)] * 9)
+    x.pas(20, 9)
+    assert len(x.p.q) == n + 1 and c()["stare"] == "neconectat" and "conectează-te din nou" in c()["text"]
+    x.D.veghe_pana = x.t[0] + 1200                           # fereastra e deschisă
+    assert c()["text"].startswith("S-a deschis")
+    x.pas(21)
+    assert len(x.p.q) == n + 1
+    x.p.r, x.p.expira = [], T0 + 90 * ZI
+    x.pas(21)
+    assert len(x.p.q) == n + 2 and c()["stare"] == "gata" and x.D.veghe_pana == 0
+    # limită lungă: se arată ora adevărată, dar se încearcă și mai devreme (la șase ore); un abonament mai mare se simte imediat
+    n = len(x.p.q)
+    scrie("Săptămâna asta?", *[("limita", {"reia_la": T0 + 4 * ZI})] * 2)
+    assert "revine singur pe 1 ianuarie, 10:01" in c()["text"] and c()["urmatorul_la"] == T0 + 4 * ZI + 90, c()
+    x.pas(5 * ORA)
+    assert len(x.p.q) == n + 1 and c()["stare"] == "limita"
+    x.pas(ORA + 60)
+    assert len(x.p.q) == n + 2 and c()["stare"] == "limita" and c()["urmatorul_la"] == T0 + 4 * ZI + 90 and sum(m["cine"] == "aplicatia" for m in x.e()["discutie"][-3:]) == 1
+    x.p.plan = "max"
+    x.cere(tip="claude", ce="verifica")
+    x.pas(1)
+    assert len(x.p.q) == n + 3 and c()["stare"] == "gata" and x.e()["discutie"][-1]["cine"] == "claude"
+    # „Verifică” nu ține pagina în loc cât se chinuie programul
+    x.p.greu, bucla.VERIFICA_S, x.p.fel, t = threading.Event(), .2, "neconectat", time.monotonic()
+    assert x.cere(tip="claude", ce="verifica")["claude"]["stare"] == "gata" and time.monotonic() - t < 5
+    x.p.greu.set()
+    x.pas(1)
+    bucla.VERIFICA_S = 12
+    assert c()["stare"] == "neconectat"
 
 
 def test_gandirea_programata():

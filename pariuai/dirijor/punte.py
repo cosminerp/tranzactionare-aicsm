@@ -112,10 +112,11 @@ def cand_revine(text: str, acum: float) -> float | None:
 
 
 # întâi codul dat de program, apoi textul lui; la text, prima potrivire hotărăște
-_CODURI = {"usage_limit_reached": "limita", "no_credential": "neconectat", "authentication_failed": "neconectat", "oauth_org_not_allowed": "fara_acces", "account_on_hold": "fara_acces", "billing_error": "credit",
+_CODURI = {"usage_limit_reached": "limita", "model_not_found": "model", "no_credential": "neconectat", "authentication_failed": "neconectat", "oauth_org_not_allowed": "fara_acces", "account_on_hold": "fara_acces", "billing_error": "credit",
            "connection_failed": "fara_internet", "overloaded": "server", "rate_limit": "server", "server_error": "server"}
-_SEMNE = (("credit", r"spend limit|shared budget|credit balance is too low|usage is paused"),
+_SEMNE = (("credit", r"spend limit|shared budget|credit balance is too low|usage is paused|out of usage credits|usage credits ran out"),
           ("limita", r"hit your .{0,40}limit|usage limit reached|limit reached"),
+          ("model", r"not available with the claude|requires? usage credits|usage credits required|uses usage credits|issue with the selected model|restricts model selection|invalid model name"),      # înaintea lui „/login”, pe care îl pomenește și textul acesta
           ("fara_acces", r"does not have access to claude|organization has been disabled|disabled organization|disabled claude subscription access|oauth_org_not_allowed|supported countr"),
           ("neconectat", r"not logged in|/login|login expired|log ?in again|sign in again|reached its time limit|failed to authenticate|authentication required|invalid api key|oauth|no_credential|authentication_(?:failed|error)"),
           ("fara_internet", r"unable to connect|connection_failed|connection (?:refused|dropped)|can't reach|no internet|enotfound|econn|enetunreach|ehostunreach|eai_again|etimedout|proxy"),
@@ -187,7 +188,7 @@ class Punte:
     def __init__(self, dosar, noteaza=lambda m: None, mediu=None, nt=NT, ceas=time.time):
         self.dosar, self.noteaza, self.mediu, self.nt, self.ceas = Path(dosar), noteaza, mediu, nt, ceas
         self._apel, self._l_stare, self._l = threading.Lock(), threading.Lock(), threading.Lock()
-        self._p, self._oprit, self._stare, self._bune, self._fara, self._fara_opus = None, False, None, {}, set(), 0.0
+        self._p, self._oprit, self._stare, self._bune, self._fara, self._fara_opus, self._spus = None, False, None, {}, set(), 0.0, ""
 
     # ---------- procesul ----------
     def _ruleaza(self, args, intrare=b"", timp=TIMP_SCURT_S, principal=False):
@@ -267,7 +268,10 @@ class Punte:
                     s["fel"] = "neconectat"
                 else:                                        # numai abonamentul: o cheie API sau alt furnizor ar însemna bani plătiți separat
                     s.update(fel="gata" if d.get("authMethod") == "claude.ai" and d.get("apiProvider") in (None, "firstParty") else "alt_cont", expira=_epoca(d.get("loginExpiresAt")), plan=curata(d.get("subscriptionType"), 20) or None)
-                self.noteaza(f"conectare: {s['fel']}{' (' + curata(str(d.get('authMethod')), 20) + ')' if d else ''}, cod {cod}")
+                nota = f"conectare: {s['fel']}{' (' + curata(str(d.get('authMethod')), 20) + ')' if d else ''}, cod {cod}"
+                if nota != self._spus:                       # în jurnal numai schimbările: cât e deschisă fereastra se întreabă des
+                    self._spus = nota
+                    self.noteaza(nota)
             self._stare = {**s, "la": self.ceas()}
             return self._stare
 
@@ -290,7 +294,7 @@ class Punte:
             if model == "opus" and self.ceas() < self._fara_opus:
                 model = "sonnet"
             b, reluat = neutru_tot(intrebare).encode("utf-8", "replace"), False
-            for _ in range(3):                               # întâi cum trebuie; o dată fără un steag pe care versiunea nu îl știe; o dată pe Sonnet dacă numai Opus are limita atinsă
+            for _ in range(3):                               # întâi cum trebuie; o dată fără un steag pe care versiunea nu îl știe; o dată pe Sonnet dacă numai Opus are limita atinsă sau nu e în abonament
                 ramas = timp_max - (time.monotonic() - t0)
                 try:
                     cod, o, e = self._ruleaza(comanda(f, rol, schema, model, self._fara), b, max(1.0, ramas), True)
@@ -308,12 +312,14 @@ class Punte:
                     self.noteaza(f"apel: programul nu știe {r['steag']}; reiau fără el")
                     self._fara.add(r["steag"])
                     reluat = True
-                elif r["fel"] == "limita" and r["numai"] == "opus" and model == "opus":
-                    self._fara_opus = r["reia_la"] or self.ceas() + 5 * 3600
-                    self.noteaza("apel: limita Opus atinsă; reiau pe Sonnet")
+                elif model == "opus" and (r["fel"] == "model" or r["fel"] == "limita" and r["numai"] == "opus"):
+                    self._fara_opus = r["reia_la"] or self.ceas() + (24 if r["fel"] == "model" else 5) * 3600
+                    self.noteaza(f"apel: {'contul nu are Opus' if r['fel'] == 'model' else 'limita Opus atinsă'}; reiau pe Sonnet")
                     model = "sonnet"
                 else:
                     break
+            if r["fel"] == "model":                          # nici Sonnet: contul nu are Claude Code
+                r["fel"] = "fara_acces"
             if r["fel"] in ("neconectat", "neinstalat", "fara_acces"):
                 self.uita_starea()
             r["durata_s"] = round(time.monotonic() - t0, 1)
