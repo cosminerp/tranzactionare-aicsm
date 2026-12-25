@@ -1,0 +1,28 @@
+{
+ "nume": "Fabrica de creiere, pe viu",
+ "scris_la": "25.12.2026 14:20, înainte de prima zi vie a vreunui creier",
+ "intrebare": "Poate un creier născut în fabrică să conducă plasa adâncă mai bine decât Bătrânul (regula R5), pe zile pe care nu le-a văzut nimeni?",
+ "unde_se_masoara": "Fiecare creier viu are în contul curajos o umbră numai a lui: aceeași mărime ca a Bătrânului (1.000 USD pe ordin, 3.000 pe piață, 15.000 pe o parte), aceleași prețuri, aceleași reguli de umplere, comisioane și finanțare incluse. Se compară câștigul pe zile UTC întregi, numai de la prima zi întreagă de după naștere; o zi contează numai dacă fluxul a fost bun cel puțin trei sferturi din ea.",
+ "inghetat": "Un creier nu se mai schimbă după naștere. Orice reantrenare e un copil nou, cu dosar gol.",
+ "examen": {
+  "pauza_zile": 1,
+  "zile": 7,
+  "avantajul_socotelii_usd_zi": 10,
+  "regula": "Învață din zile încheiate cu cel puțin opt zile în urmă, apoi se socotește ce ar fi adus în ultimele șapte zile încheiate. Trece dacă e pe plus și peste Bătrânul cu mai mult de 10 USD pe zi: atât îl avantajează pe creier socoteala examenului față de simulatorul întreg (măsurat pe creierele din studiu). Examenul dă numai dreptul la o umbră."
+ },
+ "campion": {
+  "zile_vii_intregi": 7,
+  "umpleri": 50,
+  "nota": "media diferenței zilnice față de umbra Bătrânului, minus o eroare standard",
+  "prag_nota": 0,
+  "regula": "Conduce creierul cu nota cea mai mare, numai din zile vii, dacă nota e peste zero. Un campion e schimbat numai de unul care are și nota, și media mai mari. Când nota lui coboară la zero sau sub, conducerea se întoarce la Bătrânul."
+ },
+ "locuri": {
+  "vii_la_inceput": 8,
+  "vii_cel_putin": 3,
+  "zile_vii_inainte_de_plecare": 4,
+  "regula": "Când toate locurile sunt pline, un nou-născut ia locul celui cu nota cea mai mică (examen și zile vii la un loc) dintre cei cu cel puțin patru zile vii; niciodată locul campionului sau al celui ales de Cosmin."
+ },
+ "ce_nu_dovedeste": "Cu 12 creiere vii care seamănă între ele, șansa ca măcar unul să treacă pragul numai din noroc e cam 40–55% la o verificare. De aceea „campion” înseamnă „conduce acum”, nu „dovedit”. Dovadă înseamnă: conducătorul fabricii, luat ca întreg, bate umbra Bătrânului pe cel puțin 30 de zile vii, cu t de cel puțin 2 pe diferența zilnică (Newey-West, 3 zile).",
+ "pe_ecran": "Conduce Bătrânul până când un creier îl bate pe umbra lui în cel puțin 7 zile vii întregi, cu mai mult decât eroarea obișnuită a măsurătorii."
+}

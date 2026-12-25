@@ -16,12 +16,14 @@ from types import SimpleNamespace as NS
 RAD = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAD))
 TMP = Path(tempfile.mkdtemp(prefix="test_dirijor_rute_"))
-os.environ["PARIUAI_DATA"] = str(TMP / "date")
+os.environ.update(PARIUAI_DATA=str(TMP / "date"), AITRADING_LUCRU=str(TMP / "lucru"))
 for _s in (sys.stdout, sys.stderr):
     try:
         _s.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # noqa: BLE001
         pass
+for _s in ("pariuai.oracol", "pariuai.atelier"):             # Colectorul și Atelierul adevărate nu se pornesc aici
+    sys.modules[_s] = None
 import uvicorn  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from pariuai import web_cache  # noqa: E402
@@ -140,7 +142,7 @@ def pana(conditie, s=60):
 e = pana(lambda e: e["claude"]["stare"] == "gata" and e["discutie"])
 CONTRACT = {"claude": {"stare", "text", "model", "apeluri_azi", "apeluri_max", "ultimul_la", "urmatorul_la", "conectare_expira"}, "tinta": {"pct_zi", "masurat_24h_pct", "masurat_7z_pct", "de_la_inceput_pct_zi", "zile", "usd_zi_necesar", "usd_zi_masurat", "explicatie"},
             "setari": {"indrazneala", "piete_favorite", "piete_oprite", "putere", "surse", "curajos_pornit", "creiere_pornit", "claude_pornit", "apeluri_max", "fixate"}}
-ok({"versiune", "scris_la", "simulare", "claude", "tinta", "setari", "discutie", "hotarari", "idei", "lectii"} == set(e) and all(v <= set(e[k]) for k, v in CONTRACT.items()), "GET are exact câmpurile din contract")
+ok({"versiune", "scris_la", "simulare", "claude", "tinta", "setari", "discutie", "hotarari", "idei", "lectii", "rezerva", "atelier"} == set(e) and all(v <= set(e[k]) for k, v in CONTRACT.items()), "GET are exact câmpurile din contract")
 ok(e["claude"]["model"] == "Claude Opus 5.6" and "Conectarea expiră pe" in e["claude"]["text"] and e["claude"]["conectare_expira"] > time.time(), "cu puțin înainte să expire conectarea, se spune")
 t = []
 for _ in range(60):

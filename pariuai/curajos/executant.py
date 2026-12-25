@@ -1,7 +1,7 @@
 """Duce la capăt ce cer jucătorii: tranzacțiile cu cap și coadă (`Oportunitate`: intrare, stop, țintă, orizont, închidere) și pozițiile dorite (`Tinta`).
 
 Reguli:
-  * mărimea și levierul unei oportunități vin din `convingere.hotaraste`; aici nu se hotărăște nimic în plus;
+  * mărimea și levierul unei oportunități vin din `convingere.hotaraste`; aici i se spune numai cât loc e: în cont (fără ce e deja pe drum), la felul ei de semnal (`plafon_fel`) și în piață (`_duce`);
   * un jucător are cel mult o tranzacție deschisă pe o piață;
   * intrarea imediată are voie până la `pret_max` (lipsă: până unde mai rămâne jumătate din câștigul așteptat) și numai dacă ajunge la bursă cât e valabilă;
   * stopul se judecă pe mijlocul cotației (pe piețele cu spread mare, bidul singur ar opri orice intrare din prima clipă) și se execută imediat, deci pierderea adevărată e mai mare decât stopul
@@ -10,10 +10,11 @@ Reguli:
 from __future__ import annotations
 
 import math
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from ..plasa.conturi import MAKER, TAKER
 from . import convingere
+from .flux import LIMITE_FLUX
 from .jucator import Tinta
 from .ordine import JOS, LUAT, SUS
 
@@ -21,6 +22,7 @@ INTRA, TINE, IESE = "intră", "ține", "iese"
 REASEZARE_MS = 15000                                         # un ordin care așteaptă se mută după piață cel mult o dată la 15 s
 BANDA_TINTA = 0.02                                           # o poziție la mai puțin de 2% de țintă e socotită atinsă
 DEPARTE = 1 << 62
+DIN_VOLUM = 0.01                                             # o tranzacție ia cel mult 1% din volumul pe zi al pieței
 
 
 def pasi(pret, pas, sens) -> int:
@@ -61,29 +63,63 @@ class Executant:
             else:
                 self._oportunitate(c, t)
 
-    def _refuz(self, de_ce):
+    def _refuz(self, de_ce, op=None, h=None):
         self.refuzate[de_ce] = self.refuzate.get(de_ce, 0) + 1
+        if op is not None and self.casa.povesti is not None:
+            self.casa.povesti("refuz", op, de_ce, h, self.casa.ceas_ms())
+
+    def _duce(self, op, p, t) -> float:
+        """Câți USD duce piața acum: pe partea mai subțire a registrului, cât stă până la jumătate din câștigul așteptat față de cel mai bun preț (intrarea nu merge mai departe, iar ieșirea ar costa la fel);
+        oricum cel mult 1% din volumul ei pe zi."""
+        o = [DIN_VOLUM * p.adv if p.adv else math.inf]
+        for sens, parte, cel in ((1, SUS, p.ask), (-1, JOS, p.bid)):
+            pana_la, usd = max(op.mu_pb, 0.0) * 0.5e-4 + 1e-9, 0.0
+            for pret, q in p.niveluri(sens, 5000):
+                if sens * (pret / cel - 1) > pana_la:
+                    break
+                usd += pret * self.casa.bursa.disponibil(op.piata, parte, round(pret / p.pas), q, t)
+            o.append(usd)
+        return min(o)
+
+    def _loc(self, op) -> tuple:
+        """(câți USD mai încap pentru ea, de ce nu mai e loc). Ce s-a cerut deja și e pe drum ocupă loc: mai multe semnale vin des în aceeași secundă."""
+        C = self.casa
+        liber = C.loc_liber(op.jucator) - sum(max(x.h["usd"] - x.usd, 0.0) for x in self.vii.values() if x.stare == INTRA)
+        j = C.jucatori.get(op.jucator)
+        ori = j.plafon_fel(op.fel) if op.fel and j is not None else None
+        if ori is None:
+            return max(liber, 0.0), None
+        al_lui = ori * C.cont.valoare - sum(x.h["usd"] if x.stare == INTRA else x.cant * x.mediu for x in self.vii.values() if x.op.fel == op.fel)
+        return max(min(liber, al_lui), 0.0), f"un fel nou de semnal ține la un loc cel mult {ori:g}× contul, iar locul e plin" if al_lui < 10 else None
 
     def _oportunitate(self, op, t):
         C, p = self.casa, self.casa.piete.get(op.piata)
         if p is None or not p.date_bune or op.sens not in (1, -1):
-            return self._refuz("fără date bune")
-        if not C.deschide or op.piata in C.piete_oprite:
-            return self._refuz("oprit din comenzi")
-        if p.afara:
-            return self._refuz("piață ieșită din comun")
+            return self._refuz("fără date bune", op if p is not None else None)
+        if not C.joaca or op.piata in C.piete_oprite:
+            return self._refuz("oprit din comenzi" if C.pauza is None else "așteaptă să se liniștească piața", op)
+        if p.afara and not (op.finantare_socotita and p.afara.startswith("finanțare") and (p.spread_pb or math.inf) <= LIMITE_FLUX["spread_max_pb"]):
+            return self._refuz("piață ieșită din comun", op)  # excepția: finanțarea mare e deja în socoteala semnalului, iar spreadul se verifică aici
         if any(x.op.jucator == op.jucator and x.op.piata == op.piata for x in self.vii.values()):
-            return self._refuz("are deja o tranzacție pe piața asta")
+            return self._refuz("are deja o tranzacție pe piața asta", op)
         la_fel = sum(x.op.jucator == op.jucator and x.op.sens == op.sens for x in self.vii.values())      # câștigă și pierd împreună, deci fiecare ia mai puțin
-        h = convingere.hotaraste(op, C.cont, C.indrazneala, C.calibrare, impreuna=la_fel, loc_usd=C.loc_liber(op.jucator))
+        duce = self._duce(op, p, t)
+        op = replace(op, usd_max=duce if op.usd_max is None else min(op.usd_max, duce))
+        if C.proba_usd:
+            h = convingere.de_proba(op, C.proba_usd)
+        else:
+            loc, plin = self._loc(op)
+            if plin:
+                return self._refuz(plin, op)
+            h = convingere.hotaraste(op, C.cont, C.indrazneala, C.calibrare, impreuna=la_fel, loc_usd=loc)
         usd = float(h.get("usd") or 0.0)
         cant = C.bursa.rotunjit(op.piata, usd / (p.mijloc or p.marcaj)) if usd > 0 else 0.0
         if usd < 10 or cant <= 0:
-            return self._refuz(h.get("motiv") or "nu merită după costuri" if usd < 10 else "sub treapta bursei")
+            return self._refuz(h.get("motiv") or "nu merită după costuri" if usd < 10 else "sub treapta bursei", op, h)
         self.nr += 1
         x = Tranzactie(self.nr, op, h, t)
         info = {"jucator": op.jucator, "siguranta_pct": h.get("siguranta_pct"), "levier": h.get("levier"), "risc_pct": h.get("risc_pct"), "orizont_s": op.orizont_s, "de_ce": op.de_ce,
-                "stop_pb": op.stop_pb, "taiat_de": h.get("taiat_de")}
+                "stop_pb": op.stop_pb, "taiat_de": h.get("taiat_de"), "fel": op.fel}
         parte, c = JOS if op.sens > 0 else SUS, p.carte
         self.vii[x.nr] = x
         if op.intrare == "asteptare":
@@ -233,7 +269,7 @@ class Executant:
                 s["oprita"] = True                           # stopul închide și ține închis până la ținta următoare
             if s["cant"] is None:
                 s["cant"] = c.usd / m                        # o singură dată: altfel fiecare mișcare de preț ar cere câțiva dolari în plus sau în minus
-            vrea = 0.0 if s["oprita"] or not C.deschide else s["cant"]      # cont oprit din comenzi: portofoliile se închid
+            vrea = 0.0 if s["oprita"] or not C.joaca else s["cant"]      # cont oprit din comenzi: portofoliile se închid
             if c.piata in C.piete_oprite and abs(vrea) > abs(are):
                 vrea = are                                   # piață oprită: numai micșorări
             dif, loc = vrea - are, (c.jucator, c.piata, "țintă")

@@ -46,6 +46,13 @@ class Oportunitate:
     n_dovezi: int = 0                    # câte tranzacții de felul acesta stau în spatele lui mu_pb
     t_sursa: float | None = None         # t statistic al sursei (după micșorarea pentru câte variante s-au încercat)
     de_ce: str = ""
+    fel: str = ""                        # la Oracol: „cititor.fel”; fiecare fel își are calibrarea lui
+    finantare_socotita: bool = False     # semnalul a scăzut deja finanțarea orară din câștig: are voie și pe o piață lăsată pe dinafară numai pentru finanțarea ei
+
+    @property
+    def cheie(self) -> str:
+        """Sub ce nume se ține calibrarea."""
+        return f"{self.jucator}:{self.fel}" if self.fel else self.jucator
 
 
 # ---------------------------------------------------------------- siguranța
@@ -124,8 +131,8 @@ def hotaraste(op: Oportunitate, cont, indrazneala: int = 3, calibrare=None, impr
     d = dovada(op.n_dovezi, op.t_sursa)
     mu = op.mu_pb * d
     brut = siguranta(mu, op.sd_pb, 1.0, op.stop_pb, op.tinta_pb)
-    aratat = calibrare.siguranta(op.jucator, brut) if calibrare is not None else brut
-    k = calibrare.corectie(op.jucator) if calibrare is not None else 1.0
+    aratat = calibrare.siguranta(op.cheie, brut) if calibrare is not None else brut
+    k = calibrare.corectie(op.cheie) if calibrare is not None else 1.0
     o = {"usd": 0.0, "levier": 0.0, "marja_usd": 0.0, "risc_pct": 0.0, "siguranta_pct": round(100 * aratat, 1), "taiat_de": None,
          "siguranta_bruta_pct": round(100 * brut, 2), "mu_pb": mu, "sd_pb": op.sd_pb, "kelly_pct": 0.0, "motiv": None}
     v = float(cont.valoare)
@@ -160,6 +167,12 @@ def hotaraste(op: Oportunitate, cont, indrazneala: int = 3, calibrare=None, impr
         return {**o, "taiat_de": taiat, "kelly_pct": round(100 * f, 1), "motiv": {"lichiditate": "piața e prea subțire", "marja": "nu mai e marjă liberă"}.get(taiat, "prea puțin")}
     pierdere = op.stop_pb if op.stop_pb and op.stop_pb > 0 else 2 * op.sd_pb
     return {**o, "usd": usd, "levier": round(lev, 1), "marja_usd": usd / lev, "risc_pct": round(100 * usd * pierdere / 1e4 / v, 2), "taiat_de": taiat if usd < dorit * (1 - 1e-9) else None, "kelly_pct": round(100 * f, 1)}
+
+
+def de_proba(op: Oportunitate, usd: float) -> dict:
+    """Pentru un fel de semnal încă neverificat: sumă mică și fixă. Siguranța scrisă e cea spusă de sursă, ca să se poată compara cu ce iese. Aceeași formă ca la `hotaraste`."""
+    p, usd = 100 * siguranta(op.mu_pb, op.sd_pb, 1.0, op.stop_pb, op.tinta_pb), usd if op.usd_max is None else min(usd, op.usd_max)
+    return {"usd": usd, "levier": 1.0, "marja_usd": usd, "risc_pct": 0.0, "siguranta_pct": round(p, 1), "taiat_de": None, "siguranta_bruta_pct": round(p, 2), "mu_pb": op.mu_pb, "sd_pb": op.sd_pb, "kelly_pct": 0.0, "motiv": "piața e prea subțire" if usd < MINIM_USD else None}
 
 
 # ---------------------------------------------------------------- portofoliile (plasa mare, direcția)

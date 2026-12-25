@@ -4,6 +4,7 @@ Netul = bani (−cumpărări + vânzări − comisioane − finanțare) + poziț
 dar bursa ar vedea o singură poziție, cea netă, deci marja se socotește pe ea. Ordinele care așteaptă blochează și ele marjă, ca la bursă: se ia partea cea mai încărcată."""
 from __future__ import annotations
 
+import math
 from collections import deque
 
 from ..plasa.conturi import TAKER
@@ -47,6 +48,8 @@ class ContCurajos:
         self.intrat = self.capital                           # câți bani virtuali s-au pus în total; netul peste toate viețile = valoarea − intrat
         self.rulaj_tot = 0.0
         self.vechi: dict = {}                                # jucător -> netul din viețile încheiate
+        self.scadere_max = 0.0                               # cea mai mare scădere față de maximul unei vieți (fracție), peste toate viețile: o golire nu se șterge de pe ecran
+        self.ora_rea = 0.0                                   # cel mai prost net pe 60 de minute, tot peste toate viețile
         self.minute: deque = deque(maxlen=1500)              # (minutul epoch, valoarea, intrat, tranzacții, rulaj), ultimele 25 de ore
         self.pe_zi: dict = {}                                # jucător -> [netul la începutul zilei, tranzacțiile zilei]
         self._porneste(1, 0)
@@ -68,8 +71,6 @@ class ContCurajos:
         self.im_total = 0.0
         self.bani_total = 0.0
         self.valoare = self.maxim = self.capital
-        self.scadere_max = 0.0                               # fracție din maxim
-        self.ora_rea = 0.0                                   # cel mai prost net pe 60 de minute, în viața asta
         self.tranzactii = self.inchideri = self.castigatoare = 0
         self.pret_inchidere: dict = {}                       # piață -> prețul la care s-a închis tot, pe loc
         self._ult: dict = {}                                 # (jucător, piață, sens, ce) -> tranzacția în curs de unire
@@ -136,6 +137,7 @@ class ContCurajos:
         p = self.piete[pf]
         if x.cant and x.t_fin and p.marcaj:
             f = x.cant * p.marcaj * p.finantare_ora * (t - x.t_fin) / 3600000.0
+            f = f if math.isfinite(f) else 0.0               # un NaN intrat aici ar strica banii pentru totdeauna
             x.bani -= f
             x.finantare -= f
             x.fin -= f
@@ -246,12 +248,16 @@ class ContCurajos:
     def inseamna_minutul(self, minut: int):
         """Valoarea la fiecare minut, din care ies netul pe 24 de ore și cea mai proastă oră."""
         self.minute.append((minut, self.valoare, self.intrat, self.nr_tranz, self.rulaj_tot))
+        self.ora_rea = min(self.ora_rea, self.net_ora(minut))
+
+    def net_ora(self, minut: int, de_la_ms: int = 0) -> float:
+        """Netul pe ultimele 60 de minute, peste vieți (dar nu mai devreme de `de_la_ms`)."""
         net = vechi = self.valoare - self.intrat
         for m, v, i, *_ in reversed(self.minute):
-            if minut - m > 60 or m * 60000 < self.pornita_la:
+            if minut - m > 60 or m * 60000 < de_la_ms:
                 break
             vechi = v - i
-        self.ora_rea = min(self.ora_rea, net - vechi)
+        return net - vechi
 
     def acum_24h(self, minut: int):
         """(valoarea, intrat, tranzacții, rulaj) de acum 24 de ore sau de la primul minut pe care îl avem."""
@@ -326,7 +332,8 @@ class ContCurajos:
                     if rest <= 1e-12:
                         break
                 pret = (bani + max(rest, 0.0) * niv[-1][0] * (1 + sens * alunecare_rest)) / abs(n)
-            pret = pret or p.marcaj or p.mijloc
+            if pret is None and (p.marcaj or p.mijloc):      # fără registru: marcajul, mai prost cu un spread obișnuit întreg
+                pret = (p.marcaj or p.mijloc) * (1 + (-1 if n > 0 else 1 if n else 0) * (p.S or 20.0) * 1e-4)
             self.pret_inchidere[pf] = pret
             for (j, q), x in list(self.poz.items()):
                 if q == pf and x.cant:

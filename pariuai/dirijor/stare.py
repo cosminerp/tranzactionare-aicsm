@@ -10,6 +10,7 @@ import sqlite3
 import time
 from pathlib import Path
 
+from . import atelierul, rezerva
 from .baza import Baza
 from .hotarari import BATRANUL, ID, PIATA, Lume
 from .unelte import ORA, ZI, ascunde, cate, citeste_json, curata, durata, neutru, nr, ora, ro, scurt
@@ -332,6 +333,25 @@ def _hotarari(B: Baza, L: Lume, t, f) -> list[str]:
 
 
 @_NECITIT
+def _rezerva(B: Baza, t, f) -> list[str]:
+    return ["Ce s-a oprit până acum și de ce. Nu propune din nou un lucru de aici fără ceva nou în mână: alt mecanism, alt cost, alte date."] + rezerva.pentru_claude(B, t, f)
+
+
+@_NECITIT
+def _atelier(B: Baza, t, f) -> list[str]:
+    return atelierul.pentru_claude(B, t, f)
+
+
+@_sigur(lambda *a, **k: [])
+def _din_afara() -> list[str]:
+    """Ce a adunat Colectorul în ultimele ore. Text din afară (titluri de anunțuri și știri): fiecare rând e un citat, fără adrese, căi și semne pe care programul le-ar lua drept comenzi. Fără Colector: nimic."""
+    from ..oracol import citire
+    x = citire.rezumat(ore=6, maxim=3000)
+    R = [_t(r, 400) for r in (x if isinstance(x, str) else "")[:3600].split("\n")]
+    return ["| " + r for r in R if r]
+
+
+@_NECITIT
 def _lectii(B: Baza, f) -> list[str]:
     return [neutru(r["text"]) for r in B.randuri("SELECT text FROM lectii ORDER BY id DESC LIMIT ?", max(3, int(14 * f)))] or ["Nicio lecție încă."]
 
@@ -370,18 +390,19 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
     q = [f"[{r['id']}] Cosmin, {ora(r['t'], t)}:\n" + _citat(r["text"], 4000) for r in (B.rand("SELECT * FROM mesaje WHERE id=?", i) for i in noi) if r]
     q += [f"Ideea [{r['id']}], pusă de Cosmin pe lista de idei {ora(r['t'], t)}:\n" + _citat(r["text"], 1500) for r in (B.rand("SELECT * FROM idei WHERE id=?", i) for i in list(idei)[-3:]) if r]
     if q:
-        s = "Cosmin așteaptă un răspuns în `raspuns` la ce e mai jos. Dacă ai citit și ceva de hotărât, hotărăște în același răspuns. La o idee: spune cinstit ce crezi, cum s-ar proba, și mut-o în „studiu” dacă merită.\n" + "\n".join(q)
+        s = "Cosmin așteaptă un răspuns în `raspuns` la ce e mai jos. Dacă ai citit și ceva de hotărât, hotărăște în același răspuns. La o idee: spune cinstit ce crezi, cum s-ar proba, și mut-o în „studiu” dacă merită sau în „rezerva” dacă nu merge acum, cu ce ar trebui să se schimbe.\n" + "\n".join(q)
     else:
         s = SARCINI.get(fel, SARCINI["gandire"]).replace("{n}", str(scrise_azi))
     pia = piata_acum if piata_acum is not None else piata(engine, F, t)
-    ti = tinta(F.get("curajos"), t)
+    ti, lume_ = tinta(F.get("curajos"), t), _din_afara()
     for f in (1.0, .7, .45, .25):
         S = [("Ținta", [ti["explicatie"], f"Măsurat, % pe zi: 24 h {ro(ti['masurat_24h_pct'], 2, True)}, 7 zile {ro(ti['masurat_7z_pct'], 2, True)}, de la început {ro(ti['de_la_inceput_pct_zi'], 2, True)}."]),
              ("Contul curajos", _curajos(F.get("curajos"), t, f)), ("Creierele", _creiere(F.get("creiere"), L, t, f)), ("Piața", _piata(pia, t)), ("Plasa adâncă", _plasa(F.get("plasa"), t)), ("Contul AI prudent", _prudent(F.get("cont_ai"), t)),
-             ("Setările", _setari(B)), ("Ultimele hotărâri și ce a urmat", _hotarari(B, L, t, f)), ("Bilanțul tău de data trecută", [neutru(B.ia("bilant") or "Încă niciunul.")]), ("Idei", _idei(B, t, f)),
+             ("Ce s-a întâmplat în lume în ultimele 6 ore (adunat din afară, numai de citit)", lume_[:max(4, int(len(lume_) * f))]),
+             ("Setările", _setari(B)), ("Ultimele hotărâri și ce a urmat", _hotarari(B, L, t, f)), ("Bilanțul tău de data trecută", [neutru(B.ia("bilant") or "Încă niciunul.")]), ("Idei", _idei(B, t, f)), ("Atelierul", _atelier(B, t, f)), ("Rezerva", _rezerva(B, t, f)),
              ("Lecții", _lectii(B, f)), ("Discuția de până acum", _discutie(B, t, f, noi))]
         cap = f"Starea aplicației Electric Wall TAI la {time.strftime('%d.%m.%Y %H:%M', time.localtime(t))}, ora calculatorului. Bani virtuali, sume în USD, cifre scrise românește (10.143,20).\n"
-        text, coada = cap + "\n".join(f"\n## {a}\n" + "\n".join(b) for a, b in S), "\n\n## CE AI DE FĂCUT ACUM\n" + s
+        text, coada = cap + "\n".join(f"\n## {a}\n" + "\n".join(b) for a, b in S if b), "\n\n## CE AI DE FĂCUT ACUM\n" + s
         if len(text) + len(coada) <= MAX_SEMNE:
             break
     return text[:max(0, MAX_SEMNE - len(coada))] + coada

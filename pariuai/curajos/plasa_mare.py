@@ -14,6 +14,7 @@ from ..plasa.formator import JOS, SUS, Formator
 from .jucator import Jucator
 
 LIPSA = object()
+PARTI_CERUTE = 1                                             # 2 = plasa își rezervă loc pe amândouă părțile: taie 5–17% din câștigul calculat al unei zile obișnuite și nu schimbă plafonul ținut
 ORIZONT_S = 4 * 3600                                         # patru ore așteaptă ieșirea la prețul bun; apoi iese la prețul corect, iar după 24 h imediat
 
 
@@ -103,11 +104,12 @@ class FormatorMare(Formator):
         """Acum poate sta un ordin de intrare pe partea asta? Altfel piața nu ocupă un loc: fără date bune, închisă, ținând poziția opusă sau cu limita de volum a zilei atinsă."""
         return bool(x.bid and x.ask and x.S and x.sigma and x.bin) and x.nume not in s.inchise and x.poz * (1 if parte == JOS else -1) >= 0 and x.rulat < x.cota
 
-    def aloca(s, plafon_parte: float, ordinea: dict):
-        """Dă locurile: pe fiecare parte, plafonul minus stocul ținut se împarte ordinelor de intrare, în ordinea dată ({parte: [piețe]}); cel care nu încape întreg se micșorează."""
+    def aloca(s, plafon_parte: float, ordinea: dict, loc_brut: float | None = None):
+        """Dă locurile: pe fiecare parte, plafonul minus stocul ținut se împarte ordinelor de intrare, în ordinea dată ({parte: [piețe]}); cel care nu încape întreg se micșorează.
+        loc_brut: cât mai încape în contul întreg (plafonul pe expunere minus tot ce se ține acum, LONG și SHORT, la toți jucătorii); ordinele unei părți nu trec nici de el."""
         stoc, al = s.stoc_parte(), {JOS: {}, SUS: {}}
         for parte, L in ordinea.items():
-            liber = plafon_parte - stoc[parte]
+            liber = min(plafon_parte - stoc[parte], math.inf if loc_brut is None else loc_brut)
             for pf in L:
                 if liber < s.p['minim_usd']:
                     break
@@ -133,6 +135,12 @@ def marimi(cale=None) -> dict:
 def mii(x) -> str:
     """1234567 -> „1.234.567”."""
     return f"{abs(x):,.0f}".replace(",", ".")
+
+
+def cate(n: int, una: str, multe: str) -> str:
+    """„o poziție”, „2 poziții”, „23 de poziții”, „105 poziții”, „120 de poziții”."""
+    n = int(n)
+    return una if n == 1 else f"{mii(n)} {'de ' if n % 100 >= 20 or n and n % 100 == 0 else ''}{multe}"
 
 
 class PlasaMare(Jucator):
@@ -161,18 +169,19 @@ class PlasaMare(Jucator):
         self.ordinea = ordinea
 
     def cerere(self):
-        """La treapta de acum: tot plafonul pe o parte; câștigul din studiu pe jumătate (atât s-a prins pe registrul adevărat); pierderea de la minimul unei zile ca 10.10.2025."""
+        """La treapta de acum: tot plafonul pe o parte (o zi ca 10.10.2025 umple numai una; când se umplu amândouă, plafonul contului îl ține `Casa.brut_liber`); câștigul din studiu pe jumătate (atât s-a prins pe registrul adevărat); pierderea de la minimul unei zile ca 10.10.2025."""
         m = self.marime
-        return {"jucator": self.id, "brut_usd": m["usd_pe_parte"], "castig_zi_usd": 0.5 * (m.get("usd_zi_istoric") or 13.0), "pierdere_soc_usd": abs(m.get("la_minimul_zilei") or 0.49 * m["usd_pe_parte"])}
+        return {"jucator": self.id, "brut_usd": PARTI_CERUTE * m["usd_pe_parte"], "castig_zi_usd": 0.5 * (m.get("usd_zi_istoric") or 13.0), "pierdere_soc_usd": abs(m.get("la_minimul_zilei") or 0.49 * m["usd_pe_parte"])}
 
     @property
     def plafon_parte(self) -> float:
         """Plafonul treptei, micșorat cât cer împărțirea contului și, după pierderi, valoarea lui."""
         loc = (self.gazda.loc if self.gazda else {}).get(self.id)
-        return self.marime["usd_pe_parte"] if loc is None else min(self.marime["usd_pe_parte"], loc)
+        return self.marime["usd_pe_parte"] if loc is None else min(self.marime["usd_pe_parte"], loc / PARTI_CERUTE)
 
     def aloca(self):
-        self.motor.aloca(self.plafon_parte if self.pornit else 0.0, self.ordinea)
+        k = self.gazda
+        self.motor.aloca(self.plafon_parte if self.pornit and (k is None or k.joaca) else 0.0, self.ordinea, k.brut_liber() if k else None)
 
     # ---------- ce se scrie la o umplere ----------
     def motiv(self, t, pf, parte, pret, cum) -> dict:
@@ -211,6 +220,8 @@ class PlasaMare(Jucator):
                 x.cred[k] = None
 
     def la_eveniment(self, t_ms, pf, fel):
+        if pf not in self.motor.P:
+            return ()                                        # piață adăugată pe viu: fără istorie, plasa nu stă pe ea
         p = self.piete[pf]
         if fel == "carte":
             c = p.carte
@@ -300,4 +311,4 @@ class PlasaMare(Jucator):
     def ecran(self):
         n = sum(1 for o in self.gazda.bursa.viu.values() if o.jucator == self.id and not o.inchide) if self.gazda else 0
         m = self.marime
-        return {"text": f"Ține {n} {'ordin adânc' if n == 1 else 'ordine adânci'}, de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(self.plafon_parte)} USD pe o parte."}
+        return {"text": f"Ține {cate(n, 'un ordin adânc', 'ordine adânci')}, de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(self.plafon_parte)} USD pe o parte."}

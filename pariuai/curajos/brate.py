@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..plasa.bursa import ATINS, Bursa
+from ..plasa.bursa import ATINS, INF, Bursa
 from ..plasa.conturi import RAR, Cont
 from ..plasa.formator import JOS, SUS, scor
 from .plasa_mare import FormatorMare
@@ -19,16 +19,43 @@ Q_BRAT = 1000.0                                              # din umpleri la 1.
 
 
 class BursaUmbra(Bursa):
-    """Ca `plasa.bursa.Bursa`, dar când piața trece peste ordinul nostru fără tranzacții ne umple numai cantitatea care chiar a ajuns acolo, nu tot ordinul (la 1.000 USD contează)."""
-    __slots__ = ("luat",)
+    """Ca `plasa.bursa.Bursa` (înghețată cu proba ei), cu două reguli mai aspre, aceleași ca la cont: când piața trece peste ordinul nostru fără tranzacții ne umple numai cantitatea care chiar a
+    ajuns acolo, nu tot ordinul (la 1.000 USD contează); un ordin care ajunge cât registrul se reface e refuzat, fiindcă nu se știe câți stau în față."""
+    __slots__ = ("luat", "rupta")
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.luat: dict = {}                                 # preț -> cât am luat deja de la nivelul acela, cât stă piața trecută peste noi
+        self.rupta = False                                   # legătura e ruptă: mesajele așteaptă, ordinele rămân la bursă (ca la cont)
+
+    def intoarce(self, t, tranz, bid, ask, e):
+        for cumparare, P, q in tranz:
+            self.tranzactie(t, JOS if cumparare else SUS, P, q)
+        self.cotatie(t, bid, ask, e)
+        self.rupta = False
+        for L in self.zb.values():
+            for y in L:
+                y[0] = max(y[0], t)
+        self.pana_la(t)
+
+    def pana_la(self, t):
+        if self.rupta:
+            return
+        if self.carte.ok:
+            return super().pana_la(t)
+        while True:
+            k = min((JOS, SUS), key=lambda k: self.zb[k][0][0] if self.zb[k] else INF)
+            if not self.zb[k] or self.zb[k][0][0] > t:
+                return
+            ta, c, _umplut = self.zb[k].pop(0)
+            respins = c["fel"] != "anuleaza"
+            self.viu[k] = None
+            self.cont.respinse += respins
+            self.ev(ta, dict(piata=self.pf, t=ta, fel="confirmare", parte=k, pret=None, respins=respins))
 
     def cotatie(self, t, bid, ask, e):
         self.pana_la(t)
-        self.bid, self.ask = bid, ask if ask else 1 << 62
+        self.bid, self.ask = bid, ask if ask else INF
         if 0 < bid < ask:
             v, trecut = self.viu, False
             for k, reg in ((JOS, self.carte.a), (SUS, self.carte.b)):

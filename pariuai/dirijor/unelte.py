@@ -84,17 +84,19 @@ def vorba(text, n, randuri=False) -> str:
 
 
 CHEIE = re.compile(r"\b(?:sk|pk|rk|ghp|gho|xox[a-z])[-_][A-Za-z0-9_-]{12,}|(?<![A-Za-z0-9+/=_-])(?=[A-Za-z0-9+/=_-]*\d)(?=[A-Za-z0-9+/=_-]*[A-Za-z])[A-Za-z0-9+/=_-]{36,}")
-CALE = re.compile(r"(?:\b[A-Za-z]:[\\/]|\\\\)[^\s\"'<>|]+|(?<![\w/])/(?:home|root|mnt|tmp|Users|etc|var|opt|usr)/[^\s\"'<>|]*")
+CALE = re.compile(r"(?:(?:\b[A-Za-z]:[\\/]|\\\\)|(?<![\w/])/(?:home|root|mnt|tmp|Users|etc|var|opt|usr)/)(?:(?!\b[A-Za-z]:[\\/])[^:\"'„”<>|\r\n])*")      # până la ghilimele, două puncte, altă cale sau capăt de rând: numele utilizatorului poate avea spații
+POSTA = re.compile(r"(?<![\w.+-])[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63}){1,6}")
 ADRESA = re.compile(r"\b(?:https?|ftp|file)://\S+", re.I)
 _P = r"\b(?:parol[aă]|password|passwd|pwd|pass)\b"
 PAROLA_SEMN = re.compile(_P + r"(?:\s+mea)?\s*[:=]\s*\S{4,}", re.I)                                              # „parola: orice”
 PAROLA_E = re.compile(_P + r"(?:\s+\S+){0,5}?\s*(?:[:=]|\be\b|\beste\b)\s*[\"'„]?(\S{4,})", re.I)               # „parola de la Claude este Abc123”
+PAROLA_LA = re.compile(r"\b(?:parol\w{1,4}|password|passwd|pwd|pass)\b((?:\s+\S+){1,12})", re.I)                   # „parola la claude Abc12345!”: un cuvânt cu litere și cifre, curând după „parola”
 
 
 def ascunde(text, n) -> str:
-    """Pentru textele modulelor și ale programelor: căile de pe calculator, adresele și orice seamănă a cheie nu pleacă mai departe. Întâi se ascund, apoi se taie la n (o cheie tăiată
+    """Pentru textele modulelor și ale programelor: căile de pe calculator, adresele, poșta și orice seamănă a cheie nu pleacă mai departe. Întâi se ascund, apoi se taie la n (o cheie tăiată
     în două nu ar mai semăna a cheie)."""
-    return curata(CALE.sub("[cale]", ADRESA.sub("[adresă]", CHEIE.sub("[cheie]", text[:20_000]))), n) if isinstance(text, str) else ""
+    return curata(CALE.sub("[cale]", ADRESA.sub("[adresă]", POSTA.sub("[e-mail]", CHEIE.sub("[cheie]", text[:20_000])))), n) if isinstance(text, str) else ""
 
 
 def neutru(text: str) -> str:
@@ -106,6 +108,8 @@ def neutru(text: str) -> str:
 def pare_secret(text: str) -> bool:
     """O parolă sau o cheie scrisă din greșeală în discuție: nu o păstrăm și nu o trimitem nicăieri."""
     if CHEIE.search(ADRESA.sub(" ", text)) or PAROLA_SEMN.search(text):
+        return True
+    if any(len(c) >= 6 and re.search(r"\d", c) and re.search(r"[^\W\d_]", c) for m in PAROLA_LA.finditer(ADRESA.sub(" ", text)) for c in m.group(1).split()):
         return True
     return any(not re.fullmatch(r"[a-zăâîșț-]+[.,;:!?”\"')]*", m.group(1)) for m in PAROLA_E.finditer(text))        # „parola e greșită” nu e o parolă
 

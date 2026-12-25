@@ -33,12 +33,12 @@ class CreierViu:
         self.id, self.nume, self.model, self.sha, self.umbra = id_, nume, model, sha, umbra
         self.k = self.pret = self.suma = None
 
-    def hotaraste(self, R, X, bune):
-        """X [piețe, 2, D] fără lipsuri; bune [piețe]: numai unde datele sunt bune."""
-        k, pret, suma = R.calculeaza(self.model, X)
+    def hotaraste(self, R, X, bune, piete=None):
+        """X [piețe, 2, D] fără lipsuri; bune [piețe]: numai unde datele sunt bune; piete: numele lor (pe o piață din care nu a învățat, creierul nu stă)."""
+        k, pret, suma = R.calculeaza(self.model, X, piete)
         self.k, self.pret, self.suma = k * bune[:, None] - ~bune[:, None], pret * bune[:, None], suma
 
-    def alegere(self, R, simboluri, motor, m, plafon):
+    def alegere(self, R, simboluri, motor, m, plafon, loc_brut=float("inf")):
         """Pentru un motor anume (umbra creierului sau plasa mare), după ce ține el acum: lățimea pe parte, ordinea la locuri și suma fiecărui ordin. plafon = USD pe o parte."""
         stoc, K, Q, O = motor.stoc_parte(), {}, {}, {}
         for s, parte in enumerate((JOS, SUS)):
@@ -47,7 +47,7 @@ class CreierViu:
                 x = motor.P[pf]
                 if self.k[j, s] >= 0 and motor.poate(x, parte):
                     loc[j] = min(m["usd_pe_ordin"], m["usd_pe_piata"] - abs(x.poz) * motor.F(x))
-            q = R.imparte(self.pret[:, s], self.suma[:, s], loc, plafon - stoc[parte])
+            q = R.imparte(self.pret[:, s], self.suma[:, s], loc, min(plafon - stoc[parte], loc_brut))
             sus = sorted((j for j in range(len(simboluri)) if q[j] > 0), key=lambda j: -self.pret[j, s])
             O[parte] = [simboluri[j] for j in sus]
             K[parte] = {pf: None for pf in simboluri} | {simboluri[j]: BRATE[int(self.k[j, s])] for j in sus}
@@ -77,9 +77,9 @@ class Invatare:
             self.motiv = f"rețelele lipsesc ({type(e).__name__}: {str(e)[:100]})"
         import numpy as np
         self.np = np
-        self.simboluri = sorted(P.piete)
+        self.simboluri = sorted(P.fixe)
         self.M = len(self.simboluri)
-        self.fisa = self.I.fisa_piete(self.simboluri, {pf: p.clasa for pf, p in P.piete.items()}, [pf for pf, p in P.piete.items() if p.binance])
+        self.fisa = self.I.fisa_piete(self.simboluri, {pf: p.clasa for pf, p in P.fixe.items()}, [pf for pf, p in P.fixe.items() if p.binance])
         self.col, self.soc = self.I.Colector(self.fisa), self.H.Socoteala(self.simboluri, Q_BRAT)
         self.ore: dict = {}                                  # ora (secunde) -> 0 nescrisă, 1 scrisă cu poziții încă deschise, 2 scrisă definitiv
         self.X_ore: dict = {}                                # ora -> [intrările pe minute, minutele bune]
@@ -216,7 +216,7 @@ class Invatare:
                 if v.get("sha256") and v["sha256"] != sha:
                     raise ValueError("amprenta nu se potrivește")
                 model = self.R.incarca(cale)
-                u = Umbra("c:" + i, str(v.get("nume") or i), P.piete, P.lat, P.cota, la_umplere=P._la_umplere_umbra, **P.marime_umbra)
+                u = Umbra("c:" + i, str(v.get("nume") or i), P.fixe, P.lat, P.cota, la_umplere=P._la_umplere_umbra, **P.marime_umbra)
                 P.reia_umbra(u)
                 P.arata_umbrei(u, t)
                 self.creiere[i] = CreierViu(i, u.titlu, model, sha, u)
@@ -235,7 +235,7 @@ class Invatare:
                 if self.col.minute < MINUTE_CREIER:
                     c.k = None
                     continue
-                c.hotaraste(self.R, self.X, self.bune)
+                c.hotaraste(self.R, self.X, self.bune, self.simboluri)
                 c.umbra.condu(*c.alegere(self.R, self.simboluri, c.umbra.motor, self.P.marimi_plasa[3], c.umbra.plafon_parte))
             except Exception as e:  # noqa: BLE001
                 c.k = None

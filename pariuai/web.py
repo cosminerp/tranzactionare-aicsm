@@ -112,6 +112,18 @@ def create_app(engine) -> FastAPI:
     def creiere():  # Fabrica de creiere: rețele care se antrenează și nasc altele (pariuai/creiere)
         return _stare_scrisa(config.DATA_DIR / "creiere" / "stare.json")
 
+    @app.get("/api/parcurs")
+    def parcurs():  # „Drumul”: ce a aflat, a înțeles, a hotărât, a făcut și a învățat contul curajos (scris de pariuai/curajos)
+        return _stare_scrisa(config.DATA_DIR / "curajos" / "parcurs.json")
+
+    @app.get("/api/oracol")
+    def oracol():  # Colectorul: toate informațiile publice, într-un singur loc, cu ora la care le-am aflat (pariuai/oracol)
+        return _stare_scrisa(config.DATA_DIR / "oracol" / "stare.json")
+
+    @app.get("/api/atelier")
+    def atelier():  # Atelierul: simulările cerute de Claude și calculate aici (pariuai/atelier)
+        return _stare_scrisa(config.DATA_DIR / "atelier" / "stare.json")
+
     try:                                         # Dirijorul: discuția cu Claude, hotărâri, idei, mânerele lui Cosmin (singurele rute noi care scriu)
         from .dirijor.rute import rute as rute_dirijor
         rute_dirijor(app, engine)

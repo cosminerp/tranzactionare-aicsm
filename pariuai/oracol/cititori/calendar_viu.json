@@ -1,0 +1,256 @@
+{
+ "scris": "25.12.2026",
+ "ore": "UTC",
+ "evenimente": [
+  {
+   "t": "2026-12-26T00:00Z",
+   "pana": "2027-01-01T00:00Z",
+   "ce": "Săptămâna dinaintea deblocării EIGEN (4,2% din ce circulă)",
+   "piete": "PF_EIGENUSD",
+   "ce_facem": "îl face singur brațul „Deblocările”: 1.000 USD SHORT, 1.000 USD LONG pe zece monede mari",
+   "fel": "tranzactie",
+   "sigur": true,
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "t": "2026-12-30T00:00Z",
+   "pana": null,
+   "ce": "RUNE și LUNA2 ies de pe Kraken Futures",
+   "piete": "PF_RUNEUSD, PF_LUNA2USD",
+   "ce_facem": "nicio poziție nouă; data e din lista noastră, anunțul Kraken citit nu o confirmă",
+   "fel": "ferit",
+   "sigur": false,
+   "sursa": "kraken_scoase.csv"
+  },
+  {
+   "t": "2026-12-30T19:00Z",
+   "pana": null,
+   "ce": "Minuta ședinței Fed din 8–9 decembrie (la trei săptămâni, ca de obicei)",
+   "piete": "BTC, ETH, aur, indici",
+   "ce_facem": "mișcare mică: 12 pb în primul minut (de 2,4 ori obișnuitul)",
+   "fel": "stiut",
+   "sigur": false,
+   "sursa": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+  },
+  {
+   "t": "2027-01-01T00:00Z",
+   "pana": "2027-01-02T00:00Z",
+   "ce": "Bursa americană închisă",
+   "piete": "acțiuni, indici, metale",
+   "ce_facem": "registre subțiri la contractele pe acțiuni",
+   "fel": "ferit",
+   "sigur": true,
+   "sursa": "https://www.nyse.com/trade/hours-calendars"
+  },
+  {
+   "t": "2027-01-01T08:00Z",
+   "pana": null,
+   "ce": "Expirarea săptămânală a opțiunilor Deribit (la fel pe 8, 15 și 22 ianuarie)",
+   "piete": "BTC, ETH",
+   "ce_facem": "numai de știut",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "regula Deribit: vineri, 08:00 UTC"
+  },
+  {
+   "t": "2027-01-03T17:00Z",
+   "pana": null,
+   "ce": "Se schimbă Congresul SUA; legea CLARITY neadoptată cade",
+   "piete": "COIN, HOOD, CRCL, monede",
+   "ce_facem": "sensul nu e știut dinainte",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "https://www.quorum.us/policy-pulse/the-clarity-acts-clock-runs-out-jan-3-what-to-track-next/"
+  },
+  {
+   "t": "2027-01-05T15:00Z",
+   "pana": null,
+   "ce": "Locuri de muncă vacante SUA (JOLTS)",
+   "piete": "BTC, aur, indici",
+   "ce_facem": "numai de știut",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "https://www.bls.gov/schedule/2027/01_sched_list.htm"
+  },
+  {
+   "t": "2027-01-07T13:30Z",
+   "pana": null,
+   "ce": "Balanța comercială SUA",
+   "piete": "indici",
+   "ce_facem": "numai de știut",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "https://www.bea.gov/news/schedule/next-year"
+  },
+  {
+   "t": "2027-01-07T23:40Z",
+   "pana": null,
+   "ce": "Samsung: rezultate preliminare T4 (anul trecut, 8 ianuarie dimineața în Coreea; data nu e confirmată)",
+   "piete": "PF_SAMSUNGUSD, PF_SKHYUSD, PF_MUUSD, PF_EWYUSD",
+   "ce_facem": "fără poziții mari peste noapte",
+   "fel": "ferit",
+   "sigur": false,
+   "sursa": "https://news.samsung.com/global/samsung-electronics-announces-earnings-guidance-for-fourth-quarter-2025"
+  },
+  {
+   "t": "2027-01-08T13:30Z",
+   "pana": null,
+   "ce": "Locuri de muncă SUA (decembrie)",
+   "piete": "BTC, ETH, aur, indici",
+   "ce_facem": "mișcare mare: 56 pb în primul minut (de 7 ori obișnuitul)",
+   "fel": "ferit",
+   "sigur": true,
+   "sursa": "https://www.bls.gov/schedule/2027/01_sched_list.htm"
+  },
+  {
+   "t": "2027-01-08T14:30Z",
+   "pana": "2027-01-14T21:00Z",
+   "ce": "Fondurile pe indici de mărfuri își refac ponderile: ~3,3 mld USD cumpărări de aur, ~2,5 mld de argint (estimare Société Générale)",
+   "piete": "PF_XAUUSD, PF_XAGUSD, PF_WTIOILUSD, PF_BRENTOILUSD",
+   "ce_facem": "NU se tranzacționează în sensul fondurilor: pe 2002–2016 regula nu a câștigat în 13 din 15 ani",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "https://investinglive.com/commodities/gold-set-for-3-3bn-of-index-fund-buying-in-january-as-rebalancing-flips-in-its-favour/"
+  },
+  {
+   "t": "2027-01-12T00:00Z",
+   "pana": "2027-01-18T00:00Z",
+   "ce": "Săptămâna dinaintea deblocării ONDO (~39% din ce circulă): cea mai mare din listă",
+   "piete": "PF_ONDOUSD",
+   "ce_facem": "îl face brațul, câte 1.000 USD pe fiecare parte; piața ar duce peste 10.000 USD",
+   "fel": "tranzactie",
+   "sigur": true,
+   "sursa": "https://forum.fluxfinance.com/t/fip-08-release-of-the-ondo-token-lock-up/563"
+  },
+  {
+   "t": "2027-01-13T13:30Z",
+   "pana": null,
+   "ce": "Inflația SUA (CPI, decembrie)",
+   "piete": "BTC, ETH, aur, indici",
+   "ce_facem": "cea mai mare mișcare știută dinainte: 75 pb în primul minut (de 9,5 ori obișnuitul)",
+   "fel": "ferit",
+   "sigur": true,
+   "sursa": "https://www.bls.gov/schedule/2027/01_sched_list.htm"
+  },
+  {
+   "t": "2027-01-14T06:00Z",
+   "pana": null,
+   "ce": "Rezultatele TSMC (dată estimată)",
+   "piete": "PF_NVDAXUSD, PF_MUUSD, PF_SOXLUSD, PF_SKHYUSD",
+   "ce_facem": "sensul nu e știut dinainte",
+   "fel": "stiut",
+   "sigur": false,
+   "sursa": "https://days.to/tsmc-earnings/q4-2026"
+  },
+  {
+   "t": "2027-01-14T13:30Z",
+   "pana": null,
+   "ce": "Prețurile producătorilor SUA (PPI)",
+   "piete": "BTC, aur, indici",
+   "ce_facem": "nu am măsurat mișcarea la acest anunț",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "https://www.bls.gov/schedule/2027/01_sched_list.htm"
+  },
+  {
+   "t": "2027-01-18T00:00Z",
+   "pana": null,
+   "ce": "Deblocarea ONDO: ~1,94 miliarde",
+   "piete": "PF_ONDOUSD",
+   "ce_facem": "aici se închide SHORT-ul; după deblocare nu s-a văzut nimic de câștigat",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "https://forum.fluxfinance.com/t/fip-08-release-of-the-ondo-token-lock-up/563"
+  },
+  {
+   "t": "2027-01-18T00:00Z",
+   "pana": "2027-01-19T14:30Z",
+   "ce": "Bursa americană închisă (Martin Luther King)",
+   "piete": "acțiuni, indici",
+   "ce_facem": "trei zile fără bursa mare",
+   "fel": "ferit",
+   "sigur": true,
+   "sursa": "https://www.nyse.com/trade/hours-calendars"
+  },
+  {
+   "t": "2027-01-19T00:00Z",
+   "pana": "2027-01-25T00:00Z",
+   "ce": "Săptămâna dinaintea deblocării XPL (3,6%)",
+   "piete": "PF_XPLUSD",
+   "ce_facem": "îl face brațul, câte 1.000 USD; deblocările de 3–5% au adus mai puțin (+2,7% pe TEST)",
+   "fel": "tranzactie",
+   "sigur": true,
+   "sursa": "https://docs.plasma.org/docs/get-started/xpl/tokenomics"
+  },
+  {
+   "t": "2027-01-20T00:00Z",
+   "pana": null,
+   "ce": "Deblocarea KAITO (3,2%)",
+   "piete": "PF_KAITOUSD",
+   "ce_facem": "volumul e azi sub pragul de 20.000 USD pe zi, deci nu intră",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "https://blockworks.com/token-transparency/filing/kaito"
+  },
+  {
+   "t": "2027-01-21T21:00Z",
+   "pana": null,
+   "ce": "Intel: rezultate T4 (dată neanunțată încă; anul trecut, 22 ianuarie)",
+   "piete": "PF_INTCUSD",
+   "ce_facem": "sensul nu e știut dinainte",
+   "fel": "ferit",
+   "sigur": false,
+   "sursa": "https://www.intc.com/news-events/press-releases/detail/1759/intel-reports-fourth-quarter-and-full-year-2025-financial-results"
+  },
+  {
+   "t": "2027-01-22T03:00Z",
+   "pana": null,
+   "ce": "Banca Japoniei: decizie (ședință 21–22 ianuarie; oră aproximativă)",
+   "piete": "BTC, indici",
+   "ce_facem": "sensul nu e știut dinainte",
+   "fel": "ferit",
+   "sigur": true,
+   "sursa": "https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm"
+  },
+  {
+   "t": "2027-01-26T00:00Z",
+   "pana": null,
+   "ce": "După fereastra de 30 de zile: Glamsterdam pe Ethereum (țintă, nu dată fixă)",
+   "piete": "PF_ETHUSD",
+   "ce_facem": "numai de știut",
+   "fel": "stiut",
+   "sigur": false,
+   "sursa": "https://cryptobriefing.com/ethereum-glamsterdam-hoodi-mainnet-january/"
+  },
+  {
+   "t": "2027-01-27T19:00Z",
+   "pana": null,
+   "ce": "După fereastră: decizia Fed",
+   "piete": "BTC, ETH, aur, indici",
+   "ce_facem": "34 pb în primul minut, apoi 140 pb în ora următoare (de 2,6 ori obișnuitul)",
+   "fel": "ferit",
+   "sigur": true,
+   "sursa": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm"
+  },
+  {
+   "t": "2027-01-28T13:30Z",
+   "pana": null,
+   "ce": "După fereastră: PIB și PCE, SUA",
+   "piete": "BTC, aur, indici",
+   "ce_facem": "numai de știut",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "https://www.bea.gov/news/schedule/next-year"
+  },
+  {
+   "t": "2027-01-29T08:00Z",
+   "pana": null,
+   "ce": "După fereastră: expirarea lunară a opțiunilor Deribit și a contractelor Kraken cu dată fixă",
+   "piete": "BTC, ETH, SOL",
+   "ce_facem": "numai de știut",
+   "fel": "stiut",
+   "sigur": true,
+   "sursa": "kraken_instrumente.json"
+  }
+ ]
+}

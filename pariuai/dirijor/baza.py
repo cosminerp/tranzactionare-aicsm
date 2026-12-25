@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS apeluri (id INTEGER PRIMARY KEY AUTOINCREMENT, t REAL
   intrare INTEGER, iesire INTEGER, nota TEXT);
 CREATE INDEX IF NOT EXISTS apeluri_t ON apeluri (t);
 CREATE TABLE IF NOT EXISTS setari (cheie TEXT PRIMARY KEY, valoare TEXT NOT NULL, fixat INTEGER NOT NULL DEFAULT 0, t REAL, cine TEXT);
+CREATE TABLE IF NOT EXISTS rezerva (id INTEGER PRIMARY KEY AUTOINCREMENT, cod TEXT UNIQUE, nume TEXT NOT NULL, ce TEXT NOT NULL, de_ce_oprit TEXT, cifra TEXT, trezire TEXT, unde TEXT NOT NULL, verificat_la REAL, urmatoarea REAL,
+  ultimul TEXT, istoric TEXT NOT NULL DEFAULT '[]', cheie TEXT, stare TEXT NOT NULL DEFAULT 'doarme', idee INTEGER, cine TEXT, oprita_la REAL);
+CREATE TABLE IF NOT EXISTS simulari (id INTEGER PRIMARY KEY AUTOINCREMENT, t REAL NOT NULL, cine TEXT NOT NULL, nume TEXT NOT NULL, regula TEXT NOT NULL, cuvinte TEXT, de_ce TEXT, amprenta TEXT, stare TEXT NOT NULL, motiv TEXT, id_atelier TEXT,
+  rezultat TEXT, gata_la REAL, vazuta INTEGER NOT NULL DEFAULT 0, idee INTEGER, hotarare INTEGER, rezerva INTEGER);
+CREATE INDEX IF NOT EXISTS simulari_stare ON simulari (stare);
 CREATE TABLE IF NOT EXISTS cutie (amprenta TEXT PRIMARY KEY, t REAL NOT NULL, fisier TEXT);
 """
 SURSE = ("valuri", "binance", "btc_eth", "ora", "finantare", "trecut", "clasa")

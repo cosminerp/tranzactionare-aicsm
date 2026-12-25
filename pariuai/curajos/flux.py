@@ -3,8 +3,10 @@
 Aceeași logică dovedită la `plasa/proces.py`: fiecare mesaj se prelucrează la ora la care ajunge la rând; când datele Kraken ale unei piețe nu mai sunt bune, gazda află și retrage ordinele;
 dacă Binance rămâne în urmă, reperul trece imediat pe marcajul Kraken și revine după un minut bun; un flux rămas în urmă peste 10 s se taie și se leagă din nou.
 
+Când Kraken tace peste 3 secunde sau legătura cade, gazda află (`rupt`), iar la întoarcere primește, pe fiecare piață, tranzacțiile din pauză (`intors`): Kraken trimite la abonare ultimele lui 100.
+
 Gazda (cine folosește fluxul) primește, în ordine: `inainte(t)` înaintea oricărei schimbări, apoi `carte(p, t)`, `carte_traversata(p, t)`, `tranzactie(p, t, cumparare, P, cant, ora_bursei, fel)`,
-`reper(p, t, fel)`, `calitate(p, t)`, `marimi(p, t)`, `reper_schimbat(p)`, `secunda(t)`, `minut(t)`."""
+`reper(p, t, fel)`, `calitate(p, t)`, `marimi(p, t)`, `reper_schimbat(p)`, `secunda(t)`, `minut(t)`; o dată pe oră, `lista(instrumente, tickere, t)`."""
 from __future__ import annotations
 
 import json
@@ -17,11 +19,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ..plasa import fluxuri as fx
+from .garda import cu_termen
 from .piata import PiataVie
 
 UMPLU = frozenset(("fill", "liquidation", "partialLiquidation", "coveredLiquidation"))      # tipurile care trec prin registru
 NU_UMPLU = frozenset(("block", "assignment", "termination"))
+FEEDURI = ("ticker", "trade", "book")
 MIN = 60000
+FINANTARE_MAX = 0.01                                         # o rată de peste 1% pe oră nu există pe Kraken (plafonul e 0,5%): e o cifră greșită
 MARCAJ_SALT = 0.10                                           # un marcaj la peste 10% de mijlocul registrului viu nu se crede până nu îl confirmă registrul sau tickerul următor
 VOLUM_MIN_USD = 100_000.0                                    # piețele nestudiate intră numai peste atâta volum pe zi
 LIMITE_FLUX = dict(intarziere_max_ms=2000, revenire_ms=1000, tacere_kraken_ms=3000, tacere_binance_ms=10000, flux_in_urma_taie_ms=10000, marcaj_vechi_ms=120000, binance_revine_ms=60000,
@@ -30,6 +35,24 @@ LIMITE_FLUX = dict(intarziere_max_ms=2000, revenire_ms=1000, tacere_kraken_ms=30
 
 def fise_statice() -> dict:
     return json.loads(Path(__file__).with_name("piete.json").read_text(encoding="utf-8"))
+
+
+def o_piata(pf, x, k, s, z, oaspete=False):
+    """O piață vie din fișa bursei `x`, tickerul `k`, ce știm noi despre ea `s` și sămânța plasei `z`; None dacă nu i se știe pasul de preț. Un oaspete (adăugat pe viu) merge numai pe Kraken, fără Binance."""
+    s, z = dict(s or {}), z or {}
+    if k.get("volumeQuote") is not None:
+        s["adv_usd"] = max(float(k["volumeQuote"]), float(s.get("adv_usd") or 0)) if not s.get("studiata") else s["adv_usd"]
+    if not s.get("S") and k.get("bid") and k.get("ask"):
+        s["S"] = 2e4 * (k["ask"] - k["bid"]) / (k["ask"] + k["bid"])
+    s["pas"] = float(x["tickSize"]) if x else z.get("pas")
+    s["zecimale"] = int(x.get("contractValueTradePrecision") or 0) if x else z.get("zecimale")
+    if oaspete:
+        s.update(binance=None, adv_usd=float(k.get("volumeQuote") or 0.0))
+    if not s["pas"]:
+        return None
+    p = PiataVie(pf, s, x)
+    p.oaspete = oaspete
+    return p
 
 
 def univers(instrumente=None, tickere=None, volum_min=VOLUM_MIN_USD, pastreaza=(), vechi=()) -> dict:
@@ -42,20 +65,15 @@ def univers(instrumente=None, tickere=None, volum_min=VOLUM_MIN_USD, pastreaza=(
     T = {x["symbol"]: x for x in tickere or () if x.get("symbol")}
     o = {}
     for pf in sorted(set(st["piete"]) | {s for s in I if s.startswith("PF_")}):
-        x, s, k = I.get(pf), dict(st["piete"].get(pf) or {}), T.get(pf) or {}
+        x, s, k = I.get(pf), st["piete"].get(pf) or {}, T.get(pf) or {}
         if pf in afara or (I and (x is None or not x.get("tradeable", True) or x.get("isExpired"))):
             continue
-        if k.get("volumeQuote") is not None:
-            s["adv_usd"] = max(float(k["volumeQuote"]), float(s.get("adv_usd") or 0)) if not s.get("studiata") else s["adv_usd"]
-        if not s.get("studiata") and pf not in pastreaza and float(s.get("adv_usd") or 0) < volum_min * (0.5 if pf in vechi else 1.0):
+        volum = max(float(k.get("volumeQuote") or 0), float(s.get("adv_usd") or 0))
+        if not s.get("studiata") and pf not in pastreaza and volum < volum_min * (0.5 if pf in vechi else 1.0):
             continue
-        if not s.get("S") and k.get("bid") and k.get("ask"):
-            s["S"] = 2e4 * (k["ask"] - k["bid"]) / (k["ask"] + k["bid"])
-        z = sem.get(pf) or {}
-        s["pas"] = float(x["tickSize"]) if x else z.get("pas")
-        s["zecimale"] = int(x.get("contractValueTradePrecision") or 0) if x else z.get("zecimale")
-        if s["pas"]:
-            o[pf] = PiataVie(pf, s, x)
+        p = o_piata(pf, x, k, s, sem.get(pf))
+        if p is not None:
+            o[pf] = p
     return o
 
 
@@ -63,7 +81,7 @@ class FluxViu:
     TIPURI_STIUTE = UMPLU | NU_UMPLU | {None}
 
     def __init__(self, piete: dict, gazda, ceas=None, get=None, lim=None, cu_fise=True):
-        """cu_fise=False: la pornire bursa n-a răspuns; fișele contractelor (marja, pașii) se cer din nou după zece minute, nu abia a doua zi."""
+        """cu_fise=False: la pornire bursa n-a răspuns; fișele contractelor (marja, pașii) se cer din nou după zece minute, nu abia peste o oră."""
         self.piete, self.g, self.lim = piete, gazda, {**LIMITE_FLUX, **(lim or {})}
         self.ceas = ceas or fx.Ceas()
         self.get, self.get_test = get or fx.citeste, get
@@ -73,7 +91,8 @@ class FluxViu:
         self.k_sus = self.b_sus = self.veche_k = self.veche_b = False
         self.lag_k = self.lag_b = 0.0
         self.lag_min = None
-        self.t_ult_k = self.t_ult_b = 0
+        self.t_ult_k = self.t_ult_b = self.t_date_k = 0
+        self.gol = None                                      # pauza de acum: {de_la, sus (ora reluării sau 0), gata: piețele lămurite, tranz: {piață: tranzacțiile din pauză}, nevazute, umpleri, usd}
         self.t_rau, self.t_rupt = {"K": 0, "B": 0}, {"K": 0, "B": 0}
         self.murdare: dict = {}                              # piețe cu cel mai bun preț schimbat, netransmis încă
         self.repere: dict = {}
@@ -82,7 +101,8 @@ class FluxViu:
         self.tipuri: dict = {}
         self.comutari: dict = {}
         self.sec = self.min = None
-        self.t_ajutor = self.t_instr = 0
+        self.t_ajutor = self.t_instr = self.t_lista = 0
+        self._fir_lista = None
         self.cu_fise = cu_fise
         self._ajutor = None
         self.rest = False
@@ -92,9 +112,14 @@ class FluxViu:
     def porneste(self, url_k=fx.KRAKEN_WS, url_b=fx.BINANCE_WS, incalzire=True):
         """Fără `incalzire` nu se face nicio citire REST, nici mai târziu (teste)."""
         self.rest = incalzire
-        if incalzire and not self.ceas.masoara(get=self.get_test):
-            self.g.eroare("ceas", "ora serverului Kraken nu s-a putut citi; o iau din flux")
-        self.kr = fx.flux_kraken(self.coada, self.piete, url_k)
+        if incalzire:
+            try:
+                bun = cu_termen(lambda: self.ceas.masoara(get=self.get_test), 20)
+            except TimeoutError:
+                bun = False
+            if not bun:
+                self.g.eroare("ceas", "ora serverului Kraken nu s-a putut citi; o iau din flux")
+        self.kr = fx.Flux("K", self.coada, url_k, self._aboneaza, fx.TACERE_S)
         self.kr.start()
         if self.dupa_binance:
             self.bi = fx.flux_binance(self.coada, sorted(self.dupa_binance), url_b)
@@ -102,7 +127,46 @@ class FluxViu:
         if incalzire:
             self._porneste_ajutor(list(self.piete), la_pornire=True)
 
-    def _porneste_ajutor(self, incalzire=(), instrumente=False, la_pornire=False):
+    def _aboneaza(self, f):
+        """La fiecare legare: toate piețele de acum (lista se schimbă pe parcurs)."""
+        f.trimite({"event": "subscribe", "feed": "heartbeat"})
+        L = list(self.piete)
+        for feed in FEEDURI:
+            for i in range(0, len(L), 40):
+                f.trimite({"event": "subscribe", "feed": feed, "product_ids": L[i:i + 40]})
+
+    # ---------- lista piețelor, pe viu ----------
+    def adauga(self, p, t):
+        """O piață nouă, fără repornire. De aici încolo e în dicționarul comun."""
+        self.piete[p.simbol] = p
+        p.t_resinc = t                                       # fără registru în 10 secunde, se cere din nou
+        for feed in FEEDURI:
+            if self.kr is not None:
+                self.kr.trimite({"event": "subscribe", "feed": feed, "product_ids": [p.simbol]})
+
+    def scoate(self, pf):
+        p = self.piete.pop(pf)
+        self.murdare.pop(p, None)
+        self.repere.pop(p, None)
+        for feed in FEEDURI:
+            if self.kr is not None:
+                self.kr.trimite({"event": "unsubscribe", "feed": feed, "product_ids": [pf]})
+
+    def cere_lista(self, t):
+        """Fișele și tickerele tuturor contractelor, citite de un fir separat, cel mult o dată pe minut; vin prin coadă, la gazdă ajung prin `lista`."""
+        if not self.rest or t - self.t_lista < MIN or (self._fir_lista is not None and self._fir_lista.is_alive()):
+            return
+        self.t_lista = t
+
+        def lucru():
+            try:
+                self.coada.put(("I", *(self.get(fx.KRAKEN_REST + ce)[ce] for ce in ("instruments", "tickers"))))
+            except Exception as e:  # noqa: BLE001
+                self.coada.put(("E", f"lista piețelor: {type(e).__name__}: {e}"[:200]))
+        self._fir_lista = threading.Thread(target=lucru, name="curajos-lista", daemon=True)
+        self._fir_lista.start()
+
+    def _porneste_ajutor(self, incalzire=(), la_pornire=False):
         """Citirile REST lente stau într-un fir separat; rezultatele vin prin aceeași coadă."""
         if self._ajutor is not None and self._ajutor.is_alive():
             return
@@ -115,7 +179,9 @@ class FluxViu:
                 return f(*a, self.get)
 
         def una(pf):
-            p, acum = self.piete[pf], int(time.time())
+            p, acum = self.piete.get(pf), int(time.time())
+            if p is None:
+                return                                       # a ieșit între timp
             try:
                 m, b = cere(fx.lumanari_kraken, pf, acum - 14400, acum), None
                 if p.binance:
@@ -133,16 +199,11 @@ class FluxViu:
                     list(g.map(una, incalzire))
             if not la_pornire:
                 self.ceas.masoara(3, get=self.get_test)
-            if instrumente:
-                try:
-                    self.coada.put(("I", self.get(fx.KRAKEN_REST + "instruments")["instruments"]))
-                except Exception as e:  # noqa: BLE001
-                    self.coada.put(("E", f"instrumente: {type(e).__name__}: {e}"[:200]))
         self._ajutor = threading.Thread(target=lucru, name="curajos-ajutor", daemon=True)
         self._ajutor.start()
 
     def _instrumente(self, L, t):
-        """O dată pe zi: fișele la zi (marjă, protecție), piețele suspendate, pașii schimbați."""
+        """O dată pe oră: fișele la zi (marjă, protecție), piețele suspendate, pașii schimbați."""
         I = {x["symbol"]: x for x in L}
         for pf, p in self.piete.items():
             x = I.get(pf)
@@ -168,6 +229,7 @@ class FluxViu:
             self.t_ult_k = t
             if it[1] is None:
                 return self._legatura_k(it[2] == "sus", it[3], t)
+            self.t_date_k = t
             d = json.loads(it[1])
             f = d.get("feed")
             if "event" in d:
@@ -188,8 +250,11 @@ class FluxViu:
                     p.carte.instantaneu(d)
                     p.t_resinc = 0
                     self.murdare[p] = t
+                    self._lamureste(p, t)
                     self._calitate(p, t)
-            elif f != "trade_snapshot":                      # ultimele tranzacții trimise la abonare nu umplu nimic
+            elif f == "trade_snapshot":
+                self._tranzactii_din_pauza(d, t)
+            else:
                 self.n["altele"] += 1
         elif n == "B":
             self.t_ult_b = t
@@ -201,12 +266,15 @@ class FluxViu:
                 self._binance(d, t)
         elif n == "R":
             pf, m, b = it[1]
-            p = self.piete[pf]
-            p.incalzeste(m, b)
-            self.g.marimi(p, t)
-            self._calitate(p, t)
+            p = self.piete.get(pf)
+            if p is not None:
+                p.incalzeste(m, b)
+                self.g.marimi(p, t)
+                self._calitate(p, t)
         elif n == "I":
             self._instrumente(it[1], t)
+            if len(it) > 2:
+                self.g.lista(it[1], it[2], t)
         elif n == "E":
             self.g.eroare("fir ajutător", it[1])
 
@@ -256,6 +324,7 @@ class FluxViu:
         self._intarziere(d["time"], t)
         if p in self.murdare:
             self._carte(p, t)
+        p.ult_tranz = (d["time"], d.get("seq") or 0)
         cumparare, P, q, fel = d["side"] == "buy", round(d["price"] / p.pas), d["qty"], d.get("type")
         self.tipuri[fel] = self.tipuri.get(fel, 0) + 1
         if fel in UMPLU or fel is None:                      # blocurile, atribuirile și tipurile necunoscute nu trec prin registru, din câte știm: nu umplu nimic, dar se numără
@@ -278,7 +347,11 @@ class FluxViu:
         if r is None:
             f = d.get("funding_rate")
             r = f / mk if f else 0.0
-        p.finantare_ora = float(r)
+        if abs(r) <= FINANTARE_MAX:                          # fals și la NaN: rămâne rata dinainte
+            p.finantare_ora, p.finantare_rea = float(r), False
+        elif not p.finantare_rea:
+            p.finantare_rea = True
+            self.g.eveniment(t, "finantare", f"{p.simbol}: rata de {r!r} pe oră nu se crede; rămâne {p.finantare_ora:g}")
         p.vol24 = float(d.get("volumeQuote") or p.vol24)
         p.suspendata = bool(d.get("suspended")) or bool(d.get("post_only"))
         p.observa_baza()
@@ -316,9 +389,55 @@ class FluxViu:
         for p in list(self.murdare):
             self._carte(p, t)
 
+    # ---------- pauzele ----------
+    def _rupe(self, t):
+        """Din clipa asta mesajele noastre nu mai ajung la bursă. Dacă se rupe din nou înainte să ne lămurim, pauza e tot aceea."""
+        if not self.t_date_k:
+            return                                           # încă nu am fost legați niciodată
+        self.gol = {**(self.gol or {"de_la": self.t_date_k, "nevazute": 0, "umpleri": 0, "usd": 0.0}), "sus": 0, "gata": set(), "tranz": {}}
+        self.g.rupt(t)
+
+    def _tranzactii_din_pauza(self, d, t):
+        """Ultimele tranzacții ale pieței, trimise la abonare. La prima legare nu spun nimic; după o pauză, cele pe care nu le-am văzut lovesc ordinele rămase la bursă."""
+        p = self.piete.get(d.get("product_id"))
+        if p is None or self.gol is None or not self.gol["sus"]:
+            return
+        L, ult = sorted(d.get("trades") or (), key=lambda x: (x["time"], x.get("seq") or 0)), p.ult_tranz
+        noi = [x for x in L if ((x["time"], x.get("seq") or 0) > ult if ult else x["time"] > self.gol["de_la"])]
+        if noi and ult and ult[1] and noi[0].get("seq"):
+            self.gol["nevazute"] += max(noi[0]["seq"] - ult[1] - 1, 0)      # mai vechi decât cele trimise acum: nu mai avem de unde le ști
+        if noi:
+            p.ult_tranz = (noi[-1]["time"], noi[-1].get("seq") or 0)
+        self.gol["tranz"][p.simbol] = [(x["side"] == "buy", round(x["price"] / p.pas), x["qty"]) for x in noi if x.get("type") in UMPLU or x.get("type") is None]
+        self._lamureste(p, t)
+
+    def _lamureste(self, p, t, oricum=False):
+        """Piața are și registrul nou, și tranzacțiile din pauză: gazda află ce s-a întâmplat cu ordinele ei."""
+        g = self.gol
+        if g is None or p.simbol in g["gata"] or not (oricum or (g["sus"] and p.carte.ok and p.simbol in g["tranz"])):
+            return
+        g["gata"].add(p.simbol)
+        n, usd = self.g.intors(p, t, g["tranz"].pop(p.simbol, ()))
+        g["umpleri"] += n
+        g["usd"] += usd
+
+    def _incheie_pauza(self, t, tace):
+        """La secundă: aceeași legătură și-a revenit (tranzacțiile au venit toate, la rândul lor) sau au trecut 10 secunde de la reluare și mai sunt piețe nelămurite."""
+        g = self.gol
+        if (not g["sus"] and self.k_sus and not tace) or (g["sus"] and t - g["sus"] > 10000):
+            for p in self.piete.values():
+                self._lamureste(p, t, True)
+        if all(pf in g["gata"] for pf in self.piete):
+            self.gol = None
+            self.g.pauza_incheiata(t, g)
+
     # ---------- starea datelor ----------
     def _legatura_k(self, sus, motiv, t):
         self.k_sus = sus
+        if not sus:
+            self._rupe(t)
+        elif self.gol:
+            self.gol["sus"] = t
         self.lag_k, self.lag_min, self.veche_k = 0.0, None, False
         self.g.eveniment(t, "kraken", "legat" if sus else f"rupt: {motiv}")
         if not sus:
@@ -353,7 +472,7 @@ class FluxViu:
             return "piața e suspendată"
         if not p.marcaj or t - p.t_marcaj > self.lim["marcaj_vechi_ms"]:
             return "marcaj vechi"
-        if p.sigma is None or p.baza is None or not p.S or not p.reper():
+        if not p.S or not p.reper() or not p.oaspete and (p.sigma is None or p.baza is None):      # pe un oaspete joacă numai semnale: nu are nevoie de abaterea pe minut
             return "încălzire"
         return None
 
@@ -392,7 +511,12 @@ class FluxViu:
         dt = min(1000 * (t // 1000 - self.sec), 60000) if self.sec is not None else 0
         self.sec = t // 1000
         L = self.lim
-        self.veche_k = self.lag_k > (L["revenire_ms"] if self.veche_k else L["intarziere_max_ms"]) or t - self.t_ult_k > L["tacere_kraken_ms"]
+        tace = t - self.t_ult_k > L["tacere_kraken_ms"]
+        if tace and self.k_sus and (self.gol is None or self.gol["sus"]):
+            self._rupe(t)
+        if self.gol:
+            self._incheie_pauza(t, tace)
+        self.veche_k = self.lag_k > (L["revenire_ms"] if self.veche_k else L["intarziere_max_ms"]) or tace
         self.veche_b = self.lag_b > (L["revenire_ms"] if self.veche_b else L["intarziere_max_ms"]) or t - self.t_ult_b > L["tacere_binance_ms"]
         for n, f, rau in (("K", self.kr, self.veche_k), ("B", self.bi, self.veche_b)):      # un flux rămas în urmă nu-și revine singur: îl tăiem și se leagă din nou
             self.t_rau[n] = (self.t_rau[n] or t) if rau and f is not None and f.sus else 0
@@ -421,9 +545,10 @@ class FluxViu:
             self.g.marimi(p, t)
         if self.rest and t - self.t_ajutor > 600000:
             if self.t_ajutor:
-                self._porneste_ajutor([pf for pf, p in self.piete.items() if p.sigma is None], t - self.t_instr > 86400000)
-                if t - self.t_instr > 86400000:
+                self._porneste_ajutor([pf for pf, p in self.piete.items() if p.sigma is None])
+                if t - self.t_instr >= 59 * MIN:
                     self.t_instr = t
+                    self.cere_lista(t)
             else:
                 self.t_instr = t if self.cu_fise else 0
             self.t_ajutor = t

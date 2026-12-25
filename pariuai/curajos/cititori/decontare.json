@@ -1,0 +1,18 @@
+{
+ "stare": "așteaptă studiul la secundă (T4); regula finală se scrie o singură dată, din protocol_decontare.json",
+ "joaca": false,
+ "prag_rata": 0.003,
+ "intrare_s": 1,
+ "iesire_min": 5,
+ "raport_cost": 1.5,
+ "cadere_pe_rata": 0.4,
+ "stop_pb": 400,
+ "volum_min_usd": 100000,
+ "parte_din_castig": 0.2,
+ "parte_registru": 0.5,
+ "parte_volum": 0.01,
+ "usd_plafon": 5000,
+ "n_dovezi": 0,
+ "t_sursa": null,
+ "trepte": [{"de_la_raport": 1.5, "siguranta_pct": 50, "castig_pb": 100, "pierdere_pb": 100, "net_asteptat_pb": 0}]
+}

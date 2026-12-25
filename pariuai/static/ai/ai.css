@@ -391,6 +391,7 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 .s-per{grid-column:1/-1;margin-top:12px}
 .sursa .s-per>p{font-size:var(--mic);margin:0 0 4px}
 .sursa p.s-per{font-size:var(--mic)}
+.sursa .s-nota{grid-column:1/-1;margin-top:12px;padding:9px 13px;border-radius:6px;background:var(--atentie-fond);color:var(--atentie);font-size:var(--mic);max-width:none}
 .t-per{width:100%;max-width:74rem;border-collapse:collapse;line-height:1.35}
 .t-per th,.t-per td{padding:4px 0 4px 14px;border-bottom:1px solid var(--linie);vertical-align:top}
 .t-per thead th{font-size:var(--mic);font-weight:500;color:var(--sters);text-align:left;border-color:var(--linie2)}
@@ -501,11 +502,12 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 .nou-m{width:9px;height:9px;border-radius:50%;background:var(--marca);margin-left:auto}
 
 /* Dirijorul: discuția la stânga, mânerele la dreapta; singura suprafață colorată e mânerul îndrăznelii */
-.r-dir{display:grid;grid-template:"chat maner" auto "idei hot" auto "piete surse" auto/minmax(0,1.22fr) minmax(0,1fr);border-top:1px solid var(--linie)}
+.r-dir{display:grid;grid-template:"chat maner" auto "idei hot" auto "atel atel" auto "rez rez" auto "piete surse" auto/minmax(0,1.22fr) minmax(0,1fr);border-top:1px solid var(--linie)}
 .r-dir>section{padding:18px var(--lat) 24px;min-width:0}
 .d-chat{grid-area:chat}.d-maner{grid-area:maner}.d-idei{grid-area:idei}.d-hot{grid-area:hot}.d-piete{grid-area:piete}.d-surse{grid-area:surse}
 .d-maner,.d-hot,.d-surse{border-left:1px solid var(--linie)}
-.d-idei,.d-hot,.d-piete,.d-surse{border-top:1px solid var(--linie)}
+.d-atel{grid-area:atel}.d-rez{grid-area:rez}
+.d-idei,.d-hot,.d-piete,.d-surse,.d-atel,.d-rez{border-top:1px solid var(--linie)}
 .r-dir h2{margin-bottom:8px}.r-dir :is(.d-stare,.m-cap h2,.d-cap2 h2){margin-bottom:0}.d-conect h2{margin:0}
 .r-dir h3{margin:18px 0 6px}
 .d-idei .liber{margin-top:10px}
@@ -596,6 +598,24 @@ button.buton{border:0;font-size:1rem}
 .i-resp{margin-top:5px;font-size:var(--mic)}
 .i-sigur{font-size:var(--mic)}
 .leg.slab{font-weight:400;color:var(--sters)}
+.i-sim{margin:7px 0 4px;font-size:var(--mic)}p.i-sim,.a-acum{display:flex;align-items:center;gap:9px}
+.dovada{display:flex;align-items:center;gap:12px;margin-top:6px}.dovada .masura{flex:0 1 190px;min-width:90px}
+/* atelierul: ce se încearcă, cât a trecut, brațele mici pe viu */
+.d-atel .fasie{margin:12px calc(-1*var(--lat)) 0}.a-ultima{margin-top:13px}.a-ultima .et{margin:0 6px}
+.brate li{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) 110px;gap:2px clamp(16px,2.4vw,44px);align-items:start;padding:9px 0;border-bottom:1px solid var(--linie)}
+.b-n .sters,.b-b>.sters{display:block}.b-b .masura{margin:8px 0 5px}.b-r{text-align:right;font-weight:600}.brate details{grid-column:1/-1}.brate details p{font-size:var(--mic);margin:2px 0 4px}
+/* rezerva: o listă liniștită; rândul se deschide */
+.rz-antet,.rz-cap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1.35fr) 104px;gap:2px clamp(14px,2vw,34px)}
+.rz-antet{margin-top:12px;padding-bottom:4px;border-bottom:1px solid var(--linie2);font-size:var(--mic);color:var(--sters)}
+.rz{border-bottom:1px solid var(--linie);margin:0 calc(-1*var(--lat));padding:0 var(--lat);scroll-margin:10px 0 74px}
+.rz-cap{width:100%;border:0;background:none;text-align:left;padding:9px 0;line-height:1.45}.rz-cap b{font-weight:600}.rz-cap:hover b{color:var(--marca)}
+.rz-d,.rz-t,.rz-c{font-size:var(--mic)}.rz-c small{display:block}
+.rz.des{background:var(--marca-fond);border-color:var(--linie2)}
+.rz-tot{padding:2px 0 14px}.rz-tot dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px clamp(14px,2vw,34px)}.rz-tot dt{font-size:var(--mic);color:var(--sters)}.rz-tot .la-tel{display:none}
+.rz-ist{margin-top:10px;font-size:var(--mic)}.rz-ist li{padding:2px 0}.rz-ist .sters{display:inline-block;min-width:66px}
+.rz-but{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:11px}
+.rz-trez{margin:10px 0 2px}.rz-trez li{padding:3px 0}
+
 .hot li{padding:9px 0;border-bottom:1px solid var(--linie);overflow-wrap:anywhere}
 .hot .et{margin-left:6px}
 .h-motiv,.h-dupa{font-size:var(--mic)}
@@ -614,6 +634,58 @@ button.buton{border:0;font-size:1rem}
 @media (prefers-reduced-motion:reduce){.t-viu tr.nou{animation:none;background:var(--marca-fond)}.comuta i,.comuta i::after,.m-trepte i{transition:none}}
 
 /* familia creierelor: generațiile pe orizontală, neamurile pe verticală, fiecare creier viu în dreptul rândului lui */
+/* Drumul: banda se subțiază de la informații la fapte; sub ea, poveștile stau pe aceleași șase coloane */
+.drum-s{border-bottom:1px solid var(--linie2);padding-bottom:20px}
+.drum-l{position:relative;padding:0 var(--lat)}
+.drum-linie{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.drum-linie .banda{fill:var(--drum)}
+.drum-linie .inapoi{fill:none;stroke:var(--linie2);stroke-width:1.75;stroke-dasharray:5 4}.drum-linie marker path{fill:var(--linie2)}
+.drum-linie .nod-d{fill:var(--foaie);stroke:var(--linie2);stroke-width:3}.drum-linie .nod-d.plin{fill:var(--marca);stroke:var(--foaie)}
+.drum-linie .bob{fill:var(--marca);stroke:var(--foaie);stroke-width:2}
+.intoarce{position:absolute;left:0;right:0;top:-5px;text-align:center;font-size:var(--mic);line-height:1.5;color:var(--sters)}.intoarce span{background:var(--foaie);padding:0 10px}
+.statii,.dr-cap,.dr-tot{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0 clamp(14px,1.7vw,30px)}
+.statii{padding-top:76px}
+.st-n{font-size:1.45rem;letter-spacing:-.02em;line-height:1.25}.st-n b{font-weight:650}.st-n small{display:inline-block;margin-left:8px;letter-spacing:0;white-space:nowrap}
+.st-t{font-size:var(--mic);line-height:1.45;margin-top:3px;overflow-wrap:break-word}
+.st-surse{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 24px;margin:18px var(--lat) 0;font-size:var(--mic);color:var(--sters)}
+.st-surse b{font-weight:600;color:var(--cerneala)}
+.st-surse i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:var(--marca)}.st-surse .tace{color:var(--atentie)}.st-surse .tace i{background:currentColor}.st-surse .sta i{background:none;box-shadow:inset 0 0 0 2px var(--sters)}
+.drum-cap{padding:20px var(--lat) 4px}.drum-s>.liber{padding:6px var(--lat) 0}.drum-s>.mai{padding:0 var(--lat)}
+.dr{border-bottom:1px solid var(--linie);padding:0 var(--lat);scroll-margin:10px 0 74px}
+.dr-cap{width:100%;border:0;background:none;text-align:left;padding:12px 0 10px;line-height:1.4;align-items:start}
+.dr-cap:hover .dr-nume,.dr-cap:hover .dr-rez{color:var(--marca)}
+.dr-cap .p{position:relative;padding-top:15px;font-size:var(--mic)}.p1,.p2{display:block}.p2{color:var(--sters);overflow-wrap:break-word}.p1 b{font-weight:600}.dr-nume{font-size:1rem}.dr-cap time{color:var(--sters)}
+.dr-cap .p::before{content:none;position:absolute;left:3px;top:0;width:9px;height:9px;border-radius:50%;background:var(--marca);box-sizing:border-box}
+.dr-cap .p:is(.gata,.oprit,.lucru)::before{content:""}
+.dr-cap .duce::after{content:"";position:absolute;left:12px;right:calc(-3px - clamp(14px,1.7vw,30px));top:3.500px;height:2px;background:var(--drum)}
+.dr-cap .oprit::before{background:var(--foaie);border:2px solid var(--sters)}.dr-cap .lucru::before{background:var(--foaie);border:2px solid var(--marca)}
+.dr.nu .p.oprit{grid-column:3/-1}.dr.nu .p.gol{display:none}
+.dr-rez,.dr-fir{display:none}
+.dr-tot .sters{display:none}
+.dr.des{background:var(--marca-fond);border-color:var(--linie2)}.dr.des :is(.oprit,.lucru)::before{background:var(--marca-fond)}.dr.des .duce::after{background:var(--marca);opacity:.35}
+.dr-tot{padding:0 0 15px;margin-top:-4px;font-size:var(--mic);line-height:1.45}.dr-tot :is(h4,.dr-f){display:none}
+@media (prefers-reduced-motion:no-preference){.dr-cap .nou{animation:nou 2.4s ease-out}}
+@container ecran (max-width:959px){.statii,.dr-cap,.dr-tot{column-gap:8px}.dr-cap .duce::after{right:-11px}.st-n{font-size:1.2rem}.st-n small{margin-left:6px}}
+@container ecran (max-width:699px){       /* în picioare: stațiile una sub alta; povestea deschisă încape pe un ecran de telefon */
+  .intoarce{display:none}
+  .statii{grid-template-columns:minmax(0,1fr);padding:4px 0 0 48px;gap:0}
+  .statii li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;align-items:baseline;padding-bottom:15px}
+  .st-n{font-size:1.15rem;text-align:right}.st-n small{display:inline;margin-right:8px;float:left}.st-t{grid-column:1/-1;font-size:1rem;line-height:1.4;margin-top:1px}.st-t.sters{font-size:var(--mic)}
+  .st-surse{margin-top:4px}.st-surse>b{flex:1 1 100%}
+  .dr-cap{grid-template-columns:minmax(0,1fr) auto;gap:7px 14px;padding:12px 0 13px;align-items:baseline}
+  .dr-cap .p{padding:0;font-size:1rem}.dr-cap .p:not(:first-child),.dr-cap .p:first-child .p2{display:none}.dr-cap .p::before,.dr-cap .p::after{content:none!important}
+  .dr-rez{display:block;order:1;font-weight:600;font-size:1rem}.dr-cap .p.oprit{order:2}.des .dr-rez{font-weight:400;font-size:var(--mic)}
+  .dr-fir{display:flex;order:3;grid-column:1/-1}.dr-fir i{position:relative;flex:1 1 0;height:8px}.dr-fir i:last-child{flex:0 0 8px}
+  .dr-fir i::before{content:"";position:absolute;left:0;top:0;width:8px;height:8px;border-radius:50%;box-sizing:border-box;background:var(--linie)}
+  .dr-fir i:is(.gata,.duce)::before{background:var(--marca)}.dr-fir .oprit::before{background:var(--foaie)!important;border:2px solid var(--sters)}.dr-fir .lucru::before{background:var(--foaie)!important;border:2px solid var(--marca)}
+  .dr-cap .dr-fir .duce::after{left:10px;right:2px;top:3px;background:var(--marca);opacity:.35}
+  .dr.nu .dr-cap .p.oprit{display:block;grid-column:1/-1;font-size:var(--mic)}.dr.nu .oprit .p1{display:none}
+  .des .dr-cap .dr-fir,.dr.nu.des .dr-cap .p.oprit{display:none}
+  .dr-tot .sters{display:inline}.dr-tot{grid-template-columns:minmax(0,1fr);gap:0;margin:0;padding:0 0 10px;font-size:1rem;line-height:1.4}.dr-tot :is(h4,.dr-f){display:block}
+  .dr-tot li{position:relative;padding:0 0 13px 25px}.dr-tot .gol{display:none}
+  .dr-tot li::before{content:"";position:absolute;left:1px;top:5px;width:10px;height:10px;border-radius:50%;box-sizing:border-box;background:var(--marca)}.dr-tot :is(.oprit,.lucru)::before{background:var(--marca-fond);border:2px solid var(--marca)}.dr-tot .oprit::before{border-color:var(--sters)}
+  .dr-tot .duce::after{content:"";position:absolute;left:5px;top:18px;bottom:-3px;width:2px;background:var(--marca);opacity:.35}
+}
 .fam{border-bottom:1px solid var(--linie2)}
 .f-cap{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 .f-cap dd:not(.sub){white-space:nowrap}
@@ -758,8 +830,8 @@ button.buton{border:0;font-size:1rem}
 
 /* lățimi: se măsoară ecranul util, nu fereastra */
 @container ecran (min-width:1560px){
-  .r-dir{grid-template:"chat maner hot" auto "idei piete surse" auto/minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
-  .d-hot{border-top:0}.d-piete{border-left:1px solid var(--linie)}
+  .r-dir{grid-template:"chat maner hot" auto "idei atel atel" auto "idei rez rez" 1fr "piete piete surse" auto/minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr)}
+  .d-hot{border-top:0}.d-atel,.d-rez{border-left:1px solid var(--linie)}.r-dir:not(:has(.d-atel,.d-rez)) .d-idei{grid-column:1/-1}
   .r-acasa{grid-template:"poz surse sigur piata" 1fr/minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr)}
   .r-acasa:not(.cu-jur) .a-piata{border-top:0}
   .r-acasa.cu-jur{grid-template:"poz jur surse sigur" auto "poz jur piata sigur" 1fr/minmax(0,1.3fr) minmax(0,1.15fr) minmax(0,.95fr) minmax(0,.95fr)}
@@ -794,7 +866,7 @@ button.buton{border:0;font-size:1rem}
   .registru.r-viu,.registru.r-viu3{grid-template-columns:minmax(0,1fr)}
   .f-doi{grid-template-columns:minmax(0,1fr)}.f-arbore{border-right:0}
   .fisa-c{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;border:solid var(--marca);border-width:2px 0;padding:12px 0 16px;margin-bottom:6px}
-  .r-dir{grid-template:"chat chat" auto "maner maner" auto "idei hot" auto "piete surse" auto/minmax(0,1.15fr) minmax(0,1fr)}
+  .r-dir{grid-template:"chat chat" auto "maner maner" auto "idei hot" auto "atel atel" auto "rez rez" auto "piete surse" auto/minmax(0,1.15fr) minmax(0,1fr)}
   .d-maner{border-left:0;border-top:1px solid var(--linie)}.d-chat{min-height:520px}
   .r-viu>section+section,.r-viu3>section+section{border-left:0;border-top:1px solid var(--linie)}
   .registru.r-viu3{grid-template-columns:repeat(2,minmax(0,1fr))}.r-viu3>.v-zile{grid-column:1/-1}.r-viu3>.v-vieti{border-left:1px solid var(--linie)}
@@ -814,7 +886,11 @@ button.buton{border:0;font-size:1rem}
 @container ecran (max-width:760px){
   .erou,.acum,.acum.tr,.acum:has(.acum-sig),.gol-doua,.r-inv,.sursa,.porti,.registru.r-viu3{grid-template-columns:minmax(0,1fr)}
   .c-cont{width:100%}.r-viu3>.v-vieti{border-left:0}
-  .r-dir{grid-template:"chat" "maner" "idei" "hot" "piete" "surse"/minmax(0,1fr)}.d-hot,.d-surse{border-left:0}
+  .r-dir{grid-template:"chat" "maner" "idei" "hot" "atel" "rez" "piete" "surse"/minmax(0,1fr)}
+  .rz-antet,.rz-t{display:none}.rz-cap{grid-template-columns:minmax(0,1fr) auto;gap:1px 14px;padding:10px 0}.rz-c{text-align:right;white-space:nowrap;order:1}.rz-d{order:2;grid-column:1/-1;color:var(--sters)}.rz-c small{display:none}
+  .rz-tot dl{grid-template-columns:minmax(0,1fr);gap:9px}.rz-tot .la-tel{display:block}
+  .brate li{grid-template-columns:minmax(0,1fr) auto}.b-b{order:1;grid-column:1/-1}.brate details{order:2}.a-ultima .sters{display:block;margin-top:2px}.dovada{flex-wrap:wrap;gap:5px 12px}.dovada .masura{flex:1 1 100%}
+ .d-hot,.d-surse{border-left:0}
   .f-cap{grid-template-columns:repeat(2,minmax(0,1fr))!important}.f-cap>div:first-child{grid-column:auto!important}.f-cap>div:nth-child(4){grid-column:auto!important}.f-cap dd:not(.sub){white-space:normal}
   .f-antet,.f-rand{grid-template-columns:96px minmax(0,1fr) auto;gap:0 12px}.f-antet .f-et{display:none}
   .f-rand .f-bara{display:none}.fisa-c{grid-template-columns:minmax(0,1fr)}.f-jos{grid-template-columns:minmax(0,1fr)}.f-jos>section+section{border-left:0;border-top:1px solid var(--linie)}

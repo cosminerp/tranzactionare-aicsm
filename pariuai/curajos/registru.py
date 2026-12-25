@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS acoperire (zi TEXT NOT NULL, piata TEXT NOT NULL, ms_
 CREATE TABLE IF NOT EXISTS alegeri (zi TEXT NOT NULL, piata TEXT NOT NULL, k REAL, scor REAL, loc INTEGER, activ INTEGER, PRIMARY KEY (zi, piata)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS minute (t INTEGER NOT NULL, cont TEXT NOT NULL, valoare REAL, intrat REAL, tranzactii INTEGER, rulaj REAL, brut REAL, net REAL, marja REAL, PRIMARY KEY (t, cont)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS vieti (cont TEXT NOT NULL, nr INTEGER NOT NULL, de_la INTEGER, pana_la INTEGER, maxim REAL, final REAL, motiv TEXT, lectie TEXT, autopsie TEXT, PRIMARY KEY (cont, nr)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS gemeni (nr INTEGER PRIMARY KEY, t_semnal INTEGER, t_intrare INTEGER, t_iesire INTEGER, p INTEGER, abatere_pb REAL, asteptat_pb REAL, cost_pb REAL, a0 REAL, b0 REAL, a1 REAL, b1 REAL,
+  comision REAL, finantare REAL, net_usd REAL, net_pb REAL, motiv TEXT, de_ce TEXT);
+CREATE TABLE IF NOT EXISTS deblocari (id TEXT PRIMARY KEY, piata TEXT, data TEXT, procent REAL, usd REAL, t_semnal INTEGER, t_intrare INTEGER, t_iesire INTEGER, intarziere_s INTEGER, picioare TEXT,
+  comision REAL, finantare REAL, net_usd REAL, net_pct REAL, motiv TEXT, de_ce TEXT) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS evenimente (t INTEGER NOT NULL, fel TEXT NOT NULL, text TEXT);
 CREATE TABLE IF NOT EXISTS stare (cheie TEXT PRIMARY KEY, valoare TEXT);
 """

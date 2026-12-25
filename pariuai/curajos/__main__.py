@@ -13,7 +13,9 @@ import time
 import traceback
 from pathlib import Path
 
+from ..conducta import asculta
 from ..plasa.__main__ import Lacat, _parinte_viu
+from .garda import Garda
 
 
 def main(argv=None) -> int:
@@ -25,16 +27,9 @@ def main(argv=None) -> int:
     a = a.parse_args(argv)
     dosar = Path(a.dosar)
     dosar.mkdir(parents=True, exist_ok=True)
-    oprire = threading.Event()
+    garda, oprire = Garda(dosar), threading.Event()
     if a.parinte:
-        def conducta():
-            try:
-                while os.read(0, 4096):                      # citire directă, fără tamponul lui sys.stdin (care ar ține un lacăt la închidere)
-                    pass
-            except OSError:
-                pass
-            oprire.set()
-        threading.Thread(target=conducta, daemon=True, name="curajos-parinte").start()
+        asculta(oprire, "curajos-parinte")                   # fără citire blocantă: vezi conducta.py
         viu = _parinte_viu(a.parinte)
 
         def veghe():
@@ -52,7 +47,9 @@ def main(argv=None) -> int:
             os.nice(5)
         except OSError:
             pass
+    garda.pas("lacătul e al meu; încarc modulele")
     from .proces import Proces
+    garda.pas("module încărcate; deschid registrul și citesc lista piețelor")
     proba = os.environ.get("CURAJOS_PROBA_URL", "")          # numai pentru teste: un server de pe acest calculator, fără nicio citire REST
     proba = proba if proba.startswith("ws://127.0.0.1:") else ""
 
@@ -67,12 +64,15 @@ def main(argv=None) -> int:
             p.porneste(url_k=proba, url_b=proba, incalzire=False)
         else:
             p.porneste()
+        garda.pas("legăturile au pornit")
+        p.garda = garda
         p.ruleaza(oprire, a.durata)
     except Exception:  # noqa: BLE001
         traceback.print_exc()
         cod = 1
     finally:
-        p.inchide()
+        p.inchide()                                          # și oprirea e sub pază: dacă se blochează, se vede unde
+        garda.gata()
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "oprit, cod", cod, flush=True)
     return cod
 

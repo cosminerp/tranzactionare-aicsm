@@ -56,6 +56,10 @@ class Jucator:
         `gazda.loc[id]` câți USD de expunere are voie. None = nu cere loc anume."""
         return None
 
+    def plafon_fel(self, fel: str) -> float | None:
+        """De câte ori valoarea contului pot ține la un loc tranzacțiile unui fel de semnal (`Oportunitate.fel`); None = regula obișnuită."""
+        return None
+
     def date_schimbate(self, t_ms: int, pf: str, bune: bool):
         """Datele pieței au devenit bune sau nu mai sunt (legătură ruptă, registru care se reface); cât nu sunt, gazda nu deschide nimic pe ea."""
 
@@ -67,7 +71,7 @@ class Jucator:
         """După închiderea unei Oportunitate: rez = {net_usd, net_pb, usd, durata_s, motiv, alunecare_pb, deschisa_la, inchisa_la}. motiv: „tinta”, „stop”, „orizont”, „viata”, „oprit”, „neumplut”."""
 
     def viata_noua(self, t_ms: int):
-        """Contul a renăscut: toate pozițiile au fost închise de gazdă."""
+        """Gazda a închis toate pozițiile (viața s-a încheiat); se mai cheamă o dată când pornește viața nouă. O ia de la început."""
 
     # ---------- repornire și ecran ----------
     def stare(self) -> dict:

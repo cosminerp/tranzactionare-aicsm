@@ -24,14 +24,14 @@ from flux_curajos import LIM, MARJA_10, MARJA_20, CeasFals, Flux, piete, reia  #
 from test_plasa import COPIL, Server  # noqa: E402 — oprește și orice citire REST adevărată
 
 from pariuai import curajos  # noqa: E402
-from pariuai.curajos import convingere, ecran, invatare  # noqa: E402
+from pariuai.curajos import cititori, convingere, ecran, garda, gemeni, invatare, oracol, parcurs, proces  # noqa: E402
 from pariuai.curajos.brate import BursaUmbra, alege_batranul  # noqa: E402
 from pariuai.curajos.casa import Casa  # noqa: E402
 from pariuai.curajos.convingere import Oportunitate  # noqa: E402
 from pariuai.curajos.flux import FluxViu, univers  # noqa: E402
 from pariuai.curajos.jucator import Jucator, Tinta  # noqa: E402
 from pariuai.curajos.piata import PiataVie  # noqa: E402
-from pariuai.curajos.plasa_mare import FormatorMare, PlasaMare, marimi  # noqa: E402
+from pariuai.curajos.plasa_mare import FormatorMare, PlasaMare, cate, marimi  # noqa: E402
 from pariuai.curajos.proces import Proces  # noqa: E402
 from pariuai.curajos.registru import Registru  # noqa: E402
 from pariuai.plasa.bursa import Bursa, Latenta, cotatie_ev  # noqa: E402
@@ -403,6 +403,55 @@ def test_umbra_atinsa():
     assert not b.luat
 
 
+def test_umbra_fara_registru():
+    """La umbre, un ordin ajuns cât registrul se reface e refuzat, iar cel vechi din locul lui se pierde (mesajul l-a mutat); anulările trec. După instantaneu merge din nou."""
+    ev, p, c = [], piata(), types.SimpleNamespace(poarta=None, respinse=0, mesaj=lambda *a: None, umplere=lambda *a: None)
+    b = BursaUmbra(types.SimpleNamespace(la_eveniment=lambda e: ev.append((e["t"], e))), "P0", 0.01, Latenta(250), c, 0.01, p.carte)
+    b.ask = 1 << 62
+    pune_ = lambda t, P, q=1.0: b.zb[B].append([t, dict(piata="P0", parte=B, fel="pune", pret=P * 0.01, cant=q, inchide=False), 0.0])
+    pune_(10, 9990)
+    b.pana_la(10)
+    assert b.viu[B][0] == 9990 and not ev[-1][1]["respins"]
+    p.carte.ok = False
+    pune_(20, 9985)
+    b.pana_la(19)
+    assert b.viu[B][0] == 9990 and len(ev) == 1
+    b.pana_la(25)
+    assert b.viu[B] is None and ev[-1] == (20, dict(piata="P0", t=20, fel="confirmare", parte=B, pret=None, respins=True)) and c.respinse == 1 and not b.zb[B]
+    b.zb[S].append([30, dict(piata="P0", parte=S, fel="anuleaza"), 0.0])
+    b.pana_la(30)
+    assert ev[-1][1]["respins"] is False and c.respinse == 1
+    p.carte.ok = True
+    pune_(40, 9985)
+    b.pana_la(40)
+    assert b.viu[B][0] == 9985 and b.viu[B][4] == 50.0 and c.respinse == 1
+
+
+def test_textele():
+    """Numele numerelor („23 de poziții”), treptele fără laude, sumele puse în total, cifrele din povești."""
+    assert [cate(n, "o poziție", "poziții") for n in (0, 1, 2, 19, 20, 23, 100, 101, 119, 120, 1000, 1005)] == \
+        ["0 poziții", "o poziție", "2 poziții", "19 poziții", "20 de poziții", "23 de poziții", "100 de poziții", "101 poziții", "119 poziții", "120 de poziții", "1.000 de poziții", "1.005 poziții"]
+    P, C = proces_mic(dosar(), 3)
+    for i in range(23):
+        P.casa.cont.umplere(f"j{i}", "PF_AUSD", 1, 100.0, 0.5, C.t, 0, MAKER)
+    s = ecran.ecranul(P, C.t)
+    assert s["text"].startswith("Merge pe 3 din 3 piețe: 23 de poziții, 0 ordine care așteaptă."), s["text"]
+    T = {x["nivel"]: x["text"] for x in s["indrazneala"]["trepte"]}
+    assert "crește cel mai repede" not in str(T) and "Dacă viul iese ca în simulator, plasa aduce circa 0,11% pe zi; dacă iese pe jumătate, cât s-a văzut până acum pe registrul adevărat, pierde circa 0,05% pe zi." in T[3]
+    assert "aduce circa 0,06% pe zi" in T[1] and "aduce circa 0,01% pe zi" in T[1] and "iese cam pe zero" in T[2] and all(re.search(r"O zi ca 10 octombrie 2025 ar costa circa [\d.]+ USD, la ghinion [\d.]+\.$", x) for x in T.values())
+    assert s["viata"]["pus_total"] == 10000.0 and s["viata"]["pauza"] is None and s["stare"] == "merge"
+    P.casa.sfarsit(C.t, "golit")
+    c = P.casa.cont
+    s = ecran.ecranul(P, C.t + 3600000)
+    assert s["stare"] == "pauza" and s["text"] == s["viata"]["pauza"]["text"] and "cel târziu peste 23 de ore" in s["text"] and "acum" not in s["text"] and s["viata"]["nr"] == 2 and egal(s["viata"]["pus_total"], 20000 - P.casa.pauza["final"], 1e-6)
+    assert egal(c.valoare - s["viata"]["pus_total"], s["cont"]["net_toate_vietile"], 1e-3) and s["cont"]["scadere_max_pct"] > 0
+    P.inchide()
+    assert [parcurs.cifra(x) for x in (0.81234567, 47012.5, 1230, 0.00001234567, 3.4, 999999.6, 0)] == ["0,81235", "47.012", "1.230", "0,000012346", "3,4", "1.000.000", "0"] and parcurs.cifra(-0.9, 2) == "0,9"
+    assert parcurs.bani(4.1) == "+4,10 USD" and parcurs.bani(-1234567.891) == "−1.234.567,89 USD" and [parcurs.durata(x) for x in (5, 60, 2280, 7200, 90000, 200000)] == ["sub un minut", "un minut", "38 de minute", "2 ore", "25 de ore", "2 zile"]
+    ro = lambda *a: parcurs.zi_ro(calendar.timegm(a) * 1000)
+    assert ro(2026, 12, 25, 21, 59, 59) + 1 == ro(2026, 12, 25, 22, 0, 0) and ro(2026, 7, 1, 20, 59, 59) + 1 == ro(2026, 7, 1, 21, 0, 0) and ro(2026, 3, 29, 0, 59, 59) == ro(2026, 3, 29, 20, 59, 59) == ro(2026, 3, 28, 22, 0, 0) and ro(2026, 10, 25, 21, 59, 59) + 1 == ro(2026, 10, 25, 22, 0, 0)
+
+
 # ================= banii, marja, viețile =================
 def test_marja():
     L = Lume(2, jucatori=[Proba])
@@ -486,7 +535,155 @@ def test_lichidare_si_vieti():
     assert c.viata == 4 and not L.erori
     for i in range(1, 70):
         k.minut(L.t + i * 60000)
-    assert c.ora_rea == 0.0 and c.valoare == 10000.0         # cea mai proastă oră e a vieții de acum
+    assert c.valoare == 10000.0 and egal(c.ora_rea, c.valoare - c.intrat) and c.ora_rea < -16000 and c.scadere_max > 0.9      # trei vieți într-o oră: cât a costat curajul rămâne scris
+
+
+def test_lectia():
+    """Lecția spune cauza adevărată: ce piață, ce jucător, cât din pierdere, ce s-a întâmplat și ce ar fi fost cu sume pe jumătate."""
+    class A(Proba):
+        id, nume = "a", "Direcția"
+
+    class D(Proba):
+        id, nume = "d", "Plasa mare"
+
+    def lume(n=6):
+        L = Lume(n, jucatori=[A, D])
+        L.piete["PF_XBTUSD"] = piata("PF_XBTUSD")
+        L.bursa.asezate["PF_XBTUSD"] = {B: [], S: []}
+        for i in range(61):
+            for p in L.piete.values():
+                p.ora_pret.append(100.0)
+            L.casa.minut(L.t)
+            L.t += 60000
+        return L, lambda j, pf, sens, cant: L.cont.umplere(j, pf, sens, 100.0, cant, L.t, 4, TAKER)
+
+    def moare(L, motiv):
+        L.cont.evalueaza()
+        L.casa.sfarsit(L.t, motiv)
+        L.reg.scrie()
+        lectie, a = L.reg.c.execute("SELECT lectie, autopsie FROM vieti ORDER BY nr DESC LIMIT 1").fetchone()
+        a = json.loads(a)
+        p = a["pierdere"]
+        assert egal(p["total"], p["pret"] + p["comisioane"] + p["finantare"], 1e-4) and egal(p["total"], 10000 - a["final"], 1e-4) and egal(sum(a["pe_jucatori"].values()), -p["total"], 1e-4)
+        assert "greșeala" not in lectie and "mii" not in lectie and len(lectie) < 520, lectie
+        return lectie, a
+    # o cădere a întregii piețe
+    L, um = lume()
+    um("a", "PF_AUSD", 1, 300.0)
+    um("a", "PF_BUSD", 1, 120.0)
+    um("d", "PF_CUSD", 1, 50.0)
+    for pf in L.piete:
+        L.pret(pf, 80.0 if pf != "PF_XBTUSD" else 88.0)
+    l, a = moare(L, "golit")
+    assert l.startswith("Cădere mare a pieței: în ultima oră 7 din 7 piețe au scăzut cu peste 5%, Bitcoin cu 12%, iar contul ținea LONG 37.600 USD cu totul. Cel mai mult a pierdut Direcția: 8."), l
+    assert "din care 6.0" in l and "USD pe A, unde ținea LONG, iar prețul a scăzut cu 20% de la intrare. Cu sume pe jumătate ar fi rămas cu 5." in l and l.endswith("USD și mergea mai departe."), l
+    # urcare mare, cu SHORT, până la lichidare
+    L, um = lume()
+    um("a", "PF_AUSD", -1, 450.0)
+    for pf in L.piete:
+        L.pret(pf, 116.0)
+    l, a = moare(L, "lichidat")
+    assert l.startswith("Lichidat: ținea 52.200 USD, iar cei 2.7") and "nu mai acopereau marja de întreținere (2.610 USD). Urcare mare a pieței: în ultima oră 7 din 7 piețe au urcat cu peste 5%, Bitcoin cu 16%, iar contul ținea SHORT 52.200 USD" in l, l
+    # o singură piață se prăbușește, restul stau
+    L, um = lume()
+    um("a", "PF_AUSD", 1, 300.0)
+    um("d", "PF_BUSD", 1, 100.0)
+    L.pret("PF_AUSD", 69.0)
+    l, a = moare(L, "golit")
+    assert l.startswith("O singură piață a făcut pagubă mare: A, 9.") and "a scăzut cu 31% de la intrare" in l and "Cel mai mult a pierdut Direcția" in l, l
+    # finanțarea și comisioanele: prețul nu s-a mișcat deloc
+    L, um = lume()
+    um("d", "PF_AUSD", 1, 300.0)
+    L.piete["PF_AUSD"].finantare_ora = 0.001
+    L.t += 300 * 3600000
+    L.casa.minut(L.t)
+    l, a = moare(L, "golit")
+    assert l.startswith("Finanțarea a luat cel mai mult: 9.000 USD (99% din pierdere), din care 9.000 USD la Plasa mare, pe A."), l
+    L, um = lume()
+    for i in range(170):
+        um("d", "PF_AUSD", 1 - 2 * (i % 2), 1000.0)
+        L.t += 5000
+    l, a = moare(L, "golit")
+    assert l.startswith("Comisioanele au luat cel mai mult: 8.500 USD (100% din pierdere), în 170 de tranzacții."), l
+    # pierderi adunate încet, pe mai multe piețe; nici jumătate din mărime nu ajungea
+    L, um = lume()
+    for i, pf in enumerate(list(L.piete) * 4):
+        um("ad"[i % 2], pf, 1, 100.0)
+        L.t += 7200000
+        L.cont.umplere("ad"[i % 2], pf, -1, 93.5 if i % 7 else 101.0, 100.0, L.t, 4, TAKER)
+        L.t += 1000
+    l, a = moare(L, "golit")
+    assert l.startswith("Fără o mișcare mare a pieței în ultima oră: pierderile s-au adunat în 2 zile, iar 24 din 28 de poziții închise au ieșit pe minus. Cel mai mult a pierdut") and "Nici cu sume pe jumătate nu scăpa: ar fi rămas cu" not in l, l
+    assert L.casa._lectie({"pe_jucatori": {}, "piete_rele": [], "la_jumatate_de_marime": 600.0}, "golit") == "Nici cu sume pe jumătate nu scăpa: ar fi rămas cu 600 USD."
+    # cerută: nu e o moarte; sub 500 USD pierduți nu e nimic de explicat
+    L, um = lume()
+    um("a", "PF_AUSD", 1, 10.0)
+    l, a = moare(L, "cerut")
+    assert l == "Contul nu a murit: altă viață a fost cerută la 9.998 USD.", l
+    um("a", "PF_AUSD", 1, 200.0)
+    L.pret("PF_AUSD", 90.0)
+    l, a = moare(L, "cerut")
+    assert l.startswith("Contul nu a murit: altă viață a fost cerută la 7.9") and "O singură piață" in l and "Cu sume pe jumătate pierderea era de circa 1.0" in l, l
+
+
+def test_pauza_dupa_golire():
+    """După o golire viața nouă e gata, dar nu deschide nimic până nu se liniștește Bitcoin (sub 1,5% într-o oră) sau până trec 24 de ore; cea cerută pornește pe loc. Trece peste o repornire."""
+    class Tine(Proba):
+        id, nume = "tine", "Ține"
+
+        def la_minut(self, t):
+            return [Tinta("tine", "PF_AUSD", 5000.0, t)]
+    L = Lume(1, jucatori=[Tine])
+    pl = PlasaMare(L.piete, ".", {"marime": marimi()[3]})
+    L.casa.adauga(pl)
+    b = L.piete["PF_XBTUSD"] = piata("PF_XBTUSD")
+    L.bursa.asezate["PF_XBTUSD"] = {B: [], S: []}
+    k, c, j = L.casa, L.cont, L.casa.jucatori["tine"]
+    P = types.SimpleNamespace(casa=k, comenzi={"pornit": True}, piete=L.piete)
+
+    def minute(n, pret):
+        for i in range(n):
+            b.ora_pret.append(pret(i))
+            k.minut(L.t)
+            L.pana(60000)
+            for p in L.piete.values():
+                p.t_marcaj = L.t
+    minute(3, lambda i: 100.0)
+    assert k.joaca and egal(c.poz[("tine", "PF_AUSD")].cant, 50.0, 0.01)
+    k.sfarsit(L.t, "golit")
+    assert c.viata == 2 and not k.joaca and k.pauza["de_la"] == L.t and j.vieti == 1 and c.valoare == 10000.0
+    minute(70, lambda i: 100.0 + i % 3)                      # se mișcă 2% într-o oră: așteaptă
+    assert c.viata == 2 and not k.joaca and not c.net_cant and not L.bursa.viu and pl.motor.alocat == {B: {}, S: {}} and egal(k.miscarea_orei(), 0.02)
+    st, text = ecran._starea(P, 2, L.t)
+    assert st == "pauza" and text.startswith("Viața 1 s-a încheiat cu 9.99") and text.endswith("USD. Pornesc din nou când Bitcoin se mișcă sub 1,5% pe oră (acum 2,0%); cel târziu peste 23 de ore."), text
+    x = op(L)
+    L.ex.primeste([x], L.t)
+    assert L.ex.refuzate == {"așteaptă să se liniștească piața": 1}
+    d = json.loads(json.dumps(k.stare()))                    # o repornire nu scurtează așteptarea
+    L2 = Lume(1)
+    L2.casa.reia(d, L.t)
+    assert L2.casa.pauza == k.pauza and not L2.casa.joaca
+    b.ora_pret.clear()                                       # fără o oră întreagă de prețuri nu se știe
+    assert k.miscarea_orei() is None and not k.linistit(L.t)
+    minute(54, lambda i: 100.0)
+    assert not k.joaca
+    minute(4, lambda i: 101.0)
+    assert k.joaca and k.pauza is None and c.viata == 2 and j.vieti == 2 and L.t - c.pornita_la < 300000 and egal(c.poz[("tine", "PF_AUSD")].cant, 50.0, 0.01) and ecran._pauza(k, L.t) is None
+    # la cerere pornește pe loc, chiar în mijlocul unei prăbușiri; o pauză începută se încheie și ea la cerere, fără încă o viață în listă
+    minute(3, lambda i: 100.0 - 10 * i)
+    k.sfarsit(L.t, "cerut")
+    assert c.viata == 3 and k.joaca
+    k.sfarsit(L.t, "golit")
+    assert c.viata == 4 and not k.joaca
+    k.sfarsit(L.t, "cerut")
+    assert c.viata == 4 and k.joaca and len([r for r in L.reg.randuri["vieti"]]) == 3
+    # fără date despre Bitcoin: cel târziu după 24 de ore
+    k.sfarsit(L.t, "lichidat")
+    b.ora_pret.clear()
+    k.secunda(L.t + 24 * 3600000 - 1000)
+    assert not k.joaca
+    k.secunda(L.t + 24 * 3600000)
+    assert k.joaca and not L.erori
 
 
 def proces_cu_flux(d, usd=40000.0, **k):
@@ -583,6 +780,107 @@ def test_marcaj_gresit():
     for n, viata in ((1, 1), (2, 1), (3, 2)):
         secunda(100.0, 60.0 - n)
         assert P3.casa.cont.viata == viata, n
+
+
+def test_finantare_gresita():
+    """O rată de finanțare care nu e număr sau trece de 1% pe oră nu intră în bani: rămâne cea dinainte și se notează o dată."""
+    P, C, _r, _t, _s = proces_cu_flux(dosar())
+    c, p, pf = P.casa.cont, P.piete["PF_AUSD"], "PF_AUSD"
+    ticker = lambda rata, ce="relative_funding_rate": P.flux.mesaj(("K", '{"feed":"ticker","product_id":"%s","markPrice":100.0,"%s":%s,"volumeQuote":1e6}' % (pf, ce, rata)), C.t)
+    ev = lambda: [x[2] for x in P.reg.randuri.get("evenimente", ()) if x[1] == "finantare"]
+    ticker("0.0001")
+    assert p.finantare_ora == 1e-4
+    for rau in ("NaN", "1e400", "-1e400", "0.02", "-0.011"):
+        ticker(rau)
+        assert p.finantare_ora == 1e-4, rau
+    ticker("5.0", "funding_rate")                            # 5 USD pe oră la un preț de 100: 5%
+    assert p.finantare_ora == 1e-4 and len(ev()) == 1 and pf in ev()[0]
+    ticker("0.009")
+    assert p.finantare_ora == 0.009
+    ticker("NaN")
+    assert len(ev()) == 2 and p.finantare_ora == 0.009
+    v = c.evalueaza()
+    p.finantare_ora = float("nan")                           # chiar dacă ar ajunge în piață pe altă cale, banii rămân numere
+    C.t += 60000
+    P.casa.minut(C.t)
+    assert math.isfinite(c.valoare) and egal(c.valoare, v) and not P.erori
+
+
+def test_legatura_rupta():
+    """Cât legătura e ruptă, anulările nu ajung la bursă și ordinele rămân acolo; la întoarcere le lovesc tranzacțiile din pauză și prețul nou, abia apoi se anulează. Tranzacțiile nevăzute se numără."""
+    P, C, registru, ticker, secunda = proces_cu_flux(dosar(), usd=1000.0)
+    f, b, j, pf, c = P.flux, P.casa.bursa, P.casa.jucatori["proba"], "PF_AUSD", P.casa.cont
+    loc, t0 = ("proba", pf, "B"), C.t
+    tr = lambda seq, dt, side, pret, q, fel="fill": {"product_id": pf, "side": side, "type": fel, "seq": seq, "time": t0 + dt, "qty": q, "price": pret}
+    trimite = lambda **d: f.mesaj(("K", json.dumps({"product_id": pf, **d})), C.t)
+
+    def ordin(P_, q=10.0):
+        """Un ordin care ajunge să stea, apoi legătura cade, iar jucătorul îl anulează."""
+        secunda(100.0, 100.0)
+        b.asteapta(C.t, loc, "proba", pf, B, P_, q)
+        secunda(100.0, 100.0)
+        assert b.viu[loc].fata == 50.0
+        C.t += 100
+        f.mesaj(("K", None, "jos", "închis"), C.t)
+        b.anuleaza(C.t, loc, "proba", pf, B)
+        j.ord.clear()
+        for _ in range(3):
+            C.t += 1000
+            f.bate(C.t)
+        assert loc in b.viu and loc in b.pe_drum and not j.ord and not P.piete[pf].date_bune
+        f.mesaj(("K", None, "sus", ""), C.t)
+    trimite(feed="trade", **tr(100, 0, "buy", 100.05, 1.0))
+    ordin(9980)
+    trimite(feed="trade_snapshot", trades=[tr(105, 900, "sell", 90.0, 99.0, "block"), tr(104, 800, "buy", 99.8, 500.0), tr(103, 700, "sell", 99.8, 55.0), tr(100, 0, "buy", 100.05, 1.0), tr(99, -5, "sell", 99.0, 500.0)])
+    assert loc in b.viu and not j.ord                        # fără registrul nou nu se hotărăște nimic
+    registru(100.0)
+    assert loc not in b.viu and loc not in b.pe_drum and [x[2]["fel"] for x in j.ord] == ["umplere", "confirmare"] and egal(j.ord[0][2]["cant"], 5.0) and not b.rupte      # 50 stăteau în față, 5 rămân pentru noi
+    secunda(100.0, 100.0)
+    ev = [x[2] for x in P.reg.randuri["evenimente"] if x[1] == "pauza"]
+    assert len(ev) == 1 and "a lipsit 4 s" in ev[0] and "o umplere (499 USD)" in ev[0] and "2 tranzacții publice au rămas nevăzute" in ev[0] and f.gol is None and P.goluri == {"n": 1, "secunde": 4, "umpleri": 1, "usd": 499.0, "nevazute": 2}
+    # o prăbușire în pauză: prețul de acum e sub ordin, deci s-a umplut, chiar dacă tranzacțiile de atunci nu se mai văd
+    ordin(9980)
+    trimite(feed="trade_snapshot", trades=[tr(9000 + i, 10**6 + i, "buy", 90.0, 1.0) for i in range(100)])
+    registru(90.0)
+    assert [x[2]["fel"] for x in j.ord] == ["umplere", "confirmare"] and egal(j.ord[0][2]["cant"], 10.0) and egal(j.ord[0][2]["pret"], 99.80)
+    secunda(90.0, 90.0)
+    assert P.goluri["nevazute"] == 2 + 9000 - 105 - 1 and P.goluri["umpleri"] == 2
+    # prețul n-a ajuns la ordin: nu se umple nimic, iar anularea trece; fără tranzacțiile de la abonare se așteaptă cel mult 10 secunde
+    secunda(100.0, 100.0)
+    ordin(9970)
+    registru(100.0)
+    assert loc in b.viu
+    for _ in range(11):
+        secunda(100.0, 100.0)
+    assert loc not in b.viu and [x[2]["fel"] for x in j.ord] == ["confirmare"] and f.gol is None and P.goluri["n"] == 3 and P.goluri["umpleri"] == 2
+    # Kraken tace 4 secunde, apoi aceeași legătură își revine: tranzacțiile vin la rândul lor, anularea ajunge după ele
+    f.lim["tacere_kraken_ms"] = 3000
+    b.asteapta(C.t, loc, "proba", pf, B, 9980, 10.0)
+    secunda(100.0, 100.0)
+    j.ord.clear()
+    for _ in range(4):
+        C.t += 1000
+        f.bate(C.t)
+    b.anuleaza(C.t, loc, "proba", pf, B)
+    C.t += 900
+    f.bate(C.t)
+    assert loc in b.viu and f.gol and P.piete[pf].motiv == "fluxul Kraken e în urmă"
+    trimite(feed="trade", **tr(9200, 2 * 10**6, "sell", 99.79, 3.0))
+    secunda(100.0, 100.0)
+    assert loc not in b.viu and [x[2]["fel"] for x in j.ord] == ["umplere", "confirmare"] and egal(j.ord[0][2]["cant"], 3.0) and f.gol is None and P.goluri["n"] == 4
+    # o renaștere în mijlocul pauzei nu lasă nimic în urmă
+    ordin(9980)
+    P.casa.sfarsit(C.t, "cerut")
+    assert not b.viu and not b.pe_drum and b.rupte == {pf: []} and not P.erori
+    # umbrele: la fel
+    ev, p, c = [], piata(), types.SimpleNamespace(poarta=None, respinse=0, mesaj=lambda *a: None, umplere=lambda *a: ev.append(("umplere", a[3])))
+    u = BursaUmbra(types.SimpleNamespace(la_eveniment=lambda e: ev.append((e["fel"], e.get("respins")))), "P0", 0.01, Latenta(250), c, 0.01, p.carte)
+    u.viu[B], u.rupta = [9980, 10.0, 0, False, 50.0], True
+    u.zb[B].append([300, dict(piata="P0", parte=B, fel="anuleaza"), 0.0])
+    u.cotatie(400, 0, 0, dict(fel="cotatie"))
+    assert u.viu[B] and u.zb[B]
+    u.intoarce(500, [(False, 9980, 54.0)], 9995, 10005, dict(fel="cotatie"))
+    assert ev == [("cotatie", None), ("umplere", 4.0), ("umplere", None), ("cotatie", None), ("confirmare", False)] and u.viu[B] is None and not u.rupta
 
 
 def test_un_rezultat_pe_pozitie():
@@ -713,6 +1011,26 @@ def test_oportunitati():
     assert len(n) == 5 and {r[21] for r in n} == {"stop", "tinta", "orizont"} and L.casa.calibrare.j["proba"]["n"] == 5 and not L.erori
 
 
+def test_finantare_socotita():
+    """O piață lăsată pe dinafară pentru finanțarea ei: intră numai semnalul care a scăzut deja finanțarea; cu spread mare sau din alt motiv nu intră nici el. Finanțarea se plătește oricum în cont."""
+    L = Lume(1, jucatori=(Proba,))
+    p, ex = L.piete["PF_AUSD"], L.ex
+    p.afara = "finanțare -0,30% pe oră"
+    ex.primeste([op(L)], L.t)
+    p.afara = "spread 120 pb, peste pragul de 60"
+    ex.primeste([op(L, finantare_socotita=True)], L.t)
+    p.afara = "finanțare -0,30% pe oră"
+    pune(p, {9900: 50.0}, {10050: 50.0})
+    ex.primeste([op(L, finantare_socotita=True)], L.t)
+    assert ex.refuzate == {"piață ieșită din comun": 3} and not ex.vii
+    L.pret("PF_AUSD", 100.0)
+    p.finantare_ora = -0.003
+    ex.primeste([op(L, sens=-1, finantare_socotita=True)], L.t)
+    L.pana(65_000)
+    r = L.casa.jucatori["proba"].rez[-1]
+    assert not ex.vii and r["motiv"] == "orizont" and L.cont.poz[("proba", "PF_AUSD")].finantare < 0, r
+
+
 def test_tinte():
     L = Lume(1, jucatori=[Proba])
     ex, c, b = L.ex, L.cont, L.bursa
@@ -778,6 +1096,50 @@ def test_impartirea():
     assert set(loc) == {"mare", "plasa"} and loc["mare"] + loc["plasa"] <= 50000 + 1 and pl.plafon_parte == min(15000, loc["plasa"]) and egal(L.casa.loc_liber("proba"), 50000.0)
     L.cont.umplere("mare", "PF_AUSD", 1, 100.0, 300.0, L.t, 0, 0.0)
     assert egal(L.casa.loc_liber("proba"), 20000.0) and egal(L.casa.loc_liber("mare"), min(20000.0, loc["mare"] - 30000.0))
+
+
+def test_plafonul_intreg():
+    """Expunerea adunată (plasa pe amândouă părțile plus ceilalți) nu trece de 5 × contul: ordinele unei părți încap mereu în ce mai e liber, iar cu plasa goală nu se taie nimic."""
+    class Mare(Proba):
+        id, nume = "mare", "Mare"
+
+        def cerere(self):
+            return {"jucator": "mare", "brut_usd": 36000.0, "castig_zi_usd": 20.0, "pierdere_soc_usd": 1000.0}
+    L = Lume(20, jucatori=[Mare])
+    pl, c, pf = PlasaMare(L.piete, ".", {"marime": marimi()[3]}), L.cont, list(L.piete)
+    L.casa.adauga(pl)
+    M = pl.motor
+    for q in pf:
+        M.la_eveniment(dict(piata=q, t=L.t, fel="marime", S=20.0, sigma=10.0, baza=0.0))
+        M.la_eveniment(dict(piata=q, t=L.t, fel="binance", pret=100.0))
+        M.la_eveniment(dict(cotatie_ev(q, L.t + 1, 9995, 10005, 0.01)))
+    pl.condu(dict.fromkeys(pf, 1.0), dict.fromkeys(pf, 1.0), {B: pf, S: pf[::-1]})
+    L.casa.minut(L.t)
+    loc = dict(L.casa.loc)
+    c.umplere("mare", pf[0], 1, 100.0, loc["mare"] / 100.0, L.t, 0, 0.0)
+    ordine = lambda k: sum(M.alocat[k].values())
+    L.casa.minut(L.t)
+    pl.aloca()
+    assert ordine(B) == ordine(S) and egal(ordine(B), min(15000.0, loc["plasa"]))      # zi obișnuită: locul întreg pe fiecare parte
+    # valuri pe amândouă părțile: tot ce se poate cumpăra se cumpără, apoi tot ce se poate vinde se vinde, de mai multe ori
+    for tura in range(3):
+        for k, sens in ((B, 1), (S, -1)):
+            L.casa.minut(L.t)
+            pl.aloca()
+            for q, usd in list(M.alocat[k].items()):
+                if M.P[q].poz * sens >= 0:
+                    c.umplere("plasa", q, sens, 100.0, usd / 100.0, L.t, 0, 0.0)
+                    M.P[q].poz += sens * usd / 100.0
+                    M.ocupate[q] = M.P[q]
+            e = c.expunere()
+            assert e["brut"] <= 5 * c.valoare + 1, (tura, k, e)
+    st = M.stoc_parte()
+    assert st[B] > 13000 and 1000 < st[S] < 2000 and e["brut"] > 49900                # partea plină întâi rămâne întreagă; a doua primește numai ce mai încape
+    L.casa.minut(L.t)
+    assert L.casa.loc["mare"] + st[B] + st[S] <= 50001 and L.casa.loc_liber("mare") < 1
+    c.umplere("mare", pf[0], -1, 100.0, loc["mare"] / 100.0, L.t, 0, 0.0)            # celălalt a ieșit: la întoarcere are voie numai cât lasă plasa liber
+    L.casa.minut(L.t)
+    assert egal(L.casa.loc["mare"], min(loc["mare"], 50000 - st[B] - st[S]), 1e-6)
 
 
 def test_jucator_stricat():
@@ -911,7 +1273,7 @@ def ecranul_e_bun(P, d):
     pl = P.reg.c.execute("SELECT siguranta_pct, risc_pct, orizont_s, levier, de_ce FROM tranzactii WHERE cont='curajos' AND jucator='plasa'").fetchall()
     assert pl and all(50 < x[0] < 80 and x[1] > 0 and x[2] == 14400 and x[3] >= 1 and re.search(r"cu \d+,\d+% mai (jos|sus)$", x[4]) for x in pl), pl[:2]
     v = s["indrazneala"]["trepte"]
-    assert egal(v[2]["usd_la_60"], round(0.2 * s["cont"]["valoare"], -1), 1e-3) and v[0]["usd_la_60"] < v[4]["usd_la_60"]
+    assert abs(v[2]["usd_la_60"] - 0.2 * s["cont"]["valoare"]) <= 10 and v[0]["usd_la_60"] < v[4]["usd_la_60"]
 
 
 def proces_mic(d, n=3, ora=T0, **k):
@@ -1026,6 +1388,707 @@ def test_ziua():
     P.inchide()
 
 
+# ================= oracolul =================
+def test_oracol():
+    """Locul cititorilor: fără niciunul, jucătorul nu există; un fel nou de semnal joacă întâi 30 de tranzacții mici la probă; pe plus și cu dovadă intră în contul mare; pe minus se întoarce; fiecare fel separat."""
+    class Fals(cititori.Cititor):
+        id, nume = "fals", "Cititorul fals"
+
+        def __init__(self, *a):
+            super().__init__(*a)
+            self.de_dat, self.rez, self.stricat = [], [], False
+
+        def la_secunda(self, t):
+            if self.stricat:
+                raise ValueError("stricat")
+            o, self.de_dat = self.de_dat, []
+            self.citite += len(o)
+            self.ultima_la = t // 1000 if o else self.ultima_la
+            return o
+
+        def rezultat(self, op, rez):
+            self.rez.append((op.fel, rez["motiv"], rez["net_pb"]))
+
+        def stare(self):
+            return {"n": len(self.rez)}
+
+    d, g0, pf = dosar(), cititori.gaseste, "PF_AUSD"
+
+    def porneste():
+        C = CeasFals(T0)
+        pi = {pf: piata(pf), "PF_BUSD": piata("PF_BUSD")}
+        P = Proces(d / "curajos", piete=pi, ceas=C, jucatori=("oracol",), brate=False)
+        P.flux.k_sus = True
+        for p in pi.values():
+            p.S_studiu, p.S, p.sigma, p.baza = 20.0, 20.0, 10.0, 0.0
+            P.marimi(p, C.t)
+        return P, C
+    cititori.gaseste = lambda eroare: []                     # cititorii adevărați au testele lor
+    P, C = porneste()
+    assert "oracol" not in P.casa.jucatori and len(P.case) == 2 and not P.erori
+    P.inchide()
+    try:
+        cititori.gaseste = lambda eroare: [Fals]
+        P, C = porneste()
+        O, k = P.casa.jucatori["oracol"], P.casa
+        c, proba = O.cititori[0], O.proba
+        assert O.ecran()["text"] == "Citește o sursă: Cititorul fals. Încă niciun semnal."
+        assert P.case[-1] is proba and proba.id == "oracol_proba" and type(O).la_eveniment is Jucator.la_eveniment
+
+        def bate(ms=1000):
+            for _ in range(int(ms // 250)):
+                C.t += 250
+                P.inainte(C.t)
+                if C.t % 1000 == 0:
+                    for q in P.case:
+                        q.secunda(C.t)
+
+        def muta(pret):
+            p, m = P.piete[pf], round(pret * 100)
+            p.marcaj, p.t_marcaj = pret, C.t
+            pune(p, {m - 5 - i: 50.0 for i in range(30)}, {m + 5 + i: 50.0 for i in range(30)})
+            P.carte(p, C.t)
+
+        def joaca(fel, iese, n=1, **a):
+            """n semnale LONG; prețul merge apoi la țintă sau la stop."""
+            for _ in range(n):
+                c.de_dat = [c.semnal(fel, pf, 1, C.t, 65.0, 100.0, 80.0, 3600, "un anunț de listare", **a)]
+                bate(2000)
+                muta(101.3 if iese else 98.9)
+                bate(3000)
+                muta(100.0)
+                bate(1000)
+                for q in P.case:
+                    q.bursa.consum.clear()                   # ca și cum ar fi trecut un minut
+        s = c.semnal("listare", pf, 1, C.t, 65.0, 100.0, 80.0, 3600, "x")
+        assert s.fel == "fals.listare" and s.cheie == "oracol:fals.listare" and egal(s.mu_pb, 37.0) and egal(convingere.siguranta(s.mu_pb, s.sd_pb, 1.0, s.stop_pb, s.tinta_pb), 0.65) and s.jucator == "oracol"
+        # 29 la probă: 20 pe plus, 9 pe minus; contul mare nu se mișcă
+        joaca("listare", True, 20)
+        joaca("listare", False, 9)
+        f = O.feluri["fals.listare"]
+        assert f["unde"] == "proba" and f["n"] == len(f["proba"]) == 29 and f["iesit"] == 20 and egal(f["zis"], 29 * 65.0) and not k.cont.poz and proba.cont.nr >= 58 and {x[1] for x in c.rez} == {"tinta", "stop"}
+        usd = [r[3] for r in proba.reg.c.execute("SELECT cont, jucator, piata, usd FROM oportunitati")] or [x[9] for x in proba.reg.randuri["oportunitati"]]
+        assert len(usd) == 29 and all(195 < u < 205 for u in usd)
+        P.parcurs("scrie", C.t)
+        D = json.loads((P.dosar / "parcurs.json").read_text(encoding="utf-8"))
+        x = D["drumuri"][0]
+        assert x["stare"] == "refuzata" and x["afla"] == {"t": x["t"], "text": "un anunț de listare", "sursa": "fals"} and x["hotaraste"]["nu"].startswith("semnal de fel nou: se verifică întâi pe sume mici (") and D["surse"][-1]["id"] == "fals" and D["surse"][-1]["azi"] == 29
+        # repornire la mijloc: numărătoarea continuă
+        for q in P.case:
+            q.murdar = True
+        P.scrie(C.t)
+        P.reg.inchide()
+        t = C.t
+        P, C = porneste()
+        C.t = t
+        O, k = P.casa.jucatori["oracol"], P.casa
+        c, proba = O.cititori[0], O.proba
+        assert O.feluri["fals.listare"] == f
+        # a 30-a: trece, iar următorul semnal ajunge în contul mare, cu suma din `hotaraste` și cu siguranța corectată
+        joaca("listare", True)
+        f = O.feluri["fals.listare"]
+        assert f["unde"] == "cont" and oracol._t(f["proba"]) > 1 and [x for x in P.reg.randuri["evenimente"] if x[1] == "oracol"][-1][2] == "fals.listare: a trecut proba, intră în contul mare"
+        n = proba.cont.nr
+        joaca("listare", True)
+        assert [r[9] <= 10010 for r in P.reg.randuri["oportunitati"] if r[0] == "curajos"] == [True] and f["n_cont"] == 1 and f["net_cont"] > 0      # în contul mare, la început cel mult 1× contul
+        assert proba.cont.nr == n and k.cont.nr == 2 and k.cont.inchideri == 1 and f["cont"] == [c.rez[-1][2]] or egal(f["cont"][0], c.rez[-1][2], 0.01)
+        assert "oracol:fals.listare" in k.calibrare.j and "oracol" not in k.calibrare.j and k.jucatori["oracol"].ecran()["semnale"][0]["unde"] == "contul mare"
+        # alt fel de semnal al aceluiași cititor o ia de la zero, iar unul care iese pe minus nu trece niciodată
+        joaca("zvon", False, 31)
+        assert O.feluri["fals.zvon"]["unde"] == "proba" and O.feluri["fals.zvon"]["n"] == 31 and k.cont.inchideri == 1
+        # în contul mare, ultimele 30 pe minus: înapoi la probă
+        joaca("listare", False, 29)
+        f = O.feluri["fals.listare"]
+        assert f["unde"] == "proba" and f["proba"] == [] and len(f["cont"]) == f["n_cont"] == 30 and f["net_cont"] < 0 and f["n"] == 60 and k.cont.inchideri == 30 and k.cont.viata == 1, f
+        # trece proba din nou: în contul mare o ia de la 1×
+        joaca("listare", True, 30)
+        f = O.feluri["fals.listare"]
+        assert f["unde"] == "cont" and f["n_cont"] == 0 and f["net_cont"] == 0.0 and O.plafon_fel("fals.listare") == 1.0 and k.cont.inchideri == 30
+        # un semnal nepotrivit și un cititor stricat: se notează, contul merge
+        c.de_dat = ["nimic", c.semnal("x", "PF_NICIUNA", 1, C.t, 60.0, 50.0, 50.0, 60, "x")]
+        bate()
+        assert P.n_erori == 2
+        c.stricat = True
+        bate(25000)
+        assert "fals" in O.opriti and "oracol" not in k.opriti and P.n_erori == 22
+        e = ecran.ecranul(P, C.t)
+        j = next(x for x in e["jucatori"] if x["id"] == "oracol")
+        assert j["text"].startswith("Citește o sursă: Cititorul fals.") and {x["fel"]: x["n"] for x in j["semnale"]}["fals.zvon"] == 31
+        P.inchide()
+    finally:
+        cititori.gaseste = g0
+
+
+def test_plafonul_felului():
+    """Un fel nou de semnal ține la un loc cel mult 1× contul la primele 30 de tranzacții din contul mare, 2× până la 100 dacă e pe plus, apoi regula obișnuită. Semnalele venite în aceeași secundă nu trec
+    nici împreună de plafoane, iar suma e mereu cât duce piața."""
+    class Fals(cititori.Cititor):
+        id, nume, de_dat = "fals", "Fals", ()
+
+        def la_secunda(self, t):
+            o, self.de_dat = self.de_dat, ()
+            return o
+    A = [f"PF_{x}USD" for x in "ABCD"]
+
+    def lume(n_cont, net):
+        L = Lume(4)
+        O = oracol.Oracol(L.piete, ".", {}, [Fals])
+        L.casa.adauga(O)
+        O.feluri["fals.x"] = {**oracol.FEL, "unde": "cont", "proba": [60.0, 40.0] * 15, "cont": [], "n_cont": n_cont, "net_cont": net}
+        L.nu, c = [], O.cititori[0]
+        L.casa.povesti = lambda ce, *a: L.nu.append(a[1]) if ce == "refuz" else None
+
+        def cere(*pf, sens=1, **k):
+            c.de_dat = [c.semnal("x", q, sens, L.t, 70.0, 100.0, 60.0, 3600, "x", **k) for q in pf]
+            L.casa.secunda(L.t)
+            return [round(x.h["usd"]) for x in L.ex.vii.values()]
+        return L, O, cere
+    plin = "un fel nou de semnal ține la un loc cel mult 1× contul, iar locul e plin"
+    L, O, cere = lume(0, 0.0)
+    assert cere(*A) == [10000] and L.nu == [plin] * 3        # patru semnale deodată: primul ia tot locul
+    L.pana(2000)
+    assert 9900 < L.cont.expunere()["brut"] <= 10050 and cere(A[1]) == [10000] and len(L.nu) == 4
+    L.pret(A[0], 101.5)                                      # ținta: poziția se închide, locul se eliberează
+    L.pana(2000)
+    assert not L.ex.vii and O.feluri["fals.x"]["n_cont"] == 1 and O.feluri["fals.x"]["net_cont"] > 90 and len(cere(A[1])) == 1
+    L, O, cere = lume(29, 900.0)
+    assert cere(A[0], usd_max=6000.0) == [6000]
+    L.pana(2000)
+    x = cere(*A[1:])
+    assert len(x) == 2 and 9900 < sum(x) <= 10010 and L.nu == [plin] * 2
+    for n, net, cat in ((30, 500.0, 20000), (99, 0.1, 20000), (30, -5.0, 10000), (99, 0.0, 10000), (100, -5.0, 50000)):
+        L, O, cere = lume(n, net)
+        x = cere(*A)
+        assert x[0] == cat and sum(x) <= cat + 1, (n, net, x)
+        assert O.ecran()["semnale"][0]["cel_mult_ori_contul"] == {10000: 1.0, 20000: 2.0, 50000: None}[cat]
+    # cât duce piața: partea mai subțire a registrului, la intrare ca și la ieșire, și 1% din volumul pe zi
+    for sens, jos, sus in ((1, 50.0, 3.0), (-1, 50.0, 3.0), (1, 3.0, 50.0), (-1, 3.0, 50.0)):
+        L, O, cere = lume(100, 1.0)
+        pune(L.piete[A[0]], {9995 - i: jos for i in range(60)}, {10005 + i: sus for i in range(60)})
+        x = cere(A[0], sens=sens)                            # până la jumătate din câștigul așteptat, adică 26 pb: 26 de trepte de un cent sub 99,95 sau peste 100,05
+        assert egal(x[0], sum(3.0 * (99.95 - 0.01 * i if jos < sus else 100.05 + 0.01 * i) for i in range(26 if jos < sus else 27)), 1e-3) and L.ex.vii[1].h["taiat_de"] == "lichiditate", (sens, jos, x)
+        L, O, cere = lume(100, 1.0)
+        L.piete[A[0]].adv = 150000.0
+        assert cere(A[0], sens=sens) == [1500]
+    L, O, cere = lume(0, 0.0)
+    pune(L.piete[A[0]], {9995: 50.0}, {10005: 0.05})
+    assert cere(A[0]) == [] and L.nu == ["piața e prea subțire"]
+    # orice jucător: ce s-a cerut în aceeași secundă ocupă loc sub plafonul contului (5×)
+    L = Lume(4, jucatori=[Proba])
+    L.ex.primeste([op(L, mu=600.0, sd=800.0, piata=q, usd_max=20000.0) for q in A], L.t)
+    x = [t.h["usd"] for t in L.ex.vii.values()]
+    assert len(x) == 3 and egal(sum(x), 50000.0, 1e-6), x
+
+
+# ================= piețele adăugate pe viu =================
+class LegaturaFalsa:
+    """Ține minte la ce ne-am abonat, ca să se vadă că pornesc și se opresc toate cele trei fluxuri ale unei piețe."""
+    sus = True
+
+    def __init__(self):
+        self.abonat = {}
+
+    def trimite(self, d):
+        for pf in d.get("product_ids") or ():
+            (self.abonat.setdefault(pf, set()).add if d["event"] == "subscribe" else self.abonat.get(pf, set()).discard)(d["feed"])
+        return True
+
+    def opreste(self):
+        pass
+
+
+def bursa_falsa(**volum):
+    """(instrumentele, tickerele) publice pentru PF_<nume>USD, cu volumul pe zi dat."""
+    I = [{"symbol": f"PF_{n}USD", "tickSize": 0.01, "contractValueTradePrecision": 2, "tradeable": True, **FISA} for n in volum]
+    return I, [{"symbol": f"PF_{n}USD", "volumeQuote": v, "bid": 99.95, "ask": 100.05, "markPrice": 100.0, "fundingRate": 0.02} for n, v in volum.items()]
+
+
+def lume_vie(d, clase=(), n=2, preturi=None, **k):
+    """Procesul întreg, pe `n` piețe false de la pornire, cu o legătură falsă și cu mesaje adevărate pentru oricare piață."""
+    C, g0 = CeasFals(T0), cititori.gaseste
+    pi = {f"PF_{chr(65 + i)}USD": piata(f"PF_{chr(65 + i)}USD") for i in range(n)}
+    cititori.gaseste = lambda eroare: list(clase)
+    try:
+        P = Proces(d / "curajos", piete=k.pop("piete", pi), ceas=C, lim=LIM, jucatori=("oracol",), **k)
+    finally:
+        cititori.gaseste = g0
+    f, seq, cerute = P.flux, [0], []
+    f.kr, f.rest, f.cere_lista = LegaturaFalsa(), True, lambda t: cerute.append(t)
+    f.t_ajutor = f.t_instr = T0
+    f.mesaj(("K", None, "sus", ""), C.t)
+
+    def vin(pf, pret=100.0, cant=50.0, rata=0.0, volum=1e6):
+        seq[0] += 1000
+        m = round(pret * 100)
+        f.mesaj(("K", json.dumps({"feed": "book_snapshot", "product_id": pf, "timestamp": C.t, "seq": seq[0], "bids": [{"price": (m - 5 - i) / 100, "qty": cant} for i in range(30)],
+                                  "asks": [{"price": (m + 5 + i) / 100, "qty": cant} for i in range(30)]})), C.t)
+        f.mesaj(("K", json.dumps({"feed": "ticker", "product_id": pf, "markPrice": pret, "relative_funding_rate": rata, "volumeQuote": volum})), C.t)
+        f.goleste_schimbarile(C.t)
+
+    def bate(ms, pas=250):
+        for _ in range(int(ms // pas)):
+            C.t += pas
+            f.bate(C.t)
+    for pf in list(P.piete):
+        p = P.piete[pf]
+        p.sigma, p.baza, p.S_studiu, p.S = 10.0, 0.0, 20.0, 20.0
+        vin(pf, (preturi or {}).get(pf, 100.0))
+    return P, C, types.SimpleNamespace(vin=vin, bate=bate, cerute=cerute, lista=lambda **v: f.mesaj(("I", *bursa_falsa(**v)), C.t))
+
+
+class CititorFals(cititori.Cititor):
+    id, nume = "fals", "Cititorul fals"
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.de_dat, self.rez = [], []
+
+    def la_secunda(self, t):
+        o, self.de_dat = self.de_dat, []
+        return o
+
+    def rezultat(self, op, rez):
+        self.rez.append((op.piata, rez["motiv"], rez["usd"]))
+
+
+def test_piata_libera():
+    """O piață se poate scoate numai când nimeni nu mai are nimic pe ea: poziție, ordin care stă, mesaj pe drum, tranzacție, țintă, braț de urmărit."""
+    L = Lume(2, jucatori=[Proba])
+    k, b, pf = L.casa, L.bursa, "PF_AUSD"
+    assert k.libera(pf) and k.libera("PF_BUSD")
+    b.asteapta(L.t, ("proba", pf, "B"), "proba", pf, B, 9900, 1.0)
+    assert not k.libera(pf) and k.libera("PF_BUSD")          # numai pe drum
+    L.pana(300)
+    assert not b.pe_drum and not k.libera(pf)                # stă la bursă
+    b.anuleaza(L.t, ("proba", pf, "B"), "proba", pf, B)
+    L.pana(300)
+    assert k.libera(pf)
+    L.cont.umplere("proba", pf, 1, 100.0, 1.0, L.t, 0, 0.0)
+    assert not k.libera(pf)
+    L.cont.umplere("proba", pf, -1, 100.0, 1.0, L.t, 0, 0.0)
+    assert k.libera(pf)
+    L.ex.vii[1] = types.SimpleNamespace(op=types.SimpleNamespace(piata=pf))
+    assert not k.libera(pf)
+    L.ex.vii.clear()
+    L.ex.primeste([Tinta("proba", pf, 500.0, L.t)], L.t)
+    assert not k.libera(pf) and k.libera("PF_BUSD")
+    P, C, V = lume_vie(dosar(), brate=False, prudent=False)
+    V.lista(NOUA=3e5)
+    assert P.libera("PF_NOUAUSD")
+    P.deblocari = types.SimpleNamespace(poz={"x": {"q": {"PF_NOUAUSD": -1.0}}}, murdar=False, secunda=lambda t: None, se_vede=lambda: False, stare=dict)
+    V.lista(NOUA=1.0)
+    V.bate(120000, 1000)
+    assert not P.libera("PF_NOUAUSD") and "PF_NOUAUSD" in P.piete
+    P.deblocari.poz.clear()
+    V.bate(61000, 1000)
+    assert "PF_NOUAUSD" not in P.piete and not P.erori
+    P.inchide()
+
+
+def test_piete_vii():
+    """O piață intră și iese fără repornire: din oră în oră după volum, sau la cererea unui cititor, între orele lui. Iese numai când nu mai e nimic pe ea. Plasa, brațele și creierele nu o văd."""
+    d = dosar()
+    P, C, L = lume_vie(d, [CititorFals])
+    c, k, kr, V = P.casa.jucatori["oracol"].cititori[0], P.casa, P.flux.kr, P.lista_vie
+    N, M = "PF_NOUAUSD", "PF_MICAUSD"
+
+    def ev():
+        P.reg.scrie()
+        return [x[0] for x in P.reg.c.execute("SELECT text FROM evenimente WHERE fel='piete' ORDER BY rowid")]
+    L.bate(2000)
+    # lista de la bursă: intră numai cea cu volum; cititorul vede tot ce e la bursă
+    L.lista(A=9e6, B=9e6, NOUA=4e5, MICA=2e4)
+    assert set(P.piete) == {"PF_AUSD", "PF_BUSD", N} and kr.abonat[N] == {"ticker", "trade", "book"} and set(P.fixe) == {"PF_AUSD", "PF_BUSD"} and P.umbre_pf[N] == ()
+    assert c.la_bursa is V.la_bursa and c.la_bursa[M] == {"volum_usd": 2e4, "finantare_ora": 0.0002, "spread_pb": 10.0}
+    p = P.piete[N]
+    assert not p.date_bune and p.oaspete and p.adv == 4e5 and p.binance is None and p.marja(1.0) == (0.1, 0.05) and egal(p.S, 10.0, 1e-6)
+    L.bate(1000)
+    L.vin(N)
+    L.bate(1000)
+    assert p.date_bune and p.sigma is None                   # nu are nevoie de istorie ca să meargă
+    # un semnal joacă pe ea, la probă, cu regulile obișnuite; o tranzacție publică pe ea nu supără pe nimeni
+    P.flux.mesaj(("K", json.dumps({"feed": "trade", "product_id": N, "side": "sell", "type": "fill", "seq": 1, "time": C.t, "qty": 1.0, "price": 98.0})), C.t)
+    c.de_dat = [c.semnal("x", N, 1, C.t, 65.0, 100.0, 80.0, 600, "probă")]
+    L.bate(2000)
+    proba = P.casa.jucatori["oracol"].proba
+    assert egal(proba.cont.poz[("oracol", N)].cant, 2.0, 0.01) and not P.erori
+    # volumul scade: cât are poziție și ordin de ieșire pe ea, nu iese
+    L.lista(A=9e6, B=9e6, NOUA=1e4, MICA=2e4)
+    L.bate(180000)
+    assert N in P.piete and not proba.libera(N) and k.libera(N)
+    L.vin(N, 101.2)
+    L.bate(2000)
+    assert c.rez[-1][:2] == (N, "tinta")
+    bani, valoare = proba.cont.poz[("oracol", N)].bani, proba.cont.evalueaza()
+    L.bate(61000)
+    assert N not in P.piete and kr.abonat[N] == set() and N not in P.umbre_pf and all(N not in q.bursa.asezate and N not in q.cont.ord for q in P.case) and not V.oaspeti
+    P.flux.mesaj(("K", json.dumps({"feed": "book", "product_id": N, "side": "buy", "seq": 9, "price": 1.0, "qty": 1.0, "timestamp": C.t})), C.t)      # mesaje întârziate
+    P.flux.mesaj(("K", json.dumps({"feed": "trade", "product_id": N, "side": "sell", "type": "fill", "seq": 2, "time": C.t, "qty": 1.0, "price": 98.0})), C.t)
+    P.flux.mesaj(("R", (N, {}, None)), C.t)
+    proba.cont.evalueaza()
+    assert proba.cont.valoare == valoare and proba.cont.poz[("oracol", N)].bani == bani and bani > 0 and not P.erori
+    P.scrie(C.t)
+    s = json.loads((P.dosar / "stare.json").read_text(encoding="utf-8"))
+    assert s["date"]["piete_urmarite"] == 2 and s["date"]["oaspeti"] == {"locuri": 40, "acum": []} and ev() == \
+        [f"intră {N}, s-a încins; volum pe zi: 400.000 USD", f"iese {N}"]
+    # la cerere: cu un minut înainte de ora cerută, oricât de mic e volumul; rămâne până la capătul cererii
+    a, b = C.t + 600000, C.t + 1200000
+    c.vreau(M, a, b)
+    L.bate(a - 61000 - C.t, 1000)
+    assert M not in P.piete
+    L.bate(2000)
+    pm = P.piete[M]
+    assert V.oaspeti[M]["de_ce"] == "Cititorul fals" and ecran.ecranul(P, C.t)["date"]["oaspeti"]["acum"][0]["piata"] == M
+    L.bate(b - 1000 - C.t, 1000)
+    assert P.piete[M] is pm                                  # tot timpul aceeași, nu scoasă și adusă înapoi
+    L.bate(62000, 1000)
+    assert M not in P.piete and not c.cerute
+    # un contract care abia se listează: se caută din minut în minut, apoi intră singur
+    X = "PF_LISTATAUSD"
+    c.vreau(X, C.t, C.t + 3600000)
+    n = len(L.cerute)
+    L.bate(5000)
+    assert len(L.cerute) > n and X not in P.piete and "la bursă nu e" in ev()[-1]
+    L.lista(A=9e6, B=9e6, NOUA=1e4, MICA=2e4, LISTATA=0.0)
+    L.bate(1000)
+    assert X in P.piete and sum("la bursă nu e" in x for x in ev()) == 1
+    # legătura cade și revine: abonarea se face pentru toate piețele de acum; o piață poate intra și cât e ruptă
+    f = P.flux
+    f.mesaj(("K", None, "jos", "închis"), C.t)
+    kr2 = LegaturaFalsa()
+    L.lista(A=9e6, B=9e6, NOUA=5e5, MICA=2e4, LISTATA=0.0)
+    assert N in P.piete and k.bursa.rupte.keys() == set(P.piete)
+    f._aboneaza(kr2)
+    assert kr2.abonat == {pf: {"ticker", "trade", "book"} for pf in P.piete}
+    f.mesaj(("K", None, "sus", ""), C.t)
+    for pf in list(P.piete):
+        L.vin(pf)
+    L.bate(12000)
+    assert f.gol is None and not k.bursa.rupte and all(p.date_bune for p in P.piete.values()) and not P.erori
+    # o piață iese în mijlocul lămuririi unei pauze: pauza se încheie oricum
+    L.bate(59000 - C.t % 60000, 1000)
+    f.mesaj(("K", None, "jos", "închis"), C.t)
+    f.mesaj(("K", None, "sus", ""), C.t)
+    L.vin(N)
+    f.mesaj(("K", json.dumps({"feed": "trade_snapshot", "product_id": N, "trades": []})), C.t)
+    assert f.gol["gata"] == {N}
+    L.lista(A=9e6, B=9e6, NOUA=1.0, MICA=2e4, LISTATA=0.0)
+    L.bate(2000)
+    assert N not in P.piete and f.gol
+    for pf in list(P.piete):
+        L.vin(pf)
+    L.bate(12000)
+    assert f.gol is None and not P.erori
+    # volumul la zi (din el iese cât se poate lua dintr-o piață) și fără Binance, chiar dacă moneda îl are în fișa noastră
+    L.lista(A=9e6, B=9e6, NOUA=5e5, MICA=2e4, LISTATA=0.0, XMR=3e5)
+    L.lista(A=9e6, B=9e6, NOUA=7e5, MICA=2e4, LISTATA=0.0, XMR=2e5)
+    assert P.piete[N].adv == 7e5 and P.piete["PF_XMRUSD"].adv == 2e5 and V.statice["piete"]["PF_XMRUSD"]["binance"] and P.piete["PF_XMRUSD"].binance is None
+    # schimbarea pasului, minutul, ziua și ora nouă merg cu oaspeți cu tot
+    P.pas_schimbat(P.piete[N], C.t)
+    P.reper_schimbat(P.piete[N])
+    P.minut(C.t + 60000)
+    P._zi_noua(C.t + 60000, "2026-12-29")
+    assert N not in P.trecut_brate and N not in P.alegere[0] and not P.erori
+    P.inchide()
+
+
+def test_piete_vii_locuri():
+    """Sunt cel mult 40 de oaspeți: după volum intră cele mai mari; o cerere scoate pe cel mai mic necerut, dacă e liber; cu toate locurile ocupate de cereri nu mai intră nimeni."""
+    P, C, L = lume_vie(dosar(), [CititorFals], brate=False, prudent=False)
+    c, V = P.casa.jucatori["oracol"].cititori[0], P.lista_vie
+    v = {f"V{i}": 2e5 + 1000 * i for i in range(50)}
+    L.lista(**v, CERUTA=10.0, ALTA=5.0)
+    assert len(V.oaspeti) == 40 and "PF_V49USD" in P.piete and "PF_V9USD" not in P.piete
+    for pf in V.oaspeti:
+        L.vin(pf)
+    P.casa.cont.umplere("oracol", "PF_V10USD", 1, 100.0, 1.0, C.t, 0, 0.0)      # cel mai mic e ocupat: iese următorul
+    c.vreau("PF_CERUTAUSD", C.t, C.t + 10**7)
+    L.bate(1000)
+    assert "PF_CERUTAUSD" in P.piete and "PF_V11USD" not in P.piete and "PF_V10USD" in P.piete and len(V.oaspeti) == 40
+    for pf in list(V.oaspeti):
+        c.vreau(pf, C.t, C.t + 10**7)
+    c.vreau("PF_ALTAUSD", C.t, C.t + 10**7)
+    L.bate(3000)
+    assert "PF_ALTAUSD" not in P.piete and len(V.oaspeti) == 40 and not P.erori
+    # repornire: poziția de pe un oaspete nu se pierde; piața ei e de acum una obișnuită
+    d = P.dosar.parent
+    P.casa.murdar = True
+    P.inchide()
+    I, T = bursa_falsa(**v, A=9e6, CERUTA=10.0)
+    I[-1]["symbol"], T[-1]["symbol"] = "PF_CERUTAUSD", "PF_CERUTAUSD"
+    T[[x["symbol"] for x in T].index("PF_V10USD")]["volumeQuote"] = 1.0
+    P = Proces(d / "curajos", ceas=C, get=lambda url, _t=0: {"instruments": I} if url.endswith("instruments") else {"tickers": T}, jucatori=(), brate=False, prudent=False)
+    assert "PF_V10USD" in P.fixe and egal(P.casa.cont.poz[("oracol", "PF_V10USD")].cant, 1.0) and "PF_CERUTAUSD" not in P.piete and P.lista_vie.la_bursa["PF_V49USD"]["volum_usd"] == 249000.0 and not P.erori
+    P.inchide()
+
+
+def test_piete_vii_la_intamplare(samanta=7, pasi=700):
+    """Șase ore de întâmplări amestecate (piețe care intră și ies, semnale, căderi de preț, legături rupte, reporniri): nicio eroare, banii ies la cent, nicio piață cu poziție sau ordin nu dispare."""
+    rg, d = random.Random(samanta), dosar()
+    nume = [f"N{i}" for i in range(12)]
+    P, C, L = lume_vie(d, [CititorFals], brate=False)
+    PROBE = {"intrate": 0, "iesite": 0, "tranzactii": 0}
+    pret = dict.fromkeys(["A", "B", *nume], 100.0)
+    sus = True
+
+    def verifica():
+        for k in P.case:
+            c = k.cont
+            c.evalueaza()
+            assert egal(c.valoare - c.intrat, sum(c.net_total(j) for j in {q[0] for q in c.poz} | set(c.vechi)), 1e-9)
+            assert {pf for (_j, pf), x in c.poz.items() if x.cant} | {o.pf for o in k.bursa.viu.values()} | {m.pf for q in k.bursa.pe_drum.values() for m in q} <= set(P.piete)
+            assert set(k.bursa.asezate) == set(P.piete) and set(k.bursa.rupte) <= set(P.piete)
+        assert set(P.umbre_pf) == set(P.piete) and set(P.lista_vie.oaspeti) == set(P.piete) - set(P.fixe) and {pf for pf, x in P.flux.kr.abonat.items() if x} >= set(P.lista_vie.oaspeti)
+        assert not P.erori, list(P.erori)
+    for pas in range(pasi):
+        c = P.casa.jucatori["oracol"].cititori[0]
+        z = rg.random()
+        inainte = set(P.piete)
+        if z < 0.10:
+            L.lista(A=9e6, B=9e6, **{n: rg.choice((1e3, 2e4, 6e4, 2e5, 9e5)) for n in nume})
+        elif z < 0.16:
+            c.vreau(f"PF_{rg.choice(nume)}USD", C.t + rg.randrange(0, 600000), C.t + rg.randrange(60000, 1800000))
+        elif z < 0.50 and sus:
+            pf = rg.choice(list(P.piete))
+            c.de_dat = [c.semnal(rg.choice("xy"), pf, rg.choice((1, -1)), C.t, 65.0, rg.uniform(30, 200), rg.uniform(30, 200), rg.uniform(20, 900), "probă", **({"n_dovezi": 200, "t_sursa": 4.0} if rg.random() < .5 else {}))]
+        elif z < 0.53:
+            P.flux.mesaj(("K", None, "jos" if sus else "sus", "închis"), C.t)
+            sus = not sus
+        elif z < 0.535:
+            PROBE["tranzactii"] += P.casa.jucatori["oracol"].proba.cont.nr
+            for k in P.case:
+                k.murdar = True
+            pi, vechi = {pf: P.piete[pf] for pf in P.piete}, {k.id: round(k.cont.evalueaza(), 6) for k in P.case}
+            t = C.t
+            P.inchide()
+            P, C2, L2 = lume_vie(d, [CititorFals], brate=False, preturi={pf: p.marcaj for pf, p in pi.items() if p.marcaj}, piete={pf: piata(pf, p.marcaj or 100.0) for pf, p in pi.items() if pf in ("PF_AUSD", "PF_BUSD") or any(x.cant for k in P.case for (_j, q), x in k.cont.poz.items() if q == pf)})
+            C2.t, C, L, sus = t, C2, L2, True
+            assert {k.id: round(k.cont.evalueaza(), 6) for k in P.case} == vechi
+            P.casa.jucatori["oracol"].feluri["fals.x"] = {**oracol.FEL, "unde": "cont", "proba": [50.0, 60.0] * 15, "cont": []}
+        if sus:
+            for pf in rg.sample(list(P.piete), min(5, len(P.piete))) + [q for q in P.piete if not P.piete[q].carte.ok]:
+                n = pf[3:-3]
+                pret[n] = max(pret[n] * (1 + rg.gauss(0, 0.004)), 5.0)
+                L.vin(pf, pret[n], rg.choice((0.5, 5.0, 50.0)), rg.uniform(-1e-4, 1e-4))
+        L.bate(rg.choice((1000, 5000, 15000, 30000)), 500)
+        acum = set(P.piete)
+        PROBE["intrate"] += len(acum - inainte)
+        PROBE["iesite"] += len(inainte - acum)
+        if pas % 5 == 0:
+            verifica()
+    verifica()
+    PROBE["tranzactii"] += P.casa.jucatori["oracol"].proba.cont.nr
+    assert PROBE["intrate"] > 40 and PROBE["iesite"] > 30 and PROBE["tranzactii"] > 100, (PROBE, P.casa.cont.nr)
+    P.inchide()
+    return f"{PROBE['intrate']} intrări, {PROBE['iesite']} ieșiri, {PROBE['tranzactii'] + P.casa.cont.nr} umpleri"
+
+
+# ================= gemenii =================
+def test_gemenii():
+    """Brațul GLDX–XAU: regula din studiu, literă cu literă; hotărăște la 5 minute, execută din registrul viu în secunda următoare; bani la cent; stop, −300 pb adunat, spread, termen, repornire."""
+    assert hashlib.sha256((RAD / "pariuai/curajos/gemeni_semnal.py").read_bytes().replace(b"\r\n", b"\n")).hexdigest() == "958406d3f9576d259d6854dd72f8c82268598d2d29b82fd624b4d8d4d7a81cb9"
+    reg = Registru(dosar())
+    a, b = piata("PF_GLDXUSD", 400.0, 5.0), piata("PF_XAUUSD", 4000.0, 1.0)
+    P5, t = 300000, [T0 - T0 % 300000 + 1000]
+    G = gemeni.Gemenii({p.simbol: p for p in (a, b)}, reg)
+    rg = random.Random(1)
+
+    def pret(p, x, cant=5.0, larg=5):
+        p.marcaj, m = x, round(x * 100)
+        pune(p, {m - larg - i: cant for i in range(30)}, {m + larg + i: cant for i in range(30)})
+
+    def probe(n, abatere=0.0, ora=None):
+        """n probe la 5 minute; aurul stă, GLDX e cu `abatere` pb peste, plus un zgomot de ±2 pb. Două secunde după fiecare probă."""
+        for _ in range(n):
+            t[0] += P5
+            pret(a, 400.0 * math.exp(1e-4 * (abatere + rg.uniform(-2, 2))))
+            for d in (0, 1000, 2000):
+                G.secunda(t[0] + d)
+    G.secunda(t[0])
+    probe(287)
+    assert len(G.probe) == 287 and G.poz is None and "strânge prețuri: 287 din 288" in G.ecran(t[0])["text"] and G.ecran(t[0])["zile"] == 1.0
+    probe(300)
+    assert len(G.probe) == 587 and G.n == 0 and G.poz is None and "așteaptă să se depărteze" in G.ecran(t[0])["text"]
+    probe(20)
+    assert len(G.probe) == 589                               # 49 de ore
+    # GLDX sare cu 80 pb peste: vinde GLDX, cumpără XAU; prețurile sunt cele din registru, nu mijlocul
+    probe(1, 80.0)
+    z = G.poz
+    qa = int(2500 / a.mijloc * 100 + 1e-6) / 100             # 6,2 bucăți: cinci la cel mai bun preț, restul la nivelul următor
+    assert z["p"] == -1 and egal(z["q"][0], -qa) and egal(z["q"][1], 0.62) and z["t"] - z["t_semnal"] == 1000 and egal(z["pret"][0], (5 * a.bid + (qa - 5) * (a.bid - 0.01)) / qa) and egal(z["pret"][1], 4000.05) and G.umpleri == 2
+    com = (abs(z["q"][0]) * z["pret"][0] + z["q"][1] * z["pret"][1]) * TAKER
+    assert egal(z["com"], com) and "ține SHORT GLDX și LONG XAU, câte 2.500 USD" in G.ecran(t[0])["text"] and egal(G.net(), z["q"][0] * (a.marcaj - z["pret"][0]) + z["q"][1] * (4000.0 - z["pret"][1]) - com, 1e-6)
+    a.finantare_ora = 1e-4                                   # SHORT primește finanțarea: 1 pb pe oră din piciorul lui
+    probe(12, 80.0)
+    assert egal(G.poz["fin"], 2500 * 1e-4 * 1.0, 0.03) and G.poz is not None
+    # repornire cu poziția deschisă
+    reg.pune("gemenii", json.loads(json.dumps(G.stare())))
+    G2 = gemeni.Gemenii({p.simbol: p for p in (a, b)}, reg)
+    assert G2.stare() == json.loads(json.dumps(G.stare()))
+    G = G2
+    G.secunda(t[0] + 3000)
+    a.finantare_ora = 0.0
+    G.rate = [[], []]
+    # se apropie, dar spreadul e peste 100 pb: semnalul de ieșire așteaptă registrul bun
+    probe(1, -1.0)
+    assert G.poz is None and G.n == 1 and G.castigate == 1 and G.cerere is None
+    reg.scrie()
+    r = reg.c.execute("SELECT * FROM gemeni").fetchone()
+    net = z["q"][0] * (r[10] - r[8]) + z["q"][1] * (r[11] - r[9]) - r[12] + r[13]
+    assert r[0] == 1 and r[4] == -1 and r[16] == "tinta" and egal(r[14], net, 1e-6) and egal(r[15], 4 * net, 1e-6) and egal(G.bani, 1000 + net, 1e-9) and egal(G.adunat_pb, 4 * net, 1e-6) and net > 10
+    # spread peste 100 pb la execuție: semnalul așteaptă, iar după o oră intrarea se lasă
+    probe(1)
+    t[0] += P5
+    pret(a, 400.0 * math.exp(-60e-4))
+    G.secunda(t[0])
+    assert G.cerere["ce"] == "intră" and G.cerere["p"] == 1
+    pret(a, a.marcaj, larg=250)
+    n = len(G.probe)
+    for i in range(1, 3600, 7):
+        G.secunda(t[0] + i * 1000)
+    assert G.poz is None and G.cerere and len(G.probe) == n  # nici probe nu se iau cu spreadul acela
+    G.secunda(t[0] + 3602000)
+    assert G.cerere is None
+    # registrul nu duce suma: nu se execută până nu o duce
+    t[0] += 14 * P5
+    pret(a, 400.0 * math.exp(-60e-4), cant=0.01)
+    G.secunda(t[0])
+    G.secunda(t[0] + 1000)
+    assert G.cerere and G.poz is None
+    pret(a, a.marcaj)
+    G.secunda(t[0] + 2000)
+    assert G.poz["p"] == 1 and G.poz["q"][0] > 0
+    # stop: peste 150 pb (sau de trei ori câștigul așteptat) împotrivă; apoi 48 de ore de pauză
+    st = G.poz["stop_pb"]
+    assert st >= 150
+    probe(1, -62.0 - st - 5)
+    assert G.poz is None and G.n == 2 and G.pauza > t[0] + 47 * 3600000 and "stă 48 de ore" in G.ecran(t[0])["text"] and G.adunat_pb < -100
+    probe(10, 90.0)
+    assert G.n == 2 and G.poz is None and G.cerere is None
+    # la −300 pb adunat se oprește de tot
+    G.pauza, G.adunat_pb = 0, -200.0
+    probe(560)
+    probe(1, 60.0)
+    assert G.poz and G.poz["p"] == -1
+    probe(1, 60.0 + G.poz["stop_pb"] + 5)
+    assert re.match(r"s-a oprit singur la −[34]\d\d pb", G.oprit or "") and "se oprește la −300 pb" in G.ecran(t[0])["text"]
+    G.pauza = 0
+    probe(560)
+    probe(1, 60.0)
+    assert G.poz is None and G.cerere is None
+    # după 31.03.2027 nu mai intră
+    G.oprit, t[0] = None, gemeni.ULTIMA_ZI - 100 * P5 - P5 // 2
+    G.probe = [[(t[0] - i * P5) // 1000, math.log(0.1) + 1e-4 * rg.uniform(-2, 2)] for i in range(560, 0, -1)]
+    t[0] = gemeni.ULTIMA_ZI
+    probe(1, 60.0)
+    assert G.poz is None and G.cerere is None and "s-a încheiat pe 31 martie 2027" in G.ecran(t[0])["text"]
+    assert gemeni.Gemenii({}, reg).ecran(t[0])["id"] == "gemenii"
+    P, C = proces_mic(dosar(), 1)
+    P.gemenii.secunda(C.t)
+    assert ecran.ecranul(P, C.t)["umbre"][-1]["nume"] == "Gemenii" and not P.erori
+    P.inchide()
+
+
+# ================= drumul creierului =================
+def test_parcurs():
+    """`parcurs.json`: de la informație la învățătură. Pe fluxul adevărat, în forma din contract; la „nu” scrie motivul; trece peste repornire și peste miezul nopții României; o greșeală nu atinge contul."""
+    CHEI = {"id": int, "piata": str, "jucator": str, "t": int, "afla": dict, "intelege": dict, "hotaraste": dict, "stare": str}
+    citeste = lambda P: json.loads((P.dosar / "parcurs.json").read_text(encoding="utf-8"))
+
+    def verifica(D):
+        assert set(D) == {"versiune", "scris_la", "azi", "surse", "acum", "drumuri"} and set(D["azi"]) == {"aflate", "intelese", "hotarate", "facute", "iesite", "iesite_plus", "invatate"} and len(D["drumuri"]) <= 60
+        assert set(D["acum"]) <= {"afla", "intelege", "hotaraste", "face", "iese", "invata"} and all(isinstance(x, str) and x and "PF_" not in x for x in D["acum"].values())
+        assert [x["t"] for x in D["drumuri"]] == sorted((x["t"] for x in D["drumuri"]), reverse=True) and len({x["id"] for x in D["drumuri"]}) == len(D["drumuri"]) and sum(x["stare"] == "refuzata" for x in D["drumuri"]) <= 15
+        for x in D["drumuri"]:
+            assert all(isinstance(x[k], v) for k, v in CHEI.items()) and not [k for k in x if k[0] == "_" or k == "pf"] and x["stare"] in ("deschisa", "inchisa", "refuzata")
+            assert x["afla"]["text"] and x["afla"]["sursa"] in ("kraken", "cont_ai", "proba") and x["intelege"]["sens"] in ("LONG", "SHORT") and all("PF_" not in str(v) for v in x.values())
+            assert (bool(x["hotaraste"]["nu"]), "face" in x) == (x["stare"] == "refuzata", x["stare"] != "refuzata") and ("iese" in x) == (x["stare"] == "inchisa")
+        return D
+    F = Flux()
+    C, d = CeasFals(F.t0), dosar()
+    P = Proces(d / "curajos", piete=piete(F), ceas=C, lim=LIM, jucatori=(), brate=False, prudent=False)
+    ales = dict.fromkeys(P.piete, 0.3)
+    P._cine_conduce = lambda t: P.casa.jucatori["plasa"].condu(ales, ales, {B: list(ales), S: list(ales)})
+    reia(P, F, C)
+    P.scrie(C.t)
+    D, c = verifica(citeste(P)), P.casa.cont
+    a, inch, nu = D["azi"], [x for x in D["drumuri"] if x["stare"] == "inchisa"], [x for x in D["drumuri"] if x["stare"] == "refuzata"]
+    n = P.flux.n
+    assert not P.erori and a["aflate"] == n["registru"] + n["tranzactii"] + n["ticker"] + n["binance"] and a["facute"] == c.nr_tranz > 5 and a["iesite"] == c.inchideri and a["iesite_plus"] == c.castigatoare and a["intelese"] > 100
+    assert a["hotarate"] >= P.casa.bursa.n["asteapta"] and len(inch) == c.inchideri >= 2 and nu and egal(sum(x["iese"]["net_usd"] for x in inch), P.reg.c.execute("SELECT SUM(net) FROM pozitii_inchise").fetchone()[0], 0.02)
+    x = inch[0]
+    assert re.fullmatch(r"(o vânzare|o cumpărare) grăbită a împins prețul cu 0,\d+% (sub|peste) cel corect", x["afla"]["text"]) and x["creier"] == "Bătrânul" and x["intelege"]["tine_s"] == 14400 and "din cont); tot contul e la levier" in x["hotaraste"]["text"]
+    assert re.fullmatch(r"(cumpărat|vândut) [\d.,]+ (FET|MON) la 0,\d+", x["face"]["text"]) and re.fullmatch(r"(vândut|cumpărat înapoi) la 0,\d+", x["iese"]["text"]), x
+    assert abs(x["iese"]["durata_s"] - x["iese"]["t"] + x["t"]) <= 1 and [q["id"] for q in D["surse"]] == ["kraken", "binance"]
+    # repornire: numărătorile și poveștile continuă, id-urile nu se repetă; o poziție deschisă își găsește drumul la ieșire
+    pf = "PF_FETUSD"
+    p = P.piete[pf]
+    if not c.poz[("plasa", pf)].cant:
+        c.umplere("plasa", pf, 1, p.ask, 1000.0, C.t, 1, MAKER, {"siguranta_pct": 61.0, "risc_pb": 100.0, "levier": 1.2, "orizont_s": 14400, "de_ce": "probă"})
+    q = c.poz[("plasa", pf)].cant
+    P.inchide()
+    P2 = Proces(d / "curajos", piete=piete(F), ceas=C, lim=LIM, jucatori=(), brate=False, prudent=False)
+    assert P2.parcurs.azi["aflate"] == a["aflate"] and ("plasa", pf) in P2.parcurs.deschise
+    c2, C.t = P2.casa.cont, C.t + 5000
+    c2.umplere("plasa", pf, -1 if q > 0 else 1, 0.2, abs(q), C.t, 1, MAKER)
+    P2.scrie(C.t)
+    D2 = verifica(citeste(P2))
+    x = next(x for x in D2["drumuri"] if "iese" in x and x["iese"]["t"] == C.t // 1000)
+    assert x["stare"] == "inchisa" and x["iese"]["text"].endswith("la 0,2") and D2["azi"]["facute"] == a["facute"] + (D2["azi"]["iesite"] - a["iesite"]) + (len(D2["drumuri"]) - len(D["drumuri"])) and max(y["id"] for y in D2["drumuri"]) >= max(y["id"] for y in D["drumuri"])
+    # siguranța învățată: treapta ei, cu câte au ieșit pe plus
+    for i, (s, pret) in enumerate(((62.0, 0.21), (63.0, 0.21), (64.0, 0.19))):
+        C.t += 3000
+        c2.umplere("plasa", pf, 1, 0.2, 5000.0, C.t, 1, MAKER, {"siguranta_pct": s})
+        C.t += 2400000
+        c2.umplere("plasa", pf, -1, pret, 5000.0, C.t, 1, MAKER)
+    P2.scrie(C.t)
+    D3 = verifica(citeste(P2))
+    assert D3["drumuri"][0]["invata"]["text"] == D3["acum"]["invata"] and re.fullmatch(r"la siguranță 60–65%: \d+ din 100 pe plus, din \d+", D3["acum"]["invata"]) and D3["acum"]["iese"] == "FET: −50,39 USD după 40 de minute" and D3["azi"]["invatate"] >= 1
+    # la „nu” se scrie motivul adevărat; aceeași poveste nu se adună
+    k, pl = P2.casa, P2.casa.jucatori["plasa"]
+    p = P2.piete[pf]
+    p.date_bune, p.S, p.sigma, p.baza, p.afara, p.pb, p.marcaj, p.cu_binance = True, 20.0, 10.0, 0.0, None, None, 0.2, False
+    x = pl.motor.P[pf]
+    x.bid, x.ask, x.S, x.sigma, x.bin, x.poz = 0.1999, 0.2001, 20.0, 10.0, 0.2, 0.0
+    tranz = lambda: (setattr(C, "t", C.t + 61000), P2.parcurs("tranzactie", p, C.t, False, round(0.199 / p.pas)))
+    motive = []
+
+    def nu_():
+        tranz()
+        motive.append(P2.parcurs.nu[-1]["hotaraste"]["nu"])
+    pl.motor.k_parte = {B: {pf: None}, S: {}}
+    n0 = len(P2.parcurs.nu)
+    nu_()
+    pl.motor.k_parte[B][pf] = 5.0
+    pl.motor.alocat = {B: {}, S: {}}
+    nu_()
+    k.bursa.viu[("plasa", pf, B)] = types.SimpleNamespace(P=round(0.198 / p.pas))
+    nu_()
+    k.bursa.viu[("plasa", pf, B)].P = round(0.199 / p.pas)
+    nu_()
+    p.S = 3.0
+    nu_()
+    k.deschide = False
+    nu_()
+    del k.bursa.viu[("plasa", pf, B)]
+    assert motive == ["aici câștigul din trecut nu acoperă costurile și riscul", "nu mai e loc: banii stau pe piețe care aduc mai mult", "așteaptă un preț mai bun, la 1% de cel corect", "la același preț stăteau alții înaintea noastră",
+                      "diferența dintre cumpărare și vânzare e prea mică pentru costuri", "contul e oprit din comenzi"] and len(P2.parcurs.nu) <= n0 + 1 and not P2.erori
+    P2.casa.adauga(Proba(P2.piete, ".", {}))
+    P2.casa.executant.primeste([Oportunitate("proba", pf, 1, C.t, 60.0, 80.0, orizont_s=60, stop_pb=50.0, de_ce="un anunț de listare")], C.t)
+    assert P2.parcurs.nu[-1]["afla"]["text"] == "un anunț de listare" and P2.parcurs.nu[-1]["hotaraste"]["nu"] == "oprit din comenzi"
+    # miezul nopții la București: 22:00 UTC iarna
+    miez = calendar.timegm((2026, 11, 4, 22, 0, 0)) * 1000
+    P2.parcurs.scrie(miez - 1000)
+    assert citeste(P2)["azi"]["facute"] > 0
+    P2.parcurs.scrie(miez)
+    D = verifica(citeste(P2))
+    assert not any(D["azi"].values()) and D["surse"][0]["azi"] == 0 and D["drumuri"] and (P2.dosar / "parcurs.json").stat().st_size < 120000
+    P2.parcurs.drumuri.append({"id": "stricat"})
+    P2.scrie(C.t)
+    assert len(P2.erori) == 1 and "parcurs" in P2.erori[0] and json.loads((P2.dosar / "stare.json").read_text(encoding="utf-8"))["scris_la"] == C.t // 1000
+    P2.reg.inchide()
+
+
 # ================= creierele și hrana =================
 def fabrica():
     """Modulele fabricii de creiere, dacă sunt lângă noi; rețeaua e înlocuită cu una falsă, care stă mereu cu k = 1 la cumpărare și nu stă la vânzare."""
@@ -1041,8 +2104,8 @@ def fabrica():
                 raise ValueError("model stricat")
             return z
 
-        def calculeaza(self, model, X):
-            assert X.shape[1:] == (2, intrari.D) and np.isfinite(X).all()
+        def calculeaza(self, model, X, piete=None):
+            assert X.shape[1:] == (2, intrari.D) and np.isfinite(X).all() and len(piete) == len(X)
             k = np.full(X.shape[:2], -1)
             k[:, 0] = model["k"]
             return k, np.where(k >= 0, 1.0 + np.arange(len(k))[:, None], 0.0), np.full(k.shape, 500.0)
@@ -1224,7 +2287,7 @@ def test_univers():
 
 def test_sursele():
     """Nicio cale de trimis ordine, nicio cheie; fără promisiuni în texte."""
-    for f in sorted((RAD / "pariuai" / "curajos").glob("*.py")):
+    for f in sorted((RAD / "pariuai" / "curajos").rglob("*.py")):
         s = f.read_text(encoding="utf-8")
         jos = s.lower()
         for r in ("sendorder", "batchorder\"", "api_key", "apikey", "authent", "api_secret", "requests", "method=\"post\"", "ghicește", "garantat", "ghicit"):
@@ -1267,6 +2330,65 @@ def test_paznicul():
     assert not fir.is_alive()
 
 
+def test_garda():
+    """Un proces blocat se vede: la pornire sau în mers, în jurnal scrie unde a rămas fiecare fir; paznicul din motor avertizează și îl repornește. Nicio citire de la pornire nu așteaptă fără termen."""
+    def ruleaza(cod):
+        p = subprocess.run([sys.executable, "-X", "utf8", "-c", "import time\nfrom pariuai.curajos.garda import Garda\n" + cod], cwd=str(RAD), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        return p.returncode, p.stdout.decode("utf-8", "replace")
+    d = dosar()
+    # blocat la pornire: ultimul pas, apoi funcția în care stă, de mai multe ori
+    cod, t = ruleaza("g = Garda(limita_s=.4)\ng.pas('citesc ceva')\ndef unde_a_ramas():\n    time.sleep(1.5)\nunde_a_ramas()")
+    assert cod == 0 and re.match(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d pornire \+0\.\d s: citesc ceva\r?\n", t) and t.count("Timeout") >= 2 and "unde_a_ramas" in t, t
+    # merge: semnele țin garda în frâu, iar fișierul de viață se scrie; apoi bucla se blochează și se vede
+    cod, t = ruleaza(f"g = Garda({str(d)!r}, .6)\nfor _ in range(15):\n    g.semn()\n    time.sleep(.1)\nprint('PANA AICI', flush=True)\ndef bucla_blocata():\n    time.sleep(1.2)\nbucla_blocata()\ng.gata()\ntime.sleep(.8)")
+    a, b = t.split("PANA AICI")
+    assert cod == 0 and a.count("bucla merge") == 1 and "Timeout" not in a and "bucla_blocata" in b and int((d / "proces.viu").read_text()) > 1e9, t
+    # termenul unei citiri
+    assert garda.cu_termen(lambda: 7, 5) == 7
+    for f, fel in ((lambda: time.sleep(5), TimeoutError), (lambda: 1 / 0, ZeroDivisionError)):
+        t0 = time.monotonic()
+        try:
+            garda.cu_termen(f, 0.2)
+            raise AssertionError("trebuia să arunce")
+        except fel:
+            assert time.monotonic() - t0 < 2
+    vechi, proces.TERMEN_PIETE_S = proces.TERMEN_PIETE_S, 0.3
+    try:
+        t0 = time.monotonic()
+        P = Proces(dosar() / "curajos", ceas=CeasFals(T0), get=lambda url, _t=0: time.sleep(5), jucatori=())      # bursa nu răspunde deloc: se pornește cu lista de pe disc
+        assert time.monotonic() - t0 < 4 and len(P.piete) == 68 and not P.cu_fise and P.n_erori == 2 and "TimeoutError" in P.erori[0], list(P.erori)
+        P.inchide()
+    finally:
+        proces.TERMEN_PIETE_S = vechi
+    # paznicul: un proces mut se vede, apoi se repornește; unul care dă semn nu se atinge
+    d = dosar()
+    (d / curajos.STEAG).write_text("da", encoding="utf-8")
+
+    def paznic(cod, cat, dupa_ce=None):
+        note, stop, n = [], threading.Event(), [0]
+
+        def porneste(rad, dos):
+            n[0] += 1
+            return subprocess.Popen([sys.executable, "-c", cod], stdin=subprocess.PIPE)
+        fir = threading.Thread(target=curajos.supravegheaza, args=(d, d, stop, note.append, porneste, (.05,), .05), kwargs={"tacere": (40, 80)}, daemon=True)
+        fir.start()
+        t0 = time.time()
+        while time.time() - t0 < cat and not (dupa_ce and dupa_ce(n[0], note)):
+            time.sleep(.02)
+        stop.set()
+        fir.join(30)
+        assert not fir.is_alive()
+        return n[0], note
+    asculta = "import os, sys, threading, time\nthreading.Thread(target=lambda: (os.read(0, 1), os._exit(0)), daemon=True).start()\n"
+    bate = f"open({str(d / 'proces.viu')!r}, 'w').write(str(time.time())); time.sleep(.1)\n"
+    n, note = paznic(asculta + "time.sleep(60)", 60, lambda n, note: n >= 2)
+    assert n >= 2 and "a pornit, dar nu merge încă" in note[0] and "proces.log" in note[0] and "nu a mai dat semn" in note[1] and "s-a oprit" in note[2], note
+    n, note = paznic(asculta + "while True:\n    " + bate, 6)
+    assert n == 1 and not note, note
+    n, note = paznic(asculta + "for i in range(12):\n    " + bate + "time.sleep(60)", 60, lambda n, note: note)
+    assert n == 1 and "nu mai dă semn" in note[0], note
+
+
 def test_procesul():
     """`python -m pariuai.curajos` adevărat, cu un server de pe acest calculator: pornește, scrie starea, ține lacătul, se oprește ordonat; a doua oară continuă."""
     d = dosar()
@@ -1281,8 +2403,9 @@ def test_procesul():
         cmd = [sys.executable, "-X", "utf8", "-m", "pariuai.curajos", "--dosar", str(d / "curajos"), "--date", str(d), "--parinte", str(os.getpid())]
         p = subprocess.Popen(cmd, cwd=str(RAD), env=dict(os.environ, CURAJOS_PROBA_URL=k.url), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         t = time.time()
-        while time.time() - t < 30 and not (d / "curajos" / "stare.json").exists() and p.poll() is None:
+        while time.time() - t < 180 and not (d / "curajos" / "stare.json").exists() and p.poll() is None:
             time.sleep(.05)
+        scrisa = (d / "curajos" / "stare.json").exists()     # înainte de a închide conducta: altfel un proces blocat la pornire ar părea bun
         from pariuai.plasa.__main__ import Lacat
         lacat = Lacat(d / "curajos" / "lacat")
         tine = not lacat.incuie()
@@ -1290,7 +2413,9 @@ def test_procesul():
         p.stdin.close()
         cod, iesire = p.wait(15), p.stdout.read().decode("utf-8", "replace")
         p.stdout.close()
-        assert cod == 0 and tine and "Traceback" not in iesire and ("reluat" if tura else "de la zero") in iesire, iesire
+        assert scrisa and cod == 0 and tine and "Traceback" not in iesire and ("reluat" if tura else "de la zero") in iesire, iesire
+        assert [x.split(": ", 1)[1] for x in iesire.splitlines() if " pornire +" in x] == ["lacătul e al meu; încarc modulele", "module încărcate; deschid registrul și citesc lista piețelor", "legăturile au pornit", "bucla merge"], iesire
+        assert "Timeout" not in iesire and time.time() - int((d / "curajos" / "proces.viu").read_text()) < 60
         s = json.loads((d / "curajos" / "stare.json").read_text(encoding="utf-8"))
         assert s["stare"] in ("incalzire", "asteapta_date") and s["date"]["piete_urmarite"] == 68 and s["cont"]["valoare"] == 10000 and s["viata"]["nr"] == 1
     k.inchide()

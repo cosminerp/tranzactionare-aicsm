@@ -1,0 +1,166 @@
+{
+ "scris": "25.12.2026",
+ "nota": "cantitatea în circulație e aproximată din calendarele proiectelor; înainte de fiecare intrare se verifică dacă proiectul nu a mutat data",
+ "evenimente": [
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-01-01",
+   "procent": 4.2,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "piata": "PF_ONDOUSD",
+   "data": "2027-01-18",
+   "procent": 38.8,
+   "milioane": 1940,
+   "primitori": "dezvoltarea protocolului, ecosistem și investitori",
+   "sursa": "https://forum.fluxfinance.com/t/fip-08-release-of-the-ondo-token-lock-up/563"
+  },
+  {
+   "piata": "PF_KAITOUSD",
+   "data": "2027-01-20",
+   "procent": 3.2,
+   "milioane": 17.6,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://blockworks.com/token-transparency/filing/kaito"
+  },
+  {
+   "piata": "PF_XPLUSD",
+   "data": "2027-01-25",
+   "procent": 3.6,
+   "milioane": 227.8,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://docs.plasma.org/docs/get-started/xpl/tokenomics"
+  },
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-02-01",
+   "procent": 4.0,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "piata": "PF_KAITOUSD",
+   "data": "2027-02-20",
+   "procent": 3.1,
+   "milioane": 17.6,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://blockworks.com/token-transparency/filing/kaito"
+  },
+  {
+   "piata": "PF_XPLUSD",
+   "data": "2027-02-25",
+   "procent": 3.5,
+   "milioane": 227.8,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://docs.plasma.org/docs/get-started/xpl/tokenomics"
+  },
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-03-01",
+   "procent": 3.9,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "piata": "PF_KAITOUSD",
+   "data": "2027-03-20",
+   "procent": 3.0,
+   "milioane": 17.6,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://blockworks.com/token-transparency/filing/kaito"
+  },
+  {
+   "piata": "PF_XPLUSD",
+   "data": "2027-03-25",
+   "procent": 3.4,
+   "milioane": 227.8,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://docs.plasma.org/docs/get-started/xpl/tokenomics"
+  },
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-04-01",
+   "procent": 3.7,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "piata": "PF_XPLUSD",
+   "data": "2027-04-25",
+   "procent": 3.3,
+   "milioane": 227.8,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://docs.plasma.org/docs/get-started/xpl/tokenomics"
+  },
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-05-01",
+   "procent": 3.6,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "piata": "PF_PYTHUSD",
+   "data": "2027-05-20",
+   "procent": 27.0,
+   "milioane": 2125,
+   "primitori": "ecosistem, furnizori de date, investitori",
+   "sursa": "https://www.pyth.network/blog/understanding-the-pyth-tokenomics"
+  },
+  {
+   "piata": "PF_XPLUSD",
+   "data": "2027-05-25",
+   "procent": 3.2,
+   "milioane": 227.8,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://docs.plasma.org/docs/get-started/xpl/tokenomics"
+  },
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-06-01",
+   "procent": 3.5,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "piata": "PF_XPLUSD",
+   "data": "2027-06-25",
+   "procent": 3.1,
+   "milioane": 227.8,
+   "primitori": "echipa, investitorii, ecosistemul",
+   "sursa": "https://docs.plasma.org/docs/get-started/xpl/tokenomics"
+  },
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-07-01",
+   "procent": 3.4,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-08-01",
+   "procent": 3.3,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  },
+  {
+   "piata": "PF_EIGENUSD",
+   "data": "2027-09-01",
+   "procent": 3.2,
+   "milioane": 36.8,
+   "primitori": "investitori și contribuitori timpurii",
+   "sursa": "https://docs.eigenfoundation.org/eigen-token/key-info"
+  }
+ ]
+}

@@ -6,6 +6,7 @@ Regulile de umplere sunt cele din `plasa/bursa.py`, cu ce schimbă mărimea și 
     care stătea în față; TOATE ordinele noastre la un loc iau cel mult cantitatea tranzacționată;
   * dacă piața trece peste ordinul nostru fără tranzacții, ne umple cantitatea care a ajuns cu adevărat la prețul nostru sau dincolo de el (nu tot ordinul: la mii de USD ar fi o invenție);
   * imediat: ia din registru nivel cu nivel, până la prețul-limită, comision 5 pb; ce nu găsește se anulează;
+  * cât legătura e ruptă, mesajele noastre nu ajung la bursă, iar ordinele rămân acolo: la întoarcere le lovesc întâi tranzacțiile din pauză și prețul de acum, abia apoi ajung anulările;
   * ce am luat din registru rămâne luat: nivelul nu ni se mai oferă un minut sau până dispare din registrul adevărat."""
 from __future__ import annotations
 
@@ -50,6 +51,7 @@ class BursaCont:
         self.drum: list = []                                 # [(ora sosirii, nr, Mesaj)], cel mai devreme întâi
         self.pe_drum: dict = {}                              # loc -> mesajele lui în zbor
         self.urm = INF                                       # ora următoarei sosiri
+        self.rupte: dict = {}                                # pf -> mesajele care așteaptă să se întoarcă legătura
         self.consum: dict = {}                               # pf -> {(parte a registrului, preț): [cantitate luată de noi, ora]}
         self._nr = 0
         self.n = dict.fromkeys(("asteapta", "muta", "anuleaza", "imediat", "respinse", "fara_marja", "nimic_de_luat"), 0)
@@ -98,12 +100,44 @@ class BursaCont:
         """Lasă mesajele plecate să ajungă la bursă până la ora t inclusiv."""
         while self.drum and self.drum[0][0] <= t:
             ta, _n, m = heapq.heappop(self.drum)
-            L = self.pe_drum[m.loc]
-            L.remove(m)
-            if not L:
-                del self.pe_drum[m.loc]
-            self._soseste(ta, m)
+            if m.pf in self.rupte:
+                self.rupte[m.pf].append(m)
+            else:
+                self._ajunge(ta, m)
         self.urm = self.drum[0][0] if self.drum else INF
+
+    def _ajunge(self, t, m: Mesaj):
+        L = self.pe_drum[m.loc]
+        L.remove(m)
+        if not L:
+            del self.pe_drum[m.loc]
+        self._soseste(t, m)
+
+    # ---------- piețe adăugate și scoase pe viu ----------
+    def adauga_piata(self, pf):
+        self.asezate[pf] = {JOS: [], SUS: []}
+        if self.rupte:
+            self.rupte[pf] = []
+
+    def scoate_piata(self, pf):
+        """Numai după ce nu mai e nimic pe ea (`Casa.libera`)."""
+        for d in (self.asezate, self.rupte, self.consum):
+            d.pop(pf, None)
+
+    # ---------- legătura ruptă ----------
+    def rupe(self):
+        """De acum nimic din ce trimitem nu mai ajunge la bursă; ordinele care stau rămân acolo."""
+        self.rupte = {pf: self.rupte.get(pf, []) for pf in self.piete}
+
+    def intoarce(self, pf, t, tranz=()):
+        """Legătura pieței s-a întors. `tranz`: tranzacțiile publice din pauză, [(cumpărare, preț în pași, cantitate)]."""
+        if pf not in self.rupte:
+            return
+        for cumparare, P, q in tranz:
+            self.tranzactie(pf, t, cumparare, P, q)
+        self.cotatie(pf, t)
+        for m in self.rupte.pop(pf):
+            self._ajunge(t, m)
 
     def _scoate(self, o: Ordin):
         if self.viu.get(o.loc) is o:
@@ -286,8 +320,8 @@ class BursaCont:
             self._scoate(o)
         self.drum = [x for x in self.drum if not bun(x[2])]
         heapq.heapify(self.drum)
-        self.pe_drum = {}
-        for _t, _n, m in self.drum:
+        self.pe_drum, self.rupte = {}, {q: [m for m in L if not bun(m)] for q, L in self.rupte.items()}
+        for m in [m for L in self.rupte.values() for m in L] + [x[2] for x in self.drum]:
             self.pe_drum.setdefault(m.loc, []).append(m)
         self.urm = self.drum[0][0] if self.drum else INF
 
