@@ -459,16 +459,20 @@ ok(True, "steagul se citește la fel, oricum l-ar fi scris Windows")
 from types import SimpleNamespace as NS  # noqa: E402
 from unittest.mock import patch  # noqa: E402
 
+from pariuai import config as motor_config  # noqa: E402
 from pariuai.engine import Engine  # noqa: E402
 from pariuai.exchange import KrakenExchange  # noqa: E402
 
 
-def motor(**setari):
+def motor(steag=None, **setari):
+    rad = Path(tempfile.mkdtemp(prefix="rad_flux_"))            # rădăcină proprie: steagul FLUX_KRAKEN de pe calculator nu hotărăște testul
+    if steag:
+        (rad / "FLUX_KRAKEN").write_text(steag, encoding="utf-8")
     e, e.ex = Engine.__new__(Engine), KrakenExchange.__new__(KrakenExchange)
     e.ex.markets = lambda: [{"id": "PF_XBTUSD", "symbol": "BTC/USD:USD", "base": "BTC", "clasa": "crypto"}]
     e.s, e.fast_test, e.feed, e._rest_tickers, e._rest_at = setari, False, None, {"BTC/USD:USD": {"mark": 1.0}}, 77.0
     e.news, e.store, e.say = NS(set_markets=lambda m: None), NS(log=lambda m, niv: None, execute=lambda *a: None), lambda *a, **k: None
-    with patch.object(W.FluxDublu, "start"), patch.object(W.TickerFeed, "start"):
+    with patch.object(W.FluxDublu, "start"), patch.object(W.TickerFeed, "start"), patch.object(motor_config, "ROOT", rad):
         e.load_markets()
         e.load_markets()                                       # a doua oară (lista se reîmprospătează) nu face alt flux
     return e
@@ -477,6 +481,8 @@ def motor(**setari):
 e = motor()
 ok(isinstance(e.feed, W.FluxDublu) and e.feed.activ.url == W.WS_URL_NOU and e.feed.id_to_symbol == {"PF_XBTUSD": "BTC/USD:USD"} and e.feed._rest_motor() == (e._rest_tickers, 77.0),
    "motorul pornește fluxul nou cu rezervă și îi dă ultima lui citire REST")
+e = motor("vechi")
+ok(isinstance(e.feed, W.FluxDublu) and e.feed.activ.url == W.WS_URL and e.feed.id_to_symbol == {"PF_XBTUSD": "BTC/USD:USD"}, "cu FLUX_KRAKEN = vechi, motorul rămâne pe fluxul de azi")
 e = motor(kraken_demo=True)
 ok(type(e.feed) is W.TickerFeed and e.feed.url == W.WS_URL_DEMO and not e.feed.nou, "mediul demo: fluxul de până acum")
 
