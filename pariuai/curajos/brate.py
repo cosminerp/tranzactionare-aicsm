@@ -1,0 +1,130 @@
+"""Umbrele contului curajos: conturi pe hârtie, fără limită de mesaje și fără marjă, din care se învață.
+  * brațele: șase conturi cu lățime fixă, k din {1; 1,5; 2; 2,5; 3,5; 5}, pe toate piețele, ordine de 1.000 USD mutate des (ca în studiu), fără limite pe total; din ele se alege zilnic
+    lățimea Bătrânului și din ele învață creierele („hrana”, un fișier pe oră);
+  * Bătrânul: regula R5, pe fiecare piață lățimea cu cel mai bun scor pe 14 zile; aceeași mărime și aceleași plafoane ca plasa mare la treapta 3;
+  * câte un cont pentru fiecare creier viu, cu exact regulile Bătrânului, dar cu lățimile lui, alese în fiecare minut."""
+from __future__ import annotations
+
+import json
+
+from ..plasa.bursa import ATINS, Bursa
+from ..plasa.conturi import RAR, Cont
+from ..plasa.formator import JOS, SUS, scor
+from .plasa_mare import FormatorMare
+
+BRATE = (1.0, 1.5, 2.0, 2.5, 3.5, 5.0)
+K_BATRAN = (1.0, 2.0, 3.5)                                   # lățimile dintre care alege R5
+Q_BRAT = 1000.0                                              # din umpleri la 1.000 USD se pot socoti și cele la ordine mai mici; invers nu
+
+
+class BursaUmbra(Bursa):
+    """Ca `plasa.bursa.Bursa`, dar când piața trece peste ordinul nostru fără tranzacții ne umple numai cantitatea care chiar a ajuns acolo, nu tot ordinul (la 1.000 USD contează)."""
+    __slots__ = ("luat",)
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.luat: dict = {}                                 # preț -> cât am luat deja de la nivelul acela, cât stă piața trecută peste noi
+
+    def cotatie(self, t, bid, ask, e):
+        self.pana_la(t)
+        self.bid, self.ask = bid, ask if ask else 1 << 62
+        if 0 < bid < ask:
+            v, trecut = self.viu, False
+            for k, reg in ((JOS, self.carte.a), (SUS, self.carte.b)):
+                o = v[k]
+                if o and t > o[2] and (ask <= o[0] if k == JOS else bid >= o[0]):
+                    trecut, q = True, 0.0
+                    for P in sorted((P for P in reg if (P <= o[0] if k == JOS else P >= o[0])), reverse=k == SUS):
+                        x = min(max(reg[P] - self.luat.get(P, 0.0), 0.0), o[1] - q)
+                        if x > 0:
+                            self.luat[P] = self.luat.get(P, 0.0) + x
+                            q += x
+                    if q > 1e-12:
+                        self._umple(k, q, t, ATINS)
+            if not trecut and self.luat:
+                self.luat.clear()
+        self.ev(t, e)
+
+
+class Umbra(Cont):
+    """Un cont pe hârtie cu motorul extins (lățimi pe parte, locuri date după o ordine)."""
+
+    def __init__(self, id_, nume, piete, latenta, cota, q_usd=Q_BRAT, plafon_piata=3 * Q_BRAT, plafon_parte=None, k=None, des=False, la_umplere=None):
+        par = {**({} if des else RAR), "Q": float(q_usd), "plafon": float(plafon_piata), "plafon_net_usd": None, "plafon_parte_usd": None}
+        super().__init__(id_, piete, latenta, par, cota, k, la_umplere)
+        m = FormatorMare({pf: p.pas for pf, p in piete.items()}, par, cota)
+        m.k_piata = self.motor.k_piata
+        self.motor = m
+        self.bursa = {pf: BursaUmbra(m, pf, p.pas, latenta, self, p.lot, p.carte) for pf, p in piete.items()}
+        self.titlu, self.plafon_parte, self.k_brat = nume, plafon_parte, k
+        self.ordinea = {JOS: [], SUS: []}
+        self.pornit_la = None                                # ms: de când măsoară
+
+    def condu(self, k_jos: dict, k_sus: dict, ordinea: dict, q_jos=None, q_sus=None):
+        self.motor.k_parte = {JOS: k_jos, SUS: k_sus}
+        self.motor.q_parte = {JOS: q_jos or {}, SUS: q_sus or {}}
+        self.ordinea = ordinea
+
+    def aloca(self):
+        if self.plafon_parte is not None:
+            self.motor.aloca(self.plafon_parte, self.ordinea)
+
+    # ---------- timpul ----------
+    def minut(self, t):
+        """Finanțarea curge, iar o poziție mai veche de 24 de ore se închide imediat (regula R5)."""
+        self.pornit_la = self.pornit_la or int(t)
+        for pf, x in list(self.motor.ocupate.items()):
+            if x.poz:
+                self.finanteaza(pf, t)
+                if self.piete[pf].date_bune and self.motor.iese_imediat(pf, t):
+                    self.iese_imediat(pf, t)
+
+    def incheie_ziua(self, t) -> list:
+        """Rândurile zilei: (piața, net, umpleri, rulaj, comision, finanțare), numai unde s-a întâmplat ceva; începutul zilei următoare e acum."""
+        R = []
+        for pf, s in self.stoc.items():
+            if not (s.n or self.poz(pf)):
+                continue
+            self.finanteaza(pf, t)
+            n = self.net(pf)
+            if s.n != s.n_zi0 or self.poz(pf) or n != s.net_zi0:
+                R.append((pf, n - s.net_zi0, s.n - s.n_zi0, s.rulaj - s.rul_zi0, s.comision - s.com_zi0, s.finantare - s.fin_zi0))
+            s.net_zi0, s.com_zi0, s.fin_zi0, s.rul_zi0, s.n_zi0, s.murdar = n, s.comision, s.finantare, s.rulaj, s.n, True
+        return R
+
+    def net_acum(self) -> float:
+        return sum(self.net(pf) for pf, s in self.stoc.items() if s.n)
+
+    # ---------- repornire ----------
+    def randuri_murdare(self) -> list:
+        """Rândurile de stoc schimbate de la scrierea trecută: (cont, piață, poziție, vechime, bani)."""
+        R = []
+        for pf, s in self.stoc.items():
+            if s.murdar:
+                x = self.motor.P[pf]
+                R.append((self.nume, pf, x.poz, float(x.t_poz), json.dumps([getattr(s, k) for k in s.CAMPURI])))
+                s.murdar = False
+        return R
+
+    def pune_stoc(self, pf, poz, t_poz, campuri, marcaj=None):
+        """Reia o piață de unde a rămas; ordinele nu se reiau. O poziție pe o piață care nu mai există se uită, cu banii ei cu tot (umbra e o măsurătoare, nu un cont)."""
+        if pf not in self.stoc:
+            return
+        x = self.motor.P[pf]
+        x.poz, x.t_poz = poz, t_poz
+        if poz:
+            self.motor.ocupate[pf] = x
+        for k, v in zip(self.stoc[pf].CAMPURI, campuri):
+            setattr(self.stoc[pf], k, v)
+
+
+def alege_batranul(zile: dict) -> dict:
+    """zile: {piață: {k: (câștig pe zile la 100 USD pe ordin, umpleri pe zile)}}, ultimele 14 zile, numai din trecut. Întoarce {piață: (k, scor)} unde scorul e pe plus: regula R5."""
+    o = {}
+    for pf, u in zile.items():
+        s = {k: scor(*u[k]) for k in K_BATRAN if k in u}
+        if s:
+            k = max(s, key=lambda a: s[a])
+            if s[k] > 0:
+                o[pf] = (k, s[k])
+    return o

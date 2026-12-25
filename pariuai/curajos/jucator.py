@@ -50,7 +50,13 @@ class Jucator:
     def la_minut(self, t_ms: int):
         return ()
 
+    def date_schimbate(self, t_ms: int, pf: str, bune: bool):
+        """Datele pieței au devenit bune sau nu mai sunt (legătură ruptă, registru care se reface); cât nu sunt, gazda nu deschide nimic pe ea."""
+
     # ---------- ce s-a întâmplat ----------
+    def la_ordin(self, t_ms: int, loc: tuple, ev: dict):
+        """Numai pentru jucătorii care își pun singuri ordinele prin `gazda.bursa` (plasa mare): vezi `ordine.BursaCont`."""
+
     def rezultat(self, op, rez: dict):
         """După închiderea unei Oportunitate: rez = {net_usd, net_pb, usd, durata_s, motiv, alunecare_pb, deschisa_la, inchisa_la}. motiv: „tinta”, „stop”, „orizont”, „viata”, „oprit”, „neumplut”."""
 

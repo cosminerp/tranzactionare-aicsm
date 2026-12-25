@@ -30,11 +30,11 @@ class Ordin:
 
 class Mesaj:
     """Un mesaj plecat spre bursă."""
-    __slots__ = ("fel", "loc", "jucator", "pf", "parte", "P", "cant", "umplut", "inchide", "info")
+    __slots__ = ("fel", "loc", "jucator", "pf", "parte", "P", "cant", "umplut", "inchide", "info", "pana_la")
 
     def __init__(self, fel, loc, jucator, pf, parte, P=None, cant=0.0, inchide=False, info=None):
         self.fel, self.loc, self.jucator, self.pf, self.parte, self.P, self.cant, self.inchide, self.info = fel, loc, jucator, pf, parte, P, cant, inchide, info
-        self.umplut = 0.0
+        self.umplut, self.pana_la = 0.0, None
 
 
 class BursaCont:
@@ -77,19 +77,20 @@ class BursaCont:
         self._pleaca(t, Mesaj("pune", loc, jucator, pf, parte, P, q, inchide, info))
         return True
 
-    def anuleaza(self, t, loc):
-        o = self.viu.get(loc) or (self.pe_drum.get(loc) or [None])[-1]
-        if o is not None:
-            self.n["anuleaza"] += 1
-            self._pleaca(t, Mesaj("anuleaza", loc, o.jucator, o.pf, o.parte))
+    def anuleaza(self, t, loc, jucator, pf, parte):
+        """Pleacă întotdeauna, chiar dacă între timp ordinul s-a umplut: jucătorul primește o confirmare pentru fiecare mesaj."""
+        self.n["anuleaza"] += 1
+        self._pleaca(t, Mesaj("anuleaza", loc, jucator, pf, parte))
 
-    def imediat(self, t, loc, jucator, pf, parte, cant, limita=None, inchide=False, info=None) -> bool:
-        """Ordin care ia din registru (IoC). `limita`: cel mai prost preț acceptat, în pași."""
+    def imediat(self, t, loc, jucator, pf, parte, cant, limita=None, inchide=False, info=None, pana_la=None) -> bool:
+        """Ordin care ia din registru (IoC). `limita`: cel mai prost preț acceptat, în pași; `pana_la`: dacă ajunge la bursă mai târziu, nu mai ia nimic."""
         q = self.rotunjit(pf, cant)
         if q <= 0:
             return False
         self.n["imediat"] += 1
-        self._pleaca(t, Mesaj("imediat", loc, jucator, pf, parte, limita, q, inchide, info), imediat=True)
+        m = Mesaj("imediat", loc, jucator, pf, parte, limita, q, inchide, info)
+        m.pana_la = pana_la
+        self._pleaca(t, m, imediat=True)
         return True
 
     # ---------- sosirea ----------
@@ -173,10 +174,12 @@ class BursaCont:
         """Un ordin imediat ajunge la bursă: ia nivel cu nivel, până la limită și cât duce marja."""
         p, parte_reg = self.piete[m.pf], SUS if m.parte == JOS else JOS
         c, vrem, luat, bani = p.carte, m.cant, 0.0, 0.0
-        if not m.inchide:
+        if m.inchide:
+            vrem = min(vrem, self._de_inchis(m))
+        else:
             vrem = self.rotunjit(m.pf, self.cont.cat_incape(m.pf, m.parte, m.cant, p.marcaj or p.mijloc or 0.0))
             self.n["fara_marja"] += vrem < m.cant * (1 - 1e-9)
-        if c.ok and vrem > 0:
+        if c.ok and vrem > 0 and (m.pana_la is None or t <= m.pana_la):
             D = c.a if m.parte == JOS else c.b
             for P in sorted(D, reverse=m.parte == SUS):
                 if vrem - luat <= 1e-12 or (m.P is not None and (P > m.P if m.parte == JOS else P < m.P)):
@@ -194,8 +197,15 @@ class BursaCont:
         self._spune(t, m.jucator, m.loc, {"fel": "gata", "umplut": luat, "pret": pret, "rest": m.cant - luat})
 
     # ---------- piața ----------
+    def _de_inchis(self, o) -> float:
+        """Cât mai are de închis cel al cui e ordinul: un ordin de închidere nu deschide niciodată poziția opusă (la bursă: „reduce only”)."""
+        x = self.cont.poz.get(((o.info or {}).get("jucator") or o.jucator, o.pf))
+        return 0.0 if x is None else max(-x.cant if o.parte == JOS else x.cant, 0.0)
+
     def _umple(self, o: Ordin, q, t, cum):
-        q = min(o.rest, q)
+        q = min(o.rest, q) if not o.inchide else min(o.rest, q, self._de_inchis(o))
+        if q <= 1e-12:
+            return 0.0
         pret = o.P * self.piete[o.pf].pas
         o.rest -= q
         self.cont.ordin_schimbat(o.pf, o.parte, -q)
@@ -207,8 +217,9 @@ class BursaCont:
         return q
 
     def _umplere(self, t, jucator, loc, pf, parte, pret, q, cum, inchide, info, comision):
+        """`jucator` primește răspunsul; banii și poziția sunt ale celui din `info` (executantul lucrează în numele altora)."""
         sens = 1 if parte == JOS else -1
-        self.cont.umplere(jucator, pf, sens, pret, q, t, cum, comision, info)
+        self.cont.umplere((info or {}).get("jucator") or jucator, pf, sens, pret, q, t, cum, comision, info)
         self._spune(t, jucator, loc, {"fel": "umplere", "sens": sens, "pret": pret, "cant": q, "cum": cum, "inchide": inchide})
 
     def tranzactie(self, pf, t, cumparare, P, cant):

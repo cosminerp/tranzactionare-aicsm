@@ -41,12 +41,23 @@ class ContCurajos:
         self.la_umplere, self.la_tranzactie = la_umplere, la_tranzactie
         self.general = False                                 # False: tabelul de marjă european (cel mult 10×); True: tabelul general al bursei (îndrăzneala 5)
         self.nr = 0                                          # numărul umplerii, unic, nu se reia niciodată
-        self.nr_tranz = 0
-        self.viata_noua(1, 0)
-        self.zi0 = {"valoare": self.capital, "tranzactii": 0, "comision": 0.0, "finantare": 0.0, "intrat": 0.0}
+        self.nr_tranz = 0                                    # la fel, al tranzacției
+        self.intrat = self.capital                           # câți bani virtuali s-au pus în total; netul peste toate viețile = valoarea − intrat
+        self.rulaj_tot = 0.0
+        self.vechi: dict = {}                                # jucător -> netul din viețile încheiate
+        self.minute: deque = deque(maxlen=1500)              # (minutul epoch, valoarea, intrat, tranzacții, rulaj), ultimele 25 de ore
         self.pe_zi: dict = {}                                # jucător -> [netul la începutul zilei, tranzacțiile zilei]
+        self._porneste(1, 0)
+        self.incepe_ziua()
 
-    def viata_noua(self, nr: int, t: int):
+    def viata_noua(self, t: int):
+        """După `inchide_tot`: ce a mai rămas se completează la capitalul de pornire."""
+        self.intrat += self.capital - self.valoare
+        for j in {k[0] for k in self.poz}:
+            self.vechi[j] = self.vechi.get(j, 0.0) + self.net_jucator(j)
+        self._porneste(self.viata + 1, t)
+
+    def _porneste(self, nr: int, t: int):
         self.viata, self.pornita_la = nr, int(t)
         self.poz: dict = {}                                  # (jucător, piață) -> Poz
         self.net_cant: dict = {}                             # piață -> cantitatea netă, toți jucătorii
@@ -56,9 +67,14 @@ class ContCurajos:
         self.bani_total = 0.0
         self.valoare = self.maxim = self.capital
         self.scadere_max = 0.0                               # fracție din maxim
-        self.minute: deque = deque(maxlen=1500)              # (minutul epoch, valoarea, capitalul intrat până atunci)
+        self.ora_rea = 0.0                                   # cel mai prost net pe 60 de minute, în viața asta
         self.tranzactii = self.inchideri = self.castigatoare = 0
+        self.pret_inchidere: dict = {}                       # piață -> prețul la care s-a închis tot, pe loc
         self._ult: dict = {}                                 # (jucător, piață, sens, ce) -> tranzacția în curs de unire
+
+    def incepe_ziua(self):
+        self.zi0 = {"valoare": self.valoare, "intrat": self.intrat, "tranzactii": self.nr_tranz, "rulaj": self.rulaj_tot}
+        self.pe_zi = {j: [self.net_total(j), 0] for j in {k[0] for k in self.poz} | set(self.vechi)}
 
     # ---------- marja ----------
     def _cere(self, pf, cumparari=0.0, vanzari=0.0) -> float:
@@ -136,6 +152,7 @@ class ContCurajos:
         self.bani_total -= sens * usd + com
         x.comision += com
         x.rulaj += usd
+        self.rulaj_tot += usd
         x.n += 1
         inch = min(cant, abs(x.cant)) if x.cant * sens < 0 else 0.0
         if cant - inch <= 1e-9 * cant:
@@ -179,7 +196,7 @@ class ContCurajos:
             i = info or {}
             u = self._ult[k] = dict(nr=self.nr_tranz, viata=self.viata, t=int(t), t_ult=t, piata=pf, sens=sens, ce=ce, pret=pret, usd=0.0, cant=0.0, net=None, jucator=jucator, cum=cum,
                                     siguranta_pct=i.get("siguranta_pct"), levier=i.get("levier"), risc_pct=i.get("risc_pct"), orizont_s=i.get("orizont_s"), de_ce=i.get("de_ce") or "")
-            z = self.pe_zi.setdefault(jucator, [0.0, 0])
+            z = self.pe_zi.setdefault(jucator, [0.0, 0])     # jucător nou azi: netul lui de la începutul zilei e zero
             z[1] += 1
             if ce == "închide":
                 self.inchideri += 1
@@ -203,7 +220,29 @@ class ContCurajos:
         return x.bani + (x.cant * (self.piete[k[1]].marcaj or x.mediu) if x.cant else 0.0)
 
     def net_jucator(self, jucator) -> float:
+        """În viața de acum."""
         return sum(self.net(k) for k in self.poz if k[0] == jucator)
+
+    def net_total(self, jucator) -> float:
+        """Peste toate viețile."""
+        return self.vechi.get(jucator, 0.0) + self.net_jucator(jucator)
+
+    def inseamna_minutul(self, minut: int):
+        """Valoarea la fiecare minut, din care ies netul pe 24 de ore și cea mai proastă oră."""
+        self.minute.append((minut, self.valoare, self.intrat, self.nr_tranz, self.rulaj_tot))
+        net = vechi = self.valoare - self.intrat
+        for m, v, i, *_ in reversed(self.minute):
+            if minut - m > 60 or m * 60000 < self.pornita_la:
+                break
+            vechi = v - i
+        self.ora_rea = min(self.ora_rea, net - vechi)
+
+    def acum_24h(self, minut: int):
+        """(valoarea, intrat, tranzacții, rulaj) de acum 24 de ore sau de la primul minut pe care îl avem."""
+        for m, *v in self.minute:
+            if minut - m <= 1440:
+                return v
+        return [self.valoare, self.intrat, self.nr_tranz, self.rulaj_tot]
 
     def evalueaza(self) -> float:
         v = self.capital + self.bani_total
@@ -237,6 +276,7 @@ class ContCurajos:
     # ---------- închiderea forțată (lichidare, golire, renaștere) ----------
     def inchide_tot(self, t, cum, alunecare_rest=0.01):
         """Închide pe loc fiecare poziție netă, mergând pe registrul de acum; ce nu are loc în registru iese la cel mai prost nivel văzut, minus 1%. Fiecare jucător își ia partea la prețul acela."""
+        self.pret_inchidere = {}
         for pf in [pf for pf, n in self.net_cant.items() if n] + [pf for (j, pf), x in self.poz.items() if x.cant and not self.net_cant.get(pf)]:
             p, n = self.piete[pf], self.net_cant.get(pf, 0.0)
             pret = None
@@ -252,6 +292,7 @@ class ContCurajos:
                         break
                 pret = (bani + max(rest, 0.0) * niv[-1][0] * (1 + sens * alunecare_rest)) / abs(n)
             pret = pret or p.marcaj or p.mijloc
+            self.pret_inchidere[pf] = pret
             for (j, q), x in list(self.poz.items()):
                 if q == pf and x.cant:
                     self.umplere(j, pf, -1 if x.cant > 0 else 1, pret or x.mediu, abs(x.cant), t, cum, TAKER if n else 0.0, x.info)
@@ -259,18 +300,24 @@ class ContCurajos:
 
     # ---------- repornire ----------
     def stare(self) -> dict:
-        return {"capital": self.capital, "general": self.general, "nr": self.nr, "nr_tranz": self.nr_tranz, "viata": self.viata, "pornita_la": self.pornita_la, "poz": [[*k, *x.lista()] for k, x in self.poz.items()],
-                "bani_total": self.bani_total, "maxim": self.maxim, "scadere_max": self.scadere_max, "tranzactii": self.tranzactii, "inchideri": self.inchideri, "castigatoare": self.castigatoare,
-                "zi0": self.zi0, "pe_zi": self.pe_zi, "minute": [list(m) for m in self.minute]}
+        return {**{k: getattr(self, k) for k in self.PASTRATE}, "poz": [[*k, *x.lista()] for k, x in self.poz.items()]}
 
-    def reia(self, d: dict):
-        """Ordinele nu se reiau: la oprirea procesului s-ar fi retras."""
-        self.capital, self.general, self.nr, self.nr_tranz, self.viata, self.pornita_la = d["capital"], d["general"], d["nr"], d["nr_tranz"], d["viata"], d["pornita_la"]
-        self.poz = {(v[0], v[1]): Poz.din(v[2:]) for v in d["poz"] if v[1] in self.piete}
-        self.bani_total, self.maxim, self.scadere_max = d["bani_total"], d["maxim"], d["scadere_max"]
-        self.tranzactii, self.inchideri, self.castigatoare, self.zi0 = d["tranzactii"], d["inchideri"], d["castigatoare"], d["zi0"]
-        self.pe_zi = {k: list(v) for k, v in d["pe_zi"].items()}
-        self.minute.extend(tuple(m) for m in d["minute"])
+    PASTRATE = ("capital", "general", "nr", "nr_tranz", "intrat", "rulaj_tot", "vechi", "viata", "pornita_la", "bani_total", "maxim", "scadere_max", "ora_rea", "tranzactii", "inchideri", "castigatoare",
+                "zi0", "pe_zi")
+
+    def reia(self, d: dict, marcaje: dict | None = None):
+        """Ordinele nu se reiau: la oprirea procesului s-ar fi retras. O poziție pe o piață care nu mai există se încheie la ultimul marcaj știut."""
+        for k in self.PASTRATE:
+            if k in d:
+                setattr(self, k, d[k])
+        self.poz = {}
+        for v in d["poz"]:
+            x = self.poz[(v[0], v[1])] = Poz.din(v[2:])
+            if v[1] not in self.piete and x.cant:
+                bani = x.cant * ((marcaje or {}).get(v[1]) or x.mediu)
+                x.bani += bani
+                self.bani_total += bani
+                x.cant = x.com = x.fin = 0.0
         self.net_cant = {}
         for (_j, pf), x in self.poz.items():
             if x.cant:
