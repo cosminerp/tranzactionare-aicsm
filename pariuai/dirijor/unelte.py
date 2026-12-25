@@ -78,6 +78,11 @@ def cuvinte(text: str) -> str:
     return re.sub(r"(\bnu\s+(?:\w{1,3}\s+)?)?\b((?:ghic|garant)\w*)", f, text, flags=re.I)
 
 
+def vorba(text, n, randuri=False) -> str:
+    """Un text scris de Claude, de coordonator sau de Cosmin, gata de păstrat și de arătat."""
+    return curata(cuvinte(text[:n * 4 + 100]) if isinstance(text, str) else "", n, randuri)
+
+
 CHEIE = re.compile(r"\b(?:sk|pk|rk|ghp|gho|xox[a-z])[-_][A-Za-z0-9_-]{12,}|(?<![A-Za-z0-9+/=_-])(?=[A-Za-z0-9+/=_-]*\d)(?=[A-Za-z0-9+/=_-]*[A-Za-z])[A-Za-z0-9+/=_-]{36,}")
 CALE = re.compile(r"(?:\b[A-Za-z]:[\\/]|\\\\)[^\s\"'<>|]+|(?<![\w/])/(?:home|root|mnt|tmp|Users|etc|var|opt|usr)/[^\s\"'<>|]*")
 ADRESA = re.compile(r"\b(?:https?|ftp|file)://\S+", re.I)
@@ -86,9 +91,10 @@ PAROLA_SEMN = re.compile(_P + r"(?:\s+mea)?\s*[:=]\s*\S{4,}", re.I)             
 PAROLA_E = re.compile(_P + r"(?:\s+\S+){0,5}?\s*(?:[:=]|\be\b|\beste\b)\s*[\"'„]?(\S{4,})", re.I)               # „parola de la Claude este Abc123”
 
 
-def ascunde(text: str) -> str:
-    """Pentru textele modulelor: căile de pe calculator, adresele și orice seamănă a cheie nu pleacă mai departe."""
-    return CALE.sub("[cale]", ADRESA.sub("[adresă]", CHEIE.sub("[cheie]", text)))
+def ascunde(text, n) -> str:
+    """Pentru textele modulelor și ale programelor: căile de pe calculator, adresele și orice seamănă a cheie nu pleacă mai departe. Întâi se ascund, apoi se taie la n (o cheie tăiată
+    în două nu ar mai semăna a cheie)."""
+    return curata(CALE.sub("[cale]", ADRESA.sub("[adresă]", CHEIE.sub("[cheie]", text[:20_000]))), n) if isinstance(text, str) else ""
 
 
 def neutru(text: str) -> str:

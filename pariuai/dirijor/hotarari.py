@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .baza import SURSE, Baza
-from .unelte import ORA, ZI, cate, cuvinte, curata, durata, nr, ro, scrie_atomic, scurt
+from .unelte import ORA, ZI, cate, curata, durata, nr, ro, scrie_atomic, scurt, vorba
 
 RITM_INDRAZNEALA_S = 6 * ORA
 MAX_PIETE, MAX_PIETE_COSMIN, MAX_NASTERI, MIN_VII, GOLIT_USD, MAX_IDEI = 10, 60, 4, 3, 1000, 12
@@ -274,7 +274,7 @@ def aplica(B: Baza, L: Lume, lista, cine: str, t: float, apel=None, maxim=3) -> 
         for i, h in enumerate(lista if isinstance(lista, list) else [lista]):
             h = h if isinstance(h, dict) else {"ce": h if isinstance(h, str) else None}
             tip, v = h.get("ce"), h.get("valoare")
-            de_ce, gresit = (cuvinte(curata(h.get(k), 400)) for k in ("de_ce", "gresit_daca"))
+            de_ce, gresit = (vorba(h.get(k), 400) for k in ("de_ce", "gresit_daca"))
             if not isinstance(tip, str) or tip not in voie:
                 tip, ce, motiv, v = "necunoscut", "Cerere în afara listei: " + (curata(str(tip), 60) or "fără nume"), "Nu e pe lista lucrurilor care se pot schimba.", None
             else:
@@ -347,8 +347,8 @@ def _amprenta(text) -> str:
 
 def idee(B: Baza, titlu, text, cine, t: float) -> int | None:
     """O idee nouă; aceeași idee nu se scrie de două ori. Întoarce numărul ei sau None."""
-    text = cuvinte(curata(text, 4000, True))
-    titlu = cuvinte(curata(titlu, 90)) or curata(re.split(r"(?<=[.!?])\s|\n", text)[0], 70)
+    text = vorba(text, 4000, True)
+    titlu = vorba(titlu, 90) or curata(re.split(r"(?<=[.!?])\s|\n", text)[0], 70)
     if not text and not titlu:
         return None
     text, am = text or titlu, {_amprenta(titlu), _amprenta(text)}
@@ -366,7 +366,7 @@ def idee_stare(B: Baza, id_, stare, motiv, cine, t: float):
         raise Respins("Ideea nu există.")
     if stare not in STARI_IDEE:
         raise Respins("Starea unei idei: noua, studiu, exercitiu, cont sau respinsa.")
-    motiv = cuvinte(curata(motiv, 500)) or None
+    motiv = vorba(motiv, 500) or None
     if cine == "claude":
         if stare not in ("studiu", "exercitiu", "respinsa"):
             raise Respins("O idee intră în cont numai după regula scrisă înainte, nu la cererea lui Claude.")
@@ -382,7 +382,7 @@ def idee_stare(B: Baza, id_, stare, motiv, cine, t: float):
 
 
 def lectie(B: Baza, text, cine, t: float) -> int | None:
-    text = cuvinte(curata(text, 400))
+    text = vorba(text, 400)
     if len(text) < 8 or any(_amprenta(r["text"]) == _amprenta(text) for r in B.randuri("SELECT text FROM lectii ORDER BY id DESC LIMIT 300")):
         return None
     return B.pune("INSERT INTO lectii (t, cine, text) VALUES (?,?,?)", t, cine, text)
@@ -398,14 +398,15 @@ def primeste(B: Baza, L: Lume, d: dict, cine: str, t: float, apel=None, la=(), m
             if isinstance(x, dict) and idee(B, x.get("titlu"), x.get("text"), cine, t):
                 note.append("idee nouă")
         for x in lista("idei_stare", 10):
+            x = x if isinstance(x, dict) else {}
             try:
-                idee_stare(B, x.get("id") if isinstance(x, dict) else None, (x or {}).get("stare"), (x or {}).get("motiv"), cine, t)
+                idee_stare(B, x.get("id"), x.get("stare"), x.get("motiv"), cine, t)
             except Respins as e:
                 note.append(f"stare de idee respinsă: {e}")
         for x in lista("lectii", maxim):
             if lectie(B, x, cine, t):
                 note.append("lecție nouă")
-        text, id_ = cuvinte(curata(d.get("raspuns"), 4000, True)), None
+        text, id_ = vorba(d.get("raspuns"), 4000, True), None
         if text:
             id_ = B.mesaj(cine, text, "raspuns", t, apel)
         for m in la:

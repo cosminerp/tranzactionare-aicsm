@@ -13,7 +13,7 @@ from pathlib import Path
 from . import activ, hotarari as H, rol, stare as S_
 from .baza import Baza
 from .punte import NT, TIMP_MAX_S, Punte
-from .unelte import ORA, ZI, ascunde, citeste_json, cuvinte, curata, inceputul_zilei, miezul_noptii, nr, ora, pare_secret, scrie_atomic
+from .unelte import ORA, ZI, ascunde, citeste_json, curata, inceputul_zilei, miezul_noptii, nr, ora, pare_secret, scrie_atomic, vorba
 
 RITM_S = 3600                      # gândirea programată, cel mai des
 REZERVA = 4                        # apeluri pe zi pe care gândirea programată nu le ia: sunt ale discuției
@@ -91,7 +91,7 @@ class Dirijor:
             try:
                 self.pas()
             except Exception as e:  # noqa: BLE001 — firul trăiește cât aplicația; o eroare se scrie și se merge mai departe
-                self._o_data(f"{type(e).__name__}{str(e)[:60]}", f"eroare în buclă: {type(e).__name__}: {ascunde(str(e)[:200])}")
+                self._o_data(f"{type(e).__name__}{str(e)[:60]}", f"eroare în buclă: {type(e).__name__}: {ascunde(str(e), 200)}")
                 oprire.wait(4)
             self.semnal.wait(pas_s if self.lucreaza or self.ceas() - self.vazut_la < 60 else 2 * pas_s)
             self.semnal.clear()
@@ -147,7 +147,7 @@ class Dirijor:
         self.murdar = True
 
     def _anunta(self, text, t):
-        self.baza.mesaj("aplicatia", cuvinte(curata(text, 700)), "raspuns", t)
+        self.baza.mesaj("aplicatia", vorba(text, 700), "raspuns", t)
         self.murdar = True
 
     # ---------- cutia coordonatorului ----------
@@ -300,7 +300,7 @@ class Dirijor:
             r = self.punte.intreaba(rol.scrie(self.dosar), q, SCHEMA, timp_max=TIMP_MAX_S)
             self.incheie(id_, fel, mesaje, idei, r, singur)
         except Exception as e:  # noqa: BLE001 — o eroare aici lasă mesajele la loc și motorul neatins
-            self.jurnal(f"apelul nu s-a încheiat: {type(e).__name__}: {ascunde(str(e)[:200])}")
+            self.jurnal(f"apelul nu s-a încheiat: {type(e).__name__}: {ascunde(str(e), 200)}")
             self._pauza("eroare", None)
         finally:
             for m in mesaje:
@@ -326,8 +326,8 @@ class Dirijor:
                     self.baza.pune("UPDATE idei SET vazuta=1 WHERE id=?", i)
                 self.baza.pune("UPDATE apeluri SET rezultat=?, consumat=1, model=?, durata_s=?, cost_estimat_usd=?, intrare=?, iesire=?, nota=? WHERE id=?", "raspuns", r["model"], r["durata_s"], r["cost"], r["intrare"], r["iesire"],
                                self._pe_scurt(x)[:1000], id_)
-                if curata(d.get("bilant"), 900):
-                    self.baza.seteaza("bilant", cuvinte(curata(d.get("bilant"), 900)), t=t)
+                if vorba(d.get("bilant"), 900):
+                    self.baza.seteaza("bilant", vorba(d.get("bilant"), 900), t=t)
                 self.baza.seteaza("semn", S_.semn(F, self.baza), t=t)
                 self.baza.seteaza("explicat", False, t=t)
             self.necaz, self.caderi = None, 0

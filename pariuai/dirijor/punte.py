@@ -131,7 +131,7 @@ def intelege(cod, out, err, acum: float) -> dict:
     if j is None:
         t = (e + " " + o).strip()
         m = re.search(r"unknown option '?(--?[A-Za-z][\w-]*)", t)
-        r.update(steag=m.group(1) if m else None, detaliu=ascunde(curata(t, 300)) or f"fără text, cod {cod}")
+        r.update(steag=m.group(1) if m else None, detaliu=ascunde(t, 300) or f"fără text, cod {cod}")
         r["fel"] = "vechi" if m else next((f for f, p in _SEMNE if re.search(p, t, re.I)), "raspuns_gresit" if cod == 0 else "eroare")
     else:
         mu = {k: v for k, v in (j.get("modelUsage") if isinstance(j.get("modelUsage"), dict) else {}).items() if isinstance(v, dict)}
@@ -145,11 +145,11 @@ def intelege(cod, out, err, acum: float) -> dict:
             c, dupa_text = nr(j.get("api_error_status")) or 0, next((f for f, p in _SEMNE if re.search(p, t, re.I)), None)
             r["fel"] = ("raspuns_gresit" if "structured_output" in f"{j.get('subtype')} {j.get('terminal_reason')}" else "credit" if dupa_text == "credit" else _CODURI.get(str(j.get("api_error"))) or dupa_text
                         or ("neconectat" if c == 401 else "fara_acces" if c == 403 else "server" if c == 429 or c >= 500 else "eroare"))
-            r["detaliu"] = ascunde(curata(t, 300))
+            r["detaliu"] = ascunde(t, 300)
         else:
             d = j.get("structured_output")
             d = d if isinstance(d, dict) else _json(text)
-            r.update(fel="raspuns" if d is not None else "raspuns_gresit", date=d, detaliu="" if d is not None else ascunde(curata(text, 300)) or "fără formă")
+            r.update(fel="raspuns" if d is not None else "raspuns_gresit", date=d, detaliu="" if d is not None else ascunde(text, 300) or "fără formă")
         if r["fel"] == "limita":
             m = re.search(r"hit your (opus|sonnet|fable|haiku) limit", text, re.I)
             r["numai"] = m.group(1).lower() if m else None

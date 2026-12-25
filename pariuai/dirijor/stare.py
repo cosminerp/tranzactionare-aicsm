@@ -51,7 +51,7 @@ def _l(x) -> list:
 
 def _t(x, n) -> str:
     """Un text scris de modulele noastre: scurt, pe un rând, fără căi, adrese, chei și fără semnele cu care programul Claude ar citi fișiere."""
-    return neutru(ascunde(curata(x, n)))
+    return neutru(ascunde(x, n))
 
 
 def _id(x) -> str | None:
@@ -132,10 +132,11 @@ def piata(engine, F: dict, t: float) -> dict:
         if len(y) >= .8 * n:
             m = sum(y) / len(y)
             o[k] = 100 * (sum((q - m) ** 2 for q in y) / (len(y) - 1) * 24) ** .5
-    sch = [nr(x.get("change24")) for x in map(_d, tk.values()) if (nr(x.get("vol24")) or 0) >= 1e6]
-    sch = [x for x in sch if x is not None] or [x for x in (nr(q.get("zi_pct")) for q in _l(_d(F.get("cont_ai")).get("piete"))) if x is not None]
-    if len(sch) >= 10:
-        o["urca"], o["din"] = sum(x > 0 for x in sch), len(sch)
+    for sch in ([nr(x.get("change24")) for x in map(_d, tk.values()) if (nr(x.get("vol24")) or 0) >= 1e6], [nr(q.get("zi_pct")) for q in _l(_d(F.get("cont_ai")).get("piete"))]):
+        sch = [x for x in sch if x is not None]
+        if len(sch) >= 10:
+            o["urca"], o["din"] = sum(x > 0 for x in sch), len(sch)
+            break
     g = _d(_d(F.get("cont_ai")).get("regim"))
     if g.get("acum") in ("urcare", "coborare", "lateral"):
         o["regim"], o["regim_de_la"] = g["acum"], (nr(g.get("de_la")) or 0) / 1000 or None
