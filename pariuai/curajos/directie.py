@@ -208,7 +208,8 @@ class Directia(Baza):
         self.istoric = json.loads((Path(plan.__file__).with_name("istoric_surse.json")).read_text(encoding="utf-8"))
         self.cont_ai, self.eroare, self.alegerea = Cont(), None, None
         self.zi_risc, self.zile, self.m = None, {}, {}
-        self.ultima, self.cerute, self.detalii, self.ora_facuta, self.treapta = None, {}, {}, None, None
+        self.cerute, self.detalii, self.ora_facuta, self.treapta = {}, {}, None, None
+        self.in_lucru: dict = {}                             # {piata: [când am cerut, cât]}, până ajunge poziția la țintă
         self.cal = convingere.Calibrare()
         self.zise: deque = deque()                           # ce am zis despre fiecare poziție, până se împlinesc 7 zile
         self.zi_zisa = None
@@ -301,6 +302,7 @@ class Directia(Baza):
         surse = [] if vechi else [s for s in SURSE if s in A.umbra and A.umbra[s]["u"] and A.surse.get(s, {}).get("stare") != "oprita"]
         if not surse:
             self.detalii, self.cerute = {}, {}
+            self.in_lucru.clear()
             return [self._cere(p, 0.0, "Se închide: direcțiile nu mai sunt proaspete.") for p in tinut]
         info = A.piete
         vol, volum = {p: (x.get("vol") or 0.05) for p, x in info.items()}, {p: (x.get("volum") or 0.0) for p, x in info.items()}
@@ -353,8 +355,21 @@ class Directia(Baza):
         if usd and self.cerute.get(p, 0.0) * usd <= 0:
             self._noteaza_vot(p, 1 if usd > 0 else -1)
         self.cerute[p] = usd
+        self.in_lucru[p] = [self.t, usd]
         return Tinta(self.id, p, usd, t_ms=self.t, intrare="asteptare", valabil_ms=ASTEPTARE_MS, insista=True, prag_usd=10.0, siguranta_pct=f["siguranta_pct"], risc_pct=f["risc_pct"], levier=f["levier"],
                      stop_pb=None, orizont_s=ORIZONT_ZILE * ZI_S, de_ce=f["de_ce"])
+
+    def _tine(self, t_ms) -> list:
+        """O poziție ajunsă la țintă (sau rămasă sub ea după 20 de minute) se ține așa cum e: gazda socotește ținta în USD, deci fără asta ar cumpăra și ar vinde câțiva dolari la fiecare mișcare de preț.
+        De aici încolo numai verificarea orară o mută, când iese din bandă."""
+        o, tinut = [], self._tinut() if self.in_lucru else {}
+        for p, (t, usd) in list(self.in_lucru.items()):
+            h = tinut.get(p, 0.0)
+            if abs(h - usd) <= max(15.0, 0.02 * abs(usd)) or t_ms - t > ASTEPTARE_MS + 300_000:
+                del self.in_lucru[p]
+                if h:
+                    o.append(Tinta(self.id, p, h, t_ms=t_ms, intrare="asteptare", valabil_ms=ASTEPTARE_MS, insista=False, prag_usd=max(BANDA * abs(h), PRAG_USD), orizont_s=ORIZONT_ZILE * ZI_S))
+        return o
 
     def _de_ce_iese(self, p) -> str:
         if p in self.detalii.get("oprite", ()):
@@ -373,16 +388,17 @@ class Directia(Baza):
         self._voturi(t_ms)
         self._ziua(t_ms)
         schimbat = self.treapta is not None and self.treapta != int(self.gazda.indrazneala)
+        tine = self._tine(t_ms)
         if not (nou or schimbat or self.ora_facuta is None or (minut >= MINUT and self.ora_facuta != ora)):
-            return []
+            return tine
         self.ora_facuta, self.treapta = ora if minut >= MINUT else ora - 1, int(self.gazda.indrazneala)
         o = self.socoteste(t_ms)
         self._zise(t_ms)
-        return o
+        return tine + o                                      # dacă o poziție se mută din nou chiar acum, contează ultima cerere
 
     def viata_noua(self, t_ms: int):
         """Contul a renăscut: gazda a închis tot; la minutul următor se intră din nou, la mărimea contului nou."""
-        self.cerute, self.ora_facuta, self.ieri, self.vot_viu = {}, None, None, []
+        self.cerute, self.in_lucru, self.ora_facuta, self.ieri, self.vot_viu = {}, {}, None, None, []
 
     def _ziua(self, t_ms):
         """O dată pe zi: ce am câștigat ieri față de oscilația cerută (din asta se corectează puterea)."""
@@ -468,13 +484,14 @@ class Directia(Baza):
                                "text": "Numai notat: ce ar fi adus dacă intrările ar fi așteptat votul orar. Intră în regulă abia după dovezi."}}
 
     def stare(self) -> dict:
-        return {"versiune": 1, "cerute": self.cerute, "treapta": self.treapta, "ora": self.ora_facuta, "cal": self.cal.stare(), "zise": list(self.zise), "zi_zisa": self.zi_zisa, "zile_mele": self.zile_mele, "ieri": self.ieri,
+        return {"versiune": 1, "cerute": self.cerute, "in_lucru": self.in_lucru, "treapta": self.treapta, "ora": self.ora_facuta, "cal": self.cal.stare(), "zise": list(self.zise), "zi_zisa": self.zi_zisa, "zile_mele": self.zile_mele, "ieri": self.ieri,
                 "vot_viu": self.vot_viu, "vot_zile": self.vot_zile}
 
     def reia(self, d: dict):
         if (d or {}).get("versiune") != 1:
             return
-        self.cerute, self.treapta, self.zi_zisa, self.zile_mele, self.ieri = dict(d["cerute"]), d["treapta"], d["zi_zisa"], list(d["zile_mele"]), d["ieri"]
+        self.cerute, self.in_lucru, self.treapta = dict(d["cerute"]), {p: list(x) for p, x in d["in_lucru"].items()}, d["treapta"]
+        self.zi_zisa, self.zile_mele, self.ieri = d["zi_zisa"], list(d["zile_mele"]), d["ieri"]
         self.zise, self.vot_viu, self.vot_zile = deque(d["zise"]), list(d["vot_viu"]), dict(d["vot_zile"])
         self.cal.reia(d["cal"])                              # ora nu se reia: la pornire se verifică tot, din pozițiile adevărate
 

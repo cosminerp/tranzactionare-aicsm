@@ -87,7 +87,9 @@ class Lume:
         s.reg.scrie(la, [("decizie", {"zi": zi, "pret": pret, "m": {k: .1 for k in S}, "scala": {k: 0.0 for k in S}, "cap_ref": 10_000.0, "piete": {p: {"vol": .04, "volum": 1e8} for p in P}, "eligibile": 12, "erori": {}, "lipsa": [], "regim": {}, "motive": {k: mot.get(k, {}) for k in S},
                                       "umbra": {k: {"u": {p: v * 10_000 / pret[p] for p, v in w.items() if p not in fara}, "cost": {}, "transe": [], "lipsa": 0, "memorie": {}} for k, w in W.items()}})])
 
-    def pas(s, t, umple=True): L = s.j.la_minut(t); s.g.umple(L) if umple else None; return L
+    def pas(s, t):
+        """un minut al gazdei: umple pe loc ce se cere; întoarce numai mutările, iar cererile „ține așa cum e” le pune în s.tine"""
+        L = s.j.la_minut(t); s.g.umple([c for c in L if c.prag_usd <= 10]); s.tine = [c for c in L if c.prag_usd > 10]; return [c for c in L if c.prag_usd <= 10]
 
 
 amprenta = lambda f: hashlib.sha256(f.read_bytes()).hexdigest()
@@ -101,7 +103,9 @@ assert (amprenta(f_), sorted(x.name for x in f_.parent.iterdir())) == inainte, "
 c = L.j.cerere(); assert c["jucator"] == "directia" and aprox(c["brut_usd"], d["brut"], 1) and aprox(c["castig_zi_usd"], 10_000 * .66 ** 2 / 365, .1)      # Kelly întreg la putere 0,66: circa 12 USD pe zi așteptați la 10.000
 Q = Lume(); Q.alege(Z0, T0 + MIN); (Q.d / "cont_ai" / "piete.db").unlink(); assert len(Q.pas(T0 + 2 * MIN)) >= 10 and not (Q.d / "cont_ai" / "piete.db").exists()      # baza Contului AI lipsește o clipă: riscul se ia din volatilitatea fiecărei piețe, iar fișierul nu e creat de noi
 # 5. în aceeași oră nu mai face nimic; la minutul 20 al orei verifică și lasă în pace ce e în bandă
-assert [L.pas(T0 + k * MIN) for k in (3, 4, 10)] == [[], [], []] and L.pas(T0 + ORA) == [] and L.j.ora_facuta == (T0 + ORA) // ORA
+assert L.pas(T0 + 3 * MIN) == [] and len(L.tine) == 12 and all(c.prag_usd >= .29 * abs(c.usd) and aprox(c.usd, v[c.piata].usd, .01) and not c.insista for c in L.tine)      # pozițiile ajunse la țintă se țin: gazda nu le mai ajustează la fiecare mișcare de preț
+assert [L.pas(T0 + k * MIN) + L.tine for k in (4, 10)] == [[], []] and L.pas(T0 + ORA) == [] and L.j.ora_facuta == (T0 + ORA) // ORA
+W = Lume(); W.alege(Z0, T0 + MIN); W.j.la_minut(T0 + 2 * MIN); assert W.j.la_minut(T0 + 10 * MIN) == [] and len(W.j.in_lucru) == 12 and W.j.la_minut(T0 + 25 * MIN) == [] and not W.j.in_lucru      # o poziție care nu s-a umplut deloc în 20 de minute nu se „ține”; o reia verificarea orară
 # 6. poziția cea mai mare merge 15% contra: contul scade, iar riscul se reface la mărimea contului de acum, la verificarea orară
 g_ = max(v, key=lambda p: abs(v[p].usd)); L.piete[g_].marcaj *= 1 - .15 * math.copysign(1, v[g_].usd); pierdut = 10_000 - L.g.cont.valoare; assert pierdut > 200; q = L.pas(T0 + 2 * ORA); assert L.j.detalii["risc_zi"] * L.g.cont.valoare < .66 / math.sqrt(365) * 10_000 and abs(sum(abs(x.cant) * L.piete[p].marcaj for (_, p), x in L.g.cont.poz.items()) / L.j.detalii["brut"] - 1) < .31
 # 7. treapta coboară de la 3 la 1: în minutul următor pozițiile se micșorează de patru ori; loc puțin de la gazdă: încape în el
