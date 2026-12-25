@@ -104,6 +104,24 @@ def create_app(engine) -> FastAPI:
     def plasa():  # „Plasa adâncă”, exercițiu cu bani virtuali
         return _stare_scrisa(config.DATA_DIR / "plasa" / "stare.json")
 
+    @app.get("/api/curajos")
+    def curajos():  # Contul curajos: bani virtuali, risc mare, mărime și levier după convingere (pariuai/curajos)
+        return _stare_scrisa(config.DATA_DIR / "curajos" / "stare.json")
+
+    @app.get("/api/creiere")
+    def creiere():  # Fabrica de creiere: rețele care se antrenează și nasc altele (pariuai/creiere)
+        return _stare_scrisa(config.DATA_DIR / "creiere" / "stare.json")
+
+    try:                                         # Dirijorul: discuția cu Claude, hotărâri, idei, mânerele lui Cosmin (singurele rute noi care scriu)
+        from .dirijor.rute import rute as rute_dirijor
+        rute_dirijor(app, engine)
+    except Exception as ex:  # noqa: BLE001 — fără dirijor, restul aplicației merge neschimbat
+        motiv = f"{type(ex).__name__}: {str(ex)[:160]}"
+
+        @app.get("/api/dirijor")
+        def dirijor_lipsa():
+            return JSONResponse({"stare": "nepornit", "motiv": motiv}, headers=FARA_CACHE)
+
     @app.get("/api/laborator")
     def laborator_lunar():  # tabelul metodă × clasă de piețe, scris de laborator lângă aplicație (AITrading_lucru/laborator)
         from .company.lucrari import radacina
