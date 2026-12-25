@@ -67,3 +67,4 @@ Decizia lui Cosmin (23.12 10:06): se publică pe GitHub mereu; instalarea se fac
 - 25.12 04:05 RO: inventar P+V, orb: protocol și amprentă neschimbate, 40 de bare pentru ora curentă.
 - 25.12 07:20 RO: au pornit și ultimele două exerciții ale contului: 10 perechi neutre pe acțiuni (acțiunea tokenizată LONG, contractul ei SHORT) și 24 de perechi între Kraken și OKX Europe. Niciunul nu pune bani din cont.
 - 25.12 07:38 RO: sonda de 30 de minute a fluxului Kraken nou: poate fi principal. 0 căderi (cel vechi: 6), 0 tranzacții lipsă din 7.039, prețuri la fel ca REST, 1,46 milioane de sume de control bune și niciuna greșită. Sub încărcare mare, cotațiile lui rămân mai mult în urmă, deci comutarea se face în februarie, cu măsurare, înainte de închiderea celui vechi (1 martie 2027).
+- 25.12 08:06 RO: instalarea 13 (două texte ale paginii) „merge bine”; testele au rulat în 14,2 minute. Forma finală e instalată: rămân exercițiile și datele de verdict.
