@@ -88,6 +88,13 @@ def lume(F: dict, engine=None) -> Lume:
                 valoare=nr(_d(c.get("cont")).get("valoare")), viata=int(viata) if viata is not None else None, reper=um.get(BATRANUL))
 
 
+def conduce(c) -> tuple[str, str] | None:
+    """(id, nume) al celui care conduce plasa mare; contul scrie „creier: null” când conduce Bătrânul."""
+    d = _d(_d(c).get("conduce"))
+    i = _id(d.get("creier")) or (BATRANUL if d and d.get("creier") is None else None)
+    return (i, _t(d.get("nume"), 40) or i) if i else None
+
+
 # ---------- ținta ----------
 @_sigur(lambda c, t: tinta(None, t))
 def tinta(c: dict | None, t: float) -> dict:
@@ -181,16 +188,18 @@ _NECITIT = _sigur(lambda *a, **k: ["Nu se poate citi acum."])
 def _curajos(c, t, f) -> list[str]:
     if not c:
         return ["Nu există încă: contul curajos nu a pornit."]
-    k, v, i, d = _d(c.get("cont")), _d(c.get("viata")), _d(c.get("indrazneala")), _d(c.get("conduce"))
+    k, v, i, cap, inv = _d(c.get("cont")), _d(c.get("viata")), _d(c.get("indrazneala")), conduce(c), _d(c.get("invatare"))
     g = lambda x, z=2, s=False: ro(k.get(x), z, s)
     R = [f"Stare: {_t(c.get('stare'), 20)} ({_vechime(c, t)}). {_t(c.get('text'), 240)}",
          f"Viața {ro(v.get('nr'), 0)}, începută acum {durata(t - nr(v.get('pornita_la')))} cu {ro(v.get('capital_start'), 0)} USD." if nr(v.get("pornita_la")) else "Viața de acum: fără dată de început.",
-         f"Valoare {g('valoare')} USD. De la început {g('net_total', 2, True)} USD ({g('net_total_pct', 2, True)}%), în 24 h {g('net_24h', 2, True)} ({g('net_24h_pct', 2, True)}%), azi {g('net_azi', 2, True)} ({g('net_azi_pct', 2, True)}%).",
+         f"Valoare {g('valoare')} USD. De la început {g('net_total', 2, True)} USD ({g('net_total_pct', 2, True)}%), în 24 h {g('net_24h', 2, True)} ({g('net_24h_pct', 2, True)}%), azi {g('net_azi', 2, True)} ({g('net_azi_pct', 2, True)}%)." + (f" Peste toate viețile {g('net_toate_vietile', 2, True)} USD." if (nr(v.get("nr")) or 0) > 1 and nr(k.get("net_toate_vietile")) is not None else ""),
          f"Tranzacții: {g('tranzactii_azi', 0)} azi, {g('tranzactii_24h', 0)} în 24 h, {g('tranzactii_total', 0)} în total; pe câștig {g('pct_castigatoare', 1)}%. Rulaj 24 h {g('rulaj_24h', 0)}, comisioane {g('comisioane_total')}, finanțare {g('finantare_total', 2, True)}.",
          f"Poziții {g('pozitii', 0)}: brut {g('pozitii_usd', 0)}, net {g('pozitii_net_usd', 0, True)}; ordine {g('ordine_deschise', 0)}; levier {g('levier')}; marjă {g('marja_pct', 1)}%. Costul curajului: scădere maximă {g('scadere_max_pct', 1)}%, cea mai proastă oră {g('cea_mai_proasta_ora_usd')} USD.",
          f"Îndrăzneala în lucru: {ro(i.get('acum'), 0)}. {_t(i.get('text'), 260)}"]
-    if _id(d.get("creier")):
-        R.append(f"Conduce {_t(d.get('nume'), 40)} ({d['creier']})" + (f" de {durata(t - nr(d.get('de_la')))}." if nr(d.get("de_la")) else "."))
+    R += [f"  Treapta {ro(x['nivel'], 0)}, dacă ai schimba: {_t(x.get('text'), 340)}" for x in _l(i.get("trepte")) if None not in (nr(x.get("nivel")), nr(i.get("acum"))) and abs(x["nivel"] - i["acum"]) == 1]
+    if cap:
+        de_la = nr(_d(c.get("conduce")).get("de_la"))
+        R.append(f"Plasa mare e condusă de {cap[1]} ({cap[0]})" + (f" de {durata(t - de_la)}." if de_la else "."))
     z = [f"{x['zi'][8:10]}.{x['zi'][5:7]} {ro(x.get('net_pct'), 2, True)}% ({ro(x.get('tranzactii'), 0)})" for x in _l(c.get("zile"))[-int(14 * f) or -1:] if isinstance(x.get("zi"), str) and len(x["zi"]) == 10]
     j = [f"{x['id']}{'' if x.get('pornit') is not False else ' (oprit)'}: total {ro(x.get('net_total'), 2, True)}, azi {ro(x.get('net_azi'), 2, True)}, {ro(x.get('tranzactii_azi'), 0)} tranzacții azi, putere {ro(x.get('putere'), 1)}" for x in _l(c.get("jucatori"))[:8] if _id(x.get("id"))]
     cal = [f"{ro(x.get('de_la'), 0)}–{ro(x.get('pana_la'), 0)}%: zis {ro(x.get('zis_pct'), 1)}, ieșit {ro(x.get('iesit_pct'), 1)} din {ro(x.get('n'), 0)}" for x in _l(c.get("calibrare"))[:10]]
@@ -213,7 +222,9 @@ def _curajos(c, t, f) -> list[str]:
     if pt:
         R.append(f"Puterea semnalelor (Sharpe pe an): măsurată {ro(pt.get('masurata'), 1)}, necesară pentru 0,5% pe zi {ro(pt.get('necesara_05'), 1)}, pentru 1% {ro(pt.get('necesara_1'), 1)}. {_t(pt.get('text'), 160)}")
     if da:
-        R.append(f"Date: Kraken {_t(da.get('kraken'), 20)}, Binance {_t(da.get('binance'), 20)}, piețe urmărite: {ro(da.get('piete_urmarite'), 0)}.")
+        R.append(f"Date: Kraken {_t(da.get('kraken'), 20)}, Binance {_t(da.get('binance'), 20)}, piețe urmărite: {ro(da.get('piete_urmarite'), 0)}, cu date bune: {ro(da.get('piete_bune'), 0)}, erori de la pornire: {ro(da.get('erori_total'), 0)}.")
+    if inv:
+        R.append(f"Hrana pentru creiere: {'se adună' if inv.get('merge') is True else 'nu se adună'}{' (' + _t(inv.get('motiv'), 120) + ')' if inv.get('motiv') else ''}; creiere încărcate în cont: {ro(inv.get('creiere_vii'), 0)}.")
     return R
 
 

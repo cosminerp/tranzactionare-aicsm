@@ -131,19 +131,19 @@ class Dirijor:
         H.confirma(self.baza, self.L, t)
         H.masoara(self.baza, self.L, t)
         c, v, n = S_._d(self.F.get("curajos")), self.baza.ia("vazut", {}), {}
-        d = S_._d(c.get("conduce"))
+        cap = S_.conduce(c)
         if self.L.viata is not None:
             n["viata"] = self.L.viata
             if isinstance(v.get("viata"), int) and self.L.viata > v["viata"]:
                 x = next((q for q in reversed(S_._l(c.get("vieti"))) if q.get("nr") == self.L.viata - 1), {})
                 self._anunta(f"Viața {self.L.viata - 1} a contului curajos s-a încheiat; a început viața {self.L.viata}. {curata(x.get('motiv'), 400)}", t)
                 H.lectie(self.baza, x.get("lectie"), "aplicatia", t)
-        if isinstance(d.get("creier"), str) and H.ID.fullmatch(d["creier"]):
+        if cap:
             n["creier"], n["creier_la"] = v.get("creier"), v.get("creier_la", 0)
-            if d["creier"] != v.get("creier") and (v.get("creier") is None or t - n["creier_la"] > 6 * ORA):
-                n["creier"], n["creier_la"] = d["creier"], t
+            if cap[0] != v.get("creier") and (v.get("creier") is None or t - n["creier_la"] > 6 * ORA):
+                n["creier"], n["creier_la"] = cap[0], t
                 if v.get("creier"):
-                    self._anunta(f"{curata(d.get('nume'), 40) or d['creier']} conduce contul curajos.", t)
+                    self._anunta(f"{cap[1]} conduce acum plasa mare din contul curajos.", t)
         if {**v, **n} != v:
             self.baza.seteaza("vazut", {**v, **n}, t=t)
         self.murdar = True
