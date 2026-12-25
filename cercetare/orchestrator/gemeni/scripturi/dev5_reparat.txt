@@ -1,0 +1,155 @@
+1_aur XAU-XAUT: 16260 momente din 16416, {'XAU': 'marcaj', 'XAUT': 'marcaj'}, |abatere| față de mediana 48 h: median 4.4 p99 22 max 52; jumătăți de spread [3.2, 0.5]
+1_aur XAU-PAXG: 16260 momente din 16416, {'XAU': 'marcaj', 'PAXG': 'marcaj'}, |abatere| față de mediana 48 h: median 4.4 p99 26 max 48; jumătăți de spread [3.2, 0.6]
+1_aur XAUT-PAXG: 16416 momente din 16416, {'XAUT': 'marcaj', 'PAXG': 'marcaj'}, |abatere| față de mediana 48 h: median 3.9 p99 15 max 28; jumătăți de spread [0.5, 0.6]
+2_aur_fond GLDX-XAU: 16159 momente din 16416, {'GLDX': 'marcaj', 'XAU': 'marcaj'}, |abatere| față de mediana 48 h: median 3.7 p99 26 max 107; jumătăți de spread [6.1, 3.2]
+3_nasdaq US100-QQQX: 8064 momente din 10656, {'US100': 'marcaj', 'QQQX': 'marcaj'}, |abatere| față de mediana 48 h: median 6.5 p99 40 max 116; jumătăți de spread [19.3, 2.8]
+4_sox SOXL-SOXS: 7483 momente din 8064, {'SOXL': 'marcaj', 'SOXS': 'marcaj'}, |abatere| față de mediana 48 h: median 13.7 p99 126 max 167; jumătăți de spread [13.0, 14.7]
+5_coreea EWY-SAMSUNG+SKHY: 6872 momente din 8928, {'EWY': 'marcaj', 'SAMSUNG': 'marcaj', 'SKHY': 'marcaj'}, |abatere| față de mediana 48 h: median 27.5 p99 197 max 241; jumătăți de spread [9.6, 6.4, 2.8]
+6_petrol WTIOIL-BRENTOIL: 11610 momente din 12096, {'WTIOIL': 'marcaj', 'BRENTOIL': 'marcaj'}, |abatere| față de mediana 48 h: median 22.2 p99 174 max 226; jumătăți de spread [2.8, 9.2]
+7_mstr MSTRX-XBT: 14686 momente din 16416, {'MSTRX': 'marcaj', 'XBT': 'marcaj'}, |abatere| față de mediana 48 h: median 91.9 p99 789 max 879; jumătăți de spread [8.6, 0.1]
+8_coin COINX-XBT: 14665 momente din 16416, {'COINX': 'marcaj', 'XBT': 'marcaj'}, |abatere| față de mediana 48 h: median 85.6 p99 576 max 738; jumătăți de spread [8.7, 0.1]
+
+imediat W12 k2 | GEMENI la un loc: {'n': 16, 'brut': 30.0, 'fin': 38.2, 'cost': 68.2, 'net': -0.0, 'sd': 89.6, 'plus': 44, 't': -0.0, 'ore': 2.5, 'rau': -77.0}
+   1_aur       XAU-XAUT          {'n': 0}
+   1_aur       XAU-PAXG          {'n': 0}
+   1_aur       XAUT-PAXG          {'n': 0}
+   2_aur_fond  GLDX-XAU           {'n': 10, 'pe_luna': 5.3, 'brut': 24.0, 'fin': 29.7, 'cost': 56.2, 'net': -2.4, 'sd': 57.6, 'plus': 40, 't': -0.14, 'ore': 2.0, 'rau': -77.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 4, 'pe_luna': 3.3, 'brut': 53.7, 'fin': 79.7, 'cost': 88.5, 'net': 44.9, 'sd': 153.0, 'plus': 75, 't': 0.59, 'ore': 5.2, 'rau': -17.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 2, 'pe_luna': 2.2, 'brut': 12.7, 'fin': -2.4, 'cost': 87.9, 'net': -77.7, 'sd': 13.0, 'plus': 0, 't': nan, 'ore': 4.3, 'rau': -24.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 42, 'pe_luna': 41.2, 'brut': 11.1, 'fin': -0.2, 'cost': 53.2, 'net': -42.3, 'sd': 40.4, 'plus': 14, 't': -7.81, 'ore': 3.6, 'rau': -155.0, 'stopuri': 1}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 21, 'pe_luna': 15.2, 'brut': 2.4, 'fin': 0.1, 'cost': 46.1, 'net': -43.6, 'sd': 44.2, 'plus': 14, 't': -6.2, 'ore': 8.3, 'rau': -112.0, 'stopuri': 0}
+   7_mstr      MSTRX-XBT           {'n': 94, 'pe_luna': 50.1, 'brut': -0.6, 'fin': 0.2, 'cost': 50.0, 'net': -50.4, 'sd': 111.9, 'plus': 38, 't': -4.9, 'ore': 5.2, 'rau': -454.0, 'stopuri': 10}
+   8_coin      COINX-XBT           {'n': 102, 'pe_luna': 54.4, 'brut': 1.0, 'fin': 0.7, 'cost': 43.8, 'net': -42.1, 'sd': 148.3, 'plus': 47, 't': -2.89, 'ore': 3.6, 'rau': -544.0, 'stopuri': 15}
+
+imediat W12 k4 | GEMENI la un loc: {'n': 15, 'brut': 27.9, 'fin': 22.5, 'cost': 67.3, 'net': -17.0, 'sd': 60.6, 'plus': 40, 't': -1.11, 'ore': 2.4, 'rau': -77.0}
+   1_aur       XAU-XAUT          {'n': 0}
+   1_aur       XAU-PAXG          {'n': 0}
+   1_aur       XAUT-PAXG          {'n': 0}
+   2_aur_fond  GLDX-XAU           {'n': 10, 'pe_luna': 5.3, 'brut': 24.0, 'fin': 29.7, 'cost': 56.2, 'net': -2.4, 'sd': 57.6, 'plus': 40, 't': -0.14, 'ore': 2.0, 'rau': -77.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 3, 'pe_luna': 2.5, 'brut': 50.9, 'fin': 14.9, 'cost': 90.8, 'net': -25.0, 'sd': 76.4, 'plus': 67, 't': -0.57, 'ore': 2.4, 'rau': -17.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 2, 'pe_luna': 2.2, 'brut': 12.7, 'fin': -2.4, 'cost': 87.9, 'net': -77.7, 'sd': 13.0, 'plus': 0, 't': nan, 'ore': 4.3, 'rau': -24.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 27, 'pe_luna': 26.5, 'brut': 4.7, 'fin': 0.0, 'cost': 54.2, 'net': -49.5, 'sd': 38.7, 'plus': 7, 't': -6.83, 'ore': 4.2, 'rau': -141.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 13, 'pe_luna': 9.4, 'brut': 4.0, 'fin': 2.1, 'cost': 47.4, 'net': -41.4, 'sd': 40.5, 'plus': 15, 't': -3.68, 'ore': 7.6, 'rau': -104.0, 'stopuri': 0}
+   7_mstr      MSTRX-XBT           {'n': 57, 'pe_luna': 30.4, 'brut': -5.2, 'fin': 0.2, 'cost': 48.8, 'net': -53.8, 'sd': 152.5, 'plus': 44, 't': -2.8, 'ore': 5.8, 'rau': -518.0, 'stopuri': 6}
+   8_coin      COINX-XBT           {'n': 72, 'pe_luna': 38.4, 'brut': -1.2, 'fin': 0.7, 'cost': 45.0, 'net': -45.5, 'sd': 155.9, 'plus': 44, 't': -2.47, 'ore': 4.9, 'rau': -524.0, 'stopuri': 6}
+
+imediat W48 k2 | GEMENI la un loc: {'n': 32, 'brut': 27.5, 'fin': 55.5, 'cost': 56.3, 'net': 26.6, 'sd': 112.5, 'plus': 41, 't': 1.36, 'ore': 30.9, 'rau': -134.0}
+   1_aur       XAU-XAUT          {'n': 5, 'pe_luna': 2.7, 'brut': -0.0, 'fin': 7.3, 'cost': 35.1, 'net': -27.8, 'sd': 10.1, 'plus': 0, 't': -6.17, 'ore': 24.2, 'rau': -31.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 3, 'pe_luna': 1.6, 'brut': 15.6, 'fin': 8.1, 'cost': 31.8, 'net': -8.0, 'sd': 16.2, 'plus': 33, 't': -0.85, 'ore': 30.4, 'rau': -13.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 1, 'pe_luna': 0.5, 'brut': 21.9, 'fin': 15.9, 'cost': 24.6, 'net': 13.2, 'sd': nan, 'plus': 100, 't': nan, 'ore': 40.7, 'rau': -4.0, 'stopuri': 0}
+   2_aur_fond  GLDX-XAU           {'n': 10, 'pe_luna': 5.3, 'brut': 26.7, 'fin': 104.7, 'cost': 57.5, 'net': 73.9, 'sd': 138.6, 'plus': 50, 't': 1.82, 'ore': 49.0, 'rau': -134.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 7, 'pe_luna': 5.8, 'brut': 56.6, 'fin': 55.5, 'cost': 64.3, 'net': 47.8, 'sd': 155.3, 'plus': 43, 't': 0.81, 'ore': 29.9, 'rau': -99.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 6, 'pe_luna': 6.5, 'brut': 24.4, 'fin': 43.8, 'cost': 80.3, 'net': -12.1, 'sd': 64.6, 'plus': 50, 't': -0.46, 'ore': 33.5, 'rau': -51.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 23, 'pe_luna': 22.6, 'brut': 38.1, 'fin': 0.8, 'cost': 55.9, 'net': -17.0, 'sd': 47.3, 'plus': 26, 't': -1.66, 'ore': 9.2, 'rau': -149.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 14, 'pe_luna': 10.1, 'brut': 7.5, 'fin': 9.9, 'cost': 50.5, 'net': -33.1, 'sd': 95.2, 'plus': 43, 't': -1.43, 'ore': 21.2, 'rau': -170.0, 'stopuri': 3}
+   7_mstr      MSTRX-XBT           {'n': 38, 'pe_luna': 20.3, 'brut': -11.4, 'fin': 1.9, 'cost': 51.3, 'net': -60.8, 'sd': 212.0, 'plus': 58, 't': -1.65, 'ore': 9.3, 'rau': -875.0, 'stopuri': 3}
+   8_coin      COINX-XBT           {'n': 44, 'pe_luna': 23.5, 'brut': 32.7, 'fin': 1.2, 'cost': 45.1, 'net': -11.2, 'sd': 145.8, 'plus': 64, 't': -0.49, 'ore': 5.7, 'rau': -495.0, 'stopuri': 5}
+
+imediat W48 k4 | GEMENI la un loc: {'n': 23, 'brut': 25.8, 'fin': 57.5, 'cost': 55.1, 'net': 28.2, 'sd': 102.3, 'plus': 48, 't': 1.37, 'ore': 36.3, 'rau': -108.0}
+   1_aur       XAU-XAUT          {'n': 3, 'pe_luna': 1.6, 'brut': 3.1, 'fin': 8.8, 'cost': 36.1, 'net': -24.2, 'sd': 2.6, 'plus': 0, 't': -15.92, 'ore': 29.9, 'rau': -27.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 1, 'pe_luna': 0.5, 'brut': 25.2, 'fin': 16.9, 'cost': 31.4, 'net': 10.7, 'sd': nan, 'plus': 100, 't': nan, 'ore': 36.3, 'rau': -13.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 1, 'pe_luna': 0.5, 'brut': 22.8, 'fin': 15.8, 'cost': 25.1, 'net': 13.5, 'sd': nan, 'plus': 100, 't': nan, 'ore': 40.6, 'rau': -3.0, 'stopuri': 0}
+   2_aur_fond  GLDX-XAU           {'n': 10, 'pe_luna': 5.3, 'brut': 28.2, 'fin': 103.1, 'cost': 59.5, 'net': 71.8, 'sd': 133.8, 'plus': 50, 't': 1.82, 'ore': 49.0, 'rau': -107.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 4, 'pe_luna': 3.3, 'brut': 39.8, 'fin': 30.6, 'cost': 49.1, 'net': 21.3, 'sd': 66.2, 'plus': 50, 't': 0.64, 'ore': 20.2, 'rau': -108.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 4, 'pe_luna': 4.3, 'brut': 23.8, 'fin': 27.3, 'cost': 77.6, 'net': -26.5, 'sd': 73.2, 'plus': 50, 't': -0.73, 'ore': 33.3, 'rau': -32.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 9, 'pe_luna': 8.8, 'brut': 25.7, 'fin': -4.7, 'cost': 56.2, 'net': -35.2, 'sd': 73.8, 'plus': 22, 't': -1.33, 'ore': 23.1, 'rau': -98.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 7, 'pe_luna': 5.1, 'brut': -9.2, 'fin': 11.4, 'cost': 51.7, 'net': -49.4, 'sd': 147.9, 'plus': 57, 't': -0.88, 'ore': 30.8, 'rau': -239.0, 'stopuri': 1}
+   7_mstr      MSTRX-XBT           {'n': 18, 'pe_luna': 9.6, 'brut': 49.0, 'fin': 4.7, 'cost': 53.7, 'net': -0.1, 'sd': 209.7, 'plus': 67, 't': -0.0, 'ore': 18.2, 'rau': -875.0, 'stopuri': 0}
+   8_coin      COINX-XBT           {'n': 24, 'pe_luna': 12.8, 'brut': 54.0, 'fin': 0.7, 'cost': 44.9, 'net': 9.8, 'sd': 116.7, 'plus': 75, 't': 0.45, 'ore': 9.2, 'rau': -524.0, 'stopuri': 2}
+
+imediat W168 k2 | GEMENI la un loc: {'n': 40, 'brut': 21.1, 'fin': 53.7, 'cost': 51.7, 'net': 23.2, 'sd': 104.3, 'plus': 30, 't': 1.41, 'ore': 45.8, 'rau': -113.0}
+   1_aur       XAU-XAUT          {'n': 5, 'pe_luna': 2.7, 'brut': 6.5, 'fin': 2.7, 'cost': 33.0, 'net': -23.8, 'sd': 14.8, 'plus': 0, 't': -3.59, 'ore': 20.8, 'rau': -19.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 4, 'pe_luna': 2.1, 'brut': 13.1, 'fin': 9.5, 'cost': 32.1, 'net': -9.4, 'sd': 20.2, 'plus': 25, 't': -0.93, 'ore': 37.9, 'rau': -18.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 6, 'pe_luna': 3.2, 'brut': 2.6, 'fin': 5.1, 'cost': 26.5, 'net': -18.8, 'sd': 11.3, 'plus': 0, 't': -4.08, 'ore': 35.7, 'rau': -14.0, 'stopuri': 0}
+   2_aur_fond  GLDX-XAU           {'n': 11, 'pe_luna': 5.9, 'brut': 19.2, 'fin': 117.1, 'cost': 57.0, 'net': 79.3, 'sd': 148.9, 'plus': 45, 't': 1.92, 'ore': 73.3, 'rau': -113.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 8, 'pe_luna': 6.6, 'brut': 32.0, 'fin': 66.8, 'cost': 62.0, 'net': 36.8, 'sd': 121.2, 'plus': 38, 't': 0.86, 'ore': 48.0, 'rau': -92.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 6, 'pe_luna': 6.5, 'brut': 46.2, 'fin': 40.9, 'cost': 82.3, 'net': 4.8, 'sd': 81.2, 'plus': 50, 't': 0.14, 'ore': 49.9, 'rau': -68.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 10, 'pe_luna': 9.8, 'brut': 29.4, 'fin': -5.3, 'cost': 61.3, 'net': -37.1, 'sd': 88.6, 'plus': 30, 't': -1.32, 'ore': 15.8, 'rau': -136.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 8, 'pe_luna': 5.8, 'brut': -7.8, 'fin': 14.9, 'cost': 51.1, 'net': -44.0, 'sd': 124.1, 'plus': 38, 't': -1.0, 'ore': 34.8, 'rau': -252.0, 'stopuri': 1}
+   7_mstr      MSTRX-XBT           {'n': 18, 'pe_luna': 9.6, 'brut': -15.3, 'fin': 1.5, 'cost': 53.7, 'net': -67.5, 'sd': 295.8, 'plus': 44, 't': -0.92, 'ore': 19.6, 'rau': -821.0, 'stopuri': 1}
+   8_coin      COINX-XBT           {'n': 19, 'pe_luna': 10.1, 'brut': 118.7, 'fin': 10.8, 'cost': 44.7, 'net': 84.9, 'sd': 190.0, 'plus': 74, 't': 1.89, 'ore': 17.2, 'rau': -365.0, 'stopuri': 2}
+
+imediat W168 k4 | GEMENI la un loc: {'n': 15, 'brut': 30.5, 'fin': 64.9, 'cost': 59.1, 'net': 36.4, 'sd': 114.8, 'plus': 53, 't': 1.19, 'ore': 48.2, 'rau': -113.0}
+   1_aur       XAU-XAUT          {'n': 1, 'pe_luna': 0.5, 'brut': 26.8, 'fin': 4.2, 'cost': 30.4, 'net': 0.5, 'sd': nan, 'plus': 100, 't': nan, 'ore': 47.4, 'rau': -3.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 0}
+   1_aur       XAUT-PAXG          {'n': 0}
+   2_aur_fond  GLDX-XAU           {'n': 9, 'pe_luna': 4.8, 'brut': 23.4, 'fin': 70.5, 'cost': 60.3, 'net': 33.6, 'sd': 106.4, 'plus': 44, 't': 0.95, 'ore': 57.1, 'rau': -113.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 4, 'pe_luna': 3.3, 'brut': 56.9, 'fin': 89.1, 'cost': 61.0, 'net': 85.0, 'sd': 147.4, 'plus': 75, 't': 1.15, 'ore': 40.0, 'rau': -23.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 1, 'pe_luna': 1.1, 'brut': -7.0, 'fin': -20.9, 'cost': 69.8, 'net': -97.6, 'sd': nan, 'plus': 0, 't': nan, 'ore': 48.2, 'rau': -39.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 1, 'pe_luna': 1.0, 'brut': 248.4, 'fin': 7.6, 'cost': 83.6, 'net': 172.5, 'sd': nan, 'plus': 100, 't': nan, 'ore': 39.8, 'rau': -68.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 4, 'pe_luna': 2.9, 'brut': -1.2, 'fin': 12.4, 'cost': 41.9, 'net': -30.8, 'sd': 136.1, 'plus': 25, 't': -0.45, 'ore': 53.0, 'rau': -191.0, 'stopuri': 0}
+   7_mstr      MSTRX-XBT           {'n': 5, 'pe_luna': 2.7, 'brut': 58.3, 'fin': -6.6, 'cost': 51.2, 'net': 0.5, 'sd': 312.8, 'plus': 60, 't': 0.0, 'ore': 18.9, 'rau': -764.0, 'stopuri': 0}
+   8_coin      COINX-XBT           {'n': 7, 'pe_luna': 3.7, 'brut': 248.8, 'fin': 25.3, 'cost': 46.0, 'net': 228.1, 'sd': 262.8, 'plus': 86, 't': 2.3, 'ore': 72.5, 'rau': -255.0, 'stopuri': 0}
+
+formula W12 k2 | GEMENI la un loc: {'n': 48, 'brut': 18.7, 'fin': 21.6, 'cost': 27.9, 'net': 12.3, 'sd': 65.7, 'plus': 44, 't': 1.23, 'ore': 3.4, 'rau': -93.0}
+   1_aur       XAU-XAUT          {'n': 5, 'pe_luna': 2.7, 'brut': -1.2, 'fin': 1.2, 'cost': 19.3, 'net': -19.2, 'sd': 10.1, 'plus': 0, 't': -4.26, 'ore': 9.2, 'rau': -24.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 3, 'pe_luna': 1.6, 'brut': 1.9, 'fin': -1.9, 'cost': 19.6, 'net': -19.6, 'sd': 3.5, 'plus': 0, 't': nan, 'ore': 0.2, 'rau': -1.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 3, 'pe_luna': 1.6, 'brut': 2.6, 'fin': -0.7, 'cost': 13.5, 'net': -11.6, 'sd': 7.0, 'plus': 0, 't': -2.87, 'ore': 3.5, 'rau': -3.0, 'stopuri': 0}
+   2_aur_fond  GLDX-XAU           {'n': 25, 'pe_luna': 13.3, 'brut': 15.0, 'fin': 21.6, 'cost': 27.0, 'net': 9.6, 'sd': 45.9, 'plus': 56, 't': 0.92, 'ore': 2.5, 'rau': -93.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 8, 'pe_luna': 6.6, 'brut': 57.1, 'fin': 57.1, 'cost': 36.3, 'net': 77.8, 'sd': 120.7, 'plus': 75, 't': 1.82, 'ore': 13.7, 'rau': -92.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 4, 'pe_luna': 4.3, 'brut': 14.4, 'fin': 10.5, 'cost': 45.0, 'net': -20.1, 'sd': 24.0, 'plus': 25, 't': -1.67, 'ore': 5.8, 'rau': -26.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 56, 'pe_luna': 54.9, 'brut': 10.5, 'fin': 0.1, 'cost': 32.6, 'net': -21.9, 'sd': 36.7, 'plus': 20, 't': -4.39, 'ore': 3.5, 'rau': -157.0, 'stopuri': 1}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 49, 'pe_luna': 35.5, 'brut': 8.8, 'fin': 1.4, 'cost': 31.5, 'net': -21.2, 'sd': 31.7, 'plus': 22, 't': -5.91, 'ore': 6.8, 'rau': -111.0, 'stopuri': 0}
+   7_mstr      MSTRX-XBT           {'n': 115, 'pe_luna': 61.3, 'brut': 3.3, 'fin': 0.2, 'cost': 29.9, 'net': -26.4, 'sd': 101.5, 'plus': 48, 't': -3.15, 'ore': 4.5, 'rau': -454.0, 'stopuri': 12}
+   8_coin      COINX-XBT           {'n': 120, 'pe_luna': 64.0, 'brut': 1.0, 'fin': 0.8, 'cost': 26.7, 'net': -24.9, 'sd': 134.9, 'plus': 54, 't': -2.0, 'ore': 3.5, 'rau': -544.0, 'stopuri': 16}
+
+formula W12 k4 | GEMENI la un loc: {'n': 40, 'brut': 21.8, 'fin': 14.7, 'cost': 27.0, 'net': 9.5, 'sd': 51.8, 'plus': 48, 't': 1.13, 'ore': 3.3, 'rau': -93.0}
+   1_aur       XAU-XAUT          {'n': 4, 'pe_luna': 2.1, 'brut': 0.7, 'fin': 2.1, 'cost': 19.3, 'net': -16.5, 'sd': 9.3, 'plus': 0, 't': -3.55, 'ore': 7.2, 'rau': -24.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 3, 'pe_luna': 1.6, 'brut': 1.9, 'fin': -1.9, 'cost': 19.6, 'net': -19.6, 'sd': 3.5, 'plus': 0, 't': nan, 'ore': 0.2, 'rau': -1.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 3, 'pe_luna': 1.6, 'brut': 2.6, 'fin': -0.7, 'cost': 13.5, 'net': -11.6, 'sd': 7.0, 'plus': 0, 't': -2.87, 'ore': 3.5, 'rau': -3.0, 'stopuri': 0}
+   2_aur_fond  GLDX-XAU           {'n': 20, 'pe_luna': 10.7, 'brut': 21.3, 'fin': 19.1, 'cost': 26.5, 'net': 13.9, 'sd': 39.9, 'plus': 65, 't': 1.44, 'ore': 2.5, 'rau': -93.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 6, 'pe_luna': 4.9, 'brut': 61.0, 'fin': 27.1, 'cost': 32.3, 'net': 55.9, 'sd': 99.0, 'plus': 83, 't': 1.38, 'ore': 5.7, 'rau': -92.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 4, 'pe_luna': 4.3, 'brut': 16.0, 'fin': 10.4, 'cost': 45.0, 'net': -18.5, 'sd': 27.1, 'plus': 25, 't': -1.37, 'ore': 5.8, 'rau': -24.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 34, 'pe_luna': 33.3, 'brut': 6.8, 'fin': -0.0, 'cost': 32.1, 'net': -25.3, 'sd': 37.5, 'plus': 15, 't': -3.87, 'ore': 3.1, 'rau': -141.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 26, 'pe_luna': 18.8, 'brut': 9.1, 'fin': 1.9, 'cost': 32.8, 'net': -21.9, 'sd': 29.1, 'plus': 15, 't': -3.86, 'ore': 7.5, 'rau': -104.0, 'stopuri': 0}
+   7_mstr      MSTRX-XBT           {'n': 58, 'pe_luna': 30.9, 'brut': -6.1, 'fin': 0.4, 'cost': 29.7, 'net': -35.5, 'sd': 150.0, 'plus': 52, 't': -1.91, 'ore': 5.9, 'rau': -518.0, 'stopuri': 6}
+   8_coin      COINX-XBT           {'n': 76, 'pe_luna': 40.5, 'brut': -1.6, 'fin': 0.7, 'cost': 26.8, 'net': -27.7, 'sd': 151.3, 'plus': 53, 't': -1.59, 'ore': 4.9, 'rau': -524.0, 'stopuri': 6}
+
+formula W48 k2 | GEMENI la un loc: {'n': 66, 'brut': 19.5, 'fin': 32.6, 'cost': 27.7, 'net': 24.4, 'sd': 88.0, 'plus': 47, 't': 2.44, 'ore': 27.8, 'rau': -134.0}
+   1_aur       XAU-XAUT          {'n': 9, 'pe_luna': 4.8, 'brut': 3.6, 'fin': 7.3, 'cost': 19.0, 'net': -8.0, 'sd': 13.3, 'plus': 22, 't': -1.81, 'ore': 28.5, 'rau': -32.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 10, 'pe_luna': 5.3, 'brut': 9.3, 'fin': 4.1, 'cost': 19.4, 'net': -6.1, 'sd': 17.2, 'plus': 20, 't': -1.03, 'ore': 23.2, 'rau': -18.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 11, 'pe_luna': 5.9, 'brut': 6.8, 'fin': 7.6, 'cost': 14.0, 'net': 0.4, 'sd': 12.9, 'plus': 55, 't': 0.1, 'ore': 38.2, 'rau': -18.0, 'stopuri': 0}
+   2_aur_fond  GLDX-XAU           {'n': 17, 'pe_luna': 9.1, 'brut': 22.8, 'fin': 74.8, 'cost': 25.0, 'net': 72.6, 'sd': 128.6, 'plus': 65, 't': 2.57, 'ore': 19.2, 'rau': -134.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 9, 'pe_luna': 7.4, 'brut': 49.2, 'fin': 43.3, 'cost': 35.2, 'net': 57.2, 'sd': 124.7, 'plus': 67, 't': 1.38, 'ore': 28.8, 'rau': -102.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 10, 'pe_luna': 10.9, 'brut': 25.6, 'fin': 30.2, 'cost': 56.8, 'net': -1.1, 'sd': 55.8, 'plus': 40, 't': -0.06, 'ore': 20.1, 'rau': -51.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 30, 'pe_luna': 29.4, 'brut': 26.3, 'fin': -2.0, 'cost': 31.6, 'net': -7.3, 'sd': 55.2, 'plus': 33, 't': -0.7, 'ore': 8.4, 'rau': -149.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 24, 'pe_luna': 17.4, 'brut': 12.4, 'fin': 6.7, 'cost': 30.8, 'net': -11.6, 'sd': 71.5, 'plus': 50, 't': -0.82, 'ore': 10.5, 'rau': -164.0, 'stopuri': 3}
+   7_mstr      MSTRX-XBT           {'n': 39, 'pe_luna': 20.8, 'brut': -11.7, 'fin': 1.8, 'cost': 30.5, 'net': -40.3, 'sd': 206.8, 'plus': 59, 't': -1.14, 'ore': 9.2, 'rau': -875.0, 'stopuri': 3}
+   8_coin      COINX-XBT           {'n': 48, 'pe_luna': 25.6, 'brut': 33.0, 'fin': 1.6, 'cost': 27.1, 'net': 7.5, 'sd': 139.2, 'plus': 67, 't': 0.36, 'ore': 5.0, 'rau': -495.0, 'stopuri': 6}
+
+formula W48 k4 | GEMENI la un loc: {'n': 41, 'brut': 19.8, 'fin': 38.5, 'cost': 26.9, 'net': 31.4, 'sd': 84.3, 'plus': 56, 't': 2.43, 'ore': 29.2, 'rau': -108.0}
+   1_aur       XAU-XAUT          {'n': 7, 'pe_luna': 3.7, 'brut': 7.1, 'fin': 5.1, 'cost': 18.6, 'net': -6.4, 'sd': 9.8, 'plus': 14, 't': -1.73, 'ore': 29.9, 'rau': -27.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 2, 'pe_luna': 1.1, 'brut': 25.4, 'fin': 14.4, 'cost': 18.2, 'net': 21.6, 'sd': 0.2, 'plus': 100, 't': nan, 'ore': 31.8, 'rau': -18.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 7, 'pe_luna': 3.7, 'brut': 10.7, 'fin': 5.3, 'cost': 13.5, 'net': 2.5, 'sd': 13.7, 'plus': 57, 't': 0.48, 'ore': 29.8, 'rau': -14.0, 'stopuri': 0}
+   2_aur_fond  GLDX-XAU           {'n': 14, 'pe_luna': 7.5, 'brut': 20.6, 'fin': 77.4, 'cost': 24.7, 'net': 73.3, 'sd': 126.4, 'plus': 64, 't': 2.29, 'ore': 30.7, 'rau': -107.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 5, 'pe_luna': 4.1, 'brut': 33.4, 'fin': 24.6, 'cost': 31.2, 'net': 26.8, 'sd': 55.1, 'plus': 80, 't': 1.09, 'ore': 19.8, 'rau': -108.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 6, 'pe_luna': 6.5, 'brut': 30.0, 'fin': 45.2, 'cost': 56.5, 'net': 18.7, 'sd': 64.6, 'plus': 50, 't': 0.71, 'ore': 33.3, 'rau': -46.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 9, 'pe_luna': 8.8, 'brut': 25.6, 'fin': -4.7, 'cost': 30.9, 'net': -10.1, 'sd': 74.2, 'plus': 22, 't': -0.39, 'ore': 23.1, 'rau': -98.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 9, 'pe_luna': 6.5, 'brut': -0.5, 'fin': 7.9, 'cost': 33.8, 'net': -26.4, 'sd': 130.6, 'plus': 67, 't': -0.6, 'ore': 25.6, 'rau': -239.0, 'stopuri': 1}
+   7_mstr      MSTRX-XBT           {'n': 18, 'pe_luna': 9.6, 'brut': 49.0, 'fin': 4.7, 'cost': 31.3, 'net': 22.3, 'sd': 206.6, 'plus': 72, 't': 0.45, 'ore': 18.2, 'rau': -875.0, 'stopuri': 0}
+   8_coin      COINX-XBT           {'n': 26, 'pe_luna': 13.9, 'brut': 53.7, 'fin': 0.6, 'cost': 27.6, 'net': 26.6, 'sd': 107.3, 'plus': 73, 't': 1.3, 'ore': 6.3, 'rau': -524.0, 'stopuri': 2}
+
+formula W168 k2 | GEMENI la un loc: {'n': 56, 'brut': 14.4, 'fin': 40.1, 'cost': 26.8, 'net': 27.8, 'sd': 91.4, 'plus': 39, 't': 2.39, 'ore': 34.6, 'rau': -136.0}
+   1_aur       XAU-XAUT          {'n': 11, 'pe_luna': 5.9, 'brut': 6.3, 'fin': 3.9, 'cost': 19.5, 'net': -9.4, 'sd': 21.2, 'plus': 27, 't': -1.47, 'ore': 20.8, 'rau': -17.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 7, 'pe_luna': 3.7, 'brut': 3.5, 'fin': 4.7, 'cost': 18.2, 'net': -10.0, 'sd': 16.4, 'plus': 14, 't': -1.61, 'ore': 13.0, 'rau': -21.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 12, 'pe_luna': 6.4, 'brut': 4.6, 'fin': 5.9, 'cost': 13.9, 'net': -3.4, 'sd': 16.8, 'plus': 25, 't': -0.7, 'ore': 29.9, 'rau': -14.0, 'stopuri': 0}
+   2_aur_fond  GLDX-XAU           {'n': 12, 'pe_luna': 6.4, 'brut': 14.0, 'fin': 110.0, 'cost': 25.8, 'net': 98.1, 'sd': 141.8, 'plus': 58, 't': 2.14, 'ore': 69.7, 'rau': -136.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 8, 'pe_luna': 6.6, 'brut': 30.9, 'fin': 67.2, 'cost': 43.0, 'net': 55.1, 'sd': 119.2, 'plus': 50, 't': 1.31, 'ore': 48.0, 'rau': -92.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 6, 'pe_luna': 6.5, 'brut': 40.5, 'fin': 40.8, 'cost': 56.3, 'net': 25.1, 'sd': 74.6, 'plus': 67, 't': 0.82, 'ore': 49.9, 'rau': -92.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 10, 'pe_luna': 9.8, 'brut': 28.8, 'fin': -5.2, 'cost': 31.5, 'net': -8.0, 'sd': 89.4, 'plus': 40, 't': -0.28, 'ore': 15.8, 'rau': -136.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 9, 'pe_luna': 6.5, 'brut': -5.4, 'fin': 13.1, 'cost': 36.5, 'net': -28.8, 'sd': 118.8, 'plus': 33, 't': -0.73, 'ore': 25.8, 'rau': -252.0, 'stopuri': 1}
+   7_mstr      MSTRX-XBT           {'n': 18, 'pe_luna': 9.6, 'brut': -0.5, 'fin': 1.4, 'cost': 28.9, 'net': -28.0, 'sd': 299.6, 'plus': 56, 't': -0.38, 'ore': 19.6, 'rau': -821.0, 'stopuri': 1}
+   8_coin      COINX-XBT           {'n': 20, 'pe_luna': 10.7, 'brut': 115.1, 'fin': 10.3, 'cost': 26.7, 'net': 98.7, 'sd': 186.0, 'plus': 80, 't': 2.31, 'ore': 10.2, 'rau': -365.0, 'stopuri': 2}
+
+formula W168 k4 | GEMENI la un loc: {'n': 18, 'brut': 26.6, 'fin': 56.7, 'cost': 29.4, 'net': 53.9, 'sd': 108.3, 'plus': 56, 't': 2.03, 'ore': 47.9, 'rau': -136.0}
+   1_aur       XAU-XAUT          {'n': 3, 'pe_luna': 1.6, 'brut': 9.0, 'fin': 1.1, 'cost': 19.5, 'net': -9.4, 'sd': 19.3, 'plus': 33, 't': -0.85, 'ore': 4.4, 'rau': -3.0, 'stopuri': 0}
+   1_aur       XAU-PAXG          {'n': 1, 'pe_luna': 0.5, 'brut': 32.2, 'fin': 24.9, 'cost': 20.2, 'net': 36.9, 'sd': nan, 'plus': 100, 't': nan, 'ore': 61.6, 'rau': -3.0, 'stopuri': 0}
+   1_aur       XAUT-PAXG          {'n': 0}
+   2_aur_fond  GLDX-XAU           {'n': 9, 'pe_luna': 4.8, 'brut': 21.3, 'fin': 73.0, 'cost': 25.5, 'net': 68.9, 'sd': 107.5, 'plus': 56, 't': 1.75, 'ore': 66.1, 'rau': -136.0, 'stopuri': 0}
+   3_nasdaq    US100-QQQX          {'n': 4, 'pe_luna': 3.3, 'brut': 56.9, 'fin': 89.1, 'cost': 43.4, 'net': 102.6, 'sd': 149.6, 'plus': 75, 't': 1.37, 'ore': 40.0, 'rau': -23.0, 'stopuri': 0}
+   4_sox       SOXL-SOXS          {'n': 1, 'pe_luna': 1.1, 'brut': -0.0, 'fin': -20.8, 'cost': 48.6, 'net': -69.4, 'sd': nan, 'plus': 0, 't': nan, 'ore': 48.3, 'rau': -32.0, 'stopuri': 0}
+   5_coreea    EWY-SAMSUNG+SKHY  {'n': 1, 'pe_luna': 1.0, 'brut': 248.4, 'fin': 7.6, 'cost': 36.9, 'net': 219.1, 'sd': nan, 'plus': 100, 't': nan, 'ore': 39.8, 'rau': -68.0, 'stopuri': 0}
+   6_petrol    WTIOIL-BRENTOIL      {'n': 4, 'pe_luna': 2.9, 'brut': -0.4, 'fin': 12.3, 'cost': 31.6, 'net': -19.7, 'sd': 134.9, 'plus': 25, 't': -0.29, 'ore': 53.0, 'rau': -191.0, 'stopuri': 0}
+   7_mstr      MSTRX-XBT           {'n': 5, 'pe_luna': 2.7, 'brut': 58.3, 'fin': -6.6, 'cost': 30.2, 'net': 21.5, 'sd': 308.9, 'plus': 60, 't': 0.16, 'ore': 18.9, 'rau': -764.0, 'stopuri': 0}
+   8_coin      COINX-XBT           {'n': 7, 'pe_luna': 3.7, 'brut': 248.8, 'fin': 25.3, 'cost': 26.1, 'net': 248.0, 'sd': 266.3, 'plus': 86, 't': 2.46, 'ore': 72.5, 'rau': -255.0, 'stopuri': 0}
+23 s

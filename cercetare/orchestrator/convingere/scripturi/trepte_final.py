@@ -1,0 +1,23 @@
+"""Tabelul treptelor, din codul livrat: pozitiile zi de zi la 10.000 USD constanti, drumul din ora in ora, apoi 20.000 de ani simulati din blocuri de 20 de zile, cu puterea cinstita 0,66 +- 0,28.   greu python3 -W ignore trepte_final.py"""
+import sys, json; sys.argv = ['x', 'nimic']; sys.path.insert(0, '<lucru>/s_convingere/lucru')
+from proba_directie import *
+f_ = ('kraken_orar.csv.gz', 'kraken_scoase_orar.csv.gz')
+def tot(k): x = pd.concat([C.panou(q_, [k])[k] for q_ in f_], axis=1); return x.loc[:, ~x.columns.duplicated()].reindex(columns=sim)
+c, l = tot('c'), tot('l'); ore = pd.date_range(DE - pd.Timedelta(hours=1), PANA + pd.Timedelta(hours=23), freq='h'); ch = c.reindex(ore).ffill(limit=48).to_numpy('float32'); b0 = c.loc['2025-10-10 19:00']; m1, j1 = c.loc['2025-10-10 20:00':'2025-10-11 06:00'] / b0 - 1, l.loc['2025-10-10 20:00':'2025-10-11 06:00'] / b0 - 1; m1, j1 = (x.apply(lambda q_: q_.fillna(x.median(axis=1))).to_numpy() for x in (m1, j1))
+i10 = idx.get_loc(pd.Timestamp('2025-10-10')); NS, ZI, BL, CR = 20000, 365, 20, 8e-4; R = {}
+def an(net, jos, br, s_adev, seed=11):
+    rng = np.random.default_rng(seed); e = net - net.mean(); sg = net.std(); k = rng.integers(0, len(net) - BL, (NS, ZI // BL + 1)); ix = (k[..., None] + np.arange(BL)).reshape(NS, -1)[:, :ZI]; mu = s_adev * sg / AN; v, mn, viu, li = np.ones(NS), np.ones(NS), np.ones(NS, bool), np.zeros(NS, bool); o = {}
+    for d in range(ZI):
+        q_ = ix[:, d]; x = e[q_] + mu; x = x - CR * br[q_] * np.abs(x); lo = np.minimum(jos[q_], x); L_ = viu & (1 + lo <= .05 * br[q_]); li |= L_; x = np.where(L_, -.97, x); mn = np.minimum(mn, np.where(viu, v * np.maximum(1 + lo, 0), mn)); v = np.where(viu, v * np.maximum(1 + x, 0), v); viu &= ~(v < .1) & ~L_
+        if d + 1 in (30, 90, 365): o[d + 1] = dict(jumatate=round(100 * float((mn <= .5).mean()), 1), golit=round(100 * float(((mn <= .1) | li).mean()), 2), minus=round(100 * float((v < 1).mean()), 1), p10=round(float(np.quantile(v, .1)), 2), mijloc=round(float(np.median(v)), 3), p90=round(float(np.quantile(v, .9)), 2), dublu=round(100 * float((v >= 2).mean()), 1))
+    return o
+for ind in (1, 2, 3, 4, 5):
+    s, poz = ruleaza(ind=ind, jurnal=True); net, br = s.net.to_numpy(), s.brut.to_numpy(); jos = np.zeros(len(s)); H = np.zeros((len(s), N))
+    for t, h in enumerate(poz):
+        for p, u in h.items(): H[t, ps[p]] = u / 1e4
+        x = np.nan_to_num(ch[t * 24 + 1:t * 24 + 25] / ch[t * 24] - 1) @ H[t]; jos[t] = min(0., float(x.min()))
+        if t in (i10, i10 + 1): R.setdefault(f'10.10 treapta {ind}', []).append(dict(zi=str(idx[t].date()), ziua_pct=round(100 * net[t], 1), clipa_pct=round(100 * jos[t], 1), net_usd=round(float(H[t].sum()), 2), brut=round(float(br[t]), 2)))
+    inch = np.minimum((m1 @ H.T).min(0), 0); mini = np.minimum((j1 @ np.where(H > 0, H, 0).T + m1 @ np.where(H < 0, H, 0).T).min(0), 0); soc = (inch + mini) / 2; lich = 1 + mini <= .05 * br
+    inc = np.random.default_rng(3).normal(.66, .28, NS); q = dict(oscilatie_zi_pct=round(100 * float(net.std()), 2), levier_mediu=round(float(br.mean()), 1), levier_max=round(float(br.max()), 1), taiat_pct=round(100 * float(s.taiat.mean())), cea_mai_rea_zi_pct=round(100 * float(net.min()), 1), cea_mai_rea_clipa_pct=round(100 * float(jos.min()), 1), istorie={k: v for k, v in arata(f'treapta {ind}', s).items()}, cinstit=an(net, jos, br, inc), sigur_066=an(net, jos, br, .66)[365], fara_avantaj=an(net, jos, br, 0.)[365], soc_mijloc_pct=round(100 * float(np.median(soc)), 1), soc_rau_5pct=round(100 * float(np.quantile(soc, .05)), 1), soc_cel_mai_rau_pct=round(100 * float(mini.min()), 1), soc_lichidat_pct=round(100 * float(lich.mean()), 1)); R[ind] = q; w = q['cinstit'][365]
+    print(f"   -> cinstit la un an: mijloc x{w['mijloc']} ({100 * (w['mijloc'] ** (1 / 365) - 1):+.3f}% pe zi), 10-90% x{w['p10']}..x{w['p90']}, minus {w['minus']}%, jumatate {w['jumatate']}%, golit {w['golit']}%, dublu {w['dublu']}% | 90 z: jumatate {q['cinstit'][90]['jumatate']}%, golit {q['cinstit'][90]['golit']}% | 30 z: {q['cinstit'][30]['jumatate']}%, {q['cinstit'][30]['golit']}% | osc {q['oscilatie_zi_pct']}%, levier {q['levier_mediu']}/{q['levier_max']} | cea mai rea clipa {q['cea_mai_rea_clipa_pct']}% | soc 10.10 pe o zi oarecare: mijloc {q['soc_mijloc_pct']}%, 5% cele mai rele {q['soc_rau_5pct']}%, lichidat in {q['soc_lichidat_pct']}% din zile | fara avantaj: jumatate {q['fara_avantaj']['jumatate']}%, mijloc x{q['fara_avantaj']['mijloc']}\n   10.10.2025 cu pozitiile de atunci:", R[f'10.10 treapta {ind}'], flush=True)
+json.dump(R, open(O + 'trepte_final.json', 'w'), indent=1, ensure_ascii=False, default=float)

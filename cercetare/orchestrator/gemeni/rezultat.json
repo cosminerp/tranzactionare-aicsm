@@ -1,0 +1,5919 @@
+{
+ "tema": "GEMENI",
+ "raspuns": "NU: nicio familie nu trece pragul scris dinainte. De urmărit în umbră: GLDX–XAU (și, mai slab, US100–QQQX); plusul lor vine din finanțare, nu din închiderea depărtării.",
+ "test": "1.10–23.12.2026, varianta W 48 h, k 2 (aleasă pe DEV)",
+ "deschis": {
+  "cand": "25.12.2026 11:43:29 UTC",
+  "cod": {
+   "motor.py": "aa45f31f5b80ed40",
+   "perechi.py": "147119fc6080a1a4",
+   "incarca5.py": "7481cfd130a88afb",
+   "executie.py": "c37424c0fc4df126",
+   "masuri.py": "bd0a9a38d4dc2991",
+   "purtare_lung.py": "716ffcee27ab2bd9",
+   "test_final.py": "ef8a26b207735909"
+  },
+  "varianta": "W48 k2; H2 = C4"
+ },
+ "H1_TEST_pe_familie": {
+  "1_aur|imediat": {
+   "n": 13,
+   "pe_luna": 4.7,
+   "brut_pb": 3.3,
+   "finantare_pb": 8.9,
+   "cost_pb": 22.1,
+   "net_pb": -9.9,
+   "abatere_pb": 34.3,
+   "median_pb": -16.5,
+   "plus_pct": 31,
+   "t": -0.82,
+   "ore_median": 29.2,
+   "cel_mai_rau_pb": -30,
+   "net_cost_x1_5": -21.0,
+   "fara_cea_mai_buna_zi": -17.3,
+   "sharpe_an": -2.02,
+   "cel_mai_rau_abateri": 8.8,
+   "cel_mai_rau_USD_la_50000_pe_picior": -150
+  },
+  "2_aur_fond|imediat": {
+   "n": 26,
+   "pe_luna": 9.4,
+   "brut_pb": 24.1,
+   "finantare_pb": 73.1,
+   "cost_pb": 50.4,
+   "net_pb": 46.9,
+   "abatere_pb": 121.6,
+   "median_pb": 1.8,
+   "plus_pct": 50,
+   "t": 1.9,
+   "ore_median": 32.8,
+   "cel_mai_rau_pb": -56,
+   "net_cost_x1_5": 21.7,
+   "fara_cea_mai_buna_zi": 31.6,
+   "sharpe_an": 5.3,
+   "cel_mai_rau_abateri": 12.7,
+   "cel_mai_rau_USD_la_50000_pe_picior": -280
+  },
+  "3_nasdaq|imediat": {
+   "n": 19,
+   "pe_luna": 6.9,
+   "brut_pb": 21.5,
+   "finantare_pb": 64.2,
+   "cost_pb": 54.0,
+   "net_pb": 31.7,
+   "abatere_pb": 103.3,
+   "median_pb": -16.0,
+   "plus_pct": 37,
+   "t": 1.34,
+   "ore_median": 26.8,
+   "cel_mai_rau_pb": -89,
+   "net_cost_x1_5": 4.6,
+   "fara_cea_mai_buna_zi": 17.3,
+   "sharpe_an": 3.24,
+   "cel_mai_rau_abateri": 37.3,
+   "cel_mai_rau_USD_la_50000_pe_picior": -445
+  },
+  "4_sox|imediat": {
+   "n": 23,
+   "pe_luna": 8.3,
+   "brut_pb": -6.9,
+   "finantare_pb": 20.2,
+   "cost_pb": 85.0,
+   "net_pb": -71.7,
+   "abatere_pb": 69.8,
+   "median_pb": -55.9,
+   "plus_pct": 13,
+   "t": -4.93,
+   "ore_median": 25.0,
+   "cel_mai_rau_pb": -237,
+   "net_cost_x1_5": -114.1,
+   "fara_cea_mai_buna_zi": -75.7,
+   "sharpe_an": -7.66,
+   "cel_mai_rau_abateri": 22.5,
+   "cel_mai_rau_USD_la_50000_pe_picior": -1185
+  },
+  "5_coreea|imediat": {
+   "n": 48,
+   "pe_luna": 37.4,
+   "brut_pb": 7.1,
+   "finantare_pb": 0.7,
+   "cost_pb": 47.6,
+   "net_pb": -39.8,
+   "abatere_pb": 58.8,
+   "median_pb": -29.4,
+   "plus_pct": 15,
+   "t": -4.72,
+   "ore_median": 2.8,
+   "cel_mai_rau_pb": -229,
+   "net_cost_x1_5": -63.7,
+   "fara_cea_mai_buna_zi": -43.1,
+   "cel_mai_rau_abateri": 15.2,
+   "cel_mai_rau_USD_la_50000_pe_picior": -1145
+  },
+  "6_petrol|imediat": {
+   "n": 41,
+   "pe_luna": 14.8,
+   "brut_pb": -3.0,
+   "finantare_pb": 6.3,
+   "cost_pb": 37.2,
+   "net_pb": -34.0,
+   "abatere_pb": 77.0,
+   "median_pb": -15.8,
+   "plus_pct": 37,
+   "t": -2.81,
+   "ore_median": 14.8,
+   "cel_mai_rau_pb": -296,
+   "net_cost_x1_5": -52.6,
+   "fara_cea_mai_buna_zi": -37.9,
+   "sharpe_an": -7.67,
+   "cel_mai_rau_abateri": 9.7,
+   "cel_mai_rau_USD_la_50000_pe_picior": -1480
+  },
+  "7_mstr|imediat": {
+   "n": 79,
+   "pe_luna": 28.6,
+   "brut_pb": 45.7,
+   "finantare_pb": 0.0,
+   "cost_pb": 26.7,
+   "net_pb": 19.0,
+   "abatere_pb": 173.2,
+   "median_pb": 50.6,
+   "plus_pct": 75,
+   "t": 0.92,
+   "ore_median": 7.4,
+   "cel_mai_rau_pb": -760,
+   "net_cost_x1_5": 5.6,
+   "fara_cea_mai_buna_zi": 10.8,
+   "sharpe_an": 2.04,
+   "cel_mai_rau_abateri": 13.9,
+   "cel_mai_rau_USD_la_50000_pe_picior": -3800
+  },
+  "8_coin|imediat": {
+   "n": 74,
+   "pe_luna": 26.8,
+   "brut_pb": 23.0,
+   "finantare_pb": 3.1,
+   "cost_pb": 26.3,
+   "net_pb": -0.1,
+   "abatere_pb": 168.8,
+   "median_pb": 29.9,
+   "plus_pct": 64,
+   "t": -0.01,
+   "ore_median": 4.6,
+   "cel_mai_rau_pb": -610,
+   "net_cost_x1_5": -13.2,
+   "fara_cea_mai_buna_zi": -8.0,
+   "sharpe_an": -0.01,
+   "cel_mai_rau_abateri": 29.6,
+   "cel_mai_rau_USD_la_50000_pe_picior": -3050
+  },
+  "toate familiile 1–8|imediat": {
+   "n": 323,
+   "pe_luna": 116.9,
+   "brut_pb": 20.0,
+   "finantare_pb": 13.1,
+   "cost_pb": 38.5,
+   "net_pb": -5.5,
+   "abatere_pb": 134.7,
+   "median_pb": -1.2,
+   "plus_pct": 48,
+   "t": -0.74,
+   "ore_median": 8.3,
+   "cel_mai_rau_pb": -760,
+   "net_cost_x1_5": -24.8,
+   "fara_cea_mai_buna_zi": -8.3
+  },
+  "gemenii 1–4|imediat": {
+   "n": 81,
+   "pe_luna": 29.3,
+   "brut_pb": 11.4,
+   "finantare_pb": 45.7,
+   "cost_pb": 56.5,
+   "net_pb": 0.5,
+   "abatere_pb": 104.8,
+   "median_pb": -17.7,
+   "plus_pct": 33,
+   "t": 0.04,
+   "ore_median": 29.0,
+   "cel_mai_rau_pb": -237,
+   "net_cost_x1_5": -27.7,
+   "fara_cea_mai_buna_zi": -5.8
+  },
+  "1_aur|in_asteptare": {
+   "n": 37,
+   "pe_luna": 13.4,
+   "brut_pb": 5.0,
+   "finantare_pb": 4.6,
+   "cost_pb": 28.6,
+   "net_pb": -19.1,
+   "abatere_pb": 29.8,
+   "median_pb": -15.0,
+   "plus_pct": 16,
+   "t": -3.51,
+   "ore_median": 26.8,
+   "cel_mai_rau_pb": -68,
+   "net_cost_x1_5": -33.3,
+   "fara_cea_mai_buna_zi": -21.4,
+   "cel_mai_rau_abateri": null,
+   "cel_mai_rau_USD_la_50000_pe_picior": -340
+  },
+  "2_aur_fond|in_asteptare": {
+   "n": 25,
+   "pe_luna": 9.0,
+   "brut_pb": 25.4,
+   "finantare_pb": 64.3,
+   "cost_pb": 54.7,
+   "net_pb": 34.9,
+   "abatere_pb": 118.7,
+   "median_pb": -12.5,
+   "plus_pct": 36,
+   "t": 1.41,
+   "ore_median": 23.2,
+   "cel_mai_rau_pb": -50,
+   "net_cost_x1_5": 7.6,
+   "fara_cea_mai_buna_zi": 18.3,
+   "cel_mai_rau_abateri": null,
+   "cel_mai_rau_USD_la_50000_pe_picior": -250
+  },
+  "3_nasdaq|in_asteptare": {
+   "n": 14,
+   "pe_luna": 5.1,
+   "brut_pb": 14.3,
+   "finantare_pb": 22.7,
+   "cost_pb": 47.6,
+   "net_pb": -10.6,
+   "abatere_pb": 76.3,
+   "median_pb": -28.8,
+   "plus_pct": 21,
+   "t": -0.52,
+   "ore_median": 13.2,
+   "cel_mai_rau_pb": -33,
+   "net_cost_x1_5": -34.4,
+   "fara_cea_mai_buna_zi": -29.0,
+   "cel_mai_rau_abateri": null,
+   "cel_mai_rau_USD_la_50000_pe_picior": -165
+  },
+  "4_sox|in_asteptare": {
+   "n": 21,
+   "pe_luna": 7.6,
+   "brut_pb": -14.7,
+   "finantare_pb": 22.1,
+   "cost_pb": 81.7,
+   "net_pb": -74.4,
+   "abatere_pb": 93.7,
+   "median_pb": -45.6,
+   "plus_pct": 14,
+   "t": -3.67,
+   "ore_median": 25.0,
+   "cel_mai_rau_pb": -260,
+   "net_cost_x1_5": -115.2,
+   "fara_cea_mai_buna_zi": -81.4,
+   "cel_mai_rau_abateri": null,
+   "cel_mai_rau_USD_la_50000_pe_picior": -1300
+  },
+  "5_coreea|in_asteptare": {
+   "n": 41,
+   "pe_luna": 32.0,
+   "brut_pb": 19.9,
+   "finantare_pb": 2.0,
+   "cost_pb": 56.1,
+   "net_pb": -34.2,
+   "abatere_pb": 53.8,
+   "median_pb": -40.6,
+   "plus_pct": 20,
+   "t": -3.83,
+   "ore_median": 2.1,
+   "cel_mai_rau_pb": -169,
+   "net_cost_x1_5": -62.2,
+   "fara_cea_mai_buna_zi": -38.6,
+   "cel_mai_rau_abateri": null,
+   "cel_mai_rau_USD_la_50000_pe_picior": -845
+  },
+  "6_petrol|in_asteptare": {
+   "n": 46,
+   "pe_luna": 16.6,
+   "brut_pb": 5.3,
+   "finantare_pb": 3.7,
+   "cost_pb": 40.6,
+   "net_pb": -31.6,
+   "abatere_pb": 60.1,
+   "median_pb": -17.9,
+   "plus_pct": 35,
+   "t": -3.61,
+   "ore_median": 12.3,
+   "cel_mai_rau_pb": -266,
+   "net_cost_x1_5": -51.9,
+   "fara_cea_mai_buna_zi": -34.2,
+   "cel_mai_rau_abateri": null,
+   "cel_mai_rau_USD_la_50000_pe_picior": -1330
+  },
+  "toate familiile 1–8|in_asteptare": {
+   "n": 184,
+   "pe_luna": 66.6,
+   "brut_pb": 9.6,
+   "finantare_pb": 15.3,
+   "cost_pb": 48.8,
+   "net_pb": -23.9,
+   "abatere_pb": 75.8,
+   "median_pb": -23.7,
+   "plus_pct": 24,
+   "t": -4.67,
+   "ore_median": 14.0,
+   "cel_mai_rau_pb": -266,
+   "net_cost_x1_5": -48.3,
+   "fara_cea_mai_buna_zi": -25.8
+  },
+  "gemenii 1–4|in_asteptare": {
+   "n": 97,
+   "pe_luna": 35.1,
+   "brut_pb": 7.3,
+   "finantare_pb": 26.4,
+   "cost_pb": 49.6,
+   "net_pb": -15.9,
+   "abatere_pb": 88.9,
+   "median_pb": -22.6,
+   "plus_pct": 22,
+   "t": -1.76,
+   "ore_median": 24.7,
+   "cel_mai_rau_pb": -260,
+   "net_cost_x1_5": -40.7,
+   "fara_cea_mai_buna_zi": -20.5
+  }
+ },
+ "H1_TEST_toate_variantele": {
+  "1_aur|XAU-XAUT|imediat|W12 k2": {
+   "n": 1,
+   "pe_luna": 0.4,
+   "brut": 7.7,
+   "fin": -4.7,
+   "cost": 34.3,
+   "net": -31.3,
+   "sd": NaN,
+   "med": -31.3,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 6.2,
+   "rau": -9.0,
+   "zmax": 14.7,
+   "suma": -31.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|imediat|W12 k4": {
+   "n": 1,
+   "pe_luna": 0.4,
+   "brut": 7.7,
+   "fin": -4.7,
+   "cost": 34.3,
+   "net": -31.3,
+   "sd": NaN,
+   "med": -31.3,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 6.2,
+   "rau": -9.0,
+   "zmax": 14.7,
+   "suma": -31.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|imediat|W48 k2": {
+   "n": 6,
+   "pe_luna": 2.2,
+   "brut": 2.5,
+   "fin": 11.8,
+   "cost": 31.0,
+   "net": -16.7,
+   "sd": 37.1,
+   "med": -18.5,
+   "plus": 33,
+   "t": -1.1,
+   "t_brut": 0.32,
+   "ore": 46.5,
+   "rau": -30.0,
+   "zmax": 8.4,
+   "suma": -100.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|imediat|W48 k4": {
+   "n": 4,
+   "pe_luna": 1.4,
+   "brut": 5.2,
+   "fin": 12.9,
+   "cost": 32.5,
+   "net": -14.4,
+   "sd": 37.0,
+   "med": -17.7,
+   "plus": 25,
+   "t": -0.78,
+   "t_brut": 0.77,
+   "ore": 33.7,
+   "rau": -21.0,
+   "zmax": 8.4,
+   "suma": -58.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|imediat|W168 k2": {
+   "n": 8,
+   "pe_luna": 2.9,
+   "brut": 2.5,
+   "fin": 6.5,
+   "cost": 28.9,
+   "net": -19.9,
+   "sd": 15.8,
+   "med": -26.1,
+   "plus": 12,
+   "t": -3.57,
+   "t_brut": 1.18,
+   "ore": 25.5,
+   "rau": -15.0,
+   "zmax": 8.4,
+   "suma": -159.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|imediat|W168 k4": {
+   "n": 2,
+   "pe_luna": 0.7,
+   "brut": 4.0,
+   "fin": -1.0,
+   "cost": 30.1,
+   "net": -27.1,
+   "sd": 9.2,
+   "med": -27.1,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 17.0,
+   "rau": -10.0,
+   "zmax": 8.4,
+   "suma": -54.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|imediat|W12 k2": {
+   "n": 1,
+   "pe_luna": 0.4,
+   "brut": 32.7,
+   "fin": 1.0,
+   "cost": 28.9,
+   "net": 4.8,
+   "sd": NaN,
+   "med": 4.8,
+   "plus": 100,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 9.4,
+   "rau": -17.0,
+   "zmax": 4.8,
+   "suma": 5.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|imediat|W12 k4": {
+   "n": 1,
+   "pe_luna": 0.4,
+   "brut": 32.7,
+   "fin": 1.0,
+   "cost": 28.9,
+   "net": 4.8,
+   "sd": NaN,
+   "med": 4.8,
+   "plus": 100,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 9.4,
+   "rau": -17.0,
+   "zmax": 4.8,
+   "suma": 5.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|imediat|W48 k2": {
+   "n": 5,
+   "pe_luna": 1.8,
+   "brut": 3.1,
+   "fin": 8.7,
+   "cost": 30.5,
+   "net": -18.8,
+   "sd": 25.1,
+   "med": -21.3,
+   "plus": 20,
+   "t": -1.68,
+   "t_brut": 0.62,
+   "ore": 28.6,
+   "rau": -22.0,
+   "zmax": 3.2,
+   "suma": -94.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|imediat|W48 k4": {
+   "n": 2,
+   "pe_luna": 0.7,
+   "brut": 5.7,
+   "fin": -1.8,
+   "cost": 31.1,
+   "net": -27.2,
+   "sd": 16.3,
+   "med": -27.2,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 22.9,
+   "rau": -36.0,
+   "zmax": 4.4,
+   "suma": -54.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|imediat|W168 k2": {
+   "n": 8,
+   "pe_luna": 2.9,
+   "brut": 5.0,
+   "fin": -0.6,
+   "cost": 30.8,
+   "net": -26.4,
+   "sd": 10.6,
+   "med": -24.0,
+   "plus": 0,
+   "t": -7.08,
+   "t_brut": 2.04,
+   "ore": 24.5,
+   "rau": -66.0,
+   "zmax": 6.0,
+   "suma": -211.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|imediat|W168 k4": {
+   "n": 1,
+   "pe_luna": 0.4,
+   "brut": -8.5,
+   "fin": -9.0,
+   "cost": 33.1,
+   "net": -50.6,
+   "sd": NaN,
+   "med": -50.6,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 53.0,
+   "rau": -66.0,
+   "zmax": 6.0,
+   "suma": -51.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|imediat|W12 k2": {
+   "n": 0
+  },
+  "1_aur|XAUT-PAXG|imediat|W12 k4": {
+   "n": 0
+  },
+  "1_aur|XAUT-PAXG|imediat|W48 k2": {
+   "n": 2,
+   "pe_luna": 0.7,
+   "brut": 6.2,
+   "fin": 1.0,
+   "cost": 35.2,
+   "net": -28.0,
+   "sd": 4.0,
+   "med": -28.0,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 14.8,
+   "rau": -10.0,
+   "zmax": 8.0,
+   "suma": -56.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|imediat|W48 k4": {
+   "n": 2,
+   "pe_luna": 0.7,
+   "brut": 6.2,
+   "fin": 1.0,
+   "cost": 35.2,
+   "net": -28.0,
+   "sd": 4.0,
+   "med": -28.0,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 14.8,
+   "rau": -10.0,
+   "zmax": 8.0,
+   "suma": -56.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|imediat|W168 k2": {
+   "n": 8,
+   "pe_luna": 2.9,
+   "brut": 12.2,
+   "fin": 6.1,
+   "cost": 28.7,
+   "net": -10.4,
+   "sd": 16.0,
+   "med": -9.3,
+   "plus": 12,
+   "t": -1.83,
+   "t_brut": 3.27,
+   "ore": 41.3,
+   "rau": -21.0,
+   "zmax": 5.3,
+   "suma": -83.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|imediat|W168 k4": {
+   "n": 4,
+   "pe_luna": 1.4,
+   "brut": 13.1,
+   "fin": 6.5,
+   "cost": 30.6,
+   "net": -11.1,
+   "sd": 20.8,
+   "med": -5.4,
+   "plus": 50,
+   "t": -1.07,
+   "t_brut": 1.61,
+   "ore": 40.2,
+   "rau": -13.0,
+   "zmax": 7.8,
+   "suma": -44.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|imediat|W12 k2": {
+   "n": 34,
+   "pe_luna": 12.3,
+   "brut": 25.8,
+   "fin": 29.5,
+   "cost": 57.5,
+   "net": -2.1,
+   "sd": 69.8,
+   "med": -28.2,
+   "plus": 21,
+   "t": -0.18,
+   "t_brut": 3.86,
+   "ore": 5.6,
+   "rau": -48.0,
+   "zmax": 45.8,
+   "suma": -72.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|imediat|W12 k4": {
+   "n": 34,
+   "pe_luna": 12.3,
+   "brut": 26.7,
+   "fin": 29.4,
+   "cost": 58.2,
+   "net": -2.0,
+   "sd": 69.8,
+   "med": -28.2,
+   "plus": 21,
+   "t": -0.17,
+   "t_brut": 4.01,
+   "ore": 5.6,
+   "rau": -48.0,
+   "zmax": 45.8,
+   "suma": -69.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|imediat|W48 k2": {
+   "n": 26,
+   "pe_luna": 9.4,
+   "brut": 24.1,
+   "fin": 73.1,
+   "cost": 51.8,
+   "net": 45.5,
+   "sd": 122.2,
+   "med": 0.8,
+   "plus": 50,
+   "t": 1.84,
+   "t_brut": 2.69,
+   "ore": 32.8,
+   "rau": -56.0,
+   "zmax": 19.6,
+   "suma": 1183.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|imediat|W48 k4": {
+   "n": 23,
+   "pe_luna": 8.3,
+   "brut": 26.1,
+   "fin": 75.5,
+   "cost": 52.9,
+   "net": 48.6,
+   "sd": 130.6,
+   "med": -16.8,
+   "plus": 43,
+   "t": 1.74,
+   "t_brut": 2.58,
+   "ore": 31.5,
+   "rau": -56.0,
+   "zmax": 19.6,
+   "suma": 1119.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|imediat|W168 k2": {
+   "n": 22,
+   "pe_luna": 8.0,
+   "brut": 15.1,
+   "fin": 91.9,
+   "cost": 59.2,
+   "net": 47.8,
+   "sd": 140.9,
+   "med": 11.4,
+   "plus": 55,
+   "t": 1.57,
+   "t_brut": 5.29,
+   "ore": 64.8,
+   "rau": -222.0,
+   "zmax": 10.2,
+   "suma": 1052.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|imediat|W168 k4": {
+   "n": 16,
+   "pe_luna": 5.8,
+   "brut": 28.2,
+   "fin": 117.3,
+   "cost": 58.7,
+   "net": 86.9,
+   "sd": 157.6,
+   "med": 26.5,
+   "plus": 69,
+   "t": 2.21,
+   "t_brut": 1.94,
+   "ore": 69.7,
+   "rau": -56.0,
+   "zmax": 13.1,
+   "suma": 1390.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|imediat|W12 k2": {
+   "n": 16,
+   "pe_luna": 5.8,
+   "brut": 34.7,
+   "fin": 35.3,
+   "cost": 69.4,
+   "net": 0.6,
+   "sd": 66.5,
+   "med": -25.6,
+   "plus": 38,
+   "t": 0.04,
+   "t_brut": 4.15,
+   "ore": 4.7,
+   "rau": -89.0,
+   "zmax": 42.5,
+   "suma": 10.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|imediat|W12 k4": {
+   "n": 15,
+   "pe_luna": 5.4,
+   "brut": 36.1,
+   "fin": 38.1,
+   "cost": 71.6,
+   "net": 2.6,
+   "sd": 68.3,
+   "med": -22.0,
+   "plus": 40,
+   "t": 0.14,
+   "t_brut": 3.96,
+   "ore": 4.2,
+   "rau": -89.0,
+   "zmax": 42.5,
+   "suma": 39.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|imediat|W48 k2": {
+   "n": 20,
+   "pe_luna": 7.2,
+   "brut": 20.8,
+   "fin": 62.0,
+   "cost": 58.5,
+   "net": 24.3,
+   "sd": 90.7,
+   "med": -19.0,
+   "plus": 35,
+   "t": 1.2,
+   "t_brut": 4.34,
+   "ore": 28.9,
+   "rau": -89.0,
+   "zmax": 28.1,
+   "suma": 485.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|imediat|W48 k4": {
+   "n": 16,
+   "pe_luna": 5.8,
+   "brut": 18.8,
+   "fin": 65.7,
+   "cost": 58.6,
+   "net": 26.0,
+   "sd": 102.8,
+   "med": -27.6,
+   "plus": 31,
+   "t": 1.01,
+   "t_brut": 3.18,
+   "ore": 22.9,
+   "rau": -89.0,
+   "zmax": 28.1,
+   "suma": 415.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|imediat|W168 k2": {
+   "n": 24,
+   "pe_luna": 8.7,
+   "brut": -1.0,
+   "fin": 49.6,
+   "cost": 60.6,
+   "net": -12.0,
+   "sd": 86.8,
+   "med": -33.8,
+   "plus": 21,
+   "t": -0.64,
+   "t_brut": -0.07,
+   "ore": 36.0,
+   "rau": -368.0,
+   "zmax": 18.6,
+   "suma": -289.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|imediat|W168 k4": {
+   "n": 17,
+   "pe_luna": 6.2,
+   "brut": 17.0,
+   "fin": 51.6,
+   "cost": 61.8,
+   "net": 6.8,
+   "sd": 88.0,
+   "med": -30.0,
+   "plus": 29,
+   "t": 0.34,
+   "t_brut": 3.8,
+   "ore": 17.0,
+   "rau": -103.0,
+   "zmax": 18.6,
+   "suma": 115.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|imediat|W12 k2": {
+   "n": 12,
+   "pe_luna": 4.3,
+   "brut": -12.1,
+   "fin": 12.8,
+   "cost": 89.2,
+   "net": -88.5,
+   "sd": 71.5,
+   "med": -59.7,
+   "plus": 0,
+   "t": -4.14,
+   "t_brut": -0.55,
+   "ore": 6.0,
+   "rau": -247.0,
+   "zmax": 23.2,
+   "suma": -1062.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|imediat|W12 k4": {
+   "n": 9,
+   "pe_luna": 3.3,
+   "brut": -20.3,
+   "fin": 13.6,
+   "cost": 86.3,
+   "net": -92.9,
+   "sd": 79.0,
+   "med": -52.4,
+   "plus": 0,
+   "t": -3.31,
+   "t_brut": -0.7,
+   "ore": 5.2,
+   "rau": -247.0,
+   "zmax": 23.2,
+   "suma": -836.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|imediat|W48 k2": {
+   "n": 23,
+   "pe_luna": 8.3,
+   "brut": -6.9,
+   "fin": 20.2,
+   "cost": 85.2,
+   "net": -71.8,
+   "sd": 54.8,
+   "med": -55.9,
+   "plus": 4,
+   "t": -6.02,
+   "t_brut": -0.62,
+   "ore": 25.0,
+   "rau": -237.0,
+   "zmax": 18.2,
+   "suma": -1652.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|imediat|W48 k4": {
+   "n": 10,
+   "pe_luna": 3.6,
+   "brut": -9.6,
+   "fin": 22.9,
+   "cost": 85.0,
+   "net": -71.7,
+   "sd": 59.8,
+   "med": -46.0,
+   "plus": 0,
+   "t": -3.58,
+   "t_brut": -0.37,
+   "ore": 14.2,
+   "rau": -247.0,
+   "zmax": 18.2,
+   "suma": -717.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|imediat|W168 k2": {
+   "n": 21,
+   "pe_luna": 7.6,
+   "brut": -15.8,
+   "fin": 27.2,
+   "cost": 84.5,
+   "net": -73.1,
+   "sd": 73.5,
+   "med": -57.8,
+   "plus": 10,
+   "t": -4.56,
+   "t_brut": -0.96,
+   "ore": 40.8,
+   "rau": -246.0,
+   "zmax": 8.2,
+   "suma": -1535.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|imediat|W168 k4": {
+   "n": 9,
+   "pe_luna": 3.3,
+   "brut": -34.2,
+   "fin": 30.2,
+   "cost": 83.7,
+   "net": -87.7,
+   "sd": 53.5,
+   "med": -75.3,
+   "plus": 0,
+   "t": -4.92,
+   "t_brut": -1.25,
+   "ore": 24.7,
+   "rau": -260.0,
+   "zmax": 8.2,
+   "suma": -789.0,
+   "stopuri": 0
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|imediat|W12 k2": {
+   "n": 127,
+   "pe_luna": 99.0,
+   "brut": 15.2,
+   "fin": -3.8,
+   "cost": 44.8,
+   "net": -33.5,
+   "sd": 64.9,
+   "med": -37.2,
+   "plus": 11,
+   "t": -5.76,
+   "t_brut": 1.58,
+   "ore": 1.2,
+   "rau": -118.0,
+   "zmax": 13.8,
+   "suma": -4252.0,
+   "stopuri": 0
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|imediat|W12 k4": {
+   "n": 65,
+   "pe_luna": 50.7,
+   "brut": 26.3,
+   "fin": -7.8,
+   "cost": 45.8,
+   "net": -27.3,
+   "sd": 85.8,
+   "med": -36.2,
+   "plus": 15,
+   "t": -2.63,
+   "t_brut": 1.45,
+   "ore": 1.8,
+   "rau": -117.0,
+   "zmax": 13.8,
+   "suma": -1773.0,
+   "stopuri": 0
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|imediat|W48 k2": {
+   "n": 49,
+   "pe_luna": 38.2,
+   "brut": -18.0,
+   "fin": 10.3,
+   "cost": 50.1,
+   "net": -57.9,
+   "sd": 123.8,
+   "med": -38.7,
+   "plus": 12,
+   "t": -3.2,
+   "t_brut": -0.66,
+   "ore": 2.8,
+   "rau": -1220.0,
+   "zmax": 10.0,
+   "suma": -2835.0,
+   "stopuri": 2
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|imediat|W48 k4": {
+   "n": 13,
+   "pe_luna": 10.1,
+   "brut": -0.9,
+   "fin": -0.7,
+   "cost": 56.0,
+   "net": -57.7,
+   "sd": 102.5,
+   "med": -27.1,
+   "plus": 15,
+   "t": -1.97,
+   "t_brut": -0.03,
+   "ore": 15.8,
+   "rau": -181.0,
+   "zmax": 10.0,
+   "suma": -749.0,
+   "stopuri": 1
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|imediat|W168 k2": {
+   "n": 14,
+   "pe_luna": 10.9,
+   "brut": 38.4,
+   "fin": 4.3,
+   "cost": 50.8,
+   "net": -8.1,
+   "sd": 110.2,
+   "med": -29.8,
+   "plus": 43,
+   "t": -0.2,
+   "t_brut": 0.99,
+   "ore": 7.8,
+   "rau": -213.0,
+   "zmax": 3.5,
+   "suma": -114.0,
+   "stopuri": 0
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|imediat|W168 k4": {
+   "n": 4,
+   "pe_luna": 3.1,
+   "brut": 66.4,
+   "fin": 3.8,
+   "cost": 52.6,
+   "net": 17.6,
+   "sd": 193.3,
+   "med": -7.2,
+   "plus": 50,
+   "t": 0.18,
+   "t_brut": 0.92,
+   "ore": 42.2,
+   "rau": -95.0,
+   "zmax": 6.0,
+   "suma": 70.0,
+   "stopuri": 0
+  },
+  "6_petrol|WTIOIL-BRENTOIL|imediat|W12 k2": {
+   "n": 70,
+   "pe_luna": 25.3,
+   "brut": 0.2,
+   "fin": 2.8,
+   "cost": 45.1,
+   "net": -42.0,
+   "sd": 50.4,
+   "med": -32.1,
+   "plus": 10,
+   "t": -7.05,
+   "t_brut": 0.04,
+   "ore": 5.8,
+   "rau": -199.0,
+   "zmax": 26.2,
+   "suma": -2942.0,
+   "stopuri": 3
+  },
+  "6_petrol|WTIOIL-BRENTOIL|imediat|W12 k4": {
+   "n": 51,
+   "pe_luna": 18.5,
+   "brut": -1.4,
+   "fin": 2.8,
+   "cost": 45.2,
+   "net": -43.7,
+   "sd": 56.5,
+   "med": -33.5,
+   "plus": 14,
+   "t": -5.32,
+   "t_brut": -0.16,
+   "ore": 5.8,
+   "rau": -199.0,
+   "zmax": 26.2,
+   "suma": -2231.0,
+   "stopuri": 3
+  },
+  "6_petrol|WTIOIL-BRENTOIL|imediat|W48 k2": {
+   "n": 42,
+   "pe_luna": 15.2,
+   "brut": -2.2,
+   "fin": 6.1,
+   "cost": 44.9,
+   "net": -41.0,
+   "sd": 69.7,
+   "med": -27.3,
+   "plus": 24,
+   "t": -3.76,
+   "t_brut": -0.19,
+   "ore": 13.9,
+   "rau": -296.0,
+   "zmax": 7.6,
+   "suma": -1722.0,
+   "stopuri": 2
+  },
+  "6_petrol|WTIOIL-BRENTOIL|imediat|W48 k4": {
+   "n": 23,
+   "pe_luna": 8.3,
+   "brut": -3.9,
+   "fin": 7.3,
+   "cost": 43.4,
+   "net": -40.0,
+   "sd": 63.6,
+   "med": -18.5,
+   "plus": 26,
+   "t": -3.06,
+   "t_brut": -0.24,
+   "ore": 25.2,
+   "rau": -340.0,
+   "zmax": 7.6,
+   "suma": -920.0,
+   "stopuri": 1
+  },
+  "6_petrol|WTIOIL-BRENTOIL|imediat|W168 k2": {
+   "n": 13,
+   "pe_luna": 4.7,
+   "brut": -63.7,
+   "fin": 28.0,
+   "cost": 41.8,
+   "net": -77.6,
+   "sd": 188.9,
+   "med": -4.9,
+   "plus": 46,
+   "t": -1.48,
+   "t_brut": -1.27,
+   "ore": 109.0,
+   "rau": -487.0,
+   "zmax": 4.4,
+   "suma": -1008.0,
+   "stopuri": 1
+  },
+  "6_petrol|WTIOIL-BRENTOIL|imediat|W168 k4": {
+   "n": 7,
+   "pe_luna": 2.5,
+   "brut": -92.2,
+   "fin": 38.5,
+   "cost": 44.7,
+   "net": -98.4,
+   "sd": 245.3,
+   "med": 8.3,
+   "plus": 57,
+   "t": -1.06,
+   "t_brut": -1.15,
+   "ore": 145.4,
+   "rau": -487.0,
+   "zmax": 4.7,
+   "suma": -689.0,
+   "stopuri": 1
+  },
+  "7_mstr|MSTRX-XBT|imediat|W12 k2": {
+   "n": 200,
+   "pe_luna": 72.4,
+   "brut": 27.8,
+   "fin": 0.1,
+   "cost": 41.0,
+   "net": -13.1,
+   "sd": 124.0,
+   "med": 1.9,
+   "plus": 52,
+   "t": -1.26,
+   "t_brut": 2.7,
+   "ore": 3.2,
+   "rau": -378.0,
+   "zmax": 13.6,
+   "suma": -2619.0,
+   "stopuri": 23
+  },
+  "7_mstr|MSTRX-XBT|imediat|W12 k4": {
+   "n": 114,
+   "pe_luna": 41.3,
+   "brut": 50.0,
+   "fin": 0.2,
+   "cost": 40.1,
+   "net": 10.1,
+   "sd": 150.4,
+   "med": 17.6,
+   "plus": 58,
+   "t": 0.71,
+   "t_brut": 3.53,
+   "ore": 4.4,
+   "rau": -516.0,
+   "zmax": 13.6,
+   "suma": 1146.0,
+   "stopuri": 6
+  },
+  "7_mstr|MSTRX-XBT|imediat|W48 k2": {
+   "n": 79,
+   "pe_luna": 28.6,
+   "brut": 45.7,
+   "fin": 0.0,
+   "cost": 40.4,
+   "net": 5.4,
+   "sd": 170.3,
+   "med": 35.1,
+   "plus": 71,
+   "t": 0.26,
+   "t_brut": 2.2,
+   "ore": 7.4,
+   "rau": -760.0,
+   "zmax": 14.5,
+   "suma": 423.0,
+   "stopuri": 5
+  },
+  "7_mstr|MSTRX-XBT|imediat|W48 k4": {
+   "n": 35,
+   "pe_luna": 12.7,
+   "brut": 117.6,
+   "fin": -0.1,
+   "cost": 40.2,
+   "net": 77.3,
+   "sd": 192.8,
+   "med": 102.3,
+   "plus": 86,
+   "t": 2.35,
+   "t_brut": 3.54,
+   "ore": 9.8,
+   "rau": -748.0,
+   "zmax": 14.5,
+   "suma": 2707.0,
+   "stopuri": 2
+  },
+  "7_mstr|MSTRX-XBT|imediat|W168 k2": {
+   "n": 23,
+   "pe_luna": 8.3,
+   "brut": 65.0,
+   "fin": 0.9,
+   "cost": 42.7,
+   "net": 23.3,
+   "sd": 275.1,
+   "med": 79.5,
+   "plus": 74,
+   "t": 0.39,
+   "t_brut": 1.1,
+   "ore": 11.6,
+   "rau": -901.0,
+   "zmax": 4.5,
+   "suma": 535.0,
+   "stopuri": 3
+  },
+  "7_mstr|MSTRX-XBT|imediat|W168 k4": {
+   "n": 5,
+   "pe_luna": 1.8,
+   "brut": 132.3,
+   "fin": -2.6,
+   "cost": 39.8,
+   "net": 90.0,
+   "sd": 321.8,
+   "med": 221.6,
+   "plus": 80,
+   "t": 0.63,
+   "t_brut": 0.91,
+   "ore": 19.5,
+   "rau": -447.0,
+   "zmax": 4.5,
+   "suma": 450.0,
+   "stopuri": 1
+  },
+  "8_coin|COINX-XBT|imediat|W12 k2": {
+   "n": 183,
+   "pe_luna": 66.2,
+   "brut": 11.0,
+   "fin": 0.4,
+   "cost": 35.5,
+   "net": -24.1,
+   "sd": 114.6,
+   "med": 8.4,
+   "plus": 56,
+   "t": -2.89,
+   "t_brut": 1.3,
+   "ore": 2.7,
+   "rau": -502.0,
+   "zmax": 18.4,
+   "suma": -4418.0,
+   "stopuri": 26
+  },
+  "8_coin|COINX-XBT|imediat|W12 k4": {
+   "n": 108,
+   "pe_luna": 39.1,
+   "brut": 16.5,
+   "fin": 0.5,
+   "cost": 36.5,
+   "net": -19.5,
+   "sd": 143.9,
+   "med": 13.7,
+   "plus": 54,
+   "t": -1.33,
+   "t_brut": 1.12,
+   "ore": 3.8,
+   "rau": -587.0,
+   "zmax": 12.1,
+   "suma": -2105.0,
+   "stopuri": 7
+  },
+  "8_coin|COINX-XBT|imediat|W48 k2": {
+   "n": 74,
+   "pe_luna": 26.8,
+   "brut": 23.0,
+   "fin": 3.1,
+   "cost": 37.1,
+   "net": -11.0,
+   "sd": 169.8,
+   "med": 23.1,
+   "plus": 62,
+   "t": -0.53,
+   "t_brut": 1.13,
+   "ore": 4.6,
+   "rau": -610.0,
+   "zmax": 13.9,
+   "suma": -811.0,
+   "stopuri": 11
+  },
+  "8_coin|COINX-XBT|imediat|W48 k4": {
+   "n": 50,
+   "pe_luna": 18.1,
+   "brut": 33.3,
+   "fin": 1.9,
+   "cost": 36.1,
+   "net": -0.9,
+   "sd": 168.5,
+   "med": 23.3,
+   "plus": 66,
+   "t": -0.04,
+   "t_brut": 1.36,
+   "ore": 5.1,
+   "rau": -610.0,
+   "zmax": 13.9,
+   "suma": -44.0,
+   "stopuri": 4
+  },
+  "8_coin|COINX-XBT|imediat|W168 k2": {
+   "n": 25,
+   "pe_luna": 9.0,
+   "brut": 94.0,
+   "fin": 4.4,
+   "cost": 38.2,
+   "net": 60.2,
+   "sd": 256.1,
+   "med": 71.4,
+   "plus": 76,
+   "t": 1.31,
+   "t_brut": 2.02,
+   "ore": 27.5,
+   "rau": -804.0,
+   "zmax": 4.5,
+   "suma": 1505.0,
+   "stopuri": 1
+  },
+  "8_coin|COINX-XBT|imediat|W168 k4": {
+   "n": 12,
+   "pe_luna": 4.3,
+   "brut": 75.7,
+   "fin": -2.2,
+   "cost": 39.0,
+   "net": 34.5,
+   "sd": 383.7,
+   "med": 127.8,
+   "plus": 67,
+   "t": 0.32,
+   "t_brut": 0.69,
+   "ore": 32.4,
+   "rau": -994.0,
+   "zmax": 4.9,
+   "suma": 414.0,
+   "stopuri": 1
+  },
+  "1_aur|XAU-XAUT|formula|W12 k2": {
+   "n": 9,
+   "pe_luna": 3.3,
+   "brut": 7.3,
+   "fin": 2.3,
+   "cost": 16.3,
+   "net": -6.7,
+   "sd": 8.9,
+   "med": -11.2,
+   "plus": 11,
+   "t": -2.28,
+   "t_brut": 4.52,
+   "ore": 7.4,
+   "rau": -15.0,
+   "zmax": 15.9,
+   "suma": -61.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|formula|W12 k4": {
+   "n": 8,
+   "pe_luna": 2.9,
+   "brut": 7.7,
+   "fin": 2.8,
+   "cost": 16.2,
+   "net": -5.7,
+   "sd": 9.2,
+   "med": -8.3,
+   "plus": 12,
+   "t": -1.75,
+   "t_brut": 4.42,
+   "ore": 7.7,
+   "rau": -15.0,
+   "zmax": 15.9,
+   "suma": -46.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|formula|W48 k2": {
+   "n": 17,
+   "pe_luna": 6.2,
+   "brut": 5.9,
+   "fin": 4.8,
+   "cost": 15.8,
+   "net": -5.1,
+   "sd": 22.1,
+   "med": -8.2,
+   "plus": 35,
+   "t": -0.95,
+   "t_brut": 1.68,
+   "ore": 20.3,
+   "rau": -33.0,
+   "zmax": 8.3,
+   "suma": -87.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|formula|W48 k4": {
+   "n": 8,
+   "pe_luna": 2.9,
+   "brut": 8.5,
+   "fin": 7.0,
+   "cost": 16.0,
+   "net": -0.5,
+   "sd": 23.9,
+   "med": -3.4,
+   "plus": 50,
+   "t": -0.06,
+   "t_brut": 2.4,
+   "ore": 14.5,
+   "rau": -21.0,
+   "zmax": 8.3,
+   "suma": -4.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|formula|W168 k2": {
+   "n": 10,
+   "pe_luna": 3.6,
+   "brut": 1.8,
+   "fin": 5.6,
+   "cost": 15.9,
+   "net": -8.5,
+   "sd": 17.2,
+   "med": -13.4,
+   "plus": 30,
+   "t": -1.56,
+   "t_brut": 0.7,
+   "ore": 25.5,
+   "rau": -24.0,
+   "zmax": 5.6,
+   "suma": -85.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-XAUT|formula|W168 k4": {
+   "n": 2,
+   "pe_luna": 0.7,
+   "brut": -3.3,
+   "fin": -1.1,
+   "cost": 16.8,
+   "net": -21.2,
+   "sd": 19.5,
+   "med": -21.2,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 17.1,
+   "rau": -24.0,
+   "zmax": 5.6,
+   "suma": -42.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|formula|W12 k2": {
+   "n": 9,
+   "pe_luna": 3.3,
+   "brut": 7.7,
+   "fin": 6.3,
+   "cost": 16.0,
+   "net": -2.0,
+   "sd": 17.4,
+   "med": -6.3,
+   "plus": 22,
+   "t": -0.34,
+   "t_brut": 2.2,
+   "ore": 7.6,
+   "rau": -22.0,
+   "zmax": 7.6,
+   "suma": -18.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|formula|W12 k4": {
+   "n": 5,
+   "pe_luna": 1.8,
+   "brut": 7.9,
+   "fin": 10.8,
+   "cost": 15.7,
+   "net": 3.1,
+   "sd": 22.9,
+   "med": -6.3,
+   "plus": 40,
+   "t": 0.3,
+   "t_brut": 1.21,
+   "ore": 9.4,
+   "rau": -22.0,
+   "zmax": 7.6,
+   "suma": 15.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|formula|W48 k2": {
+   "n": 18,
+   "pe_luna": 6.5,
+   "brut": 2.4,
+   "fin": 3.5,
+   "cost": 15.9,
+   "net": -10.0,
+   "sd": 18.9,
+   "med": -7.2,
+   "plus": 22,
+   "t": -2.23,
+   "t_brut": 0.77,
+   "ore": 27.8,
+   "rau": -68.0,
+   "zmax": 5.1,
+   "suma": -180.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|formula|W48 k4": {
+   "n": 9,
+   "pe_luna": 3.3,
+   "brut": 7.2,
+   "fin": 0.7,
+   "cost": 16.3,
+   "net": -8.4,
+   "sd": 11.0,
+   "med": -7.8,
+   "plus": 22,
+   "t": -2.3,
+   "t_brut": 2.37,
+   "ore": 18.4,
+   "rau": -36.0,
+   "zmax": 5.4,
+   "suma": -76.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|formula|W168 k2": {
+   "n": 11,
+   "pe_luna": 4.0,
+   "brut": 6.9,
+   "fin": 1.4,
+   "cost": 16.3,
+   "net": -8.1,
+   "sd": 11.3,
+   "med": -7.0,
+   "plus": 18,
+   "t": -2.38,
+   "t_brut": 2.88,
+   "ore": 22.1,
+   "rau": -68.0,
+   "zmax": 6.7,
+   "suma": -89.0,
+   "stopuri": 0
+  },
+  "1_aur|XAU-PAXG|formula|W168 k4": {
+   "n": 2,
+   "pe_luna": 0.7,
+   "brut": -0.8,
+   "fin": -4.5,
+   "cost": 16.0,
+   "net": -21.2,
+   "sd": 20.1,
+   "med": -21.2,
+   "plus": 0,
+   "t": NaN,
+   "t_brut": NaN,
+   "ore": 28.0,
+   "rau": -68.0,
+   "zmax": 6.7,
+   "suma": -42.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|formula|W12 k2": {
+   "n": 4,
+   "pe_luna": 1.4,
+   "brut": 7.3,
+   "fin": 1.5,
+   "cost": 15.9,
+   "net": -7.1,
+   "sd": 6.8,
+   "med": -7.8,
+   "plus": 25,
+   "t": -2.1,
+   "t_brut": 2.29,
+   "ore": 3.1,
+   "rau": -10.0,
+   "zmax": 10.1,
+   "suma": -28.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|formula|W12 k4": {
+   "n": 4,
+   "pe_luna": 1.4,
+   "brut": 7.3,
+   "fin": 1.5,
+   "cost": 15.9,
+   "net": -7.1,
+   "sd": 6.8,
+   "med": -7.8,
+   "plus": 25,
+   "t": -2.1,
+   "t_brut": 2.29,
+   "ore": 3.1,
+   "rau": -10.0,
+   "zmax": 10.1,
+   "suma": -28.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|formula|W48 k2": {
+   "n": 9,
+   "pe_luna": 3.3,
+   "brut": 10.8,
+   "fin": 4.5,
+   "cost": 15.1,
+   "net": 0.2,
+   "sd": 15.7,
+   "med": 5.5,
+   "plus": 56,
+   "t": 0.04,
+   "t_brut": 2.3,
+   "ore": 25.6,
+   "rau": -22.0,
+   "zmax": 5.9,
+   "suma": 2.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|formula|W48 k4": {
+   "n": 6,
+   "pe_luna": 2.2,
+   "brut": 11.7,
+   "fin": 4.2,
+   "cost": 15.5,
+   "net": 0.5,
+   "sd": 17.4,
+   "med": 5.8,
+   "plus": 50,
+   "t": 0.07,
+   "t_brut": 2.02,
+   "ore": 25.2,
+   "rau": -20.0,
+   "zmax": 5.9,
+   "suma": 3.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|formula|W168 k2": {
+   "n": 15,
+   "pe_luna": 5.4,
+   "brut": 7.9,
+   "fin": 3.4,
+   "cost": 15.1,
+   "net": -3.8,
+   "sd": 16.2,
+   "med": -4.5,
+   "plus": 33,
+   "t": -0.92,
+   "t_brut": 2.85,
+   "ore": 35.4,
+   "rau": -28.0,
+   "zmax": 4.1,
+   "suma": -57.0,
+   "stopuri": 0
+  },
+  "1_aur|XAUT-PAXG|formula|W168 k4": {
+   "n": 5,
+   "pe_luna": 1.8,
+   "brut": 12.0,
+   "fin": 6.1,
+   "cost": 15.5,
+   "net": 2.6,
+   "sd": 19.9,
+   "med": 1.3,
+   "plus": 60,
+   "t": 0.29,
+   "t_brut": 2.19,
+   "ore": 39.8,
+   "rau": -10.0,
+   "zmax": 7.8,
+   "suma": 13.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|formula|W12 k2": {
+   "n": 63,
+   "pe_luna": 22.8,
+   "brut": 23.8,
+   "fin": 20.0,
+   "cost": 27.7,
+   "net": 16.0,
+   "sd": 59.6,
+   "med": -1.1,
+   "plus": 48,
+   "t": 2.12,
+   "t_brut": 5.58,
+   "ore": 1.7,
+   "rau": -56.0,
+   "zmax": 45.8,
+   "suma": 1011.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|formula|W12 k4": {
+   "n": 61,
+   "pe_luna": 22.1,
+   "brut": 23.2,
+   "fin": 20.2,
+   "cost": 27.9,
+   "net": 15.5,
+   "sd": 60.7,
+   "med": -3.1,
+   "plus": 46,
+   "t": 1.97,
+   "t_brut": 5.28,
+   "ore": 1.6,
+   "rau": -57.0,
+   "zmax": 45.8,
+   "suma": 944.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|formula|W48 k2": {
+   "n": 40,
+   "pe_luna": 14.5,
+   "brut": 21.9,
+   "fin": 51.2,
+   "cost": 27.7,
+   "net": 45.4,
+   "sd": 106.1,
+   "med": 2.5,
+   "plus": 55,
+   "t": 2.56,
+   "t_brut": 3.72,
+   "ore": 23.5,
+   "rau": -50.0,
+   "zmax": 19.6,
+   "suma": 1816.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|formula|W48 k4": {
+   "n": 31,
+   "pe_luna": 11.2,
+   "brut": 25.4,
+   "fin": 61.3,
+   "cost": 28.3,
+   "net": 58.4,
+   "sd": 115.7,
+   "med": 13.9,
+   "plus": 61,
+   "t": 2.71,
+   "t_brut": 3.38,
+   "ore": 28.2,
+   "rau": -56.0,
+   "zmax": 19.6,
+   "suma": 1811.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|formula|W168 k2": {
+   "n": 28,
+   "pe_luna": 10.1,
+   "brut": 15.1,
+   "fin": 73.5,
+   "cost": 28.2,
+   "net": 60.4,
+   "sd": 128.1,
+   "med": 21.5,
+   "plus": 57,
+   "t": 2.69,
+   "t_brut": 5.71,
+   "ore": 38.9,
+   "rau": -222.0,
+   "zmax": 10.2,
+   "suma": 1692.0,
+   "stopuri": 0
+  },
+  "2_aur_fond|GLDX-XAU|formula|W168 k4": {
+   "n": 21,
+   "pe_luna": 7.6,
+   "brut": 23.0,
+   "fin": 89.1,
+   "cost": 29.9,
+   "net": 82.2,
+   "sd": 148.8,
+   "med": 24.8,
+   "plus": 57,
+   "t": 2.82,
+   "t_brut": 2.03,
+   "ore": 53.6,
+   "rau": -56.0,
+   "zmax": 14.3,
+   "suma": 1726.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|formula|W12 k2": {
+   "n": 39,
+   "pe_luna": 14.1,
+   "brut": 19.9,
+   "fin": 20.7,
+   "cost": 23.6,
+   "net": 17.0,
+   "sd": 49.0,
+   "med": -0.2,
+   "plus": 49,
+   "t": 2.2,
+   "t_brut": 4.78,
+   "ore": 5.6,
+   "rau": -110.0,
+   "zmax": 42.5,
+   "suma": 661.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|formula|W12 k4": {
+   "n": 36,
+   "pe_luna": 13.0,
+   "brut": 20.1,
+   "fin": 22.7,
+   "cost": 24.0,
+   "net": 18.8,
+   "sd": 50.5,
+   "med": 5.6,
+   "plus": 53,
+   "t": 2.2,
+   "t_brut": 4.46,
+   "ore": 5.6,
+   "rau": -110.0,
+   "zmax": 42.5,
+   "suma": 675.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|formula|W48 k2": {
+   "n": 31,
+   "pe_luna": 11.2,
+   "brut": 17.0,
+   "fin": 42.6,
+   "cost": 21.1,
+   "net": 38.5,
+   "sd": 82.8,
+   "med": 9.7,
+   "plus": 61,
+   "t": 2.55,
+   "t_brut": 4.09,
+   "ore": 24.6,
+   "rau": -89.0,
+   "zmax": 28.1,
+   "suma": 1193.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|formula|W48 k4": {
+   "n": 27,
+   "pe_luna": 9.8,
+   "brut": 18.4,
+   "fin": 43.5,
+   "cost": 21.4,
+   "net": 40.5,
+   "sd": 88.4,
+   "med": 9.5,
+   "plus": 59,
+   "t": 2.3,
+   "t_brut": 3.63,
+   "ore": 13.5,
+   "rau": -89.0,
+   "zmax": 28.1,
+   "suma": 1094.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|formula|W168 k2": {
+   "n": 28,
+   "pe_luna": 10.1,
+   "brut": 0.1,
+   "fin": 43.4,
+   "cost": 21.5,
+   "net": 22.0,
+   "sd": 87.8,
+   "med": 4.4,
+   "plus": 57,
+   "t": 1.26,
+   "t_brut": 0.01,
+   "ore": 24.5,
+   "rau": -368.0,
+   "zmax": 18.6,
+   "suma": 617.0,
+   "stopuri": 0
+  },
+  "3_nasdaq|US100-QQQX|formula|W168 k4": {
+   "n": 18,
+   "pe_luna": 6.5,
+   "brut": 14.9,
+   "fin": 48.9,
+   "cost": 21.5,
+   "net": 42.3,
+   "sd": 93.1,
+   "med": -9.5,
+   "plus": 44,
+   "t": 2.01,
+   "t_brut": 3.9,
+   "ore": 16.5,
+   "rau": -103.0,
+   "zmax": 18.6,
+   "suma": 761.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|formula|W12 k2": {
+   "n": 25,
+   "pe_luna": 9.0,
+   "brut": -3.8,
+   "fin": 8.1,
+   "cost": 49.1,
+   "net": -44.8,
+   "sd": 49.6,
+   "med": -32.6,
+   "plus": 8,
+   "t": -4.33,
+   "t_brut": -0.36,
+   "ore": 4.0,
+   "rau": -247.0,
+   "zmax": 23.2,
+   "suma": -1120.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|formula|W12 k4": {
+   "n": 17,
+   "pe_luna": 6.2,
+   "brut": -8.9,
+   "fin": 9.1,
+   "cost": 52.5,
+   "net": -52.3,
+   "sd": 58.4,
+   "med": -35.3,
+   "plus": 6,
+   "t": -3.43,
+   "t_brut": -0.56,
+   "ore": 4.0,
+   "rau": -247.0,
+   "zmax": 23.2,
+   "suma": -889.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|formula|W48 k2": {
+   "n": 30,
+   "pe_luna": 10.9,
+   "brut": -5.2,
+   "fin": 20.7,
+   "cost": 55.4,
+   "net": -39.9,
+   "sd": 43.6,
+   "med": -32.4,
+   "plus": 10,
+   "t": -5.17,
+   "t_brut": -0.55,
+   "ore": 20.5,
+   "rau": -260.0,
+   "zmax": 18.2,
+   "suma": -1196.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|formula|W48 k4": {
+   "n": 16,
+   "pe_luna": 5.8,
+   "brut": 0.3,
+   "fin": 23.8,
+   "cost": 56.6,
+   "net": -32.5,
+   "sd": 47.5,
+   "med": -21.1,
+   "plus": 25,
+   "t": -2.67,
+   "t_brut": 0.02,
+   "ore": 19.9,
+   "rau": -215.0,
+   "zmax": 18.2,
+   "suma": -521.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|formula|W168 k2": {
+   "n": 21,
+   "pe_luna": 7.6,
+   "brut": -17.6,
+   "fin": 27.9,
+   "cost": 58.2,
+   "net": -48.0,
+   "sd": 74.1,
+   "med": -33.5,
+   "plus": 19,
+   "t": -2.97,
+   "t_brut": -1.06,
+   "ore": 40.8,
+   "rau": -244.0,
+   "zmax": 8.2,
+   "suma": -1008.0,
+   "stopuri": 0
+  },
+  "4_sox|SOXL-SOXS|formula|W168 k4": {
+   "n": 9,
+   "pe_luna": 3.3,
+   "brut": -35.8,
+   "fin": 30.7,
+   "cost": 60.6,
+   "net": -65.6,
+   "sd": 48.1,
+   "med": -57.6,
+   "plus": 11,
+   "t": -4.09,
+   "t_brut": -1.3,
+   "ore": 24.7,
+   "rau": -260.0,
+   "zmax": 8.2,
+   "suma": -590.0,
+   "stopuri": 0
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|formula|W12 k2": {
+   "n": 163,
+   "pe_luna": 127.1,
+   "brut": 11.7,
+   "fin": -3.0,
+   "cost": 27.1,
+   "net": -18.4,
+   "sd": 57.4,
+   "med": -23.6,
+   "plus": 13,
+   "t": -4.05,
+   "t_brut": 1.56,
+   "ore": 0.9,
+   "rau": -118.0,
+   "zmax": 10.7,
+   "suma": -2998.0,
+   "stopuri": 0
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|formula|W12 k4": {
+   "n": 71,
+   "pe_luna": 55.3,
+   "brut": 24.3,
+   "fin": -7.1,
+   "cost": 28.2,
+   "net": -11.0,
+   "sd": 80.4,
+   "med": -21.8,
+   "plus": 18,
+   "t": -1.19,
+   "t_brut": 1.46,
+   "ore": 1.8,
+   "rau": -117.0,
+   "zmax": 10.7,
+   "suma": -783.0,
+   "stopuri": 0
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|formula|W48 k2": {
+   "n": 57,
+   "pe_luna": 44.4,
+   "brut": -12.6,
+   "fin": 9.0,
+   "cost": 28.6,
+   "net": -32.2,
+   "sd": 121.4,
+   "med": -12.8,
+   "plus": 37,
+   "t": -1.93,
+   "t_brut": -0.53,
+   "ore": 2.8,
+   "rau": -1220.0,
+   "zmax": 11.4,
+   "suma": -1837.0,
+   "stopuri": 2
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|formula|W48 k4": {
+   "n": 15,
+   "pe_luna": 11.7,
+   "brut": 0.3,
+   "fin": 0.6,
+   "cost": 30.0,
+   "net": -29.0,
+   "sd": 106.6,
+   "med": -5.6,
+   "plus": 47,
+   "t": -1.01,
+   "t_brut": 0.01,
+   "ore": 7.1,
+   "rau": -181.0,
+   "zmax": 11.4,
+   "suma": -436.0,
+   "stopuri": 1
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|formula|W168 k2": {
+   "n": 14,
+   "pe_luna": 10.9,
+   "brut": 38.4,
+   "fin": 4.3,
+   "cost": 28.6,
+   "net": 14.0,
+   "sd": 118.2,
+   "med": -7.1,
+   "plus": 43,
+   "t": 0.32,
+   "t_brut": 0.99,
+   "ore": 7.8,
+   "rau": -213.0,
+   "zmax": 3.5,
+   "suma": 196.0,
+   "stopuri": 0
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY|formula|W168 k4": {
+   "n": 4,
+   "pe_luna": 3.1,
+   "brut": 66.4,
+   "fin": 3.8,
+   "cost": 32.5,
+   "net": 37.6,
+   "sd": 193.7,
+   "med": 17.5,
+   "plus": 50,
+   "t": 0.39,
+   "t_brut": 0.92,
+   "ore": 42.2,
+   "rau": -95.0,
+   "zmax": 6.0,
+   "suma": 151.0,
+   "stopuri": 0
+  },
+  "6_petrol|WTIOIL-BRENTOIL|formula|W12 k2": {
+   "n": 109,
+   "pe_luna": 39.4,
+   "brut": 1.8,
+   "fin": 2.0,
+   "cost": 24.9,
+   "net": -21.1,
+   "sd": 39.4,
+   "med": -12.9,
+   "plus": 30,
+   "t": -5.68,
+   "t_brut": 0.46,
+   "ore": 5.2,
+   "rau": -184.0,
+   "zmax": 26.2,
+   "suma": -2298.0,
+   "stopuri": 4
+  },
+  "6_petrol|WTIOIL-BRENTOIL|formula|W12 k4": {
+   "n": 70,
+   "pe_luna": 25.3,
+   "brut": 3.1,
+   "fin": 2.2,
+   "cost": 25.0,
+   "net": -19.7,
+   "sd": 47.2,
+   "med": -7.4,
+   "plus": 36,
+   "t": -3.4,
+   "t_brut": 0.5,
+   "ore": 5.5,
+   "rau": -191.0,
+   "zmax": 26.2,
+   "suma": -1379.0,
+   "stopuri": 3
+  },
+  "6_petrol|WTIOIL-BRENTOIL|formula|W48 k2": {
+   "n": 52,
+   "pe_luna": 18.8,
+   "brut": -0.3,
+   "fin": 4.8,
+   "cost": 24.8,
+   "net": -20.3,
+   "sd": 63.5,
+   "med": -3.4,
+   "plus": 48,
+   "t": -2.12,
+   "t_brut": -0.03,
+   "ore": 12.3,
+   "rau": -296.0,
+   "zmax": 7.3,
+   "suma": -1053.0,
+   "stopuri": 2
+  },
+  "6_petrol|WTIOIL-BRENTOIL|formula|W48 k4": {
+   "n": 24,
+   "pe_luna": 8.7,
+   "brut": -5.7,
+   "fin": 6.9,
+   "cost": 24.1,
+   "net": -23.0,
+   "sd": 61.6,
+   "med": -7.2,
+   "plus": 33,
+   "t": -1.82,
+   "t_brut": -0.37,
+   "ore": 23.2,
+   "rau": -340.0,
+   "zmax": 7.3,
+   "suma": -551.0,
+   "stopuri": 1
+  },
+  "6_petrol|WTIOIL-BRENTOIL|formula|W168 k2": {
+   "n": 13,
+   "pe_luna": 4.7,
+   "brut": -66.0,
+   "fin": 28.0,
+   "cost": 25.0,
+   "net": -63.0,
+   "sd": 187.6,
+   "med": 10.5,
+   "plus": 54,
+   "t": -1.21,
+   "t_brut": -1.32,
+   "ore": 109.0,
+   "rau": -487.0,
+   "zmax": 4.4,
+   "suma": -819.0,
+   "stopuri": 1
+  },
+  "6_petrol|WTIOIL-BRENTOIL|formula|W168 k4": {
+   "n": 7,
+   "pe_luna": 2.5,
+   "brut": -92.2,
+   "fin": 38.5,
+   "cost": 26.7,
+   "net": -80.4,
+   "sd": 246.0,
+   "med": 23.3,
+   "plus": 57,
+   "t": -0.86,
+   "t_brut": -1.15,
+   "ore": 145.4,
+   "rau": -487.0,
+   "zmax": 4.7,
+   "suma": -563.0,
+   "stopuri": 1
+  },
+  "7_mstr|MSTRX-XBT|formula|W12 k2": {
+   "n": 221,
+   "pe_luna": 80.0,
+   "brut": 25.3,
+   "fin": 0.1,
+   "cost": 22.0,
+   "net": 3.4,
+   "sd": 118.0,
+   "med": 9.2,
+   "plus": 59,
+   "t": 0.37,
+   "t_brut": 2.7,
+   "ore": 2.8,
+   "rau": -378.0,
+   "zmax": 13.6,
+   "suma": 760.0,
+   "stopuri": 24
+  },
+  "7_mstr|MSTRX-XBT|formula|W12 k4": {
+   "n": 116,
+   "pe_luna": 42.0,
+   "brut": 49.3,
+   "fin": 0.2,
+   "cost": 21.8,
+   "net": 27.7,
+   "sd": 150.2,
+   "med": 35.5,
+   "plus": 59,
+   "t": 2.0,
+   "t_brut": 3.56,
+   "ore": 4.4,
+   "rau": -516.0,
+   "zmax": 13.6,
+   "suma": 3210.0,
+   "stopuri": 6
+  },
+  "7_mstr|MSTRX-XBT|formula|W48 k2": {
+   "n": 81,
+   "pe_luna": 29.3,
+   "brut": 45.4,
+   "fin": 0.0,
+   "cost": 21.9,
+   "net": 23.6,
+   "sd": 170.6,
+   "med": 51.8,
+   "plus": 75,
+   "t": 1.18,
+   "t_brut": 2.28,
+   "ore": 6.2,
+   "rau": -760.0,
+   "zmax": 14.5,
+   "suma": 1910.0,
+   "stopuri": 6
+  },
+  "7_mstr|MSTRX-XBT|formula|W48 k4": {
+   "n": 35,
+   "pe_luna": 12.7,
+   "brut": 117.6,
+   "fin": -0.1,
+   "cost": 21.6,
+   "net": 96.0,
+   "sd": 193.8,
+   "med": 130.8,
+   "plus": 86,
+   "t": 2.9,
+   "t_brut": 3.54,
+   "ore": 9.8,
+   "rau": -748.0,
+   "zmax": 14.5,
+   "suma": 3360.0,
+   "stopuri": 2
+  },
+  "7_mstr|MSTRX-XBT|formula|W168 k2": {
+   "n": 23,
+   "pe_luna": 8.3,
+   "brut": 65.0,
+   "fin": 0.9,
+   "cost": 22.3,
+   "net": 43.6,
+   "sd": 275.9,
+   "med": 94.3,
+   "plus": 78,
+   "t": 0.74,
+   "t_brut": 1.1,
+   "ore": 11.6,
+   "rau": -901.0,
+   "zmax": 4.5,
+   "suma": 1003.0,
+   "stopuri": 3
+  },
+  "7_mstr|MSTRX-XBT|formula|W168 k4": {
+   "n": 5,
+   "pe_luna": 1.8,
+   "brut": 132.3,
+   "fin": -2.6,
+   "cost": 22.9,
+   "net": 106.8,
+   "sd": 322.3,
+   "med": 236.9,
+   "plus": 80,
+   "t": 0.74,
+   "t_brut": 0.91,
+   "ore": 19.5,
+   "rau": -447.0,
+   "zmax": 4.5,
+   "suma": 534.0,
+   "stopuri": 1
+  },
+  "8_coin|COINX-XBT|formula|W12 k2": {
+   "n": 208,
+   "pe_luna": 75.3,
+   "brut": 9.7,
+   "fin": 0.5,
+   "cost": 19.2,
+   "net": -8.9,
+   "sd": 109.0,
+   "med": 16.1,
+   "plus": 62,
+   "t": -1.19,
+   "t_brut": 1.28,
+   "ore": 2.5,
+   "rau": -502.0,
+   "zmax": 10.1,
+   "suma": -1859.0,
+   "stopuri": 28
+  },
+  "8_coin|COINX-XBT|formula|W12 k4": {
+   "n": 112,
+   "pe_luna": 40.5,
+   "brut": 16.6,
+   "fin": 0.5,
+   "cost": 19.2,
+   "net": -2.1,
+   "sd": 141.1,
+   "med": 25.3,
+   "plus": 58,
+   "t": -0.15,
+   "t_brut": 1.17,
+   "ore": 3.2,
+   "rau": -587.0,
+   "zmax": 12.1,
+   "suma": -236.0,
+   "stopuri": 7
+  },
+  "8_coin|COINX-XBT|formula|W48 k2": {
+   "n": 80,
+   "pe_luna": 29.0,
+   "brut": 22.0,
+   "fin": 2.8,
+   "cost": 19.3,
+   "net": 5.5,
+   "sd": 163.8,
+   "med": 31.8,
+   "plus": 69,
+   "t": 0.28,
+   "t_brut": 1.14,
+   "ore": 4.1,
+   "rau": -610.0,
+   "zmax": 13.9,
+   "suma": 439.0,
+   "stopuri": 11
+  },
+  "8_coin|COINX-XBT|formula|W48 k4": {
+   "n": 51,
+   "pe_luna": 18.5,
+   "brut": 31.8,
+   "fin": 1.9,
+   "cost": 18.9,
+   "net": 14.8,
+   "sd": 166.9,
+   "med": 41.7,
+   "plus": 73,
+   "t": 0.61,
+   "t_brut": 1.33,
+   "ore": 4.1,
+   "rau": -610.0,
+   "zmax": 13.9,
+   "suma": 754.0,
+   "stopuri": 4
+  },
+  "8_coin|COINX-XBT|formula|W168 k2": {
+   "n": 26,
+   "pe_luna": 9.4,
+   "brut": 87.1,
+   "fin": 4.1,
+   "cost": 19.9,
+   "net": 71.4,
+   "sd": 250.8,
+   "med": 88.9,
+   "plus": 73,
+   "t": 1.63,
+   "t_brut": 1.98,
+   "ore": 26.6,
+   "rau": -804.0,
+   "zmax": 4.0,
+   "suma": 1855.0,
+   "stopuri": 1
+  },
+  "8_coin|COINX-XBT|formula|W168 k4": {
+   "n": 12,
+   "pe_luna": 4.3,
+   "brut": 75.7,
+   "fin": -2.2,
+   "cost": 19.4,
+   "net": 54.1,
+   "sd": 381.2,
+   "med": 153.0,
+   "plus": 75,
+   "t": 0.5,
+   "t_brut": 0.69,
+   "ore": 32.4,
+   "rau": -994.0,
+   "zmax": 4.9,
+   "suma": 650.0,
+   "stopuri": 1
+  }
+ },
+ "H1_DEV_toate_variantele": {
+  "COINX-XBT|imediat|W12 k2": {
+   "n": 102,
+   "pe_luna": 54.4,
+   "brut": 1.0,
+   "fin": 0.7,
+   "cost": 43.8,
+   "net": -42.1,
+   "sd": 148.3,
+   "plus": 47,
+   "t": -2.89,
+   "ore": 3.6,
+   "rau": -544.0
+  },
+  "EWY-SAMSUNG+SKHY|imediat|W12 k2": {
+   "n": 42,
+   "pe_luna": 41.2,
+   "brut": 11.1,
+   "fin": -0.2,
+   "cost": 53.2,
+   "net": -42.3,
+   "sd": 40.4,
+   "plus": 14,
+   "t": -7.81,
+   "ore": 3.6,
+   "rau": -155.0
+  },
+  "GLDX-XAU|imediat|W12 k2": {
+   "n": 10,
+   "brut": 24.0,
+   "fin": 29.7,
+   "cost": 56.2,
+   "net": -2.4,
+   "sd": 57.6,
+   "plus": 40,
+   "t": -0.14,
+   "ore": 2.0,
+   "rau": -77.0
+  },
+  "MSTRX-XBT|imediat|W12 k2": {
+   "n": 94,
+   "pe_luna": 50.1,
+   "brut": -0.6,
+   "fin": 0.2,
+   "cost": 50.0,
+   "net": -50.4,
+   "sd": 111.9,
+   "plus": 38,
+   "t": -4.9,
+   "ore": 5.2,
+   "rau": -454.0
+  },
+  "SOXL-SOXS|imediat|W12 k2": {
+   "n": 2,
+   "brut": 12.7,
+   "fin": -2.4,
+   "cost": 87.9,
+   "net": -77.7,
+   "sd": 13.0,
+   "plus": 0,
+   "t": NaN,
+   "ore": 4.3,
+   "rau": -24.0
+  },
+  "US100-QQQX|imediat|W12 k2": {
+   "n": 4,
+   "brut": 53.7,
+   "fin": 79.7,
+   "cost": 88.5,
+   "net": 44.9,
+   "sd": 153.0,
+   "plus": 75,
+   "t": 0.59,
+   "ore": 5.2,
+   "rau": -17.0
+  },
+  "WTIOIL-BRENTOIL|imediat|W12 k2": {
+   "n": 21,
+   "pe_luna": 15.2,
+   "brut": 2.4,
+   "fin": 0.1,
+   "cost": 46.1,
+   "net": -43.6,
+   "sd": 44.2,
+   "plus": 14,
+   "t": -6.2,
+   "ore": 8.3,
+   "rau": -112.0
+  },
+  "GEMENII 1–4|imediat|W12 k2": {
+   "n": 16,
+   "brut": 30.0,
+   "fin": 38.2,
+   "cost": 68.2,
+   "net": -0.0,
+   "sd": 89.6,
+   "plus": 44,
+   "t": -0.0
+  },
+  "COINX-XBT|imediat|W12 k4": {
+   "n": 72,
+   "pe_luna": 38.4,
+   "brut": -1.2,
+   "fin": 0.7,
+   "cost": 45.0,
+   "net": -45.5,
+   "sd": 155.9,
+   "plus": 44,
+   "t": -2.47,
+   "ore": 4.9,
+   "rau": -524.0
+  },
+  "EWY-SAMSUNG+SKHY|imediat|W12 k4": {
+   "n": 27,
+   "pe_luna": 26.5,
+   "brut": 4.7,
+   "fin": 0.0,
+   "cost": 54.2,
+   "net": -49.5,
+   "sd": 38.7,
+   "plus": 7,
+   "t": -6.83,
+   "ore": 4.2,
+   "rau": -141.0
+  },
+  "GLDX-XAU|imediat|W12 k4": {
+   "n": 10,
+   "brut": 24.0,
+   "fin": 29.7,
+   "cost": 56.2,
+   "net": -2.4,
+   "sd": 57.6,
+   "plus": 40,
+   "t": -0.14,
+   "ore": 2.0,
+   "rau": -77.0
+  },
+  "MSTRX-XBT|imediat|W12 k4": {
+   "n": 57,
+   "pe_luna": 30.4,
+   "brut": -5.2,
+   "fin": 0.2,
+   "cost": 48.8,
+   "net": -53.8,
+   "sd": 152.5,
+   "plus": 44,
+   "t": -2.8,
+   "ore": 5.8,
+   "rau": -518.0
+  },
+  "SOXL-SOXS|imediat|W12 k4": {
+   "n": 2,
+   "brut": 12.7,
+   "fin": -2.4,
+   "cost": 87.9,
+   "net": -77.7,
+   "sd": 13.0,
+   "plus": 0,
+   "t": NaN,
+   "ore": 4.3,
+   "rau": -24.0
+  },
+  "US100-QQQX|imediat|W12 k4": {
+   "n": 3,
+   "brut": 50.9,
+   "fin": 14.9,
+   "cost": 90.8,
+   "net": -25.0,
+   "sd": 76.4,
+   "plus": 67,
+   "t": -0.57,
+   "ore": 2.4,
+   "rau": -17.0
+  },
+  "WTIOIL-BRENTOIL|imediat|W12 k4": {
+   "n": 13,
+   "pe_luna": 9.4,
+   "brut": 4.0,
+   "fin": 2.1,
+   "cost": 47.4,
+   "net": -41.4,
+   "sd": 40.5,
+   "plus": 15,
+   "t": -3.68,
+   "ore": 7.6,
+   "rau": -104.0
+  },
+  "GEMENII 1–4|imediat|W12 k4": {
+   "n": 15,
+   "brut": 27.9,
+   "fin": 22.5,
+   "cost": 67.3,
+   "net": -17.0,
+   "sd": 60.6,
+   "plus": 40,
+   "t": -1.11
+  },
+  "COINX-XBT|imediat|W48 k2": {
+   "n": 44,
+   "pe_luna": 23.5,
+   "brut": 32.7,
+   "fin": 1.2,
+   "cost": 45.1,
+   "net": -11.2,
+   "sd": 145.8,
+   "plus": 64,
+   "t": -0.49,
+   "ore": 5.7,
+   "rau": -495.0
+  },
+  "EWY-SAMSUNG+SKHY|imediat|W48 k2": {
+   "n": 23,
+   "pe_luna": 22.6,
+   "brut": 38.1,
+   "fin": 0.8,
+   "cost": 55.9,
+   "net": -17.0,
+   "sd": 47.3,
+   "plus": 26,
+   "t": -1.66,
+   "ore": 9.2,
+   "rau": -149.0
+  },
+  "GLDX-XAU|imediat|W48 k2": {
+   "n": 10,
+   "brut": 26.7,
+   "fin": 104.7,
+   "cost": 57.5,
+   "net": 73.9,
+   "sd": 138.6,
+   "plus": 50,
+   "t": 1.82,
+   "ore": 49.0,
+   "rau": -134.0
+  },
+  "MSTRX-XBT|imediat|W48 k2": {
+   "n": 38,
+   "pe_luna": 20.3,
+   "brut": -11.4,
+   "fin": 1.9,
+   "cost": 51.3,
+   "net": -60.8,
+   "sd": 212.0,
+   "plus": 58,
+   "t": -1.65,
+   "ore": 9.3,
+   "rau": -875.0
+  },
+  "SOXL-SOXS|imediat|W48 k2": {
+   "n": 6,
+   "brut": 24.4,
+   "fin": 43.8,
+   "cost": 80.3,
+   "net": -12.1,
+   "sd": 64.6,
+   "plus": 50,
+   "t": -0.46,
+   "ore": 33.5,
+   "rau": -51.0
+  },
+  "US100-QQQX|imediat|W48 k2": {
+   "n": 7,
+   "brut": 56.6,
+   "fin": 55.5,
+   "cost": 64.3,
+   "net": 47.8,
+   "sd": 155.3,
+   "plus": 43,
+   "t": 0.81,
+   "ore": 29.9,
+   "rau": -99.0
+  },
+  "WTIOIL-BRENTOIL|imediat|W48 k2": {
+   "n": 14,
+   "pe_luna": 10.1,
+   "brut": 7.5,
+   "fin": 9.9,
+   "cost": 50.5,
+   "net": -33.1,
+   "sd": 95.2,
+   "plus": 43,
+   "t": -1.43,
+   "ore": 21.2,
+   "rau": -170.0
+  },
+  "XAU-PAXG|imediat|W48 k2": {
+   "n": 3,
+   "brut": 15.6,
+   "fin": 8.1,
+   "cost": 31.8,
+   "net": -8.0,
+   "sd": 16.2,
+   "plus": 33,
+   "t": -0.85,
+   "ore": 30.4,
+   "rau": -13.0
+  },
+  "XAU-XAUT|imediat|W48 k2": {
+   "n": 5,
+   "brut": -0.0,
+   "fin": 7.3,
+   "cost": 35.1,
+   "net": -27.8,
+   "sd": 10.1,
+   "plus": 0,
+   "t": -6.17,
+   "ore": 24.2,
+   "rau": -31.0
+  },
+  "XAUT-PAXG|imediat|W48 k2": {
+   "n": 1,
+   "brut": 21.9,
+   "fin": 15.9,
+   "cost": 24.6,
+   "net": 13.2,
+   "sd": NaN,
+   "plus": 100,
+   "t": NaN,
+   "ore": 40.7,
+   "rau": -4.0
+  },
+  "GEMENII 1–4|imediat|W48 k2": {
+   "n": 32,
+   "brut": 27.5,
+   "fin": 55.5,
+   "cost": 56.3,
+   "net": 26.6,
+   "sd": 112.5,
+   "plus": 41,
+   "t": 1.36
+  },
+  "COINX-XBT|imediat|W48 k4": {
+   "n": 24,
+   "pe_luna": 12.8,
+   "brut": 54.0,
+   "fin": 0.7,
+   "cost": 44.9,
+   "net": 9.8,
+   "sd": 116.7,
+   "plus": 75,
+   "t": 0.45,
+   "ore": 9.2,
+   "rau": -524.0
+  },
+  "EWY-SAMSUNG+SKHY|imediat|W48 k4": {
+   "n": 9,
+   "pe_luna": 8.8,
+   "brut": 25.7,
+   "fin": -4.7,
+   "cost": 56.2,
+   "net": -35.2,
+   "sd": 73.8,
+   "plus": 22,
+   "t": -1.33,
+   "ore": 23.1,
+   "rau": -98.0
+  },
+  "GLDX-XAU|imediat|W48 k4": {
+   "n": 10,
+   "brut": 28.2,
+   "fin": 103.1,
+   "cost": 59.5,
+   "net": 71.8,
+   "sd": 133.8,
+   "plus": 50,
+   "t": 1.82,
+   "ore": 49.0,
+   "rau": -107.0
+  },
+  "MSTRX-XBT|imediat|W48 k4": {
+   "n": 18,
+   "pe_luna": 9.6,
+   "brut": 49.0,
+   "fin": 4.7,
+   "cost": 53.7,
+   "net": -0.1,
+   "sd": 209.7,
+   "plus": 67,
+   "t": -0.0,
+   "ore": 18.2,
+   "rau": -875.0
+  },
+  "SOXL-SOXS|imediat|W48 k4": {
+   "n": 4,
+   "brut": 23.8,
+   "fin": 27.3,
+   "cost": 77.6,
+   "net": -26.5,
+   "sd": 73.2,
+   "plus": 50,
+   "t": -0.73,
+   "ore": 33.3,
+   "rau": -32.0
+  },
+  "US100-QQQX|imediat|W48 k4": {
+   "n": 4,
+   "brut": 39.8,
+   "fin": 30.6,
+   "cost": 49.1,
+   "net": 21.3,
+   "sd": 66.2,
+   "plus": 50,
+   "t": 0.64,
+   "ore": 20.2,
+   "rau": -108.0
+  },
+  "WTIOIL-BRENTOIL|imediat|W48 k4": {
+   "n": 7,
+   "pe_luna": 5.1,
+   "brut": -9.2,
+   "fin": 11.4,
+   "cost": 51.7,
+   "net": -49.4,
+   "sd": 147.9,
+   "plus": 57,
+   "t": -0.88,
+   "ore": 30.8,
+   "rau": -239.0
+  },
+  "XAU-PAXG|imediat|W48 k4": {
+   "n": 1,
+   "brut": 25.2,
+   "fin": 16.9,
+   "cost": 31.4,
+   "net": 10.7,
+   "sd": NaN,
+   "plus": 100,
+   "t": NaN,
+   "ore": 36.3,
+   "rau": -13.0
+  },
+  "XAU-XAUT|imediat|W48 k4": {
+   "n": 3,
+   "brut": 3.1,
+   "fin": 8.8,
+   "cost": 36.1,
+   "net": -24.2,
+   "sd": 2.6,
+   "plus": 0,
+   "t": -15.92,
+   "ore": 29.9,
+   "rau": -27.0
+  },
+  "XAUT-PAXG|imediat|W48 k4": {
+   "n": 1,
+   "brut": 22.8,
+   "fin": 15.8,
+   "cost": 25.1,
+   "net": 13.5,
+   "sd": NaN,
+   "plus": 100,
+   "t": NaN,
+   "ore": 40.6,
+   "rau": -3.0
+  },
+  "GEMENII 1–4|imediat|W48 k4": {
+   "n": 23,
+   "brut": 25.8,
+   "fin": 57.5,
+   "cost": 55.1,
+   "net": 28.2,
+   "sd": 102.3,
+   "plus": 48,
+   "t": 1.37
+  },
+  "COINX-XBT|imediat|W168 k2": {
+   "n": 19,
+   "pe_luna": 10.1,
+   "brut": 118.7,
+   "fin": 10.8,
+   "cost": 44.7,
+   "net": 84.9,
+   "sd": 190.0,
+   "plus": 74,
+   "t": 1.89,
+   "ore": 17.2,
+   "rau": -365.0
+  },
+  "EWY-SAMSUNG+SKHY|imediat|W168 k2": {
+   "n": 10,
+   "pe_luna": 9.8,
+   "brut": 29.4,
+   "fin": -5.3,
+   "cost": 61.3,
+   "net": -37.1,
+   "sd": 88.6,
+   "plus": 30,
+   "t": -1.32,
+   "ore": 15.8,
+   "rau": -136.0
+  },
+  "GLDX-XAU|imediat|W168 k2": {
+   "n": 11,
+   "brut": 19.2,
+   "fin": 117.1,
+   "cost": 57.0,
+   "net": 79.3,
+   "sd": 148.9,
+   "plus": 45,
+   "t": 1.92,
+   "ore": 73.3,
+   "rau": -113.0
+  },
+  "MSTRX-XBT|imediat|W168 k2": {
+   "n": 18,
+   "pe_luna": 9.6,
+   "brut": -15.3,
+   "fin": 1.5,
+   "cost": 53.7,
+   "net": -67.5,
+   "sd": 295.8,
+   "plus": 44,
+   "t": -0.92,
+   "ore": 19.6,
+   "rau": -821.0
+  },
+  "SOXL-SOXS|imediat|W168 k2": {
+   "n": 6,
+   "brut": 46.2,
+   "fin": 40.9,
+   "cost": 82.3,
+   "net": 4.8,
+   "sd": 81.2,
+   "plus": 50,
+   "t": 0.14,
+   "ore": 49.9,
+   "rau": -68.0
+  },
+  "US100-QQQX|imediat|W168 k2": {
+   "n": 8,
+   "brut": 32.0,
+   "fin": 66.8,
+   "cost": 62.0,
+   "net": 36.8,
+   "sd": 121.2,
+   "plus": 38,
+   "t": 0.86,
+   "ore": 48.0,
+   "rau": -92.0
+  },
+  "WTIOIL-BRENTOIL|imediat|W168 k2": {
+   "n": 8,
+   "pe_luna": 5.8,
+   "brut": -7.8,
+   "fin": 14.9,
+   "cost": 51.1,
+   "net": -44.0,
+   "sd": 124.1,
+   "plus": 38,
+   "t": -1.0,
+   "ore": 34.8,
+   "rau": -252.0
+  },
+  "XAU-PAXG|imediat|W168 k2": {
+   "n": 4,
+   "brut": 13.1,
+   "fin": 9.5,
+   "cost": 32.1,
+   "net": -9.4,
+   "sd": 20.2,
+   "plus": 25,
+   "t": -0.93,
+   "ore": 37.9,
+   "rau": -18.0
+  },
+  "XAU-XAUT|imediat|W168 k2": {
+   "n": 5,
+   "brut": 6.5,
+   "fin": 2.7,
+   "cost": 33.0,
+   "net": -23.8,
+   "sd": 14.8,
+   "plus": 0,
+   "t": -3.59,
+   "ore": 20.8,
+   "rau": -19.0
+  },
+  "XAUT-PAXG|imediat|W168 k2": {
+   "n": 6,
+   "brut": 2.6,
+   "fin": 5.1,
+   "cost": 26.5,
+   "net": -18.8,
+   "sd": 11.3,
+   "plus": 0,
+   "t": -4.08,
+   "ore": 35.7,
+   "rau": -14.0
+  },
+  "GEMENII 1–4|imediat|W168 k2": {
+   "n": 40,
+   "brut": 21.1,
+   "fin": 53.7,
+   "cost": 51.7,
+   "net": 23.2,
+   "sd": 104.3,
+   "plus": 30,
+   "t": 1.41
+  },
+  "COINX-XBT|imediat|W168 k4": {
+   "n": 7,
+   "pe_luna": 3.7,
+   "brut": 248.8,
+   "fin": 25.3,
+   "cost": 46.0,
+   "net": 228.1,
+   "sd": 262.8,
+   "plus": 86,
+   "t": 2.3,
+   "ore": 72.5,
+   "rau": -255.0
+  },
+  "EWY-SAMSUNG+SKHY|imediat|W168 k4": {
+   "n": 1,
+   "pe_luna": 1.0,
+   "brut": 248.4,
+   "fin": 7.6,
+   "cost": 83.6,
+   "net": 172.5,
+   "sd": NaN,
+   "plus": 100,
+   "t": NaN,
+   "ore": 39.8,
+   "rau": -68.0
+  },
+  "GLDX-XAU|imediat|W168 k4": {
+   "n": 9,
+   "brut": 23.4,
+   "fin": 70.5,
+   "cost": 60.3,
+   "net": 33.6,
+   "sd": 106.4,
+   "plus": 44,
+   "t": 0.95,
+   "ore": 57.1,
+   "rau": -113.0
+  },
+  "MSTRX-XBT|imediat|W168 k4": {
+   "n": 5,
+   "pe_luna": 2.7,
+   "brut": 58.3,
+   "fin": -6.6,
+   "cost": 51.2,
+   "net": 0.5,
+   "sd": 312.8,
+   "plus": 60,
+   "t": 0.0,
+   "ore": 18.9,
+   "rau": -764.0
+  },
+  "SOXL-SOXS|imediat|W168 k4": {
+   "n": 1,
+   "brut": -7.0,
+   "fin": -20.9,
+   "cost": 69.8,
+   "net": -97.6,
+   "sd": NaN,
+   "plus": 0,
+   "t": NaN,
+   "ore": 48.2,
+   "rau": -39.0
+  },
+  "US100-QQQX|imediat|W168 k4": {
+   "n": 4,
+   "brut": 56.9,
+   "fin": 89.1,
+   "cost": 61.0,
+   "net": 85.0,
+   "sd": 147.4,
+   "plus": 75,
+   "t": 1.15,
+   "ore": 40.0,
+   "rau": -23.0
+  },
+  "WTIOIL-BRENTOIL|imediat|W168 k4": {
+   "n": 4,
+   "pe_luna": 2.9,
+   "brut": -1.2,
+   "fin": 12.4,
+   "cost": 41.9,
+   "net": -30.8,
+   "sd": 136.1,
+   "plus": 25,
+   "t": -0.45,
+   "ore": 53.0,
+   "rau": -191.0
+  },
+  "XAU-XAUT|imediat|W168 k4": {
+   "n": 1,
+   "brut": 26.8,
+   "fin": 4.2,
+   "cost": 30.4,
+   "net": 0.5,
+   "sd": NaN,
+   "plus": 100,
+   "t": NaN,
+   "ore": 47.4,
+   "rau": -3.0
+  },
+  "GEMENII 1–4|imediat|W168 k4": {
+   "n": 15,
+   "brut": 30.5,
+   "fin": 64.9,
+   "cost": 59.1,
+   "net": 36.4,
+   "sd": 114.8,
+   "plus": 53,
+   "t": 1.19
+  },
+  "COINX-XBT|formula|W12 k2": {
+   "n": 120,
+   "pe_luna": 64.0,
+   "brut": 1.0,
+   "fin": 0.8,
+   "cost": 26.7,
+   "net": -24.9,
+   "sd": 134.9,
+   "plus": 54,
+   "t": -2.0,
+   "ore": 3.5,
+   "rau": -544.0
+  },
+  "EWY-SAMSUNG+SKHY|formula|W12 k2": {
+   "n": 56,
+   "pe_luna": 54.9,
+   "brut": 10.5,
+   "fin": 0.1,
+   "cost": 32.6,
+   "net": -21.9,
+   "sd": 36.7,
+   "plus": 20,
+   "t": -4.39,
+   "ore": 3.5,
+   "rau": -157.0
+  },
+  "GLDX-XAU|formula|W12 k2": {
+   "n": 25,
+   "brut": 15.0,
+   "fin": 21.6,
+   "cost": 27.0,
+   "net": 9.6,
+   "sd": 45.9,
+   "plus": 56,
+   "t": 0.92,
+   "ore": 2.5,
+   "rau": -93.0
+  },
+  "MSTRX-XBT|formula|W12 k2": {
+   "n": 115,
+   "pe_luna": 61.3,
+   "brut": 3.3,
+   "fin": 0.2,
+   "cost": 29.9,
+   "net": -26.4,
+   "sd": 101.5,
+   "plus": 48,
+   "t": -3.15,
+   "ore": 4.5,
+   "rau": -454.0
+  },
+  "SOXL-SOXS|formula|W12 k2": {
+   "n": 4,
+   "brut": 14.4,
+   "fin": 10.5,
+   "cost": 45.0,
+   "net": -20.1,
+   "sd": 24.0,
+   "plus": 25,
+   "t": -1.67,
+   "ore": 5.8,
+   "rau": -26.0
+  },
+  "US100-QQQX|formula|W12 k2": {
+   "n": 8,
+   "brut": 57.1,
+   "fin": 57.1,
+   "cost": 36.3,
+   "net": 77.8,
+   "sd": 120.7,
+   "plus": 75,
+   "t": 1.82,
+   "ore": 13.7,
+   "rau": -92.0
+  },
+  "WTIOIL-BRENTOIL|formula|W12 k2": {
+   "n": 49,
+   "pe_luna": 35.5,
+   "brut": 8.8,
+   "fin": 1.4,
+   "cost": 31.5,
+   "net": -21.2,
+   "sd": 31.7,
+   "plus": 22,
+   "t": -5.91,
+   "ore": 6.8,
+   "rau": -111.0
+  },
+  "XAU-PAXG|formula|W12 k2": {
+   "n": 3,
+   "brut": 1.9,
+   "fin": -1.9,
+   "cost": 19.6,
+   "net": -19.6,
+   "sd": 3.5,
+   "plus": 0,
+   "t": NaN,
+   "ore": 0.2,
+   "rau": -1.0
+  },
+  "XAU-XAUT|formula|W12 k2": {
+   "n": 5,
+   "brut": -1.2,
+   "fin": 1.2,
+   "cost": 19.3,
+   "net": -19.2,
+   "sd": 10.1,
+   "plus": 0,
+   "t": -4.26,
+   "ore": 9.2,
+   "rau": -24.0
+  },
+  "XAUT-PAXG|formula|W12 k2": {
+   "n": 3,
+   "brut": 2.6,
+   "fin": -0.7,
+   "cost": 13.5,
+   "net": -11.6,
+   "sd": 7.0,
+   "plus": 0,
+   "t": -2.87,
+   "ore": 3.5,
+   "rau": -3.0
+  },
+  "GEMENII 1–4|formula|W12 k2": {
+   "n": 48,
+   "brut": 18.7,
+   "fin": 21.6,
+   "cost": 27.9,
+   "net": 12.3,
+   "sd": 65.7,
+   "plus": 44,
+   "t": 1.23
+  },
+  "COINX-XBT|formula|W12 k4": {
+   "n": 76,
+   "pe_luna": 40.5,
+   "brut": -1.6,
+   "fin": 0.7,
+   "cost": 26.8,
+   "net": -27.7,
+   "sd": 151.3,
+   "plus": 53,
+   "t": -1.59,
+   "ore": 4.9,
+   "rau": -524.0
+  },
+  "EWY-SAMSUNG+SKHY|formula|W12 k4": {
+   "n": 34,
+   "pe_luna": 33.3,
+   "brut": 6.8,
+   "fin": -0.0,
+   "cost": 32.1,
+   "net": -25.3,
+   "sd": 37.5,
+   "plus": 15,
+   "t": -3.87,
+   "ore": 3.1,
+   "rau": -141.0
+  },
+  "GLDX-XAU|formula|W12 k4": {
+   "n": 20,
+   "brut": 21.3,
+   "fin": 19.1,
+   "cost": 26.5,
+   "net": 13.9,
+   "sd": 39.9,
+   "plus": 65,
+   "t": 1.44,
+   "ore": 2.5,
+   "rau": -93.0
+  },
+  "MSTRX-XBT|formula|W12 k4": {
+   "n": 58,
+   "pe_luna": 30.9,
+   "brut": -6.1,
+   "fin": 0.4,
+   "cost": 29.7,
+   "net": -35.5,
+   "sd": 150.0,
+   "plus": 52,
+   "t": -1.91,
+   "ore": 5.9,
+   "rau": -518.0
+  },
+  "SOXL-SOXS|formula|W12 k4": {
+   "n": 4,
+   "brut": 16.0,
+   "fin": 10.4,
+   "cost": 45.0,
+   "net": -18.5,
+   "sd": 27.1,
+   "plus": 25,
+   "t": -1.37,
+   "ore": 5.8,
+   "rau": -24.0
+  },
+  "US100-QQQX|formula|W12 k4": {
+   "n": 6,
+   "brut": 61.0,
+   "fin": 27.1,
+   "cost": 32.3,
+   "net": 55.9,
+   "sd": 99.0,
+   "plus": 83,
+   "t": 1.38,
+   "ore": 5.7,
+   "rau": -92.0
+  },
+  "WTIOIL-BRENTOIL|formula|W12 k4": {
+   "n": 26,
+   "pe_luna": 18.8,
+   "brut": 9.1,
+   "fin": 1.9,
+   "cost": 32.8,
+   "net": -21.9,
+   "sd": 29.1,
+   "plus": 15,
+   "t": -3.86,
+   "ore": 7.5,
+   "rau": -104.0
+  },
+  "XAU-PAXG|formula|W12 k4": {
+   "n": 3,
+   "brut": 1.9,
+   "fin": -1.9,
+   "cost": 19.6,
+   "net": -19.6,
+   "sd": 3.5,
+   "plus": 0,
+   "t": NaN,
+   "ore": 0.2,
+   "rau": -1.0
+  },
+  "XAU-XAUT|formula|W12 k4": {
+   "n": 4,
+   "brut": 0.7,
+   "fin": 2.1,
+   "cost": 19.3,
+   "net": -16.5,
+   "sd": 9.3,
+   "plus": 0,
+   "t": -3.55,
+   "ore": 7.2,
+   "rau": -24.0
+  },
+  "XAUT-PAXG|formula|W12 k4": {
+   "n": 3,
+   "brut": 2.6,
+   "fin": -0.7,
+   "cost": 13.5,
+   "net": -11.6,
+   "sd": 7.0,
+   "plus": 0,
+   "t": -2.87,
+   "ore": 3.5,
+   "rau": -3.0
+  },
+  "GEMENII 1–4|formula|W12 k4": {
+   "n": 40,
+   "brut": 21.8,
+   "fin": 14.7,
+   "cost": 27.0,
+   "net": 9.5,
+   "sd": 51.8,
+   "plus": 48,
+   "t": 1.13
+  },
+  "COINX-XBT|formula|W48 k2": {
+   "n": 48,
+   "pe_luna": 25.6,
+   "brut": 33.0,
+   "fin": 1.6,
+   "cost": 27.1,
+   "net": 7.5,
+   "sd": 139.2,
+   "plus": 67,
+   "t": 0.36,
+   "ore": 5.0,
+   "rau": -495.0
+  },
+  "EWY-SAMSUNG+SKHY|formula|W48 k2": {
+   "n": 30,
+   "pe_luna": 29.4,
+   "brut": 26.3,
+   "fin": -2.0,
+   "cost": 31.6,
+   "net": -7.3,
+   "sd": 55.2,
+   "plus": 33,
+   "t": -0.7,
+   "ore": 8.4,
+   "rau": -149.0
+  },
+  "GLDX-XAU|formula|W48 k2": {
+   "n": 17,
+   "brut": 22.8,
+   "fin": 74.8,
+   "cost": 25.0,
+   "net": 72.6,
+   "sd": 128.6,
+   "plus": 65,
+   "t": 2.57,
+   "ore": 19.2,
+   "rau": -134.0
+  },
+  "MSTRX-XBT|formula|W48 k2": {
+   "n": 39,
+   "pe_luna": 20.8,
+   "brut": -11.7,
+   "fin": 1.8,
+   "cost": 30.5,
+   "net": -40.3,
+   "sd": 206.8,
+   "plus": 59,
+   "t": -1.14,
+   "ore": 9.2,
+   "rau": -875.0
+  },
+  "SOXL-SOXS|formula|W48 k2": {
+   "n": 10,
+   "brut": 25.6,
+   "fin": 30.2,
+   "cost": 56.8,
+   "net": -1.1,
+   "sd": 55.8,
+   "plus": 40,
+   "t": -0.06,
+   "ore": 20.1,
+   "rau": -51.0
+  },
+  "US100-QQQX|formula|W48 k2": {
+   "n": 9,
+   "brut": 49.2,
+   "fin": 43.3,
+   "cost": 35.2,
+   "net": 57.2,
+   "sd": 124.7,
+   "plus": 67,
+   "t": 1.38,
+   "ore": 28.8,
+   "rau": -102.0
+  },
+  "WTIOIL-BRENTOIL|formula|W48 k2": {
+   "n": 24,
+   "pe_luna": 17.4,
+   "brut": 12.4,
+   "fin": 6.7,
+   "cost": 30.8,
+   "net": -11.6,
+   "sd": 71.5,
+   "plus": 50,
+   "t": -0.82,
+   "ore": 10.5,
+   "rau": -164.0
+  },
+  "XAU-PAXG|formula|W48 k2": {
+   "n": 10,
+   "brut": 9.3,
+   "fin": 4.1,
+   "cost": 19.4,
+   "net": -6.1,
+   "sd": 17.2,
+   "plus": 20,
+   "t": -1.03,
+   "ore": 23.2,
+   "rau": -18.0
+  },
+  "XAU-XAUT|formula|W48 k2": {
+   "n": 9,
+   "brut": 3.6,
+   "fin": 7.3,
+   "cost": 19.0,
+   "net": -8.0,
+   "sd": 13.3,
+   "plus": 22,
+   "t": -1.81,
+   "ore": 28.5,
+   "rau": -32.0
+  },
+  "XAUT-PAXG|formula|W48 k2": {
+   "n": 11,
+   "brut": 6.8,
+   "fin": 7.6,
+   "cost": 14.0,
+   "net": 0.4,
+   "sd": 12.9,
+   "plus": 55,
+   "t": 0.1,
+   "ore": 38.2,
+   "rau": -18.0
+  },
+  "GEMENII 1–4|formula|W48 k2": {
+   "n": 66,
+   "brut": 19.5,
+   "fin": 32.6,
+   "cost": 27.7,
+   "net": 24.4,
+   "sd": 88.0,
+   "plus": 47,
+   "t": 2.44
+  },
+  "COINX-XBT|formula|W48 k4": {
+   "n": 26,
+   "pe_luna": 13.9,
+   "brut": 53.7,
+   "fin": 0.6,
+   "cost": 27.6,
+   "net": 26.6,
+   "sd": 107.3,
+   "plus": 73,
+   "t": 1.3,
+   "ore": 6.3,
+   "rau": -524.0
+  },
+  "EWY-SAMSUNG+SKHY|formula|W48 k4": {
+   "n": 9,
+   "pe_luna": 8.8,
+   "brut": 25.6,
+   "fin": -4.7,
+   "cost": 30.9,
+   "net": -10.1,
+   "sd": 74.2,
+   "plus": 22,
+   "t": -0.39,
+   "ore": 23.1,
+   "rau": -98.0
+  },
+  "GLDX-XAU|formula|W48 k4": {
+   "n": 14,
+   "brut": 20.6,
+   "fin": 77.4,
+   "cost": 24.7,
+   "net": 73.3,
+   "sd": 126.4,
+   "plus": 64,
+   "t": 2.29,
+   "ore": 30.7,
+   "rau": -107.0
+  },
+  "MSTRX-XBT|formula|W48 k4": {
+   "n": 18,
+   "pe_luna": 9.6,
+   "brut": 49.0,
+   "fin": 4.7,
+   "cost": 31.3,
+   "net": 22.3,
+   "sd": 206.6,
+   "plus": 72,
+   "t": 0.45,
+   "ore": 18.2,
+   "rau": -875.0
+  },
+  "SOXL-SOXS|formula|W48 k4": {
+   "n": 6,
+   "brut": 30.0,
+   "fin": 45.2,
+   "cost": 56.5,
+   "net": 18.7,
+   "sd": 64.6,
+   "plus": 50,
+   "t": 0.71,
+   "ore": 33.3,
+   "rau": -46.0
+  },
+  "US100-QQQX|formula|W48 k4": {
+   "n": 5,
+   "brut": 33.4,
+   "fin": 24.6,
+   "cost": 31.2,
+   "net": 26.8,
+   "sd": 55.1,
+   "plus": 80,
+   "t": 1.09,
+   "ore": 19.8,
+   "rau": -108.0
+  },
+  "WTIOIL-BRENTOIL|formula|W48 k4": {
+   "n": 9,
+   "pe_luna": 6.5,
+   "brut": -0.5,
+   "fin": 7.9,
+   "cost": 33.8,
+   "net": -26.4,
+   "sd": 130.6,
+   "plus": 67,
+   "t": -0.6,
+   "ore": 25.6,
+   "rau": -239.0
+  },
+  "XAU-PAXG|formula|W48 k4": {
+   "n": 2,
+   "brut": 25.4,
+   "fin": 14.4,
+   "cost": 18.2,
+   "net": 21.6,
+   "sd": 0.2,
+   "plus": 100,
+   "t": NaN,
+   "ore": 31.8,
+   "rau": -18.0
+  },
+  "XAU-XAUT|formula|W48 k4": {
+   "n": 7,
+   "brut": 7.1,
+   "fin": 5.1,
+   "cost": 18.6,
+   "net": -6.4,
+   "sd": 9.8,
+   "plus": 14,
+   "t": -1.73,
+   "ore": 29.9,
+   "rau": -27.0
+  },
+  "XAUT-PAXG|formula|W48 k4": {
+   "n": 7,
+   "brut": 10.7,
+   "fin": 5.3,
+   "cost": 13.5,
+   "net": 2.5,
+   "sd": 13.7,
+   "plus": 57,
+   "t": 0.48,
+   "ore": 29.8,
+   "rau": -14.0
+  },
+  "GEMENII 1–4|formula|W48 k4": {
+   "n": 41,
+   "brut": 19.8,
+   "fin": 38.5,
+   "cost": 26.9,
+   "net": 31.4,
+   "sd": 84.3,
+   "plus": 56,
+   "t": 2.43
+  },
+  "COINX-XBT|formula|W168 k2": {
+   "n": 20,
+   "pe_luna": 10.7,
+   "brut": 115.1,
+   "fin": 10.3,
+   "cost": 26.7,
+   "net": 98.7,
+   "sd": 186.0,
+   "plus": 80,
+   "t": 2.31,
+   "ore": 10.2,
+   "rau": -365.0
+  },
+  "EWY-SAMSUNG+SKHY|formula|W168 k2": {
+   "n": 10,
+   "pe_luna": 9.8,
+   "brut": 28.8,
+   "fin": -5.2,
+   "cost": 31.5,
+   "net": -8.0,
+   "sd": 89.4,
+   "plus": 40,
+   "t": -0.28,
+   "ore": 15.8,
+   "rau": -136.0
+  },
+  "GLDX-XAU|formula|W168 k2": {
+   "n": 12,
+   "brut": 14.0,
+   "fin": 110.0,
+   "cost": 25.8,
+   "net": 98.1,
+   "sd": 141.8,
+   "plus": 58,
+   "t": 2.14,
+   "ore": 69.7,
+   "rau": -136.0
+  },
+  "MSTRX-XBT|formula|W168 k2": {
+   "n": 18,
+   "pe_luna": 9.6,
+   "brut": -0.5,
+   "fin": 1.4,
+   "cost": 28.9,
+   "net": -28.0,
+   "sd": 299.6,
+   "plus": 56,
+   "t": -0.38,
+   "ore": 19.6,
+   "rau": -821.0
+  },
+  "SOXL-SOXS|formula|W168 k2": {
+   "n": 6,
+   "brut": 40.5,
+   "fin": 40.8,
+   "cost": 56.3,
+   "net": 25.1,
+   "sd": 74.6,
+   "plus": 67,
+   "t": 0.82,
+   "ore": 49.9,
+   "rau": -92.0
+  },
+  "US100-QQQX|formula|W168 k2": {
+   "n": 8,
+   "brut": 30.9,
+   "fin": 67.2,
+   "cost": 43.0,
+   "net": 55.1,
+   "sd": 119.2,
+   "plus": 50,
+   "t": 1.31,
+   "ore": 48.0,
+   "rau": -92.0
+  },
+  "WTIOIL-BRENTOIL|formula|W168 k2": {
+   "n": 9,
+   "pe_luna": 6.5,
+   "brut": -5.4,
+   "fin": 13.1,
+   "cost": 36.5,
+   "net": -28.8,
+   "sd": 118.8,
+   "plus": 33,
+   "t": -0.73,
+   "ore": 25.8,
+   "rau": -252.0
+  },
+  "XAU-PAXG|formula|W168 k2": {
+   "n": 7,
+   "brut": 3.5,
+   "fin": 4.7,
+   "cost": 18.2,
+   "net": -10.0,
+   "sd": 16.4,
+   "plus": 14,
+   "t": -1.61,
+   "ore": 13.0,
+   "rau": -21.0
+  },
+  "XAU-XAUT|formula|W168 k2": {
+   "n": 11,
+   "brut": 6.3,
+   "fin": 3.9,
+   "cost": 19.5,
+   "net": -9.4,
+   "sd": 21.2,
+   "plus": 27,
+   "t": -1.47,
+   "ore": 20.8,
+   "rau": -17.0
+  },
+  "XAUT-PAXG|formula|W168 k2": {
+   "n": 12,
+   "brut": 4.6,
+   "fin": 5.9,
+   "cost": 13.9,
+   "net": -3.4,
+   "sd": 16.8,
+   "plus": 25,
+   "t": -0.7,
+   "ore": 29.9,
+   "rau": -14.0
+  },
+  "GEMENII 1–4|formula|W168 k2": {
+   "n": 56,
+   "brut": 14.4,
+   "fin": 40.1,
+   "cost": 26.8,
+   "net": 27.8,
+   "sd": 91.4,
+   "plus": 39,
+   "t": 2.39
+  },
+  "COINX-XBT|formula|W168 k4": {
+   "n": 7,
+   "pe_luna": 3.7,
+   "brut": 248.8,
+   "fin": 25.3,
+   "cost": 26.1,
+   "net": 248.0,
+   "sd": 266.3,
+   "plus": 86,
+   "t": 2.46,
+   "ore": 72.5,
+   "rau": -255.0
+  },
+  "EWY-SAMSUNG+SKHY|formula|W168 k4": {
+   "n": 1,
+   "pe_luna": 1.0,
+   "brut": 248.4,
+   "fin": 7.6,
+   "cost": 36.9,
+   "net": 219.1,
+   "sd": NaN,
+   "plus": 100,
+   "t": NaN,
+   "ore": 39.8,
+   "rau": -68.0
+  },
+  "GLDX-XAU|formula|W168 k4": {
+   "n": 9,
+   "brut": 21.3,
+   "fin": 73.0,
+   "cost": 25.5,
+   "net": 68.9,
+   "sd": 107.5,
+   "plus": 56,
+   "t": 1.75,
+   "ore": 66.1,
+   "rau": -136.0
+  },
+  "MSTRX-XBT|formula|W168 k4": {
+   "n": 5,
+   "pe_luna": 2.7,
+   "brut": 58.3,
+   "fin": -6.6,
+   "cost": 30.2,
+   "net": 21.5,
+   "sd": 308.9,
+   "plus": 60,
+   "t": 0.16,
+   "ore": 18.9,
+   "rau": -764.0
+  },
+  "SOXL-SOXS|formula|W168 k4": {
+   "n": 1,
+   "brut": -0.0,
+   "fin": -20.8,
+   "cost": 48.6,
+   "net": -69.4,
+   "sd": NaN,
+   "plus": 0,
+   "t": NaN,
+   "ore": 48.3,
+   "rau": -32.0
+  },
+  "US100-QQQX|formula|W168 k4": {
+   "n": 4,
+   "brut": 56.9,
+   "fin": 89.1,
+   "cost": 43.4,
+   "net": 102.6,
+   "sd": 149.6,
+   "plus": 75,
+   "t": 1.37,
+   "ore": 40.0,
+   "rau": -23.0
+  },
+  "WTIOIL-BRENTOIL|formula|W168 k4": {
+   "n": 4,
+   "pe_luna": 2.9,
+   "brut": -0.4,
+   "fin": 12.3,
+   "cost": 31.6,
+   "net": -19.7,
+   "sd": 134.9,
+   "plus": 25,
+   "t": -0.29,
+   "ore": 53.0,
+   "rau": -191.0
+  },
+  "XAU-PAXG|formula|W168 k4": {
+   "n": 1,
+   "brut": 32.2,
+   "fin": 24.9,
+   "cost": 20.2,
+   "net": 36.9,
+   "sd": NaN,
+   "plus": 100,
+   "t": NaN,
+   "ore": 61.6,
+   "rau": -3.0
+  },
+  "XAU-XAUT|formula|W168 k4": {
+   "n": 3,
+   "brut": 9.0,
+   "fin": 1.1,
+   "cost": 19.5,
+   "net": -9.4,
+   "sd": 19.3,
+   "plus": 33,
+   "t": -0.85,
+   "ore": 4.4,
+   "rau": -3.0
+  },
+  "GEMENII 1–4|formula|W168 k4": {
+   "n": 18,
+   "brut": 26.6,
+   "fin": 56.7,
+   "cost": 29.4,
+   "net": 53.9,
+   "sd": 108.3,
+   "plus": 56,
+   "t": 2.03
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|imediat|W12 k2": {
+   "n": 12,
+   "pe_luna": 1.6,
+   "brut": 27.9,
+   "fin": 33.8,
+   "cost": 55.9,
+   "net": 5.8,
+   "sd": 86.6,
+   "plus": 33,
+   "t": 0.25,
+   "ore": 5.5,
+   "rau": -46.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|imediat|W12 k4": {
+   "n": 7,
+   "pe_luna": 0.9,
+   "brut": 32.2,
+   "fin": 50.3,
+   "cost": 61.6,
+   "net": 21.0,
+   "sd": 107.1,
+   "plus": 29,
+   "t": 0.6,
+   "ore": 6.0,
+   "rau": -36.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|imediat|W48 k2": {
+   "n": 32,
+   "pe_luna": 4.3,
+   "brut": 31.7,
+   "fin": 62.8,
+   "cost": 59.3,
+   "net": 35.2,
+   "sd": 106.3,
+   "plus": 47,
+   "t": 1.93,
+   "ore": 36.0,
+   "rau": -95.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|imediat|W48 k4": {
+   "n": 19,
+   "pe_luna": 2.6,
+   "brut": 31.1,
+   "fin": 40.1,
+   "cost": 61.3,
+   "net": 9.8,
+   "sd": 92.6,
+   "plus": 37,
+   "t": 0.46,
+   "ore": 25.0,
+   "rau": -39.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|imediat|W168 k2": {
+   "n": 27,
+   "pe_luna": 3.6,
+   "brut": 36.1,
+   "fin": 126.2,
+   "cost": 62.5,
+   "net": 99.9,
+   "sd": 220.9,
+   "plus": 67,
+   "t": 2.35,
+   "ore": 62.0,
+   "rau": -321.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|imediat|W168 k4": {
+   "n": 12,
+   "pe_luna": 1.6,
+   "brut": 85.0,
+   "fin": 69.0,
+   "cost": 63.6,
+   "net": 90.3,
+   "sd": 130.8,
+   "plus": 67,
+   "t": 2.39,
+   "ore": 63.0,
+   "rau": -69.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|formula|W12 k2": {
+   "n": 34,
+   "pe_luna": 4.6,
+   "brut": 12.8,
+   "fin": 45.0,
+   "cost": 30.2,
+   "net": 27.6,
+   "sd": 114.1,
+   "plus": 38,
+   "t": 1.4,
+   "ore": 7.0,
+   "rau": -95.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|formula|W12 k4": {
+   "n": 22,
+   "pe_luna": 3.0,
+   "brut": 14.9,
+   "fin": 62.0,
+   "cost": 28.1,
+   "net": 48.8,
+   "sd": 133.5,
+   "plus": 45,
+   "t": 1.69,
+   "ore": 6.5,
+   "rau": -55.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|formula|W48 k2": {
+   "n": 44,
+   "pe_luna": 5.9,
+   "brut": 20.5,
+   "fin": 57.0,
+   "cost": 33.2,
+   "net": 44.3,
+   "sd": 105.9,
+   "plus": 57,
+   "t": 2.78,
+   "ore": 37.5,
+   "rau": -178.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|formula|W48 k4": {
+   "n": 22,
+   "pe_luna": 3.0,
+   "brut": 24.3,
+   "fin": 56.1,
+   "cost": 34.0,
+   "net": 46.4,
+   "sd": 109.8,
+   "plus": 68,
+   "t": 1.99,
+   "ore": 38.0,
+   "rau": -178.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|formula|W168 k2": {
+   "n": 31,
+   "pe_luna": 4.2,
+   "brut": 25.1,
+   "fin": 109.6,
+   "cost": 37.1,
+   "net": 97.5,
+   "sd": 212.2,
+   "plus": 61,
+   "t": 2.56,
+   "ore": 43.0,
+   "rau": -321.0
+  },
+  "GLDX-XAUT|DEV lung, orar, până la 4.08.2026|formula|W168 k4": {
+   "n": 14,
+   "pe_luna": 1.9,
+   "brut": 80.0,
+   "fin": 54.5,
+   "cost": 44.6,
+   "net": 89.9,
+   "sd": 144.0,
+   "plus": 57,
+   "t": 2.33,
+   "ore": 49.5,
+   "rau": -69.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|imediat|W12 k2": {
+   "n": 19,
+   "pe_luna": 1.8,
+   "brut": 18.7,
+   "fin": 8.8,
+   "cost": 40.5,
+   "net": -13.0,
+   "sd": 41.9,
+   "plus": 26,
+   "t": -1.3,
+   "ore": 7.0,
+   "rau": -70.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|imediat|W12 k4": {
+   "n": 10,
+   "pe_luna": 0.9,
+   "brut": 25.5,
+   "fin": 10.5,
+   "cost": 41.2,
+   "net": -5.3,
+   "sd": 48.5,
+   "plus": 30,
+   "t": -0.35,
+   "ore": 6.5,
+   "rau": -70.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|imediat|W48 k2": {
+   "n": 19,
+   "pe_luna": 1.8,
+   "brut": 37.1,
+   "fin": 18.4,
+   "cost": 38.5,
+   "net": 17.0,
+   "sd": 39.9,
+   "plus": 63,
+   "t": 1.85,
+   "ore": 31.0,
+   "rau": -146.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|imediat|W48 k4": {
+   "n": 11,
+   "pe_luna": 1.0,
+   "brut": 46.0,
+   "fin": 23.1,
+   "cost": 39.3,
+   "net": 29.9,
+   "sd": 43.6,
+   "plus": 73,
+   "t": 2.27,
+   "ore": 28.0,
+   "rau": -146.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|imediat|W168 k2": {
+   "n": 23,
+   "pe_luna": 2.1,
+   "brut": 37.2,
+   "fin": 19.6,
+   "cost": 36.2,
+   "net": 20.6,
+   "sd": 53.8,
+   "plus": 43,
+   "t": 1.84,
+   "ore": 41.0,
+   "rau": -146.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|imediat|W168 k4": {
+   "n": 7,
+   "pe_luna": 0.7,
+   "brut": 54.4,
+   "fin": 36.4,
+   "cost": 42.7,
+   "net": 48.1,
+   "sd": 60.6,
+   "plus": 71,
+   "t": 2.1,
+   "ore": 41.0,
+   "rau": -146.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|formula|W12 k2": {
+   "n": 42,
+   "pe_luna": 3.9,
+   "brut": 11.8,
+   "fin": 5.3,
+   "cost": 20.9,
+   "net": -3.8,
+   "sd": 29.2,
+   "plus": 31,
+   "t": -0.9,
+   "ore": 7.0,
+   "rau": -104.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|formula|W12 k4": {
+   "n": 21,
+   "pe_luna": 2.0,
+   "brut": 18.1,
+   "fin": 6.0,
+   "cost": 20.8,
+   "net": 3.3,
+   "sd": 33.4,
+   "plus": 43,
+   "t": 0.46,
+   "ore": 7.0,
+   "rau": -70.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|formula|W48 k2": {
+   "n": 39,
+   "pe_luna": 3.6,
+   "brut": 20.9,
+   "fin": 10.4,
+   "cost": 21.3,
+   "net": 9.9,
+   "sd": 33.3,
+   "plus": 49,
+   "t": 1.93,
+   "ore": 29.0,
+   "rau": -179.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|formula|W48 k4": {
+   "n": 21,
+   "pe_luna": 2.0,
+   "brut": 26.0,
+   "fin": 12.9,
+   "cost": 20.9,
+   "net": 18.0,
+   "sd": 38.5,
+   "plus": 57,
+   "t": 2.28,
+   "ore": 28.0,
+   "rau": -179.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|formula|W168 k2": {
+   "n": 37,
+   "pe_luna": 3.4,
+   "brut": 25.9,
+   "fin": 12.9,
+   "cost": 20.8,
+   "net": 18.0,
+   "sd": 42.7,
+   "plus": 59,
+   "t": 2.55,
+   "ore": 35.0,
+   "rau": -175.0
+  },
+  "XAUT-PAXG|DEV lung, orar, până la 4.08.2026|formula|W168 k4": {
+   "n": 9,
+   "pe_luna": 0.8,
+   "brut": 39.3,
+   "fin": 28.3,
+   "cost": 26.1,
+   "net": 41.5,
+   "sd": 63.1,
+   "plus": 56,
+   "t": 1.97,
+   "ore": 34.0,
+   "rau": -146.0
+  }
+ },
+ "H2_TEST": {
+  "aur, 3 contracte": {
+   "imediat": {
+    "zile_in_pozitie": 78,
+    "pret_an%": -3.6,
+    "fin_an%": -1.8,
+    "cost_an%": 5.0,
+    "net_an%": -10.3,
+    "sharpe": -7.38,
+    "t": -2.99,
+    "scadere%": 2.41,
+    "suma%": -2.38,
+    "luni": {
+     "2026-10": -0.4,
+     "2026-11": -0.92,
+     "2026-12": -1.05
+    },
+    "net_an_cost_x1_5": -14.6,
+    "jurnal": [
+     [
+      "2026-10-01",
+      "intra",
+      [
+       "PAXG",
+       "XAUT"
+      ],
+      18.2
+     ],
+     [
+      "2026-10-04",
+      "schimba",
+      [
+       "XAU",
+       "XAUT"
+      ],
+      17.2
+     ],
+     [
+      "2026-10-13",
+      "schimba",
+      [
+       "PAXG",
+       "XAUT"
+      ],
+      7.6
+     ],
+     [
+      "2026-10-21",
+      "schimba",
+      [
+       "PAXG",
+       "XAU"
+      ],
+      6.5
+     ],
+     [
+      "2026-10-24",
+      "iese",
+      [
+       "PAXG",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-10-24",
+      "intra",
+      [
+       "XAU",
+       "PAXG"
+      ],
+      3.4
+     ],
+     [
+      "2026-11-08",
+      "iese",
+      [
+       "XAU",
+       "PAXG"
+      ]
+     ],
+     [
+      "2026-11-08",
+      "intra",
+      [
+       "PAXG",
+       "XAUT"
+      ],
+      6.8
+     ],
+     [
+      "2026-11-09",
+      "schimba",
+      [
+       "PAXG",
+       "XAU"
+      ],
+      9.6
+     ],
+     [
+      "2026-11-22",
+      "iese",
+      [
+       "PAXG",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-11-23",
+      "intra",
+      [
+       "XAU",
+       "XAUT"
+      ],
+      6.1
+     ],
+     [
+      "2026-11-27",
+      "schimba",
+      [
+       "PAXG",
+       "XAUT"
+      ],
+      4.7
+     ],
+     [
+      "2026-12-02",
+      "schimba",
+      [
+       "XAU",
+       "XAUT"
+      ],
+      9.8
+     ],
+     [
+      "2026-12-05",
+      "iese",
+      [
+       "XAU",
+       "XAUT"
+      ]
+     ],
+     [
+      "2026-12-06",
+      "intra",
+      [
+       "XAUT",
+       "XAU"
+      ],
+      7.3
+     ],
+     [
+      "2026-12-20",
+      "iese",
+      [
+       "XAUT",
+       "XAU"
+      ]
+     ]
+    ],
+    "orar": {
+     "cea_mai_rea_ora_pct": -0.14,
+     "cele_mai_rele_24h_pct": -0.24,
+     "scadere_orara_pct": 1.45
+    }
+   },
+   "asteptare": {
+    "zile_in_pozitie": 83,
+    "pret_an%": -3.7,
+    "fin_an%": -0.9,
+    "cost_an%": 2.9,
+    "net_an%": -7.5,
+    "sharpe": -5.48,
+    "t": -2.6,
+    "scadere%": 1.8,
+    "suma%": -1.73,
+    "luni": {
+     "2026-10": -0.31,
+     "2026-11": -0.55,
+     "2026-12": -0.87
+    },
+    "net_an_cost_x1_5": -9.1,
+    "jurnal": [
+     [
+      "2026-10-01",
+      "intra",
+      [
+       "PAXG",
+       "XAUT"
+      ],
+      18.2
+     ],
+     [
+      "2026-10-03",
+      "schimba",
+      [
+       "XAU",
+       "XAUT"
+      ],
+      17.9
+     ],
+     [
+      "2026-10-13",
+      "schimba",
+      [
+       "PAXG",
+       "XAUT"
+      ],
+      7.6
+     ],
+     [
+      "2026-10-17",
+      "schimba",
+      [
+       "PAXG",
+       "XAU"
+      ],
+      6.1
+     ],
+     [
+      "2026-10-24",
+      "iese",
+      [
+       "PAXG",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-10-24",
+      "intra",
+      [
+       "XAU",
+       "PAXG"
+      ],
+      3.4
+     ],
+     [
+      "2026-11-07",
+      "schimba",
+      [
+       "XAU",
+       "XAUT"
+      ],
+      6.3
+     ],
+     [
+      "2026-11-08",
+      "schimba",
+      [
+       "PAXG",
+       "XAUT"
+      ],
+      6.8
+     ],
+     [
+      "2026-11-09",
+      "schimba",
+      [
+       "PAXG",
+       "XAU"
+      ],
+      9.6
+     ],
+     [
+      "2026-11-22",
+      "iese",
+      [
+       "PAXG",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-11-22",
+      "intra",
+      [
+       "XAU",
+       "XAUT"
+      ],
+      3.3
+     ],
+     [
+      "2026-11-27",
+      "schimba",
+      [
+       "PAXG",
+       "XAUT"
+      ],
+      4.7
+     ],
+     [
+      "2026-12-01",
+      "schimba",
+      [
+       "XAU",
+       "XAUT"
+      ],
+      6.6
+     ],
+     [
+      "2026-12-05",
+      "iese",
+      [
+       "XAU",
+       "XAUT"
+      ]
+     ],
+     [
+      "2026-12-06",
+      "intra",
+      [
+       "XAUT",
+       "XAU"
+      ],
+      7.3
+     ],
+     [
+      "2026-12-20",
+      "iese",
+      [
+       "XAUT",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-12-20",
+      "intra",
+      [
+       "XAU",
+       "XAUT"
+      ],
+      2.6
+     ]
+    ],
+    "orar": {
+     "cea_mai_rea_ora_pct": -0.14,
+     "cele_mai_rele_24h_pct": -0.24,
+     "scadere_orara_pct": 1.24
+    }
+   }
+  },
+  "aur, 4 contracte": {
+   "imediat": {
+    "zile_in_pozitie": 84,
+    "pret_an%": -1.6,
+    "fin_an%": 30.3,
+    "cost_an%": 8.1,
+    "net_an%": 20.6,
+    "sharpe": 4.08,
+    "t": 1.48,
+    "scadere%": 3.1,
+    "suma%": 4.74,
+    "luni": {
+     "2026-10": 4.74,
+     "2026-11": 2.07,
+     "2026-12": -2.07
+    },
+    "net_an_cost_x1_5": 15.3,
+    "jurnal": [
+     [
+      "2026-10-01",
+      "intra",
+      [
+       "GLDX",
+       "XAUT"
+      ],
+      31.6
+     ],
+     [
+      "2026-10-21",
+      "schimba",
+      [
+       "GLDX",
+       "XAU"
+      ],
+      171.0
+     ],
+     [
+      "2026-10-24",
+      "schimba",
+      [
+       "GLDX",
+       "PAXG"
+      ],
+      139.7
+     ],
+     [
+      "2026-11-08",
+      "schimba",
+      [
+       "GLDX",
+       "XAUT"
+      ],
+      105.2
+     ],
+     [
+      "2026-11-09",
+      "schimba",
+      [
+       "GLDX",
+       "XAU"
+      ],
+      112.8
+     ],
+     [
+      "2026-11-23",
+      "schimba",
+      [
+       "GLDX",
+       "XAUT"
+      ],
+      11.0
+     ],
+     [
+      "2026-12-06",
+      "schimba",
+      [
+       "GLDX",
+       "XAU"
+      ],
+      12.9
+     ],
+     [
+      "2026-12-07",
+      "iese",
+      [
+       "GLDX",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-12-07",
+      "intra",
+      [
+       "XAUT",
+       "GLDX"
+      ],
+      10.6
+     ],
+     [
+      "2026-12-10",
+      "iese",
+      [
+       "XAUT",
+       "GLDX"
+      ]
+     ],
+     [
+      "2026-12-10",
+      "intra",
+      [
+       "GLDX",
+       "XAU"
+      ],
+      17.5
+     ],
+     [
+      "2026-12-12",
+      "iese",
+      [
+       "GLDX",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-12-12",
+      "intra",
+      [
+       "XAUT",
+       "GLDX"
+      ],
+      6.7
+     ]
+    ],
+    "orar": {
+     "cea_mai_rea_ora_pct": -0.65,
+     "cele_mai_rele_24h_pct": -0.86,
+     "scadere_orara_pct": 2.65
+    }
+   },
+   "asteptare": {
+    "zile_in_pozitie": 84,
+    "pret_an%": -1.7,
+    "fin_an%": 31.0,
+    "cost_an%": 5.6,
+    "net_an%": 23.7,
+    "sharpe": 4.84,
+    "t": 1.78,
+    "scadere%": 2.73,
+    "suma%": 5.45,
+    "luni": {
+     "2026-10": 4.83,
+     "2026-11": 2.34,
+     "2026-12": -1.72
+    },
+    "net_an_cost_x1_5": 20.7,
+    "jurnal": [
+     [
+      "2026-10-01",
+      "intra",
+      [
+       "GLDX",
+       "XAUT"
+      ],
+      31.6
+     ],
+     [
+      "2026-10-17",
+      "schimba",
+      [
+       "GLDX",
+       "XAU"
+      ],
+      175.3
+     ],
+     [
+      "2026-10-24",
+      "schimba",
+      [
+       "GLDX",
+       "PAXG"
+      ],
+      139.7
+     ],
+     [
+      "2026-11-07",
+      "schimba",
+      [
+       "GLDX",
+       "XAUT"
+      ],
+      102.2
+     ],
+     [
+      "2026-11-09",
+      "schimba",
+      [
+       "GLDX",
+       "XAU"
+      ],
+      112.8
+     ],
+     [
+      "2026-11-22",
+      "schimba",
+      [
+       "GLDX",
+       "XAUT"
+      ],
+      10.2
+     ],
+     [
+      "2026-12-06",
+      "schimba",
+      [
+       "GLDX",
+       "XAU"
+      ],
+      12.9
+     ],
+     [
+      "2026-12-07",
+      "iese",
+      [
+       "GLDX",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-12-07",
+      "intra",
+      [
+       "XAUT",
+       "GLDX"
+      ],
+      10.6
+     ],
+     [
+      "2026-12-10",
+      "iese",
+      [
+       "XAUT",
+       "GLDX"
+      ]
+     ],
+     [
+      "2026-12-10",
+      "intra",
+      [
+       "GLDX",
+       "XAU"
+      ],
+      17.5
+     ],
+     [
+      "2026-12-12",
+      "iese",
+      [
+       "GLDX",
+       "XAU"
+      ]
+     ],
+     [
+      "2026-12-12",
+      "intra",
+      [
+       "XAUT",
+       "GLDX"
+      ],
+      6.7
+     ],
+     [
+      "2026-12-20",
+      "schimba",
+      [
+       "XAU",
+       "GLDX"
+      ],
+      50.9
+     ]
+    ],
+    "orar": {
+     "cea_mai_rea_ora_pct": -0.65,
+     "cele_mai_rele_24h_pct": -0.86,
+     "scadere_orara_pct": 2.65
+    }
+   }
+  },
+  "Nasdaq": {
+   "imediat": {
+    "zile_in_pozitie": 80,
+    "pret_an%": -0.0,
+    "fin_an%": 8.9,
+    "cost_an%": 4.4,
+    "net_an%": 4.4,
+    "sharpe": 1.1,
+    "t": 0.43,
+    "scadere%": 3.16,
+    "suma%": 1.02,
+    "luni": {
+     "2026-10": 3.4,
+     "2026-11": -1.45,
+     "2026-12": -0.93
+    },
+    "net_an_cost_x1_5": 2.0,
+    "jurnal": [
+     [
+      "2026-10-01",
+      "intra",
+      [
+       "US100",
+       "QQQX"
+      ],
+      51.4
+     ],
+     [
+      "2026-11-13",
+      "iese",
+      [
+       "US100",
+       "QQQX"
+      ]
+     ],
+     [
+      "2026-11-15",
+      "intra",
+      [
+       "QQQX",
+       "US100"
+      ],
+      42.2
+     ],
+     [
+      "2026-11-25",
+      "iese",
+      [
+       "QQQX",
+       "US100"
+      ]
+     ],
+     [
+      "2026-11-25",
+      "intra",
+      [
+       "US100",
+       "QQQX"
+      ],
+      4.0
+     ],
+     [
+      "2026-12-08",
+      "iese",
+      [
+       "US100",
+       "QQQX"
+      ]
+     ],
+     [
+      "2026-12-09",
+      "intra",
+      [
+       "QQQX",
+       "US100"
+      ],
+      5.5
+     ],
+     [
+      "2026-12-15",
+      "iese",
+      [
+       "QQQX",
+       "US100"
+      ]
+     ],
+     [
+      "2026-12-15",
+      "intra",
+      [
+       "US100",
+       "QQQX"
+      ],
+      5.6
+     ],
+     [
+      "2026-12-22",
+      "iese",
+      [
+       "US100",
+       "QQQX"
+      ]
+     ],
+     [
+      "2026-12-23",
+      "intra",
+      [
+       "QQQX",
+       "US100"
+      ],
+      6.7
+     ]
+    ],
+    "orar": {
+     "cea_mai_rea_ora_pct": -0.51,
+     "cele_mai_rele_24h_pct": -0.64,
+     "scadere_orara_pct": 2.31
+    }
+   },
+   "asteptare": {
+    "zile_in_pozitie": 83,
+    "pret_an%": -0.6,
+    "fin_an%": 10.0,
+    "cost_an%": 2.2,
+    "net_an%": 7.2,
+    "sharpe": 1.77,
+    "t": 0.72,
+    "scadere%": 2.62,
+    "suma%": 1.67,
+    "luni": {
+     "2026-10": 3.43,
+     "2026-11": -1.1,
+     "2026-12": -0.67
+    },
+    "net_an_cost_x1_5": 5.0,
+    "jurnal": [
+     [
+      "2026-10-01",
+      "intra",
+      [
+       "US100",
+       "QQQX"
+      ],
+      51.4
+     ],
+     [
+      "2026-11-13",
+      "iese",
+      [
+       "US100",
+       "QQQX"
+      ]
+     ],
+     [
+      "2026-11-13",
+      "intra",
+      [
+       "QQQX",
+       "US100"
+      ],
+      2.6
+     ],
+     [
+      "2026-11-25",
+      "iese",
+      [
+       "QQQX",
+       "US100"
+      ]
+     ],
+     [
+      "2026-11-25",
+      "intra",
+      [
+       "US100",
+       "QQQX"
+      ],
+      4.0
+     ],
+     [
+      "2026-12-08",
+      "iese",
+      [
+       "US100",
+       "QQQX"
+      ]
+     ],
+     [
+      "2026-12-09",
+      "intra",
+      [
+       "QQQX",
+       "US100"
+      ],
+      5.5
+     ],
+     [
+      "2026-12-15",
+      "iese",
+      [
+       "QQQX",
+       "US100"
+      ]
+     ],
+     [
+      "2026-12-15",
+      "intra",
+      [
+       "US100",
+       "QQQX"
+      ],
+      5.6
+     ],
+     [
+      "2026-12-22",
+      "iese",
+      [
+       "US100",
+       "QQQX"
+      ]
+     ],
+     [
+      "2026-12-22",
+      "intra",
+      [
+       "QQQX",
+       "US100"
+      ],
+      3.6
+     ]
+    ],
+    "orar": {
+     "cea_mai_rea_ora_pct": -0.51,
+     "cele_mai_rele_24h_pct": -0.64,
+     "scadere_orara_pct": 2.25
+    }
+   }
+  }
+ },
+ "marimea_departarilor_fata_de_cost": {
+  "XAU-XAUT|DEV": {
+   "per": "XAU-XAUT",
+   "perioada": "DEV",
+   "median": 4.4,
+   "p90": 12.2,
+   "p99": 20.9,
+   "maxim": 33,
+   "cost_4_laturi": 31.8,
+   "pct_timp_peste_cost": 0.04,
+   "episoade_pe_luna": 2.2,
+   "minute_pe_episod": 9,
+   "ramane_dupa_5min": 0.96,
+   "ramane_dupa_1h": 0.88
+  },
+  "XAU-XAUT|TEST": {
+   "per": "XAU-XAUT",
+   "perioada": "TEST",
+   "median": 4.9,
+   "p90": 15.2,
+   "p99": 31.7,
+   "maxim": 48,
+   "cost_4_laturi": 29.1,
+   "pct_timp_peste_cost": 1.14,
+   "episoade_pe_luna": 12.7,
+   "minute_pe_episod": 39,
+   "ramane_dupa_5min": 0.99,
+   "ramane_dupa_1h": 0.95
+  },
+  "XAU-PAXG|DEV": {
+   "per": "XAU-PAXG",
+   "perioada": "DEV",
+   "median": 4.3,
+   "p90": 13.8,
+   "p99": 26.5,
+   "maxim": 37,
+   "cost_4_laturi": 32.2,
+   "pct_timp_peste_cost": 0.09,
+   "episoade_pe_luna": 4.9,
+   "minute_pe_episod": 8,
+   "ramane_dupa_5min": 0.97,
+   "ramane_dupa_1h": 0.92
+  },
+  "XAU-PAXG|TEST": {
+   "per": "XAU-PAXG",
+   "perioada": "TEST",
+   "median": 4.9,
+   "p90": 15.1,
+   "p99": 27.6,
+   "maxim": 80,
+   "cost_4_laturi": 28.8,
+   "pct_timp_peste_cost": 0.54,
+   "episoade_pe_luna": 15.9,
+   "minute_pe_episod": 15,
+   "ramane_dupa_5min": 0.98,
+   "ramane_dupa_1h": 0.94
+  },
+  "XAUT-PAXG|DEV": {
+   "per": "XAUT-PAXG",
+   "perioada": "DEV",
+   "median": 3.8,
+   "p90": 9.8,
+   "p99": 15.7,
+   "maxim": 28,
+   "cost_4_laturi": 26.3,
+   "pct_timp_peste_cost": 0.02,
+   "episoade_pe_luna": 1.6,
+   "minute_pe_episod": 5,
+   "ramane_dupa_5min": 0.97,
+   "ramane_dupa_1h": 0.89
+  },
+  "XAUT-PAXG|TEST": {
+   "per": "XAUT-PAXG",
+   "perioada": "TEST",
+   "median": 3.7,
+   "p90": 9.5,
+   "p99": 18.6,
+   "maxim": 37,
+   "cost_4_laturi": 27.6,
+   "pct_timp_peste_cost": 0.12,
+   "episoade_pe_luna": 6.9,
+   "minute_pe_episod": 8,
+   "ramane_dupa_5min": 0.97,
+   "ramane_dupa_1h": 0.9
+  },
+  "GLDX-XAU|DEV": {
+   "per": "GLDX-XAU",
+   "perioada": "DEV",
+   "median": 3.6,
+   "p90": 11.2,
+   "p99": 26.0,
+   "maxim": 164,
+   "cost_4_laturi": 43.3,
+   "pct_timp_peste_cost": 0.21,
+   "episoade_pe_luna": 3.3,
+   "minute_pe_episod": 28,
+   "ramane_dupa_5min": 0.84,
+   "ramane_dupa_1h": 0.43
+  },
+  "GLDX-XAU|TEST": {
+   "per": "GLDX-XAU",
+   "perioada": "TEST",
+   "median": 4.7,
+   "p90": 15.2,
+   "p99": 31.5,
+   "maxim": 236,
+   "cost_4_laturi": 49.1,
+   "pct_timp_peste_cost": 0.08,
+   "episoade_pe_luna": 4.1,
+   "minute_pe_episod": 9,
+   "ramane_dupa_5min": 0.82,
+   "ramane_dupa_1h": 0.49
+  },
+  "US100-QQQX|DEV": {
+   "per": "US100-QQQX",
+   "perioada": "DEV",
+   "median": 8.0,
+   "p90": 22.7,
+   "p99": 39.7,
+   "maxim": 296,
+   "cost_4_laturi": 67.4,
+   "pct_timp_peste_cost": 0.31,
+   "episoade_pe_luna": 10.0,
+   "minute_pe_episod": 14,
+   "ramane_dupa_5min": 0.92,
+   "ramane_dupa_1h": 0.53
+  },
+  "US100-QQQX|TEST": {
+   "per": "US100-QQQX",
+   "perioada": "TEST",
+   "median": 4.1,
+   "p90": 15.5,
+   "p99": 38.4,
+   "maxim": 347,
+   "cost_4_laturi": 33.3,
+   "pct_timp_peste_cost": 0.45,
+   "episoade_pe_luna": 6.4,
+   "minute_pe_episod": 31,
+   "ramane_dupa_5min": 0.88,
+   "ramane_dupa_1h": 0.68
+  },
+  "SOXL-SOXS|DEV": {
+   "per": "SOXL-SOXS",
+   "perioada": "DEV",
+   "median": 13.4,
+   "p90": 44.3,
+   "p99": 129.8,
+   "maxim": 151,
+   "cost_4_laturi": 79.4,
+   "pct_timp_peste_cost": 4.98,
+   "episoade_pe_luna": 48.7,
+   "minute_pe_episod": 45,
+   "ramane_dupa_5min": 0.94,
+   "ramane_dupa_1h": 0.88
+  },
+  "SOXL-SOXS|TEST": {
+   "per": "SOXL-SOXS",
+   "perioada": "TEST",
+   "median": 11.1,
+   "p90": 37.1,
+   "p99": 144.4,
+   "maxim": 180,
+   "cost_4_laturi": 59.2,
+   "pct_timp_peste_cost": 4.09,
+   "episoade_pe_luna": 54.6,
+   "minute_pe_episod": 33,
+   "ramane_dupa_5min": 0.96,
+   "ramane_dupa_1h": 0.91
+  },
+  "EWY-SAMSUNG+SKHY|TEST": {
+   "per": "EWY-SAMSUNG+SKHY",
+   "perioada": "TEST",
+   "median": 47.9,
+   "p90": 147.2,
+   "p99": 220.2,
+   "maxim": 267,
+   "cost_4_laturi": null,
+   "pct_timp_peste_cost": 52.93,
+   "episoade_pe_luna": 390.2,
+   "minute_pe_episod": 59,
+   "ramane_dupa_5min": 0.98,
+   "ramane_dupa_1h": 0.93
+  },
+  "WTIOIL-BRENTOIL|TEST": {
+   "per": "WTIOIL-BRENTOIL",
+   "perioada": "TEST",
+   "median": 26.4,
+   "p90": 87.1,
+   "p99": 216.3,
+   "maxim": 282,
+   "cost_4_laturi": 38.6,
+   "pct_timp_peste_cost": 32.32,
+   "episoade_pe_luna": 186.6,
+   "minute_pe_episod": 76,
+   "ramane_dupa_5min": 1.0,
+   "ramane_dupa_1h": 0.97
+  },
+  "MSTRX-XBT|TEST": {
+   "per": "MSTRX-XBT",
+   "perioada": "TEST",
+   "median": 92.4,
+   "p90": 339.6,
+   "p99": 515.0,
+   "maxim": 1062,
+   "cost_4_laturi": 36.9,
+   "pct_timp_peste_cost": 73.04,
+   "episoade_pe_luna": 220.8,
+   "minute_pe_episod": 145,
+   "ramane_dupa_5min": 0.99,
+   "ramane_dupa_1h": 0.95
+  },
+  "COINX-XBT|TEST": {
+   "per": "COINX-XBT",
+   "perioada": "TEST",
+   "median": 87.8,
+   "p90": 305.4,
+   "p99": 608.6,
+   "maxim": 813,
+   "cost_4_laturi": 30.9,
+   "pct_timp_peste_cost": 70.91,
+   "episoade_pe_luna": 196.0,
+   "minute_pe_episod": 158,
+   "ramane_dupa_5min": 1.0,
+   "ramane_dupa_1h": 0.95
+  }
+ },
+ "aur_fond_trei_perioade": {
+  "22.12.2025–4.08.2026, orar": {
+   "n": 32,
+   "net_pb": 35.2,
+   "t": 1.93,
+   "plus_pct": 47
+  },
+  "5.08–30.09.2026": {
+   "n": 10,
+   "net_pb": 73.9,
+   "t": 1.82,
+   "plus_pct": 50
+  },
+  "TEST 1.10–23.12.2026": {
+   "n": 26,
+   "net_pb": 46.9,
+   "t": 1.9,
+   "plus_pct": 50
+  },
+  "la un loc": {
+   "n": 68,
+   "net_pb": 45.3,
+   "t": 3.25,
+   "plus_pct": 49
+  },
+  "interval_90pct_la_un_loc": [
+   22.6,
+   68.6
+  ],
+  "interval_90pct_TEST": [
+   11.1,
+   87.9
+  ]
+ },
+ "familia_9_doua_burse_TEST": {
+  "perechi": 46,
+  "rezultat": {
+   "imediat": {
+    "n": 1194,
+    "pe_luna": 432.1,
+    "brut": 1.4,
+    "fin": 1.6,
+    "cost": 42.2,
+    "net": -39.3,
+    "sd": 39.6,
+    "med": -38.1,
+    "plus": 9,
+    "t": -32.88,
+    "t_brut": 1.32,
+    "ore": 4.0,
+    "rau": -249.0,
+    "zmax": 28.1,
+    "suma": -46867.0,
+    "stopuri": 1
+   },
+   "imediat|pret vechi": {
+    "n": 1298,
+    "pe_luna": 469.8,
+    "brut": 82.0,
+    "fin": 1.5,
+    "cost": 42.4,
+    "net": 41.2,
+    "sd": 36.7,
+    "med": 31.9,
+    "plus": 97,
+    "t": 28.82,
+    "t_brut": 59.4,
+    "ore": 3.0,
+    "rau": -155.0,
+    "zmax": 28.1,
+    "suma": 53437.0,
+    "stopuri": 0
+   },
+   "formula": {
+    "n": 2294,
+    "pe_luna": 830.2,
+    "brut": 1.4,
+    "fin": 1.4,
+    "cost": 27.2,
+    "net": -24.4,
+    "sd": 32.7,
+    "med": -23.2,
+    "plus": 13,
+    "t": -35.92,
+    "t_brut": 2.36,
+    "ore": 4.0,
+    "rau": -249.0,
+    "zmax": 28.1,
+    "suma": -55973.0,
+    "stopuri": 1
+   }
+  }
+ },
+ "martor_M2_gemeni_falsi_TEST": {
+  "1_aur|XAU-XAUT|imediat": {
+   "n": 218,
+   "brut": -0.3,
+   "fin": -1.5,
+   "cost": 29.9,
+   "net": -31.7,
+   "plus": 61,
+   "t": -2.0,
+   "t_brut": -0.02
+  },
+  "1_aur|XAU-XAUT|formula": {
+   "n": 219,
+   "brut": -0.5,
+   "fin": -1.5,
+   "cost": 16.1,
+   "net": -18.2,
+   "plus": 63,
+   "t": -1.15,
+   "t_brut": -0.03
+  },
+  "1_aur|XAU-PAXG|imediat": {
+   "n": 219,
+   "brut": 0.5,
+   "fin": -1.5,
+   "cost": 29.8,
+   "net": -30.9,
+   "plus": 61,
+   "t": -1.93,
+   "t_brut": 0.03
+  },
+  "1_aur|XAU-PAXG|formula": {
+   "n": 222,
+   "brut": 0.5,
+   "fin": -1.5,
+   "cost": 15.9,
+   "net": -16.9,
+   "plus": 64,
+   "t": -1.07,
+   "t_brut": 0.03
+  },
+  "1_aur|XAUT-PAXG|imediat": {
+   "n": 229,
+   "brut": 8.8,
+   "fin": -0.1,
+   "cost": 28.6,
+   "net": -19.9,
+   "plus": 62,
+   "t": -1.33,
+   "t_brut": 0.59
+  },
+  "1_aur|XAUT-PAXG|formula": {
+   "n": 231,
+   "brut": 8.9,
+   "fin": -0.1,
+   "cost": 15.1,
+   "net": -6.3,
+   "plus": 66,
+   "t": -0.43,
+   "t_brut": 0.6
+  },
+  "2_aur_fond|GLDX-XAU|imediat": {
+   "n": 220,
+   "brut": 17.2,
+   "fin": 14.8,
+   "cost": 57.2,
+   "net": -25.2,
+   "plus": 51,
+   "t": -1.56,
+   "t_brut": 1.11
+  },
+  "2_aur_fond|GLDX-XAU|formula": {
+   "n": 220,
+   "brut": 9.5,
+   "fin": 14.3,
+   "cost": 33.4,
+   "net": -9.5,
+   "plus": 62,
+   "t": -0.6,
+   "t_brut": 0.63
+  },
+  "3_nasdaq|US100-QQQX|imediat": {
+   "n": 215,
+   "brut": 11.9,
+   "fin": 4.1,
+   "cost": 39.0,
+   "net": -23.1,
+   "plus": 58,
+   "t": -1.7,
+   "t_brut": 0.88
+  },
+  "3_nasdaq|US100-QQQX|formula": {
+   "n": 220,
+   "brut": 9.6,
+   "fin": 3.9,
+   "cost": 21.4,
+   "net": -7.9,
+   "plus": 60,
+   "t": -0.58,
+   "t_brut": 0.72
+  },
+  "4_sox|SOXL-SOXS|imediat": {
+   "n": 48,
+   "brut": -122.7,
+   "fin": -1.1,
+   "cost": 75.2,
+   "net": -199.0,
+   "plus": 65,
+   "t": -2.22,
+   "t_brut": -1.39
+  },
+  "4_sox|SOXL-SOXS|formula": {
+   "n": 48,
+   "brut": -122.7,
+   "fin": -1.1,
+   "cost": 43.0,
+   "net": -166.7,
+   "plus": 67,
+   "t": -1.89,
+   "t_brut": -1.39
+  }
+ },
+ "martor_M1_pe_pereche": {
+  "1_aur|XAU-XAUT": {
+   "imediat": {
+    "m1_medie": -0.3,
+    "m1_loc_pct": 95.5
+   },
+   "in_asteptare": {
+    "m1_medie": -0.1,
+    "m1_loc_pct": 99.5
+   }
+  },
+  "1_aur|XAU-PAXG": {
+   "imediat": {
+    "m1_medie": -0.8,
+    "m1_loc_pct": 92.4
+   },
+   "in_asteptare": {
+    "m1_medie": -0.2,
+    "m1_loc_pct": 93.4
+   }
+  },
+  "1_aur|XAUT-PAXG": {
+   "imediat": {
+    "m1_medie": 0.6,
+    "m1_loc_pct": 90.6
+   },
+   "in_asteptare": {
+    "m1_medie": -0.1,
+    "m1_loc_pct": 100.0
+   }
+  },
+  "2_aur_fond|GLDX-XAU": {
+   "imediat": {
+    "m1_medie": 6.3,
+    "m1_loc_pct": 100.0
+   },
+   "in_asteptare": {
+    "m1_medie": 5.6,
+    "m1_loc_pct": 100.0
+   }
+  },
+  "3_nasdaq|US100-QQQX": {
+   "imediat": {
+    "m1_medie": 0.2,
+    "m1_loc_pct": 100.0
+   },
+   "in_asteptare": {
+    "m1_medie": -0.4,
+    "m1_loc_pct": 100.0
+   }
+  },
+  "4_sox|SOXL-SOXS": {
+   "imediat": {
+    "m1_medie": -0.3,
+    "m1_loc_pct": 93.2
+   },
+   "in_asteptare": {
+    "m1_medie": 0.5,
+    "m1_loc_pct": 96.3
+   }
+  },
+  "5_coreea|EWY-SAMSUNG+SKHY": {
+   "imediat": {
+    "m1_medie": -0.3,
+    "m1_loc_pct": 29.1
+   },
+   "in_asteptare": {
+    "m1_medie": -0.3,
+    "m1_loc_pct": 40.3
+   }
+  },
+  "6_petrol|WTIOIL-BRENTOIL": {
+   "imediat": {
+    "m1_medie": -0.6,
+    "m1_loc_pct": 69.2
+   },
+   "in_asteptare": {
+    "m1_medie": -1.0,
+    "m1_loc_pct": 75.2
+   }
+  },
+  "7_mstr|MSTRX-XBT": {
+   "imediat": {
+    "m1_medie": -0.4,
+    "m1_loc_pct": 98.2
+   },
+   "in_asteptare": {
+    "m1_medie": -1.1,
+    "m1_loc_pct": 99.5
+   }
+  },
+  "8_coin|COINX-XBT": {
+   "imediat": {
+    "m1_medie": 1.2,
+    "m1_loc_pct": 90.1
+   },
+   "in_asteptare": {
+    "m1_medie": -0.1,
+    "m1_loc_pct": 91.5
+   }
+  }
+ },
+ "M3_preturi_vechi": {
+  "DEV orar, W 48 k 2, imediat, net pb: executat la același preț / la ora următoare": {
+   "XAU–XAUT": [
+    21.0,
+    -29.4
+   ],
+   "XAU–PAXG": [
+    20.8,
+    -25.8
+   ],
+   "XAUT–PAXG": [
+    26.3,
+    -15.8
+   ],
+   "SOXL–SOXS": [
+    144.1,
+    -114.9
+   ],
+   "WTI–Brent": [
+    10.3,
+    -55.2
+   ]
+  },
+  "TEST, Kraken–OKX, 46 de contracte": [
+   41.2,
+   -39.3
+  ]
+ },
+ "alunecare_dupa_marime": [
+  {
+   "S": "GLDX",
+   "ordine_pe_zi": 87.7,
+   "usd_pe_zi_mediu": 146744,
+   "0–1k": "5976: 0.4",
+   "1–3k": "515: 0.4",
+   "3–7k": "456: 0.6",
+   "7–15k": "252: 1.2",
+   "15–40k": "122: 0.2",
+   ">40k": "48: 2.1"
+  },
+  {
+   "S": "XAU",
+   "ordine_pe_zi": 1884.7,
+   "usd_pe_zi_mediu": 2676242,
+   "0–1k": "123873: 0.0",
+   "1–3k": "22252: 0.1",
+   "3–7k": "7905: 0.2",
+   "7–15k": "2384: 0.4",
+   "15–40k": "1400: 1.1",
+   ">40k": "497: 4.6"
+  },
+  {
+   "S": "XAUT",
+   "ordine_pe_zi": 2252.9,
+   "usd_pe_zi_mediu": 2331522,
+   "0–1k": "153961: 0.0",
+   "1–3k": "22264: 0.0",
+   "3–7k": "9322: 0.1",
+   "7–15k": "2694: 0.3",
+   "15–40k": "745: 0.9",
+   ">40k": "257: 3.9"
+  },
+  {
+   "S": "PAXG",
+   "ordine_pe_zi": 1165.5,
+   "usd_pe_zi_mediu": 577744,
+   "0–1k": "86834: 0.0",
+   "1–3k": "9278: 0.1",
+   "3–7k": "1159: 1.0",
+   "7–15k": "395: 3.2",
+   "15–40k": "194: 4.4",
+   ">40k": "46: 9.8"
+  },
+  {
+   "S": "US100",
+   "ordine_pe_zi": 176.6,
+   "usd_pe_zi_mediu": 202381,
+   "0–1k": "12970: 0.1",
+   "1–3k": "1201: 0.3",
+   "3–7k": "223: 0.8",
+   "7–15k": "236: 1.1",
+   "15–40k": "126: 5.2",
+   ">40k": "77: 12.6"
+  },
+  {
+   "S": "QQQX",
+   "ordine_pe_zi": 1658.0,
+   "usd_pe_zi_mediu": 637949,
+   "0–1k": "127010: 0.0",
+   "1–3k": "10720: 0.2",
+   "3–7k": "984: 0.6",
+   "7–15k": "350: 1.4",
+   "15–40k": "148: 2.6",
+   ">40k": "64: 7.5"
+  },
+  {
+   "S": "SOXL",
+   "ordine_pe_zi": 2204.4,
+   "usd_pe_zi_mediu": 847664,
+   "0–1k": "169696: 0.1",
+   "1–3k": "12610: 0.7",
+   "3–7k": "1949: 3.5",
+   "7–15k": "574: 6.9",
+   "15–40k": "279: 12.3",
+   ">40k": "59: 24.5"
+  },
+  {
+   "S": "SOXS",
+   "ordine_pe_zi": 1421.5,
+   "usd_pe_zi_mediu": 354436,
+   "0–1k": "115009: 0.1",
+   "1–3k": "3629: 2.5",
+   "3–7k": "437: 7.9",
+   "7–15k": "177: 17.2",
+   "15–40k": "144: 12.0",
+   ">40k": "10: 17.2"
+  }
+ ],
+ "a_doua_lista": {
+  "TEST": [
+   "O2 noaptea                   QQQX  n= 58 brut   +2.4 pb (t +0.12) finanțare  -4.0 | net în așteptare  -10.0 (t -0.52) | net imediat  -16.7 | pe plus 48%",
+   "O2 noaptea                   SPYX  n= 58 brut  +10.7 pb (t +0.89) finanțare  -3.1 | net în așteptare   -1.6 (t -0.13) | net imediat   -8.6 | pe plus 45%",
+   "O3 lunea contra weekendului  QQQX  n= 12 brut   +7.4 pb (t +0.15) finanțare  -0.1 | net în așteptare   -1.2 (t -0.02) | net imediat   -8.0 | pe plus 42%",
+   "O3 lunea contra weekendului  SPYX  n= 12 brut   -2.9 pb (t -0.09) finanțare  +0.1 | net în așteptare  -12.0 (t -0.38) | net imediat  -18.9 | pe plus 42%",
+   "O3 lunea contra weekendului  XAU   n= 12 brut  +33.8 pb (t +0.87) finanțare  +1.1 | net în așteptare  +26.5 (t +0.68) | net imediat  +19.8 | pe plus 75%",
+   "O1 21–23 UTC XBT n=84 brut -11.8 pb (t -1.03) net în așteptare -18.2 net imediat -24.0",
+   "O1 21–23 UTC ETH n=84 brut -23.6 pb (t -1.56) net în așteptare -30.4 net imediat -36.2"
+  ]
+ },
+ "ipoteza_dupa_TEST_cazuta": "MSTRX–BTC cu k = 4: +77 pb pe TEST (35 de tranzacții, 86% pe plus), dar −29 pb pe 20.02–4.08.2026 cu cotații adevărate (32 de tranzacții, cea mai mare pierdere temporară 1.344 pb)",
+ "verificare": "al doilea calcul, scris separat din fișierele brute: GLDX–XAU 26 din 26 de tranzacții la aceleași momente, 45,4 față de 45,5 pb; US100–QQQX 20 din 20, 24,2 față de 24,3",
+ "incercari": "6 variante alese o dată pentru 9 familii + 3 (H2) + 3 (a doua listă) + 1 ipoteză după TEST",
+ "aur_fond_in_bani_pe_TEST": {
+  "5000 USD pe picior": {
+   "alunecare_in_plus_pb": 1.6,
+   "net_pb": 45.3,
+   "USD_pe_luna": 213,
+   "interval_90_USD_pe_luna": [
+    45,
+    406
+   ],
+   "cea_mai_mare_pierdere_USD": -23
+  },
+  "10000 USD pe picior": {
+   "alunecare_in_plus_pb": 3.2,
+   "net_pb": 43.7,
+   "USD_pe_luna": 411,
+   "interval_90_USD_pe_luna": [
+    74,
+    797
+   ],
+   "cea_mai_mare_pierdere_USD": -48
+  },
+  "nota": "alunecarea = media ordinelor grăbite reale de aceeași mărime (dus-întors, amândouă picioarele); GLDX: interes deschis median 1,01 mil. USD, volum mediu 147.000 USD pe zi"
+ },
+ "umbra_propusa": {
+  "ce": "GLDX–XAU, regula neschimbată (semnal.py), cel mult 5.000 USD pe picior, bani virtuali",
+  "pana_la": "31.03.2027 și cel puțin 25 de tranzacții noi",
+  "trece_daca": "cele noi singure au cel puțin +20 pb în medie, iar TEST + umbră la un loc au t pe zile >= 2,5",
+  "se_opreste_daca": "pierderea adunată trece de 300 pb sau o singură tranzacție pierde peste 200 pb"
+ },
+ "lichiditate_USD_pe_picior_la_3_pb": {
+  "1_aur": {
+   "pe_piata": {
+    "XAU": 30800,
+    "XAUT": 100000,
+    "PAXG": 6800
+   },
+   "USD_pe_picior": 6800
+  },
+  "2_aur_fond": {
+   "pe_piata": {
+    "GLDX": 9900,
+    "XAU": 30800
+   },
+   "USD_pe_picior": 9900
+  },
+  "3_nasdaq": {
+   "pe_piata": {
+    "US100": 12400,
+    "QQQX": 13100
+   },
+   "USD_pe_picior": 12400
+  },
+  "4_sox": {
+   "pe_piata": {
+    "SOXL": 2200,
+    "SOXS": 0
+   },
+   "USD_pe_picior": 0
+  },
+  "5_coreea": {
+   "pe_piata": {
+    "EWY": 1000,
+    "SAMSUNG": 1600,
+    "SKHY": 2900
+   },
+   "USD_pe_picior": 1000
+  },
+  "6_petrol": {
+   "pe_piata": {
+    "WTIOIL": 17300,
+    "BRENTOIL": 4300
+   },
+   "USD_pe_picior": 4300
+  },
+  "7_mstr": {
+   "pe_piata": {
+    "MSTRX": 11200,
+    "XBT": 100000
+   },
+   "USD_pe_picior": 11200
+  },
+  "8_coin": {
+   "pe_piata": {
+    "COINX": 3200,
+    "XBT": 100000
+   },
+   "USD_pe_picior": 3200
+  }
+ },
+ "corectura_dupa_deschidere": "Readucerea SOXL/SOXS la închiderea bursei se pierdea când cotația din acel minut lipsea (spread peste 100 pb). Reparat și refăcut numai pentru familia 4: imediat de la −87,1 la −71,7 pb, în așteptare de la −86,1 la −74,4. Alegerea pe DEV rămâne aceeași. Rezultatul dinainte: scripturi/test_out_ORIGINAL.txt."
+}

@@ -1,0 +1,154 @@
+{
+ "tema": "vanator (tranzacții foarte scurte)",
+ "scris_la": "25.12.2026, 12:41 (ora mașinii), după ce am văzut numai formatul și numărul de rânduri din flux; nicio cifră de câștig calculată",
+ "intrebare": "Când prețul de afară (Binance, indicele) sare, sau când un val împinge Kraken departe de el, putem lovi (sau aștepta) pe Kraken Futures cu câștig după comision și spread, la reacția noastră?",
+ "de_ce_ar_exista_castigul": "Cine ține ordine pe o piață subțire și nu le mută la timp vinde ieftin / cumpără scump cât timp prețul de afară s-a dus deja. Cine plătește: formatorii înceți și ordinele Market mari (lichidări). Cine ne-o ia înainte: roboții cu server lângă bursă (vestea ajunge fizic de la Tokyo la Londra în ~110-120 ms).",
+ "impartire": {
+  "DEV": "fluxul de azi 06:16-12:00 (04:16-10:00 UTC); 1.10-22.11.2026 din executii; binance100 (16 piețe x 19 zile, 16.10-22.11); registrul întreg al celor 5 zile-piață (4 și 12.11)",
+  "TEST": "o singură dată: toate orele de flux de după 12:00 (10:00 UTC) aduse de coordonator + 23.11-23.12.2026 din executii (și Binance la 100 ms pe acele zile, dacă sosește). Nu se deschide nimic din TEST înainte ca regula aleasă să fie scrisă aici."
+ },
+ "ceasuri": {
+  "R": "reacția totală: de la clipa faptului la sursă (tranzacția Binance în Tokyo, sau motorul Kraken) până când ordinul nostru are efect în motorul Kraken",
+  "in_flux": "orele sunt cele la care am văzut NOI mesajul. L_B = 240 ms (Binance), L_K = 28 ms (mediana întârzierii tranzacțiilor Kraken, măsurată). Declanșat de Binance la ora văzută t: ordinul lucrează pe registrul pe care îl vedem la t + R - L_B + L_K. Declanșat de Kraken (tranzacție, marcaj, registru): la t + R.",
+  "in_istorie": "ore de bursă pe ambele părți: ordinul lucrează la t + R",
+  "grila": [
+   250,
+   500,
+   1000
+  ],
+  "noi_azi": "declanșat de Binance: 240 + 250 = 490 ms (se judecă la 500). Declanșat de Kraken: 28 + 250 = 278 ms (se judecă la 278).",
+  "curba": [
+   0,
+   50,
+   100,
+   150,
+   250,
+   500,
+   1000,
+   2000,
+   5000,
+   30000,
+   60000
+  ],
+  "server": "150 ms = ce ar avea un server în Londra (numai pentru întrebarea «la ce reacție ar trece»)"
+ },
+ "pret_corect": {
+  "F": "Binance x exp(baza); baza = media exponențială a lui ln(mijlocul Kraken / Binance), o citire pe secundă, numai din trecut (se oprește cu 2 s înainte de acum)",
+  "injumatatirea_bazei": "aleasă dintre 2, 5, 15, 30, 60 min după eroarea de calcul a mijlocului Kraken peste 10 s, NU după câștig",
+  "F_marcaj": "la fel, cu marcajul Kraken în locul lui Binance (familia b și piețele fără Binance)"
+ },
+ "lovitura": {
+  "ordin": "imediat, cu preț limită = cel mai bun preț văzut la hotărâre (nu alergăm după preț): dacă la sosire prețul e mai prost, ordinul nu se umple și ocazia e «ratată» (câștig 0, se numără)",
+  "pret": "cel mai bun preț al registrului la clipa sosirii; plus 1 pb alunecare pe latură",
+  "comision": "imediat 5 pb, în așteptare 2 pb, pe latură",
+  "marime": "300 USD, dar cel mult mediana sumei unui ordin aflat la cel mai bun preț pe piața aceea (din maker_cant)",
+  "una_odata": "o singură poziție pe piață; după închidere pauză 5 s; aceeași mișcare nu se numără de două ori"
+ },
+ "familii": {
+  "A": "Binance a sărit, Kraken n-a urmat: |mișcarea Binance pe ultimele 1.000 ms| >= J0 și diferența rămasă până la prețul nostru, după toate costurile unei ieșiri imediate (10 pb + 2 pb alunecare + jumătate din spreadul obișnuit), >= m. A1: J0 5, m 0. A2: J0 10, m 5. A3: J0 10, m 15.",
+  "B": "marcajul a sărit, registrul nu (acțiuni, mărfuri, piețe fără Binance): schimbarea marcajului față de cea dinainte (cel mult 2,5 s) >= J0 și diferența după costuri >= m, față de F_marcaj. B1: J0 5, m 0. B2: J0 10, m 5.",
+  "C": "piața întreagă a sărit (în flux nu avem BTC/ETH: factorul = mediana mișcărilor Binance pe ultimele 2 s ale monedelor cele mai des tranzacționate; se trece pe BTC/ETH dacă sosesc), moneda mică n-a urmat: |beta x factor| >= J0 și (beta x factor - cât s-a mișcat Kraken) după costuri >= m. C1: J0 5, m 0. C2: J0 10, m 5.",
+  "D": "val pe Kraken (tranzacții grăbite de aceeași parte, strânse la cel mult 1 s una de alta) care împinge prețul cu >= D0 pb dincolo de F, fără ca Binance / marcajul să se fi mișcat cu peste o treime: întoarcerea. D1: D0 20, m 0, imediat. D2: D0 40, m 5, imediat. D3: D0 20, intrare în așteptare la cel mai bun preț + 1 pas (cel mult F - 5 pb), valabilă 10 s."
+ },
+ "iesiri": {
+  "timp": "imediat, după 10 s (A, B, C) sau 60 s (D)",
+  "intoarcere": "imediat, când mijlocul Kraken a ajuns la F; cel mult 60 s (A, B, C) sau 300 s (D)",
+  "asteptare": "ordin în așteptare la cel mai bun preț al părții opuse, mutat cel mult o dată pe secundă; umplut numai când o tranzacție trece strict prin el sau partea opusă ajunge la el; după 60 s (A, B, C) sau 300 s (D) ieșire imediată"
+ },
+ "variante": "A 3x3, B 2x3, C 2x3, D 2x3 + D3 cu ieșire în așteptare = 28, plus modelul M (o variantă). Total 29; fiecare la R = 250, 500, 1000 și la «noi azi».",
+ "model_M": {
+  "ce_calculeaza": "câștigul net așteptat și abaterea lui pentru fiecare ocazie larg definită (diferență rămasă >= 3 pb după jumătate de spread, din oricare familie)",
+  "cum": "regresie logistică + liniară cu micșorare (numpy); intrări: diferența, mișcarea Binance pe 0,1/0,5/1/5 s, factorul, mișcarea marcajului, spreadul acum / obișnuit, cât a trecut de la ultima schimbare Kraken, valul din ultima secundă, abaterea pe minut",
+  "verificare": "antrenat pe prima parte din DEV, calibrat pe a doua, judecat pe TEST; se lovește numai când netul calculat >= 2 pb"
+ },
+ "statistica": "eroarea se socotește pe grupuri de timp, nu pe ocazii: ferestre de 5 minute în flux, zile în istorie (o mișcare a pieței aprinde zeci de piețe deodată)",
+ "alegere_pe_DEV": "la reacția «noi azi»: netul mediu pe ocazie (cu ratatele la 0) are t >= 3, cel puțin 2 din 3 ieșiri ale aceluiași semnal pe plus, și fluxul și istoria spun același lucru. Merg la TEST cel mult 2 reguli.",
+ "trece_pe_TEST": [
+  "net mediu > 0 cu t >= 2 pe grupuri de timp, la reacția «noi azi»",
+  "rămâne pe plus fără cea mai bună piață și fără cele mai bune 5% grupuri de timp",
+  "rămâne pe plus la +250 ms reacție",
+  "cel puțin 5 USD pe zi la mărimea pe care o duce registrul",
+  "siguranța calculată se potrivește: «când zice 65%, ies 65%», cu cel mult 7 puncte abatere"
+ ],
+ "daca_nu_trece": "se spune la ce reacție ar trece, cât ar aduce și ce ne-ar trebui; nu se scrie niciun jucător",
+ "capcane_urmarite": [
+  "ceasuri diferite (văzut de noi / ora bursei)",
+  "Q văzut după tranzacția care l-a produs",
+  "piețe închise, suspendate sau fără date (N = 0), primele 60 s după o repornire",
+  "aceeași mișcare numărată de mai multe ori",
+  "piețele au fost alese azi, după volumul de azi",
+  "dimineața de Crăciun e o zi liniștită: numărul de ocazii pe zi se ia din istorie",
+  "Binance trimite tranzacțiile strânse la 100 ms (aggTrade)"
+ ],
+ "adaugat_dupa": [
+  {
+   "cand": "25.12.2026 12:47",
+   "stare": "după: curba vieții (flux DEV, registru 5 zile-piață), variantele A–D pe fluxul DEV, loviturile după sărituri pe binance100 (DEV). Nimic din TEST.",
+   "ce_am_vazut": "A, B, C: aproape nicio ocazie după costuri la reacția noastră (Kraken se mută la 50-100 ms după Binance; loviturile bune se fac aproape toate în primele 75 ms). Familia C nu are date BTC/ETH și e înghițită de A.",
+   "ce_schimb": "A cincea idee, E, ia locul lui C (C rămâne raportată, măsurată pe flux). E = «după o lichidare, mai vin»: motorul de lichidare Kraken vinde în bucăți, la câteva secunde una de alta, fără să se uite la preț; după prima bucată văzută punem ordin în așteptare dincolo de prețul corect. Aici reacția de sute de ms nu contează, contează că următoarea bucată vine peste secunde.",
+   "reguli_E": {
+    "declansare": "tranzacție de fel lichidare (în flux: fel 'l'; în istorie: Liquidation / PartialLiquidation), partea s_l, preț P_l",
+    "E1": "ordin în așteptare de sens opus la P_l (ultima lichidare), dar cel puțin 10 pb dincolo de F; activ la +278 ms; se mută la fiecare lichidare nouă; valabil 30 s după ultima",
+    "E2": "ordin în așteptare la 40 pb dincolo de F; valabil 60 s după ultima lichidare",
+    "umplere": "numai când o tranzacție trece strict prin prețul nostru; cel mult cantitatea ei; 300 USD pe ordin",
+    "iesire": "în așteptare la F (mutat o dată pe secundă), 2 pb; după 300 s imediat"
+   },
+   "istoria_D": "în execuții nu se vede registrul: intrarea imediată (D1, D2) = prima tranzacție în sensul nostru la cel puțin R ms și cel mult 3 s după declanșare, dacă prețul ei respectă limita; D3 = ordin la ultimul preț al valului. F = marcajul Kraken de la clipa tranzacției. Ieșirea imediată = prima tranzacție de sens opus după ora ieșirii.",
+   "variante_acum": "29 + E1, E2 = 31"
+  },
+  {
+   "cand": "25.12.2026 13:07",
+   "stare": "tot pe DEV; nimic din TEST",
+   "ce_schimb": "Pragurile A1-A3 cer să rămână câștig și la ieșire imediată. Pentru întrebarea «5 pb la intrare, 2 pb la ieșirea în așteptare» adaug două variante cu prag potrivit: A4: J0 5, diferența de la mijlocul Kraken până la F >= 10 pb; A5: J0 10, diferența >= 15 pb; ieșire numai în așteptare (60 s), umplere strictă și, ca limită optimistă, la preț egal.",
+   "explorari_DEV_numarate": [
+    "contra: împotriva valului, 8 orizonturi 10 s - 4 h",
+    "urme: cu valul, 7 orizonturi",
+    "M pe istorie (27 de intrări, orizonturi 10/60/300 s, ieșire imediată și limita optimistă în așteptare)",
+    "M pe flux (26 de intrări, la fiecare 2 s, ieșire imediată 10/60 s și în așteptare)",
+    "intrare în așteptare la cel mai bun preț / un pas mai bun / 7 pb mai jos, aleasă de model",
+    "dislocări care țin (persistente, scan)",
+    "minute: mișcări mari într-un minut, cu ele și împotriva lor, 1-240 min"
+   ],
+   "variante_acum": "31 + A4, A5 = 33"
+  }
+ ],
+ "DEV_inchis": {
+  "cand": "25.12.2026 13:21",
+  "rezultat": "nicio variantă din 33 și niciun model nu îndeplinește condițiile de alegere pe DEV; nu există candidat pentru TEST",
+  "cifre": "rezultat.json"
+ },
+ "TEST_sigilat": {
+  "cand": "25.12.2026 13:21",
+  "rol": "confirmare, nu alegere: fiindcă nimic n-a trecut pe DEV, TEST nu poate promova o regulă. Se rulează o singură dată (scriptul lasă urma TEST_DESCHIS.json și refuză a doua oară).",
+  "date": "fluxul de la 25.12 12:00 (10:00 UTC) până la ultima oră adusă + execuțiile 23.11-23.12.2026 (64-68 de piețe)",
+  "ce_se_ruleaza": "scripturi/test_unic.py: toate variantele A1-A5, B1-B2, C1-C2, D1-D3, E1-E2 pe flux (R 250/278/500/1000), D, E, B pe istorie (278 ms), modelele M înghețate (antrenate pe tot DEV-ul), curba «cât a mai rămas când vedem săritura»",
+  "cum_se_citeste": [
+   "NU se confirmă dacă nicio variantă, la reacția «noi azi», nu are net > 0 cu t >= 3 pe grupuri de timp și cel puțin 5 USD pe zi",
+   "dacă una are, nu intră în cont: se scrie ca idee nouă și se judecă pe date de după TEST",
+   "siguranța modelelor se raportează așa cum iese: zis / ieșit"
+  ],
+  "amprente": {
+   "scripturi/test_unic.py": "fa243ab51d967254aea08f07422e67a3e30cdcbe279b1afd51f2baa9814e23d1",
+   "scripturi/baza.py": "e018f4fee922f317c397eedbad2bd0f5665f80024f80aa54a65da709169cfdb5",
+   "scripturi/lovitura.py": "30c1240f23d132fc7072c514824cc4fc1f951d7593333bb1613503899157287a",
+   "scripturi/variante_flux.py": "26a2742bb73dd10902c3a2ec3939ed0a0fa82db369ac739e5f448e34da84515f",
+   "scripturi/ist.py": "ef4e4c0f03e6488890d57b6c097370885ac6739300c599cca9c785d8983a4efb",
+   "scripturi/istoria_DE.py": "a4d0291fa96962527ef4db494bb57758bcb3e49a29765f8ea6346f283b037c7b",
+   "scripturi/istoria_B.py": "b236bbc0e6ecb89dc04487546d56f768003bb779dc2d0583ecb1fb9f5282e94f",
+   "scripturi/trasaturi.py": "b7b904eeb8644b04c3293b9c15beab38ed3d85d9e4531249e48d2fd9f69e5361",
+   "scripturi/urme.py": "6c3cfcdc5772d3f606f639c900039b4216d6f5d1648db430a83be3e1d2c96ffe",
+   "scripturi/model_flux.py": "e49c76ca5c2f58937c2b540672a3fe2c6b4c7140be10723e2064bdcba6e1d303",
+   "scripturi/pasiv_flux.py": "7d6835ab7cc794460139a548d411e48887bd452bccca585fd9e2189eb17fb076",
+   "scripturi/a45.py": "bdaf84dee65e91c9e1aef844aa9345527be727111afc0c91b0fde8145304ef30",
+   "scripturi/viata.py": "e834160a249a4942dcb3ab4472f4bc586400f98db393e21ffa384e310e20e01c",
+   "scripturi/pe_registru.py": "5182ef1c6da1ed53b1a3fbfd455a8cf1ba0e6012587bb51f48c103c058c167d8",
+   "scripturi/tabel_f.py": "0eaefd1b3a05a9636dcab0b3384edd0c6bb2b21ceaf30f53d6e4b73d862fcd7b",
+   "scripturi/flux.py": "b5a310677ed4fc0d3820fb476890ad3be7dd589c9fba8b8a091f3aef74b06c59",
+   "scripturi/cit.c": "1afa1b2c64d72aea811d60fac45a996c224b9995a1172d95fcfe3bdb6b8b738f",
+   "scripturi/simf.c": "f268c1feae1ffab7b289ec0017d27a08ef9e0f836f2b68c81a91ace71e8b2997",
+   "scripturi/simp.c": "e503cd45c90977a8b874f8ea3789aa0edf27458cdea12aab4a99f07bb650eee9",
+   "modele/m_istorie.pkl": "62402cf1044a72f18579aa07483973e2ffe4fa036826611a7897f7e1952f0ed6",
+   "modele/m_flux.pkl": "6635fa23f0f1a7451daadd06e3a259d57f1c273934088243f7312c9a8b32db25"
+  }
+ }
+}

@@ -1,0 +1,2082 @@
+{
+ "tema": "vanator",
+ "scris": "25.12.2026 13:20",
+ "verdict_DEV": "NU: nicio familie nu trece la reacția noastră; nici la 50 ms cu comisionul nostru",
+ "ceasuri": {
+  "kraken_se_muta_dupa_binance_ms": "60-80 (registru întreg, 4 din 5 zile-piață)",
+  "vedem_binance_dupa_ms": "~265 (din flux; măsurat separat 240-290)",
+  "ordinul_nostru_ajunge_dupa_ms": "~490-515",
+  "cat_din_mutarea_kraken_e_facuta_cand_vedem_saritura_pct": 87
+ },
+ "curba_vietii_registru": {
+  "saritura >= 10 pb": {
+   "ocazii": 9992,
+   "reactie_ms": [
+    0,
+    50,
+    75,
+    100,
+    150,
+    250,
+    500,
+    1000,
+    2000,
+    5000,
+    30000,
+    60000
+   ],
+   "diferenta_medie_pb": [
+    -14.0,
+    -14.4,
+    -16.3,
+    -16.7,
+    -17.4,
+    -17.9,
+    -18.2,
+    -18.8,
+    -19.3,
+    -19.6,
+    -20.6,
+    -21.4
+   ],
+   "cu_diferenta_peste_12_pb_pct": [
+    0.65,
+    0.55,
+    0.13,
+    0.09,
+    0.08,
+    0.07,
+    0.08,
+    0.11,
+    0.1,
+    0.4,
+    6.97,
+    14.34
+   ]
+  },
+  "saritura >= 20 pb": {
+   "ocazii": 1534,
+   "reactie_ms": [
+    0,
+    50,
+    75,
+    100,
+    150,
+    250,
+    500,
+    1000,
+    2000,
+    5000,
+    30000,
+    60000
+   ],
+   "diferenta_medie_pb": [
+    -15.7,
+    -16.8,
+    -19.4,
+    -20.3,
+    -22.1,
+    -23.6,
+    -25.4,
+    -27.1,
+    -28.5,
+    -28.3,
+    -32.2,
+    -34.3
+   ],
+   "cu_diferenta_peste_12_pb_pct": [
+    4.24,
+    3.32,
+    0.59,
+    0.33,
+    0.2,
+    0.13,
+    0.2,
+    0.26,
+    0.39,
+    1.5,
+    11.54,
+    18.9
+   ]
+  }
+ },
+ "pe_ore_si_clase_flux_DEV (sarituri >= 10 pb)": {
+  "06:00": {
+   "sarituri": 509,
+   "cu_castig_dupa_costuri_la_noi": 0
+  },
+  "07:00": {
+   "sarituri": 876,
+   "cu_castig_dupa_costuri_la_noi": 0
+  },
+  "08:00": {
+   "sarituri": 998,
+   "cu_castig_dupa_costuri_la_noi": 0
+  },
+  "09:00": {
+   "sarituri": 1235,
+   "cu_castig_dupa_costuri_la_noi": 0
+  },
+  "10:00": {
+   "sarituri": 1098,
+   "cu_castig_dupa_costuri_la_noi": 0
+  },
+  "11:00": {
+   "sarituri": 1223,
+   "cu_castig_dupa_costuri_la_noi": 0
+  },
+  "actiuni si marfuri": {
+   "sarituri": 78,
+   "cu_castig_dupa_costuri_la_noi": 0
+  },
+  "monede": {
+   "sarituri": 5861,
+   "cu_castig_dupa_costuri_la_noi": 0
+  }
+ },
+ "variante_flux_DEV": {
+  "A1": {
+   "asteptare": {
+    "150 ms": {
+     "ocazii": 5,
+     "umplute": 5,
+     "net_pb_pe_ocazie": -10.32,
+     "net_pb_pe_umplere": -10.32,
+     "t": -7.4,
+     "grupuri": 3
+    },
+    "250 ms": {
+     "ocazii": 5,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -8.72,
+     "net_pb_pe_umplere": -10.89,
+     "t": -20.3,
+     "grupuri": 3
+    },
+    "500 ms": {
+     "ocazii": 5,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -3.92,
+     "net_pb_pe_umplere": -19.58,
+     "t": -1.7,
+     "grupuri": 3
+    },
+    "1000 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    }
+   },
+   "intoarcere": {
+    "150 ms": {
+     "ocazii": 5,
+     "umplute": 5,
+     "net_pb_pe_ocazie": -12.12,
+     "net_pb_pe_umplere": -12.12,
+     "t": -5.3,
+     "grupuri": 3
+    },
+    "250 ms": {
+     "ocazii": 5,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -8.56,
+     "net_pb_pe_umplere": -10.7,
+     "t": -7.7,
+     "grupuri": 3
+    },
+    "500 ms": {
+     "ocazii": 5,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -3.16,
+     "net_pb_pe_umplere": -15.79,
+     "t": -1.7,
+     "grupuri": 3
+    },
+    "1000 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    }
+   },
+   "timp": {
+    "150 ms": {
+     "ocazii": 5,
+     "umplute": 5,
+     "net_pb_pe_ocazie": -8.85,
+     "net_pb_pe_umplere": -8.85,
+     "t": -1.6,
+     "grupuri": 3
+    },
+    "250 ms": {
+     "ocazii": 5,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -6.45,
+     "net_pb_pe_umplere": -8.07,
+     "t": -0.9,
+     "grupuri": 3
+    },
+    "500 ms": {
+     "ocazii": 5,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -0.13,
+     "net_pb_pe_umplere": -0.64,
+     "t": -1.7,
+     "grupuri": 3
+    },
+    "1000 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    }
+   }
+  },
+  "A2": {
+   "asteptare": {
+    "150 ms": {
+     "ocazii": 3,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -8.0,
+     "net_pb_pe_umplere": -8.0,
+     "t": 0.0,
+     "grupuri": 3
+    },
+    "250 ms": {
+     "ocazii": 3,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -8.0,
+     "net_pb_pe_umplere": -8.0,
+     "t": 0.0,
+     "grupuri": 3
+    },
+    "500 ms": {
+     "ocazii": 3,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    },
+    "1000 ms": {
+     "ocazii": 3,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    }
+   },
+   "intoarcere": {
+    "150 ms": {
+     "ocazii": 3,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -7.74,
+     "net_pb_pe_umplere": -7.74,
+     "t": -3.6,
+     "grupuri": 3
+    },
+    "250 ms": {
+     "ocazii": 3,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -7.74,
+     "net_pb_pe_umplere": -7.74,
+     "t": -3.6,
+     "grupuri": 3
+    },
+    "500 ms": {
+     "ocazii": 3,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    },
+    "1000 ms": {
+     "ocazii": 3,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    }
+   },
+   "timp": {
+    "150 ms": {
+     "ocazii": 3,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -10.54,
+     "net_pb_pe_umplere": -10.54,
+     "t": -1.4,
+     "grupuri": 3
+    },
+    "250 ms": {
+     "ocazii": 3,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -10.54,
+     "net_pb_pe_umplere": -10.54,
+     "t": -1.4,
+     "grupuri": 3
+    },
+    "500 ms": {
+     "ocazii": 3,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    },
+    "1000 ms": {
+     "ocazii": 3,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 3
+    }
+   }
+  },
+  "B1": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -53.87,
+     "net_pb_pe_umplere": -53.87,
+     "t": -5.9,
+     "grupuri": 25
+    },
+    "250 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -53.8,
+     "net_pb_pe_umplere": -53.8,
+     "t": -5.9,
+     "grupuri": 25
+    },
+    "278 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -53.73,
+     "net_pb_pe_umplere": -53.73,
+     "t": -5.9,
+     "grupuri": 25
+    },
+    "500 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -54.0,
+     "net_pb_pe_umplere": -54.0,
+     "t": -5.8,
+     "grupuri": 25
+    },
+    "1000 ms": {
+     "ocazii": 42,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -52.7,
+     "net_pb_pe_umplere": -53.98,
+     "t": -6.0,
+     "grupuri": 25
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -57.94,
+     "net_pb_pe_umplere": -57.94,
+     "t": -7.0,
+     "grupuri": 25
+    },
+    "250 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -57.33,
+     "net_pb_pe_umplere": -57.33,
+     "t": -6.9,
+     "grupuri": 25
+    },
+    "278 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -57.27,
+     "net_pb_pe_umplere": -57.27,
+     "t": -6.9,
+     "grupuri": 25
+    },
+    "500 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -57.53,
+     "net_pb_pe_umplere": -57.53,
+     "t": -6.8,
+     "grupuri": 25
+    },
+    "1000 ms": {
+     "ocazii": 42,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -55.88,
+     "net_pb_pe_umplere": -57.25,
+     "t": -7.0,
+     "grupuri": 25
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 78,
+     "umplute": 78,
+     "net_pb_pe_ocazie": -57.7,
+     "net_pb_pe_umplere": -57.7,
+     "t": -7.7,
+     "grupuri": 25
+    },
+    "250 ms": {
+     "ocazii": 78,
+     "umplute": 78,
+     "net_pb_pe_ocazie": -57.66,
+     "net_pb_pe_umplere": -57.66,
+     "t": -7.7,
+     "grupuri": 25
+    },
+    "278 ms": {
+     "ocazii": 78,
+     "umplute": 78,
+     "net_pb_pe_ocazie": -57.62,
+     "net_pb_pe_umplere": -57.62,
+     "t": -7.7,
+     "grupuri": 25
+    },
+    "500 ms": {
+     "ocazii": 78,
+     "umplute": 78,
+     "net_pb_pe_ocazie": -55.0,
+     "net_pb_pe_umplere": -55.0,
+     "t": -10.1,
+     "grupuri": 25
+    },
+    "1000 ms": {
+     "ocazii": 78,
+     "umplute": 76,
+     "net_pb_pe_ocazie": -52.41,
+     "net_pb_pe_umplere": -53.79,
+     "t": -9.7,
+     "grupuri": 25
+    }
+   }
+  },
+  "B2": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 24,
+     "umplute": 24,
+     "net_pb_pe_ocazie": -61.24,
+     "net_pb_pe_umplere": -61.24,
+     "t": -4.3,
+     "grupuri": 18
+    },
+    "250 ms": {
+     "ocazii": 24,
+     "umplute": 24,
+     "net_pb_pe_ocazie": -61.24,
+     "net_pb_pe_umplere": -61.24,
+     "t": -4.3,
+     "grupuri": 18
+    },
+    "278 ms": {
+     "ocazii": 24,
+     "umplute": 24,
+     "net_pb_pe_ocazie": -61.24,
+     "net_pb_pe_umplere": -61.24,
+     "t": -4.3,
+     "grupuri": 18
+    },
+    "500 ms": {
+     "ocazii": 24,
+     "umplute": 24,
+     "net_pb_pe_ocazie": -61.7,
+     "net_pb_pe_umplere": -61.7,
+     "t": -4.2,
+     "grupuri": 18
+    },
+    "1000 ms": {
+     "ocazii": 24,
+     "umplute": 23,
+     "net_pb_pe_ocazie": -61.19,
+     "net_pb_pe_umplere": -63.85,
+     "t": -4.3,
+     "grupuri": 18
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 24,
+     "umplute": 24,
+     "net_pb_pe_ocazie": -68.1,
+     "net_pb_pe_umplere": -68.1,
+     "t": -5.6,
+     "grupuri": 18
+    },
+    "250 ms": {
+     "ocazii": 24,
+     "umplute": 24,
+     "net_pb_pe_ocazie": -67.18,
+     "net_pb_pe_umplere": -67.18,
+     "t": -5.5,
+     "grupuri": 18
+    },
+    "278 ms": {
+     "ocazii": 24,
+     "umplute": 24,
+     "net_pb_pe_ocazie": -67.18,
+     "net_pb_pe_umplere": -67.18,
+     "t": -5.5,
+     "grupuri": 18
+    },
+    "500 ms": {
+     "ocazii": 24,
+     "umplute": 24,
+     "net_pb_pe_ocazie": -67.64,
+     "net_pb_pe_umplere": -67.64,
+     "t": -5.3,
+     "grupuri": 18
+    },
+    "1000 ms": {
+     "ocazii": 24,
+     "umplute": 23,
+     "net_pb_pe_ocazie": -66.67,
+     "net_pb_pe_umplere": -69.57,
+     "t": -5.3,
+     "grupuri": 18
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -55.97,
+     "net_pb_pe_umplere": -55.97,
+     "t": -10.4,
+     "grupuri": 18
+    },
+    "250 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -55.97,
+     "net_pb_pe_umplere": -55.97,
+     "t": -10.4,
+     "grupuri": 18
+    },
+    "278 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -55.97,
+     "net_pb_pe_umplere": -55.97,
+     "t": -10.4,
+     "grupuri": 18
+    },
+    "500 ms": {
+     "ocazii": 41,
+     "umplute": 41,
+     "net_pb_pe_ocazie": -53.85,
+     "net_pb_pe_umplere": -53.85,
+     "t": -10.0,
+     "grupuri": 18
+    },
+    "1000 ms": {
+     "ocazii": 41,
+     "umplute": 40,
+     "net_pb_pe_ocazie": -54.06,
+     "net_pb_pe_umplere": -55.41,
+     "t": -9.5,
+     "grupuri": 18
+    }
+   }
+  },
+  "C1": {
+   "asteptare": {
+    "150 ms": {
+     "ocazii": 18,
+     "umplute": 15,
+     "net_pb_pe_ocazie": -22.04,
+     "net_pb_pe_umplere": -26.45,
+     "t": -9.0,
+     "grupuri": 2
+    },
+    "250 ms": {
+     "ocazii": 18,
+     "umplute": 15,
+     "net_pb_pe_ocazie": -23.43,
+     "net_pb_pe_umplere": -28.11,
+     "t": -22.5,
+     "grupuri": 2
+    },
+    "500 ms": {
+     "ocazii": 18,
+     "umplute": 10,
+     "net_pb_pe_ocazie": -21.43,
+     "net_pb_pe_umplere": -38.58,
+     "t": -9.0,
+     "grupuri": 2
+    },
+    "1000 ms": {
+     "ocazii": 18,
+     "umplute": 10,
+     "net_pb_pe_ocazie": -19.3,
+     "net_pb_pe_umplere": -34.74,
+     "t": -9.0,
+     "grupuri": 2
+    }
+   },
+   "intoarcere": {
+    "150 ms": {
+     "ocazii": 18,
+     "umplute": 15,
+     "net_pb_pe_ocazie": -22.85,
+     "net_pb_pe_umplere": -27.42,
+     "t": -9.0,
+     "grupuri": 2
+    },
+    "250 ms": {
+     "ocazii": 18,
+     "umplute": 15,
+     "net_pb_pe_ocazie": -23.06,
+     "net_pb_pe_umplere": -27.67,
+     "t": -50.3,
+     "grupuri": 2
+    },
+    "500 ms": {
+     "ocazii": 18,
+     "umplute": 10,
+     "net_pb_pe_ocazie": -19.19,
+     "net_pb_pe_umplere": -34.54,
+     "t": -9.0,
+     "grupuri": 2
+    },
+    "1000 ms": {
+     "ocazii": 18,
+     "umplute": 10,
+     "net_pb_pe_ocazie": -19.29,
+     "net_pb_pe_umplere": -34.73,
+     "t": -9.0,
+     "grupuri": 2
+    }
+   },
+   "timp": {
+    "150 ms": {
+     "ocazii": 18,
+     "umplute": 15,
+     "net_pb_pe_ocazie": -21.42,
+     "net_pb_pe_umplere": -25.71,
+     "t": -9.0,
+     "grupuri": 2
+    },
+    "250 ms": {
+     "ocazii": 18,
+     "umplute": 15,
+     "net_pb_pe_ocazie": -22.36,
+     "net_pb_pe_umplere": -26.83,
+     "t": -57.3,
+     "grupuri": 2
+    },
+    "500 ms": {
+     "ocazii": 18,
+     "umplute": 10,
+     "net_pb_pe_ocazie": -22.25,
+     "net_pb_pe_umplere": -40.04,
+     "t": -9.0,
+     "grupuri": 2
+    },
+    "1000 ms": {
+     "ocazii": 18,
+     "umplute": 10,
+     "net_pb_pe_ocazie": -21.24,
+     "net_pb_pe_umplere": -38.23,
+     "t": -9.0,
+     "grupuri": 2
+    }
+   }
+  },
+  "C2": {
+   "asteptare": {
+    "150 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -1.2,
+     "net_pb_pe_umplere": -2.4,
+     "t": -4.0,
+     "grupuri": 2
+    },
+    "250 ms": {
+     "ocazii": 8,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -25.08,
+     "net_pb_pe_umplere": -28.67,
+     "t": -13.0,
+     "grupuri": 2
+    },
+    "500 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -14.74,
+     "net_pb_pe_umplere": -29.49,
+     "t": -4.0,
+     "grupuri": 2
+    },
+    "1000 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -14.93,
+     "net_pb_pe_umplere": -29.86,
+     "t": -4.0,
+     "grupuri": 2
+    }
+   },
+   "intoarcere": {
+    "150 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -14.35,
+     "net_pb_pe_umplere": -28.71,
+     "t": -4.0,
+     "grupuri": 2
+    },
+    "250 ms": {
+     "ocazii": 8,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -23.71,
+     "net_pb_pe_umplere": -27.1,
+     "t": -19.8,
+     "grupuri": 2
+    },
+    "500 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -16.76,
+     "net_pb_pe_umplere": -33.51,
+     "t": -4.0,
+     "grupuri": 2
+    },
+    "1000 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -15.74,
+     "net_pb_pe_umplere": -31.48,
+     "t": -4.0,
+     "grupuri": 2
+    }
+   },
+   "timp": {
+    "150 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -9.09,
+     "net_pb_pe_umplere": -18.19,
+     "t": -4.0,
+     "grupuri": 2
+    },
+    "250 ms": {
+     "ocazii": 8,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -24.16,
+     "net_pb_pe_umplere": -27.62,
+     "t": -56.7,
+     "grupuri": 2
+    },
+    "500 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -18.21,
+     "net_pb_pe_umplere": -36.43,
+     "t": -4.0,
+     "grupuri": 2
+    },
+    "1000 ms": {
+     "ocazii": 8,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -17.81,
+     "net_pb_pe_umplere": -35.61,
+     "t": -4.0,
+     "grupuri": 2
+    }
+   }
+  },
+  "D1": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -67.55,
+     "net_pb_pe_umplere": -86.85,
+     "t": -2.1,
+     "grupuri": 8
+    },
+    "250 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -64.99,
+     "net_pb_pe_umplere": -83.56,
+     "t": -2.1,
+     "grupuri": 8
+    },
+    "278 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -64.99,
+     "net_pb_pe_umplere": -83.56,
+     "t": -2.1,
+     "grupuri": 8
+    },
+    "500 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -58.39,
+     "net_pb_pe_umplere": -75.08,
+     "t": -1.9,
+     "grupuri": 8
+    },
+    "1000 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -59.86,
+     "net_pb_pe_umplere": -76.96,
+     "t": -2.0,
+     "grupuri": 8
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -69.12,
+     "net_pb_pe_umplere": -88.87,
+     "t": -2.3,
+     "grupuri": 8
+    },
+    "250 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -65.9,
+     "net_pb_pe_umplere": -84.73,
+     "t": -2.2,
+     "grupuri": 8
+    },
+    "278 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -64.98,
+     "net_pb_pe_umplere": -83.55,
+     "t": -2.1,
+     "grupuri": 8
+    },
+    "500 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -64.02,
+     "net_pb_pe_umplere": -82.32,
+     "t": -2.1,
+     "grupuri": 8
+    },
+    "1000 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -62.02,
+     "net_pb_pe_umplere": -79.73,
+     "t": -2.0,
+     "grupuri": 8
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -41.68,
+     "net_pb_pe_umplere": -53.58,
+     "t": -2.2,
+     "grupuri": 8
+    },
+    "250 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -39.0,
+     "net_pb_pe_umplere": -50.15,
+     "t": -2.0,
+     "grupuri": 8
+    },
+    "278 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -39.0,
+     "net_pb_pe_umplere": -50.15,
+     "t": -2.0,
+     "grupuri": 8
+    },
+    "500 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -38.12,
+     "net_pb_pe_umplere": -49.01,
+     "t": -2.0,
+     "grupuri": 8
+    },
+    "1000 ms": {
+     "ocazii": 9,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -38.37,
+     "net_pb_pe_umplere": -49.33,
+     "t": -2.0,
+     "grupuri": 8
+    }
+   }
+  },
+  "D2": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 6,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -79.75,
+     "net_pb_pe_umplere": -119.63,
+     "t": -1.8,
+     "grupuri": 6
+    },
+    "250 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -76.6,
+     "net_pb_pe_umplere": -153.2,
+     "t": -1.8,
+     "grupuri": 6
+    },
+    "278 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -76.6,
+     "net_pb_pe_umplere": -153.2,
+     "t": -1.8,
+     "grupuri": 6
+    },
+    "500 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -76.6,
+     "net_pb_pe_umplere": -153.2,
+     "t": -1.8,
+     "grupuri": 6
+    },
+    "1000 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -76.6,
+     "net_pb_pe_umplere": -153.2,
+     "t": -1.8,
+     "grupuri": 6
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 6,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -84.5,
+     "net_pb_pe_umplere": -126.75,
+     "t": -2.0,
+     "grupuri": 6
+    },
+    "250 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -78.42,
+     "net_pb_pe_umplere": -156.84,
+     "t": -1.8,
+     "grupuri": 6
+    },
+    "278 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -78.42,
+     "net_pb_pe_umplere": -156.84,
+     "t": -1.8,
+     "grupuri": 6
+    },
+    "500 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -78.42,
+     "net_pb_pe_umplere": -156.84,
+     "t": -1.8,
+     "grupuri": 6
+    },
+    "1000 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -78.42,
+     "net_pb_pe_umplere": -156.84,
+     "t": -1.8,
+     "grupuri": 6
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 6,
+     "umplute": 4,
+     "net_pb_pe_ocazie": -41.82,
+     "net_pb_pe_umplere": -62.74,
+     "t": -1.5,
+     "grupuri": 6
+    },
+    "250 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -42.54,
+     "net_pb_pe_umplere": -85.07,
+     "t": -1.6,
+     "grupuri": 6
+    },
+    "278 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -42.54,
+     "net_pb_pe_umplere": -85.07,
+     "t": -1.6,
+     "grupuri": 6
+    },
+    "500 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -42.54,
+     "net_pb_pe_umplere": -85.07,
+     "t": -1.6,
+     "grupuri": 6
+    },
+    "1000 ms": {
+     "ocazii": 6,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -42.54,
+     "net_pb_pe_umplere": -85.07,
+     "t": -1.6,
+     "grupuri": 6
+    }
+   }
+  },
+  "D3": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 238,
+     "umplute": 57,
+     "net_pb_pe_ocazie": -4.86,
+     "net_pb_pe_umplere": -20.3,
+     "t": -2.3,
+     "grupuri": 63
+    },
+    "250 ms": {
+     "ocazii": 241,
+     "umplute": 49,
+     "net_pb_pe_ocazie": -3.86,
+     "net_pb_pe_umplere": -18.96,
+     "t": -1.9,
+     "grupuri": 63
+    },
+    "278 ms": {
+     "ocazii": 241,
+     "umplute": 49,
+     "net_pb_pe_ocazie": -3.85,
+     "net_pb_pe_umplere": -18.95,
+     "t": -1.9,
+     "grupuri": 63
+    },
+    "500 ms": {
+     "ocazii": 241,
+     "umplute": 44,
+     "net_pb_pe_ocazie": -3.4,
+     "net_pb_pe_umplere": -18.63,
+     "t": -1.7,
+     "grupuri": 63
+    },
+    "1000 ms": {
+     "ocazii": 244,
+     "umplute": 40,
+     "net_pb_pe_ocazie": -1.41,
+     "net_pb_pe_umplere": -8.62,
+     "t": -0.9,
+     "grupuri": 63
+    }
+   }
+  }
+ },
+ "variante_registru_5_zile_piata": {
+  "A1": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 22,
+     "umplute": 16,
+     "net_pb_pe_ocazie": -6.92,
+     "net_pb_pe_umplere": -9.51,
+     "t": -1.9,
+     "grupuri": 17
+    },
+    "150 ms": {
+     "ocazii": 22,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -0.36,
+     "net_pb_pe_umplere": -8.0,
+     "t": -1.0,
+     "grupuri": 17
+    },
+    "250 ms": {
+     "ocazii": 22,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -0.36,
+     "net_pb_pe_umplere": -8.0,
+     "t": -1.0,
+     "grupuri": 17
+    },
+    "500 ms": {
+     "ocazii": 22,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 17
+    },
+    "1000 ms": {
+     "ocazii": 22,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 17
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 22,
+     "umplute": 16,
+     "net_pb_pe_ocazie": -14.55,
+     "net_pb_pe_umplere": -20.0,
+     "t": -3.2,
+     "grupuri": 17
+    },
+    "150 ms": {
+     "ocazii": 22,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -0.77,
+     "net_pb_pe_umplere": -16.84,
+     "t": -1.0,
+     "grupuri": 17
+    },
+    "250 ms": {
+     "ocazii": 22,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -0.7,
+     "net_pb_pe_umplere": -15.46,
+     "t": -1.0,
+     "grupuri": 17
+    },
+    "500 ms": {
+     "ocazii": 22,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 17
+    },
+    "1000 ms": {
+     "ocazii": 22,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 17
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 22,
+     "umplute": 16,
+     "net_pb_pe_ocazie": -8.8,
+     "net_pb_pe_umplere": -12.1,
+     "t": -2.3,
+     "grupuri": 17
+    },
+    "150 ms": {
+     "ocazii": 22,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -0.36,
+     "net_pb_pe_umplere": -7.85,
+     "t": -1.0,
+     "grupuri": 17
+    },
+    "250 ms": {
+     "ocazii": 22,
+     "umplute": 1,
+     "net_pb_pe_ocazie": -0.36,
+     "net_pb_pe_umplere": -7.85,
+     "t": -1.0,
+     "grupuri": 17
+    },
+    "500 ms": {
+     "ocazii": 22,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 17
+    },
+    "1000 ms": {
+     "ocazii": 22,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 17
+    }
+   }
+  },
+  "A2": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 14,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -5.05,
+     "net_pb_pe_umplere": -10.09,
+     "t": -0.8,
+     "grupuri": 11
+    },
+    "150 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "250 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "500 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "1000 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 14,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -14.96,
+     "net_pb_pe_umplere": -29.92,
+     "t": -2.8,
+     "grupuri": 11
+    },
+    "150 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "250 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "500 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "1000 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 14,
+     "umplute": 7,
+     "net_pb_pe_ocazie": -6.93,
+     "net_pb_pe_umplere": -13.85,
+     "t": -1.8,
+     "grupuri": 11
+    },
+    "150 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "250 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "500 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    },
+    "1000 ms": {
+     "ocazii": 14,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 11
+    }
+   }
+  },
+  "A3": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 5,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -5.06,
+     "net_pb_pe_umplere": -8.44,
+     "t": -0.3,
+     "grupuri": 5
+    },
+    "150 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "250 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "500 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "1000 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 5,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -23.44,
+     "net_pb_pe_umplere": -39.06,
+     "t": -1.5,
+     "grupuri": 5
+    },
+    "150 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "250 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "500 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "1000 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 5,
+     "umplute": 3,
+     "net_pb_pe_ocazie": -10.93,
+     "net_pb_pe_umplere": -18.22,
+     "t": -1.2,
+     "grupuri": 5
+    },
+    "150 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "250 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "500 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    },
+    "1000 ms": {
+     "ocazii": 5,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 5
+    }
+   }
+  },
+  "D1": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "250 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "278 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "500 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "1000 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "250 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "278 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "500 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "1000 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "250 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "278 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "500 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "1000 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    }
+   }
+  },
+  "D2": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "250 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "278 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "500 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "1000 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    }
+   },
+   "intoarcere": {
+    "50 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "250 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "278 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "500 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "1000 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    }
+   },
+   "timp": {
+    "50 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "250 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "278 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "500 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    },
+    "1000 ms": {
+     "ocazii": 1,
+     "umplute": 0,
+     "net_pb_pe_ocazie": 0.0,
+     "net_pb_pe_umplere": null,
+     "t": 0.0,
+     "grupuri": 1
+    }
+   }
+  },
+  "D3": {
+   "asteptare": {
+    "50 ms": {
+     "ocazii": 188,
+     "umplute": 16,
+     "net_pb_pe_ocazie": -0.93,
+     "net_pb_pe_umplere": -10.89,
+     "t": -0.3,
+     "grupuri": 103
+    },
+    "250 ms": {
+     "ocazii": 190,
+     "umplute": 13,
+     "net_pb_pe_ocazie": -1.96,
+     "net_pb_pe_umplere": -28.69,
+     "t": -0.9,
+     "grupuri": 103
+    },
+    "278 ms": {
+     "ocazii": 190,
+     "umplute": 13,
+     "net_pb_pe_ocazie": -1.96,
+     "net_pb_pe_umplere": -28.69,
+     "t": -0.9,
+     "grupuri": 103
+    },
+    "500 ms": {
+     "ocazii": 190,
+     "umplute": 12,
+     "net_pb_pe_ocazie": -1.85,
+     "net_pb_pe_umplere": -29.3,
+     "t": -0.8,
+     "grupuri": 103
+    },
+    "1000 ms": {
+     "ocazii": 184,
+     "umplute": 14,
+     "net_pb_pe_ocazie": -1.92,
+     "net_pb_pe_umplere": -25.18,
+     "t": -0.9,
+     "grupuri": 103
+    }
+   }
+  }
+ },
+ "D_E_istorie_DEV_53_zile_64_piete": {
+  "D1": {
+   "278 ms": {
+    "umplute_pe_zi": 43.4,
+    "net_pb": -11.8,
+    "usd_pe_zi": -5.87,
+    "t_zile": -3.7
+   },
+   "500 ms": {
+    "umplute_pe_zi": 37.7,
+    "net_pb": -11.7,
+    "usd_pe_zi": -4.53,
+    "t_zile": -2.8
+   },
+   "1000 ms": {
+    "umplute_pe_zi": 27.7,
+    "net_pb": -12.6,
+    "usd_pe_zi": -4.1,
+    "t_zile": -2.5
+   }
+  },
+  "D2": {
+   "278 ms": {
+    "umplute_pe_zi": 20.2,
+    "net_pb": -10.4,
+    "usd_pe_zi": -0.66,
+    "t_zile": -0.6
+   },
+   "500 ms": {
+    "umplute_pe_zi": 18.0,
+    "net_pb": -8.8,
+    "usd_pe_zi": -0.54,
+    "t_zile": -0.5
+   },
+   "1000 ms": {
+    "umplute_pe_zi": 13.4,
+    "net_pb": -7.1,
+    "usd_pe_zi": 0.64,
+    "t_zile": 0.6
+   }
+  },
+  "D3": {
+   "278 ms": {
+    "umplute_pe_zi": 354.9,
+    "net_pb": -30.4,
+    "usd_pe_zi": -200.04,
+    "t_zile": -10.6
+   },
+   "500 ms": {
+    "umplute_pe_zi": 343.1,
+    "net_pb": -30.7,
+    "usd_pe_zi": -194.94,
+    "t_zile": -10.5
+   },
+   "1000 ms": {
+    "umplute_pe_zi": 324.9,
+    "net_pb": -31.6,
+    "usd_pe_zi": -187.73,
+    "t_zile": -10.5
+   }
+  },
+  "E1": {
+   "278 ms": {
+    "umplute_pe_zi": 181.6,
+    "net_pb": -20.1,
+    "usd_pe_zi": -54.18,
+    "t_zile": -5.7
+   },
+   "500 ms": {
+    "umplute_pe_zi": 180.5,
+    "net_pb": -20.3,
+    "usd_pe_zi": -54.78,
+    "t_zile": -5.7
+   },
+   "1000 ms": {
+    "umplute_pe_zi": 178.4,
+    "net_pb": -20.7,
+    "usd_pe_zi": -55.54,
+    "t_zile": -5.7
+   }
+  },
+  "E2": {
+   "278 ms": {
+    "umplute_pe_zi": 84.2,
+    "net_pb": -19.9,
+    "usd_pe_zi": -29.79,
+    "t_zile": -5.2
+   },
+   "500 ms": {
+    "umplute_pe_zi": 84.1,
+    "net_pb": -20.0,
+    "usd_pe_zi": -30.07,
+    "t_zile": -5.1
+   },
+   "1000 ms": {
+    "umplute_pe_zi": 83.7,
+    "net_pb": -20.8,
+    "usd_pe_zi": -30.77,
+    "t_zile": -5.2
+   }
+  }
+ },
+ "cine_loveste_si_cand (USD net pe zi, 16 piete, daca am lua tot; [net, t, USD lovit])": {
+  "5": {
+   "0-50": [
+    72.38,
+    1.8,
+    115985
+   ],
+   "50-75": [
+    35.31,
+    1.5,
+    62219
+   ],
+   "75-100": [
+    -2.73,
+    -1.3,
+    5397
+   ],
+   "100-150": [
+    0.56,
+    0.5,
+    1621
+   ],
+   "150-250": [
+    2.38,
+    0.7,
+    5453
+   ],
+   "250-500": [
+    24.95,
+    1.1,
+    6269
+   ],
+   "500-1000": [
+    30.95,
+    1.3,
+    8445
+   ],
+   "1000-3000": [
+    36.11,
+    1.0,
+    27890
+   ]
+  },
+  "2.5": {
+   "0-50": [
+    125.89,
+    2.7,
+    194204
+   ],
+   "50-75": [
+    23.96,
+    0.8,
+    154739
+   ],
+   "75-100": [
+    -6.69,
+    -2.4,
+    10965
+   ],
+   "100-150": [
+    -0.64,
+    -0.3,
+    4890
+   ],
+   "150-250": [
+    2.68,
+    0.5,
+    7856
+   ],
+   "250-500": [
+    22.22,
+    0.9,
+    11040
+   ],
+   "500-1000": [
+    38.03,
+    1.4,
+    10763
+   ],
+   "1000-3000": [
+    48.18,
+    1.2,
+    34752
+   ]
+  },
+  "1": {
+   "0-50": [
+    180.43,
+    3.3,
+    257787
+   ],
+   "50-75": [
+    52.19,
+    1.4,
+    262432
+   ],
+   "75-100": [
+    -6.64,
+    -2.1,
+    16339
+   ],
+   "100-150": [
+    0.13,
+    0.1,
+    6772
+   ],
+   "150-250": [
+    5.06,
+    1.0,
+    10012
+   ],
+   "250-500": [
+    23.05,
+    0.9,
+    14553
+   ],
+   "500-1000": [
+    39.27,
+    1.4,
+    13667
+   ],
+   "1000-3000": [
+    70.31,
+    1.5,
+    49221
+   ]
+  },
+  "0": {
+   "0-50": [
+    231.99,
+    3.9,
+    257787
+   ],
+   "50-75": [
+    104.68,
+    2.6,
+    262432
+   ],
+   "75-100": [
+    -3.37,
+    -1.1,
+    16339
+   ],
+   "100-150": [
+    1.48,
+    0.8,
+    6772
+   ],
+   "150-250": [
+    7.06,
+    1.3,
+    10012
+   ],
+   "250-500": [
+    25.97,
+    1.0,
+    14553
+   ],
+   "500-1000": [
+    42.0,
+    1.4,
+    13667
+   ],
+   "1000-3000": [
+    80.16,
+    1.7,
+    49221
+   ]
+  }
+ },
+ "B_istorie_DEV": {
+  "B1 la 278 ms": "1,6 ocazii pe zi pe 21 de piețe, net -8,2 pb la 10 s (t -1,1); limita optimistă în așteptare +5,9 (t 1,6)",
+  "B2 la 278 ms": "0,6 pe zi, net -26,6 pb (t -1,4)"
+ },
+ "explorari_DEV": {
+  "lovituri tarzii (0,35-5 s dupa saritura >= 20 pb, 16 piete x 19 zile)": "28 pe zi, net +1,7 pb față de F (t 0,3), +8,8 la 60 s pe tranzacții adevărate (t 1,0), mediana -2,5, fără cele mai bune 5%: -6,8; pe registru, numai 3 din 14 aveau într-adevăr preț bun",
+  "model general pe istorie (1,06 milioane de lovituri, 27 de intrari)": "ales pe 1-31.10; pe 12-22.11, cand calculeaza net >= 5 pb la 10/60/300 s ies -30,2 / -8,7 / -2,0 pb",
+  "model pe flux (1,33 milioane de clipe)": "0 clipe din 443.395 cu net calculat >= 2 pb",
+  "intrare in asteptare la cel mai bun pret, aleasa de model": "-11 pana la -13 pb pe umplere, si cele mai bune 5% ies -9 pana la -11",
+  "contra valului / cu valul, 10 s - 4 h": "toate pe minus dupa costuri; exceptie 42 de lichidari in 53 de zile cu diferenta >= 40 pb (+81 pb la 5 min, sub 1 pe zi)",
+  "miscari mari pe minut, 1-240 min": "nimic peste t 1,6",
+  "A4/A5 (prag potrivit pentru iesirea in asteptare)": "-28 / -39 pb pe ocazie la 500 ms"
+ }
+}
