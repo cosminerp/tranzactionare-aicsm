@@ -96,9 +96,15 @@ q = C.imparte(10_000, [D, P, V], 3); assert q["vanator"]["parte"] > q["plasa"]["
 q5 = C.imparte(10_000, [D, P, V], 5); assert all(x["parte"] == 1 for x in q5.values()) and C.imparte(10_000, [D], 1)["directia"]["brut_usd"] == 34_000
 z = C.imparte(10_000, [D, dict(jucator="slab", brut_usd=5_000, castig_zi_usd=-1), dict(jucator="gol", brut_usd=0, castig_zi_usd=0)], 3); assert z["slab"]["parte"] == 0 and z["directia"]["parte"] == 1 and C.imparte(0, [D], 3)["directia"]["brut_usd"] == 0 and C.imparte(10_000, [], 3) == {}
 w = C.imparte(10_000, [dict(jucator="a", brut_usd=20_000, marja_usd=8_000, castig_zi_usd=5), dict(jucator="b", brut_usd=20_000, marja_usd=8_000, castig_zi_usd=5)], 3); assert aprox(w["a"]["marja_usd"] + w["b"]["marja_usd"], 9_000, 1) and aprox(w["a"]["parte"], w["b"]["parte"])      # aici strânge marja, nu expunerea
+# plasa mare la treapta 3 pierde 7.350 USD la clipa cea mai rea a unei zile ca 10.10.2025, direcția 3.000: împreună ar lichida contul, deci amândoi se strâng până trece viu prin ea; la treapta 4 nu se mai promite asta
+G = [dict(jucator="plasa", brut_usd=15_000, castig_zi_usd=16, pierdere_soc_usd=7_350), dict(jucator="directia", brut_usd=34_000, castig_zi_usd=12, pierdere_soc_usd=3_000)]; q = C.imparte(10_000, G, 3); ramas = 10_000 - sum(x["pierdere_soc_usd"] * q[x["jucator"]]["parte"] for x in G)
+assert aprox(ramas, .05 * sum(x["brut_usd"] for x in q.values()), 1) and .6 < q["plasa"]["parte"] < q["directia"]["parte"] < .9 and all(x["parte"] == 1 for x in C.imparte(10_000, G, 4).values()), q
+val = lambda a: sum(x["castig_zi_usd"] * (y - y * y / 2) for x, y in zip(G, a)); incape = lambda a: sum(y * x["brut_usd"] for x, y in zip(G, a)) <= 50_000 and sum(y * (x["pierdere_soc_usd"] + .05 * x["brut_usd"]) for x, y in zip(G, a)) <= 10_000
+assert val([q["plasa"]["parte"], q["directia"]["parte"]]) >= max(val((a / 100, b / 100)) for a in range(101) for b in range(101) if incape((a / 100, b / 100))) - 1e-6      # nicio altă împărțire în trepte de 1% nu crește contul mai repede
 r = random.Random(5)
 for _ in range(300):
-    i, L = r.randint(1, 5), [dict(jucator=str(j), brut_usd=r.uniform(0, 90_000), castig_zi_usd=r.uniform(-5, 80), marja_usd=r.choice([None, r.uniform(0, 9_000)])) for j in range(r.randint(1, 6))]; s = C.imparte(10_000, L, i)
+    i, L = r.randint(1, 5), [dict(jucator=str(j), brut_usd=r.uniform(0, 90_000), castig_zi_usd=r.uniform(-5, 80), marja_usd=r.choice([None, r.uniform(0, 9_000)]), pierdere_soc_usd=r.uniform(-900, 9_000)) for j in range(r.randint(1, 6))]; s = C.imparte(10_000, L, i)
+    assert i > 3 or sum(max(x["pierdere_soc_usd"], 0) * s[x["jucator"]]["parte"] for x in L) + .05 * sum(x["brut_usd"] for x in s.values()) <= 10_000 * (1 + 1e-6)
     assert sum(x["brut_usd"] for x in s.values()) <= C.PLAFON_BRUT[i] * 10_000 * (1 + 1e-6) and sum(x["marja_usd"] for x in s.values()) <= 9_000 * (1 + 1e-6) and all(0 <= x["parte"] <= 1 for x in s.values())
 
 # 11. Textul treptelor: în bani, cinstit, fără promisiuni

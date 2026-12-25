@@ -39,6 +39,7 @@ PARTE_VOLUM = 0.01                                           # o poziție: cel m
 SPREAD_MAX_PB, VOLUM_MIN_USD = 60.0, 50_000.0                # aceleași reguli de intrare ca la Contul AI
 ASTEPTARE_MS = 900_000
 ORE_VOT = 6
+SOC_LONG, SOC_SHORT = 6.5, 5.0                               # o zi ca 10.10.2025, în abateri zilnice
 TINTA_VOL = 0.15                                             # numai raportul dintre surse contează; mărimea totală se pune după
 
 # tarie: cât contează tăria semnalului la mărime. castig: câștigul net pe unitatea de risc în 7 zile, a + b × tăria (media 1), măsurat pe pozițiile adevărate 2018–2026 și micșorat după câți ani îl susțin; abatere: a lui.
@@ -147,6 +148,12 @@ def mutari(dorit: dict, tinut: dict, banda: float = BANDA, prag: float = PRAG_US
     return o
 
 
+def soc_10_10(usd: dict, vol: dict) -> float:
+    """Câți USD ar aduce (+) sau ar lua (−) o zi ca 10.10.2025, la clipa ei cea mai rea, din pozițiile date: ce e LONG cade 6,5 abateri zilnice, ce e SHORT câștigă numai 5, cel mult 80% din preț.
+    Formula simplă merge împreună cu mișcările adevărate de atunci (corelație 0,92 pe pozițiile a 1.625 de zile, aceeași pierdere medie)."""
+    return sum(-u * min(SOC_LONG * vol.get(p, 0.05), 0.8) if u > 0 else -u * min(SOC_SHORT * vol.get(p, 0.05), 0.8) for p, u in usd.items())
+
+
 def siguranta_pozitiei(sens: int, surse: dict, tarie: dict) -> tuple:
     """(câștigul așteptat pe unitatea de risc în 7 zile, abaterea lui) al unei poziții nete. surse: {sursa: parte cu semn}. În aceeași familie nu se adună (cele două trenduri spun aproape același lucru): se ia cel mai tare; familiile se adună."""
     f = {}
@@ -249,7 +256,7 @@ class Directia(Baza):
         if not self.detalii:
             return None
         b, v = self.detalii["brut_dorit"], self.gazda.cont.valoare
-        return {"jucator": self.id, "brut_usd": b, "castig_zi_usd": self.putere / math.sqrt(convingere.AN) * self.detalii["risc_dorit"] * v}
+        return {"jucator": self.id, "brut_usd": b, "pierdere_soc_usd": max(-self.detalii["soc_dorit"], 0.0), "castig_zi_usd": self.putere / math.sqrt(convingere.AN) * self.detalii["risc_dorit"] * v}
 
     # ---------- citirea ----------
     def _citeste(self) -> bool:
@@ -319,14 +326,14 @@ class Directia(Baza):
         ind, loc = int(self.gazda.indrazneala), (getattr(self.gazda, "loc", None) or {}).get(self.id)
         oprite = self._scoase(zi)
         D = tinte(carti, tarie, self.m, self.zile, vol, volum, v, ind, self.putere, None, oprite)
-        cerut = {"brut_dorit": D["brut"], "risc_dorit": D["risc_zi"]}
+        cerut = {"brut_dorit": D["brut"], "risc_dorit": D["risc_zi"], "soc_dorit": soc_10_10(D["usd"], vol)}
         if loc is not None and loc < D["brut"]:
             D = tinte(carti, tarie, self.m, self.zile, vol, volum, v, ind, self.putere, loc, oprite)
         for p in list(D["usd"]):                             # pe o piață cu spread mare sau volum mic nu se intră și nu se adaugă, numai se micșorează
             q, h = self.piete[p], tinut.get(p, 0.0)
             if (getattr(q, "spread_pb", None) or 0.0) > SPREAD_MAX_PB or volum.get(p, 0.0) < VOLUM_MIN_USD:
                 D["usd"][p] = 0.0 if D["usd"][p] * h <= 0 else math.copysign(min(abs(D["usd"][p]), abs(h)), h)
-        self.detalii = {**D, **cerut, "tarie": tarie, "vol": vol, "oprite": sorted(oprite), "levier": sum(map(abs, D["usd"].values())) / v if v > 0 else 0.0}
+        self.detalii = {**D, **cerut, "tarie": tarie, "vol": vol, "oprite": sorted(oprite), "soc": soc_10_10(D["usd"], vol), "levier": sum(map(abs, D["usd"].values())) / v if v > 0 else 0.0}
         M = mutari(D["usd"], tinut)
         self.cerute = {p: u for p, u in self.cerute.items() if p in D["usd"] and u}
         return [self._cere(p, u) for p, u in sorted(M.items())]
@@ -476,10 +483,12 @@ class Directia(Baza):
         if self.eroare or not D:
             text = (self.eroare or "Aștept prima alegere a Contului AI") + ". Nu ține nimic."
         else:
-            text = (f"{len([u for u in D['usd'].values() if u])} de poziții pe zile, după trend și după cele două modele. Expunere {nr(D['levier'])} × contul; oscilație calculată {nr(100 * D['risc_zi'])}% pe zi."
+            n_, x_ = len([u for u in D["usd"].values() if u]), round(D["soc"] / 50) * 50
+            text = (f"{n_} {'poziție' if n_ == 1 else 'poziții' if n_ % 100 < 20 and n_ else 'de poziții'} pe zile, după trend și după cele două modele. Expunere {nr(D['levier'])} × contul; oscilație calculată {nr(100 * D['risc_zi'])}% pe zi."
+                    + f" O zi ca 10.10.2025 ar {'aduce' if x_ > 0 else 'lua'} acum circa {abs(x_):,.0f} USD.".replace(",", ".")
                     + (" Tăiată de plafonul contului." if D["taiat_de"] else "") + " Riscul scris la o poziție = pierderea la o mișcare contra de 2 abateri în 7 zile.")
         return {"text": text, "siguranta_verificata": self._calibrare().tabel(self.id), "putere_folosita": round(self.putere, 2), "treapta": self.treapta, "oscilatie_zi_pct": round(100 * D["risc_zi"], 2) if D else None,
-                "alegerea_la": self.alegerea, "surse": {s: round(x, 3) for s, x in self.m.items()},
+                "soc_10_10_usd": round(D["soc"]) if D else None, "alegerea_la": self.alegerea, "surse": {s: round(x, 3) for s, x in self.m.items()},
                 "votul_orar": {"zile": len(vz), "intrari": n, "amanate": sum(z[1] for z in vz.values()), "castig_pb_pe_intrare": round(sum(z[2] for z in vz.values()) / n, 1) if n else None,
                                "text": "Numai notat: ce ar fi adus dacă intrările ar fi așteptat votul orar. Intră în regulă abia după dovezi."}}
 

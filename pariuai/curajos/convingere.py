@@ -18,6 +18,7 @@ KELLY = {1: 0.25, 2: 0.5, 3: 1.0, 4: 1.5, 5: 2.0}            # treapta de îndr�
 KELLY_MAX = 2.0
 LEVIER_EUROPA = 10.0
 PLAFON_BRUT = {1: 5.0, 2: 5.0, 3: 5.0, 4: 7.5, 5: 10.0}      # cât poate ține tot contul, de câte ori valoarea lui: peste 5, o zi ca 10.10.2025 îl poate lichida
+TREAPTA_VIE = 3                                              # până la treapta asta contul trebuie să treacă viu printr-o zi ca 10.10.2025, cu toți jucătorii la un loc
 STOPURI, ABATERI, REZERVA = 1.5, 3.0, 0.005                  # lichidarea: după 1,5 stopuri și după 3 abateri ale orizontului, plus 0,5% alunecare
 DOVEZI_JUMATATE = 30.0                                       # la 30 de tranzacții în spate credem jumătate din ce s-a măsurat (înainte de t)
 MINIM_USD = 10.0
@@ -233,32 +234,44 @@ def putere_masurata(randamente_zi: list, minim: int = 20) -> dict:
 
 # ---------------------------------------------------------------- cum împart jucătorii banii
 def imparte(valoare: float, cereri: list, indrazneala: int = 3, rezerva: float = 0.10) -> dict:
-    """Împarte contul între jucători. `cereri`: [{"jucator", "brut_usd" (câtă expunere ar vrea la mărimea lui Kelly), "castig_zi_usd" (câștigul așteptat pe zi la mărimea aceea), "marja_usd" (lipsă: 10% din expunere)}].
-    Locul e dublu: toată expunerea stă sub PLAFON_BRUT × valoare, iar toată marja sub 90% din valoare. Cât timp încap toți, fiecare ia tot ce a cerut. Când nu încap, partea fiecăruia = 1 − λ × loc / câștig,
-    cu λ ales ca totul să încapă: cine aduce mai mult pe locul pe care îl ocupă e tăiat cel mai puțin și ultimul. Un jucător nou cu câștig mare pe loc îi strânge singur pe ceilalți.
-    (Când fiecare cere la Kelly, aceasta e împărțirea cu creșterea cea mai mare.) Întoarce {jucator: {"parte": 0–1, "brut_usd", "marja_usd", "castig_pe_loc"}}. Fără câștig așteptat, partea e 0."""
-    v, plafon = max(valoare, 0.0), PLAFON_BRUT[min(max(int(indrazneala), 1), 5)]
-    C = []
+    """Împarte contul între jucători. `cereri`, câte una de jucător, la mărimea lui Kelly: {"jucator", "brut_usd" (expunerea), "castig_zi_usd" (câștigul așteptat pe zi), "marja_usd" (lipsă: 10% din expunere),
+    "pierdere_soc_usd" (cât ar pierde la clipa cea mai rea a unei zile ca 10.10.2025; lipsă: 0)}.
+    Locul e întreit: expunerea stă sub PLAFON_BRUT × valoare; marja sub 90% din valoare; iar la treptele 1–3 contul trebuie să supraviețuiască unei zile ca 10.10.2025: ce rămâne după pierderile tuturor
+    acoperă marja de întreținere (5% din expunere). Cât timp încap toți, fiecare ia tot ce a cerut. Când un loc nu ajunge, primește un preț λ, iar partea fiecăruia = 1 − λ × cât ocupă / cât câștigă:
+    cine aduce mai mult pe locul pe care îl ocupă e tăiat cel mai puțin și ultimul. Un jucător nou cu câștig mare pe loc îi strânge singur pe ceilalți. (Când fiecare cere la Kelly, aceasta e
+    împărțirea cu creșterea cea mai mare.) Întoarce {jucator: {"parte": 0–1, "brut_usd", "marja_usd", "castig_pe_loc"}}. Fără câștig așteptat, partea e 0."""
+    v, ind = max(valoare, 0.0), min(max(int(indrazneala), 1), 5)
+    C = []                                                   # (jucător, expunere, marjă, câștig pe zi, cât ocupă din fiecare loc)
     for c in cereri:
-        b = max(float(c["brut_usd"]), 0.0)
+        b, g = max(float(c["brut_usd"]), 0.0), float(c["castig_zi_usd"])
         m = max(float(c["marja_usd"]), 0.0) if c.get("marja_usd") is not None else b / LEVIER_EUROPA
-        C.append((c["jucator"], b, m, max(b / plafon, m / (1 - rezerva)) / v if v > 0 else math.inf, float(c["castig_zi_usd"])))
-    r = {j: loc / g for j, b, m, loc, g in C if b > 0 and g > 0}      # cât loc pentru un dolar câștigat pe zi
+        loc = [b / PLAFON_BRUT[ind], m / (1 - rezerva)]
+        if ind <= TREAPTA_VIE:
+            loc.append(max(float(c.get("pierdere_soc_usd") or 0.0), 0.0) + 0.5 / LEVIER_EUROPA * b)
+        C.append((c["jucator"], b, m, g, [x / v if v > 0 else 0.0 for x in loc]))
 
-    def parti(lam):
-        return {j: 0.0 if g <= 0 or v <= 0 else 1.0 if b <= 0 else max(0.0, 1 - lam * r[j]) for j, b, m, loc, g in C}
+    def parte(b, g, loc, lam):
+        return 0.0 if g <= 0 or v <= 0 else 1.0 if b <= 0 else max(0.0, 1 - sum(l * x for l, x in zip(lam, loc)) / g)
 
-    def total(p):
-        return sum(p[j] * loc for j, b, m, loc, g in C if p[j] > 0)
+    def plin(i, lam):
+        return sum(parte(b, g, loc, lam) * loc[i] for _j, b, _m, g, loc in C)
 
-    p = parti(0.0)
-    if total(p) > 1:
-        jos, sus = 0.0, 1 / min(r.values())
-        for _ in range(80):
-            mij = (jos + sus) / 2
-            jos, sus = (mij, sus) if total(parti(mij)) > 1 else (jos, mij)
-        p = parti(sus)
-    return {j: {"parte": p[j], "brut_usd": p[j] * b, "marja_usd": p[j] * m, "castig_pe_loc": g / b if b > 0 else None} for j, b, m, loc, g in C}
+    lam = [0.0] * (3 if ind <= TREAPTA_VIE else 2)
+    for _ in range(60):                                      # pe rând, fiecare loc își găsește prețul λ la care se umple exact; se reia până nu se mai schimbă nimic
+        vechi = list(lam)
+        for i in range(len(lam)):
+            lam[i] = 0.0
+            if plin(i, lam) > 1:
+                jos, sus = 0.0, max(g / loc[i] for _j, b, _m, g, loc in C if g > 0 and loc[i] > 0)
+                for _ in range(60):
+                    lam[i] = (jos + sus) / 2
+                    jos, sus = (lam[i], sus) if plin(i, lam) > 1 else (jos, lam[i])
+                lam[i] = sus
+        if max(abs(x - y) for x, y in zip(lam, vechi)) <= 1e-9 * max(max(lam), 1e-9):
+            break
+    P = {j: parte(b, g, loc, lam) for j, b, m, g, loc in C}
+    prea = max([1.0] + [plin(i, lam) for i in range(len(lam))])      # rotunjirile nu au voie să treacă peste loc
+    return {j: {"parte": P[j] / prea, "brut_usd": P[j] / prea * b, "marja_usd": P[j] / prea * m, "castig_pe_loc": g / (max(loc) * v) if b > 0 and v > 0 else None} for j, b, m, g, loc in C}
 
 
 # ---------------------------------------------------------------- calibrarea: ce am zis și ce a ieșit
