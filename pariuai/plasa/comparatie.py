@@ -10,7 +10,7 @@ import sqlite3
 from bisect import bisect_right
 from pathlib import Path
 
-from .inregistrare import citeste
+from .inregistrare import PRIN_REGISTRU, citeste
 from .piata_vie import S_MINIM
 from .simulator_studiu import StareSim, simuleaza, valuri
 
@@ -23,14 +23,16 @@ CREATE TABLE IF NOT EXISTS sim_stare (piata TEXT PRIMARY KEY, date TEXT);
 MIN = 60000
 
 
-def deschide(dosar):
-    c = sqlite3.connect(str(Path(dosar) / "simulator.db"), timeout=30, isolation_level=None)
+def deschide(dosar, nr: int = 1):
+    """nr = a câta numărătoare a probei; fiecare are fișierul ei, cel vechi rămâne pe disc."""
+    c = sqlite3.connect(str(Path(dosar) / ("simulator.db" if nr == 1 else f"simulator_{nr}.db")), timeout=30, isolation_level=None)
     c.executescript(SCHEMA)
     return c
 
 
-def aduna(fisiere) -> dict:
-    """Din înregistrarea unei zile, pe piață: tranzacțiile din timpul cu date bune și, la fiecare minut, marcajul, reperul Binance și rata de finanțare."""
+def aduna(fisiere, de_la: int = 0) -> dict:
+    """Din înregistrarea unei zile, pe piață: tranzacțiile din timpul cu date bune și, la fiecare minut, marcajul, reperul Binance și rata de finanțare.
+    `de_la` (ms): începutul numărătorii; tranzacțiile dinainte nu intră, fiindcă nici contul nu le-a avut."""
     o: dict = {}
     for f in fisiere:
         for e in citeste(f):
@@ -45,7 +47,7 @@ def aduna(fisiere) -> dict:
                 x["min"][m] = (x["mk"], x["bi"], x["rata"])  # ce se știa la începutul minutului
             if fel == "T":
                 _f, _t, _pf, parte, P, q, lag, tip = e
-                if x["bun"] and tip in "fl" and x["mk"] > 0:
+                if x["bun"] and tip in PRIN_REGISTRU and x["mk"] > 0 and t >= de_la:
                     x["tr"].append((t - lag, parte, P, q, x["mk"]))
             elif fel == "M":
                 x["mk"], x["rata"] = e[3], e[4]
@@ -86,7 +88,7 @@ def minute_zi(x, zi0, marimi, k, cu_binance, activ):
     return o
 
 
-def ziua(dosar, zi: str, reg, c=None) -> dict:
+def ziua(dosar, zi: str, reg, c=None, de_la: int = 0) -> dict:
     """Rulează simulatorul pe o zi încheiată. reg = legătura de citire la plasa.db. Întoarce {piata: net}."""
     import calendar
     import time
@@ -104,7 +106,7 @@ def ziua(dosar, zi: str, reg, c=None) -> dict:
     for t, pf, S, sg, afara in reg.execute("SELECT t, piata, S, sigma, afara FROM marimi WHERE t>=? AND t<? ORDER BY t", (zi0 // 1000 - 900, zi0 // 1000 + 86400)):
         mar.setdefault(pf, []).append((t, S, sg, afara))
     stari = {pf: json.loads(d) for pf, d in c.execute("SELECT piata, date FROM sim_stare")}
-    X, net, R, Z, G = aduna(fis), {}, [], [], []
+    X, net, R, Z, G = aduna(fis, de_la), {}, [], [], []
     for pf, x in X.items():
         if pf not in alese and not (stari.get(pf) or {}).get("pos"):
             continue

@@ -87,9 +87,9 @@ def samanta(n=3, pas=0.01, lot=2, S_pb=10.0, scor_bun=True, binance=True, adv=1e
 
 class Banc:
     """Procesul întreg, hrănit cu mesaje construite, pe ceasul nostru: aceeași cale ca live, de la textul JSON până la registru."""
-    def __init__(self, nume, sam=None, t=T0, rec=False, lim=None):
+    def __init__(self, nume, sam=None, t=T0, rec=False, lim=None, prot=None):
         self.c = Ceas(t)
-        p = json.loads(json.dumps(PROT))
+        p = json.loads(json.dumps(prot or PROT))
         p["limite"].update(lim or {})
         self.dosar = TMP / nume
         self.p = Proces(self.dosar, sam or samanta(), p, ceas=self.c, inregistreaza=rec)
@@ -439,8 +439,16 @@ def test_cotare_si_limite():
     # valuri repetate pe aceeași piață: cel mult 300 USD pe piață
     pf = "PF_T39USD"
     x.tranz(pf, "sell", 9800, 50.0, tip="block")             # blocurile se fac în afara registrului: nu ne pot umple
+    x.tranz(pf, "sell", 9800, 50.0, tip="ceva_nou")          # un tip necunoscut nu umple, dar se vede în stare
+    x.tranz(pf, "sell", 9800, 50.0, tip="ceva_nou")
     x.trece(500)
-    assert p.cont.poz(pf) == 0
+    d = p.stare(x.c.t)["date"]
+    assert p.cont.poz(pf) == 0 and d["tipuri_necunoscute"] == {"ceva_nou": 2} and d["tipuri_tranzactii"] == {"block": 1, "ceva_nou": 2}
+    p.scrie(x.c.t)
+    assert p.reg.c.execute("SELECT COUNT(*) FROM evenimente WHERE fel='tip_necunoscut'").fetchone()[0] == 1
+    x.tranz(pf, "sell", 9800, 50.0, tip="partialLiquidation")      # lichidarea parțială trece prin registru: ne umple
+    x.trece(500)
+    assert p.cont.poz(pf) > 0 and p.stare(x.c.t)["date"]["tipuri_necunoscute"] == {"ceva_nou": 2}
     for _ in range(12):
         x.tranz(pf, "sell", 9800, 50.0)
         x.trece(21000, 500)
@@ -705,6 +713,54 @@ def test_repornire():
     assert [g.name for g in f] == ["10.txt.gz", "10_02.txt.gz"]
     assert all(sum(1 for _ in citeste(g)) >= 3 for g in f)
     p.rec.f.close()
+
+
+def test_numaratoarea_noua():
+    """Protocolul cere altă numărătoare: conturile încep de la zero, ce a fost înainte rămâne în bază, marcat și neluat în calcul; a doua repornire nu mai schimbă nimic."""
+    vechi, nou = json.loads(json.dumps(PROT)), PROT
+    del vechi["numaratoare"]                                 # așa era protocolul primei zile
+    t0 = calendar.timegm((2026, 12, 25, 20, 0, 0)) * 1000
+    x = Banc("numar", samanta(3), t=t0, prot=vechi)
+    x.leaga()
+    x.trece(3000)
+    x.tranz(PF, "sell", 9950, 50.0)
+    x.trece(4 * 3600000 + 600000, 20000)                     # trece și miezul nopții: ziua de 25 se încheie
+    x.tranz("PF_T1USD", "buy", 10050, 50.0)
+    x.trece(20000, 500)
+    p, r = x.p, x.p.reg.c
+    p.scrie(x.c.t)
+    r.execute("DELETE FROM stare WHERE cheie='numaratoare'")
+    r.execute("DROP TABLE numaratori")                       # baza scrisă de versiunea de dinainte nu le are
+    (x.dosar / "verdict.json").write_text(json.dumps({"hotarare": "prea devreme"}), encoding="utf-8")
+    nr1, net1, poz1 = p.cont.nr, p.cont.net_total(), p.cont.poz("PF_T1USD")
+    umpl = r.execute("SELECT * FROM umpleri WHERE cont='cont' ORDER BY nr").fetchall()
+    zile = r.execute("SELECT SUM(net) FROM zile WHERE cont='cont' AND zi='2026-12-25'").fetchone()[0]
+    assert nr1 >= 2 and poz1 and p.zi == "2026-12-26" and zile
+    p.reg.inchide()
+    y = Banc("numar", samanta(3), t=x.c.t + 5000, prot=nou)
+    q, r = y.p, y.p.reg.c
+    assert not q.reluat and q.numar == {"nr": 2, "de_la": x.c.t + 5000} and q.cont.nr == 0 and not any(c.poz(pf) for c in q.conturi for pf in q.piete) and (y.dosar / "verdict_1.json").exists()
+    assert [tuple(a[1:]) for a in r.execute("SELECT * FROM umpleri WHERE cont='cont@1' ORDER BY nr")] == [tuple(a[1:]) for a in umpl]      # nimic șters
+    assert r.execute("SELECT SUM(net) FROM zile WHERE cont='cont@1' AND zi='2026-12-25'").fetchone()[0] == zile and r.execute("SELECT poz FROM stoc WHERE cont='cont@1' AND piata='PF_T1USD'").fetchone()[0] == poz1
+    n = r.execute("SELECT nr, de_la, pana_la, in_calcul, umpleri FROM numaratori ORDER BY nr").fetchall()
+    assert n == [(1, p.pornit_la, y.c.t, 0, nr1), (2, y.c.t, None, 1, None)], n
+    assert q.umbre_zile("2026-12-27")[PF]["k1"][0][-1] == 2.3      # ziua veche nu intră nici în alegerea lățimii
+    y.leaga()
+    y.trece(17000)
+    y.tranz(PF, "sell", 9950, 50.0)
+    y.trece(8000, 500)
+    s = q.stare(y.c.t)
+    assert s["cont"]["umpleri_total"] == q.cont.nr == 1 and s["pornit_la"] >= y.c.t // 1000 - 60 and s["verdict"] is None and abs(s["cont"]["net_total"]) < 5
+    assert s["numaratoare"]["nr"] == 2 and s["numaratoare"]["inainte"][0]["umpleri"] == nr1 and abs(s["numaratoare"]["inainte"][0]["net"] - net1) < .5
+    q.inchide()
+    z = Banc("numar", samanta(3), t=y.c.t + 60000, prot=nou)      # a doua repornire: continuă numărătoarea a doua
+    assert z.p.reluat and z.p.cont.nr == 1 and z.p.numar == q.numar and z.p.pornit_la == q.pornit_la
+    z.leaga()
+    z.trece(24 * 3600000, 60000)
+    r = z.p.reg.c
+    R = verdict.socoteste(r, comparatie.deschide(z.dosar, 2), nou, "2026-12-27")
+    assert R["zile"] == 1 and R["numaratoare"] == 2 and abs(R["conturi"]["cont"]["net_total_usd"] - r.execute("SELECT SUM(net) FROM zile WHERE cont='cont' AND zi='2026-12-26'").fetchone()[0]) < .01 and R["conturi"]["cont"]["umpleri"] == 1, R["zile"]
+    z.p.inchide()
 
 
 def test_ziua_si_alegerea():

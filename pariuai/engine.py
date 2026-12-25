@@ -2516,7 +2516,8 @@ class Engine:
                                  ("registru_oportunitati", "REGISTRU_OPORTUNITATI", "registru-oportunitati"),
                                  ("plan_pv", "PLAN_PV", "plan-pv"), ("directia_lenta", "DIRECTIA_LENTA", "directia-lenta"),
                                  ("model_zilnic", "MODEL_ZILNIC", "model-zilnic"), ("cont_ai", "CONT_AI", "cont-ai"),
-                                 ("plasa", "PLASA_LIVE", "plasa-adanca")):
+                                 ("plasa", "PLASA_LIVE", "plasa-adanca"), ("curajos", "CONT_CURAJOS", "cont-curajos"),
+                                 ("creiere", "CREIERE", "fabrica-creiere"), ("dirijor", "DIRIJOR", "dirijor")):
             if not (config.ROOT / steag).exists():
                 continue
             try:

@@ -26,6 +26,8 @@ from .piata_vie import S_MINIM, Piata
 from .registru import Registru
 
 K_UMBRE = (("k1", 1.0), ("k2", 2.0), ("k3.5", 3.5))
+UMPLU = frozenset(("fill", "liquidation", "partialLiquidation", "coveredLiquidation"))      # tipurile de tranzacții care trec prin registru, deci ne pot umple
+NU_UMPLU = frozenset(("block", "assignment", "termination"))                                 # se fac în afara registrului
 ZI, MIN = 86400000, 60000
 
 
@@ -48,6 +50,10 @@ class Proces:
         self.piete = {pf: Piata(pf, d) for pf, d in samanta["piete"].items() if pf not in exc}
         self.dupa_binance = {p.binance: p for p in self.piete.values() if p.binance}
         self.reg = Registru(self.dosar)
+        n = protocol.get("numaratoare") or {"nr": 1, "de_ce": ""}
+        self.numar = self.reg.numaratoare(int(n["nr"]), n.get("de_ce") or "", self.ceas.ms())      # poate începe totul de la zero, cu ce a fost înainte păstrat
+        self.zi_numar = zi_text(self.numar["de_la"])
+        self._pastreaza_verdictul()
         self.cota = {pf: L["cota_din_volum"] * p.adv for pf, p in self.piete.items()}
         baza = dict(Q=L["ordin_usd"], plafon=L["plafon_piata_usd"])
         u = lambda n, k: Cont(n, self.piete, self.lat, {**baza, "plafon_net_usd": None, "plafon_parte_usd": None}, self.cota, k, self._la_umplere)
@@ -73,11 +79,12 @@ class Proces:
         self.lag_istoric, self.lag_b_istoric = deque(maxlen=4000), deque(maxlen=4000)
         self.n = dict.fromkeys(("registru", "tranzactii", "ticker", "puls", "binance", "altele", "resincronizari", "goluri_tranzactii", "erori", "coada_max"), 0)
         self.pe_piata: dict = {}
+        self.tipuri: dict = {}                               # câte tranzacții de fiecare tip, așa cum le numește bursa
         self.mostre: dict = {}
         self.erori: deque = deque(maxlen=20)
         self.comutari: dict = {}
         self._spuse: dict = {}                               # aceeași eroare se scrie cel mult o dată pe minut
-        self._alegere_zi = self._zi_instr = None
+        self._alegere_zi = self._zi_instr = self._num = None
         self._verdict = None                                 # procesul care socotește verdictul zilei
         self._zi_verdict = None
         self.verdict = self._citeste_verdict()
@@ -218,10 +225,22 @@ class Proces:
             self._spuse.clear()
 
     # ---------- verdictul zilnic, în alt proces ----------
+    def _pastreaza_verdictul(self):
+        """La o numărătoare nouă, verdictul celei vechi se mută în `verdict_1.json`, ca să nu fie rescris."""
+        f = self.dosar / "verdict.json"
+        try:
+            nr = json.loads(f.read_text(encoding="utf-8")).get("numaratoare", 1)
+            if nr < self.numar["nr"]:
+                os.replace(f, self.dosar / f"verdict_{nr}.json")
+        except (OSError, ValueError, AttributeError):
+            pass
+
     def _citeste_verdict(self):
         try:
             v = json.loads((self.dosar / "verdict.json").read_text(encoding="utf-8"))
             c = v["conturi"]["cont"]
+            if v.get("numaratoare", 1) != self.numar["nr"]:
+                return None                                  # verdictul unei numărători mai vechi
             return {"hotarare": v["hotarare"], "text": v["text"], "facut_la": v["facut_la"], "zile": v["zile"], "zile_bune": v["zile_bune"],
                     "net_usd_zi": c["net_usd_zi"], "t": c["t"], "criterii": {n: x["trece"] for n, x in c["criterii"].items()}}
         except (OSError, ValueError, KeyError, TypeError):
@@ -375,7 +394,10 @@ class Proces:
         p.val[1] = p.ult_tranz = d["time"]
         if self.rec is not None:
             self.rec.tranzactie(t, p.simbol, cumparare, P, q, d["time"], fel)
-        if fel in ("fill", "liquidation") or fel is None:    # blocurile și transferurile nu trec prin registru
+        self.tipuri[fel] = self.tipuri.get(fel, 0) + 1
+        if fel not in UMPLU and fel not in NU_UMPLU and fel is not None and self.tipuri[fel] == 1:
+            self.reg.eveniment(t, "tip_necunoscut", f"tranzacție de tipul „{fel}”, pe care nu îl știu: nu ne umple, dar se numără")
+        if fel in UMPLU or fel is None:
             parte = "B" if cumparare else "S"
             for c in self.conturi:
                 c.bursa[p.simbol].tranzactie(t, parte, P, q)
@@ -712,9 +734,9 @@ class Proces:
     def umbre_zile(self, zi) -> dict:
         """{piață: {nume umbră: (câștig pe zile, umpleri pe zile)}}: ultimele 14 zile dinaintea lui `zi`, din studiu și din zilele live cu destule date."""
         prag = self.lim["acoperire_zi_alegere"]
-        bune = {(z, pf) for z, pf, tot, fara in self.reg.c.execute("SELECT zi, piata, ms_total, ms_fara_date FROM acoperire WHERE zi<?", (zi,)) if tot and (tot - fara) >= prag * ZI}
+        bune = {(z, pf) for z, pf, tot, fara in self.reg.c.execute("SELECT zi, piata, ms_total, ms_fara_date FROM acoperire WHERE zi<? AND zi>=?", (zi, self.zi_numar)) if tot and (tot - fara) >= prag * ZI}
         live: dict = {}
-        for z, c, pf, net, n in self.reg.c.execute("SELECT zi, cont, piata, net, umpleri FROM zile WHERE zi<? AND cont IN ('k1','k2','k3.5')", (zi,)):
+        for z, c, pf, net, n in self.reg.c.execute("SELECT zi, cont, piata, net, umpleri FROM zile WHERE zi<? AND zi>=? AND cont IN ('k1','k2','k3.5')", (zi, self.zi_numar)):
             live.setdefault((pf, c), {})[z] = (net, n)
         o = {}
         for pf in self.piete:
@@ -788,6 +810,13 @@ class Proces:
                 "comisioane_total": round(sum(x.comision for x in s), 2), "finantare_total": round(sum(x.finantare for x in s), 2), "rulaj_total": round(sum(x.rulaj for x in s), 2),
                 "mesaje_azi": c.zi_mesaje, "respinse_total": c.respinse, "oprit": c.oprit}
 
+    def _numaratori(self) -> dict:
+        """A câta numărătoare e asta și ce a fost înainte (rămas în bază, neluat în calcul)."""
+        if self._num is None:
+            self._num = [{"nr": nr, "de_la": (a or 0) // 1000, "pana_la": (b or 0) // 1000, "net": None if net is None else round(net, 2), "umpleri": n, "motiv": m}
+                         for nr, a, b, net, n, m in self.reg.c.execute("SELECT nr, de_la, pana_la, net, umpleri, motiv FROM numaratori WHERE in_calcul=0 ORDER BY nr")]
+        return {"nr": self.numar["nr"], "de_la": self.numar["de_la"] // 1000, "inainte": self._num}
+
     def _valuri(self) -> dict:
         n, e, a = (sum(p.valuri[i] for p in self.piete.values()) for i in range(3))
         return {"azi": n, "la_cel_mai_bun_pret_pct": round(100 * e / n, 1) if n else None, "abatere_medie_pb": round(a / n, 2) if n else None}
@@ -815,13 +844,14 @@ class Proces:
         return {"versiune": 1, "scris_la": t // 1000, "simulare": True, "stare": st, "text": txt, "pornit_la": (self.pornit_la or t) // 1000, "zile_de_la_pornire": round(zile, 2),
                 "verdict_intermediar_dupa_zile": V["intermediar_zile"], "verdict_final_dupa_zile": V["final_zile"],
                 "verdict_intermediar_la": (self.pornit_la or t) // 1000 + V["intermediar_zile"] * 86400, "verdict_final_la": (self.pornit_la or t) // 1000 + V["final_zile"] * 86400,
-                "verdict": self.verdict, "capital_usd": self.lim["capital_usd"], "cont": self._fisa(self.cont), "cont_des": self._fisa(self.des), "umbre": {n: self._fisa(c) for n, c in self.umbre.items()},
+                "verdict": self.verdict, "numaratoare": self._numaratori(), "capital_usd": self.lim["capital_usd"], "cont": self._fisa(self.cont), "cont_des": self._fisa(self.des), "umbre": {n: self._fisa(c) for n, c in self.umbre.items()},
                 "cea_mai_proasta_ora": self.cea_mai_proasta.get("cont"), "piete_bune": [{"piata": p, "net": n} for n, p in piete[:5] if n > 0], "piete_slabe": [{"piata": p, "net": n} for n, p in piete[::-1][:5] if n < 0],
                 "piete": {pf: {"activ": self.cont.activ[pf], "k": self.k_ales["cont"].get(pf), "net": round(self.cont.net(pf), 2), "umpleri": self.cont.stoc[pf].n, "poz_usd": round(self.cont.poz(pf) * (p.marcaj or 0), 2),
                                "spread_pb": round(p.S, 1), "sigma_pb": round(p.sigma, 1) if p.sigma else None, "reper": "Binance" if p.cu_binance else "marcaj", "date": p.motiv or "bune", "afara": p.afara}
                           for pf, p in self.piete.items() if self.cont.activ[pf] or self.cont.stoc[pf].n},
                 "date": {"kraken": "legat" if self.k_sus else "deconectat", "binance": "legat" if self.b_sus else "deconectat", "intarziere_ms": round(self.lag_k), "intarziere_p95_ms": round(lag[int(.95 * len(lag))]) if lag else None,
                          "intarziere_binance_ms": round(self.lag_b), "latenta_ordin_ms": self.lat.ms, "piete_urmarite": len(self.piete), "pe_reper_binance": sum(p.cu_binance for p in self.piete.values()), "valuri": self._valuri(), "piete_fara_date": fara, "fara_date_azi_pct": round(100 * far / tot, 2) if tot else 0.0,
+                         "tipuri_tranzactii": {str(k): n for k, n in self.tipuri.items()}, "tipuri_necunoscute": {str(k): n for k, n in self.tipuri.items() if k is not None and k not in UMPLU and k not in NU_UMPLU},
                          "resincronizari": self.n["resincronizari"], "reconectari": (self.kr.reconectari if self.kr else 0) + (self.bi.reconectari if self.bi else 0), "erori": list(self.erori)[-3:]},
                 "mesaje_bursa": {"limita_unitati_10s": UNITATI_LIMITA, "ora_aceasta": o["mesaje"], "max_unitati_10s": po.maxim, "asteptari": po.asteptari, "intarziere_max_ms": po.intarziere_max,
                                  "des_ora_aceasta": od["mesaje"], "des_max_unitati_10s": od["max_10s"], "des_ferestre": od["ferestre"], "des_ferestre_peste_limita": od["peste"], "des_in_loturi_peste_limita": od["lot_peste"]},

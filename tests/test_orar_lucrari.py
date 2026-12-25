@@ -114,7 +114,7 @@ try:
     ok([bool(Statie(f"e{k}").pas(c + k)) for k in (-60, 0, 899, 900, 9800, 9801, 16999, 18000 + 900)] == [False, False, False, True, True, False, False, True], "numai dacă încape întreagă între două decizii P+V")
     s.pas(c + 9801)
     ok(s.fisier()["asteapta"] == {"laborator": {"scadenta": "2027-01-02", "motiv": "nu încape înaintea următoarei decizii P+V"}}, "de ce așteaptă se vede în fișier", s.fisier())
-    for k in range(3):
+    for k in range(L.MAX_PARALEL):
         (L._d(s.rad, "in_lucru") / f"altceva{k}.json").write_text("{}")
     ok(s.pas(c + 1000) == [] and "loc liber" in s.fisier()["asteapta"]["laborator"]["motiv"], "executantul e plin: așteaptă, ca să nu pornească mai târziu peste o decizie")
     (L._d(s.rad, "in_lucru") / "altceva0.json").unlink()

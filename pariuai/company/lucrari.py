@@ -29,7 +29,7 @@ from pathlib import Path
 
 VERSIUNE = "lucrari-3"
 REZERVA_GB = 20.0
-MAX_PARALEL = 3
+MAX_PARALEL = 6                                              # 12 fire de procesor; descărcările stau mai mult în rețea
 _lock = threading.Lock()
 _plock = threading.Lock()
 _fir = None

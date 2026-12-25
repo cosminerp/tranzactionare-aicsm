@@ -56,13 +56,15 @@ def socoteste(reg, sim, prot: dict, pana_la: str | None = None) -> dict:
     """Toate criteriile, din registru. `pana_la`: prima zi care nu intră (implicit: ziua de azi, neîncheiată)."""
     V, L = prot["verdict"], prot["limite"]
     pana_la = pana_la or time.strftime("%Y-%m-%d", time.gmtime())
-    aco = {r[0]: r[1] for r in reg.execute("SELECT zi, 1.0 * SUM(ms_total - ms_fara_date) / COUNT(*) / 86400000.0 FROM acoperire WHERE zi<? GROUP BY zi", (pana_la,))}
+    num = json.loads((reg.execute("SELECT valoare FROM stare WHERE cheie='numaratoare'").fetchone() or ["null"])[0]) or {"nr": 1, "de_la": 0}
+    de_la = time.strftime("%Y-%m-%d", time.gmtime(num["de_la"] / 1000))      # numai zilele numărătorii de acum; cele dinainte rămân în bază, la conturile cu „@”
+    aco = {r[0]: r[1] for r in reg.execute("SELECT zi, 1.0 * SUM(ms_total - ms_fara_date) / COUNT(*) / 86400000.0 FROM acoperire WHERE zi<? AND zi>=? GROUP BY zi", (pana_la, de_la))}
     zile = sorted(aco)
     bune = [z for z in zile if aco[z] >= V["zi_buna_acoperire"]]
     nb = len(bune)
     marcaje = (json.loads((reg.execute("SELECT valoare FROM stare WHERE cheie='general'").fetchone() or ["{}"])[0]) or {}).get("marcaje") or {}
     sim_zile = {r[0] for r in sim.execute("SELECT DISTINCT zi FROM sim_zile")} if sim is not None else set()
-    w = reg.execute("SELECT COALESCE(SUM(valuri),0), COALESCE(SUM(valuri_la_cel_mai_bun),0), COALESCE(SUM(valuri_abatere_pb),0) FROM acoperire WHERE zi<?", (pana_la,)).fetchone()
+    w = reg.execute("SELECT COALESCE(SUM(valuri),0), COALESCE(SUM(valuri_la_cel_mai_bun),0), COALESCE(SUM(valuri_abatere_pb),0) FROM acoperire WHERE zi<? AND zi>=?", (pana_la, de_la)).fetchone()
     R = {"valuri": {"numar": w[0], "la_cel_mai_bun_pret_pct": round(100 * w[1] / w[0], 1) if w[0] else None, "abatere_medie_pb": round(w[2] / w[0], 2) if w[0] else None},
          "zile": len(zile), "zile_bune": nb, "acoperire_medie": round(sum(aco.values()) / len(aco), 3) if aco else None, "conturi": {}}
     for cont in ("cont", "des"):                             # hotărăște numai „cont”; „des” se arată alături, ca să se vadă cât costă limita de mesaje
@@ -109,14 +111,14 @@ def socoteste(reg, sim, prot: dict, pana_la: str | None = None) -> dict:
         txt = f"după {nb} zile bune: {C['net_usd_zi']:.2f} USD pe zi (t {C['t'] or 0:.1f})" + (f"; nu trece la: {', '.join(pica)}" if pica else "; toate criteriile sunt îndeplinite")
     # fiecare pornire își scrie amprenta protocolului: dacă a fost înlocuit pe parcurs, verdictul o spune
     amp = []
-    for (x,) in reg.execute("SELECT text FROM evenimente WHERE fel='pornire' ORDER BY t"):
+    for (x,) in reg.execute("SELECT text FROM evenimente WHERE fel='pornire' AND t>=? ORDER BY t", (num["de_la"],)):
         try:
             v = json.loads(x).get("protocol")
         except ValueError:
             v = None
         if v and v not in amp:
             amp.append(v)
-    R["protocoale"] = amp
+    R["protocoale"], R["numaratoare"] = amp, num["nr"]
     if len(amp) > 1:
         txt += f"; atenție: protocolul a fost schimbat pe parcurs ({len(amp)} versiuni, vezi `abateri`)"
     R.update(hotarare=h, text=txt, protocol=prot.get("amprenta"), facut_la=int(time.time()))
@@ -131,13 +133,15 @@ def main(argv=None):
     if os.name != "nt":
         os.nice(10)
     dosar, prot = Path(a.dosar), incarca()
-    reg, sim = citire(dosar), comparatie.deschide(dosar)
+    reg = citire(dosar)
+    num = json.loads((reg.execute("SELECT valoare FROM stare WHERE cheie='numaratoare'").fetchone() or ["null"])[0]) or {"nr": 1, "de_la": 0}
+    sim = comparatie.deschide(dosar, num["nr"])
     azi = a.pana_la or time.strftime("%Y-%m-%d", time.gmtime())
     facute = {r[0] for r in sim.execute("SELECT DISTINCT zi FROM sim_zile")}
-    for (zi,) in reg.execute("SELECT DISTINCT zi FROM acoperire WHERE zi<? ORDER BY zi", (azi,)).fetchall():
+    for (zi,) in reg.execute("SELECT DISTINCT zi FROM acoperire WHERE zi<? AND zi>=? ORDER BY zi", (azi, time.strftime("%Y-%m-%d", time.gmtime(num["de_la"] / 1000)))).fetchall():
         if zi not in facute:
             t0 = time.time()
-            n = comparatie.ziua(dosar, zi, reg, sim)
+            n = comparatie.ziua(dosar, zi, reg, sim, num["de_la"])
             print(f"simulatorul studiului, {zi}: {len(n)} piețe, {sum(n.values()):.2f} USD, {time.time() - t0:.0f} s", flush=True)
     R = socoteste(reg, sim, prot, azi)
     f = dosar / "verdict.json"

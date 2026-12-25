@@ -2,7 +2,7 @@
 
 **Ce face.** Un proces separat ține, pe hârtie, ordine de cumpărare și de vânzare departe de preț pe cel mult 30 de perpetue Kraken și prinde vânzările și cumpărările grăbite. Regula e varianta R5 din studiul „formator”, cu motorul neschimbat (amprentă verificată la test). Nu există chei, ordine sau adrese private în cod: numai fluxuri publice.
 
-**Pornire.** Fișierul `PLASA_LIVE` în rădăcina aplicației (orice text, dar primul rând diferit de `0`), apoi repornirea aplicației. **Oprire:** primul rând `0` sau ștergerea fișierului; procesul se oprește ordonat în câteva secunde. Dacă aplicația moare, procesul se închide singur. La repornire continuă din registru, fără dubluri și fără umpleri pentru pauză. **De la zero:** se șterge `date/plasa/` cu steagul oprit.
+**Pornire.** Fișierul `PLASA_LIVE` în rădăcina aplicației (orice text, dar primul rând diferit de `0`), apoi repornirea aplicației. **Oprire:** primul rând `0` sau ștergerea fișierului; procesul se oprește ordonat în câteva secunde. Dacă aplicația moare, procesul se închide singur. La repornire continuă din registru, fără dubluri și fără umpleri pentru pauză. **De la zero, păstrând ce a fost:** se crește `numaratoare.nr` în `protocol.json` și se reface amprenta; la pornirea următoare conturile încep de la zero, iar cele vechi rămân în bază cu „@1”. **De la zero, fără urme:** se șterge `date/plasa/` cu steagul oprit.
 
 **Unde se vede.** `date/plasa/stare.json` (ruta `/api/plasa`); câmpurile sunt în `CONTRACT.md`. Verdictul zilnic: `date/plasa/verdict.json`.
 
