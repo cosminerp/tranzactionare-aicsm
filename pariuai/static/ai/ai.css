@@ -52,6 +52,7 @@ svg.semn{background:none!important}
 .sens.fara{font-weight:400;color:var(--sters)}
 .et{display:inline-block;font-size:var(--mic);font-weight:500;line-height:1.35;color:var(--sters);border:1px solid var(--linie2);border-radius:4px;padding:0 6px;white-space:nowrap}
 .et.da{color:var(--marca);border-color:currentColor}
+h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 .liber,.citeste{color:var(--sters)}
 .citeste{padding:40px var(--lat)}
 
@@ -603,6 +604,54 @@ button.buton{border:0;font-size:1rem}
 }
 @media (prefers-reduced-motion:reduce){.t-viu tr.nou{animation:none;background:var(--marca-fond)}.comuta i,.comuta i::after,.m-trepte i{transition:none}}
 
+/* familia creierelor: generațiile pe orizontală, neamurile pe verticală, fiecare creier viu în dreptul rândului lui */
+.fam{border-bottom:1px solid var(--linie2)}
+.f-cap{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+.f-cap dd:not(.sub){white-space:nowrap}
+.f-gol{padding:18px var(--lat) 24px}
+.f-doi{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}
+.f-arbore{padding:14px var(--lat) 18px;min-width:0;border-right:1px solid var(--linie)}
+.f-antet,.f-rand{display:grid;grid-template-columns:clamp(150px,30%,340px) minmax(0,1.05fr) minmax(0,1fr) 9.2em;gap:0 16px;align-items:center;width:100%}
+.f-antet{font-size:var(--mic);color:var(--sters);border-bottom:1px solid var(--linie2);padding-bottom:4px}
+.f-antet .f-et{grid-column:3/-1}
+.f-antet{align-items:end}
+.f-gen{position:relative;display:block;height:1.35em}.f-gen i{position:absolute;font-style:normal;transform:translateX(-50%)}
+.f-corp{position:relative}
+.fam-fire{position:absolute;left:0;top:0;z-index:1;pointer-events:none;overflow:visible}
+.fam-fire circle{pointer-events:auto;cursor:pointer}
+.fam-fire path{fill:none;stroke:var(--linie2);stroke-width:1.75}
+.fam-fire .da{stroke:var(--marca);stroke-width:2.75}
+.fam-fire .doi{stroke:var(--marca);stroke-width:1.5;stroke-dasharray:4 4}
+.fam-fire .fir-r{stroke:var(--linie2);stroke-width:1;stroke-dasharray:1 5;stroke-linecap:round}
+.c-sef{fill:var(--marca);stroke:var(--foaie);stroke-width:2}.c-viu{fill:var(--marca);stroke:var(--foaie);stroke-width:2}
+.c-cand{fill:var(--foaie);stroke:var(--marca);stroke-width:2;stroke-dasharray:3 2.2}
+.c-stra{fill:var(--sters);stroke:var(--foaie);stroke-width:2}.c-praf{fill:var(--linie2)}
+.fam-fire .c-sef{stroke:var(--marca);stroke-width:3;fill:var(--foaie)}.f-leg .c-sef{stroke:var(--marca);stroke-width:3;fill:var(--foaie);r:5.5px}
+.fam-fire .ales{stroke:var(--cerneala);stroke-width:2.5;stroke-dasharray:none}
+.f-spec{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;padding:12px 0 5px}
+.f-spec b{font-weight:650}.f-spec span{color:var(--sters);font-size:var(--mic)}
+.f-rand{position:relative;border:0;border-bottom:1px solid var(--linie);background:none;text-align:left;padding:7px 0;min-height:50px;line-height:1.3}
+.f-rand:hover{background:var(--atins)}.f-rand[aria-pressed=true]{background:var(--marca-fond)}
+.f-rand .f-zona{align-self:stretch}
+.f-rand b{font-weight:600}.f-rand small{display:block}
+.f-rand.sef .f-nume small{color:var(--marca);font-weight:600}
+.f-bani{text-align:right;padding-right:6px}.f-bani .n{font-weight:600}
+.f-leg{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:12px;font-size:var(--mic);color:var(--sters)}
+.f-leg span{display:inline-flex;align-items:center;gap:6px}.f-leg svg{width:16px;height:16px}
+.fisa-c{position:sticky;top:0;align-self:start;z-index:2;background:var(--foaie);padding:16px var(--lat) 20px;min-width:0}
+.fisa-c h3{font-size:1.35rem}.fisa-c h3 .et{margin-left:6px;vertical-align:3px}
+.f-motiv{margin-top:8px}
+.f-cat{margin-top:14px}.f-cat .masura{margin:7px 0 6px}
+.f-cat p:last-child{font-size:var(--mic)}.f-cat p:last-child .n{font-weight:600}
+.fisa-c .mic{margin-top:12px}.fisa-c .mic dt{color:var(--sters);white-space:nowrap}.fisa-c .mic .leg{padding:0}
+.f-cere{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.f-cere small{flex:1 1 100%}
+.f-jos{grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--linie)}
+.f-jos>section+section{border-left:1px solid var(--linie)}
+.f-jos h3{margin-bottom:8px}.f-jos .jurnal span{font-size:var(--mic);line-height:1.6}
+.f-stinsi{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 14px;font-size:var(--mic)}
+.f-stinsi li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;align-items:baseline;padding:5px 0;border-top:1px solid var(--linie)}
+.f-stinsi .leg{padding:0;text-align:left}
+
 /* laboratorul: culoarea căsuței e verdictul, nu câștigul */
 .lab{padding:20px var(--lat) 24px;border-top:1px solid var(--linie)}
 .lab h2{margin-bottom:4px}
@@ -733,6 +782,8 @@ button.buton{border:0;font-size:1rem}
 }
 @container ecran (max-width:1120px){
   .registru.r-viu,.registru.r-viu3{grid-template-columns:minmax(0,1fr)}
+  .f-doi{grid-template-columns:minmax(0,1fr)}.f-arbore{border-right:0}
+  .fisa-c{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;border:solid var(--marca);border-width:2px 0;padding:12px 0 16px;margin-bottom:6px}
   .r-dir{grid-template:"chat chat" auto "maner maner" auto "idei hot" auto "piete surse" auto/minmax(0,1.15fr) minmax(0,1fr)}
   .d-maner{border-left:0;border-top:1px solid var(--linie)}.d-chat{min-height:520px}
   .r-viu>section+section,.r-viu3>section+section{border-left:0;border-top:1px solid var(--linie)}
@@ -754,6 +805,10 @@ button.buton{border:0;font-size:1rem}
   .erou,.acum,.acum.tr,.acum:has(.acum-sig),.gol-doua,.r-inv,.sursa,.porti,.registru.r-viu3{grid-template-columns:minmax(0,1fr)}
   .c-cont{width:100%}.r-viu3>.v-vieti{border-left:0}
   .r-dir{grid-template:"chat" "maner" "idei" "hot" "piete" "surse"/minmax(0,1fr)}.d-hot,.d-surse{border-left:0}
+  .f-cap{grid-template-columns:repeat(2,minmax(0,1fr))!important}.f-cap>div:first-child{grid-column:auto!important}.f-cap>div:nth-child(4){grid-column:auto!important}.f-cap dd:not(.sub){white-space:normal}
+  .f-antet,.f-rand{grid-template-columns:96px minmax(0,1fr) auto;gap:0 12px}.f-antet .f-et{display:none}
+  .f-rand .f-bara{display:none}.fisa-c{grid-template-columns:minmax(0,1fr)}.f-jos{grid-template-columns:minmax(0,1fr)}.f-jos>section+section{border-left:0;border-top:1px solid var(--linie)}
+  .f-stinsi{grid-template-columns:auto minmax(0,1fr)}.f-stinsi li>span:last-child{grid-column:1/-1}
   .d-chat{min-height:0}.d-fir{flex:none;min-height:160px;max-height:min(42vh,460px)}.d-fir>li{max-width:94%}
   .d-scrie .buton span{display:none}.d-idei .d-scrie .buton{padding-inline:14px}
   .t-dp .t-n{display:none}.m-trepte span{display:grid;justify-items:center;line-height:1.2}
@@ -843,7 +898,8 @@ button.buton{border:0;font-size:1rem}
   .marca{flex-direction:column;text-align:center;font-size:14px;padding:0;gap:5px}
   .virtual{align-self:center;margin:10px 0 14px;padding:1px 5px;text-align:center}
   #meniu{width:100%}
-  #meniu a{flex-direction:column;gap:3px;padding:9px 2px;font-size:14px;text-align:center}
+  #meniu a{position:relative;flex-direction:column;gap:3px;padding:9px 2px;font-size:14px;text-align:center}
+  .nou-m{position:absolute;top:8px;right:24px}
   .sina-jos{padding:0;text-align:center}
   .stare b{justify-content:center}.stare span{display:block}
   #tema{justify-content:center}#tema span{display:none}
