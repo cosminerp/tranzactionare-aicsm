@@ -242,6 +242,11 @@ def pas(rad: Path | None = None, acum: float | None = None) -> dict:
 def _bucla():
     while True:
         try:
+            from . import orar                          # lucrările periodice (25.12.2026); întâi ele, ca `pas` să le pornească pe loc
+            orar.pas()
+        except Exception:                               # noqa: BLE001
+            pass
+        try:
             pas()
         except Exception:                               # noqa: BLE001
             pass
