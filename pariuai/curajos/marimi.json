@@ -1,0 +1,173 @@
+{
+ "versiune": 1,
+ "scris_la": 1798195382,
+ "ce_e": "Treptele de îndrăzneală pentru „plasa mare” (R5), din simulatorul studiului; bani virtuali",
+ "capital_usd": 10000,
+ "trepte": {
+  "1": {
+   "usd_pe_ordin": 100,
+   "usd_pe_parte": 3000,
+   "usd_pe_piata": 300,
+   "kelly": null,
+   "usd_zi_istoric": 9.4,
+   "abatere_zi": 8.4,
+   "t": 7.99,
+   "cea_mai_rea_zi": -2.0,
+   "cele_mai_rele_60_min": -25.0,
+   "stoc_max_parte": 1412.0,
+   "cota_volum_max_pct": 0.8,
+   "pierdere_zi_10_10": -810,
+   "la_minimul_zilei": -1470,
+   "lichidat_la_10_10": false,
+   "crestere_pct_zi": 0.06,
+   "crestere_pct_zi_daca_viul_prinde_jumatate": 0.013,
+   "luna_23_11_23_12": {
+    "usd_zi": 16.0,
+    "abatere_zi": 25.1,
+    "cea_mai_rea_zi": -49.0,
+    "cele_mai_rele_60_min": -55.0
+   },
+   "text": "Ca proba de azi. O zi ca 10.10.2025 ar costa circa 800 USD."
+  },
+  "2": {
+   "usd_pe_ordin": 500,
+   "usd_pe_parte": 7500,
+   "usd_pe_piata": 1500,
+   "kelly": 0.5,
+   "usd_zi_istoric": 17.0,
+   "abatere_zi": 30.4,
+   "t": 3.37,
+   "cea_mai_rea_zi": -72.0,
+   "cele_mai_rele_60_min": -114.0,
+   "stoc_max_parte": 5366.0,
+   "cota_volum_max_pct": 2.4,
+   "pierdere_zi_10_10": -2025,
+   "la_minimul_zilei": -3675,
+   "lichidat_la_10_10": false,
+   "crestere_pct_zi": 0.079,
+   "crestere_pct_zi_daca_viul_prinde_jumatate": -0.006,
+   "luna_23_11_23_12": {
+    "usd_zi": 34.1,
+    "abatere_zi": 68.1,
+    "cea_mai_rea_zi": -229.0,
+    "cele_mai_rele_60_min": -258.0
+   },
+   "text": "Jumătate din treapta 3. O zi ca 10.10.2025 ar costa circa 2.000 USD."
+  },
+  "3": {
+   "usd_pe_ordin": 1000,
+   "usd_pe_parte": 15000,
+   "usd_pe_piata": 3000,
+   "kelly": 1.0,
+   "usd_zi_istoric": 31.8,
+   "abatere_zi": 60.9,
+   "t": 4.17,
+   "cea_mai_rea_zi": -109.0,
+   "cele_mai_rele_60_min": -106.0,
+   "stoc_max_parte": 8906.0,
+   "cota_volum_max_pct": 3.3,
+   "pierdere_zi_10_10": -4050,
+   "la_minimul_zilei": -7350,
+   "lichidat_la_10_10": false,
+   "crestere_pct_zi": 0.107,
+   "crestere_pct_zi_daca_viul_prinde_jumatate": -0.051,
+   "luna_23_11_23_12": {
+    "usd_zi": 58.3,
+    "abatere_zi": 111.3,
+    "cea_mai_rea_zi": -210.0,
+    "cele_mai_rele_60_min": -286.0
+   },
+   "text": "Vârful formulei Kelly pe simulator. O zi ca 10.10.2025 ar costa circa 4.000 USD, iar la minimul ei contul ar fi pe minus cu 7.300."
+  },
+  "4": {
+   "usd_pe_ordin": 1500,
+   "usd_pe_parte": 22500,
+   "usd_pe_piata": 4500,
+   "kelly": 1.5,
+   "usd_zi_istoric": 29.9,
+   "abatere_zi": 77.9,
+   "t": 2.18,
+   "cea_mai_rea_zi": -143.0,
+   "cele_mai_rele_60_min": -226.0,
+   "stoc_max_parte": 13103.0,
+   "cota_volum_max_pct": 3.7,
+   "pierdere_zi_10_10": -10000,
+   "la_minimul_zilei": -10000,
+   "lichidat_la_10_10": true,
+   "crestere_pct_zi": null,
+   "crestere_pct_zi_daca_viul_prinde_jumatate": null,
+   "luna_23_11_23_12": {
+    "usd_zi": 90.3,
+    "abatere_zi": 127.3,
+    "cea_mai_rea_zi": -112.0,
+    "cele_mai_rele_60_min": -223.0
+   },
+   "text": "O zi ca 10.10.2025 ar goli contul (lichidare). În simulator nu aduce mai mult decât treapta 3."
+  },
+  "5": {
+   "usd_pe_ordin": 2000,
+   "usd_pe_parte": 30000,
+   "usd_pe_piata": 6000,
+   "kelly": 2.0,
+   "usd_zi_istoric": 26.3,
+   "abatere_zi": 93.5,
+   "t": 1.67,
+   "cea_mai_rea_zi": -202.0,
+   "cele_mai_rele_60_min": -303.0,
+   "stoc_max_parte": 14603.0,
+   "cota_volum_max_pct": 3.4,
+   "pierdere_zi_10_10": -10000,
+   "la_minimul_zilei": -10000,
+   "lichidat_la_10_10": true,
+   "crestere_pct_zi": null,
+   "crestere_pct_zi_daca_viul_prinde_jumatate": null,
+   "luna_23_11_23_12": {
+    "usd_zi": 114.3,
+    "abatere_zi": 156.1,
+    "cea_mai_rea_zi": -173.0,
+    "cele_mai_rele_60_min": -263.0
+   },
+   "text": "O zi ca 10.10.2025 ar goli contul (lichidare). În simulator nu aduce mai mult decât treapta 3."
+  }
+ },
+ "varianta_prudenta_cu_dovada_de_azi": {
+  "usd_pe_ordin": 500,
+  "usd_pe_parte": 3000,
+  "usd_pe_piata": 1500,
+  "kelly": null,
+  "usd_zi_istoric": 13.0,
+  "abatere_zi": 16.1,
+  "t": 4.96,
+  "cea_mai_rea_zi": -14.0,
+  "cele_mai_rele_60_min": -28.0,
+  "stoc_max_parte": 2358.0,
+  "cota_volum_max_pct": 1.8,
+  "pierdere_zi_10_10": -810,
+  "la_minimul_zilei": -1470,
+  "lichidat_la_10_10": false,
+  "crestere_pct_zi": 0.095,
+  "crestere_pct_zi_daca_viul_prinde_jumatate": 0.031,
+  "luna_23_11_23_12": {
+   "usd_zi": 22.4,
+   "abatere_zi": 38.7,
+   "cea_mai_rea_zi": -89.0,
+   "cele_mai_rele_60_min": -102.0
+  },
+  "text": "Vârful aceleiași formule dacă pe viu se prinde numai jumătate din câștigul simulatorului (cât s-a văzut pe registrul adevărat)."
+ },
+ "definitii": {
+  "usd_pe_parte": "ordinele de intrare care stau + stocul deja ținut pe partea aceea, pe toate piețele; locul se dă în ordinea scorului zilei; ordinul care nu încape întreg se micșorează (sub 10 USD nu se pune)",
+  "usd_pe_piata": "3 ordine",
+  "limita_volum": "cel mult 5% din volumul mediu pe 14 zile al pieței, pe zi",
+  "usd_zi_istoric": "DEV 15.10–22.11.2026, 39 de zile, simulatorul pe tranzacții; nu e o promisiune: pe registrul adevărat contul cu ordine rare a prins 0,50 din suma lui",
+  "pierdere_zi_10_10": "stocul plin (cel mai mic dintre usd_pe_parte și 3 ordine × 43 de piețe) cumpărat la −1%, evaluat la mediana închiderii din 10.10.2025 (−28%); lichidat = la minimul zilei (−50%) capitalul ar fi sub marja de întreținere",
+  "crestere_pct_zi": "creșterea medie pe zi pe termen lung, cu o zi ca 10.10.2025 la fiecare 250 de zile",
+  "luna": "23.11–23.12.2026 era deja deschisă: se arată, nu e dovadă nouă"
+ },
+ "sursa": {
+  "protocol": "/home/claude/orch/s_formator/marimi/protocol_marimi.json",
+  "protocol_sha256": "356901a60239ce48b75602f9803be0295fba77191517e5976e4e022a90e2192e",
+  "grila": "/home/claude/orch/s_formator/marimi/grila5.json",
+  "scripturi": "/home/claude/orch/s_formator/marimi/"
+ }
+}
