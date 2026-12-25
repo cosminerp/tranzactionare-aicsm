@@ -38,7 +38,7 @@ def o_zi_rea(P, n: int) -> tuple:
         soc = T["zi_10_10"][i] / 100 * v if T else 0.0
         if T:
             C.append({"jucator": "directia", "brut_usd": T["levier"] * v, "castig_zi_usd": 0.66 / math.sqrt(cv.AN) * T["oscilatie"] / 100 * v, "pierdere_soc_usd": soc})
-        p = {j: x["parte"] for j, x in cv.imparte(v, C, n).items()}
+        p = {j: x["parte"] for j, x in (P.casa.casier.partile if getattr(P.casa, "casier", None) else cv.imparte)(v, C, n).items()}
         o.append(min(p["plasa"] * abs(pl) + p.get("directia", 0.0) * soc, v))
     return tuple(o)
 
@@ -52,7 +52,7 @@ def treptele(P) -> list:
     """Cele cinci trepte de îndrăzneală, în bani. `usd_la_60`: cât pune în joc la o tranzacție de care e 60% sigur, cu șanse egale de câștig și de pierdere (20% din cont la treapta 3).
     Se socotesc din nou numai când valoarea contului s-a schimbat cu peste 20 USD."""
     v, o = max(P.casa.cont.valoare, 0.0), []
-    cheie = (round(v / 20), "directia" in P.casa.jucatori)
+    cheie = (round(v / 20), "directia" in P.casa.jucatori, P.zi)      # părerile casierului, dacă el conduce, se schimbă o dată pe zi
     if getattr(P, "_trepte", (None,))[0] == cheie:
         return P._trepte[1]
     for n in range(1, 6):
@@ -75,7 +75,7 @@ def treptele(P) -> list:
 
 def _istorie(P):
     """Zilele încheiate, viețile și verificarea siguranței se citesc din registru numai când se schimbă."""
-    cheie = (P.zi, P.casa.cont.viata, P.ceas.ms() // 3600000)
+    cheie = (P.zi_cont, P.casa.cont.viata, P.ceas.ms() // 3600000)
     if getattr(P, "_istorie", (None,))[0] != cheie:
         c = P.reg.c
         zile = [{"zi": z, "net_usd": rot(n), "net_pct": rot(p, 3), "tranzactii": k} for z, n, p, k in c.execute("SELECT zi, net, net_pct, tranzactii FROM zile WHERE cont='curajos' AND jucator='*' ORDER BY zi DESC LIMIT 60")][::-1]
@@ -178,6 +178,7 @@ def ecranul(P, t) -> dict:
         ec.setdefault("loc_usd", rot(k.loc.get(i), 0))
         juc.append({"id": i, "nume": j.nume, "text": k.opriti.get(i) or ec.get("text") or "", "pornit": i not in k.opriti and P.comenzi["pornit"], "net_total": rot(nt), "net_azi": rot(nt - n0), "tranzactii_azi": nz,
                     "tranzactii_total": (tranz_vechi.get(i) or 0) + nz, "putere": ec.get("putere"), **{q: v for q, v in ec.items() if q not in ("text", "putere")}})
+    casieria = k.casier.ecran(juc) if k.casier is not None else None      # propoziția lui la fiecare jucător și martorul
     m = P.marimi_plasa[P.comenzi["indrazneala"]]
     trepte = treptele(P)
     rea = trepte[P.comenzi["indrazneala"] - 1]
@@ -186,21 +187,21 @@ def ecranul(P, t) -> dict:
     return {
         "versiune": 1, "scris_la": t // 1000, "simulare": True, "stare": st, "text": text, "pornit_la": (P.pornit_la or t) // 1000, "tinta_pct_zi": 0.5,
         "viata": {"nr": c.viata, "pornita_la": c.pornita_la // 1000 or (P.pornit_la or t) // 1000, "capital_start": c.capital, "pus_total": rot(c.intrat), "pauza": _pauza(k, t)},
-        "cont": {"valoare": rot(c.valoare), "net_total": rot(c.valoare - c.capital), "net_total_pct": rot(100 * (c.valoare / c.capital - 1), 3), "net_toate_vietile": rot(net_tot),
+        "cont": {"zi": P.zi_cont, "valoare": rot(c.valoare), "net_total": rot(c.valoare - c.capital), "net_total_pct": rot(100 * (c.valoare / c.capital - 1), 3), "net_toate_vietile": rot(net_tot),
                  "net_24h": rot(net24), "net_24h_pct": rot(100 * net24 / v24, 3) if v24 else None, "net_azi": rot(netazi), "net_azi_pct": rot(100 * netazi / v0, 3) if v0 else None,
                  "tranzactii_azi": c.nr_tranz - c.zi0["tranzactii"], "tranzactii_total": c.nr_tranz, "tranzactii_24h": c.nr_tranz - n24, "rulaj_24h": rot(c.rulaj_tot - r24, 0),
                  "comisioane_total": rot(com), "finantare_total": rot(fin), "pozitii": e["pozitii"], "pozitii_usd": rot(e["brut"]), "pozitii_net_usd": rot(e["net"]),
                  "ordine_deschise": o["n"], "ordine_cumparare_usd": rot(o["cumparare_usd"], 0), "ordine_vanzare_usd": rot(o["vanzare_usd"], 0),
                  "levier": rot(e["la_bursa"] / c.valoare, 2) if c.valoare > 0 else None, "marja_pct": rot(100 * c.im_total / c.valoare, 1) if c.valoare > 0 else None,
                  "scadere_max_pct": rot(100 * c.scadere_max), "cea_mai_proasta_ora_usd": rot(c.ora_rea), "pct_castigatoare": rot(100 * c.castigatoare / c.inchideri, 1) if c.inchideri else None},
-        "conduce": P.conduce,
+        "conduce": P.conduce, "casier": casieria,
         "indrazneala": {"acum": P.comenzi["indrazneala"], "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_parte": m["usd_pe_parte"], "usd_pe_piata": m["usd_pe_piata"], "levier_max": cv.PLAFON_BRUT[P.comenzi["indrazneala"]], "zi_rea_usd": rea["zi_rea_usd"], "zi_rea_ghinion_usd": rea["zi_rea_ghinion_usd"],
                         "trepte": trepte, "text": f"Într-o zi ca 10 octombrie 2025 ar pierde circa {mii(rea['zi_rea_usd'])} USD din {mii(c.valoare)}, iar la ghinion {mii(rea['zi_rea_ghinion_usd'])}."
                                 + (" Treapta 5 folosește marja generală a bursei; în Europa nu se poate așa." if P.comenzi["indrazneala"] >= 5 else "")},
         "invatare": P.inv.ecran(),
-        "curba": P.curba + [[t // 1000, rot(c.valoare)]], "zile": zile + [{"zi": P.zi, "net_usd": rot(netazi), "net_pct": rot(100 * netazi / v0, 3) if v0 else None, "tranzactii": c.nr_tranz - c.zi0["tranzactii"]}],
+        "curba": P.curba + [[t // 1000, rot(c.valoare)]], "zile": zile + [{"zi": P.zi_cont, "net_usd": rot(netazi), "net_pct": rot(100 * netazi / v0, 3) if v0 else None, "tranzactii": c.nr_tranz - c.zi0["tranzactii"]}],
         "piete": L[:80], "ultimele": [_tranzactie(u) for u in reversed(k.ultimele)], "pozitii": poz[:80], "jucatori": juc, "vieti": vieti,
-        "umbre": [_umbra(u, t) for u in P.umbre] + ([{"id": "prudent", "nume": P.prudent.nume, "net_usd": rot(P.prudent.cont.valoare - P.prudent.cont.intrat), "umpleri": P.prudent.cont.nr, "usd_zi": None}] if P.prudent else []) + _brat(P, P.gemenii, t) + _brat(P, P.deblocari, t),
+        "umbre": [_umbra(u, t) for u in P.umbre] + ([{"id": "prudent", "nume": P.prudent.nume, "net_usd": rot(P.prudent.cont.valoare - P.prudent.cont.intrat), "umpleri": P.prudent.cont.nr, "usd_zi": None}] if P.prudent else []) + _brat(P, P.gemenii, t) + _brat(P, P.noi, t) + _brat(P, P.deblocari, t),
         "calibrare": calibrare, "putere": cv.putere_masurata([z["net_pct"] / 100 for z in zile if z["net_pct"] is not None]),
         "date": {"kraken": "legat" if f.k_sus else "deconectat", "binance": "legat" if f.b_sus else "deconectat", "piete_urmarite": len(P.piete), "oaspeti": P.lista_vie.ecran(), "piete_bune": bune, "pe_reper_binance": sum(p.cu_binance for p in P.piete.values()),
                  "intarziere_ms": round(f.lag_k), "intarziere_p95_ms": round(lag[int(.95 * len(lag))]) if lag else None, "latenta_ordin_ms": P.lat.ms, "procesor_pct": rot(P.cpu_pct, 1), "resincronizari": f.n["resincronizari"], "pauze": {**P.goluri, "usd": rot(P.goluri["usd"])},

@@ -5,15 +5,17 @@ dacă Binance rămâne în urmă, reperul trece imediat pe marcajul Kraken și r
 
 Când Kraken tace peste 3 secunde sau legătura cade, gazda află (`rupt`), iar la întoarcere primește, pe fiecare piață, tranzacțiile din pauză (`intors`): Kraken trimite la abonare ultimele lui 100.
 
-Gazda (cine folosește fluxul) primește, în ordine: `inainte(t)` înaintea oricărei schimbări, apoi `carte(p, t)`, `carte_traversata(p, t)`, `tranzactie(p, t, cumparare, P, cant, ora_bursei, fel)`,
+Gazda (cine folosește fluxul) primește, în ordine: `inainte(t)` înaintea oricărei schimbări, `bate(t)` la fiecare trecere a buclei, apoi `carte(p, t)`, `carte_traversata(p, t)`, `tranzactie(p, t, cumparare, P, cant, ora_bursei, fel)`,
 `reper(p, t, fel)`, `calitate(p, t)`, `marimi(p, t)`, `reper_schimbat(p)`, `secunda(t)`, `minut(t)`; o dată pe oră, `lista(instrumente, tickere, t)`."""
 from __future__ import annotations
 
+import gzip
 import json
 import math
 import queue
 import threading
 import time
+import urllib.request
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -28,9 +30,19 @@ FEEDURI = ("ticker", "trade", "book")
 MIN = 60000
 FINANTARE_MAX = 0.01                                         # o rată de peste 1% pe oră nu există pe Kraken (plafonul e 0,5%): e o cifră greșită
 MARCAJ_SALT = 0.10                                           # un marcaj la peste 10% de mijlocul registrului viu nu se crede până nu îl confirmă registrul sau tickerul următor
+INCALZIRE = "încălzire"                                      # datele sunt bune, dar piața nu are încă istorie destulă ca să se deschidă ceva pe ea
 VOLUM_MIN_USD = 100_000.0                                    # piețele nestudiate intră numai peste atâta volum pe zi
 LIMITE_FLUX = dict(intarziere_max_ms=2000, revenire_ms=1000, tacere_kraken_ms=3000, tacere_binance_ms=10000, flux_in_urma_taie_ms=10000, marcaj_vechi_ms=120000, binance_revine_ms=60000,
                    binance_ritm_min=10, spread_max_pb=100.0, spread_min_pb=60.0, spread_ori_obisnuit=3.0, finantare_max_ora=0.001)
+
+
+def citeste_comprimat(url: str, timeout: float = 12.0):
+    """Ca `fluxuri.citeste` (numai GET, numai la adresele publice de acolo), dar cere răspunsul comprimat: de circa zece ori mai mic."""
+    if not url.startswith(fx.PERMISE):
+        raise ValueError("sursă nepermisă")
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"Accept-Encoding": "gzip"}), timeout=timeout) as f:
+        b = f.read(32 * 1024 * 1024)
+    return json.loads(gzip.decompress(b) if b[:2] == b"\x1f\x8b" else b)
 
 
 def fise_statice() -> dict:
@@ -56,7 +68,7 @@ def o_piata(pf, x, k, s, z, oaspete=False):
 
 
 def univers(instrumente=None, tickere=None, volum_min=VOLUM_MIN_USD, pastreaza=(), vechi=()) -> dict:
-    """{simbol: PiataVie}: cele 68 studiate, orice perpetuă PF_ cu volum destul și cele din `pastreaza` (pe care contul are poziții). Cele din `vechi` (urmărite până acum) rămân și la jumătate din
+    """{simbol: PiataVie}: cele 68 studiate, orice perpetuă PF_ cu volum destul și cele din `pastreaza` (pe care contul are poziții), chiar suspendate. Cele din `vechi` (urmărite până acum) rămân și la jumătate din
     volumul cerut, ca lista să nu se schimbe la fiecare repornire. Fără răspuns de la bursă: numai lista de pe disc (marja se socotește atunci la 2×, prudent)."""
     from ..plasa.samanta import seminte
     st, sem = fise_statice(), seminte()["piete"]
@@ -66,13 +78,14 @@ def univers(instrumente=None, tickere=None, volum_min=VOLUM_MIN_USD, pastreaza=(
     o = {}
     for pf in sorted(set(st["piete"]) | {s for s in I if s.startswith("PF_")}):
         x, s, k = I.get(pf), st["piete"].get(pf) or {}, T.get(pf) or {}
-        if pf in afara or (I and (x is None or not x.get("tradeable", True) or x.get("isExpired"))):
+        if pf in afara or (I and (x is None or x.get("isExpired") or not x.get("tradeable", True) and pf not in pastreaza)):
             continue
         volum = max(float(k.get("volumeQuote") or 0), float(s.get("adv_usd") or 0))
         if not s.get("studiata") and pf not in pastreaza and volum < volum_min * (0.5 if pf in vechi else 1.0):
             continue
         p = o_piata(pf, x, k, s, sem.get(pf))
         if p is not None:
+            p.suspendata = bool(x) and not x.get("tradeable", True)      # suspendată chiar la pornire, dar ținem ceva pe ea: rămâne, până spune tickerul altceva
             o[pf] = p
     return o
 
@@ -102,7 +115,7 @@ class FluxViu:
         self.comutari: dict = {}
         self.sec = self.min = None
         self.t_ajutor = self.t_instr = self.t_lista = 0
-        self._fir_lista = None
+        self._fir_lista = self._fir_simboluri = None
         self.cu_fise = cu_fise
         self._ajutor = None
         self.rest = False
@@ -165,6 +178,19 @@ class FluxViu:
                 self.coada.put(("E", f"lista piețelor: {type(e).__name__}: {e}"[:200]))
         self._fir_lista = threading.Thread(target=lucru, name="curajos-lista", daemon=True)
         self._fir_lista.start()
+
+    def cere_simboluri(self):
+        """Numai numele contractelor de la bursă, comprimate, ca o citire pe minut să nu coste nimic; ajung la gazdă prin `simboluri`."""
+        if not self.rest or (self._fir_simboluri is not None and self._fir_simboluri.is_alive()):
+            return
+
+        def lucru():
+            try:
+                self.coada.put(("N", [x["symbol"] for x in (self.get_test or citeste_comprimat)(fx.KRAKEN_REST + "tickers")["tickers"] if x.get("symbol")]))
+            except Exception as e:  # noqa: BLE001
+                self.coada.put(("E", f"simboluri: {type(e).__name__}: {e}"[:200]))
+        self._fir_simboluri = threading.Thread(target=lucru, name="curajos-simboluri", daemon=True)
+        self._fir_simboluri.start()
 
     def _porneste_ajutor(self, incalzire=(), la_pornire=False):
         """Citirile REST lente stau într-un fir separat; rezultatele vin prin aceeași coadă."""
@@ -275,6 +301,8 @@ class FluxViu:
             self._instrumente(it[1], t)
             if len(it) > 2:
                 self.g.lista(it[1], it[2], t)
+        elif n == "N":
+            self.g.simboluri(it[1], t)
         elif n == "E":
             self.g.eroare("fir ajutător", it[1])
 
@@ -333,8 +361,13 @@ class FluxViu:
     def _ticker(self, d, t):
         self.n["ticker"] += 1
         p = self.piete.get(d.get("product_id"))
+        if p is None:
+            return
+        inchisa, p.suspendata = p.suspendata, bool(d.get("suspended")) or bool(d.get("post_only"))      # întâi asta: primul ticker al unei suspendări poate veni cu un marcaj de necrezut
+        if inchisa and not p.suspendata:
+            p.t_redeschisa = d.get("time") or t
         mk = d.get("markPrice")
-        if p is None or not mk or not 0 < mk < math.inf:
+        if not mk or not 0 < mk < math.inf:
             return
         m, ult, p.marcaj_ult = p.mijloc, p.marcaj_ult, mk
         if m and abs(mk / m - 1) > MARCAJ_SALT and not (ult and abs(mk / ult - 1) <= MARCAJ_SALT):
@@ -353,7 +386,6 @@ class FluxViu:
             p.finantare_rea = True
             self.g.eveniment(t, "finantare", f"{p.simbol}: rata de {r!r} pe oră nu se crede; rămâne {p.finantare_ora:g}")
         p.vol24 = float(d.get("volumeQuote") or p.vol24)
-        p.suspendata = bool(d.get("suspended")) or bool(d.get("post_only"))
         p.observa_baza()
         if p.date_bune:
             self.g.reper(p, t, "marcaj")
@@ -468,15 +500,16 @@ class FluxViu:
             return "registrul se reface"
         if not c.buna:
             return "registru fără preț pe o parte"
-        if p.suspendata:
-            return "piața e suspendată"
+        if p.inghetata:
+            return "piața tace" if p.tacuta and not p.suspendata else "piața e suspendată"
         if not p.marcaj or t - p.t_marcaj > self.lim["marcaj_vechi_ms"]:
             return "marcaj vechi"
         if not p.S or not p.reper() or not p.oaspete and (p.sigma is None or p.baza is None):      # pe un oaspete joacă numai semnale: nu are nevoie de abaterea pe minut
-            return "încălzire"
+            return INCALZIRE
         return None
 
     def _calitate(self, p, t):
+        p.tacuta = t - max(p.t_marcaj, p.carte.ts) > self.lim["marcaj_vechi_ms"]
         m = self._de_ce_nu(p, t)
         bune, p.motiv = m is None, m
         if bune == p.date_bune:
@@ -502,6 +535,7 @@ class FluxViu:
     # ---------- timpul ----------
     def bate(self, t):
         self.g.inainte(t)
+        self.g.bate(t)
         if t // 1000 != self.sec:
             self._secunda(t)
         if t // MIN != self.min:

@@ -1,11 +1,15 @@
-"""Decontarea finanțării Binance: când, la o decontare, cei care sunt SHORT pe Binance plătesc mult, cine ține LONG încasează și vinde imediat după; prețul cade ca o acțiune după dividend. Contractul
-Kraken cade și el, dar pe Kraken decontarea aceea nu se plătește. Semnalul: SHORT pe Kraken la decontare, ținut câteva minute.
+"""Decontarea finanțării Binance. Când, la o decontare, cei care sunt SHORT pe Binance plătesc mult, cine ține LONG încasează și vinde; în primul minut de după, prețul cade cam cu cât s-a plătit, ca o
+acțiune după dividend. Contractul Kraken cade și el, dar pe Kraken plata aceea nu există. De aceea: SHORT pe Kraken ÎNAINTE de decontare.
 
-Regula întreagă (secunda intrării, cât ține, pragurile, cât a adus în trecut) stă în `decontare.json`, scris din studiu (`s_oracol_momente`, protocol_decontare.json) și neatins după aceea. Cât are
-„joaca”: false, cititorul numai strânge rata estimată, la minut, și scrie ce ar fi făcut.
+Cum: ordinul de vânzare așteaptă la cel mai bun preț, din minut în minut, în ultimele minute dinaintea decontării; ce nu s-a umplut cu zece secunde înainte se retrage (chiar la decontare formatorii de piață își
+scot ofertele pentru un minut-două, deci după ea nu mai ai cui vinde). Răscumpărarea așteaptă și ea, mai jos cu α × rata + spreadul; ce rămâne la capăt se închide imediat.
 
-Rețeaua o citește un fir separat: `premiumIndex` de la Binance (public, fără chei), o dată pe minut, iar în ultimele două minute dinaintea unei decontări mari din 5 în 5 secunde. Rata se știe deci
-înainte de decontare; după ea, Binance arată deja intervalul următor, de aceea se păstrează ultima citire de dinainte."""
+Regula întreagă stă în `decontare.json`, scris din studiu (s_oracol_momente, protocol_decontare_4.json) și neatins după aceea. Joacă numai proba: după `cel_mult` tranzacții umplute tace și așteaptă
+hotărârea (în contul mare rămâne doar dacă TESTUL și proba la un loc au cel puțin +30 pb net, cu t de cel puțin 2). Cât are „joaca”: false sau proba e gata, strânge rata estimată, la minut, și scrie ce ar
+fi făcut.
+
+Rețeaua o citește un fir separat: `premiumIndex` de la Binance (public, fără chei), o dată pe minut, iar în ultimele minute dinaintea unei decontări mari din 10 în 10 și din 5 în 5 secunde. Cu zece minute
+înainte rata se știe cu o eroare de 4–6 pb; după decontare Binance arată deja intervalul următor, de aceea se păstrează ultima citire de dinainte."""
 from __future__ import annotations
 
 import json
@@ -18,10 +22,10 @@ from ...plasa import fluxuri as fx
 from . import Cititor as Baza
 
 REGULA = Path(__file__).with_name("decontare.json")
-COMISION_PB, ALUNECARE_PB = 10.0, 2.0                        # dus-întors, ordine imediate
+COMISION_PB = 4.0                                            # dus-întors, ordine care așteaptă
 SPREAD_MAX_PB = 100.0
-CITIRE_VECHE_MS = 90_000                                     # o rată citită cu mai mult de atât înaintea decontării nu mai e de crezut
-TARZIU_MS = 2500                                             # dacă secunda intrării a trecut de atât, nu se mai intră
+CITIRE_VECHE_MS = 60_000                                     # o rată mai veche de atât nu mai e de crezut
+RAGAZ_MS = 3000                                              # cât are ordinul retras să fie confirmat înainte de cel următor
 ZILE_PASTRATE = 45
 
 
@@ -40,6 +44,7 @@ class Rate(threading.Thread):
         self.dosar, self.prag, self.get = Path(dosar), prag, get or fx.citeste
         self.rate, self.inainte = {}, {}
         self.citiri = self.erori = 0
+        self.estimata = True                                 # Binance arată rata decontării care vine (se verifică la fiecare citire)
         self.ultima, self.ult_eroare, self._minut, self._oprire = 0, None, None, threading.Event()
 
     def citeste(self):
@@ -60,6 +65,9 @@ class Rate(threading.Thread):
         if not r:
             raise ValueError("răspuns gol")
         acum = max(t for t, _, _ in r.values())
+        v = [s for s, x in r.items() if s in self.rate and self.rate[s][2] == x[2] and abs(x[1]) >= 0.0005]      # cele mici stau pe loc la rata de bază, oricum
+        if len(v) >= 10 and acum - self.ultima >= 30_000:    # două citiri în același interval: o rată estimată se mișcă la multe monede, una deja decontată la niciuna
+            self.estimata = sum(self.rate[s][1] != r[s][1] for s in v) >= 0.2 * len(v)
         self.inainte = {k: v for k, v in g.items() if k[1] > acum - 600_000}
         self.rate, self.ultima = r, acum
         self.citiri += 1
@@ -83,7 +91,7 @@ class Rate(threading.Thread):
         """Câte secunde până la citirea următoare."""
         t = time.time() * 1000
         d = min((T - t for (_, T), _v in self.inainte.items() if T > t), default=1e12) / 1000
-        return 5.0 if d <= 60 else 10.0 if d <= 150 else 60.0 if self.citiri else 20.0
+        return 5.0 if d <= 60 else 10.0 if d <= 420 else 60.0 if self.citiri else 20.0
 
     def run(self):
         while not self._oprire.is_set():
@@ -100,15 +108,6 @@ class Rate(threading.Thread):
         self._oprire.set()
 
 
-def incape(p, abatere_pb: float) -> float:
-    """Câți USD se pot vinde acum fără a coborî cu mai mult de `abatere_pb` sub cel mai bun preț și cumpăra înapoi fără a urca mai mult de atât: partea mai mică."""
-    if not p.bid or not p.ask:
-        return 0.0
-    v = sum(P * q for P, q in p.niveluri(-1, 80) if P >= p.bid * (1 - abatere_pb * 1e-4))
-    c = sum(P * q for P, q in p.niveluri(1, 80) if P <= p.ask * (1 + abatere_pb * 1e-4))
-    return min(v, c)
-
-
 class Cititor(Baza):
     id, nume = "decontare", "Decontarea finanțării"
 
@@ -117,9 +116,14 @@ class Cititor(Baza):
         self.regula = config.get("decontare") or json.loads(REGULA.read_text(encoding="utf-8"))
         self.fir, self._get = None, config.get("get")
         self._pf, self._t_harta = {}, 0                      # simbolul Binance -> contractul Kraken, din toate cele de la bursă, refăcut cel mult o dată pe minut
-        self.facute: deque = deque(maxlen=400)
+        self.decont: dict = {}                               # (simbol, ora decontării) -> {pf, stare: „asteapta” | „intrat” | „gata”, urm: când se pune ordinul următor, viu: e unul pus, n: câte s-au pus}
         self.jurnal: deque = deque(maxlen=60)                # ce s-a hotărât la fiecare decontare mare și de ce
         self.rez: deque = deque(maxlen=400)
+        self.jucate = 0                                      # câte tranzacții s-au umplut și s-au încheiat
+
+    def _joaca(self) -> bool:
+        """Mai e loc în probă? Ce e pe drum ocupă loc, ca să nu treacă niciodată de `cel_mult`."""
+        return bool(self.regula["joaca"]) and self.jucate + sum(d["viu"] for d in self.decont.values()) < self.regula["cel_mult"]
 
     def _porneste(self):
         self.fir = Rate(self.dosar, self.regula["prag_rata"], self._get)
@@ -147,64 +151,98 @@ class Cititor(Baza):
         self.citite, self.ultima_la = self.fir.citiri, self.fir.ultima // 1000
         self._cere_pietele(t)
         R, o = self.regula, []
-        for (sim, T), (tc, rata) in list(self.fir.inainte.items()):
-            dt = t - T - 1000 * R["intrare_s"]
-            if dt < 0 or (sim, T) in self.facute:
+        for k, (tc, rata) in list(self.fir.inainte.items()):
+            sim, T = k
+            if t < T - 1000 * R["asteapta_s"]:
                 continue
-            self.facute.append((sim, T))
-            pf = next((q for q in self.piete if perechea(q, (sim,))), None)
-            if pf is None:
+            d = self.decont.get(k)
+            if d is None:
+                pf = next((q for q in self.piete if perechea(q, (sim,))), None)
+                if pf is None or t >= T:
+                    continue
+                d = self.decont[k] = {"pf": pf, "stare": "asteapta", "urm": t, "viu": False, "n": 0}
+            if d["stare"] != "asteapta":
                 continue
-            op, de_ce = (None, f"prea târziu cu {dt / 1000:.0f} s") if dt > TARZIU_MS else self._judeca(pf, sim, T, rata, tc, t)
-            self.jurnal.append({"t": t // 1000, "piata": pf, "rata_pct": round(100 * rata, 3), "intra": op is not None and bool(R["joaca"]), "de_ce": de_ce, **({"usd_max": round(op.usd_max), "mu_pb": round(op.mu_pb, 1)} if op else {})})
-            if op is not None and R["joaca"]:
-                o.append(op)
+            if t >= T - 1000 * R["retrage_s"] + RAGAZ_MS:
+                if d["viu"]:
+                    d["stare"] = "intrat"                    # nimeni n-a spus „neumplut”: s-a umplut
+                else:
+                    d["stare"] = "gata"
+                    if d["n"]:
+                        self._scrie(t, d["pf"], rata, False, "nimeni n-a cumpărat la prețul nostru")
+                continue
+            if t < d["urm"]:
+                continue
+            if d["viu"]:
+                d["stare"] = "intrat"
+                continue
+            d["urm"] = t + 1000 * R["reface_s"]
+            valabil = min(1000 * R["reface_s"] - RAGAZ_MS, T - 1000 * R["retrage_s"] - t)
+            if valabil < 5000:
+                continue
+            op, de_ce = self._judeca(d["pf"], T, rata, tc, t, valabil)
+            joaca = op is not None and self._joaca()
+            if op is not None and R["joaca"] and not joaca:
+                de_ce = f"proba e plină ({min(self.jucate, R['cel_mult'])} din {R['cel_mult']}), se așteaptă hotărârea; ar fi fost {de_ce}"
+            if op is None or not d["n"]:
+                self._scrie(t, d["pf"], rata, joaca, de_ce, op)
+            if op is not None:
+                d["n"] += 1
+                if joaca:
+                    d["viu"] = True
+                    o.append(op)
+        for k in [k for k in self.decont if t - k[1] > 86400_000]:
+            del self.decont[k]
         return o
 
+    def _scrie(self, t, pf, rata, intra, de_ce, op=None):
+        v = {"t": t // 1000, "piata": pf, "rata_pct": round(100 * rata, 3), "intra": intra, "de_ce": de_ce, **({"usd_max": round(op.usd_max), "mu_pb": round(op.mu_pb, 1)} if op else {})}
+        if not (self.jurnal and self.jurnal[-1]["piata"] == pf and self.jurnal[-1]["de_ce"] == de_ce and t // 1000 - self.jurnal[-1]["t"] < 600):
+            self.jurnal.append(v)
+
     # ---------- hotărârea ----------
-    def _judeca(self, pf, sim, T, rata, tc, t) -> tuple:
-        """(semnalul sau None, explicația). Totul din ce se știe acum: rata de dinainte, registrul, finanțarea Kraken."""
+    def _judeca(self, pf, T, rata, tc, t, valabil) -> tuple:
+        """(semnalul sau None, explicația). Totul din ce se știe acum: rata estimată, registrul, finanțarea Kraken."""
         R, p = self.regula, self.piete[pf]
         nu = lambda x: (None, x)  # noqa: E731
-        if min(T, t) - tc > CITIRE_VECHE_MS:
-            return nu(f"rata citită cu {(min(T, t) - tc) / 1000:.0f} s înainte, prea veche")
+        if not self.fir.estimata:
+            return nu("Binance nu arată rata estimată, ci pe cea veche")
+        if t - tc > CITIRE_VECHE_MS:
+            return nu(f"rata citită acum {(t - tc) / 1000:.0f} s, prea veche")
         if not p.date_bune or not p.mijloc:
             return nu("fără registru bun")
-        s = p.spread_pb
+        s, vol = p.spread_pb, p.vol24 or p.adv
         if s > SPREAD_MAX_PB:
             return nu(f"spread {s:.0f} pb")
-        if (p.vol24 or p.adv) < R["volum_min_usd"]:
+        if vol < R["volum_min_usd"]:
             return nu("volum prea mic")
-        ore = (R["iesire_min"] * 60 - R["intrare_s"]) / 3600
-        fin = max(-1e4 * p.finantare_ora, 0.0) * ore         # Kraken cere și el SHORT-ului finanțare, pe timpul ținerii
-        cost = COMISION_PB + ALUNECARE_PB + s + fin
-        brut = R["cadere_pe_rata"] * 1e4 * -rata
-        if brut < R["raport_cost"] * cost:
-            return nu(f"căderea așteptată {brut:.0f} pb nu acoperă de {R['raport_cost']:g} ori costul de {cost:.0f} pb".replace(".", ","))
-        net = brut - cost
-        loc = min(max(R["parte_din_castig"] * net, 3.0), 20.0)      # cât din câștig lăsăm registrului: de aici iese suma
-        usd = min(R["parte_registru"] * incape(p, loc), R["parte_volum"] * (p.vol24 or p.adv), R["usd_plafon"])
-        if usd < 100:
-            return nu(f"registru prea subțire ({usd:.0f} USD)")
-        tr = next(x for x in reversed(R["trepte"]) if brut >= x["de_la_raport"] * cost)
-        m = pf[3:-3]
-        de_ce = (f"{m}: la decontarea de la {time.strftime('%H:%M', time.gmtime(T // 1000))} UTC, cine e SHORT pe Binance plătește {-100 * rata:.2f}%; imediat după, prețul cade de obicei cu vreo "
-                 f"{brut:.0f} pb în {R['iesire_min']:g} minute, iar pe Kraken decontarea aceea nu se plătește").replace(".", ",")
-        # costurile fixe sunt deja în ce a ieșit în studiu; aici se scade ce e mai scump decât atunci sau se adaugă ce e mai ieftin
-        d = net - tr["net_asteptat_pb"]
-        op = self.semnal("short", pf, -1, t, tr["siguranta_pct"], tr["castig_pb"], tr["pierdere_pb"], R["iesire_min"] * 60 - (t - T) / 1000, de_ce, stop_pb=R["stop_pb"], tinta_pb=None, valabil_ms=3000,
-                         pret_max=p.bid * (1 - loc * 1e-4), usd_max=usd, n_dovezi=R["n_dovezi"], t_sursa=R["t_sursa"], finantare_socotita=True)
-        op.mu_pb += min(d, 0.0)                              # niciodată mai optimist decât studiul
-        return (op, f"SHORT, {brut:.0f} pb așteptați, cost {cost:.0f}, încap {usd:.0f} USD") if op.mu_pb > 0 else nu(f"după costuri rămân {op.mu_pb:.0f} pb")
+        tinta = R["alfa"] * 1e4 * -rata + s
+        fin = max(-1e4 * p.finantare_ora, 0.0) * R["tinut_min"] / 60       # Kraken cere și el SHORT-ului finanțare, cât îl ținem
+        castig = tinta - COMISION_PB - fin
+        m, ora = pf[3:-3], time.strftime("%H:%M", time.gmtime(T // 1000))
+        de_ce = (f"{m}: la {ora} UTC cei care sunt SHORT pe Binance plătesc {-100 * rata:.2f}%, iar imediat după prețul cade cam cu atât; pe Kraken plata aceea nu există, deci vindem înainte și "
+                 f"răscumpărăm după, cu {tinta:.0f} pb mai jos").replace(".", ",")
+        op = self.semnal("inainte", pf, -1, t, R["siguranta_pct"], castig, R["pierdere_ori_tinta"] * tinta + fin, R["iesire_min"] * 60 + (T - t) / 1000, de_ce, intrare="asteptare", valabil_ms=int(valabil), tinta_pb=tinta,
+                         stop_pb=R["stop_pb"], stop_pe="departe", usd_max=min(R["parte_volum"] * vol, R["usd_plafon"]), n_dovezi=R["n_dovezi"], t_sursa=R["t_sursa"], finantare_socotita=True)
+        return (op, f"SHORT în așteptare, ținta {tinta:.0f} pb") if op.mu_pb > 0 else nu(f"după costuri rămân {op.mu_pb:.0f} pb")
 
     # ---------- urmărirea ----------
     def rezultat(self, op, rez):
+        d = next((d for d in self.decont.values() if d["pf"] == op.piata and d["viu"]), None)
+        if d is not None:
+            d["viu"] = False
+            if rez["motiv"] != "neumplut":
+                d["stare"] = "gata"
+        if rez["motiv"] in ("neumplut", "viata") or not rez["usd"]:
+            return
+        self.jucate += 1
         self.rez.append({"t": op.t_ms // 1000, "piata": op.piata, "net_pb": round(rez["net_pb"], 1), "usd": round(rez["usd"]), "motiv": rez["motiv"], "alunecare_pb": round(rez.get("alunecare_pb") or 0.0, 1)})
 
     def stare(self):
-        return {"facute": [list(x) for x in self.facute][-100:], "jurnal": list(self.jurnal), "rez": list(self.rez), "erori": self.fir.erori if self.fir else 0, "ultima_eroare": self.fir.ult_eroare if self.fir else None}
+        return {"jucate": self.jucate, "decont": [[*k, d["pf"]] for k, d in self.decont.items() if d["stare"] != "asteapta" or d["viu"]][-100:], "jurnal": list(self.jurnal), "rez": list(self.rez), "erori": self.fir.erori if self.fir else 0, "ultima_eroare": self.fir.ult_eroare if self.fir else None}
 
     def reia(self, d):
-        self.facute.extend(tuple(x) for x in d.get("facute") or ())
+        self.decont.update({(s, T): {"pf": pf, "stare": "intrat", "urm": 0, "viu": False, "n": 1} for s, T, pf in d.get("decont") or ()})
+        self.jucate = int(d.get("jucate") or 0)
         self.jurnal.extend(d.get("jurnal") or ())
         self.rez.extend(d.get("rez") or ())

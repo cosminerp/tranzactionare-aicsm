@@ -29,7 +29,7 @@ from pathlib import Path
 
 VERSIUNE = "lucrari-3"
 REZERVA_GB = 20.0
-MAX_PARALEL = 6                                              # 12 fire de procesor; descărcările stau mai mult în rețea
+MAX_PARALEL = 8                                              # 12 fire de procesor; descărcările stau mai mult în rețea
 _lock = threading.Lock()
 _plock = threading.Lock()
 _fir = None
@@ -119,7 +119,7 @@ def _porneste(rad: Path, job: dict, cmd: list) -> int:
     (rad / "temp").mkdir(parents=True, exist_ok=True)
     infasurare = ("import subprocess,sys,json;"
                   "c=json.loads(sys.argv[1]);f=open(sys.argv[2],'ab');"
-                  "r=subprocess.call(c,stdout=f,stderr=subprocess.STDOUT);"
+                  "r=subprocess.call(c,stdout=f,stderr=subprocess.STDOUT,creationflags=0x08000000 if sys.platform=='win32' else 0);"      # fără fereastră neagră pe ecran: închisă din greșeală, omora lucrarea (25.12)
                   "open(sys.argv[3],'w').write(str(r))")
     exe = getattr(sys, "_base_executable", None) or sys.executable
     flags = 0

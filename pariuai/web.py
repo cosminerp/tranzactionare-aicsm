@@ -112,6 +112,17 @@ def create_app(engine) -> FastAPI:
     def creiere():  # Fabrica de creiere: rețele care se antrenează și nasc altele (pariuai/creiere)
         return _stare_scrisa(config.DATA_DIR / "creiere" / "stare.json")
 
+    @app.get("/api/creiere/neuroni")
+    def creiere_neuroni():  # Creierul la vedere: intrările ultimului minut și ce a ales fiecare creier viu (scris de pariuai/curajos)
+        from .creiere.neuroni import raspuns_minut
+        return Response(raspuns_minut(config.DATA_DIR / "curajos"), media_type="application/json", headers=FARA_CACHE)
+
+    @app.get("/api/creiere/retea")
+    def creiere_retea(request: Request, id: str = ""):  # greutățile adevărate ale unui creier: se cer o dată, apoi răspunde 304
+        from .creiere.neuroni import raspuns_retea
+        cod, corp, antete = raspuns_retea(config.DATA_DIR / "creiere", id, request.headers.get("if-none-match"))
+        return Response(corp, status_code=cod, media_type="application/json", headers={**FARA_CACHE, **antete})
+
     @app.get("/api/parcurs")
     def parcurs():  # „Drumul”: ce a aflat, a înțeles, a hotărât, a făcut și a învățat contul curajos (scris de pariuai/curajos)
         return _stare_scrisa(config.DATA_DIR / "curajos" / "parcurs.json")

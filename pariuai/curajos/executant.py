@@ -14,7 +14,7 @@ from dataclasses import asdict, replace
 
 from ..plasa.conturi import MAKER, TAKER
 from . import convingere
-from .flux import LIMITE_FLUX
+from .flux import INCALZIRE, LIMITE_FLUX
 from .jucator import Tinta
 from .ordine import JOS, LUAT, SUS
 
@@ -84,13 +84,20 @@ class Executant:
     def _loc(self, op) -> tuple:
         """(câți USD mai încap pentru ea, de ce nu mai e loc). Ce s-a cerut deja și e pe drum ocupă loc: mai multe semnale vin des în aceeași secundă."""
         C = self.casa
-        liber = C.loc_liber(op.jucator) - sum(max(x.h["usd"] - x.usd, 0.0) for x in self.vii.values() if x.stare == INTRA)
+        liber = max(C.loc_liber(op.jucator) - sum(max(x.h["usd"] - x.usd, 0.0) for x in self.vii.values() if x.stare == INTRA), 0.0)
         j = C.jucatori.get(op.jucator)
         ori = j.plafon_fel(op.fel) if op.fel and j is not None else None
         if ori is None:
-            return max(liber, 0.0), None
-        al_lui = ori * C.cont.valoare - sum(x.h["usd"] if x.stare == INTRA else x.cant * x.mediu for x in self.vii.values() if x.op.fel == op.fel)
-        return max(min(liber, al_lui), 0.0), f"un fel nou de semnal ține la un loc cel mult {ori:g}× contul, iar locul e plin" if al_lui < 10 else None
+            return liber, None
+        tin: dict = {}                                       # felul -> cât ține, cu ce e pe drum
+        for x in self.vii.values():
+            if x.op.jucator == op.jucator and x.op.fel:
+                tin[x.op.fel] = tin.get(x.op.fel, 0.0) + (x.h["usd"] if x.stare == INTRA else x.cant * x.mediu)
+        al_lui = ori * C.cont.valoare - tin.get(op.fel, 0.0)
+        al_lor = j.PLAFON_NEDOVEDITE * C.cont.valoare - sum(usd for fel, usd in tin.items() if j.plafon_fel(fel) is not None)
+        plin = f"un fel de semnal nedovedit încă ține la un loc cel mult {ori:g}× contul, iar locul e plin" if al_lui < 10 else \
+            f"felurile de semnale nedovedite încă țin împreună cel mult {j.PLAFON_NEDOVEDITE:g}× contul, iar locul e plin" if al_lor < 10 else None
+        return max(min(liber, al_lui, al_lor), 0.0), plin
 
     def _oportunitate(self, op, t):
         C, p = self.casa, self.casa.piete.get(op.piata)
@@ -178,11 +185,13 @@ class Executant:
     def pandeste(self, pf, t):
         """La fiecare schimbare de preț a unei piețe: stopurile (și ținta, dacă ordinul ei n-a putut sta la bursă)."""
         for x in [x for x in self.vii.values() if x.op.piata == pf and x.cant and x.stare != IESE]:
-            m = self.casa.piete[pf].mijloc
+            p = self.casa.piete[pf]
+            m = p.mijloc
             if not m:
                 continue
             r, b = x.op.sens * (m / x.mediu - 1) * 1e4, self.casa.bursa
-            if r <= -abs(x.op.stop_pb):
+            rs = r if x.op.stop_pe == "mijloc" else x.op.sens * ((p.ask if x.op.sens > 0 else p.bid) / x.mediu - 1) * 1e4
+            if rs <= -abs(x.op.stop_pb):
                 self._iese(x, t, "stop")
             elif x.stare == TINE and x.op.tinta_pb and r >= x.op.tinta_pb and x.loc not in b.viu and x.loc not in b.pe_drum:
                 self._iese(x, t, "tinta")
@@ -197,20 +206,25 @@ class Executant:
         b.imediat(t, x.loc + ("ieșire",), self.id, x.op.piata, parte, x.cant, inchide=True, info={"jucator": x.op.jucator})
 
     def secunda(self, t):
-        b = self.casa.bursa
+        b, piete = self.casa.bursa, self.casa.piete
         for x in list(self.vii.values()):
+            p = piete[x.op.piata]
+            if p.motiv == INCALZIRE and x.cant:              # după o repornire piețele își adună întâi istoria, câteva minute; registrul e bun, deci stopurile se păzesc de la început
+                self.pandeste(x.op.piata, t)
             if x.stare == INTRA and t >= x.t_expira and not x.anulat:
                 x.anulat = True                              # confirmarea anulării hotărăște: cu ce s-a umplut mergem mai departe, altfel se încheie „neumplut”
                 b.anuleaza(t, x.loc, self.id, x.op.piata, JOS if x.op.sens > 0 else SUS)
+            elif p.inghetata:
+                continue                                     # piață suspendată: nu se poate ieși; când se redeschide, stopul se judecă la prețul de atunci, iar un orizont trecut se închide atunci
             elif x.stare == TINE and t >= x.t_expira:
                 self._iese(x, t, "orizont")
             elif x.stare == IESE and t - x.t_iesire >= 1000 and x.loc + ("ieșire",) not in b.pe_drum:
                 self._iese(x, t, x.motiv)
         self._tinte(t)
 
-    def inchide_tot(self, t, motiv):
-        """Contul a închis tot pe loc (lichidare, renaștere): tranzacțiile se încheie la prețul la care a închis contul."""
-        for x in list(self.vii.values()):
+    def inchide_tot(self, t, motiv, pf=None):
+        """Contul a închis tot pe loc (lichidare, renaștere) sau numai piața `pf` (contract scos de bursă): tranzacțiile se încheie la prețul la care a închis contul."""
+        for x in [x for x in self.vii.values() if pf in (None, x.op.piata)]:
             if x.cant:
                 p = self.casa.piete[x.op.piata]
                 pret = self.casa.cont.pret_inchidere.get(x.op.piata) or p.marcaj or x.mediu
@@ -219,7 +233,8 @@ class Executant:
                 x.comision += com
                 x.cant = 0.0
             self._gata(x, t, motiv)
-        self.tinte.clear()
+        for k in [k for k in self.tinte if pf in (None, k[1])]:
+            del self.tinte[k]
 
     def _gata(self, x, t, motiv):
         if self.vii.pop(x.nr, None) is None:

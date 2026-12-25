@@ -257,7 +257,9 @@ class Directia(Baza):
         if not self.detalii:
             return None
         b, v = self.detalii["brut_dorit"], self.gazda.cont.valoare
-        return {"jucator": self.id, "brut_usd": b, "pierdere_soc_usd": max(-self.detalii["soc_dorit"], 0.0), "castig_zi_usd": self.putere / math.sqrt(convingere.AN) * self.detalii["risc_dorit"] * v}
+        risc = self.detalii["risc_dorit"] * v
+        return {"jucator": self.id, "brut_usd": b, "pierdere_soc_usd": max(-self.detalii["soc_dorit"], 0.0), "castig_zi_usd": self.putere / math.sqrt(convingere.AN) * risc,
+                "castig_studiu_usd": PUTERE / math.sqrt(convingere.AN) * risc, "abatere_zi_usd": risc, "nesiguranta": NESIGURANTA / PUTERE}      # rândul acesta îl citește numai casierul
 
     # ---------- citirea ----------
     def _citeste(self) -> bool:

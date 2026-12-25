@@ -3,6 +3,16 @@
  "scris_la": 1798195382,
  "ce_e": "Treptele de îndrăzneală pentru „plasa mare” (R5), din simulatorul studiului; bani virtuali",
  "capital_usd": 10000,
+ "caderi": {
+  "ce_e": "Singurul loc unde stă costul căderilor. Cifrele sunt la 15.000 USD pe o parte (treapta 3); treptele 1, 2 și varianta prudentă le iau proporțional. De aici citesc împărțirea contului, casierul și ecranul",
+  "la_usd_pe_parte": 15000,
+  "usd_pe_zi": 12.6,
+  "zi_ca_10_10_la_minim_usd": 7350,
+  "zi_ca_10_10_la_inchidere_usd": 4050,
+  "zi_ca_10_10_la_cate_zile": 250,
+  "masurat": false,
+  "sursa": "socoteală, nu măsurătoare: 29 de căderi de cel puțin 8% într-o oră în 4,7 ani (PAZA, 25.12.2026), stocul umplut în medie pe 60% și cumpărat la −1%. Singura cădere măsurată pe tranzacții, 4.12.2026, a costat cel mult 210 USD, nu 2.620. Când vine măsurătoarea, se schimbă cele trei sume în USD și „masurat” devine true. O zi la 250 e presupunerea studiului de mărime, numai pentru creșterea scrisă la trepte"
+ },
  "trepte": {
   "1": {
    "usd_pe_ordin": 100,
@@ -16,11 +26,7 @@
    "cele_mai_rele_60_min": -25.0,
    "stoc_max_parte": 1412.0,
    "cota_volum_max_pct": 0.8,
-   "pierdere_zi_10_10": -810,
-   "la_minimul_zilei": -1470,
    "lichidat_la_10_10": false,
-   "crestere_pct_zi": 0.06,
-   "crestere_pct_zi_daca_viul_prinde_jumatate": 0.013,
    "luna_23_11_23_12": {
     "usd_zi": 16.0,
     "abatere_zi": 25.1,
@@ -41,11 +47,7 @@
    "cele_mai_rele_60_min": -114.0,
    "stoc_max_parte": 5366.0,
    "cota_volum_max_pct": 2.4,
-   "pierdere_zi_10_10": -2025,
-   "la_minimul_zilei": -3675,
    "lichidat_la_10_10": false,
-   "crestere_pct_zi": 0.079,
-   "crestere_pct_zi_daca_viul_prinde_jumatate": -0.006,
    "luna_23_11_23_12": {
     "usd_zi": 34.1,
     "abatere_zi": 68.1,
@@ -66,11 +68,7 @@
    "cele_mai_rele_60_min": -106.0,
    "stoc_max_parte": 8906.0,
    "cota_volum_max_pct": 3.3,
-   "pierdere_zi_10_10": -4050,
-   "la_minimul_zilei": -7350,
    "lichidat_la_10_10": false,
-   "crestere_pct_zi": 0.107,
-   "crestere_pct_zi_daca_viul_prinde_jumatate": -0.051,
    "luna_23_11_23_12": {
     "usd_zi": 58.3,
     "abatere_zi": 111.3,
@@ -142,11 +140,7 @@
   "cele_mai_rele_60_min": -28.0,
   "stoc_max_parte": 2358.0,
   "cota_volum_max_pct": 1.8,
-  "pierdere_zi_10_10": -810,
-  "la_minimul_zilei": -1470,
   "lichidat_la_10_10": false,
-  "crestere_pct_zi": 0.095,
-  "crestere_pct_zi_daca_viul_prinde_jumatate": 0.031,
   "luna_23_11_23_12": {
    "usd_zi": 22.4,
    "abatere_zi": 38.7,
@@ -160,8 +154,9 @@
   "usd_pe_piata": "3 ordine",
   "limita_volum": "cel mult 5% din volumul mediu pe 14 zile al pieței, pe zi",
   "usd_zi_istoric": "DEV 15.10–22.11.2026, 39 de zile, simulatorul pe tranzacții; nu e o promisiune: pe registrul adevărat contul cu ordine rare a prins 0,50 din suma lui",
+  "caderi": "pierderea unei zile ca 10.10.2025 a fiecărei trepte se socotește din blocul „caderi” de mai sus; la treptele 4 și 5 rămâne scrisă, fiindcă acolo contul e lichidat",
   "pierdere_zi_10_10": "stocul plin (cel mai mic dintre usd_pe_parte și 3 ordine × 43 de piețe) cumpărat la −1%, evaluat la mediana închiderii din 10.10.2025 (−28%); lichidat = la minimul zilei (−50%) capitalul ar fi sub marja de întreținere",
-  "crestere_pct_zi": "creșterea medie pe zi pe termen lung, cu o zi ca 10.10.2025 la fiecare 250 de zile",
+  "crestere_pct_zi": "creșterea medie pe zi pe termen lung, cu o zi ca 10.10.2025 la fiecare 250 de zile; se socotește din blocul „caderi”: câștig − abatere²/2 + ln(1 − pierderea la închidere)/250, ca fracții din cont",
   "luna": "23.11–23.12.2026 era deja deschisă: se arată, nu e dovadă nouă"
  },
  "sursa": {

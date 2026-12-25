@@ -1,0 +1,13 @@
+{
+ "stare": "stins",
+ "ce_inseamna": "stins = nimic; umbra = cont separat de 10.000 USD virtuali, numai de urmărit; cont = jucător în contul curajos, cu plafonul lui",
+ "k0": 2.0,
+ "usd_pe_ordin": 500,
+ "usd_pe_piata": 1500,
+ "usd_pe_parte": 3000,
+ "castig_zi_usd": 2.0,
+ "minute_spread": 240,
+ "zile_cu_k0": 7,
+ "zile_in_flux": 30,
+ "sursa": "protocol_noi.json (agentul OKX), sigilat pe 25.12.2026; k0 și sumele de aici se scriu din verdictul lui, odată cu „stare”"
+}

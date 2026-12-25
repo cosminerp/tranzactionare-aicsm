@@ -7,6 +7,7 @@ Regulile de umplere sunt cele din `plasa/bursa.py`, cu ce schimbă mărimea și 
   * dacă piața trece peste ordinul nostru fără tranzacții, ne umple cantitatea care a ajuns cu adevărat la prețul nostru sau dincolo de el (nu tot ordinul: la mii de USD ar fi o invenție);
   * imediat: ia din registru nivel cu nivel, până la prețul-limită, comision 5 pb; ce nu găsește se anulează;
   * cât legătura e ruptă, mesajele noastre nu ajung la bursă, iar ordinele rămân acolo: la întoarcere le lovesc întâi tranzacțiile din pauză și prețul de acum, abia apoi ajung anulările;
+  * cât piața e suspendată (sau a tăcut de tot), registrul e înghețat: din el nu se ia nimic și niciun ordin nou nu e primit; ce stătea deja rămâne, iar anulările ajung;
   * ce am luat din registru rămâne luat: nivelul nu ni se mai oferă un minut sau până dispare din registrul adevărat."""
 from __future__ import annotations
 
@@ -158,8 +159,8 @@ class BursaCont:
             p = self.piete[m.pf]
             c, rest = p.carte, m.cant - m.umplut
             bid, ask = c.bb, c.ba or INF
-            if not c.ok:                                     # registrul se reface: nu se știe câți stau în față, deci ordinul nu se poate confirma
-                ev["respins"] = "registrul nu e valid"
+            if not c.ok or p.inghetata:                      # registrul se reface: nu se știe câți stau în față, deci ordinul nu se poate confirma; o piață suspendată nu primește ordine
+                ev["respins"] = "piața e suspendată" if c.ok else "registrul nu e valid"
                 self.n["respinse"] += 1
             elif (m.P >= ask if m.parte == JOS else m.P <= bid) or rest <= 1e-12:
                 ev["respins"] = "ar trece peste piață" if rest > 1e-12 else "umplut între timp"
@@ -216,7 +217,7 @@ class BursaCont:
         else:
             vrem = self.rotunjit(m.pf, self.cont.cat_incape(m.pf, m.parte, m.cant, p.marcaj or p.mijloc or 0.0))
             self.n["fara_marja"] += vrem < m.cant * (1 - 1e-9)
-        if c.ok and vrem > 0 and (m.pana_la is None or t <= m.pana_la):
+        if c.ok and not p.inghetata and vrem > 0 and (m.pana_la is None or t <= m.pana_la):
             D = c.a if m.parte == JOS else c.b
             for P in sorted(D, reverse=m.parte == SUS):
                 if vrem - luat <= 1e-12 or (m.P is not None and (P > m.P if m.parte == JOS else P < m.P)):

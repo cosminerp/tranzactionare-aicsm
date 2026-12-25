@@ -164,7 +164,7 @@ def test_comanda_exacta():
     assert r["fel"] == "raspuns" and r["date"]["raspuns"] == "r" and r["model"] == "Claude Opus 5.6" and r["intrare"] == 10010 and r["iesire"] == 702 and r["consumat"], r
     c = p.apeluri()[0]
     assert c["a"] == ["-p", "--output-format", "json", "--json-schema", json.dumps(SCHEMA, separators=(",", ":")), "--tools", "", "--disallowedTools", "mcp__*", "--strict-mcp-config", "--setting-sources", "", "--disable-slash-commands",
-                      "--no-session-persistence", "--permission-mode", "dontAsk", "--system-prompt-file", str(x.dosar / "rol.md"), "--model", "opus", "--fallback-model", "sonnet"]
+                      "--no-session-persistence", "--permission-mode", "dontAsk", "--system-prompt-file", str(x.dosar / "rol.md"), "--model", "claude-opus-5-6"]
     assert c["q"] == q.replace("@", "＠") and "@" not in c["q"]
     assert not re.search(r"Abc123|Cosmin:|credentials|CHEIE", " ".join(c["a"])) and "--bare" not in c["a"] and "--max-turns" not in c["a"]
     tot = {k.upper(): v for k, v in c["env"].items()}
@@ -223,6 +223,7 @@ def test_ce_a_spus_programul():
                    (eroare("You've hit your monthly spend limit · raise it at https://claude.ai/settings/usage", api_error="usage_limit_reached"), "credit"), (eroare("Credit balance is too low"), "credit"),
                    (eroare("You're out of usage credits. /model to switch models."), "credit"), (eroare("Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh.", api_error="server_error"), "server"),
                    (eroare("Claude Opus is not available with the Claude Pro plan. If you have updated your subscription plan recently, run /logout and /login for the plan to take effect."), "model"),      # pomenește /login, dar nu e o deconectare
+                   (eroare("API Error: 400 Claude Code 2.1.287 does not support this model; version 2.1.354 or newer is required. Run 'claude update', or update the Claude desktop app, then try again.", api_error_status=400), "vechi"),
                    (eroare("There's an issue with the selected model (claude-sonnet-5). It may not exist or you may not have access to it. Run --model to pick a different model.", api_error_status=404, api_error_type="not_found_error"), "model"),
                    (eroare("API Error: Server is temporarily limiting requests (not your usage limit) · This model requires usage credits.", api_error_status=429, api_error_type="rate_limit_error"), "model"),
                    ({**BAZA_J, "subtype": "error_max_structured_output_retries", "terminal_reason": "structured_output_retry_exhausted", "errors": ["Failed to provide valid structured output"]}, "raspuns_gresit"),
@@ -261,7 +262,7 @@ def test_steag_necunoscut_si_sonnet():
     a = [c["a"] for c in p.apeluri()]
     assert len(a) == 2 and "--disable-slash-commands" in a[0] and a[1] == [y for y in a[0] if y != "--disable-slash-commands"]
     assert x.intreaba("rol", "q", SCHEMA)["fel"] == "raspuns" and len(p.apeluri()) == 3                                        # a doua oară nu mai încearcă steagul
-    p.mod(nu_stie=["--fallback-model", "--permission-mode"])
+    p.mod(nu_stie=["--no-session-persistence", "--permission-mode"])
     p.uita()
     r = punte(p, "steag2").intreaba("rol", "q", SCHEMA)
     assert r["fel"] == "vechi" and len(p.apeluri()) == 2                                                                        # o singură reîncercare
@@ -269,35 +270,101 @@ def test_steag_necunoscut_si_sonnet():
         p.mod(nu_stie=[s])
         p.uita()
         assert punte(p, "steag3").intreaba("rol", "q", SCHEMA)["fel"] == "vechi" and len(p.apeluri()) == 1, s
-    # limita e numai la Opus: același apel se reia pe Sonnet și rămâne acolo până la ora din mesaj
-    p.mod(nu_stie=[], pasi=[{"out": eroare("You've hit your Opus limit · resets Dec 30, 12:48pm (Europe/Bucharest)", api_error="usage_limit_reached", api_error_status=429), "cod": 1}, {"out": bun({"raspuns": "s"}, "claude-sonnet-5-6")}])
+    # limita e la orice Opus: același apel se reia pe Sonnet și rămâne acolo până la ora din mesaj
+    p.mod(nu_stie=[], pasi=[{"out": eroare("You've hit your Opus limit · resets Dec 30, 12:48pm (Europe/Bucharest)", api_error="usage_limit_reached", api_error_status=429), "cod": 1}, {"out": bun({"raspuns": "s"}, "claude-sonnet-5-6")}, {"out": bun({"raspuns": "s"}, "claude-sonnet-5-6")}, {"out": bun({"raspuns": "s"})}])
     p.uita()
     y, t = punte(p, "sonnet"), [T0]
     y.ceas = lambda: t[0]
     r = y.intreaba("rol", "q", SCHEMA)
     a = [c["a"] for c in p.apeluri()]
-    assert r["fel"] == "raspuns" and r["model"] == "Claude Sonnet 5.6" and [z[z.index("--model") + 1] for z in a] == ["opus", "sonnet"] and "--fallback-model" not in a[1]
+    assert r["fel"] == "raspuns" and r["model"] == "Claude Sonnet 5.6" and [z[z.index("--model") + 1] for z in a] == ["claude-opus-5-6", "sonnet"] and not any("--fallback-model" in z for z in a) and y.de_ce_nu() == "limita"
     y.intreaba("rol", "q", SCHEMA)
     t[0] = time.mktime((2026, 12, 30, 13, 0, 0, 0, 0, -1))
     y.intreaba("rol", "q", SCHEMA)
-    assert [c["a"][c["a"].index("--model") + 1] for c in p.apeluri()][2:] == ["sonnet", "opus"]
+    assert cerute(p)[2:] == ["sonnet", "claude-opus-5-6"] and y.de_ce_nu() is None
     p.mod(pasi=[{"out": eroare("You've hit your 5-hour limit · resets 2:18pm", api_error="usage_limit_reached"), "cod": 1}])
     p.uita()
     r = y.intreaba("rol", "q", SCHEMA)
     assert r["fel"] == "limita" and r["reia_la"] == time.mktime((2026, 12, 30, 14, 18, 0, 0, 0, -1)) and len(p.apeluri()) == 1
-    # abonamentul nu are Opus: pe Sonnet, fără să mai întrebe de Opus o zi; dacă nici Sonnet nu se poate, contul nu are acces
+    # abonamentul nu are niciun Opus: pe Sonnet, fără să mai întrebe de Opus o zi; dacă nici Sonnet nu se poate, contul nu are acces
     nu = {"out": eroare("Claude Opus is not available with the Claude Pro plan. If you have updated your subscription plan recently, run /logout and /login for the plan to take effect."), "cod": 1}
-    p.mod(pasi=[nu, {"out": bun({"raspuns": "s"}, "claude-sonnet-5-6")}])
+    p.mod(pasi=[nu, nu, {"out": bun({"raspuns": "s"}, "claude-sonnet-5-6")}])
     p.uita()
     z, t[0] = punte(p, "faraopus"), T0
     z.ceas = lambda: t[0]
     assert z.intreaba("rol", "q", SCHEMA)["model"] == "Claude Sonnet 5.6" and z.intreaba("rol", "q", SCHEMA)["fel"] == "raspuns"
     t[0] += 25 * ORA
     z.intreaba("rol", "q", SCHEMA)
-    assert [c["a"][c["a"].index("--model") + 1] for c in p.apeluri()] == ["opus", "sonnet", "sonnet", "opus"]
+    assert cerute(p) == ["claude-opus-5-6", "opus", "sonnet", "sonnet", "claude-opus-5-6"]
     p.mod(pasi=[nu])
     p.uita()
-    assert punte(p, "nimic").intreaba("rol", "q", SCHEMA)["fel"] == "fara_acces" and len(p.apeluri()) == 2
+    assert punte(p, "nimic").intreaba("rol", "q", SCHEMA)["fel"] == "fara_acces" and len(p.apeluri()) == 3
+
+
+def cerute(p) -> list:
+    """Modelele cerute programului, pe rând."""
+    return [c["a"][c["a"].index("--model") + 1] for c in p.apeluri()]
+
+
+def test_opus_5_6():
+    """Întâi Opus 5.6; ce nu are programul sau abonamentul se ține minte 24 de ore și se spune; ce a mers se vede cu numele lui adevărat."""
+    cu = lambda m: {"out": bun({"raspuns": "s"}, m)}
+    nu = lambda text, **k: {"out": eroare(text, **k), "cod": 1}
+    vechi = nu("API Error: 400 Claude Code 2.1.287 does not support this model; version 2.1.354 or newer is required. Run 'claude update', or update the Claude desktop app, then try again.", api_error_status=400)
+    def proba(nume, *pasi, apeluri=1, ore=0):
+        p = Program("model " + nume, pasi=list(pasi))
+        x, t = punte(p, "model " + nume), [T0]
+        x.ceas = lambda: t[0]
+        for i in range(apeluri):
+            r = x.intreaba("rol", "q", SCHEMA)
+            t[0] += ore * ORA
+        return p, x, t, r
+    # programul de pe calculator e prea vechi: apelul merge mai departe pe „opus”, iar o zi nu se mai încearcă; după actualizare se încearcă imediat
+    p, x, t, r = proba("vechi", vechi, cu("claude-opus-5-5"), apeluri=3, ore=1)
+    assert r["fel"] == "raspuns" and r["model"] == "Claude Opus 5.5" and cerute(p) == ["claude-opus-5-6", "opus", "opus", "opus"] and x.de_ce_nu() == "vechi" and "--fallback-model" in p.apeluri()[1]["a"] and any("nu se poate acum (vechi" in m for m in x.jur)
+    t[0] += 22 * ORA
+    x.intreaba("rol", "q", SCHEMA)
+    assert cerute(p)[-1] == "claude-opus-5-6"
+    p, x, t, r = proba("actualizat", vechi, cu("claude-opus-5-5"), cu("claude-opus-5-6"))
+    f = p.d / ("claude.cmd" if NT else "claude")
+    f.write_bytes(f.read_bytes() + (b"rem 2\r\n" if NT else b"# 2\n"))
+    r = x.intreaba("rol", "q", SCHEMA)
+    assert r["model"] == "Claude Opus 5.6" and cerute(p) == ["claude-opus-5-6", "opus", "claude-opus-5-6"] and x.de_ce_nu() is None
+    # contul nu are voie la el: la fel; alt abonament șterge ce știam
+    p, x, t, r = proba("fara voie", nu("Failed to authenticate. API Error: 403 Your account does not have access to claude-opus-5-6.", api_error_status=403), cu("claude-opus-5-5"))
+    assert r["fel"] == "raspuns" and x.de_ce_nu() == "fara_acces"
+    x.starea()
+    assert x.starea(True)["fel"] == "gata" and x.de_ce_nu() == "fara_acces"
+    p.mod(stare={**GATA, "subscriptionType": "pro"})
+    x.starea(True)
+    assert x.de_ce_nu() is None
+    # programul a trecut singur pe alt model: se vede numele celui care a răspuns, iar o zi nu se mai cere
+    p, x, t, r = proba("singur", cu("claude-opus-5-5"), apeluri=2)
+    assert r["model"] == "Claude Opus 5.5" and cerute(p) == ["claude-opus-5-6", "opus"] and x.de_ce_nu() == "model"
+    # aglomerare: apelul merge pe „opus”, dar data viitoare se cere iar 5.6
+    p, x, t, r = proba("aglomerat", nu("API Error: 529 Overloaded.", api_error="overloaded", api_error_status=529), cu("claude-opus-5-5"), cu("claude-opus-5-6"), apeluri=2)
+    assert r["model"] == "Claude Opus 5.6" and cerute(p) == ["claude-opus-5-6", "opus", "claude-opus-5-6"] and x.de_ce_nu() is None
+    # o eroare necunoscută: se ține minte abia a doua oară la rând
+    ciudat = nu("API Error: 400 thinking.type: Input should be 'adaptive'", api_error_status=400)
+    p, x, t, r = proba("ciudat", ciudat, cu("claude-opus-5-5"), ciudat, cu("claude-opus-5-5"), apeluri=3)
+    assert r["fel"] == "raspuns" and cerute(p) == ["claude-opus-5-6", "opus"] * 2 + ["opus"] and x.de_ce_nu() == "model"
+    # ce ține de cont sau de net nu se reia pe alt model
+    for text, k, fel in (("You've hit your 5-hour limit · resets 2:18pm", {"api_error": "usage_limit_reached"}, "limita"), ("Not logged in · Please run /login", {}, "neconectat"), ("Unable to connect to API (ENOTFOUND)", {}, "fara_internet")):
+        p, x, t, r = proba("alt " + fel, nu(text, **k))
+        assert r["fel"] == fel and cerute(p) == ["claude-opus-5-6"] and x.de_ce_nu() is None, (fel, r)
+    # pe ecran: numele celui care a răspuns și, dacă nu e cel cerut, de ce
+    b = Banc("ecranul modelului")
+    b.p.model = "Claude Opus 5.5"
+    b.pas(1)
+    c = lambda: b.e()["claude"]
+    assert c()["model"] == "Claude Opus 5.5" and "Răspunde" not in c()["text"]
+    for lipsa, text in (("vechi", "Răspunde Claude Opus 5.5: pentru Claude Opus 5.6, programul Claude de pe calculator trebuie adus la zi."), ("model", "Claude Opus 5.6 nu se poate folosi încă pe contul acesta."), ("limita", "limita Opus e atinsă deocamdată.")):
+        b.p.lipsa = lipsa
+        assert c()["stare"] == "gata" and c()["text"].endswith(text), c()["text"]
+    b.p.model = "Claude Opus 5.6"
+    b.cere(tip="mesaj", text="Și acum?")
+    b.pas(1)
+    assert c()["model"] == "Claude Opus 5.6" and "Răspunde" not in c()["text"]
 
 
 def _traieste(pid):
@@ -346,7 +413,7 @@ def test_programul_adevarat_neconectat():
 
 # ---------- lista închisă ----------
 VII = {"ada-3": "Ada III", "ada-4": "Ada IV", "luca-1": "Luca I", "nora-2": "Nora II", "vlad-7": "Vlad VII"}
-LUME = dict(piete=frozenset(f"PF_{x}USD" for x in "XBT ETH SOXL NVDAX PEPE SOL XRP DOGE ADA LINK AVAX SUI".split()), vii=VII, creiere={**{k: {"nume": v, "stare": "viu", "specie": "pescar"} for k, v in VII.items()}, "ada-1": {"nume": "Ada I", "stare": "pensionat", "specie": "pescar"}},
+LUME = dict(piete=frozenset(f"PF_{x}USD" for x in "XBT ETH SOXL NVDAX PEPE SOL XRP DOGE ADA LINK AVAX SUI".split()), vii=VII, creiere={**{k: {"nume": v, "stare": "viu", "specie": "pescar", "zile_vii": 9} for k, v in VII.items()}, "ada-1": {"nume": "Ada I", "stare": "pensionat", "specie": "pescar"}},
             campion="ada-4", specii={"pescar": "Pescari", "vanator": "Vânători"}, creiere_la=T0, curajos_la=T0, curajos_stare="merge", valoare=10143.2, viata=2, reper=61.4)
 
 
@@ -395,6 +462,13 @@ def test_respingerile():
     for ce, v, m in rele:
         r = una(B, ce, v)
         assert r["stare"] == "respinsa" and m in r["motiv"], (ce, v, r)
+    # un creier viu, dar tânăr (Vera, abia venită din arenă): Claude nu îl poate pune la conducere înainte de cele șapte zile vii; Cosmin da
+    for zile in (0, 6):
+        tanar = lume(creiere={**LUME["creiere"], "nora-2": {**LUME["creiere"]["nora-2"], "zile_vii": zile}})
+        for cine in ("claude", "orchestrator"):
+            r = una(B, "curajos.campion", "nora-2", L=tanar, cine=cine)
+            assert r["stare"] == "respinsa" and f"Are {zile} din cele 7 zile vii" in r["motiv"], r
+    assert una(baza("tanar"), "curajos.campion", "nora-2", L=lume(creiere={**LUME["creiere"], "nora-2": {**LUME["creiere"]["nora-2"], "zile_vii": 7}}))["stare"] == "aplicata"
     # în afara listei: nimic, orice nume ar avea
     for ce in ("creiere.pornit", "creiere.surse", "claude.pornit", "claude.apeluri_max", "bani.reali", "kraken.ordin", "curajos.levier", "setari.levier_global", "cont_ai.pornit", "", None, 7, {"a": 1}, ["curajos.pornit"], "__class__", "curajos.indrazneala "):
         r = una(B, ce, True)
@@ -550,12 +624,138 @@ def test_rezerva():
     e = [x["nume"] for x in R.lista(B2)]
     assert len(e) == 81 and e[0] == "Rândul 0" and e[-1] == "Rândul 5" and "Rândul 1" not in e
     q = R.pentru_claude(B2, t + 60 * ZI, 1)
-    assert len(q) == 60 and "Rândul 89" in q[0] and not [x for x in q if "DE VERIFICAT" in x]                                  # cele pe care le verifică aplicația singură nu i se cer lui Claude
+    assert len(q) == 89 and "Rândul 0" in q[0] and not [x for x in q if "DE VERIFICAT" in x]                                   # toate, oricâte ar fi; cele pe care le verifică aplicația singură nu i se cer lui Claude
     q = S.raport({}, lume(), B, None, t, "gandire")
-    assert "## Rezerva" in q and "Geamănul de aur: GLDX și XAU" in q and "+46,9 pb pe tranzacție" in q and "Ar trezi-o:" in q and "DE VERIFICAT" not in q
+    assert "## Rezerva" in q and "Geamănul de aur: GLDX și XAU: t 2,1 pe 14 tranzacții noi" in q and "+31,7 pb pe tranzacție" in q and "Ar trezi-o:" in q and "DE VERIFICAT" not in q
     q = S.raport({}, lume(), B, None, t + 200 * ZI, "gandire")
     assert q.index("DE VERIFICAT: data a trecut.") < q.index("## Lecții") and len(q) <= 25_000
     assert not re.search(r"DELETE\s+FROM\s+(rezerva|idei|lectii)", "".join(f.read_text(encoding="utf-8") for f in (RAD / "pariuai/dirijor").glob("*.py")), re.I)
+
+
+def test_ce_vede_nou():
+    """Vera, casierul în umbră, probele mici, Bătrânul în fruntea umbrelor și toată Rezerva: se văd oricât de plin ar fi raportul."""
+    B, t = baza("vede"), T0
+    H.rezerva.seamana(B, t)
+    for lot in range(3):                                     # 41 de rânduri noi, venite prin cutie, cu texte lungi
+        r = H.primeste(B, lume(), {"rezerva": [{"nume": f"Studiul nou {lot}-{k}", "ce": "Ce face. " * 20, "de_ce_oprit": "De ce. " * 30, "cifra": f"t 0,{k} pe {lot + 1}00 de cazuri, după costuri", "trezire": "Ce l-ar trezi. " * 12, "unde": "coordonator", "urmatoarea": "2027-06-30"} for k in range(20 if lot < 2 else 1)]}, "orchestrator", t + lot)
+        assert not [n for n in r["note"] if "necitit" in n]
+    for k in range(40):
+        H.rezerva.pune(B, t + 9 + k, f"Ideea slabă {k}", "Ceva. " * 30, "nu", "t 0,1", "altceva", "atelier", "claude")
+    umbre = [{"id": f"k{k}", "nume": f"Brațul {k}", "net_usd": 90.0 - k, "umpleri": 5, "usd_zi": 1.0} for k in range(6)] + [{"id": "batranul", "nume": "Bătrânul", "net_usd": -3.0, "umpleri": 7, "usd_zi": -1.0}] + [{"id": f"c:ada-{k}", "nume": f"Ada {k}", "net_usd": float(k), "umpleri": 5, "usd_zi": .5} for k in range(9)]
+    casier = {"stare": "umbra", "treapta": 3, "text": "Casierul stă în umbră: banii se împart ca până acum.", "motoare": [{"id": "plasa", "text": "Casierul i-ar da plasei mari 3.000 USD; azi are 12.800: pune cât e dovedit.", "usd": 3000, "azi_usd": 12800, "parte_pct": 23.4, "risc_zi_usd": 210, "stare": "urca", "zile": 3}, 5],
+              "martor": {"text": "Socoteală, nu fapt: din aceleași rezultate contul ar fi câștigat +12 USD în 3 zile, față de +9 USD cu cea de azi.", "zile": 3}}
+    oracol = {"id": "oracol", "nume": "Oracolul", "text": "Citește 2 surse: Atelierul, Decontarea finanțării.", "semnale": [{"fel": "decontare.inainte", "unde": "probă", "zis_pct": 82.0, "iesit_pct": 66.7, "n": 3, "net_pb": 41.5, "proba": "3 din 30", "cel_mult_ori_contul": None}, None]}
+    c = {"stare": "merge", "scris_la": t, "text": "Merge.", "cont": {"valoare": 10100.0}, "umbre": umbre, "casier": casier, "jucatori": [{"id": "plasa", "net_total": 1.0}, oracol]}
+    vera = {"id": "vera-1", "nume": "Vera", "specie": "pescar", "stare": "viu", "cerut_de": "arena", "generatie": 1, "parinti": [], "nascut_la": t - 9 * ZI, "grupuri": ["valuri"], "straturi": [24], "motiv": "Vine din Arenă: două rețele știu unde vin valurile. " + "x" * 120 + " numai zilele vii îl judecă",
+            "examen": {"zile": 39, "usd_zi": 50.45, "usd_zi_batran": 32.58, "t": 1.87, "trecut": True, "din_studiu": True}, "viu": {"zile": 2, "usd_zi": 7.5, "usd_zi_batran": 4.0, "umpleri": 90}}
+    k = {"stare": "asteapta", "scris_la": t, "text": "17 creiere vii.", "creiere": [{**vera, "id": f"ada-{i}", "nume": f"Ada {i}", "cerut_de": "fabrica", "motiv": "m", "examen": None} for i in range(16)] + [vera]}
+    for f in (1.0, .7, .45, .25):
+        q = "\n".join(S._curajos(c, t, f))
+        assert "reperul): Bătrânul: net −3,00" in q and "Ada 8: net +8,00" in q, f
+        q = "\n".join(S._creiere(k, lume(), t, f))
+        assert "vera-1 „Vera”, pescar, viu, născut în Arenă" in q and "examen dat în studiu, nu aici: 50,45 USD pe zi (Bătrânul 32,58, t 1,9); pe viu 7,50 (Bătrânul 4,00) în 2,0 zile" in q and "numai zilele vii îl judecă" in q, f
+        q = S._rezerva(B, t, f)
+        assert sum("Studiul nou" in r for r in q) == 41 and sum(len(r) for r in q) < 17_500, (f, sum(len(r) for r in q))
+    q = S.raport({"curajos": c, "creiere": k}, lume(), B, None, t, "gandire")
+    assert len(q) <= 25_000 and "## Casierul\nCasierul stă în umbră: banii se împart ca până acum." in q and "Casierul i-ar da plasei mari 3.000 USD; azi are 12.800: pune cât e dovedit. (23% din cât cere, risc 210 USD pe zi, 3 zile vii)" in q and "Martorul: Socoteală, nu fapt" in q
+    assert "## Probele mici (semnale noi)\nDecontarea: SHORT pe Kraken" in q and "decontare.inainte: probă, proba 3 din 30; 3 încheiate, zis 82%, ieșit 67%, net +41,5 pb pe tranzacție" in q and "nu se vede încă în cont" not in q and q.index("CE AI DE FĂCUT ACUM") > q.index("## Lecții") and "Pornit, dar nu merge" not in q
+    B.pune("UPDATE rezerva SET urmatoarea=? WHERE nume='Studiul nou 1-7'", t - 5)      # i-a trecut data: iese prima, cu tot ce trebuie ca să o judece
+    q = S._rezerva(B, t, .25)
+    assert "Studiul nou 1-7" in q[1] and "Ar trezi-o: Ce l-ar trezi." in q[1] and q[1].endswith("DE VERIFICAT: data a trecut.")
+    for stricat in (None, 5, [], {"casier": 5, "jucatori": 7}, {"casier": {"motoare": [None, 5, {}], "martor": 4}, "jucatori": [{"id": "oracol", "semnale": [1, {}]}]}):
+        assert isinstance(S._casierul(stricat, 1), list) and isinstance(S._probe(stricat, 1), list)
+
+
+def test_ce_nu_merge():
+    """Pornit, dar nu merge: după zece minute Claude e chemat chiar dacă contul curajos stă, raportul începe cu asta, iar el o spune o dată; la următoarea defecțiune, din nou."""
+    d, rad, t = TMP / "nemerse" / "date", TMP / "nemerse", T0
+    d.mkdir(parents=True)
+    S0 = {"curajos_pornit": True, "creiere_pornit": True}
+    bune = {"curajos": {"stare": "merge", "scris_la": t - 3}, "creiere": {"stare": "asteapta", "scris_la": t - 60}, "plasa": {"stare": "merge", "scris_la": t - 9}, "cont_ai": {"stare": "ruleaza", "la": 1000 * (t - 100)}, "oracol": {"stare": "merge", "scris_la": t - 9}}
+    ce = lambda F, S_=S0: {x["id"]: x["ce"] for x in S.nu_merge({**bune, **F}, S_, rad, d, t)}
+    fara_steag = "e pornit din setări, dar pe calculator nu l-a pornit nimeni (îi lipsește steagul)"
+    assert ce({}) == {} and ce({"curajos": None, "plasa": None, "oracol": None}) == {"curajos": fara_steag}                 # fără steag: numai ce are buton în pagină
+    for s in ("CONT_CURAJOS", "CREIERE", "PLASA_LIVE", "CONT_AI", "ORACOL"):
+        (rad / s).write_text("1")
+    assert ce({}) == {} and ce({k: None for k in bune}) == {k: "nu a pornit deloc: nu a scris nimic până acum" for k in bune}
+    assert ce({"curajos": None, "creiere": None}, {"curajos_pornit": False, "creiere_pornit": False}) == {}                  # oprite din pagină: nu e o defecțiune
+    vechi = ce({"curajos": {"stare": "merge", "scris_la": t - 3 * ORA}, "creiere": {"stare": "asteapta", "scris_la": t - 2 * ORA}, "oracol": {"stare": "merge", "scris_la": t - ORA}, "cont_ai": {"la": 1000 * (t - ZI)}, "plasa": {"scris_la": t - ORA}})
+    assert vechi == {"curajos": "nu mai dă semne de viață de 3 ore", "creiere": "nu mai dă semne de viață de 2 ore", "oracol": "nu mai dă semne de viață de 60 de minute", "cont_ai": "nu mai dă semne de viață de 24 de ore", "plasa": "nu mai dă semne de viață de 60 de minute"}, vechi
+    assert ce({"creiere": {"stare": "antreneaza", "scris_la": t - ORA}}) == {} and ce({"creiere": {"stare": "fara_date", "scris_la": t}}) == {}      # o naștere ține; hrana se adună în zile
+    assert ce({"curajos": {"stare": "oprit", "scris_la": t}, "oracol": {"stare": "fara_surse", "scris_la": t}, "plasa": {"stare": "asteapta_date", "scris_la": t, "text": "Așteaptă date: legătură @C:\\x\\y."}}) == {
+        "curajos": "stă oprit, deși e pornit din setări", "oracol": "nu îi răspunde nicio sursă", "plasa": "nu are date bune de la burse (Așteaptă date: legătură ＠[cale])"}
+    (rad / "ORACOL").write_text("0")
+    assert ce({"oracol": None}) == {} and [S.nu_merge(x, S0, rad, d, t) for x in ({}, {"curajos": 5, "oracol": []})] and S.nu_merge({}, {}, TMP / "nicaieri", TMP, t) == []
+    # atelierul: judecat de el însuși
+    (rad / "ATELIER").write_text("1")
+    assert ce({}) == {"atelier": "nu e instalat"}
+    with ModulFals("atelier", MotorFals(), limbaj=LimbajFals) as M:
+        st = M.stare
+        for pus, vrut in (({}, None), ({"stare": "fara_istoric"}, "nu are istoricul de prețuri pe calculatorul acesta"), ({"in_coada": [{"ceruta_la": 1000 * (t - 7 * ORA)}], "pauza": None}, "nu mai calculează: cea mai veche simulare așteaptă de 7 ore"),
+                          ({"in_coada": [{"ceruta_la": 1000 * (t - 7 * ORA)}], "pauza": "Stă."}, None), ({"eroare_zi": "x", "panou_la": 1000 * (t - 4 * ZI)}, "nu mai primește prețurile zilnice de la bursă"), ({"eroare_zi": "x", "panou_la": 1000 * (t - ZI)}, None)):
+            M.stare = lambda data_dir=None, p=pus: {**st(), **p}
+            assert ce({}).get("atelier") == vrut, pus
+    # în aplicație: contul curajos nu a scris niciodată nimic, ca pe 25 decembrie
+    x = Banc("nemerse", curajos=False, rabdare=600)
+    (x.d / "CONT_CURAJOS").write_text("1")
+    (x.d / "CREIERE").write_text("1")
+    (x.d / "date/creiere").mkdir()
+    bine = lambda: U.scrie_atomic(x.d / "date/creiere/stare.json", {"stare": "asteapta", "scris_la": x.t[0]})
+    bine()
+    x.p.r = [{"raspuns": "Bună.", "bilant": "", "hotarari": []}]
+    x.pas(1)
+    assert len(x.p.q) == 1 and "Pornit, dar nu merge" not in x.p.q[0] and x.e()["nu_merge"] == []
+    n = len(x.p.q)
+    for _ in range(3):
+        x.pas(200)
+        bine()
+    assert len(x.p.q) == n
+    x.p.r = [{"raspuns": "Contul curajos nu a pornit.", "bilant": "", "hotarari": [], "idei": [{"titlu": "Pentru coordonator: contul curajos nu pornește", "text": "De verificat procesul lui."}]}]
+    x.pas(400)
+    bine()
+    x.pas(1)
+    e, q = x.e(), x.p.q[-1]
+    assert len(x.p.q) == n + 1 and q.index("## Pornit, dar nu merge\nContul curajos: nu a pornit deloc: nu a scris nimic până acum. Se vede așa de") < q.index("## Ținta") and "## CE AI DE FĂCUT ACUM\nÎncepe `raspuns` cu ce nu merge" in q and "Pentru coordonator" in q
+    assert [(z["id"], z["nume"], z["text"]) for z in e["nu_merge"]] == [("curajos", "Contul curajos", "Contul curajos nu a pornit deloc: nu a scris nimic până acum.")] and e["discutie"][-1]["text"] == "Contul curajos nu a pornit."
+    for _ in range(20):                                      # spus o dată: nu se repetă din oră în oră; dacă întreabă Cosmin, Claude știe că i-a spus
+        x.t[0] += ORA
+        bine()
+        x.pas(1, 2)
+    assert len(x.p.q) == n + 1
+    x.cere(tip="mesaj", text="Ce faci?")
+    x.pas(1)
+    assert "I-ai spus deja lui Cosmin" in x.p.q[-1] and "Începe `raspuns` cu ce nu merge" not in x.p.q[-1]
+    for _ in range(5):                                       # după o zi, încă o dată
+        x.t[0] += ORA
+        bine()
+        x.pas(1, 2)
+    assert len(x.p.q) == n + 3 and "Începe `raspuns` cu ce nu merge" in x.p.q[-1]
+    x.t[0] += ORA                                            # și fabrica tace: o defecțiune nouă se spune, după zece minute
+    x.pas(1)
+    x.t[0] += 700
+    x.pas(1)
+    assert len(x.p.q) == n + 4 and "Fabrica de creiere: nu mai dă semne de viață" in x.p.q[-1]
+    cade = lambda: ((x.d / "date/curajos/stare.json").unlink(missing_ok=True), bine(), x.pas(1), x.t.__setitem__(0, x.t[0] + 700), bine(), x.pas(1, 2))
+    bucla_spus = lambda: x.D.baza.ia("nu_merge_spus")["ce"]
+    x.curajos(1)
+    bine()
+    x.pas(20)
+    assert x.e()["nu_merge"] == [] and bucla_spus() == ["curajos", "creiere"]
+    m = len(x.p.q)
+    cade()                                                   # se ridică și cade după câteva minute: nu e o știre nouă
+    assert len(x.p.q) == m
+    x.p.r = []
+    for _ in range(14):                                      # a mers peste o oră, apoi cade iar: se spune
+        x.t[0] += 300
+        x.curajos(1)
+        bine()
+        x.D._nemerse(x.t[0])
+        x.pas(1)
+    m = len(x.p.q)
+    assert "curajos" not in bucla_spus()
+    x.t[0] += 900
+    cade()
+    assert len(x.p.q) == m + 1 and "Contul curajos: nu a pornit deloc" in x.p.q[-1]
 
 
 def test_rezerva_in_aplicatie():
@@ -1049,7 +1249,7 @@ def test_tinta():
 class FalsaPunte:
     """În locul programului: răspunsuri pregătite, fără procese."""
     def __init__(self, fel="gata"):
-        self.fel, self.r, self.q, self.stari, self.opriri, self.tine, self.expira, self.plan, self.greu = fel, [], [], 0, 0, None, None, None, None
+        self.fel, self.r, self.q, self.stari, self.opriri, self.tine, self.expira, self.plan, self.greu, self.lipsa, self.model = fel, [], [], 0, 0, None, None, None, None, None, "Claude Opus 5.6"
 
     def starea(self, din_nou=False):
         self.stari += 1
@@ -1062,7 +1262,10 @@ class FalsaPunte:
         if self.tine:
             self.tine.wait(10)
         r = self.r.pop(0) if self.r else {"raspuns": "Da.", "bilant": "b", "hotarari": []}
-        return {**P._gol("raspuns"), "date": r, "model": "Claude Opus 5.6", "cost": .05, "intrare": 9000, "iesire": 300, "consumat": True} if isinstance(r, dict) else {**P._gol(r[0]), **(r[1] if len(r) > 1 else {})}
+        return {**P._gol("raspuns"), "date": r, "model": self.model, "cost": .05, "intrare": 9000, "iesire": 300, "consumat": True} if isinstance(r, dict) else {**P._gol(r[0]), **(r[1] if len(r) > 1 else {})}
+
+    def de_ce_nu(self):
+        return self.lipsa
 
     def opreste(self):
         self.opriri += 1
@@ -1072,8 +1275,8 @@ class FalsaPunte:
 
 class Banc:
     """Aplicația în mic: rădăcina cu steagul, datele, motorul de carton, ceasul pe care îl mișcăm noi."""
-    def __init__(self, nume, fel="gata", steag="1", curajos=True):
-        self.d = TMP / "bancuri" / nume
+    def __init__(self, nume, fel="gata", steag="1", curajos=True, rabdare=9e12):
+        self.d, self.rabdare = TMP / "bancuri" / nume, rabdare      # în bancuri vecinii tac zile întregi: că nu merg se spune numai în testul lor
         (self.d / "date").mkdir(parents=True, exist_ok=True)
         (self.d / "DIRIJOR").write_text(steag)
         self.t, self.p, self.eng = [T0], FalsaPunte(fel), NS(_stop=threading.Event(), store=NS(log=lambda *a: None, path=None), markets=[{"id": x, "symbol": x} for x in LUME["piete"]], tickers={})
@@ -1083,6 +1286,7 @@ class Banc:
 
     def porneste(self):
         self.D = bucla.Dirijor(self.eng, self.d / "date", self.d, self.p, lambda: self.t[0])
+        self.D.rabdare_s = self.rabdare
         return self.D
 
     def curajos(self, n=1, **k):

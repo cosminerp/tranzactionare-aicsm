@@ -1,15 +1,20 @@
 """Lista piețelor, pe viu. La pornire se aleg piețele contului (`flux.univers`); pe ele stau plasa, brațele și creierele, care au nevoie de istorie. După aceea intră și ies alte piețe, „oaspeții”, fără
 repornire:
   * o dată pe oră, orice contract cu volum de peste 100.000 USD pe zi care nu era la pornire (monedele care se încing);
-  * la cererea unui cititor, între orele cerute de el (`Cititor.vreau`), oricât ar fi volumul; un contract abia listat se caută la bursă din minut în minut, cât ține cererea.
+  * la cererea unui cititor, între orele cerute de el (`Cititor.vreau`), oricât ar fi volumul; un contract abia listat se caută la bursă din minut în minut, cât ține cererea;
+  * contractele abia listate, din minutul în care apar și timp de 30 de zile, dacă locul lor e aprins (`noi.json`); ora la care apare fiecare se ține minte oricum.
 Pe un oaspete joacă numai semnalele Oracolului și direcția. Iese când nu mai e cerut și volumul i-a scăzut sub jumătate, dar numai după ce niciun cont și niciun braț nu mai are pe el poziție, ordin sau tranzacție.
 La repornirea următoare, cei cu volum bun devin piețe obișnuite."""
 from __future__ import annotations
 
+from ..plasa.fluxuri import _ora_iso as ora_iso
 from .flux import MIN, VOLUM_MIN_USD, fise_statice, o_piata
-from .plasa_mare import mii
+from .plasa_mare import cate, mii
 
 LOCURI = 40                                                  # câți oaspeți deodată
+ZI = 86400000
+ZILE_NOI = 30                                                # cât timp un contract e „nou”
+SCOASA_MS = 600000                                           # un contract care lipsește din lista bursei și tace de atât nu mai există
 INAINTE_MS = 60000                                           # o piață cerută de la o oră anume se adaugă cu un minut mai devreme, ca registrul ei să fie în picioare
 
 
@@ -22,7 +27,12 @@ class PieteVii:
         self.oaspeti: dict = {}                              # simbol -> {de_la: ora, de_ce: „volum” sau numele cititorului}
         self._negasite: set = set()
         self._minut = None
+        self.listate: dict = P.reg.ia("contracte") or {}     # orice contract văzut vreodată -> ora listării lui (ms), 0 = dinainte de prima noastră privire și fără dată
+        self.t_privire = 0                                   # când am văzut ultima dată lista întreagă
+        self.urmareste_noi = False                           # pusă de gazdă când locul contractelor noi e aprins
         self._pune(instrumente, tickere)
+        if instrumente and P.cu_fise:                        # fișele păstrate pe disc sunt numai ale piețelor noastre: după ele, toate celelalte ar părea noi
+            self._listari(P.ceas.ms())
 
     def _pune(self, instrumente, tickere):
         if not instrumente:
@@ -38,24 +48,60 @@ class PieteVii:
         self.la_bursa.clear()
         self.la_bursa.update(nou)
 
+    def _listari(self, t):
+        """Contractele pe care nu le-am mai văzut: listate între privirea trecută și acum. La prima privire din viața contului și după o repornire se ia data scrisă de bursă, dacă e."""
+        prima, noi = not self.listate, []
+        for pf, x in self.fise.items():
+            if pf not in self.listate:
+                try:
+                    d = int(ora_iso(x["openingDate"]))
+                except (KeyError, TypeError, ValueError):
+                    d = 0
+                if d and (d < self.t_privire - 2 * ZI or prima or not self.t_privire):
+                    self.listate[pf] = min(d, t)             # data bursei; un contract vechi care numai lipsise din listă nu e nou
+                else:
+                    self.listate[pf] = 0 if prima else min(max(d, self.t_privire), t) if self.t_privire else t
+                noi.append(pf)
+        self.t_privire = t
+        if noi:
+            self.P.reg.pune("contracte", self.listate)
+            if not prima:
+                self.P.eveniment(t, "piete", f"{cate(len(noi), 'contract nou', 'contracte noi')} la bursă: {', '.join(noi[:12])}")
+
+    def noi(self, t, zile=ZILE_NOI) -> dict:
+        """{piața: ora listării} pentru contractele de cel mult atâtea zile care se tranzacționează acum."""
+        return {pf: t0 for pf, t0 in self.listate.items() if t0 and t - t0 < zile * ZI and pf in self.fise}
+
+    def simboluri(self, S, t):
+        """O privire scurtă, din minut în minut: a apărut vreun simbol necunoscut? Atunci se cere lista întreagă, cu fișe (cel mult o dată la cinci minute, fiindcă unul anunțat poate să nu se tranzacționeze încă)."""
+        if any(s.startswith("PF_") and s not in self.listate and s not in self.statice["excluse"] for s in S) and t - self.P.flux.t_lista >= 5 * MIN:
+            self.P.flux.cere_lista(t)
+
     def volum(self, pf) -> float:
         return (self.la_bursa.get(pf) or {}).get("volum_usd", 0.0)
 
     # ---------- ce se cere ----------
     def cerute(self, t) -> dict:
-        """{piață: numele cititorului} pentru cererile în vigoare acum; cele trecute se șterg."""
-        o = {}
+        """{piață: numele cititorului} pentru cererile în vigoare acum; cele trecute se șterg. Contractele noi, dacă locul lor e aprins, sunt cerute cât au sub 30 de zile."""
+        o = dict.fromkeys(self.noi(t), "contract nou") if self.urmareste_noi else {}
         for c in getattr(self.P.casa.jucatori.get("oracol"), "cititori", ()):
-            for pf, (de_la, pana_la) in list(c.cerute.items()):
-                if t >= pana_la:
+            for pf, ore in list(c.cerute.items()):
+                try:
+                    de_la, pana_la = ore
+                    if t >= pana_la:
+                        del c.cerute[pf]
+                    elif t >= de_la - INAINTE_MS:
+                        o[pf] = c.nume
+                except (TypeError, ValueError):              # o cerere scrisă greșit de cititor nu are voie să atingă bucla contului
                     del c.cerute[pf]
-                elif t >= de_la - INAINTE_MS:
-                    o[pf] = c.nume
+                    self.P.eroare(f"cititorul {c.nume}", f"cerere nepotrivită pentru {pf}: {ore!r}"[:200])
         return o
 
     def lista(self, instrumente, tickere, t):
         """Răspunsul proaspăt al bursei, o dată pe oră sau la cerere: intră monedele care s-au încins, în ordinea volumului, cât sunt locuri."""
         self._pune(instrumente, tickere)
+        self._listari(t)
+        self._scoase(instrumente, t)
         for pf in self.oaspeti:
             self.P.piete[pf].adv = self.volum(pf) or self.P.piete[pf].adv
         for pf in sorted(self.fise, key=lambda q: -self.volum(q)):
@@ -64,9 +110,18 @@ class PieteVii:
             if pf not in self.P.piete:
                 self._adauga(pf, t, "volum")
 
+    def _scoase(self, instrumente, t):
+        """Contractele pe care bursa nu le mai are: lipsesc din lista ei, iar prețul nu le mai vine de zece minute. O listă ciuntită (sub jumătate din piețele de la pornire) nu se crede."""
+        sunt = {x["symbol"] for x in instrumente or () if not x.get("isExpired")}
+        if 2 * sum(pf in sunt for pf in self.P.fixe) < len(self.P.fixe):
+            return
+        for pf, p in list(self.P.piete.items()):
+            if pf not in sunt and t - p.t_marcaj > SCOASA_MS:
+                self.P.piata_scoasa(pf, t)
+
     # ---------- timpul ----------
     def secunda(self, t):
-        cerute = self.cerute(t)
+        cerute, lipsesc = self.cerute(t), False
         for pf, cine in cerute.items():
             if pf in self.P.piete:
                 self._negasite.discard(pf)
@@ -74,12 +129,17 @@ class PieteVii:
                 if len(self.oaspeti) < LOCURI or self._fa_loc(cerute, t):
                     self._adauga(pf, t, cine)
             else:                                            # poate abia se listează
+                lipsesc = True
                 if pf not in self._negasite:
                     self._negasite.add(pf)
-                    self.P.eveniment(t, "piete", f"{cine} cere {pf}, dar la bursă nu e; îl caut din minut în minut")
-                self.P.flux.cere_lista(t)
+                    if len(self._negasite) <= LOCURI:
+                        self.P.eveniment(t, "piete", f"{cine} cere {pf}, dar la bursă nu e; îl caut din minut în minut")
+        if lipsesc:
+            self.P.flux.cere_lista(t)
         if t // MIN != self._minut:
             self._minut = t // MIN
+            if self.urmareste_noi:
+                self.P.flux.cere_simboluri()
             for pf in [pf for pf in self.oaspeti if pf not in cerute and self.volum(pf) < VOLUM_MIN_USD / 2]:
                 self._scoate(pf, t)
 
@@ -93,7 +153,7 @@ class PieteVii:
             return
         self.oaspeti[pf] = {"de_la": int(t), "de_ce": de_ce}
         self.P.adauga_piata(p, t)
-        self.P.eveniment(t, "piete", f"intră {pf}, {'s-a încins' if de_ce == 'volum' else 'cerută de ' + de_ce}; volum pe zi: {mii(self.volum(pf))} USD")
+        self.P.eveniment(t, "piete", f"intră {pf}, {'s-a încins' if de_ce == 'volum' else de_ce if de_ce == 'contract nou' else 'cerută de ' + de_ce}; volum pe zi: {mii(self.volum(pf))} USD")
 
     def _scoate(self, pf, t) -> bool:
         if not self.P.libera(pf):

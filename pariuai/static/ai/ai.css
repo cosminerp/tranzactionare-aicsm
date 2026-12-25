@@ -635,6 +635,34 @@ button.buton{border:0;font-size:1rem}
 
 /* familia creierelor: generațiile pe orizontală, neamurile pe verticală, fiecare creier viu în dreptul rândului lui */
 /* Drumul: banda se subțiază de la informații la fapte; sub ea, poveștile stau pe aceleași șase coloane */
+/* creierul în 3D: mereu pe fond închis, în amândouă temele */
+.n3-corp{position:relative}.n3-rama{position:relative;background:#040811}.n3-rama>.capat{position:absolute;left:0;right:0;top:0;z-index:2;border:0;background:none;pointer-events:none;color:#eef4ff}
+.n3-rama>.capat h1{color:#fff;text-shadow:0 1px 12px #03060f}.n3-rama>.capat .salt button{pointer-events:auto;background:#0a1530a6;border-color:#4d6796;color:#c5dcff}.n3-rama>.capat .salt button:hover{background:#1c3566;color:#fff}
+.n3{min-height:calc(clamp(440px,68vh,980px) + 100px);background:#040811}.n3-corp{background:#040811;color:#eaf1ff}
+.n3-scena{position:relative;height:clamp(440px,68vh,980px);overflow:hidden;user-select:none;-webkit-user-select:none}
+.n3-scena canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:pan-y}.n3-scena canvas:active{cursor:grabbing}.n3-scena canvas:focus-visible{outline:2px solid #8fd0fa;outline-offset:-3px}
+.n3-fire{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.n3-fire path{fill:none;stroke-width:1.25;stroke:#8fb4ee;opacity:.75}.n3-fire .cald{stroke:#ffbf5c}
+.n3-int,.n3-fapte,.n3-straturi{position:absolute;inset:0;pointer-events:none;font-size:14px;line-height:1.35;text-shadow:0 0 6px #03060f,0 1px 3px #03060f}
+.n3-int{left:var(--lat);right:auto;width:212px}.n3-int li{position:absolute;left:0;right:0;padding-left:15px}.n3-int li::before{content:"";position:absolute;left:0;top:6px;width:8px;height:8px;border-radius:50%;background:#5aa7ff}.n3-int .cald::before{background:#ffae3d}
+.n3-int b{display:block;font-weight:600}.n3-int span{color:#a9bfe4}
+.n3-fapte li{position:absolute;left:0;top:0;white-space:nowrap;color:#a9bfe4;font-variant-numeric:tabular-nums}.n3-fapte b{font-weight:500}
+.n3-fapte .ales b{font-weight:700;font-size:16px;padding:4px 11px;border:2px solid;border-radius:5px}.n3-fapte .aprins b{display:inline-block}.n3-fapte i{font-style:normal;font-weight:400;font-size:14px;color:#ffe08a}.n3-fapte i:not(:empty){margin-left:9px;padding-left:9px;border-left:1px solid #ffd23f80}
+.n3-fapte em{font-style:normal}.n3-fapte li:not(.aprins) b,.n3-fapte .aprins em{display:none}.n3-fapte .aprins b{border-color:#ffd23f;background:#3a2c04d9;color:#fff3c9;box-shadow:0 0 22px #ffc93f80;text-shadow:none}.n3-fapte .invata.aprins b{border-color:#7fb2ff;background:#0d2350d9;color:#e3eeff;box-shadow:0 0 22px #4d8dff66}
+.n3-straturi span{position:absolute;left:0;top:0;white-space:nowrap;color:#8fa7d2}
+.n3-leg{position:absolute;left:var(--lat);bottom:60px;display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;color:#a9bfe4;text-shadow:0 0 6px #03060f;pointer-events:none}.n3-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;background:#5aa7ff}.n3-leg .cald i{background:#ffae3d}.n3-grupe[hidden]{display:none}.n3-grupe span{padding:0 5px;border-radius:3px;background:#060c1ccc}
+.n3-sfat{position:absolute;left:0;top:0;z-index:3;max-width:260px;padding:8px 12px;border-radius:6px;background:#0c1a38f2;border:1px solid #4d6796;font-size:14px;line-height:1.35;pointer-events:none}.n3-sfat b,.n3-sfat span{display:block}.n3-sfat span{color:#b6caec}
+.n3-gol{padding:88px var(--lat) 36px;color:#c5dcff}.n3-corp:not(.fara) .n3-gol,.fara :is(.n3-scena,.n3-bara,.n3-spus,.n3-mic){display:none}.n3:has(.scund){min-height:0}
+.n3-bara{position:relative;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:-52px;padding:9px var(--lat);background:linear-gradient(#04081100,#040811e6 45%)}
+.n3-bara label{display:flex;align-items:center;gap:7px;font-size:14px;color:#a9bfe4}.n3-bara :is(select,button){height:34px;border:1px solid #4d6796;border-radius:5px;background:#0b1733;color:#eaf1ff;padding:0 11px;font-size:14px}.n3-bara select{max-width:210px;color-scheme:dark}
+.n3-bara button:hover{background:#1c3566}.n3-bara button[aria-pressed=true]{background:#2560c8;border-color:#6aa5ff;color:#fff}.n3-parte{display:flex}.n3-parte button:first-child{border-radius:5px 0 0 5px}.n3-parte button:last-child{border-radius:0 5px 5px 0;border-left:0}.n3-dr{display:flex;gap:8px;margin-left:auto}.n3-bara :is([data-n=plus],[data-n=minus]){width:36px;padding:0;font-size:18px}
+.n3-bara :focus-visible{outline-color:#8fd0fa}.ingust .n3-bara label span{display:none}.ingust .n3-fapte .ales i{display:block;margin:0;padding:0;border:0}
+.n3-spus{padding:11px var(--lat) 0;color:#dce8ff;line-height:1.5}.n3-corp :is(.n3-spus,.n3-mic) b{color:#fff;font-weight:600}.n3-mic{padding:5px var(--lat) 15px;font-size:var(--mic);color:#9db4dc;line-height:1.5}.n3-corp .n3-mic.atent b:first-child{color:#ffca78}
+.inalt .n3-int{left:16px;right:16px;top:12px;bottom:auto;width:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px}.inalt .n3-int li{position:relative;line-height:1.25}.inalt .n3-int b{display:inline}.inalt .n3-fapte li:not(.aprins),.inalt .n3-straturi,.inalt .n3-leg{display:none}.inalt .n3-fapte .ales b{font-size:17px}
+.n3-corp.plin{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column}.n3-corp.plin .n3-scena{flex:1 1 0;height:auto;min-height:0}.plin canvas{touch-action:none}.n3-plin,.n3-plin body{overflow:hidden}.n3-plin .n3-rama>.capat{display:none}
+@container ecran (max-width:799px){       /* rețeaua stă în picioare; sub 800 px se schimbă și scena (creier3d.js) */
+  .n3-rama>.capat{position:static;background:var(--foaie);color:inherit;pointer-events:auto}.n3-rama>.capat h1{color:inherit;text-shadow:none}.n3-rama>.capat .salt button{background:none;border-color:var(--linie2);color:var(--marca)}
+  .n3-corp:not(.fara){display:flex;flex-direction:column}.n3-scena{height:max(440px,100svh - 154px - var(--spus,150px))}.n3{min-height:calc(max(590px,100svh - 154px) + 200px)}.n3-spus{min-height:var(--spus,150px);line-height:1.42}.n3-bara{order:1;margin:0;background:none;gap:8px;padding:12px var(--lat) 4px}.n3-mic{order:2;padding-top:8px}.n3-bara label{flex:1 1 calc(50% - 4px);min-width:0}.n3-bara label:first-child{flex-basis:calc(56% - 4px)}.n3-bara label+label{flex-basis:calc(44% - 4px)}.n3-bara select{padding:0 6px}.n3-bara label span{display:none}.n3-bara select{width:100%;max-width:none}.n3-bara :is(select,button){height:42px}.n3-bara :is([data-n=plus],[data-n=minus]){display:none}
+}
 .drum-s{border-bottom:1px solid var(--linie2);padding-bottom:20px}
 .drum-l{position:relative;padding:0 var(--lat)}
 .drum-linie{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}

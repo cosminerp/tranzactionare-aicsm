@@ -2,7 +2,8 @@
 
 Fiecare fel de semnal se verifică separat: ce siguranță a zis, câte au ieșit, câte au fost. Un fel nou joacă întâi într-un cont de probă, câte 200 USD; intră în contul mare după cel puțin 30 de tranzacții
 de probă ieșite pe plus la un loc și, dacă nu vine cu un studiu în spate, numai cu destulă dovadă (t peste 1). Acolo suma o dă `hotaraste`, dar toate tranzacțiile felului țin la un loc cel mult 1× contul
-la primele 30, cel mult 2× de la 30 la 100, dacă e pe plus, și abia apoi cât spune regula obișnuită. Dacă în contul mare ultimele 30 ies pe minus, se întoarce la probă și o ia de la capăt.
+la primele 30, cel mult 2× de la 30 la 100 și abia apoi cât spune regula obișnuită; un fel care la un loc e pe minus în contul mare rămâne la 1×, oricâte tranzacții ar avea. Toate felurile cu un astfel de
+plafon țin împreună cel mult 2× contul, oricâte ar fi. Dacă în contul mare ultimele 30 ies pe minus, felul se întoarce la probă și o ia de la capăt.
 Fără cititori jucătorul nu există."""
 from __future__ import annotations
 
@@ -77,7 +78,7 @@ class Oracol(Jucator):
 
     def plafon_fel(self, fel):
         f = self._fel(fel)
-        return None if f["n_cont"] >= VECHI else 2.0 if f["n_cont"] >= PROBE and f["net_cont"] > 0 else 1.0
+        return 1.0 if f["n_cont"] < PROBE or f["net_cont"] <= 0 else 2.0 if f["n_cont"] < VECHI else None
 
     def _drumul(self, op, t):
         """Semnalul, pregătit pentru contul mare, sau None dacă felul lui e încă la probă (atunci se joacă acolo)."""

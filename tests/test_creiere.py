@@ -4,12 +4,14 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import sys
 import tempfile
 import threading
 import time
+import types
 from pathlib import Path
 
 RAD = Path(__file__).resolve().parents[1]
@@ -17,7 +19,7 @@ sys.path.insert(0, str(RAD))
 import numpy as np  # noqa: E402
 
 from pariuai import creiere as C  # noqa: E402
-from pariuai.creiere import examen as E, fabrica as F, hrana as H, intrari as I, retea as R  # noqa: E402
+from pariuai.creiere import examen as E, fabrica as F, hrana as H, intrari as I, neuroni as N, retea as R  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix="creiere_"))
 PROBA = RAD / "tests/date_creiere/proba_intrari.npz"
@@ -546,6 +548,67 @@ def test_creierul_ales_de_cosmin_ramane():
     assert F.comenzi_bune({"curajos": {"campion": "batranul"}})["ales"] is None and F.comenzi_bune({"curajos": 3})["ales"] is None
 
 
+def test_intemeietorii_adusi_la_instalare():
+    """O fișă pusă în `intemeietori/` aduce creierul în familie o singură dată, fără să atingă registrul celor de acolo; nu conduce, nu face copii singur, iar un copil cerut din el e un creier obișnuit."""
+    d, t = _dosar_fabrica("intemeietori")
+    ceas, jurnal = [t], []
+    _comenzi(d, pornit=True, putere="mica", vii_max=3)
+    f = F.Fabrica(d / "creiere", acum=lambda: ceas[0], noteaza=jurnal.append, samanta_zar=1)
+    while len(f.vii()) < 3:
+        f.pas()
+        ceas[0] += 120
+    vechi = json.loads(json.dumps({i: f.B[i] for i in f.vii()}))
+    T = f.hrana.felie(0, 1 << 62)
+    M = R.antreneaza(T, {**GENE, "straturi": [24]}, samanta=7)
+    M["gene"]["arena"], W = 1, np.zeros((len(M["ix"]), 6), "f4")
+    W[list(M["ix"]).index(I.IX["val_n5"]), 2] = 5e-3         # forma din Arenă: câștigul e o socoteală fixă, scrisă ca strat liniar
+    M["castig"] = [[[W, np.zeros(6, "f4")], [np.eye(6, dtype="f4") * 100, np.zeros(6, "f4")]]]
+    u = d / "creiere/intemeietori"
+    u.mkdir()
+    R.salveaza(u / "vera-1.npz", M, id="vera-1", nume="Vera I")
+    sha = hashlib.sha256((u / "vera-1.npz").read_bytes()).hexdigest()
+    fisa = {"nume": "Vera", "model": "vera-1.npz", "sha256": "0" * 64, "vazut": [[1, 2]], "grupuri": ["valuri"], "straturi": [24], "examen": {"zile": 39, "usd_zi": 50.5, "usd_zi_batran": 32.6, "t": 1.9, "trecut": True, "fata_pe_zile": [-22.1, 57.9, 17.9] * 13}, "motiv": "Vine din Arenă."}
+    _scrie(u / "vera-1.json", fisa)
+    for _ in range(3):                                       # fișierele se copiază încă: se așteaptă, iar jurnalul nu se umple
+        f.pas()
+        ceas[0] += 5
+    assert len(f.vii()) == 3 and sum("intemeietori/vera-1" in m for m in jurnal) == 1
+    _scrie(u / "vera-1.json", {**fisa, "sha256": sha})
+    n0, muta_ = f.numarate["nascuti"], F.H.inlocuieste
+    F.H.inlocuieste = lambda a, b: (_ for _ in ()).throw(PermissionError("fișier ținut de altcineva"))
+    try:
+        f.pas()
+        raise AssertionError("copierea trebuia să cadă")
+    except PermissionError:                                  # în buclă se scrie în jurnal și se reia; până atunci nu e nici viu, nici numărat
+        assert "vera-1" not in f.B and f.numarate["nascuti"] == n0 and not f.sositi
+    finally:
+        F.H.inlocuieste = muta_
+    ceas[0] += 5
+    assert f.pas() and f.vii()[-1] == "vera-1" and len(f.vii()) == 4 and f.numarate["nascuti"] == n0 + 1      # are loc și peste vii_max
+    x = next(x for x in json.loads((d / "creiere/stare.json").read_text("utf-8"))["creiere"] if x["id"] == "vera-1")
+    assert (x["nume"], x["stare"], x["generatie"], x["cerut_de"], x["motiv"]) == ("Vera I", "viu", 1, "arena", "Vine din Arenă.") and x["examen"] == {**{k: v for k, v in fisa["examen"].items() if k != "fata_pe_zile"}, "din_studiu": True} and x["viu"]["zile"] == 0, x
+    assert f._dif("vera-1") == fisa["examen"]["fata_pe_zile"] and f._dif("vera-1", False) == [] and 10 < F.nota(f._dif("vera-1"), F.ZILE_LOC) < 17.9      # examenul din studiu intră în nota de la locuri; pentru conducere, numai zilele vii
+    v = json.loads((d / "creiere/vii.json").read_text("utf-8"))
+    assert v["campion"] == "batranul" and v["vii"][-1] == {"id": "vera-1", "nume": "Vera I", "specie": "pescar", "model": "modele/vera-1.npz", "sha256": sha} and hashlib.sha256((d / "creiere/modele/vera-1.npz").read_bytes()).hexdigest() == sha
+    assert {i: json.loads(json.dumps(f.B[i])) for i in vechi} == vechi and all(f.parintele() != "vera-1" for _ in range(40))
+    g = F.Fabrica(d / "creiere", acum=lambda: ceas[0], noteaza=lambda m: None, samanta_zar=1)
+    g.pas()
+    assert g.vii().count("vera-1") == 1 and [i for i in g.B if i.startswith("vera")] == ["vera-1"]
+    _comenzi(d, pornit=True, putere="mica", vii_max=3, nasteri=[{"id": "c-1", "parinte": "vera-1", "grupuri": ["valuri", "ora"], "ascuns": [24], "seminte": 2, "cerut_de": "cosmin"}])
+    ceas[0] = ceas[0] // 18000 * 18000 + 19000
+    g.pas()
+    c = next(b for b in g.B.values() if b["cerut_de"] == "cosmin")
+    assert c["parinti"] == ["vera-1"] and c["generatie"] == 2 and (c["stare"] == "respins" or c["nume"] == "Vera II"), c
+    N1 = R.antreneaza(T, {**GENE, "straturi": [24], "seminte": 2}, samanta=3, parinte=M)
+    assert max(np.abs(w).max() for W in N1["castig"] for w, b in W) < 5 and np.isfinite(R.valori(N1, T["X"][:200])[0]).all()      # nu moștenește greutățile de 100
+    g._pleaca("vera-1", "curățenie în test")
+    ceas[0] += 60
+    g.pas()
+    assert "vera-1" not in g.vii()                           # cine a plecat nu se întoarce din fișă
+    g.B["vera-1"]["nume"] = "Vera I"
+    assert g._nume(None, "Vera")[0] != "Vera I"              # un nume luat nu se dă de două ori
+
+
 def test_protocolul():
     """Numerele din program sunt cele din protocolul scris înainte de prima zi vie; un protocol schimbat nu trece."""
     p = json.loads((RAD / "pariuai/creiere/protocol.json").read_text("utf-8"))
@@ -604,6 +667,185 @@ def test_hrana_vie_intra_in_tabel():
     assert r["azi_umpleri"] == 2 and r["pana_la"] <= ora + 3600 and r["umpleri"] > 1000
 
 
+# ---------- creierul la vedere ----------
+FORMULA_JS = """
+const fs = require('fs'), d = JSON.parse(fs.readFileSync(process.argv[2])), n = JSON.parse(fs.readFileSync(process.argv[3]));
+const oct = b => { const o = Buffer.from(b, 'base64'); return o.buffer.slice(o.byteOffset, o.byteOffset + o.length); };
+const X = new Int16Array(oct(n.X)), C = 89, st = (v, [a, b]) => Math.min(Math.max(v, a), b), f = d.formula;
+const membru = m => { const R = {}; for (const c in m.retele) R[c] = m.retele[c].map(S => S.map(([W, b]) => ({ f: W.forma, W: new Float32Array(oct(W.b64)), b: new Float32Array(oct(b.b64)) }))); return { ix: m.intrari.map(q => q.i), med: m.med, ab: m.ab, R }; };
+const M = (d.membri || [d]).map(membru);
+const trece = (S, z) => { S.forEach((s, l) => { const [a, b] = s.f, y = new Array(b).fill(0); for (let j = 0; j < b; j++) { let t = s.b[j]; for (let i = 0; i < a; i++) t += z[i] * s.W[i * b + j]; y[j] = l < S.length - 1 ? Math.tanh(t) : t; } z = y; }); return z; };
+const k = [], v = []; n.piete.forEach((pf, p) => [0, 1].forEach(s => {
+  const r = 178 * p + C * s, x = i => X[r + i] === n.lipsa ? 0 : X[r + i] * n.scara[i], y = { rata: [0, 0, 0, 0, 0, 0], castig: [0, 0, 0, 0, 0, 0], suma: [0, 0, 0, 0, 0, 0] };
+  for (const m of M) { const z = m.ix.map((i, j) => st((x(i) - m.med[j]) / m.ab[j], [-f.taie, f.taie])); for (const c in y) for (const S of m.R[c]) trece(S, z).forEach((q, j) => y[c][j] += q / m.R[c].length / M.length); }
+  const val = y.rata.map((q, j) => d.q_usd * Math.exp(st(q, f.rata_lim)) * y.castig[j] * f.castig_pb / 1e4), b = val.indexOf(Math.max(...val));
+  k.push(val[b] > 0 && (d.piete === null || d.piete.includes(pf)) && !(pf in n.motive) ? b : -1); v.push(val);
+}));
+console.log(JSON.stringify({ k, v }));"""
+
+
+def _pagina(d, n):
+    """Formula, scrisă a doua oară numai din textul contractului și din cele două răspunsuri, cu numere duble, ca în pagină."""
+    import base64
+    X, C = np.frombuffer(base64.b64decode(n["X"]), "<i2").reshape(len(n["piete"]), 2, 89), d["formula"]
+    lat = lambda q: np.frombuffer(base64.b64decode(q["b64"]), "<f4").reshape(q["forma"]).astype("f8")
+    K, V, M = [], [], d.get("membri") or [d]
+    for p, pf in enumerate(n["piete"]):
+        for s in (0, 1):
+            x = [0.0 if v == n["lipsa"] else int(v) * c for v, c in zip(X[p, s], n["scara"])]
+            y = {ce: [0.0] * 6 for ce in ("rata", "castig", "suma")}
+            for m in M:
+                z0 = [min(max((x[q["i"]] - a) / b, -C["taie"]), C["taie"]) for q, a, b in zip(m["intrari"], m["med"], m["ab"])]
+                for ce in y:
+                    for S in m["retele"][ce]:
+                        z = np.array(z0)
+                        for l, (W, b) in enumerate(S):
+                            z = z @ lat(W) + lat(b)
+                            z = np.tanh(z) if l < len(S) - 1 else z
+                        y[ce] = [a + b / len(m["retele"][ce]) / len(M) for a, b in zip(y[ce], z)]
+            v = [d["q_usd"] * np.exp(min(max(r, C["rata_lim"][0]), C["rata_lim"][1])) * e * C["castig_pb"] / 1e4 for r, e in zip(y["rata"], y["castig"])]
+            b = int(np.argmax(v))
+            K.append(b if v[b] > 0 and (d["piete"] is None or pf in d["piete"]) and pf not in n["motive"] else -1)
+            V.append(v)
+    return K, np.array(V)
+
+
+def test_pagina_reface_hotararea():
+    """Din cele două răspunsuri ale serverului, o formulă scrisă separat dă același braț ca `retea.calculeaza`, pe toate piețele, iar valorile diferă cu mai puțin de o miime. La un creier și la un „sfat”."""
+    d = _proba()
+    Z, fisa = d["Z"], d["fisa"]
+    n0 = len(Z) - 30
+    X = I.calculeaza(Z, d["btc_eth"], int(d["T0"]), fisa, d["trecut"], n0).reshape(-1, 2, I.D)      # 30 de minute × 5 piețe adevărate, puse ca 150 de piețe
+    pf = np.array([f"PF_{j}USD" for j in range(len(X))])
+    T = _tabel_facut(n=9000, zile=8)
+    T["X"] = np.nan_to_num(X.reshape(-1, I.D)[np.arange(9000) % (2 * len(X))]) + np.random.default_rng(1).normal(size=(9000, I.D)) * .1
+    T["piata"] = pf[(np.arange(9000) // 2) % 130]            # 20 de piețe rămân necunoscute
+    T["minut"] = np.sort(T["minut"])[np.random.default_rng(2).permutation(9000)]
+    for b, nume in enumerate(("val_n15", "misc15", "ln_S", "ora_sin", "btc15", "activitate")):      # fiecare braț câștigă din altceva, ca hotărârile să fie amestecate
+        x = T["X"][:, I.IX[nume]]
+        T["usd"][:, b] = 100 + 60 * b
+        T["rez"][:, b] = T["rez30"][:, b] = T["usd"][:, b] * 60e-4 * np.tanh((x - x.mean()) / (x.std() + 1e-6))
+    G = {**GENE, "grupuri": list(F.SURSE), "seminte": 2, "treceri": 20}
+    A, B = R.antreneaza(T, {**G, "straturi": [24, 12]}, samanta=1), R.antreneaza(T, G, samanta=2)
+    g = np.random.default_rng(3)                             # ca la cele din Arenă: rețeaua câștigului are alt număr de neuroni, cu greutăți foarte mici, apoi foarte mari
+    AR = {**B, "gene": {**B["gene"], "arena": 1}, "castig": [[[(g.normal(size=(len(B["ix"]), 6)) * 1e-3).astype("f4"), np.zeros(6, "f4")], [np.eye(6, dtype="f4") * 100, g.normal(size=6).astype("f4") * .1]]] * 2}
+    noduri = shutil.which("node")
+    for nume, M in (("ada-1", A), ("sfat-1", R.sfat([A, B])), ("arena-1", AR)):
+        cale = TMP / "neuroni" / f"{nume}.npz"
+        cale.parent.mkdir(exist_ok=True)
+        R.salveaza(cale, M, id=nume, nume=nume)
+        bune = np.arange(len(X)) % 17 != 3
+        k, _pret, _suma = R.calculeaza(M, np.nan_to_num(X), pf)
+        k = np.where(bune[:, None], k, -1)
+        c = N.minut(1234567890, pf, X, bune, {nume: (k, np.zeros(k.shape), None)}, motive={p: "încă se adună date despre ea" for p in pf[~bune]})
+        r, n = json.loads(json.dumps(N.retea(cale))), json.loads(c)
+        assert n["piete"] == pf.tolist() and n["conduce"] == "batran" and len(set(k.ravel())) >= 5 and .1 < (k >= 0).mean() < .95
+        K, V = _pagina(r, n)
+        v = R.valori(M, np.nan_to_num(X))[0].reshape(-1, 6)
+        assert K == k.ravel().tolist() == n["creiere"][nume]["k"], sum(a != b for a, b in zip(K, k.ravel()))
+        assert np.abs(V - v).max() < 1e-3 and np.abs(V - v).max() < 1e-3 * np.abs(v).max(), np.abs(V - v).max()
+        if noduri:                                           # și în JavaScript, exact ca pagina
+            for f, x in (("r.json", json.dumps(r)), ("n.json", c.decode()), ("f.js", FORMULA_JS)):
+                (TMP / "neuroni" / f).write_text(x, "utf-8")
+            o = json.loads(subprocess.run([noduri, *(str(TMP / "neuroni" / f) for f in ("f.js", "r.json", "n.json"))], capture_output=True, timeout=60, check=True).stdout)
+            assert o["k"] == K and np.abs(np.array(o["v"]) - v).max() < 1e-3
+
+
+def test_numele_intrarilor():
+    """Fiecare din cele 89 are un nume pe înțeles, altul pe fiecare parte, fără vorbe de laborator; iar valoarea arătată e cea adevărată."""
+    L = N.intrari_om()
+    assert [x["nume"] for x in L] == I.NUME and {x["grup"] for x in L} == {g for g, _n in N.GRUPURI} and [x["i"] for x in L] == list(range(89))
+    for parte in ("om_long", "om_short"):
+        assert len({x[parte] for x in L}) == 89 and all(8 < len(x[parte]) <= 100 and not re.search(r"ghic|garant|softmax|neuron|sigma|spread|_|[şţ{}]", x[parte]) for x in L), parte
+    for a, b in (("val_n5", "val_o5"), ("adanc_n15", "adanc_o15"), ("lichid_n15", "lichid_o15"), ("toate_n5", "toate_o5"), ("platit_n", "platit_o")):
+        assert N.OM[a][1] == N.OM[b][2] and N.OM[a][2] == N.OM[b][1] != N.OM[a][1]      # ce vine spre LONG e de partea cealaltă la SHORT
+    d = _proba()
+    m = len(d["Z"]) - 1
+    x = I.calculeaza(d["Z"], d["btc_eth"], int(d["T0"]), d["fisa"], d["trecut"], m)[0].astype(float)
+    zis = lambda n, p, s: _arata(N.OM[n][3], x[p, s, I.IX[n]], x[p, s])
+    ultim = d["Z"][m - 5:m]
+    for p in range(len(d["piete"])):
+        vandut, cumparat = ultim[:, p, I.FLUX.index("ns")].sum(), ultim[:, p, I.FLUX.index("nb")].sum()
+        assert abs(zis("val_n5", p, 0) - vandut) < 1e-2 and abs(zis("val_n5", p, 1) - cumparat) < 1e-2 and abs(zis("val_o5", p, 0) - cumparat) < 1e-2
+        S, sig, F_ = d["Z"][m, p, I.NF + 2], d["Z"][m, p, I.NF + 3], d["Z"][:, p, I.NF]
+        assert abs(zis("ln_S", p, 0) - S / 100) < 1e-4 and abs(zis("ln_sigma", p, 1) - sig / 100) < 1e-4
+        misc = 100 * np.log(F_[m] / F_[m - 5])               # în procente; la SHORT, semnul e întors
+        if abs(misc) < 5.9 * sig * 5 ** .5 / 100:
+            assert abs(zis("misc5", p, 0) - misc) < 1e-3 and abs(-zis("misc5", p, 1) - misc) < 1e-3 and N.OM["misc5"][4] == 1
+    assert abs(_arata(N.OM["fin_primita"][3], -np.log1p(2.5), None) + .025) < 1e-9 and abs(_arata(N.OM["ieri_k2"][3], -3 / 4, None) + 3) < 1e-9 and abs(_arata(N.OM["scor14_k2"][3], np.tanh(2 / 3), None) - 2) < 1e-9
+
+
+def _arata(val, x, rand):
+    """Regulile din contract pentru „valoarea pe înțeles”."""
+    fel, a = val[0], val[1]
+    S, sig = (10 * np.exp(rand[0]), 10 * np.exp(rand[1])) if rand is not None else (0, 0)
+    return {"exp": lambda: a * np.exp(x), "ln1p": lambda: a * np.expm1(x), "lin": lambda: a * x, "semn": lambda: np.sign(x) * a * np.expm1(abs(x)), "raport": lambda: a * x / (1 - abs(x)), "scor": lambda: a * np.arctanh(x),
+            "miscare": lambda: a * x * sig, "spread": lambda: a * (x * max(S / 2, 2.5) + val[3] * S / 2)}[fel]()
+
+
+def test_minutul_pentru_pagina():
+    """`neuroni.json` rămâne sub 80 KB și la 195 de piețe cu 12 creiere; păstrează piețele pe care se stă; lipsurile și motivele sunt scrise; intrările se citesc înapoi aproape exact."""
+    import base64
+    g = np.random.default_rng(0)
+    pf, X = np.array([f"PF_PIATA{j}USD" for j in range(195)]), g.normal(size=(195, 2, I.D)).astype("f4") * np.exp(g.normal(size=I.D))
+    bune = np.arange(195) % 10 != 0
+    X[190] = np.nan
+    X[:, :, :2] = np.log([2.0, .8])                          # S = 20 pb, sigma = 8 pb
+    X[190] = np.nan
+    bune[190] = False
+    C = {}
+    for j in range(12):
+        k = np.where((np.arange(195) < 60)[:, None] & bune[:, None], g.integers(0, 6, (195, 2)), -1)
+        C[f"ada-{j}"] = (k, np.where(k >= 0, 273.4, 0), pf[:100] if j else None)
+    t = time.perf_counter()
+    c = N.minut(1766666640, pf, X, bune, C, "ada-3", {"PF_XUSD"}, {"PF_PIATA10USD": "piața e suspendată"})
+    ms = 1000 * (time.perf_counter() - t)
+    n = json.loads(c)
+    ix = [int(re.search(r"\d+", p).group()) for p in n["piete"]]
+    assert len(c) < 80_000 and ms < 500 and len(ix) >= 80 and set(j for j in range(60) if bune[j]) <= set(ix) and ix == sorted(ix), (len(c), ms, len(ix))
+    q = np.frombuffer(base64.b64decode(n["X"]), "<i2").reshape(len(ix), 2, I.D)
+    vad = [i for i, j in enumerate(ix) if j != 190]
+    assert np.abs(q[vad] * np.array(n["scara"]) - X[ix][vad]).max() < 1e-3 and (q[vad] != N.LIPSA).all()
+    assert n["conduce"] == "ada-3" and n["piete_oprite"] == ["PF_XUSD"] and set(n["motive"]) == {p for p, j in zip(n["piete"], ix) if not bune[j]} and (10 not in ix or n["motive"]["PF_PIATA10USD"] == "piața e suspendată")
+    a = n["creiere"]["ada-1"]
+    assert len(a["k"]) == len(a["usd"]) == len(a["pb"]) == 2 * len(ix) and all((k < 0) == (u == 0) == (p == 0) for k, u, p in zip(a["k"], a["usd"], a["pb"]))
+    assert all(abs(p - max(5, 10 + I.BRATE[k] * 8)) < .06 for k, p in zip(a["k"], a["pb"]) if k >= 0)      # S/2 + k · sigma, cel puțin 5 pb
+    gol = json.loads(N.minut(60, pf, X, bune, {}, text="Niciun creier nu trăiește încă."))
+    assert gol["creiere"] == {} and gol["text"] and gol["conduce"] == "batran" and len(gol["piete"]) >= 100
+    d = TMP / "minut"
+    d.mkdir()
+    assert json.loads(N.raspuns_minut(d))["stare"] == "oprit"      # niciun minut scris încă
+    N.scrie(d / "neuroni.json", 1766666640, pf, X, bune, C)
+    r, v = json.loads(N.raspuns_minut(d, 1766666640 + 70)), json.loads(N.raspuns_minut(d, 1766666640 + 999))
+    assert r["stare"] == "merge" and v["stare"] == "oprit" and v["t"] == r["t"] == 1766666640 and r["X"] == v["X"] and not list(d.glob("*.tmp"))
+    (d / "neuroni.json").write_text('{"versiune":1,"t":17', "utf-8")
+    assert json.loads(N.raspuns_minut(d))["stare"] == "oprit"
+
+
+def test_rutele():
+    """Cele două adrese răspund prin aplicație, pe loc (fără memoria paginilor), cu 304 la aceeași etichetă și fără să iasă din dosarul creierelor."""
+    from pariuai import config, web, web_cache
+    vechi, config.DATA_DIR = config.DATA_DIR, TMP / "web"
+    try:
+        M = R.antreneaza(_tabel_facut(), GENE, samanta=1)
+        (TMP / "web/creiere/modele").mkdir(parents=True)
+        R.salveaza(TMP / "web/creiere/modele/ada-1.npz", M, id="ada-1", nume="Ada I")
+        (TMP / "web/creiere/modele/stricat.npz").write_bytes(b"x")
+        app = web.create_app(types.SimpleNamespace(store=types.SimpleNamespace(path=TMP / "web/x.db")))
+        r = {x.path: x.endpoint for x in app.routes if getattr(x, "path", "").startswith("/api/creiere")}
+        cer = lambda i, e="": r["/api/creiere/retea"](types.SimpleNamespace(headers={"if-none-match": e} if e else {}), i)
+        a = cer("ada-1")
+        d = json.loads(a.body)
+        assert a.status_code == 200 and d["nume"] == "Ada I" and d["sha"] in a.headers["etag"] and a.headers["cache-control"] == "no-cache" and d["parametri"] == R.parametri(M)
+        b = cer("ada-1", a.headers["etag"])
+        assert b.status_code == 304 and b.body == b"" and cer("ada-1", '"alta"').status_code == 200
+        assert [cer(i).status_code for i in ("", "../registru", "Ada-1", "nu-exista", "stricat")] == [400, 400, 400, 404, 503]
+        q = r["/api/creiere/neuroni"]()
+        assert q.status_code == 200 and json.loads(q.body)["stare"] == "oprit" and all(p.startswith(web_cache.NU_PASTRA) for p in r)
+    finally:
+        config.DATA_DIR = vechi
+
+
 # ---------- paznicul ----------
 def test_paznicul():
     """Pornește numai cu steagul, repornește ce moare, oprește la „0”; importul nu încarcă numpy."""
@@ -653,7 +895,7 @@ def test_procesul_intreg():
     p.stdin.close()
     cod = p.wait(60)
     text = p.stdout.read().decode("utf-8")
-    assert cod == 0 and "oprit, cod 0" in text, text
+    assert cod == 0 and "oprit, cod 0" in text and "încarc modulele" in text and "bucla merge" in text and (d / "creiere/proces.viu").exists(), text
     s = json.loads((d / "creiere/stare.json").read_text("utf-8"))
     assert s["stare"] == "oprit" and s["regula"] and s["protocol"] == F.PROT["amprenta"][:12] and "nu merg" not in text, text
     assert not naste or (any(x["stare"] == "viu" for x in s["creiere"]) and len(s["creiere"]) >= 3), text

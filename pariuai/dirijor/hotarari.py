@@ -107,6 +107,9 @@ def _lista_piete(cheie, alta, titlu, gol):
     return f
 
 
+ZILE_VII_CAMPION = 7                                         # `creiere/protocol.json`: campion.zile_vii_intregi
+
+
 def _campion(v, S, L, B, cine, t):
     if v not in ("automat", BATRANUL) and not (isinstance(v, str) and ID.fullmatch(v) and v in L.vii):
         raise Respins("Poate conduce numai un creier viu, Bătrânul sau „automat”.")
@@ -114,6 +117,8 @@ def _campion(v, S, L, B, cine, t):
         raise LaFel
     if cine != "cosmin" and B.una("SELECT 1 FROM hotarari WHERE tip='creiere.pensioneaza' AND stare='asteapta' AND valoare=?", json.dumps(v)):
         raise Respins("Așteaptă să iasă la pensie; nu mai poate conduce.")
+    if cine != "cosmin" and v not in ("automat", BATRANUL) and (z := (L.creiere.get(v) or {}).get("zile_vii", 0)) < ZILE_VII_CAMPION:
+        raise Respins(f"Are {z} din cele {ZILE_VII_CAMPION} zile vii care îi trebuie ca să conducă; până atunci stă în umbră.")      # aceeași regulă ca în fabrică; Cosmin poate alege pe oricine
     return v, "Campionul se alege singur" if v == "automat" else f"Conduce {L.vii.get(v, 'Bătrânul')}", {"campion": v}
 
 

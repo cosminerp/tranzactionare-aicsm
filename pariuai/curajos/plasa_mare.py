@@ -14,6 +14,7 @@ from ..plasa.formator import JOS, SUS, Formator
 from .jucator import Jucator
 
 LIPSA = object()
+FISA = Path(__file__).with_name("marimi.json")
 PARTI_CERUTE = 1                                             # 2 = plasa își rezervă loc pe amândouă părțile: taie 5–17% din câștigul calculat al unei zile obișnuite și nu schimbă plafonul ținut
 ORIZONT_S = 4 * 3600                                         # patru ore așteaptă ieșirea la prețul bun; apoi iese la prețul corect, iar după 24 h imediat
 
@@ -124,12 +125,28 @@ class FormatorMare(Formator):
 
 
 def marimi(cale=None) -> dict:
-    """Treptele de îndrăzneală, din studiul de mărime al agentului FORMATOR. Treptele 4 și 5 nu măresc plasa peste treapta 3: acolo nu câștigă mai mult, iar o zi ca 10.10.2025 ar goli contul."""
-    d = json.loads((Path(cale) if cale else Path(__file__).with_name("marimi.json")).read_text(encoding="utf-8"))
+    """Treptele de îndrăzneală, din studiul de mărime al agentului FORMATOR. Treptele 4 și 5 nu măresc plasa peste treapta 3: acolo nu câștigă mai mult, iar o zi ca 10.10.2025 ar goli contul.
+    Ce costă căderile stă într-un singur loc, blocul „caderi” al fișei; fiecare treaptă ia de acolo partea ei, după cât ține pe o parte: pierderile, costul pe zi și creșterea."""
+    d = json.loads(Path(cale or FISA).read_text(encoding="utf-8"))
     T = {int(k): v for k, v in d["trepte"].items()}
-    o = {k: {**T[min(k, 3)], "treapta": k} for k in range(1, 6)}
-    o["prudent"] = {**d["varianta_prudenta_cu_dovada_de_azi"], "treapta": "prudent"}
+    c, V = d["caderi"], d["capital_usd"]
+
+    def cu_caderi(m, treapta):
+        k = m["usd_pe_parte"] / c["la_usd_pe_parte"]
+        jos = c["zi_ca_10_10_la_inchidere_usd"] * k
+        creste = lambda prins: 100 * (prins * m["usd_zi_istoric"] / V - (m["abatere_zi"] / V) ** 2 / 2 + math.log(max(1 - jos / V, 0.01)) / c["zi_ca_10_10_la_cate_zile"])
+        return {**m, "treapta": treapta, "pierdere_zi_10_10": -jos, "la_minimul_zilei": -c["zi_ca_10_10_la_minim_usd"] * k, "caderi_zi_usd": c["usd_pe_zi"] * k, "caderi_masurate": bool(c["masurat"]),
+                "crestere_pct_zi": creste(1.0), "crestere_pct_zi_daca_viul_prinde_jumatate": creste(0.5)}
+    o = {k: cu_caderi(T[min(k, 3)], k) for k in range(1, 6)}
+    o["prudent"] = cu_caderi(d["varianta_prudenta_cu_dovada_de_azi"], "prudent")
     return o
+
+
+def cererea(m: dict) -> dict:
+    """Cererea plasei la mărimea m, pentru împărțirea contului: tot plafonul pe o parte (o zi ca 10.10.2025 umple numai una; când se umplu amândouă, plafonul contului îl ține `Casa.brut_liber`); câștigul din
+    studiu pe jumătate (atât s-a prins pe registrul adevărat); pierderea de la minimul unei zile ca 10.10.2025. Abaterea și costul căderilor pe zi le citește numai casierul."""
+    return {"jucator": "plasa", "brut_usd": PARTI_CERUTE * m["usd_pe_parte"], "castig_zi_usd": 0.5 * (m.get("usd_zi_istoric") or 13.0), "pierdere_soc_usd": abs(m.get("la_minimul_zilei") or 0.49 * m["usd_pe_parte"]),
+            "abatere_zi_usd": m.get("abatere_zi"), "caderi_zi_usd": m.get("caderi_zi_usd"), "caderi_masurate": m.get("caderi_masurate", False)}
 
 
 def mii(x) -> str:
@@ -169,9 +186,8 @@ class PlasaMare(Jucator):
         self.ordinea = ordinea
 
     def cerere(self):
-        """La treapta de acum: tot plafonul pe o parte (o zi ca 10.10.2025 umple numai una; când se umplu amândouă, plafonul contului îl ține `Casa.brut_liber`); câștigul din studiu pe jumătate (atât s-a prins pe registrul adevărat); pierderea de la minimul unei zile ca 10.10.2025."""
-        m = self.marime
-        return {"jucator": self.id, "brut_usd": PARTI_CERUTE * m["usd_pe_parte"], "castig_zi_usd": 0.5 * (m.get("usd_zi_istoric") or 13.0), "pierdere_soc_usd": abs(m.get("la_minimul_zilei") or 0.49 * m["usd_pe_parte"])}
+        """La treapta de acum (vezi `cererea`)."""
+        return {**cererea(self.marime), "jucator": self.id}
 
     @property
     def plafon_parte(self) -> float:
@@ -289,6 +305,12 @@ class PlasaMare(Jucator):
             self._hraneste(t, pf, dict(fel="umplere", piata=pf, t=t, parte=k, pret=ev["pret"], cant=ev["cant"]))
 
     # ---------- viața, repornirea ----------
+    def piata_scoasa(self, t_ms, pf):
+        x = self.motor.P.get(pf)
+        if x is not None:
+            x.poz, x.t_poz, x.cred, x.zbor = 0.0, 0, {JOS: None, SUS: None}, {JOS: [], SUS: []}
+            self.motor.ocupate.pop(pf, None)
+
     def viata_noua(self, t_ms):
         for x in self.motor.P.values():
             x.poz, x.t_poz, x.rulat = 0.0, 0, 0.0
@@ -311,4 +333,4 @@ class PlasaMare(Jucator):
     def ecran(self):
         n = sum(1 for o in self.gazda.bursa.viu.values() if o.jucator == self.id and not o.inchide) if self.gazda else 0
         m = self.marime
-        return {"text": f"Ține {cate(n, 'un ordin adânc', 'ordine adânci')}, de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(self.plafon_parte)} USD pe o parte."}
+        return {"text": f"{'Ține ' + cate(n, 'un ordin adânc', 'ordine adânci') if n else 'Nu are niciun ordin pe piață acum; ar pune ordine'}{',' if n else ''} de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(self.plafon_parte)} USD pe o parte."}

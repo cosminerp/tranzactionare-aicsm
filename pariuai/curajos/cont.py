@@ -314,31 +314,35 @@ class ContCurajos:
         la_bursa = sum(abs(q) * (self.piete[pf].marcaj or 0.0) for pf, q in self.net_cant.items())
         return {"pozitii": n, "brut": brut, "net": net, "la_bursa": la_bursa}
 
-    # ---------- închiderea forțată (lichidare, golire, renaștere) ----------
-    def inchide_tot(self, t, cum, alunecare_rest=0.01):
-        """Închide pe loc fiecare poziție netă, mergând pe registrul de acum; ce nu are loc în registru iese la cel mai prost nivel văzut, minus 1%. Fiecare jucător își ia partea la prețul acela."""
+    # ---------- închiderea forțată (lichidare, golire, renaștere, contract scos de bursă) ----------
+    def inchide_tot(self, t, cum):
+        """Contul întreg, pe loc, piață cu piață."""
         self.pret_inchidere = {}
-        for pf in [pf for pf, n in self.net_cant.items() if n] + [pf for (j, pf), x in self.poz.items() if x.cant and not self.net_cant.get(pf)]:
-            p, n = self.piete[pf], self.net_cant.get(pf, 0.0)
-            pret = None
-            if n and p.carte.buna:
-                sens = -1 if n > 0 else 1
-                niv = p.niveluri(sens, 5000)
-                rest, bani = abs(n), 0.0
-                for pr, q in niv:
-                    x = min(q, rest)
-                    bani += x * pr
-                    rest -= x
-                    if rest <= 1e-12:
-                        break
-                pret = (bani + max(rest, 0.0) * niv[-1][0] * (1 + sens * alunecare_rest)) / abs(n)
-            if pret is None and (p.marcaj or p.mijloc):      # fără registru: marcajul, mai prost cu un spread obișnuit întreg
-                pret = (p.marcaj or p.mijloc) * (1 + (-1 if n > 0 else 1 if n else 0) * (p.S or 20.0) * 1e-4)
-            self.pret_inchidere[pf] = pret
-            for (j, q), x in list(self.poz.items()):
-                if q == pf and x.cant:
-                    self.umplere(j, pf, -1 if x.cant > 0 else 1, pret or x.mediu, abs(x.cant), t, cum, TAKER if n else 0.0, x.info)
+        for pf in dict.fromkeys(pf for (_j, pf), x in self.poz.items() if x.cant):
+            self.inchide_piata(pf, t, cum)
         self.evalueaza()
+
+    def inchide_piata(self, pf, t, cum, alunecare_rest=0.01):
+        """Închide pe loc poziția netă de pe o piață, mergând pe registrul de acum; ce nu are loc în registru iese la cel mai prost nivel văzut, minus 1%. Fiecare jucător își ia partea la prețul acela.
+        Fără registru sau cu el înghețat (piață suspendată): la marcaj, mai prost cu un spread obișnuit întreg."""
+        p, n, pret = self.piete[pf], self.net_cant.get(pf, 0.0), None
+        if n and p.carte.buna and not p.inghetata:
+            sens = -1 if n > 0 else 1
+            niv = p.niveluri(sens, 5000)
+            rest, bani = abs(n), 0.0
+            for pr, q in niv:
+                x = min(q, rest)
+                bani += x * pr
+                rest -= x
+                if rest <= 1e-12:
+                    break
+            pret = (bani + max(rest, 0.0) * niv[-1][0] * (1 + sens * alunecare_rest)) / abs(n)
+        if pret is None and (p.marcaj or p.mijloc):
+            pret = (p.marcaj or p.mijloc) * (1 + (-1 if n > 0 else 1 if n else 0) * (p.S or 20.0) * 1e-4)
+        self.pret_inchidere[pf] = pret
+        for (j, q), x in list(self.poz.items()):
+            if q == pf and x.cant:
+                self.umplere(j, pf, -1 if x.cant > 0 else 1, pret or x.mediu, abs(x.cant), t, cum, TAKER if n else 0.0, x.info)
 
     # ---------- repornire ----------
     def stare(self) -> dict:
@@ -347,19 +351,17 @@ class ContCurajos:
     PASTRATE = ("capital", "general", "nr", "nr_tranz", "intrat", "rulaj_tot", "vechi", "viata", "pornita_la", "bani_total", "maxim", "scadere_max", "ora_rea", "tranzactii", "inchideri", "castigatoare",
                 "zi0", "pe_zi")
 
-    def reia(self, d: dict, marcaje: dict | None = None):
-        """Ordinele nu se reiau: la oprirea procesului s-ar fi retras. O poziție pe o piață care nu mai există se încheie la ultimul marcaj știut."""
+    @staticmethod
+    def piete_tinute(d: dict) -> set:
+        """Piețele pe care starea scrisă are poziții deschise."""
+        return {v[1] for v in d["poz"] if Poz.din(v[2:]).cant}
+
+    def reia(self, d: dict, _marcaje=None):
+        """Ordinele nu se reiau: la oprirea procesului s-ar fi retras. Fiecare piață ținută trebuie să fie în `piete`: de cele scoase de bursă are grijă `Casa.reia`."""
         for k in self.PASTRATE:
             if k in d:
                 setattr(self, k, d[k])
-        self.poz = {}
-        for v in d["poz"]:
-            x = self.poz[(v[0], v[1])] = Poz.din(v[2:])
-            if v[1] not in self.piete and x.cant:
-                bani = x.cant * ((marcaje or {}).get(v[1]) or x.mediu)
-                x.bani += bani
-                self.bani_total += bani
-                x.cant = x.com = x.fin = 0.0
+        self.poz = {(v[0], v[1]): Poz.din(v[2:]) for v in d["poz"]}
         self.net_cant = {}
         for (_j, pf), x in self.poz.items():
             if x.cant:

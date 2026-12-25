@@ -56,8 +56,10 @@ class Jucator:
         `gazda.loc[id]` câți USD de expunere are voie. None = nu cere loc anume."""
         return None
 
+    PLAFON_NEDOVEDITE = 2.0              # de câte ori valoarea contului pot ține împreună toate felurile de semnale care au un plafon al lor
+
     def plafon_fel(self, fel: str) -> float | None:
-        """De câte ori valoarea contului pot ține la un loc tranzacțiile unui fel de semnal (`Oportunitate.fel`); None = regula obișnuită."""
+        """De câte ori valoarea contului pot ține la un loc tranzacțiile unui fel de semnal (`Oportunitate.fel`); None = fel dovedit, regula obișnuită."""
         return None
 
     def date_schimbate(self, t_ms: int, pf: str, bune: bool):
@@ -68,7 +70,11 @@ class Jucator:
         """Numai pentru jucătorii care își pun singuri ordinele prin `gazda.bursa` (plasa mare): vezi `ordine.BursaCont`."""
 
     def rezultat(self, op, rez: dict):
-        """După închiderea unei Oportunitate: rez = {net_usd, net_pb, usd, durata_s, motiv, alunecare_pb, deschisa_la, inchisa_la}. motiv: „tinta”, „stop”, „orizont”, „viata”, „oprit”, „neumplut”."""
+        """După închiderea unei Oportunitate: rez = {net_usd, net_pb, usd, durata_s, motiv, alunecare_pb, deschisa_la, inchisa_la}. motiv: „tinta”, „stop”, „orizont”, „viata”, „oprit”, „neumplut”,
+        „scoasa” (bursa a scos contractul: s-a încheiat la ultimul preț știut)."""
+
+    def piata_scoasa(self, t_ms: int, pf: str):
+        """Bursa nu mai are contractul: gazda a încheiat la ultimul preț știut tot ce ținea contul pe el și a scos ordinele."""
 
     def viata_noua(self, t_ms: int):
         """Gazda a închis toate pozițiile (viața s-a încheiat); se mai cheamă o dată când pornește viața nouă. O ia de la început."""

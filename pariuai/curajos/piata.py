@@ -18,6 +18,13 @@ def _tabel(L) -> list:
     return [(float(x["numNonContractUnits"]), float(x["initialMargin"]), float(x["maintenanceMargin"])) for x in L or ()]
 
 
+def stinsa(simbol: str, marcaj=None):
+    """Un contract pe care bursa nu-l mai are: există numai cât se încheie, la ultimul marcaj știut, ce ținea contul pe el."""
+    p = PiataVie(simbol, {"pas": 1.0})
+    p.marcaj, p.suspendata = marcaj, True
+    return p
+
+
 class PiataVie(Piata):
     def __init__(self, simbol: str, sam: dict, fisa: dict | None = None):
         super().__init__(simbol, sam)
@@ -30,6 +37,8 @@ class PiataVie(Piata):
         self.ora_pret = deque(maxlen=61)                     # reperul la fiecare minut, ultima oră
 
     oaspete = False                                          # adăugată pe viu: fără plasă, brațe și creiere pe ea
+    tacuta = False                                           # de două minute nu mai vine nimic de pe ea, nici preț, nici registru
+    t_redeschisa = 0                                         # ora bursei la care s-a încheiat ultima suspendare
     marcaj_ult = None                                        # marcajul din ultimul ticker, crezut sau nu
     finantare_rea = False                                    # ultima rată primită nu era de crezut (s-a notat o dată)
     ult_tranz = None                                         # (ora bursei, numărul) ultimei tranzacții publice văzute
@@ -47,6 +56,12 @@ class PiataVie(Piata):
         o = (x.get("marginSchedules") or {}).get("europa") or {}
         self.tabel_ue = _tabel(o.get("retail")) or FARA_TABEL
         self.tabel_general = _tabel(x.get("marginLevels")) or FARA_TABEL
+
+    @property
+    def inghetata(self) -> bool:
+        """Registrul pe care îl avem nu mai e cel de la bursă: piața e suspendată, abia s-a redeschis și încă nu s-a mișcat, sau a tăcut de tot. Pe el nu se cumpără și nu se vinde nimic; prețul care
+        contează e marcajul."""
+        return self.suspendata or self.tacuta or self.carte.ts < self.t_redeschisa
 
     # ---------- prețuri ----------
     @property

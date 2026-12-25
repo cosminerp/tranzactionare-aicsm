@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 from . import rezerva
-from .unelte import ZI, ascunde, cate, inceputul_zilei, neutru, nr, ro, vorba
+from .unelte import ORA, ZI, ascunde, cate, durata, inceputul_zilei, neutru, nr, ro, vorba
 
 PE_GANDIRE, PE_ZI = 3, 20                                    # din cele 24 pe zi ale motorului, patru rămân coordonatorului și verificărilor din Rezervă
 OP = {"sub": "<", "peste": ">", "egal": "=", "‹": "<", "›": ">", "<": "<", ">": ">", "=": "="}      # semnele „<” și „>” nu trec prin linia de comandă din Windows: Claude scrie cuvinte
@@ -62,6 +62,21 @@ def _starea(m, date) -> dict:
 def _brate(s) -> list[dict]:
     """Brațele vii din starea motorului."""
     return [x for x in s["brate"][:40] if isinstance(x, dict) and isinstance(x.get("id"), str)] if isinstance(s.get("brate"), list) else []
+
+
+def defect(date, t) -> str | None:
+    """Ce nu merge la motorul pornit, într-o jumătate de frază; None = merge."""
+    m = motor()
+    if m is None:
+        return "nu e instalat"
+    s = _starea(m, date)
+    if s.get("stare") == "fara_istoric":
+        return "nu are istoricul de prețuri pe calculatorul acesta"
+    q = [_clipa(x.get("ceruta_la")) for x in (s.get("in_coada") if isinstance(s.get("in_coada"), list) else []) if isinstance(x, dict)]
+    asteapta = t - min((x for x in q if x), default=t)
+    if asteapta > 6 * ORA and not s.get("pauza"):
+        return f"nu mai calculează: cea mai veche simulare așteaptă de {durata(asteapta)}"
+    return "nu mai primește prețurile zilnice de la bursă" if s.get("eroare_zi") and t - (_clipa(s.get("panou_la")) or t) > 3 * ZI else None
 
 
 # ---------- cererea ----------

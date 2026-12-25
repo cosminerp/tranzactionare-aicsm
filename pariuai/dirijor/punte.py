@@ -31,6 +31,10 @@ PUSE = {"DISABLE_TELEMETRY": "1", "DISABLE_ERROR_REPORTING": "1", "CLAUDE_CODE_D
         "CLAUDE_CODE_MAX_RETRIES": "4", "MAX_STRUCTURED_OUTPUT_RETRIES": "3"}                       # setări oficiale: fără telemetrie, fără notițe locale, puține reîncercări (o pană de net se află repede)
 
 
+MODELE = ("claude-opus-5-6", "opus", "sonnet")               # Cosmin vrea Opus 5.6; „opus” e cel mai nou pe care îl știe programul de pe calculator; Sonnet, numai când niciun Opus nu se poate
+NU_ARE_S = 24 * 3600
+
+
 def mediu_curat(mediu=None) -> dict:
     """Mediul programului: al nostru, fără chei, jetoane și fără nimic ce l-ar trimite spre alt cont sau alt server."""
     m = {k: v for k, v in (os.environ if mediu is None else mediu).items() if k.upper() in PASTRATE or not (k.upper().startswith(SCOASE) or SECRET.search(k))}
@@ -69,10 +73,11 @@ def locuri(mediu=None, nt=NT) -> list[Path]:
     return o
 
 
-def comanda(program, rol, schema, model="opus", fara=()) -> list[str]:
-    """Linia de comandă, fără nimic din textul cuiva: întrebarea merge pe intrare, rolul e un fișier al nostru, forma răspunsului e fixă și numai ASCII."""
+def comanda(program, rol, schema, model=MODELE[0], fara=()) -> list[str]:
+    """Linia de comandă, fără nimic din textul cuiva: întrebarea merge pe intrare, rolul e un fișier al nostru, forma răspunsului e fixă și numai ASCII. La primul model programului nu i se dă altul de rezervă:
+    dacă nu îl are, spune de ce, iar trecerea o facem noi."""
     g = [("-p",), ("--output-format", "json"), ("--json-schema", json.dumps(schema, separators=(",", ":"))), ("--tools", ""), ("--disallowedTools", "mcp__*"), ("--strict-mcp-config",), ("--setting-sources", ""),
-         ("--disable-slash-commands",), ("--no-session-persistence",), ("--permission-mode", "dontAsk"), ("--system-prompt-file", str(rol)), ("--model", model)] + ([("--fallback-model", "sonnet")] if model != "sonnet" else [])
+         ("--disable-slash-commands",), ("--no-session-persistence",), ("--permission-mode", "dontAsk"), ("--system-prompt-file", str(rol)), ("--model", model)] + ([("--fallback-model", MODELE[2])] if model == MODELE[1] else [])
     return [str(program)] + [x for y in g if y[0] not in fara for x in y]
 
 
@@ -112,7 +117,7 @@ def cand_revine(text: str, acum: float) -> float | None:
 
 
 # întâi codul dat de program, apoi textul lui; la text, prima potrivire hotărăște
-_CODURI = {"usage_limit_reached": "limita", "model_not_found": "model", "no_credential": "neconectat", "authentication_failed": "neconectat", "oauth_org_not_allowed": "fara_acces", "account_on_hold": "fara_acces", "billing_error": "credit",
+_CODURI = {"usage_limit_reached": "limita", "model_not_found": "model", "no_credential": "neconectat", "authentication_failed": "neconectat", "oauth_org_not_allowed": "fara_acces", "account_on_hold": "fara_acces", "billing_error": "credit", "claude_code_version_too_old": "vechi",
            "connection_failed": "fara_internet", "overloaded": "server", "rate_limit": "server", "server_error": "server"}
 _SEMNE = (("credit", r"spend limit|shared budget|credit balance is too low|usage is paused|out of usage credits|usage credits ran out"),
           ("limita", r"hit your .{0,40}limit|usage limit reached|limit reached"),
@@ -121,13 +126,13 @@ _SEMNE = (("credit", r"spend limit|shared budget|credit balance is too low|usage
           ("neconectat", r"not logged in|/login|login expired|log ?in again|sign in again|reached its time limit|failed to authenticate|authentication required|invalid api key|oauth|no_credential|authentication_(?:failed|error)"),
           ("fara_internet", r"unable to connect|connection_failed|connection (?:refused|dropped)|can't reach|no internet|enotfound|econn|enetunreach|ehostunreach|eai_again|etimedout|proxy"),
           ("server", r"overloaded|high load|temporarily limiting|request rejected \(429\)|server error|server-side|no response from api|timed out|idle timeout|mid-response"),
-          ("vechi", r"requires (?:a )?(?:newer|claude code)|minimum version|unknown option|please update"))
+          ("vechi", r"requires (?:a )?(?:newer|claude code)|minimum version|or (?:newer|later) is required|unknown option|please update"))
 
 
 def intelege(cod, out, err, acum: float) -> dict:
     """Din ce a scris programul: {fel, date, reia_la, numai, steag, model, cost, intrare, iesire, consumat, detaliu}. fel = „raspuns” sau felul erorii."""
     o, e = (x.decode("utf-8", "replace") if isinstance(x, bytes) else x or "" for x in (out, err))
-    r = {"fel": "eroare", "date": None, "reia_la": None, "numai": None, "steag": None, "model": None, "cost": None, "intrare": None, "iesire": None, "consumat": False, "detaliu": ""}
+    r = {"fel": "eroare", "date": None, "reia_la": None, "numai": None, "steag": None, "model": None, "modele": [], "cost": None, "intrare": None, "iesire": None, "consumat": False, "detaliu": ""}
     j = _json(o)
     if j is None:
         t = (e + " " + o).strip()
@@ -138,7 +143,7 @@ def intelege(cod, out, err, acum: float) -> dict:
         mu = {k: v for k, v in (j.get("modelUsage") if isinstance(j.get("modelUsage"), dict) else {}).items() if isinstance(v, dict)}
         s = lambda *c: int(sum(nr(v.get(k)) or 0 for v in mu.values() for k in c))
         r.update(cost=nr(j.get("total_cost_usd")), intrare=s("inputTokens", "cacheReadInputTokens", "cacheCreationInputTokens"), iesire=s("outputTokens"),
-                 model=nume_model(max(mu, key=lambda k: nr(mu[k].get("outputTokens")) or 0)) if mu else None)
+                 model=nume_model(max(mu, key=lambda k: nr(mu[k].get("outputTokens")) or 0)) if mu else None, modele=[nume_model(k) for k in mu])
         r["consumat"] = bool(r["iesire"])
         text = j.get("result") if isinstance(j.get("result"), str) else " ".join(map(str, j["errors"])) if isinstance(j.get("errors"), list) else ""
         if j.get("is_error") or str(j.get("subtype", "")).startswith("error"):
@@ -192,7 +197,8 @@ class Punte:
     def __init__(self, dosar, noteaza=lambda m: None, mediu=None, nt=NT, ceas=time.time):
         self.dosar, self.noteaza, self.mediu, self.nt, self.ceas = Path(dosar), noteaza, mediu, nt, ceas
         self._apel, self._l_stare, self._l = threading.Lock(), threading.Lock(), threading.Lock()
-        self._p, self._oprit, self._stare, self._bune, self._fara, self._fara_opus, self._spus = None, False, None, {}, set(), 0.0, ""
+        self._p, self._oprit, self._stare, self._bune, self._fara, self._spus = None, False, None, {}, set(), ""
+        self._nu_are, self._cont, self._cheia, self._banuieli = {}, None, None, 0      # {(programul, modelul): (până când, de ce)}; contul cu care s-a aflat; programul de acum; de câte ori la rând a mers numai celălalt model
 
     # ---------- procesul ----------
     def _ruleaza(self, args, intrare=b"", timp=TIMP_SCURT_S, principal=False):
@@ -234,6 +240,11 @@ class Punte:
         return self._apel.locked()
 
     # ---------- programul și conectarea ----------
+    def de_ce_nu(self) -> str | None:
+        """De ce nu răspunde acum modelul cerut întâi: „vechi” = programul de pe calculator nu îl știe încă, „limita”, sau alt motiv al contului. None = răspunde el, ori încă nu s-a încercat."""
+        pana, de_ce = self._nu_are.get((self._cheia, MODELE[0])) or (0.0, None)
+        return de_ce if self.ceas() < pana else None
+
     def program(self) -> Path | None:
         """Primul program găsit care chiar e Claude Code (se întreabă versiunea o dată; din nou numai dacă s-a actualizat)."""
         for f in locuri(self.mediu, self.nt):
@@ -248,6 +259,7 @@ class Punte:
                     self._bune[cheie] = ver, time.monotonic()
                     self.noteaza(f"program: {f.name}, versiunea {ver or 'necunoscută'} (cod {cod})")
                 if ver:
+                    self._cheia = cheie                      # un program actualizat are altă cheie: ce nu avea înainte se încearcă din nou
                     return f
             except OSError as e:
                 self.noteaza(f"program: {f.name} nu pornește ({type(e).__name__})")
@@ -276,6 +288,10 @@ class Punte:
                 if nota != self._spus:                       # în jurnal numai schimbările: cât e deschisă fereastra se întreabă des
                     self._spus = nota
                     self.noteaza(nota)
+            if s["fel"] == "gata":
+                if self._cont not in (None, (s["expira"], s["plan"])):      # alt cont sau alt abonament: poate are ce nu avea celălalt
+                    self._nu_are = {}
+                self._cont = s["expira"], s["plan"]
             self._stare = {**s, "la": self.ceas()}
             return self._stare
 
@@ -283,7 +299,20 @@ class Punte:
         self._stare = None
 
     # ---------- întrebarea ----------
-    def intreaba(self, rol, intrebare: str, schema: dict, model="opus", timp_max=TIMP_MAX_S) -> dict:
+    def _trece(self, model, r) -> bool:
+        """Se reia același apel pe modelul următor? Ce nu are programul sau abonamentul se ține minte 24 de ore; o aglomerare nu se ține minte."""
+        t, primul = self.ceas(), model == MODELE[0]
+        if model == MODELE[-1] or r["steag"]:
+            return False
+        if r["fel"] == "limita" and r["numai"] == "opus":    # aceeași limită pentru orice Opus
+            self._nu_are.update({(self._cheia, m): (r["reia_la"] or t + 5 * 3600, "limita") for m in MODELE[:2]})
+        elif r["fel"] == "model" or primul and r["fel"] in ("vechi", "fara_acces"):
+            self._nu_are[(self._cheia, model)] = t + NU_ARE_S, r["fel"]
+        elif not (primul and r["fel"] in ("eroare", "server")):
+            return False
+        return True
+
+    def intreaba(self, rol, intrebare: str, schema: dict, timp_max=TIMP_MAX_S) -> dict:
         """Un singur apel odată. Întoarce ce spune `intelege`, plus `durata_s`; fel poate fi și „ocupat”, „oprit”, „timp”, „neinstalat”, „vechi”."""
         if not self._apel.acquire(blocking=False):
             return _gol("ocupat")
@@ -295,10 +324,9 @@ class Punte:
             if f is None:
                 self.uita_starea()
                 return _gol("neinstalat")
-            if model == "opus" and self.ceas() < self._fara_opus:
-                model = "sonnet"
-            b, reluat = neutru_tot(intrebare).encode("utf-8", "replace"), False
-            for _ in range(3):                               # întâi cum trebuie; o dată fără un steag pe care versiunea nu îl știe; o dată pe Sonnet dacă numai Opus are limita atinsă sau nu e în abonament
+            L = [m for m in MODELE if self.ceas() >= self._nu_are.get((self._cheia, m), (0.0,))[0]]
+            b, reluat, model, banuit = neutru_tot(intrebare).encode("utf-8", "replace"), False, L.pop(0), False
+            for _ in range(len(MODELE) + 1):                 # întâi cum trebuie; o dată fără un steag pe care versiunea nu îl știe; apoi modelul următor, dacă acesta nu se poate
                 ramas = timp_max - (time.monotonic() - t0)
                 try:
                     cod, o, e = self._ruleaza(comanda(f, rol, schema, model, self._fara), b, max(1.0, ramas), True)
@@ -316,12 +344,18 @@ class Punte:
                     self.noteaza(f"apel: programul nu știe {r['steag']}; reiau fără el")
                     self._fara.add(r["steag"])
                     reluat = True
-                elif model == "opus" and (r["fel"] == "model" or r["fel"] == "limita" and r["numai"] == "opus"):
-                    self._fara_opus = r["reia_la"] or self.ceas() + (24 if r["fel"] == "model" else 5) * 3600
-                    self.noteaza(f"apel: {'contul nu are Opus' if r['fel'] == 'model' else 'limita Opus atinsă'}; reiau pe Sonnet")
-                    model = "sonnet"
+                elif L and self._trece(model, r):
+                    banuit = banuit or model == MODELE[0] and r["fel"] == "eroare"
+                    L = [m for m in L if self.ceas() >= self._nu_are.get((self._cheia, m), (0.0,))[0]]
+                    self.noteaza(f"apel: {model} nu se poate acum ({r['fel']}: {r['detaliu'][:200]}); reiau pe {L[0]}")
+                    model = L.pop(0)
                 else:
                     break
+            if r["fel"] == "raspuns":
+                singur = model == MODELE[0] and r["modele"] and nume_model(model) not in r["modele"]      # fără rezervă dată de noi, programul trece singur pe altul numai când contul nu îl are
+                self._banuieli = self._banuieli + 1 if banuit else 0 if model == MODELE[0] else self._banuieli
+                if singur or self._banuieli >= 2:            # sau de două ori la rând: o eroare pe care nu o știm, iar celălalt a mers
+                    self._nu_are[(self._cheia, MODELE[0])], self._banuieli = (self.ceas() + NU_ARE_S, "model"), 0
             if r["fel"] == "model":                          # nici Sonnet: contul nu are Claude Code
                 r["fel"] = "fara_acces"
             if r["fel"] in ("neconectat", "neinstalat", "fara_acces"):
@@ -340,7 +374,7 @@ def neutru_tot(text: str) -> str:
 
 
 def _gol(fel) -> dict:
-    return {"fel": fel, "date": None, "reia_la": None, "numai": None, "steag": None, "model": None, "cost": None, "intrare": None, "iesire": None, "consumat": False, "detaliu": "", "durata_s": 0.0}
+    return {"fel": fel, "date": None, "reia_la": None, "numai": None, "steag": None, "model": None, "modele": [], "cost": None, "intrare": None, "iesire": None, "consumat": False, "detaliu": "", "durata_s": 0.0}
 
 
 def _epoca(x) -> float | None:

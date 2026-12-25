@@ -13,7 +13,7 @@ from .panou import INCEPUT, Panou
 
 ORA_MS = 3_600_000
 TAXA = 6e-4                                                  # comision 5 pb + 1 pb alunecare, pe latură; spreadul e în preț
-LIMITA_PIERDERE = -200.0                                     # USD: la o cincime din capital pierdută, brațul se oprește și regula merge în rezervă
+LIMITA_PIERDERE = -200.0                                     # USD: la o cincime din capital pierdută, în tranzacții închise și deschise la un loc, brațul închide tot și se oprește; regula merge în rezervă
 
 
 def _ms(g) -> int:
@@ -33,16 +33,24 @@ def acoperire(P: Panou, r, m) -> list:
     return []
 
 
-def inchide(R, x, px, t, motiv, pret, fin):
-    """Socoteala la închidere: prețul nostru, acoperirea, comisioanele, finanțarea plătită între timp."""
+def pret_iesire(P, pret, piata, s) -> float | None:
+    """La cât se poate ieși acum dintr-o poziție de sens `s`; dacă piața nu are cotații, ultimul preț știut."""
+    m = P.nr.get(piata)
+    return _pret(pret[piata], -s) if piata in pret else float(P.c[m][-1]) if m is not None else None
+
+
+def net_la(P, x, px, pret, fin) -> float:
+    """Câștigul net al poziției închise la prețul `px`, ca fracție: prețul nostru, acoperirea, comisioanele de intrare și de ieșire, finanțarea plătită între timp."""
     s = x["sens"]
     net, cost = s * (px / x["pret_in"] - 1), 2 * TAXA
     for a in json.loads(x["acoperire"] or "[]"):
-        y = pret.get(a["piata"])
-        if y:
-            net += a["cota"] * -s * (_pret(y, s) / a["pret_in"] - 1)
+        net += a["cota"] * -s * ((pret_iesire(P, pret, a["piata"], -s) or a["pret_in"]) / a["pret_in"] - 1)
         cost += a["cota"] * 2 * TAXA
-    net += fin - cost
+    return net + fin - cost
+
+
+def inchide(R, P, x, px, t, motiv, pret, fin):
+    net = net_la(P, x, px, pret, fin)
     R.db.execute("UPDATE brat_tranzactii SET inchisa_la=?, pret_out=?, finantare=?, net_pb=?, net_usd=?, motiv=? WHERE nr=?", (t, px, fin, round(1e4 * net, 2), round(net * x["usd"], 4), motiv, x["nr"]))
 
 
@@ -63,10 +71,16 @@ def fin_toata(P, x, t_ms) -> float:
 
 
 def lichideaza(R, P, x, pret, t_ms):
-    """Închide acum poziția unui braț oprit: la prețul pieței, sau la ultimul știut dacă piața nu mai are."""
-    m = P.nr.get(x["piata"])
-    px = _pret(pret[x["piata"]], -x["sens"]) if x["piata"] in pret else float(P.c[m][-1]) if m is not None else x["pret_in"]
-    inchide(R, x, px, t_ms, "braț oprit", pret, fin_toata(P, x, t_ms))
+    """Închide acum poziția unui braț oprit."""
+    inchide(R, P, x, pret_iesire(P, pret, x["piata"], x["sens"]) or x["pret_in"], t_ms, "braț oprit", pret, fin_toata(P, x, t_ms))
+
+
+def castig(R, P, b, pret, t_ms) -> float:
+    """USD de la pornirea de acum a brațului: ce s-a închis, plus ce ar ieși dacă pozițiile deschise s-ar închide în clipa asta, după costuri."""
+    o = R.una("SELECT COALESCE(SUM(net_usd),0) x FROM brat_tranzactii WHERE brat=? AND inchisa_la IS NOT NULL AND deschisa_la>=?", b["id"], b["pornit_la"])["x"]
+    for x in R.toate("SELECT * FROM brat_tranzactii WHERE brat=? AND inchisa_la IS NULL AND deschisa_la>=?", b["id"], b["pornit_la"]):
+        o += x["usd"] * net_la(P, x, pret_iesire(P, pret, x["piata"], x["sens"]) or x["pret_in"], pret, fin_toata(P, x, t_ms))
+    return o
 
 
 def ora(R: registru.Registru, P: Panou, net: aduce.Retea, dosar, t_ms: int) -> dict:
@@ -97,7 +111,7 @@ def ora(R: registru.Registru, P: Panou, net: aduce.Retea, dosar, t_ms: int) -> d
             fin = fin_toata(P, x, t_ms)
             if q is None:                                    # piața nu mai există: ultimul preț știut
                 if m is None or not P.vii[m] or t_ms > x["pana_la"] + 24 * ORA_MS:
-                    inchide(R, x, float(P.c[m][-1]) if m is not None else x["pret_in"], t_ms, "scoasă de pe bursă", pret, fin)
+                    inchide(R, P, x, float(P.c[m][-1]) if m is not None else x["pret_in"], t_ms, "scoasă de pe bursă", pret, fin)
                 continue
             if (x["stop"] or x["tinta"]) and x["piata"] not in imp:                      # în ora împărțirii barele sunt în două unități
                 L = net.lumanari(x["piata"], max(x["verificat_la"] // ORA_MS - INCEPUT, 0), g + 1)
@@ -108,16 +122,15 @@ def ora(R: registru.Registru, P: Panou, net: aduce.Retea, dosar, t_ms: int) -> d
                     bine += [float(y) for y in (L[2] if s > 0 else L[3]) if y == y]
                 rau, bine = (min(rau), max(bine)) if s > 0 else (max(rau), min(bine))
                 if x["stop"] and s * (rau - x["stop"]) <= 0:
-                    inchide(R, x, x["stop"] + .1 * (rau - x["stop"]), t_ms, "stop", pret, fin)
+                    inchide(R, P, x, x["stop"] + .1 * (rau - x["stop"]), t_ms, "stop", pret, fin)
                     continue
                 if x["tinta"] and s * (bine - x["tinta"]) > 0:
-                    inchide(R, x, x["tinta"], t_ms, "țintă", pret, fin)
+                    inchide(R, P, x, x["tinta"], t_ms, "țintă", pret, fin)
                     continue
             R.db.execute("UPDATE brat_tranzactii SET verificat_la=? WHERE nr=?", ((t_ms // ORA_MS) * ORA_MS, x["nr"]))
             if t_ms >= x["pana_la"] - 20 * 60_000:           # aceeași oră fixă cu intrarea, chiar dacă trecerea de acum a venit cu câteva minute mai devreme
-                inchide(R, x, _pret(q, -s), t_ms, "timp", pret, fin)
-        pierdut = R.una("SELECT COALESCE(SUM(net_usd),0) x FROM brat_tranzactii WHERE brat=? AND inchisa_la IS NOT NULL AND deschisa_la>=?", b["id"], b["pornit_la"])["x"]      # de la pornirea asta
-        if pierdut <= LIMITA_PIERDERE:
+                inchide(R, P, x, _pret(q, -s), t_ms, "timp", pret, fin)
+        if castig(R, P, b, pret, t_ms) <= LIMITA_PIERDERE:
             for x in R.toate("SELECT * FROM brat_tranzactii WHERE brat=? AND inchisa_la IS NULL", b["id"]):
                 lichideaza(R, P, x, pret, t_ms)
             R.opreste_brat(b["id"], "a pierdut o cincime din banii lui", t_ms)

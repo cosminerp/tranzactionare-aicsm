@@ -49,13 +49,13 @@ def main(argv=None) -> int:
             pass
     garda.pas("lacătul e al meu; încarc modulele")
     from .proces import Proces
-    garda.pas("module încărcate; deschid registrul și citesc lista piețelor")
+    garda.pas("module încărcate; deschid registrul")
     proba = os.environ.get("CURAJOS_PROBA_URL", "")          # numai pentru teste: un server de pe acest calculator, fără nicio citire REST
     proba = proba if proba.startswith("ws://127.0.0.1:") else ""
 
     def fara_rest(url, timeout=0):
         raise OSError("fără REST în probă")
-    p = Proces(dosar, a.date, get=fara_rest if proba else None)
+    p = Proces(dosar, a.date, get=fara_rest if proba else None, pas=garda.pas)
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "pornit, proces", os.getpid(), "reluat" if p.reluat else "de la zero", f"{len(p.piete)} piețe", flush=True)
     cod = 0
     try:

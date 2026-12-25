@@ -212,7 +212,7 @@ class Supervisor:
     # de date și de fișiere temporare; cel care nu trece așa se mai rulează o dată singur, exact ca înainte, și abia rezultatul
     # acela respinge versiunea. Dacă rularea deodată nu merge, toate se rulează pe rând. Oprire de mână: fișierul TESTE_PE_RAND
     # în dosarul aplicației sau EWT_TESTE_DEODATA=1.
-    LUCRATORI_MAX = 6
+    LUCRATORI_MAX = 8
 
     def lista_teste(self) -> list:
         """Suitele de bază întâi, apoi orice tests/test_*.py nou (fiecare sarcină orară își adaugă propriul fișier)."""
@@ -220,16 +220,18 @@ class Supervisor:
         return [t for t in TESTE + noi if (ROOT / "tests" / t).exists()]
 
     def lucratori_teste(self) -> int:
-        """Jumătate din firele procesorului, cel mult LUCRATORI_MAX: aplicația continuă să lucreze cât rulează testele."""
+        """Două treimi din firele procesorului, cel mult LUCRATORI_MAX: aplicația continuă să lucreze cât rulează testele (ele au prioritate mai mică)."""
         if (ROOT / "TESTE_PE_RAND").exists():
             return 1
         try:
             return max(1, int(os.environ["EWT_TESTE_DEODATA"]))
         except (KeyError, ValueError):
-            return max(1, min(self.LUCRATORI_MAX, (os.cpu_count() or 1) // 2))
+            return max(1, min(self.LUCRATORI_MAX, (os.cpu_count() or 1) * 2 // 3))
 
     def un_test(self, t: str, dosar=None):
-        """(trecut, motiv) pentru un fișier. Cu `dosar`: date și fișiere temporare proprii, prioritate sub cea a aplicației."""
+        """(trecut, motiv) pentru un fișier. Cu `dosar`: date și fișiere temporare proprii, prioritate sub cea a aplicației și de trei ori mai mult timp: deodată cu altele,
+        câteva fișiere lungi treceau de 30 de minute, erau tăiate și rulate din nou singure (o jumătate de oră pierdută la fiecare instalare)."""
+        limita = 1800 if dosar is None else 5400
         env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", EWT_TESTE_DEODATA="1")
         optiuni = {}
         if dosar is not None:
@@ -242,9 +244,9 @@ class Supervisor:
                 optiuni["creationflags"] = getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0)
         try:
             r = subprocess.run([sys.executable, str(ROOT / "tests" / t)], cwd=str(ROOT), capture_output=True, text=True,
-                               timeout=1800, encoding="utf-8", errors="replace", env=env, **optiuni)
+                               timeout=limita, encoding="utf-8", errors="replace", env=env, **optiuni)
         except subprocess.TimeoutExpired:
-            return False, f"{t}: a depășit 30 de minute"
+            return False, f"{t}: a depășit {limita // 60} de minute"
         if r.returncode != 0:
             tail = (r.stdout + r.stderr).strip().splitlines()[-3:]
             return False, f"{t}: " + " | ".join(tail)[:300]

@@ -4,15 +4,25 @@ Binance pentru PF_FETUSD și PF_MONUSD, 04.11.2026, 14:24–15:45 UTC. Trece pri
     from flux_curajos import CeasFals, Flux, piete, reia
     F = Flux(); C = CeasFals(F.t0); P = Proces(dosar, piete=piete(F), ceas=C, lim=LIM); reia(P, F, C)"""
 import json
+import tempfile
 import time
 from pathlib import Path
 
 import numpy as np
 
+from pariuai.curajos import casierie, plasa_mare
 from pariuai.curajos.flux import fise_statice
 from pariuai.curajos.piata import PiataVie
 
 CALE = Path(__file__).with_name("date_curajos") / "flux_fet_mon.npz"
+# probele nu atârnă de cele două fișiere care se schimbă fără cod: aici casierul stă în umbră, iar costul căderilor e cel de la scrierea lor (fișierele vii se verifică în test_curajos_casieria.py)
+_F = Path(tempfile.mkdtemp(prefix="curajos_fise_"))
+(_F / "casier.json").write_text('{"stare": "umbra", "treapta": 3}', encoding="utf-8")
+_M = json.loads(plasa_mare.FISA.read_text(encoding="utf-8"))
+_M["caderi"].update(usd_pe_zi=12.6, zi_ca_10_10_la_minim_usd=7350, zi_ca_10_10_la_inchidere_usd=4050, zi_ca_10_10_la_cate_zile=250, masurat=False)
+(_F / "marimi.json").write_text(json.dumps(_M, ensure_ascii=False), encoding="utf-8")
+casierie.FISIER, plasa_mare.FISA = _F / "casier.json", _F / "marimi.json"
+casierie.procesor = lambda: 0.0                              # nici de cât de repede merge calculatorul: încetineala casierului se verifică în `test_viteza`, cu un ceas al ei
 LIM = dict(tacere_kraken_ms=10**9, tacere_binance_ms=10**9, marcaj_vechi_ms=10**8, binance_ritm_min=0.5)      # înregistrarea are numai două piețe, deci tace mult mai des decât un flux viu
 MARJA_10 = [{"numNonContractUnits": 0, "initialMargin": 0.1, "maintenanceMargin": 0.05}, {"numNonContractUnits": 500000, "initialMargin": 0.2, "maintenanceMargin": 0.1}]
 MARJA_20 = [{"numNonContractUnits": 0, "initialMargin": 0.05, "maintenanceMargin": 0.025}]

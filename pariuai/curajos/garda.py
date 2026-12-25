@@ -1,7 +1,8 @@
 """Un proces blocat trebuie să se vadă, nu să tacă (pe 25.12.2026 contul a stat o oră blocat la pornire, fără niciun rând scris).
 
-`Garda` stă în procesul contului: scrie pașii pornirii, iar dacă pornirea trece de 60 de secunde sau, mai târziu, bucla nu mai dă semn atât, scrie în `proces.log` unde a rămas fiecare fir, și iar la fiecare
-minut. O face Python din C (`faulthandler`), deci merge și când totul așteaptă după un lacăt. Paznicul din motor (`__init__.py`) se uită la `proces.viu` și repornește un proces care tace cinci minute.
+`Garda` stă în procesul contului: scrie pașii pornirii, iar dacă un pas trece de 60 de secunde sau, mai târziu, bucla nu mai dă semn atât, scrie în `proces.log` unde a rămas fiecare fir, și iar la fiecare
+minut. O face Python din C (`faulthandler`), deci merge și când totul așteaptă după un lacăt. Fiecare pas al pornirii și, apoi, bucla dau semn în `proces.viu`; paznicul din motor (`__init__.py`) repornește
+un proces care tace cinci minute, dar numai de două ori la rând: poate doar merge foarte încet.
 `cu_termen`: o citire care ar putea aștepta oricât (numele unui server, un răspuns care curge picătură cu picătură) primește un termen."""
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ import time
 from pathlib import Path
 
 LIMITA_S = 60.0
-SEMN = "proces.viu"
+SEMN = "proces.viu"                                          # „pornire: <ultimul pas>” cât pornește, apoi ora, de la buclă
 
 
 class Garda:
@@ -28,20 +29,28 @@ class Garda:
         except (RuntimeError, AttributeError, ValueError, OSError):
             pass                                             # fără ieșire de scris: rămâne paznicul
 
-    def pas(self, text):
-        """Un pas al pornirii: dacă se oprește, ultimul rând spune după ce."""
+    def _da_semn(self, text):
+        if self.viu is not None:
+            try:
+                self.viu.write_text(text, encoding="utf-8")
+            except OSError:
+                pass
+
+    def _scrie(self, text):
         print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} pornire +{time.monotonic() - self.t0:.1f} s: {text}", flush=True)
+
+    def pas(self, text):
+        """Un pas al pornirii: dacă se oprește, ultimul rând spune după ce. E și semn de viață, iar limita de 60 de secunde se ia de la capăt."""
+        self._scrie(text)
+        self._da_semn(f"pornire: {text}")
+        self._armeaza()
 
     def semn(self):
         """Din bucla vie, la câteva secunde. Primul semn încheie pornirea."""
-        if self.viu is not None:
-            try:
-                self.viu.write_text(str(int(time.time())), encoding="utf-8")
-            except OSError:
-                pass
+        self._da_semn(str(int(time.time())))
         if not self.merge:
             self.merge = True
-            self.pas("bucla merge")
+            self._scrie("bucla merge")
         elif time.monotonic() - self.t_semn < self.limita / 6:
             return
         self._armeaza()

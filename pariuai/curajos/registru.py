@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS umpleri_umbre (cont TEXT NOT NULL, nr INTEGER NOT NUL
 CREATE INDEX IF NOT EXISTS umpleri_umbre_t ON umpleri_umbre (t);
 CREATE TABLE IF NOT EXISTS stoc (cont TEXT NOT NULL, piata TEXT NOT NULL, poz REAL NOT NULL, t_poz REAL NOT NULL, date TEXT NOT NULL, PRIMARY KEY (cont, piata)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS zile_umbre (zi TEXT NOT NULL, cont TEXT NOT NULL, piata TEXT NOT NULL, net REAL, umpleri INTEGER, rulaj REAL, comision REAL, finantare REAL, PRIMARY KEY (zi, cont, piata)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS zile_motoare (zi TEXT NOT NULL, cont TEXT NOT NULL, jucator TEXT NOT NULL, date TEXT NOT NULL, PRIMARY KEY (zi, cont, jucator)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS casier_minute (t INTEGER NOT NULL, cont TEXT NOT NULL, date TEXT, PRIMARY KEY (t, cont)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS zile (zi TEXT NOT NULL, cont TEXT NOT NULL, jucator TEXT NOT NULL, net REAL, net_pct REAL, tranzactii INTEGER, rulaj REAL, valoare REAL, PRIMARY KEY (zi, cont, jucator)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS acoperire (zi TEXT NOT NULL, piata TEXT NOT NULL, ms_total INTEGER, ms_fara_date INTEGER, S REAL, sigma REAL, adv REAL, PRIMARY KEY (zi, piata)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS alegeri (zi TEXT NOT NULL, piata TEXT NOT NULL, k REAL, scor REAL, loc INTEGER, activ INTEGER, PRIMARY KEY (zi, piata)) WITHOUT ROWID;
@@ -35,6 +37,13 @@ CREATE TABLE IF NOT EXISTS evenimente (t INTEGER NOT NULL, fel TEXT NOT NULL, te
 CREATE TABLE IF NOT EXISTS stare (cheie TEXT PRIMARY KEY, valoare TEXT);
 """
 PASTREAZA_ZILE = 60
+
+
+def numar(x):
+    """Pentru `json.dumps(default=…)`: un număr numpy scăpat într-o stare se scrie ca numărul lui. O scriere care pică se repetă la nesfârșit și contul nu mai ajunge deloc pe disc."""
+    if hasattr(x, "tolist"):
+        return x.tolist()
+    raise TypeError(f"{type(x).__name__} nu se poate scrie")
 
 
 class Registru:
@@ -54,7 +63,7 @@ class Registru:
         return json.loads(r[0]) if r else implicit
 
     def pune(self, cheie, val):
-        self.c.execute("INSERT OR REPLACE INTO stare VALUES (?,?)", (cheie, json.dumps(val, ensure_ascii=False)))
+        self.c.execute("INSERT OR REPLACE INTO stare VALUES (?,?)", (cheie, json.dumps(val, ensure_ascii=False, default=numar)))
 
     # ---------- rânduri în așteptare ----------
     def adauga(self, tabel, *rand):
@@ -89,7 +98,7 @@ class Registru:
     def curata(self, acum_s: int):
         """O dată pe zi: umplerile și minutele mai vechi de 60 de zile nu mai folosesc la nimic (zilele, viețile și tranzacțiile rămân)."""
         lim = acum_s - PASTREAZA_ZILE * 86400
-        for tabel, unitate in (("umpleri_umbre", 1000), ("umpleri", 1000), ("evenimente", 1000), ("minute", 1)):
+        for tabel, unitate in (("umpleri_umbre", 1000), ("umpleri", 1000), ("evenimente", 1000), ("minute", 1), ("casier_minute", 1)):
             self.c.execute(f"DELETE FROM {tabel} WHERE t<?", (lim * unitate,))
 
     def inchide(self):

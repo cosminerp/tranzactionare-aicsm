@@ -13,10 +13,13 @@ from concurrent.futures import ThreadPoolExecutor
 from ..plasa.conturi import MAKER, TAKER
 from .brate import BRATE, Q_BRAT, Umbra
 from .ordine import JOS, SUS
+from .plasa_mare import cate
 
 ORA = 3600
 SALVEAZA_MS = 900000
 VII_MAX = 24
+SPREAD_MIC = "diferența dintre cumpărare și vânzare e prea mică aici: nu se deschide nimic"
+MOTIVE = {"încălzire": "încă se adună date despre ea", "pornire": "încă se adună date despre ea", "marcaj vechi": "bursa nu a mai trimis prețul de un timp", "piața tace": "bursa nu a mai trimis nimic despre ea de un timp"}
 MINUTE_CREIER = 60                                           # sub o oră de istorie intrările de o oră sunt sărace: creierele nu hotărăsc încă
 
 
@@ -32,6 +35,7 @@ class CreierViu:
     def __init__(self, id_, nume, model, sha, umbra):
         self.id, self.nume, self.model, self.sha, self.umbra = id_, nume, model, sha, umbra
         self.k = self.pret = self.suma = None
+        self.usd, self.stie = ({}, {}), None                 # numai pentru ecran: cât pune în umbra lui, pe parte ({piața: USD}), și pe ce piețe are voie (mască; None = pe toate)
 
     def hotaraste(self, R, X, bune, piete=None):
         """X [piețe, 2, D] fără lipsuri; bune [piețe]: numai unde datele sunt bune; piete: numele lor (pe o piață din care nu a învățat, creierul nu stă)."""
@@ -58,7 +62,7 @@ class CreierViu:
 class Invatare:
     def __init__(self, P):
         self.P, self.creiere, self.campion, self.motiv = P, {}, None, None
-        self.I = self.H = self.R = self.X = None
+        self.I = self.H = self.R = self.N = self.X = None
         self._vii_semn, self._respinse = None, {}
         self.fir = None
         self.nr_brat = {u.nume: b for b, u in enumerate(P.brate.values())}
@@ -75,6 +79,10 @@ class Invatare:
             self.R = importlib.import_module("..creiere.retea", __package__)
         except Exception as e:  # noqa: BLE001 — hrana se face și fără rețele
             self.motiv = f"rețelele lipsesc ({type(e).__name__}: {str(e)[:100]})"
+        try:
+            self.N = importlib.import_module("..creiere.neuroni", __package__)
+        except Exception as e:  # noqa: BLE001 — numai ecranul rămâne fără creierul la vedere
+            P.eroare("creierul la vedere", e)
         import numpy as np
         self.np = np
         self.simboluri = sorted(P.fixe)
@@ -128,7 +136,7 @@ class Invatare:
         if X is None:                                        # repornire în același minut: minutul e deja în istoria reluată
             X = self.col.X = self.I.calculeaza(self.col.Z, self.col.BE, self.col.T0, self.fisa, self.col.tr)[0]
         bune &= np.isfinite(X).all((1, 2))
-        self.X, self.bune = np.nan_to_num(X), bune
+        self.X, self.bune, self.stiute = np.nan_to_num(X), bune, [pf in stari for pf in self.simboluri]
         ora, m = T // ORA * ORA, T % ORA // 60
         if ora not in self.X_ore and ora not in self.ore:
             self.X_ore[ora], self.ore[ora] = [np.zeros((60, self.M, 2, self.I.D), "f2"), np.zeros((60, self.M), "u1")], 0
@@ -147,6 +155,7 @@ class Invatare:
                 self.salveaza(t)
             self.t_salvat = t
         self._hotarasc()
+        self._arata(T)
 
     # ---------- hrana ----------
     def _in_fir(self, ce, f, *a):
@@ -219,7 +228,8 @@ class Invatare:
                 u = Umbra("c:" + i, str(v.get("nume") or i), P.fixe, P.lat, P.cota, la_umplere=P._la_umplere_umbra, **P.marime_umbra)
                 P.reia_umbra(u)
                 P.arata_umbrei(u, t)
-                self.creiere[i] = CreierViu(i, u.titlu, model, sha, u)
+                c = self.creiere[i] = CreierViu(i, u.titlu, model, sha, u)
+                c.stie = None if model.get("piete") is None else self.np.isin(self.simboluri, model["piete"])
                 schimbat = True
                 P.eveniment(t, "creier", f"{u.titlu} ({i}) stă pe umbra lui")
             except Exception as e:  # noqa: BLE001 — un model stricat nu oprește nimic
@@ -236,10 +246,35 @@ class Invatare:
                     c.k = None
                     continue
                 c.hotaraste(self.R, self.X, self.bune, self.simboluri)
-                c.umbra.condu(*c.alegere(self.R, self.simboluri, c.umbra.motor, self.P.marimi_plasa[3], c.umbra.plafon_parte))
+                ales = c.alegere(self.R, self.simboluri, c.umbra.motor, self.P.marimi_plasa[3], c.umbra.plafon_parte)
+                c.umbra.condu(*ales)
+                c.usd = ales[3:]
             except Exception as e:  # noqa: BLE001
                 c.k = None
                 self.P.eroare(f"creierul {c.nume}", e)
+
+    # ---------- creierul la vedere ----------
+    def _arata(self, T):
+        """`neuroni.json`, o dată pe minut: intrările și ce a ales fiecare creier viu, ca pagina să refacă și să deseneze calculul. Aici se strâng numai referințe (matricele sunt noi în fiecare minut);
+        fișierul se face în firul ajutător."""
+        if self.N is None:
+            return
+        P, motive = self.P, {}
+        for j in self.np.flatnonzero(~self.bune):
+            p = P.piete[self.simboluri[j]]
+            motive[p.simbol] = f"lăsată deoparte acum: {p.afara}" if p.afara else SPREAD_MIC if self.stiute[j] else MOTIVE.get(p.motiv, p.motiv) or "fără date bune acum"
+        C = {c.id: (c.k, c.usd, c.stie, c.sha) for c in self.creiere.values() if c.k is not None}
+        sef, text = self.conducator(P.comenzi["campion"]), None
+        if not C:
+            lipsa = MINUTE_CREIER - self.col.minute
+            text = self.motiv or ("Niciun creier nu trăiește încă; conduce Bătrânul, regula fixă." if not self.creiere else
+                                  f"Creierele încep să hotărască după o oră de date: mai {'e' if lipsa == 1 else 'sunt'} {cate(lipsa, 'un minut', 'minute')}." if lipsa > 0 else "Niciun creier nu a putut hotărî în minutul acesta.")
+        self._in_fir("creierul la vedere", self._scrie_neuronii, T, self.X, self.bune, self.stiute, C, sef.id if sef else None, P.casa.piete_oprite, motive, text)
+
+    def _scrie_neuronii(self, T, X, bune, stiute, C, sef, oprite, motive, text):
+        np = self.np
+        D = {i: (k, np.array([[q.get(pf, 0.0) for q in u] for pf in self.simboluri]), stie, sha) for i, (k, u, stie, sha) in C.items()}
+        self.N.scrie(self.P.dosar / "neuroni.json", T, self.simboluri, np.where(np.array(stiute)[:, None, None], X, np.nan), bune, D, sef, oprite, motive, text)
 
     def conducator(self, id_):
         """Creierul care conduce plasa mare acum, sau None (Bătrânul)."""
@@ -255,7 +290,7 @@ class Invatare:
                 if de_la_s <= m < pana_la_s and usd > 0:
                     x = o.setdefault((self.simboluri[j], BRATE[b]), [0, 0])
                     x[0] += 1
-                    x[1] += rez > 0
+                    x[1] += int(rez > 0)                     # rezultatul vine din numpy, iar suma ajunge în starea scrisă
         return o
 
     # ---------- repornire ----------

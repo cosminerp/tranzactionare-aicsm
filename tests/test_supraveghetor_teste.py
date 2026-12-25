@@ -126,7 +126,13 @@ nuclee = {}
 for k in (1, 2, 4, 12, 32):
     with patch.object(m.os, "cpu_count", return_value=k):
         nuclee[k] = sv.lucratori_teste()
-ok(nuclee == {1: 1, 2: 1, 4: 2, 12: 6, 32: 6}, f"câte rulează deodată, după firele procesorului: {nuclee}")
+ok(nuclee == {1: 1, 2: 1, 4: 2, 12: 8, 32: 8}, f"câte rulează deodată, după firele procesorului: {nuclee}")
+# deodată cu altele, un fișier lung are de trei ori mai mult timp: tăiat la 30 de minute, era rulat a doua oară singur și instalarea ținea cu o jumătate de oră mai mult
+limite = []
+with patch.object(m.subprocess, "run", side_effect=lambda *a, **k: limite.append(k["timeout"]) or (_ for _ in ()).throw(m.subprocess.TimeoutExpired("x", k["timeout"]))):
+    singur = sv.un_test("test_a.py")
+    deodata = sv.un_test("test_a.py", m.Path(tempfile.mkdtemp()) / "d")
+ok(limite == [1800, 5400] and singur[0] is False and "30 de minute" in singur[1] and "90 de minute" in deodata[1], "limita de timp: singur 30 de minute, deodată 90", (limite, singur, deodata))
 (r / "TESTE_PE_RAND").write_text("")
 ok(sv.lucratori_teste() == 1, "fișierul TESTE_PE_RAND readuce rularea pe rând")
 aici = sorted(p.name for p in (APP / "tests").glob("test_*.py"))

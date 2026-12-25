@@ -48,6 +48,7 @@ class Oportunitate:
     de_ce: str = ""
     fel: str = ""                        # la Oracol: „cititor.fel”; fiecare fel își are calibrarea lui
     finantare_socotita: bool = False     # semnalul a scăzut deja finanțarea orară din câștig: are voie și pe o piață lăsată pe dinafară numai pentru finanțarea ei
+    stop_pe: str = "mijloc"              # unde se judecă stopul: „mijloc” sau „departe” (la SHORT cumpărătorii, la LONG vânzătorii trebuie să fi trecut de el): când ofertele de o parte dispar o clipă, mijlocul sare fals
 
     @property
     def cheie(self) -> str:

@@ -34,7 +34,7 @@ TICK = {"XXBTZUSD": {"b": ["99990", "1", "0.5"], "a": ["100010", "1", "0.4"], "c
         "EURUSD": {"b": ["1.09", "1", "1"], "a": ["1.11", "1", "1"], "c": ["1.1", "1"], "v": ["1", "100"], "p": ["1.1", "1.1"]},
         "SOLUSDT": {"b": ["100", "1", "1"], "a": ["101", "1", "1"], "c": ["100", "1"], "v": ["1", "10"], "p": ["100", "100"]}}
 INSTR = [{"symbol": "PF_XBTUSD", "type": "flexible_futures", "tradeable": True, "base": "XBT", "quote": "USD", "contractSize": 1},
-         {"symbol": "FI_XBTUSD_261225", "type": "futures_inverse", "tradeable": True, "lastTradingTime": "2026-12-25T16:00:00.000Z", "base": "XBT"},
+         {"symbol": "FI_XBTUSD_991225", "type": "futures_inverse", "tradeable": True, "lastTradingTime": "2099-12-25T16:00:00.000Z", "base": "XBT"},
          {"symbol": "FI_XBTUSD_260101", "type": "futures_inverse", "tradeable": False, "lastTradingTime": "2026-01-01T16:00:00.000Z", "base": "XBT"},
          {"symbol": "PF_DOGEUSD", "type": "flexible_futures", "tradeable": True, "base": "DOGE", "quote": "USD"},
          {"symbol": "in_xbtusd", "type": "spot index", "tradeable": False},
@@ -77,7 +77,7 @@ ok(abs(I["kraken|international|spot:currency|XDGEUR"]["vol_usd_24h"] - 1e6 * 0.1
 ok(I["kraken|international|spot:currency|SOLUSDT"]["vol_usd_24h"] is None and "paritate" in I["kraken|international|spot:currency|SOLUSDT"]["conversie"],
    "USDT fără curs verificat: volum necunoscut, fără paritate presupusă")
 clase = {v["cod"]: v["clasa"] for v in I.values() if v["loc"] == "derivatives"}
-ok(clase == {"PF_XBTUSD": "perpetuu", "FI_XBTUSD_261225": "scadenta", "FI_XBTUSD_260101": "expirat", "PF_DOGEUSD": "suspendat",
+ok(clase == {"PF_XBTUSD": "perpetuu", "FI_XBTUSD_991225": "scadenta", "FI_XBTUSD_260101": "expirat", "PF_DOGEUSD": "suspendat",
              "in_xbtusd": "indice_informativ", "PF_NEWUSD": "perpetuu", "PF_GHOSTUSD": "necunoscut"}, f"derivatele separate: {clase}")
 ok(I["kraken|international|spot:currency|SOLUSDT"]["permis_tara"] is False and I["kraken|international|spot:currency|XXBTZUSD"]["permis_tara"] is True,
    "filtrul de țară RO rulat separat")

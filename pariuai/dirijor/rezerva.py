@@ -10,7 +10,7 @@ import calendar
 import json
 import time
 
-from .unelte import ZI, curata, neutru, nr, ro, vorba
+from .unelte import ZI, cate, curata, neutru, nr, ro, vorba
 
 UNDE = ("laborator", "umbra", "atelier", "coordonator")
 PAS_S = {"laborator": 31 * ZI, "umbra": ZI, "atelier": 30 * ZI, "coordonator": 90 * ZI}
@@ -212,12 +212,27 @@ def lista(B) -> list[dict]:
 
 
 def pentru_claude(B, t, f) -> list[str]:
-    """O linie de fiecare: numele, cifra care a oprit-o, ce ar trezi-o. Întâi cele pe care nu le verifică nimeni singur și le-a trecut data, apoi studiile, apoi ideile, cele mai noi întâi."""
-    R = B.randuri("SELECT * FROM rezerva WHERE stare='doarme' ORDER BY (unde='coordonator' AND urmatoarea IS NOT NULL AND urmatoarea<?) DESC, cod IS NULL, CASE WHEN cod IS NULL THEN -id ELSE id END LIMIT ?", t, max(12, int(60 * f)))
-    o = []
-    for r in R:
-        s = f"[{r['id']}] {r['nume']}" + (f": {r['ce']}" if f >= .99 else "") + (f" Oprită: {r['cifra']}." if r["cifra"] else "") + (f" Ar trezi-o: {r['trezire']}" if r["trezire"] and f >= .7 else "") + (f" Ultima verificare: {r['ultimul']}." if r["ultimul"] else "")
-        if r["unde"] == "coordonator" and r["urmatoarea"] and r["urmatoarea"] < t:
-            s += " DE VERIFICAT: data a trecut."
+    """Toate rândurile adormite, pe scurt (numele și ultima cifră), ca să nu propună din nou ce s-a încercat. Cu ce face și ce l-ar trezi: întâi cele care îl așteaptă (nu le verifică nimeni singur și le-a trecut data),
+    apoi, cât încape, cele puse ultimele. Ordinea: cele de verificat, studiile, apoi ideile, cele mai noi întâi."""
+    R = B.randuri("SELECT * FROM rezerva WHERE stare='doarme' ORDER BY (unde='coordonator' AND urmatoarea IS NOT NULL AND urmatoarea<?) DESC, cine!='orchestrator', CASE WHEN cine='orchestrator' THEN id ELSE -id END LIMIT 400", t)
+    trecuta = lambda r: r["unde"] == "coordonator" and r["urmatoarea"] and r["urmatoarea"] < t
+    larg = lambda r: f"{r['ce']}" + (f" Ar trezi-o: {r['trezire']}" if r["trezire"] else "") + (" DE VERIFICAT: data a trecut." if trecuta(r) else "")
+    buget = int(13_000 * f)
+    for n in (90, 60, 36, 0):                                # cât din cifră încape la toate
+        pe_scurt = [f"[{r['id']}] {r['nume']}" + (f": {curata(r['ultimul'] or r['cifra'], n)}" if n and (r["ultimul"] or r["cifra"]) else "") for r in R]
+        if sum(map(len, pe_scurt)) <= .75 * buget:
+            break
+    ramas, detalii = buget - sum(map(len, pe_scurt)), {}
+    for r in sorted(R, key=lambda r: (not trecuta(r), -(r["oprita_la"] or 0), -r["id"])):
+        x = larg(r)
+        if trecuta(r) and len(detalii) < 12 or len(x) <= ramas:
+            detalii[r["id"]], ramas = x, ramas - len(x)
+    o, plin = [], 0
+    for r, s in zip(R, pe_scurt):
+        s += ("" if s.endswith("…") else ".") + (f" {detalii[r['id']]}" if r["id"] in detalii else "")
+        plin += len(s)
+        if plin > 1.3 * buget and r["id"] not in detalii:
+            o.append(f"Și încă {cate(len(R) - len(o), 'un rând', 'rânduri')}, mai vechi, din ideile tale.")
+            break
         o.append(neutru(s))
     return o or ["Goală."]

@@ -12,6 +12,7 @@ from .cont import GOLIT_USD, ContCurajos
 from .executant import Executant
 from .jucator import Jucator
 from .ordine import BursaCont
+from .piata import stinsa
 
 UNITATI_ASTEPTARE, UNITATI_IMEDIAT = 400, 100                # împreună cel mult 500 la 10 secunde, limita bursei; ordinele imediate au partea lor, ca să nu stea la rând după mutările plasei
 GRESELI_ORA = 20
@@ -53,6 +54,8 @@ class Casa:
         self._cu_evenimente: tuple = ()
         self.ultimele: deque = deque(maxlen=60)
         self.proba_usd = None                                # la contul de probă al Oracolului: suma fixă a unei tranzacții
+        self.clipe = None                                    # `clipe.Clipe`, numai la contul care se vede
+        self.casier = None                                   # `casierie.Casieria`, numai la contul care se vede: în umbră sau la conducere, după `casier.json`
         self.povesti = None                                  # `parcurs.Parcurs`, numai la contul care se vede
         self.murdar = True                                   # s-a schimbat ceva de scris în registru
         self.t_proaspat = 0                                  # de când așteptăm prețuri noi pentru pozițiile reluate
@@ -101,7 +104,10 @@ class Casa:
         Plasa cere loc pentru o singură parte (atât se umple într-o cădere); dacă ține și pe cealaltă, ceilalți îi cedează loc, fiindcă nimeni nu primește peste ce lasă liber ceilalți acum."""
         C = [c for c in (self.pazeste(j, j.cerere) for j in self.jucatori.values()) if c]
         liber = self.brut_liber()
-        self.loc = {i: min(x["brut_usd"], liber + self._brut(i)) for i, x in convingere.imparte(self.cont.valoare, C, self.indrazneala).items()} if C else {}
+        P = convingere.imparte(self.cont.valoare, C, self.indrazneala) if C else {}
+        if self.casier is not None:
+            P = self.casier.minut(C, P)                      # în umbră o întoarce neschimbată
+        self.loc = {i: min(x["brut_usd"], liber + self._brut(i)) for i, x in P.items()}
 
     def _brut(self, jucator=None) -> float:
         """Expunerea adunată (LONG plus SHORT), la un jucător sau la toți."""
@@ -134,6 +140,19 @@ class Casa:
         b, e = self.bursa, self.executant
         return not (any(x.cant for (_j, q), x in self.cont.poz.items() if q == pf) or any(o.pf == pf for o in b.viu.values()) or any(m.pf == pf for L in b.pe_drum.values() for m in L)
                     or any(x.op.piata == pf for x in e.vii.values()) or any(q == pf for _j, q in e.tinte))
+
+    def inchide_piata(self, pf, t):
+        """Bursa a scos contractul: ce ținea contul pe el se încheie la ultimul preț știut, ca orice ieșire: cu un spread obișnuit, cu comision, cu rânduri în registru și cu un eveniment."""
+        c, n = self.cont, self.cont.nr
+        self.bursa.uita(pf=pf)
+        c.inchide_piata(pf, t, 5)
+        self.executant.inchide_tot(t, "scoasa", pf)
+        for j in list(self.jucatori.values()):
+            self.pazeste(j, j.piata_scoasa, t, pf)
+        if c.nr > n:
+            c.evalueaza()
+            self.murdar, pret = True, c.pret_inchidere[pf]
+            self.reg.eveniment(t, "piete", f"{self.id}: bursa nu mai are {pf}; ce țineam pe ea s-a încheiat, cu comision, la {f'ultimul preț știut, {pret:g}' if pret else 'prețul de intrare: altul nu se știa'}")
 
     # ---------- timpul ----------
     def secunda(self, t):
@@ -237,6 +256,10 @@ class Casa:
         self.murdar = True
         if self.povesti is not None:
             self.povesti("umplere", d)
+        if self.clipe is not None and d["jucator"] == "plasa":
+            sg = 1 if d["sens"] > 0 else -1
+            inchide = d["poz_dupa"] * sg <= 0                # după umplere nu ținem nimic în sensul ei: a fost o ieșire
+            self.clipe.umplere("plasa", d["piata"], d["t"], sg, d["pret"], d["cant"], d["cum"], inchide, None if inchide else self.jucatori["plasa"].k_ordin.get((d["piata"], "B" if sg > 0 else "S")))
 
     def _la_tranzactie(self, u):
         if not self.ultimele or u["nr"] > self.ultimele[-1]["nr"]:
@@ -260,14 +283,35 @@ class Casa:
                             h.get("risc_pct"), o.mu_pb, o.sd_pb, o.orizont_s, o.stop_pb, o.tinta_pb, rez["net_usd"], rez["net_pb"], rez["alunecare_pb"], rez["motiv"], h.get("taiat_de"), o.de_ce)
         self.murdar = True
 
+    def ecran(self, t) -> dict:
+        """Casa întreagă, arătată ca un braț de urmărit (contractele noi)."""
+        c, j = self.cont, next(iter(self.jucatori.values()))
+        zile, net = (t - c.pornita_la) / 86400000 if c.pornita_la else 0.0, c.valoare - c.intrat
+        return {"id": self.id, "nume": self.nume, "net_usd": round(net, 2), "umpleri": c.nr, "usd_zi": round(net / zile, 2) if zile >= 1 else None, "zile": round(zile, 1), "text": j.ecran()["text"]}
+
     # ---------- repornire ----------
     def stare(self) -> dict:
-        return {"cont": self.cont.stare(), "executant": self.executant.stare(), "jucatori": {j.id: self.pazeste(j, j.stare) or {} for j in self.jucatori.values()}, "calibrare": self.calibrare.stare(), "pauza": self.pauza}
+        return {"cont": self.cont.stare(), "executant": self.executant.stare(), "jucatori": {j.id: self.pazeste(j, j.stare) or {} for j in self.jucatori.values()}, "calibrare": self.calibrare.stare(), "pauza": self.pauza,
+                "casier": self.casier.stare() if self.casier is not None else None}
 
     def reia(self, d, t, marcaje=None):
-        self.cont.reia(d["cont"], marcaje)
+        """Continuă din starea scrisă. Un contract pe care bursa l-a scos între timp intră în lume numai cât se încheie poziția de pe el."""
+        scoase = {pf: stinsa(pf, (marcaje or {}).get(pf)) for pf in sorted(self.cont.piete_tinute(d["cont"]) - set(self.piete))}
+        self.piete.update(scoase)
+        try:
+            self._reia(d, t)
+            for pf in scoase:
+                self.inchide_piata(pf, t)
+        finally:
+            for pf in scoase:
+                del self.piete[pf]
+
+    def _reia(self, d, t):
+        self.cont.reia(d["cont"])
         self.calibrare.reia(d.get("calibrare"))
         self.pauza = d.get("pauza")
+        if self.casier is not None:
+            self.casier.reia(d.get("casier"))
         for j in self.jucatori.values():
             v = (d.get("jucatori") or {}).get(j.id)
             if v:

@@ -14,7 +14,7 @@ from ..plasa.formator import JOS, SUS
 from ..plasa.piata_vie import S_MINIM
 from .plasa_mare import cate, mii
 
-ZI, ORA, MIN = 86400000, 3600000, 60000
+MIN = 60000
 CATE, CATE_NU = 60, 15                                       # drumuri în fișier; din ele, cel mult atâtea oprite la „nu”
 CHEI = ("aflate", "intelese", "hotarate", "facute", "iesite", "iesite_plus", "invatate")
 SURSE = {"kraken": "Kraken, preț și ordine", "binance": "Binance, preț", "cont_ai": "Contul AI, alegerile pe zile"}
@@ -43,14 +43,14 @@ def durata(s: float) -> str:
     return "sub un minut" if s < 60 else cate(round(s / 60), "un minut", "minute") if s < 5400 else cate(round(s / 3600), "o oră", "ore") if s < 129600 else cate(round(s / 86400), "o zi", "zile")
 
 
-def zi_ro(t_ms: int) -> int:
-    """Numărul zilei din calendarul României: UTC+3 între ultima duminică din martie și ultima din octombrie (01:00 UTC), altfel UTC+2. Pe Windows fusurile cer un pachet în plus."""
+def zi_ro(t_ms: int) -> str:
+    """Ziua contului, „2026-12-26”, după calendarul României: UTC+3 între ultima duminică din martie și ultima din octombrie (01:00 UTC), altfel UTC+2. Pe Windows fusurile cer un pachet în plus."""
     t = datetime.fromtimestamp(t_ms / 1000, timezone.utc)
 
     def duminica(luna):
         d = datetime(t.year, luna, 31, 1, tzinfo=timezone.utc)
         return d - timedelta(days=(d.weekday() + 1) % 7)
-    return (t_ms + (3 if duminica(3) <= t < duminica(10) else 2) * ORA) // ZI
+    return (t + timedelta(hours=3 if duminica(3) <= t < duminica(10) else 2)).strftime("%Y-%m-%d")
 
 
 class Parcurs:
@@ -89,7 +89,7 @@ class Parcurs:
             return
         if d.get("versiune") != 1:
             return
-        self.zi = zi_ro(d["scris_la"] * 1000)
+        self.zi = d.get("zi") or zi_ro(d["scris_la"] * 1000)
         self.azi.update({c: int(d["azi"].get(c) or 0) for c in CHEI})
         self.surse.update({x["id"]: x["azi"] for x in d["surse"]})
         self._alegere = next((x.get("ultima_la") or 0 for x in d["surse"] if x["id"] == "cont_ai"), 0)
@@ -105,10 +105,26 @@ class Parcurs:
             if x["stare"] == "deschisa":
                 poz = self.k.cont.poz.get((x["jucator"], pf))
                 if poz is None or not poz.cant:
-                    x["stare"] = "inchisa"                   # s-a încheiat fără să apucăm să scriem cum
+                    x["stare"] = "inchisa"
+                    self._din_registru(x)
                 else:
                     x["_intrat"] = {0: (abs(poz.cant) * poz.mediu, abs(poz.cant))}
                     self.deschise[(x["jucator"], pf)] = x
+
+        c = self.k.cont
+        if self.zi == self.P.zi_cont:
+            self.azi["facute"] = c.nr_tranz - c.zi0["tranzactii"]      # același număr ca la cont, și după o oprire bruscă
+
+    def _din_registru(self, x):
+        """O poziție care s-a încheiat fără să mai ajungă în poveste (oprire bruscă, contract scos de bursă cât aplicația era închisă): cum a ieșit scrie în registru."""
+        pf = f"PF_{'XBT' if x['piata'] == 'BTC' else x['piata']}USD"
+        r = self.P.reg.c.execute("SELECT net, deschisa_la, inchisa_la FROM pozitii_inchise WHERE cont=? AND jucator=? AND piata=? AND inchisa_la>=? ORDER BY inchisa_la LIMIT 1", (self.k.id, x["jucator"], pf, x["t"] * 1000)).fetchone()
+        if r is not None:
+            net, a, b = r
+            usd = x["hotaraste"].get("usd")
+            x["iese"] = {"t": b // 1000, "text": self._iesirea(x), "net_usd": round(net, 2), **({"net_pct": round(100 * net / usd, 2)} if usd else {}), "durata_s": int(max(b - a, 0) / 1000)}
+            self.azi["iesite"] += 1
+            self.azi["iesite_plus"] += net > 0
 
     def _treapta(self, s, net) -> tuple:
         k = min(int(s // 5) * 5, 95)
@@ -158,7 +174,7 @@ class Parcurs:
         elif lat is None:
             nu = "aici câștigul din trecut nu acoperă costurile și riscul"
         elif x.rulat >= x.cota:
-            nu = "a tranzacționat azi cât are voie pe piața asta"
+            nu = "a tranzacționat cât are voie într-o zi pe piața asta"
         elif o is None and pf not in (M.alocat or {}).get(parte, ()):
             nu = "nu mai e loc: banii stau pe piețe care aduc mai mult"
         elif o is None:
@@ -317,9 +333,10 @@ class Parcurs:
         return n - v
 
     def scrie(self, t):
-        z = zi_ro(t)
-        if z != self.zi:
-            self.zi, self.azi, self.surse = z, dict.fromkeys(CHEI, 0), dict.fromkeys(self.surse, 0)
+        z = self.P.zi_cont or zi_ro(t)                       # aceeași zi ca la cont, oricând s-ar citi cele două fișiere
+        if self.zi and z != self.zi:                         # numerele o iau de la zero odată cu ziua contului
+            self.azi, self.surse = dict.fromkeys(CHEI, 0), dict.fromkeys(self.surse, 0)
+        self.zi = z
         f, b = self.P.flux, self.k.bursa.n
         k, bi = self._de_cand("k", f.n["registru"] + f.n["tranzactii"] + f.n["ticker"]), self._de_cand("b", f.n["binance"])
         self.surse["kraken"] += k
@@ -345,4 +362,4 @@ class Parcurs:
         da = list(self.drumuri)
         nu = sorted((x for x in self.nu if t // 1000 - x["t"] < 6 * 3600), key=lambda x: (-x["_aproape"], -x["t"]))[:CATE_NU]
         L = sorted(da[-(CATE - len(nu)):] + nu, key=lambda x: (-x["t"], -x["id"]))
-        self.P._fisier("parcurs.json", {"versiune": 1, "scris_la": t // 1000, "azi": self.azi, "surse": S, "acum": self.acum, "drumuri": [{a: v for a, v in x.items() if a[0] != "_" and a != "pf"} for x in L]})
+        self.P._fisier("parcurs.json", {"versiune": 1, "scris_la": t // 1000, "zi": self.zi, "azi": self.azi, "surse": S, "acum": self.acum, "drumuri": [{a: v for a, v in x.items() if a[0] != "_" and a != "pf"} for x in L]})

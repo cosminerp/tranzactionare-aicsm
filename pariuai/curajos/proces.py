@@ -19,17 +19,21 @@ from ..plasa.formator import JOS, SUS
 from ..plasa.piata_vie import S_MINIM
 from .brate import BRATE, Umbra, alege_batranul, seminte
 from .casa import CAPITAL_USD, Casa
+from .casierie import Casieria
+from .clipe import Clipe
 from .deblocari import Deblocarile, piete_cerute
 from .ecran import ecranul
 from .flux import MIN, FluxViu, univers
 from .garda import cu_termen
 from .gemeni import Gemenii
 from .invatare import Invatare, semnatura
+from .noi import PlasaNoi
+from .noi import regula as regula_noi
 from .oracol import PROBA_USD, Probator
-from .parcurs import Parcurs
-from .piete_vii import PieteVii
+from .parcurs import Parcurs, zi_ro
+from .piete_vii import ZILE_NOI, PieteVii
 from .plasa_mare import PlasaMare, cate, marimi, mii
-from .registru import Registru
+from .registru import Registru, numar
 
 ZI = 86400000
 ACOPERIRE_ZI = 0.75                                          # o zi vie intră la alegere numai cu date bune trei sferturi din ea
@@ -41,6 +45,7 @@ COMENZI = {"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite
 
 
 def zi_text(t_ms: int) -> str:
+    """Ziua UTC: pe ea merge tot ce vine din studiu (brațele, alegerea Bătrânului, volumele). Ziua contului, cea de pe ecran, e a României (`parcurs.zi_ro`)."""
     return time.strftime("%Y-%m-%d", time.gmtime(t_ms // 1000))
 
 
@@ -57,8 +62,9 @@ def scrie_fisier(cale: Path, text: str):
 
 
 class Proces:
-    def __init__(self, dosar, date=None, piete=None, ceas=None, get=None, lim=None, capital=CAPITAL_USD, jucatori=JUCATORI, brate=True, prudent=True):
-        """`dosar` = date/curajos; `date` = dosarul `date` al aplicației (de unde se citesc comenzile și creierele). `piete`: {simbol: PiataVie} gata făcute (teste); altfel se cer de la bursă."""
+    def __init__(self, dosar, date=None, piete=None, ceas=None, get=None, lim=None, capital=CAPITAL_USD, jucatori=JUCATORI, brate=True, prudent=True, pas=lambda text: None):
+        """`dosar` = date/curajos; `date` = dosarul `date` al aplicației (de unde se citesc comenzile și creierele). `piete`: {simbol: PiataVie} gata făcute (teste); altfel se cer de la bursă.
+        `pas`: chemată după fiecare pas al pornirii (`Garda.pas`): scrie unde am ajuns și dă semn de viață, ca o pornire înceată să nu pară una blocată."""
         self.dosar = Path(dosar)
         self.dosar.mkdir(parents=True, exist_ok=True)
         self.date = Path(date) if date else self.dosar.parent
@@ -66,13 +72,18 @@ class Proces:
         self.erori: deque = deque(maxlen=20)
         self.n_erori, self._spuse = 0, {}
         self.reg = Registru(self.dosar)
-        self._get, self.cu_fise = get, True
+        self._get, self.cu_fise = get, True                  # cu_fise: bursa a răspuns la pornire
         g = self.reg.ia("general", {}) or {}
         self.garda = None                                    # pusă de `__main__`: află din buclă că procesul trăiește
-        self._raspuns = (None, None)
+        self._raspuns, self.noi_regula = (None, None), regula_noi()
+        self._fise: dict = {}                                # fișa și tickerul fiecărei piețe de acum, pentru `fise.json`
+        self._fise_noi = False
+        pas("registrul e deschis; cer lista piețelor")
         self.piete = piete if piete is not None else self._piete(g)
+        pas(f"{len(self.piete)} piețe{'' if self.cu_fise else ', din fișele păstrate: bursa nu a răspuns'}; fac conturile și jucătorii")
         self.fixe = dict(self.piete)                         # cele de la pornire: numai pe ele stau plasa, brațele și creierele; în `piete` intră și ies și oaspeții
         self.lista_vie = PieteVii(self, *self._raspuns)
+        self.lista_vie.urmareste_noi = self.noi_regula["stare"] != "stins"
         self.lat = Latenta(250)
         self.cota = {pf: COTA_VOLUM * p.adv for pf, p in self.piete.items()}
         self.marimi_plasa = marimi()
@@ -83,11 +94,20 @@ class Proces:
         self._socoteste_sansele()
         arg = (self.piete, self.lat, self.reg, self.ceas.ms, self.eroare, capital)
         self.casa = Casa("curajos", "Contul curajos", *arg)
+        self.casa.casier = Casieria(self.casa, lambda: self.conduce.get("creier"))
         self.prudent = Casa("prudent", "Varianta prudentă", *arg) if prudent else None
         self.case = [c for c in (self.casa, self.prudent) if c]
         for c in self.case:
             c.adauga(PlasaMare(self.piete, self.dosar, {"marime": self.marimi_plasa["prudent" if c is self.prudent else 3], "cota": self.cota, "sansa": self.sansa, "rau_pb": self.sam["rau_pb"]}))
         self._jucatori_din_module(jucatori)
+        self.noi = None                                      # contul de urmărit al contractelor noi, când `noi.json` zice „umbra”
+        if self.noi_regula["stare"] != "stins":
+            j = PlasaNoi(self.piete, self.dosar, {"regula": self.noi_regula, "listate": lambda: self.lista_vie.noi(self.ceas.ms())})
+            k = self.casa
+            if self.noi_regula["stare"] == "umbra":
+                k = self.noi = Casa("noi", "Contractele noi", *arg)
+                self.case.append(k)
+            k.adauga(j)
         o = self.casa.jucatori.get("oracol")
         if o is not None:                                    # contul de probă al Oracolului: felurile noi de semnale, pe sume mici
             o.proba = Casa("oracol_proba", "Proba Oracolului", *arg)
@@ -114,7 +134,7 @@ class Proces:
         self.inv = None
         self.leaga_umbrele()
         self.flux = FluxViu(self.piete, self, self.ceas, get, lim, self.cu_fise)
-        self.zi = self.pornit_la = None
+        self.zi = self.zi_cont = self.pornit_la = None       # ziua studiului (UTC) și ziua contului (a României)
         self.trecut_brate: dict = {}                         # piața -> k -> {ziua: (câștigul la 1.000 USD pe ordin, umpleri)}, din studiu și din zilele vii
         self.alegere = ({}, {}, {JOS: [], SUS: []}, {}, {})  # ce a ales Bătrânul pentru azi
         self.alegere_zi = None
@@ -127,9 +147,14 @@ class Proces:
         self._cpu = (time.process_time(), time.perf_counter())
         self.cpu_pct = 0.0
         self.parcurs = None
+        pas("conturile sunt gata; reiau starea scrisă")
         self._incarca(g)
+        pas("starea e reluată; încarc creierele")
         self.inv = Invatare(self)
+        self.clipe = self.casa.clipe = Clipe(self)           # ce era în jur la fiecare umplere, pentru creiere
+        self.reg.scrie()                                     # pozițiile încheiate chiar la reluare (contracte scoase de bursă): poveștile le citesc de acolo
         self.parcurs = self.casa.povesti = Parcurs(self)     # drumul de la informație la învățătură, pentru ecranul Creier
+        pas("creierele sunt încărcate; pornesc legăturile")
 
     # ---------- pornire ----------
     def _piete(self, g) -> dict:
@@ -161,12 +186,23 @@ class Proces:
             pastreaza |= piete_cerute(self.reg, self.date.parent, self.ceas.ms())
         except Exception as e:  # noqa: BLE001
             self.eroare("Deblocările", e)
+        if self.noi_regula["stare"] != "stins":              # contractele noi rămân în flux 30 de zile, oricât de mic le-ar fi volumul
+            pastreaza |= {pf for pf, t0 in (self.reg.ia("contracte") or {}).items() if t0 and self.ceas.ms() - t0 < ZILE_NOI * ZI}
         o = univers(*r, pastreaza=pastreaza, vechi=set(self.reg.ia("piete") or ()))
+        T = {x["symbol"]: x for x in r[1] or () if x.get("symbol")}
+        self._fise = {x["symbol"]: (x, T.get(x["symbol"]) or {}) for x in r[0] or () if x["symbol"] in o}
         if self.cu_fise:
             self.reg.pune("piete", list(o))
-            self._fisier("fise.json", {"instruments": [{k: x.get(k) for k in CAMPURI_FISA} for x in r[0] if x["symbol"] in o],
-                                       "tickers": [{k: x.get(k) for k in ("symbol", "volumeQuote", "bid", "ask")} for x in r[1] or () if x.get("symbol") in o]})
+            self._scrie_fisele(o)
         return o
+
+    def _scrie_fisele(self, piete):
+        """`fise.json`: marja și treptele de preț ale tuturor piețelor de acum, cu oaspeți cu tot, ca la o pornire fără internet nicio poziție să nu rămână fără piață. O piață care nu mai e în lista
+        bursei își păstrează fișa de dinainte."""
+        self._fise_noi = False
+        L = [self._fise[pf] for pf in piete if pf in self._fise]
+        self._fisier("fise.json", {"instruments": [{k: x.get(k) for k in CAMPURI_FISA} for x, _k in L],
+                                   "tickers": [{"symbol": x["symbol"], **{k: t.get(k) for k in ("volumeQuote", "bid", "ask")}} for x, t in L]})
 
     def _jucatori_din_module(self, nume):
         """Jucătorii celorlalți agenți: modulul `pariuai/curajos/<nume>.py` cu o clasă `Jucator` proprie sau `JUCATOR = Clasa`. Lipsa lor nu e o eroare; un modul stricat se notează."""
@@ -197,20 +233,42 @@ class Proces:
 
     # ---------- lista piețelor, pe viu ----------
     def lista(self, instrumente, tickere, t):
-        self.lista_vie.lista(instrumente, tickere, t)
+        V = self.lista_vie
+        V.lista(instrumente, tickere, t)
+        self._fise.update({pf: (V.fise[pf], V.tickere.get(pf) or {}) for pf in self.piete if pf in V.fise})
+        self._scrie_fisele(self.piete)
+
+    def simboluri(self, S, t):
+        self.lista_vie.simboluri(S, t)
+
+    def _la_noi(self, ce, *a):
+        """Jucătorul contractelor noi, oriunde ar sta, află de schimbările pieței (el singur are piețe adăugate pe viu)."""
+        for k in self.case:
+            j = k.jucatori.get("noi")
+            if j is not None:
+                k.pazeste(j, getattr(j, ce), *a)
 
     def libera(self, pf) -> bool:
         """Niciun cont și niciun braț de urmărit nu mai are nimic pe piața asta."""
         return all(k.libera(pf) for k in self.case) and not any(pf in z["q"] for z in (self.deblocari.poz.values() if self.deblocari is not None else ()))
 
     def adauga_piata(self, p, t):
+        V, pf = self.lista_vie, p.simbol
         for k in self.case:
-            k.bursa.adauga_piata(p.simbol)
-        self.umbre_pf[p.simbol] = ()
+            k.bursa.adauga_piata(pf)
+        self.umbre_pf[pf] = ()
         self.flux.adauga(p, t)
+        self._fise[pf], self._fise_noi = (V.fise[pf], V.tickere.get(pf) or {}), True
+
+    def piata_scoasa(self, pf, t):
+        """Bursa nu mai are contractul: pozițiile conturilor se încheie. Cele ale umbrelor se uită la repornire (o umbră e o măsurătoare, nu un cont)."""
+        for k in self.case:
+            k.inchide_piata(pf, t)
 
     def scoate_piata(self, pf, t):
         self.flux.scoate(pf)
+        self._fise.pop(pf, None)
+        self._fise_noi = True
         del self.umbre_pf[pf]
         for k in self.case:
             k.bursa.scoate_piata(pf)
@@ -218,7 +276,7 @@ class Proces:
 
     def _incarca(self, g):
         t = self.ceas.ms()
-        self.zi, self.pornit_la = g.get("zi"), g.get("pornit_la")
+        self.zi, self.zi_cont, self.pornit_la = g.get("zi"), g.get("zi_cont") or g.get("zi"), g.get("pornit_la")
         self.curba, self.curba_pas = [list(x) for x in g.get("curba") or ()], g.get("curba_pas") or 60
         self.conduce = g.get("conduce") or self.conduce
         self.goluri.update(g.get("goluri") or {})
@@ -282,6 +340,8 @@ class Proces:
     def _la_umplere_umbra(self, u, pf, sens, pret, cant, t, fel, inchide, com, poz_dupa):
         self.reg.adauga("umpleri_umbre", u.nume, u.nr, pf, int(t), sens, fel, int(bool(inchide)), pret, cant, self.piete[pf].marcaj)
         self.inv.umplere(u, pf, t, sens, pret, cant, com)
+        if u is self.batran:
+            self.clipe.umplere("batranul", pf, t, sens, pret, cant, fel, inchide, None if inchide else u.motor.k_de(pf, JOS if sens > 0 else SUS))
 
     def arata_umbrei(self, u, t):
         """O umbră nouă (un creier abia sosit) vede piețele așa cum sunt acum, fără să aștepte următoarea schimbare."""
@@ -293,6 +353,10 @@ class Proces:
                 u.bursa[pf].cotatie(t, p.carte.bb, p.carte.ba, cotatie_ev(pf, t, p.carte.bb, p.carte.ba, p.pas))
 
     # ---------- ce spune fluxul ----------
+    def bate(self, t):
+        """La fiecare trecere a buclei, după mesaje."""
+        self.clipe.bate(t)
+
     def inainte(self, t):
         for c in self.case:
             if c.bursa.urm <= t:
@@ -335,6 +399,7 @@ class Proces:
         if pf in self.fixe:
             self.parcurs("tranzactie", p, t, cumparare, P)
             self.inv.tranzactie(p, cumparare, P, q, t if ora_bursei is None else ora_bursei, fel)
+            self.clipe.tranzactie(pf, t, cumparare, P, q, ora_bursei)
 
     def reper(self, p, t, fel):
         pf = p.simbol
@@ -387,6 +452,7 @@ class Proces:
     def marimi(self, p, t):
         """S-au schimbat mărimile pieței sau pragurile ei de siguranță: motoarele află; sub 5 pb spread obișnuit sau ieșită din comun, numai închideri."""
         pf = p.simbol
+        self._la_noi("marimi_noi", t, pf)
         if pf not in self.fixe:
             return
         bun = p.S >= S_MINIM and p.afara is None
@@ -402,6 +468,7 @@ class Proces:
             u.motor.la_eveniment(e)
 
     def reper_schimbat(self, p):
+        self._la_noi("reper_schimbat", p.simbol)
         if p.simbol not in self.fixe:
             return
         for k in self.case:
@@ -414,12 +481,14 @@ class Proces:
     def pas_schimbat(self, p, t):
         """Bursa a schimbat treapta de preț: ordinele erau în pașii vechi, deci se scot."""
         pf = p.simbol
+        self.clipe.pas_schimbat(pf)
         self.eveniment(t, "pas", f"{pf}: pas {p.pas:g}, treaptă de cantitate {p.lot:g}")
         for k in self.case:
             k.bursa.uita(pf=pf)
             k.bursa.consum.pop(pf, None)
             if "plasa" in k.jucatori and pf in self.fixe:
                 k.jucatori["plasa"].pas_nou(pf)
+        self._la_noi("pas_nou", pf)
         for u in self.umbre if pf in self.fixe else ():
             u.bursa[pf].uita_ordinele()
             u.motor.P[pf].pas = u.bursa[pf].pas = p.pas
@@ -433,6 +502,8 @@ class Proces:
         for k in self.case:
             k.secunda(t)
         self.lista_vie.secunda(t)
+        if self._fise_noi:
+            self._scrie_fisele(self.piete)                   # înainte ca pe oaspetele abia intrat să se poată deschide ceva
         if self.gemenii is not None:
             try:
                 self.gemenii.secunda(t)
@@ -451,14 +522,16 @@ class Proces:
             self.inv.citeste_vii(t)
         if t - self.t_scris >= 5000:
             self.t_scris = t
-            self.scrie(t)
             if self.garda is not None:
-                self.garda.semn()
+                self.garda.semn()                            # înainte de scris: cu discul plin sau registrul blocat bucla trăiește, iar o repornire ar pierde tocmai ce nu s-a putut scrie
+            self.scrie(t)
 
     def minut(self, t):
-        zi = zi_text(t)
+        zi, zi_cont = zi_text(t), zi_ro(t)
         if self.zi is None:
-            self.zi, self.pornit_la = zi, self.pornit_la or t
+            self.zi, self.zi_cont, self.pornit_la = zi, zi_cont, self.pornit_la or t
+        if zi_cont != self.zi_cont:
+            self._zi_noua_cont(t, zi_cont)
         if zi != self.zi:
             self._zi_noua(t, zi)
         elif self.alegere_zi != zi:
@@ -504,9 +577,9 @@ class Proces:
             self.prudent.jucatori["plasa"].condu(*self.alegere)
 
     # ---------- ziua ----------
-    def _zi_noua(self, t, zi):
-        """00:00 UTC: se încheie ziua conturilor și a umbrelor, volumul mediu se aduce la zi, apoi Bătrânul alege din nou."""
-        A, ieri, self.zi = self.reg.adauga, self.zi, zi      # ziua nouă întâi: orice s-ar strica mai jos, ziua nu se încheie de două ori
+    def _zi_noua_cont(self, t, zi):
+        """Miezul nopții, ora României: se încheie ziua conturilor, cea de pe ecran, și odată cu ea numerele Drumului."""
+        A, ieri, self.zi_cont = self.reg.adauga, self.zi_cont, zi      # ziua nouă întâi: orice s-ar strica mai jos, ziua nu se încheie de două ori
         for k in self.case:
             c = k.cont
             c.evalueaza()
@@ -516,6 +589,12 @@ class Proces:
                 A("zile", ieri, k.id, j, c.net_total(j) - n0, 100 * (c.net_total(j) - n0) / v0, n, None, None)
             c.incepe_ziua()
             k.murdar = True
+        self.eveniment(t, "zi", f"s-a încheiat ziua {ieri}, ora României")
+        self.scrie(t)                                        # de aici află și Drumul
+
+    def _zi_noua(self, t, zi):
+        """00:00 UTC: se încheie ziua umbrelor, volumul mediu se aduce la zi, apoi Bătrânul alege din nou. Studiul lui e pe zile UTC, deci și aici."""
+        A, ieri, self.zi = self.reg.adauga, self.zi, zi
         for u in self.umbre:
             for r in u.incheie_ziua(t):
                 A("zile_umbre", ieri, u.nume, *r)
@@ -531,10 +610,11 @@ class Proces:
                 p.adv = (13 * p.adv + p.vol24) / 14 if p.adv else p.vol24
                 self.cota[pf] = COTA_VOLUM * p.adv
             p.ms_total = p.ms_fara_date = 0
-        self.eveniment(t, "zi", f"s-a încheiat ziua {ieri}")
+        self.eveniment(t, "zi", f"s-a încheiat ziua {ieri} UTC a brațelor")
         self.scrie(t, {"adv": {pf: round(p.adv, 1) for pf, p in self.piete.items()}})      # întâi pe disc: alegerea citește zilele din registru, iar o oprire acum nu mai încheie ziua a doua oară
         self.reg.curata(t // 1000)
         self.inv.curata()
+        self.clipe.curata()
         self._alege(t, zi)
 
     @staticmethod
@@ -574,7 +654,7 @@ class Proces:
             for i, (s, pf, k) in enumerate(L):
                 self.reg.adauga("alegeri", zi, pf, k, round(s, 4), i + 1, 1)
             self.eveniment(t, "alegere", f"Bătrânul: {len(gata)} piețe pentru {zi}")
-            self.parcurs("invatat", f"Bătrânul a ales din nou, după ultimele 14 zile: merită {cate(len(gata), 'o piață', 'piețe')}")
+            self.parcurs("invatat", f"Bătrânul a ales din nou, după ultimele 14 zile: {'merită ' + cate(len(gata), 'o piață', 'piețe') if gata else 'nicio piață nu merită acum'}")
         k = {pf: k for pf, k in gata if pf in self.fixe}
         self.alegere = ({pf: k.get(pf) for pf in self.fixe}, {pf: k.get(pf) for pf in self.fixe}, {JOS: list(k), SUS: list(k)}, {}, {})
         self.batran.condu(*self.alegere)
@@ -650,12 +730,12 @@ class Proces:
     # ---------- scriere ----------
     def _fisier(self, nume, d):
         try:
-            scrie_fisier(self.dosar / nume, json.dumps(d, ensure_ascii=False, separators=(",", ":")))
+            scrie_fisier(self.dosar / nume, json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=numar))
         except OSError as e:
             self.eroare("fișier", e)
 
     def scrie(self, t, extra=None):
-        S = {"general": {"zi": self.zi, "pornit_la": self.pornit_la, "viu_la": t, "comenzi": self.comenzi, "conduce": self.conduce, "curba": self.curba, "curba_pas": self.curba_pas, "goluri": self.goluri, "sanse": [[pf, k, v] for (pf, k), v in self.sanse.items()],
+        S = {"general": {"zi": self.zi, "zi_cont": self.zi_cont, "pornit_la": self.pornit_la, "viu_la": t, "comenzi": self.comenzi, "conduce": self.conduce, "curba": self.curba, "curba_pas": self.curba_pas, "goluri": self.goluri, "sanse": [[pf, k, v] for (pf, k), v in self.sanse.items()],
                          "marcaje": {pf: p.marcaj for pf, p in self.piete.items() if p.marcaj}, "acoperire": {pf: [p.ms_total, p.ms_fara_date] for pf, p in self.piete.items()},
                          "piete_cu_pozitii": sorted({pf for k in self.case for (_j, pf), x in k.cont.poz.items() if x.cant})}, **(extra or {})}
         for k in self.case:
@@ -677,7 +757,12 @@ class Proces:
             if r:
                 stoc += r
                 S["umbra_" + u.nume] = {"nr": u.nr, "respinse": u.respinse, "pornit_la": u.pornit_la}
-        self.reg.scrie(S, stoc)
+        try:
+            self.reg.scrie(S, stoc)
+        except Exception:                                    # nu a ajuns pe disc (plin, blocat): la scrierea următoare merge tot
+            for x in (*self.case, *(s for u in self.umbre for s in u.stoc.values()), *([self.gemenii] if self.gemenii is not None else ())):
+                x.murdar = True
+            raise
         if db:
             db.murdar = False                                # numai după ce a ajuns pe disc: o scriere nereușită se reia, ca o poziție deschisă să nu se piardă
         c, w = time.process_time(), time.perf_counter()
@@ -702,6 +787,7 @@ class Proces:
         if "oracol" in self.casa.jucatori:
             self.casa.jucatori["oracol"].opreste()
         self.inv.inchide(t)
+        self.clipe.inchide()
         self.eveniment(t, "stop", "oprire ordonată")
         for k in self.case:
             k.murdar = True

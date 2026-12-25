@@ -14,6 +14,7 @@ import hashlib
 import json
 import multiprocessing as mp
 import os
+import re
 import sqlite3
 import threading
 import time
@@ -294,6 +295,8 @@ class Fabrica:
         self.nr, self.preluate, self.campion = r.get("nr", 0), r.get("preluate") or [], r.get("campion") or BATRANUL
         self.ev, self.urmatoarea, self.familii = r.get("evenimente") or [], r.get("urmatoarea", 0), r.get("familii") or []
         self.numarate = r.get("numarate") or {"nascuti": 0, "respinsi": 0, "pensionati": 0}
+        self.sositi = r.get("sositi") or []                  # creierele crescute în altă parte care au trecut deja pe aici: „intemeietori/vera-1”, „din_arena/g1”
+        self._necitite: set = set()
         self.zar = np.random.default_rng(samanta_zar)
         self.com, self._com_m = comenzi_bune(None), None
         self.hrana = Hrana(self.dosar / "samanta", self.date / "curajos" / "invatare", self.noteaza)
@@ -302,6 +305,7 @@ class Fabrica:
         self._t = {"hrana": 0.0, "umbre": 0.0, "stare": 0.0}
         self.stare, self.text, self._ultima, self.ratate = "asteapta", "", None, 0
         self.oprire, self.procese = threading.Event(), procese
+        self.semn = lambda: None                             # semnul de viață al procesului, pus de `__main__`
         self._rez = None
         self._modele: dict = {}
         for i in [i for i, b in self.B.items() if b["stare"] in ("viu", "campion") and not self._model_bun(b)]:
@@ -327,7 +331,7 @@ class Fabrica:
         for i in [i for i in duse[180:] if i not in neam]:
             del self.B[i]
         scrie_json(self.dosar / "registru.json", {"versiune": VERSIUNE, "creiere": self.B, "nr": self.nr, "preluate": self.preluate[-60:], "campion": self.campion, "evenimente": self.ev, "urmatoarea": self.urmatoarea,
-                                                  "familii": self.familii, "numarate": self.numarate})
+                                                  "familii": self.familii, "numarate": self.numarate, "sositi": self.sositi[-200:]})
 
     def vii(self) -> list:
         return [i for i, b in self.B.items() if b["stare"] in ("viu", "campion")]
@@ -392,9 +396,9 @@ class Fabrica:
         return [(z, mele.get(z, (0.0, 0))[0], v[0], mele.get(z, (0.0, 0))[1]) for z, v in sorted(bat.items()) if n0 < z < n1]
 
     def _dif(self, i, cu_examen=True) -> list:
-        """Cu cât l-a întrecut pe Bătrânul în fiecare zi: la examen (fără avantajul socotelii) și pe viu."""
-        e = (self.B[i]["examen"] or {}).get("pe_zile") if cu_examen else None
-        return ([a - b - AVANTAJ for a, b in zip(*e)] if e else []) + [a - b for _z, a, b, _n in self.dosar_viu(i)]
+        """Cu cât l-a întrecut pe Bătrânul în fiecare zi: la examen (fără avantajul socotelii) și pe viu. Examenul din studiu s-a dat în simulatorul întreg, unde nu e niciun avantaj de scăzut."""
+        x = (self.B[i]["examen"] or {}) if cu_examen else {}
+        return [*(x.get("fata_pe_zile") or [a - b - AVANTAJ for a, b in zip(*(x.get("pe_zile") or ((), ())))]), *(a - b for _z, a, b, _n in self.dosar_viu(i))]
 
     # ---------- plecări și campion ----------
     def _pleaca(self, i, motiv, stare="pensionat"):
@@ -459,7 +463,7 @@ class Fabrica:
 
     def parintele(self):
         """Unul dintre cei mai buni după notă (examen și zile vii), cu preferință pentru vârf."""
-        o = sorted(self.vii(), key=lambda i: -nota(self._dif(i), 2))
+        o = sorted((i for i in self.vii() if self.B[i]["cerut_de"] != "arena"), key=lambda i: -nota(self._dif(i), 2))      # cele din Arenă au altfel de greutăți: nu fac copii aici
         return o[min(int(self.zar.integers(0, 3)), int(self.zar.integers(0, len(o))))] if o else None
 
     def _lucrare(self, gene, parinte, ferestre, T2):
@@ -484,6 +488,7 @@ class Fabrica:
             lipsa = set(F_)
             while lipsa:
                 lipsa = wait(lipsa, 0.5, FIRST_COMPLETED)[1]
+                self.semn()
                 if self.oprire.is_set():
                     raise Oprit
             return [f.result() for f in F_]
@@ -574,6 +579,93 @@ class Fabrica:
             self.eveniment("examen", None, f"{'Creierul cerut' if cerere else cate(len(L), 'candidat', 'candidați')}: nimeni nu a trecut examenul" if not L[0][0] else "Un candidat a trecut examenul, dar toate locurile sunt ale unor creiere prea tinere")
         return ales
 
+    # ---------- creiere crescute în altă parte ----------
+    def _citeste_sosit(self, c):
+        """(fișa, modelul încărcat, fișierul lui): modelul stă lângă fișă și are exact amprenta scrisă în ea."""
+        d = citeste_json(c)
+        m = (c.parent / str(d["model"])).resolve()
+        if m.parent != c.parent.resolve() or hashlib.sha256(m.read_bytes()).hexdigest() != d["sha256"]:
+            raise ValueError("modelul nu e cel din fișă")
+        return d, R.incarca(m), m
+
+    def _rand_sosit(self, d, M, x, nume, familie) -> dict:
+        gr, st = [g for g in SURSE if g in (d.get("grupuri") or [])], [int(v) for v in d.get("straturi") or []]
+        return {"specie": "pescar", "parinti": [], "nascut_la": int(self.acum()), "gene": {"grupuri": gr, "straturi": st}, "schimbat": [], "grupuri": gr, "straturi": st, "parametri": R.parametri(M), "examen": x,
+                "cerut_de": "arena", "generatie": 1, "nume": nume, "familie": familie, "invatat": {"de_la": int(min(v[0] for v in d["vazut"])), "pana_la": int(max(v[1] for v in d["vazut"])), "umpleri": None, "minute_calcul": None}}
+
+    def _aseaza(self, i, b, d, M, m):
+        """Modelul se copiază lângă celelalte; abia apoi creierul e viu și e numărat (o copiere blocată se reia la pasul următor)."""
+        tmp = self.modele / f"{i}.npz.tmp"
+        tmp.write_bytes(m.read_bytes())
+        H.inlocuieste(tmp, self.modele / f"{i}.npz")
+        self.B[i], self._modele[i] = {**b, "stare": "viu", "model": f"modele/{i}.npz", "sha256": d["sha256"]}, M
+        self.nr += 1
+        self.numarate["nascuti"] += 1
+
+    def primeste_intemeietori(self) -> bool:
+        """Creierele aduse la instalare (`intemeietori/`: fișa .json și modelul lângă ea). Examenul lor s-a dat în studiu și e scris în fișă. Intră o singură dată, fără să atingă ce e deja în registru; de aici
+        încolo trăiesc ca toate: umbră, dosar viu, aceeași regulă pentru conducere. True = a venit cineva."""
+        s = False
+        for c in sorted((self.dosar / "intemeietori").glob("*.json")):
+            cheie = f"intemeietori/{c.stem}"
+            if cheie in self.sositi or not self.loc_liber(cerut=True):
+                continue
+            try:
+                d, M, m = self._citeste_sosit(c)
+                x = {**{k: d["examen"][k] for k in ("zile", "usd_zi", "usd_zi_batran", "t", "trecut")}, "din_studiu": True,       # l-au dat surorile lui, care nu văzuseră zilele acelea; pagina o spune
+                     "fata_pe_zile": [float(v) for v in d["examen"]["fata_pe_zile"]]}                                  # intră în nota de la locuri, ca la toate; fără ele ar pleca primul
+                if x["trecut"] is not True or not d["vazut"] or not np.isfinite(x["fata_pe_zile"]).all() or len(x["fata_pe_zile"]) != x["zile"]:
+                    raise ValueError("fără examen trecut în studiu")
+            except Exception as e:  # noqa: BLE001 — poate fișierele se copiază chiar acum: se mai încearcă, dar se scrie o singură dată
+                if cheie not in self._necitite:
+                    self._necitite.add(cheie)
+                    self.noteaza(f"{cheie} nu se poate folosi încă ({type(e).__name__}: {str(e)[:120]})")
+                continue
+            nume, fam, gen = self._nume(None, str(d.get("nume") or "") or None)
+            i = self._id(fam, gen)
+            self._aseaza(i, {**self._rand_sosit(d, M, x, nume, fam), "motiv": str(d.get("motiv") or "adus la instalare")[:300]}, d, M, m)
+            self.sositi.append(cheie)
+            self.eveniment("nastere", i, f"A venit {nume}. {self.B[i]['motiv']}")
+            s = True
+        return s
+
+    def primeste_din_arena(self) -> bool:
+        """Un creier lăsat noaptea de Arenă în `din_arena/` (fișa .json și modelul lângă ea) dă același examen ca orice candidat; dacă trece, primește o umbră. Cel care a văzut zilele de examen
+        așteaptă până se adună altele. Cel mult unul pe pas. True = s-a schimbat ceva."""
+        f = self.ferestre()
+        for c in sorted((self.dosar / "din_arena").glob("*.json")) if f else ():
+            d, ex = citeste_json(c), f[0]
+            n = str(d.get("id") or "") if isinstance(d, dict) else ""
+            if not re.fullmatch(r"[a-z0-9_-]{1,30}", n) or f"din_arena/{n}" in self.sositi:
+                continue
+            if any(a < (ex[-1] + 1 + PAUZA) * ZI and b > (ex[0] - PAUZA) * ZI for a, b in d.get("vazut") or [(0, 1 << 62)]):
+                continue
+            if not self.loc_liber():
+                return False
+            self.sositi.append(f"din_arena/{n}")
+            i, nume = f"arena-{n}", str(d.get("nume") or n)[:40]
+            try:
+                d, M, m = self._citeste_sosit(c)
+                x = E.da_examen(M, self.hrana.examen(ex), ex, {z: self.hrana.alegeri.get(z) or {} for z in ex})
+            except Exception as e:  # noqa: BLE001 — un fișier stricat nu oprește fabrica
+                self.eveniment("eroare", None, f"{nume}, din Arenă, nu se poate folosi: {type(e).__name__}: {str(e)[:120]}")
+                return True
+            x["trecut"] = x["usd_zi"] > 0 and x["usd_zi"] - AVANTAJ > x["usd_zi_batran"]
+            bun, fata = x["trecut"] and self.loc_liber(fa=True), f"{ro(x['usd_zi'])} USD pe zi la examen, Bătrânul {ro(x['usd_zi_batran'])}"
+            b = self._rand_sosit(d, M, x, nume, nume)
+            if bun:
+                self._aseaza(i, {**b, "motiv": "din Arenă; " + fata}, d, M, m)
+                self.eveniment("nastere", i, f"A venit {nume}, crescut în Arenă: {fata}")
+            else:
+                motiv = "nu a trecut examenul: " + fata if not x["trecut"] else "nu era loc liber printre cele vii"
+                self.B[i] = {**b, "stare": "respins", "motiv": "din Arenă; " + motiv, "plecat_la": int(self.acum())}
+                self.nr += 1
+                self.numarate["nascuti"] += 1
+                self.numarate["respinsi"] += 1
+                self.eveniment("examen", None, f"{nume}, crescut în Arenă: {motiv}")
+            return True
+        return False
+
     # ---------- pasul ----------
     def _citeste(self, t) -> bool:
         """Hrana la cinci minute, umbrele la un minut. True dacă s-a schimbat campionul."""
@@ -619,6 +711,9 @@ class Fabrica:
         vii = cate(len(self.vii()), "creier viu", "creiere vii")
         if not self.com["pornit"]:
             self._spune("oprit", f"Oprită din Dirijor; {vii} pe umbrele lor.")
+        elif self.primeste_intemeietori():
+            s = True
+            self._spune("asteapta", f"{cate(len(self.vii()), 'creier viu', 'creiere vii')}; a venit unul nou.")
         elif self.ferestre() is None:
             self._spune("fara_date", f"Așteaptă hrană: îi trebuie {cate(EXAMEN, 'zi întreagă', 'zile întregi')} pentru examen și cele dinainte, din care să învețe.")
         else:
@@ -626,6 +721,8 @@ class Fabrica:
             self.urmatoarea = min(self.urmatoarea, int(t) + self.com["ritm_ore"] * ORA)      # dacă ritmul s-a scurtat între timp
             if not libera(t):
                 self.urmatoarea = max(self.urmatoarea, prima_libera(t))
+            elif not cerere and self.primeste_din_arena():
+                s = True
             elif cerere or (t >= self.urmatoarea and self.loc_liber()):
                 self._runda(cerere)
                 s = True
@@ -651,7 +748,7 @@ class Fabrica:
             else {"zile": 0, "net_usd": u.get("net_usd"), "usd_zi": None, "umpleri": u.get("umpleri"), "usd_zi_batran": None}
         return {"id": i, "nume": b["nume"], "specie": b["specie"], "generatie": b["generatie"], "parinti": b["parinti"], "copii": sum(i in c["parinti"] and c["stare"] != "respins" for c in self.B.values()), "nascut_la": b["nascut_la"], "plecat_la": b.get("plecat_la"),
                 "stare": b["stare"], "motiv": b.get("motiv"), "grupuri": b["grupuri"], "straturi": b["straturi"], "parametri": b["parametri"], "invatat": b["invatat"],
-                "examen": {"zile": x.get("zile"), "usd_zi": round(x["usd_zi"], 2), "usd_zi_batran": round(x["usd_zi_batran"], 2), "t": round(x["t"], 2), "trecut": bool(x["trecut"])} if x else None, "viu": viu, "cerut_de": b["cerut_de"]}
+                "examen": {"zile": x.get("zile"), "usd_zi": round(x["usd_zi"], 2), "usd_zi_batran": round(x["usd_zi_batran"], 2), "t": round(x["t"], 2), "trecut": bool(x["trecut"]), **({"din_studiu": True} if x.get("din_studiu") else {})} if x else None, "viu": viu, "cerut_de": b["cerut_de"]}
 
     def scrie_stare(self, forta=False):
         t = self.acum()
@@ -671,6 +768,7 @@ class Fabrica:
         t0, self.oprire = time.monotonic(), oprire
         while not oprire.is_set() and (durata is None or time.monotonic() - t0 < durata):
             try:
+                self.semn()
                 self.pas()
             except Exception as e:  # noqa: BLE001 — se scrie și se reia; paznicul repornește numai dacă moare procesul
                 self.noteaza(f"eroare în buclă: {type(e).__name__}: {str(e)[:200]}")

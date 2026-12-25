@@ -212,7 +212,7 @@ def antreneaza(T, gene, samanta=0, parinte=None, q_usd=1000.0):
         for ce, iesire, xx, tt, ww, pf, dec in (("rata", p_rata, x, y, w, pierdere_rata, gene["dec_rata"]), ("castig", mu, x[plin], t, u, pierdere_castig, gene["dec_castig"]),
                                                 ("suma", p_suma, x[plin], y[plin], are, pierdere_suma, gene["dec_rata"])):
             W, n = retea_noua(ge, len(ix), gene["straturi"], K, iesire), int(gene["treceri"])
-            if parinte is not None:
+            if parinte is not None and not (ce == "castig" and parinte["gene"].get("arena")):      # la cele din Arenă câștigul e scorul Bătrânului, scris cu greutăți foarte mici și foarte mari: copilul îl învață de la zero
                 W = mosteneste(W, parinte[ce][s % len(parinte[ce])], ix, pix)
                 n = int(np.ceil(n * TRECERI_COPIL))
             _invata(W, xx, tt, ww, pf, ge, n, float(gene["rata"]), float(dec), LOT[ce], float(gene.get("renunta", 0.0)))
