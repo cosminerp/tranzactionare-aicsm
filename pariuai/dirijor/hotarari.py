@@ -240,6 +240,7 @@ CLAUDE = {"curajos.indrazneala": (_indrazneala, "Îndrăzneala", "indrazneala", 
 COSMIN = {**CLAUDE, "creiere.pornit": (_creiere_pornit, "Fabrica de creiere", "creiere_pornit", "aplicata"), "creiere.surse": (_surse, "Sursele creierelor", "surse", "aplicata"),
           "claude.pornit": (_claude_pornit, "Claude", "claude_pornit", "aplicata"), "claude.apeluri_max": (_apeluri, "Apeluri pe zi", "apeluri_max", "aplicata")}
 TIP_SETARE = {x[2]: k for k, x in COSMIN.items() if x[2]}
+FIXABILE = {x[2] for x in CLAUDE.values() if x[2]}           # numai ce ar putea schimba și Claude; restul e oricum numai al lui Cosmin, deci nu are ce fixa sau elibera
 FIXAT = "Cosmin a fixat asta: o schimbă numai el sau o eliberează din pagină."
 
 
@@ -306,7 +307,7 @@ def aplica(B: Baza, L: Lume, lista, cine: str, t: float, apel=None, maxim=3) -> 
             if tip == "creiere.naste":
                 v = {"id": f"c-{B.ia('nr')}-{i + 1}", **v, "cerut_de": "cosmin" if cine == "cosmin" else "claude", "de_ce": de_ce}
             for k, x in schimb.items():
-                B.seteaza(k, x, cine, t, True if cine == "cosmin" and k == cheie else None)
+                B.seteaza(k, x, cine, t, True if cine == "cosmin" and k == cheie and k in FIXABILE else None)
             _scrie(B, t, cine, tip, v, ce, de_ce, gresit, stare, None, apel, L)
             rez.append({"tip": tip, "ce": ce, "stare": stare, "motiv": None})
     return rez
@@ -325,15 +326,15 @@ def setare(B: Baza, L: Lume, cheie, valoare, t: float) -> dict:
     if tip is None:
         raise Respins("Setarea nu există.")
     r = aplica(B, L, [{"ce": tip, "valoare": valoare}], "cosmin", t)[0]
-    if r["stare"] == "la_fel":
+    if r["stare"] == "la_fel" and cheie in FIXABILE:
         with B:
             B.seteaza(cheie, B.setari()[cheie], "cosmin", t, True)      # aceeași valoare, dar de acum e hotărârea lui
     return r
 
 
 def elibereaza(B: Baza, cheie, t: float):
-    if cheie not in TIP_SETARE:
-        raise Respins("Setarea nu există.")
+    if cheie not in FIXABILE:
+        raise Respins("Setarea asta o schimbi oricum numai tu." if cheie in TIP_SETARE else "Setarea nu există.")
     if cheie in B.fixate():
         with B:
             B.pune("UPDATE setari SET fixat=0 WHERE cheie=?", cheie)

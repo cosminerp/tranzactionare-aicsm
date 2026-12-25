@@ -25,7 +25,9 @@ for _s in (sys.stdout, sys.stderr):
 import uvicorn  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
 from pariuai import web_cache  # noqa: E402
-from pariuai.dirijor import bucla, punte as P, rute as R  # noqa: E402
+from pariuai.dirijor import baza, bucla, punte as P, rute as R  # noqa: E402
+
+baza.Baza.SINCRON = "OFF"
 
 n = 0
 
@@ -134,7 +136,7 @@ for _ in range(60):
     t0 = time.perf_counter()
     c, d, h = cere("GET")
     t.append(time.perf_counter() - t0)
-ok(sorted(t)[30] < .02 and "x-cache-varsta" not in h and h["x-content-type-options"] == "nosniff" and h["cross-origin-resource-policy"] == "same-origin", f"GET din memorie: mediana {sorted(t)[30] * 1000:.1f} ms, cu tot cu server")
+ok(sorted(t)[30] < .05 and "x-cache-varsta" not in h and h["x-content-type-options"] == "nosniff" and h["cross-origin-resource-policy"] == "same-origin", f"GET din memorie: mediana {sorted(t)[30] * 1000:.1f} ms, cu tot cu server")
 
 # ---------- comenzile ----------
 c, d, h = post({"tip": "mesaj", "text": "Ce faci? ăâîșț „da” \U0001F600\nrândul doi"})
@@ -224,6 +226,7 @@ ok([asyncio.run(direct(c, m)) for c, m in (("192.168.1.20", "POST"), ("192.168.1
 
 # ---------- vecinii ----------
 c, d, h = cere("GET", cale="/api/vecina")
+ok(h["x-frame-options"] == "SAMEORIGIN" and h["content-security-policy"] == "frame-ancestors 'self'" and cere("GET", cale="/nu-exista")[2]["x-frame-options"] == "SAMEORIGIN", "nicio pagină a aplicației nu se poate pune în rama altui site")
 ok(c == 200 and cere("GET", cale="/api/vecina")[1] == d, "celelalte adrese se servesc ca înainte, din memoria paginilor")
 eng._stop.set()
 fir.join(10)

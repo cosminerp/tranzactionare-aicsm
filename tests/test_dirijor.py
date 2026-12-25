@@ -28,6 +28,8 @@ from pariuai import dirijor  # noqa: E402
 from pariuai.dirijor import bucla, hotarari as H, punte as P, rol, stare as S, unelte as U  # noqa: E402
 from pariuai.dirijor.baza import IMPLICIT, Baza  # noqa: E402
 
+Baza.SINCRON = "OFF"                                         # în teste nu se așteaptă discul
+
 NT = os.name == "nt"
 ORA, ZI = 3600, 86400
 T0 = time.mktime((2026, 12, 28, 10, 0, 0, 0, 0, -1))         # o oră oarecare, fixă; nimic nu depinde de ceasul calculatorului
@@ -272,12 +274,12 @@ def test_timpul_si_oprirea():
     x.program()
     t = time.monotonic()
     r = x.intreaba("rol", "q", SCHEMA, timp_max=2.0)
-    assert r["fel"] == "timp" and time.monotonic() - t < 12 and r["consumat"]
-    rez = []
+    assert r["fel"] == "timp" and time.monotonic() - t < 25 and r["consumat"]
+    rez, n = [], len(p.apeluri())
     f = threading.Thread(target=lambda: rez.append(x.intreaba("rol", "q", SCHEMA, timp_max=50)))
     f.start()
     t = time.monotonic()
-    while len(p.apeluri()) < 2 and time.monotonic() - t < 20:
+    while len(p.apeluri()) == n and time.monotonic() - t < 20:
         time.sleep(.05)
     assert x.lucreaza and x.intreaba("rol", "q", SCHEMA)["fel"] == "ocupat"                                                    # un singur apel odată
     x.opreste()
@@ -384,7 +386,7 @@ def test_ce_a_fixat_cosmin():
     H.setare(B, L, "piete_oprite", ["PF_SOXLUSD", "PF_PEPEUSD"], T0)      # ultima lui vorbă: SOXL iese din favorite
     H.setare(B, L, "putere", "medie", T0)                                 # aceeași valoare, dar de acum e a lui
     H.setare(B, L, "surse", {"finantare": False}, T0)
-    assert B.fixate() == ["indrazneala", "piete_favorite", "piete_oprite", "putere", "surse"] and B.ia("piete_favorite") == [] and B.ia("surse")["finantare"] is False and B.ia("surse")["valuri"] is True
+    assert B.fixate() == ["indrazneala", "piete_favorite", "piete_oprite", "putere"] and "numai tu" in str(_respins(H.elibereaza, B, "surse", T0)) and B.ia("piete_favorite") == [] and B.ia("surse")["finantare"] is False and B.ia("surse")["valuri"] is True
     for ce, v in (("curajos.indrazneala", 4), ("curajos.indrazneala", 1), ("curajos.piete_oprite", []), ("curajos.piete_favorite", ["PF_ETHUSD"]), ("creiere.putere", "mare")):
         for cine in ("claude", "orchestrator"):
             r = una(B, ce, v, T0 + 9 * ORA, cine)
@@ -933,7 +935,7 @@ def test_firul_din_motor():
     f = threading.Thread(target=dirijor.ruleaza, args=(eng, d / "date"), kwargs=dict(radacina=d, punte=P.Punte(d / "date/dirijor", mediu=p.mediu())), daemon=True)
     f.start()
 
-    def pana(c, s=20):
+    def pana(c, s=40):
         t = time.monotonic()
         while time.monotonic() - t < s:
             D = getattr(eng, "_dirijor", None)

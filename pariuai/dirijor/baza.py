@@ -30,6 +30,7 @@ IMPLICIT = {"indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion
 
 class Baza:
     """Un singur fișier, o singură legătură, un lacăt. `with baza:` = o tranzacție (se poate cuprinde una în alta; se confirmă cea din afară)."""
+    SINCRON = "FULL"                                         # puține scrieri, dar fiecare e o hotărâre: rămâne și după o pană de curent (testele pun OFF, ca să fie iuți)
 
     def __init__(self, dosar):
         self.cale = Path(dosar) / "dirijor.db"
@@ -38,7 +39,7 @@ class Baza:
         self.c = sqlite3.connect(str(self.cale), timeout=10, isolation_level=None, check_same_thread=False)
         self.c.row_factory = sqlite3.Row
         self.c.execute("PRAGMA journal_mode=WAL")
-        self.c.execute("PRAGMA synchronous=FULL")            # puține scrieri, dar fiecare e o hotărâre: rămâne și după o pană de curent
+        self.c.execute("PRAGMA synchronous=" + self.SINCRON)
         self.c.executescript(SCHEMA)
 
     def __enter__(self):

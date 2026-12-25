@@ -59,8 +59,23 @@ def _fara_infinit(x):
     raise ValueError(x)
 
 
+class FaraRama:
+    """De când pagina poate comanda, nu mai are voie să stea în rama altui site: altfel un click „furat” acolo ar fi o comandă adevărată a lui Cosmin."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        async def trimite(m):
+            if m["type"] == "http.response.start":
+                m = {**m, "headers": [*m.get("headers", ()), (b"x-frame-options", b"SAMEORIGIN"), (b"content-security-policy", b"frame-ancestors 'self'")]}
+            await send(m)
+        await self.app(scope, receive, trimite if scope["type"] == "http" else send)
+
+
 def rute(app, engine):
     from .. import web_cache
+    app.add_middleware(FaraRama)
     if ADRESA not in web_cache.NU_PASTRA:                    # discuția nu se servește din memoria de 15 secunde a paginilor
         web_cache.NU_PASTRA = (*web_cache.NU_PASTRA, ADRESA)
 
