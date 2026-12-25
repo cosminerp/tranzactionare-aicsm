@@ -1,0 +1,107 @@
+{
+ "tema": "plasa adâncă, în timp real, cu bani virtuali",
+ "scris_la": "25.12.2026, înainte de pornirea probei. Se știau: rezultatele studiului (DEV și seif, deschis la 25.12 00:38) și proba tehnică de 10 minute de pe stație (25.12 01:13–01:23), din care s-au folosit numai măsurători tehnice (mesaje, întârzieri, spread, finanțare); contul nu avea nicio umplere.",
+ "intrebare": "Varianta R5 din studiul „formator” aduce bani și în timp real, cu umpleri simulate prudent pe tranzacțiile publice adevărate, respectând limita de mesaje a bursei?",
+ "indoiala_principala": "Studiul presupune că știm cel mai bun preț la începutul valului. Proba o verifică direct: la fiecare val, prețul primei tranzacții față de cel mai bun preț din registrul nostru dinainte de ea, la ora bursei (tabelul `acoperire`, coloanele valuri*).",
+ "regula": {
+  "motor": "formator.py din studiu, neschimbat",
+  "motor_sha256": "341379b4ca20f7c62dcee4db0ca739b277b4319e96ed7d20b47e49ec301d4424",
+  "k_posibil": [
+   1,
+   2,
+   3.5
+  ],
+  "alegere": "în fiecare zi la 00:00 UTC, pe fiecare piață, k cu cel mai bun scor (formator.scor) pe ultimele 14 zile de umbră; fără scor pe plus, numai închideri; active cel mult 30 de piețe, cele cu scorul cel mai mare care nu sunt pe dinafară în clipa alegerii. La pornire: zilele 10–23.12.2026 din studiu (seminte.json); apoi intră zilele live în care piața a avut date bune cel puțin 75% din zi",
+  "reper": "Binance Futures (ultima tranzacție) × exp(diferența obișnuită), la piețele care au pereche, cât timp Binance merge și perechea are în medie cel puțin 10 tranzacții pe minut (se renunță sub 6); altfel marcajul Kraken cu diferența 0, ca în studiu la piețele fără Binance. Se trece pe marcaj imediat ce Binance e rupt, tace 10 s sau rămâne în urmă cu peste 2 s; se revine după un minut bun",
+  "S": "mediana spreadului pe ultimele 24 h, o citire pe minut; până la 240 de citiri proprii, valoarea din studiu. Sub 5 pb: numai închideri",
+  "sigma": "ca în studiu: abaterea pe 1 minut a reperului, înjumătățire 30 min, minimum 0,5 pb",
+  "diferenta_obisnuita": "ca în studiu: media exponențială a log(marcaj / Binance), înjumătățire 60 min; observată la fiecare ticker (o dată pe secundă), nu numai la tranzacții",
+  "univers": "cele 68 de piețe din studiu; excluse, dacă ar apărea: RUNE, LUNA2, CTSI, CATI, GPS, YFI, MOG (Kraken le scoate la 30.12.2026)"
+ },
+ "conturi": {
+  "cont": "CONTUL care se judecă și se arată. Ordine mutate rar (toleranță 5 pb la depărtare, 15 pb la apropiere, pauză 15 s, din studiu) și limita de mesaje a bursei respectată prin construcție: cel mult 500 de unități în orice 10 secunde, loturi la prețul 9 + numărul de ordine; ce nu încape pleacă mai târziu",
+  "des": "umbră: regula R5 de bază din studiu (ordine mutate des, 1/3 pb, pauză 1 s), aceleași alegeri și limite, fără limita de mesaje. Arată cât costă limita; nu hotărăște nimic",
+  "k1, k2, k3.5": "umbre: R1, R2, R3 din studiu, neschimbate (ordine mutate des), pe toate piețele, fără limite pe total; numai pentru alegerea zilnică. Umbrele live prind mai puține umpleri decât simulatorul din care vin zilele de pornire, deci pe măsură ce zilele live le înlocuiesc, mai puține piețe pot ajunge la cele 20 de umpleri cerute; regula nu se schimbă pentru asta",
+  "hotarat_de": "coordonator, 25.12.2026, după proba tehnică și înainte de orice rezultat: contează contul care respectă limita bursei. La proba tehnică, regula de bază trimitea ~27.000 de mesaje pe oră (40 din 58 de ferestre peste limită, trimise separat), cea rară ~5.400"
+ },
+ "bursa_simulata": {
+  "latenta": "un ordin pus, mutat sau anulat are efect la 250 ms după ce l-am hotărât (decizia se ia când mesajul a ajuns și a fost prelucrat la noi), plus cât e fluxul Kraken în urmă peste 100 ms, plus așteptarea la limita de mesaje",
+  "post_only": "ordinul care la sosire ar trece peste piață e refuzat",
+  "umplere": [
+   "o tranzacție publică (fill sau lichidare; fără blocuri) trece strict prin prețul nostru: cel mult cantitatea ei",
+   "la preț egal: numai după ce tranzacțiile de la prețul acela au consumat toată cantitatea care stătea în față la sosirea ordinului nostru; anulările altora nu ne avansează",
+   "cel mai bun preț al părții opuse ajunge la ordinul nostru fără tranzacții: umplut tot (umplerile proaste, ca în studiu)"
+  ],
+  "costuri": "maker 0,02%, taker 0,05%; finanțarea reală, proporțional cu timpul; ieșirea imediată după 24 h la prețul mediu din registru + 1 pb + comision taker",
+  "cantitati": "rotunjite în jos la treapta bursei",
+  "fara_date": "legătură ruptă, număr sărit, flux în urmă cu peste 2 s sau mut 3 s, marcaj mai vechi de 2 minute: toate ordinele pieței se retrag, timpul se numără separat; tranzacțiile din pauze nu umplu nimic"
+ },
+ "limite": {
+  "capital_usd": 10000.0,
+  "ordin_usd": 100.0,
+  "plafon_piata_usd": 300.0,
+  "plafon_parte_usd": 3000.0,
+  "plafon_net_usd": 3000.0,
+  "piete_active_max": 30,
+  "oprire_pct": 5.0,
+  "latenta_ms": 250,
+  "unitati_mesaje_10s": 500,
+  "cota_din_volum": 0.05,
+  "intarziere_max_ms": 2000,
+  "revenire_ms": 1000,
+  "tacere_kraken_ms": 3000,
+  "tacere_binance_ms": 10000,
+  "flux_in_urma_taie_ms": 10000,
+  "marcaj_vechi_ms": 120000,
+  "binance_revine_ms": 60000,
+  "binance_ritm_min": 10,
+  "acoperire_zi_alegere": 0.75,
+  "spread_max_pb": 100.0,
+  "spread_min_pb": 60.0,
+  "spread_ori_obisnuit": 3.0,
+  "finantare_max_ora": 0.001,
+  "inregistrare_zile": 14,
+  "inregistrare_gb": 2.0
+ },
+ "siguranta": {
+  "regula": "nu se deschide nimic pe o piață (numai închideri), la toate conturile, cât timp spreadul median din ultimele 30 de minute trece de min(100 pb, max(60 pb, 3 × S)) sau finanțarea trece de 0,1% pe oră în oricare sens",
+  "de_ce": "adăugat față de studiu, cerut de coordonator înainte de pornire: la 25.12 MOVR avea spread 141–181 pb (de obicei 33) și finanțare 0,27% pe oră. Pragul de finanțare: o poziție stă în medie ~20 de minute și un dus-întors aduce ~13 pb; la 0,1% pe oră finanțarea ar lua un sfert. În zilele DEV el s-ar fi atins în 7% din ore la NATGAS și în sub 2% la oricare altă piață"
+ },
+ "verdict": {
+  "intermediar_zile": 10,
+  "final_zile": 30,
+  "zi_buna_acoperire": 0.75,
+  "t_minim": 2.0,
+  "t_intermediar": 1.0,
+  "asemanare": {
+   "raport_suma": [
+    0.25,
+    1.5
+   ],
+   "regasite_live": 0.13,
+   "raport_net": 0.25
+  },
+  "zile": "zi bună = piețele au avut date bune cel puțin 75% din zi, în medie. Verdictul se dă după 10, respectiv 30 de zile bune; în calcul intră însă TOATE zilele, și cele slabe",
+  "intermediar": "la 10 zile bune numai se spune cum merge (pe drumul bun: net pe zi pe plus și t ≥ 1; pe minus; încă neclar). Nu se schimbă și nu se oprește nimic",
+  "trece_daca": [
+   "netul pe zi e pe plus, cu t ≥ 2 pe zile (Newey-West, 3 zile, ca în studiu)",
+   "rămâne pe plus fiecare jumătate a umplerilor: intrările cu număr par și cele cu număr impar, fiecare cu ieșirile ei (FIFO)",
+   "rămâne pe plus fără cele mai bune 2 piețe",
+   "umplerile seamănă cu simulatorul studiului (mai jos)",
+   "nu s-a atins oprirea de −5%"
+  ],
+  "asemanarea": "simulatorul studiului (sim3, scris în Python și verificat umplere cu umplere) rulează pe tranzacțiile înregistrate în aceleași zile, pe piețele active, cu același k, S și sigma, numai în timpul cu date bune. Se cer toate trei: suma intrărilor contului între raport_suma[0] și raport_suma[1] din suma simulatorului; cel puțin regasite_live din suma intrărilor simulatorului au o intrare a contului pe aceeași piață și parte, la cel mult 10 s; dacă simulatorul e pe plus, netul contului e cel puțin raport_net din netul lui",
+  "de_unde_vin_pragurile_asemanarii": "am trecut prin codul probei cele 5 zile-piață cu registru adevărat din DEV (MON, FET, FARTCOIN, SOXL; 04.11 și 12.11): contul cu ordine rare a prins 0,50 din suma intrărilor simulatorului și 0,26 dintre ele la fel (umbra cu ordine dese: 0,72 și 0,40). Pragurile sunt jumătate din atât: sub ele, live nu mai seamănă nici cu registrul adevărat. Simulatorul studiului prinde deci cam de două ori mai mult decât poate prinde contul"
+ },
+ "ce_nu_se_schimba": "pragurile, regula, conturile și universul, până la verdictul final. O greșeală de program se repară, se notează cu ora în `abateri` și, dacă a schimbat umplerile, numărătoarea zilelor începe din nou. Fișierul acesta are amprentă; procesul nu pornește dacă a fost schimbat",
+ "oprire": "automată la −500 USD față de cei 10.000 (se închide tot imediat, rămâne oprit); de mână, din steagul PLASA_LIVE",
+ "daca_trece": "propunere către Cosmin; nimic nu trece singur în alt cont. Înainte de bani adevărați ar mai trebui: probă cu ordine reale minime, fiindcă aici ordinele noastre nu mișcă pe nimeni",
+ "daca_nu_trece": "proba se închide, cu motivul scris",
+ "ce_nu_poate_arata": [
+  "ordinele noastre nu sunt văzute de ceilalți: roboții și-ar putea schimba purtarea",
+  "la o ruptură de legătură ordinele adevărate ar rămâne la bursă câteva secunde; aici se retrag după 250 ms",
+  "o cădere generală ca la 10.10.2025 (estimat −800…−1.500 USD la 30 de piețe) poate să nu apară în 30 de zile",
+  "Kraken închide fluxul public folosit aici la 1 martie 2027"
+ ],
+ "abateri": []
+}

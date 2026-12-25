@@ -2513,7 +2513,8 @@ class Engine:
                                  ("laborator_virtual", "LABORATOR_VIRTUAL", "laborator-virtual"), ("laborator_oglinda", "LABORATOR_OGLINDA", "laborator-oglinda"),
                                  ("registru_oportunitati", "REGISTRU_OPORTUNITATI", "registru-oportunitati"),
                                  ("plan_pv", "PLAN_PV", "plan-pv"), ("directia_lenta", "DIRECTIA_LENTA", "directia-lenta"),
-                                 ("model_zilnic", "MODEL_ZILNIC", "model-zilnic"), ("cont_ai", "CONT_AI", "cont-ai")):
+                                 ("model_zilnic", "MODEL_ZILNIC", "model-zilnic"), ("cont_ai", "CONT_AI", "cont-ai"),
+                                 ("plasa", "PLASA_LIVE", "plasa-adanca")):
             if not (config.ROOT / steag).exists():
                 continue
             try:
