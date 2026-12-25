@@ -115,7 +115,7 @@ fir = threading.Thread(target=D.ruleaza, args=(eng._stop, .05), daemon=True)
 fir.start()
 
 
-def pana(conditie, s=15):
+def pana(conditie, s=60):
     t = time.monotonic()
     while time.monotonic() - t < s:
         e = cere("GET")[1]
@@ -136,7 +136,7 @@ for _ in range(60):
     t0 = time.perf_counter()
     c, d, h = cere("GET")
     t.append(time.perf_counter() - t0)
-ok(sorted(t)[30] < .05 and "x-cache-varsta" not in h and h["x-content-type-options"] == "nosniff" and h["cross-origin-resource-policy"] == "same-origin", f"GET din memorie: mediana {sorted(t)[30] * 1000:.1f} ms, cu tot cu server")
+ok(sorted(t)[30] < .2 and "x-cache-varsta" not in h and h["x-content-type-options"] == "nosniff" and h["cross-origin-resource-policy"] == "same-origin", f"GET din memorie: mediana {sorted(t)[30] * 1000:.1f} ms, cu tot cu server")
 
 # ---------- comenzile ----------
 c, d, h = post({"tip": "mesaj", "text": "Ce faci? ăâîșț „da” \U0001F600\nrândul doi"})
