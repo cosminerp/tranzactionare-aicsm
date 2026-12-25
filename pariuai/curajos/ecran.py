@@ -5,6 +5,7 @@ import math
 import os
 
 from .ordine import JOS, SUS
+from .plasa_mare import mii
 
 PUTERE_05, PUTERE_1 = (round(math.sqrt(2 * 365 * math.log(1 + x)), 1) for x in (0.005, 0.01))      # la sume Kelly, creșterea pe an e puterea la pătrat / 2
 ZILE_PUTERE = 20
@@ -36,7 +37,7 @@ def puterea(zile) -> dict:
         m = sum(v) / len(v)
         sd = math.sqrt(sum((x - m) ** 2 for x in v) / (len(v) - 1))
         o["masurata"] = rot(m / sd * math.sqrt(365), 2) if sd else None
-        o["text"] = f"Măsurată pe {len(v)} zile; pentru 0,5% pe zi ar trebui {PUTERE_05}, pentru 1% ar trebui {PUTERE_1}.".replace(".", ",", 0)
+        o["text"] = f"Măsurată pe {len(v)} zile; pentru 0,5% pe zi ar trebui {PUTERE_05}, pentru 1% ar trebui {PUTERE_1}."
     return o
 
 
@@ -140,7 +141,7 @@ def ecranul(P, t) -> dict:
                  "scadere_max_pct": rot(100 * c.scadere_max), "cea_mai_proasta_ora_usd": rot(c.ora_rea), "pct_castigatoare": rot(100 * c.castigatoare / c.inchideri, 1) if c.inchideri else None},
         "conduce": P.conduce,
         "indrazneala": {"acum": P.comenzi["indrazneala"], "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_parte": m["usd_pe_parte"], "usd_pe_piata": m["usd_pe_piata"], "pierdere_zi_10_10_usd": pierdere,
-                        "text": f"O zi ca 10.10.2025 ar costa plasa mare circa {abs(pierdere):,.0f} USD, iar la minimul zilei contul ar fi pe minus cu {abs(m['la_minimul_zilei']):,.0f} USD.".replace(",", ".").replace(". iar", ", iar")
+                        "text": f"O zi ca 10.10.2025 ar costa plasa mare circa {mii(pierdere)} USD, iar la minimul zilei contul ar fi pe minus cu {mii(m['la_minimul_zilei'])} USD."
                                 + (" Treapta 5 folosește marja generală a bursei; în Europa nu se poate așa." if P.comenzi["indrazneala"] >= 5 else "")},
         "curba": P.curba + [[t // 1000, rot(c.valoare)]], "zile": zile + [{"zi": P.zi, "net_usd": rot(netazi), "net_pct": rot(100 * netazi / v0, 3) if v0 else None, "tranzactii": c.nr_tranz - c.zi0["tranzactii"]}],
         "piete": L[:80], "ultimele": [_tranzactie(u) for u in reversed(k.ultimele)], "pozitii": poz[:80], "jucatori": juc, "vieti": vieti,

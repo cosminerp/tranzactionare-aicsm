@@ -126,6 +126,11 @@ def marimi(cale=None) -> dict:
     return o
 
 
+def mii(x) -> str:
+    """1234567 -> „1.234.567”."""
+    return f"{abs(x):,.0f}".replace(",", ".")
+
+
 class PlasaMare(Jucator):
     id, nume = "plasa", "Plasa mare"
 
@@ -265,4 +270,4 @@ class PlasaMare(Jucator):
     def ecran(self):
         n = sum(1 for o in self.gazda.bursa.viu.values() if o.jucator == self.id and not o.inchide) if self.gazda else 0
         m = self.marime
-        return {"text": f"Ține {n} ordine adânci, de cel mult {m['usd_pe_ordin']:,} USD fiecare și {m['usd_pe_parte']:,} USD pe o parte.".replace(",", ".")}
+        return {"text": f"Ține {n} {'ordin adânc' if n == 1 else 'ordine adânci'}, de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(m['usd_pe_parte'])} USD pe o parte."}
