@@ -3,7 +3,7 @@ import json, math, random, subprocess, sys, tempfile, time
 from pathlib import Path
 R = Path(__file__).resolve().parents[1]; sys.path.insert(0, str(R))
 from pariuai import cont_ai as M, directia_lenta  # noqa: E402
-from pariuai.cont_ai import calcul as C, cotatii as Q, date as D, ponderi, siguranta, surse  # noqa: E402
+from pariuai.cont_ai import calcul as C, cotatii as Q, date as D, ponderi, regula, siguranta, surse  # noqa: E402
 from pariuai.cont_ai.surse import finantare as SF, finantare_f7 as F7  # noqa: E402
 from pariuai.model_zilnic import calcul as MZ, registru as MR, trasaturi as MT, univers as U  # noqa: E402
 
@@ -98,6 +98,11 @@ assert siguranta.oprire_sursa("model2", [(Z0, 0), (Z0 + 1, -1199)]) is None and 
 # 8. cotațiile: ora tranzacției, cotații greșite, fluxul motorului are întâietate numai când e mai nou
 t = {"symbol": "pf_xbtusd", "bid": 100, "ask": 101, "last": 100.5, "lastTime": "2026-12-25T00:40:00.250Z", "fundingRate": "0.5", "bidSize": 2, "askSize": 3, "change24h": 1.5, "volumeQuote": 9}; q = Q.din_kraken([t, {**t, "symbol": "PF_AUSD", "ask": 99}, {**t, "symbol": "PI_XBTUSD"}, {**t, "symbol": "PF_BUSD", "suspended": True}, {**t, "symbol": "PF_CUSD", "bid": None}], 1000.0); assert set(q) == {"PF_XBTUSD", "PF_BUSD"} and q["PF_BUSD"]["oprita"] and aprox(q["PF_XBTUSD"]["ts_tranzactie"], 1_798_159_200.25) and q["PF_XBTUSD"]["rata"] == .5
 g = {"BTC/USD:USD": {"bid": 100.2, "ask": 100.4, "ts_server": 1003.0, "last": 100.3, "bid_size": 1}, "A/USD:USD": {"bid": 1, "ask": 2, "ts_server": 900.0}, "ETH/USD:USD": {"bid": 5, "ask": 4, "ts": 1003.0}}; u = Q.uneste(q, Q.din_motor(g, 1004.0)); assert u["PF_XBTUSD"]["bid"] == 100.2 and u["PF_XBTUSD"]["rata"] == .5 and u["PF_BUSD"]["bid"] == 100 and Q.uneste(q, Q.din_motor(g, 1100.0)) == q
+# 8b. golul de la pornirea adevărată: istoricul înghețat se termină miercuri 23.12.2026, contul pornește vineri 25.12, iar joi 24.12 nu are date. Ziua lipsă nu schimbă multiplicatorii; înainte îi punea la zero și contul lua numai jumătate
+FI = {k: x for k, x in surse.descriere().items() if not x.get("alaturi")}; I_ = json.loads((M.DOSAR / "istoric_surse.json").read_text(encoding="utf-8")); assert {x["de_la"] + len(x["net"]) - 1 for x in I_.values()} == {20_810} and 20_811 % 7 == 0
+def prima(zi): return {k: v for k, v in C.multiplicatori({"zi": zi, "m": {k: 0.0 for k in FI}, "familii": {k: x["familie"] for k, x in FI.items()}, "parti": {k: x["parte"] if x["stare"] == "in_cont" else 0.0 for k, x in FI.items()}, "exercitiu": {}, "expunere": {}, "direct": True, "joi": False, "tinta_vol": regula.P["tinta_vol"], "levier": 3.0}).items() if v}
+fara_gol, cu_gol = prima(20_811), prima(20_812); assert set(fara_gol) == {"trend_btc_eth", "trend_saptamanal", "model2"} and all(aprox(fara_gol[k], v, 1e-12) for k, v in cu_gol.items()) and aprox(cu_gol["model2"], .9855, 1e-3) and aprox(cu_gol["trend_btc_eth"], .0963, 1e-3), cu_gol
+assert all(math.isfinite(v) and v > 0 for v in prima(20_900).values()) and len(prima(20_900)) == 3, "nici după trei luni fără date nu ies numere goale"
 # 9. procesul separat adevărat: pornit, terminat, citit; coada orei = cod 3; eroarea ajunge ca text; oprirea nu lasă procese
 fals = tmp / "fals.py"; fals.write_text("import sys, json\nsys.path.insert(0, sys.argv.pop(1))\nfrom pathlib import Path\nfrom pariuai.cont_ai import calcul as C\nmod = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))['mod']\ndef k(cale):\n    if mod == 'cade': raise SystemExit('ceva s-a rupt: ș')\n    if mod == 'tarziu': raise C.D.PreaTarziu('gata ora')\n    if mod == 'lung': import time; time.sleep(60)\n    if cale == 'instruments': return {'instruments': [{'symbol': 'PF_XBTUSD', 'tradeable': True}]}\n    a = int(cale.split('from=')[1].split('&')[0]) // 86400; b = int(cale.split('to=')[1]) // 86400\n    return {'candles': [{'time': z * 86400000, 'open': 1 + z % 9, 'high': 14, 'low': 1, 'close': 1 + z * z % 13, 'volume': 1e6} for z in range(max(a, b - 400), b)]}\nsys.exit(C.main(sys.argv[1], sys.argv[2], kraken=k, binance=k, dormi=lambda s: None))\n", encoding="utf-8")
 def ruleaza(mod, **a): x = intrare(Z0, tmp / f"{mod}.db", {"trend_btc_eth": gol()}, mod=mod, **a); x["pana_la"] = time.time() + 600; return M.Copil(tmp, x, [str(fals), str(R)])
@@ -106,6 +111,7 @@ def asteapta(p):
     while p.stare(time.time()) is None and time.time() - t < 600: time.sleep(.1)
     return p
 c = asteapta(ruleaza("bun")).stare(time.time()); assert c[0] == 0 and c[1]["zi"] == Z0 and c[1]["surse"]["trend_btc_eth"]["fel"] == "eroare" and "PF_ETHUSD" in c[1]["surse"]["trend_btc_eth"]["motiv"], c
-assert asteapta(ruleaza("tarziu")).stare(time.time()) == (3, "gata ora"); c = asteapta(ruleaza("cade")).stare(time.time()); assert c[0] == 1 and "s-a rupt: ș" in c[1]; p = ruleaza("lung"); assert p.stare(time.time()) is None and p.stare(time.time() + 999)[0] == 3 and p.p.poll() is not None
+assert asteapta(ruleaza("tarziu")).stare(time.time()) == (3, "gata ora"); c = asteapta(ruleaza("cade")).stare(time.time()); assert c[0] == 1 and "s-a rupt: ș" in c[1]; c = asteapta(ruleaza("altul", amprenta="alta")).stare(time.time()); assert c[0] == 3 and "altă regulă" in c[1] and asteapta(ruleaza("la_fel", amprenta=M.amprenta())).stare(time.time())[0] == 0, "în timpul unei actualizări, calculul nu amestecă două reguli"
+p = ruleaza("lung"); assert p.stare(time.time()) is None and p.stare(time.time() + 999)[0] == 3 and p.p.poll() is not None
 c = subprocess.run([sys.executable, "-X", "utf8", "-c", "import sys; sys.path.insert(0, sys.argv[1]); from pariuai.cont_ai import calcul; print('gata')", str(R)], capture_output=True, text=True, timeout=600, encoding="utf-8"); assert c.stdout.strip() == "gata", c.stderr
 print("OK contul AI: sursele")

@@ -2,8 +2,10 @@
 Pozițiile, capitalul și cărțile-umbră nu se țin nicăieri altundeva: se refac din rânduri (cont.py)."""
 import hashlib
 import json
+import os
 import sqlite3
 from contextlib import closing
+from pathlib import Path
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS evenimente (nr INTEGER PRIMARY KEY, la INTEGER NOT NULL, tip TEXT NOT NULL, date TEXT NOT NULL, prec TEXT NOT NULL, sha TEXT NOT NULL);
@@ -50,6 +52,20 @@ class Registru:
     def ultimul(self) -> int:
         with self._deschide() as c:
             return c.execute("SELECT COALESCE(MAX(nr), 0) FROM evenimente").fetchone()[0]
+
+    def ultima_amprenta(self):
+        """Regula cu care s-a scris ultima dată, fără să se citească tot registrul; None la un registru gol."""
+        with self._deschide() as c:
+            r = c.execute("SELECT date FROM evenimente WHERE tip IN ('start', 'versiune') ORDER BY nr DESC LIMIT 1").fetchone()
+        return json.loads(r[0]).get("amprenta") if r else None
+
+    def copie(self, cale):
+        """Copia întreagă, făcută o singură dată, înainte ca altă regulă să scrie în registru: drumul înapoi."""
+        if not Path(cale).exists():
+            tmp = Path(f"{cale}.tmp"); tmp.unlink(missing_ok=True)
+            with self._deschide() as a, closing(sqlite3.connect(str(tmp))) as b:
+                a.backup(b)
+            os.replace(tmp, cale)
 
     def citeste(self, dupa: int = 0) -> list:
         """[(nr, la, tip, date)] în ordine, cu lanțul verificat pe rândurile citite."""

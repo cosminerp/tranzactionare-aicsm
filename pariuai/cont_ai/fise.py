@@ -1,0 +1,169 @@
+"""Fișele surselor, versiunea 2: numele, familia, partea de risc, starea și dovada fiecăreia, plus ce e de așteptat de la cont. Nu intră în amprentă, fiindcă orice schimbare de stare sau de mărime se scrie oricum în registru. surse.json e versiunea 1, neatinsă, pentru drumul înapoi."""
+import json
+
+FISE = json.loads(r"""
+{
+ "nota": "Starea și mărimea se pot schimba fără instalare din date/cont_ai/surse.json, de exemplu {'model2': {'stare': 'in_cont', 'reducere': 0.5}, 'model': 'in_cont'}, cu ghilimele duble. Dovezile: net pe an până la 31.12.2024, la expunerea naturală a sursei, după costuri și finanțare; la modele, numai pe contracte Kraken. Modelul 2: ca în aplicație, cu pragul de volum și spread pus după portofoliu (măsurat de judecător, 25.12.2026).",
+ "cont": {
+  "sharpe": 1.06,
+  "ani": 4.45,
+  "asteptari": {
+   "de_unde": "judecătorul, 25.12.2026: 20.000 de drumuri simulate din fluxul contului, cu frâna și cu oprirea la -20%",
+   "an_pct": 7.0,
+   "sharpe": 0.66,
+   "sapt": {
+    "4": {
+     "minus_pct": 44,
+     "de_la_pct": -2.4,
+     "pana_la_pct": 4.0
+    },
+    "13": {
+     "minus_pct": 36,
+     "de_la_pct": -3.9,
+     "pana_la_pct": 8.0
+    },
+    "26": {
+     "minus_pct": 30,
+     "de_la_pct": -4.9,
+     "pana_la_pct": 12.5
+    },
+    "52": {
+     "minus_pct": 24,
+     "de_la_pct": -5.4,
+     "pana_la_pct": 19.9
+    }
+   }
+  }
+ },
+ "surse": [
+  {
+   "id": "trend_btc_eth",
+   "nume": "Trend Bitcoin și Ethereum",
+   "familie": "trend",
+   "parte": 1.0,
+   "reducere": 1.0,
+   "stare": "in_cont",
+   "reguli": "Se mută numai joia.",
+   "ce_face": "Merge în sensul în care Bitcoin și Ethereum s-au mișcat în ultimele 2–16 săptămâni; se mută o dată pe săptămână.",
+   "castiga_cand": "Bitcoin și Ethereum au o direcție clară, în sus sau în jos",
+   "dovada": {
+    "net_an_pct": 44.7,
+    "sharpe": 0.99,
+    "t": 2.44,
+    "inchis_net_an_pct": null,
+    "scadere_max_pct": 56.0,
+    "ani": 6.88
+   },
+   "vol_zi": 0.02052
+  },
+  {
+   "id": "trend_saptamanal",
+   "nume": "Trend săptămânal",
+   "familie": "trend",
+   "parte": 1.0,
+   "reducere": 1.0,
+   "stare": "in_cont",
+   "reguli": "Se mută numai joia.",
+   "ce_face": "Cumpără ce urcă și vinde ce coboară, pe cele mai tranzacționate 40 de piețe Kraken, o dată pe săptămână.",
+   "castiga_cand": "piețele au direcție",
+   "dovada": {
+    "net_an_pct": 29.6,
+    "sharpe": 0.79,
+    "t": 2.02,
+    "inchis_net_an_pct": null,
+    "scadere_max_pct": 41.4,
+    "ani": 6.63
+   },
+   "vol_zi": 0.01711
+  },
+  {
+   "id": "model2",
+   "nume": "Modelul zilnic 2",
+   "familie": "model",
+   "parte": 1.0,
+   "reducere": 0.5,
+   "stare": "in_cont",
+   "reguli": "Verdictul judecătorului: real, dar fragil. De aceea intră la jumătate din mărime, iar restul rămâne neinvestit. Mărimea devine întreagă după 26 de săptămâni, numai dacă netul e pe plus și execuția de la 13 săptămâni e bună: cost pe latură cel mult 1,5 × studiul și corelație zilnică de cel puțin 0,9 cu fluxul calculat.",
+   "ce_face": "În fiecare noapte ordonează cele mai lichide 100 de piețe după câștigul calculat pe 7 zile. Cumpără puțin din multe și vinde puțin din multe, fără să depindă de încotro merge piața.",
+   "castiga_cand": "monedele se despart între ele; în lunile de urcare puternică stă aproape pe zero",
+   "dovada": {
+    "net_an_pct": 6.9,
+    "sharpe": 0.75,
+    "t": 1.26,
+    "inchis_net_an_pct": 16.6,
+    "scadere_max_pct": 7.6,
+    "ani": 2.47
+   },
+   "vol_zi": 0.00481,
+   "baza": {
+    "sharpe": 1.03,
+    "ani": 4.45
+   }
+  },
+  {
+   "id": "model",
+   "nume": "Modelul zilnic A",
+   "familie": "model",
+   "parte": 1.0,
+   "reducere": 1.0,
+   "stare": "in_exercitiu",
+   "reguli": "Regula e înghețată la 24.12.2026. Lucrează numai în exercițiu.",
+   "ce_face": "Ordonează zilnic cele mai tranzacționate 40 de piețe după ce a învățat din tot istoricul: LONG în frunte, SHORT în coadă, fiecare alegere ținută 7 zile.",
+   "castiga_cand": "piața stă sau scade; pierde de obicei când urcă totul",
+   "dovada": {
+    "net_an_pct": 9.0,
+    "sharpe": 0.46,
+    "t": 0.7,
+    "inchis_net_an_pct": null,
+    "scadere_max_pct": 21.8,
+    "ani": 1.9
+   },
+   "vol_zi": 0.01198
+  },
+  {
+   "id": "finantare",
+   "nume": "Finanțarea",
+   "familie": "finantare",
+   "parte": 0.5,
+   "reducere": 1.0,
+   "stare": "in_exercitiu",
+   "reguli": "Verdictul judecătorului: real, dar fragil. Lucrează numai în exercițiu; dacă intră în cont, ia jumătate din partea unei surse.",
+   "ce_face": "Ține LONG unde poziția e plătită sau costă puțin și SHORT unde mulțimea plătește mult, fără risc de piață.",
+   "castiga_cand": "mulțimea e înghesuită într-un sens; contează puțin încotro merge piața",
+   "dovada": {
+    "net_an_pct": -6.1,
+    "sharpe": -0.47,
+    "t": -0.64,
+    "inchis_net_an_pct": 21.6,
+    "scadere_max_pct": 52.5,
+    "ani": 2.7
+   },
+   "vol_zi": 0.00485,
+   "baza": {
+    "sharpe": 0.48,
+    "ani": 4.68
+   }
+  },
+  {
+   "id": "formator",
+   "nume": "Formator de piață",
+   "familie": "formator",
+   "parte": 1.0,
+   "reducere": 1.0,
+   "stare": "in_exercitiu",
+   "reguli": "Lucrează numai în exercițiu, cu motorul lui separat.",
+   "ce_face": "Pune ordine de ambele părți și câștigă diferența dintre ele, de sute de ori pe zi.",
+   "castiga_cand": "piața stă pe loc și se tranzacționează mult",
+   "dovada": {
+    "net_an_pct": null,
+    "sharpe": null,
+    "t": null,
+    "inchis_net_an_pct": null,
+    "scadere_max_pct": null,
+    "ani": null
+   },
+   "vol_zi": null
+  }
+ ]
+}
+""")

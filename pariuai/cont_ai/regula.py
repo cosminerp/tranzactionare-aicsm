@@ -1,10 +1,11 @@
-"""Parametrii înghețați (protocol.json) și limitele: se aplică mereu valoarea mai strictă dintre setările aplicației și protocol."""
-import json
+"""Parametrii înghețați (protocol.py) și limitele: se aplică mereu valoarea mai strictă dintre setările aplicației și protocol."""
 import math
 from pathlib import Path
 
+from .protocol import PROTOCOL
+
 DOSAR = Path(__file__).resolve().parent
-P = json.loads((DOSAR / "protocol.json").read_text(encoding="utf-8"))["parametri"]
+P = PROTOCOL["parametri"]
 ZI, ORA = 86_400, 3_600
 
 

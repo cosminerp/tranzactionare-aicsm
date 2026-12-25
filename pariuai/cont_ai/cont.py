@@ -35,8 +35,8 @@ def misca(poz, inchise, s, du, p, c, la, motiv=None) -> dict:
 class Cont:
     def __init__(self, randuri=()):
         self.nr = 0; self.start = None; self.capital = 0.0; self.amprenta = None; self.numerar = 0.0; self.poz, self.pret, self.aloc, self.num_sursa, self.umbra, self.surse = {}, {}, {}, {}, {}, {}
-        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []; self.alegere_fara_ordine = False
-        self.exec = {"tranzactii": 0, "asteptate": 0, "valoare": 0.0, "cost": 0.0, "comisioane": 0.0, "finantare": 0.0, "economisit": 0.0}
+        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []; self.alegere_fara_ordine = False; self.verificari = {}; self.note = []
+        self.exec = {"tranzactii": 0, "asteptate": 0, "valoare": 0.0, "cost": 0.0, "comisioane": 0.0, "finantare": 0.0, "economisit": 0.0, "economisit2": 0.0}
         for r in randuri:
             self.aplica(*r)
 
@@ -138,7 +138,7 @@ class Cont:
 
     def _umplere(self, la, d):
         o = self.ordine.pop(d["id"]); p, c = d["pret"], d["comision"]; v = abs(o["du"]) * o["mij"]; e = self.exec; self._misca(la, o["sim"], o["du"], p, c, o["imp"], o.get("motiv"))
-        e["tranzactii"] += 1; e["asteptate"] += d["fel"] == "umplut"; e["valoare"] += v; e["cost"] += v * d["cost_pb"] / 1e4; e["comisioane"] += c; e["economisit"] += v * (d["imediat_pb"] - d["cost_pb"]) / 1e4
+        e["tranzactii"] += 1; e["asteptate"] += d["fel"] == "umplut"; e["valoare"] += v; e["cost"] += v * d["cost_pb"] / 1e4; e["comisioane"] += c; x = v * (d["imediat_pb"] - d["cost_pb"]) / 1e4; e["economisit"] += x; e["economisit2"] += x * x
 
     def _incrucisare(self, la, d):
         """Două surse în sensuri opuse pe aceeași piață: se schimbă între ele, la mijlocul cotației, fără nicio tranzacție și niciun cost."""
@@ -146,6 +146,14 @@ class Cont:
 
     def _oprire(self, la, d):
         self.oprit = {"la": la, **d}
+
+    def _verificare(self, la, d):
+        """Ce era la una dintre datele fixate la pornire (4, 13, 26, 52 de săptămâni); se scrie o singură dată."""
+        self.verificari[d["saptamani"]] = {"la": la, **d}
+
+    def _nota(self, la, d):
+        """Un fapt despre cont care trebuie să rămână scris, fără nicio urmare asupra banilor."""
+        self.note.append({"la": la, **d})
 
     def _pauza(self, la, d):
         self.pauza = d["zi"]

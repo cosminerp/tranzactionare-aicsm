@@ -55,6 +55,17 @@ def regula_text(id_) -> str:
     return f"Iese definitiv din cont dacă exercițiul ei scade cu {numar(100 * r['scadere'], 0)}% din vârf" + "".join(f", dacă la {s} de săptămâni e sub {numar(100 * x, 0) + '%' if x else 'zero'}" for s, x in r["praguri"]) + "."
 
 
+def oprire_cont(saptamani, total) -> str | None:
+    """Regula contului întreg, la o dată fixată la pornire: câștigul total (fracție) față de banii de pornire. Întoarce motivul opririi."""
+    p = {s: x for s, x in P["oprire_cont"]}.get(saptamani)
+    return None if p is None or total >= p else f"la {saptamani} de săptămâni contul e la {numar(100 * total)}% față de pornire, sub {f'pragul de {numar(100 * p, 0)}%' if p else 'zero'}; judecătorul îl rejudecă"
+
+
+def regula_cont(lim) -> str:
+    """Când se oprește singur contul, în cuvinte, din aceiași parametri pe care îi folosește regula"""
+    return f"Contul închide tot și se oprește la −{numar(100 * lim['oprire'], 0)}% față de vârf" + "".join(f"{' și' if i == len(P['oprire_cont']) - 1 else ','} la {s} de săptămâni dacă e sub {numar(100 * x, 0) + '%' if x else 'zero'}" for i, (s, x) in enumerate(P["oprire_cont"])) + ". Repornește numai Cosmin."
+
+
 def verdicte(start_ms, acum_ms, zile, sharpe_trecut, ani_trecut) -> list:
     """Datele de verdict și, când au trecut, propunerea calculată numai din zilele de până atunci. zile = [(ziua, randament)]"""
     z0, o = start_ms // 1000 // ZI, []

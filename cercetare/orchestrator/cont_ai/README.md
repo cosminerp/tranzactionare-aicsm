@@ -1,8 +1,17 @@
 # Contul AI: `pariuai/cont_ai/`
 **Gata de instalat. În perioada închisă 2025–2026, deschisă o singură dată, contul ar fi făcut +15,9% pe an net, cu scădere maximă de 5,9%.**
 
+## Versiunea 2 (25.12.2026): numai adaugă
+Mărimile, pragurile și sursele sunt cele din versiunea 1. Aceeași lume simulată, 45 de zile, trecută prin amândouă: aceleași 4.069 de rânduri în registru, la cent.
+
+- **Actualizare fără blocaj.** Supraveghetorul (`run.py`) salvează și dă înapoi numai `.py` și `static/`. De aceea un `.json` livrat în `pariuai/` nu se mai schimbă niciodată: regula stă în `protocol.py`, fișele surselor în `fise.py`, amprenta în `inghetat.py`. O versiune cu altă amprentă scrie în registru numai după proba de 10 minute, altfel codul vechi, pus înapoi, nu l-ar mai recunoaște. Înainte de primul rând face o copie: `date/cont_ai/cont_ai_inainte_<8 semne din amprenta veche>.db`.
+- **Oprirea contului întreg.** La 26 de săptămâni sub −5% față de pornire sau la 52 sub zero, contul închide tot și se rejudecă. Fiecare dată se socotește o singură dată și cere două citiri la rând. Repornește numai Cosmin.
+- **Verificările se scriu în registru** la 4, 13, 26 și 52 de săptămâni (rândul `verificare`): valoarea, câștigul total, costul execuției, cât a adus așteptarea ordinelor. Dacă la 4 săptămâni așteptarea pierde bani, pagina propune ca ordinele să intre imediat; nu schimbă singură nimic.
+- **Pornirea la jumătate, reparată.** Contul pornit la 25.12.2026 a luat jumătate din mărimea din protocol: istoricul înghețat se termină miercuri 23.12, joi 24.12 nu avea date, iar primul calcul punea multiplicatorii la zero într-o zi fără date și făcea apoi numai jumătate din drum. Acum o zi fără date nu schimbă nimic. Contul care merge nu e atins: crește singur, joia, spre ținta zilei: 50% la pornire, 75% din 31.12, 87% din 07.01, unde rămâne cât timp diferența e sub banda de 20%. În registru stă o notă. Riscul lui adevărat e de 5,5% pe an la pornire, circa 8% din 31.12 și circa 9,6% din 07.01, față de 10,1% la mărime întreagă.
+- **Pagina:** dovada modelului 2 e cea „ca în aplicație”, măsurată de judecător (+6,9% pe an pe DEV, +16,6% în seif); lângă fiecare dată de verificare stă șansa de a fi pe minus.
+
 ## Ce ține contul
-Două familii la risc egal: **trendul** (Bitcoin și Ethereum, plus cele mai tranzacționate 40 de piețe Kraken) și **modelul zilnic 2**, acesta din urmă la jumătate din mărime, după verdictul judecătorului („real, dar fragil”). Riscul rămas nu se dă altcuiva: contul stă mai puțin investit. În exercițiu, cu bani separați și jurnal propriu: modelul zilnic A, finanțarea F7, formatorul de piață. Configurația a fost hotărâtă de coordonator înainte de seif și e scrisă în `protocol.json`.
+Două familii la risc egal: **trendul** (Bitcoin și Ethereum, plus cele mai tranzacționate 40 de piețe Kraken) și **modelul zilnic 2**, acesta din urmă la jumătate din mărime, după verdictul judecătorului („real, dar fragil”). Riscul rămas nu se dă altcuiva: contul stă mai puțin investit. În exercițiu, cu bani separați și jurnal propriu: modelul zilnic A, finanțarea F7, formatorul de piață. Configurația a fost hotărâtă de coordonator înainte de seif și e scrisă în `protocol.py`.
 
 | Net pe an, țintă 15%, cu frână | DEV, Kraken 07.2022–2024 | Seif, Kraken 2025–2026 | Tot |
 |---|---|---|---|
@@ -33,14 +42,15 @@ Prima alegere vine în circa 10 minute de la primul minut 16 al unei ore. **Opri
 | Ce vrei | Cum |
 |---|---|
 | Schimbi o sursă fără instalare | `date/cont_ai/surse.json`: `{"model": "in_cont", "model2": {"stare": "in_cont", "reducere": 0.5}}`; se aplică la alegerea următoare |
-| Repornești după oprirea de la −20% | pui fișierul gol `date/cont_ai/reporneste` |
-| Schimbi o regulă | `python cercetare/orchestrator/cont_ai/ingheata.py --continua`; registrul merge mai departe și notează schimbarea |
+| Repornești după o oprire a contului | pui fișierul gol `date/cont_ai/reporneste` |
+| Schimbi o regulă | `python cercetare/orchestrator/cont_ai/ingheata.py --continua`; apoi `proba_continua.py <copia registrului> <dosarul cu codul care rulează>`, înainte de instalare |
+| Te întorci de mână la versiunea dinainte | oprești aplicația, pui codul vechi și redenumești `cont_ai_inainte_….db` în `cont_ai.db` |
 
 `reducere` = cât din mărimea socotită ia sursa; restul rămâne neinvestit.
 
-**Câmpuri în plus față de contract:** `jurnal` (ultimele 120 de tranzacții din cont și 120 din exerciții, cu motiv); `cont`: `siguranta_pct`, `scadere_acum_pct`, `marime_dupa_frana_pct`, `risc_tinta_acum_pct`; `decizia` (până când sunt datele, când s-a ales, cu ce întârziere); `surse[]`: `reguli` (când iese și când crește, în cuvinte; aceleași și în registru), `exercitiu` (curbă, poziții, închise), `exercitiu_usd`, `zile_exercitiu`, `dovada.siguranta_pct`; `executie.ore_finantare_lipsa`.
+**Câmpuri în plus față de contract:** `jurnal` (ultimele 120 de tranzacții din cont și 120 din exerciții, cu motiv); `cont`: `siguranta_pct`, `scadere_acum_pct`, `marime_dupa_frana_pct`, `risc_tinta_acum_pct`; `decizia` (până când sunt datele, când s-a ales, cu ce întârziere); `surse[]`: `reguli` (când iese și când crește, în cuvinte; aceleași și în registru), `exercitiu` (curbă, poziții, închise), `exercitiu_usd`, `zile_exercitiu`, `dovada.siguranta_pct`; `executie.ore_finantare_lipsa`. Cele ale versiunii 2 sunt în `contract_cont_ai.md`: `judecator[]` (`saptamani`, `sansa_minus_pct`, `interval_pct`, `prag_pct`, `total_pct`, `trece`), `cont.asteptat_an_pct`, `cont.regula_oprire`, `executie.asteptare`.
 
-**Regulile modelului 2** (verdictul judecătorului, scrise în `protocol.json`, în registru și în pagină): iese definitiv din cont dacă exercițiul lui scade cu 12% din vârf, dacă la 26 de săptămâni e sub −3% sau la 52 sub zero. Mărimea devine întreagă după 26 de săptămâni, numai dacă netul e pe plus și execuția de la 13 săptămâni e bună. Oprirea se aplică singură; creșterea o hotărăște coordonatorul, din `date/cont_ai/surse.json`.
+**Regulile modelului 2** (verdictul judecătorului, scrise în `protocol.py`, în registru și în pagină): iese definitiv din cont dacă exercițiul lui scade cu 12% din vârf, dacă la 26 de săptămâni e sub −3% sau la 52 sub zero. Mărimea devine întreagă după 26 de săptămâni, numai dacă netul e pe plus și execuția de la 13 săptămâni e bună. Oprirea se aplică singură; creșterea o hotărăște coordonatorul, din `date/cont_ai/surse.json`.
 
 ## Ce am verificat
 - **Cinci teste noi** (`tests/test_cont_ai_*.py`): banii la cent, serviciul pe 30 de zile, sursele și procesul separat, modelul 2, ordinele. Fără rețea, fără steaguri, fără ora curentă.

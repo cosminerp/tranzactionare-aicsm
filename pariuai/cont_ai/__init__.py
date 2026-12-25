@@ -1,5 +1,5 @@
 """Contul AI: un singur cont virtual de 10.000 USD care adună mai multe surse de profit, le dă mărime după risc, le compensează pe piață și execută ieftin.
-Regula: protocol.json (înghețată prin amprenta.json). Numai date publice; niciun ordin, nicio cheie; contul motorului și alegerile lui nu sunt atinse.
+Regula: protocol.py (înghețată prin inghetat.py). Numai date publice; niciun ordin, nicio cheie; contul motorului și alegerile lui nu sunt atinse.
 Firul din motor face numai lucruri ușoare (o cerere de cotații la 5 minute; la 7 secunde cât există ordine); calculul zilnic merge în proces separat (calcul.py)."""
 from __future__ import annotations
 
@@ -12,14 +12,18 @@ import threading
 import time
 from pathlib import Path
 
+from . import inghetat
 from .regula import DOSAR, ORA, P, ZI, e_ora_de_lucru, limite, numar
 
-VERSIUNE, STEAG, SUBDOSAR, FISIER_DB, FISIER_JSON, FISIER_RATE = "cont-ai-1", "CONT_AI", "cont_ai", "cont_ai.db", "stare.json", "rate.json"
-INGHETATE = ("protocol.json", "istoric_surse.json", "regula.py", "ponderi.py", "plan.py", "cont.py", "registru.py", "executie.py", "cotatii.py", "date.py", "calcul.py", "m2.py", "siguranta.py",
+VERSIUNE, STEAG, SUBDOSAR, FISIER_DB, FISIER_JSON, FISIER_RATE = "cont-ai-2", "CONT_AI", "cont_ai", "cont_ai.db", "stare.json", "rate.json"
+INGHETATE = ("protocol.py", "istoric_surse.json", "regula.py", "ponderi.py", "plan.py", "cont.py", "registru.py", "executie.py", "cotatii.py", "date.py", "calcul.py", "m2.py", "siguranta.py",
              "surse/__init__.py", "surse/trend.py", "surse/finantare.py", "surse/finantare_f7.py", "surse/model_a.py", "surse/model2.py", "surse/model2_semnal.py", "surse/model2_date.py", "surse/model2_parametri.json")
 PERIOADA_COT, PERIOADA_ORDINE, FARA_COTATIE_S = 300.0, 7.0, 1_800
 SPREAD_GOL_PB = 500.0                                  # o carte de ordine cu spread peste 5% e goală: piața se socotește fără cotație (rămâne prețul de dinainte, nu se tranzacționează)
-REPORNESTE = "reporneste"                              # fișierul pe care îl pune numai Cosmin, după oprirea de la −20%
+REPORNESTE = "reporneste"                              # fișierul pe care îl pune numai Cosmin, după o oprire a contului
+NOTA_PORNIRE = "Contul a pornit la circa jumătate din mărimea din protocol, dintr-un defect al primului calcul: ziua dintre istoricul înghețat și pornire era o joi fără date, iar multiplicatorii au fost luați de la zero. Mărimea crește singură, numai joia, câte jumătate din drumul rămas. Defectul e reparat pentru conturile noi; mărimea acestui cont nu a fost atinsă."
+PROBA_FARA_S, PROBA_MAX_S = 900, 3_600                 # cât așteaptă o regulă nouă: fără starea supraveghetorului (proba lui are 10 minute) și cel mult
+MESAJ_PROBA = "Versiunea nouă a aplicației e în proba de 10 minute. Contul își păstrează pozițiile și continuă îndată după ea."
 
 
 def amprenta() -> str:
@@ -81,14 +85,17 @@ class Serviciu:
         from .cont import Cont
         from .registru import Registru
         self.dosar = Path(dosar_date) / SUBDOSAR; self.dosar.mkdir(parents=True, exist_ok=True); self.setari, self.cotatii, self.motor, self.porneste, self.rate_istorice, self.ceas, self.jurnal, self.dormi = setari or (lambda: {}), cotatii or Q.citeste_kraken, motor or (lambda: {}), porneste, rate_istorice, ceas, jurnal, dormi
-        self.semn = amprenta(); a = json.loads((DOSAR / "amprenta.json").read_text(encoding="utf-8"))
-        if self.semn != a["sha256"]:
+        self.semn = amprenta()
+        if self.semn != inghetat.AMPRENTA:
             raise RuntimeError("amprenta Contului AI nu se potrivește: un fișier al regulii a fost schimbat")
         self.reg = Registru(self.dosar / FISIER_DB); self.cont = Cont(self.reg.citeste()); self.stricat = False
         if self.cont.start is not None and self.cont.amprenta != self.semn:
-            if self.cont.amprenta not in a.get("continua", []):
-                raise RuntimeError("registrul a fost început cu altă regulă; o schimbare de regulă trebuie declarată în amprenta.json")
-            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})])
+            if self.cont.amprenta not in inghetat.CONTINUA:
+                raise RuntimeError("registrul a fost început cu altă regulă; o schimbare de regulă trebuie declarată în inghetat.py")
+            self.reg.copie(self.dosar / f"cont_ai_inainte_{self.cont.amprenta[:8]}.db")
+            prima = next((d for _, _, tip, d in self.reg.citeste() if tip == "decizie"), None); start = self.cont.versiuni[0][1] if self.cont.versiuni else self.cont.amprenta
+            jumatate = prima and start in inghetat.PORNIRE_LA_JUMATATE and not any(x["cheie"] == "pornire_la_jumatate" for x in self.cont.note)
+            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})] + ([("nota", {"cheie": "pornire_la_jumatate", "zi": prima["zi"], "m": {k: x for k, x in prima["m"].items() if x}, "text": NOTA_PORNIRE})] if jumatate else []))
         self.cot, self.decalaj, self.urm_cot, self.rate, self.executori, self.copil, self.rez, self.contracte = {}, 0.0, 0.0, {}, {}, None, None, {}; self.antrenor, self.urm_antrenare = None, 0.0; self.fara, self.urm_calcul, self.alarma, self.eroare_calcul, self.refa = {}, 0.0, None, "", bool(self.cont.ordine) or self.cont.alegere_fara_ordine
         f = self.dosar / "contracte.json"; self.contracte = json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
         try:                                                   # rata orei curente rămâne pe disc: o repornire peste ora fixă nu cere istoricul
@@ -201,19 +208,34 @@ class Serviciu:
             return
         prag = None if c.oprit else ("oprire", {"scadere_pct": round(100 * c.scadere(v), 2), "motiv": f"scădere de {numar(100 * c.scadere(v))}% față de vârf"}) if c.scadere(v) >= lim["oprire"] else \
             ("pauza", {"zi": zi}) if lim["stop_zilnic"] and c.pauza != zi and v <= self._inceput_de_zi(zi) * (1 - lim["stop_zilnic"]) else None
+        w = self._verificari(v, zi) if prag is None and e_ora_de_lucru(la, True) else []; motiv = next((m for _, m in w if m), None)
+        if motiv and not c.oprit:
+            prag = ("oprire", {"scadere_pct": round(100 * c.scadere(v), 2), "motiv": motiv})
+        elif w:                                                # nicio regulă călcată sau contul era deja oprit: se scrie numai ce era la data aceasta
+            self._scrie(int(la * 1000), self._finantare(la) + [self._evaluare()] + [x for x, _ in w])
         if prag is None:
             self.alarma = None
         elif self.alarma is None:                              # o singură cotație greșită nu închide contul: se citește încă o dată, peste câteva secunde
             self.alarma, self.urm_cot = la, 0.0
         elif la - self.alarma >= 5:
-            self.alarma = None; self._inchide(la, prag)
+            self.alarma = None; self._inchide(la, [x for x, _ in w] + [prag])
+
+    def _verificari(self, v, zi) -> list:
+        """[(rândul de registru, motivul opririi sau None)] pentru datele fixate la pornire care au venit și nu sunt încă scrise: valoarea, costul execuției și cât a adus așteptarea ordinelor"""
+        from .siguranta import oprire_cont
+        c, e, o = self.cont, self.cont.exec, []
+        for s in P["verdicte_sapt"]:
+            if zi >= c.start // 1000 // ZI + 7 * s and s not in c.verificari:
+                t = v / c.capital - 1; m = oprire_cont(s, t); o.append((("verificare", {"saptamani": s, "valoare": round(v, 2), "total_pct": round(100 * t, 2), "trece": m is None, "tranzactii": e["tranzactii"], "cost_mediu_pb": round(1e4 * e["cost"] / e["valoare"], 2) if e["valoare"] else None,
+                                                                                         "economisit_usd": round(e["economisit"], 2), "economisit_t": round(e["economisit"] / e["economisit2"] ** .5, 2) if e["economisit2"] else None}), m))
+        return o
 
     def _inceput_de_zi(self, zi):
         v = [x[1] for x in self.cont.curba if x[0] < zi * ZI * 1000]; return v[-1] if v else self.cont.capital
 
     def _inchide(self, la, ev):
-        """Oprirea: ordinele în așteptare se retrag, iar tot ce e deschis se închide imediat."""
-        self._scrie(int(la * 1000), self._finantare(la) + [self._evaluare(), ev] + [("anulare", {"id": i, "motiv": "contul se oprește"}) for i in sorted(self.cont.ordine)]); self.executori, self.rez = {}, None; self._trimite(la, inchide_tot=True)
+        """Oprirea sau pauza (rândurile `ev`): ordinele în așteptare se retrag, iar tot ce e deschis se închide imediat."""
+        self._scrie(int(la * 1000), self._finantare(la) + [self._evaluare(), *ev] + [("anulare", {"id": i, "motiv": "contul se oprește"}) for i in sorted(self.cont.ordine)]); self.executori, self.rez = {}, None; self._trimite(la, inchide_tot=True)
 
     # ---------- ordinele ----------
     def _trimite(self, la, inchide_tot=False):
@@ -328,7 +350,7 @@ class Serviciu:
             if "acoperire" in mem and "PF_XBTUSD" in self.cot:      # acoperirea se mișcă odată cu prețul Bitcoin
                 mem["acoperire"] *= self._mij("PF_XBTUSD") / mem["pret"]
             carti[k] = {"gol": not b["u"], "ponderi": {s: u * (self._mij(s) if s in self.cot else c.pret[s]) / B for s, u in b["u"].items()}, "memorie": mem}
-        return {"zi": zi, "db": str(self.dosar / "piete.db"), "pana_la": (la // ORA) * ORA + P["minut_stop"] * 60, "carti": carti, "spreaduri": {s: round(spread_pb(q), 3) for s, q in self.cot.items() if not q["oprita"]}, "preturi": {s: self._mij(s) for s in self.cot}, "m": {k: c.m.get(k, 0.0) for k in F},
+        return {"zi": zi, "amprenta": self.semn, "db": str(self.dosar / "piete.db"), "pana_la": (la // ORA) * ORA + P["minut_stop"] * 60, "carti": carti, "spreaduri": {s: round(spread_pb(q), 3) for s, q in self.cot.items() if not q["oprita"]}, "preturi": {s: self._mij(s) for s in self.cot}, "m": {k: c.m.get(k, 0.0) for k in F},
                 "familii": {k: x["familie"] for k, x in F.items()}, "parti": {k: x["parte"] if x["stare"] == "in_cont" else 0.0 for k, x in F.items()}, "direct": c.ultima is None, "reia": la % ZI < P["reia_model2_s"] or c.ultima is None and la - c.start / 1000 < P["reia_model2_s"], "joi": zi % 7 == 0, "tinta_vol": P["tinta_vol"], "levier": limite(self.setari())["levier"],
                 "exercitiu": {k: c.randamente(k) for k in c.umbra}, "expunere": {k: b["exp"] for k, b in c.umbra.items()}}
 
@@ -399,12 +421,26 @@ def pornit() -> bool:
         return False
 
 
+def in_proba(data_dir, pornit_la, acum) -> bool:
+    """O versiune cu altă regulă nu scrie în registru cât timp supraveghetorul (run.py) o mai poate da înapoi: codul vechi nu ar mai recunoaște registrul și contul ar rămâne oprit.
+    Versiunea e bună când codul de pe disc e chiar „versiunea bună” a supraveghetorului. Fără starea lui se așteaptă 15 minute; mai mult de o oră nu se așteaptă niciodată."""
+    from .registru import Registru
+    f = Path(data_dir) / SUBDOSAR / FISIER_DB; u = Registru(f).ultima_amprenta() if f.exists() else None
+    if u is None or u == amprenta() or acum - pornit_la >= PROBA_MAX_S:
+        return False
+    try:
+        s = json.loads((Path(data_dir) / "supraveghetor.json").read_text(encoding="utf-8")); cod, bun = str(s["cod"]), str(s["versiune_buna"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return acum - pornit_la < PROBA_FARA_S
+    return bool(s.get("proba_pana_la")) or not bun.endswith("-" + cod)
+
+
 def ruleaza(engine, data_dir, oprire: threading.Event | None = None):
     """Pornit de motor numai cu steagul CONT_AI. Erorile merg în jurnalul local, cel mult o dată la 30 de minute aceeași."""
     from .. import config
     if not pornit():
         return
-    vazute, s, oprire = {}, None, oprire or threading.Event()
+    vazute, s, oprire, inceput = {}, None, oprire or threading.Event(), time.time()
 
     def jurnal(m):
         k = str(m)[:160]
@@ -417,6 +453,12 @@ def ruleaza(engine, data_dir, oprire: threading.Event | None = None):
     while not oprire.is_set():
         t = 30.0
         try:
+            if s is None and in_proba(data_dir, inceput, time.time()):
+                x = raspuns(data_dir)
+                if x.get("mesaj") != MESAJ_PROBA:
+                    scrie_atomic(Path(data_dir) / SUBDOSAR / FISIER_JSON, {**x, "mesaj": MESAJ_PROBA})
+                oprire.wait(15.0)
+                continue
             s = s or Serviciu(data_dir, setari=config.load, motor=lambda: getattr(engine, "tickers", None) or {}, jurnal=jurnal); t = s.pas()
         except Exception as ex:  # noqa: BLE001
             jurnal(f"{type(ex).__name__}: {ex}")
