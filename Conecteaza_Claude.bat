@@ -44,6 +44,7 @@ if not "%errorlevel%"=="1" goto gata
 :intra
 echo.
 echo   Pasul 2 din 2: se deschide browserul. Intra in contul tau Claude si apasa Authorize.
+echo   Daca browserul nu se deschide singur, copiaza in el adresa lunga care apare mai jos.
 echo   Daca browserul iti arata un cod, copiaza-l, vino aici, apasa click dreapta ca sa-l lipesti si apoi Enter.
 echo.
 call "%CLAUDE%" auth login
