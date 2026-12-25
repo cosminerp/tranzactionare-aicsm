@@ -163,6 +163,27 @@ FISE = json.loads(r"""
     "ani": null
    },
    "vol_zi": null
+  },
+  {
+   "id": "pereche_neutra",
+   "nume": "Perechea neutră",
+   "familie": "pereche",
+   "parte": 1.0,
+   "reducere": 1.0,
+   "stare": "in_exercitiu",
+   "alaturi": true,
+   "reguli": "Verdictul judecătorului (25.12.2026): trece numai pentru exercițiu. Lucrează cu banii ei: cel mult 35% din 10.000 USD, cel mult 10% pe o acțiune. Se închid toate când finanțarea medie pe 30 de zile a perechilor deschise scade sub 10% pe an. O pereche se închide când finanțarea pe 14 zile o plătim noi, când perpetuul stă o zi la peste 3% de acțiune sau înaintea unui dividend de peste 1% din preț. Intră în cont numai după 13 săptămâni, peste 7% pe an pe capitalul folosit, cu un nou verdict.",
+   "ce_face": "Cumpără acțiunea tokenizată și vinde perpetuul aceleiași acțiuni, la fel de mare. Încasează finanțarea plătită de cei care vor LONG pe levier.",
+   "castiga_cand": "mulțimea plătește ca să țină LONG pe acțiuni; încotro merge prețul nu contează",
+   "dovada": {
+    "net_an_pct": null,
+    "sharpe": null,
+    "t": null,
+    "inchis_net_an_pct": 3.3,
+    "scadere_max_pct": 0.5,
+    "ani": null
+   },
+   "vol_zi": null
   }
  ]
 }

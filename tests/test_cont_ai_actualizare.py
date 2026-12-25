@@ -18,14 +18,15 @@ os.environ.pop("PARIUAI_DATA", None)                      # el lucrează numai �
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # jurnalul lui are diacritice
 from pariuai import cont_ai as M  # noqa: E402
+from pariuai.cont_ai.cont import ALATURATE  # noqa: E402
 from pariuai.cont_ai.fise import FISE  # noqa: E402
 from pariuai.cont_ai.protocol import PROTOCOL  # noqa: E402
 from pariuai.cont_ai.registru import Registru  # noqa: E402
 
 citeste = lambda f: json.loads((M.DOSAR / f).read_text(encoding="utf-8")); T = Path(tempfile.mkdtemp(prefix="act_"))
 # 1. nimic mutat: parametrii, sursele, părțile și mărimile versiunii 1 sunt aceleași; se adaugă numai oprirea contului și dovada refăcută a modelului 2
-v1, v2 = citeste("protocol.json")["parametri"], PROTOCOL["parametri"]; assert {k: v2[k] for k in v1} == v1 and set(v2) - set(v1) == {"oprire_cont"} and v2["oprire_cont"] == [[26, -.05], [52, 0.0]]
-s1, s2 = citeste("surse.json"), FISE; assert [x["id"] for x in s1["surse"]] == [x["id"] for x in s2["surse"]] and all({k: v for k, v in a.items() if k != "dovada"} == {k: v for k, v in b.items() if k != "dovada"} for a, b in zip(s1["surse"], s2["surse"]))
+v1, v2 = citeste("protocol.json")["parametri"], PROTOCOL["parametri"]; assert {k: v2[k] for k in v1} == v1 and set(v2) - set(v1) == {"oprire_cont", "pereche_neutra"} and v2["oprire_cont"] == [[26, -.05], [52, 0.0]]
+s1, s2 = citeste("surse.json"), {**FISE, "surse": [x for x in FISE["surse"] if not x.get("alaturi")]}; assert {x["id"]: x["stare"] for x in FISE["surse"] if x.get("alaturi")} == {"pereche_neutra": "in_exercitiu"} and {x["id"] for x in FISE["surse"] if x.get("alaturi")} <= set(ALATURATE); assert [x["id"] for x in s1["surse"]] == [x["id"] for x in s2["surse"]] and all({k: v for k, v in a.items() if k != "dovada"} == {k: v for k, v in b.items() if k != "dovada"} for a, b in zip(s1["surse"], s2["surse"]))
 assert [a["id"] for a, b in zip(s1["surse"], s2["surse"]) if a["dovada"] != b["dovada"]] == ["model2"] and {k: s2["cont"][k] for k in s1["cont"]} == s1["cont"]; dv = {x["id"]: x["dovada"] for x in s2["surse"]}["model2"]; assert dv["net_an_pct"] == 6.9 and dv["inchis_net_an_pct"] == 16.6
 # 2. supraveghetorul salvează și dă înapoi numai .py și static/: un .json livrat nu se mai schimbă niciodată, iar tot ce se schimbă stă în .py
 LIVRATE = {"amprenta.json": "e1b666e0c3d0a2bdb69fbee9b82199ff2759b8880e2233fe44a79c37593bc05d", "protocol.json": "2b2e1329fe1390cf21fbf7a78a2f22ab5d7bbb9a9cd76d109559b61a8aa20c2f",
@@ -35,6 +36,8 @@ for f, sha in LIVRATE.items():
     assert hashlib.sha256((M.DOSAR / f).read_bytes().replace(b"\r\n", b"\n")).hexdigest() == sha, f"{f} e livrat deja: nu se schimbă. După o actualizare respinsă ar rămâne lângă codul vechi și contul nu ar mai porni. Pune schimbarea într-un .py"
 assert {f.relative_to(M.DOSAR).as_posix() for f in M.DOSAR.rglob("*.json")} == set(LIVRATE), "datele noi ale contului stau în .py, nu în .json"
 assert all(f.endswith(".py") or f in LIVRATE for f in M.INGHETATE) and M.amprenta() == M.inghetat.AMPRENTA and M.inghetat.AMPRENTA not in M.inghetat.CONTINUA and citeste("amprenta.json")["sha256"] in M.inghetat.CONTINUA, "registrul început cu versiunea 1 merge mai departe"
+AMPRENTE_LIVRATE = {"c1450fd": "5f7358ab54e2212b890e806e044febfce0d6796839a5a27432c8498a33b186c9", "73c822b": "542c7c1e11b6fd4bafd65676165915d4ffccfc058ef5aade5b4d4a016023d5c5"}
+assert set(AMPRENTE_LIVRATE.values()) - {M.amprenta()} <= set(M.inghetat.CONTINUA), "un registru scris de oricare versiune livrată trebuie să meargă mai departe: ingheata.py --continua <amprenta>"
 # 3. supraveghetorul adevărat, pe o copie a aplicației: versiunea nouă, în probă, nu atinge registrul; respinsă, codul de dinainte merge mai departe; bună, continuă și lasă o copie
 A = T / "aplicatie"; D = A / "date"; shutil.copytree(R / "pariuai", A / "pariuai", ignore=shutil.ignore_patterns("__pycache__", "static")); shutil.copy(R / "run.py", A); D.mkdir()
 cale = list(sys.path); sp = importlib.util.spec_from_file_location("run_de_proba", A / "run.py"); RU = importlib.util.module_from_spec(sp); sp.loader.exec_module(RU); sys.path[:] = cale; assert RU.ROOT == A.resolve() or RU.ROOT == A; assert RU.DATA == RU.ROOT / "date"

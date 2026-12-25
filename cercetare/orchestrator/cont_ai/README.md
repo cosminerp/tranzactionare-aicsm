@@ -9,6 +9,14 @@ Mărimile, pragurile și sursele sunt cele din versiunea 1. Aceeași lume simula
 - **Verificările se scriu în registru** la 4, 13, 26 și 52 de săptămâni (rândul `verificare`): valoarea, câștigul total, costul execuției, cât a adus așteptarea ordinelor. Dacă la 4 săptămâni așteptarea pierde bani, pagina propune ca ordinele să intre imediat; nu schimbă singură nimic.
 - **Pagina:** dovada modelului 2 e cea „ca în aplicație”, măsurată de judecător (+6,9% pe an pe DEV, +16,6% în seif); lângă fiecare dată de verificare stă șansa de a fi pe minus.
 
+## Versiunea 2, al doilea pachet: perechea neutră, numai în exercițiu
+- **Ce face:** LONG pe acțiunea tokenizată (spot Kraken) și SHORT pe perpetuul ei, la fel de mari. Regula e modulul agentului FINANȚARE, neschimbat (`perechi/neutru_actiuni.py`). Verdictul judecătorului: trece numai pentru exercițiu, cel mult 35% din capital, circa +3,3% pe an pe cont. Peste modul stau două opriri hotărâte după cifre și notate așa: finanțarea medie pe 30 de zile a perechilor deschise sub 10% pe an, și niciun dividend de peste 1% din preț.
+- **Nu atinge contul.** Are procesul ei (`alaturi.py`), pornit după ce alegerea contului e scrisă și ordinele s-au terminat, și rândurile ei în registru (`alaturi`). Aceeași lume simulată, 45 de zile: niciun rând al contului nu se schimbă. Trecerea în cont e blocată în cod.
+- **Fișa instrumentului** (`instrumente.py`): felul și bursa se citesc din nume: `PF_` perpetuu Kraken, `XS_` spot Kraken, `OX_` perpetuu OKX. Registrul vechi se citește neschimbat.
+- **Împărțiri de acțiuni:** cantitatea se înmulțește, prețul se împarte, câștig zero. Un preț care sare de peste 1,5 ori stă înghețat, cu perechea lui cu tot, până confirmă lista publică (Yahoo) sau un rând scris de mână în `date/cont_ai/evenimente_de_mana.json`. Dacă lista citită după 24 de ore nu are nicio împărțire, mișcarea e adevărată. La monede nu se îngheață nimic.
+- **Dividende:** SHORT-ul plătește brutul, spotul primește 70% în jetoane.
+- **Proba vie**, pe calculatorul lui, numai citire: `python cercetare/orchestrator/cont_ai/proba_perechi.py`.
+
 ## Ce ține contul
 Două familii la risc egal: **trendul** (Bitcoin și Ethereum, plus cele mai tranzacționate 40 de piețe Kraken) și **modelul zilnic 2**, acesta din urmă la jumătate din mărime, după verdictul judecătorului („real, dar fragil”). Riscul rămas nu se dă altcuiva: contul stă mai puțin investit. În exercițiu, cu bani separați și jurnal propriu: modelul zilnic A, finanțarea F7, formatorul de piață. Configurația a fost hotărâtă de coordonator înainte de seif și e scrisă în `protocol.py`.
 
