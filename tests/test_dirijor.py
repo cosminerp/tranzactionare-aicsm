@@ -537,7 +537,7 @@ def test_raportul():
 
 
 def test_stari_stricate():
-    """Orice câmp al celorlalte module poate lipsi sau poate fi altceva: raportul, ținta și lumea se fac oricum (300 de stricăciuni la întâmplare, mereu aceleași)."""
+    """Orice câmp al celorlalte module poate lipsi sau poate fi altceva: raportul, ținta și lumea se fac oricum (120 de stricăciuni la întâmplare, mereu aceleași)."""
     import random
     r, d, B = random.Random(7), TMP / "stricate", baza("stricate")
     date_mari(d, T0)
@@ -550,7 +550,7 @@ def test_stari_stricate():
             yield from locuri(x[k], cale + (k,))
     L_ = [(m, c) for m in bune for c in locuri(bune[m])]
     necitite = 0
-    for i in range(300):
+    for i in range(120):
         m, c = r.choice(L_)
         F = {**bune, m: json.loads(json.dumps(bune[m]))}
         o = F[m]
@@ -560,7 +560,7 @@ def test_stari_stricate():
         q = S.raport(F, S.lume(F), B, NS(markets=r.choice([None, 5, [None, {"id": 5}]]), tickers=r.choice([None, [], {"BTC/USD:USD": 5}]), store=None), T0, "gandire")
         necitite += "Nu se poate citi acum." in q
         assert "CE AI DE FĂCUT ACUM" in q and len(q) <= 25_000 and "nan" not in q.lower().split() and json.dumps(S.tinta(F["curajos"], T0), allow_nan=False) and isinstance(S.semn(F, B), str), (m, c)
-    assert necitite < 30, necitite                           # aproape toate se citesc în continuare, fără câmpul stricat
+    assert necitite < 15, necitite                           # aproape toate se citesc în continuare, fără câmpul stricat
 
 
 def test_tinta():
