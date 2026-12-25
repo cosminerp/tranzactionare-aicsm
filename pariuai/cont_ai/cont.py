@@ -49,7 +49,7 @@ def misca(poz, inchise, s, du, p, c, la, motiv=None) -> dict:
 class Cont:
     def __init__(self, randuri=()):
         self.nr = 0; self.start = None; self.capital = 0.0; self.amprenta = None; self.numerar = 0.0; self.poz, self.pret, self.aloc, self.num_sursa, self.umbra, self.surse = {}, {}, {}, {}, {}, {}
-        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []; self.alegere_fara_ordine = False; self.verificari = {}; self.burse, self.evenimente, self.zile_alaturi, self.platit, self.extern = {"kraken": 0.0}, [], {}, {}, {}
+        self.ordine, self.inchise, self.zile, self.val_zile, self.curba = {}, [], {}, [], []; self.varf = 0.0; self.scadere_max = 0.0; self.oprit = None; self.pauza = None; self.fin_la = None; self.ore_lipsa = 0.0; self.m, self.scala = {}, {}; self.cap_ref = None; self.piete, self.motive, self.refuzuri, self.regim = {}, {}, {}, {}; self.urm_ordin = 1; self.ultima = None; self.versiuni = []; self.jurnal = []; self.alegere_fara_ordine = False; self.verificari = {}; self.note = []; self.burse, self.evenimente, self.zile_alaturi, self.platit, self.extern = {"kraken": 0.0}, [], {}, {}, {}
         self.exec = {"tranzactii": 0, "asteptate": 0, "valoare": 0.0, "cost": 0.0, "comisioane": 0.0, "finantare": 0.0, "economisit": 0.0, "economisit2": 0.0, "dividende": 0.0}
         for r in randuri:
             self.aplica(*r)
@@ -239,6 +239,10 @@ class Cont:
     def _verificare(self, la, d):
         """Ce era la una dintre datele fixate la pornire (4, 13, 26, 52 de săptămâni); se scrie o singură dată."""
         self.verificari[d["saptamani"]] = {"la": la, **d}
+
+    def _nota(self, la, d):
+        """Un fapt despre cont care trebuie să rămână scris, fără nicio urmare asupra banilor."""
+        self.note.append({"la": la, **d})
 
     def _pauza(self, la, d):
         self.pauza = d["zi"]

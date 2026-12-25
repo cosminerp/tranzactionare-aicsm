@@ -19,4 +19,7 @@ elif "--continua" in sys.argv:
     date = [x for x in sys.argv[1:] if re.fullmatch("[0-9a-f]{64}", x)]
     lista += [x for x in date or [vechi] if x and x != nou and x not in lista]
 t = f.read_text(encoding="utf-8"); t = re.sub(r'(?m)^AMPRENTA = .*$', f'AMPRENTA = "{nou}"', t); t = re.sub(r'(?ms)^CONTINUA = \(.*?\)$', "CONTINUA = (" + "".join(f'"{x}", ' for x in lista).rstrip(" ") + ")", t)
-f.write_text(t, encoding="utf-8", newline="\n"); print(nou, "continuă:", len(lista))
+f.write_text(t, encoding="utf-8", newline="\n")
+for x in (f.parent / "__pycache__").glob("inghetat.*.pyc"):      # aceeași mărime și aceeași secundă: Python ar folosi mai departe varianta veche
+    x.unlink(missing_ok=True)
+print(nou, "continuă:", len(lista))

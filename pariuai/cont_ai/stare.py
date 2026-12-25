@@ -183,13 +183,13 @@ def construieste(c, cot, F, lim, la, executori, calculeaza, eroare, dosar) -> di
     zc = c.randamente(None)
     return {"la": ms, "stare": st, "mesaj": mesaj, "versiune": "c2",
             "cont": {"start_usd": c.capital, "start_la": c.start, "valoare_usd": _r(v), "azi_usd": _r(v - azi0), "azi_pct": _r(100 * (v / azi0 - 1)), "total_usd": _r(v - c.capital), "total_pct": _r(100 * (v / c.capital - 1)), "scadere_max_pct": _r(100 * scad), "scadere_acum_pct": _r(100 * c.scadere(v)),
-                     "expunere_bruta_pct": _r(100 * brut / v, 1), "expunere_neta_pct": _r(100 * net / v, 1), "levier": _r(brut / v), "risc_tinta_pct": _r(100 * P["tinta_vol"], 1), "risc_tinta_acum_pct": _risc_acum(F), "marime_dupa_frana_pct": _r(100 * f, 0), "siguranta_pct": siguranta.probabilitate(P_DOVADA["sharpe"], P_DOVADA["ani"], [r for _, r in zc]), "asteptat_an_pct": P_DOVADA["asteptari"]["an_pct"], "regula_oprire": siguranta.regula_cont(lim)},
+                     "expunere_bruta_pct": _r(100 * brut / v, 1), "expunere_neta_pct": _r(100 * net / v, 1), "levier": _r(brut / v), "risc_tinta_pct": _r(100 * P["tinta_vol"], 1), "risc_tinta_acum_pct": _risc_acum(c, v), "risc_marime_intreaga_pct": _risc_intreg(F), "risc_text": _risc_text(_risc_acum(c, v), _risc_intreg(F)), "marime_dupa_frana_pct": _r(100 * f, 0), "siguranta_pct": siguranta.probabilitate(P_DOVADA["sharpe"], P_DOVADA["ani"], [r for _, r in zc]), "asteptat_an_pct": P_DOVADA["asteptari"]["an_pct"], "regula_oprire": siguranta.regula_cont(lim)},
             "curba": [[p[0], p[1]] for p in K] + [[ms, _r(v)]], "btc": [[p[0], _r(c.capital * p[2] / btc0)] for p in K if p[2]] + ([[ms, _r(c.capital * pr["PF_XBTUSD"] / btc0)]] if btc0 and "PF_XBTUSD" in pr else []), "pozitii": P_,
             "ordine": [{"piata": eticheta(o["sim"]), "sens": "LONG" if o["du"] > 0 else "SHORT", "valoare_usd": _r(abs(o["du"]) * o["mij"]), "fel": o["fel"], "pret": executori[i].r.pret if i in executori else None, "de_la": o["la"]} for i, o in sorted(c.ordine.items())],
             "inchise": [{"piata": eticheta(x["sim"]), "sens": "LONG" if x["sens"] > 0 else "SHORT", "castig_usd": _r(x["castig"]), "cost_usd": _r(x["cost"]), "finantare_usd": _r(x["fin"]), "deschis": x["de_la"], "inchis": x["la"], "motiv": x.get("motiv") or "Sursele nu o mai țin."} for x in reversed(c.inchise[-60:])], "jurnal": _jurnal(c, F), "surse": surse, "piete": piete, "regim": _regim(c.regim, ms),
             "executie": {"tranzactii": n, "asteptare_pct": _r(100 * e["asteptate"] / n, 1) if n else None, "cost_mediu_pb": _r(1e4 * e["cost"] / vb) if vb else None, "comisioane_usd": _r(e["comisioane"]), "spread_usd": _r(e["cost"] - e["comisioane"]), "finantare_usd": _r(e["finantare"]), "economisit_usd": _r(e["economisit"]), "ore_finantare_lipsa": _r(c.ore_lipsa, 1), "asteptare": _asteptare(c)},
             "decizia": _decizia(c), "urmatoarea": {"la": urm * 1000, "ce": "Calculează acum toate piețele." if calculeaza else "Recalculează toate piețele și mută doar ce merită."}, "invatare": _invatare(dosar, la),
-            "judecator": _judecator(c, ms, zc), "burse": _burse(c, pr), "inghetate": _inghetate(dosar)}
+            "judecator": _judecator(c, ms, zc), "burse": _burse(c, pr), "inghetate": _inghetate(dosar), "note": [{"la": x["la"], "text": x["text"]} for x in c.note]}
 
 
 LIVRAT = json.loads((Path(__file__).with_name("surse") / "model2_parametri.json").read_text(encoding="utf-8"))["luna"][:7]
@@ -201,8 +201,39 @@ def _decizia(c) -> dict:
     return {"zi_date": time.strftime("%Y-%m-%d", time.gmtime((z - 1) * ZI)), "date_pana_la": z * ZI * 1000, "la": c.ultima, "intarziere_ore": _r(ore), "text": f"Ultima alegere folosește datele până la sfârșitul zilei de {d} (miezul nopții UTC) și a venit la {f'{ore * 60:.0f} de minute' if ore < 1.5 else f'{numar(ore)} ore'} după ea."}
 
 
-def _risc_acum(F) -> float:
-    """Cât risc caută contul cu sursele de acum: o familie poartă cel mult 60% din țintă, iar familiile se socotesc independente între ele. Cu o familie 9% pe an, cu două 12,7%, cu trei 15%."""
+_ISTORIC, _RISC = {}, {}
+
+
+def _abatere(y) -> float:
+    n = len(y); m = sum(y) / n if n else 0.0; return (sum((q - m) ** 2 for q in y) / (n - 1)) ** .5 if n > 1 else 0.0
+
+
+def _risc_acum(c, v) -> float | None:
+    """Riscul adevărat al mărimilor de acum, pe an: cât s-ar mișca într-un an ce ține contul azi (multiplicator × reducere × frână), măsurat ca în ponderi.py: ultimele 60 de zile ale surselor, dar cel puțin 0,7 din tot trecutul lor. None înainte de prima alegere."""
+    S = {k: x for k, x in c.scala.items() if x}
+    if c.ultima is None or v <= 0:
+        return None
+    if not _ISTORIC:
+        _ISTORIC.update(json.loads(Path(__file__).with_name("istoric_surse.json").read_text(encoding="utf-8")))
+    ex = {k: c.randamente(k) for k in S}; cheie = (tuple(sorted(S.items())), tuple(len(x) for x in ex.values()))
+    if _RISC.get("cheie") != cheie:                            # se socotește din nou numai când se schimbă mărimile sau mai trece o zi
+        zile = {}
+        for k, x in S.items():
+            h = _ISTORIC.get(k) or {"de_la": 0, "net": []}
+            for z, r in [*enumerate(h["net"], h["de_la"]), *ex[k]]:
+                zile.setdefault(z, []).append(x * r)
+        s = [sum(q) for _, q in sorted(zile.items()) if len(q) == len(S)]; _RISC.update(cheie=cheie, zi=max(_abatere(s[-P["vol_zile"]:]), P["podea"] * _abatere(s)))
+    return _r(100 * _RISC["zi"] * 365 ** .5 * P["baza"] / v, 1)
+
+
+def _risc_text(a, i) -> str | None:
+    if a is None:
+        return None
+    return f"Mărimile de acum înseamnă un risc de circa {numar(a)}% pe an." + (f" La mărime întreagă ar fi circa {numar(i, 0)}%; mărimea se schimbă în pași, numai joia." if a < .8 * i else "")
+
+
+def _risc_intreg(F) -> float:
+    """Cât risc ar căuta contul la mărime întreagă, cu sursele de acum: o familie poartă cel mult 60% din țintă, iar familiile se socotesc independente între ele. Cu o familie 9% pe an, cu două 12,7%, cu trei 15%."""
     G = {}
     for x in F.values():
         if x["stare"] == "in_cont":

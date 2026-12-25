@@ -195,11 +195,11 @@ def lucreaza_burse(a, http, kraken, yahoo, okx, dormi, ceas) -> tuple:
         X, lipsa = B.aduce(c, zi, x, a["pana_la"], okx or B.citeste_okx, dormi, ceas); lipsa.update({k: v for k, v in finantare_zile(c, [x["harta"][n] for n in X], zi, 14, a["pana_la"], http, dormi, ceas).items()})
         for n in X:
             for db in (a["piete"], a["db"]):
-                with closing(sqlite3.connect(str(db), timeout=30)) as k:
-                    try:
+                try:                                           # numai citire: baza contului nu se atinge și nu se creează de aici
+                    with closing(sqlite3.connect(Path(db).resolve().as_uri() + "?mode=ro", uri=True, timeout=30)) as k:
                         L = dict(k.execute("SELECT zi, usd FROM bare WHERE sim = ? AND zi >= ? AND zi < ?", (x["harta"][n], zi - 31, zi)).fetchall()); z0 = k.execute("SELECT MIN(zi) FROM bare WHERE sim = ?", (x["harta"][n],)).fetchone()[0]
-                    except sqlite3.Error:
-                        L, z0 = {}, None
+                except sqlite3.Error:
+                    L, z0 = {}, None
                 if zi - 1 not in L and db == a["db"]:
                     try:
                         D.lumanari(db, zi, [x["harta"][n]], a["pana_la"], kraken or D._kraken, dormi, ceas)

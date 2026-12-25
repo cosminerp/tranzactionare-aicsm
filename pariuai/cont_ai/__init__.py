@@ -6,6 +6,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -22,6 +23,7 @@ PERIOADA_COT, PERIOADA_ORDINE, FARA_COTATIE_S = 300.0, 7.0, 1_800
 FISIER_INGHETATE = "inghetate.json"                    # acțiunile al căror preț a sărit, de când și de la ce preț
 SPREAD_GOL_PB = 500.0                                  # o carte de ordine cu spread peste 5% e goală: piața se socotește fără cotație (rămâne prețul de dinainte, nu se tranzacționează)
 REPORNESTE = "reporneste"                              # fișierul pe care îl pune numai Cosmin, după o oprire a contului
+NOTA_PORNIRE = "Contul a pornit la circa jumătate din mărimea din protocol, dintr-un defect al primului calcul: ziua dintre istoricul înghețat și pornire era o joi fără date, iar multiplicatorii au fost luați de la zero. Mărimea crește singură, numai joia, câte jumătate din drumul rămas. Defectul e reparat pentru conturile noi; mărimea acestui cont nu a fost atinsă."
 PROBA_FARA_S, PROBA_MAX_S = 900, 3_600                 # cât așteaptă o regulă nouă: fără starea supraveghetorului (proba lui are 10 minute) și cel mult
 MESAJ_PROBA = "Versiunea nouă a aplicației e în proba de 10 minute. Contul își păstrează pozițiile și continuă îndată după ea."
 
@@ -32,6 +34,14 @@ def amprenta() -> str:
     for f in INGHETATE:
         h.update(f.encode() + b"\0" + (DOSAR / f).read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return h.hexdigest()
+
+
+def declarata(camp, sha) -> bool:
+    """Amprenta e trecută în inghetat.py la AMPRENTA sau la CONTINUA? Dacă modulul încărcat spune nu, se citește și textul fișierului: un .pyc rămas de la un fișier la fel de lung, scris în aceeași secundă, ar arăta amprenta veche și ar ține contul oprit degeaba."""
+    v = getattr(inghetat, camp)
+    if sha in (v if isinstance(v, tuple) else (v,)):
+        return True
+    m = re.search(rf"(?ms)^{camp} = ([\"(].*?)(?=^\S|\Z)", (DOSAR / "inghetat.py").read_text(encoding="utf-8")); return bool(m) and f'"{sha}"' in m.group(1)
 
 
 def scrie_atomic(f, o):
@@ -86,14 +96,16 @@ class Serviciu:
         from .registru import Registru
         self.dosar = Path(dosar_date) / SUBDOSAR; self.dosar.mkdir(parents=True, exist_ok=True); self.setari, self.cotatii, self.motor, self.porneste, self.rate_istorice, self.ceas, self.jurnal, self.dormi = setari or (lambda: {}), cotatii or Q.citeste_kraken, motor or (lambda: {}), porneste, rate_istorice, ceas, jurnal, dormi
         self.semn = amprenta()
-        if self.semn != inghetat.AMPRENTA:
+        if not declarata("AMPRENTA", self.semn):
             raise RuntimeError("amprenta Contului AI nu se potrivește: un fișier al regulii a fost schimbat")
         self.reg = Registru(self.dosar / FISIER_DB); self.cont = Cont(self.reg.citeste()); self.stricat = False
         if self.cont.start is not None and self.cont.amprenta != self.semn:
-            if self.cont.amprenta not in inghetat.CONTINUA:
+            if not declarata("CONTINUA", self.cont.amprenta):
                 raise RuntimeError("registrul a fost început cu altă regulă; o schimbare de regulă trebuie declarată în inghetat.py")
             self.reg.copie(self.dosar / f"cont_ai_inainte_{self.cont.amprenta[:8]}.db")
-            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})])
+            prima = next((d for _, _, tip, d in self.reg.citeste() if tip == "decizie"), None); start = self.cont.versiuni[0][1] if self.cont.versiuni else self.cont.amprenta
+            jumatate = prima and start in inghetat.PORNIRE_LA_JUMATATE and not any(x["cheie"] == "pornire_la_jumatate" for x in self.cont.note)
+            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})] + ([("nota", {"cheie": "pornire_la_jumatate", "zi": prima["zi"], "m": {k: x for k, x in prima["m"].items() if x}, "text": NOTA_PORNIRE})] if jumatate else []))
         self.cot, self.decalaj, self.urm_cot, self.rate, self.executori, self.copil, self.rez, self.contracte = {}, 0.0, 0.0, {}, {}, None, None, {}; self.antrenor, self.urm_antrenare = None, 0.0; self.fara, self.urm_calcul, self.alarma, self.eroare_calcul, self.refa = {}, 0.0, None, "", bool(self.cont.ordine) or self.cont.alegere_fara_ordine
         self.cotatii_alaturi = cotatii_alaturi or (self._cere_alaturi if cotatii is None else lambda: {}); self.cot_alaturi, self.urm_alaturi, self.vecin, self.rez_vecin, self.urm_vecin, self.urm_lista = {}, 0.0, None, None, 0.0, 0.0
         try:
