@@ -60,7 +60,8 @@ def univers(instrumente=None, tickere=None, volum_min=VOLUM_MIN_USD, pastreaza=(
 class FluxViu:
     TIPURI_STIUTE = UMPLU | NU_UMPLU | {None}
 
-    def __init__(self, piete: dict, gazda, ceas=None, get=None, lim=None):
+    def __init__(self, piete: dict, gazda, ceas=None, get=None, lim=None, cu_fise=True):
+        """cu_fise=False: la pornire bursa n-a răspuns; fișele contractelor (marja, pașii) se cer din nou după zece minute, nu abia a doua zi."""
         self.piete, self.g, self.lim = piete, gazda, {**LIMITE_FLUX, **(lim or {})}
         self.ceas = ceas or fx.Ceas()
         self.get, self.get_test = get or fx.citeste, get
@@ -80,6 +81,7 @@ class FluxViu:
         self.comutari: dict = {}
         self.sec = self.min = None
         self.t_ajutor = self.t_instr = 0
+        self.cu_fise = cu_fise
         self._ajutor = None
         self.rest = False
         self._oprire = threading.Event()
@@ -421,7 +423,7 @@ class FluxViu:
                 if t - self.t_instr > 86400000:
                     self.t_instr = t
             else:
-                self.t_instr = t
+                self.t_instr = t if self.cu_fise else 0
             self.t_ajutor = t
         self.g.minut(t)
 

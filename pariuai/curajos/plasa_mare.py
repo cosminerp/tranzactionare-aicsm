@@ -157,8 +157,19 @@ class PlasaMare(Jucator):
         self.motor.q_parte = {JOS: q_jos or {}, SUS: q_sus or {}}
         self.ordinea = ordinea
 
+    def cerere(self):
+        """La treapta de acum: tot plafonul pe o parte; câștigul din studiu pe jumătate (atât s-a prins pe registrul adevărat); pierderea de la minimul unei zile ca 10.10.2025."""
+        m = self.marime
+        return {"jucator": self.id, "brut_usd": m["usd_pe_parte"], "castig_zi_usd": 0.5 * (m.get("usd_zi_istoric") or 13.0), "pierdere_soc_usd": abs(m.get("la_minimul_zilei") or 0.49 * m["usd_pe_parte"])}
+
+    @property
+    def plafon_parte(self) -> float:
+        """Plafonul treptei, micșorat cât cer împărțirea contului și, după pierderi, valoarea lui."""
+        loc = (self.gazda.loc if self.gazda else {}).get(self.id)
+        return self.marime["usd_pe_parte"] if loc is None else min(self.marime["usd_pe_parte"], loc)
+
     def aloca(self):
-        self.motor.aloca(self.marime["usd_pe_parte"] if self.pornit else 0.0, self.ordinea)
+        self.motor.aloca(self.plafon_parte if self.pornit else 0.0, self.ordinea)
 
     # ---------- ce se scrie la o umplere ----------
     def motiv(self, t, pf, parte, pret, cum) -> dict:
@@ -169,7 +180,7 @@ class PlasaMare(Jucator):
         jos = parte == JOS
         cine = "Prețul a trecut peste ordinul nostru, care aștepta" if cum == ATINS else f"Cineva a {'vândut' if jos else 'cumpărat'} în grabă; ordinul nostru aștepta"
         v = self.gazda.cont.valoare
-        return {"siguranta_pct": self.sansa(pf, k) if k else None, "risc_pb": self.rau_pb.get(f"{k:g}") if k else None, "levier": round(self.marime["usd_pe_parte"] / v, 1) if v > 0 else None, "orizont_s": ORIZONT_S,
+        return {"siguranta_pct": self.sansa(pf, k) if k else None, "risc_pb": self.rau_pb.get(f"{k:g}") if k else None, "levier": round(self.plafon_parte / v, 1) if v > 0 else None, "orizont_s": ORIZONT_S,
                 "de_ce": f"{cine} cu {f'{d:.{1 if d >= 1 else 2}f}'.replace('.', ',')}% mai {'jos' if jos else 'sus'}"}
 
     # ---------- piața ----------
@@ -286,4 +297,4 @@ class PlasaMare(Jucator):
     def ecran(self):
         n = sum(1 for o in self.gazda.bursa.viu.values() if o.jucator == self.id and not o.inchide) if self.gazda else 0
         m = self.marime
-        return {"text": f"Ține {n} {'ordin adânc' if n == 1 else 'ordine adânci'}, de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(m['usd_pe_parte'])} USD pe o parte."}
+        return {"text": f"Ține {n} {'ordin adânc' if n == 1 else 'ordine adânci'}, de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(self.plafon_parte)} USD pe o parte."}

@@ -32,8 +32,8 @@ class CreierViu:
         k, pret, suma = R.calculeaza(self.model, X)
         self.k, self.pret, self.suma = k * bune[:, None] - ~bune[:, None], pret * bune[:, None], suma
 
-    def alegere(self, R, simboluri, motor, m):
-        """Pentru un motor anume (umbra creierului sau plasa mare), după ce ține el acum: lățimea pe parte, ordinea la locuri și suma fiecărui ordin."""
+    def alegere(self, R, simboluri, motor, m, plafon):
+        """Pentru un motor anume (umbra creierului sau plasa mare), după ce ține el acum: lățimea pe parte, ordinea la locuri și suma fiecărui ordin. plafon = USD pe o parte."""
         stoc, K, Q, O = motor.stoc_parte(), {}, {}, {}
         for s, parte in enumerate((JOS, SUS)):
             sg, loc = 1 if parte == JOS else -1, [0.0] * len(simboluri)
@@ -43,7 +43,7 @@ class CreierViu:
                     u = x.poz * (motor.F(x) or 0.0)
                     if u * sg >= 0:                          # pe partea care închide nu se intră
                         loc[j] = min(m["usd_pe_ordin"], m["usd_pe_piata"] - abs(u))
-            q = R.imparte(self.pret[:, s], self.suma[:, s], loc, m["usd_pe_parte"] - stoc[parte])
+            q = R.imparte(self.pret[:, s], self.suma[:, s], loc, plafon - stoc[parte])
             sus = sorted((j for j in range(len(simboluri)) if q[j] > 0), key=lambda j: -self.pret[j, s])
             O[parte] = [simboluri[j] for j in sus]
             K[parte] = {pf: None for pf in simboluri} | {simboluri[j]: BRATE[int(self.k[j, s])] for j in sus}
@@ -231,7 +231,7 @@ class Invatare:
                     c.k = None
                     continue
                 c.hotaraste(self.R, self.X, self.bune)
-                c.umbra.condu(*c.alegere(self.R, self.simboluri, c.umbra.motor, self.P.marimi_plasa[3]))
+                c.umbra.condu(*c.alegere(self.R, self.simboluri, c.umbra.motor, self.P.marimi_plasa[3], c.umbra.plafon_parte))
             except Exception as e:  # noqa: BLE001
                 c.k = None
                 self.P.eroare(f"creierul {c.nume}", e)

@@ -73,11 +73,12 @@ class Executant:
             return self._refuz("piață ieșită din comun")
         if any(x.op.jucator == op.jucator and x.op.piata == op.piata for x in self.vii.values()):
             return self._refuz("are deja o tranzacție pe piața asta")
-        h = convingere.hotaraste(op, C.cont, C.indrazneala, C.calibrare)
+        la_fel = sum(x.op.jucator == op.jucator and x.op.sens == op.sens for x in self.vii.values())      # câștigă și pierd împreună, deci fiecare ia mai puțin
+        h = convingere.hotaraste(op, C.cont, C.indrazneala, C.calibrare, impreuna=la_fel, loc_usd=C.loc_liber(op.jucator))
         usd = float(h.get("usd") or 0.0)
         cant = C.bursa.rotunjit(op.piata, usd / (p.mijloc or p.marcaj)) if usd > 0 else 0.0
         if usd < 10 or cant <= 0:
-            return self._refuz("nu merită după costuri" if usd < 10 else "sub treapta bursei")
+            return self._refuz(h.get("motiv") or "nu merită după costuri" if usd < 10 else "sub treapta bursei")
         self.nr += 1
         x = Tranzactie(self.nr, op, h, t)
         info = {"jucator": op.jucator, "siguranta_pct": h.get("siguranta_pct"), "levier": h.get("levier"), "risc_pct": h.get("risc_pct"), "orizont_s": op.orizont_s, "de_ce": op.de_ce,

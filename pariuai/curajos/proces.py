@@ -58,7 +58,7 @@ class Proces:
         self.erori: deque = deque(maxlen=20)
         self.n_erori, self._spuse = 0, {}
         self.reg = Registru(self.dosar)
-        self._get = get
+        self._get, self.cu_fise = get, True
         g = self.reg.ia("general", {}) or {}
         self.piete = piete if piete is not None else self._piete(g)
         self.lat = Latenta(250)
@@ -83,7 +83,7 @@ class Proces:
         self.inchise: set = set()                            # piețele pe care acum numai se închide; aceeași mulțime la toate umbrele
         self.inv = None
         self.leaga_umbrele()
-        self.flux = FluxViu(self.piete, self, self.ceas, get, lim)
+        self.flux = FluxViu(self.piete, self, self.ceas, get, lim, self.cu_fise)
         self.zi = self.pornit_la = None
         self.trecut_brate: dict = {}                         # piața -> k -> {ziua: (câștigul la 1.000 USD pe ordin, umpleri)}, din studiu și din zilele vii
         self.alegere = ({}, {}, {JOS: [], SUS: []}, {}, {})  # ce a ales Bătrânul pentru azi
@@ -111,8 +111,9 @@ class Proces:
                     if i == 2:
                         r.append(None)
                         self.eroare("piețe", e)
-                    else:
+                    elif self._get is None:
                         time.sleep(1 + 2 * i)
+        self.cu_fise = bool(r[0])
         return univers(*r, pastreaza=set(g.get("piete_cu_pozitii") or ()))
 
     def _jucatori_din_module(self, nume):
@@ -348,7 +349,7 @@ class Proces:
         c, pl, ales = self.inv.conducator(self.comenzi["campion"]), self.casa.jucatori["plasa"], self.alegere
         if c is not None:
             try:
-                ales = c.alegere(self.inv.R, self.inv.simboluri, pl.motor, pl.marime)
+                ales = c.alegere(self.inv.R, self.inv.simboluri, pl.motor, pl.marime, pl.plafon_parte)
             except Exception as e:  # noqa: BLE001
                 self.eroare(f"creierul {c.nume}", e)
                 c = None
