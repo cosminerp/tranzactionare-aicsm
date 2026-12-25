@@ -11,7 +11,7 @@
     /* Înainte de desen: tema aleasă și adresele vechi (#vizual/…, #companie/birouri…), care duc în Arhivă. */
     (function () {
       try { var t = localStorage.getItem('ai-tema'); if (t === 'zi' || t === 'noapte') document.documentElement.dataset.tema = t; } catch (e) { /* tema sistemului */ }
-      window.eAdresaVeche = function () { var h = location.hash.slice(1); return !!h && h !== 'monitor' && h !== 'main' && !/^(acasa|portofoliu|creier|companie|piete(\/[^\/]*)?)$/.test(h); };
+      window.eAdresaVeche = function () { var h = location.hash.slice(1); return !!h && h !== 'monitor' && h !== 'main' && !/^(acasa|dirijor|portofoliu|companie|creier(\/[^\/]*)?|piete(\/[^\/]*)?)$/.test(h); };
       if (window.eAdresaVeche()) location.replace('/arhiva' + location.hash);
     })();
   </script>
