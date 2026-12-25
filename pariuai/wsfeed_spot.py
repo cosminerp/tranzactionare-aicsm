@@ -137,6 +137,7 @@ class SpotFeed:
 
     def _run(self):
         import websocket
+        websocket.setdefaulttimeout(30)                        # ca în wsfeed: fără el, un server mut la conectare blochează firul
         backoff = 1.0
         while not self._stop.is_set():
             if not self.cat or time.time() - self.ult_catalog > 86400:

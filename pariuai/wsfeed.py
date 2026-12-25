@@ -15,17 +15,22 @@ Dacă fluxul tace sau acoperă prea puține piețe, motorul revine singur la RES
   secvenței și reabonare la gol. Ordinea din interiorul secundei nu se inventează: mesajele au ora lor.
 
 [25.12.2026] Kraken închide fluxul de mai sus la 1 martie 2027. Îi ia locul fluxul unificat (spot + derivate), `WS_URL_NOU`, cu mesajele din
-WebSocket v2. `TickerFeed` le vorbește pe amândouă (după adresă) și dă mai departe exact aceleași structuri. Ce diferă la cel nou:
-- tickerul nu are mark, finanțare, contracte deschise și nici volumul în USD: ele vin din ultima citire REST a motorului (`impaca`);
-- un mesaj vine numai când se schimbă ceva (cerem `event_trigger: bbo`, ca la fluxul spot; fără el, v2 anunță numai tranzacțiile; la derivate
-  documentația nu îl pomenește, deci dacă e refuzat ne abonăm fără el); pe o conexiune vie (heartbeat la fiecare secundă) tăcerea înseamnă „neschimbat”. Nu e luat de bun:
-  fiecare citire REST verifică perechile tăcute, iar cotația lor se socotește proaspătă numai cât timp verificarea iese (≥ 90% la fel);
+WebSocket v2. `TickerFeed` le vorbește pe amândouă (după adresă) și dă mai departe exact aceleași structuri. Ce diferă la cel nou, văzut pe viu
+(sonda din 25.12.2026, 190 de piețe):
+- tickerul vine, ca la cel vechi, cel mult o dată pe secundă și piață, dar numai dacă s-a schimbat ceva. Pe o conexiune vie (heartbeat la fiecare
+  secundă) tăcerea înseamnă deci „neschimbat”. Nu e luat de bun: fiecare citire REST verifică perechile tăcute, iar cotația lor se socotește
+  proaspătă numai cât timp verificarea iese (≥ 90% la fel). `event_trigger` e refuzat la derivate;
+- are mark, finanțare, contracte deschise și volum în USD, deși documentația nu le pomenește. Dacă lipsesc, vin din ultima citire REST a motorului;
+- mesajele pot veni târziu: ora primirii pare proaspătă, cotația e veche. Ora serverului o arată (`_ceas`): cotația primește vârsta adevărată, iar
+  peste TARZIU_MAX_S fluxul nu mai e bun. Cartea de ordine (5 din 6 mesaje) are conexiunea ei, ca să nu țină cotațiile în loc;
+- „trade” nu are instantaneu la derivate: ce s-a tranzacționat cât conexiunea a fost căzută nu se mai află. `trade_id` spune câte lipsesc;
 - cartea nu are secvență, ci sumă de control CRC32 pe primele 10 niveluri.
 `FluxDublu` ține fluxul nou ca principal și îl pornește pe cel vechi numai când cel nou nu e bun; motorul vede tot o singură față.
 """
 import collections
 import json
 import re
+import select
 import threading
 import time
 import zlib
@@ -39,6 +44,7 @@ WS_URL_NOU = "wss://uws.kraken.com/v2/public"                # docs.kraken.com/e
 VECHI_PANA_LA = 1_803_859_200                                # 2027-03-01 00:00 UTC
 CEAS_VIITOR_S = 5.0          # ora serverului cu mai mult de 5 s înaintea ceasului local = ceas imposibil
 NIVELURI_CARTE = 5
+RASPUNS_S = 30.0             # un server care primește conexiunea și apoi nu mai spune nimic ar ține firul blocat pentru totdeauna
 # fluxul nou
 ADANCIME = 10                # nivelurile cerute; suma de control e pe primele 10
 PING_S = 25.0                # documentația cere cel puțin un ping la 60 s
@@ -46,6 +52,8 @@ TACUT_MAX_S = 15.0           # heartbeat-ul vine la ~1 s: 15 s fără niciun mes
 CONFLARE_S = 0.2             # din rafala unei piețe se prelucrează cel mult un mesaj la 0,2 s, mereu și ultimul (fluxul vechi dădea unul pe secundă)
 TACERE_S = 3.0               # o pereche e „tăcută” la o citire REST dacă n-a avut mesaje în cele 3 s dinaintea ei
 TACERE_MIN, TACERE_BUN = 20, .9
+TARZIU_S, TARZIU_MAX_S = 2.0, 5.0   # peste 2 s de întârziere cotația primește vârsta adevărată; peste 5 s fluxul nu mai e bun
+CADERI_MAX, CADERI_IN_S = 3, 1800.0  # de la 3 căderi în 30 de minute se preferă fluxul vechi, cât există
 REST_MAX_S = 300.0           # mark, finanțare și volum mai vechi de atât nu se mai folosesc
 DEPARTE = .02                # mijlocul fluxului la peste 2% de REST: altă piață, altă unitate sau flux rămas în urmă
 
@@ -73,18 +81,25 @@ def suma_carte(asks: list, bids: list) -> int:
 
 
 class TickerFeed:
-    def __init__(self, url: str = WS_URL, tranzactii: bool = True):
+    def __init__(self, url: str = WS_URL, tranzactii: bool = True, numai_carte: bool = False):
         self.url = url
         self.nou = "/v2" in url          # protocolul fluxului unificat
-        self._req, self._cereri = 0, {}  # numărul cererii -> (ce, canal), ca un refuz să se știe la ce e
-        self._declansator = True         # tickerul se cere cu event_trigger „bbo”; False după ce Kraken l-a refuzat
+        self.numai_carte = numai_carte
+        self._cartea = None              # [flux nou] al doilea TickerFeed, numai cu cartea de ordine, pe conexiunea lui
+        self._req = 0
         self.sistem = None               # starea anunțată de Kraken: online, maintenance, …
+        self.anunturi = []               # urgențe și întrețineri anunțate de Kraken, ca text
         self.abonari = {"bune": 0, "refuzate": 0, "ultimele_refuzuri": []}
         self.conflate = 0
         self.ping_ms = None
         self._amanate, self._prelucrat = {}, {}      # id -> (mesajul, ora primirii) neprelucrat încă; id -> ora ultimei prelucrări
         self._viu = self._srv = 0.0                  # ora ultimului mesaj de orice fel; cea mai mare oră a serverului văzută
-        self._dif = float("inf")                     # cea mai mică diferență (ora primirii − ora serverului): ceas + drum
+        self._dif = [0, float("inf"), float("inf")]  # [fereastra de 5 min, cea mai mică (ora primirii − ora serverului) în ea, în cea dinainte]
+        self._intarzieri = collections.deque(maxlen=3)   # [secunda, întârzierea celui mai puțin întârziat mesaj din ea]
+        self.cotatii_tarzii = 0                      # cotații venite cu peste TARZIU_S întârziere
+        self.caderi = collections.deque(maxlen=50)   # orele la care s-a rupt conexiunea
+        self._cauza = None                           # de ce am închis noi conexiunea de acum
+        self._ult_trz = {}                           # simbol -> ultimul trade_id văzut
         self._pe_conexiune = set()                   # piețele care au primit cotația pe conexiunea de acum
         self._rest, self._conf = {}, {}              # simbol -> citirea REST folosită; simbol -> (ora, ora serverului) la care REST a confirmat cotația
         self._indoielnice = set()                    # tăcute, dar diferite de REST la ultima verificare
@@ -114,7 +129,9 @@ class TickerFeed:
 
     def set_markets(self, markets: list):
         vechi, self.id_to_symbol = self.id_to_symbol, {m["id"]: m["symbol"] for m in markets}
-        if self._ws is None or not self.connected:
+        if self._cartea:
+            self._cartea.set_markets(markets)
+        if self._ws is None or not self.connected or self.numai_carte:
             return
         if not self.nou:
             self._subscribe(self._ws)
@@ -130,6 +147,17 @@ class TickerFeed:
     def set_carte(self, ids: list):
         """Piețele pentru care se ține cartea de ordine (puține: costă procesor)."""
         noi, vechi = set(ids) & set(self.id_to_symbol), self.carte_ids
+        if self.nou and not self.numai_carte:
+            self.carte_ids = noi
+            if noi and self._cartea is None:
+                self._cartea = TickerFeed(self.url, tranzactii=False, numai_carte=True)
+                self._cartea.set_markets([{"id": i, "symbol": s} for i, s in self.id_to_symbol.items()])
+                self._cartea.set_carte(noi)
+                if self._thread is not None:
+                    self._cartea.start()
+            elif self._cartea:
+                self._cartea.set_carte(noi)
+            return
         if noi != vechi:
             self.carte_ids = noi
             if self._ws is not None and self.connected:
@@ -142,11 +170,15 @@ class TickerFeed:
 
     def start(self):
         if self._thread is None:
-            self._thread = threading.Thread(target=self._run, daemon=True, name="flux-kraken-nou" if self.nou else "flux-kraken-vechi")
+            self._thread = threading.Thread(target=self._run, daemon=True, name="flux-kraken-carte" if self.numai_carte else "flux-kraken-nou" if self.nou else "flux-kraken-vechi")
             self._thread.start()
+            if self._cartea:
+                self._cartea.start()
 
     def stop(self):
         self._stop.set()
+        if self._cartea:
+            self._cartea.stop()
         try:
             if self._ws:
                 self._ws.close()
@@ -162,12 +194,9 @@ class TickerFeed:
         p = {"channel": canal, "asset_class": "derivatives", "symbol": list(ids)}
         if canal == "book":
             p["depth"] = ADANCIME
-        if canal == "ticker" and self._declansator:
-            p["event_trigger"] = "bbo"
         if ce == "subscribe":
-            p["snapshot"] = True         # la „trade”: ultimele 50, ca să se umple golul unei reconectări
+            p["snapshot"] = True
         self._req += 1
-        self._cereri[self._req] = (ce, canal, self._declansator)
         ws.send(json.dumps({"method": ce, "params": p, "req_id": self._req}))
 
     def _aboneaza(self, ws, ce: str, ids: list):
@@ -177,8 +206,9 @@ class TickerFeed:
                 self._cere(ws, ce, "trade", ids[i:i + 100])
 
     def _subscribe(self, ws):
-        self._aboneaza(ws, "subscribe", list(self.id_to_symbol))
-        if self.carte_ids:
+        if not self.numai_carte:
+            self._aboneaza(ws, "subscribe", list(self.id_to_symbol))
+        if self.carte_ids and (self.numai_carte or not self.nou):
             self._subscribe_carte(ws, sorted(self.carte_ids))
 
     def _subscribe_carte(self, ws, ids):
@@ -187,14 +217,20 @@ class TickerFeed:
 
     def _run(self):
         import websocket
+        websocket.setdefaulttimeout(RASPUNS_S)
         backoff = 1.0
         while not self._stop.is_set():
+            deschisa = []
+
             def on_open(ws):
+                deschisa.append(1)
+                self._cauza = None
                 with self._lock:
                     self.carte = {}          # starea cărții se reface din instantaneul de după abonare
                     self._pe_conexiune, self._amanate, self._prelucrat, self._sume = set(), {}, {}, [0, 0]
-                    self.abonari, self._cereri = {"bune": 0, "refuzate": 0, "ultimele_refuzuri": []}, {}
-                self._viu, self._dif = time.time(), float("inf")
+                    self.abonari = {"bune": 0, "refuzate": 0, "ultimele_refuzuri": []}
+                    self._intarzieri.clear()
+                self._viu, self._dif = time.time(), [0, float("inf"), float("inf")]
                 self.connected = True
                 self._subscribe(ws)
                 if self.nou:
@@ -210,28 +246,34 @@ class TickerFeed:
                                               on_close=on_close, on_error=self._on_error)
             started = time.time()
             try:
-                # verificarea UTF-8 a bibliotecii, scrisă în Python, costa ~100 µs de GIL pe mesaj (prelucrarea noastră: 10); json o face oricum
-                self._ws.run_forever(ping_interval=30, ping_timeout=10, skip_utf8_validation=True)
+                # verificarea UTF-8 a bibliotecii, scrisă în Python, costa ~100 µs de GIL pe mesaj (prelucrarea noastră: 10); json o face oricum.
+                # La fluxul nou pulsul îl ține `_puls` (ping-ul din documentație, tăcerea, întârzierea), nu biblioteca: ea a tăiat o conexiune care încă
+                # primea mesaje, fiindcă răspunsul la ping nu venise în 10 s. `ping_timeout` rămâne cât așteaptă ea un mesaj înainte să vadă un `close()`
+                self._ws.run_forever(ping_interval=0 if self.nou else 30, ping_timeout=10, skip_utf8_validation=True)
             except Exception as e:
                 self.last_error = f"{type(e).__name__}: {e}"[:200]
             self.connected = False
             if self._stop.is_set():
                 break
+            if deschisa:                           # o conexiune care nici n-a pornit nu e o cădere (ex. internetul întrerupt)
+                self.caderi.append(time.time())
             self.reconnects += 1
             backoff = 1.0 if time.time() - started > 60 else min(backoff * 2, 60)  # reconectare cu pauză crescătoare
             self._stop.wait(backoff)
 
     def _on_error(self, ws, e):
-        self.last_error = f"{type(e).__name__}: {e}"[:200]
+        self.last_error = self._cauza or f"{type(e).__name__}: {e}"[:200]
 
     def _puls(self, ws):
-        """[flux nou] Ping-ul cerut de documentație și închiderea unei conexiuni care tace (reconectarea o face `_run`)."""
-        ultim = time.time()
+        """[flux nou] Ping-ul cerut de documentație și închiderea unei conexiuni care tace sau rămâne în urmă un minut (reconectarea o face `_run`)."""
+        ultim = la_timp = time.time()
         while not self._stop.wait(2) and self._ws is ws and self.connected:
-            acum = time.time()
+            acum, tarziu = time.time(), self.intarziere()
             try:
-                if acum - self._viu > TACUT_MAX_S:
-                    self.last_error = f"niciun mesaj de {acum - self._viu:.0f} s"
+                if tarziu <= TARZIU_MAX_S or self.ocupat():
+                    la_timp = acum
+                if acum - self._viu > TACUT_MAX_S or acum - la_timp > 60:
+                    self.last_error = self._cauza = f"niciun mesaj de {acum - self._viu:.0f} s" if acum - self._viu > TACUT_MAX_S else f"mesajele veneau cu {tarziu:.0f} s întârziere"
                     ws.close()
                     return
                 if acum - ultim >= PING_S:
@@ -286,7 +328,7 @@ class TickerFeed:
             "change24": float(d.get("change") or 0)})
 
     def _pune(self, sym, primit, t_srv, last, bid, ask, bs, as_, rest: dict):
-        """Cotația verificată, în structura pe care o citesc consumatorii."""
+        """Cotația verificată, în structura pe care o citesc consumatorii. `primit` = ora la care a venit sau, dacă a venit târziu, trebuia să vină."""
         with self._lock:
             prev = self.data.get(sym)
             if prev is not None and t_srv is not None and prev.get("ts_server") is not None and t_srv < prev["ts_server"]:
@@ -415,14 +457,16 @@ class TickerFeed:
             canal, date = d.get("channel"), d.get("data") or []
             if canal == "ticker":
                 for x in date:
-                    self._ticker_nou(x, primit)
+                    self._ticker_nou(x, primit, d.get("type") == "snapshot")
             elif canal == "trade":
                 self._tranzactii_noi(date, primit)
             elif canal == "book":
                 for x in date:
                     self._carte_noua(x, d.get("type") == "snapshot", primit)
             elif canal == "status":
-                self.sistem = (date[0] or {}).get("system") if date else self.sistem
+                x = date[0] if date else {}
+                self.sistem = x.get("futures_exchange") or x.get("system") or self.sistem
+                self.anunturi = [str(a)[:300] for k in ("emergency", "upcoming_maintenance") for a in x.get(k) or []][:5]
             elif d.get("method") == "pong":
                 if d.get("req_id") == getattr(self, "_ping", (None,))[0]:
                     self.ping_ms = round((primit - self._ping[1]) * 1000, 1)
@@ -436,29 +480,19 @@ class TickerFeed:
             self.last_error = f"mesaj neînțeles: {type(e).__name__}: {e}"[:200]
 
     def _refuz(self, d: dict):
-        """O abonare refuzată. Dacă la ticker nu ne place cererea (nu piața), o repetăm o dată fără `event_trigger`."""
-        ce, canal, cu_declansator = self._cereri.get(d.get("req_id"), (None, None, False))
-        r, eroare = d.get("result") or {}, str(d.get("error"))
-        piata = d.get("symbol") or r.get("symbol") or "?"
-        if ce == "subscribe" and canal == "ticker" and cu_declansator and not re.search(r"pair|symbol|market|instrument", eroare, re.I):
-            if self._declansator:                              # primul refuz de felul acesta; celelalte din aceeași cerere nu mai fac nimic
-                self._declansator = False
-                self.last_error = f"event_trigger refuzat: {eroare}"[:200]
-                ids = list(self.id_to_symbol)
-                for i in range(0, len(ids), 100):
-                    self._cere(self._ws, "subscribe", "ticker", ids[i:i + 100])
-            return
-        self.abonari["refuzate"] += 1                          # ex. o piață care nu există pe fluxul nou; celelalte merg mai departe
-        self.abonari["ultimele_refuzuri"] = (self.abonari["ultimele_refuzuri"] + [f"{piata}: {eroare}"[:120]])[-8:]
+        """O abonare refuzată, ex. o piață care nu există pe fluxul nou; celelalte merg mai departe."""
+        piata = d.get("symbol") or (d.get("result") or {}).get("symbol") or "?"
+        self.abonari["refuzate"] += 1
+        self.abonari["ultimele_refuzuri"] = (self.abonari["ultimele_refuzuri"] + [f"{piata}: {d.get('error')}"[:120]])[-8:]
 
-    def _ticker_nou(self, x: dict, primit: float):
-        id_ = x.get("symbol")
-        sym = self.id_to_symbol.get(id_)
+    def _ticker_nou(self, x: dict, primit: float, instantaneu: bool = False):
+        sym = self.id_to_symbol.get(x.get("symbol"))
         if not sym:
             return
         r = self._rest.get(sym)
         r = r if r and primit - (r.get("ts_primit") or 0) <= REST_MAX_S else {}
-        last = _num(x.get("last")) or _num(r.get("mark")) or _num(r.get("last"))      # „last” lipsește dacă nu s-a tranzacționat de 24 h
+        mark, fr = _num(x.get("mark")), _num(x.get("funding_rate"))
+        last = _num(x.get("last")) or mark or _num(r.get("mark")) or _num(r.get("last"))
         if not last or last <= 0:
             self.respinse["lipsa_pret"] += 1
             return
@@ -472,32 +506,62 @@ class TickerFeed:
         elif bid <= 0 or ask <= 0 or bid > ask:
             self.respinse["incrucisat"] += 1
             return
-        self._ceas(t_srv, primit)
+        tarziu = self._ceas(t_srv, primit)
+        tarziu = tarziu if tarziu > TARZIU_S and not instantaneu else 0.0      # instantaneul are ora ultimei schimbări, dar spune cum e acum
+        self.cotatii_tarzii += tarziu > 0
         self._pe_conexiune.add(sym)
         self._indoielnice.discard(sym)
-        self._pune(sym, primit, t_srv, last, bid, ask, _num(x.get("bid_qty")), _num(x.get("ask_qty")), self._din_rest(
-            r, last, (_num(x.get("volume")) or 0.0) * (_num(x.get("vwap")) or last), _num(x.get("change_pct")) or 0.0))
+        self._conf.pop(sym, None)
+        mark = mark or _num(r.get("mark")) or last
+        cunoscut = fr is not None or bool(r.get("funding_cunoscut"))
+        funding = fr / mark if fr is not None else (_num(r.get("funding")) or 0.0) if cunoscut else 0.0
+        self._pune(sym, primit - tarziu, t_srv, last, bid, ask, _num(x.get("bid_qty")), _num(x.get("ask_qty")), {
+            "mark": mark, "funding": funding, "funding_cunoscut": cunoscut,
+            "oi": _num(x.get("open_interest")) or _num(r.get("oi")) or 0.0,
+            "vol24": _num(x.get("volume_quote")) or _num(r.get("vol24")) or (_num(x.get("volume")) or 0.0) * (_num(x.get("vwap")) or last),
+            "change24": _num(x.get("change_pct")) or 0.0})
 
-    def _ceas(self, t_srv, primit):
-        if t_srv:
-            self._srv, self._dif = max(self._srv, t_srv), min(self._dif, primit - t_srv)
+    def _ceas(self, t_srv, primit) -> float:
+        """Cu câte secunde a venit mesajul mai târziu decât cel mai rapid din ultimele 5–10 minute: așa se scad singure diferența de ceas și drumul."""
+        if not t_srv:
+            return 0.0
+        d, sec, D = primit - t_srv, int(primit), self._dif
+        if sec // 300 > D[0]:
+            D[:] = sec // 300, float("inf"), D[1]
+        D[1] = min(D[1], d)
+        tarziu, L = d - min(D[1], D[2]), self._intarzieri
+        self._srv = max(self._srv, t_srv)
+        if L and L[-1][0] == sec:
+            L[-1][1] = min(L[-1][1], tarziu)
+        else:
+            L.append([sec, tarziu])
+        return tarziu
 
-    @staticmethod
-    def _din_rest(r: dict, last, vol24, change24) -> dict:
-        """Câmpurile pe care fluxul nou nu le are, din citirea REST (`exchange.tickers`), cu înțelesul lor de până acum. Fără REST: mark = ultimul
-        preț și finanțarea necunoscută, ca la un mesaj vechi fără ele."""
-        cunoscut = bool(r.get("funding_cunoscut"))
-        return {"mark": _num(r.get("mark")) or last, "funding": (_num(r.get("funding")) or 0.0) if cunoscut else 0.0, "funding_cunoscut": cunoscut,
-                "oi": _num(r.get("oi")) or 0.0, "vol24": _num(r.get("vol24")) or vol24, "change24": change24}
+    def intarziere(self) -> float:
+        """[flux nou] Cu câte secunde vin mesajele în urmă, de 3 secunde încoace. Mesajele vin în ordine: unul la timp arată că nu așteaptă altele."""
+        L = list(self._intarzieri)
+        return min(x for _, x in L) if len(L) == 3 else 0.0
+
+    def ocupat(self) -> bool:
+        """Întârzierea e a noastră? Da, dacă datele au sosit și firul fluxului nu apucă să le citească: socketul are mereu ceva de citit."""
+        try:
+            for _ in range(5):
+                if not select.select([self._ws.sock.sock], [], [], 0)[0]:
+                    return False
+                time.sleep(.02)
+            return self.connected
+        except Exception:  # noqa: BLE001 — conexiunea s-a închis între timp
+            return False
 
     def impaca(self, rest: dict, ceruta_la: float = 0.0):
         """Leagă fluxul de ultima citire REST a motorului (simbol -> ticker; `ceruta_la` = ora la care a plecat cererea, deci cotațiile ei nu sunt
-        mai vechi de atât). 1. Completează mark, finanțare, contracte deschise, volum. 2. Pentru perechile tăcute compară bid/ask: la fel =
-        cotația e confirmată la ora cererii; diferit = se ia cotația REST, mai nouă. 3. Ține socoteala: dacă sub 90% dintre cele tăcute sunt
-        la fel, tăcerea nu mai trece drept „neschimbat”."""
+        mai vechi de atât). 1. O ține la îndemână pentru câmpurile care ar lipsi dintr-un mesaj. 2. Pentru perechile tăcute compară bid/ask: la
+        fel = cotația e confirmată la ora cererii; diferit = se ia cotația REST, mai nouă. 3. Ține socoteala: dacă sub 90% dintre cele tăcute
+        sunt la fel, tăcerea nu mai trece drept „neschimbat”."""
         if not self.nou or not rest:
             return
         self._goleste_amanate()
+        in_urma = self.intarziere() > TARZIU_S                 # atunci diferența vine din întârziere, nu din tăcere
         fel = diferit = comparate = departe = 0
         with self._lock:
             for sym in self.id_to_symbol.values():
@@ -509,7 +573,6 @@ class TickerFeed:
                 x = self.data.get(sym)
                 if x is None:
                     continue
-                x.update(self._din_rest(r, x["last"], x["vol24"], x["change24"]))
                 b, a = _num(r.get("bid")), _num(r.get("ask"))
                 la = min(ceruta_la or t - TACERE_S, t)
                 a_tacut = sym in self._pe_conexiune and x["ts_primit"] < la - TACERE_S      # altfel citirea REST poate fi mai veche decât mesajul
@@ -532,10 +595,10 @@ class TickerFeed:
                     bs, as_ = _num(r.get("bid_size")), _num(r.get("ask_size"))
                     x.update(bid=b, ask=a, bid_size=bs, ask_size=as_, mid=(a + b) / 2, spread=max((a - b) / x["last"], 0.0), ts_cotatie=la)
                     self._extremele(sym, b, a, bs, as_)
-                self._conf[sym] = (la, la - self._dif if self._srv else 0.0)
+                self._conf[sym] = (la, la - min(self._dif[1:]) if self._srv else 0.0)
             if comparate:
                 self._departe = (departe, comparate, time.time())
-            if fel or diferit:
+            if (fel or diferit) and not in_urma:
                 self._tacere.append((fel, diferit))
 
     def tacere(self) -> tuple:
@@ -551,7 +614,8 @@ class TickerFeed:
         """[flux nou, sub lacăt] simbol -> (ora recepției, ora serverului) până la care cotația e sigur neschimbată."""
         if not self.nou:
             return {}
-        viu = (self._viu, self._srv) if self.connected and self._neschimbat() else None
+        tarziu = self.intarziere()
+        viu = (self._viu - (tarziu if tarziu > TARZIU_S else 0.0), self._srv) if self.connected and self._neschimbat() else None
         out = {}
         for sym, x in self.data.items():
             c = self._conf.get(sym, (0.0, 0.0))
@@ -577,6 +641,10 @@ class TickerFeed:
                     {"uid": f"v2:{t.get('trade_id')}", "seq": t.get("trade_id"), "time": round(tm * 1000), "price": t.get("price"), "qty": t.get("qty"), "side": t.get("side")})
                 self._ceas(tm if tm <= primit + CEAS_VIITOR_S else None, primit)
         for id_, L in pe_piata.items():
+            for k in sorted(t["seq"] for t in L if isinstance(t["seq"], int)):     # numărătoare fără salturi pe fiecare piață: un salt = tranzacții pierdute
+                ult = self._ult_trz.get(id_)
+                self.goluri_tranz += max(k - ult - 1, 0) if ult else 0
+                self._ult_trz[id_] = max(k, ult or 0)
             self._on_trade({"feed": "trade_snapshot", "product_id": id_, "trades": L}, primit)
 
     def _carte_noua(self, x: dict, instantaneu: bool, primit: float):
@@ -603,6 +671,7 @@ class TickerFeed:
                     for px in sorted(L, reverse=parte == "bids")[ADANCIME:]:
                         L.pop(px)
             tm = _ora(x.get("timestamp"))
+            self._ceas(tm, primit)
             c.update(ts=round(tm * 1000) if tm else None, primit=primit)
             c["text"] = {k: v for k, v in c["text"].items() if k[1] in c[k[0]]}
             suma = suma_carte([c["text"]["asks", p] for p in sorted(c["asks"])], [c["text"]["bids", p] for p in sorted(c["bids"], reverse=True)])
@@ -627,16 +696,25 @@ class TickerFeed:
             d, n, _ = self._departe
             if self._abatut():
                 return f"{d} din {n} piețe sunt la peste {DEPARTE:.0%} de prețul REST"
+            if self.nou and self.intarziere() > TARZIU_MAX_S:
+                return f"mesajele vin cu {self.intarziere():.0f} s întârziere"
             ab = self.abonari
             return (f"cotații proaspete pe {self._proaspete()} din {len(self.id_to_symbol)} piețe, ultimul mesaj acum {min(time.time() - self.last_msg, 9999):.0f} s"
                     + (f", {ab['refuzate']} abonări refuzate ({'; '.join(ab['ultimele_refuzuri'][-2:])})" if ab["refuzate"] else "")
-                    + (f", starea Kraken: {self.sistem}" if self.sistem not in (None, "online") else ""))
+                    + (f", starea Kraken: {'; '.join([str(self.sistem), *self.anunturi])}" if self.sistem not in (None, "online") or self.anunturi else ""))
         return None
 
-    def rar(self) -> str | None:
-        """[flux nou] Motiv de a prefera fluxul vechi, cât există: cotația se schimbă fără să fim anunțați."""
-        fel, n = self.tacere()
-        return f"numai {fel} din {n} perechi tăcute aveau bid/ask-ul la zi" if self.nou and n >= TACERE_MIN and fel < TACERE_BUN * n else None
+    def nesigur(self) -> str | None:
+        """[flux nou] Motiv de a prefera fluxul vechi, cât există: cotația se schimbă fără să fim anunțați sau conexiunea cade des."""
+        (fel, n), k = self.tacere(), self.caderi_recente()
+        if not self.nou:
+            return None
+        if n >= TACERE_MIN and fel < TACERE_BUN * n:
+            return f"numai {fel} din {n} perechi tăcute aveau bid/ask-ul la zi"
+        return f"{k} căderi în ultimele {CADERI_IN_S / 60:.0f} de minute (ultima: {self.last_error or 'închisă de server'})" if k >= CADERI_MAX else None
+
+    def caderi_recente(self) -> int:
+        return sum(time.time() - t < CADERI_IN_S for t in list(self.caderi))
 
     def _abatut(self) -> bool:
         d, n, la = self._departe
@@ -650,7 +728,7 @@ class TickerFeed:
 
     # ---------- folosit de motor ----------
     def healthy(self, min_cover: float = 0.8, max_age: float = 15.0) -> bool:
-        if not self.id_to_symbol or time.time() - self.last_msg > max_age or self._abatut():
+        if not self.id_to_symbol or time.time() - self.last_msg > max_age or self._abatut() or (self.nou and self.intarziere() > TARZIU_MAX_S):
             return False
         return self._proaspete() >= min_cover * len(self.id_to_symbol)
 
@@ -688,6 +766,8 @@ class TickerFeed:
 
     def dezechilibru_carte(self, n: int = NIVELURI_CARTE) -> dict:
         """(volum bid − volum ask) / (bid + ask) pe primele n niveluri, numai pentru cărțile întregi."""
+        if self._cartea:
+            return self._cartea.dezechilibru_carte(n)
         out = {}
         with self._lock:
             for s, c in self.carte.items():
@@ -704,9 +784,12 @@ class TickerFeed:
              "ultima_eroare": self.last_error, "respinse": dict(self.respinse),
              "carte": len(self.carte), "goluri_carte": self.goluri_carte}
         if self.nou:
-            fel, n = self.tacere()
-            d.update(sistem=self.sistem, abonari=dict(self.abonari), event_trigger="bbo" if self._declansator else None, tacute_verificate=n, tacute_la_fel=fel, departe_de_rest=self._departe[0],
-                     conflate=self.conflate, ping_ms=self.ping_ms, sume_carte=list(self._sume))
+            (fel, n), c = self.tacere(), self._cartea
+            d.update(sistem=self.sistem, anunturi=list(self.anunturi), abonari=dict(self.abonari), tacute_verificate=n, tacute_la_fel=fel, departe_de_rest=self._departe[0], conflate=self.conflate,
+                     ping_ms=self.ping_ms, intarziere_s=round(self.intarziere(), 2), cotatii_tarzii=self.cotatii_tarzii, caderi_30min=self.caderi_recente(), tranzactii_pierdute=self.goluri_tranz, sume_carte=list(self._sume))
+            if c:
+                d.update(carte=len(c.carte), goluri_carte=c.goluri_carte, sume_carte=list(c._sume), conexiunea_cartii={
+                    k: v for k, v in c.status().items() if k in ("conectat", "reconectari", "ultima_eroare", "intarziere_s", "abonari")})
         return d
 
 
@@ -721,6 +804,7 @@ class FluxDublu:
         self._principal = self._activ_nume = self._aleg(time.time())
         self._bun_de = self._rau_de = None
         self._scris = None                   # ultima situație scrisă în jurnal, ca să nu se repete
+        self._rupta = (None, 0, 0.0)         # (principalul, câte reconectări i s-au scris în jurnal, când)
         self.comutari, self.eroare = 0, None
         self._livrat, self._dupa_comutare = {}, False
         self._stop, self._fir = threading.Event(), None
@@ -734,6 +818,9 @@ class FluxDublu:
         if cheie == self._scris:
             return
         self._scris = cheie
+        self._scrie(mesaj, nivel)
+
+    def _scrie(self, mesaj, nivel):
         if self._jurnal:
             try:
                 self._jurnal("Fluxul de prețuri Kraken: " + mesaj, nivel)
@@ -766,7 +853,13 @@ class FluxDublu:
             if nume != self._activ_nume:
                 f.uita_tranzactii((acum - 120) * 1000)
         alt = "vechi" if pr == "nou" and acum < self._limita else None
-        motiv = p.de_ce_nu() or (p.rar() if alt else None)
+        if self._rupta[0] is not p:
+            self._rupta = (p, p.reconnects, 0.0)
+        elif p.reconnects > self._rupta[1] and p.connected and acum - self._rupta[2] >= 600:       # cel mult un rând la 10 minute
+            self._rupta = (p, p.reconnects, acum)
+            self._scrie(f"{self._nume(pr)} s-a reconectat după o cădere ({p.last_error or 'închisă de server'}); căderi în ultimele 30 de minute: {p.caderi_recente()}, "
+                        f"tranzacții pierdute de la pornire: {p.goluri_tranz}.", "info")
+        motiv = p.de_ce_nu() or (p.nesigur() if alt else None)
         if motiv is None:
             self._rau_de = None
             self._bun_de = acum if self._bun_de is None else self._bun_de
@@ -780,6 +873,9 @@ class FluxDublu:
         self._bun_de = None
         self._rau_de = acum if self._rau_de is None else self._rau_de
         if acum - self._rau_de < self.RABDARE_S:
+            return
+        if self._activ_nume == pr and p.ocupat():              # nu fluxul e de vină, iar rezerva ar aduce și mai multe mesaje de citit
+            self._spune(("ocupat", pr), f"{self._nume(pr)}: {motiv}, fiindcă procesul aplicației e ocupat și nu apucă să le citească. Până își revine, contează prețurile REST.", "warn")
             return
         if alt is None:
             cauza = "" if pr == "vechi" or acum < self._limita else ", iar cel vechi nu mai există din 1 martie 2027"
@@ -869,8 +965,8 @@ def flux_kraken(rest=None, jurnal=None, steag=None) -> FluxDublu:
     """Fluxul motorului. `rest` = funcție care dă (ultima citire REST, ora la care a fost cerută). `steag` = fișierul FLUX_KRAKEN din rădăcina aplicației: dacă începe cu „vechi”, se folosește numai fluxul vechi (până la
     1 martie 2027); altfel sau fără el, cel nou cu rezervă. Se citește din mers, fără repornire."""
     def alegere():
-        try:
-            return "vechi" if Path(steag).read_text(encoding="utf-8-sig", errors="replace").split()[:1] == ["vechi"] else "nou"
+        try:                                                   # oricum l-ar fi scris Windows: UTF-8 cu sau fără semn la început, UTF-16
+            return "vechi" if Path(steag).read_bytes().replace(b"\0", b"").lstrip(b"\xef\xbb\xbf\xff\xfe \r\n").lower().startswith(b"vechi") else "nou"
         except (OSError, TypeError):
             return "nou"
     return FluxDublu({"nou": lambda: TickerFeed(WS_URL_NOU), "vechi": lambda: TickerFeed(WS_URL)}, alegere, rest, jurnal)
