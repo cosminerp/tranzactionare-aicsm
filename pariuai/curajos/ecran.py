@@ -14,17 +14,16 @@ def rot(x, n=2):
 
 
 def calibrarea(reg, casa) -> list:
-    """„Când am zis 60%, au ieșit pe plus 58% din 214”: siguranța arătată față de ce s-a întâmplat, pe trepte de 5 puncte. Tranzacțiile cu cap și coadă și direcția vin din `Calibrare`; ce are
-    siguranță, dar nu trece pe acolo (plasa mare), din închiderile scrise în registru."""
+    """„Când am zis 60%, au ieșit pe plus 58% din 214”: siguranța arătată față de ce s-a întâmplat, pe trepte de 5 puncte. Tranzacțiile cu cap și coadă și direcția
+    (care se verifică singură, după 7 zile) vin din `Calibrare`; plasa mare, din închiderile scrise în registru."""
     G: dict = {}
     for x in casa.calibrare.tabel():
         G[x["de_la"]] = [x["n"], x["n"] * x["zis_pct"], x["n"] * x["iesit_pct"]]
-    for s, net, j in reg.c.execute("SELECT siguranta_pct, net, jucator FROM tranzactii WHERE cont=? AND ce='închide' AND siguranta_pct IS NOT NULL AND net IS NOT NULL", (casa.id,)):
-        if j not in casa.calibrare.j:
-            g = G.setdefault(min(int(s // 5) * 5, 95), [0, 0.0, 0.0])
-            g[0] += 1
-            g[1] += s
-            g[2] += 100 * (net > 0)
+    for s, net in reg.c.execute("SELECT siguranta_pct, net FROM tranzactii WHERE cont=? AND jucator='plasa' AND ce='închide' AND siguranta_pct IS NOT NULL AND net IS NOT NULL", (casa.id,)):
+        g = G.setdefault(min(int(s // 5) * 5, 95), [0, 0.0, 0.0])
+        g[0] += 1
+        g[1] += s
+        g[2] += 100 * (net > 0)
     return [{"de_la": k, "pana_la": k + 5, "zis_pct": round(s / n, 1), "iesit_pct": round(w / n, 1), "n": n} for k, (n, s, w) in sorted(G.items()) if n]
 
 
