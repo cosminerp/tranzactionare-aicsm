@@ -689,7 +689,7 @@ def test_discutia():
     x.pas(1)
     e = x.e()
     assert [(m["cine"], m["stare"]) for m in e["discutie"][-2:]] == [("cosmin", "raspuns"), ("claude", "raspuns")] and e["setari"]["indrazneala"] == 4 and x.com()["curajos"]["indrazneala"] == 4 and x.com()["nr"] == 1
-    assert e["hotarari"][0]["ce"] == "Îndrăzneala de la 3 la 4" and e["hotarari"][0]["stare"] == "aplicata" and e["lectii"][0]["cine"] == "claude" and e["claude"]["model"] == "Claude Opus 5.6" and e["claude"]["apeluri_azi"] == 2
+    assert e["hotarari"][0]["ce"] == "Îndrăzneala de la 3 la 4" and e["hotarari"][0]["stare"] == "aplicata" and e["lectii"][0]["cine"] == "claude" and e["claude"]["model"] == "Claude Opus 5.6" and (e["claude"]["apeluri_azi"], e["claude"]["raspunsuri_azi"]) == (1, 1)
     assert "Mergea." in x.D.baza.ia("bilant")
     x.p.r = [{"raspuns": "", "bilant": "", "hotarari": []}]
     x.cere(tip="idee", text="Când sare Bitcoin, cumpără repede ce urcă după el.")
@@ -899,11 +899,11 @@ def test_gandirea_programata():
         x.pas()
         if q() > a:
             ore.append(time.localtime(x.t[0]).tm_hour)
-    assert q() - n == 24 - bucla.REZERVA and ore[0] == 0 and ore[-1] >= 22 and x.e()["claude"]["apeluri_azi"] == 20, (q() - n, ore)
+    assert q() - n == 20 and ore[0] == 0 and ore[-1] >= 22 and x.e()["claude"]["apeluri_azi"] == 20, (q() - n, ore)
     x.p.r = []
     x.cere(tip="mesaj", text="Și eu?")
     x.pas(1)
-    assert x.e()["discutie"][-1]["cine"] == "claude" and x.e()["claude"]["apeluri_azi"] == 21                                # discuția are mereu loc
+    assert x.e()["discutie"][-1]["cine"] == "claude" and (x.e()["claude"]["apeluri_azi"], x.e()["claude"]["raspunsuri_azi"]) == (20, 1)      # discuția are mereu loc și nu se numără la „s-a gândit”
     x.D.baza.pune("UPDATE apeluri SET t=?", x.t[0] - 60)
     for _ in range(bucla.PLAFON_ZI):
         x.D.baza.pune("INSERT INTO apeluri (t, fel, consumat) VALUES (?,'mesaj',1)", x.t[0])
@@ -911,6 +911,9 @@ def test_gandirea_programata():
     x.cere(tip="mesaj", text="Peste plafon")
     x.pas(1)
     assert q() == n and x.e()["claude"]["stare"] == "limita"
+    # de câte ori pe zi cere Cosmin: (câte gândiri încap, pasul, cum se spune)
+    for cate, incap, pas, des in ((6, 5, 3600, "la 5 ore"), (12, 10, 3600, "la 2 ore"), (24, 20, 3600, "pe oră"), (48, 40, 1800, "la 35 de minute"), (1, 1, 3600, "la 24 de ore"), (200, 167, 900, "la 15 minute")):
+        assert x.D._pasul({"apeluri_max": cate}) == (incap, pas) and x.D._des({"apeluri_max": cate}) == des, cate
     # neîntrebat, scrie de cel mult 8 ori pe zi
     y = Banc("vorbaret")
     y.cere(tip="setare", cheie="apeluri_max", valoare=100)
