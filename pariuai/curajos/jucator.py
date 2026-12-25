@@ -50,6 +50,11 @@ class Jucator:
     def la_minut(self, t_ms: int):
         return ()
 
+    def cerere(self) -> dict | None:
+        """Pentru jucătorii care țin mult: ce ar vrea la mărimea lui, pentru `convingere.imparte`: {jucator, brut_usd, castig_zi_usd, marja_usd, pierdere_soc_usd}. Gazda îi spune în
+        `gazda.loc[id]` câți USD de expunere are voie. None = nu cere loc anume."""
+        return None
+
     def date_schimbate(self, t_ms: int, pf: str, bune: bool):
         """Datele pieței au devenit bune sau nu mai sunt (legătură ruptă, registru care se reface); cât nu sunt, gazda nu deschide nimic pe ea."""
 

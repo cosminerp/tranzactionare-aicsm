@@ -6,6 +6,7 @@ import json
 from collections import deque
 
 from ..plasa.conturi import Poarta
+from . import convingere
 from .cont import GOLIT_USD, ContCurajos
 from .executant import Executant
 from .jucator import Jucator
@@ -40,7 +41,9 @@ class Casa:
         self.executant = Executant(self)
         self.executant.la_inchis = self._la_inchis
         self.bursa.jucatori[self.executant.id] = self.executant
-        self.deschide, self.indrazneala, self.calibrare = True, 3, None
+        self.deschide, self.indrazneala = True, 3
+        self.calibrare = convingere.Calibrare()              # ce am zis și ce a ieșit, pe jucători; corectează încet mărimile și siguranța arătată
+        self.loc: dict = {}                                  # jucător -> câți USD de expunere are voie acum, din împărțirea contului
         self.piete_oprite, self.piete_favorite = frozenset(), ()
         self.opriti: dict = {}                               # jucător -> de ce e oprit
         self._greseli: dict = {}
@@ -84,6 +87,23 @@ class Casa:
             if c:
                 self.executant.primeste(c, t)
 
+    # ---------- împărțirea contului ----------
+    def imparte(self):
+        """O dată pe minut: fiecare jucător care ține mult spune ce ar vrea, iar `convingere.imparte` face să încapă toți sub plafonul contului întreg și ca el să treacă viu printr-o zi ca 10.10.2025."""
+        C = [c for c in (self.pazeste(j, j.cerere) for j in self.jucatori.values()) if c]
+        self.loc = {i: x["brut_usd"] for i, x in convingere.imparte(self.cont.valoare, C, self.indrazneala).items()} if C else {}
+
+    def loc_liber(self, jucator) -> float:
+        """Câți USD de expunere mai are voie un jucător: partea lui minus ce ține și, oricum, cât mai încape în contul întreg."""
+        al_lui = tot = 0.0
+        for (j, pf), x in self.cont.poz.items():
+            if x.cant:
+                u = abs(x.cant) * (self.piete[pf].marcaj or x.mediu)
+                tot += u
+                al_lui += u if j == jucator else 0.0
+        liber = convingere.PLAFON_BRUT[self.indrazneala] * self.cont.valoare - tot
+        return max(liber if jucator not in self.loc else min(liber, self.loc[jucator] - al_lui), 0.0)
+
     # ---------- piața ----------
     def carte(self, pf, t):
         self.bursa.cotatie(pf, t)
@@ -125,6 +145,7 @@ class Casa:
         c.reface_marja()
         c.evalueaza()
         c.inseamna_minutul(t // 60000)
+        self.imparte()
         for j in list(self.jucatori.values()):
             self.executant.primeste(self.pazeste(j, j.la_minut, t), t)
         self.murdar = True
@@ -187,16 +208,19 @@ class Casa:
     def _la_inchis(self, x, rez):
         o, h = x.op, x.h
         if x.t_deschis is not None:
+            if rez["motiv"] != "viata":                      # o închidere forțată nu spune nimic despre semnal
+                self.calibrare.noteaza(o.jucator, h, rez["net_pb"])
             self.reg.adauga("oportunitati", self.id, x.nr, self.cont.viata, o.jucator, o.piata, o.sens, int(x.t_cerut), int(x.t_deschis), int(rez["inchisa_la"]), rez["usd"], h.get("levier"), h.get("siguranta_pct"),
                             h.get("risc_pct"), o.mu_pb, o.sd_pb, o.orizont_s, o.stop_pb, o.tinta_pb, rez["net_usd"], rez["net_pb"], rez["alunecare_pb"], rez["motiv"], h.get("taiat_de"), o.de_ce)
         self.murdar = True
 
     # ---------- repornire ----------
     def stare(self) -> dict:
-        return {"cont": self.cont.stare(), "executant": self.executant.stare(), "jucatori": {j.id: self.pazeste(j, j.stare) or {} for j in self.jucatori.values()}}
+        return {"cont": self.cont.stare(), "executant": self.executant.stare(), "jucatori": {j.id: self.pazeste(j, j.stare) or {} for j in self.jucatori.values()}, "calibrare": self.calibrare.stare()}
 
     def reia(self, d, t, marcaje=None):
         self.cont.reia(d["cont"], marcaje)
+        self.calibrare.reia(d.get("calibrare"))
         for j in self.jucatori.values():
             v = (d.get("jucatori") or {}).get(j.id)
             if v:

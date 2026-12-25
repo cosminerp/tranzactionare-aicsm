@@ -32,6 +32,12 @@ class PiataVie(Piata):
         self.ist_binance = deque(maxlen=1500)                # (t_ms, preț Binance în unitatea Kraken), la fiecare schimbare
         self.ist_carte = deque(maxlen=1500)                  # (t_ms, cel mai bun bid, cel mai bun ask) în USD, la fiecare schimbare
 
+    obs_minut = None                                         # media pe minutul încheiat a diferenței marcaj / Binance (pb)
+
+    def minut(self):
+        self.obs_minut = self._obs_s / self._obs_n if self._obs_n else None
+        super().minut()
+
     def pune_fisa(self, x: dict):
         """Din răspunsul public `instruments`: tabelele de marjă și fereastra de protecție."""
         self.protectie_ms = int(x.get("makerProtectionMillis") or 0)

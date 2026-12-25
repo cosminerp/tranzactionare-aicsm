@@ -206,6 +206,8 @@ class ContCurajos:
         u["cant"] += cant
         u["usd"] += pret * cant
         u["t_ult"] = t
+        if info and info.get("risc_pb") and self.valoare > 0:
+            u["risc_pct"] = round(u["usd"] * info["risc_pb"] / 100 / self.valoare, 3)
         if net is not None:
             u["net"] = (u["net"] or 0.0) + net
             d = int(u["net"] > 0) - int(inainte)

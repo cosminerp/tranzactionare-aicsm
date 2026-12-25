@@ -8,12 +8,13 @@ import json
 import math
 from pathlib import Path
 
-from ..plasa.bursa import cotatie_ev
+from ..plasa.bursa import ATINS, cotatie_ev
 from ..plasa.conturi import RAR
 from ..plasa.formator import JOS, SUS, Formator
 from .jucator import Jucator
 
 LIPSA = object()
+ORIZONT_S = 4 * 3600                                         # patru ore așteaptă ieșirea la prețul bun; apoi iese la prețul corect, iar după 24 h imediat
 
 
 class FormatorMare(Formator):
@@ -141,7 +142,8 @@ class PlasaMare(Jucator):
         self.marime = None
         self.ordinea = {JOS: [], SUS: []}                    # cine primește loc întâi
         self.pornit = True
-        self.info: dict = {}                                 # ce scriem la fiecare poziție: siguranță, risc, levier, de ce
+        self.k_ordin: dict = {}                              # (piața, partea) -> lățimea cu care a fost pus ordinul de intrare
+        self.sansa, self.rau_pb = config.get("sansa") or (lambda pf, k: None), config.get("rau_pb") or {}
         self.pune_marimea(config["marime"])
 
     # ---------- cine conduce și cât de mare ----------
@@ -155,8 +157,31 @@ class PlasaMare(Jucator):
         self.motor.q_parte = {JOS: q_jos or {}, SUS: q_sus or {}}
         self.ordinea = ordinea
 
+    def cerere(self):
+        """La treapta de acum: tot plafonul pe o parte; câștigul din studiu pe jumătate (atât s-a prins pe registrul adevărat); pierderea de la minimul unei zile ca 10.10.2025."""
+        m = self.marime
+        return {"jucator": self.id, "brut_usd": m["usd_pe_parte"], "castig_zi_usd": 0.5 * (m.get("usd_zi_istoric") or 13.0), "pierdere_soc_usd": abs(m.get("la_minimul_zilei") or 0.49 * m["usd_pe_parte"])}
+
+    @property
+    def plafon_parte(self) -> float:
+        """Plafonul treptei, micșorat cât cer împărțirea contului și, după pierderi, valoarea lui."""
+        loc = (self.gazda.loc if self.gazda else {}).get(self.id)
+        return self.marime["usd_pe_parte"] if loc is None else min(self.marime["usd_pe_parte"], loc)
+
     def aloca(self):
-        self.motor.aloca(self.marime["usd_pe_parte"] if self.pornit else 0.0, self.ordinea)
+        self.motor.aloca(self.plafon_parte if self.pornit else 0.0, self.ordinea)
+
+    # ---------- ce se scrie la o umplere ----------
+    def motiv(self, t, pf, parte, pret, cum) -> dict:
+        """Siguranța = câte umpleri de felul ăsta (aceeași piață, aceeași lățime) au ieșit pe plus până acum; riscul = cât pierd cele mai rele 5% din ele; levierul = cât poate ține plasa pe o parte
+        față de cont."""
+        k, F = self.k_ordin.get((pf, parte)), self.motor.F(self.motor.P[pf]) or pret
+        d = 100 * abs(pret / F - 1)
+        jos = parte == JOS
+        cine = "Prețul a trecut peste ordinul nostru, care aștepta" if cum == ATINS else f"Cineva a {'vândut' if jos else 'cumpărat'} în grabă; ordinul nostru aștepta"
+        v = self.gazda.cont.valoare
+        return {"siguranta_pct": self.sansa(pf, k) if k else None, "risc_pb": self.rau_pb.get(f"{k:g}") if k else None, "levier": round(self.plafon_parte / v, 1) if v > 0 else None, "orizont_s": ORIZONT_S,
+                "de_ce": f"{cine} cu {f'{d:.{1 if d >= 1 else 2}f}'.replace('.', ',')}% mai {'jos' if jos else 'sus'}"}
 
     # ---------- piața ----------
     def _hraneste(self, t, pf, ev):
@@ -173,7 +198,9 @@ class PlasaMare(Jucator):
                 b.anuleaza(t, loc, self.id, pf, k)
                 continue
             x = self.motor.P[pf]
-            if b.asteapta(t, loc, self.id, pf, k, round(a["pret"] / p.pas), a["cant"], a["inchide"], self.info.get(pf)):
+            if not a["inchide"]:
+                self.k_ordin[(pf, k)] = self.motor.k_de(pf, k)
+            if b.asteapta(t, loc, self.id, pf, k, round(a["pret"] / p.pas), a["cant"], a["inchide"], self.motiv):
                 P, _q, i = x.cred[k]
                 x.cred[k] = (P, b.rotunjit(pf, a["cant"]), i)      # bursa primește numai multipli ai treptei de cantitate
             else:
@@ -219,7 +246,7 @@ class PlasaMare(Jucator):
         for pf, x in list(self.motor.ocupate.items()):
             q, loc = self.motor.iese_imediat(pf, t_ms), (self.id, pf, "ieșire")
             if q and self.piete[pf].date_bune and loc not in b.pe_drum:
-                b.imediat(t_ms, loc, self.id, pf, JOS if q > 0 else SUS, abs(q), inchide=True, info=self.info.get(pf))
+                b.imediat(t_ms, loc, self.id, pf, JOS if q > 0 else SUS, abs(q), inchide=True)
         return ()
 
     # ---------- bursa răspunde ----------
@@ -270,4 +297,4 @@ class PlasaMare(Jucator):
     def ecran(self):
         n = sum(1 for o in self.gazda.bursa.viu.values() if o.jucator == self.id and not o.inchide) if self.gazda else 0
         m = self.marime
-        return {"text": f"Ține {n} {'ordin adânc' if n == 1 else 'ordine adânci'}, de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(m['usd_pe_parte'])} USD pe o parte."}
+        return {"text": f"Ține {n} {'ordin adânc' if n == 1 else 'ordine adânci'}, de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(self.plafon_parte)} USD pe o parte."}
