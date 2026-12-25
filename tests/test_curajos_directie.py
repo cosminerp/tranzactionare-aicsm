@@ -103,6 +103,10 @@ assert all(40 <= c.siguranta_pct <= 58 and 0 < c.risc_pct < 60 and 1 <= c.levier
 assert (amprenta(f_), sorted(x.name for x in f_.parent.iterdir())) == inainte, "registrul Contului AI e numai citit: niciun octet schimbat, niciun fișier nou lângă el"
 c = L.j.cerere(); assert aprox(c["pierdere_soc_usd"], max(-D.soc_10_10(d["usd"], {p: .04 for p in P}), 0), .01) and "10.10.2025" in L.j.ecran()["text"]; assert c["jucator"] == "directia" and aprox(c["brut_usd"], d["brut"], 1) and aprox(c["castig_zi_usd"], 10_000 * .66 ** 2 / 365, .1)      # Kelly întreg la putere 0,66: circa 12 USD pe zi așteptați la 10.000
 Q = Lume(); Q.alege(Z0, T0 + MIN); (Q.d / "cont_ai" / "piete.db").unlink(); assert len(Q.pas(T0 + 2 * MIN)) >= 9 and not (Q.d / "cont_ai" / "piete.db").exists() and Q.j.detalii["brut"] < .6 * d["brut"]      # fără istoricul prețurilor pozițiile sunt mai mici, nu mai mari, iar fișierul lipsă nu e creat de noi
+try:
+    with D._ro(f_) as c_: c_.execute("CREATE TABLE strain (a)")
+    raise SystemExit("registrul Contului AI s-a putut scrie")
+except sqlite3.OperationalError as ex_: assert "readonly" in str(ex_)
 Q = Lume(); Q.alege(Z0, T0 + MIN); blocat = sqlite3.connect(Q.d / "cont_ai" / "piete.db", isolation_level=None); blocat.execute("BEGIN EXCLUSIVE"); assert Q.pas(T0 + 2 * MIN) == [] and Q.j.eroare is None; blocat.execute("ROLLBACK"); blocat.close(); assert len(Q.pas(T0 + 3 * MIN)) == 12      # Contul AI tocmai scria în baza lui: se reia peste un minut
 # 5. în aceeași oră nu mai face nimic; la minutul 20 al orei verifică și lasă în pace ce e în bandă
 assert L.pas(T0 + 3 * MIN) == [] and len(L.tine) == 12 and all(c.prag_usd >= .29 * abs(c.usd) and aprox(c.usd, v[c.piata].usd, .01) and not c.insista for c in L.tine)      # pozițiile ajunse la țintă se țin: gazda nu le mai ajustează la fiecare mișcare de preț
