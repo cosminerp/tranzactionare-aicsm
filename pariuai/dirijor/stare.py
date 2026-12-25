@@ -3,6 +3,7 @@ Nu intră: chei, căi de pe calculator, conturi reale, setările motorului, titl
 creiere trec numai dacă au forma noastră. Un fișier lipsă = „nu există încă”, niciodată o eroare."""
 from __future__ import annotations
 
+import functools
 import json
 import math
 import sqlite3
@@ -58,6 +59,20 @@ def _id(x) -> str | None:
     return x if isinstance(x, str) and ID.fullmatch(x) else None
 
 
+def _sigur(implicit):
+    """Un câmp stricat în starea altui modul nu are voie să oprească discuția sau ecranul: bucata lui lipsește, restul merge."""
+    def d(f):
+        @functools.wraps(f)
+        def g(*a, **k):
+            try:
+                return f(*a, **k)
+            except Exception:  # noqa: BLE001
+                return implicit(*a, **k)
+        return g
+    return d
+
+
+@_sigur(lambda *a, **k: Lume())
 def lume(F: dict, engine=None) -> Lume:
     """Ce există acum: piețe, creiere, viața contului. Față de asta se verifică hotărârile."""
     c, k, p = _d(F.get("curajos")), _d(F.get("creiere")), _d(F.get("plasa"))
@@ -74,6 +89,7 @@ def lume(F: dict, engine=None) -> Lume:
 
 
 # ---------- ținta ----------
+@_sigur(lambda c, t: tinta(None, t))
 def tinta(c: dict | None, t: float) -> dict:
     """Ținta față de ce s-a măsurat. Totul în % pe zi, față de valoarea contului la începutul intervalului; ce nu se poate măsura încă e null."""
     c = _d(c)
@@ -102,9 +118,14 @@ def tinta(c: dict | None, t: float) -> dict:
 
 
 # ---------- piața, din ce are deja aplicația ----------
+def _fara_piata(*_a, **_k) -> dict:
+    return {"btc": {}, "eth": {}, "urca": None, "din": None, "sd_zi": None, "sd_7z": None, "regim": None, "regim_de_la": None}
+
+
+@_sigur(_fara_piata)
 def piata(engine, F: dict, t: float) -> dict:
     """BTC și ETH pe 24 de ore și 7 zile, câte piețe urcă, cât de agitat e Bitcoinul, starea pe 30 de zile."""
-    o = {"btc": {}, "eth": {}, "urca": None, "din": None, "sd_zi": None, "sd_7z": None, "regim": None, "regim_de_la": None}
+    o = _fara_piata()
     tk = getattr(engine, "tickers", None)
     tk = dict(tk) if isinstance(tk, dict) else {}
     sim = {m.get("id"): m.get("symbol") for m in _l(list(getattr(engine, "markets", None) or []))}
@@ -153,6 +174,10 @@ def _pz(sens, piata_) -> str | None:
     return f"{scurt(piata_)} {sens}" if isinstance(piata_, str) and PIATA.fullmatch(piata_) and sens in ("LONG", "SHORT") else None
 
 
+_NECITIT = _sigur(lambda *a, **k: ["Nu se poate citi acum."])
+
+
+@_NECITIT
 def _curajos(c, t, f) -> list[str]:
     if not c:
         return ["Nu există încă: contul curajos nu a pornit."]
@@ -192,6 +217,7 @@ def _curajos(c, t, f) -> list[str]:
     return R
 
 
+@_NECITIT
 def _creiere(k, L: Lume, t, f) -> list[str]:
     if not k:
         return ["Nu există încă: fabrica de creiere nu a pornit."]
@@ -223,6 +249,7 @@ def _creiere(k, L: Lume, t, f) -> list[str]:
     return R
 
 
+@_NECITIT
 def _plasa(p, t) -> list[str]:
     if not p:
         return ["Nu există încă."]
@@ -233,6 +260,7 @@ def _plasa(p, t) -> list[str]:
     return r + ([f"Verdict: {_t(v.get('text'), 200)}"] if v else [f"Verdict întreg pe {ora(p['verdict_final_la'], t)}."] if nr(p.get("verdict_final_la")) else [])
 
 
+@_NECITIT
 def _prudent(a, t) -> list[str]:
     if not a:
         return ["Nu există încă."]
@@ -241,6 +269,7 @@ def _prudent(a, t) -> list[str]:
             f"expunere brută {ro(c.get('expunere_bruta_pct'), 0)}%, scădere maximă {ro(c.get('scadere_max_pct'), 1)}%."]
 
 
+@_NECITIT
 def _piata(o, t) -> list[str]:
     p = lambda x: ro(x, 1, True) + "%" if x is not None else "—"
     r = [f"Bitcoin {p(o['btc'].get('24h'))} în 24 h, {p(o['btc'].get('7z'))} în 7 zile; Ethereum {p(o['eth'].get('24h'))} și {p(o['eth'].get('7z'))}."]
@@ -334,6 +363,7 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
     return text[:max(0, MAX_SEMNE - len(coada))] + coada
 
 
+@_sigur(lambda F, B: "necitit")
 def semn(F: dict, B: Baza) -> str:
     """Amprenta a ceea ce ar merita o gândire nouă: dacă nu s-a schimbat nimic de la ultima, apelul nu se face."""
     c, k = _d(F.get("curajos")), _d(F.get("creiere"))

@@ -536,6 +536,33 @@ def test_raportul():
     assert "s-a schimbat viața contului" in S.raport(F, lume(viata=3), B, eng, t + ORA, "gandire")
 
 
+def test_stari_stricate():
+    """Orice câmp al celorlalte module poate lipsi sau poate fi altceva: raportul, ținta și lumea se fac oricum (300 de stricăciuni la întâmplare, mereu aceleași)."""
+    import random
+    r, d, B = random.Random(7), TMP / "stricate", baza("stricate")
+    date_mari(d, T0)
+    bune = {k: json.loads(json.dumps(v)) for k, v in S.citeste(d).items() if v}
+    bune["vii"] = {"campion": "ada-3", "vii": [{"id": "ada-3", "nume": "Ada III"}]}
+
+    def locuri(x, cale=()):
+        for k in (x if isinstance(x, dict) else range(min(3, len(x))) if isinstance(x, list) else ()):
+            yield cale + (k,)
+            yield from locuri(x[k], cale + (k,))
+    L_ = [(m, c) for m in bune for c in locuri(bune[m])]
+    necitite = 0
+    for i in range(300):
+        m, c = r.choice(L_)
+        F = {**bune, m: json.loads(json.dumps(bune[m]))}
+        o = F[m]
+        for k in c[:-1]:
+            o = o[k]
+        o[c[-1]] = r.choice([None, "text", -1, 1e300, [], {}, [None, 5], {"a": [1]}, True, "9" * 50, float("nan"), float("inf")])
+        q = S.raport(F, S.lume(F), B, NS(markets=r.choice([None, 5, [None, {"id": 5}]]), tickers=r.choice([None, [], {"BTC/USD:USD": 5}]), store=None), T0, "gandire")
+        necitite += "Nu se poate citi acum." in q
+        assert "CE AI DE FĂCUT ACUM" in q and len(q) <= 25_000 and "nan" not in q.lower().split() and json.dumps(S.tinta(F["curajos"], T0), allow_nan=False) and isinstance(S.semn(F, B), str), (m, c)
+    assert necitite < 30, necitite                           # aproape toate se citesc în continuare, fără câmpul stricat
+
+
 def test_tinta():
     z = lambda n, p=.5: [{"zi": time.strftime("%Y-%m-%d", time.gmtime(T0 - i * ZI)), "net_pct": p, "net_usd": 50.0} for i in range(n, -1, -1)]
     a = S.tinta(None, T0)
@@ -891,7 +918,7 @@ def test_vecinii():
     x.pas(1)
     x.cere(tip="curajos", ce="viata_noua")
     assert x.e()["hotarari"][0]["stare"] == "asteapta"
-    x.t[0] += 3 * ORA
+    x.t[0] += 7 * ORA
     x.curajos(2, viata={"nr": 2, "pornita_la": x.t[0], "capital_start": 10000}, vieti=[{"nr": 1, "motiv": "Patru acțiuni la fel, levier 8.", "lectie": "Pozițiile care se mișcă la fel se numără ca una."}], conduce={"creier": "luca-1", "nume": "Luca I"})
     x.pas(20)
     e = x.e()
