@@ -22,7 +22,7 @@ def descriere(dosar_date=None) -> dict:
             alt = {}
         for k, v in alt.items() if isinstance(alt, dict) else ():
             v = v if isinstance(v, dict) else {"stare": v}; q = v.get("reducere")
-            if k in S and v.get("stare") in FEL:
+            if k in S and v.get("stare") in FEL and not (S[k].get("alaturi") and v["stare"] == "in_cont"):      # un exercițiu alăturat intră în cont numai printr-o versiune nouă, după verdict
                 S[k] = {**S[k], "stare": v["stare"]}
             if k in S and isinstance(q, (int, float)) and not isinstance(q, bool) and 0 < q <= 1:
                 S[k] = {**S[k], "reducere": float(q)}

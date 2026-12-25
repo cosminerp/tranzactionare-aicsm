@@ -11,6 +11,8 @@ Un cont virtual de 10.000 USD, numai date publice, niciun ordin, nicio cheie. Nu
 | `plan.py` | ținta netă pe piață, regulile de intrare, compensarea, motivele în cuvinte |
 | `cont.py`, `registru.py` | contabilitatea ca funcție pură de rânduri; SQLite numai cu adăugări, SHA-256 în lanț |
 | `executie.py` | `ExecutorPasiv` de la EXECUȚIE, neschimbat |
+| `alaturi.py`, `burse.py`, `perechi/` | exercițiile alăturate contului, în procesul lor; modulele autorilor, neschimbate |
+| `instrumente.py`, `evenimente.py` | ce fel de instrument e și la ce bursă; împărțirile și dividendele |
 | `siguranta.py`, `stare.py` | siguranța zilnică, verdictele la 4, 13, 26 și 52 de săptămâni, pagina |
 | `protocol.py`, `inghetat.py` | regula înghețată și amprenta ei; un fișier schimbat fără amprentă nouă = contul nu pornește |
 | `protocol.json`, `surse.json`, `amprenta.json` | versiunea 1, neatinsă: numai pentru drumul înapoi al supraveghetorului |

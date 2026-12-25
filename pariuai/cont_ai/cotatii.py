@@ -43,6 +43,26 @@ def citeste_kraken():
     return din_kraken(d["tickers"], la), la
 
 
+def din_spot(raspuns, la: float) -> dict:
+    """{XS_…: cotația} din tickerul public al acțiunilor tokenizate. Fără rată: spotul nu plătește finanțare. O piață fără nicio tranzacție în 24 de ore e socotită oprită."""
+    o = {}
+    for k, t in (raspuns.get("result") or {}).items():
+        try:
+            a, b, n = _nr(t["a"][0]), _nr(t["b"][0]), int(t["t"][1])
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        if a and b and 0 < b <= a:
+            u, d, v, w = _nr(t.get("c", [None])[0]), _nr(t.get("o")), _nr(t.get("v", [0, None])[1]), _nr(t.get("p", [0, None])[1])
+            o["XS_" + k] = {"bid": b, "ask": a if a > b else b * (1 + 1e-9), "bid_n": _nr(t["b"][-1]), "ask_n": _nr(t["a"][-1]), "ultim": u, "ts_tranzactie": None, "ts": la, "rata": None, "zi_pct": 100 * (u / d - 1) if u and d else None, "volum24": v * w if v is not None and w else None, "oprita": n <= 0}
+    return o
+
+
+def citeste_spot(perechi):
+    from ..kraken_public_m31 import SPOT, citeste
+    d, la = citeste(SPOT + "Ticker?asset_class=tokenized_asset&pair=" + ",".join(perechi))
+    return din_spot(d, la)
+
+
 def din_motor(tickers: dict, acum: float, max_s: float = 15.0) -> dict:
     """Cotațiile proaspete din fluxul motorului, cu numele contractelor PF_."""
     o = {}
@@ -59,4 +79,4 @@ def uneste(kraken: dict, motor: dict) -> dict:
     return {s: {**q, **motor[s]} if s in motor and motor[s]["ts"] > q["ts"] else q for s, q in kraken.items()}
 
 
-__all__ = ["din_kraken", "citeste_kraken", "din_motor", "uneste", "moneda", "secunde"]
+__all__ = ["din_kraken", "citeste_kraken", "din_spot", "citeste_spot", "din_motor", "uneste", "moneda", "secunde"]
