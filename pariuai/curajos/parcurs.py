@@ -171,6 +171,8 @@ class Parcurs:
             nu = "diferența dintre cumpărare și vânzare e prea mică pentru costuri"
         elif x.poz:
             nu = "ține deja piața în sens opus; întâi o închide"
+        elif parte == JOS and pf in M.fara_long:
+            nu = "Binance a anunțat că scoate moneda: câteva ore nu pune ordine LONG pe ea"
         elif lat is None:
             nu = "aici câștigul din trecut nu acoperă costurile și riscul"
         elif x.rulat >= x.cota:
@@ -197,7 +199,7 @@ class Parcurs:
                 self.nu.remove(x)
                 break
         s = t // 1000
-        x = {"id": self._id(), "piata": piata, "pf": pf, "jucator": jucator, **self._creier(jucator), "t": s, "afla": {"t": s, "text": afla, "sursa": sursa},
+        x = {"id": self._id(), "piata": piata, "pf": pf, "jucator": jucator, **self._creier(jucator, pf, t), "t": s, "afla": {"t": s, "text": afla, "sursa": sursa},
              "intelege": {"t": s, "text": intelege, "sens": "LONG" if sens > 0 else "SHORT", **({"siguranta_pct": round(siguranta, 1)} if siguranta is not None else {}), **({"tine_s": int(tine_s)} if tine_s else {})},
              "hotaraste": {"t": s, "text": "nu intră", "nu": nu}, "stare": "refuzata", "_aproape": aproape}
         self.nu.append(x)
@@ -212,8 +214,9 @@ class Parcurs:
         self.nr += 1
         return self.nr
 
-    def _creier(self, jucator) -> dict:
-        return {"creier": self.P.conduce["nume"]} if jucator == "plasa" else {}
+    def _creier(self, jucator, pf, t) -> dict:
+        """Cine conduce plasa pe piața asta: când doi își împart piețele, nu e peste tot același."""
+        return {"creier": self.P.conducerea.nume(self.P.conducerea.eticheta(pf, t)[0])} if jucator == "plasa" else {}
 
     # ---------- ce facem noi ----------
     def umplere(self, d):
@@ -269,7 +272,7 @@ class Parcurs:
         else:
             self.azi["intelese"] += 1
             afla, intelege, sursa = u["de_ce"] or "un semnal", "mișcarea nu e încheiată", ((d.get("info") or {}).get("fel") or j).split(".")[0]
-        return {"id": self._id(), "piata": numele(pf), "pf": pf, "jucator": j, **self._creier(j), "t": t, "afla": {"t": t, "text": afla, "sursa": sursa},
+        return {"id": self._id(), "piata": numele(pf), "pf": pf, "jucator": j, **self._creier(j, pf, u["t"]), "t": t, "afla": {"t": t, "text": afla, "sursa": sursa},
                 "intelege": {"t": t, "text": intelege, "sens": "LONG" if u["sens"] > 0 else "SHORT", **({"siguranta_pct": u["siguranta_pct"]} if u["siguranta_pct"] is not None else {}),
                              **({"tine_s": int(u["orizont_s"])} if u["orizont_s"] else {})},
                 "hotaraste": {"t": t}, "stare": "deschisa", "_intrat": {}}

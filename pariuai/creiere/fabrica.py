@@ -301,6 +301,7 @@ class Fabrica:
         self.com, self._com_m = comenzi_bune(None), None
         self.hrana = Hrana(self.dosar / "samanta", self.date / "curajos" / "invatare", self.noteaza)
         self.umbre: dict = {}                                # ce spune contul curajos acum despre fiecare umbră
+        self.la_carma = None                                 # creierul care conduce acum plasa mare, oricine l-ar fi ales (fabrica, Cosmin sau hotărârea coordonatorului): cât conduce, nu iese la pensie
         self.zile_vii: dict = {}                             # umbră -> {ziua: (câștig, umpleri)}, numai zile întregi
         self._t = {"hrana": 0.0, "umbre": 0.0, "stare": 0.0}
         self.stare, self.text, self._ultima, self.ratate = "asteapta", "", None, 0
@@ -365,6 +366,8 @@ class Fabrica:
         """Umbrele vii (din starea contului curajos) și zilele lor încheiate (din registrul lui, numai citire). Lipsa lor nu e eroare."""
         s = citeste_json(self.date / "curajos" / "stare.json") or {}
         self.umbre = {str(u["id"]).removeprefix("c:"): u for u in s.get("umbre") or [] if isinstance(u, dict) and u.get("id")}
+        if isinstance(s.get("conduce"), dict):
+            self.la_carma = s["conduce"].get("creier")
         f = self.date / "curajos" / "curajos.db"
         if not f.exists():
             return
@@ -435,17 +438,17 @@ class Fabrica:
     def pensioneaza_cerute(self) -> bool:
         s = False
         for i in self.com["pensionari"]:
-            if i in self.B and self.B[i]["stare"] in ("viu", "campion") and i != self.com["ales"] and len(self.vii()) > MIN_VII:
+            if i in self.B and self.B[i]["stare"] in ("viu", "campion") and i not in (self.com["ales"], self.la_carma) and len(self.vii()) > MIN_VII:
                 self._pleaca(i, "cerut din Dirijor")
                 s = True
         return s
 
     def loc_liber(self, fa=False, cerut=False) -> bool:
-        """Mai încape un creier? Dacă nu, îi ia locul celui mai slab dintre cele cu destule zile vii; niciodată campionului și niciodată celui ales de Cosmin.
+        """Mai încape un creier? Dacă nu, îi ia locul celui mai slab dintre cele cu destule zile vii; niciodată campionului, celui ales de Cosmin sau celui care conduce acum plasa mare.
         Pentru un creier cerut (de Cosmin sau de Claude) sunt câteva locuri peste număr, ca să nu aștepte zile întregi."""
         if len(self.vii()) < self.com["vii_max"] + LOCURI_CERUTE * cerut:
             return True
-        n = {i: nota(self._dif(i), ZILE_LOC) for i in self.vii() if i not in (self.campion, self.com["ales"]) and len(self.dosar_viu(i)) >= ZILE_LOC}
+        n = {i: nota(self._dif(i), ZILE_LOC) for i in self.vii() if i not in (self.campion, self.com["ales"], self.la_carma) and len(self.dosar_viu(i)) >= ZILE_LOC}
         if not n:
             return False
         if fa:

@@ -11,7 +11,9 @@ citire.dupa(id_vazut, 200)                    # evenimente noi: [{id, t_produs, 
 citire.serie("kraken_pozitii", "FET", de_la, pana_la)   # [(t_aflat, t_produs, valoare)]
 citire.la("kraken_finantare", "BTC", t)       # ultima valoare AFLATĂ până la t; cel_mult_s=7200: None dacă e mai veche
 citire.rezumat(6, ["FET", "BTC"], 3000)       # text scurt pentru Claude; "" dacă nu se știe nimic
+citire.fara_long()                            # {"ALPHA": {"pana_la": secunda, "de_ce": "Binance scoate ALPHA…", "de_la": secunda}}; {} dacă nu e nimic
 ```
+`fara_long` spune pe ce monede nu se deschide LONG acum. O singură regulă: Binance anunță că scoate moneda de la tranzacționare → 4 ore fără LONG (ANUNȚURI, `paza_scoateri_binance.json`; sprijinită, nedovedită). Nu e un semn de SHORT și nu închide nimic. Cheia e moneda: `unelte.moneda("PF_ALPHAUSD")` = `ALPHA`.
 Numai citire; nu îl oprește pe scriitor; fără bază întoarce gol, nu eroare. Pentru studii pe trecut: folosește `t_aflat`, nu `t_produs`, altfel „știi” lucruri înainte să le fi aflat. O valoare e bună până la următoarea; cât sursa merge, se scrie din nou cel puțin o dată pe oră.
 
 ## 2. Seriile
@@ -24,7 +26,8 @@ Numai citire; nu îl oprește pe scriitor; fără bază întoarce gol, nu eroare
 | `hl_pozitii`, `hl_volum24`, `hl_finantare`, `hl_prima` | Hyperliquid: USD, USD, fracțiune pe oră, fracțiune | 5 min |
 | `binance_finantare` | Binance: cât se plătește la decontarea următoare, fracțiune **pe decontare** (nu pe oră); plus = plătește LONG | 5 min |
 | `binance_pozitii`, `binance_long_short` | Binance: USD; conturi LONG împărțite la conturi SHORT | 5 min |
-| `coinbase_prima`, `upbit_prima` | fracțiune față de prețul Binance (30 de monede) | 1 min |
+| `coinbase_prima`, `upbit_prima` | fracțiune față de prețul Binance (Coinbase: toate monedele cu contract; Upbit: 30) | 1 min |
+| `coinbase_pret` | ultima tranzacție de pe Coinbase, USD, monedele cu contract | 1 min |
 | `usdt_usd`, `usdt_krw`, `usd_krw` | prețul USDT pe Coinbase și Upbit; cursul oficial (piața: `USDT`, `USDT`, `KRW`) | 5 min / la schimbare |
 | `dvol`, `inclinare_7z`, `inclinare_30z` | Deribit, BTC și ETH: volatilitatea așteptată; volatilitatea opțiunii pe creștere minus cea pe scădere, la delta 25% (minus = apărarea costă mai mult). Puncte pe an | 5 min |
 | `predictie` | probabilitatea 0–1; piața = numele scurt al întrebării Polymarket (primele 40 după volum) | 5 min |

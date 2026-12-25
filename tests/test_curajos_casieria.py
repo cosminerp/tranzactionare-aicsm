@@ -30,16 +30,25 @@ class Directia(Proba):
         return self.c
 
 
-def fisierul(stare, treapta=3):
+class DirectiaTarzie(Directia):
+    """Ca direcția adevărată: în primul minut după o pornire își face socoteala și nu cere încă nimic."""
+    prima = True
+
+    def cerere(self):
+        prima, self.prima = self.prima, False
+        return None if prima else self.c
+
+
+def fisierul(stare, treapta=3, hotarat=None):
     casierie.MINUTE_ZI = 1                                   # în probe o zi are câteva minute; ziua de 1.440 se verifică în `test_ziua_adevarata`
     casierie.FISIER = dosar() / "casier.json"
-    casierie.FISIER.write_text(json.dumps({"stare": stare, "treapta": treapta}), encoding="utf-8")
+    casierie.FISIER.write_text(json.dumps({"stare": stare, "treapta": treapta, **({"hotarat": hotarat} if hotarat else {})}), encoding="utf-8")
 
 
-def lume(stare="umbra", de_la=None, creier=lambda: None, M=None, cerere=DIRECTIA):
+def lume(stare="umbra", de_la=None, creier=lambda: None, M=None, cerere=DIRECTIA, fel=Directia, treapta=3, hotarat=None):
     """O casă cu direcția și plasa mare; rolul casierului vine din fișier, ca la pornirea adevărată. de_la: altă lume, din al cărei registru și din a cărei stare scrisă se repornește."""
-    fisierul(stare)
-    L = Lume(1, jucatori=[Directia])
+    fisierul(stare, treapta, hotarat)
+    L = Lume(1, jucatori=[fel])
     k = L.casa
     k.jucatori["directia"].c = cerere
     k.adauga(PlasaMare(L.piete, ".", {"marime": (M or marimi())[3]}))
@@ -75,7 +84,7 @@ def miezul(L, *a, **k):
 
 def parti(L):
     """Partea adevărată a fiecărui motor, din locul pe care îl are în cont."""
-    return {j: L.casa.loc[j] / c["brut_usd"] for j, c in L.casa.casier.cereri.items() if j in L.casa.loc}
+    return {j: L.casa.loc[j] / b for j, b in L.casa.casier.cerut.items() if j in L.casa.loc}
 
 
 def cu(obiect, nume, altceva):
@@ -94,17 +103,19 @@ def cu(obiect, nume, altceva):
 def test_regula():
     """Un cuvânt în fișier; orice altceva decât „conduce” înseamnă umbră."""
     f = dosar() / "x.json"
-    assert regula(f) == {"stare": "umbra", "treapta": 3}
+    assert regula(f) == {"stare": "umbra", "treapta": 3, "hotarat": None}
     for text, bun in (('{"stare": "conduce", "treapta": 2}', ("conduce", 2)), ('\ufeff{"stare": "conduce", "treapta": 3}', ("conduce", 3)), ('{"stare": "umbra", "treapta": 5}', ("umbra", 5)), ('{"stare": "conduce", "treapta": 9}', ("conduce", 5)),
                       ('{"stare": "conduce", "treapta": "trei"}', ("conduce", 3)), ('{"stare": "Conduce!"}', ("umbra", 3)), ('{"stare": true}', ("umbra", 3)), ("", ("umbra", 3)), ("[1]", ("umbra", 3)), ("null", ("umbra", 3)), ('{"stare": "conduce"', ("umbra", 3))):
         f.write_text(text, encoding="utf-8")
-        assert tuple(regula(f).values()) == bun, text
+        assert (regula(f)["stare"], regula(f)["treapta"]) == bun, text
+    f.write_text('{"stare": "conduce", "treapta": 5, "hotarat": "2027-01-02"}', encoding="utf-8")
+    assert regula(f) == {"stare": "conduce", "treapta": 5, "hotarat": "2027-01-02"}
 
 
 def test_fisierele_vii():
     """Cele două fișiere care se schimbă fără cod, cum sunt acum în modul: rolul casierului se înțelege, iar costul căderilor are sens și dă o împărțire întreagă."""
     d = json.loads((VII / "casier.json").read_text(encoding="utf-8-sig"))
-    assert d["stare"] in ("umbra", "conduce") and d["treapta"] in (1, 2, 3, 4, 5) and regula(VII / "casier.json") == {"stare": d["stare"], "treapta": d["treapta"]}
+    assert d["stare"] in ("umbra", "conduce") and d["treapta"] in (1, 2, 3, 4, 5) and regula(VII / "casier.json") == {"stare": d["stare"], "treapta": d["treapta"], "hotarat": d.get("hotarat")}
     c = json.loads((VII / "marimi.json").read_text(encoding="utf-8"))["caderi"]
     assert 0 <= c["usd_pe_zi"] and 0 <= c["zi_ca_10_10_la_inchidere_usd"] <= c["zi_ca_10_10_la_minim_usd"] <= c["la_usd_pe_parte"] == 15000 and c["zi_ca_10_10_la_cate_zile"] >= 1 and isinstance(c["masurat"], bool), c
     L = lume(M=marimi(VII / "marimi.json"))
@@ -322,7 +333,10 @@ def test_urcusul():
     M, tare = marimi(f), {**DIRECTIA, "brut_usd": 60000.0, "castig_zi_usd": 300.0, "castig_studiu_usd": 9.0}
     L = lume(M=M, cerere=tare)                               # direcția se crede foarte bună (zilele ei vii) și ia aproape tot locul; casierul, după studiu, i-ar da plasei mai mult
     minute(L, 2)
+    miezul(L, 15.9, 9.0)
+    minute(L, 1)
     real, vrea = parti(L), {j: x["parte"] for j, x in L.casa.casier.parti.items()}
+    assert L.casa.casier.ieri["plasa"]["parte"] > real["plasa"] + 0.3      # în umbră a trecut un miez de noapte: el are deja „ieri” al lui, care nu e cel adevărat
     assert real["plasa"] < 0.3 and vrea["plasa"] > real["plasa"] + 0.3 and vrea["directia"] < real["directia"] - 0.2, (real, vrea)
     N = lume("conduce", de_la=L, M=M, cerere=tare)
     minute(N, 1)
@@ -343,7 +357,7 @@ def test_urcusul():
     p, j = parti(N)["directia"], N.casa.jucatori["directia"]
     j.c = None
     minute(N, 1)
-    assert "directia" not in N.casa.loc
+    assert egal(N.casa.loc["directia"], p * tare["brut_usd"])      # tace un minut: locul ei rămâne
     miezul(N, 15.9, 9.0)
     j.c = tare
     minute(N, 1)
@@ -365,6 +379,45 @@ def test_urcusul():
     assert Z.casa.casier.viata == 2 and parti(Z)["plasa"] == 1 and not Z.erori
 
 
+def test_repornit_la_conducere():
+    """La conducere, o repornire nu umflă pe nimeni: direcția, care în primul minut nu cere încă nimic, rămâne la ultima ei parte, altfel ar cumpăra cât vrea singură. În umbră, ca înainte de casier."""
+    L = lume()
+    minute(L, 3)
+    azi = L.casa.loc["directia"]
+    N = lume("conduce", de_la=L, fel=DirectiaTarzie)
+    minute(N, 1)
+    assert egal(N.casa.loc["directia"], azi)                 # la preluare: întâi cât avea, apoi, când cere, cât îi dă casierul
+    minute(N, 1)
+    taiat = N.casa.loc["directia"]
+    assert taiat < 0.6 * azi
+    for _ in range(2):
+        N = lume("conduce", de_la=N, fel=DirectiaTarzie)
+        minute(N, 1)
+        assert egal(N.casa.loc["directia"], taiat) and N.casa.loc["plasa"] > 0 and "directia" not in N.casa.casier.parti
+        minute(N, 1)
+        assert egal(N.casa.loc["directia"], taiat) and not N.erori
+    # pornit și cu socoteala stricată din prima clipă: tot ultima parte, nu împărțirea de până acum
+    X = lume("conduce", de_la=N, fel=DirectiaTarzie)
+    with cu(casier, "imparte", lambda *a, **q: 1 / 0):
+        for _ in range(8):
+            minute(X, 1)
+            assert egal(X.casa.loc["directia"], taiat) and X.casa.loc["plasa"] <= N.casa.loc["plasa"] + 1e-6
+    # oprit chiar la miezul nopții (ziua nu se poate încheia, iar cererile se uită) și repornit atunci: tot ultima parte
+    Z = lume("conduce", de_la=N)
+    with cu(casier, "imparte", strica):
+        miezul(Z, 20.0)
+        minute(Z, 5)
+        assert Z.casa.casier.oprit and not Z.casa.casier.cereri
+        Z = lume("conduce", de_la=Z, fel=DirectiaTarzie)
+        minute(Z, 1)
+        assert egal(Z.casa.loc["directia"], taiat)
+    U = lume(de_la=L, fel=DirectiaTarzie)
+    minute(U, 1)
+    assert "directia" not in U.casa.loc and not U.erori
+    minute(U, 1)
+    assert egal(U.casa.loc["directia"], azi)
+
+
 def test_treapta():
     """Treapta casierului se mută odată cu a contului; plafoanele rămân ale contului."""
     fisierul("conduce", 2)
@@ -380,6 +433,200 @@ def test_treapta():
         t = min(max(n - 1, 1), 5)
         assert k.casier._treapta(n) == t and egal(x[n], min(casier.imparte(10000.0, [k.casier.cereri["directia"]], t, None, None, n)["directia"]["parte"], 1.0))
     assert x[1] == x[2] < x[3] < x[4]
+
+
+# ================= trecerea înapoi =================
+def strica(*_a, **_k):
+    raise RuntimeError("probă")
+
+
+def evenimente(L):
+    L.casa.reg.scrie()
+    return [x[0] for x in L.casa.reg.c.execute("SELECT text FROM evenimente WHERE fel='casier' ORDER BY rowid")]
+
+
+# direcția cere mult și e foarte sigură de ea, deci împărțirea de azi și a casierului diferă tare; plasa e bună, iar el o ține mai mare
+TARE = {**DIRECTIA, "brut_usd": 60000.0, "castig_zi_usd": 300.0, "castig_studiu_usd": 9.0}
+
+
+def test_inapoi_oprit():
+    """La conducere, oprit două zile la rând: se dă înapoi în umbră chiar în minutul a cincea greșeală, fără salt; o repornire nu îl pune la loc, numai o hotărâre nouă."""
+    F = lume(cerere=TARE)
+    minute(F, 1)
+    azi = parti(F)
+    N = lume("conduce", cerere=TARE)
+    minute(N, 3)
+    k, inainte = N.casa.casier, parti(N)
+    assert inainte["directia"] < azi["directia"] - 0.3       # casierul ține direcția mult mai mică
+    with cu(casier, "imparte", strica):
+        minute(N, 20)
+        inainte = {j: min(p, azi[j]) for j, p in inainte.items()}      # oprit, dar încă la conducere: ultimele lui părți, cel mult cât dă împărțirea de până acum
+        assert k.conduce and k.sir == 1 and parti(N) == inainte and evenimente(N) == ["stă până mâine: a greșit de cinci ori azi"]
+        miezul(N, 20.0)
+        minute(N, 3)
+        assert k.conduce and k.sir == 1                      # patru greșeli a doua zi: încă nu
+        minute(N, 1)
+        assert not k.conduce and k.intors["zi"] == "2026-12-29" and k.oprit == "2026-12-29"
+        assert evenimente(N)[1:] == ["stă până mâine: a greșit de cinci ori azi", "s-a întors singur în umbră: a stat oprit două zile la rând"]
+        acum = parti(N)                                      # în sus cel mult 1/30, în jos pe loc
+        assert egal(acum["directia"], inainte["directia"] + 1 / 30, 1e-6) and acum["plasa"] == min(azi["plasa"], inainte["plasa"] + 1 / 30)
+        minute(N, 30)
+        assert parti(N) == acum
+        e = k.ecran([{"id": "plasa", "text": "Textul ei."}])
+        assert e["stare"] == "umbra" and e["intors"] == {"zi": "2026-12-29", "de_ce": "a stat oprit două zile la rând"} and "stă până mâine" in e["text"]
+        sir = [acum["directia"]]
+        for i in range(4):                                   # socoteala lui e stricată de tot, iar împărțirea de azi tot revine, treptat; cu reporniri la mijloc, dintre care una cu direcția tăcută în primul minut
+            miezul(N, 20.0)
+            if i in (1, 2):
+                N = lume("conduce", de_la=N, cerere=TARE, fel=DirectiaTarzie if i == 2 else Directia)
+                minute(N, 1)
+                assert not N.casa.casier.conduce and egal(N.casa.loc["directia"] / TARE["brut_usd"], sir[-1] + (1 / 30 if i == 1 else 1 / 30), 1e-6), i
+                minute(N, 1)
+            sir.append(parti(N)["directia"])
+        assert all(egal(b - a, 1 / 30, 1e-6) for a, b in zip(sir, sir[1:])), sir
+    k = N.casa.casier
+    miezul(N, 20.0)                                          # reparat: socotește din nou, dar nu conduce
+    assert k.oprit is None and not k.conduce and k.intors and k.parti
+    e = k.ecran([])
+    assert e["text"] == "Casierul s-a întors singur în umbră pe 29.12: a stat oprit două zile la rând. Banii se împart ca înainte de el, iar sumele urcă treptat. Conduce din nou numai la o hotărâre nouă." and len(e["text"]) < 260
+    for i in range(40):
+        miezul(N, 20.0)
+    assert k.inapoi is None and parti(N) == azi and "urcă treptat" not in k.ecran([])["text"]      # a ajuns: de aici e chiar împărțirea de până acum
+    # aceeași hotărâre în fișier: rămâne în umbră; „umbra” o șterge; altă dată sau altă treaptă: conduce din nou, de la partea adevărată, cu numărătoarea de la zero
+    assert not lume("conduce", de_la=N, cerere=TARE).casa.casier.conduce
+    for alt in (dict(hotarat="2027-02-10"), dict(treapta=5)):
+        X = lume("conduce", de_la=N, cerere=TARE, **alt)
+        x = X.casa.casier
+        assert x.conduce and x.intors is None and x.sir == 0 and x.fara_zi == 0 and x.inapoi is None
+        minute(X, 1)
+        assert parti(X)["plasa"] <= azi["plasa"] + 1 / 30 + 1e-9 and not X.erori
+    U = lume("umbra", de_la=N, cerere=TARE)
+    minute(U, 1)
+    assert U.casa.casier.intors is None and lume("conduce", de_la=U, cerere=TARE).casa.casier.conduce
+
+
+def test_inapoi_numaratoarea():
+    """Numai două zile la rând: o zi bună între ele o ia de la zero, două opriri în aceeași zi sunt una, cinci minute lente la rând fac cât cinci greșeli, iar în umbră nu se întâmplă nimic."""
+    N = lume("conduce")
+    minute(N, 2)
+    for zi in range(6):                                      # oprit din două în două zile
+        with cu(casier, "imparte", strica if zi % 2 == 0 else casier.imparte):
+            minute(N, 8)
+            if zi % 2 == 0:
+                assert N.casa.casier.oprit and N.casa.casier.sir == 1
+        miezul(N, 20.0, 5.0)
+    assert N.casa.casier.conduce and N.casa.casier.intors is None
+    # oprit, repornit, oprit din nou în aceeași zi: o singură zi. A doua zi, după încă o repornire: înapoi
+    with cu(casier, "imparte", strica):
+        for _ in range(3):
+            minute(N, 6)
+            assert N.casa.casier.oprit and N.casa.casier.sir == 1 and N.casa.casier.conduce
+            N = lume("conduce", de_la=N)
+        miezul(N, 20.0, 5.0)
+        minute(N, 2)
+        N = lume("conduce", de_la=N)
+        minute(N, 5)
+        assert N.casa.casier.intors and not N.casa.casier.conduce and N.casa.casier.sir == 2
+    # prea încet, două zile la rând
+    L, ceas = lume("conduce"), [0.0]
+    minute(L, 2)
+    bun = casier.imparte
+
+    def incet(*a, **q):
+        ceas[0] += 0.5
+        return bun(*a, **q)
+    with cu(casierie, "procesor", lambda: ceas[0]), cu(casier, "imparte", incet):
+        minute(L, 8)
+        assert L.casa.casier.conduce and L.casa.casier.sir == 1
+        miezul(L, 20.0, 5.0)
+        minute(L, 8)
+    assert L.casa.casier.intors["de_ce"] == "a stat oprit două zile la rând"
+    # în umbră: aceleași opriri, contul la cent ca fără casier; iar la preluare numărătoarea pornește de la zero
+    U, F = lume(), lume()
+    F.casa.casier = None
+    with cu(casier, "imparte", strica):
+        for _ in range(3):
+            for G in (U, F):
+                minute(G, 7)
+                miezul(G, 20.0, 5.0)
+            assert U.casa.loc == F.casa.loc
+        minute(U, 7)
+    u = U.casa.casier
+    assert u.intors is None and u.sir == 4 and lume("conduce", de_la=U).casa.casier.sir == 0
+
+
+def test_inapoi_fara_zi():
+    """Plasa fără ziua scrisă două zile la rând: el nu mai vede ce aduce, deci se dă înapoi la a doua încheiere. O zi scrisă între ele sau o zi în care programul abia a mers nu se numără."""
+    def zi_goala(L):                                         # gazda n-a scris nicio umbră și nicio piață cu date
+        L.t = (L.t // ZI + 1) * ZI
+        L.casa.minut(L.t)
+    N = lume("conduce")
+    k = N.casa.casier
+    minute(N, 2)
+    for _ in range(3):
+        zi_goala(N)
+        assert k.fara_zi == 1 and k.conduce
+        miezul(N, 20.0, 5.0)
+        assert k.fara_zi == 0
+    zi_goala(N)
+    N = lume("conduce", de_la=N)                             # numărătoarea trece prin repornire
+    k = N.casa.casier
+    assert k.fara_zi == 1
+    minute(N, 1)
+    zi_goala(N)
+    assert not k.conduce and k.intors["de_ce"] == "plasa mare n-a avut ziua scrisă două zile la rând" and evenimente(N)[-1].startswith("s-a întors singur în umbră") and not N.erori and k.parti
+    assert "plasa mare n-a avut ziua scrisă două zile la rând" in k.ecran([])["text"] and len(k.ecran([])["text"]) < 260
+    # programul a mers sub o zecime din fiecare zi: lipsa rândului e firească
+    L = lume("conduce")
+    casierie.MINUTE_ZI = 1440
+    minute(L, 3)
+    for _ in range(5):
+        zi_goala(L)
+        minute(L, 100)
+    assert L.casa.casier.conduce and L.casa.casier.fara_zi == 0
+    zi_goala(L)
+    minute(L, 150)
+    zi_goala(L)
+    assert L.casa.casier.fara_zi == 1 and L.casa.casier.conduce
+
+
+def test_inapoi_cu_mana():
+    """Schimbat „conduce” în „umbra” în fișier: împărțirea de până acum revine tot fără salt, trece prin reporniri, iar la capăt e chiar ea. O stare a versiunii de dinainte se citește."""
+    F = lume(cerere=TARE)
+    minute(F, 1)
+    azi = parti(F)
+    N = lume("conduce", cerere=TARE)
+    for _ in range(3):
+        minute(N, 2)
+        miezul(N, 15.9, 9.0)
+    condus = parti(N)
+    assert condus["directia"] < azi["directia"] - 0.3 and condus["plasa"] > azi["plasa"]
+    # starea scrisă de versiunea dinainte (fără câmpurile de acum), la conducere și în umbră
+    noi = ("cerut", "intors", "inapoi", "zi_lucru", "ultima_oprire", "sir", "fara_zi")
+    for rol in ("conduce", "umbra"):
+        X = lume(rol, cerere=TARE)
+        N.casa.reg.scrie()
+        X.casa.reg, X.t = N.casa.reg, N.t
+        X.casa.casier.reia({q: v for q, v in json.loads(json.dumps(N.casa.casier.stare())).items() if q not in noi})
+        minute(X, 1)
+        x = parti(X)
+        assert not X.erori and len(X.casa.casier.zile["plasa"]) == 3 and (egal(x["directia"], condus["directia"], 1e-6) if rol == "conduce" else egal(x["directia"], condus["directia"] + 1 / 30, 1e-6)), rol
+    U = lume("umbra", de_la=N, cerere=TARE, fel=DirectiaTarzie)
+    minute(U, 1)
+    assert egal(U.casa.loc["directia"], condus["directia"] * TARE["brut_usd"], 1e-6)      # tăcută în primul minut: rămâne unde era
+    minute(U, 1)
+    assert parti(U)["plasa"] == azi["plasa"] and egal(parti(U)["directia"], condus["directia"] + 1 / 30, 1e-6)      # în jos pe loc, în sus treptat
+    for _ in range(3):                                       # trei reporniri în aceeași zi nu urcă de trei ori
+        U = lume("umbra", de_la=U, cerere=TARE)
+        minute(U, 1)
+        assert egal(parti(U)["directia"], condus["directia"] + 1 / 30, 1e-6)
+    k, r = U.casa.casier, []
+    for i in range(30):
+        miezul(U, 15.9, 9.0)
+        r.append(parti(U)["directia"])
+        if k.inapoi:                                         # ziua direcției se judecă la partea pe care a avut-o cu adevărat
+            assert egal(k.medii["directia"][2] / k.medii["directia"][3], r[-1], 1e-6)
+    assert all(0 <= b - a <= 1 / 30 + 1e-9 for a, b in zip(r, r[1:])) and k.inapoi is None and parti(U) == azi and k.intors is None and not U.erori
 
 
 # ================= greșelile și încetineala =================
@@ -598,11 +845,19 @@ def test_treptele():
     P.minut(C.t + MIN)
     cu_el = [ecran.o_zi_rea(P, n) for n in range(1, 6)]
     assert egal(cu_el[2][1], P.casa.loc["plasa"] / 15000 * 7350, 1e-6) and all(a[1] < b[1] for a, b in zip(cu_el[1:3], fara[1:3])), (cu_el, fara)
+    with cu(casier, "imparte", strica):                      # socoteala lui se strică: pagina contului se scrie oricum, cu treptele de până acum
+        P._trepte = (None,)
+        s = ecran.ecranul(P, C.t + MIN)
+        assert [ecran.o_zi_rea(P, n) for n in range(1, 6)] == fara and s["casier"]["stare"] == "conduce" and "treptele casierului" in str(P.erori)
+    P._trepte = (None,)
     a = ecran.treptele(P)                                    # părerile lui se schimbă peste noapte: treptele se socotesc din nou, chiar dacă valoarea contului a rămas
     k.pareri = {"plasa": {**casier.parere([]), "castig": 2.0, "zile": 9}}
     assert ecran.treptele(P) is a
     P.zi = "2026-12-29"
-    assert ecran.treptele(P)[2]["zi_rea_usd"] < a[2]["zi_rea_usd"] - 500
+    b = ecran.treptele(P)
+    assert b[2]["zi_rea_usd"] < a[2]["zi_rea_usd"] - 500
+    k.conduce = False                                        # s-a dat înapoi în mijlocul zilei: treptele se socotesc din nou
+    assert ecran.treptele(P) is not b and [(x["zi_rea_usd"], x["zi_rea_ghinion_usd"]) for x in ecran.treptele(P)] == [(round(-x, -1), round(-y, -1)) for x, y in fara]
     P.inchide()
 
 

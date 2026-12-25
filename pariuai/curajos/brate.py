@@ -21,22 +21,46 @@ Q_BRAT = 1000.0                                              # din umpleri la 1.
 class BursaUmbra(Bursa):
     """Ca `plasa.bursa.Bursa` (înghețată cu proba ei), cu două reguli mai aspre, aceleași ca la cont: când piața trece peste ordinul nostru fără tranzacții ne umple numai cantitatea care chiar a
     ajuns acolo, nu tot ordinul (la 1.000 USD contează); un ordin care ajunge cât registrul se reface e refuzat, fiindcă nu se știe câți stau în față."""
-    __slots__ = ("luat", "rupta")
+    __slots__ = ("anulata", "luat", "rupta")
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.luat: dict = {}                                 # preț -> cât am luat deja de la nivelul acela, cât stă piața trecută peste noi
         self.rupta = False                                   # legătura e ruptă: mesajele așteaptă, ordinele rămân la bursă (ca la cont)
+        self.anulata = None                                  # după un minut de tăcere: (ora la care bursa ne-a anulat singură ordinele, până la ce oră s-a pierdut tot ce am trimis), tot ca la cont
+
+    def intrerupator(self, ora, t):
+        self.anulata = (self.anulata[0] if self.anulata else ora, t)
 
     def intoarce(self, t, tranz, bid, ask, e):
-        for cumparare, P, q in tranz:
-            self.tranzactie(t, JOS if cumparare else SUS, P, q)
+        """`bid`, `ask`: registrul de acum, din care piața lovește ce a rămas la bursă; `e`: ce vede motorul (fără preț, cât datele pieței nu sunt încă bune)."""
+        for cumparare, P, *x in tranz:
+            self.tranzactie(t, JOS if cumparare else SUS, P, *x)
+        if self.anulata is not None:
+            self._stinge(t)
         self.cotatie(t, bid, ask, e)
         self.rupta = False
         for L in self.zb.values():
             for y in L:
                 y[0] = max(y[0], t)
         self.pana_la(t)
+
+    def _stinge(self, t):
+        """Ordinele nu mai sunt la bursă; motorul primește un răspuns pentru fiecare mesaj pierdut sau, dacă nu avea niciunul pe drum, unul pentru ordinul lui."""
+        pana, self.anulata, n = self.anulata[1], None, {}
+        for k, L in self.zb.items():
+            n[k] = sum(y[0] <= pana for y in L)
+            del L[:n[k]]
+            if self.viu[k] is not None:
+                self.viu[k] = None
+                n[k] = n[k] or int(not L)
+        for k, x in n.items():
+            for _ in range(x):
+                self.ev(t, dict(piata=self.pf, t=t, fel="confirmare", parte=k, pret=None, respins=True))
+
+    def tranzactie(self, t, parte_grabita, P, cant, ora=None):
+        if self.anulata is None or ora is not None and ora <= self.anulata[0]:
+            super().tranzactie(t, parte_grabita, P, cant)
 
     def pana_la(self, t):
         if self.rupta:
@@ -56,7 +80,7 @@ class BursaUmbra(Bursa):
     def cotatie(self, t, bid, ask, e):
         self.pana_la(t)
         self.bid, self.ask = bid, ask if ask else INF
-        if 0 < bid < ask:
+        if 0 < bid < ask and self.anulata is None:
             v, trecut = self.viu, False
             for k, reg in ((JOS, self.carte.a), (SUS, self.carte.b)):
                 o = v[k]

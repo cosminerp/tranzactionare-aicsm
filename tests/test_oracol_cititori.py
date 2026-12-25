@@ -181,16 +181,36 @@ try:
     BIN = {"BTCUSDT": 48990.0, "ETHUSDT": 1560.0, "FETUSDT": .81, "SOLUSDT": 60.0}
     LUME["data-api.binance.vision", "/api/v3/ticker/bookTicker"] = lambda c, b: [{"symbol": s, "bidPrice": f"{v * .9999:.8f}", "bidQty": "1", "askPrice": f"{v * 1.0001:.8f}", "askQty": "1"} for s, v in BIN.items()] + [
         {"symbol": "ETHBTC", "bidPrice": "0.03", "bidQty": "1", "askPrice": "0.031", "askQty": "1"}, {"symbol": "STINSAUSDT", "bidPrice": "0.00000000", "bidQty": "0", "askPrice": "0.00000000", "askQty": "0"}]
-    CB = {"BTC-USD": "49000.0", "ETH-USD": "1560.2", "USDT-USD": "0.9995", "BTC-EUR": "42000", "FET-USD": "", "SOL-USD": "95"}
-    LUME["api.coinbase.com", "/api/v3/brokerage/market/products"] = lambda c, b: {"products": [{"product_id": k, "price": v, "mid_market_price": "", "is_disabled": False, "trading_disabled": False, "volume_24h": "1"} for k, v in CB.items()]}
-    c, net = cititor("prima_coinbase")
+    CB = {"BTC-USD": "49000.0", "ETH-USD": "1560.2", "USDT-USD": "0.9995", "BTC-EUR": "42000", "FET-USD": "", "SOL-USD": "95", "MIC-USD": "0.0051", "STA-USD": "2", "FARA-USD": "3"}
+    BIN.update(MICUSDT=.005, STAUSDT=2.0, FARAUSDT=3.0)
+    LUNG = []
+
+    def coinbase(c, b):
+        """Ca adevărata listă: întreagă, sau numai perechile cerute."""
+        cerute = c.split("&product_ids=")[1:]
+        LUNG.append(len(cerute))
+        return {"products": [{"product_id": k, "price": v, "mid_market_price": "0.00506" if k == "MIC-USD" else "", "is_disabled": False, "trading_disabled": False, "auction_mode": k == "STA-USD", "volume_24h": "1"} for k, v in CB.items()
+                             if not cerute or k in cerute]}
+    LUME["api.coinbase.com", "/api/v3/brokerage/market/products"] = coinbase
+    c, net = cititor("prima_coinbase", comun={"contracte": {"BTC", "ETH", "FET", "SOL", "MIC", "STA"}})
     E, S = c.citeste(net, acum)
     S = {(a, b): v for a, b, _, v in S}
     ok(abs(S["coinbase_prima", "BTC"] - (49000 / (48990 * .9995) - 1)) < 1e-9 and S["usdt_usd", "USDT"] == .9995 and ("coinbase_prima", "SOL") not in S and ("coinbase_prima", "FET") not in S and E == [],
        "prima Coinbase, corectată cu prețul USDT; un preț cu 58% diferit nu e aceeași monedă", S)
+    ok(abs(S["coinbase_prima", "MIC"] - (.00506 / (.005 * .9995) - 1)) < 1e-9 and S["coinbase_pret", "MIC"] == .0051 and not {("coinbase_prima", "STA"), ("coinbase_prima", "FARA"), ("coinbase_pret", "SOL")} & set(S) and c.faza == 45,
+       "orice monedă cu contract, nu numai cele mari: mijlocul cotației și ultima tranzacție; cele oprite sau fără contract nu intră", S)
+    S2 = c.citeste(net, acum + 60)[1]
+    ok(LUNG == [0, 7] and {(a, b) for a, b, _, _ in S2} == set(S) and c.tine["perechi"][1] == ["BTC-USD", "ETH-USD", "FET-USD", "MIC-USD", "SOL-USD", "STA-USD", "USDT-USD"], "lista întreagă o dată, apoi numai perechile cu contract", LUNG, c.tine)
+    LUME["api.coinbase.com", "/api/v3/brokerage/market/products"] = lambda q, b: coinbase(q, b) if "product_ids" not in q else None      # lista scurtă nu mai e primită
+    ok(len(c.citeste(net, acum + 120)[1]) == len(S2) and c.tine["perechi"][1] == [] and len(c.citeste(net, acum + 180)[1]) == len(S2) and LUNG == [0, 7, 0, 0], "dacă lista scurtă e refuzată, se ia cea întreagă, fără să se mai încerce din minut în minut", LUNG)
+    LUME["api.coinbase.com", "/api/v3/brokerage/market/products"] = coinbase
+    c.citeste(net, acum + 43300), c.citeste(net, acum + 43360)
+    ok(LUNG[-2:] == [0, 7], "la 12 ore lista se înnoiește", LUNG)
+    c, net = cititor("prima_coinbase")                       # fără lista contractelor: cele 30 mari
+    c.citeste(net, acum)
     for k in range(1, 31):
         c.citeste(net, acum + 300 * k)
-    CB["BTC-USD"] = "49150.0"
+    CB["BTC-USD"], CB["MIC-USD"] = "49150.0", "0.0058"
     E = [c.citeste(net, acum + 9300 + 60 * k)[0] for k in range(6)]
     ok([len(x) for x in E] == [0, 0, 1, 0, 0, 0] and E[2][0]["piete"] == ["BTC"] and E[2][0]["sens"] == 1 and "mai scump pe Coinbase decât pe Binance" in E[2][0]["titlu"], "un salt al primei se spune o dată, după trei citiri la rând", E)
 
@@ -407,37 +427,55 @@ try:
     ok([e["titlu"] for e in E] == ["FET a intrat printre cele mai urmărite pe bursele de pe blockchain, pe locul 1 (2,5 milioane USD pe zi)"] and len(S) == 1, "și pe blockchain", E, S)
 
     # ---------- anunțurile burselor ----------
-    from pariuai.oracol.cititori._clasificare_anunturi import clasifica
-    TITLURI = [["upbit", "카이토(KAITO) 신규 거래지원 안내 (KRW, BTC, USDT 마켓)", "spot_krw", ["KAITO"]],
-               ["upbit", "무브먼트(MOVE) 신규 거래지원 안내 (BTC, USDT 마켓)", "spot_alt", ["MOVE"]],
-               ["upbit", "[거래] 레이어제로(ZRO) KRW 마켓 디지털 자산 추가", "spot_krw", ["ZRO"]],
-               ["upbit", "아하토큰(AHT) 거래지원 종료 안내 (1/18 15:00)", "scoate", ["AHT"]],
-               ["upbit", "세이프(SAFE) 거래 유의 종목 지정 안내", "suprav", ["SAFE"]],
-               ["upbit", "세이프(SAFE) 거래 유의 종목 지정 해제 안내", "suprav_gata", ["SAFE"]],
-               ["upbit", "솔라나(SOL) 입출금 일시 중단 안내", "suspenda", ["SOL"]],
-               ["bithumb", "[마켓 추가] 카이토(KAITO) 원화 마켓 추가", "spot_krw", ["KAITO"]],
-               ["binance", "Binance Will List Kamino (KMNO) with Seed Tag Applied", "spot", ["KMNO"]],
-               ["binance", "Binance Will Delist ALPACA, BSW, VIDT on 2025-04-30", "scoate", ["ALPACA", "BSW", "VIDT"]],
-               ["binance", "Binance Will Extend the Monitoring Tag to Include ARDR, FLM, KMD, PERP on 2025-07-03", "suprav", ["ARDR", "FLM", "KMD"]],
-               ["binance", "Binance Futures Will Launch USDⓈ-Margined KAITOUSDT and 1000PEPEUSDT Perpetual Contract", "perp", ["KAITO", "PEPE"]],
-               ["binance", "Binance Futures Will Delist USDⓈ-M ALPACAUSDT, PDAUSDT, VIBUSDT and WINGUSDT Perpetual Contracts (2025-04-30)", "scoate_perp", ["ALPACA", "PDA", "VIB", "WING"]],
-               ["binance", "Introducing Kernel (KERNEL): Farm KERNEL by Holding BNB on Binance Megadrop", "alpha", ["KERNEL"]],
-               ["binance", "Binance Will Support the Injective (INJ) Network Upgrade & Hard Fork", "retea", ["INJ"]],
-               ["binance", "Binance Will Add Kaito (KAITO) on Earn, Buy Crypto, Convert, Margin & Futures", "altul", ["KAITO"]],
-               ["coinbase", "ZKC-USD Markets Open", "spot", ["ZKC"]],
-               ["okx", "OKX to list KAITO (Kaito) for spot trading", "spot", ["KAITO"]],
-               ["okx", "OKX to list perpetual futures for KAITO crypto", "perp", ["KAITO"]],
-               ["okx", "OKX to delist several spot trading pairs", "scoate", []],
-               ["bybit", "New Listing: KAITOUSDT Perpetual Contract, with up to 25x leverage", "perp", ["KAITO"]],
-               ["bybit", "Delisting of ALPACAUSDT Perpetual Contract", "scoate_perp", ["ALPACA"]],
-               ["kucoin", "Kaito (KAITO) Gets Listed on KuCoin!", "spot", ["KAITO"]],
-               ["canal", "UPBIT LISTING: [Trade] Market Support for Solstice(SLX) (KRW, BTC, USDT Market)", "spot_krw", ["SLX"]],
-               ["canal", "Coinbase will add support for Kaito (KAITO) perpetual futures", "spot", ["KAITO"]],
-               ["kraken", "KAITO is available for trading!", "spot", ["KAITO"]]]
-    G = [(s, t, clasifica(s, t), f, m) for s, t, f, m in TITLURI if clasifica(s, t)[0] != f or not set(m) <= set(clasifica(s, t)[1])]
-    ok(len(TITLURI) == 26 and not G, "împărțirea anunțurilor pe feluri, pe titlurile echipei ANUNȚURI", *G)
+    from pariuai.oracol.cititori._clasificare_anunturi import FELURI as FEL_ANUNT, SENS as SENS_ANUNT, clasifica
+    from pariuai.oracol.cititori import anunturi
+    # (bursa, titlul, categoria dată de bursă, felul, monedele): titlurile de probă ale echipei ANUNȚURI, toate, cu tot cu monedele găsite: niciuna lipsă, niciuna în plus
+    TITLURI = [("upbit", "카이토(KAITO) 신규 거래지원 안내 (KRW, BTC, USDT 마켓)", "Trade", "spot_krw", "KAITO"), ("upbit", "무브먼트(MOVE) 신규 거래지원 안내 (BTC, USDT 마켓)", "Trade", "spot_alt", "MOVE"), ("upbit", "[거래] 레이어제로(ZRO) KRW 마켓 디지털 자산 추가", "Trade", "spot_krw", "ZRO"),
+               ("upbit", "Market Support for Euler(EUL), Plume(PLUME) (BTC, USDT Market)", "Trade", "spot_alt", "EUL PLUME"), ("upbit", "Market Support for Sahara AI(SAHARA) (KRW, BTC, USDT Market) (Update on Market Support)", "Trade", "spot_krw", "SAHARA"),
+               ("upbit", "BTC, USDT 마켓 신규 거래지원 안내 (CYS, ICNT, XAN, EDEN, AIOZ, ALLO) (CYS 거래지원 개시 시점 안내)", "Trade", "spot_alt", "CYS ICNT XAN EDEN AIOZ ALLO"), ("upbit", "New Digital Assets Added to USDT Market (AGLD, AHT, FIL, NEAR)", "Trade", "spot_alt", "AGLD AHT FIL NEAR"),
+               ("upbit", "아이콘(ICX) 거래지원 종료 안내 (10/19 15:00)", "Trade", "scoate", "ICX"), ("upbit", "Notice on Termination of Trading Support for Dent(DENT) (3/30 15:00)", "Trade", "scoate", "DENT"), ("upbit", "Termination of Market Support for 'Persona' NFT Collection (10/10 15:00)", "NFT", "altul", ""),
+               ("upbit", "Investment Warning (SNX)", "Trade", "suprav", "SNX"), ("upbit", "Investment Warning (IOTX) Lifted", "Trade", "suprav_gata", "IOTX"), ("upbit", "만트라(MANTRA) 거래 유의 종목 지정 기간 연장 안내", "Trade", "suprav_prel", "MANTRA"), ("upbit", "인젝티브(INJ) 거래 유의 종목 지정 안내", "Trade", "suprav", "INJ"),
+               ("upbit", "Attention Urged for Stargate Finance(STG) Investments", "Trade", "suprav", "STG"), ("upbit", "폴카닷(DOT) 유의 촉구 안내", "Trade", "suprav", "DOT"), ("upbit", "가상자산 거래 관련 이용자 유의사항 안내", "Notice", "altul", ""), ("upbit", "Temporary Suspension of XTZ Deposits and Withdrawals (Completed)", "D/W", "suspenda", "XTZ"),
+               ("upbit", "36th round of Aquarius(AQUA) Airdrop for Lumen(XLM) Holders", "Digital Asset", "altul", "AQUA XLM"), ("bithumb", "[마켓 추가] 카이토(KAITO) 원화 마켓 추가", "", "spot_krw", "KAITO"), ("bithumb", "오닉스코인(XCN) 유의촉구 안내", "", "suprav", "XCN"),
+               ("binance", "Binance Will List Kamino (KMNO) with Seed Tag Applied", "48", "spot", "KMNO"), ("binance", "Binance Will List Tether Gold (XAUt) with Seed Tag Applied", "48", "spot", "XAUT"), ("binance", "Binance Will Delist BIFI, FIO, FUN, MDT, OXT, WAN on 2026-04-23", "161", "scoate", "BIFI FIO FUN MDT OXT WAN"),
+               ("binance", "Binance Will Extend the Monitoring Tag to Include ACT, BLUR, PIVX & QKC on 2026-06-18", "161", "suprav", "ACT BLUR PIVX QKC"), ("binance", "Notice of Removal of Spot Trading Pairs - 2026-06-05", "161", "perechi", ""), ("binance", "Binance Alpha Will Remove TTD, OIK, G, BOOST (2026-06-30)", "161", "altul", "TTD OIK G BOOST"),
+               ("binance", "Binance Margin And Loan Will Delist BTTC & POWR on 2026-08-14", "161", "altul", "BTTC POWR"), ("binance", "Binance Futures Will Launch USDⓈ-Margined KAITOUSDT and 1000PEPEUSDT Perpetual Contract", "48", "perp", "KAITO PEPE"), ("binance", "Binance Futures Will Launch USDⓈ-Margined ZECUSDC Perpetual Contract (2025-11-19)", "48", "perechi", "ZEC"),
+               ("binance", "Binance Futures Will Launch USDⓈ-Margined MEGAUSDT Perpetual Contract Pre-Market Trading (2026-01-30)", "48", "perp", "MEGA"), ("binance", "Binance Futures Will Launch MUUSDT and SNDKUSDT USDⓈ-Margined Equity Perpetual Contracts (2026-04-07)", "48", "tradfi", "MU SNDK"),
+               ("binance", "Binance Futures Will Delist COIN-M GMTUSD and DOGSUSD Perpetual Contracts (2025-10-28)", "161", "perechi", "GMT DOGS"), ("binance", "Binance Futures Will Delist USDⓈ-M ALPACAUSDT, PDAUSDT, VIBUSDT and WINGUSDT Perpetual Contracts (2025-04-30)", "161", "scoate_perp", "ALPACA PDA VIB WING"),
+               ("binance", "Introducing Defi App (HOME) on Binance HODLer Airdrops! Earn HOME With Retroactive BNB Simple Earn Subscriptions", "48", "lansare", "HOME"), ("binance", "aPriori (APR) Will Be Available on Binance Alpha and Binance Futures (2025-10-23)", "48", "alpha", "APR"), ("binance", "Binance Will Add Walrus (WAL) on Earn, Buy Crypto, Convert & Margin", "48", "altul", "WAL"),
+               ("binance", "Movement (MOVE) Listing Will Be Advanced", "48", "amanare", "MOVE"), ("binance", "Binance Will Support the Injective (INJ) Network Upgrade & Hard Fork", "157", "retea", "INJ"), ("binance", "Binance Will Discontinue Mainnet Support of Moonriver (MOVR) and Moonbeam (GLMR)", "157", "retea", "MOVR GLMR"),
+               ("coinbase", "ZKC-USD Markets Open", "stare", "spot", "ZKC"), ("coinbase", "MEGA-USD Marekts Open", "stare", "spot", "MEGA"), ("coinbase", "(BASE) EDGE-USD Markets Open", "stare", "spot", "EDGE"), ("coinbase", "ACX-USD Moved to Full Trading", "stare", "altul", "ACX"), ("coinbase", "Upcoming Trading Suspension: LOKA-USD and VOXEL-USD", "stare", "scoate", "LOKA VOXEL"),
+               ("coinbase", "Upcoming Trading Suspension: ANKR-BTC, BAL-BTC, and ZEC-BTC", "stare", "perechi", "ANKR BAL ZEC"), ("coinbase", "SUI - Delayed Sends/Receives", "stare", "altul", "SUI"),
+               ("okx", "OKX to list KAITO (Kaito) for spot trading", "", "spot", "KAITO"), ("okx", "OKX to list perpetual for BONK and JTO crypto, along with their margin trading and Simple Earn", "", "perp", "BONK JTO"), ("okx", "OKX to delist X, BSV, GOG, DIA, BONE and OXT spot trading pairs", "", "scoate", "X BSV GOG DIA BONE OXT"),
+               ("okx", "OKX to delist perpetual futures for KITEUSDT", "", "scoate_perp", "KITE"), ("okx", "OKX to support new USDC spot trading pairs", "", "perechi", ""), ("bybit", "New Listing: KAITOUSDT Perpetual Contract, with up to 25x leverage", "new_crypto", "perp", "KAITO"), ("bybit", "Listing of BABYUSDT on Bybit Perpetual Pre-Market on Apr 3, 2025, 11:00AM UTC", "new_crypto", "perp", "BABY"),
+               ("bybit", "Converting KITEUSDT Perpetual Pre-Market Trading to Standard Perpetual Contract on Bybit Derivatives", "new_crypto", "altul", "KITE"), ("bybit", "New listing: CORN/USDT — Grab a share of the 1,700,000 CORN prize pool", "new_crypto", "spot", "CORN"), ("bybit", "Bybit to List Spark (SPK) on Spot", "new_crypto", "spot", "SPK"), ("bybit", "🔥 Listing of SKR on Convert", "new_crypto", "altul", "SKR"),
+               ("bybit", "New listing: MSTRUSDT Perpetual Contract, with up to 10x leverage", "new_crypto", "tradfi", "MSTR"), ("bybit", "Delisting of J, WEN and PERP", "delistings", "scoate", "J WEN PERP"), ("bybit", "Delisting of 10000ELONUSDT Perpetual Contract", "delistings", "scoate_perp", "ELON"), ("bybit", "Discontinuation of ZIL as Collateral and Lending Asset", "delistings", "altul", "ZIL"),
+               ("kucoin", "Plasma (XPL) Gets Listed on KuCoin! World Premiere!", "new-listings", "spot", "XPL"), ("kucoin", "KuCoin Futures New Listing: WARDUSDT Perpetual Contract with Up to 20x Leverage", "new-listings", "perp", "WARD"), ("kucoin", "KuCoin Futures Has Launched the USDT-Margined NEIRO Contract", "new-listings", "perp", "NEIRO"),
+               ("kucoin", "KuCoin Futures Will List OKLOUSDT, RDDTUSDT & ASMLUSDT Stock Index Perpetual Contracts (2026-05-20)", "new-listings", "tradfi", "OKLO RDDT ASML"), ("kucoin", "KuCoin Futures Will Delist the HIPPOUSDT, RLSUSDT & PUFFERUSDT Perpetual Contracts (2026-04-08)", "delistings", "scoate_perp", "HIPPO RLS PUFFER"), ("kucoin", "KuCoin Trading Bot Will Delist RNDR/USDT Trading Pair", "delistings", "altul", "RNDR"),
+               ("binance", "Binance Futures Will Launch USDⓈ-Margined PENGUUSDC, CVXUSDT and SLPUSDT Perpetual Contracts (2025-07-23)", "48", "perp", "CVX SLP"), ("binance", "Binance Futures Will Launch WIFUSD COIN-M Perpetual Contract with up to 20x Leverage", "48", "perechi", "WIF"),
+               ("binance", "Binance Futures Will Launch USDC-Margined CRV Perpetual Contract With Up to 25x Leverage", "48", "perechi", "CRV"), ("binance", "Binance Futures Will Delist USDⓈ-M SLERFUSDT and COIN-M CHZUSD Perpetual Contracts (2025-10-20 & 2025-10-21)", "161", "scoate_perp", "SLERF"),
+               ("bybit", "New Listing: HYPEUSD Inverse Perpetual Contract, with up to 20x leverage", "new_crypto", "perechi", "HYPE"), ("bybit", "Bybit to List BBSOL/SOL Trading Pair on Spot", "new_crypto", "perechi", "BBSOL SOL"), ("bybit", "Delisting of ELIZAOS,PRCL,TUSD", "delistings", "scoate", "ELIZAOS PRCL"),
+               ("coinbase", "Upcoming Trading Suspension: GUSD-USD and GYEN-USD", "stare", "scoate", "GYEN"), ("kucoin", "KuCoin to List XRP/USD1 , SOL/USD1 and DOGE/USD1 Trading Pairs", "new-listings", "perechi", "XRP SOL DOGE"), ("kucoin", "KuCoin to List INJ, HYPE, and FARTCOIN (USDC Trading Pairs)", "new-listings", "perechi", "INJ HYPE FARTCOIN"),
+               ("kucoin", "Kucoin Futures Will Launch USDⓈ-Margined SOLUSDC,XRPUSDC and NXPCUSDT Perpetual Contracts", "new-listings", "perp", "NXPC"), ("okx", "OKX to discontinue support for DYDX on the ERC20 network", "", "retea", "DYDX"),
+               ("kucoin", "Kucoin Futures Will Launch USDⓈ-Margined ZORAUSDTM , TAGUSDTM Perpetual Contracts And Trading Bots", "new-listings", "perp", "ZORA TAG")]
+    G = [(s, t, g, f, m) for s, t, tip, f, m in TITLURI for g in [clasifica({"s": s, "titlu": t, "tip": tip})] if g[0] != f or set(g[1]) != set(m.split())]
+    ok(len(TITLURI) == 81 and not G, "împărțirea anunțurilor pe feluri, pe titlurile echipei ANUNȚURI", *G)
+    ALFA = [("binance", "Binance Will Delist ALPHA, BSW, KMD, LEVER, LTO on 2025-07-04", "scoate", "ALPHA BSW KMD LEVER LTO"), ("binance", "Binance Futures Will Delist USDⓈ-M ALPHAUSDT Perpetual Contract (2025-09-23)", "scoate_perp", "ALPHA"),
+            ("bybit", "Delisting of ALPHAUSDT Perpetual Contract", "scoate_perp", "ALPHA"), ("kucoin", "KuCoin Futures Will Delist the DUCKUSDT,ALPHAUSDT and NEIROUSDT Perpetual Contracts (10-20)", "scoate_perp", "ALPHA DUCK NEIRO"),
+            ("binance", "Binance Will Delist BOT, EARN, COPY on 2027-01-04", "scoate", "BOT EARN COPY"), ("binance", "Binance Alpha Will Remove REX, XO, Ghibli (SOL), PHY (2026-04-30)", "altul", None), ("binance", "Binance Alpha Trading Competition: Trade ALPHA", "altul", None)]
+    G = [(s, t, g, f, m) for s, t, f, m in ALFA for g in [clasifica({"s": s, "titlu": t})] if g[0] != f or (m is not None and set(g[1]) != set(m.split()))]
+    ok(not G, "o monedă care se cheamă ca un produs (ALPHA, BOT, EARN) rămâne monedă; produsul „Binance Alpha” rămâne produs", *G)
+    WEN = {"s": "binance", "titlu": "Binance Futures Will Launch USDⓈ-Margined WENUSDT Perpetual Contract"}
+    ok([clasifica({**WEN, "t": t})[0] for t in (1.75e12, 1.78e12)] == ["perp", "tradfi"] and anunturi.Binance()._fel(WEN["titlu"], 1.75e9, "")[0] == "perp" and anunturi.Binance()._fel(WEN["titlu"], 1.78e9, "")[0] == "tradfi",
+       "WEN a fost monedă până în 2026, apoi acțiune: ora anunțului ajunge la reguli în unitatea lor")
+    ok(all(set(FEL_ANUNT) == set(x) for x in (anunturi.SPUS, anunturi.TARIE)) and set(anunturi.SCURT) <= set(FEL_ANUNT) and set(SENS_ANUNT) <= set(FEL_ANUNT) and {f for _, _, _, f, _ in TITLURI} <= set(FEL_ANUNT), "fiecare fel are propoziția și tăria lui",
+       set(FEL_ANUNT) ^ set(anunturi.SPUS), set(FEL_ANUNT) ^ set(anunturi.TARIE))
+    CANAL = [("UPBIT LISTING: [Trade] Market Support for Solstice(SLX) (KRW, BTC, USDT Market)", "spot_krw", {"SLX"}), ("Coinbase will add support for Kaito (KAITO) perpetual futures", "spot", {"KAITO"}), ("Robinhood lists KAITO-USD", "spot", {"KAITO"}),
+             ("Coinbase will suspend trading for Movement (MOVE)", "scoate", {"MOVE"}), ("UPBIT LISTING: something without a coin", "altul", set())]
+    G = [(t, g, f, m) for t, f, m in CANAL for g in [anunturi.Canal()._fel(t, None, "")] if g[0] != f or set(g[1]) != m]
+    ok(not G, "canalul public scrie altfel decât bursele: are felul lui de a citi, iar majusculele simple nu sunt monede", *G)
     iso = lambda t, fus: time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(t + fus * 3600)) + ("+09:00" if fus else "Z")
-    NOT = [{"id": 7001, "title": "카이토(KAITO) 신규 거래지원 안내 (KRW, BTC, USDT 마켓)", "category": "거래", "listed_at": iso(acum - 30, 9), "first_listed_at": iso(acum - 60, 9)}, {"id": 7000, "title": "솔라나(SOL) 입출금 일시 중단 안내", "listed_at": iso(acum - 9000, 9)[:-6], "first_listed_at": None},
+    NOT = [{"id": 7001, "title": "카이토(KAITO) 신규 거래지원 안내 (KRW, BTC, USDT 마켓)", "category": "Trade", "listed_at": iso(acum - 30, 9), "first_listed_at": iso(acum - 60, 9)}, {"id": 7000, "title": "솔라나(SOL) 입출금 일시 중단 안내", "listed_at": iso(acum - 9000, 9)[:-6], "first_listed_at": None},
            {"id": 6000, "title": "세이프(SAFE) 거래 유의 종목 지정 안내", "listed_at": iso(acum - 200000, 9)}]
     LUME["api-manager.upbit.com", "/api/v1/announcements"] = lambda c, b: {"success": True, "data": {"total_pages": 1, "notices": NOT, "fixed_notices": NOT[1:2]}}
     c, net = cititor("anunturi_upbit")
@@ -457,6 +495,9 @@ try:
     NOT.insert(0, {"id": 7002, "title": "아하토큰(AHT) 거래지원 종료 안내 (1/18 15:00)", "listed_at": iso(acum + 10, 9)})
     E, _ = c.citeste(net, acum + 15)
     ok([(e["titlu"], e["sens"], e["tarie"]) for e in E] == [("Upbit scoate de la tranzacționare AHT", -1, 2.5)], "numai anunțul nou; o monedă fără contract pe Kraken cântărește pe jumătate", E)
+    NOT[:0] = [{"id": 7005, "title": "카이토(KAITO) 신규 거래지원 기념 이벤트", "category": "Event", "listed_at": iso(acum + 12, 9)}, {"id": 7004, "title": "카이토(KAITO) 거래 유의 종목 지정 기간 연장 안내", "category": "Trade", "listed_at": iso(acum + 11, 9)}]
+    ok([(e["titlu"], e["sens"], e["tarie"], e["date"]["ce"]) for e in c.citeste(net, acum + 20)[0]] == [("Upbit: anunț despre KAITO", None, .5, "altul"), ("Upbit prelungește supravegherea pentru KAITO", None, 1.5, "suprav_prel")],
+       "Upbit: un concurs despre o listare nu e o listare (o spune categoria); o supraveghere prelungită nu e una nouă")
     ART = {"48": [("a1", "Binance Will List Kamino (KMNO) with Seed Tag Applied")], "161": [("a2", "Binance Will Delist ALPACA, BSW, VIDT on 2026-12-30")], "49": [("a3", "Binance Will Add Kaito (KAITO) on Earn, Buy Crypto, Convert, Margin & Futures"), ("a4", "Join the Trading Competition")]}
     LUME["www.binance.com", "/bapi/apex/v1/public/apex/cms/article/list/query"] = lambda c, b: {"code": "000000", "data": {"catalogs": [{"catalogId": 1, "articles": [{"id": 5, "code": i, "title": t, "type": 1, "releaseDate": int((acum - 100) * 1000)} for i, t in ART[c.rsplit("=", 1)[1]]]}]}}
     c, net = cititor("anunturi_binance", comun={"contracte": {"KMNO", "KAITO"}})

@@ -3,19 +3,34 @@ repornire:
   * o dată pe oră, orice contract cu volum de peste 100.000 USD pe zi care nu era la pornire (monedele care se încing);
   * la cererea unui cititor, între orele cerute de el (`Cititor.vreau`), oricât ar fi volumul; un contract abia listat se caută la bursă din minut în minut, cât ține cererea;
   * contractele abia listate, din minutul în care apar și timp de 30 de zile, dacă locul lor e aprins (`noi.json`); ora la care apare fiecare se ține minte oricum.
-Pe un oaspete joacă numai semnalele Oracolului și direcția. Iese când nu mai e cerut și volumul i-a scăzut sub jumătate, dar numai după ce niciun cont și niciun braț nu mai are pe el poziție, ordin sau tranzacție.
+Pe un oaspete joacă numai semnalele Oracolului și direcția; prețul de pe Binance îl are și el, dacă moneda e acolo. Iese când nu mai e cerut și volumul i-a scăzut sub jumătate, dar numai după ce niciun
+cont și niciun braț nu mai are pe el poziție, ordin sau tranzacție. Un contract scos de bursă se încheie la ultimul preț știut.
 La repornirea următoare, cei cu volum bun devin piețe obișnuite."""
 from __future__ import annotations
 
 from ..plasa.fluxuri import _ora_iso as ora_iso
+from ..plasa.piata_vie import NEPOTRIVIRE_PB
 from .flux import MIN, VOLUM_MIN_USD, fise_statice, o_piata
 from .plasa_mare import cate, mii
 
 LOCURI = 40                                                  # câți oaspeți deodată
 ZI = 86400000
 ZILE_NOI = 30                                                # cât timp un contract e „nou”
+PERECHI_MS = 600000                                          # din zece în zece minute se caută pe Binance perechea piețelor care nu o au
 SCOASA_MS = 600000                                           # un contract care lipsește din lista bursei și tace de atât nu mai există
 INAINTE_MS = 60000                                           # o piață cerută de la o oră anume se adaugă cu un minut mai devreme, ca registrul ei să fie în picioare
+
+
+def perechea(pf: str, marcaj: float, preturi: dict) -> tuple | None:
+    """(simbolul de pe Binance, câte monede are o unitate a lui) pentru un contract Kraken: după nume, cu prețul drept dovadă (la cel mult 3%). Binance pune uneori 1000 sau 1.000.000 de monede într-una,
+    iar acțiunile de pe Kraken au un X în plus (AAPLX)."""
+    b = {"XBT": "BTC", "XDG": "DOGE"}.get(pf[3:-3], pf[3:-3])
+    for nume in (b, *([b[:-1]] if b.endswith("X") and len(b) > 2 else ())):
+        for inainte, scara in (("", 1.0), ("1000", 1e3), ("10000", 1e4), ("1000000", 1e6), ("1M", 1e6)):
+            x = preturi.get(f"{inainte}{nume}USDT")
+            if x and marcaj and abs(x / scara / marcaj - 1) < NEPOTRIVIRE_PB * 1e-4:
+                return f"{inainte}{nume}USDT", scara
+    return None
 
 
 class PieteVii:
@@ -30,6 +45,8 @@ class PieteVii:
         self.listate: dict = P.reg.ia("contracte") or {}     # orice contract văzut vreodată -> ora listării lui (ms), 0 = dinainte de prima noastră privire și fără dată
         self.t_privire = 0                                   # când am văzut ultima dată lista întreagă
         self.urmareste_noi = False                           # pusă de gazdă când locul contractelor noi e aprins
+        self.t_perechi = 0
+        self.gasite: dict = P.reg.ia("perechi") or {}        # simbol -> [perechea Binance, scara], pentru contractele care nu sunt în fișa noastră
         self._pune(instrumente, tickere)
         if instrumente and P.cu_fise:                        # fișele păstrate pe disc sunt numai ale piețelor noastre: după ele, toate celelalte ar părea noi
             self._listari(P.ceas.ms())
@@ -140,8 +157,25 @@ class PieteVii:
             self._minut = t // MIN
             if self.urmareste_noi:
                 self.P.flux.cere_simboluri()
+            if t - self.t_perechi >= PERECHI_MS and any(p.binance is None and pf not in self.gasite for pf, p in self.P.piete.items()):
+                self.t_perechi = t
+                self.P.flux.cere_perechi()
             for pf in [pf for pf in self.oaspeti if pf not in cerute and self.volum(pf) < VOLUM_MIN_USD / 2]:
                 self._scoate(pf, t)
+
+    def perechi(self, preturi, t):
+        """Prețurile de pe Binance au venit: fiecare piață fără pereche și-o caută. Un oaspete o are de acum; o piață de la pornire, de la pornirea următoare (creierele își țin fișa ei cât merg)."""
+        noi = []
+        for pf, p in self.P.piete.items():
+            x = perechea(pf, p.marcaj, preturi) if p.binance is None and p.t_marcaj and pf not in self.gasite else None
+            if x and x[0] not in self.P.flux.dupa_binance and list(x) not in self.gasite.values():
+                self.gasite[pf] = list(x)
+                noi.append(f"{pf} cu {x[0]}")
+                if p.oaspete:
+                    self.P.flux.leaga(p, *x)
+        if noi:
+            self.P.reg.pune("perechi", self.gasite)
+            self.P.eveniment(t, "piete", f"perechi găsite pe Binance: {', '.join(noi[:12])}")
 
     def _fa_loc(self, cerute, t) -> bool:
         """Cererile trec înaintea volumului: iese oaspetele necerut cel mai mic, dintre cei liberi."""
@@ -153,6 +187,10 @@ class PieteVii:
             return
         self.oaspeti[pf] = {"de_la": int(t), "de_ce": de_ce}
         self.P.adauga_piata(p, t)
+        st = self.statice["piete"].get(pf) or {}
+        x = (st["binance"], st["scara"]) if st.get("binance") else self.gasite.get(pf)
+        if x:
+            self.P.flux.leaga(p, *x)
         self.P.eveniment(t, "piete", f"intră {pf}, {'s-a încins' if de_ce == 'volum' else de_ce if de_ce == 'contract nou' else 'cerută de ' + de_ce}; volum pe zi: {mii(self.volum(pf))} USD")
 
     def _scoate(self, pf, t) -> bool:

@@ -6,7 +6,9 @@ Reguli:
   * intrarea imediată are voie până la `pret_max` (lipsă: până unde mai rămâne jumătate din câștigul așteptat) și numai dacă ajunge la bursă cât e valabilă;
   * stopul se judecă pe mijlocul cotației (pe piețele cu spread mare, bidul singur ar opri orice intrare din prima clipă) și se execută imediat, deci pierderea adevărată e mai mare decât stopul
     cu jumătate de spread și cu ce mai fuge piața în 270 ms; ținta e un ordin care așteaptă; la orizont se închide imediat;
-  * ce nu se poate închide dintr-o dată (registru subțire) se mai încearcă în fiecare secundă până se închide tot."""
+  * ce nu se poate închide dintr-o dată (registru subțire) se mai încearcă în fiecare secundă până se închide tot;
+  * o țintă care nu mai stă la bursă (a anulat-o ea după un minut fără legătură, a fost refuzată, s-a schimbat pasul de preț) se pune la loc la secunda următoare; la fel portofoliile, care mai așteaptă
+    cât le rămăsese, iar o intrare care aștepta și e încă valabilă, pe dată."""
 from __future__ import annotations
 
 import math
@@ -16,7 +18,7 @@ from ..plasa.conturi import MAKER, TAKER
 from . import convingere
 from .flux import INCALZIRE, LIMITE_FLUX
 from .jucator import Tinta
-from .ordine import JOS, LUAT, SUS
+from .ordine import ANULAT, JOS, LUAT, SUS
 
 INTRA, TINE, IESE = "intră", "ține", "iese"
 REASEZARE_MS = 15000                                         # un ordin care așteaptă se mută după piață cel mult o dată la 15 s
@@ -144,6 +146,10 @@ class Executant:
             return self._la_ordin_tinta(t, loc, ev)
         if ev["fel"] == "umplere":
             return self._umplere(x, t, ev)
+        if ev.get("respins") == ANULAT and x.stare == INTRA and t < x.t_expira:
+            o = ev["ordin"]
+            if self.casa.bursa.asteapta(t, x.loc, self.id, o.pf, o.parte, o.P, o.rest, info=o.info):
+                return
         gata = ev["fel"] == "gata" or ev.get("pret") is None                       # „gata” = ordin imediat încheiat; confirmare fără preț = refuzat sau anulat
         if x.stare == INTRA and gata:
             if x.cant:
@@ -177,6 +183,9 @@ class Executant:
         """Intrarea s-a terminat: de aici pândim stopul, ținta și orizontul."""
         x.stare = TINE
         x.t_expira = (x.t_deschis or t) + int(x.op.orizont_s * 1000)
+        self._pune_tinta(x, t)
+
+    def _pune_tinta(self, x, t):
         if x.op.tinta_pb:
             p, s = self.casa.piete[x.op.piata], x.op.sens
             self.casa.bursa.asteapta(t, x.loc, self.id, x.op.piata, SUS if s > 0 else JOS, pasi(x.mediu * (1 + s * x.op.tinta_pb * 1e-4), p.pas, -s), x.cant, inchide=True, info={"jucator": x.op.jucator})
@@ -218,6 +227,8 @@ class Executant:
                 continue                                     # piață suspendată: nu se poate ieși; când se redeschide, stopul se judecă la prețul de atunci, iar un orizont trecut se închide atunci
             elif x.stare == TINE and t >= x.t_expira:
                 self._iese(x, t, "orizont")
+            elif x.stare == TINE and p.date_bune and x.loc not in b.viu and x.loc not in b.pe_drum:
+                self._pune_tinta(x, t)
             elif x.stare == IESE and t - x.t_iesire >= 1000 and x.loc + ("ieșire",) not in b.pe_drum:
                 self._iese(x, t, x.motiv)
         self._tinte(t)
@@ -262,6 +273,12 @@ class Executant:
         s = self.tinte.get(loc[:2])
         if s is not None and loc[2] == "țintă" and ev.get("respins"):
             s["t_ordin"] = 0
+
+    def prelungeste(self, pf, ora, t):
+        """De la `ora` până acum bursa nu ne-a ținut ordinele: timpul acela nu trece din așteptarea țintelor. Altfel, la întoarcere, tot ce aștepta ar fi luat imediat, cu spread cu tot."""
+        for (_j, q), s in self.tinte.items():
+            if q == pf:
+                s["t"] += t - max(ora, s["t"])
 
     def renunta(self, jucator, t):
         """Jucătorul nu mai e în stare să conducă (oprit după erori): pozițiile lui din ținte se închid."""

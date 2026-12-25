@@ -49,12 +49,18 @@ def citeste_json(cale, limita=8_000_000):
 _VIRGULA = str.maketrans("şţŞŢ", "șțȘȚ")                     # sedila de pe tastaturile vechi
 
 
+OBISNUIT = re.compile("[ -~\\n\\t\u00a1-\u00ac\u00ae-\u024f\u2010-\u2027\u2030-\u205e\u20ac\u2190-\u22ff]*")      # litere, cifre și semne care trec oricum: aproape toate textele noastre, deci fără mersul semn cu semn
+
+
 def curata(text, n, randuri=False) -> str:
     """Text fără semne de control, fără întoarceri ascunse ale direcției de scriere, fără litere pe jumătate; cel mult n semne."""
     if not isinstance(text, str):
         return ""
     t = unicodedata.normalize("NFC", text[:n * 4 + 100].replace("\r\n", "\n").replace("\r", "\n")).translate(_VIRGULA)
-    t = "".join(c if c == "\n" and randuri else " " if c in "\n\t\u2028\u2029" else "" if unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn") else c for c in t)
+    if OBISNUIT.fullmatch(t):
+        t = t.replace("\t", " ") if randuri else t.replace("\n", " ").replace("\t", " ")
+    else:
+        t = "".join(c if c == "\n" and randuri else " " if c in "\n\t\u2028\u2029" else "" if unicodedata.category(c) in ("Cc", "Cf", "Cs", "Co", "Cn") else c for c in t)
     t = re.sub(r"[^\S\n]+", " ", t)
     t = re.sub(r" ?\n ?", "\n", t)
     t = re.sub(r"\n{3,}", "\n\n", t).strip()
@@ -95,8 +101,8 @@ PAROLA_LA = re.compile(r"\b(?:parol\w{1,4}|password|passwd|pwd|pass)\b((?:\s+\S+
 
 def ascunde(text, n) -> str:
     """Pentru textele modulelor și ale programelor: căile de pe calculator, adresele, poșta și orice seamănă a cheie nu pleacă mai departe. Întâi se ascund, apoi se taie la n (o cheie tăiată
-    în două nu ar mai semăna a cheie)."""
-    return curata(CALE.sub("[cale]", ADRESA.sub("[adresă]", POSTA.sub("[e-mail]", CHEIE.sub("[cheie]", text[:20_000])))), n) if isinstance(text, str) else ""
+    în două nu ar mai semăna a cheie). Se citește cu mult peste cât se păstrează: oricât de lungă, o cheie începută înainte de tăietură se recunoaște."""
+    return curata(CALE.sub("[cale]", ADRESA.sub("[adresă]", POSTA.sub("[e-mail]", CHEIE.sub("[cheie]", text[:3 * n + 150])))), n) if isinstance(text, str) else ""
 
 
 def neutru(text: str) -> str:

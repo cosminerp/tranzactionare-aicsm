@@ -123,6 +123,22 @@ def create_app(engine) -> FastAPI:
         cod, corp, antete = raspuns_retea(config.DATA_DIR / "creiere", id, request.headers.get("if-none-match"))
         return Response(corp, status_code=cod, media_type="application/json", headers={**FARA_CACHE, **antete})
 
+    @app.get("/api/straturi")
+    def straturi():  # Creierul în straturi: harta creierelor, starea fiecăruia și cât a avut dreptate pe viu (scrisă de pariuai/straturi)
+        return _stare_scrisa(config.DATA_DIR / "straturi" / "stare.json")
+
+    @app.get("/api/straturi/minut")
+    def straturi_minut(id: str = ""):  # ce spune fiecare creier în minutul acesta; cu id: intrările unui simț, ca pagina să refacă socoteala
+        from .straturi.ecran import raspuns_minut as rm
+        cod, corp = rm(config.DATA_DIR / "straturi", id)
+        return Response(corp, status_code=cod, media_type="application/json", headers=FARA_CACHE)
+
+    @app.get("/api/straturi/retea")
+    def straturi_retea(request: Request, id: str = ""):  # greutățile unui creier din straturi: se cer o dată, apoi răspunde 304
+        from .straturi.ecran import raspuns_retea as rr
+        cod, corp, antete = rr(config.DATA_DIR / "straturi", id, request.headers.get("if-none-match"))
+        return Response(corp, status_code=cod, media_type="application/json", headers={**FARA_CACHE, **antete})
+
     @app.get("/api/parcurs")
     def parcurs():  # „Drumul”: ce a aflat, a înțeles, a hotărât, a făcut și a învățat contul curajos (scris de pariuai/curajos)
         return _stare_scrisa(config.DATA_DIR / "curajos" / "parcurs.json")

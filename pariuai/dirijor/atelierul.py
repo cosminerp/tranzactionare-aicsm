@@ -115,7 +115,7 @@ def noteaza(B, t, cine, regula, cuvinte, amprenta, de_ce, idee=None, hotarare=No
     """Scrie cererea; pleacă la motor abia după ce tranzacția e încheiată. Fără idee legată, se face una, ca drumul ei să se vadă."""
     r = B.rand("SELECT id, stare FROM idei WHERE id=?", idee) if idee else None
     if rand_rezerva is None:
-        if r is None or r["stare"] in ("cont", "respinsa"):
+        if r is None or r["stare"] in ("cont", "respinsa", "rezolvata"):
             idee = B.pune("INSERT INTO idei (t, cine, titlu, text, stare, motiv, schimbat_la, vazuta) VALUES (?,?,?,?,'studiu',?,?,1)", t, cine, vorba(regula.get("nume"), 90) or "O simulare", " ".join(x for x in (vorba(de_ce, 600), cuvinte) if x), "Se calculează în atelier.", t)
         else:
             if r["stare"] == "rezerva":

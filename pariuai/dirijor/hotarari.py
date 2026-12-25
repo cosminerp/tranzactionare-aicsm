@@ -16,7 +16,8 @@ from .unelte import ORA, ZI, cate, curata, durata, nr, ro, scrie_atomic, scurt, 
 RITM_INDRAZNEALA_S = 6 * ORA
 MAX_PIETE, MAX_PIETE_COSMIN, MAX_NASTERI, MIN_VII, GOLIT_USD, MAX_IDEI, MAX_CERERI = 10, 60, 4, 3, 1000, 12, 50
 PUTERI, BATRANUL = ("mica", "medie", "mare"), "batranul"
-STARI_IDEE = ("noua", "studiu", "exercitiu", "cont", "rezerva", "respinsa")
+STARI_IDEE = ("noua", "studiu", "exercitiu", "cont", "rezerva", "respinsa", "rezolvata")
+CERERE = re.compile(r"\s*pentru coordonator\b", re.I)      # ideile prin care Claude cere o reparație; numai pe ele le poate închide el, când vede că merge
 PIATA, ID = re.compile(r"PF_[A-Z0-9]{2,24}USD"), re.compile(r"[a-z0-9][a-z0-9_-]{0,39}")
 
 
@@ -35,6 +36,8 @@ class Lume:
     vii: dict = field(default_factory=dict)                  # id → nume, fără Bătrânul
     creiere: dict = field(default_factory=dict)              # id → {nume, stare, specie}, toate cele știute
     campion: str | None = None
+    conduce: str | None = None                               # creierul care conduce acum plasa mare, oricine l-ar fi ales; None = Bătrânul sau nu se știe
+    hotarat_de: str | None = None                            # cine l-a pus: „fabrica”, „cosmin”, „claude” sau „coordonatorul” (contul curajos, `reteta.json`)
     specii: dict = field(default_factory=dict)               # id → nume
     preluate: frozenset = frozenset()
     creiere_la: float = 0.0                                  # când și-a scris fabrica starea ultima oară
@@ -115,6 +118,8 @@ def _campion(v, S, L, B, cine, t):
         raise Respins("Poate conduce numai un creier viu, Bătrânul sau „automat”.")
     if v == S["campion"]:
         raise LaFel
+    if cine == "claude" and L.hotarat_de == "coordonatorul" and v != "automat":
+        raise Respins("Cine conduce a hotărât coordonatorul, după o regulă scrisă dinainte; alegerea ta nu ar trece peste ea.")      # altfel ar scrie „aplicată” și nu s-ar întâmpla nimic
     if cine != "cosmin" and B.una("SELECT 1 FROM hotarari WHERE tip='creiere.pensioneaza' AND stare='asteapta' AND valoare=?", json.dumps(v)):
         raise Respins("Așteaptă să iasă la pensie; nu mai poate conduce.")
     if cine != "cosmin" and v not in ("automat", BATRANUL) and (z := (L.creiere.get(v) or {}).get("zile_vii", 0)) < ZILE_VII_CAMPION:
@@ -182,6 +187,8 @@ def _pensioneaza(v, S, L, B, cine, t):
         raise Respins("Nu e printre creierele vii.")
     if v == S["campion"]:                                    # ales anume, nu de fabrică: cine l-a ales îl schimbă întâi
         raise Respins("Cosmin l-a ales să conducă: rămâne până îl schimbă sau îl eliberează el." if cine != "cosmin" and "campion" in B.fixate() else "A fost ales să conducă; schimbă întâi campionul.")
+    if v == L.conduce:                                       # pus de fabrică sau de coordonator: fabrica nu l-ar scoate, iar cererea ar rămâne în așteptare
+        raise Respins("Conduce acum plasa mare; cât conduce, nu iese la pensie.")
     asteapta = [json.loads(r["valoare"]) for r in B.randuri("SELECT valoare FROM hotarari WHERE tip='creiere.pensioneaza' AND stare='asteapta'")]
     if v in asteapta:
         raise LaFel
@@ -292,7 +299,7 @@ def schema(simulari=False) -> dict:
     return obiect({"bilant": txt, "raspuns": txt,
                    "hotarari": {"type": "array", "items": {"anyOf": [obiect({"ce": {"const": k}, "valoare": v[k], "de_ce": txt, "gresit_daca": txt}, ["ce", "valoare", "de_ce", "gresit_daca"]) for k in v] + sim}},
                    "idei": {"type": "array", "items": obiect({"titlu": txt, "text": txt}, ["titlu", "text"])},
-                   "idei_stare": {"type": "array", "items": obiect({"id": {"type": "integer"}, "stare": {"type": "string", "enum": ["studiu", "exercitiu", "rezerva"]}, "motiv": txt, "trezire": txt}, ["id", "stare", "motiv"])},
+                   "idei_stare": {"type": "array", "items": obiect({"id": {"type": "integer"}, "stare": {"type": "string", "enum": ["studiu", "exercitiu", "rezerva", "rezolvata"]}, "motiv": txt, "trezire": txt}, ["id", "stare", "motiv"])},
                    "lectii": {"type": "array", "items": txt}}, ["bilant", "raspuns", "hotarari"])
 
 
@@ -408,7 +415,7 @@ def idee(B: Baza, titlu, text, cine, t: float) -> int | None:
     if not text and not titlu:
         return None
     text, am = text or titlu, {_amprenta(titlu), _amprenta(text)}
-    if any(_amprenta(r["titlu"]) in am or _amprenta(r["text"]) in am for r in B.randuri("SELECT titlu, text FROM idei ORDER BY id DESC LIMIT 400") + B.randuri("SELECT nume AS titlu, ce AS text FROM rezerva WHERE stare='doarme'")):
+    if any(_amprenta(r["titlu"]) in am or _amprenta(r["text"]) in am for r in B.randuri("SELECT titlu, text FROM idei WHERE stare!='rezolvata' ORDER BY id DESC LIMIT 400") + B.randuri("SELECT nume AS titlu, ce AS text FROM rezerva WHERE stare='doarme'")):
         return None                                          # o are deja, pe listă sau în Rezervă (de acolo se trezește, nu se scrie a doua oară)
     if cine != "cosmin" and B.una("SELECT COUNT(*) FROM idei WHERE cine=? AND stare IN ('noua','studiu')", cine) >= MAX_IDEI:
         return None                                          # întâi le duce la capăt pe cele deschise
@@ -417,18 +424,21 @@ def idee(B: Baza, titlu, text, cine, t: float) -> int | None:
 
 def idee_stare(B: Baza, id_, stare, motiv, cine, t: float, trezire=None):
     """Verdictul nu-l dă cel care a avut ideea și nici Claude: „cont” vine din socoteală (coordonatorul, cu motivul ei) sau de la Cosmin. Ce nu merge nu se aruncă: trece în Rezervă, cu motivul și cu semnul
-    care ar trezi-o (`trezire`); de acolo se întoarce în studiu. „Respinsă” spune numai Cosmin sau coordonatorul."""
+    care ar trezi-o (`trezire`); de acolo se întoarce în studiu. „Respinsă” spune numai Cosmin sau coordonatorul. „Rezolvată” = o cerere de reparație care s-a făcut: nu are ce căuta în Rezervă, unde stau numai
+    lucruri care ar mai putea merge."""
     r = B.rand("SELECT * FROM idei WHERE id=?", id_) if numar_de_rand(id_) else None
     if r is None:
         raise Respins("Ideea nu există.")
     if stare not in STARI_IDEE:
-        raise Respins("Starea unei idei: noua, studiu, exercitiu, cont sau respinsa.")
+        raise Respins("Starea unei idei: noua, studiu, exercitiu, cont, rezolvata sau respinsa.")
     motiv = vorba(motiv, 500) or None
     if cine == "claude":
         stare = "rezerva" if stare == "respinsa" else stare
-        if stare not in ("studiu", "exercitiu", "rezerva"):
+        if stare == "rezolvata" and not (r["cine"] == "claude" and CERERE.match(r["titlu"])):
+            raise Respins("Rezolvată se scrie numai la o cerere pentru coordonator; o idee de încercat trece în rezervă.")
+        if stare not in ("studiu", "exercitiu", "rezerva", "rezolvata"):
             raise Respins("O idee intră în cont numai după regula scrisă înainte, nu la cererea lui Claude.")
-        if r["stare"] in ("cont", "respinsa"):
+        if r["stare"] in ("cont", "respinsa", "rezolvata") and stare != r["stare"]:
             raise Respins("Ideea are deja verdict.")
         if r["stare"] == "rezerva" and stare == "exercitiu":
             raise Respins("Din Rezervă trece întâi în studiu; în exercițiu urcă singură, când o arată cifrele.")
@@ -438,12 +448,22 @@ def idee_stare(B: Baza, id_, stare, motiv, cine, t: float, trezire=None):
         return
     if stare == "rezerva":
         rezerva.pune(B, t, r["titlu"], r["text"], motiv, None, trezire, "coordonator", r["cine"], idee=id_)
+    elif r["stare"] == "rezerva" and stare == "rezolvata":
+        B.pune("UPDATE rezerva SET stare='inchisa', verificat_la=? WHERE idee=? AND stare='doarme'", t, id_)      # rămâne scris, dar nu se mai verifică și nu se mai arată
     elif r["stare"] == "rezerva":
         d = B.rand("SELECT * FROM rezerva WHERE idee=? AND stare='doarme'", id_)
         if d:
             rezerva.trezeste(B, d, t, cine, motiv, stare)
             return
     B.pune("UPDATE idei SET stare=?, motiv=?, schimbat_la=? WHERE id=?", stare, motiv if motiv or cine != "cosmin" else r["motiv"], t, id_)
+
+
+def inchide_rezolvate(B: Baza, t: float):
+    """La pornire: cererile de reparație trecute în Rezervă numai fiindcă nu exista starea „rezolvată”."""
+    for r in B.randuri("SELECT * FROM idei WHERE cine='claude' AND stare='rezerva' AND motiv LIKE 'Rezolvat%'"):
+        if CERERE.match(r["titlu"]):
+            with B:
+                idee_stare(B, r["id"], "rezolvata", r["motiv"], "claude", t)
 
 
 def lectie(B: Baza, text, cine, t: float) -> int | None:
@@ -532,12 +552,16 @@ def masoara(B: Baza, L: Lume, t: float):
 
 
 # ---------- comenzile ----------
+CINE_COMANDA = {"orchestrator": "coordonator", "cosmin": "cosmin", "claude": "claude"}
+
+
 def comenzi(B: Baza) -> dict:
-    """Exact forma din contract; `scris_la` îl pune scrierea."""
-    S = B.setari()
+    """Exact forma din contract; `scris_la` îl pune scrierea. `campion_cine` = cine a ales campionul („cosmin”, „claude”, „coordonator”; „aplicatia” cât nu l-a ales nimeni): contul curajos pune alegerea lui Cosmin
+    peste hotărârea coordonatorului, iar pe a lui Claude, sub ea."""
+    S, cine = B.setari(), B.una("SELECT cine FROM setari WHERE cheie='campion'")
     val = lambda tip: [json.loads(r["valoare"]) for r in B.randuri("SELECT valoare FROM hotarari WHERE tip=? AND stare='asteapta' ORDER BY id", tip)]
     return {"versiune": 1, "scris_la": 0, "nr": S["nr"],
-            "curajos": {"pornit": S["curajos_pornit"], "indrazneala": S["indrazneala"], "piete_oprite": S["piete_oprite"], "piete_favorite": S["piete_favorite"], "campion": S["campion"], "viata_noua": S["viata_noua"]},
+            "curajos": {"pornit": S["curajos_pornit"], "indrazneala": S["indrazneala"], "piete_oprite": S["piete_oprite"], "piete_favorite": S["piete_favorite"], "campion": S["campion"], "campion_cine": CINE_COMANDA.get(cine, "aplicatia"), "viata_noua": S["viata_noua"]},
             "creiere": {"pornit": S["creiere_pornit"], "ritm_ore": S["ritm_ore"], "putere": S["putere"], "vii_max": S["vii_max"], "surse": S["surse"], "nasteri": val("creiere.naste"), "pensionari": [x for x in val("creiere.pensioneaza") if x != S["campion"]]}}
 
 

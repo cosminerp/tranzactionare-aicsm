@@ -5,6 +5,7 @@
     citire.serie("kraken_pozitii", "FET", de_la, pana_la)      # [(t_aflat, t_produs, valoare)]
     citire.la("kraken_finantare", "BTC", t)            # ultima valoare AFLATĂ până la t (None = nu știam nimic)
     citire.rezumat(6, ["FET", "BTC"])                  # text scurt, pentru gândirea lui Claude
+    citire.fara_long()                                 # {moneda: {"pana_la", "de_ce", "de_la"}}: pe ce nu se intră LONG acum
 
 Regula cinstei: ce s-a știut la clipa t e numai ce are `t_aflat` ≤ t. O valoare rămâne bună până la următoarea; cât sursa merge, se scrie din nou cel puțin o dată pe oră: dacă ultima e mai
 veche de atât, sursa tăcea (`la(..., cel_mult_s=…)` întoarce atunci None)."""
@@ -19,6 +20,9 @@ from pathlib import Path
 
 from .baza import ZI, despacheteaza, eveniment
 from .unelte import bani, cate, cifra, curata, inclinare, ora_ro, pret, procent
+
+PAZA_S, TARZIU_S = 4 * 3600, 600
+_PAZE: dict = {}                                             # pazele citite ultima oară din fiecare bază
 
 _CAMPURI = "id, t_produs, t_aflat, sursa, fel, piete, sens, tarie, titlu, date"
 
@@ -65,6 +69,28 @@ def evenimente(de_la: float, pana_la: float | None = None, dosar=None, limita: i
     """Ce am aflat între două clipe (după `t_aflat`)."""
     return _intreaba(dosar, lambda c: [eveniment(r) for r in c.execute(f"SELECT {_CAMPURI} FROM evenimente WHERE t_aflat >= ? AND t_aflat < ? ORDER BY t_aflat, id LIMIT ?",
                                                                        (de_la, 1e12 if pana_la is None else pana_la, limita))], [])
+
+
+# ---------- paza ----------
+def fara_long(acum: float | None = None, dosar=None) -> dict[str, dict]:
+    """Pe ce monede nu se deschide LONG acum: {moneda: {"pana_la": secunda, "de_ce": o propoziție, "de_la": secunda aflării}}. Monedele, ca peste tot aici, fără „PF_”: `unelte.moneda(simbol)`.
+    O singură regulă (echipa ANUNȚURI, 25.12.2026): Binance anunță că scoate moneda de la tranzacționare → 4 ore fără LONG pe contractul ei. E sprijinită, nu dovedită, și NU e un semn de SHORT.
+    Nu o pornesc: un contract scos, perechi scoase, marja, Binance Alpha, alte burse. Un anunț aflat târziu ține 4 ore de la anunț, nu de la aflare.
+    Dacă baza nu răspunde chiar acum, rămân pazele citite ultima oară, cât mai țin."""
+    acum, cheie = time.time() if acum is None else float(acum), str(_cale(dosar))
+    E = _intreaba(dosar, lambda c: [eveniment(r) for r in c.execute(f"SELECT {_CAMPURI} FROM evenimente WHERE t_aflat > ? AND t_aflat <= ? AND sursa = 'anunturi_binance' ORDER BY t_aflat, id",
+                                                                    (acum - PAZA_S, acum))], None)
+    if E is not None:
+        P: dict = {}
+        for e in E:
+            if e["date"].get("ce") == "scoate":
+                pana = min(e["t_aflat"], (e["t_produs"] or e["t_aflat"]) + TARZIU_S) + PAZA_S
+                for m in e["date"].get("pe_kraken") or ():
+                    if pana > P.get(m, {}).get("pana_la", 0):
+                        P[m] = {"pana_la": pana, "de_la": e["t_aflat"], "de_ce": f"Binance scoate {m} de la tranzacționare (aflat la {ora_ro(e['t_aflat'], acum)}). După cele mai multe anunțuri ca acesta "
+                                                                                 f"prețul a mai căzut câteva ore: fără LONG până la {ora_ro(pana, acum)}."}
+        _PAZE[cheie] = P
+    return {m: dict(p) for m, p in _PAZE.get(cheie, {}).items() if p["de_la"] <= acum < p["pana_la"]}
 
 
 # ---------- serii ----------

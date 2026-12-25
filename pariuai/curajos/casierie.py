@@ -5,7 +5,11 @@
 Martorul: din aceleași rezultate ale motoarelor, ce ar fi adus împărțirea lui, cea de până acum și cea fixă. E o socoteală, nu un fapt: presupune că un motor aduce la fel pe fiecare dolar, oricât primește.
 
 Contul nu atârnă de el. După cinci erori într-o zi, sau după cinci minute la rând în care socoteala a mers prea încet, casierul stă până a doua zi; o rafală răzleață a calculatorului nu e vina lui. În umbră
-nu se vede nimic; la conducere rămân ultimele lui părți, niciodată peste împărțirea de până acum."""
+nu se vede nimic; la conducere rămân ultimele lui părți, niciodată peste împărțirea de până acum.
+
+Înapoi, singur: dacă la conducere stă oprit două zile la rând, sau dacă două zile la rând plasa mare nu are ziua scrisă (deci el nu mai vede ce aduce), trece în umbră pe loc. Acolo rămâne și după reporniri, până
+la o hotărâre nouă: alt „hotarat” în `casier.json`. Pe bani nu se întoarce niciodată: două săptămâni proaste nu spun care împărțire e mai bună. La orice întoarcere în umbră împărțirea de până acum revine fără
+salt: în jos pe loc, în sus cel mult 1/30 din cerere pe zi."""
 from __future__ import annotations
 
 import json
@@ -22,16 +26,19 @@ ZI_MS, MIN_MS, MINUTE_ZI = 86400000, 60000, 1440
 GRESELI_ZI, LENT_S = 5, 0.1                                  # timp de procesor pe minut; de obicei ia sub o miime de secundă
 procesor = time.thread_time                                  # ceasul lui de lucru; probele îi pun unul al lor, ca să nu atârne de calculatorul pe care rulează
 ZILE_TINUTE, ZILE_MARTOR = 400, 60
+ZILE_DEFECT = 2                                              # la conducere: atâtea zile la rând oprit, sau atâtea fără ziua plasei scrisă, și se dă singur înapoi
 FEL = {"plasa": "plasa", "noi": "plasa"}                     # două plase cad în aceeași zi
 DATIV = {"plasa": "plasei mari", "directia": "direcției", "noi": "contractelor noi"}
 
 
 def regula(cale=None) -> dict:
-    """{"stare", "treapta"}. Un fișier lipsă, stricat sau cu alt cuvânt înseamnă „umbra”: casierul nu ajunge la conducere din greșeală. O treaptă care nu se înțelege e 3."""
-    o = {"stare": "umbra", "treapta": 3}
+    """{"stare", "treapta", "hotarat"}. Un fișier lipsă, stricat sau cu alt cuvânt înseamnă „umbra”: casierul nu ajunge la conducere din greșeală. O treaptă care nu se înțelege e 3.
+    „hotarat”: data hotărârii, orice text; alt text înseamnă o hotărâre nouă, după ce casierul s-a dat singur înapoi."""
+    o = {"stare": "umbra", "treapta": 3, "hotarat": None}
     try:
         d = json.loads(Path(cale or FISIER).read_text(encoding="utf-8-sig"))
         o["stare"] = "conduce" if d.get("stare") == "conduce" else "umbra"
+        o["hotarat"] = str(d["hotarat"])[:40] if d.get("hotarat") is not None else None
         o["treapta"] = min(max(int(d["treapta"]), 1), 5)
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
         pass
@@ -58,9 +65,12 @@ class Casieria:
         """casa: contul pe care îl urmărește sau îl conduce. creier: fn() -> id-ul creierului care conduce plasa mare, None = Bătrânul (din umbra lui se știe cât aduce plasa la mărimea întreagă)."""
         R = R or regula()
         self.casa, self.creier, self.conduce, self.treapta = casa, creier, R["stare"] == "conduce", R["treapta"]
+        self.hotarare = [R["stare"], R["treapta"], R.get("hotarat")]      # ce spunea fișierul la pornire
         self.cereri: dict = {}                               # jucător -> ultima lui cerere
         self.parti: dict = {}                                # ce ar da (sau dă) casierul în minutul acesta
         self.azi: dict = {}                                  # ce dă împărțirea de până acum
+        self.real: dict = {}                                 # jucător -> partea după care a mers contul ultima dată, oricine a hotărât-o
+        self.cerut: dict = {}                                # jucător -> cât a cerut ultima dată, în USD
         self.zile: dict = {}                                 # jucător -> rândurile zilelor încheiate (`casier.ziua`)
         self.pareri: dict = {}
         self.ieri = None                                     # jucător -> {"parte", ...} la sfârșitul zilei trecute: de aici urcă
@@ -73,14 +83,19 @@ class Casieria:
         self.pe_zile: list = []                              # [ziua, casier, până acum]
         self.greseli, self.lente = 0, 0                      # erori azi; minute lente la rând
         self.oprit, self.de_ce = None, ""                    # ziua în care s-a oprit și de ce
+        self.zi_lucru, self.ultima_oprire, self.sir = None, None, 0      # ziua de acum, ultima zi cu oprire, câte zile cu oprire la rând
+        self.fara_zi = 0                                     # câte zile încheiate la rând fără rândul plasei
+        self.intors = None                                   # {"zi", "de_ce", "hotarare"}: s-a dat singur înapoi în umbră
+        self.inapoi = None                                   # jucător -> partea de la care urcă azi împărțirea de până acum, cât timp revine după el
 
     # ---------- la fiecare minut ----------
     def minut(self, cereri: list, azi: dict) -> dict:
         """O cheamă `Casa.imparte`, cu cererile jucătorilor și cu împărțirea de până acum. Întoarce împărțirea după care merge contul."""
         t0, bun = procesor(), False
+        zi = ziua_de(self.casa.ceas_ms())
+        if zi != self.zi_lucru:
+            self._zi_noua(zi)
         try:
-            if self.oprit is not None and ziua_de(self.casa.ceas_ms()) != self.oprit:
-                self.oprit, self.greseli, self.lente = None, 0, 0
             if self.oprit is None:
                 self._minut(cereri, azi)
                 bun, dt = True, procesor() - t0
@@ -90,9 +105,18 @@ class Casieria:
                     self._sta("socoteala lui a mers prea încet, de cinci ori la rând")
         except Exception as e:  # noqa: BLE001 — contul merge mai departe
             self._greseala(e)
-        if not self.conduce:
-            return azi
-        return self.parti if bun else self._fara_el(cereri, azi)
+        P = self._treptat(azi) if not self.conduce else self.parti if bun else self._fara_el(cereri, azi)
+        self.real.update({j: x["parte"] for j, x in P.items()})
+        self.cerut.update({c["jucator"]: max(float(c["brut_usd"]), 0.0) for c in cereri})
+        return {**self._absenti(P), **P} if self.conduce or self.inapoi else P
+
+    def _zi_noua(self, zi):
+        """Ziua lui de lucru, ținută separat de socoteală: trebuie să meargă și când socoteala e stricată."""
+        if self.ultima_oprire != self.zi_lucru:              # ziua dinainte a trecut fără oprire
+            self.sir = 0
+        self.zi_lucru, self.oprit, self.greseli, self.lente = zi, None, 0, 0
+        if self.inapoi:
+            self.inapoi = {**self.inapoi, **self.real}       # urcă mai departe de unde a rămas
 
     def _greseala(self, e):
         self.greseli += 1
@@ -106,6 +130,33 @@ class Casieria:
         if self.zi not in (None, self.oprit):                # ziua de ieri nu se poate încheia: rămâne nesocotită, ca mâine să nu se împiedice tot de ea
             self.zi, self.cereri, self.medii, self.ora_rea, self.inceput = self.oprit, {}, {}, 0.0, None
         self.casa.reg.eveniment(self.casa.ceas_ms(), "casier", f"stă până mâine: {de_ce}")
+        if self.ultima_oprire != self.oprit:                 # oprit din nou în aceeași zi, după o repornire: tot o zi
+            self.ultima_oprire, self.sir = self.oprit, self.sir + 1
+        if self.conduce and self.sir >= ZILE_DEFECT:
+            self._intoarce("a stat oprit două zile la rând")
+
+    def _intoarce(self, de_ce: str):
+        """Se dă singur înapoi în umbră, pe loc, și acolo rămâne până la o hotărâre nouă, orice ar scrie încă în fișier."""
+        zi = ziua_de(self.casa.ceas_ms())
+        self.conduce, self.intors, self.inapoi = False, {"zi": zi, "de_ce": de_ce, "hotarare": self.hotarare}, dict(self.real)
+        self.casa.reg.eveniment(self.casa.ceas_ms(), "casier", f"s-a întors singur în umbră: {de_ce}")
+
+    def _limita(self, j: str, parte: float) -> float:
+        """Cât are voie motorul azi din partea pe care i-o dă împărțirea de până acum, cât timp ea revine după casier."""
+        de_la = (self.inapoi or {}).get(j)
+        return parte if de_la is None else min(parte, de_la + 1 / casier.URCUS)
+
+    def _treptat(self, azi: dict) -> dict:
+        """În umbră merge împărțirea de până acum, neatinsă. După ce a condus casierul, ea revine fără salt. Nu folosește nimic din socoteala lui: s-a întors poate tocmai fiindcă aceea e stricată."""
+        if not self.inapoi:
+            return azi
+        P = {}
+        for j, x in azi.items():
+            p = self._limita(j, x["parte"])
+            P[j] = x if p >= x["parte"] else {**x, "parte": p, "brut_usd": x["brut_usd"] * p / x["parte"]}
+        if all(j in azi and P[j] is azi[j] for j in self.inapoi if j in self.casa.jucatori):
+            self.inapoi = None                               # fiecare are din nou tot ce îi dă ea
+        return P
 
     def _fara_el(self, cereri, azi) -> dict:
         """La conducere, dar fără socoteala minutului acesta: fiecare rămâne la ultima lui parte, cel mult cât i-ar da împărțirea de până acum. Niciun salt în sus."""
@@ -113,10 +164,15 @@ class Casieria:
         for c in cereri:
             j, x = c["jucator"], azi.get(c["jucator"])
             if x:
-                v = self.parti.get(j) or (self.ieri or {}).get(j) or x
-                p = min(x["parte"], v["parte"])
+                v = (self.parti.get(j) or {}).get("parte", self.real.get(j, x["parte"]))
+                p = min(x["parte"], v)
                 o[j] = {**x, "parte": p, "brut_usd": p * max(float(c["brut_usd"]), 0.0)}
         return o
+
+    def _absenti(self, P) -> dict:
+        """Cât conduce casierul (și cât revine împărțirea de până acum), cine n-a cerut nimic în minutul acesta rămâne la ultima lui parte. După o pornire direcția își face întâi socoteala și abia apoi cere;
+        fără un loc știut, ar cumpăra cât vrea singură."""
+        return {j: {"parte": self.real[j], "brut_usd": self.real[j] * b} for j, b in self.cerut.items() if j not in P and j in self.real}
 
     def _treapta(self, treapta_contului) -> int:
         return min(max(self.treapta + int(treapta_contului) - 3, 1), 5)
@@ -151,7 +207,7 @@ class Casieria:
         self.parti, self.azi = P, azi
         for j, x in self.parti.items():
             m, a = self.medii.setdefault(j, [0.0, 0.0, 0.0, 0]), azi.get(j) or {"parte": 0.0, "brut_usd": 0.0}
-            for i, v in enumerate((x["brut_usd"], a["brut_usd"], (x if self.conduce else a)["parte"], 1)):
+            for i, v in enumerate((x["brut_usd"], a["brut_usd"], x["parte"] if self.conduce else self._limita(j, a["parte"]), 1)):
                 m[i] += v
         k.reg.adauga("casier_minute", t // MIN_MS * 60, k.id, json.dumps({j: [round(x["parte"], 4), round(x["brut_usd"]), round((azi.get(j) or {}).get("brut_usd", 0.0))] for j, x in self.parti.items()}))
 
@@ -186,7 +242,11 @@ class Casieria:
         for r in randuri:
             k.reg.adauga("zile_motoare", *r)
         self.zile, self.pareri, self.martor, self.pe_zile, self.ieri = zile, pareri, martor, pe_zile, trecut
+        a_mers = (self.medii.get("plasa") or [0.0, 0.0, 0.0, 0])[3] >= 0.1 * MINUTE_ZI      # cu programul închis aproape toată ziua, lipsa rândului nu e un defect
+        self.fara_zi = 0 if "plasa" in R else self.fara_zi + a_mers
         self.zi, self.condus, self.medii, self.ora_rea, self.greseli, self.inceput = zi_noua, condus, {}, 0.0, 0, {"valoare": k.cont.valoare, "nete": nete}
+        if self.conduce and self.fara_zi >= ZILE_DEFECT:
+            self._intoarce("plasa mare n-a avut ziua scrisă două zile la rând")
 
     def _martor(self, ieri, R, fix) -> tuple:
         """(martorul cu ziua asta, zilele lui): câștigul fiecărui motor pe dolar, ori cât i-a dat în medie fiecare împărțire."""
@@ -202,15 +262,18 @@ class Casieria:
 
     # ---------- ecran ----------
     def partile(self, valoare: float, cereri: list, treapta: int) -> dict:
-        """Împărțirea unor cereri la altă treaptă, pentru ecranul treptelor: a casierului, dacă el conduce, altfel cea de până acum."""
-        if not self.conduce or self.oprit is not None:
-            return convingere.imparte(valoare, cereri, treapta)
-        C = []
-        for c in map(self._cererea, cereri):
-            s = self.cereri.get(c["jucator"]) or {}          # ce știe casierul în plus despre motor, adus la mărimea cerută acum
-            f = c["brut_usd"] / s["brut_usd"] if s.get("brut_usd") else 1.0
-            C.append({**c, **{q: f * s[q] for q in ("abatere_zi_usd", "caderi_zi_usd") if s.get(q) is not None}, "nesiguranta": s.get("nesiguranta", casier.NESIGURANTA)})
-        return casier.imparte(valoare, C, self._treapta(treapta), self.pareri, None, treapta)
+        """Împărțirea unor cereri la altă treaptă, pentru ecranul treptelor: a casierului, dacă el conduce și socoteala lui merge, altfel cea de până acum."""
+        if self.conduce and self.oprit is None:
+            try:
+                C = []
+                for c in map(self._cererea, cereri):
+                    s = self.cereri.get(c["jucator"]) or {}  # ce știe casierul în plus despre motor, adus la mărimea cerută acum
+                    f = c["brut_usd"] / s["brut_usd"] if s.get("brut_usd") else 1.0
+                    C.append({**c, **{q: f * s[q] for q in ("abatere_zi_usd", "caderi_zi_usd") if s.get(q) is not None}, "nesiguranta": s.get("nesiguranta", casier.NESIGURANTA)})
+                return casier.imparte(valoare, C, self._treapta(treapta), self.pareri, None, treapta)
+            except Exception as e:  # noqa: BLE001 — pagina contului se scrie și fără el
+                self.casa.eroare("treptele casierului", e)
+        return convingere.imparte(valoare, cereri, treapta)
 
     def _motiv(self, j: str, x: dict, a: float) -> str:
         """De ce i-ar da altceva decât are azi."""
@@ -250,6 +313,10 @@ class Casieria:
         zile, cealalta = "într-o zi" if x[2] == 1 else f"în {cate(x[2], 'o zi', 'zile')}", "cea de până acum" if self.conduce else "cea de azi"
         return f"Socoteală, nu fapt: din aceleași rezultate, cu împărțirea lui {'ar fi adus' if j else 'contul ar fi câștigat'} {_bani(x[0])} {zile}, față de {_bani(x[1])} cu {cealalta}."
 
+    def _text_intors(self) -> str:
+        _a, l, z = self.intors["zi"].split("-")
+        return f"Casierul s-a întors singur în umbră pe {int(z)}.{l}: {self.intors['de_ce']}. Banii se împart ca înainte de el{', iar sumele urcă treptat' if self.inapoi else ''}. Conduce din nou numai la o hotărâre nouă."
+
     def ecran(self, jucatori: list) -> dict | None:
         """Pune la textul fiecărui jucător propoziția lui și martorul; întoarce ce se scrie despre casier în stare.json. Fără el pagina arată exact ca înainte."""
         try:
@@ -261,8 +328,8 @@ class Casieria:
                     T[j] = " ".join(z for z in (r.get("text") or "", p, self.textul_martorului(j)) if z)
                     L.append({"id": j, "text": p, "usd": round(x["brut_usd"]), "azi_usd": round(self.casa.loc.get(j, 0.0)), "parte_pct": round(100 * x["parte"], 1), "risc_zi_usd": round(x["risc_zi_usd"]), "stare": x["stare"], "zile": len(self.zile.get(j) or ())})
             text = f"Casierul stă până mâine: {self.de_ce}. Contul merge mai departe." if self.oprit else casier.rezumat(self.parti, self.casa.cont.valoare) if self.conduce else \
-                "Casierul stă în umbră: banii se împart ca până acum, iar el scrie ce ar face și numără zilele vii."
-            o = {"stare": "conduce" if self.conduce else "umbra", "treapta": self._treapta(self.casa.indrazneala), "text": text, "motoare": L,
+                self._text_intors() if self.intors else "Casierul stă în umbră: banii se împart ca până acum, iar el scrie ce ar face și numără zilele vii."
+            o = {"stare": "conduce" if self.conduce else "umbra", "treapta": self._treapta(self.casa.indrazneala), "intors": {q: self.intors[q] for q in ("zi", "de_ce")} if self.intors else None, "text": text, "motoare": L,
                  "martor": {"text": self.textul_martorului(), "zile": self.martor["zile"], "casier_usd": round(self.martor["casier"], 2), "pana_acum_usd": round(self.martor["pana_acum"], 2), "fix_usd": round(self.martor["fix"], 2), "pe_zile": self.pe_zile}}
             json.dumps(o, allow_nan=False)
             for r in jucatori:
@@ -273,19 +340,18 @@ class Casieria:
             return None
 
     # ---------- repornire ----------
-    def stare(self) -> dict | None:
-        """Se scrie împreună cu starea contului: dacă a lui nu se poate scrie, rămâne ultima bună, iar contul se scrie oricum."""
+    def stare(self) -> dict:
+        """Se scrie împreună cu starea contului. Rolul, părțile adevărate și întoarcerea se scriu mereu; dacă restul nu se poate scrie, rămâne ultimul bun, iar contul se scrie oricum."""
         try:
-            real = self.parti if self.conduce else self.azi
-            self._stare_buna = json.loads(json.dumps({
-                "rol": "conduce" if self.conduce else "umbra", "zi": self.zi, "viata": self.viata, "condus": self.condus, "inceput": self.inceput, "ora_rea": round(self.ora_rea, 5), "cereri": self.cereri, "medii": self.medii, "ieri": self.ieri,
-                "real": {j: x["parte"] for j, x in real.items()}, "martor": self.martor, "pe_zile": self.pe_zile}, allow_nan=False))
+            self._stare_buna = json.loads(json.dumps({"viata": self.viata, "zi": self.zi, "condus": self.condus, "inceput": self.inceput, "ora_rea": round(self.ora_rea, 5), "cereri": self.cereri, "medii": self.medii, "ieri": self.ieri,
+                                                      "martor": self.martor, "pe_zile": self.pe_zile, "fara_zi": self.fara_zi}, allow_nan=False))
         except Exception as e:  # noqa: BLE001
             self.casa.eroare("starea casierului", e)
-        return self._stare_buna
+        return {**(self._stare_buna or {}), "rol": "conduce" if self.conduce else "umbra", "real": dict(self.real), "cerut": dict(self.cerut), "intors": self.intors, "inapoi": self.inapoi,
+                "zi_lucru": self.zi_lucru, "ultima_oprire": self.ultima_oprire, "sir": self.sir}
 
     def reia(self, d: dict | None):
-        """După o repornire: zilele din registru, restul din starea contului. Dacă până acum a stat în umbră și acum conduce, urcușul pornește de la partea adevărată a fiecăruia, nu de la cea socotită."""
+        """După o repornire: zilele din registru, restul din starea contului. O stare stricată a lui nu oprește contul: o ia de la început, cu zilele bune."""
         try:
             for j, r in self.casa.reg.c.execute("SELECT jucator, date FROM zile_motoare WHERE cont=? ORDER BY zi", (self.casa.id,)).fetchall():
                 try:
@@ -296,13 +362,32 @@ class Casieria:
                     self.casa.eroare("o zi a casierului", e)
             self.zile = {j: L[-ZILE_TINUTE:] for j, L in self.zile.items()}
             self.pareri = {j: casier.parere(L) for j, L in self.zile.items()}
-            if not d:
-                return
-            ieri = {j: {"parte": p} for j, p in d["real"].items()} or None if self.conduce and d["rol"] != "conduce" else d["ieri"]
-            if not all(0 <= x["parte"] <= 1 for x in (ieri or {}).values()):
-                raise ValueError("părțile de ieri nu se înțeleg")
-            martor = {**self.martor, **d["martor"]}
-            self.zi, self.viata, self.condus, self.inceput, self.ora_rea, self.cereri, self.medii, self.ieri, self.martor, self.pe_zile = \
-                d["zi"], d["viata"], d["condus"], d["inceput"], float(d["ora_rea"]), dict(d["cereri"]), dict(d["medii"]), ieri, martor, list(d["pe_zile"])
-        except Exception as e:  # noqa: BLE001 — o stare stricată a lui nu oprește contul: o ia de la început
+            self._reia_rolul(d or {})
+            if d:
+                self._reia_ziua(d)
+        except Exception as e:  # noqa: BLE001
             self._greseala(e)
+
+    def _reia_rolul(self, d: dict):
+        """Cine conduce și de unde se urcă; întâi de toate, dacă s-a dat singur înapoi: altfel o repornire l-ar pune la loc la conducere tocmai când e defect."""
+        condus = d.get("rol") == "conduce"
+        if self.conduce and (d.get("intors") or {}).get("hotarare") == self.hotarare:
+            self.intors, self.conduce = d["intors"], False   # o repornire nu e o hotărâre nouă
+        if self.conduce == condus:                           # la o schimbare de rol numărătoarea defectelor pornește de la zero
+            self.sir, self.fara_zi = int(d.get("sir") or 0), int(d.get("fara_zi") or 0)
+        self.zi_lucru, self.ultima_oprire = d.get("zi_lucru"), d.get("ultima_oprire")
+        real, inapoi = ({j: float(p) for j, p in (x or {}).items()} for x in (d.get("real"), d.get("inapoi")))
+        if not all(0 <= p <= 1 for p in (*real.values(), *inapoi.values())):
+            raise ValueError("părțile adevărate nu se înțeleg")
+        self.real, self.cerut = real, {j: float(b) for j, b in (d.get("cerut") or {j: c["brut_usd"] for j, c in (d.get("cereri") or {}).items()}).items()}
+        if not self.conduce:
+            self.inapoi = (dict(real) if condus else inapoi) or None
+
+    def _reia_ziua(self, d: dict):
+        """Ziua de acum și martorul. Dacă până acum a stat în umbră și acum conduce, urcușul lui pornește de la partea adevărată a fiecăruia, nu de la cea socotită."""
+        ieri = {j: {"parte": p} for j, p in self.real.items()} or None if self.conduce and d["rol"] != "conduce" else d["ieri"]
+        if not all(0 <= x["parte"] <= 1 for x in (ieri or {}).values()):
+            raise ValueError("părțile de ieri nu se înțeleg")
+        martor = {**self.martor, **d["martor"]}
+        self.zi, self.viata, self.condus, self.inceput, self.ora_rea, self.cereri, self.medii, self.ieri, self.martor, self.pe_zile = \
+            d["zi"], d["viata"], d["condus"], d["inceput"], float(d["ora_rea"]), dict(d["cereri"]), dict(d["medii"]), ieri, martor, list(d["pe_zile"])

@@ -2,13 +2,16 @@
 Totul e virtual: nu există nicio cale de trimis ordine.
 
 Un singur fir. Ordinea la fiecare mesaj: ajung la bursa simulată ordinele a căror oră a venit, apoi piața lovește ce stă, apoi jucătorii și umbrele văd noutatea și cer. O decizie are efect după
-250 ms, plus cât e fluxul în urmă peste 100 ms, plus cât așteaptă la limita de mesaje. După o repornire se continuă din registru; ordinele nu se reiau, iar ce s-a tranzacționat în pauză nu umple nimic."""
+250 ms, plus cât e fluxul în urmă peste 100 ms, plus cât așteaptă la limita de mesaje. După o repornire se continuă din registru; ordinele nu se reiau, iar ce s-a tranzacționat în pauză nu umple nimic.
+După un minut fără nicio dată de la Kraken bursa ne anulează singură ordinele (`intrerupator`); la întoarcere se pun la loc."""
 from __future__ import annotations
 
 import calendar
 import importlib
 import json
 import os
+import sqlite3
+import statistics
 import time
 from collections import deque
 from pathlib import Path
@@ -21,6 +24,7 @@ from .brate import BRATE, Umbra, alege_batranul, seminte
 from .casa import CAPITAL_USD, Casa
 from .casierie import Casieria
 from .clipe import Clipe
+from .conducere import Conducerea
 from .deblocari import Deblocarile, piete_cerute
 from .ecran import ecranul
 from .flux import MIN, FluxViu, univers
@@ -30,7 +34,8 @@ from .invatare import Invatare, semnatura
 from .noi import PlasaNoi
 from .noi import regula as regula_noi
 from .oracol import PROBA_USD, Probator
-from .parcurs import Parcurs, zi_ro
+from .parcurs import Parcurs, durata, zi_ro
+from .paza import FaraLong
 from .piete_vii import ZILE_NOI, PieteVii
 from .plasa_mare import PlasaMare, cate, marimi, mii
 from .registru import Registru, numar
@@ -41,7 +46,7 @@ TERMEN_PIETE_S = 40                                          # cât se așteapt�
 COTA_VOLUM = 0.05                                            # rulajul pe o piață: cel mult 5% din volumul ei mediu pe zi
 JUCATORI = ("directie", "oracol")                                     # modulele celorlalți jucători; lipsă = nu joacă
 CAMPURI_FISA = ("symbol", "tickSize", "contractValueTradePrecision", "tradeable", "isExpired", "suspended", "postOnly", "makerProtectionMillis", "marginSchedules", "marginLevels")
-COMENZI = {"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion": "automat", "viata_noua": 0}
+COMENZI = {"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion": "automat", "campion_cine": None, "viata_noua": 0}
 
 
 def zi_text(t_ms: int) -> str:
@@ -132,6 +137,11 @@ class Proces:
                 self.eroare("Deblocările", e)
         self.inchise: set = set()                            # piețele pe care acum numai se închide; aceeași mulțime la toate umbrele
         self.inv = None
+        self.fara_long = FaraLong(self)                      # piețele pe care plasa nu pune acum ordine LONG
+        for j in (j for k in self.case for j in k.jucatori.values() if isinstance(j, PlasaMare)):
+            j.motor.fara_long = self.fara_long.piete
+        self.conducerea = self.casa.conducerea = Conducerea(self)      # cine conduce plasa mare și ce parte din ea ascultă straturile
+        self.casa.jucatori["plasa"].motor.reteta = self.conducerea.iesirea
         self.leaga_umbrele()
         self.flux = FluxViu(self.piete, self, self.ceas, get, lim, self.cu_fise)
         self.zi = self.zi_cont = self.pornit_la = None       # ziua studiului (UTC) și ziua contului (a României)
@@ -140,6 +150,8 @@ class Proces:
         self.alegere_zi = None
         self.conduce = {"creier": None, "nume": "Bătrânul", "de_la": 0}
         self.goluri = {"n": 0, "secunde": 0, "umpleri": 0, "usd": 0.0, "nevazute": 0}      # pauzele legăturii cu Kraken, de când există contul
+        self.intreruperi = {"n": 0, "ordine": 0}             # din ele, cele de peste un minut, și câte ordine ne-a anulat bursa atunci
+        self.urme, self.t_urma = 0, None                     # de câte ori a rămas în urmă prețul Binance, tot de atunci, și ora ultimului eveniment scris despre asta
         self.curba: list = []                                # [secunda epoch, valoarea], cel mult 400 de puncte: când se umple, pasul se dublează
         self.curba_pas = 60
         self.t_zbor = self.t_scris = self.t_comenzi = self.t_spread = self.t_vii = 0
@@ -188,7 +200,7 @@ class Proces:
             self.eroare("Deblocările", e)
         if self.noi_regula["stare"] != "stins":              # contractele noi rămân în flux 30 de zile, oricât de mic le-ar fi volumul
             pastreaza |= {pf for pf, t0 in (self.reg.ia("contracte") or {}).items() if t0 and self.ceas.ms() - t0 < ZILE_NOI * ZI}
-        o = univers(*r, pastreaza=pastreaza, vechi=set(self.reg.ia("piete") or ()))
+        o = univers(*r, pastreaza=pastreaza, vechi=set(self.reg.ia("piete") or ()), perechi=self.reg.ia("perechi"))
         T = {x["symbol"]: x for x in r[1] or () if x.get("symbol")}
         self._fise = {x["symbol"]: (x, T.get(x["symbol"]) or {}) for x in r[0] or () if x["symbol"] in o}
         if self.cu_fise:
@@ -226,9 +238,12 @@ class Proces:
 
     def leaga_umbrele(self):
         """După ce apare sau dispare un creier: cine primește evenimentele fiecărei piețe."""
-        self.umbre = [*self.brate.values(), self.batran, *(c.umbra for c in (self.inv.creiere.values() if self.inv else ()))]
+        plase = [self.batran, *(c.umbra for c in (self.inv.creiere.values() if self.inv else ())), *self.conducerea.umbre.values()]
+        self.umbre = [*self.brate.values(), *plase]
         for u in self.umbre:
             u.motor.inchise = self.inchise
+        for u in plase:
+            u.motor.fara_long = self.fara_long.piete
         self.umbre_pf = {pf: tuple(u.bursa[pf] for u in self.umbre) if pf in self.fixe else () for pf in self.piete}
 
     # ---------- lista piețelor, pe viu ----------
@@ -240,6 +255,9 @@ class Proces:
 
     def simboluri(self, S, t):
         self.lista_vie.simboluri(S, t)
+
+    def perechi(self, preturi, t):
+        self.lista_vie.perechi(preturi, t)
 
     def _la_noi(self, ce, *a):
         """Jucătorul contractelor noi, oriunde ar sta, află de schimbările pieței (el singur are piețe adăugate pe viu)."""
@@ -280,6 +298,8 @@ class Proces:
         self.curba, self.curba_pas = [list(x) for x in g.get("curba") or ()], g.get("curba_pas") or 60
         self.conduce = g.get("conduce") or self.conduce
         self.goluri.update(g.get("goluri") or {})
+        self.intreruperi.update(g.get("intreruperi") or {})
+        self.urme = g.get("binance_in_urma") or 0
         marcaje = g.get("marcaje") or {}
         for pf, v in marcaje.items():
             if pf in self.piete and v:
@@ -288,12 +308,21 @@ class Proces:
             if pf in self.piete:
                 self.piete[pf].ms_total, self.piete[pf].ms_fara_date = v
         self.reluat = False
+        try:
+            self.conducerea.reia(self.reg.ia("conducerea"))
+        except Exception as e:  # noqa: BLE001 — o stare stricată a ei nu oprește contul: fișierul de hotărâre se citește oricum din nou
+            self.eroare("conducerea", e)
+            self.conducerea = self.casa.conducerea = Conducerea(self)
+            self.casa.jucatori["plasa"].motor.reteta = self.conducerea.iesirea
+        self.conducerea.potriveste_umbrele()
+        self.leaga_umbrele()
         for c in self.case:
             d = self.reg.ia("casa_" + c.id)
             if d:
                 self.reluat = True
                 c.reia(d, t, marcaje)
                 c.cont.pornita_la = c.cont.pornita_la or self.pornit_la or 0
+        self.conducerea.dupa_reluare(self.conduce.get("creier"))
         for u in self.umbre:
             self.reia_umbra(u, marcaje)
         try:
@@ -319,6 +348,17 @@ class Proces:
         u.nr, u.respinse, u.pornit_la = d["nr"], d.get("respinse", 0), d.get("pornit_la")
         for pf, poz, t_poz, date in self.reg.c.execute("SELECT piata, poz, t_poz, date FROM stoc WHERE cont=?", (u.nume,)):
             u.pune_stoc(pf, poz, t_poz, json.loads(date), (marcaje or {}).get(pf))
+        r = u.motor.reteta
+        if r is not None:
+            self.ferit("umbre", r.reia, d.get("reteta"), {pf: x.t_poz for pf, x in u.motor.ocupate.items() if x.poz}, tuple(r.eticheta(None, None)))
+
+    def uita_umbra(self, u):
+        """O umbră care nu mai merge: dacă se întoarce vreodată, o ia de la zero, fără pozițiile vechi (numărul umplerilor merge mai departe)."""
+        try:
+            self.reg.c.execute("DELETE FROM stoc WHERE cont=?", (u.nume,))
+            self.reg.pune("umbra_" + u.nume, {"nr": u.nr})
+        except sqlite3.Error as e:
+            self.eroare("umbre", e)
 
     def porneste(self, url_k=fx.KRAKEN_WS, url_b=fx.BINANCE_WS, incalzire=True):
         self.flux.porneste(url_k, url_b, incalzire)
@@ -335,6 +375,13 @@ class Proces:
 
     def eveniment(self, t, fel, text):
         self.reg.eveniment(t, fel, text)
+
+    def ferit(self, unde, f, *a):
+        """Pentru ce numai măsoară, alege sau povestește: o greșeală de acolo se notează, iar contul merge mai departe."""
+        try:
+            return f(*a)
+        except Exception as e:  # noqa: BLE001
+            self.eroare(unde, e)
 
     # ---------- umbrele ----------
     def _la_umplere_umbra(self, u, pf, sens, pret, cant, t, fel, inchide, com, poz_dupa):
@@ -390,10 +437,10 @@ class Proces:
     def tranzactie(self, p, t, cumparare, P, q, ora_bursei=None, fel=None):
         pf = p.simbol
         for k in self.case:
-            k.bursa.tranzactie(pf, t, cumparare, P, q)
+            k.bursa.tranzactie(pf, t, cumparare, P, q, ora_bursei)
         parte = JOS if cumparare else SUS
         for b in self.umbre_pf[pf]:
-            b.tranzactie(t, parte, P, q)
+            b.tranzactie(t, parte, P, q, ora_bursei)
         for k in self.case:
             k.spune(t, pf, "tranzactie")
         if pf in self.fixe:
@@ -421,33 +468,63 @@ class Proces:
                 b.cotatie(t, 0, 0, e)
 
     def rupt(self, t):
-        """Kraken tace sau legătura a căzut: ordinele rămân la bursă, iar anulările noastre ajung abia la întoarcere. Altfel o prăbușire cu legătura ruptă ar ieși prea frumos."""
+        """Kraken tace sau legătura a căzut: ordinele rămân la bursă (cel mult un minut, vezi `intrerupator`), iar anulările noastre ajung abia la întoarcere. Altfel o prăbușire cu legătura ruptă ar ieși
+        prea frumos."""
         for k in self.case:
             k.bursa.rupe()
         for L in self.umbre_pf.values():
             for b in L:
                 b.rupta = True
 
-    def intors(self, p, t, tranz) -> tuple:
-        """`tranz`: tranzacțiile publice din pauză, [(cumpărare, preț în pași, cantitate)]. Întoarce umplerile contului din ele: (câte, USD)."""
-        pf, c, x = p.simbol, p.carte, self.casa.cont
-        n, r = x.nr, x.rulaj_tot
+    def intrerupator(self, ora, t, nou):
+        """Un minut fără nicio dată de la Kraken: bursa ne-a anulat singură toate ordinele, la `ora` (funcția ei „dead man's switch”, cu 60 de secunde). În proba pe panele de 30 de minute asta a costat 1,6 USD
+        într-o zi obișnuită, față de 23 cu ordinele lăsate acolo. `nou`: abia acum, nu la întoarcere."""
+        n = len(self.casa.bursa.stau())
         for k in self.case:
-            k.bursa.intoarce(pf, t, tranz)
-        bid, ask = (c.bb, c.ba) if c.buna and p.date_bune else (0, 0)
-        e = cotatie_ev(pf, t, bid, ask, p.pas)
-        for b in self.umbre_pf[pf]:
-            if b.rupta:
-                b.intoarce(t, tranz, bid, ask, e)
-        return x.nr - n, x.rulaj_tot - r
+            k.bursa.intrerupator(ora)
+        for L in self.umbre_pf.values():
+            for b in L:
+                if b.rupta:
+                    b.intrerupator(ora, t)
+        if nou:
+            self.eveniment(t, "pauza", f"Kraken tace de un minut, deci bursa ne-a anulat singură ordinele ({cate(n, 'un ordin', 'ordine')} în contul curajos); se pun la loc când răspunde")
+
+    def intors(self, p, t, tranz) -> tuple:
+        """`tranz`: tranzacțiile publice din pauză, [(cumpărare, preț în pași, cantitate, ora bursei)]. Întoarce ce s-a întâmplat cu ordinele contului: (umpleri, USD, câte a anulat bursa)."""
+        pf, c, x, b = p.simbol, p.carte, self.casa.cont, self.casa.bursa
+        n, r, a = x.nr, x.rulaj_tot, b.n["anulate_de_bursa"]
+        for k in self.case:
+            k.intoarce(pf, t, tranz)
+        bid, ask = (c.bb, c.ba) if c.buna else (0, 0)        # registrul nou lovește și umbrele, chiar dacă motoarele nu au încă voie să-l vadă
+        e = cotatie_ev(pf, t, *((bid, ask) if p.date_bune else (0, 0)), p.pas)
+        for u in self.umbre_pf[pf]:
+            if u.rupta:
+                u.intoarce(t, tranz, bid, ask, e)
+        return x.nr - n, x.rulaj_tot - r, b.n["anulate_de_bursa"] - a
 
     def pauza_incheiata(self, t, gol):
         """Toate piețele s-au lămurit după o pauză."""
         G, s = self.goluri, max(round(((gol["sus"] or t) - gol["de_la"]) / 1000), 1)
         for k, v in (("n", 1), ("secunde", s), *((k, gol[k]) for k in ("umpleri", "usd", "nevazute"))):
             G[k] += v
-        self.eveniment(t, "pauza", f"legătura cu Kraken a lipsit {s} s; ordinele rămase la bursă au avut în contul curajos {cate(gol['umpleri'], 'o umplere', 'umpleri')} ({mii(gol['usd'])} USD); "
-                                   f"{cate(gol['nevazute'], 'o tranzacție publică a rămas nevăzută', 'tranzacții publice au rămas nevăzute')}")
+        umpleri = f"{cate(gol['umpleri'], 'o umplere', 'umpleri')} ({mii(gol['usd'])} USD)"
+        if gol["ora"]:
+            self.intreruperi["n"] += 1
+            self.intreruperi["ordine"] += gol["anulate"]
+            ce = f"în primul minut ordinele contului curajos au avut {umpleri}, apoi bursa ne-a anulat singură {cate(gol['anulate'], 'un ordin', 'ordine')}; punem la loc tot ce mai e nevoie"
+            if gol["orbe"]:
+                ce += f"; pe {cate(gol['orbe'], 'o piață', 'piețe')} nu se mai văd tranzacțiile din primul minut"
+        else:
+            ce = f"ordinele rămase la bursă au avut în contul curajos {umpleri}"
+        self.eveniment(t, "pauza", f"legătura cu Kraken a lipsit {f'{s} s' if s < 120 else durata(s)}; {ce}; {cate(gol['nevazute'], 'o tranzacție publică a rămas nevăzută', 'tranzacții publice au rămas nevăzute')}")
+
+    def binance_in_urma(self, t, lag, tacere):
+        """Prețul Binance a rămas în urmă sau a tăcut: piețele trec pe marcajul Kraken cel puțin un minut. Se numără de fiecare dată; se scrie cel mult o dată la zece minute."""
+        self.urme += 1
+        if self.t_urma is None or t - self.t_urma >= 600000:
+            self.t_urma = t
+            cat = f"{max(lag, tacere) / 1000:.1f}".replace(".", ",")
+            self.eveniment(t, "binance", f"prețul Binance e în urmă cu {cat} s; piețele merg pe marcajul Kraken cel puțin un minut (de când există contul: {cate(self.urme, 'o dată', 'ori')})")
 
     def marimi(self, p, t):
         """S-au schimbat mărimile pieței sau pragurile ei de siguranță: motoarele află; sub 5 pb spread obișnuit sau ieșită din comun, numai închideri."""
@@ -514,12 +591,16 @@ class Proces:
                 self.deblocari.secunda(t)
             except Exception as e:  # noqa: BLE001
                 self.eroare("Deblocările", e)
+        self.ferit("paza fără LONG", self.fara_long.secunda, t)
+        self.conducerea.parerea.citeste(t)
         if t - self.t_comenzi >= 5000:
             self.t_comenzi = t
             self._citeste_comenzi(t)
+            self.ferit("reteta.json", self.conducerea.citeste, t)
         if t - self.t_vii >= 30000:
             self.t_vii = t
             self.inv.citeste_vii(t)
+            self.ferit("rețeta pe hârtie", self.conducerea.potriveste_umbrele, t)
         if t - self.t_scris >= 5000:
             self.t_scris = t
             if self.garda is not None:
@@ -540,6 +621,7 @@ class Proces:
             self.inv.minut(t)
         except Exception as e:  # noqa: BLE001 — învățarea nu are voie să oprească contul
             self.eroare("învățare", e)
+        self.ferit("rețeta pe hârtie", self.conducerea.hartie, t)
         for u in self.umbre:
             u.minut(t)
         self._cine_conduce(t)
@@ -557,22 +639,24 @@ class Proces:
 
     # ---------- cine conduce plasa mare ----------
     def _cine_conduce(self, t):
-        """Creierul campion (sau cel ales din comenzi), dacă trăiește și are istorie destulă; altfel Bătrânul. Varianta prudentă e mereu a Bătrânului."""
-        c, pl, ales = self.inv.conducator(self.comenzi["campion"]), self.casa.jucatori["plasa"], self.alegere
-        if c is not None:
-            try:
-                ales = c.alegere(self.inv.R, self.inv.simboluri, pl.motor, pl.marime, pl.plafon_parte, self.casa.brut_liber())
-            except Exception as e:  # noqa: BLE001
-                self.eroare(f"creierul {c.nume}", e)
-                c = None
-        nou = {"creier": c.id if c else None, "nume": c.nume if c else "Bătrânul"}
-        if self.conduce.get("creier") != nou["creier"] or not self.conduce.get("de_la"):
-            self.conduce = {**nou, "de_la": t // 1000}
-            self.eveniment(t, "conduce", f"plasa mare e condusă de {nou['nume']}")
-            self.parcurs("invatat", f"plasa mare e condusă acum de {nou['nume']}")
+        """Creierul hotărât de coordonator, de Cosmin sau de fabrică (vezi `conducere.py`), dacă trăiește și are istorie destulă; altfel Bătrânul. Varianta prudentă e mereu a Bătrânului."""
+        C, c, ales, celule = self.conducerea, None, self.alegere, None
+        try:
+            c = C.conducatorul(t)
+            ales, celule = C.alege(t, c)
+        except Exception as e:  # noqa: BLE001 — în minutul acesta ține locul Bătrânul
+            self.eroare(f"creierul {c.nume}" if c is not None else "conducerea", e)
+            c = C.cine = None
+        nou = {"creier": c.id if c else None, "nume": c.nume if c else "Bătrânul", "hotarat_de": C.hotarat_de, "pe": "jumatate" if C.pe_jumatate else "tot", "motiv": C.de_ce()}
+        if any(self.conduce.get(k) != nou[k] for k in ("creier", "pe") if k in self.conduce) or not self.conduce.get("de_la"):
+            nou["de_la"] = t // 1000
+            cum = f"{nou['nume']}{', pe jumătate din piețe' if C.pe_jumatate else ''}{': ' + nou['motiv'] if nou['motiv'] else ''}"
+            self.eveniment(t, "conduce", f"plasa mare e condusă de {cum}")
+            self.parcurs("invatat", f"plasa mare e condusă acum de {cum}")
+        self.conduce = {**self.conduce, **nou}
         k_jos, k_sus, ordinea, q_jos, q_sus = ales
         fav = [pf for pf in self.casa.piete_favorite if pf in self.piete]
-        self.casa.jucatori["plasa"].condu(k_jos, k_sus, {p: [pf for pf in fav if pf in L] + [pf for pf in L if pf not in fav] for p, L in ordinea.items()}, q_jos, q_sus)
+        self.casa.jucatori["plasa"].condu(k_jos, k_sus, {p: [pf for pf in fav if pf in L] + [pf for pf in L if pf not in fav] for p, L in ordinea.items()}, q_jos, q_sus, celule)
         if self.prudent:
             self.prudent.jucatori["plasa"].condu(*self.alegere)
 
@@ -589,15 +673,20 @@ class Proces:
                 A("zile", ieri, k.id, j, c.net_total(j) - n0, 100 * (c.net_total(j) - n0) / v0, n, None, None)
             c.incepe_ziua()
             k.murdar = True
+        self.ferit("rețeta, la miezul nopții", self.conducerea.zi_cont_noua)
         self.eveniment(t, "zi", f"s-a încheiat ziua {ieri}, ora României")
         self.scrie(t)                                        # de aici află și Drumul
 
     def _zi_noua(self, t, zi):
         """00:00 UTC: se încheie ziua umbrelor, volumul mediu se aduce la zi, apoi Bătrânul alege din nou. Studiul lui e pe zile UTC, deci și aici."""
         A, ieri, self.zi = self.reg.adauga, self.zi, zi
+        umbre = {}
         for u in self.umbre:
-            for r in u.incheie_ziua(t):
+            R = u.incheie_ziua(t)
+            umbre[u.nume] = (sum(r[1] for r in R), sum(r[2] for r in R))
+            for r in R:
                 A("zile_umbre", ieri, u.nume, *r)
+        self.ferit("rețeta, la miezul nopții", self.conducerea.zi_noua, ieri, umbre, statistics.median([(p.ms_total - p.ms_fara_date) / ZI for p in self.fixe.values()] or [0.0]))
         a = calendar.timegm(time.strptime(ieri, "%Y-%m-%d"))
         for c, (n, w) in self.inv.castigate(a, a + 86400).items():
             v = self.sanse.setdefault(c, [0, 0])
@@ -698,7 +787,7 @@ class Proces:
             if isinstance(d.get(k), list):
                 c[k] = [str(x) for x in d[k]][:200]
         if isinstance(d.get("campion"), str):
-            c["campion"] = d["campion"]
+            c["campion"], c["campion_cine"] = d["campion"], self._cine_a_ales(d)
         v = d.get("viata_noua")
         if isinstance(v, (int, float)):
             if int(v) > int(c["viata_noua"]) and not self.casa.preturi_proaspete(t):
@@ -715,6 +804,20 @@ class Proces:
             self.comenzi = c
             self._aplica_comenzi(t)
             self._cine_conduce(t)
+
+    def _cine_a_ales(self, d) -> str | None:
+        """Cine a ales campionul din comenzi: „cosmin”, „claude” sau „aplicatia”. O comandă care nu o spune: se citește din registrul Dirijorului (numai citire); None = nu se știe."""
+        if isinstance(d.get("campion_cine"), str):
+            return d["campion_cine"]
+        try:
+            c = sqlite3.connect((self.date / "dirijor" / "dirijor.db").resolve().as_uri() + "?mode=ro", uri=True, timeout=1)
+            try:
+                r = c.execute("SELECT cine FROM setari WHERE cheie='campion'").fetchone()
+            finally:
+                c.close()
+            return r[0] if r else None
+        except sqlite3.Error:
+            return None
 
     def _aplica_comenzi(self, t):
         c, k = self.comenzi, self.casa
@@ -735,9 +838,11 @@ class Proces:
             self.eroare("fișier", e)
 
     def scrie(self, t, extra=None):
-        S = {"general": {"zi": self.zi, "zi_cont": self.zi_cont, "pornit_la": self.pornit_la, "viu_la": t, "comenzi": self.comenzi, "conduce": self.conduce, "curba": self.curba, "curba_pas": self.curba_pas, "goluri": self.goluri, "sanse": [[pf, k, v] for (pf, k), v in self.sanse.items()],
+        S = {"general": {"zi": self.zi, "zi_cont": self.zi_cont, "pornit_la": self.pornit_la, "viu_la": t, "comenzi": self.comenzi, "conduce": self.conduce, "curba": self.curba, "curba_pas": self.curba_pas, "goluri": self.goluri, "intreruperi": self.intreruperi, "binance_in_urma": self.urme, "sanse": [[pf, k, v] for (pf, k), v in self.sanse.items()],
                          "marcaje": {pf: p.marcaj for pf, p in self.piete.items() if p.marcaj}, "acoperire": {pf: [p.ms_total, p.ms_fara_date] for pf, p in self.piete.items()},
                          "piete_cu_pozitii": sorted({pf for k in self.case for (_j, pf), x in k.cont.poz.items() if x.cant})}, **(extra or {})}
+        if self.casa.murdar and (st := self.ferit("conducerea", self.conducerea.stare)):
+            S["conducerea"] = st                             # în aceeași scriere cu contul: etichetele și socotelile ei sunt ale pozițiilor lui
         for k in self.case:
             if k.murdar:
                 S["casa_" + k.id] = k.stare()
@@ -756,7 +861,7 @@ class Proces:
             r = u.randuri_murdare()
             if r:
                 stoc += r
-                S["umbra_" + u.nume] = {"nr": u.nr, "respinse": u.respinse, "pornit_la": u.pornit_la}
+                S["umbra_" + u.nume] = {"nr": u.nr, "respinse": u.respinse, "pornit_la": u.pornit_la, **({"reteta": u.motor.reteta.P} if u.motor.reteta is not None else {})}
         try:
             self.reg.scrie(S, stoc)
         except Exception:                                    # nu a ajuns pe disc (plin, blocat): la scrierea următoare merge tot
@@ -788,6 +893,7 @@ class Proces:
             self.casa.jucatori["oracol"].opreste()
         self.inv.inchide(t)
         self.clipe.inchide()
+        self.fara_long.inchide()
         self.eveniment(t, "stop", "oprire ordonată")
         for k in self.case:
             k.murdar = True

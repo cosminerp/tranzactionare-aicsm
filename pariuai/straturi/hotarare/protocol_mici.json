@@ -1,0 +1,43 @@
+{
+ "tema": "Anexă la protocolul din iulie–septembrie: cum se face și cum se judecă obiectul 2, plasa pe monede mici",
+ "protocolul_principal": "da3133cd22ee91547004a89f85f03615ca0e1cffea0bf3758f95bcb440df4ffe",
+ "scris": "25.12.2026 20:33 (ora României)",
+ "ce_se_stia_atunci": "niciun fișier din cele 61 de monede nu sosise; repetiția pe zilele din studiu arătase numai că o lume fără cele 68 de piețe strică intrările „toate piețele” ale creierului",
+ "lumea": [
+  "două vieți, una după alta, fiindcă una singură de 145 de zile nu încape în memorie: A 1.07–30.09, B 1.10–22.11.2026",
+  "în fiecare stau cele 61 de monede și cele 68 de piețe din studiu; cele 68 nu primesc niciun ordin, din ele se calculează numai intrările „toate piețele”, ca la învățat",
+  "primele 14 zile ale fiecărei vieți numai încălzesc scorurile: se judecă 15.07–30.09 (78 de zile) și 15.10–22.11 (39 de zile), puse cap la cap; 1–14.10 nu se judecă"
+ ],
+ "cine_se_coteaza": "o monedă, numai în lunile în care a avut în medie sub 20 de milioane USD pe zi pe Binance în luna calendaristică dinainte",
+ "inainte_de_bani": "„intai”: spreadul, volumul Kraken, umplerile noastre (nou-născutul cu rețeta de bază, un singur zar), partea noastră din volumul zilei mediane; peste 20% moneda iese. Nu se scrie niciun câștig",
+ "conditii": "aceleași ca la obiectul 1: aspre, zarurile 1–6",
+ "trece_daca_toate": [
+  "plus față de nou-născut pe aceleași monede, cu t ≥ 2 pe toate cele 117 zile",
+  "plus pe 15.10–22.11 singură",
+  "plus fără cele mai bune 3 zile",
+  "plus fără moneda care ajută cel mai mult",
+  "cea mai rea oră cel mult −500 USD",
+  "cea mai rea zi cel mult −800 USD",
+  "martorul întors pe minus sau sub o cincime din câștigul rețetei"
+ ],
+ "se_raporteaza_fara_sa_hotarasca": [
+  "numai ieșirea",
+  "jumătate din umpleri pierdute, și la ieșire",
+  "monedele care ajută și cele care strică",
+  "cele 6 monede din studiu, pe 15.07–30.09"
+ ],
+ "la_ce_ne_asteptam": "pe zilele văzute 15.10–22.11 banii plasei au venit din monedele cu volum Kraken mic: 12 monede cu 150.000–300.000 USD pe zi au adus +31 USD/zi cu rețeta (+22 peste nou-născut, t 4,5), iar cele 34 cu peste 300.000 aproape nimic; adică 12–19 USD la un milion de volum. Cele 61 au la un loc 4,6 milioane USD pe zi pe Kraken (jumătate din ele sub 37.000 pe zi, spread median 47 pb față de 15 la cele 6 din studiu). Dacă regula ține și mai jos: cam 55–90 USD/zi, nu mai mult. Cele cu volum foarte mic s-ar putea să nu aducă nimic: la 3 monede sub 150.000 rețeta nu a adus nimic peste nou-născut",
+ "jumatatile": "dacă Vera iese „semn, nu dovadă”, jumătățile de piețe sunt deja trase la sorți (jumatati.json), din amprenta protocolului principal de la 19:45 (2f19cddd), înainte de date",
+ "se_deschide": "o singură dată, după ce au sosit și cele 68 de piețe din iulie–septembrie",
+ "amprente": {
+  "judecata (proba_mici.py)": "ba714b46fe5d283e6fb52b30b810ae59c308a188e245797d7e8767c75c73405a",
+  "lista monedelor": "bbc4b492a2faeb1d49337f0fca3d296b8f851623f20afe5840bb342ba31e7cf7",
+  "părerea pe iulie–septembrie": "24c80d3a9284794d903fab5ca983ca4ee9f6428dad663641f5c447259186c6ff",
+  "părerea pe octombrie–noiembrie": "787f724e00a91e52c167b3abffedb908de885d21b04490c67613ccaf68cf8d44",
+  "motorul": "48e9cb78d9cfb72bf5a27616456ff8162f7bd97a3e1306b0a227de375b034726",
+  "lumea": "dbbd542ec483530cf963ac3032dd4bbaddffb3284766a02c7c4367fcfb973cf1",
+  "spreadul din studiu": "6c7e740b65a5643572204b1d3e5b81e37635c709ae0e93c56a1b4da494a9669c",
+  "jumătățile trase la sorți": "d9412d66974d110e2cdfc838fc4a469b591042263cbc97bd12649be8b8d42dbc"
+ },
+ "sigilat_la": "25.12.2026 21:15 (ora României)"
+}

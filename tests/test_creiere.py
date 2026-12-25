@@ -384,8 +384,8 @@ def _scrie(f, x):
     return f
 
 
-def _curajos(d, zile: dict, umbre=()):
-    """Un registru al contului curajos cu zilele umbrelor: {ziua: {cont: net}}."""
+def _curajos(d, zile: dict, umbre=(), conduce=None):
+    """Un registru al contului curajos cu zilele umbrelor: {ziua: {cont: net}}; conduce = creierul care conduce acum plasa mare."""
     (d / "curajos").mkdir(exist_ok=True)
     c = sqlite3.connect(d / "curajos/curajos.db")
     c.executescript("CREATE TABLE IF NOT EXISTS zile_umbre (zi TEXT, cont TEXT, piata TEXT, net REAL, umpleri INTEGER, rulaj REAL, comision REAL, finantare REAL, PRIMARY KEY (zi, cont, piata)) WITHOUT ROWID;"
@@ -397,7 +397,7 @@ def _curajos(d, zile: dict, umbre=()):
             c.execute("INSERT OR REPLACE INTO zile_umbre VALUES (?,?,?,?,30,1,1,0)", (z, cont, "PF_AUSD", net))
     c.commit()
     c.close()
-    _scrie(d / "curajos/stare.json", {"umbre": list(umbre)})
+    _scrie(d / "curajos/stare.json", {"umbre": list(umbre), "conduce": {"creier": conduce, "nume": "?", "de_la": 1}})
 
 
 def test_fabrica_naste_si_tine_minte():
@@ -523,7 +523,7 @@ def test_campionul_numai_din_zile_vii():
 
 
 def test_creierul_ales_de_cosmin_ramane():
-    """Cel pus de Cosmin să conducă nu își pierde locul, oricât de slab ar fi, și nu iese la pensie nici la cerere, cât e ales."""
+    """Cel pus de Cosmin să conducă nu își pierde locul, oricât de slab ar fi, și nu iese la pensie nici la cerere, cât e ales. La fel cel care conduce acum plasa mare din altă hotărâre."""
     d, t = _dosar_fabrica("ales")
     ceas = [t]
     _comenzi(d, pornit=True, putere="mica", vii_max=4)
@@ -541,10 +541,18 @@ def test_creierul_ales_de_cosmin_ramane():
         if f.B[al2]["stare"] != "viu":
             break
     assert f.com["ales"] == slab and slab in f.vii() and f.B[al2]["stare"] == "pensionat" and f.campion == "batranul", [(i, f.B[i]["stare"]) for i in f.B]
+    _curajos(d, {}, conduce=slab)                            # nu mai e ales din pagină, dar conduce din hotărârea coordonatorului
     _comenzi(d, ales="automat", pornit=True, putere="mica", vii_max=4, pensionari=[slab])
     ceas[0] += 60
     f.pas()
-    assert slab not in f.vii()                               # nemaifiind ales, cererea se îndeplinește
+    assert slab in f.vii() and f.la_carma == slab and f.com["ales"] is None and f.campion == "batranul"
+    f.com["vii_max"] = len(f.vii())
+    assert f.loc_liber(True) and slab in f.vii() and len(f.vii()) == f.com["vii_max"] - 1      # toate locurile pline: pleacă altul
+    _curajos(d, {})
+    f.com["vii_max"], ceas[0] = 4, ceas[0] + 60
+    f.B[al2]["stare"] = "viu"                                # ca să rămână destule: sub trei nu pleacă nimeni la cerere
+    f.pas()
+    assert slab not in f.vii()                               # nu mai conduce: cererea se îndeplinește
     assert F.comenzi_bune({"curajos": {"campion": "batranul"}})["ales"] is None and F.comenzi_bune({"curajos": 3})["ales"] is None
 
 

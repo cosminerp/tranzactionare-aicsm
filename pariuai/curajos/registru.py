@@ -33,6 +33,10 @@ CREATE TABLE IF NOT EXISTS gemeni (nr INTEGER PRIMARY KEY, t_semnal INTEGER, t_i
   comision REAL, finantare REAL, net_usd REAL, net_pb REAL, motiv TEXT, de_ce TEXT);
 CREATE TABLE IF NOT EXISTS deblocari (id TEXT PRIMARY KEY, piata TEXT, data TEXT, procent REAL, usd REAL, t_semnal INTEGER, t_intrare INTEGER, t_iesire INTEGER, intarziere_s INTEGER, picioare TEXT,
   comision REAL, finantare REAL, net_usd REAL, net_pct REAL, motiv TEXT, de_ce TEXT) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS reteta_umpleri (cont TEXT NOT NULL, nr INTEGER NOT NULL, t INTEGER, piata TEXT, sens INTEGER, conduce TEXT, cu INTEGER, mu_pb REAL, varsta_s REAL, asteapta INTEGER, la_pb REAL,
+  PRIMARY KEY (cont, nr)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS reteta_zile (zi TEXT NOT NULL, cont TEXT NOT NULL, piata TEXT NOT NULL, conduce TEXT NOT NULL, cu INTEGER NOT NULL, net REAL, umpleri INTEGER, PRIMARY KEY (zi, cont, piata, conduce, cu)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS reteta_perechi (zi TEXT NOT NULL, pereche TEXT NOT NULL, cu REAL, fara REAL, umpleri_cu INTEGER, umpleri_fara INTEGER, intreaga INTEGER, PRIMARY KEY (zi, pereche)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS evenimente (t INTEGER NOT NULL, fel TEXT NOT NULL, text TEXT);
 CREATE TABLE IF NOT EXISTS stare (cheie TEXT PRIMARY KEY, valoare TEXT);
 """
@@ -98,7 +102,7 @@ class Registru:
     def curata(self, acum_s: int):
         """O dată pe zi: umplerile și minutele mai vechi de 60 de zile nu mai folosesc la nimic (zilele, viețile și tranzacțiile rămân)."""
         lim = acum_s - PASTREAZA_ZILE * 86400
-        for tabel, unitate in (("umpleri_umbre", 1000), ("umpleri", 1000), ("evenimente", 1000), ("minute", 1), ("casier_minute", 1)):
+        for tabel, unitate in (("umpleri_umbre", 1000), ("umpleri", 1000), ("reteta_umpleri", 1000), ("evenimente", 1000), ("minute", 1), ("casier_minute", 1)):
             self.c.execute(f"DELETE FROM {tabel} WHERE t<?", (lim * unitate,))
 
     def inchide(self):

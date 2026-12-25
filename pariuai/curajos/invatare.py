@@ -122,7 +122,7 @@ class Invatare:
         self.col.pune_trecut(self.I.trecut(net, n))
 
     def minut(self, t):
-        if self.I is None:
+        if self.I is None or not self.simboluri:
             return
         np, P, T = self.np, self.P, t // 60000 * 60
         stari, bune, L = {}, np.zeros(self.M, bool), [P.piete[pf] for pf in self.simboluri]
@@ -256,7 +256,9 @@ class Invatare:
     # ---------- creierul la vedere ----------
     def _arata(self, T):
         """`neuroni.json`, o dată pe minut: intrările și ce a ales fiecare creier viu, ca pagina să refacă și să deseneze calculul. Aici se strâng numai referințe (matricele sunt noi în fiecare minut);
-        fișierul se face în firul ajutător."""
+        fișierul se face în firul ajutător. Tot acolo, `ordine_minut.npz`: aceleași intrări, pentru simțul „Ordinele” din straturi."""
+        if (self.P.date.parent / "STRATURI").exists() or (self.P.date / "straturi").is_dir():
+            self._in_fir("intrările pentru straturi", self._scrie_ordinele, T, self.X, self.bune)
         if self.N is None:
             return
         P, motive = self.P, {}
@@ -264,12 +266,19 @@ class Invatare:
             p = P.piete[self.simboluri[j]]
             motive[p.simbol] = f"lăsată deoparte acum: {p.afara}" if p.afara else SPREAD_MIC if self.stiute[j] else MOTIVE.get(p.motiv, p.motiv) or "fără date bune acum"
         C = {c.id: (c.k, c.usd, c.stie, c.sha) for c in self.creiere.values() if c.k is not None}
-        sef, text = self.conducator(P.comenzi["campion"]), None
+        sef, text = P.conducerea.sef(), None
         if not C:
             lipsa = MINUTE_CREIER - self.col.minute
             text = self.motiv or ("Niciun creier nu trăiește încă; conduce Bătrânul, regula fixă." if not self.creiere else
                                   f"Creierele încep să hotărască după o oră de date: mai {'e' if lipsa == 1 else 'sunt'} {cate(lipsa, 'un minut', 'minute')}." if lipsa > 0 else "Niciun creier nu a putut hotărî în minutul acesta.")
         self._in_fir("creierul la vedere", self._scrie_neuronii, T, self.X, self.bune, self.stiute, C, sef.id if sef else None, P.casa.piete_oprite, motive, text)
+
+    def _scrie_ordinele(self, T, X, bune):
+        cale = self.P.dosar / "ordine_minut.npz"
+        tmp = cale.with_suffix(".tmp")
+        with open(tmp, "wb") as f:
+            self.np.savez(f, t=int(T), piete=self.np.array(self.simboluri), X=X.astype("f4"), ok=bune.astype("u1"))
+        self.H.inlocuieste(tmp, cale)
 
     def _scrie_neuronii(self, T, X, bune, stiute, C, sef, oprite, motive, text):
         np = self.np

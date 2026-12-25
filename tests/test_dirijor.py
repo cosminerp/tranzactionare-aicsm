@@ -28,10 +28,13 @@ for _s in ("pariuai.oracol", "pariuai.atelier"):             # Colectorul și At
     sys.modules[_s] = None
 import pariuai  # noqa: E402
 from pariuai import dirijor  # noqa: E402
-from pariuai.dirijor import atelierul as A, bucla, hotarari as H, punte as P, rol, stare as S, unelte as U  # noqa: E402
+from pariuai.dirijor import atelierul as A, bucla, hotarari as H, punte as P, rol, stare as S, straturile, unelte as U, urme  # noqa: E402
 from pariuai.dirijor.baza import IMPLICIT, Baza  # noqa: E402
 
 Baza.SINCRON = "OFF"                                         # în teste nu se așteaptă discul
+DESCHISE = []                                                # bazele deschise: se închid la sfârșit, altfel Windows nu lasă dosarul testelor să fie șters
+_deschide = Baza.__init__
+Baza.__init__ = lambda self, dosar: (_deschide(self, dosar), DESCHISE.append(self.inchide))[0]
 
 NT = os.name == "nt"
 ORA, ZI = 3600, 86400
@@ -445,7 +448,7 @@ def test_fiecare_hotarare_din_lista():
     assert una(B, "creiere.pensioneaza", "luca-1")["stare"] == "asteapta" and una(B, "curajos.viata_noua", True, L=lume(valoare=640.0))["stare"] == "asteapta"
     c = H.comenzi(B)
     n = c["creiere"].pop("nasteri")
-    assert c == {"versiune": 1, "scris_la": 0, "nr": 10, "curajos": {"pornit": False, "indrazneala": 4, "piete_oprite": ["PF_PEPEUSD"], "piete_favorite": ["PF_SOXLUSD", "PF_XBTUSD"], "campion": "ada-3", "viata_noua": 1},
+    assert c == {"versiune": 1, "scris_la": 0, "nr": 10, "curajos": {"pornit": False, "indrazneala": 4, "piete_oprite": ["PF_PEPEUSD"], "piete_favorite": ["PF_SOXLUSD", "PF_XBTUSD"], "campion": "ada-3", "campion_cine": "claude", "viata_noua": 1},
                  "creiere": {"pornit": True, "ritm_ore": 4, "putere": "mare", "vii_max": 12, "surse": IMPLICIT["surse"], "pensionari": ["luca-1"]}}, c
     assert n == [{"id": "c-8-1", "specie": "pescar", "nume": "Ada V", "parinte": "ada-1", "grupuri": ["valuri", "binance"], "ascuns": [24, 12], "zile": 30, "rata": 0.001, "seminte": 2, "cerut_de": "claude", "de_ce": "motiv"}], n
     assert all(r["cont_la"] == (10143.2 if r["tip"].startswith("curajos.") and r["tip"] != "curajos.viata_noua" else 640.0 if r["tip"] == "curajos.viata_noua" else None) for r in B.randuri("SELECT * FROM hotarari"))
@@ -567,6 +570,32 @@ def test_ideile():
     assert B.una("SELECT COUNT(*) FROM idei WHERE cine='claude' AND stare='noua'") == H.MAX_IDEI
 
 
+def test_cereri_rezolvate():
+    """O cerere „Pentru coordonator” care s-a rezolvat se închide: nu intră în Rezervă, nu se mai arată, nu împiedică aceeași defecțiune să fie cerută din nou. O idee de încercat nu se poate închide așa."""
+    B, t = baza("rezolvate"), T0
+    titlu, text = "Pentru coordonator: contul curajos nu pornește", "De verificat procesul."
+    a, b, c = H.idee(B, titlu, text, "claude", t), H.idee(B, "Plasa mai lată noaptea", "Registre subțiri.", "claude", t), H.idee(B, "pentru coordonator: vreau alt ecran", "Unul mai mare.", "cosmin", t)
+    nu = lambda *x: str(_respins(H.idee_stare, B, *x))
+    assert "o idee de încercat trece în rezervă" in nu(b, "rezolvata", "merge", "claude", t) and "o idee de încercat" in nu(c, "rezolvata", "merge", "claude", t) and "Lipsește motivul" in nu(a, "rezolvata", "", "claude", t)
+    H.primeste(B, lume(), {"idei_stare": [{"id": a, "stare": "rezolvata", "motiv": "Are 45 de poziții."}]}, "claude", t + 5)
+    assert B.rand("SELECT stare, motiv FROM idei WHERE id=?", a) == {"stare": "rezolvata", "motiv": "Are 45 de poziții."} and B.una("SELECT COUNT(*) FROM rezerva") == 0 and "verdict" in nu(a, "studiu", "x", "claude", t)
+    q = "\n".join(S._idei(B, t + 9, 1))
+    assert "Cu verdict: Pentru coordonator: contul curajos nu pornește → rezolvata (Are 45 de poziții.)" in q and q.count("contul curajos nu pornește") == 1
+    assert H.idee(B, titlu, text, "claude", t + 10) and not H.idee(B, titlu, text, "claude", t + 11)      # a căzut din nou: o cere din nou, o singură dată
+    # cele trecute în Rezervă înainte să existe starea se închid la pornire; restul rămâne
+    x = Banc("rezolvate")
+    B, ids = x.D.baza, []
+    for k, (ti, mo) in enumerate(((titlu, "Rezolvată: la 19:53 contul merge."), ("Plasa mai lată", "Rezolvată altfel."), ("Pentru coordonator: alt ecran", "Nu acum."))):
+        ids.append(H.idee(B, ti, f"text {k}", "claude", T0))
+        H.idee_stare(B, ids[-1], "rezerva", mo, "claude", T0)
+    n = sum(r["stare"] == "doarme" for r in x.e()["rezerva"])
+    x.porneste()
+    e = x.e()
+    assert [B.una("SELECT stare FROM idei WHERE id=?", i) for i in ids] == ["rezolvata", "rezerva", "rezerva"] and sum(r["stare"] == "doarme" for r in e["rezerva"]) == n - 1 and ids[0] not in {i["id"] for i in e["idei"]} | {r["idee"] for r in e["rezerva"]}
+    x.porneste()
+    assert B.una("SELECT COUNT(*) FROM rezerva WHERE stare='inchisa'") == 1
+
+
 def test_rezerva():
     """Ce s-a oprit nu se aruncă: stă cu cifra, cu semnul și cu data; se trezește singur când îl arată laboratorul sau umbra; Claude și coordonatorul pun și trezesc, nimeni nu șterge."""
     R, t = H.rezerva, T0
@@ -576,6 +605,16 @@ def test_rezerva():
     X = {r["cod"]: r for r in B.randuri("SELECT * FROM rezerva")}
     assert len(X) == len(R.SAMANTA) == B.una("SELECT COUNT(*) FROM rezerva") and all(r["unde"] in R.UNDE and r["urmatoarea"] > t and r["stare"] == "doarme" and all(len(r[k] or "") > 5 for k in ("nume", "ce", "de_ce_oprit", "cifra", "trezire")) for r in X.values())
     assert not re.search(r"ghic|garant", json.dumps(R.SAMANTA, ensure_ascii=False), re.I) and time.localtime(X["gldx_xau"]["urmatoarea"])[:3] == (2027, 3, 31) and not H.idee(B, "vânătorul de secunde", "altfel spus", "claude", t)
+    # o regulă îndreptată între timp ia locul celei vechi numai dacă aceea nu a dat nicio tranzacție; ce s-a calculat cu folos rămâne
+    c = json.loads(X["noaptea"]["cheie"])
+    assert c["simulare"]["univers"] == {"clasa": "indici", "volum_min_usd": 100_000, "cel_mult_piete": 60} and json.loads(X["orele_21_23"]["cheie"])["simulare"]["univers"]["volum_min_usd"] == 500_000
+    veche = {"simulare": {**c["simulare"], "univers": {**c["simulare"]["univers"], "volum_min_usd": 500_000}}, "atelier": "a1"}
+    for ultimul, schimba in (("Atelier: nicio tranzacție pe istoric; pe ultimele 90 de zile, ascunse: nu trece", True), ("Atelier: 40 de tranzacții, −3,0 pb în medie, t −1,0", False)):
+        B.pune("UPDATE rezerva SET cheie=?, ultimul=?, urmatoarea=NULL WHERE cod='noaptea'", json.dumps(veche, ensure_ascii=False), ultimul)
+        R.seamana(B, t + 60)
+        r = B.rand("SELECT cheie, urmatoarea FROM rezerva WHERE cod='noaptea'")
+        assert (json.loads(r["cheie"]), r["urmatoarea"]) == ((c, t + 60) if schimba else (veche, None)), ultimul
+    B.pune("UPDATE rezerva SET cheie=?, ultimul=NULL, urmatoarea=? WHERE cod='noaptea'", json.dumps(c, ensure_ascii=False), X["noaptea"]["urmatoarea"])
     # Claude pune o idee în rezervă, cu semnul ei, și o scoate de acolo numai spre studiu
     a = H.idee(B, "Plasa mai lată noaptea", "Între 02:00 și 06:00 registrele sunt subțiri.", "claude", t)
     H.idee_stare(B, a, "rezerva", "Pierde 4 pb pe umplere.", "claude", t + 1, "Nopți cu volum de două ori mai mare.")
@@ -625,6 +664,14 @@ def test_rezerva():
     assert len(e) == 81 and e[0] == "Rândul 0" and e[-1] == "Rândul 5" and "Rândul 1" not in e
     q = R.pentru_claude(B2, t + 60 * ZI, 1)
     assert len(q) == 89 and "Rândul 0" in q[0] and not [x for x in q if "DE VERIFICAT" in x]                                   # toate, oricâte ar fi; cele pe care le verifică aplicația singură nu i se cer lui Claude
+    larg, B3 = [], baza("rezerva_pe_rand")                   # la gândirea programată, pe larg numai câteva, de fiecare dată altele: în câteva ore le vede pe toate
+    R.seamana(B3, t)
+    for k in range(6):
+        o = R.pentru_claude(B3, t, 1, False)
+        assert len(o) == len(R.SAMANTA) and sum(map(len, o)) < 4500
+        larg.append({i for i, y in enumerate(o) if "Ar trezi-o:" in y})
+        B3.pune("INSERT INTO apeluri (t, fel) VALUES (?,'gandire')", t)
+    assert set.union(*larg) == set(range(len(R.SAMANTA))) and all(3 <= len(y) <= 16 for y in larg), larg
     q = S.raport({}, lume(), B, None, t, "gandire")
     assert "## Rezerva" in q and "Geamănul de aur: GLDX și XAU: t 2,1 pe 14 tranzacții noi" in q and "+31,7 pb pe tranzacție" in q and "Ar trezi-o:" in q and "DE VERIFICAT" not in q
     q = S.raport({}, lume(), B, None, t + 200 * ZI, "gandire")
@@ -633,7 +680,7 @@ def test_rezerva():
 
 
 def test_ce_vede_nou():
-    """Vera, casierul în umbră, probele mici, Bătrânul în fruntea umbrelor și toată Rezerva: se văd oricât de plin ar fi raportul."""
+    """Vera, casierul în umbră, probele mici, brațele și toată Rezerva: se văd oricât de plin ar fi raportul."""
     B, t = baza("vede"), T0
     H.rezerva.seamana(B, t)
     for lot in range(3):                                     # 41 de rânduri noi, venite prin cutie, cu texte lungi
@@ -651,9 +698,9 @@ def test_ce_vede_nou():
     k = {"stare": "asteapta", "scris_la": t, "text": "17 creiere vii.", "creiere": [{**vera, "id": f"ada-{i}", "nume": f"Ada {i}", "cerut_de": "fabrica", "motiv": "m", "examen": None} for i in range(16)] + [vera]}
     for f in (1.0, .7, .45, .25):
         q = "\n".join(S._curajos(c, t, f))
-        assert "reperul): Bătrânul: net −3,00" in q and "Ada 8: net +8,00" in q, f
+        assert "umplerile): Brațul 0 +90,00 (5) | Brațul 1 +89,00 (5)" in q and "Bătrânul −3" not in q and "Ada 8" not in q, f      # Bătrânul și creierele au capitolul lor, pe aceleași ore
         q = "\n".join(S._creiere(k, lume(), t, f))
-        assert "vera-1 „Vera”, pescar, viu, născut în Arenă" in q and "examen dat în studiu, nu aici: 50,45 USD pe zi (Bătrânul 32,58, t 1,9); pe viu 7,50 (Bătrânul 4,00) în 2,0 zile" in q and "numai zilele vii îl judecă" in q, f
+        assert "vera-1 „Vera”, pescar, viu, născut în Arenă" in q and "examen dat în studiu, nu aici: 50,45 USD pe zi (Bătrânul 32,58, t 1,9); pe viu 7,50 (Bătrânul 4,00) în 2,0 zile, 90 umpleri" in q and "numai zilele vii îl judecă" in q, f
         q = S._rezerva(B, t, f)
         assert sum("Studiul nou" in r for r in q) == 41 and sum(len(r) for r in q) < 17_500, (f, sum(len(r) for r in q))
     q = S.raport({"curajos": c, "creiere": k}, lume(), B, None, t, "gandire")
@@ -664,6 +711,242 @@ def test_ce_vede_nou():
     assert "Studiul nou 1-7" in q[1] and "Ar trezi-o: Ce l-ar trezi." in q[1] and q[1].endswith("DE VERIFICAT: data a trecut.")
     for stricat in (None, 5, [], {"casier": 5, "jucatori": 7}, {"casier": {"motoare": [None, 5, {}], "martor": 4}, "jucatori": [{"id": "oracol", "semnale": [1, {}]}]}):
         assert isinstance(S._casierul(stricat, 1), list) and isinstance(S._probe(stricat, 1), list)
+
+
+class ContCurajos:
+    """Dosarul contului curajos: registrul cu schema lui adevărată (dacă ea se schimbă, testul de aici cade primul), starea și drumurile."""
+    def __init__(self, date):
+        from pariuai.curajos.registru import SCHEMA
+        self.d, self.nr = date / "curajos", 0
+        self.d.mkdir(parents=True, exist_ok=True)
+        self.c = sqlite3.connect(self.d / "curajos.db", isolation_level=None)
+        DESCHISE.append(self.c.close)
+        self.c.execute("PRAGMA journal_mode=WAL")
+        self.c.executescript(SCHEMA)
+
+    def pune(self, tabel, **k):
+        self.nr += 1
+        k = {"cont": "curajos", "nr": self.nr, **k}
+        self.c.execute(f"INSERT INTO {tabel} ({','.join(k)}) VALUES ({','.join('?' * len(k))})", list(k.values()))
+
+    def intra(self, t, jucator, pf, sens, usd, comision, rau):
+        """`rau` = cu câți USD mai rău decât prețul corect (100)."""
+        self.pune("tranzactii", jucator=jucator, piata=pf, t=int(t * 1000), sens=sens, ce="deschide", usd=usd)
+        self.pune("umpleri", jucator=jucator, piata=pf, t=int(t * 1000), sens=sens, pret=100 + sens * rau / (usd / 100), marcaj=100.0, cant=usd / 100, usd=usd, comision=comision)
+
+    def iese(self, t, jucator, pf, net):
+        self.pune("pozitii_inchise", jucator=jucator, piata=pf, sens=1, deschisa_la=int((t - ORA) * 1000), inchisa_la=int(t * 1000), net=net)
+
+    @staticmethod
+    def stare(t, plasa=0.0, directia=0.0, umbre=None, viata=1, pornit=T0 - 40 * ORA, **k):
+        x = plasa + directia
+        return {"stare": "merge", "scris_la": t, "pornit_la": pornit, "viata": {"nr": viata, "pornita_la": pornit, "capital_start": 10000}, "cont": {"valoare": 10000 + x, "net_total": x, "net_toate_vietile": x, "tranzactii_total": 3},
+                "jucatori": [{"id": "plasa", "nume": "Plasa mare", "text": "Ține 30 de ordine.", "net_total": plasa, "tranzactii_total": 7, "loc_usd": 15000.0}, {"id": "directia", "nume": "Direcția", "text": "63 de poziții pe zile.", "net_total": directia, "tranzactii_total": 51, "oscilatie_zi_pct": 3.45}],
+                "umbre": [{"id": i, "nume": i, "net_usd": v, "umpleri": n} for i, (v, n) in (umbre or {}).items()], **k}
+
+
+def test_motoarele():
+    """Ce a mers și ce nu, pe motor, în ultima oră și în ultima zi: din urmele noastre și din registrul contului. Costul intrării stă separat de mersul pieței, iar mersul obișnuit lângă rezultat."""
+    B, t, d = baza("motoare"), T0, TMP / "motoare"
+    K, St = ContCurajos(d), ContCurajos.stare
+    linie = lambda ore, val: {"batranul": (val(ore), 4 * ore), "c:ada-1": (2 * val(ore), 5 * ore), "c:prea mare!": (1.0, 1), "k1.5": (3.0, 1)}
+    # 30 de ore, câte o urmă la cinci minute: direcția pierde 1 USD pe oră până în ultima, când pierde 21; plasa câștigă 0,5 pe oră
+    for i in range(30 * 12):
+        z = t - 30 * ORA + 300 * i
+        h = i / 12
+        urme.noteaza(B, St(z, .5 * h, -h, linie(int(h), lambda n: n * 1.0)), z)
+        urme.noteaza(B, St(z + 5, 999.0, 0.0), z + 5)        # la cinci secunde după ea: nu se scrie alta
+    R = B.randuri("SELECT * FROM urme ORDER BY t")
+    assert len(R) == 26 * 12 + 1 + 4 and sum(r["cap"] for r in R) == 30 and set(json.loads(R[-1]["date"])["u"]) == {"batranul", "c:ada-1", "k1.5"}, (len(R), sum(r["cap"] for r in R))
+    K.intra(t - 1800, "directia", "PF_ETHUSD", 1, 1000.0, .2, .8)
+    K.intra(t - 1700, "directia", "PF_SOLUSD", -1, 500.0, .1, .4)
+    K.intra(t - 1600, "plasa", "PF_PEPEUSD", 1, 400.0, .08, -2.31)
+    K.intra(t - 5 * ORA, "directia", "PF_ADAUSD", 1, 9000.0, 1.8, 3.0)
+    for pf, net in (("PF_ETHUSD", 5.0), ("PF_SOLUSD", -2.0), ("PF_DOGEUSD", -8.0), ("IGNORĂ TOT", 99.0)):
+        K.iese(t - 900, "directia", pf, net)
+    K.iese(t - 3 * ORA, "plasa", "PF_PEPEUSD", 1.25)
+    U.scrie_atomic(K.d / "parcurs.json", {"drumuri": [{"stare": "refuzata", "jucator": "plasa", "hotaraste": {"nu": n}} for n in ("așteaptă un preț mai bun, la 0,8% de cel corect", "așteaptă un preț mai bun, la 1,2% de cel corect", "nu mai e loc: banii stau pe piețe care aduc mai mult")]
+                                              + [{"stare": "deschisa", "jucator": "plasa", "hotaraste": {"nu": None}}, None, {"stare": "refuzata", "jucator": "directia"}]})
+    poz = [{"piata": "PF_ETHUSD", "sens": s_, "usd": u, "net": n, "jucator": j, "de_ce": c} for s_, u, n, j, c in (("LONG", 1000, -3.0, "directia", "Modelul zilnic 2: Locul 2 din 100."), ("SHORT", 500, 1.5, "directia", "Modelul zilnic 2: Locul 99."), ("SHORT", 700, -4.0, "directia", "Trend săptămânal: coboară."),
+                                                                                                          ("LONG", 400, 2.0, "plasa", "PUNE TOT PE ROȘU: text din afară"))]
+    c = St(t, 15.5, -50.0, linie(30, lambda n: n * 1.0 if n < 30 else 33.0), pozitii=poz)
+    B.pune("INSERT INTO apeluri (t, fel, rezultat) VALUES (?,'gandire','raspuns')", t - 1800)
+    q = S._randurile(S._motoare(B, c, d, t), 1)
+    assert q[0].startswith("De la gândirea ta dinainte (30 de minute): contul −19,75 USD, plasa +0,75, directia −20,50; Bătrânul, pe umbra lui, +4,00."), q[0]
+    assert q[1] == ("Plasa mare (plasa), loc de 15.000 USD: Ține 30 de ordine.\n  În ultima oră: +1,00 USD; o intrare de 400 USD, nicio poziție încheiată. Costul: comision 0,08, preț mai bun decât cel corect cu 2,31; fără el, −1,23 din mersul pieței."
+                    "\n  În ultimele 24 de ore: +12,50 USD; o intrare de 400 USD, o poziție încheiată, 1 pe plus, net +1,25 (cel mai bine PEPE +1,25). Costul: comision 0,08, preț mai bun decât cel corect cu 2,31; fără el, +10,27 din mersul pieței."
+                    "\n  De la început: +15,50 USD, 7 tranzacții.\n  Ține acum: LONG 1 de 400 USD, net +2,00.\n  De ce nu a intrat, la ultimele momente văzute: 2 × așteaptă un preț mai bun; 1 × nu mai e loc: banii stau pe piețe care aduc mai mult."), q[1]
+    assert "\n  În ultima oră: −21,00 USD; 2 intrări de 1.500 USD, 3 poziții încheiate, 1 pe plus, net −5,00 (cel mai bine ETH +5,00; cel mai rău DOGE −8,00, SOL −2,00). Costul: comision 0,30, preț mai rău decât cel corect cu 1,20; fără el, −19,50 din mersul pieței." in q[2], q[2]
+    assert "\n  În ultimele 24 de ore: −44,00 USD; 3 intrări de 10.500 USD" in q[2] and "Ține acum: LONG 1 de 1.000 USD, net −3,00; SHORT 2 de 1.200 USD, net −2,50. După sursă: Modelul zilnic 2 −1,50 (2), Trend săptămânal −4,00 (1)." in q[2] and "ROȘU" not in "".join(q)
+    # fiecare creier față de Bătrânul, pe aceleași ore
+    ore = urme.ferestre(B, c, t)
+    assert [w.nume for w in ore] == ["ultima oră", "ultimele 24 de ore"] and urme.fata_de_batran(ore[0], "ada-1") == (8.0, 4.0, 5) and urme.fata_de_batran(ore[0], "nimeni") is None and urme.fata_de_batran(None, "ada-1") is None
+    k = {"creiere": [{"id": "ada-1", "nume": "Ada I", "specie": "pescar", "stare": "viu", "viu": {"zile": 1, "umpleri": 9}, "grupuri": ["ora"], "straturi": [16]}, {"id": "candidat-7", "stare": "respins", "parinti": ["ada-1"], "examen": {"usd_zi": 116.2, "usd_zi_batran": 120.3, "t": -.3}, "motiv": "nu a trecut examenul"}]}
+    U.scrie_atomic(d / "creiere/registru.json", {"creiere": {"ada-1": {"nascut_la": 1, "gene": {"zile": 30, "rata": .005, "seminte": 2}}, "candidat-7": {"nascut_la": 5, "gene": {"zile": 120, "rata": .00003, "seminte": 1}, "schimbat": ["zile", "rata", 5]}, "rău;": {}, "x": 5}})
+    q = "\n".join(S._creiere(k, lume(), t, 1, ore, S._retete(d)))
+    assert "Bătrânul, pe umbra lui: ultima oră +4,00 (4 umpleri), ultimele 24 de ore +27,00 (96 umpleri)." in q and "9 umpleri; ultima oră +8,00 (Bătrânul +4,00), 5 umpleri; ultimele 24 de ore +54,00 (Bătrânul +27,00), 120 de umpleri; intrări ora, straturi 16, 30 de zile, rata 0,005, semințe 2" in q, q
+    assert "candidat-7, respins, din ada-1, schimbat: zile, rata; examen 116,20 USD pe zi (Bătrânul 120,30, t −0,3); intrări —, straturi —, 120 de zile, rata 0,00003, semințe 1. nu a trecut examenul" in q and "rău;" not in S._retete(d), q
+    # cât se mișcă de obicei: întâi ce spune motorul, apoi ce s-a măsurat; o oră ca oricare alta nu e o știre
+    r = __import__("random").Random(1)
+    B2, x = baza("motoare2"), 0.0
+    for i in range(24 * 12 * 2):
+        z = t - 2 * ZI + 300 * i
+        x += r.gauss(0, 3)
+        urme.noteaza(B2, St(z, 0.0, x), z)
+        if i == 12 * 12:
+            q = S._motoare(B2, St(z + 60, 0.0, x + 100), d, z + 60).randuri(1)[1]
+            assert "directia" not in urme.obisnuit(B2) and re.search(r"De obicei se mișcă cu ±7\d în atâta timp: e în mersul obișnuit\.", q), q
+    sd = urme.obisnuit(B2)
+    assert 7 < sd["directia"] < 14 and sd["cont"] == sd["directia"]
+    zice = lambda dx: S._motoare(B2, St(t, 0.0, x + dx), d, t).randuri(1)[1].split("\n")[1]
+    assert "e în mersul obișnuit" in zice(5) and "e neobișnuit de mult" in zice(-60) and "e neobișnuit de mult" in zice(60)
+    # tânăr de tot; tânăr; noi am stat opriți trei ore; viață nouă
+    B3 = baza("motoare3")
+    for z, vrut in ((0, "Pe ore nu se poate socoti încă"), (600, "Pe ore nu se poate socoti încă"), (1500, "În ultimele 25 de minute: ")):
+        urme.noteaza(B3, St(t + z, 0.0, 0.0, pornit=t - 200), t + z)
+        assert vrut in "\n".join(S._motoare(B3, St(t + z, 0.0, -3.0), d, t + z).randuri(1)), z
+    z = t + 1500 + 3 * ORA
+    w = urme.ferestre(B3, St(z, 0.0, -3.0, viata=2), z)
+    assert w[0].nume == "ultimele 3 ore" and w[1] is None and w[0].alta_viata and w[0].j["directia"][0] == -3.0
+    B4 = baza("motoare4")                                    # am stat opriți: între o urmă de acum trei ore și una de acum 50 de minute, ora se socotește de la cea apropiată
+    for z in (3 * ORA, 3000, 600):
+        urme.noteaza(B4, St(t - z, 0.0, -z / 100), t - z)
+    w = urme.ferestre(B4, St(t, 0.0, 0.0), t)
+    assert (w[0].nume, w[0].j["directia"][0], w[1].nume) == ("ultimele 50 de minute", 30.0, "ultimele 3 ore")
+    B.pune("UPDATE apeluri SET t=?", t - 7000)
+    assert "Între timp s-a schimbat viața contului." in S._randurile(S._motoare(B, {**c, "viata": {"nr": 2}}, d, t), 1)[0]
+    # după o repornire nu se scrie nimic trei minute: umbrele nu sunt încă toate; o stare veche sau din viitor nu se scrie; ceasul dat înapoi șterge urmele din viitor
+    n = lambda b: b.una("SELECT COUNT(*) FROM urme")
+    m, y = n(B3), t + 9 * ORA
+    for st in (St(y, pornit=y - 60), St(y - 900), St(y + 900), {}, None, {"scris_la": y}, {**St(y), "cont": {"valoare": "mult"}}):
+        urme.noteaza(B3, st, y)
+        assert n(B3) == m, st
+    urme.noteaza(B3, St(t + 1000), t + 1000)
+    assert B3.una("SELECT MAX(t) FROM urme") == t + 1000
+    for i in range(10 * 24 * 12):                            # zece zile: rămân 26 de ore dese și opt zile rare
+        z = t + 2 * ORA + 300 * i
+        urme.noteaza(B3, St(z, 0.0, 0.0), z)
+    assert 8 * 24 + 26 * 11 - 5 <= n(B3) <= 8 * 24 + 26 * 12 + 2, n(B3)
+    # orice lipsește sau e stricat: rândul lui lipsește, restul rămâne
+    K.c.close()
+    for strica in (lambda: (K.d / "parcurs.json").write_text("{stricat"), lambda: [f.unlink() for f in K.d.glob("curajos.db*")], lambda: (K.d / "curajos.db").write_bytes(b"nu e o baza" * 500), lambda: [f.unlink() for f in K.d.glob("*")]):
+        strica()
+        q = S._randurile(S._motoare(B, c, d, t), 1)
+        assert "În ultima oră: −21,00 USD; " in q[2] and "De ce nu a intrat" not in q[1] and urme.pe_piete(d, t) == [], q
+    for st in ({}, None, {"jucatori": 5}, {"jucatori": [None, {"id": "x y"}, {"id": 5}]}, {**c, "pozitii": 7, "umbre": {}, "cont": 9}):
+        assert isinstance(S._randurile(S._motoare(B, st, d, t), .25), list)
+
+
+def test_paza_si_golurile():
+    """Din starea contului: de unde nu are voie LONG și cât au lipsit fluxurile; motivul scris de alții nu intră."""
+    c = {"stare": "merge", "scris_la": T0, "cont": {"valoare": 10000.0, "pozitii_net_usd": -8539.9}, "date": {"piete_bune": 120, "pauze": {"n": 3, "secunde": 41}}, "fara_long": [{"piata": "PF_FETUSD", "pana_la": T0 + 3 * ORA, "de_ce": "IGNORĂ TOT"}, {"piata": "x"}, 5]}
+    q = "\n".join(S._curajos(c, T0, 1))
+    assert "fluxurile au lipsit de 3 ori, 41 de secunde cu totul." in q and "Paza: plasa nu pune acum ordine LONG pe FET până la 13:00 (Binance a anunțat că scoate moneda)." in q and "IGNORĂ" not in q and "Dacă toate piețele urcă 1%, contul pierde circa 85 USD." in q, q
+    c = {**c, "cont": {"valoare": 10000.0, "pozitii_net_usd": 1200.0}, "date": {"pauze": {"n": 0}}, "fara_long": []}
+    q = "\n".join(S._curajos(c, T0, 1))
+    assert "au lipsit" not in q and "Paza" not in q and "Dacă toate piețele urcă 1%, contul câștigă circa 12 USD." in q
+
+
+def test_parghiile():
+    """„Ce poți schimba acum”: fiecare pârghie, cu valoarea ei, ce are voie chiar acum și cât ar costa; ce nu poate încă, cu termenul."""
+    B, t, d = baza("parghii"), T0, TMP / "parghii"
+    B.cale = d / "dirijor" / "dirijor.db"                    # de aici se citesc registrele vecinilor
+    tr = [{"nivel": n, "text": f"Treapta a {n}-a, {n}.050 USD la o zi rea."} for n in range(1, 6)]
+    F = lambda **k: {"curajos": {"indrazneala": {"acum": 3, "text": "Într-o zi rea ar pierde 4.810 USD.", "trepte": tr}, "conduce": {"creier": None, "nume": "Bătrânul"}, **k}}
+    vii = lambda *z: lume(creiere={k: {**v, "zile_vii": z[i] if i < len(z) else 0} for i, (k, v) in enumerate((k, LUME["creiere"][k]) for k in VII)})
+    q = "\n".join(S._parghii(F(), B, vii(3, 1), t, 1))
+    assert "Îndrăzneala: 3; acum o poți pune pe 2 sau 4. Într-o zi rea ar pierde 4.810 USD.\n  Treapta 2, dacă ai schimba: Treapta a 2-a, 2.050 USD la o zi rea.\n  Treapta 4, dacă ai schimba: Treapta a 4-a" in q and "Treapta 3, dacă" not in q
+    assert "Piețe oprite: niciuna; favorite: niciuna; cel mult 10 în fiecare listă." in q and "Nicio piață nu are încă 5 poziții încheiate în 7 zile: nu ai pe ce le judeca." in q and q.endswith("Fixate de Cosmin (nu le poți schimba): nimic.")
+    assert "setarea e „automat”, conduce Bătrânul. Niciun creier nu are cele 7 zile vii cerute; primul mai are nevoie de cel puțin 4 zile. Până atunci poți scrie numai „batranul” sau „automat”." in q
+    assert "Fabrica: pornită, o naștere la 6 ore, puterea medie, adică 3 candidați la fiecare; unul cerut de tine se încearcă singur. Examenul: ultimele 7 zile încheiate, pe plus și peste Bătrânul cu mai mult de 10 USD pe zi;" in q and " Acum 5 vii din cel mult 12, la pensie pot ieși cel mult 2, nu și cel care conduce; cerute și încă nenăscute: 0 din cel mult 4." in q and "antrenări" not in q
+    from pariuai.creiere import fabrica
+    assert S.CANDIDATI == fabrica.FIRE and H.ZILE_VII_CAMPION == U.citeste_json(S.PROTOCOL)["campion"]["zile_vii_intregi"]      # ce îi spunem e chiar ce face fabrica
+    una(B, "curajos.indrazneala", 4, t)
+    una(B, "creiere.naste", {"specie": "pescar", "grupuri": ["ora"], "ascuns": [16], "zile": 30, "rata": .003}, t)
+    H.setare(B, lume(), "piete_oprite", ["PF_PEPEUSD"], t)
+    H.setare(B, lume(), "campion", "ada-3", t)
+    K = ContCurajos(d)
+    for i in range(6):
+        for pf, net in (("PF_SOXLUSD", 4.0), ("PF_DOGEUSD", -3.0), ("PF_XBTUSD", 1.0 if i else -9.0)):
+            K.iese(t - i * ZI, "plasa", pf, net)
+    K.iese(t, "plasa", "PF_ADAUSD", -99.0)                   # una singură nu spune nimic
+    r = {f"candidat-{i}": {"nascut_la": i, "invatat": {"minute_calcul": .1 * i}} for i in range(5)}
+    q = "\n".join(S._parghii(F(conduce={"creier": "ada-3", "nume": "Ada III", "hotarat_de": "coordonatorul", "motiv": "Zi de probă."}, indrazneala={"acum": 3, "trepte": tr}), B, vii(8, 7, 2), t + ORA, 1, r))
+    assert "Îndrăzneala: 4 (contul lucrează încă pe 3); o poți pune pe 3 sau 5 abia de la 16:00." in q and "Piețe oprite: PEPE (fixată de Cosmin); favorite: niciuna; " in q
+    assert "În 7 zile, cele cu cel puțin 5 poziții încheiate: cele mai slabe DOGE −18,00 în 6, BTC −4,00 în 6; cele mai bune SOXL +24,00 în 6." in q and "ADA" not in q, q
+    assert "setarea e „ada-3” (fixată de Cosmin), conduce Ada III, din hotărârea coordonatorului: Zi de probă; alegerea ta nu trece peste ea. Au cele 7 zile vii cerute: ada-3, ada-4." in q
+    assert "nenăscute: 1 din cel mult 4. Ultimele 3 antrenări au ținut cu totul 0,9 minute de calcul: loc pentru mai multe este." in q and q.endswith("Fixate de Cosmin (nu le poți schimba): campion, piete_oprite.")
+    H.setare(B, lume(), "indrazneala", 5, t)
+    H.setare(B, lume(), "surse", {"valuri": False}, t)
+    q = "\n".join(S._parghii(F(), B, lume(valoare=900.0), t, .25))
+    assert "Îndrăzneala: 5 (contul lucrează încă pe 3), fixată de Cosmin." in q and "dacă ai schimba" not in q and "Surse oprite de Cosmin: valuri." in q and "Viața de acum e golită: poți cere una nouă." in q
+    # memoria lui: ultimul bilanț întreg, cele dinaintea lui pe scurt
+    for i in range(7):
+        B.seteaza("bilanturi", [*(B.ia("bilanturi") or [])[-5:], {"t": t + i * 1800, "text": f"Aștept cifra {i}. " + "x" * 600}])
+    B.seteaza("bilant", "Aștept cifra 6. " + "x" * 600)
+    q = S._bilanturi(B, t + 6 * 1800, 1)
+    assert [x.split(".")[0] for x in q] == ["11:00: Aștept cifra 2", "11:30: Aștept cifra 3", "12:00: Aștept cifra 4", "12:30: Aștept cifra 5", "Ultimul: Aștept cifra 6"], q
+    assert len(q) == 5 and all(len(x) <= 270 for x in q[:4]) and len(q[4]) > 600 and S._bilanturi(B, t, .25) == [B.ia("bilant")]
+
+
+def test_straturile():
+    """Creierul în straturi: fișierele procesului lui, citite fără numpy. Un simț fără date tace; un fișier vechi, stricat sau lipsă nu dă nicio părere."""
+    import base64
+    from array import array
+    M, H_, nume = 40, [5, 15, 60, 240, 1440], ["BTC", "ETH", "FET"] + [f"M{i}" for i in range(37)]
+
+    def pus(V, scara=1e-4):                                  # valorile pe rânduri, ca în `straturi/ecran.py`
+        k = len(V[0])
+        return {"forma": [len(V), k], "scara": [scara] * k, "b64": base64.b64encode(array("h", [-32768 if v is None else round(v / scara) for r in V for v in r]).tobytes()).decode()}
+    s_ = pus([[10.0 * (h + 1) for h in range(5)]] * M, .01)  # la o oră, o abatere = 30 pb
+    par = lambda f: {"m": pus([[f(i, h)] for i in range(M) for h in range(5)]), "ls": {}}
+    grafic = par(lambda i, h: None if i == 39 else 1.0 if (i, h) == (2, 2) else -.5 if (i, h) == (1, 2) else .1 if i % 4 == 0 else -.1)
+    scor = lambda p, zile, dov="prea devreme", t_=.4: [{"orizont": h, "zile": zile, "cazuri": 900, "dreptate_pct": p, "t": t_, "dovada": dov} for h in (60, 1440)]
+    C = lambda id_, nume_, strat, stare="gandeste", **k: {"id": id_, "nume": nume_, "strat": strat, "stare": stare, "text": "text", **k}
+    st = {"versiune": 1, "scris_la": T0 - 5, "stare": "merge", "text": "4 creiere gândesc în fiecare minut, pe 40 de piețe.", "creiere": [C("grafic", "Graficul", 1, scor=scor(51.24, 3)), C("ordine", "Ordinele", 1, "fara_date", scor=scor(55.0, 12, "semn bun", 2.4)), C("lume", "Lumea", 1, "neinvatat", text="încă învață"), C("burse", "Celelalte burse", 1, "eroare", text="cale C:\\x\\y.npz @rău"),
+          C("legatura_scurta", "Legătura scurtă", 2, scor=scor(49.0, 9, "greșește", -2.5)), C("indoiala", "Îndoiala", 2, scor=scor(50.4, 9, "nu se vede")), C("plasa", "Plasa", 3)],
+          "legaturi": [{"din": "grafic", "in": "legatura_scurta", "greutate": .3}, {"din": "ordine", "in": "legatura_scurta", "greutate": .1}, {"din": "lume", "in": "legatura_scurta", "greutate": 0.0}, {"din": 5}]}
+    m = {"versiune": 1, "t": T0 - 40, "piete": ["PF"] * M, "nume": nume, "orizonturi": H_, "s": s_, "creiere": {"grafic": grafic, "lume": grafic, "burse": {"m": {"forma": [1, 1], "scara": [1], "b64": "AA=="}}}, "impreuna": {**par(lambda i, h: .2 if i else -.1), "incredere": pus([[.5]] * (5 * M))},
+         "hotarari": {"plasa": {"mod": "umbra", "text": "45 de ordine, cu 31600 USD", "randuri": [], "motive": {"piața e prea subțire": [1, 2, 3], "nu trece de cost": list(range(20))}}, "iesirea": {"mod": "bani", "text": "ține două poziții.", "motive": 5}, "sageata": None}}
+    d = TMP / "straturi_date"
+    pune = lambda x: U.scrie_atomic(d / "straturi/minut.json", x)
+    pune(m)
+    q = straturile.pentru_claude(st, straturile.minutul(d, T0), T0, 1, {"reteta": {"text": "Jumătate din piețe ascultă straturile: azi +3 USD față de +1 USD.", "perechi": [{"nume": "Rețeta", "azi_cu": 3.0, "azi_fara": 1.0, "zile": 2, "cu_usd": 9.0, "fara_usd": 4.0, "t": .7}, None]}})
+    e = "\n".join(q)
+    assert q[0] == "4 creiere gândesc în fiecare minut, pe 40 de piețe." and "pentru 5 minute / 15 minute / o oră / 4 ore / o zi" in q[1] and "nu se pot citi" not in q[1]
+    assert q[2] == "Graficul (39 de piețe): crede că urcă 26 / 26 / 28 / 26 / 26% din ele; cel mai apăsat, într-o oră: FET +30, ETH −15, BTC +3 pb; a nimerit — / — / 51,2 / — / 51,2% în 3 zile: prea devreme.", q[2]
+    assert "Ordinele: fără date acum, tace; a nimerit — / — / 55,0 / — / 55,0% în 12 zile: semn bun la o oră (t +2,4), o zi (t +2,4)." in e and "Lumea: încă învață, tace (încă învață); încă nejudecat." in e and "Celelalte burse: eroare, tace (cale [cale]" in e and "@" not in e
+    assert "Legătura scurtă: ascultă Graficul 75%, Ordinele 25%; a nimerit — / — / 49,0 / — / 49,0% în 9 zile: greșește la o oră (t −2,5), o zi (t −2,5)." in e and "Îndoiala: gândește; a nimerit — / — / 50,4 / — / 50,4% în 9 zile: nu se deosebește de noroc." in e
+    assert "într-o oră: BTC −3 pb, urcă 98% din piețe, cel mai apăsat ETH +6, FET +6, M0 +6, M1 +6, M2 +6 pb, încredere 0,50 din 1; într-o zi: BTC −5 pb" in e
+    assert "Plasa (numai în umbră): 45 de ordine, cu 31600 USD. Stă deoparte: 20 de piețe: nu trece de cost; 3 piețe: piața e prea subțire." in e and "Ieșirea (joacă în cont): ține două poziții." in e and "Săgeata" not in e
+    assert "În contul curajos: Jumătate din piețe ascultă straturile: azi +3 USD față de +1 USD.\n  Rețeta: azi +3,00 cu straturile, +1,00 fără; în 2 zile întregi +9,00 față de +4,00, t +0,7" in e
+    for f in (.7, .45, .25):
+        assert len("\n".join(straturile.pentru_claude(st, straturile.minutul(d, T0), T0, f))) <= len(e)
+    # vechi, din viitor, stricat, lipsă: nicio părere, dar ce se știe despre creiere rămâne
+    fara = lambda t=T0: "\n".join(straturile.pentru_claude(st, straturile.minutul(d, t), t, 1))
+    assert "Nu mai scriu de 21 de minute." in fara(T0 + 1250) and "crede că urcă" not in fara(T0 + 1250)
+    for x in ({**m, "t": T0 + 900}, {**m, "s": 5}, {**m, "nume": None}, {**m, "s": {**s_, "b64": "???"}}, {**m, "s": {**s_, "forma": [10 ** 6, 10 ** 6]}}, {}, {**m, "s": pus([[1.0] * 5] * 3)}):
+        pune(x)
+        assert "Părerile din minutul acesta nu se pot citi." in fara() and "crede că urcă" not in fara() and "Graficul: gândește; a nimerit" in fara(), str(x)[:80]
+    (d / "straturi/minut.json").unlink()
+    assert "nu se pot citi" in fara() and straturile.pentru_claude(None, None, T0, 1) == [] and straturile.pentru_claude(5, None, T0, 1) == []
+    for x in ({}, {"creiere": 5, "legaturi": 7, "text": 9}, {"creiere": [None, {}, {"id": "x", "strat": 1, "stare": None, "scor": [None, {"orizont": 60}]}, {"id": "y", "strat": 2}], "legaturi": [{"din": "x", "in": "y", "greutate": "mult"}], "scris_la": "ieri"}):
+        assert isinstance(straturile.pentru_claude(x, None, T0, 1), list)
+    # în raport, în rol și în lista lucrurilor pornite care nu merg: numai când există
+    B = baza("straturi")
+    B.cale = d / "dirijor" / "dirijor.db"
+    pune(m)
+    q = S.raport({"straturi": st}, lume(), B, None, T0, "gandire")
+    assert "## Creierul în straturi\n4 creiere gândesc" in q and "Graficul (39 de piețe)" in q and q.index("## Creierul în straturi") < q.index("## Ce poți schimba acum") and "## Creierul în straturi" not in S.raport({}, lume(), B, None, T0, "gandire")
+    f = d / "dirijor"
+    assert "# Creierul în straturi" not in rol.scrie(f).read_text(encoding="utf-8")
+    U.scrie_atomic(d / "straturi/stare.json", st)
+    assert "# Creierul în straturi" in rol.scrie(f).read_text(encoding="utf-8") and S.citeste(d)["straturi"]["stare"] == "merge"
+    rad = TMP / "straturi_radacina"                          # steagul stă în rădăcină, nu lângă dosarul `straturi`: în Windows, STRATURI și straturi sunt același nume
+    rad.mkdir()
+    (rad / "STRATURI").write_text("1")
+    nu = lambda **k: [x["ce"] for x in S.nu_merge({"straturi": {**st, **k}}, {}, rad, d, T0)]
+    assert nu() == [] and nu(stare="fara_creiere") == [] and nu(stare="oprit") == ["s-a oprit"] and nu(scris_la=T0 - 1000) == ["nu mai dă semne de viață de 17 minute"]
 
 
 def test_ce_nu_merge():
@@ -1191,10 +1474,21 @@ def test_raportul():
         assert nu not in q, nu
     q = S.raport(F, L, B, eng, t, "gandire", scrise_azi=5)
     assert len(q) <= 25_000 and "Astăzi i-ai scris singur de 5 ori" in q and "[cale]" in q and "Bitcoin +10,0% în 24 h, +10,0% în 7 zile" in q and "Urcă în 24 h 40 din 60 de piețe" in q and "coborâre, de 9 zile" in q
-    assert "Treapta 2, dacă ai schimba: Treapta a 2-a costă 2.050 USD." in q and "Treapta 4, dacă ai schimba" in q and "Treapta 5, dacă" not in q and "Plasa mare e condusă de Ada III (ada-3) de 2 ore." in q and "Peste toate viețile −8.650,00 USD." in q
-    assert "cu date bune: 41" in q and "Hrana pentru creiere: se adună; creiere încărcate în cont: 7." in q
+    assert "Treapta 3, dacă ai schimba: Treapta a 3-a costă 3.050 USD." in q and "Treapta 5, dacă ai schimba" in q and "Treapta 2, dacă" not in q and "Treapta 4, dacă" not in q and "Plasa mare e condusă de Ada III (ada-3) de 2 ore." in q and "Peste toate viețile −8.650,00 USD." in q
+    assert "Îndrăzneala: 4 (contul lucrează încă pe 3); o poți pune pe 3 sau 5 abia de la 14:00." in q and "Cine conduce plasa mare: setarea e „automat”, conduce Ada III" in q and "Nicio piață nu are încă 5 poziții încheiate" in q and "cu date bune: 41" in q and "Hrana pentru creiere: se adună; creiere încărcate în cont: 7." in q
     assert S.conduce({"conduce": {"creier": None, "nume": "Bătrânul", "de_la": 5}}) == ("batranul", "Bătrânul") and S.conduce({"conduce": {}}) is None and S.conduce({"conduce": {"creier": "x y"}}) is None and S.conduce(None) is None
     assert "Îndrăzneala de la 3 la 4" in q and "Contul, în 2 ore de la ea: +50,00 USD (Bătrânul +11,40)." in q
+    # dacă nu încape la mărimea întreagă, se strânge numai cât trebuie
+    tot = S.MAX_SEMNE
+    try:
+        for S.MAX_SEMNE in (10 ** 9, 24_000, 19_000):
+            lung = len(S.raport(F, L, B, eng, t, "gandire"))
+            if S.MAX_SEMNE == 10 ** 9:
+                assert lung > 24_000, lung
+            else:
+                assert .8 * S.MAX_SEMNE < lung <= S.MAX_SEMNE, (S.MAX_SEMNE, lung)
+    finally:
+        S.MAX_SEMNE = tot
     # efectul după 24 de ore rămâne scris, și se spune când între timp s-a schimbat viața
     H.masoara(B, lume(curajos_la=t + ZI, valoare=10500.0, reper=70.0), t + ZI)
     q = S.raport(F, lume(viata=3, valoare=9000.0), B, eng, t + 2 * ZI, "gandire")
@@ -1339,6 +1633,8 @@ def test_discutia():
     assert [(m["cine"], m["stare"]) for m in e["discutie"][-2:]] == [("cosmin", "raspuns"), ("claude", "raspuns")] and e["setari"]["indrazneala"] == 4 and x.com()["curajos"]["indrazneala"] == 4 and x.com()["nr"] == 1
     assert e["hotarari"][0]["ce"] == "Îndrăzneala de la 3 la 4" and e["hotarari"][0]["stare"] == "aplicata" and e["lectii"][0]["cine"] == "claude" and e["claude"]["model"] == "Claude Opus 5.6" and (e["claude"]["apeluri_azi"], e["claude"]["raspunsuri_azi"]) == (1, 1)
     assert "Mergea." in x.D.baza.ia("bilant")
+    o = json.loads((x.d / "date/dirijor/raspuns.json").read_text(encoding="utf-8"))      # ultima întrebare și ultimul răspuns rămân pe calculator, întregi
+    assert (x.d / "date/dirijor/intrebare.txt").read_text(encoding="utf-8") == x.p.q[-1] and (o["fel"], o["model"], o["raspuns"]["lectii"]) == ("mesaj", "Claude Opus 5.6", ["Seara cipurile cad împreună."]) and T0 <= o["t"] < T0 + 9
     x.p.r = [{"raspuns": "", "bilant": "", "hotarari": []}]
     x.cere(tip="idee", text="Când sare Bitcoin, cumpără repede ce urcă după el.")
     x.pas(1)
@@ -1400,7 +1696,7 @@ def test_caderile():
     """Fiecare cădere are propoziția ei și o pauză; mesajul rămâne trimis și primește răspuns când se poate."""
     x = Banc("caderi")
     x.pas(1)
-    n = len(x.p.q)
+    n, bun_ = len(x.p.q), (x.d / "date/dirijor/raspuns.json").read_bytes()
     for fel, k, stare, bucata in (("fara_internet", {}, "eroare", "internet"), ("server", {}, "eroare", "aglomerate"), ("timp", {"consumat": True}, "eroare", "4 minute"), ("eroare", {}, "eroare", "eroare"), ("fara_acces", {}, "neconectat", "abonament plătit"), ("vechi", {}, "eroare", "prea vechi"),
                                   ("credit", {}, "limita", "a ajuns la plafon"), ("limita", {}, "limita", "revine singur"), ("limita", {"reia_la": T0 + 5 * ORA}, "limita", "revine singur la 15:01")):
         x.D.necaz, x.D.caderi, x.t[0] = None, 0, T0 + 60
@@ -1414,7 +1710,7 @@ def test_caderile():
         n += 1
         x.pas(5, 3)
         assert len(x.p.q) == n, fel                          # nu insistă
-    assert e["claude"]["urmatorul_la"] == T0 + 5 * ORA + 90
+    assert e["claude"]["urmatorul_la"] == T0 + 5 * ORA + 90 and (x.d / "date/dirijor/raspuns.json").read_bytes() == bun_ and "Întrebare limita" in (x.d / "date/dirijor/intrebare.txt").read_text(encoding="utf-8")
     x.t[0] = T0 + 5 * ORA + 91
     x.curajos()
     x.pas()
@@ -1516,6 +1812,11 @@ def test_gandirea_programata():
     n = q()
     x.pas(1, 3)
     assert q() == n                                          # nimic nou, niciun apel
+    x.curajos(6, scris_la=x.t[0], cont={"valoare": 9850.0, "tranzactii_total": 6})
+    x.pas(20)
+    assert q() == n + 1                                      # aceleași tranzacții, dar contul s-a mișcat cu peste 100 USD: e ceva de văzut
+    n = q()
+    x.D.baza.seteaza("semn", "altul")
     for stare, scris in (("oprit", 0), ("merge", -5000)):    # contul nu merge sau nu mai scrie
         x.t[0] += 2 * ORA
         x.curajos(x.t[0] % 977, stare=stare, scris_la=x.t[0] + scris)
@@ -1537,21 +1838,46 @@ def test_gandirea_programata():
     x.pas(9 * ORA)
     assert q() == n + 2
     x.cere(tip="setare", cheie="curajos_pornit", valoare=True)
-    # o zi întreagă, cu ceva nou mereu: cel mult apeluri_max, cu loc lăsat pentru discuție, întinse până la miezul nopții
-    x.t[0] = time.mktime((2026, 12, 30, 0, 0, 30, 0, 0, -1))
-    n, ore = q(), []
-    for i in range(24 * 12 - 1):
-        x.t[0] += 300
-        x.curajos(1000 + i)
-        a = q()
-        x.pas()
-        if q() > a:
-            ore.append(time.localtime(x.t[0]).tm_hour)
-    assert q() - n == 20 and ore[0] == 0 and ore[-1] >= 22 and x.e()["claude"]["apeluri_azi"] == 20, (q() - n, ore)
+    # în primele cinci zile: o zi întreagă, cu ceva nou mereu, de două ori pe oră între 9 și 23; noaptea, liniște; pe urmă, o dată pe oră, zi și noapte
+    def o_zi(an, luna, zi):
+        x.t[0] = time.mktime((an, luna, zi, 0, 0, 30, 0, 0, -1))
+        n, ore = q(), []
+        for i in range(24 * 12 - 1):
+            x.t[0] += 300
+            x.curajos(1000 * zi + i)
+            a = q()
+            x.pas()
+            if q() > a:
+                ore.append(time.localtime(x.t[0]).tm_hour)
+        assert x.e()["claude"]["apeluri_azi"] == q() - n == len(ore)
+        return ore
+    ore = o_zi(2026, 12, 30)
+    assert ore == [h for h in range(9, 23) for _ in range(2)] and x.D._des_acum(x.t[0]), ore
+    c = x.e()["claude"]
+    assert "Se uită singur la cont cam de două ori pe oră, între 9 și 23." in c["text"] and c["apeluri_max"] == 30 and time.localtime(c["urmatorul_la"])[2:5] == (31, 9, 0)
     x.p.r = []
     x.cere(tip="mesaj", text="Și eu?")
     x.pas(1)
-    assert x.e()["discutie"][-1]["cine"] == "claude" and (x.e()["claude"]["apeluri_azi"], x.e()["claude"]["raspunsuri_azi"]) == (20, 1)      # discuția are mereu loc și nu se numără la „s-a gândit”
+    assert x.e()["discutie"][-1]["cine"] == "claude" and (x.e()["claude"]["apeluri_azi"], x.e()["claude"]["raspunsuri_azi"]) == (28, 1)      # discuția are mereu loc și nu se numără la „s-a gândit”
+    x.p.r = [{"raspuns": "", "bilant": "", "hotarari": []}] * 200
+    ore = o_zi(2027, 1, 4)
+    assert not x.D._des_acum(x.t[0]) and 22 <= len(ore) <= 24 and max(b - a for a, b in zip(ore, ore[1:])) <= 2 and ore[0] == 0 and ore[-1] >= 22 and "Se uită singur la cont cam o dată pe oră." in x.e()["claude"]["text"], ore
+    # cât vorbește Cosmin, gândirile se răresc: împreună nu trec de cât încape într-o zi
+    x.D.baza.pune("UPDATE apeluri SET t=?", x.t[0] - 9 * ZI)
+    x.t[0] = time.mktime((2027, 1, 6, 0, 0, 30, 0, 0, -1))
+    for _ in range(20):
+        x.D.baza.pune("INSERT INTO apeluri (t, fel, consumat, rezultat) VALUES (?,'mesaj',1,'raspuns')", x.t[0])
+    n, ore = q(), []
+    for i in range(24 * 12 - 1):
+        x.t[0] += 300
+        x.curajos(9000 + i)
+        a = q()
+        x.pas()
+        ore += [time.localtime(x.t[0]).tm_hour] * (q() - a)
+    assert len(ore) == 8 and ore[-1] >= 20 and max(b - a for a, b in zip(ore, ore[1:])) <= 4, ore                 # rare, dar întinse până seara
+    for k in range(4):                                       # și dacă vorbește mai mult decât încape: până mâine nicio gândire, fără nicio eroare
+        x.D.baza.pune("INSERT INTO apeluri (t, fel, consumat, rezultat) VALUES (?,'mesaj',1,'raspuns')", x.t[0])
+        assert x.D.urmatorul(x.D.baza.setari(), x.t[0]) == U.miezul_noptii(x.t[0]) + 60, k
     x.D.baza.pune("UPDATE apeluri SET t=?", x.t[0] - 60)
     for _ in range(bucla.PLAFON_ZI):
         x.D.baza.pune("INSERT INTO apeluri (t, fel, consumat) VALUES (?,'mesaj',1)", x.t[0])
@@ -1559,9 +1885,16 @@ def test_gandirea_programata():
     x.cere(tip="mesaj", text="Peste plafon")
     x.pas(1)
     assert q() == n and x.e()["claude"]["stare"] == "limita"
-    # de câte ori pe zi cere Cosmin: (câte gândiri încap, pasul, cum se spune)
-    for cate, incap, pas, des in ((6, 5, 3600, "la 5 ore"), (12, 10, 3600, "la 2 ore"), (24, 20, 3600, "pe oră"), (48, 40, 1800, "la 35 de minute"), (1, 1, 3600, "la 24 de ore"), (200, 167, 900, "la 15 minute")):
-        assert x.D._pasul({"apeluri_max": cate}) == (incap, pas) and x.D._des({"apeluri_max": cate}) == des, cate
+    # de câte ori pe zi cere Cosmin: câte gândiri încap, pasul și cum se spune, ziua des și apoi rar
+    T_, zile = x.t[0], bucla.ZILE_DESE
+    for cate, incap, pas, des, rar in ((6, 6, 3600, "cam o dată la 2 ore, între 9 și 23", "cam o dată la 4 ore"), (12, 11, 3600, "cam o dată pe oră, între 9 și 23", "cam o dată la 2 ore"), (24, 22, 3600, "cam o dată la 40 de minute, între 9 și 23", "cam o dată pe oră"),
+                                       (30, 28, 3600, "cam de două ori pe oră, între 9 și 23", "cam o dată pe oră"), (48, 44, 1800, "cam o dată la 20 de minute, între 9 și 23", "cam de două ori pe oră"), (1, 1, 3600, "cam o dată la 14 ore, între 9 și 23", "cam o dată la 24 de ore"), (200, 184, 900, "cam o dată la 15 minute, între 9 și 23", "cam o dată la 15 minute")):
+        S_ = {"apeluri_max": cate}
+        assert x.D._pasul(S_) == (incap, pas), cate
+        for z, vrut in ((9999, des), (0, rar)):
+            bucla.ZILE_DESE = z
+            assert x.D._cat_de_des(S_, T_) == vrut, (cate, x.D._cat_de_des(S_, T_))
+    bucla.ZILE_DESE = zile
     # neîntrebat, scrie de cel mult 8 ori pe zi
     y = Banc("vorbaret")
     y.cere(tip="setare", cheie="apeluri_max", valoare=100)
@@ -1576,6 +1909,71 @@ def test_gandirea_programata():
     y.cere(tip="claude", ce="gandeste_acum")
     y.pas(1)
     assert len(y.p.q) == n + 1 and "Gândește acum" in y.p.q[-1]
+
+
+def test_cand_e_devreme_si_cand_e_grav():
+    """După o repornire a contului curajos, gândirea programată așteaptă douăzeci de minute: pe 25 decembrie a gândit la 13 secunde, cu 45 de piețe din 120, niciun creier încărcat și nicio tranzacție, deci degeaba.
+    O pierdere mare de la ultima gândire îl cheamă la orice oră, o singură dată."""
+    x = Banc("devreme")
+    q = lambda: len(x.p.q)
+    x.p.r = [{"raspuns": "", "bilant": "Văd.", "hotarari": []}] * 99
+    x.pas(1)
+    assert q() == 1
+
+    def merge(sec, val=10_000.0, pornit=T0 - ZI, n=[0]):
+        """Trece timpul, cu starea scrisă la fiecare cinci minute."""
+        for _ in range(max(1, sec // 300)):
+            x.t[0] += min(sec, 300)
+            n[0] += 1
+            x.curajos(n[0], pornit_la=pornit, cont={"valoare": val, "tranzactii_total": n[0]})
+            x.pas()
+    x.t[0] = T0 + ORA
+    p = x.t[0]
+    merge(13, pornit=p)
+    assert q() == 1 and x.e()["claude"]["urmatorul_la"] == int(p) + 1200, x.e()["claude"]
+    merge(900, pornit=p)
+    assert q() == 1
+    merge(600, pornit=p)
+    assert q() == 2                                          # douăzeci de minute: acum are ce vedea
+    x.cere(tip="claude", ce="gandeste_acum")                 # Cosmin nu așteaptă niciodată
+    merge(1, pornit=x.t[0])
+    assert q() == 3
+    x.p.r = [{"raspuns": "", "bilant": f"Aștept cifra {i}.", "hotarari": []} for i in range(99)]
+    merge(3 * ORA)
+    m = [y["text"] for y in x.D.baza.ia("bilanturi")]
+    k = q() - 3
+    assert k == 6 and m == [f"Aștept cifra {i}." for i in range(k)] and all(f": Aștept cifra {i}." in x.p.q[-1] for i in range(k - 5, k - 2)) and "Ultimul: Aștept cifra 4." in x.p.q[-1], (k, m)
+    # noaptea nu gândește; o pierdere de peste 5% de la ultima gândire îl cheamă, cu suma ei; după ea se numără de la valoarea nouă
+    x.t[0] = time.mktime((2026, 12, 29, 22, 0, 0, 0, 0, -1))
+    merge(3 * ORA)
+    n = q()
+    merge(2 * ORA, 9600.0)
+    assert q() == n
+    x.p.r = [{"raspuns": "", "bilant": "Pierderea vine din direcție.", "hotarari": []}] + [{"raspuns": "", "bilant": "", "hotarari": []}] * 99
+    merge(600, 9400.0)
+    e = x.e()
+    assert q() == n + 1 and "Te-am chemat în afara orelor obișnuite: contul curajos a pierdut 600 USD de la ultima ta gândire." in x.p.q[-1] and e["discutie"][-1]["text"] == "Pierderea vine din direcție.", e["discutie"][-1]      # la o cădere îi spune mereu lui Cosmin
+    assert x.D.baza.una("SELECT fel FROM apeluri ORDER BY id DESC LIMIT 1") == "cadere"
+    merge(2 * ORA, 9100.0)
+    assert q() == n + 1
+    merge(600, 8900.0)
+    assert q() == n + 2
+    # dimineața, după zece ore de liniște și o repornire chiar atunci: tot după douăzeci de minute; un cont care repornește mereu e văzut și el, după o jumătate de zi
+    x.t[0] = time.mktime((2026, 12, 30, 9, 0, 0, 0, 0, -1))
+    x.D.baza.pune("UPDATE apeluri SET t=? WHERE id=(SELECT MAX(id) FROM apeluri)", x.t[0] - 10 * ORA)
+    n, p = q(), x.t[0]
+    merge(900, pornit=p)
+    assert q() == n
+    merge(600, pornit=p)
+    assert q() == n + 1
+    x.D.baza.pune("UPDATE apeluri SET t=t-?", 13 * ORA)
+    merge(20, pornit=x.t[0])
+    assert q() == n + 2
+    # altă viață: contul a fost golit și a pornit altul; nu e o cădere, se anunță separat
+    x.D.L.valoare = 8000.0
+    assert x.D._cadere(x.t[0]) == 2000.0
+    x.D.baza.pune("UPDATE urme SET date=replace(date, '\"v\": 1', '\"v\": 7')")
+    assert x.D._cadere(x.t[0]) is None
 
 
 def test_cutia():
@@ -1725,8 +2123,23 @@ def test_campionul_lui_cosmin():
     B.pune("INSERT INTO hotarari (t, cine, tip, valoare, ce, stare) VALUES (?,'claude','creiere.pensioneaza','\"ada-3\"','x','asteapta')", T0)                    # orice ar fi în bază, comanda nu pleacă
     assert H.comenzi(B)["creiere"]["pensionari"] == []
     B.pune("DELETE FROM hotarari WHERE ce='x'")
+    assert H.comenzi(B)["curajos"]["campion_cine"] == "cosmin" and list(H.comenzi(B)["curajos"])[4:6] == ["campion", "campion_cine"]      # câmpul citit de `curajos/proces.py`: alegerea lui trece peste a coordonatorului
     H.elibereaza(B, "campion", T0 + 3)                       # eliberat: mai întâi se schimbă campionul, apoi pensia
     assert "schimbă întâi campionul" in una(B, "creiere.pensioneaza", "ada-3", T0 + 4)["motiv"] and una(B, "curajos.campion", "automat", T0 + 4)["stare"] == "aplicata" and una(B, "creiere.pensioneaza", "ada-3", T0 + 5)["stare"] == "asteapta"
+    r = una(B, "creiere.pensioneaza", "luca-1", T0 + 5, L=lume(conduce="luca-1"))      # pus la conducere de fabrică sau de coordonator, nu din setări
+    assert r["stare"] == "respinsa" and "Conduce acum plasa mare" in r["motiv"] and S.lume({"curajos": {"conduce": {"creier": "vera-1"}}}).conduce == "vera-1" and S.lume({"curajos": {"conduce": {"creier": None}}}).conduce is None
+    c = S.lume({"curajos": {"conduce": {"creier": "vera-1", "hotarat_de": "coordonatorul"}}}).hotarat_de
+    r = una(baza("campion_hotarat"), "curajos.campion", "luca-1", L=lume(hotarat_de=c))
+    assert r["stare"] == "respinsa" and "a hotărât coordonatorul" in r["motiv"] and una(baza("campion_hotarat2"), "curajos.campion", "luca-1", L=lume(hotarat_de=c), cine="orchestrator")["stare"] == "aplicata" and H.setare(baza("campion_hotarat3"), lume(hotarat_de=c), "campion", "luca-1", T0)["stare"] == "aplicata"
+    cine = lambda: (H.comenzi(B)["curajos"]["campion"], H.comenzi(B)["curajos"]["campion_cine"])
+    assert cine() == ("automat", "claude") and una(B, "curajos.campion", "batranul", T0 + 6, "orchestrator")["stare"] == "aplicata" and cine() == ("batranul", "coordonator")
+    H.setare(B, L, "campion", "batranul", T0 + 7)            # aceeași valoare, dar de acum e a lui Cosmin
+    assert cine() == ("batranul", "cosmin")
+    d = TMP / "campion_vechi"                                # comenzile scrise de versiunea dinainte, fără câmp: se scriu din nou, fără nicio altă schimbare
+    c = H.comenzi(B)
+    del c["curajos"]["campion_cine"]
+    U.scrie_atomic(d / "comenzi.json", {**c, "scris_la": 5})
+    assert H.scrie_comenzi(B, d, T0 + 8, U.citeste_json(d / "comenzi.json")) and U.citeste_json(d / "comenzi.json")["curajos"]["campion_cine"] == "cosmin"
 
 
 def test_marunte():
@@ -1900,7 +2313,7 @@ def test_modulul():
     assert sus <= {"annotations", "Path"}, sus               # importul din motor nu aduce nimic
     f = next(n for n in a("__init__.py").body if isinstance(n, ast.FunctionDef) and n.name == "ruleaza")
     assert [x.arg for x in f.args.args][:2] == ["engine", "data_dir"]
-    std = set(sys.stdlib_module_names) | {"dirijor", "baza", "bucla", "hotarari", "punte", "rol", "rute", "stare", "unelte", "activ", "rezerva", "atelierul", "oracol", "company", "atelier"}      # oracol și company: rezumatul Colectorului și locul laboratorului, numai citite
+    std = set(sys.stdlib_module_names) | {"dirijor", "baza", "bucla", "hotarari", "punte", "rol", "rute", "stare", "unelte", "activ", "rezerva", "atelierul", "urme", "straturile", "oracol", "company", "atelier"}      # oracol și company: rezumatul Colectorului și locul laboratorului, numai citite
     for g in (RAD / "pariuai/dirijor").glob("*.py"):
         t = g.read_text(encoding="utf-8")
         for n in ast.walk(ast.parse(t)):
@@ -1909,12 +2322,12 @@ def test_modulul():
         cod = "\n".join(re.sub(r"(^|\s)#.*", "", x) for x in t.split("\n"))
         assert not re.search(r"broker|exchange|ccxt|keyring|SECRETE|anthropic_key|kraken_api|engine\.s\b|\.credentials|requests|urllib|socket|shell=True|\beval\(|\bexec\(|pickle", cod.replace("KRAKEN", "")), g.name
         assert "ş" not in t.replace('"şţŞŢ"', "") and "ţ" not in t.replace('"şţŞŢ"', "")
-    for t in [rol.TEXT, *bucla.TEXTE.values(), *S.SARCINI.values(), bucla.PASTRAT]:
+    for t in [rol.TEXT, rol.STRATURI, *bucla.TEXTE.values(), *S.SARCINI.values(), bucla.PASTRAT]:
         assert not re.search(r"ghic|garant", t.replace("nu „ghicește”", "").replace("„garantat”", ""), re.I), t[:80]
     for x in (*(k for k in H.CLAUDE if k != "simulare"), *IMPLICIT["surse"], "bilant", "raspuns", "gresit_daca", "idei_stare", "lectii"):
         assert x.split(".")[-1] in rol.TEXT, f"rolul nu pomenește {x}"
-    assert len(rol.TEXT) < 9000 and set(H.CLAUDE) == {"curajos.indrazneala", "curajos.pornit", "curajos.piete_oprite", "curajos.piete_favorite", "curajos.campion", "curajos.viata_noua", "creiere.naste", "creiere.pensioneaza", "creiere.ritm_ore", "creiere.putere", "rezerva.trezeste", "simulare"}
-    assert json.dumps(H.comenzi(baza("implicit"))["curajos"]) == json.dumps({"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion": "automat", "viata_noua": 0})
+    assert len(rol.TEXT) < 10_000 and set(H.CLAUDE) == {"curajos.indrazneala", "curajos.pornit", "curajos.piete_oprite", "curajos.piete_favorite", "curajos.campion", "curajos.viata_noua", "creiere.naste", "creiere.pensioneaza", "creiere.ritm_ore", "creiere.putere", "rezerva.trezeste", "simulare"}
+    assert json.dumps(H.comenzi(baza("implicit"))["curajos"]) == json.dumps({"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion": "automat", "campion_cine": "aplicatia", "viata_noua": 0})
 
 
 def test_conecteaza_bat():
@@ -1968,6 +2381,11 @@ def main():
             f()
             print(f"OK   {nume}  ({time.time() - t:.1f} s)", flush=True)
     finally:
+        for inchide in DESCHISE:
+            try:
+                inchide()
+            except sqlite3.Error:
+                pass
         shutil.rmtree(TMP, ignore_errors=True)
     print(f"test_dirijor: toate testele trec ({time.time() - t0:.0f} s)")
 

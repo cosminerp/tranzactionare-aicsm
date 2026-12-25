@@ -11,14 +11,17 @@ import threading
 import time
 from pathlib import Path
 
-from . import activ, atelierul, hotarari as H, rezerva, rol, stare as S_
-from .baza import Baza
+from . import activ, atelierul, hotarari as H, rezerva, rol, stare as S_, urme
+from .baza import IMPLICIT, Baza
 from .punte import MODELE, NT, TIMP_MAX_S, Punte, nume_model
 from .unelte import ORA, ZI, ascunde, cate, citeste_json, curata, durata, inceputul_zilei, miezul_noptii, nr, ora, pare_secret, scrie_atomic, vorba
 
-RITM_S, RITM_MINIM_S = 3600, 900   # gândirea programată: cel mult o dată pe oră; mai des numai dacă Cosmin a cerut peste 24 pe zi
+RITM_S, RITM_DES_S, RITM_MINIM_S = 3600, 1800, 900      # gândirea programată: o dată pe oră; în primele zile de două ori, dar numai ziua; mai des, numai dacă a cerut Cosmin mai multe apeluri
+ZILE_DESE, ORE_DESE = 5, (9, 23)   # câte zile de la primul răspuns gândește des, și între ce ore (ceasul calculatorului)
+INCALZIRE_S = 1200                 # după o repornire a contului curajos: abia atunci are toate piețele, creierele și primele tranzacții; înainte, o gândire e irosită
+CADERE = .05                       # cât din cont pierdut de la ultima gândire îl cheamă la orice oră
 RABDARE_S = 600                    # cât are voie un modul pornit să nu meargă până se spune: la pornire toate au nevoie de câteva minute
-REZERVA = 6                        # a șasea parte din apelurile zilei (4 din 24) nu o ia gândirea programată: rămâne discuției
+REZERVA = 12                       # a douăsprezecea parte din apelurile zilei (2 din 30) nu o ia gândirea programată: rămâne discuției
 PLAFON_ZI = 200                    # nici discuția nu trece de atât într-o zi (o buclă greșită nu are voie să golească abonamentul)
 PAUZE_S = (60, 300, 900, 3600)     # după eșecuri la rând
 SCRISE_SINGUR_MAX = 8              # câte mesaje îi poate scrie Claude lui Cosmin neîntrebat, pe zi
@@ -68,6 +71,7 @@ class Dirijor:
         self.lab, self.lab_la, self.atelier_la, self.refaceri_la = None, 0.0, 0.0, 0.0
         self.de_cand, self.bine_de, self.nemerse, self.rabdare_s = {}, {}, [], RABDARE_S      # ce e pornit și nu merge: de când se vede așa; de când merge iar ce fusese spus; cele care țin de cel puțin rabdare_s
         self._plasa("rezerva", rezerva.seamana, self.baza, self.ceas())
+        self._plasa("cereri rezolvate", H.inchide_rezolvate, self.baza, self.ceas())
         self._reia_mesajele()                                # un apel întrerupt de o repornire se reia; hotărârile lui nu s-au scris, deci nu se dublează
         rol.scrie(self.dosar)
 
@@ -149,6 +153,7 @@ class Dirijor:
         self._plasa("ce nu merge", self._nemerse, t)
         if not self.pornit:
             return
+        self._plasa("urmele", urme.noteaza, self.baza, self.F.get("curajos"), t)
         self._plasa("confirmarea hotărârilor", H.confirma, self.baza, self.L, t)
         self._plasa("măsurarea hotărârilor", H.masoara, self.baza, self.L, t)
         self._plasa("rezerva", self._rezerva, t)
@@ -326,23 +331,40 @@ class Dirijor:
         """Apelurile de azi care au consumat ceva din abonament, cu tot cu cele întrerupte (nu se știe cât au consumat); `gandiri` = fără cele la care a răspuns în discuție."""
         return self.baza.una("SELECT COUNT(*) FROM apeluri WHERE (consumat=1 OR rezultat IS NULL) AND t>=?" + (" AND fel!='mesaj'" if gandiri else ""), inceputul_zilei(t)) or 0
 
+    def _des_acum(self, t) -> bool:
+        """Primele zile: aplicația e nouă, iar fiecare jumătate de oră arată ceva ce nu s-a mai văzut."""
+        u = self.baza.una("SELECT MIN(t) FROM apeluri WHERE rezultat='raspuns'")
+        return u is None or t - u < ZILE_DESE * ZI
+
     @staticmethod
-    def _pasul(S) -> tuple[int, float]:
+    def _pasul(S, des=False) -> tuple[int, float]:
         """(câte gândiri programate încap într-o zi, la câte secunde cel mai des)."""
-        return S["apeluri_max"] - S["apeluri_max"] // REZERVA, max(RITM_MINIM_S, min(RITM_S, ZI / S["apeluri_max"]))
+        n, pas, ziua = S["apeluri_max"], RITM_DES_S if des else RITM_S, (ORE_DESE[1] - ORE_DESE[0]) * ORA if des else ZI
+        return n - n // REZERVA, pas if n <= IMPLICIT["apeluri_max"] else max(RITM_MINIM_S, min(pas, ziua / n))
+
+    @staticmethod
+    def _fereastra(t, des) -> tuple[float, float]:
+        """Intervalul de azi în care gândește: ziua întreagă, sau numai orele dese."""
+        a, b = inceputul_zilei(t), miezul_noptii(t)
+        return (a + ORE_DESE[0] * ORA, a + ORE_DESE[1] * ORA) if des else (a, b)
 
     def urmatorul(self, S, t) -> float | None:
-        """Clipa gândirii programate: la cel puțin un pas după ultimul apel, rărită singură ca apelurile zilei să ajungă până la miezul nopții. None cât timp contul curajos nu merge;
+        """Clipa gândirii programate: la cel puțin un pas după ultimul apel, rărită singură ca apelurile zilei să ajungă până la capătul ei. None cât timp contul curajos nu merge;
         dacă l-a oprit chiar Claude (nu Cosmin), se uită mai departe la trei ore, altfel nu l-ar mai porni nimeni."""
         oprit = self._oprit_de_claude(S)
         if not oprit and (self.L.curajos_stare != "merge" or not 0 <= t - self.L.curajos_la < 600):
             return None
-        incap, pas = self._pasul(S)
-        ramase, sfarsit = incap - self._azi(t), miezul_noptii(t)
-        if ramase <= 0:
-            return sfarsit + 60
+        des = self._des_acum(t)
+        (incap, pas), (a, b) = self._pasul(S, des), self._fereastra(t, des)
+        ramase, maine = incap - self._azi(t), self._fereastra(miezul_noptii(t) + 1, des)[0]
+        if ramase <= 0 or t >= b:
+            return maine + (0 if des else 60)
         u = self.baza.una("SELECT MAX(t) FROM apeluri")
-        return t if u is None else u + max(3 * RITM_S if oprit else pas, (sfarsit - u) / (ramase + 1))
+        x = t if u is None else u + max(3 * RITM_S if oprit else pas, (b - max(u, a)) / (ramase + 1))
+        pornit = nr(S_._d(self.F.get("curajos")).get("pornit_la"))
+        if pornit is not None and 0 <= t - pornit < INCALZIRE_S and u is not None and t - u < ZI / 2:      # nu la nesfârșit: un cont care tot repornește trebuie și el văzut
+            x = max(x, pornit + INCALZIRE_S)
+        return max(x, a) if x < b else maine
 
     def _oprit_de_claude(self, S) -> bool:
         return not S["curajos_pornit"] and "curajos_pornit" not in self.baza.fixate()
@@ -360,10 +382,22 @@ class Dirijor:
         if not self.baza.una("SELECT 1 FROM apeluri WHERE rezultat='raspuns' LIMIT 1"):
             return "prima", [], []
         u = self.baza.una("SELECT MAX(t) FROM apeluri") or 0
-        if any(not x["spus"] for x in self._despre_nemerse(t)) and t - u >= RITM_MINIM_S and self._azi(t) < self._pasul(S)[0]:
-            return "gandire", [], []                         # ceva pornit nu merge și încă nu a spus-o: merită un apel chiar când contul curajos stă
+        if t - u >= RITM_MINIM_S and self._azi(t) < self._pasul(S)[0]:      # la orice oră, în afara programului
+            if self._cadere(t):
+                return "cadere", [], []
+            if any(not x["spus"] for x in self._despre_nemerse(t)):
+                return "gandire", [], []                     # ceva pornit nu merge și încă nu a spus-o: merită un apel chiar când contul curajos stă
         u = self.urmatorul(S, t)
         return ("gandire", [], []) if u is not None and t >= u and (self._oprit_de_claude(S) or atelierul.noi(self.baza) or S_.semn(self.F, self.baza) != self.baza.ia("semn")) else None
+
+    def _cadere(self, t) -> float | None:
+        """Cât a pierdut contul curajos de la ultima gândire, dacă e mult; None = nimic neobișnuit."""
+        u = self.baza.una("SELECT MAX(t) FROM apeluri WHERE rezultat='raspuns'")
+        x = urme.urma(self.baza, u) if u and self.L.valoare is not None and 0 <= t - self.L.curajos_la < 600 else None
+        if x is None or abs(x[0] - u) > 2 * urme.PAS_S or x[1]["v"] != self.L.viata:
+            return None
+        d = x[1]["val"] - self.L.valoare
+        return d if d > CADERE * x[1]["val"] else None
 
     def _apeleaza(self, S, t):
         if self.lucreaza:
@@ -415,10 +449,13 @@ class Dirijor:
             singur = self.baza.una("SELECT COUNT(*) FROM mesaje m JOIN apeluri a ON m.apel=a.id WHERE m.cine='claude' AND a.fel='gandire' AND m.t>=?", inceputul_zilei(t)) or 0
             sim = atelierul.noi(self.baza)
             nemerse = self._despre_nemerse(t)
-            q = S_.raport(F, L, self.baza, self.engine, t, fel, mesaje, idei, singur, nemerse=nemerse)
+            q = S_.raport(F, L, self.baza, self.engine, t, fel, mesaje, idei, singur, nemerse=nemerse, pierdut=self._cadere(t) if fel == "cadere" else None)
             id_ = self.baza.pune("INSERT INTO apeluri (t, fel) VALUES (?,?)", t, fel)
             poate = atelierul.gata(self.data, self.rad)
+            self._plasa("ultima întrebare", scrie_atomic, self.dosar / "intrebare.txt", q.encode("utf-8"))      # ce a văzut și ce a răspuns la ultima gândire: numai pe calculatorul acesta, pentru coordonator
             r = self.punte.intreaba(rol.scrie(self.dosar, poate), q, H.schema(poate), timp_max=TIMP_MAX_S)
+            if r["fel"] == "raspuns":                        # un apel fără răspuns nu îl șterge pe cel bun; de ce nu a mers scrie în jurnal
+                self._plasa("ultimul răspuns", scrie_atomic, self.dosar / "raspuns.json", {"apel": id_, "t": round(t), "fel": fel, "model": r["model"], "raspuns": r["date"]})
             self.incheie(id_, fel, mesaje, idei, r, singur, sim, nemerse)
         except Exception as e:  # noqa: BLE001 — o eroare aici lasă mesajele la loc și motorul neatins
             self.jurnal(f"apelul nu s-a încheiat: {type(e).__name__}: {ascunde(str(e), 200)}")
@@ -457,8 +494,9 @@ class Dirijor:
                     self.baza.pune("UPDATE idei SET vazuta=1 WHERE id=?", i)
                 self.baza.pune("UPDATE apeluri SET rezultat=?, consumat=1, model=?, durata_s=?, cost_estimat_usd=?, intrare=?, iesire=?, nota=? WHERE id=?", "raspuns", r["model"], r["durata_s"], r["cost"], r["intrare"], r["iesire"],
                                self._pe_scurt(x)[:1000], id_)
-                if vorba(d.get("bilant"), 900):
-                    self.baza.seteaza("bilant", vorba(d.get("bilant"), 900), t=t)
+                if b := vorba(d.get("bilant"), 900):
+                    self.baza.seteaza("bilant", b, t=t)
+                    self.baza.seteaza("bilanturi", [*(self.baza.ia("bilanturi") or [])[-5:], {"t": t, "text": b}], t=t)
                 self.baza.seteaza("semn", S_.semn(F, self.baza), t=t)
                 self.baza.seteaza("explicat", 0, t=t)
             self.necaz, self.caderi = None, 0
@@ -645,7 +683,7 @@ class Dirijor:
         elif self._azi(t) >= PLAFON_ZI:
             st, tx = "limita", f"Azi s-au făcut deja {PLAFON_ZI} de apeluri; continui după miezul nopții."
         else:
-            st, tx = "gata", "Claude e conectat cu abonamentul tău. " + (f"Se uită singur la cont cam o dată {self._des(S)}." if u is not None else "Îți răspunde aici; la cont se uită singur când pornește contul curajos.")
+            st, tx = "gata", "Claude e conectat cu abonamentul tău. " + (f"Se uită singur la cont {self._cat_de_des(S, t)}." if u is not None else "Îți răspunde aici; la cont se uită singur când pornește contul curajos.")
         if t < self.veghe_pana and fel and (st in ("neinstalat", "neconectat") or st == fel == "eroare"):
             tx = "S-a deschis o fereastră: urmează pașii din ea. Când ești conectat, aici se schimbă singur."
         x = self.conect.get("expira") if fel == "gata" else None
@@ -658,10 +696,12 @@ class Dirijor:
         return {"stare": st, "text": tx, "model": l.get("model"), "apeluri_azi": self._azi(t, True), "apeluri_max": S["apeluri_max"], "raspunsuri_azi": self._azi(t) - self._azi(t, True), "ultimul_la": _s(l.get("t")),
                 "urmatorul_la": _s(n["revine_la"]) if n and st in ("limita", "eroare") else _s(u if u > t else (t // 300 + 1) * 300) if u is not None and st in ("gata", "gandeste") else None, "conectare_expira": _s(x)}
 
-    def _des(self, S) -> str:
-        incap, pas = self._pasul(S)
-        p = max(pas, ZI / incap)
-        return "pe oră" if 2700 <= p < 5400 else "la " + durata(p if p >= 5400 else round(p / 300) * 300)
+    def _cat_de_des(self, S, t) -> str:
+        des = self._des_acum(t)
+        (incap, pas), (a, b) = self._pasul(S, des), self._fereastra(t, des)
+        p = max(pas, (b - a) / incap)
+        cat = "de două ori pe oră" if 1500 <= p <= 2100 else "o dată pe oră" if 2700 <= p < 5400 else "o dată la " + durata(p if p >= 5400 else round(p / 300) * 300)
+        return f"cam {cat}" + (f", între {ORE_DESE[0]} și {ORE_DESE[1]}" if des else "")
 
     def ecran(self, t) -> dict:
         """Exact forma din contract, plus: la hotărâri `gresit_daca` și `efect`, la setări `campion` și `ritm_ore`, la claude `raspunsuri_azi` (cele din discuție; `apeluri_azi` numără numai gândirile lui)."""
@@ -686,7 +726,7 @@ class Dirijor:
                 "discutie": lista("discuție", "SELECT * FROM mesaje ORDER BY id DESC LIMIT 60", lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "text": r["text"], "stare": r["stare"]})[::-1],
                 "hotarari": lista("hotărâri", "SELECT * FROM hotarari ORDER BY id DESC LIMIT 60",
                                   lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "ce": r["ce"], "de_ce": r["de_ce"], "stare": r["stare"], "motiv": r["motiv"], "gresit_daca": r["gresit_daca"], "efect": self._plasa("efectul hotărârilor", efect, r)}),
-                "idei": lista("idei", "SELECT * FROM idei ORDER BY stare IN ('cont','rezerva','respinsa'), id DESC LIMIT 60",
+                "idei": lista("idei", "SELECT * FROM idei WHERE stare!='rezolvata' ORDER BY stare IN ('cont','rezerva','respinsa'), id DESC LIMIT 60",
                               lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "titlu": r["titlu"], "text": r["text"], "stare": r["stare"], "motiv": r["motiv"], "schimbat_la": _s(r["schimbat_la"]), "simulare": sim.get(r["id"])}),
                 "nu_merge": [{"id": x["id"], "nume": x["nume"], "text": f"{x['nume']} {x['ce']}.", "de_la": _s(x["de_la"])} for x in self.nemerse],
                 "rezerva": self._plasa("rezerva", rezerva.lista, B) or [], "atelier": self._plasa("atelier", atelierul.starea, B, t),

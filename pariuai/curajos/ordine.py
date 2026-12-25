@@ -7,6 +7,9 @@ Regulile de umplere sunt cele din `plasa/bursa.py`, cu ce schimbă mărimea și 
   * dacă piața trece peste ordinul nostru fără tranzacții, ne umple cantitatea care a ajuns cu adevărat la prețul nostru sau dincolo de el (nu tot ordinul: la mii de USD ar fi o invenție);
   * imediat: ia din registru nivel cu nivel, până la prețul-limită, comision 5 pb; ce nu găsește se anulează;
   * cât legătura e ruptă, mesajele noastre nu ajung la bursă, iar ordinele rămân acolo: la întoarcere le lovesc întâi tranzacțiile din pauză și prețul de acum, abia apoi ajung anulările;
+  * după 60 de secunde fără niciun semn de la noi, bursa ne anulează singură toate ordinele, ca „dead man's switch” de la Kraken (`cancelallordersafter`, cu 60 de secunde, cât recomandă ea): le mai lovește
+    numai ce s-a tranzacționat până atunci, iar ce am trimis în pauză nu a ajuns. La întoarcere jucătorii află și le pun la loc pe dată. Socotim minutul întreg de la ultimul mesaj primit; în realitate
+    ordinele ar sta între 40 și 60 de secunde, fiindcă semnul de viață pleacă la 15–20 de secunde;
   * cât piața e suspendată (sau a tăcut de tot), registrul e înghețat: din el nu se ia nimic și niciun ordin nou nu e primit; ce stătea deja rămâne, iar anulările ajung;
   * ce am luat din registru rămâne luat: nivelul nu ni se mai oferă un minut sau până dispare din registrul adevărat."""
 from __future__ import annotations
@@ -19,6 +22,7 @@ JOS, SUS = "B", "S"
 INF = 1 << 62
 TRECUT, EGAL, ATINS, LUAT = 0, 1, 2, 4                       # 0 trecut prin noi, 1 la rând, 2 piața a trecut peste noi, 4 luat imediat din registru
 REFACERE_MS = 60000
+ANULAT = "anulat de bursă: un minut fără semn de la noi"
 
 
 class Ordin:
@@ -32,17 +36,21 @@ class Ordin:
 
 class Mesaj:
     """Un mesaj plecat spre bursă."""
-    __slots__ = ("fel", "loc", "jucator", "pf", "parte", "P", "cant", "umplut", "inchide", "info", "pana_la")
+    __slots__ = ("fel", "loc", "jucator", "pf", "parte", "P", "cant", "umplut", "inchide", "info", "pana_la", "pierdut", "ora")
 
     def __init__(self, fel, loc, jucator, pf, parte, P=None, cant=0.0, inchide=False, info=None):
         self.fel, self.loc, self.jucator, self.pf, self.parte, self.P, self.cant, self.inchide, self.info = fel, loc, jucator, pf, parte, P, cant, inchide, info
-        self.umplut, self.pana_la = 0.0, None
+        self.umplut, self.pana_la, self.pierdut, self.ora = 0.0, None, False, 0
+
+    @property
+    def rest(self) -> float:
+        return max(self.cant - self.umplut, 0.0)
 
 
 class BursaCont:
     """`loc` = numele locului unui ordin (de exemplu ("plasa", "PF_XMRUSD", "B")): într-un loc stă cel mult un ordin, iar un mesaj nou pentru același loc îl mută pe cel vechi, care rămâne
     valabil până ajunge mesajul. Jucătorul află prin `la_ordin(t, loc, ev)`: ev = {"fel": "confirmare", "pret": …|None, "respins": …} · {"fel": "umplere", "sens", "pret", "cant", "cum", "inchide"} ·
-    {"fel": "gata", "umplut", "pret", "rest"} (numai la ordinele imediate)."""
+    {"fel": "gata", "umplut", "pret", "rest"} (numai la ordinele imediate). Când bursa ne-a anulat singură ordinele: o confirmare cu "respins": ANULAT și "ordin", ce stătea acolo (`Ordin` sau `Mesaj`)."""
 
     def __init__(self, piete: dict, latenta, cont, poarta=None, poarta_imediat=None):
         self.piete, self.lat, self.cont, self.poarta, self.poarta_imediat = piete, latenta, cont, poarta, poarta_imediat
@@ -53,18 +61,21 @@ class BursaCont:
         self.pe_drum: dict = {}                              # loc -> mesajele lui în zbor
         self.urm = INF                                       # ora următoarei sosiri
         self.rupte: dict = {}                                # pf -> mesajele care așteaptă să se întoarcă legătura
+        self.anulate: dict = {}                              # pf -> ora la care bursa ne-a anulat singură ordinele, cât piața nu s-a lămurit
         self.consum: dict = {}                               # pf -> {(parte a registrului, preț): [cantitate luată de noi, ora]}
         self._nr = 0
-        self.n = dict.fromkeys(("asteapta", "muta", "anuleaza", "imediat", "respinse", "fara_marja", "nimic_de_luat"), 0)
+        self.n = dict.fromkeys(("asteapta", "muta", "anuleaza", "imediat", "respinse", "fara_marja", "nimic_de_luat", "anulate_de_bursa"), 0)
 
     # ---------- plecarea ----------
     def _pleaca(self, t, m: Mesaj, imediat=False):
         p = self.poarta_imediat if imediat else self.poarta
         ora = p.pleaca(t) if p is not None else t
         ora += self.lat.ms + (self.piete[m.pf].protectie_ms if imediat else 0)
+        L = self.pe_drum.setdefault(m.loc, [])
+        m.ora = max(ora, L[-1].ora) if L else ora            # mesajele aceluiași loc ajung în ordinea în care au plecat, și când întârzierea scade între ele
         self._nr += 1
-        heapq.heappush(self.drum, (ora, self._nr, m))
-        self.pe_drum.setdefault(m.loc, []).append(m)
+        heapq.heappush(self.drum, (m.ora, self._nr, m))
+        L.append(m)
         self.urm = self.drum[0][0]
 
     def rotunjit(self, pf, cant) -> float:
@@ -112,7 +123,12 @@ class BursaCont:
         L.remove(m)
         if not L:
             del self.pe_drum[m.loc]
-        self._soseste(t, m)
+        if not m.pierdut:
+            self._soseste(t, m)
+        elif m.fel == "imediat":
+            self._spune(t, m.jucator, m.loc, {"fel": "gata", "umplut": 0.0, "pret": None, "rest": m.cant})
+        else:
+            self._spune(t, m.jucator, m.loc, {"fel": "confirmare", "pret": None, "respins": ANULAT, "ordin": m})
 
     # ---------- piețe adăugate și scoase pe viu ----------
     def adauga_piata(self, pf):
@@ -122,7 +138,7 @@ class BursaCont:
 
     def scoate_piata(self, pf):
         """Numai după ce nu mai e nimic pe ea (`Casa.libera`)."""
-        for d in (self.asezate, self.rupte, self.consum):
+        for d in (self.asezate, self.rupte, self.anulate, self.consum):
             d.pop(pf, None)
 
     # ---------- legătura ruptă ----------
@@ -130,15 +146,41 @@ class BursaCont:
         """De acum nimic din ce trimitem nu mai ajunge la bursă; ordinele care stau rămân acolo."""
         self.rupte = {pf: self.rupte.get(pf, []) for pf in self.piete}
 
+    def intrerupator(self, ora):
+        """Un minut fără niciun semn de la noi: la `ora` bursa ne-a anulat singură toate ordinele, iar ce am trimis de când s-a rupt legătura nu a ajuns. Ce le-a lovit până atunci se află abia la întoarcere,
+        piață cu piață, deci ordinele se scot și jucătorii află tot atunci."""
+        for pf, L in self.rupte.items():
+            self.anulate.setdefault(pf, ora)
+            for m in L:
+                m.pierdut = True
+
     def intoarce(self, pf, t, tranz=()):
-        """Legătura pieței s-a întors. `tranz`: tranzacțiile publice din pauză, [(cumpărare, preț în pași, cantitate)]."""
+        """Legătura pieței s-a întors. `tranz`: tranzacțiile publice din pauză, [(cumpărare, preț în pași, cantitate, ora bursei)]."""
         if pf not in self.rupte:
             return
-        for cumparare, P, q in tranz:
-            self.tranzactie(pf, t, cumparare, P, q)
-        self.cotatie(pf, t)
+        for x in tranz:
+            self.tranzactie(pf, t, *x)
+        if pf in self.anulate:
+            self._stinge(pf, t)
+        else:
+            self.cotatie(pf, t)
         for m in self.rupte.pop(pf):
             self._ajunge(t, m)
+
+    def _stinge(self, pf, t):
+        """Ce a mai rămas din ordinele de dinainte nu mai e la bursă. Cine are un mesaj pe drum pentru locul acela află din răspunsul lui."""
+        del self.anulate[pf]
+        L = [o for A in self.asezate[pf].values() for o in A]
+        for o in L:
+            self._scoate(o)
+        self.n["anulate_de_bursa"] += len(L)
+        for o in L:
+            if o.loc not in self.pe_drum:
+                self._spune(t, o.jucator, o.loc, {"fel": "confirmare", "pret": None, "respins": ANULAT, "ordin": o})
+
+    def stau(self) -> list:
+        """Ordinele care stau acum la bursă (fără cele pe care le-a anulat ea)."""
+        return [o for o in self.viu.values() if o.pf not in self.anulate]
 
     def _scoate(self, o: Ordin):
         if self.viu.get(o.loc) is o:
@@ -262,11 +304,11 @@ class BursaCont:
         self.cont.umplere((info or {}).get("jucator") or jucator, pf, sens, pret, q, t, cum, comision, info)
         self._spune(t, jucator, loc, {"fel": "umplere", "sens": sens, "pret": pret, "cant": q, "cum": cum, "inchide": inchide})
 
-    def tranzactie(self, pf, t, cumparare, P, cant):
-        """O tranzacție publică: cine a cumpărat grăbit lovește vânzările noastre, cine a vândut, cumpărările."""
+    def tranzactie(self, pf, t, cumparare, P, cant, ora=None):
+        """O tranzacție publică: cine a cumpărat grăbit lovește vânzările noastre, cine a vândut, cumpărările. `ora`: când s-a făcut, după ceasul bursei."""
         parte = SUS if cumparare else JOS
         L = self.asezate[pf][parte]
-        if not L:
+        if not L or pf in self.anulate and (ora is None or ora > self.anulate[pf]):
             return
         luat = 0.0
         for o in list(L):
@@ -285,7 +327,7 @@ class BursaCont:
     def cotatie(self, pf, t):
         """S-a schimbat registrul: dacă partea opusă a ajuns la prețul nostru, ne umple cantitatea care chiar e acolo."""
         c = self.piete[pf].carte
-        if not c.buna:
+        if not c.buna or pf in self.anulate:
             return
         A = self.asezate[pf]
         for parte, cel, reg, parte_reg in ((JOS, c.ba, c.a, SUS), (SUS, c.bb, c.b, JOS)):
@@ -328,7 +370,7 @@ class BursaCont:
 
     def suma_ordine(self) -> dict:
         usd, n = {JOS: 0.0, SUS: 0.0}, 0
-        for o in self.viu.values():
+        for o in self.stau():
             n += 1
             if not o.inchide:
                 usd[o.parte] += o.rest * (self.piete[o.pf].marcaj or o.P * self.piete[o.pf].pas)

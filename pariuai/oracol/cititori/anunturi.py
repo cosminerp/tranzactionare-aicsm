@@ -1,6 +1,6 @@
 """Anunțurile oficiale ale burselor mari: listări, scoateri, supraveghere, depuneri oprite. Câte un cititor de fiecare bursă, ca una care cade să nu le oprească pe celelalte; o cerere mică la 15–30 s.
-Adresele, citirea și împărțirea pe feluri sunt ale echipei ANUNȚURI (sonda și `clasificare.py`, 25.12.2026). Sensul (+1 la listări, −1 la scoateri și supraveghere) e presupunerea scrisă în
-protocolul lor, încă nejudecată pe TEST: verdictul lor o poate schimba. Titlul original rămâne în `date`."""
+Adresele, citirea și împărțirea pe feluri sunt ale echipei ANUNȚURI (sonda și `_clasificare_anunturi.py`, singura clasificare din aplicație). Sensul (+1 la listări, −1 la scoateri și
+supraveghere) e presupunerea scrisă în protocolul lor, încă nejudecată pe TEST: verdictul lor o poate schimba. Titlul original rămâne în `date`."""
 from __future__ import annotations
 
 import html
@@ -9,17 +9,18 @@ import re
 
 from ..unelte import curata, din_iso, moneda
 from . import Asteapta, Citit, ev
-from ._clasificare_anunturi import clasifica
+from ._clasificare_anunturi import SENS, clasifica
 
 VECHI_S = 7200
-SENS = {"spot_krw": 1, "spot_alt": 1, "spot": 1, "perp": 1, "alpha": 1, "scoate": -1, "scoate_perp": -1, "suprav": -1}
 SPUS = {"spot_krw": "{b} listează {m}, cu won coreean", "spot_alt": "{b} listează {m}, fără won", "spot": "{b} listează {m}", "perp": "{b} pornește contractul perpetuu pe {m}",
-        "alpha": "{b}: program de lansare pentru {m}", "scoate": "{b} scoate de la tranzacționare {m}", "scoate_perp": "{b} scoate contractul pe {m}", "suprav": "{b} pune la supraveghere {m}",
-        "suprav_gata": "{b} ridică supravegherea pentru {m}", "suspenda": "{b}: depuneri și retrageri oprite sau reluate la {m}", "retea": "{b}: schimbare de rețea sau de monedă la {m}",
+        "lansare": "{b}: program de lansare, apoi listare, pentru {m}", "alpha": "{b} Alpha primește {m}", "scoate": "{b} scoate de la tranzacționare {m}", "scoate_perp": "{b} scoate contractul pe {m}", "suprav": "{b} pune la supraveghere {m}",
+        "suprav_prel": "{b} prelungește supravegherea pentru {m}", "perechi": "{b} schimbă perechile de la {m}, moneda rămâne", "amanare": "{b} schimbă ora listării pentru {m}",
+        "tradfi": "{b}: contract pe acțiuni, indici sau mărfuri, {m}", "suprav_gata": "{b} ridică supravegherea pentru {m}", "suspenda": "{b}: depuneri și retrageri oprite sau reluate la {m}", "retea": "{b}: schimbare de rețea sau de monedă la {m}",
         "arde": "{b}: ardere sau răscumpărare, {m}", "altul": "{b}: anunț despre {m}"}
-SCURT = {"spot_krw": "o listare la {b}", "spot_alt": "o listare la {b}", "spot": "o listare la {b}", "perp": "un contract nou la {b}", "scoate": "o scoatere de la {b}", "scoate_perp": "un contract scos la {b}",
+SCURT = {"spot_krw": "o listare la {b}", "spot_alt": "o listare la {b}", "spot": "o listare la {b}", "lansare": "o listare la {b}", "perp": "un contract nou la {b}", "scoate": "o scoatere de la {b}", "scoate_perp": "un contract scos la {b}",
          "suprav": "supraveghere la {b}"}
-TARIE = {"spot_krw": 5, "spot_alt": 3, "spot": 3, "perp": 2.5, "alpha": 2.5, "scoate": 3.5, "scoate_perp": 3, "suprav": 3, "suprav_gata": 2, "suspenda": 1.5, "retea": 2, "arde": 1.5, "altul": .5}
+TARIE = {"spot_krw": 5, "spot_alt": 3, "spot": 3, "lansare": 4, "perp": 2.5, "alpha": 2.5, "scoate": 3.5, "scoate_perp": 3, "suprav": 3, "suprav_prel": 1.5, "suprav_gata": 2, "suspenda": 1.5, "retea": 2, "arde": 1.5,
+         "perechi": 1, "amanare": 1, "tradfi": 1, "altul": .5}
 MARI = {("binance", "spot"): 5, ("binance", "scoate"): 5, ("binance", "perp"): 3.5, ("binance", "scoate_perp"): 4, ("upbit", "scoate"): 5, ("bithumb", "spot_krw"): 4, ("bithumb", "scoate"): 4, ("coinbase", "spot"): 4,
         ("coinbase", "scoate"): 4, ("kucoin", "spot"): 2, ("kucoin", "scoate"): 2.5}
 
@@ -45,14 +46,14 @@ def _ora(x, fus=0):
 
 class Bursa(Citit):
     fel, usor, ritm_s = "anunțuri", True, 15
-    bursa, cum, cai, antete, limita_s = "", "", (), None, 86400
+    bursa, cai, antete, limita_s = "", (), None, 86400
 
     def __init__(self):
         super().__init__()
         self.vazute, self.rand, self.ultim, self.asteptat = set(), 0, None, 0
 
     def lista(self, b: bytes) -> list:
-        """[(id, ora publicării, titlul, adresa pentru om)]"""
+        """[(id, ora publicării, titlul, adresa pentru om, și categoria dată de bursă, unde clasificarea o folosește)]"""
         return []
 
     def citeste(self, net, acum):
@@ -65,14 +66,14 @@ class Bursa(Citit):
         L = self.lista(net.ia(f"https://{next(iter(self.gazde))}{cale}", antete=self.antete))
         if not L:
             raise ValueError("răspuns fără anunțuri")
-        for i, t, titlu, adresa in L:
+        for i, t, titlu, adresa, *tip in L:
             if i in self.vazute:
                 continue
             self.vazute.add(i)
             t = min(t, acum) if t else None
             if t and acum - t > self.limita_s:
                 continue
-            e = self._eveniment(i, t, curata(titlu, 300), adresa, K)
+            e = self._eveniment(i, t, curata(titlu, 300), adresa, K, *tip)
             if e:
                 if t and acum - t > VECHI_S:                 # aflat târziu (prima pornire, sursă revenită): se știe, dar nu mai e o noutate de urmat
                     e["tarie"] = min(e["tarie"], 2.0)
@@ -84,10 +85,12 @@ class Bursa(Citit):
         self.text = self.ultim[1] if self.ultim else "niciun anunț despre o monedă în ultima zi"
         return E, []
 
-    def _eveniment(self, i, t, titlu, adresa, K):
-        f, M = clasifica(self.cum or self.bursa, titlu)
-        if self.cum == "canal":                              # „UPBIT LISTING: …”: într-un canal, majusculele simple sunt cuvinte, nu monede
-            M = {k: v for k, v in M.items() if v != "maj"}
+    def _fel(self, titlu, t, tip):
+        """(felul, {moneda: cum a fost recunoscută})"""
+        return clasifica({"s": self.bursa, "titlu": titlu, "tip": tip, "t": t and int(t * 1000)})
+
+    def _eveniment(self, i, t, titlu, adresa, K, tip=""):
+        f, M = self._fel(titlu, t, tip)
         piete = list(dict.fromkeys(moneda(x) for x in M))
         pe_kraken = piete if K is None else [p for p in piete if p in K]
         if not piete or (f == "altul" and not pe_kraken):
@@ -120,7 +123,7 @@ class Upbit(Bursa):
     gazde, cai = {"api-manager.upbit.com": 12.0}, ("/api/v1/announcements?os=web&page=1&per_page=20&category=all",)
 
     def lista(self, b):
-        return [(str(r["id"]), _ora(r.get("first_listed_at") or r.get("listed_at"), 9), r["title"], f"https://upbit.com/service_center/notice?id={r['id']}")
+        return [(str(r["id"]), _ora(r.get("first_listed_at") or r.get("listed_at"), 9), r["title"], f"https://upbit.com/service_center/notice?id={r['id']}", r.get("category") or "")
                 for r in _gaseste(json.loads(b), lambda x: "title" in x and "id" in x and "listed_at" in x)]
 
 
@@ -169,7 +172,7 @@ class Coinbase(Bursa):
 
 class Canal(Bursa):
     """Un canal public de știri rapide despre listări (pagina lui publică, fără cont): de aici se află întâi ce pun pe listă Coinbase și Robinhood."""
-    id, nume, bursa, cum, ritm_s = "anunturi_bwenews", "Canalul BWEnews", "bwenews", "canal", 30
+    id, nume, bursa, ritm_s = "anunturi_bwenews", "Canalul BWEnews", "bwenews", 30
     gazde, cai = {"t.me": 2.0}, ("/s/BWEnews",)
     oprit = "condițiile Telegram interzic strângerea automată a mesajelor, mai ales pentru modele AI (telegram.org/tos/content-licensing)"
     BURSE = (("upbit", r"upbit|업비트"), ("bithumb", r"bithumb|빗썸"), ("coinbase", r"coinbase"), ("robinhood", r"robinhood"), ("binance", r"binance"), ("okx", r"\bokx\b"), ("bybit", r"bybit"), ("kucoin", r"kucoin"))
@@ -187,8 +190,15 @@ class Canal(Bursa):
         b = next((b for b, x in self.BURSE if re.search(x, titlu, re.I)), None)
         return b or "bwenews", NUME.get(b, "Canalul BWEnews")
 
-    def _eveniment(self, i, t, titlu, adresa, K):
-        return super()._eveniment(i, t, titlu, adresa, K) if self._cine(titlu)[0] != "bwenews" else None      # restul canalului sunt știri obișnuite: le are aplicația
+    def _fel(self, titlu, t, tip):                           # canalul scrie altfel decât bursele: la Coinbase și Robinhood vorbele lui; majusculele simple („UPBIT LISTING”) sunt cuvinte, nu monede
+        b = self._cine(titlu)[0]
+        f, M = clasifica({"s": b, "titlu": titlu, "tip": tip, "t": t and int(t * 1000)})
+        if b in ("coinbase", "robinhood"):
+            f = "scoate" if re.search(r"delist|suspend|disable", titlu, re.I) else "spot" if re.search(r"list|add support|will add|roadmap|launch|now available|going live", titlu, re.I) else "altul"
+        return f, {k: v for k, v in M.items() if v != "maj"}
+
+    def _eveniment(self, i, t, titlu, adresa, K, tip=""):
+        return super()._eveniment(i, t, titlu, adresa, K, tip) if self._cine(titlu)[0] != "bwenews" else None      # restul canalului sunt știri obișnuite: le are aplicația
 
 
 CITITORI = [Binance, Upbit, Bithumb, Okx, Bybit, KuCoin, Coinbase, Canal]

@@ -62,7 +62,9 @@ def construieste(P, dosar, z0, z1, X_zi, ok, norma=None, exact=False, joc=0.0, T
         a &= ok[mi - a0, m]
         fl.append((lo, (y["ef"] & 1).astype("u1") | (NOU * (y["ef"] >= 2)).astype("u1") | (INTRA * a).astype("u1") | (IESE * b).astype("u1")))
     g0, g1 = int(P.gs[a0]), int(P.gs[a0 + NM])
-    L, activ, n = [], np.zeros(NM, bool), np.zeros(NM, "i8")
+    p, activ, n = 0, np.zeros(NM, bool), np.zeros(NM, "i8")
+    nk = g1 - g0 if exact else sum(int(np.count_nonzero(x & (INTRA | IESE))) for _, x in fl)
+    ev = np.lib.format.open_memmap(d / "ev.npy", "w+", EV, (nk,)) if nk else np.zeros(0, EV)
     for g in range(g0, g1, 2_000_000):                       # pe bucăți: memoria rămâne mică
         gm, ge = np.asarray(P.gm[g:min(g + 2_000_000, g1)]), np.asarray(P.ge[g:min(g + 2_000_000, g1)])
         f = np.zeros(len(gm), "u1")
@@ -81,9 +83,12 @@ def construieste(P, dosar, z0, z1, X_zi, ok, norma=None, exact=False, joc=0.0, T
         mi = e["t"] // 60000
         n += np.bincount(mi, minlength=NM)
         activ[mi[(e["fl"] & INTRA) > 0]] = True
-        L.append(e)
-    e = np.concatenate(L)
-    np.save(d / "ev.npy", e)
+        ev[p:p + len(e)] = e
+        p += len(e)
+    if p != nk:
+        raise ValueError(f"evenimente păstrate: {p} în loc de {nk}")
+    ptr = sum(int(np.count_nonzero(x & INTRA)) for _, x in fl)
+    ev.flush() if nk else np.save(d / "ev.npy", ev)
     np.save(d / "gs.npy", np.r_[0, np.cumsum(n)].astype("i8"))
     if exact:
         activ[:] = ok.any(1)
@@ -102,6 +107,7 @@ def construieste(P, dosar, z0, z1, X_zi, ok, norma=None, exact=False, joc=0.0, T
     if norma is None:
         norma = np.zeros(I.D, "f4"), np.ones(I.D, "f4")
     med, ab = (np.asarray(v, "f4") for v in norma)
+    del fl, ev
     p = 0
     for z in range(z0, z1):
         q = na[(na >= (z - z0) * 1440) & (na < (z - z0 + 1) * 1440)]
@@ -111,4 +117,4 @@ def construieste(P, dosar, z0, z1, X_zi, ok, norma=None, exact=False, joc=0.0, T
             p += len(x)
     X.flush()
     (d / "fisa.json").write_text(json.dumps({"piete": list(P.pf), "T0": int(T0 + a0 * 60) if T0 else 0, "zi0": z0, "M": M, "NM": NM, "NZ": NZ, "D": I.D, "exact": bool(exact), "joc": joc, "med": med.tolist(), "ab": ab.tolist(), "intrari": I.VERSIUNE}), encoding="utf-8")
-    noteaza(f"{d.name}: {NZ} zile, {M} piețe, {len(e)} evenimente păstrate din {g1 - g0} ({100 * len(e) / max(g1 - g0, 1):.1f}%), din care pentru intrare {int(((e['fl'] & INTRA) > 0).sum())}; minute de gândit {len(na)} din {NM}; rânduri {2 * len(rm)}")
+    noteaza(f"{d.name}: {NZ} zile, {M} piețe, {nk} evenimente păstrate din {g1 - g0} ({100 * nk / max(g1 - g0, 1):.1f}%), din care pentru intrare {ptr}; minute de gândit {len(na)} din {NM}; rânduri {2 * len(rm)}")

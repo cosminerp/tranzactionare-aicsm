@@ -110,6 +110,36 @@ def test_luna_inchisa():
     Pr.verifica_zile(1798070400, 5)
 
 
+def test_multe_piete():
+    """O lume cu 141 de piețe (aceleași trei, de 47 de ori): fiecare copie trăiește exact ca în lumea mică. O lume mai mare decât poate ține motorul e refuzată, nu citită pe jumătate."""
+    d, n = TMP / "multe", 47
+    if not (TMP / "mica").exists():
+        Pb.lume_mica(TMP / "mica")
+    L = Mo.Lume(next((TMP / "mica").rglob("fisa.json")).parent)
+    d.mkdir(exist_ok=True)
+    ro, M = np.asarray(L.ro), L.M
+    r = np.concatenate([np.tile(np.arange(a, b), n) for a, b in zip(ro[:-1], ro[1:])])
+    k = np.concatenate([np.repeat(np.arange(n), b - a) for a, b in zip(ro[:-1], ro[1:])])
+    for x in ("F", "V", "hs", "on", "rata", "adv"):
+        np.save(d / f"{x}.npy", np.tile(np.asarray(getattr(L, x)), (1, n)))
+    ev = np.repeat(np.asarray(L.ev), n)
+    ev["m"] += (M * np.tile(np.arange(n), len(L.ev))).astype("i2")
+    for x, v in (("tick", np.tile(L.tick, n)), ("ev", ev), ("gs", np.asarray(L.gs) * n), ("ia", np.asarray(L.ia)), ("ro", ro * n), ("rm", (np.asarray(L.rm)[r] + M * k).astype("i2")), ("X", np.asarray(L.X)[r]), ("lat", np.asarray(L.lat)[r])):
+        np.save(d / f"{x}.npy", v)
+    (d / "fisa.json").write_text(json.dumps({**L.fisa, "piete": [f"{p}{j}" for j in range(n) for p in L.piete], "M": M * n}), encoding="utf-8")
+    B, kw = Mo.Lume(d), dict(pe_piete=True, parte=1e12, capital=1e9, cap=3000.0)
+    h = Pr._fix(L, 1)
+    a, b = Mo.traieste(L, None, 0, L.NZ, dat=h, **kw), Mo.traieste(B, None, 0, L.NZ, dat=h[r], **kw)
+    assert a["umpleri"] > 10 and b["umpleri"] == n * a["umpleri"]
+    assert np.array_equal(b["piete"], np.tile(a["piete"], (n, 1)))
+    (d / "fisa.json").write_text(json.dumps({**L.fisa, "M": Mo.M_MAX + 1}), encoding="utf-8")
+    try:
+        Mo.Lume(d)
+    except ValueError:
+        return
+    raise AssertionError("o lume prea mare trebuia refuzată")
+
+
 def test_marcajul_de_acum_o_secunda():
     t, ef, em = np.array([0, 500, 1500, 1600, 4000]), np.array([0, 1, 0, 2, 1]), np.array([10., 11., 12., 12., 20.])
     f = Pr.marcaj_vechi(t, ef, em)

@@ -66,6 +66,7 @@ def arena(L, c, B, dat, N0, N1, pz, zile, eqm, fil, R):
     inel, u5, u60 = [], [0.0, 0.0], [0.0, 0.0]
     st = dict.fromkeys(("comision", "finantare", "rulaj", "imediat", "minim", "scadere", "ora_rea", "stoc_max", "intrat"), 0.0)
     lich, Q, cap, mn = -1.0, c["Q"], c["cap"], c["min_usd"]
+    franat = N0                                              # până la minutul acesta straturile tac (frâna)
 
     def scrie(*x):
         nonlocal nf
@@ -78,6 +79,9 @@ def arena(L, c, B, dat, N0, N1, pz, zile, eqm, fil, R):
         inv = [0.0, 0.0]
         if i % 1440 == 0:
             rz[:] = 0
+        if c["fr_ora"] > 0 and eq - (inel[-60] if len(inel) >= 60 else 0.0) < -c["fr_ora"]:
+            franat = i + int(c["fr_min"])
+        mu, av = (c[x][i] if c[x] is not None and i >= franat else None for x in ("mu", "av"))
         for m in np.flatnonzero(pos):
             if F[m] > 0:
                 f_[m] = F[m]
@@ -87,7 +91,7 @@ def arena(L, c, B, dat, N0, N1, pz, zile, eqm, fil, R):
                     cash[m] -= x
                     bani -= x
                     st["finantare"] -= x
-            if (T - tdes[m]) / 60000.0 >= c["A2"]:
+            if (T - tdes[m]) / 60000.0 >= c["A2"] or (mu is not None and c["mu_x"] > 0 and V[m] == V[m] and (mu[m] if pos[m] > 0 else -mu[m]) < -c["mu_x"] * (2 * hs[m] + c["slip"] + c["ft"] - c["fm"])):
                 sg = 1 if pos[m] > 0 else -1
                 px, qv = V[m] * (1 - sg * (hs[m] + c["slip"]) * 1e-4), abs(pos[m])
                 tx = qv * px * c["ft"] * 1e-4
@@ -124,7 +128,10 @@ def arena(L, c, B, dat, N0, N1, pz, zile, eqm, fil, R):
                         acc[:, 0] = np.abs(pu[j]) / cap
                         acc[:, 1:] = [inv[s] / c["parte"], inv[1 - s] / c["parte"], lim((eq - eqzi) / c["capital"] * 50, 3), lim((eq - bani) / c["capital"] * 50, 3), math.log1p(u5[s] / 1000),
                                       math.log1p(u60[s] / 1000), lim((varf - eq) / c["capital"] * 20, 3)]
-                    k, pr, su = hotaraste(gandeste(B, np.asarray(L.X[r0:r1, s])[j], acc, None if B.baza is None else np.asarray(B.baza[r0:r1, s])[j]), B.q_usd)
+                    o = gandeste(B, np.asarray(L.X[r0:r1, s])[j], acc, None if B.baza is None else np.asarray(B.baza[r0:r1, s])[j])
+                    if mu is not None:
+                        o[:, 8:14] += (c["mu_e"] * sg * mu[rm[j]] * .01)[:, None]
+                    k, pr, su = hotaraste(o, B.q_usd)
                     j, k, pr, su = j[k >= 0], k[k >= 0], pr[k >= 0], su[k >= 0]
                     w = np.asarray(L.lat[r0:r1])[j, k]
                     if B.Ap is not None:
@@ -156,12 +163,34 @@ def arena(L, c, B, dat, N0, N1, pz, zile, eqm, fil, R):
             inch = pos[m] * sg < 0
             if not c["exact"] and not fl & (IESE if inch else INTRA):
                 continue
+            dl, p = -1.0, int(pos[m] < 0)
+            opresc = 0 < c["fr_stoc"] < inv[p] or 0 < c["fr_net"] < inv[p] - inv[1 - p]
+            if inch and c["dst"] is not None and i >= franat:
+                q = max(int(np.searchsorted(c["vst"], (t - tdes[m]) / 60000.0, "right")) - 1, 0)
+                dl = float(c["dst"][q, i // (L.NM // c["dst"].shape[1]), m, p])
+                if dl >= 1e5:
+                    if not opresc:
+                        continue
+                    dl = 0.0
+            if inch and dl < 0 and (av is not None or mu is not None):
+                if (av[m, p] if av is not None else -mu[m] if p else mu[m]) > c["mu_h"] and not opresc:
+                    continue
             if not f > 0 or (a < 0 and not inch) or (not (max(w2[m]) > 0 and a >= 0) and pos[m] == 0):
                 continue
             w = float(w2[m, s]) if a >= 0 and w2[m, s] > 0 else hs[m] + 5
             pu = pos[m] * f
             u = lim(pu / cap, 1)
-            d = 0.0 if inch else max(w + sg * c["k_inc"] * u * w, 0.5 * w)
+            if inch and dl >= 0:
+                d = dl
+            elif inch:
+                d = c["ies_pb"] + c["ies_hs"] * hs[m]
+                if c["ies_tau"] > 0:
+                    d *= max(0.0, 1 - (t - tdes[m]) / 60000.0 / c["ies_tau"])
+                if c["ies_av"] != 0 and (av is not None or mu is not None):
+                    d += c["ies_av"] * (av[m, p] if av is not None else -mu[m] if p else mu[m])
+                d = max(d, 0.0)
+            else:
+                d = max(w + sg * c["k_inc"] * u * w, 0.5 * w)
             if not inch and c["zgomot"] > 0:
                 d += c["zgomot"] * (zar(c["samanta"], i * M + m, 2 + s) + zar(c["samanta"], i * M + m, 4 + s) - 1)
             P, gg = f * (1 - sg * d * 1e-4) / tick[m], int(e["ep0"]) * (1 - sg * (0 if inch else c["dbb"]) * 1e-4)
@@ -184,7 +213,7 @@ def arena(L, c, B, dat, N0, N1, pz, zile, eqm, fil, R):
             pr = int(e["pr"])
             if not rem[m, s] > 0 or not ((iP >= pr if s == 0 else iP <= pr) if fl & NOU else (iP > pr if s == 0 else iP < pr)):
                 continue
-            if not inch and c["rateaza"] > 0 and zar(c["samanta"], i * M + m, s) < c["rateaza"]:
+            if (not inch or c["y"]) and c["rateaza"] > 0 and zar(c["samanta"], i * M + m, 6 + s if inch else s) < c["rateaza"]:
                 continue
             q, px, ab = min(rem[m, s], float(e["q"]) * c["scara_q"]), iP * tick[m], abs(pos[m])
             tx = q * px * c["fm"] * 1e-4

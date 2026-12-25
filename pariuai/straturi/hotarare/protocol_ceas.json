@@ -1,0 +1,54 @@
+{
+ "tema": "Ceasul de 4 ore: suratele contează numai de la o oră înainte până la o oră după 0, 4, 8, 12, 16, 20 UTC",
+ "stare": "umbră; nu intră în rețeta sigilată pentru iulie–septembrie",
+ "sigilat_la": "25.12.2026 21:20 (ora României)",
+ "forma": [
+  "în fereastră: părerea = mulțimea + 0,05 · x · s60 (x = minus depărtarea de surate în ultimele 4 ore, oprită la ±4, numai monede; s60 = mișcarea obișnuită într-o oră)",
+  "în afara ferestrei: numai mulțimea",
+  "partea, ieșirea la trei jumătăți de spread strânsă în două ore și ținutul: neschimbate față de rețetă"
+ ],
+ "de_unde_vine": "SIMȚURILE, pe prețurile din 1.07–14.10.2026: aproape toată întoarcerea stă în ora de după ora fixă, jumătate în primul sfert; între 90 și 175 de minute după, aproape nimic",
+ "ce_s_a_vazut_deja": [
+  "15.10–22.11, prețuri (zile din care forma nu a fost scoasă): lângă ora fixă panta 0,051 (t 3,8) în primele două săptămâni și 0,058 (t 4,2) în celelalte; departe de ea 0,008 (t 0,8 și 0,9)",
+  "15.10–22.11, bani în Arenă, condiții aspre: +8,5 USD/zi peste rețeta sigilată pe toate piețele (t 0,6), +10,7 pe cele sub 1 milion (t 1,3); forma a fost aleasă din vreo 30 de variante încercate chiar pe zilele acestea, deci cifra e umflată",
+  "intrarea imediată la ora fixă nu merită: la depărtări de 2–3 abateri monedele mici fac în medie 7–14 pb într-o oră, iar numai intrarea costă 26"
+ ],
+ "judecata_1_in_preturi": {
+  "cum": "ceasul.judeca: cât se întoarce în 60 de minute o depărtare de o abatere, cu intrare la un minut; lângă ora fixă (de la 15 minute înainte la 15 după) față de departe (60–180 de minute după)",
+  "unde": [
+   "pe viu, de la 26.12.2026 00:00 UTC: prima judecată la 14 zile încheiate, apoi la 30",
+   "luna închisă 23.11–23.12.2026: o singură dată, când o deschide coordonatorul"
+  ],
+  "tine_daca": [
+   "lângă ora fixă: pe plus, cu t ≥ 2",
+   "diferența față de departe: pe plus, cu t ≥ 2"
+  ],
+  "se_opreste_daca": "după 30 de zile vii panta de lângă ora fixă are t sub 1"
+ },
+ "judecata_2_in_bani": {
+  "cum": "în Arenă, condiții aspre, zarurile 1–6, numai pe piețele cu volum Kraken sub 1 milion USD pe zi, perechi pe zile",
+  "unde": [
+   "luna închisă, o singură dată",
+   "pe viu, când sunt cel puțin 30 de zile judecate"
+  ],
+  "randuri": [
+   "ceasul",
+   "rețeta sigilată, întreagă",
+   "martor: același ceas mutat cu două ore (ferestre în jurul orelor 2, 6, 10, 14, 18, 22 UTC)",
+   "nou-născutul"
+  ],
+  "ia_locul_retetei_daca_toate": [
+   "mai bun decât rețeta întreagă, cu t ≥ 2",
+   "mai bun și fără cele mai bune 3 zile",
+   "mai bun decât martorul mutat",
+   "cea mai rea oră cel mult −500 USD, cea mai rea zi cel mult −800 USD"
+  ],
+  "altfel": "rămâne rețeta; ceasul rămâne umbră cât ține în prețuri"
+ },
+ "la_ce_ne_asteptam": "în prețuri se vede în două săptămâni; în bani, cu 10 USD/zi peste rețetă și abaterea zilnică de acum (51 USD), ar fi nevoie de vreo 100 de zile ca să fie sigur",
+ "amprente": {
+  "ceasul.py": "9fee3721490eb64514952ea3dd322bd530a97ae9368e08130e859aa14c2186b6",
+  "părerea (parere.py)": "1963ce208f7d15ea125b87d7ad66f654741f39ae4917e6eaab55efb4fc79de03",
+  "modelul (iesirea.npz)": "02cee69a188a42f3887bd49e797833de90b5e5e57ec82d768b18043820f6bf21"
+ }
+}

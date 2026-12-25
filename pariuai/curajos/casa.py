@@ -14,7 +14,8 @@ from .jucator import Jucator
 from .ordine import BursaCont
 from .piata import stinsa
 
-UNITATI_ASTEPTARE, UNITATI_IMEDIAT = 400, 100                # împreună cel mult 500 la 10 secunde, limita bursei; ordinele imediate au partea lor, ca să nu stea la rând după mutările plasei
+UNITATI_ASTEPTARE, UNITATI_IMEDIAT = 375, 100                # cu cele 25 ale semnului de viață de la 15–20 de secunde (vezi `ordine.py`), cel mult 500 la 10 secunde, limita bursei; ordinele imediate au
+#                                                              partea lor, ca să nu stea la rând după mutările plasei
 GRESELI_ORA = 20
 CAPITAL_USD = 10000.0
 LINISTE_PCT = 1.5                                            # viața nouă pornește când Bitcoin s-a mișcat sub atât într-o oră (aug.–dec. 2026: așa e în 94% din timp; după o oră de peste 3% se
@@ -57,6 +58,7 @@ class Casa:
         self.clipe = None                                    # `clipe.Clipe`, numai la contul care se vede
         self.casier = None                                   # `casierie.Casieria`, numai la contul care se vede: în umbră sau la conducere, după `casier.json`
         self.povesti = None                                  # `parcurs.Parcurs`, numai la contul care se vede
+        self.conducerea = None                               # `conducere.Conducerea`, tot numai la el: cine conduce plasa mare și ce parte din ea ascultă straturile
         self.murdar = True                                   # s-a schimbat ceva de scris în registru
         self.t_proaspat = 0                                  # de când așteptăm prețuri noi pentru pozițiile reluate
         self.pauza = None                                    # după o golire: {de când se așteaptă să se liniștească piața, cu cât s-a încheiat viața}; până atunci nu se deschide nimic
@@ -129,6 +131,13 @@ class Casa:
         self.spune(t, pf, "carte")
         if self.executant.vii:
             self.executant.pandeste(pf, t)
+
+    def intoarce(self, pf, t, tranz):
+        """Legătura pieței s-a întors (vezi `BursaCont.intoarce`)."""
+        ora = self.bursa.anulate.get(pf)
+        self.bursa.intoarce(pf, t, tranz)
+        if ora is not None:
+            self.executant.prelungeste(pf, ora, t)
 
     def date_schimbate(self, pf, t, bune):
         """Datele pieței au devenit bune sau nu mai sunt."""
@@ -219,6 +228,8 @@ class Casa:
         self.reg.eveniment(t, "viata", f"{self.id}: viața {c.viata} s-a încheiat cu {c.valoare:.2f} USD ({VIATA[motiv]})")
         self.pauza = None if motiv == "cerut" else {"de_la": int(t), "final": round(c.valoare, 2)}
         c.viata_noua(t)
+        if self.conducerea is not None:
+            self.conducerea.viata_noua()
         for j in list(self.jucatori.values()):
             self.pazeste(j, j.viata_noua, t)
         self.murdar = True
@@ -254,6 +265,8 @@ class Casa:
         p = self.piete[d["piata"]]
         self.reg.adauga("umpleri", self.id, d["nr"], d["viata"], d["jucator"], d["piata"], d["t"], d["sens"], d["cum"], d["pret"], d["cant"], d["usd"], d["comision"], d["net"], d["poz_dupa"], p.marcaj, p.bid, p.ask)
         self.murdar = True
+        if self.conducerea is not None and d["jucator"] == "plasa":
+            self.conducerea.la_umplere(d)
         if self.povesti is not None:
             self.povesti("umplere", d)
         if self.clipe is not None and d["jucator"] == "plasa":

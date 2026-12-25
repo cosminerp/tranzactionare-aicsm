@@ -10,18 +10,21 @@ import sqlite3
 import time
 from pathlib import Path
 
-from . import atelierul, rezerva
+from . import atelierul, rezerva, straturile, urme
 from .baza import Baza
-from .hotarari import BATRANUL, ID, PIATA, Lume
+from .hotarari import BATRANUL, ID, GOLIT_USD, MAX_NASTERI, MAX_PIETE, MIN_VII, PIATA, RITM_INDRAZNEALA_S, ZILE_VII_CAMPION, Lume
 from .unelte import ORA, ZI, ascunde, cate, citeste_json, curata, durata, neutru, nr, ora, ro, scurt
 
 MAX_SEMNE = 25_000
 CAPITAL, TINTA = 10_000.0, 0.5
-FISIERE = {"curajos": ("curajos", "stare.json"), "creiere": ("creiere", "stare.json"), "vii": ("creiere", "vii.json"), "plasa": ("plasa", "stare.json"), "cont_ai": ("cont_ai", "stare.json"), "oracol": ("oracol", "stare.json")}
+FISIERE = {"curajos": ("curajos", "stare.json"), "creiere": ("creiere", "stare.json"), "vii": ("creiere", "vii.json"), "plasa": ("plasa", "stare.json"), "cont_ai": ("cont_ai", "stare.json"), "oracol": ("oracol", "stare.json"),
+           "straturi": ("straturi", "stare.json")}
 # ce poate fi pornit și totuși să nu meargă: (id, numele, steagul din rădăcină, setarea din pagină, câte secunde poate tăcea)
 MODULE = (("curajos", "Contul curajos", "CONT_CURAJOS", "curajos_pornit", 300), ("creiere", "Fabrica de creiere", "CREIERE", "creiere_pornit", 1800), ("plasa", "Plasa adâncă", "PLASA_LIVE", None, 900),
-          ("cont_ai", "Contul AI prudent", "CONT_AI", None, 3600), ("oracol", "Colectorul de știri și cifre", "ORACOL", None, 900), ("atelier", "Atelierul", "ATELIER", None, None))
+          ("cont_ai", "Contul AI prudent", "CONT_AI", None, 3600), ("oracol", "Colectorul de știri și cifre", "ORACOL", None, 900), ("straturi", "Creierul în straturi", "STRATURI", None, 900), ("atelier", "Atelierul", "ATELIER", None, None))
 DECONTARE = Path(__file__).resolve().parent.parent / "curajos" / "cititori" / "decontare.json"
+PROTOCOL = Path(__file__).resolve().parent.parent / "creiere" / "protocol.json"      # regula examenului și a locurilor, scrisă de fabrică
+CANDIDATI = {"mica": 1, "medie": 3, "mare": 6}               # câți încearcă fabrica la o naștere a ei (`creiere/fabrica.py`: FIRE)
 CINE = {"cosmin": "Cosmin", "claude": "Claude", "aplicatia": "Aplicația", "orchestrator": "Coordonatorul", "fabrica": "fabrica"}
 
 
@@ -87,7 +90,8 @@ def lume(F: dict, engine=None) -> Lume:
     v.pop(BATRANUL, None)
     um = {u.get("id"): nr(u.get("net_usd")) for u in _l(c.get("umbre")) if isinstance(u.get("id"), str)}
     viata = nr(_d(c.get("viata")).get("nr"))
-    return Lume(piete=frozenset(x for x in piete if isinstance(x, str) and PIATA.fullmatch(x)), vii=v, creiere=toate, campion=_id(k.get("campion")) or _id(_d(F.get("vii")).get("campion")),
+    sef = conduce(c)
+    return Lume(piete=frozenset(x for x in piete if isinstance(x, str) and PIATA.fullmatch(x)), vii=v, creiere=toate, conduce=sef[0] if sef and sef[0] != BATRANUL else None, hotarat_de=_id(_d(c.get("conduce")).get("hotarat_de")), campion=_id(k.get("campion")) or _id(_d(F.get("vii")).get("campion")),
                 specii={s["id"]: _t(s.get("nume"), 40) or s["id"] for s in _l(k.get("specii")) if _id(s.get("id"))}, preluate=frozenset(x for x in (k.get("preluate") if isinstance(k.get("preluate"), list) else []) if isinstance(x, str)),
                 creiere_la=nr(k.get("scris_la")) or 0.0, curajos_la=nr(c.get("scris_la")) or 0.0, curajos_stare=c.get("stare") if isinstance(c.get("stare"), str) else None,
                 valoare=nr(_d(c.get("cont")).get("valoare")), viata=int(viata) if viata is not None and 0 <= viata <= 1_000_000 else None, reper=um.get(BATRANUL))
@@ -236,42 +240,40 @@ _NECITIT = _sigur(lambda *a, **k: ["Nu se poate citi acum."])
 def _curajos(c, t, f) -> list[str]:
     if not c:
         return ["Nu există încă: contul curajos nu a pornit."]
-    k, v, i, cap, inv = _d(c.get("cont")), _d(c.get("viata")), _d(c.get("indrazneala")), conduce(c), _d(c.get("invatare"))
-    g = lambda x, z=2, s=False: ro(k.get(x), z, s)
+    k, v, cap, inv = _d(c.get("cont")), _d(c.get("viata")), conduce(c), _d(c.get("invatare"))
+    g, net = lambda x, z=2, s=False: ro(k.get(x), z, s), nr(k.get("pozitii_net_usd"))
     R = [f"Stare: {_t(c.get('stare'), 20)} ({_vechime(c, t)}). {_t(c.get('text'), 240)}",
          f"Viața {ro(v.get('nr'), 0)}, începută acum {durata(t - nr(v.get('pornita_la')))} cu {ro(v.get('capital_start'), 0)} USD." if nr(v.get("pornita_la")) else "Viața de acum: fără dată de început.",
          f"Valoare {g('valoare')} USD. De la început {g('net_total', 2, True)} USD ({g('net_total_pct', 2, True)}%), în 24 h {g('net_24h', 2, True)} ({g('net_24h_pct', 2, True)}%), azi {g('net_azi', 2, True)} ({g('net_azi_pct', 2, True)}%)." + (f" Peste toate viețile {g('net_toate_vietile', 2, True)} USD." if (nr(v.get("nr")) or 0) > 1 and nr(k.get("net_toate_vietile")) is not None else ""),
          f"Tranzacții: {g('tranzactii_azi', 0)} azi, {g('tranzactii_24h', 0)} în 24 h, {g('tranzactii_total', 0)} în total; pe câștig {g('pct_castigatoare', 1)}%. Rulaj 24 h {g('rulaj_24h', 0)}, comisioane {g('comisioane_total')}, finanțare {g('finantare_total', 2, True)}.",
-         f"Poziții {g('pozitii', 0)}: brut {g('pozitii_usd', 0)}, net {g('pozitii_net_usd', 0, True)}; ordine {g('ordine_deschise', 0)}; levier {g('levier')}; marjă {g('marja_pct', 1)}%. Costul curajului: scădere maximă {g('scadere_max_pct', 1)}%, cea mai proastă oră {g('cea_mai_proasta_ora_usd')} USD.",
-         f"Îndrăzneala în lucru: {ro(i.get('acum'), 0)}. {_t(i.get('text'), 260)}"]
-    R += [f"  Treapta {ro(x['nivel'], 0)}, dacă ai schimba: {_t(x.get('text'), 340)}" for x in _l(i.get("trepte")) if None not in (nr(x.get("nivel")), nr(i.get("acum"))) and abs(x["nivel"] - i["acum"]) == 1]
+         f"Poziții {g('pozitii', 0)}: brut {g('pozitii_usd', 0)}, net {g('pozitii_net_usd', 0, True)}; ordine {g('ordine_deschise', 0)}; levier {g('levier')}; marjă {g('marja_pct', 1)}%. Costul curajului: scădere maximă {g('scadere_max_pct', 1)}%, cea mai proastă oră {g('cea_mai_proasta_ora_usd')} USD." + (f" Dacă toate piețele urcă 1%, contul {'câștigă' if net > 0 else 'pierde'} circa {ro(abs(net) / 100, 0)} USD." if net else "")]
     if cap:
         de_la = nr(_d(c.get("conduce")).get("de_la"))
         R.append(f"Plasa mare e condusă de {cap[1]} ({cap[0]})" + (f" de {durata(t - de_la)}." if de_la else "."))
     z = [f"{x['zi'][8:10]}.{x['zi'][5:7]} {ro(x.get('net_pct'), 2, True)}% ({ro(x.get('tranzactii'), 0)})" for x in _l(c.get("zile"))[-int(14 * f) or -1:] if isinstance(x.get("zi"), str) and len(x["zi"]) == 10]
-    j = [f"{x['id']}{'' if x.get('pornit') is not False else ' (oprit)'}: total {ro(x.get('net_total'), 2, True)}, azi {ro(x.get('net_azi'), 2, True)}, {ro(x.get('tranzactii_azi'), 0)} tranzacții azi, putere {ro(x.get('putere'), 1)}" for x in _l(c.get("jucatori"))[:8] if _id(x.get("id"))]
     cal = [f"{ro(x.get('de_la'), 0)}–{ro(x.get('pana_la'), 0)}%: zis {ro(x.get('zis_pct'), 1)}, ieșit {ro(x.get('iesit_pct'), 1)} din {ro(x.get('n'), 0)}" for x in _l(c.get("calibrare"))[:10]]
     pt = _d(c.get("putere"))
     P = sorted((x for x in _l(c.get("piete")) if isinstance(x.get("piata"), str) and PIATA.fullmatch(x["piata"]) and nr(x.get("net")) is not None), key=lambda x: -x["net"])
-    n = max(3, int(8 * f))
+    n = max(2, int(5 * f))
     pie = lambda L: " | ".join(f"{scurt(x['piata'])} {ro(x['net'], 2, True)} ({ro(x.get('tranzactii'), 0)})" for x in L)
     poz = [f"{_pz(x.get('sens'), x.get('piata'))} {ro(x.get('usd'), 0)} USD, levier {ro(x.get('levier'), 1)}, siguranță {ro(x.get('siguranta_pct'), 0)}%, risc {ro(x.get('risc_pct'))}% din cont, net {ro(x.get('net'), 2, True)}, {_t(x.get('jucator'), 20)}"
-           for x in sorted(_l(c.get("pozitii")), key=lambda x: -(nr(x.get("usd")) or 0))[:max(3, int(10 * f))] if _pz(x.get("sens"), x.get("piata"))]
-    ult = [f"{ora(x['t'], t)} {_t(x.get('ce'), 10)} {_pz(x.get('sens'), x.get('piata'))} {ro(x.get('usd'), 0)} USD" + (f", net {ro(x.get('net'), 2, True)}" if nr(x.get("net")) is not None else "") + (f", siguranță {ro(x.get('siguranta_pct'), 0)}%, levier {ro(x.get('levier'), 1)}" if nr(x.get("siguranta_pct")) else "")
-           for x in _l(c.get("ultimele"))[:int(16 * f)] if nr(x.get("t")) and _pz(x.get("sens"), x.get("piata"))]
-    um = [f"{_t(x.get('nume'), 40)}: net {ro(x.get('net_usd'), 2, True)}, {ro(x.get('usd_zi'), 2, True)} USD pe zi, {ro(x.get('umpleri'), 0)} umpleri"
-          for x in sorted(_l(c.get("umbre")), key=lambda x: (x.get("id") != BATRANUL, not str(x.get("id")).startswith("c:"), -(nr(x.get("net_usd")) or 0)))[:max(8, int(20 * f))]]      # întâi Bătrânul, reperul tuturor, apoi creierele
+           for x in sorted(_l(c.get("pozitii")), key=lambda x: -(nr(x.get("usd")) or 0))[:max(3, int(6 * f))] if _pz(x.get("sens"), x.get("piata"))]
+    um = [f"{_t(x.get('nume'), 40)} {ro(x.get('net_usd'), 2, True)} ({ro(x.get('umpleri'), 0)})" for x in sorted(_l(c.get("umbre")), key=lambda x: -(nr(x.get("net_usd")) or 0)) if x.get("id") != BATRANUL and not str(x.get("id")).startswith("c:")][:max(8, int(20 * f))]
     vt = [f"viața {ro(x.get('nr'), 0)}: maxim {ro(x.get('maxim'), 0)}, final {ro(x.get('final'), 0)}. {_t(x.get('motiv'), int(300 * f))} Lecția: {_t(x.get('lectie'), int(220 * f))}" for x in _l(c.get("vieti"))[-max(1, int(5 * f)):]]
     da = _d(c.get("date"))
-    for titlu, L, sep in (("Zile", z, " | "), ("Jucători", j, " | "), ("Siguranța zisă față de ieșită", cal, " | "), ("Umbre (aceeași piață, bani de probă; Bătrânul e reperul)", um, " | "), ("Poziții mari", poz, "\n  "), ("Ultimele tranzacții", ult, "\n  "), ("Vieți încheiate", vt, "\n  ")):
+    pz = _d(da.get("pauze"))
+    for titlu, L, sep in (("Zile", z, " | "), ("Siguranța zisă față de ieșită", cal, " | "), ("Brațe de probă, pe aceeași piață, de la început (în paranteză umplerile)", um, " | "), ("Poziții mari", poz, "\n  "), ("Vieți încheiate", vt, "\n  ")):
         if L:
             R.append(f"{titlu}: " + (sep + sep.join(L) if "\n" in sep else sep.join(L)))
     if P:
-        R.append("Piețe pe plus: " + (pie([x for x in P if x["net"] > 0][:n]) or "niciuna") + ". Pe minus: " + (pie([x for x in P[::-1] if x["net"] < 0][:n]) or "niciuna") + ".")
+        R.append("Piețe pe plus, cu tot cu pozițiile deschise (în paranteză cele încheiate): " + (pie([x for x in P if x["net"] > 0][:n]) or "niciuna") + ". Pe minus: " + (pie([x for x in P[::-1] if x["net"] < 0][:n]) or "niciuna") + ".")
     if pt:
         R.append(f"Puterea semnalelor (Sharpe pe an): măsurată {ro(pt.get('masurata'), 1)}, necesară pentru 0,5% pe zi {ro(pt.get('necesara_05'), 1)}, pentru 1% {ro(pt.get('necesara_1'), 1)}. {_t(pt.get('text'), 160)}")
     if da:
-        R.append(f"Date: Kraken {_t(da.get('kraken'), 20)}, Binance {_t(da.get('binance'), 20)}, piețe urmărite: {ro(da.get('piete_urmarite'), 0)}, cu date bune: {ro(da.get('piete_bune'), 0)}, erori de la pornire: {ro(da.get('erori_total'), 0)}.")
+        R.append(f"Date: Kraken {_t(da.get('kraken'), 20)}, Binance {_t(da.get('binance'), 20)}, piețe urmărite: {ro(da.get('piete_urmarite'), 0)}, cu date bune: {ro(da.get('piete_bune'), 0)}, erori de la pornire: {ro(da.get('erori_total'), 0)}" + (f"; fluxurile au lipsit de {cate(int(nr(pz['n'])), 'o dată', 'ori')}, {cate(int(nr(pz.get('secunde')) or 0), 'o secundă', 'secunde')} cu totul" if nr(pz.get("n")) else "") + ".")
+    fl = [f"{scurt(x['piata'])} până la {ora(x['pana_la'], t)}" for x in _l(c.get("fara_long"))[:12] if isinstance(x.get("piata"), str) and PIATA.fullmatch(x["piata"]) and nr(x.get("pana_la"))]
+    if fl:
+        R.append("Paza: plasa nu pune acum ordine LONG pe " + ", ".join(fl) + " (Binance a anunțat că scoate moneda).")
     if inv:
         R.append(f"Hrana pentru creiere: {'se adună' if inv.get('merge') is True else 'nu se adună'}{' (' + _t(inv.get('motiv'), 120) + ')' if inv.get('motiv') else ''}; creiere încărcate în cont: {ro(inv.get('creiere_vii'), 0)}.")
     return R
@@ -302,26 +304,72 @@ def _probe(c, f) -> list[str]:
     return R
 
 
+@_sigur(lambda *a, **k: None)
+def _motoare(B: Baza, c, data, t):
+    return urme.Motoare(B, c, data, t, B.una("SELECT MAX(t) FROM apeluri WHERE rezultat='raspuns'"))
+
+
 @_NECITIT
-def _creiere(k, L: Lume, t, f) -> list[str]:
+def _randurile(mot, f) -> list[str]:
+    return mot.randuri(f) if mot else ["Nu se poate citi acum."]
+
+
+@_NECITIT
+def _straturi(F, minut, t, f) -> list[str]:
+    return straturile.pentru_claude(F.get("straturi"), minut, t, f, F.get("curajos"))
+
+
+@_sigur(lambda *a, **k: {})
+def _retete(data) -> dict:
+    """{creierul: rețeta}, din registrul fabricii. Fără ea, Claude nu ar avea din ce alege când cere o naștere: ce s-a încercat și cu ce rezultat."""
+    return {i: _d(b) for i, b in _d((citeste_json(Path(data) / "creiere" / "registru.json") or {}).get("creiere")).items() if _id(i)}
+
+
+@_NECITIT
+def _creiere(k, L: Lume, t, f, ore=(None, None), retete=None) -> list[str]:
+    """`ore` = ferestrele contului curajos (ultima oră, ultima zi): fiecare creier față de Bătrânul, în același timp și pe aceleași piețe."""
     if not k:
         return ["Nu există încă: fabrica de creiere nu a pornit."]
-    d = _d(k.get("date"))
-    R = [f"Stare: {_t(k.get('stare'), 20)} ({_vechime(k, t)}). {_t(k.get('text'), 240)}",
+    d, retete = _d(k.get("date")), retete or {}
+    R = [f"Stare: {_t(k.get('stare'), 20)} ({_vechime(k, t)}). {_t(k.get('text'), 240)} {_t(k.get('regula'), 260)}".rstrip(),
          f"Hrana: {ro(d.get('minute'), 0)} minute, {ro(d.get('umpleri'), 0)} umpleri, azi {ro(d.get('azi_umpleri'), 0)}." + (f" Următoarea naștere: {ora(k['urmatoarea_nastere_la'], t)}." if nr(k.get("urmatoarea_nastere_la")) else "")]
     s = [f"{x['id']} ({_t(x.get('ce_fac'), 90)}): născuți {ro(x.get('nascuti'), 0)}, vii {ro(x.get('vii'), 0)}, la pensie {ro(x.get('pensionati'), 0)}, respinși {ro(x.get('respinsi'), 0)}" for x in _l(k.get("specii"))[:12] if _id(x.get("id"))]
     if s:
         R.append("Specii: " + " | ".join(s))
-
+    b = [f"{w.nume} {ro(w.u[BATRANUL][0], 2, True)} ({ro(w.u[BATRANUL][1], 0)} umpleri)" for w in ore if w is not None and BATRANUL in w.u]
+    if b:
+        R.append("Bătrânul, pe umbra lui: " + ", ".join(b) + ". Lângă fiecare creier stă ce a făcut el în același timp.")
     arena = lambda b: b.get("cerut_de") == "arena"
+    lista = lambda b, c: b[c] if isinstance(b.get(c), list) else []
+
+    def reteta(b):
+        r = _d(retete.get(b["id"]))
+        g = _d(r.get("gene"))
+        x = [f"intrări {'+'.join(x for x in lista(b, 'grupuri') if _id(x)) or '—'}", f"straturi {'-'.join(ro(x, 0) for x in lista(b, 'straturi')[:4]) or '—'}"]
+        x += [f(g[c]) for c, f in (("zile", lambda v: cate(int(v), "o zi", "zile")), ("rata", lambda v: f"rata {ro(v, 5).rstrip('0')}"), ("seminte", lambda v: f"semințe {ro(v, 0)}")) if nr(g.get(c)) is not None]
+        return ", ".join(x)
+
+    def examen(b):
+        e = _d(b.get("examen"))
+        return f"examen{' dat în studiu, nu aici:' if e.get('din_studiu') is True else ''} {ro(e.get('usd_zi'))} USD pe zi (Bătrânul {ro(e.get('usd_zi_batran'))}, t {ro(e.get('t'), 1)})"
+
+    def viu(b):
+        v = _d(b.get("viu"))
+        s = f"pe viu {ro(v.get('usd_zi'))} (Bătrânul {ro(v.get('usd_zi_batran'))}) în {ro(v.get('zile'), 1)} zile, {ro(v.get('umpleri'), 0)} umpleri"
+        for w in ore:
+            x = urme.fata_de_batran(w, b["id"])
+            s += f"; {w.nume} {ro(x[0], 2, True)} (Bătrânul {ro(x[1], 2, True)}), {cate(x[2], 'o umplere', 'umpleri')}" if x else ""
+        return s
 
     def fisa(b):
-        e, v = _d(b.get("examen")), _d(b.get("viu"))
-        par = [x for x in (b.get("parinti") if isinstance(b.get("parinti"), list) else []) if _id(x)]
+        par, zice = [x for x in lista(b, "parinti") if _id(x)], b.get("motiv") and (arena(b) or b.get("cerut_de") in ("claude", "cosmin"))
         return (f"{b['id']} „{_t(b.get('nume'), 40)}”, {_id(b.get('specie')) or '?'}, {_t(b.get('stare'), 12)}, {'născut în Arenă' if arena(b) else 'generația ' + ro(b.get('generatie'), 0)}" + (f", din {'+'.join(par[:2])}" if par else "")
-                + f"; intrări {'+'.join(x for x in (b.get('grupuri') if isinstance(b.get('grupuri'), list) else []) if _id(x)) or '—'}, straturi {'-'.join(ro(x, 0) for x in (b.get('straturi') if isinstance(b.get('straturi'), list) else [])[:4]) or '—'}"
-                + f"; examen{' dat în studiu, nu aici:' if e.get('din_studiu') is True else ''} {ro(e.get('usd_zi'))} USD pe zi (Bătrânul {ro(e.get('usd_zi_batran'))}, t {ro(e.get('t'), 1)}); pe viu {ro(v.get('usd_zi'))} (Bătrânul {ro(v.get('usd_zi_batran'))}) în {ro(v.get('zile'), 1)} zile, {ro(v.get('umpleri'), 0)} umpleri"
-                + (f". {_t(b.get('motiv'), 300 if arena(b) else int(140 * f))}" if b.get("motiv") else ""))
+                + f"; {examen(b)}; {viu(b)}; {reteta(b)}" + (f". {_t(b.get('motiv'), 300 if arena(b) else int(200 * f))}" if zice else ""))
+
+    def plecat(b):
+        par, r = [x for x in lista(b, "parinti") if _id(x)], _d(retete.get(b["id"]))
+        sch = [_t(x, 20) for x in lista(r, "schimbat")[:6] if isinstance(x, str)]
+        return (f"{b['id']}, {_t(b.get('stare'), 12)}" + (f", din {'+'.join(par[:2])}" if par else "") + (f", schimbat: {', '.join(sch)}" if sch else "") + f"; {examen(b)}; {reteta(b)}" + (f". {_t(b.get('motiv'), int(140 * f))}" if b.get("motiv") else ""))
     B = [b for b in _l(k.get("creiere")) if _id(b.get("id"))]
     ord_ = {"campion": 0, "viu": 1, "candidat": 2}
     vii = sorted((b for b in B if b.get("stare") in ord_), key=lambda b: (ord_[b["stare"]], not arena(b)))[:max(6, int(16 * f))]
@@ -329,8 +377,8 @@ def _creiere(k, L: Lume, t, f) -> list[str]:
     if vii:
         R.append("Vii și candidate:\n  " + "\n  ".join(map(fisa, vii)))
     if duse:
-        R.append("Ultimele duse:\n  " + "\n  ".join(map(fisa, duse)))
-    ev = [f"{ora(x['t'], t)}: {_t(x.get('text'), 160)}" for x in _l(k.get("evenimente"))[:int(8 * f)] if nr(x.get("t"))]
+        R.append("Ultimele încercări care nu au rămas:\n  " + "\n  ".join(map(plecat, duse)))
+    ev = [f"{ora(x['t'], t)}: {_t(x.get('text'), 160)}" for x in _l(k.get("evenimente"))[:int(5 * f)] if nr(x.get("t"))]
     if ev:
         R.append("Evenimente:\n  " + "\n  ".join(ev))
     return R
@@ -369,14 +417,39 @@ def _piata(o, t) -> list[str]:
     return [" ".join(r)]
 
 
+def _date(B: Baza) -> Path:
+    return Path(B.cale).parent.parent                        # date/dirijor/dirijor.db → date
+
+
 @_NECITIT
-def _setari(B: Baza) -> list[str]:
-    S, fix = B.setari(), B.fixate()
-    p = lambda L: ", ".join(map(scurt, L)) or "niciuna"
-    off = [k for k, x in S["surse"].items() if not x]
-    return [f"Îndrăzneala {S['indrazneala']}; contul curajos {'pornit' if S['curajos_pornit'] else 'oprit'}; campionul: {S['campion']}; piețe oprite: {p(S['piete_oprite'])}; favorite: {p(S['piete_favorite'])}.",
-            f"Fabrica {'pornită' if S['creiere_pornit'] else 'oprită'}, o naștere la {S['ritm_ore']} ore, puterea {S['putere']}, cel mult {S['vii_max']} vii; surse oprite: {', '.join(off) or 'niciuna'}.",
-            "Fixate de Cosmin (nu le poți schimba): " + (", ".join(fix) or "nimic") + "."]
+def _parghii(F, B: Baza, L: Lume, t, f, retete=None) -> list[str]:
+    """Tot ce poate schimba, cu valoarea de acum, ce are voie chiar în clipa asta și cât ar costa. Fără asta, „nu schimb nimic” era singurul răspuns pe care îl putea susține cu o cifră."""
+    S, fix, c = B.setari(), B.fixate(), _d(F.get("curajos"))
+    lista = lambda X: ", ".join(map(scurt, X)) or "niciuna"
+    tinut = lambda k: " (fixată de Cosmin)" if k in fix else ""
+    i, a, u = _d(c.get("indrazneala")), S["indrazneala"], B.una("SELECT MAX(t) FROM hotarari WHERE tip='curajos.indrazneala' AND stare='aplicata'")
+    spre, cand = " sau ".join(str(x) for x in (a - 1, a + 1) if 1 <= x <= 5), u + RITM_INDRAZNEALA_S if u is not None and t - u < RITM_INDRAZNEALA_S else None
+    R = [f"Îndrăzneala: {a}" + (f" (contul lucrează încă pe {ro(i['acum'], 0)})" if nr(i.get("acum")) not in (None, a) else "") + (", fixată de Cosmin." if "indrazneala" in fix else f"; o poți pune pe {spre} abia de la {ora(cand, t)}." if cand else f"; acum o poți pune pe {spre}.") + f" {_t(i.get('text'), 260)}"]
+    if "indrazneala" not in fix:
+        R += [f"  Treapta {ro(x['nivel'], 0)}, dacă ai schimba: {_t(x.get('text'), max(200, int(560 * f)))}" for x in _l(i.get("trepte")) if nr(x.get("nivel")) is not None and abs(x["nivel"] - a) == 1]
+    X = urme.pe_piete(_date(B), t)
+    pie = lambda Q: ", ".join(f"{scurt(pf)} {ro(net, 2, True)} în {n}" for pf, n, net in Q) or "niciuna"
+    R.append(f"Piețe oprite: {lista(S['piete_oprite'])}{tinut('piete_oprite')}; favorite: {lista(S['piete_favorite'])}{tinut('piete_favorite')}; cel mult {MAX_PIETE} în fiecare listă. Una oprită nu mai primește ordine noi de la niciun motor; una favorită ia loc prima la plasa mare. "
+             + (f"În 7 zile, cele cu cel puțin 5 poziții încheiate: cele mai slabe {pie([x for x in X if x[2] < 0][:4])}; cele mai bune {pie([x for x in X[::-1] if x[2] > 0][:4])}." if X else "Nicio piață nu are încă 5 poziții încheiate în 7 zile: nu ai pe ce le judeca."))
+    cap, h, zile = conduce(c), _d(c.get("conduce")), {b: (L.creiere.get(b) or {}).get("zile_vii", 0) for b in L.vii}
+    gata = [b for b, z in zile.items() if z >= ZILE_VII_CAMPION]
+    s = f"Cine conduce plasa mare: setarea e „{S['campion']}”{tinut('campion')}" + (f", conduce {cap[1]}" if cap else "")
+    if h.get("hotarat_de") == "coordonatorul":
+        s += f", din hotărârea coordonatorului{': ' + _t(h.get('motiv'), 160).rstrip('.') if h.get('motiv') else ''}; alegerea ta nu trece peste ea"
+    R.append(s + (f". Au cele {ZILE_VII_CAMPION} zile vii cerute: {', '.join(gata)}." if gata else f". Niciun creier nu are cele {ZILE_VII_CAMPION} zile vii cerute" + (f"; primul mai are nevoie de cel puțin {cate(ZILE_VII_CAMPION - max(zile.values()), 'o zi', 'zile')}" if zile else "") + ". Până atunci poți scrie numai „batranul” sau „automat”."))
+    n, calc = B.una("SELECT COUNT(*) FROM hotarari WHERE tip='creiere.naste' AND stare='asteapta'"), [nr(_d(r.get("invatat")).get("minute_calcul")) for r in sorted((retete or {}).values(), key=lambda r: -(nr(r.get("nascut_la")) or 0))]
+    calc = [x for x in calc if x is not None][:3]
+    off, ex = [k for k, x in S["surse"].items() if not x], _d((citeste_json(PROTOCOL) or {}).get("examen"))
+    R.append(f"Fabrica: {'pornită' if S['creiere_pornit'] else 'oprită de Cosmin'}, o naștere la {S['ritm_ore']} ore{tinut('ritm_ore')}, puterea {S['putere']}{tinut('putere')}, adică {cate(CANDIDATI[S['putere']], 'un candidat', 'candidați')} la fiecare; unul cerut de tine se încearcă singur."
+             + (f" Examenul: ultimele {ro(ex.get('zile'), 0)} zile încheiate, pe plus și peste Bătrânul cu mai mult de {ro(ex.get('avantajul_socotelii_usd_zi'), 0)} USD pe zi; aceleași zile toată ziua, deci mai multe încercări azi dau aceeași probă, nu una nouă." if ex else "") + f" Acum {len(L.vii)} vii din cel mult {S['vii_max']}, la pensie pot ieși cel mult {max(0, len(L.vii) - MIN_VII)}, nu și cel care conduce; cerute și încă nenăscute: {n} din cel mult {MAX_NASTERI}."
+             + (f" Ultimele {len(calc)} antrenări au ținut cu totul {ro(sum(calc), 1)} minute de calcul: loc pentru mai multe este." if len(calc) == 3 and sum(calc) < 30 else f" Ultimele {len(calc)} antrenări au ținut cu totul {ro(sum(calc), 0)} de minute de calcul." if len(calc) == 3 else "") + (f" Surse oprite de Cosmin: {', '.join(off)}." if off else ""))
+    R.append(f"Contul curajos: {'pornit' if S['curajos_pornit'] else 'oprit'}{tinut('curajos_pornit')}. Oprit = nu mai deschide nimic, iar pozițiile se încheie după regulile lor." + (" Viața de acum e golită: poți cere una nouă." if L.valoare is not None and L.valoare < GOLIT_USD else ""))
+    return R + ["Fixate de Cosmin (nu le poți schimba): " + (", ".join(fix) or "nimic") + "."]
 
 
 @_NECITIT
@@ -404,8 +477,8 @@ def _hotarari(B: Baza, L: Lume, t, f) -> list[str]:
 
 
 @_NECITIT
-def _rezerva(B: Baza, t, f) -> list[str]:
-    return ["Ce s-a oprit până acum și de ce. Nu propune din nou un lucru de aici fără ceva nou în mână: alt mecanism, alt cost, alte date."] + rezerva.pentru_claude(B, t, f)
+def _rezerva(B: Baza, t, f, tot=True) -> list[str]:
+    return ["Ce s-a oprit până acum și de ce. Nu propune din nou un lucru de aici fără ceva nou în mână: alt mecanism, alt cost, alte date." + ("" if tot else " De fiecare dată, alte câteva rânduri sunt scrise pe larg.")] + rezerva.pentru_claude(B, t, f, tot)
 
 
 @_NECITIT
@@ -431,8 +504,15 @@ def _lectii(B: Baza, f) -> list[str]:
 def _idei(B: Baza, t, f) -> list[str]:
     R = [f"[{r['id']}] {CINE.get(r['cine'], r['cine'])}, acum {durata(t - r['t'])}, starea „{r['stare']}”: {neutru(r['titlu'])}. {neutru(curata(r['text'], int(320 * f)))}" + (f" ({neutru(r['motiv'][:200])})" if r["motiv"] else "")
          for r in B.randuri("SELECT * FROM idei WHERE stare IN ('noua','studiu','exercitiu') ORDER BY id DESC LIMIT ?", max(3, int(14 * f)))]
-    R += [f"Cu verdict: {neutru(r['titlu'])} → {r['stare']}" + (f" ({neutru(r['motiv'][:140])})" if r["motiv"] else "") for r in B.randuri("SELECT * FROM idei WHERE stare IN ('cont','respinsa') ORDER BY schimbat_la DESC LIMIT ?", int(6 * f))]
+    R += [f"Cu verdict: {neutru(r['titlu'])} → {r['stare']}" + (f" ({neutru(r['motiv'][:140])})" if r["motiv"] else "") for r in B.randuri("SELECT * FROM idei WHERE stare IN ('cont','respinsa','rezolvata') ORDER BY schimbat_la DESC LIMIT ?", int(6 * f))]
     return R or ["Nicio idee încă."]
+
+
+@_NECITIT
+def _bilanturi(B: Baza, t, f) -> list[str]:
+    """Memoria lui: ultimul întreg, cele dinaintea lui pe scurt, ca să vadă și ce aștepta acum două ore."""
+    V = _l(B.ia("bilanturi"))[-5:-1] if f > .3 else []
+    return [f"{ora(x['t'], t)}: {neutru(curata(x.get('text'), int(260 * f)))}" for x in V if nr(x.get("t"))] + [("Ultimul: " if V else "") + neutru(B.ia("bilant") or "Încă niciunul.")]
 
 
 @_NECITIT
@@ -452,10 +532,12 @@ def _citat(text, n) -> str:
 SARCINI = {
     "prima": "Abia te-ai conectat la aplicație; Cosmin te așteaptă. În `raspuns` spune-i în cel mult șase fraze ce vezi acum, ce merge, ce nu merge și ce faci tu mai departe.",
     "cerut": "Cosmin a apăsat „Gândește acum”. Uită-te la tot, hotărăște ce e de hotărât și spune-i în `raspuns`, scurt, la ce ai ajuns.",
-    "gandire": "E gândirea ta programată; Cosmin nu a întrebat nimic. Lasă `raspuns` gol (\"\") dacă nu e ceva ce merită să afle acum: o schimbare adevărată, un pericol, o lecție care schimbă planul. Un rezumat de rutină nu merită. Astăzi i-ai scris singur de {n} ori; peste patru pe zi numai dacă e grav."}
+    "cadere": "Te-am chemat în afara orelor obișnuite: contul curajos a pierdut {pierdut} USD de la ultima ta gândire. Uită-te întâi din ce motor vine pierderea și dacă e mersul pieței sau ceva stricat. Dacă o pârghie de-a ta o oprește cu un preț care merită, trage-o acum; dacă nu, spune de ce aștepți. În `raspuns` spune-i lui Cosmin, scurt: ce s-a întâmplat, cât a costat, ce ai făcut.",
+    "gandire": "E gândirea ta programată; Cosmin nu a întrebat nimic. Pe rând: (1) din „Motoarele”, ce a mers și ce nu de la gândirea dinainte și de ce: costul intrării, mersul pieței sau a stat pe loc; (2) iese ceva din mersul obișnuit?; (3) s-a întâmplat ce așteptai în bilanțurile tale?; (4) din „Ce poți schimba acum”, e vreo pârghie pentru care ai deja o cifră? Dacă da, trage-o; dacă nu, nu schimba nimic și scrie în `bilant` ce cifră aștepți, de la cine și până când. "
+               "Lasă `raspuns` gol (\"\") dacă nu e ceva ce merită să afle acum: o schimbare adevărată, un pericol, o lecție care schimbă planul. Un rezumat de rutină nu merită. Astăzi i-ai scris singur de {n} ori; peste patru pe zi numai dacă e grav."}
 
 
-def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(), scrise_azi=0, piata_acum: dict | None = None, nemerse=()) -> str:
+def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(), scrise_azi=0, piata_acum: dict | None = None, nemerse=(), pierdut=None) -> str:
     """Întrebarea întreagă. `noi` = numerele mesajelor la care trebuie răspuns, `idei` = ideile lui Cosmin încă necomentate, `nemerse` = ce e pornit și nu merge: [{nume, ce, de_la, spus}].
     Mesajele noi și ce nu merge intră întregi; restul se strânge până încape."""
     noi = list(noi)[-3:]                                     # mai multe mesaje deodată: ultimele trei întregi, celelalte rămân la vedere în discuție
@@ -464,22 +546,28 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
     if q:
         s = "Cosmin așteaptă un răspuns în `raspuns` la ce e mai jos. Dacă ai citit și ceva de hotărât, hotărăște în același răspuns. La o idee: spune cinstit ce crezi, cum s-ar proba, și mut-o în „studiu” dacă merită sau în „rezerva” dacă nu merge acum, cu ce ar trebui să se schimbe.\n" + "\n".join(q)
     else:
-        s = SARCINI.get(fel, SARCINI["gandire"]).replace("{n}", str(scrise_azi))
+        s = SARCINI.get(fel, SARCINI["gandire"]).replace("{n}", str(scrise_azi)).replace("{pierdut}", ro(pierdut, 0))
     if any(not x.get("spus") for x in nemerse):
         s = "Începe `raspuns` cu ce nu merge, din primul capitol al raportului: ce e, de când și ce înseamnă pentru cont, în cuvinte simple. Asta merită spus chiar dacă nu te-a întrebat nimeni. Nu ocoli problema schimbând setări; dacă nu e deja pe lista de idei, pune una cu titlul „Pentru coordonator: …” și scrie ce ar trebui verificat.\n" + s
     pia = piata_acum if piata_acum is not None else piata(engine, F, t)
-    ti, lume_ = tinta(F.get("curajos"), t), _din_afara()
-    for f in (1.0, .7, .45, .25):
+    ti, lume_, data, c = tinta(F.get("curajos"), t), _din_afara(), _date(B), F.get("curajos")
+    mot, minut, retete = _motoare(B, c, data, t), straturile.minutul(data, t) if F.get("straturi") else None, _retete(data)
+    incape = 9.0                                             # cam cât ar încăpea, după cât a ieșit data trecută: pașii care sigur nu încap se sar
+    for f in (1.0, .85, .7, .55, .45, .35, .25):
+        if f > max(.25, 1.3 * incape):
+            continue
         S = [("Pornit, dar nu merge", [f"{x['nume']}: {x['ce']}. Se vede așa de {durata(t - x['de_la'])}." + (" I-ai spus deja lui Cosmin; pomenește numai dacă ține de întrebare." if x.get("spus") else "") for x in nemerse]),
              ("Ținta", [ti["explicatie"], f"Măsurat, % pe zi: 24 h {ro(ti['masurat_24h_pct'], 2, True)}, 7 zile {ro(ti['masurat_7z_pct'], 2, True)}, de la început {ro(ti['de_la_inceput_pct_zi'], 2, True)}."]),
-             ("Contul curajos", _curajos(F.get("curajos"), t, f)), ("Casierul", _casierul(F.get("curajos"), f)), ("Probele mici (semnale noi)", _probe(F.get("curajos"), f)), ("Creierele", _creiere(F.get("creiere"), L, t, f)), ("Piața", _piata(pia, t)), ("Plasa adâncă", _plasa(F.get("plasa"), t)), ("Contul AI prudent", _prudent(F.get("cont_ai"), t)),
+             ("Motoarele: ce a mers și ce nu", _randurile(mot, f)), ("Contul curajos", _curajos(c, t, f)), ("Creierele", _creiere(F.get("creiere"), L, t, f, mot.ore if mot else (None, None), retete)), ("Creierul în straturi", _straturi(F, minut, t, f)),
+             ("Casierul", _casierul(c, f)), ("Probele mici (semnale noi)", _probe(c, f)), ("Piața", _piata(pia, t)), ("Plasa adâncă", _plasa(F.get("plasa"), t)), ("Contul AI prudent", _prudent(F.get("cont_ai"), t)),
              ("Ce s-a întâmplat în lume în ultimele 6 ore (adunat din afară, numai de citit)", lume_[:max(4, int(len(lume_) * f))]),
-             ("Setările", _setari(B)), ("Ultimele hotărâri și ce a urmat", _hotarari(B, L, t, f)), ("Bilanțul tău de data trecută", [neutru(B.ia("bilant") or "Încă niciunul.")]), ("Idei", _idei(B, t, f)), ("Atelierul", _atelier(B, t, f)), ("Rezerva", _rezerva(B, t, f)),
-             ("Lecții", _lectii(B, f)), ("Discuția de până acum", _discutie(B, t, f, noi))]
+             ("Ce poți schimba acum", _parghii(F, B, L, t, f, retete)), ("Ultimele hotărâri și ce a urmat", _hotarari(B, L, t, f)), ("Bilanțurile tale", _bilanturi(B, t, f)), ("Idei", _idei(B, t, f)), ("Atelierul", _atelier(B, t, f)),
+             ("Rezerva", _rezerva(B, t, f, fel != "gandire")), ("Lecții", _lectii(B, f)), ("Discuția de până acum", _discutie(B, t, f, noi))]
         cap = f"Starea aplicației Electric Wall TAI la {time.strftime('%d.%m.%Y %H:%M', time.localtime(t))}, ora calculatorului. Bani virtuali, sume în USD, cifre scrise românește (10.143,20).\n"
         text, coada = cap + "\n".join(f"\n## {a}\n" + "\n".join(b) for a, b in S if b), "\n\n## CE AI DE FĂCUT ACUM\n" + s
         if len(text) + len(coada) <= MAX_SEMNE:
             break
+        incape = f * MAX_SEMNE / (len(text) + len(coada))
     return text[:max(0, MAX_SEMNE - len(coada))] + coada
 
 
@@ -488,5 +576,5 @@ def semn(F: dict, B: Baza) -> str:
     """Amprenta a ceea ce ar merita o gândire nouă: dacă nu s-a schimbat nimic de la ultima, apelul nu se face."""
     c, k = _d(F.get("curajos")), _d(F.get("creiere"))
     ct = _d(c.get("cont"))
-    return json.dumps([_d(c.get("viata")).get("nr"), ct.get("tranzactii_total"), c.get("stare"), _d(c.get("conduce")).get("creier"), max([nr(x.get("t")) or 0 for x in _l(k.get("evenimente"))] or [0]),
+    return json.dumps([_d(c.get("viata")).get("nr"), ct.get("tranzactii_total"), int((nr(ct.get("valoare")) or 0) // 100), c.get("stare"), _d(c.get("conduce")).get("creier"), max([nr(x.get("t")) or 0 for x in _l(k.get("evenimente"))] or [0]),
                        B.una("SELECT MAX(id) FROM hotarari WHERE cine!='claude'"), B.una("SELECT MAX(schimbat_la) FROM idei WHERE cine!='claude'")], default=str)

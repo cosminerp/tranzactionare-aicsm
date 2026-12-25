@@ -24,15 +24,16 @@ class _Lume(ct.Structure):
 
 class _Par(ct.Structure):
     _fields_ = [(x, ct.c_double) for x in ("Q", "cap", "parte", "fm", "ft", "slip", "k_inc", "A2", "part", "min_usd", "dbb", "capital", "brut_max", "mm", "taxa_lich", "rateaza", "zgomot", "scara_q")] + \
-               [("samanta", ct.c_int64)] + [(x, ct.c_int32) for x in ("lat", "exact", "x", "y")]
+               [("samanta", ct.c_int64)] + [(x, ct.c_int32) for x in ("lat", "exact", "x", "y")] + [(x, ct.c_double) for x in ("mu_e", "mu_h", "mu_x", "fr_ora", "fr_min", "fr_stoc", "fr_net", "ies_pb", "ies_hs", "ies_av", "ies_tau")] + [("mu", _V), ("av", _V), ("dst", _V), ("vst", _V), ("n_dst", ct.c_int32), ("pas_dst", ct.c_int32)]
 
 
 class _Creier(ct.Structure):
     _fields_ = [(x, ct.c_int32) for x in ("D", "Da", "H", "G")] + [(x, _V) for x in ("W1", "b1", "W2", "Ap", "baza", "ix")] + [(x, ct.c_float) for x in ("q_usd", "scara_x", "sr", "su")]
 
 
+M_MAX = 256                                                  # MMAX din motor.c
 BAZA = dict(Q=1000.0, cap=3000.0, parte=15000.0, fm=2.0, ft=5.0, slip=1.0, k_inc=1.0, A2=1440.0, part=0.05, min_usd=10.0, dbb=7.0, capital=10000.0, brut_max=10.0, mm=0.0, taxa_lich=50.0,
-            rateaza=0.0, zgomot=0.0, scara_q=1.0, samanta=0, lat=1000, exact=0, x=0, y=0)      # treapta 3 a lui Cosmin; întârzierea de 1 s e cea din studiu (mai aspră decât cei 250 ms de pe viu)
+            rateaza=0.0, zgomot=0.0, scara_q=1.0, samanta=0, lat=1000, exact=0, x=0, y=0, mu_e=0.0, mu_h=1e9, mu_x=0.0, fr_ora=0.0, fr_min=60.0, fr_stoc=0.0, fr_net=0.0, ies_pb=0.0, ies_hs=0.0, ies_av=0.0, ies_tau=0.0, mu=None, av=None, dst=None, vst=None)      # treapta 3 a lui Cosmin; întârzierea de 1 s e cea din studiu (mai aspră decât cei 250 ms de pe viu)
 
 
 def amprenta_sursei() -> int:
@@ -86,6 +87,8 @@ class Lume:
         self.dosar = d = Path(dosar)
         self.fisa = json.loads((d / "fisa.json").read_text(encoding="utf-8"))
         self.piete, self.T0, self.M, self.NM, self.NZ, self.D = [self.fisa[k] for k in ("piete", "T0", "M", "NM", "NZ", "D")]
+        if self.M > M_MAX:                                   # altfel motorul C ar scrie peste memoria lui, fără să spună nimic
+            raise ValueError(f"cel mult {M_MAX} de piețe într-o lume, aici sunt {self.M}")
         for k in ("F", "V", "hs", "on", "rata", "adv", "tick", "gs", "ev", "ia", "ro", "rm", "X", "lat"):
             setattr(self, k, np.load(d / f"{k}.npy", mmap_mode="r"))
         self.NA, self.NR = len(self.ro) - 1, len(self.rm)
@@ -127,8 +130,21 @@ def traieste(L: Lume, creier: Creier | None, z0: int, z1: int, dat=None, pe_piet
     q = {**BAZA, **kw}
     TRAITE[0] += z1 - z0
     par = _Par()
+    vst = q["vst"] = None if q["dst"] is None else np.ascontiguousarray(q["vst"], "f4")
+    forme = {"mu": (L.NM, L.M), "av": (L.NM, L.M, 2)}        # float32: ce spun straturile; None = fără ele
+    if q["dst"] is not None:
+        par.n_dst, par.pas_dst = len(vst), L.NM // q["dst"].shape[1]
+        forme["dst"] = (len(vst), L.NM // par.pas_dst, L.M, 2)
+        if par.pas_dst * q["dst"].shape[1] != L.NM or vst[0] != 0:
+            raise ValueError("dst: rânduri pe întreaga lume, din câte în câte minute se împarte ziua; prima vârstă e 0")
+    for n in ("mu", "av", "dst", "vst"):
+        x = q.get(n)
+        if x is not None and (x.dtype != np.dtype("f4") or (n in forme and x.shape != forme[n]) or not x.flags.c_contiguous):
+            raise ValueError(f"{n}: aștept {forme.get(n)} float32")
+        setattr(par, n, None if x is None else x.ctypes.data)
     for k, v in q.items():
-        setattr(par, k, v)
+        if k not in ("mu", "av", "dst", "vst"):
+            setattr(par, k, v)
     zile = np.zeros(L.NZ)
     pz = np.zeros((L.M, L.NZ)) if pe_piete else None
     eqm = np.zeros(L.NM) if minute else None
@@ -150,3 +166,33 @@ def traieste(L: Lume, creier: Creier | None, z0: int, z1: int, dat=None, pe_piet
     if umpleri:
         o["fil"] = fil[:min(int(o["umpleri"]), umpleri)]
     return o
+
+
+def urmari(L: Lume, piata, parte, t0, usd, varste, distante, scara_q=1.0) -> dict:
+    """Ce s-ar fi întâmplat cu niște poziții adevărate dacă ordinul de ieșire ar fi stat la fiecare din distanțe (× jumătatea de spread), pe fiecare etapă de vârstă (minute): {"fr", "cs" [n, etape, distanțe], "df" [n, etape]}."""
+    n, va, dh = len(piata), np.ascontiguousarray(varste, "f8"), np.ascontiguousarray(distante, "f8")
+    if C is None:
+        raise RuntimeError("urmările cer biblioteca C")
+    if len(dh) > 16:
+        raise ValueError("cel mult 16 distanțe")
+    a = [np.ascontiguousarray(x, d) for x, d in ((piata, "i4"), (parte, "i1"), (t0, "i8"), (usd, "f8"))]
+    fr, cs, df = np.zeros((n, len(va) - 1, len(dh)), "f4"), np.zeros((n, len(va) - 1, len(dh)), "f4"), np.zeros((n, len(va) - 1), "f4")
+    if C.urmari(ct.byref(L.c), ct.c_int64(n), *[_p(x) for x in a], len(va) - 1, _p(va), len(dh), _p(dh), ct.c_double(scara_q), _p(fr), _p(cs), _p(df)):
+        raise MemoryError("urmările: nu a ajuns memoria")
+    return {"fr": fr, "cs": cs, "df": df}
+
+
+class _Sag(ct.Structure):
+    _fields_ = [(x, ct.c_double) for x in ("capital", "q_max", "part_adv", "lev", "kelly", "marja", "ft", "slip", "iese")] + [("lat", ct.c_int32), ("x", ct.c_int32)]
+
+
+SAG = dict(capital=10000.0, q_max=3000.0, part_adv=.01, lev=10.0, kelly=1.0, marja=0.0, ft=5.0, slip=1.0, iese=0.0, lat=1, x=0)
+
+
+def sageata(L: Lume, mu, sd, z0: int, z1: int, **kw) -> dict:
+    """Intrări imediate, cu cost întreg, după mișcarea așteptată mu și abaterea ei sd ([NM, M] float32, pb)."""
+    p, zile, R = _Sag(), np.zeros(L.NZ), np.zeros(7)
+    for k, v in {**SAG, **kw}.items():
+        setattr(p, k, v)
+    C.sageata(ct.byref(L.c), _p(mu), _p(sd), ct.byref(p), z0 * 1440, z1 * 1440, _p(zile), _p(R))
+    return {**dict(zip(("net", "cost", "rulaj", "intrari", "brut_max", "brut_mediu", "scadere"), R.tolist())), "zile": zile[z0:z1]}

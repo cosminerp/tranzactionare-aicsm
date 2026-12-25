@@ -75,11 +75,32 @@ def _dosare(brut):
     return [Path(brut)] if isinstance(brut, (str, Path)) else [Path(x) for x in brut]
 
 
-def _citeste(brut, nume, invers=False, **k):
-    """Același fișier din unul sau mai multe dosare (perioade la rând), cap la cap; `invers`: în fișier, cele noi sunt primele. None = nu există nicăieri."""
+def _citeste(brut, nume, **k):
+    """Același fișier din unul sau mai multe dosare (perioade la rând), cap la cap. None = nu există nicăieri."""
     import pandas as pd
     L = [pd.read_csv(d / nume, **k) for d in _dosare(brut) if (d / nume).exists()]
-    return pd.concat([x.iloc[::-1] for x in L] if invers else L, ignore_index=True) if L else None
+    return pd.concat(L, ignore_index=True) if L else None
+
+
+def _tranzactii(brut, pf, T0, nz):
+    """Tranzacțiile perioadei, de la cea mai veche la cea mai nouă, citite pe bucăți: la piețele mari un tabel întreg ar cere gigaocteți. În fișier, cele noi sunt primele."""
+    import pandas as pd
+    a, b, D = T0 * 1000, (T0 + nz * ZI) * 1000, []
+    for f in (d / f"{pf}_executii.csv.gz" for d in _dosare(brut)):
+        if not f.exists():
+            continue
+        B = []
+        for t in pd.read_csv(f, chunksize=400_000, usecols=["ts", "pret", "cant", "taker", "marcaj", "maker_ts", "maker_upd", "maker_cant", "taker_fel"],
+                             dtype={"ts": "int64", "pret": "float64", "cant": "float64", "taker": "str", "marcaj": "float64", "maker_ts": "float64", "maker_upd": "float64", "maker_cant": "float64", "taker_fel": "str"}):
+            t = t[(t.ts >= a) & (t.ts < b)].iloc[::-1]
+            if len(t):
+                B.append(dict(ts=t.ts.to_numpy("i8", copy=True), pret=t.pret.to_numpy("f8", copy=True), q=t.cant.to_numpy("f4"), sg=np.where(t.taker.to_numpy() == "B", 1, -1).astype("i1"), mk=t.marcaj.to_numpy("f8", copy=True),
+                              mts=t.maker_ts.fillna(0).to_numpy("int64"), mup=t.maker_upd.fillna(0).to_numpy("int64"), mq=t.maker_cant.to_numpy("f4"), lic=t.taker_fel.fillna("?").str.contains("iquid", regex=False).to_numpy(bool)))
+        D += B[::-1]
+    if not D:
+        return None
+    o = np.argsort(np.concatenate([x["ts"] for x in D]), kind="stable")
+    return {k: np.concatenate([x.pop(k) for x in D])[o] for k in list(D[0])}
 
 
 def piata(brut, pf, tick, T0, nz, adv_zi, rata_ora, spread_zi):
@@ -88,22 +109,13 @@ def piata(brut, pf, tick, T0, nz, adv_zi, rata_ora, spread_zi):
     import pandas as pd
     from scipy.signal import lfilter
     N = nz * 1440
-    t = _citeste(brut, f"{pf}_executii.csv.gz", True, usecols=["ts", "pret", "cant", "taker", "marcaj", "maker_ts", "maker_upd", "maker_cant", "taker_fel"],
-                 dtype={"ts": "int64", "pret": "float64", "cant": "float64", "taker": "str", "marcaj": "float64", "maker_ts": "float64", "maker_upd": "float64", "maker_cant": "float64", "taker_fel": "str"})
-    t = t[(t.ts >= T0 * 1000) & (t.ts < (T0 + nz * ZI) * 1000)]
-    t = t.iloc[np.argsort(t.ts.to_numpy(), kind="stable")].reset_index(drop=True)
-    n = len(t)
+    t = _tranzactii(brut, pf, T0, nz)
+    n = len(t["ts"]) if t else 0
     if n < 200:
         return None
-    ts = t.ts.to_numpy() - T0 * 1000
-    ep = np.rint(t.pret.to_numpy() / tick).astype("i8")
-    sg = np.where(t.taker.to_numpy() == "B", 1, -1).astype("i1")
-    mk, q = t.marcaj.to_numpy("f8"), t.cant.to_numpy("f4")
-    mts = t.maker_ts.fillna(0).to_numpy("int64")
-    mup = np.maximum(t.maker_upd.fillna(0).to_numpy("int64"), mts)
-    pl = _asezare(t.ts.to_numpy(), mts, mup, ep, sg) - T0 * 1000
-    mq = t.maker_cant.to_numpy("f4")
-    lic = t.taker_fel.fillna("?").str.contains("iquid", regex=False).to_numpy()
+    ts, sg, mk, q, mts, mq, lic = t["ts"] - T0 * 1000, t["sg"], t["mk"], t["q"], t["mts"], t["mq"], t["lic"]
+    ep = np.rint(t.pop("pret") / tick).astype("i8")
+    pl = _asezare(t.pop("ts"), mts, np.maximum(t.pop("mup"), mts), ep, sg) - T0 * 1000
     px, mi = ep * tick, ts // 60000
     usd = px * q
     # reperul: Binance la minut, sau marcajul Kraken
@@ -170,30 +182,45 @@ def piata(brut, pf, tick, T0, nz, adv_zi, rata_ora, spread_zi):
     A = np.asarray(adv_zi, float)
     A = np.nan_to_num(np.where(np.isfinite(A), A, np.r_[np.nan, pd.Series(vz).rolling(14, min_periods=1).mean().to_numpy()[:-1]]))
     # faptele pe minut, pentru intrări
-    fl = I.aduna(t.ts.to_numpy(), sg, px, usd, mk, lic, T0 * 1000, N)
+    fl = I.aduna(ts + T0 * 1000, sg, px, usd, mk, lic, T0 * 1000, N)
     dif = np.zeros(N)
     if cu_b:
         dif[1:] = np.nan_to_num(obs[:N - 1] - bz[1:N])
     sig4, S4 = np.maximum(sig, .5).astype("f4"), S.astype("f4")
     Z = np.concatenate([fl, np.stack([F[:N], dif, S4[:N], sig4[:N], np.repeat(np.asarray(rata_ora, float), 60)[:N], np.repeat(A, 1440)[:N]], 1)], 1)
-    return dict(et=et, ef=ef, ep=np.r_[ep[j], ep][k].astype("i4"), ep0=np.r_[ep[j], ep0][k].astype("i4"), eq=np.r_[mq[j], q][k].astype("f4"), fm=marcaj_vechi(et, ef, em), F=F, V=V, S=S4, hs=np.nan_to_num(S4 / 2, nan=30).astype("f4"),
-                sig=sig4, soc=soc.astype("i1"), rata=np.nan_to_num(np.asarray(rata_ora, float)), adv=A, vz=vz, tick=float(tick), prim_min=int(mi[0]), binance=cu_b, fapte=Z)
+    ep, ep0, eq, prim = np.r_[ep[j], ep][k].astype("i4"), np.r_[ep[j], ep0][k].astype("i4"), np.r_[mq[j], q][k].astype("f4"), int(mi[0])
+    t = ts = sg = mk = q = mts = mq = lic = pl = px = mi = usd = nou = o = pr = j = T_ = fe = k = fr = bl = x = None     # la o piață mare, toate la un loc țin peste un gigaoctet
+    return dict(et=et, ef=ef, ep=ep, ep0=ep0, eq=eq, fm=marcaj_vechi(et, ef, em), F=F, V=V, S=S4, hs=np.nan_to_num(S4 / 2, nan=30).astype("f4"),
+                sig=sig4, soc=soc.astype("i1"), rata=np.nan_to_num(np.asarray(rata_ora, float)), adv=A, vz=vz, tick=float(tick), prim_min=prim, binance=cu_b, fapte=Z)
 
 
 # ---------- toate piețele la un loc ----------
 class Sursa:
     """Piețele unei perioade, în forma cerută de `lume.construieste`: evenimentele tuturor, puse în ordinea timpului."""
 
-    def __init__(self, piete, nz):
+    def __init__(self, piete, nz, dosar):
         self.pf, self.d = list(piete), list(piete.values())
         self.M, self.NZ, self.NM = len(self.pf), nz, nz * 1440
-        n = [len(x["et"]) for x in self.d]
-        t = np.concatenate([x["et"] for x in self.d])
-        o = np.argsort(t, kind="stable")
-        self.gs = np.searchsorted(t[o], np.arange(self.NM + 1) * 60000).astype("i8")
-        del t
-        self.gm = np.repeat(np.arange(self.M, dtype="i2"), n)[o]
-        self.ge = np.concatenate([np.arange(a, dtype="i4") for a in n])[o]
+        N, g, self.gs = sum(len(x["et"]) for x in self.d), 0, np.zeros(self.NM + 1, "i8")
+        self.gm, self.ge = (np.lib.format.open_memmap(Path(dosar) / f"{k}.npy", "w+", t, (max(N, 1),)) for k, t in (("gm", "i2"), ("ge", "i4")))
+        for z in range(nz):                                  # zi cu zi: memoria rămâne mică și la zeci de milioane de evenimente
+            lim = [np.searchsorted(x["et"], [z * ZI * 1000, (z + 1) * ZI * 1000]) for x in self.d]
+            t = np.concatenate([x["et"][a:b] for x, (a, b) in zip(self.d, lim)])
+            o = np.argsort(t, kind="stable")
+            self.gm[g:g + len(t)] = np.repeat(np.arange(self.M, dtype="i2"), [b - a for a, b in lim])[o]
+            self.ge[g:g + len(t)] = np.concatenate([np.arange(a, b, dtype="i4") for a, b in lim])[o]
+            self.gs[z * 1440:(z + 1) * 1440] = g + np.searchsorted(t[o], (z * 1440 + np.arange(1440)) * 60000)
+            g += len(t)
+        self.gs[-1] = g
+
+
+def _pe_disc(x, d):
+    """Evenimentele unei piețe se mută din memorie pe disc; de acolo se citesc numai când e nevoie de ele."""
+    d.mkdir(parents=True, exist_ok=True)
+    for k in ("et", "ef", "ep", "ep0", "eq", "fm"):
+        np.save(d / f"{k}.npy", x[k])
+        x[k] = np.load(d / f"{k}.npy", mmap_mode="r")
+    return x
 
 
 def _zilnic_orar(sursa, piete, T0, nz):
@@ -362,8 +389,8 @@ def construieste(brut, iesire, T0, nz, tickuri, clase, piete=None, orar=None, fi
                 lum.mkdir(parents=True, exist_ok=True)
                 fap = np.lib.format.open_memmap(lum / "fapte.npy", "w+", "f4", (len(L), nz * 1440, I.NF + I.NS))
             fap[len(D)] = x.pop("fapte")
-            D[pf] = x
-    P = Sursa(D, nz)
+            D[pf] = _pe_disc(x, lum / f"p{len(D)}")
+    x, P = None, Sursa(D, nz, lum)
     noteaza(f"{P.M} piețe, {len(P.gm)} evenimente, {time.time() - t0:.0f} s")
     c = lambda k: np.stack([x[k][:P.NM] for x in P.d], 1)
     ok = np.isfinite(c("F")) & (c("S") >= 5) & (c("soc") == 0)
@@ -403,11 +430,11 @@ def construieste(brut, iesire, T0, nz, tickuri, clase, piete=None, orar=None, fi
     f = json.loads((ies / "fisa.json").read_text(encoding="utf-8"))
     f.update(clase=[clase.get(p, "monede") for p in P.pf], binance=[bool(D[p]["binance"]) for p in P.pf])
     (ies / "fisa.json").write_text(json.dumps(f), encoding="utf-8")
-    del W, X_zi, fap                                         # pe Windows un fișier ținut deschis nu se poate șterge
+    del W, X_zi, fap, P, D, c                                # pe Windows un fișier ținut deschis nu se poate șterge
     gc.collect()
-    for x in lum.glob("*"):
+    for x in sorted(lum.rglob("*"), key=lambda x: -len(x.parts)):
         try:
-            x.unlink()
+            x.rmdir() if x.is_dir() else x.unlink()
         except OSError:
             pass
     try:

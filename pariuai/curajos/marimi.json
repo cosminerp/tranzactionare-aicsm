@@ -6,12 +6,12 @@
  "caderi": {
   "ce_e": "Singurul loc unde stă costul căderilor. Cifrele sunt la 15.000 USD pe o parte (treapta 3); treptele 1, 2 și varianta prudentă le iau proporțional. De aici citesc împărțirea contului, casierul și ecranul",
   "la_usd_pe_parte": 15000,
-  "usd_pe_zi": 12.6,
-  "zi_ca_10_10_la_minim_usd": 7350,
-  "zi_ca_10_10_la_inchidere_usd": 4050,
+  "usd_pe_zi": 6.1,
+  "zi_ca_10_10_la_minim_usd": 4900,
+  "zi_ca_10_10_la_inchidere_usd": 1950,
   "zi_ca_10_10_la_cate_zile": 250,
   "masurat": false,
-  "sursa": "socoteală, nu măsurătoare: 29 de căderi de cel puțin 8% într-o oră în 4,7 ani (PAZA, 25.12.2026), stocul umplut în medie pe 60% și cumpărat la −1%. Singura cădere măsurată pe tranzacții, 4.12.2026, a costat cel mult 210 USD, nu 2.620. Când vine măsurătoarea, se schimbă cele trei sume în USD și „masurat” devine true. O zi la 250 e presupunerea studiului de mărime, numai pentru creșterea scrisă la trepte"
+  "sursa": "PAZA, 25.12.2026, 19:25 (s_paza/livrare/bloc_caderi.json). Pierderile de pe 10.10.2025 vin din tranzacții adevărate și sunt cele mai proaste din toate încercările fără pază: la minim, evaluarea la prețul Binance; la închidere, seara în care nicio ieșire nu se umple. Încercarea obișnuită a ieșit pe plus, +3.245 USD. Costul pe zi e numai scalat (1.950 la 320 de zile), iar monedele subțiri lipsesc din date: de aceea „masurat” rămâne false. La 7.500 USD pe parte clipa cea mai rea a fost 2.619, cu 7% peste partea ei din 4.900. Până la 25.12.2026 aici stăteau 12,6 / 7.350 / 4.050, o socoteală. O zi la 250 e presupunerea studiului de mărime, numai pentru creșterea scrisă la trepte"
  },
  "trepte": {
   "1": {
@@ -155,7 +155,7 @@
   "limita_volum": "cel mult 5% din volumul mediu pe 14 zile al pieței, pe zi",
   "usd_zi_istoric": "DEV 15.10–22.11.2026, 39 de zile, simulatorul pe tranzacții; nu e o promisiune: pe registrul adevărat contul cu ordine rare a prins 0,50 din suma lui",
   "caderi": "pierderea unei zile ca 10.10.2025 a fiecărei trepte se socotește din blocul „caderi” de mai sus; la treptele 4 și 5 rămâne scrisă, fiindcă acolo contul e lichidat",
-  "pierdere_zi_10_10": "stocul plin (cel mai mic dintre usd_pe_parte și 3 ordine × 43 de piețe) cumpărat la −1%, evaluat la mediana închiderii din 10.10.2025 (−28%); lichidat = la minimul zilei (−50%) capitalul ar fi sub marja de întreținere",
+  "pierdere_zi_10_10": "la treptele 4 și 5: stocul plin (cel mai mic dintre usd_pe_parte și 3 ordine × 43 de piețe) cumpărat la −1%, evaluat la mediana închiderii din 10.10.2025 (−28%); lichidat = la minimul zilei (−50%) capitalul ar fi sub marja de întreținere",
   "crestere_pct_zi": "creșterea medie pe zi pe termen lung, cu o zi ca 10.10.2025 la fiecare 250 de zile; se socotește din blocul „caderi”: câștig − abatere²/2 + ln(1 − pierderea la închidere)/250, ca fracții din cont",
   "luna": "23.11–23.12.2026 era deja deschisă: se arată, nu e dovadă nouă"
  },

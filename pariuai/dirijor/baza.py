@@ -27,10 +27,11 @@ CREATE TABLE IF NOT EXISTS simulari (id INTEGER PRIMARY KEY AUTOINCREMENT, t REA
   rezultat TEXT, gata_la REAL, vazuta INTEGER NOT NULL DEFAULT 0, idee INTEGER, hotarare INTEGER, rezerva INTEGER);
 CREATE INDEX IF NOT EXISTS simulari_stare ON simulari (stare);
 CREATE TABLE IF NOT EXISTS cutie (amprenta TEXT PRIMARY KEY, t REAL NOT NULL, fisier TEXT);
+CREATE TABLE IF NOT EXISTS urme (t REAL PRIMARY KEY, cap INTEGER NOT NULL, date TEXT NOT NULL);
 """
 SURSE = ("valuri", "binance", "btc_eth", "ora", "finantare", "trecut", "clasa")
 IMPLICIT = {"indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion": "automat", "viata_noua": 0, "curajos_pornit": True, "creiere_pornit": True, "ritm_ore": 6, "putere": "medie",
-            "vii_max": 12, "surse": {k: True for k in SURSE}, "claude_pornit": True, "apeluri_max": 24, "nr": 0}
+            "vii_max": 12, "surse": {k: True for k in SURSE}, "claude_pornit": True, "apeluri_max": 30, "nr": 0}
 
 
 class Baza:

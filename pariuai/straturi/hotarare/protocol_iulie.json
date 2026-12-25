@@ -1,0 +1,135 @@
+{
+ "tema": "Stratul 3, hotărârea: aduce bani rețeta (mulțimea + suratele + ieșirea mai departe) pe zile pe care nu le-a văzut?",
+ "scris": "25.12.2026, înainte ca vreo tranzacție Kraken din iulie–septembrie să ajungă în container; se deschide O SINGURĂ dată, odată cu judecata veche a Arenei (protocolul ei din 25.12.2026)",
+ "jucatorul_de_baza": "nou-născutul (g1 din Arena, înghețat): cât vine la fiecare lățime × scorul ei pe 14 zile, treapta 3: 1.000 USD pe ordin, 3.000 pe piață, 15.000 pe o parte",
+ "reteta": {
+  "parerea": "mu = s15·m15 + s60·m60 (mulțimea, partea proprie, minus media clasei) + x·(g60·s60 + g240·s240) (suratele: x = minus depărtarea de surate în 4 ore, oprită la ±4, numai la monede)",
+  "partea": "la câștigul așteptat al fiecărei lățimi se adună jumătate din mu, cu semnul părții",
+  "iesirea": "cât mu e de partea poziției, ordinul de ieșire se retrage; altfel stă la 3 jumătăți din spreadul obișnuit de prețul corect și se strânge drept la el în 2 ore; după 24 de ore, imediat",
+  "frana": "niciuna"
+ },
+ "ce_a_vazut_fiecare_bucata": {
+  "mulțimea": "creierul multime_v2 (mașina reparată), învățat și strâns numai din date de până la 30.06.2026. Că o folosim numai la 15 și 60 de minute s-a hotărât după ce la 240 varianta v1 nu ținuse pe 1.07–13.10: alegerea aceasta a văzut prețurile din perioada probei",
+  "suratele": "definiția: aleasă de SIMȚURI pe 2024 – iunie 2026; pantele: numai din 10.01.2024 – 29.06.2026, cu piețele scoase între timp (surate_greutate_iun2.json). Că puterea lor e la monedele mici s-a văzut întâi pe 1.07–14.10; lunile de până în iunie, singure, spun la fel (t −3,9)",
+  "ieșirea la 3 jumătăți, strânsă în 2 ore; jumătate din mu la parte": "alese de ARENA pe 15.10–22.11.2026, din 38, respectiv vreo 20 de variante",
+  "g1": "învățat din 4.10–22.11.2026"
+ },
+ "obiectul_1": {
+  "ce": "toate piețele din fișierele iulie–septembrie",
+  "zile": "15.07–30.09.2026 (primele 14 numai încălzesc scorurile), o viață neîntreruptă",
+  "conditii": "aspre: 35% din umplerile de intrare pierdute, preț stricat cu ±2 pb, 80% din cantități; zarurile 1–6, media lor pe fiecare zi",
+  "randuri_judecate": [
+   "rândul 1: rețeta de bază (aceeași pantă la toate monedele), peste nou-născut",
+   "rândul 2: la fel, dar la 240 de minute suratele cântărite după volumul pe Binance, peste nou-născut",
+   "rândul 3: numai ieșirea la 3 jumătăți de spread, peste nou-născut",
+   "rândul 4: numai ieșirea la 3 jumătăți de spread, peste Bătrânul",
+   "rândul 5: rețeta de bază, dar plasa stă numai pe piețele cu volum Kraken sub 1 milion USD pe zi (media ultimelor 14 zile încheiate, știută dimineața), față de nou-născutul pe toate piețele"
+  ],
+  "trece_daca_toate": {
+   "rândurile 1, 2 și 5": [
+    "plus față de nou-născut, perechi pe zile, cu t ≥ 2 (Newey-West, 3 zile)",
+    "plus și fără cele mai bune 3 zile",
+    "cea mai rea oră cel mult −500 USD (5% din cont)",
+    "cea mai rea zi cel mult −800 USD (8% din cont)",
+    "martorul (aceeași rețetă, cu mu întors) e pe minus față de nou-născut"
+   ],
+   "rândurile 3 și 4": [
+    "plus față de același jucător fără ea, perechi pe zile, cu t ≥ 2 (Newey-West, 3 zile)",
+    "plus și fără cele mai bune 3 zile",
+    "plus și când jumătate din umpleri se pierd, și la ieșire",
+    "cea mai rea oră cel mult −500 USD",
+    "cea mai rea zi cel mult −800 USD"
+   ]
+  },
+  "criteriul_schimbat": "Prima formă a criteriului orei rele era „cel mult cu un sfert mai rea decât a nou-născutului”. A fost schimbată de coordonator la 25.12.2026, ora 19:31, înainte ca datele din iulie–septembrie să existe aici: pe zilele deja văzute rețeta ține mai mult și are −397, nou-născutul −116, deci forma aceea ar fi picat orice rețetă care așteaptă. Noua margine e pe cont, nu pe nou-născut. Tot atunci s-a adăugat cea mai rea zi.",
+  "cate_se_judeca": "cinci rânduri, fiecare pentru el; cu t ≥ 2, dintr-o sută de rânduri fără nicio valoare trec din noroc două sau trei",
+  "care_merge_pe_viu": "dacă rândul 5 trece, el; altfel rândul 1, dacă trece; altfel numai ieșirea (rândul 3 la nou-născut, rândul 4 la Bătrânul), dacă trece. Rândul 2 schimbă numai greutatea suratelor, și numai dacă trece și e mai bun decât rândul 1"
+ },
+ "obiectul_2": {
+  "ce": "„plasa pe monede mici”: nou-născutul + rețeta de bază, numai pe monedele cu volumul mediu pe Binance sub 20 de milioane USD pe zi în luna dinaintea celei judecate; cei 15.000 pe parte se împart la toate care au loc, după cât valorează ultimul USD",
+  "piete": "cele 61 din livrare/monede_mici.txt, pe care plasa nu a stat niciodată; cele 6 din studiu (KAS, SPX, RIVER, APE, WLFI, PORTAL) se raportează separat, fiindcă pe ele s-a văzut ideea",
+  "zile": "15.07–22.11.2026, când sosesc datele. Curat de tot e numai 15.10–22.11: pe 1.07–14.10 puterea suratelor la monedele mici a fost deja măsurată pe prețuri",
+  "inainte_de_bani": "întâi spreadul și partea noastră din volumul Kraken: unde umplerile noastre trec de 20% din volumul zilei mediane, cifra monedei nu se crede și iese din sumă",
+  "trece_daca_toate": [
+   "plus față de nou-născutul pe aceleași monede, cu t ≥ 2 pe toată perioada, și pe plus pe 15.10–22.11 singură",
+   "plus și fără cele mai bune 3 zile și fără moneda care ajută cel mai mult",
+   "cea mai rea oră cel mult −500 USD, cea mai rea zi cel mult −800 USD",
+   "martorul întors e pe minus față de nou-născut sau, dacă nu, sub o cincime din câștigul rețetei"
+  ],
+  "cum_se_face": "în anexa protocol_mici.json"
+ },
+ "se_raporteaza_mereu_fara_sa_hotarasca": [
+  "numai suratele",
+  "numai mulțimea",
+  "rândul 1 cu frâna de −250 pe oră",
+  "„mereu SHORT” pe monede (cât vine din mersul pieței)",
+  "informația: rețeta minus rețeta întoarsă, pe jumătate",
+  "fiecare treime a perioadei",
+  "întocmai, și cu jumătate din umpleri pierdute (și la ieșire)",
+  "câștigul pe clase de volum",
+  "rețeta de bază, peste Bătrânul",
+  "nou-născutul, Bătrânul și rețeta peste Bătrânul, numai pe piețele sub 1 milion",
+  "rețeta, numai pe piețele peste 1 milion"
+ ],
+ "ce_se_stie_dinainte": "pe zilele văzute 15.10–22.11, cu o formă foarte apropiată a rețetei: +30,7 USD/zi peste nou-născut (t 2,1), +17,5 fără cele mai bune 3 zile, cea mai rea oră −397, întors −27,7; numai ieșirea +11,5 (t 3,0). Pe cele 6 monede mici +18,3 (t 5,9), pe celelalte 62 +12,9 (t 0,9). Peste Bătrânul, pe aceleași zile: numai ieșirea +8,2 (t 2,2), rețeta +4,5 (t 0,5; CURAJOS a găsit +6,7, t 0,6) Cu forma sigilată acum (mulțimea v2), pe aceleași zile, la repetiție: rândul 1 +33,1 (t 1,7), rândul 2 +38,1 (t 2,1), rândul 3 +11,5 (t 3,0), rândul 4 +8,2 (t 2,2), rândul 5 +41,4 (t 3,8); rândul 1 întors −28,7, rândul 5 întors −11,6. Deci rândul 1 s-ar putea să nu treacă nici dacă e bun.",
+ "daca_trece": "rămâne în umbră pe viu până strânge 7 zile pe plus, apoi are voie la bani; dacă nu trece, rămâne umbră și se spune",
+ "dupa": "iulie–septembrie devine hrană pentru învățat",
+ "amprente": {
+  "creierul de bază (g1)": "61f6f4a7947b4ba7aa13cd7768777cc0fa6986eb26dd10e0d41efe9479e017e4",
+  "modelul ieșirii (mulțimea înghețată)": "02cee69a188a42f3887bd49e797833de90b5e5e57ec82d768b18043820f6bf21",
+  "motorul": "48e9cb78d9cfb72bf5a27616456ff8162f7bd97a3e1306b0a227de375b034726",
+  "învelișul motorului": "e4023e7c4a6e44268c0d1d2c47701d3684577533150cfc90b71ffab2f584bc9e",
+  "lumea": "dbbd542ec483530cf963ac3032dd4bbaddffb3284766a02c7c4367fcfb973cf1",
+  "părerea (codul)": "1963ce208f7d15ea125b87d7ad66f654741f39ae4917e6eaab55efb4fc79de03",
+  "judecata": "23c3cb2bf224e1cb7e0bf4d7bfb194ebc2356955e45d699c02d3c7c5fc2dbcb0",
+  "barele, abaterile, suratele": "57f0f7bb5c35bfcb87901b1576917c064920e785480e06699a8b370563d759dd",
+  "mulțimea (codul)": "43e1e5b5a0e724b83b233cc48521158b282e75dc5487749ed7abff8f993f2892",
+  "rețelele": "cfee40d0c604c7a4b7933e1b531e80308ba5944a072851904928bcc7fc63812e",
+  "cum se face părerea": "8b0127d83a86afac3cea633becbbec0d3b1b30ded599a8173f391377e19b55b2",
+  "lista monedelor mici": "bbc4b492a2faeb1d49337f0fca3d296b8f851623f20afe5840bb342ba31e7cf7",
+  "scrierea lumii": "96b367b13608cd7080cb3acbc837df314a2f9ee266c24a32bc34babbb4077498",
+  "părerea pe iulie–septembrie (fișierul)": "24c80d3a9284794d903fab5ca983ca4ee9f6428dad663641f5c447259186c6ff"
+ },
+ "parerea_pe_iulie_septembrie": "livrare/parere_iul_sep.npz, făcută cu codul de mai sus numai din prețurile Binance (nicio tranzacție Kraken); amprenta ei e printre amprente și în livrare/parere_iul_sep.sha256",
+ "sigilat_la": "25.12.2026 21:15 (ora României)",
+ "vera_fata_de_batranul": {
+  "cum": "în aceeași deschidere, după protocolul vechi al Arenei (sha256 089b225e13ef82562c9ac95b4f4518b01b841603878f9282d869858db5ca8320), neschimbat: treapta 3, întocmai; toate patru condițiile de acolo",
+  "hotararea_coordonatorului": [
+   "DOVEDIT: Vera (g1) ia conducerea plasei în contul curajos",
+   "„semn, nu dovadă” (t între 1 și 2): Vera conduce numai jumătate din piețe, trase la sorți, Bătrânul cealaltă jumătate",
+   "altfel: rămâne Bătrânul"
+  ],
+  "scris": "25.12.2026, 19:44, înainte de date"
+ },
+ "piete": "se așteaptă toate cele 85. Dacă unele fișiere nu vin, se judecă tot ce a sosit; nicio piață nu se scoate și nu se adaugă după ce s-a văzut vreo cifră",
+ "sigilii_dinainte": [
+  {
+   "sha256": "ce1c20e2b539338cd1b5d53e28f7955807d072f75ec06799c6a3aef1f3bc09dc",
+   "la": "25.12.2026 19:34 (ora României)",
+   "de_ce_s_a_refacut": "„numai ieșirea” era numai raportată; coordonatorul a cerut să fie judecată, peste nou-născut și peste Bătrânul. S-a scris și ce se face cu Vera. Nicio dată din iulie–septembrie nu ajunsese aici."
+  },
+  {
+   "sha256": "2f19cddd30c5542979c272fb20d68a128d4cb46a3c765f7d9d802b61163f245d",
+   "la": "25.12.2026 19:45 (ora României)",
+   "schimbate": [
+    "modelul ieșirii (mulțimea înghețată)",
+    "motorul",
+    "învelișul motorului",
+    "lumea",
+    "părerea (codul)",
+    "judecata",
+    "cum se face părerea",
+    "scrierea lumii",
+    "părerea pe iulie–septembrie (fișierul)"
+   ],
+   "de_ce_s_a_refacut": [
+    "Mulțimea: SIMȚURILE au terminat modelul nou (v2, mașina de învățat reparată, aceleași intrări, învățat tot numai până la 30.06.2026). Coordonatorul ceruse dinainte: dacă vine înaintea datelor, se judecă el. Pe zilele văzute 15.10–22.11 nu e nicio diferență sigură: cu v1 rețeta dădea +29,9 USD/zi, cu v2 între +33,1 și +42,1, după cum se scade media clasei.",
+    "Suratele: pantele din aceleași luni (până la 29.06.2026), refăcute de SIMȚURI cu piețele scoase între timp (surate_greutate_iun2.json). Rândul 1: 0,00941 și 0,00894 → 0,00954 și 0,00903. Rândul 2, la 240 de minute: 0,01261 − 0,00272·ln → 0,01244 − 0,00472·ln.",
+    "Motorul: peste 128 de piețe strica memoria fără să spună; acum ține 256 și refuză mai mult. Lumea se face cu memorie mică. Pe aceleași date, aceleași cifre, bit cu bit (verificat).",
+    "Rândul 5, nou, adăugat de ARENA la 21:05, înainte de date: aceeași rețetă, dar plasa stă numai pe piețele cu volum Kraken sub 1 milion USD pe zi. Pe zilele văzute piețele mari n-au adus nimic (rețeta pe ele +13 USD/zi, t 0,7), numai zgomot; fără ele rețeta dă +41,4 peste nou-născut (t 3,8), cea mai rea oră −459, cea mai rea zi −248, plus pe toate treimile. S-au încercat șase praguri, între 200.000 și 1 milion; de la 300.000 în sus toate dau la fel; s-a luat cel mai larg.",
+    "Scris acum și ce lipsea: mulțimea intră numai la 15 și 60 de minute fiindcă la 240 varianta v1 nu ținuse pe 1.07–13.10 (văzut pe prețuri, nu în bani).",
+    "Când s-a sigilat din nou, sosiseră 0 fișiere cu tranzacții din iulie–septembrie; niciunul nu fusese citit pentru câștig."
+   ]
+  }
+ ]
+}

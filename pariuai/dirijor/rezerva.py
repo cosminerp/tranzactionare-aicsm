@@ -19,8 +19,9 @@ _OPRITE = calendar.timegm((2026, 12, 25, 12, 0, 0))
 _CLASE_TREND = ("metale", "energie", "indici", "actiuni_sua", "actiuni_asia")
 
 def _simulare(nume, clasa, sens, ore, *conditii, piete=60, acoperire="nimic") -> dict:
-    """Aceeași regulă, în limbajul atelierului: el o reface la dată. (serie, semn, prag[, față de]); o serie singură dă numai sensul."""
-    return {"simulare": {"nume": nume, "univers": {"clasa": clasa, "volum_min_usd": 500_000, "cel_mult_piete": piete}, "cand": [{"serie": c[0]} if len(c) == 1 else {"serie": c[0], "fata_de": c[3] if len(c) > 3 else "valoare", "op": c[1], "prag": c[2]} for c in conditii],
+    """Aceeași regulă, în limbajul atelierului: el o reface la dată. (serie, semn, prag[, față de]); o serie singură dă numai sensul. Indicii și acțiunile tokenizate se tranzacționează pe Kraken cu 100.000–500.000 USD
+    pe zi: la pragul monedelor nu ar rămâne niciuna de calculat."""
+    return {"simulare": {"nume": nume, "univers": {"clasa": clasa, "volum_min_usd": 100_000 if clasa in ("indici", "actiuni") else 500_000, "cel_mult_piete": piete}, "cand": [{"serie": c[0]} if len(c) == 1 else {"serie": c[0], "fata_de": c[3] if len(c) > 3 else "valoare", "op": c[1], "prag": c[2]} for c in conditii],
                          "sens": sens, "tine_ore": ore, "stop_pct": None, "tinta_pct": None, "acoperire": acoperire, "cel_mult_deodata": min(10, piete)}}
 
 
@@ -108,13 +109,15 @@ def _adauga(B, r, t, text):
 
 
 def seamana(B, t):
-    """Pune în Rezervă ce lipsește din lista de pornire. Ce a fost deja trezit sau schimbat rămâne cum e."""
+    """Pune în Rezervă ce lipsește din lista de pornire. Ce a fost deja trezit sau schimbat rămâne cum e; o regulă îndreptată între timp o înlocuiește pe cea veche dacă aceea nu s-a calculat sau nu a dat nicio tranzacție."""
     au = {r["cod"] for r in B.randuri("SELECT cod FROM rezerva WHERE cod IS NOT NULL")}
     lipsa = [x for x in SAMANTA if x[0] not in au]
     for cod, *_, unde, cheie, _cand in SAMANTA:              # rândurile puse înainte să existe regula lor de verificare, sau cu una mai veche și încă necalculată
         if cod in au and cheie:
-            c = json.dumps(cheie, ensure_ascii=False)
-            B.pune("UPDATE rezerva SET cheie=?, unde=? WHERE cod=? AND stare='doarme' AND (cheie IS NULL OR cheie!=? AND cheie LIKE '{\"simulare\"%' AND cheie NOT LIKE '%\"atelier\":%')", c, unde, cod, c)
+            c, r = json.dumps(cheie, ensure_ascii=False), B.rand("SELECT * FROM rezerva WHERE cod=? AND stare='doarme'", cod)
+            v = json.loads(r["cheie"]) if r and r["cheie"] else None
+            if r and (v is None or "simulare" in v and v["simulare"] != cheie.get("simulare") and ("atelier" not in v or "nicio tranzacție" in (r["ultimul"] or ""))):
+                B.pune("UPDATE rezerva SET cheie=?, unde=?, urmatoarea=? WHERE id=?", c, unde, t if unde == "atelier" else r["urmatoarea"], r["id"])
     if lipsa:
         with B:
             for cod, nume, ce, de_ce, cifra, trezire, unde, cheie, cand in lipsa:
@@ -206,24 +209,26 @@ def verifica(B, t, lab=None, curajos=None) -> list[str]:
 def lista(B) -> list[dict]:
     """Pentru ecran: cele adormite, după data verificării (cele fără dată, la urmă), apoi ultimele trezite."""
     s = lambda x: int(x) if nr(x) is not None else None
-    R = B.randuri("SELECT * FROM rezerva WHERE stare='doarme' ORDER BY COALESCE(urmatoarea,9e15), id LIMIT 80") + B.randuri("SELECT * FROM rezerva WHERE stare!='doarme' ORDER BY verificat_la DESC, id LIMIT 12")
+    R = B.randuri("SELECT * FROM rezerva WHERE stare='doarme' ORDER BY COALESCE(urmatoarea,9e15), id LIMIT 80") + B.randuri("SELECT * FROM rezerva WHERE stare='trezita' ORDER BY verificat_la DESC, id LIMIT 12")
     return [{"id": r["id"], "nume": r["nume"], "ce": r["ce"], "de_ce_oprit": r["de_ce_oprit"], "cifra": r["cifra"], "trezire": r["trezire"], "unde": r["unde"], "verificat_la": s(r["verificat_la"]), "urmatoarea": s(r["urmatoarea"]) if r["stare"] == "doarme" else None,
              "ultimul": r["ultimul"], "istoric": _istoric(r)[:12], "stare": r["stare"], "idee": r["idee"]} for r in R]
 
 
-def pentru_claude(B, t, f) -> list[str]:
+def pentru_claude(B, t, f, tot=True) -> list[str]:
     """Toate rândurile adormite, pe scurt (numele și ultima cifră), ca să nu propună din nou ce s-a încercat. Cu ce face și ce l-ar trezi: întâi cele care îl așteaptă (nu le verifică nimeni singur și le-a trecut data),
-    apoi, cât încape, cele puse ultimele. Ordinea: cele de verificat, studiile, apoi ideile, cele mai noi întâi."""
+    apoi, cât încape, cele puse ultimele. Ordinea: cele de verificat, studiile, apoi ideile, cele mai noi întâi. `tot` False (gândirea programată): pe larg numai câteva, altele la fiecare gândire, ca în câteva
+    ore să le fi văzut pe toate, fără să i le trimitem de fiecare dată."""
     R = B.randuri("SELECT * FROM rezerva WHERE stare='doarme' ORDER BY (unde='coordonator' AND urmatoarea IS NOT NULL AND urmatoarea<?) DESC, cine!='orchestrator', CASE WHEN cine='orchestrator' THEN id ELSE -id END LIMIT 400", t)
     trecuta = lambda r: r["unde"] == "coordonator" and r["urmatoarea"] and r["urmatoarea"] < t
     larg = lambda r: f"{r['ce']}" + (f" Ar trezi-o: {r['trezire']}" if r["trezire"] else "") + (" DE VERIFICAT: data a trecut." if trecuta(r) else "")
-    buget = int(13_000 * f)
+    buget, k = int((10_000 if tot else 3_800) * f), 0 if tot else 5 * (B.una("SELECT COUNT(*) FROM apeluri") or 0)
+    loc = {r["id"]: (i - k) % len(R) for i, r in enumerate(R)}
     for n in (90, 60, 36, 0):                                # cât din cifră încape la toate
         pe_scurt = [f"[{r['id']}] {r['nume']}" + (f": {curata(r['ultimul'] or r['cifra'], n)}" if n and (r["ultimul"] or r["cifra"]) else "") for r in R]
         if sum(map(len, pe_scurt)) <= .75 * buget:
             break
     ramas, detalii = buget - sum(map(len, pe_scurt)), {}
-    for r in sorted(R, key=lambda r: (not trecuta(r), -(r["oprita_la"] or 0), -r["id"])):
+    for r in sorted(R, key=lambda r: (not trecuta(r), *((-(r["oprita_la"] or 0), -r["id"]) if tot else (loc[r["id"]],)))):
         x = larg(r)
         if trecuta(r) and len(detalii) < 12 or len(x) <= ramas:
             detalii[r["id"]], ramas = x, ramas - len(x)

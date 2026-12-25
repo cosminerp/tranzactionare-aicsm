@@ -52,7 +52,7 @@ def treptele(P) -> list:
     """Cele cinci trepte de îndrăzneală, în bani. `usd_la_60`: cât pune în joc la o tranzacție de care e 60% sigur, cu șanse egale de câștig și de pierdere (20% din cont la treapta 3).
     Se socotesc din nou numai când valoarea contului s-a schimbat cu peste 20 USD."""
     v, o = max(P.casa.cont.valoare, 0.0), []
-    cheie = (round(v / 20), "directia" in P.casa.jucatori, P.zi)      # părerile casierului, dacă el conduce, se schimbă o dată pe zi
+    cheie = (round(v / 20), "directia" in P.casa.jucatori, P.zi, getattr(getattr(P.casa, "casier", None), "conduce", None))      # părerile casierului, dacă el conduce, se schimbă o dată pe zi
     if getattr(P, "_trepte", (None,))[0] == cheie:
         return P._trepte[1]
     for n in range(1, 6):
@@ -117,10 +117,11 @@ def _starea(P, bune, t) -> tuple:
     if not bune:
         motive = [p.motiv for p in P.piete.values()]
         m = max(set(motive), key=motive.count) if motive else "nicio piață"
-        return ("incalzire" if m == "încălzire" else "asteapta_date"), f"Așteaptă date: {m}."
+        gata = " Kraken tace de peste un minut, deci bursa ne-a anulat singură ordinele; le punem la loc imediat ce răspunde." if P.flux.gol and P.flux.tace_de_mult(t) else ""
+        return ("incalzire" if m == "încălzire" else "asteapta_date"), f"Așteaptă date: {m}.{gata}"
     n = sum(1 for x in k.cont.poz.values() if x.cant)
     o = [j.nume for i, j in k.jucatori.items() if i not in k.opriti]
-    return "merge", f"Merge pe {bune} din {cate(len(P.piete), 'o piață', 'piețe')}: {cate(n, 'o poziție', 'poziții')}, {cate(len(k.bursa.viu), 'un ordin care așteaptă', 'ordine care așteaptă')}. Joacă {', '.join(o)}; plasa mare e condusă de {P.conduce['nume']}."
+    return "merge", f"Merge pe {bune} din {cate(len(P.piete), 'o piață', 'piețe')}: {cate(n, 'o poziție', 'poziții')}, {cate(len(k.bursa.stau()), 'un ordin care așteaptă', 'ordine care așteaptă')}. Joacă {', '.join(o)}; plasa mare e condusă de {P.conduce['nume']}{', pe jumătate din piețe, și de Bătrânul' if P.conduce.get('pe') == 'jumatate' else ''}."
 
 
 def _brat(P, b, t) -> list:
@@ -164,7 +165,7 @@ def ecranul(P, t) -> dict:
     pl = k.jucatori["plasa"]
     kj, ks = pl.motor.k_parte[JOS], pl.motor.k_parte[SUS]
     ord_pf: dict = {}
-    for x in k.bursa.viu.values():
+    for x in k.bursa.stau():
         if not x.inchide:
             ord_pf[x.pf] = ord_pf.get(x.pf, 0.0) + x.rest * (P.piete[x.pf].marcaj or 0.0)
     for pf in [pf for pf in P.piete if kj.get(pf) is not None or ks.get(pf) is not None]:
@@ -178,12 +179,16 @@ def ecranul(P, t) -> dict:
         ec.setdefault("loc_usd", rot(k.loc.get(i), 0))
         juc.append({"id": i, "nume": j.nume, "text": k.opriti.get(i) or ec.get("text") or "", "pornit": i not in k.opriti and P.comenzi["pornit"], "net_total": rot(nt), "net_azi": rot(nt - n0), "tranzactii_azi": nz,
                     "tranzactii_total": (tranz_vechi.get(i) or 0) + nz, "putere": ec.get("putere"), **{q: v for q, v in ec.items() if q not in ("text", "putere")}})
+    reteta, spune, paza = P.ferit("ecranul rețetei", P.conducerea.ecran, t), P.ferit("ecranul rețetei", P.conducerea.propozitii, t), P.fara_long.ecran()
+    for x in juc:
+        if x["id"] == "plasa":
+            x["text"] = " ".join(z for z in (x["text"], spune, *(q["de_ce"] for q in paza)) if z)
     casieria = k.casier.ecran(juc) if k.casier is not None else None      # propoziția lui la fiecare jucător și martorul
     m = P.marimi_plasa[P.comenzi["indrazneala"]]
     trepte = treptele(P)
     rea = trepte[P.comenzi["indrazneala"] - 1]
     f = P.flux
-    lag = sorted(f.lag_istoric)
+    lag, lag_b = sorted(f.lag_istoric), sorted(f.lag_b_istoric)
     return {
         "versiune": 1, "scris_la": t // 1000, "simulare": True, "stare": st, "text": text, "pornit_la": (P.pornit_la or t) // 1000, "tinta_pct_zi": 0.5,
         "viata": {"nr": c.viata, "pornita_la": c.pornita_la // 1000 or (P.pornit_la or t) // 1000, "capital_start": c.capital, "pus_total": rot(c.intrat), "pauza": _pauza(k, t)},
@@ -194,7 +199,7 @@ def ecranul(P, t) -> dict:
                  "ordine_deschise": o["n"], "ordine_cumparare_usd": rot(o["cumparare_usd"], 0), "ordine_vanzare_usd": rot(o["vanzare_usd"], 0),
                  "levier": rot(e["la_bursa"] / c.valoare, 2) if c.valoare > 0 else None, "marja_pct": rot(100 * c.im_total / c.valoare, 1) if c.valoare > 0 else None,
                  "scadere_max_pct": rot(100 * c.scadere_max), "cea_mai_proasta_ora_usd": rot(c.ora_rea), "pct_castigatoare": rot(100 * c.castigatoare / c.inchideri, 1) if c.inchideri else None},
-        "conduce": P.conduce, "casier": casieria,
+        "conduce": P.conduce, "casier": casieria, "reteta": reteta, "fara_long": paza,
         "indrazneala": {"acum": P.comenzi["indrazneala"], "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_parte": m["usd_pe_parte"], "usd_pe_piata": m["usd_pe_piata"], "levier_max": cv.PLAFON_BRUT[P.comenzi["indrazneala"]], "zi_rea_usd": rea["zi_rea_usd"], "zi_rea_ghinion_usd": rea["zi_rea_ghinion_usd"],
                         "trepte": trepte, "text": f"Într-o zi ca 10 octombrie 2025 ar pierde circa {mii(rea['zi_rea_usd'])} USD din {mii(c.valoare)}, iar la ghinion {mii(rea['zi_rea_ghinion_usd'])}."
                                 + (" Treapta 5 folosește marja generală a bursei; în Europa nu se poate așa." if P.comenzi["indrazneala"] >= 5 else "")},
@@ -204,7 +209,8 @@ def ecranul(P, t) -> dict:
         "umbre": [_umbra(u, t) for u in P.umbre] + ([{"id": "prudent", "nume": P.prudent.nume, "net_usd": rot(P.prudent.cont.valoare - P.prudent.cont.intrat), "umpleri": P.prudent.cont.nr, "usd_zi": None}] if P.prudent else []) + _brat(P, P.gemenii, t) + _brat(P, P.noi, t) + _brat(P, P.deblocari, t),
         "calibrare": calibrare, "putere": cv.putere_masurata([z["net_pct"] / 100 for z in zile if z["net_pct"] is not None]),
         "date": {"kraken": "legat" if f.k_sus else "deconectat", "binance": "legat" if f.b_sus else "deconectat", "piete_urmarite": len(P.piete), "oaspeti": P.lista_vie.ecran(), "piete_bune": bune, "pe_reper_binance": sum(p.cu_binance for p in P.piete.values()),
-                 "intarziere_ms": round(f.lag_k), "intarziere_p95_ms": round(lag[int(.95 * len(lag))]) if lag else None, "latenta_ordin_ms": P.lat.ms, "procesor_pct": rot(P.cpu_pct, 1), "resincronizari": f.n["resincronizari"], "pauze": {**P.goluri, "usd": rot(P.goluri["usd"])},
+                 "intarziere_ms": round(f.lag_k), "intarziere_p95_ms": round(lag[int(.95 * len(lag))]) if lag else None, "intarziere_binance_ms": round(f.lag_b), "intarziere_binance_p95_ms": round(lag_b[int(.95 * len(lag_b))]) if lag_b else None, "binance_in_urma": P.urme,
+                 "latenta_ordin_ms": P.lat.ms, "procesor_pct": rot(P.cpu_pct, 1), "resincronizari": f.n["resincronizari"], "pauze": {**P.goluri, "usd": rot(P.goluri["usd"]), "peste_un_minut": P.intreruperi["n"], "ordine_anulate": P.intreruperi["ordine"]},
                  "tipuri_necunoscute": {a: n for a, n in f.tipuri.items() if a not in f.TIPURI_STIUTE}, "erori": list(P.erori)[-3:], "erori_total": P.n_erori,
                  "mesaje": {"limita_unitati_10s": 500, "max_asteptare_10s": k.poarta.maxim, "max_imediat_10s": k.poarta_imediat.maxim, "asteptari": k.poarta.asteptari + k.poarta_imediat.asteptari}},
         "proces": {"pid": os.getpid()}}

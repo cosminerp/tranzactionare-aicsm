@@ -15,6 +15,32 @@ Un cititor strânge un soi de informație (anunțuri, știri, momente din piaț�
 
 # Casierul: cine cât primește din cont
 
-- `casier.json`, citit la pornire: `"stare": "umbra"` = contul se împarte ca până acum, iar casierul numai socotește, scrie ce ar face și numără zilele vii; `"stare": "conduce"` = împarte el de la pornirea următoare: în jos pe loc, în sus cel mult 1/30 din cerere pe zi. Orice altceva înseamnă umbră. `"treapta"`: îndrăzneala lui când contul stă la 3.
+- `casier.json`, citit la pornire: `"stare": "umbra"` = contul se împarte ca până acum, iar casierul numai socotește, scrie ce ar face și numără zilele vii; `"stare": "conduce"` = împarte el de la pornirea următoare: în jos pe loc, în sus cel mult 1/30 din cerere pe zi. Orice altceva înseamnă umbră. `"treapta"`: îndrăzneala lui când contul stă la 3. `"hotarat"`: data hotărârii.
+- Se dă singur înapoi în umbră dacă, la conducere, stă oprit două zile la rând sau dacă două zile la rând plasa mare nu are ziua scrisă. Acolo rămâne și după reporniri, chiar dacă fișierul spune tot „conduce”. Ca să conducă din nou se schimbă `"hotarat"` (sau treapta). Pagina și tabelul `evenimente` spun când și de ce.
+- La orice întoarcere în umbră, împărțirea de până acum revine fără salt: în jos pe loc, în sus cel mult 1/30 din cerere pe zi.
 - Costul căderilor stă numai în `marimi.json`, blocul `caderi`: trei sume în USD și `masurat`. De acolo îl iau împărțirea contului, casierul și textele treptelor; se schimbă fără cod, de la pornirea următoare.
 - Ce scrie: tabelele `casier_minute` (ce ar da în fiecare minut) și `zile_motoare` (ziua fiecărui motor, 00:00 UTC). `casier.py` e regula pură, `casierie.py` o leagă de cont. O greșeală a lui se notează și nu oprește nimic; după cinci într-o zi stă până a doua zi.
+
+# Cine conduce plasa mare și cât ascultă ea de straturi
+
+Fișierul `date/curajos/reteta.json`, citit din mers la 5 secunde. Fără el totul merge ca înainte; un fișier stricat lasă hotărârea dinainte. Codul: `conducere.py` (cine și cât), `reteta.py` (regula).
+
+```json
+{"mod": "umbra", "conducator": "vera-1", "pe": "tot", "motiv": "a trecut examenul pe iulie–septembrie"}
+```
+
+- `mod`: `oprit`; `umbra` = numai pe hârtie; `jumatati` = jumătate din piețe, trase la sorți în fiecare zi UTC; `tot`. Conturile pe hârtie merg în toate, în afară de `oprit`.
+- `reteta`: ce intră în contul adevărat la `jumatati` și `tot`: `intreaga` (dacă lipsește) sau numai `iesirea` mai departe, care nu are nevoie de straturi.
+- `conducator`: lipsă = campionul fabricii; `batranul`; sau un creier viu, care preia la prima oră în care Bitcoin s-a mișcat sub 1,5%. Pozițiile nu se închid. `pe`: `tot` sau `jumatate`.
+- Bătrânul se întoarce singur la −400 USD într-o zi sau la 600 în urma lui în cinci zile (după două). Ca să mai încerce o dată, scrie alt `motiv`.
+- Cosmin, din pagină, trece peste fișier; Claude din aplicație, nu.
+- Părerea vine din `date/straturi/parere.npz`; mai veche de trei minute sau lipsă = ieșirea obișnuită, piață cu piață.
+- Unde se vede: `stare.json` → `reteta` (`text`, `perechi` pe zile cu t, `preluat`, `intors`); în registru, `reteta_umpleri`, `reteta_zile`, `reteta_perechi`.
+
+# Când Kraken tace
+
+- Sub un minut: ordinele stau la bursă, iar ce trimitem ajunge abia la întoarcere. Până atunci le lovesc tranzacțiile din pauză și prețul de la întoarcere.
+- După 60 de secunde fără nicio dată de la Kraken, bursa ne anulează singură toate ordinele, ca funcția ei „dead man's switch” (`cancelallordersafter`, 60 de secunde). Le mai lovește numai ce s-a tranzacționat până atunci, iar ce am trimis în pauză se pierde.
+- La întoarcere tot ce mai e nevoie se pune la loc în cel mult 3 secunde, fără pauză de siguranță: plasa, direcția, țintele. Un ordin care mai avea de așteptat 10 minute mai așteaptă 10 minute: pauza nu se pune la socoteală. Aceeași regulă la toate conturile și la toate umbrele. Încercările de legare vin la cel mult 10 secunde una de alta.
+- Semnul de viață costă 25 de unități din cele 500 la 10 secunde ale bursei, deci ordinele care așteaptă au 375, iar cele imediate 100.
+- Unde se vede: evenimentele „pauza” (una la împlinirea minutului, una la întoarcere) și `stare.json` → `date.pauze`: `peste_un_minut`, `ordine_anulate`.
