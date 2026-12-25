@@ -11,16 +11,15 @@ from ..plasa.conturi import TAKER
 JOS, SUS = "B", "S"
 GOLIT_USD = 1000.0
 UNIRE_MS = 2000                                              # umplerile aceluiași jucător, pe aceeași piață și parte, la cel mult 2 s una de alta sunt o singură tranzacție
-CUM = {0: "trecut prin noi", 1: "la rând", 2: "piața a trecut peste noi", 4: "luat din registru", 5: "lichidare"}
 
 
 class Poz:
     """Poziția și banii unui jucător pe o piață, în viața de acum."""
-    __slots__ = ("cant", "mediu", "t", "com", "fin", "bani", "comision", "finantare", "rulaj", "n", "inchise", "castigate", "realizat", "t_fin", "info")
+    __slots__ = ("cant", "mediu", "t", "com", "fin", "bani", "comision", "finantare", "rulaj", "n", "inchise", "castigate", "t_fin", "info")
 
     def __init__(self):
         self.cant = self.mediu = self.t = self.com = self.fin = 0.0      # com, fin: comisionul și finanțarea poziției deschise acum
-        self.bani = self.comision = self.finantare = self.rulaj = self.realizat = 0.0
+        self.bani = self.comision = self.finantare = self.rulaj = 0.0
         self.n = self.inchise = self.castigate = self.t_fin = 0
         self.info = None
 
@@ -161,7 +160,6 @@ class ContCurajos:
         if inch:
             p = min(inch / abs(vechi), 1.0)
             net = (x.mediu - pret) * sens * inch - com * inch / cant - x.com * p + x.fin * p
-            x.realizat += net
             x.com -= x.com * p
             x.fin -= x.fin * p
         x.cant += sens * cant

@@ -1,4 +1,4 @@
-"""Piața vie, așa cum o vede un jucător: registrul întreg, tranzacțiile, marcajul, finanțarea, Binance și fișa contractului. Jucătorii numai citesc.
+"""Piața vie, așa cum o vede un jucător: registrul întreg, marcajul, finanțarea, prețul Binance și fișa contractului. Jucătorii numai citesc.
 
 Ce moștenește din `plasa.piata_vie.Piata` (aceleași formule ca în studiu): `S` spreadul obișnuit (pb), `sigma` abaterea pe un minut a reperului (pb), `baza` diferența obișnuită
 marcaj / Binance (pb), `marcaj`, `finantare_ora` (fracție pe oră, + = plătește LONG), `vol24`, `pb` ultimul preț Binance adus la unitatea Kraken, `cu_binance`, `date_bune`, `motiv`, `afara`,
@@ -27,15 +27,13 @@ class PiataVie(Piata):
         self.tabel_ue, self.tabel_general = FARA_TABEL, FARA_TABEL
         if fisa:
             self.pune_fisa(fisa)
-        self.tranzactii = deque(maxlen=1500)                 # (t_ms, sens al celui grăbit ±1, preț în pași, cantitate, usd, lichidare 0/1)
-        self.tranz_binance = deque(maxlen=1500)              # (t_ms, sens al celui grăbit ±1, preț în unitatea Kraken, usd)
-        self.ist_binance = deque(maxlen=1500)                # (t_ms, preț Binance în unitatea Kraken), la fiecare schimbare
-        self.ist_carte = deque(maxlen=1500)                  # (t_ms, cel mai bun bid, cel mai bun ask) în USD, la fiecare schimbare
+        self.ora_pret = deque(maxlen=61)                     # reperul la fiecare minut, ultima oră
 
     obs_minut = None                                         # media pe minutul încheiat a diferenței marcaj / Binance (pb)
 
     def minut(self):
         self.obs_minut = self._obs_s / self._obs_n if self._obs_n else None
+        self.ora_pret.append(self.reper())
         super().minut()
 
     def pune_fisa(self, x: dict):
@@ -70,35 +68,11 @@ class PiataVie(Piata):
         r = self.reper()
         return r * math.exp((self.baza or 0.0) * 1e-4) if r else None
 
-    # ---------- lichiditate ----------
     def niveluri(self, sens: int, n: int = 10) -> list:
         """Primele n niveluri lovite de un ordin imediat (sens +1 cumpără din vânzări): [(preț USD, cantitate)]."""
         c, pas = self.carte, self.pas
         L = sorted(c.a.items())[:n] if sens > 0 else sorted(c.b.items(), reverse=True)[:n]
         return [(P * pas, q) for P, q in L]
-
-    def adancime_usd(self, sens: int, pana_la_pb: float) -> float:
-        """Câți USD se pot lua imediat fără să trecem de `pana_la_pb` peste cel mai bun preț."""
-        c, pas = self.carte, self.pas
-        if not c.buna:
-            return 0.0
-        if sens > 0:
-            lim = c.ba * (1 + pana_la_pb * 1e-4)
-            return sum(P * q for P, q in c.a.items() if P <= lim) * pas
-        lim = c.bb * (1 - pana_la_pb * 1e-4)
-        return sum(P * q for P, q in c.b.items() if P >= lim) * pas
-
-    def pret_pentru(self, sens: int, usd: float):
-        """(prețul mediu, câți USD se găsesc) pentru un ordin imediat de `usd`, pe registrul de acum."""
-        rest, bani, cant = usd, 0.0, 0.0
-        for pret, q in self.niveluri(sens, 1000):
-            x = min(rest / pret, q)
-            cant += x
-            bani += x * pret
-            rest -= x * pret
-            if rest <= 1e-9:
-                break
-        return (bani / cant if cant else None), usd - max(rest, 0.0)
 
     # ---------- marjă ----------
     def marja(self, usd: float, general: bool = False) -> tuple:

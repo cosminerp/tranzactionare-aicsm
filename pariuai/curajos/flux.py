@@ -30,9 +30,9 @@ def fise_statice() -> dict:
     return json.loads(Path(__file__).with_name("piete.json").read_text(encoding="utf-8"))
 
 
-def univers(instrumente=None, tickere=None, volum_min=VOLUM_MIN_USD, pastreaza=()) -> dict:
-    """{simbol: PiataVie}: cele 68 studiate, orice perpetuă PF_ cu volum destul și cele din `pastreaza` (pe care contul are poziții). Fără răspuns de la bursă: numai lista de pe disc
-    (marja se socotește atunci la 2×, prudent)."""
+def univers(instrumente=None, tickere=None, volum_min=VOLUM_MIN_USD, pastreaza=(), vechi=()) -> dict:
+    """{simbol: PiataVie}: cele 68 studiate, orice perpetuă PF_ cu volum destul și cele din `pastreaza` (pe care contul are poziții). Cele din `vechi` (urmărite până acum) rămân și la jumătate din
+    volumul cerut, ca lista să nu se schimbe la fiecare repornire. Fără răspuns de la bursă: numai lista de pe disc (marja se socotește atunci la 2×, prudent)."""
     from ..plasa.samanta import seminte
     st, sem = fise_statice(), seminte()["piete"]
     afara = set(st["excluse"])
@@ -45,7 +45,7 @@ def univers(instrumente=None, tickere=None, volum_min=VOLUM_MIN_USD, pastreaza=(
             continue
         if k.get("volumeQuote") is not None:
             s["adv_usd"] = max(float(k["volumeQuote"]), float(s.get("adv_usd") or 0)) if not s.get("studiata") else s["adv_usd"]
-        if not s.get("studiata") and pf not in pastreaza and float(s.get("adv_usd") or 0) < volum_min:
+        if not s.get("studiata") and pf not in pastreaza and float(s.get("adv_usd") or 0) < volum_min * (0.5 if pf in vechi else 1.0):
             continue
         if not s.get("S") and k.get("bid") and k.get("ask"):
             s["S"] = 2e4 * (k["ask"] - k["bid"]) / (k["ask"] + k["bid"])
@@ -257,7 +257,6 @@ class FluxViu:
         cumparare, P, q, fel = d["side"] == "buy", round(d["price"] / p.pas), d["qty"], d.get("type")
         self.tipuri[fel] = self.tipuri.get(fel, 0) + 1
         if fel in UMPLU or fel is None:                      # blocurile, atribuirile și tipurile necunoscute nu trec prin registru, din câte știm: nu umplu nimic, dar se numără
-            p.tranzactii.append((t, 1 if cumparare else -1, P, q, q * d["price"], int(fel not in ("fill", None))))
             self.g.tranzactie(p, t, cumparare, P, q, d["time"], fel)
 
     def _ticker(self, d, t):
@@ -286,23 +285,18 @@ class FluxViu:
         x = self.ceas.brut() + self.ceas.corectie_binance - d["T"] if self.ceas.eroare_ms is not None else 0.0
         self.lag_b += 0.05 * (x - self.lag_b)
         self.lag_b_istoric.append(x)
-        brut = float(d["p"])
-        pret = brut / p.scara
+        pret = float(d["p"]) / p.scara
         p.t_pb = t
         p.nb += 1
-        p.tranz_binance.append((t, -1 if d.get("m") else 1, pret, brut * float(d.get("q") or 0)))
         if pret != p.pb:
             p.pb = pret
-            p.ist_binance.append((t, pret))
             self.repere[p] = t
 
     def _carte(self, p, t):
         self.murdare.pop(p, None)
         c = p.carte
-        if c.buna:
-            p.ist_carte.append((t, c.bb * p.pas, c.ba * p.pas))
-            if p.date_bune:
-                self.g.carte(p, t)
+        if c.buna and p.date_bune:
+            self.g.carte(p, t)
 
     def goleste_schimbarile(self, t):
         """La sfârșitul fiecărui lot de mesaje: gazda află ultimele stări."""
@@ -430,7 +424,7 @@ class FluxViu:
     # ---------- bucla ----------
     def ruleaza(self, oprire=None, durata_s=None):
         oprire = oprire or self._oprire
-        q, ms = self.coada, self.ceas.ms
+        q, ms, rau = self.coada, self.ceas.ms, 0
         sf = time.monotonic() + durata_s if durata_s else None
         while not oprire.is_set() and (sf is None or time.monotonic() < sf):
             try:
@@ -453,8 +447,16 @@ class FluxViu:
                 except queue.Empty:
                     it = None
             t = ms()
-            self.goleste_schimbarile(t)
-            self.bate(t)
+            try:
+                self.goleste_schimbarile(t)
+                self.bate(t)
+                rau = 0
+            except Exception as e:  # noqa: BLE001 — o socoteală greșită într-o secundă nu oprește contul; dacă se repetă fără oprire, procesul iese și paznicul îl repornește din registru
+                rau += 1
+                self.n["erori"] += 1
+                self.g.eroare("bătaia ceasului", e)
+                if rau >= 200:
+                    raise
             if k >= 400:
                 self.n["coada_max"] = max(self.n["coada_max"], q.qsize())
 

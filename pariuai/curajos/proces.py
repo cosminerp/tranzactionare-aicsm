@@ -17,7 +17,7 @@ from ..plasa import fluxuri as fx
 from ..plasa.bursa import Latenta, cotatie_ev
 from ..plasa.formator import JOS, SUS
 from ..plasa.piata_vie import S_MINIM
-from .brate import BRATE, Q_BRAT, Umbra, alege_batranul, seminte
+from .brate import BRATE, Umbra, alege_batranul, seminte
 from .casa import CAPITAL_USD, Casa
 from .ecran import ecranul
 from .flux import MIN, FluxViu, univers
@@ -114,7 +114,9 @@ class Proces:
                     elif self._get is None:
                         time.sleep(1 + 2 * i)
         self.cu_fise = bool(r[0])
-        return univers(*r, pastreaza=set(g.get("piete_cu_pozitii") or ()))
+        o = univers(*r, pastreaza=set(g.get("piete_cu_pozitii") or ()), vechi=set(self.reg.ia("piete") or ()))
+        self.reg.pune("piete", list(o))
+        return o
 
     def _jucatori_din_module(self, nume):
         """Jucătorii celorlalți agenți: modulul `pariuai/curajos/<nume>.py` cu o clasă `Jucator` proprie sau `JUCATOR = Clasa`. Lipsa lor nu e o eroare; un modul stricat se notează."""
@@ -366,33 +368,32 @@ class Proces:
     # ---------- ziua ----------
     def _zi_noua(self, t, zi):
         """00:00 UTC: se încheie ziua conturilor și a umbrelor, volumul mediu se aduce la zi, apoi Bătrânul alege din nou."""
-        A = self.reg.adauga
+        A, ieri, self.zi = self.reg.adauga, self.zi, zi      # ziua nouă întâi: orice s-ar strica mai jos, ziua nu se încheie de două ori
         for k in self.case:
             c = k.cont
             c.evalueaza()
             net, v0 = (c.valoare - c.intrat) - (c.zi0["valoare"] - c.zi0["intrat"]), c.zi0["valoare"] or c.capital
-            A("zile", self.zi, k.id, "*", net, 100 * net / v0, c.nr_tranz - c.zi0["tranzactii"], c.rulaj_tot - c.zi0["rulaj"], c.valoare)
+            A("zile", ieri, k.id, "*", net, 100 * net / v0, c.nr_tranz - c.zi0["tranzactii"], c.rulaj_tot - c.zi0["rulaj"], c.valoare)
             for j, (n0, n) in c.pe_zi.items():
-                A("zile", self.zi, k.id, j, c.net_total(j) - n0, 100 * (c.net_total(j) - n0) / v0, n, None, None)
+                A("zile", ieri, k.id, j, c.net_total(j) - n0, 100 * (c.net_total(j) - n0) / v0, n, None, None)
             c.incepe_ziua()
             k.murdar = True
         for u in self.umbre:
             for r in u.incheie_ziua(t):
-                A("zile_umbre", self.zi, u.nume, *r)
-        a = calendar.timegm(time.strptime(self.zi, "%Y-%m-%d"))
+                A("zile_umbre", ieri, u.nume, *r)
+        a = calendar.timegm(time.strptime(ieri, "%Y-%m-%d"))
         for c, (n, w) in self.inv.castigate(a, a + 86400).items():
             v = self.sanse.setdefault(c, [0, 0])
             v[0] += n
             v[1] += w
         self._socoteste_sansele()
         for pf, p in self.piete.items():
-            A("acoperire", self.zi, pf, p.ms_total, p.ms_fara_date, p.S, p.sigma, p.adv)
+            A("acoperire", ieri, pf, p.ms_total, p.ms_fara_date, p.S, p.sigma, p.adv)
             if p.vol24:
                 p.adv = (13 * p.adv + p.vol24) / 14 if p.adv else p.vol24
                 self.cota[pf] = COTA_VOLUM * p.adv
             p.ms_total = p.ms_fara_date = 0
-        self.eveniment(t, "zi", f"s-a încheiat ziua {self.zi}")
-        self.zi = zi
+        self.eveniment(t, "zi", f"s-a încheiat ziua {ieri}")
         self.scrie(t, {"adv": {pf: round(p.adv, 1) for pf, p in self.piete.items()}})      # întâi pe disc: alegerea citește zilele din registru, iar o oprire acum nu mai încheie ziua a doua oară
         self.reg.curata(t // 1000)
         self.inv.curata()

@@ -57,7 +57,7 @@ class Umbra(Cont):
         m.k_piata = self.motor.k_piata
         self.motor = m
         self.bursa = {pf: BursaUmbra(m, pf, p.pas, latenta, self, p.lot, p.carte) for pf, p in piete.items()}
-        self.titlu, self.plafon_parte, self.k_brat = nume, plafon_parte, k
+        self.titlu, self.plafon_parte = nume, plafon_parte
         self.ordinea = {JOS: [], SUS: []}
         self.pornit_la = None                                # ms: de când măsoară
 

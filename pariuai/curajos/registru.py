@@ -88,10 +88,3 @@ class Registru:
 
     def inchide(self):
         self.c.close()
-
-
-def citire(dosar):
-    """Legătură numai de citire."""
-    c = sqlite3.connect((Path(dosar) / "curajos.db").resolve().as_uri() + "?mode=ro", uri=True, timeout=10)
-    c.row_factory = sqlite3.Row
-    return c

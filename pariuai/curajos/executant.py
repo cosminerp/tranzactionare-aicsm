@@ -224,6 +224,9 @@ class Executant:
             c, p = s["c"], C.piete[k[1]]
             x = C.cont.poz.get(k)
             are, m = (x.cant if x else 0.0), p.marcaj
+            if not are and not c.usd and not any((*k, "țintă") in o for o in (b.viu, b.pe_drum)):
+                del self.tinte[k]                            # închisă și nimic pe drum
+                continue
             if not m or not p.date_bune:
                 continue
             if are and c.stop_pb and not s["oprita"] and p.mijloc and (1 if are > 0 else -1) * (p.mijloc / x.mediu - 1) * 1e4 <= -abs(c.stop_pb):

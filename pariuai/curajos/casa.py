@@ -177,11 +177,10 @@ class Casa:
         for (_j, pf) in c.poz:
             piete[pf] = piete.get(pf, 0.0) + c.net((_j, pf))
         poz = sorted(((j, pf, x.cant * (self.piete[pf].marcaj or x.mediu), c.net((j, pf))) for (j, pf), x in c.poz.items() if x.cant), key=lambda v: v[3])
-        btc = self.piete.get("PF_XBTUSD")
-        misca = lambda ms: next((round(1e4 * (btc.pb / p - 1), 1) for u, p in btc.ist_binance if u >= t - ms), None) if btc is not None and btc.pb else None
+        ora = [x for x in getattr(self.piete.get("PF_XBTUSD"), "ora_pret", ()) if x]
         return {"motiv": motiv, "ore": round((t - c.pornita_la) / 3600000, 1), "valoare_inainte": round(c.valoare, 2), "maxim": round(c.maxim, 2), "levier": round(e["la_bursa"] / c.valoare, 1) if c.valoare > 0 else None,
                 "pe_jucatori": {j: round(c.net_jucator(j), 2) for j in {k[0] for k in c.poz}}, "piete_rele": [[pf, round(n, 2)] for pf, n in sorted(piete.items(), key=lambda v: v[1])[:5] if n < 0],
-                "pozitii": [[j, pf, round(u, 2), round(n, 2)] for j, pf, u, n in poz[:15]], "cea_mai_proasta_ora": round(c.ora_rea, 2), "btc_ultima_ora_pb": misca(3600000), "tranzactii": c.tranzactii}
+                "pozitii": [[j, pf, round(u, 2), round(n, 2)] for j, pf, u, n in poz[:15]], "cea_mai_proasta_ora": round(c.ora_rea, 2), "btc_ultima_ora_pb": round(1e4 * (ora[-1] / ora[0] - 1), 1) if ora else None, "tranzactii": c.tranzactii}
 
     def _lectie(self, a, motiv) -> str:
         r = min(a["pe_jucatori"].items(), key=lambda v: v[1], default=None)
@@ -226,6 +225,8 @@ class Casa:
             if v:
                 self.pazeste(j, j.reia, v)
         self.executant.reia(d.get("executant") or {}, t)
+        for j in {k[0] for k, x in self.cont.poz.items() if x.cant} - set(self.jucatori):
+            self.executant.renunta(j, t)                     # jucătorul nu mai e în aplicație: pozițiile lui nu rămân fără stăpân
         for r in self.reg.c.execute("SELECT nr, viata, t, jucator, piata, sens, ce, pret, usd, net, cum, siguranta_pct, levier, risc_pct, orizont_s, de_ce FROM tranzactii WHERE cont=? ORDER BY nr DESC LIMIT 60", (self.id,)).fetchall()[::-1]:
             self.ultimele.append(dict(zip(("nr", "viata", "t", "jucator", "piata", "sens", "ce", "pret", "usd", "net", "cum", "siguranta_pct", "levier", "risc_pct", "orizont_s", "de_ce"), r)))
         for m, *v in self.reg.c.execute("SELECT t / 60, valoare, intrat, tranzactii, rulaj FROM minute WHERE cont=? AND t>=? ORDER BY t", (self.id, t // 1000 - 90000)):

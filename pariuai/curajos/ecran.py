@@ -44,8 +44,12 @@ def o_zi_rea(P, n: int) -> tuple:
 
 
 def treptele(P) -> list:
-    """Cele cinci trepte de îndrăzneală, în bani. `usd_la_60`: cât pune în joc la o tranzacție de care e 60% sigur, cu șanse egale de câștig și de pierdere (20% din cont la treapta 3)."""
+    """Cele cinci trepte de îndrăzneală, în bani. `usd_la_60`: cât pune în joc la o tranzacție de care e 60% sigur, cu șanse egale de câștig și de pierdere (20% din cont la treapta 3).
+    Se socotesc din nou numai când valoarea contului s-a schimbat cu peste 20 USD."""
     v, o = max(P.casa.cont.valoare, 0.0), []
+    cheie = (round(v / 20), "directia" in P.casa.jucatori)
+    if getattr(P, "_trepte", (None,))[0] == cheie:
+        return P._trepte[1]
     for n in range(1, 6):
         m, (a, b) = P.marimi_plasa[n], o_zi_rea(P, n)
         ordine = f"ordinele plasei sunt de {mii(m['usd_pe_ordin'])} USD"
@@ -57,8 +61,9 @@ def treptele(P) -> list:
             T = cv.TREPTE[n]
             ce += (f" Partea de direcție mișcă contul cu circa {mii(round(T['oscilatie'] / 100 * v, -1))} USD într-o zi obișnuită și, singură, are "
                    + (f"{T['jumatate']}% șanse" if T["jumatate"] else "șanse aproape zero") + " să-l înjumătățească într-un an.")
-        o.append({"nivel": n, "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_parte": m["usd_pe_parte"], "levier_max": cv.PLAFON_BRUT[n], "usd_la_60": round(0.2 * cv.KELLY[n] * v, -1),
+        o.append({"nivel": n, "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_parte": m["usd_pe_parte"], "levier_max": cv.PLAFON_BRUT[n], "usd_la_60": round(0.2 * cv.KELLY[n] * v, -1), "zi_rea_usd": round(-a, -1), "zi_rea_ghinion_usd": round(-b, -1),
                   "text": f"{ce} O zi ca 10 octombrie 2025 ar costa circa {mii(round(a, -1))} USD, la ghinion {mii(round(b, -1))}."})
+    P._trepte = (cheie, o)
     return o
 
 
@@ -145,7 +150,8 @@ def ecranul(P, t) -> dict:
         juc.append({"id": i, "nume": j.nume, "text": k.opriti.get(i) or ec.get("text") or "", "pornit": i not in k.opriti and P.comenzi["pornit"], "net_total": rot(nt), "net_azi": rot(nt - n0), "tranzactii_azi": nz,
                     "tranzactii_total": (tranz_vechi.get(i) or 0) + nz, "putere": ec.get("putere"), **{q: v for q, v in ec.items() if q not in ("text", "putere")}})
     m = P.marimi_plasa[P.comenzi["indrazneala"]]
-    rea = o_zi_rea(P, P.comenzi["indrazneala"])
+    trepte = treptele(P)
+    rea = trepte[P.comenzi["indrazneala"] - 1]
     f = P.flux
     lag = sorted(f.lag_istoric)
     return {
@@ -159,8 +165,8 @@ def ecranul(P, t) -> dict:
                  "levier": rot(e["la_bursa"] / c.valoare, 2) if c.valoare > 0 else None, "marja_pct": rot(100 * c.im_total / c.valoare, 1) if c.valoare > 0 else None,
                  "scadere_max_pct": rot(100 * c.scadere_max), "cea_mai_proasta_ora_usd": rot(c.ora_rea), "pct_castigatoare": rot(100 * c.castigatoare / c.inchideri, 1) if c.inchideri else None},
         "conduce": P.conduce,
-        "indrazneala": {"acum": P.comenzi["indrazneala"], "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_parte": m["usd_pe_parte"], "usd_pe_piata": m["usd_pe_piata"], "levier_max": cv.PLAFON_BRUT[P.comenzi["indrazneala"]], "zi_rea_usd": rot(-rea[0], 0), "zi_rea_ghinion_usd": rot(-rea[1], 0),
-                        "trepte": treptele(P), "text": f"Într-o zi ca 10 octombrie 2025 ar pierde circa {mii(round(rea[0], -1))} USD din {mii(c.valoare)}, iar la ghinion {mii(round(rea[1], -1))}."
+        "indrazneala": {"acum": P.comenzi["indrazneala"], "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_parte": m["usd_pe_parte"], "usd_pe_piata": m["usd_pe_piata"], "levier_max": cv.PLAFON_BRUT[P.comenzi["indrazneala"]], "zi_rea_usd": rea["zi_rea_usd"], "zi_rea_ghinion_usd": rea["zi_rea_ghinion_usd"],
+                        "trepte": trepte, "text": f"Într-o zi ca 10 octombrie 2025 ar pierde circa {mii(rea['zi_rea_usd'])} USD din {mii(c.valoare)}, iar la ghinion {mii(rea['zi_rea_ghinion_usd'])}."
                                 + (" Treapta 5 folosește marja generală a bursei; în Europa nu se poate așa." if P.comenzi["indrazneala"] >= 5 else "")},
         "invatare": P.inv.ecran(),
         "curba": P.curba + [[t // 1000, rot(c.valoare)]], "zile": zile + [{"zi": P.zi, "net_usd": rot(netazi), "net_pct": rot(100 * netazi / v0, 3) if v0 else None, "tranzactii": c.nr_tranz - c.zi0["tranzactii"]}],

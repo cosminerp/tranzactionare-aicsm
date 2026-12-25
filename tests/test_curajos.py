@@ -25,7 +25,7 @@ from test_plasa import COPIL, Server  # noqa: E402 — oprește și orice citire
 
 from pariuai import curajos  # noqa: E402
 from pariuai.curajos import convingere, ecran, invatare  # noqa: E402
-from pariuai.curajos.brate import BRATE, BursaUmbra, alege_batranul  # noqa: E402
+from pariuai.curajos.brate import BursaUmbra, alege_batranul  # noqa: E402
 from pariuai.curajos.casa import Casa  # noqa: E402
 from pariuai.curajos.convingere import Oportunitate  # noqa: E402
 from pariuai.curajos.flux import FluxViu, univers  # noqa: E402
@@ -35,7 +35,7 @@ from pariuai.curajos.plasa_mare import FormatorMare, PlasaMare, marimi  # noqa: 
 from pariuai.curajos.proces import Proces  # noqa: E402
 from pariuai.curajos.registru import Registru  # noqa: E402
 from pariuai.plasa.bursa import Bursa, Latenta, cotatie_ev  # noqa: E402
-from pariuai.plasa.conturi import MAKER, RAR, TAKER, Cont, Poarta  # noqa: E402
+from pariuai.plasa.conturi import MAKER, RAR, TAKER, Cont  # noqa: E402
 from pariuai.plasa.formator import Formator  # noqa: E402
 
 TMP = Path(tempfile.mkdtemp(prefix="test_curajos_"))
@@ -354,6 +354,12 @@ def test_bursa_imediat():
     cere(5, S, 1.0, pana_la=L.t + 100)                       # a ajuns prea târziu: nu mai ia nimic
     b.pana_la(L.t + 270)
     assert j.ord[-1][2]["umplut"] == 0 and egal(x.cant, 1.0)
+    L.t += 62000
+    for i, (vrem, umplut) in enumerate(((9.0, 1.0), (9.0, 0.0))):      # mai avea 1 de închis, deși în registru stau 3; apoi nimic
+        cere(6 + i, S, vrem, inchide=True)
+        L.t += 300
+        b.pana_la(L.t)
+        assert egal(j.ord[-1][2]["umplut"], umplut) and abs(x.cant) < 1e-9
     # limita de mesaje: împreună cel mult 500 de unități la 10 secunde
     L2 = Lume(poarta=True)
     assert L2.bursa.poarta.limita + L2.bursa.poarta_imediat.limita <= 500
@@ -621,6 +627,11 @@ def test_jucator_stricat():
     L.cont.umplere("rau", "PF_AUSD", 1, 100.0, 5.0, L.t, 0, 0.0)
     L.pana(25000)
     assert "rau" in L.casa.opriti and len(L.erori) == 20 and "proba" not in L.casa.opriti and L.cont.poz[("rau", "PF_AUSD")].cant == 0
+    # un jucător scos din aplicație: la repornire pozițiile lui se închid, nu rămân fără stăpân
+    L.cont.umplere("plecat", "PF_AUSD", -1, 100.0, 5.0, L.t, 0, 0.0)
+    L.casa.reia(json.loads(json.dumps(L.casa.stare())), L.t)
+    L.pana(3000)
+    assert L.cont.poz[("plecat", "PF_AUSD")].cant == 0 and not L.ex.tinte
 
 
 # ================= gazda întreagă, pe fluxul înregistrat =================
@@ -773,7 +784,7 @@ def test_comenzi():
             C.t += 1000
             P.secunda(C.t)
     treci()
-    assert P.casa.cont.viata == 1 and P.comenzi["viata_noua"] == 5 and pl.marime["usd_pe_ordin"] == 1000
+    assert P.casa.cont.viata == 1 and P.comenzi["viata_noua"] == 5 and pl.marime["usd_pe_ordin"] == 1000 and not P.casa.cont.general      # marja europeană până la treapta 4
     scrie(indrazneala=1, piete_oprite=["PF_BUSD"], piete_favorite=["PF_CUSD"], viata_noua=5)
     treci()
     assert pl.marime["usd_pe_ordin"] == 100 and pl.marime["usd_pe_parte"] == 3000 and "PF_BUSD" in pl.motor.inchise and P.casa.piete_favorite == ("PF_CUSD",) and P.prudent.jucatori["plasa"].marime["usd_pe_ordin"] == 500
@@ -806,7 +817,7 @@ def test_ziua():
     d, miez = dosar(), calendar.timegm((2026, 12, 29, 0, 0, 0)) * 1000
     P, C = proces_mic(d, ora=miez - 120000)
     P.minut(C.t)
-    a, k1, k2 = "PF_AUSD", P.brate[1.0], P.brate[2.0]
+    a, k1 = "PF_AUSD", P.brate[1.0]
     assert P.zi == "2026-12-28" and P.alegere_zi == P.zi and not P.batran.motor.k_parte[B][a]
     k1.umplere(a, 1, 100.0, 10.0, C.t, 0, False)
     k1.motor.P[a].poz = 10.0
