@@ -1,0 +1,23 @@
+{
+ "tema": "Două burse în Contul AI: aceeași monedă sau acțiune, LONG la o bursă și SHORT la cealaltă (Kraken și OKX Europe), pentru diferența de finanțare",
+ "scris_utc": "2026-12-25T00:35:11Z",
+ "ce_am_vazut_inainte": [
+  "doua_burse_README.md al agentului FINANȚARE: regula scrisă dinainte nu a trecut pe DEV; varianta 8_A14L, adăugată după DEV, a trecut singura ei probă (+8,2% pe an pe capital în 93 de zile), dar e fragilă la cost ×1,5",
+  "paginile de ajutor OKX despre X-Perps"
+ ],
+ "ce_nu_am_vazut": "nicio cifră a mea despre această pereche; nu am rulat niciun test pe trecut",
+ "unde": "numai în exercițiu, pe o carte separată de 10.000 USD virtuali; trecerea în cont e blocată în cod. Judecătorul nu a judecat-o încă",
+ "regula": {
+  "fisier": "doua_burse_modul.py, neschimbat",
+  "sha256": "274563da862e9d57caf3b8f6a51e8593db5049fa6d7614fc4b63f91f7c403b01",
+  "parte": "25% din cont, cel mult 25 de perechi, cel mult 5% pe una"
+ },
+ "banii": "25% din carte se împarte în două conturi de marjă egale, câte unul la fiecare bursă; restul nu se folosește. La fiecare oră se verifică marja: sub 20% din ce e deschis la o bursă, banii se egalează între ele; sub 5% bursa ar lichida, deci se închide tot și exercițiul se oprește definitiv",
+ "executia": "amândouă laturile în aceeași clipă, același număr de unități, la mijlocul cotației fiecărei burse; fără una dintre cotații perechea nu se atinge",
+ "costuri_pb": "5 + jumătate din spread + 1, pe fiecare latură, ca la ordin imediat; comisionul OKX e cel public, neverificat pe un cont",
+ "finantarea": "Kraken: rata reală a fiecărei ore. OKX: ratele realizate, publicate de bursă, socotite o dată pe zi înainte de mutare, la prețul de atunci",
+ "dividende": "OKX scrie că pe aceste contracte nu se plătesc dividende. La Kraken SHORT-ul le plătește, LONG-ul le primește. Deci o pereche SHORT Kraken / LONG OKX pe o acțiune pierde tot dividendul; studiul nu l-a socotit. Nicio pereche nu se ține peste un dividend de peste 1% din preț; o acțiune fără listă publică de evenimente nu se deschide",
+ "impartiri": "ca la perechea neutră. OKX scrie că la o împărțire poate închide contractul și lista altul: dacă un contract dispare, perechea se închide la ultimul preț sigur",
+ "frane": "cele ale modulului (diferența medie pe 14 zile a perechilor deschise sub 3,2% pe an: se închid toate; prețurile celor două burse la peste 3% una de alta timp de 24 de ore: perechea se închide) și netul pe 8 săptămâni sub zero: se închide tot, definitiv",
+ "cand_se_judeca": "după 13 săptămâni, de judecător; pragul propus: net de cel puțin 7% pe an pe capitalul folosit, cu costurile măsurate"
+}

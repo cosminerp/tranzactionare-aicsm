@@ -1,0 +1,46 @@
+{
+ "tema": "Perechea neutră în Contul AI: LONG spot xStock și SHORT pe perpetuul aceleiași acțiuni, pe Kraken",
+ "scris_utc": "2026-12-25T00:03:26Z",
+ "ce_am_vazut_inainte": [
+  "README_neutru.md al agentului FINANȚARE: +4,0% pe an pe tot contul la 35% capital, scădere 0,4%, numai 6 luni",
+  "prețurile SNDK din 19-20.11.2026, în jurul împărțirii 8:1",
+  "paginile de ajutor Kraken despre dividende și împărțiri, la perpetue și la spot"
+ ],
+ "ce_nu_am_vazut": "nicio cifră despre dividende: nici mărimea lor, nici datele, nici efectul asupra perechii. Rezultatul cu dividende îl socotește judecătorul, nu eu",
+ "unde": "numai în exercițiu, pe o carte separată de 10.000 USD virtuali. Zero bani din cont până la verdictul judecătorului și hotărârea coordonatorului; comutarea din fișierul de surse e blocată în cod",
+ "regula": {
+  "fisier": "neutru_actiuni.py, neschimbat",
+  "sha256": "eb8c0e3cfe9291e839a0dc18299edcd82e603364810628540644c746e980a1eb",
+  "parte_capital": 0.35,
+  "plafon_pe_pereche": 0.1,
+  "marja": 0.35,
+  "de_ce_marja_0.35": "autorul studiului recomandă rezerva de 35% din valoarea SHORT-ului în loc de 25% (ziua de 09.04.2025); hotărât înainte de cifre",
+  "fel": "imediat"
+ },
+ "executia": "amândouă părțile în aceeași clipă, cu același număr de unități, la mijlocul cotației. Dacă uneia îi lipsește cotația, dacă spreadul spot trece de 30 pb sau dacă spotul nu s-a tranzacționat în ultimele 24 de ore, perechea nu se atinge deloc: nu se deschide, nu se ajustează, nu se închide pe jumătate",
+ "costuri_pb": {
+  "spot": "10 + jumătate din spread (pagina Kraken: 10 pb la ordin imediat; studiul a folosit 8)",
+  "perpetuu": "5 + jumătate din spread + 1",
+  "asteptare": "nu se socotește niciun câștig din ordine care așteaptă"
+ },
+ "finantarea": "rata reală Kraken, în USD pe unitate și oră, pe SHORT; spotul nu plătește și nu primește finanțare",
+ "dividende": {
+  "ce_se_intampla": "la data ex-dividend prețul scade la amândouă părțile. SHORT-ul câștigă din preț și plătește dividendul celor LONG, dintr-o dată; spotul pierde din preț și primește dividendul net, ca jetoane în plus",
+  "impozit": 0.3,
+  "ce_nu_spune_kraken": "dacă SHORT-ul plătește dividendul brut sau net",
+  "cum_se_socoteste": "varianta aspră: SHORT-ul plătește brutul D pe unitate, spotul primește 0,70 x D pe unitate. Perechea pierde deci cel mult 30% din dividend, adică u x 0,30 x D. Dacă plata apare deja în rata de finanțare publică a acelei ore, se ia de acolo, nu se mai adaugă o dată, iar spotul primește 0,70 x D",
+  "jetoanele_in_plus": "rămân în partea spot până la următoarea ajustare a perechii",
+  "de_unde": "lista publică a dividendelor și împărțirilor acțiunii; fără ea, sau la o acțiune care nu e listată, evenimentul se scrie de mână. O dată lipsă se vede pe pagină, nu se trece cu vederea"
+ },
+ "impartiri": "cantitatea se înmulțește cu factorul, prețul se împarte la el, câștigul e zero, pe amândouă părțile. Între timp perechea stă înghețată la ultimul preț sigur",
+ "frane": "cele ale modulului: o pereche se închide când media finanțării pe 14 zile e negativă, când media pe 30 de zile scade sub 4% pe an sau când perpetuul stă 24 de ore la peste 3% de spot; toate se închid când media pe 14 zile a perechilor deschise scade sub 4% pe an",
+ "cand_intra_in_cont": "după 13 săptămâni de exercițiu, dacă netul pe capitalul folosit trece de 7% pe an (4% fără risc + 3%), costurile măsurate nu depășesc presupunerile și judecătorul spune da, cu dividende cu tot",
+ "cand_iese": "netul pe 8 săptămâni sub zero, sau tokenul la peste 2% de acțiunea reală, sau Kraken schimbă finanțarea, comisionul spot ori marja",
+ "cerere_catre_judecator": [
+  "Socotește dividendele pe fluxul studiului (flux_neutru_actiuni.csv și pozițiile lui), în două variante: (A) SHORT plătește brut, spotul primește 70%; (B) amândouă net.",
+  "Verifică întâi dacă plățile sunt deja în istoricul de finanțare Kraken (o rată ieșită din rând la ora ex-dividend). Dacă da, studiul le-a scăzut deja din SHORT, dar nu a adăugat jetoanele la spot.",
+  "Verifică dacă prețurile spot istorice sunt ajustate cu dividendele.",
+  "Refă cifra de +4,0% cu 10 pb pe spot în loc de 8 și cu rezerva de 35%.",
+  "Spune dacă perechea trece și la ce capital."
+ ]
+}

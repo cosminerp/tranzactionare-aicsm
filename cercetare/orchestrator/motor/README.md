@@ -32,3 +32,11 @@ Aceeași regulă: toate trec sau versiunea se dă înapoi. Cel care pică în pa
 - **`repornire.py`:** proba a găsit corect procesele pe stație. Oprirea și pornirea propriu-zise s-au verificat numai pe Linux.
 - La o măsurătoare timpurie, pe mașina supraîncărcată, reacțiile la știri au ținut lacătul 5,8 s. Nu s-a repetat; cauza probabilă e GIL-ul pierdut la fiecare rând. De aceea un lot se oprește acum și după 50 ms.
 - Decizia vine mai devreme, deci ora și prețul intrărilor vor fi altele, deși regulile sunt aceleași.
+
+## Pachetul de prânz: ramura `flux_peste_final` (peste d3785eb)
+`flux_peste_final/` = aceleași schimbări, câte una. Trei lucruri separate:
+1. **Fluxul Kraken nou** (0001, 0002, 0005): `FLUX_KRAKEN.md`. Steagul `FLUX_KRAKEN` = `vechi` îl ține deoparte.
+2. **Supraveghetorul ține și parametrii** (0003): fișierele `.json` și `.sha256` din `pariuai/` și datele testelor (`tests/date_*`) intră în amprentă, în copii și în întoarcere. O versiune salvată înainte, fără ele, nu le șterge. Intră în lucru numai după o repornire completă, deci înaintea pachetului care schimbă parametrii contului.
+3. **Orarul lucrărilor** (0004), `pariuai/company/orar.py`: laboratorul pe 2 ale lunii, din 2 ianuarie, și inventarul duminica, din 27 decembrie, ambele după 05:30. Ce s-a pus rămâne în `date/orar_lucrari.json`.
+
+**`repornire.py` trebuie înlocuit pe stație (varianta 2)** înainte de repornirea acestui pachet: supraveghetorul vechi calculează amprenta fără JSON, iar varianta 1 ar aștepta degeaba 6 ore să se potrivească, apoi ar renunța.

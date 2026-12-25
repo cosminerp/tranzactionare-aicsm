@@ -32,7 +32,7 @@ import traceback
 import urllib.request
 from pathlib import Path
 
-VERSIUNE = "repornire-1"
+VERSIUNE = "repornire-2"
 WIN = os.name == "nt"
 CALE = ntpath if WIN else posixpath
 PORT = 8765
@@ -204,14 +204,20 @@ def pe_scurt(p: dict) -> str:
 
 
 # ---------- când e voie ----------
-def cod_pe_disc(radacina) -> str:
-    """Amprenta codului, calculată de chiar `run.py` de pe disc, deci exact cum o calculează supraveghetorul."""
+def cod_pe_disc(radacina) -> list:
+    """Amprenta codului, calculată de chiar `run.py` de pe disc, deci exact cum o calculează supraveghetorul. Din 25.12.2026 ea cuprinde și fișierele
+    de date din pachet (JSON); supraveghetorul din memorie poate fi cel dinainte, așa că a doua valoare e fără ele, după regula lui."""
     cai, sys.dont_write_bytecode = list(sys.path), True
     try:
         s = importlib.util.spec_from_file_location("run_aplicatie", Path(radacina) / "run.py")
         m = importlib.util.module_from_spec(s)
         s.loader.exec_module(m)
-        return m.code_hash()
+        coduri = [m.code_hash()]
+        if hasattr(m, "_e_date"):
+            toate = m._files
+            m._files = lambda: [f for f in toate() if not m._e_date(f.relative_to(m.ROOT))]
+            coduri.append(m.code_hash())
+        return coduri
     finally:
         sys.path[:] = cai
 
@@ -238,9 +244,9 @@ def piedici(radacina, acum: float, lista=None) -> list:
         if e and e["msg"].startswith("Cod nou detectat"):
             L.append("supraveghetorul rulează testele")
         if not L:                                          # un supraveghetor nou ia codul de pe disc drept bun, fără teste
-            cod = cod_pe_disc(radacina)
-            if cod != st.get("cod"):
-                L.append(f"cod nou pe disc ({cod}), încă netestat")
+            coduri, cod = cod_pe_disc(radacina), st.get("cod")
+            if cod not in coduri:
+                L.append(f"cod nou pe disc ({coduri[0]}), încă netestat")
             elif not str(st.get("versiune_buna") or "").endswith(cod):
                 L.append(f"codul de pe disc ({cod}) nu e versiunea bună a supraveghetorului ({st.get('versiune_buna')})")
         if not L:

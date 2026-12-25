@@ -1,36 +1,35 @@
-# Trecerea la fluxul Kraken nou
-**Ce se întâmplă.** Kraken închide `wss://futures.kraken.com/ws/v1` la 1 martie 2027. Îi ia locul fluxul unificat, spot și derivate pe aceeași conexiune: `wss://uws.kraken.com/v2/public`. REST-ul (`/derivatives/api/v3`) nu e atins de anunț.
+# Fluxul Kraken nou, după prima sondă (25.12.2026)
+**Răspuns: poate fi principal, cu cel vechi ca rezervă până la 1 martie 2027.** Înainte de comutare mai trebuie o sondă de 30 de minute: în cele 5 minute de până acum, fluxul nou a rămas o dată în urmă și a căzut. Codul se poate instala oricum. Cu fișierul `FLUX_KRAKEN` = `vechi`, aplicația merge exact pe fluxul de azi.
 
-**Unde îl folosim.** Într-un singur loc: `pariuai/wsfeed.py`, deschis din `engine.load_markets`. Observatorul M26, colectorul scalp și Astra citesc de la motor, nu au conexiuni proprii. M31 și colectorul Kraken folosesc numai REST. Fluxul spot (`wsfeed_spot.py`) e altul și rămâne.
+**De ce.** Kraken închide `wss://futures.kraken.com/ws/v1` la 1 martie 2027. Îi ia locul `wss://uws.kraken.com/v2/public`, spot și derivate la un loc.
 
-## Ce diferă și ce am făcut
-| | Vechi | Nou | Rezolvare |
-|---|---|---|---|
-| Abonare | `event`, `feed`, `product_ids` | `method`, `channel`, `symbol`, plus `asset_class: derivatives` | același cod de piață (`PF_XBTUSD`) |
-| Ticker | cu mark, finanțare, contracte deschise | fără ele | vin din citirea REST pe care motorul o face oricum la ~12 s |
-| Când vine un mesaj | la ~1 s pe piață | numai la schimbare | tăcerea trece drept „neschimbat” numai cât timp REST o confirmă (≥ 90%); altfel se ia cotația REST |
-| Tranzacții | `uid` | `trade_id` | fără dubluri, nici la trecerea dintre fluxuri |
-| Carte | secvență | sumă CRC32 pe 10 niveluri | verificată; exemplul din documentație iese exact (3310070434) |
-| Viață | ping WebSocket | heartbeat la ~1 s, ping cerut la 60 s | ping la 25 s; 15 s de tăcere = reconectare |
+## Ce a arătat sonda (01:46–01:51, 190 de piețe)
+| Întrebare | Răspuns |
+|---|---|
+| Cele 84 de tranzacții lipsă din 1.907 | **Un singur gol adevărat, nu marginile ferestrei.** Celelalte 1.823 se potrivesc una câte una, la cel mult 1 ms. Fluxul nou a căzut o dată, pe la secunda 280. Au dispărut cam 12 secunde de tranzacții |
+| De ce a căzut | Biblioteca WebSocket a tăiat conexiunea: răspunsul la ping nu venise în 10 s. Mesajele încă soseau, deci cel mai probabil erau vechi de vreo 10 s. Nu știm dacă din cauza serverului nou, a rețelei sau a stației |
+| Tăcerea, „8 din 8” | Nu e o problemă. Tickerul vine cam o dată pe secundă, ca la fluxul vechi, deci perechile tăcute sunt rare. Regula cerea 20 ca să tragă o concluzie |
+| `event_trigger: bbo` | Kraken îl refuză limpede la derivate. Codul s-a abonat fără el. „Timeout” era altă eroare, lipită greșit în verdict de sonda mea |
+| Mark, finanțare, contracte deschise, volum | Vin în ticker, deși documentația nu le pomenește. Aceleași valori ca pe fluxul vechi |
+| Cartea de ordine | 14.876 de sume de control bune, 0 greșite |
 
-**Ce văd consumatorii:** exact aceleași câmpuri și metode; testul le compară câmp cu câmp. Niciun consumator nu s-a schimbat.
+## Ce am schimbat după sondă
+1. **Cotațiile târzii nu mai trec drept proaspete.** Fiecare mesaj are ora serverului. Peste 2 s întârziere, cotația primește vârsta ei adevărată; peste 5 s fluxul nu mai e bun și contează REST-ul.
+2. **Cartea de ordine are conexiunea ei.** Aduce 5 din 6 mesaje și ținea cotațiile în loc. Probă pe un server local, cu 3 fire care calculează în același proces, patru rulări: pe o singură conexiune, cotațiile aveau de obicei 2–5 s vechime și păreau de 1–2 s. Acum au 0,6–0,7 s, față de 0,5 s când nu calculează nimeni.
+3. **Biblioteca nu mai taie conexiunea după ping.** O închidem noi, dacă tace 15 s sau vine un minut cu peste 5 s întârziere. Un server care acceptă conexiunea și apoi nu răspunde nu mai blochează firul.
+4. **Căderile se numără și se scriu în jurnal**, cu motivul și cu tranzacțiile pierdute, cel mult un rând la 10 minute. Kraken nu retrimite tranzacțiile din gol: volumul acelui minut iese mai mic în observatorul M26, iar un ordin simulat care s-ar fi umplut chiar atunci se umple mai târziu.
+5. **De la 3 căderi în 30 de minute se trece singur pe fluxul vechi**, cât există.
+6. Dacă întârzierea vine din procesul nostru ocupat, rezerva nu pornește: ar aduce și mai multe mesaje de citit.
 
-## Principal, rezervă, oprire
-- Fluxul nou e principal. Dacă 15 s la rând e căzut, acoperă sub 80% din piețe, e departe de REST sau nu anunță schimbările de bid/ask, pornește cel vechi și preia. După 60 s bune se revine la cel nou.
-- Din 1 martie 2027 cel vechi nu se mai încearcă; rezerva rămâne REST-ul motorului, ca azi.
-- Fiecare trecere scrie un rând în jurnal, cu motivul. Starea se vede în `/api/stare`, la `flux`.
-- **Steagul:** fișierul `FLUX_KRAKEN` în rădăcina aplicației, cu textul `vechi` = numai fluxul vechi. Se citește din mers, fără repornire.
+Consumatorii văd aceleași câmpuri și aceleași metode; testul le compară unul câte unul, cu mesajele venite pe viu.
 
-**Câștig pe loc, și pe fluxul vechi:** biblioteca WebSocket verifica fiecare mesaj literă cu literă în Python: ~96 µs de procesor, față de 10 µs prelucrarea noastră. Am oprit verificarea pe ambele fluxuri și, într-un commit separat, pe cel spot; JSON-ul o face oricum. Într-o rafală, o piață se prelucrează cel mult de 5 ori pe secundă, iar ultimul mesaj nu se pierde.
+## Sonda de 30 de minute
+`sonda_flux.py` și `wsfeed_nou.py` se pun în `modele\`, `"timeout_min": 45`, nu în timpul suitei de teste. Primul rând din `verdict` (`lucrari\sonda_flux2.json`) spune **PRINCIPAL: DA** sau **NU**. Cere cel mult 2 căderi, cel mult 1% secunde întârziate și cel mult 1% tranzacții lipsă. Ultimele 5 minute au 3 fire care calculează și arată cât rămâne în urmă fiecare flux pe calculatorul adevărat.
 
-## Ce nu știu încă (de aceea sonda)
-Documentația pe care am putut-o deschide e copia din 27–28 octombrie, dinaintea lansării din 12 noiembrie. Ghidul de migrare nu s-a deschis. Rămân de aflat pe viu:
-1. dacă la derivate se acceptă `event_trigger: bbo` (documentat numai la spot). Codul îl cere, iar dacă e refuzat se abonează fără el. Atunci tickerul anunță probabil numai tranzacțiile, iar codul va prefera singur fluxul vechi, cât există;
-2. dacă toate cele ~184 de piețe există pe fluxul nou;
-3. câte mesaje pe secundă vin și cât procesor costă;
-4. dacă suma de control și câmpurile tranzacțiilor la derivate sunt cele de la spot.
+## Instalare
+Ramura `flux_peste_final`. La DA: fără steag. La NU sau fără sondă: `D:\AITrading\FLUX_KRAKEN` cu textul `vechi`. Se citește din mers; ștergerea lui trece pe fluxul nou, fără repornire. Starea se vede în `/api/stare`, la `flux`.
 
-**Sonda:** `sonda_flux.py` și `wsfeed_nou.py` în `modele\`, `"python": "sistem"`. Ține 5 minute, numai date publice, fără aplicație. Rulează codul real pe ambele fluxuri și le compară între ele și cu REST. Rezultatul: `D:\AITrading_lucru\lucrari\sonda_flux.json`, cu `verdict` pe scurt.
+**De mutat până la 1 martie:** plasa adâncă are conexiunea ei la fluxul vechi (`pariuai/plasa/fluxuri.py`), neatinsă aici.
 
 ## Surse
-[Anunțul de închidere](https://docs.kraken.com/exchange/api-reference/futures-websocket/open_orders) · [Fluxul unificat](https://docs.kraken.com/exchange/api-reference/unified-websocket.md) · [ticker](https://docs.kraken.com/exchange/api-reference/unified-ws/ticker.md) · [book](https://docs.kraken.com/exchange/api-reference/unified-ws/book.md) · [simbolul PF_XBTUSD](https://docs.kraken.com/exchange/api-reference/unified-ws/add_order.md) · [suma de control](https://docs.kraken.com/exchange/guides/websockets/book-checksum-v2.md) · [tranzacții v2](https://docs.kraken.com/api/docs/websocket-v2/trade) · [ping](https://docs.kraken.com/exchange/api-reference/spot-websocket-v2/ping.md) · [heartbeat](https://docs.kraken.com/api/docs/websocket-v2/heartbeat) · [reconectare](https://docs.kraken.com/exchange/guides/websockets/reconnection.md) · [lansarea](https://blog.kraken.com/product/api/unified-websocket-for-futures-is-live)
+[Anunțul de închidere](https://docs.kraken.com/exchange/api-reference/futures-websocket/open_orders) · [Fluxul unificat](https://docs.kraken.com/exchange/api-reference/unified-websocket.md) · [ticker](https://docs.kraken.com/exchange/api-reference/unified-ws/ticker.md) · [book](https://docs.kraken.com/exchange/api-reference/unified-ws/book.md) · [suma de control](https://docs.kraken.com/exchange/guides/websockets/book-checksum-v2.md) · [tranzacții v2](https://docs.kraken.com/api/docs/websocket-v2/trade) · [trade_id numără fără salturi (REST)](https://docs.kraken.com/api-reference/market-data/get-trade-history) · [reconectarea, la spot](https://docs.kraken.com/api/docs/guides/spot-ws-intro/) · [Kraken recomandă conexiuni de rezervă](https://support.kraken.com/hc/en-us/articles/360044504011-WebSocket-API-unexpected-disconnections-from-market-data-feeds)

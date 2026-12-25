@@ -1,0 +1,25 @@
+{
+ "tema": "Perechea neutră în Contul AI: adaos la protocol, după verdictul judecătorului",
+ "scris_utc": "2026-12-25T00:24:46Z",
+ "protocolul_de_baza": {
+  "fisier": "protocol_pereche_neutra.json",
+  "sha256": "08e0a71d56bc42d0234cf6ce68447558c8d162a830a27b46c34f9147746aedb6",
+  "stare": "neschimbat"
+ },
+ "verdictul": {
+  "de_unde": "/home/claude/orch/s_judecator/livrare/pereche_neutra/README.md",
+  "spune": "trece numai pentru exercițiu, cel mult 35% din capital; circa +3,3% pe an pe cont (2,8-3,7), 8-10% pe capitalul folosit, din august 2026",
+  "dividendele": "costă 0,03-0,05 puncte pe an; plățile nu sunt în istoricul de finanțare; prețurile spot istorice sunt ajustate înapoi cu dividendul net, cele vii nu, deci pe viu rămâne de scăzut 0,3 din dividend, cum era scris",
+  "amandoua_laturile_in_aceeasi_clipa": "studiul lua spotul la prima tranzacție a zilei și perpetuul la ultima dinainte de 00:00; în aplicație amândouă cotațiile se citesc în aceeași clipă, cum era scris"
+ },
+ "HOTARATE_DUPA_CIFRE": {
+  "atentie": "regulile de aici au fost adăugate după ce s-au văzut rezultatele; sunt numai opriri și interdicții, nu măresc nimic",
+  "1_finantarea_minima": "propusă de judecător, cerută de coordonator: când finanțarea medie pe 30 de zile a perechilor deschise scade sub 10% pe an, se închid toate. Frâna din modul, 4% pe 14 zile, rămâne și ea",
+  "1b_la_intrare": "completarea mea: o pereche nouă se deschide numai dacă media ei pe 30 de zile e de cel puțin 10% pe an, ca să nu se deschidă azi ce s-ar închide mâine",
+  "2_dividendul_mare": "propusă de judecător, cerută de coordonator: nicio pereche nu se ține peste un dividend de peste 1% din preț (EWY, 15.12.2026: 11,5%)",
+  "2b_cum_se_stie_dinainte": "completarea mea: dacă în ultimele 14 luni acțiunea a plătit peste 1% dintr-o dată, perechea nu se ține și nu se deschide de la 12 zile înainte până la 12 zile după aceeași dată din anul următor (EWY a plătit pe 20.12.2023, 17.12.2024, 16.12.2025 și 15.12.2026); dacă data e anunțată și scrisă în listă, de la 5 zile înainte până la o zi după ea",
+  "2c_fara_lista": "completarea mea: la o acțiune fără listă publică de dividende și împărțiri (azi ANT și SKHY) nu se deschide nicio pereche până când cineva scrie de mână un rând pentru ea"
+ },
+ "de_masurat_in_exercitiu": "la cererea judecătorului: la fiecare zi, pentru toate cele 25 de perechi, din aceeași clipă: baza (perpetuu față de spot) și cele două spreaduri; la fiecare mutare, aceleași cifre la intrare și la ieșire. Se scriu în registru",
+ "ce_nu_se_schimba": "modulul neutru_actiuni.py, 35% din capital, 10% pe pereche, marja de 35%, costurile, 13 săptămâni de exercițiu și pragul de 7% pe an pe capitalul folosit"
+}

@@ -1,5 +1,5 @@
 """Verifică repornire.py pe Linux, cu o aplicație falsă pornită de `run.py` cel adevărat și cu executantul de lucrări cel adevărat.
-  python3 test_repornire.py <dosarul aplicației>
+  python3 test_repornire.py <dosarul aplicației> <dosarul aplicației dinaintea schimbării supraveghetorului>
 Ca în Windows: python din .venv e un lansator care pornește interpretorul adevărat (două procese cu aceeași linie de comandă, al doilea moare
 odată cu primul), supraveghetorul are în linia de comandă numai „run.py”, iar scriptul e pornit de executantul din copilul care va fi oprit.
 Ce nu se poate verifica aici: PowerShell, steagurile de creare a proceselor, fereastra cmd și registrul; pentru ele se verifică textele trimise."""
@@ -18,7 +18,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 AICI = Path(__file__).resolve().parent
-APP = Path(sys.argv[1] if len(sys.argv) > 1 else AICI.parent / "copie").resolve()
+APP = Path(sys.argv[1] if len(sys.argv) > 1 else AICI.parent / "final").resolve()
+VECHE = Path(sys.argv[2] if len(sys.argv) > 2 else AICI.parent / "copie").resolve()       # supraveghetorul care nu ține și fișierele JSON
 T = Path(tempfile.mkdtemp(prefix="arh_rep_"))
 n, pornite = 0, []
 
@@ -98,17 +99,21 @@ class Engine:
 '''
 
 
-def aplicatie(nume):
+def cu_pauze_scurte(app):
+    s = (app / "run.py").read_text(encoding="utf-8")
+    for a, z in (("time.sleep(15)", "time.sleep(.3)"), ("time.time() - seen_at >= 15", "time.time() - seen_at >= 1"), ("time.time() + 600", "time.time() + 3")):
+        assert s.count(a) == 1, a
+        s = s.replace(a, z)
+    return s
+
+
+def aplicatie(nume, app=APP):
     """Dosarul unei aplicații false: `run.py` cel adevărat (numai cu pauze scurte), motor și pagină false."""
     b = T / nume
     r, v = b / "AITrading", b / "AITrading" / ".venv"
     for d in (r / "pariuai" / "static", r / "tests", v / "bin", v / "extra", b / "lucru" / "modele", b / "lucru" / "lucrari" / "coada"):
         d.mkdir(parents=True)
-    s = (APP / "run.py").read_text(encoding="utf-8")
-    for a, z in (("time.sleep(15)", "time.sleep(.3)"), ("time.time() - seen_at >= 15", "time.time() - seen_at >= 1"), ("time.time() + 600", "time.time() + 3")):
-        assert s.count(a) == 1, a
-        s = s.replace(a, z)
-    (r / "run.py").write_text(s, encoding="utf-8")
+    (r / "run.py").write_text(cu_pauze_scurte(app), encoding="utf-8")
     (r / "requirements.txt").write_text("nimic\n")
     (r / "pariuai" / "__init__.py").write_text("")
     (r / "pariuai" / "engine.py").write_text(MOTOR, encoding="utf-8")
@@ -224,6 +229,23 @@ try:
     d = gata(f)
     ok(d["rezultat"] == "renunțat" and "respinsă" in d["motiv"] and pid_uri(r) == s0, "actualizare respinsă cât aștepta: renunță, nimic atins")
     f.unlink()
+
+    # ---------- 3b. instalarea supraveghetorului care ține și fișierele JSON: în memorie rămâne cel vechi, cu altă regulă de amprentă ----------
+    assert "_e_date" in (APP / "run.py").read_text(encoding="utf-8") and "_e_date" not in (VECHE / "run.py").read_text(encoding="utf-8")
+    b2, r2, port2 = aplicatie("trecere", VECHE)
+    (r2 / "pariuai" / "protocol.json").write_text("[1]")
+    (r2 / "run.py").write_text(cu_pauze_scurte(APP), encoding="utf-8")
+    d = gata(cere(b2, r2, port2, nume="rep-6"))
+    st = M.starea(r2)
+    ok(d["rezultat"] == "reușit" and any(e["msg"].startswith("Versiunea") for e in st["evenimente"]) and any("netestat" in e or "testele" in e or "proba" in e for e in d["evenimente"]),
+       "după instalarea făcută de supraveghetorul vechi, repornirea nu așteaptă degeaba o amprentă pe care el nu o știe")
+    coduri = M.cod_pe_disc(r2)
+    v = r2 / ".versiuni" / st["versiune_buna"]
+    ok(coduri[0] != coduri[1] and st["cod"] == coduri[0] and (v / "pariuai/protocol.json").read_text() == "[1]", "supraveghetorul nou pornește cu amprenta lui, iar versiunea bună are și fișierele JSON")
+    d = M.piedici(r2, M.PV_START + 5000, [])
+    (r2 / "pariuai" / "protocol.json").write_text("[2]")
+    e = M.piedici(r2, M.PV_START + 5000, [])
+    ok(d == [] and len(e) == 1 and "netestat" in e[0], f"de acum și un JSON schimbat înseamnă cod netestat {d} {e}")
 
     # ---------- 4. două deodată; termen depășit ----------
     st = M.starea(r)

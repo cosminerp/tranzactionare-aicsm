@@ -1,0 +1,31 @@
+{
+ "tema": "JUDECĂTOR: perechea neutră pe acțiuni (LONG xStock spot + SHORT perpetuul ei, Kraken)",
+ "fixat_utc": "2026-12-25T00:06:38Z",
+ "inainte_de_cifre": "Știu cifrele studiului (35% capital: +4,0% pe an pe cont din august, scădere 0,4%, +3,7% cu rezerva de 35%) și protocolul lui MANAGER. Nu am văzut nicio cifră despre dividende și nu am rulat nimic.",
+ "Q0_reproducere": "cod propriu, din fișierele brute: corelație zilnică >= 0,97 cu flux_neutru_actiuni.csv și net din august la +-0,3 puncte pe cont. Altfel nu dau verdict până nu găsesc cauza.",
+ "Q2_plati_in_finantare": "plata e «în istoric» dacă, la +-48 de ore de data ex-dividend, suma ratelor absolute se abate de la obișnuit (mediana pe 14 zile din jur) cu cel puțin 50% din D, în sensul SHORT plătește. Se spune pe fiecare dividend în parte. Martor: aceleași acțiuni în zile alese la întâmplare.",
+ "Q3_preturi_spot": "raport token / acțiune reală (Yahoo, neajustat) înainte și după fiecare dată ex: (i) 1 și înainte, și după = neajustat; (ii) mai mic înainte, cu D/P = ajustat înapoi; (iii) crește după cu 0,7 D/P = tokenul adună dividendul în preț. Aleg ipoteza cu eroarea cea mai mică; la fel pentru perpetuu.",
+ "Q1_dividende": "pe pozițiile din reproducerea mea, la data ex: A = SHORT plătește D, spotul primește 0,7 D; B = amândouă 0,7 D; C (adăugat de mine, cel mai rău caz) = SHORT plătește D, spotul nu primește nimic. Dacă plata e deja în finanțare, se adaugă numai jetoanele.",
+ "Q4_costuri": "spot 10 pb + jumătate de spread, perpetuu 5 + jumătate de spread + 1, rezervă 35% din SHORT, parte 35%, plafon 10% pe pereche.",
+ "stricari": [
+  "spread x3",
+  "finanțare la jumătate",
+  "fără cele mai bune 2 acțiuni",
+  "execuție la o oră după semnal, numai cu volum pe amândouă părțile (unde există bare orare)",
+  "o zi întârziere la semnal"
+ ],
+ "Q5_verdict": {
+  "trece (poate intra în cont după 13 săptămâni de exercițiu)": "cu costurile din Q4 și dividendele A: net din august pe capitalul folosit >= 7% pe an (4% fără risc + 3%), >= 4% la spread x3, scădere pe cont sub 1%, cel puțin 2/3 din acțiuni pe plus, nicio acțiune peste 35% din câștig",
+  "numai exercițiu": "între 4% și 7%, sau pică unul din celelalte praguri",
+  "nu merită": "sub 4% pe capitalul folosit, adică sub banii fără risc",
+  "limita de sus": "oricât de bine iese, fiind numai 6 luni și fără DEV, nu poate primi mai mult decât «trece, după exercițiu»"
+ },
+ "capital": "cel mai mare capital la care SHORT-urile rezistă la ziua de 09.04.2025 (toate +19,4%) și la o acțiune cu +50%, din rezerva proprie, iar ordinul rămâne sub 2% din volumul spot median pe zi",
+ "adaugat_dupa": [
+  "Am citit codul de simulare al studiului înainte de reproducere (codul meu ține unități și finanțare în USD, dar nu e orb).",
+  "Execuția pe ore se poate măsura numai din 24.11 (Kraken dă 720 de bare orare). Pentru restul am adăugat trei măsuri: amândouă părțile la închiderea zilei, la prețul mediu al zilei, și baza la ordin ca mediană pe 5 zile. A treia folosește și zile de după ordin, numai ca să măsoare, nu ca să aleagă.",
+  "În prima rulare, rândul «ca în studiu» folosea din greșeală rezerva de 35%; reparat și rulat din nou.",
+  "Două condiții adăugate după cifre, numai ca oprire: fără pereche peste un dividend de peste 1% din preț; ieșire când finanțarea medie pe 30 de zile scade sub 10% pe an.",
+  "SKHY: data ex (01.12) și partea netă (0,5) luate din treapta de preț; perechea nu era ținută atunci."
+ ]
+}
