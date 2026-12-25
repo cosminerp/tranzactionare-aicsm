@@ -927,6 +927,18 @@ function meniu() {               // punctul de lângă Dirijor: Claude a răspun
   const nou = S.ecran !== 'dirijor' && lista((viu('dirijor') || {}).discutie).some(m => m.cine === 'claude' && m.id > S.citit);
   pune($('meniu'), ECRANE.map(([k, n]) => '<a href="#' + k + '"' + (S.ecran === k ? ' aria-current="page"' : '') + '>' + icon(k) + '<span>' + n + '</span>' + (k === 'dirijor' && nou ? '<i class="nou-m" title="Claude ți-a răspuns"></i><span class="ascuns">, răspuns nou</span>' : '') + '</a>').join(''));
 }
+/* Semnul lui Claude, sus pe fiecare ecran, din aceeași citire ca Dirijorul: [culoarea punctului, cuvintele]; apăsat, duce la discuție sau la pașii de conectare */
+function semnCl(D) {
+  const c = (D || {}).claude || {}, t = sec(c.urmatorul_la); if (!c.stare) return ['', '']; if (gandeste(D)) return ['gand', 'Claude gândește…'];
+  if (faraCl(c)) return ['', /^Verific/.test(c.text || '') ? 'Claude: se verifică…' : 'Claude: neconectat'];
+  return { gata: ['da', 'Claude: conectat'], limita: ['atent', 'Claude ia o pauză' + (t > Date.now() ? ' până ' + (cheie(t) === cheie(Date.now()) ? 'la ' + ora(t) : cand(t)) : '')], eroare: ['atent', 'Claude nu răspunde'], oprit: ['', 'Claude: oprit'] }[c.stare] || ['', ''];
+}
+function semnulLui() {
+  const e = $('claude'), D = viu('dirijor'), [cl, n] = semnCl(D); if (!e) return; e.hidden = !n; if (e.className !== 'cl ' + cl) e.className = 'cl ' + cl; pune(e, n ? '<i></i><span>' + n + '</span>' : '');
+  if (D && ['gata', 'gandeste'].includes((D.claude || {}).stare) && !S.salutat && citit('ai-claude') !== 'da') {      // prima conectare se spune o singură dată
+    S.salutat = 1; tine('ai-claude', 'da'); const s = $('salut'); s.innerHTML = '<p><i></i><span><b>Claude s-a conectat.</b> De acum conduce contul curajos.</span></p>'; s.onclick = () => { s.innerHTML = ''; }; setTimeout(s.onclick, 16000);
+  }
+}
 const STARI_C = { merge: ['Lucrează', 'bun'], incalzire: ['Se pregătește', 'gri'], asteapta_date: ['Așteaptă prețuri', 'atent'], oprit: ['Oprit', 'atent'] };
 const cuCurajos = () => S.ecran === 'dirijor' || S.ecran === 'acasa' && contul() === 'curajos';      // ecranele la care starea contului prudent nu are ce căuta
 const scurta = () => S.er && Date.now() - (S.erDe || 0) < 120000;      // primele două minute fără răspuns: de obicei e o repornire
@@ -959,7 +971,7 @@ function implicita(d) {          // piața arătată la deschidere: cea mai mare
   return ((P.find(are) || M.filter(are).sort((a, b) => (b.putere || 0) - (a.putere || 0))[0] || M[0] || {}).piata) || '';
 }
 function deseneaza() {
-  const d = S.d, e = $('ecran'); meniu(); stareJos(); anunt();
+  const d = S.d, e = $('ecran'); meniu(); semnulLui(); stareJos(); anunt();
   const inca = cuCurajos() ? !stiu(S.ecran === 'dirijor' ? 'dirijor' : 'curajos') : !d || S.ecran === 'acasa' && S.cont !== 'prudent' && !stiu('curajos') && Date.now() - S.pornit < 5000;
   if (inca) { pune(e, S.er ? '<div class="capat"><h1>Motorul nu răspunde încă</h1><p>' + esc(S.er) + ' Reîncerc singur la 15 secunde. Dacă nu se schimbă nimic în două minute, pornește din nou aplicația cu Porneste.bat.</p></div>' : '<p class="citeste">Se citește contul…</p>'); return; }
   if (d) S.implicita = implicita(d);
@@ -1069,5 +1081,5 @@ setInterval(() => { if (document.hidden) return; const schimba = (e, t) => { if 
 document.addEventListener('DOMContentLoaded', () => {
   $('tema').onclick = () => tema(true); tema(); let lat = ''; new ResizeObserver(() => { const w = innerWidth + 'x' + innerHeight; if (w !== lat) { lat = w; if (S.ecran === 'creier' && S.d) deseneaza(); curba(); fire(); arbore(); if (S.d) grafic(S.d); } }).observe(document.body); mergi(); citeste(); citesteModule(); versiuneaPaginii();
 });
-window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT, versiuneaPaginii, balanta, MOD, primeste, comanda, codPiata, aseaza };   // pentru teste, din consolă
+window.contAI = { S, deseneaza, cifre, semnat, numar, durata, cand, potriveste, puncte, rolurile, pescurt, sigur, motivPiata, plasa, exercitii, siguranta, catDeSigur, portofoliu, inProba, FA, LUAT, versiuneaPaginii, balanta, MOD, primeste, comanda, codPiata, aseaza, semnCl };   // pentru teste, din consolă
 })();
