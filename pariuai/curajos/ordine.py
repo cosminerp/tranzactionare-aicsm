@@ -123,8 +123,11 @@ class BursaCont:
         if m.fel == "pune":
             p = self.piete[m.pf]
             c, rest = p.carte, m.cant - m.umplut
-            bid, ask = (c.bb, c.ba or INF) if c.ok else (0, INF)
-            if (m.P >= ask if m.parte == JOS else m.P <= bid) or rest <= 1e-12:
+            bid, ask = c.bb, c.ba or INF
+            if not c.ok:                                     # registrul se reface: nu se știe câți stau în față, deci ordinul nu se poate confirma
+                ev["respins"] = "registrul nu e valid"
+                self.n["respinse"] += 1
+            elif (m.P >= ask if m.parte == JOS else m.P <= bid) or rest <= 1e-12:
                 ev["respins"] = "ar trece peste piață" if rest > 1e-12 else "umplut între timp"
                 self.n["respinse"] += rest > 1e-12
             elif not m.inchide and not self.cont.incape(m.pf, m.parte, rest, p.marcaj or m.P * p.pas):

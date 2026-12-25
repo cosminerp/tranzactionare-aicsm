@@ -15,11 +15,11 @@ def rot(x, n=2):
 
 def calibrarea(reg, casa) -> list:
     """„Când am zis 60%, au ieșit pe plus 58% din 214”: siguranța arătată față de ce s-a întâmplat, pe trepte de 5 puncte. Tranzacțiile cu cap și coadă și direcția
-    (care se verifică singură, după 7 zile) vin din `Calibrare`; plasa mare, din închiderile scrise în registru."""
+    (care se verifică singură, după 7 zile) vin din `Calibrare`; plasa mare, din pozițiile încheiate scrise în registru: un rezultat pe poziție, nu pe bucată închisă."""
     G: dict = {}
     for x in casa.calibrare.tabel():
         G[x["de_la"]] = [x["n"], x["n"] * x["zis_pct"], x["n"] * x["iesit_pct"]]
-    for s, net in reg.c.execute("SELECT siguranta_pct, net FROM tranzactii WHERE cont=? AND jucator='plasa' AND ce='închide' AND siguranta_pct IS NOT NULL AND net IS NOT NULL", (casa.id,)):
+    for s, net in reg.c.execute("SELECT siguranta_pct, net FROM pozitii_inchise WHERE cont=? AND jucator='plasa' AND siguranta_pct IS NOT NULL", (casa.id,)):
         g = G.setdefault(min(int(s // 5) * 5, 95), [0, 0.0, 0.0])
         g[0] += 1
         g[1] += s

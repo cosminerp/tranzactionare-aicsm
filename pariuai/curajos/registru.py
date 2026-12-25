@@ -16,6 +16,8 @@ CREATE INDEX IF NOT EXISTS tranzactii_t ON tranzactii (t);
 CREATE TABLE IF NOT EXISTS oportunitati (cont TEXT NOT NULL, nr INTEGER NOT NULL, viata INTEGER, jucator TEXT, piata TEXT, sens INTEGER, ceruta_la INTEGER, deschisa_la INTEGER, inchisa_la INTEGER, usd REAL,
   levier REAL, siguranta_pct REAL, risc_pct REAL, mu_pb REAL, sd_pb REAL, orizont_s REAL, stop_pb REAL, tinta_pb REAL, net_usd REAL, net_pb REAL, alunecare_pb REAL, motiv TEXT, taiat_de TEXT, de_ce TEXT,
   PRIMARY KEY (cont, nr)) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS pozitii_inchise (cont TEXT NOT NULL, nr INTEGER NOT NULL, viata INTEGER, jucator TEXT, piata TEXT, sens INTEGER, deschisa_la INTEGER, inchisa_la INTEGER, siguranta_pct REAL,
+  net REAL, PRIMARY KEY (cont, nr)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS umpleri_umbre (cont TEXT NOT NULL, nr INTEGER NOT NULL, piata TEXT, t INTEGER, sens INTEGER, fel INTEGER, inchide INTEGER, pret REAL, cant REAL, marcaj REAL, PRIMARY KEY (cont, nr)) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS umpleri_umbre_t ON umpleri_umbre (t);
 CREATE TABLE IF NOT EXISTS stoc (cont TEXT NOT NULL, piata TEXT NOT NULL, poz REAL NOT NULL, t_poz REAL NOT NULL, date TEXT NOT NULL, PRIMARY KEY (cont, piata)) WITHOUT ROWID;

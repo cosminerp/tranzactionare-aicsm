@@ -97,9 +97,9 @@ class Lume:
                 self.casa.secunda(self.t)
 
     def pret(self, pf, pret, cant=50.0):
-        """Toată piața se mută la prețul nou."""
+        """Toată piața se mută la prețul nou; marcajul vine cu un ticker nou."""
         p, m = self.piete[pf], round(pret * 100)
-        p.marcaj = pret
+        p.marcaj, p.t_marcaj = pret, self.t
         pune(p, {m - 5 - i: cant for i in range(30)}, {m + 5 + i: cant for i in range(30)})
         self.casa.carte(pf, self.t)
 
@@ -326,6 +326,14 @@ def test_bursa_in_asteptare():
     b.nivel_disparut("PF_AUSD", S, 9985)                     # nivelul a dispărut și a reapărut: e cantitate nouă
     b.cotatie("PF_AUSD", L.t + 7)
     assert um()[-1] == (2, 99.85, 0.3) and egal(b.viu[loc(2)].rest, 0.3)
+    # un ordin care ajunge cât registrul se reface: bursa nu poate confirma, deci e respins, nu primește rândul din față
+    b.asteapta(L.t + 8, loc(4), "proba", "PF_AUSD", B, 9950, 1.0)
+    vechi, p.carte.ok = (p.carte.b, p.carte.a, p.carte.bb, p.carte.ba), False
+    p.carte.goleste()
+    b.pana_la(L.t + 300)
+    assert loc(4) not in b.viu and j.ord[-1][1] == loc(4) and j.ord[-1][2]["respins"] == "registrul nu e valid" and j.ord[-1][2]["pret"] is None
+    p.carte.b, p.carte.a, p.carte.bb, p.carte.ba, p.carte.ok = *vechi, True
+    L.t += 300
     b.anuleaza(L.t + 8, loc(2), "proba", "PF_AUSD", B)
     b.pana_la(L.t + 258)
     assert not b.viu and j.ord[-1][2]["pret"] is None and egal(sum(L.cont.ord["PF_AUSD"]), 0.0, 1e-6) and not L.erori
@@ -437,7 +445,15 @@ def test_lichidare_si_vieti():
     k.secunda(L.t)
     assert c.viata == 1 and c.valoare > c.intretinere()      # 4.330 USD față de 3.270 marjă de întreținere: încă trăiește
     L.bursa.asteapta(L.t, ("proba", "PF_AUSD", 9), "proba", "PF_AUSD", B, 9000, 1.0)
+    L.t += 500
     L.pret("PF_AUSD", 90.0)
+    L.t += 500
+    k.secunda(L.t)
+    assert c.viata == 1 and c.valoare < c.intretinere()      # prima verificare: mort; se judecă din nou, numai cu un ticker venit după ea
+    L.t += 1000
+    k.secunda(L.t)
+    assert c.viata == 1
+    L.piete["PF_AUSD"].t_marcaj = L.t + 400
     L.t += 1000
     k.secunda(L.t)
     assert c.viata == 2 and j.vieti == 1 and egal(c.valoare, 10000.0) and not c.poz and not L.bursa.drum and not L.bursa.viu and c.im_total == 0
@@ -455,18 +471,145 @@ def test_lichidare_si_vieti():
     c.bani_total -= 9050.0
     c.poz[("proba", "PF_AUSD")].bani -= 9050.0
     k.secunda(L.t + 1000)
+    L.piete["PF_AUSD"].t_marcaj = L.t + 1500
+    assert c.viata == 2
+    k.secunda(L.t + 2000)
     assert c.viata == 3 and j.vieti == 2
     # după o repornire nu se judecă nimic până nu vine un marcaj nou pentru fiecare poziție
     c.umplere("proba", "PF_AUSD", 1, 90.0, 900.0, L.t, 0, 0.0)
     L.piete["PF_AUSD"].marcaj, L.piete["PF_AUSD"].t_marcaj = 80.0, 0
-    k.secunda(L.t + 2000)
-    assert c.viata == 3
-    L.piete["PF_AUSD"].t_marcaj = 1
     k.secunda(L.t + 3000)
+    assert c.viata == 3
+    for dt in (3500, 4500):
+        L.piete["PF_AUSD"].t_marcaj = L.t + dt
+        k.secunda(L.t + dt + 500)
     assert c.viata == 4 and not L.erori
     for i in range(1, 70):
         k.minut(L.t + i * 60000)
     assert c.ora_rea == 0.0 and c.valoare == 10000.0         # cea mai proastă oră e a vieții de acum
+
+
+def proces_cu_flux(d, usd=40000.0, **k):
+    """Procesul pe o piață falsă, cu mesaje adevărate (registru, tickere) și o poziție LONG de `usd` la 100."""
+    C = CeasFals(T0)
+    pf = "PF_AUSD"
+    P = Proces(d / "curajos", piete={pf: piata(pf)}, ceas=C, lim=LIM, jucatori=(), brate=False, prudent=False, **k)
+    P.casa.adauga(Proba(P.piete, ".", {}))
+    f, seq = P.flux, [0]
+    P.piete[pf].sigma, P.piete[pf].baza = 10.0, 0.0
+    f.mesaj(("K", None, "sus", ""), C.t)
+
+    def registru(pret):
+        seq[0] += 1000
+        m = round(pret * 100)
+        f.mesaj(("K", json.dumps({"feed": "book_snapshot", "product_id": pf, "timestamp": C.t, "seq": seq[0], "bids": [{"price": (m - 5 - i) / 100, "qty": 50.0} for i in range(30)],
+                                  "asks": [{"price": (m + 5 + i) / 100, "qty": 50.0} for i in range(30)]})), C.t)
+
+    def ticker(pret):
+        f.mesaj(("K", '{"feed":"ticker","product_id":"%s","markPrice":%s,"relative_funding_rate":0.0,"volumeQuote":1e6}' % (pf, pret)), C.t)
+
+    def secunda(pret_registru, *tickere):
+        """O secundă: registrul, apoi tickerele ei, apoi bătaia ceasului."""
+        C.t += 300
+        registru(pret_registru)
+        for x in tickere:
+            C.t += 200
+            ticker(x)
+        C.t = (C.t // 1000 + 1) * 1000
+        f.bate(C.t)
+    secunda(100.0, 100.0)
+    P.casa.cont.umplere("proba", pf, 1, 100.0, usd / 100.0, C.t, 4, TAKER)
+    secunda(100.0, 100.0)
+    return P, C, registru, ticker, secunda
+
+
+def test_marcaj_gresit():
+    """Un marcaj greșit, o secundă sau două, nu omoară contul; o cădere adevărată îl lichidează în cel mult două secunde de când nu mai are marjă."""
+    P, C, registru, ticker, secunda = proces_cu_flux(dosar())
+    c, p = P.casa.cont, P.piete["PF_AUSD"]
+    v = c.valoare
+    for rau in ("70.0", "NaN", "1e400", "-5", "0", "null", "1e-9"):
+        secunda(100.0, rau)
+        assert p.marcaj == 100.0 and c.viata == 1 and c.valoare == v, rau
+        secunda(100.0, 100.0)
+    assert P.flux.n["marcaje_suspecte"] == 2                 # 70 și 1e-9; celelalte nici nu sunt numere
+    secunda(100.0, 70.0)
+    secunda(100.0, 70.1)                                     # al doilea ticker îl confirmă: marcajul se crede, dar contul se judecă din nou, cu al treilea
+    assert p.marcaj == 70.1 and c.viata == 1 and c.valoare < 1000
+    secunda(100.0, 100.0)
+    assert c.viata == 1 and c.valoare == v and P.casa.dubiu is None
+    c.piete["PF_AUSD"].marcaj = 70.0                         # greșit fără niciun ticker nou: oricâte secunde trec, nu e o confirmare
+    p.t_marcaj = C.t - 1
+    for _ in range(5):
+        secunda(100.0)
+    assert c.viata == 1
+    secunda(100.0, 100.0)
+    # o cădere de 1% pe secundă, registru și marcaj împreună: din secunda în care nu mai are marja de întreținere, cel mult două
+    pret, mort_la = 100.0, None
+    for i in range(60):
+        pret *= 0.99
+        secunda(pret, pret)
+        if mort_la is None and (c.viata == 2 or c.judecata({})[0] <= max(c.judecata({})[1], 1000.0)):
+            mort_la = i
+        if c.viata == 2:
+            break
+    assert c.viata == 2 and i - mort_la <= 2, (i, mort_la)
+    P.reg.scrie()
+    motiv, final = P.reg.c.execute("SELECT motiv, final FROM vieti").fetchone()
+    assert "întreținere" in motiv and -500 < final < 2500
+    # o prăbușire dintr-odată, 40% într-o secundă: marcajul sare și el, îl confirmă registrul, iar al doilea ticker confirmă lichidarea
+    P2, C, registru, ticker, secunda = proces_cu_flux(dosar())
+    secunda(60.0, 60.0)
+    assert P2.casa.cont.viata == 1
+    secunda(59.0, 59.0)
+    assert P2.casa.cont.viata == 2 and not P.erori and not P2.erori
+    # prăbușirea cu registrul rămas în urmă: marcajul e crezut de la al doilea ticker, contul moare la al treilea
+    P3, C, registru, ticker, secunda = proces_cu_flux(dosar())
+    for n, viata in ((1, 1), (2, 1), (3, 2)):
+        secunda(100.0, 60.0 - n)
+        assert P3.casa.cont.viata == viata, n
+
+
+def test_un_rezultat_pe_pozitie():
+    """O poziție închisă în zece bucăți e un singur rezultat, cu netul adunat; una care trece prin zero pe partea cealaltă înseamnă două poziții."""
+    L = Lume(1)
+    c, pf = L.cont, "PF_AUSD"
+    info = lambda s: {"siguranta_pct": s, "risc_pb": 120.0}
+
+    def um(sens, cant, pret, s=None, dt=3000, rata=MAKER):
+        L.t += dt
+        c.umplere("plasa", pf, sens, pret, cant, L.t, 1, rata, info(s) if s else None)
+    t0 = L.t + 3000
+    um(1, 10.0, 100.0, 65.0)
+    L.piete[pf].finantare_ora = 1e-4                         # finanțarea plătită pe drum intră în rezultat
+    for _ in range(10):
+        um(-1, 1.0, 100.5)
+    n1 = c.net(("plasa", pf))
+    um(1, 4.0, 100.0, 70.0)
+    um(1, 4.0, 100.0, 60.0)                                  # siguranța poziției: media celor două intrări
+    um(-1, 13.0, 97.0, 55.0, rata=TAKER)                     # închide 8 LONG și deschide 5 SHORT dintr-un foc
+    assert c.inchideri == 2 and c.castigatoare == 1
+    um(1, 5.0, 96.0)
+    L.reg.scrie()
+    R = L.reg.c.execute("SELECT sens, siguranta_pct, net, deschisa_la, inchisa_la FROM pozitii_inchise ORDER BY nr").fetchall()
+    assert [x[0] for x in R] == [1, 1, -1] and [round(x[1], 6) for x in R] == [65.0, 65.0, 55.0] and [x[2] > 0 for x in R] == [True, False, True] and R[0][3] == t0 and R[0][4] == t0 + 30000 and R[1][4] == R[2][3]
+    assert egal(R[0][2], n1) and egal(sum(x[2] for x in R), c.net(("plasa", pf))) and c.inchideri == 3 and c.castigatoare == 2 and L.reg.c.execute("SELECT COUNT(*) FROM tranzactii WHERE ce='închide'").fetchone()[0] == 12
+    k = ecran.calibrarea(L.reg, L.casa)
+    assert k == [{"de_la": 55, "pana_la": 60, "zis_pct": 55.0, "iesit_pct": 100.0, "n": 1}, {"de_la": 65, "pana_la": 70, "zis_pct": 65.0, "iesit_pct": 50.0, "n": 2}], k
+    # ce e pe jumătate închis trece peste o repornire
+    um(1, 10.0, 100.0, 65.0)
+    um(-1, 4.0, 101.0)
+    d = json.loads(json.dumps(L.casa.stare()))
+    L2 = Lume(1)
+    L2.casa.reia(d, L.t)
+    L2.cont.umplere("plasa", pf, -1, 101.0, 6.0, L.t + 3000, 1, MAKER)
+    x = L2.reg.randuri["pozitii_inchise"]
+    assert len(x) == 1 and L2.cont.inchideri == 4 and x[0][8] == 65.0 and egal(x[0][9], 10.0 - (1000 + 1010) * MAKER, 1e-2)
+    # direcția notează aceeași poziție în fiecare zi, cu greutate mică: pe ecran apar rezultatele de sine stătătoare, nu notările
+    cal = convingere.Calibrare()
+    for _ in range(28 * 40):
+        cal.noteaza("directia", {"mu_pb": 5.0, "sd_pb": 500.0, "siguranta_pct": 51.0, "siguranta_bruta_pct": 51.0}, 30.0, greutate=10 / 40 / 7)
+    assert cal.tabel()[0]["n"] == 40
 
 
 def test_ora_rea():

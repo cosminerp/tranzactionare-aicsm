@@ -34,7 +34,7 @@ class Casa:
 
     def __init__(self, id_, nume, piete, latenta, reg, ceas_ms, eroare, capital=CAPITAL_USD):
         self.id, self.nume, self.piete, self.reg, self.ceas_ms, self.eroare = id_, nume, piete, reg, ceas_ms, eroare
-        self.cont = ContCurajos(piete, capital, self._la_umplere, self._la_tranzactie)
+        self.cont = ContCurajos(piete, capital, self._la_umplere, self._la_tranzactie, self._la_pozitie)
         self.poarta, self.poarta_imediat = Poarta(UNITATI_ASTEPTARE), Poarta(UNITATI_IMEDIAT)
         self.bursa = BursaCont(piete, latenta, self.cont, self.poarta, self.poarta_imediat)
         self.jucatori: dict = {}
@@ -51,6 +51,8 @@ class Casa:
         self.ultimele: deque = deque(maxlen=60)
         self.murdar = True                                   # s-a schimbat ceva de scris în registru
         self.t_proaspat = 0                                  # de când așteptăm prețuri noi pentru pozițiile reluate
+        self.dubiu = None                                    # ora primei verificări care a găsit contul mort; a doua se face numai cu tickere venite după ea
+        self.marcaje_bune: dict = {}                         # marcajele de la ultima verificare cu contul viu
 
     # ---------- jucătorii ----------
     def adauga(self, j):
@@ -121,14 +123,22 @@ class Casa:
         for j in list(self.jucatori.values()):
             self.executant.primeste(self.pazeste(j, j.la_secunda, t), t)
         self.executant.secunda(t)
-        c = self.cont
+        c, P = self.cont, self.piete
         v = c.evalueaza()
         if not c.net_cant and v >= GOLIT_USD or not self.preturi_proaspete(t):
             return
-        if v < GOLIT_USD:
-            self.sfarsit(t, "golit")
-        elif v <= c.intretinere():
-            self.sfarsit(t, "lichidat")
+        motiv = self._mort({})
+        if motiv is None:
+            self.dubiu, self.marcaje_bune = None, {pf: P[pf].marcaj for pf in c.net_cant}
+        elif c.net_cant and self.dubiu is None:
+            self.dubiu = t                                   # un singur marcaj greșit nu omoară contul: se judecă din nou peste o secundă
+        elif not c.net_cant or self._mort({pf: self.marcaje_bune.get(pf) or P[pf].mijloc for pf in c.net_cant if P[pf].t_marcaj <= self.dubiu}):
+            self.sfarsit(t, motiv)
+
+    def _mort(self, pret: dict):
+        """None, „golit” sau „lichidat”. `pret`: prețurile piețelor care n-au primit încă un ticker nou de la prima verificare (cele de când contul era viu); numai tickerele noi pot confirma moartea."""
+        v, intretinere = self.cont.judecata(pret)
+        return "golit" if v < GOLIT_USD else "lichidat" if v <= intretinere else None
 
     def preturi_proaspete(self, t) -> bool:
         """După o repornire: întâi un marcaj nou pentru fiecare poziție (cel mult 5 minute), abia apoi se judecă dacă a murit contul."""
@@ -155,7 +165,7 @@ class Casa:
     # ---------- viața ----------
     def sfarsit(self, t, motiv):
         """Golit, lichidat sau cerut: se scot ordinele, se închide tot pe registrul de acum, se scrie autopsia și pornește viața următoare cu 10.000 USD."""
-        c = self.cont
+        c, self.dubiu = self.cont, None
         a = self._autopsie(t, motiv)
         self.bursa.uita()
         c.inchide_tot(t, 5)
@@ -203,6 +213,10 @@ class Casa:
         if not self.ultimele or u["nr"] > self.ultimele[-1]["nr"]:
             self.ultimele.append(u)
         self.reg.tranz[(self.id, u["nr"])] = u
+
+    def _la_pozitie(self, d):
+        """O poziție a ajuns la zero: un singur rând, din care se verifică siguranța arătată."""
+        self.reg.adauga("pozitii_inchise", self.id, d["nr"], d["viata"], d["jucator"], d["piata"], d["sens"], d["deschisa_la"], d["inchisa_la"], d["siguranta_pct"], d["net"])
 
     def _la_inchis(self, x, rez):
         o, h = x.op, x.h

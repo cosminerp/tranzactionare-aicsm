@@ -8,6 +8,7 @@ Gazda (cine folosește fluxul) primește, în ordine: `inainte(t)` înaintea ori
 from __future__ import annotations
 
 import json
+import math
 import queue
 import threading
 import time
@@ -21,6 +22,7 @@ from .piata import PiataVie
 UMPLU = frozenset(("fill", "liquidation", "partialLiquidation", "coveredLiquidation"))      # tipurile care trec prin registru
 NU_UMPLU = frozenset(("block", "assignment", "termination"))
 MIN = 60000
+MARCAJ_SALT = 0.10                                           # un marcaj la peste 10% de mijlocul registrului viu nu se crede până nu îl confirmă registrul sau tickerul următor
 VOLUM_MIN_USD = 100_000.0                                    # piețele nestudiate intră numai peste atâta volum pe zi
 LIMITE_FLUX = dict(intarziere_max_ms=2000, revenire_ms=1000, tacere_kraken_ms=3000, tacere_binance_ms=10000, flux_in_urma_taie_ms=10000, marcaj_vechi_ms=120000, binance_revine_ms=60000,
                    binance_ritm_min=10, spread_max_pb=100.0, spread_min_pb=60.0, spread_ori_obisnuit=3.0, finantare_max_ora=0.001)
@@ -76,7 +78,7 @@ class FluxViu:
         self.murdare: dict = {}                              # piețe cu cel mai bun preț schimbat, netransmis încă
         self.repere: dict = {}
         self.lag_istoric, self.lag_b_istoric = deque(maxlen=2000), deque(maxlen=2000)
-        self.n = dict.fromkeys(("registru", "tranzactii", "ticker", "puls", "binance", "altele", "resincronizari", "erori", "coada_max"), 0)
+        self.n = dict.fromkeys(("registru", "tranzactii", "ticker", "puls", "binance", "altele", "resincronizari", "marcaje_suspecte", "erori", "coada_max"), 0)
         self.tipuri: dict = {}
         self.comutari: dict = {}
         self.sec = self.min = None
@@ -263,7 +265,12 @@ class FluxViu:
         self.n["ticker"] += 1
         p = self.piete.get(d.get("product_id"))
         mk = d.get("markPrice")
-        if p is None or not mk or mk <= 0:
+        if p is None or not mk or not 0 < mk < math.inf:
+            return
+        m, ult, p.marcaj_ult = p.mijloc, p.marcaj_ult, mk
+        if m and abs(mk / m - 1) > MARCAJ_SALT and not (ult and abs(mk / ult - 1) <= MARCAJ_SALT):
+            self.n["marcaje_suspecte"] += 1
+            self.g.eveniment(t, "marcaj", f"{p.simbol}: marcaj {mk:g}, registrul la {m:g}; aștept încă un ticker")
             return
         p.marcaj, p.t_marcaj = float(mk), t
         r = d.get("relative_funding_rate")

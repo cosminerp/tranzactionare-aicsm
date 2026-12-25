@@ -15,13 +15,16 @@ UNIRE_MS = 2000                                              # umplerile aceluia
 
 class Poz:
     """Poziția și banii unui jucător pe o piață, în viața de acum."""
-    __slots__ = ("cant", "mediu", "t", "com", "fin", "bani", "comision", "finantare", "rulaj", "n", "inchise", "castigate", "t_fin", "info")
+    __slots__ = ("cant", "mediu", "t", "com", "fin", "bani", "comision", "finantare", "rulaj", "n", "inchise", "castigate", "t_fin", "info",
+                 "net_poz", "sig_s", "sig_u", "t0")          # poziția de acum: netul bucăților închise deja, siguranța arătată la deschidere (sumă ponderată cu USD, USD), ora primei umpleri
 
     def __init__(self):
         self.cant = self.mediu = self.t = self.com = self.fin = 0.0      # com, fin: comisionul și finanțarea poziției deschise acum
         self.bani = self.comision = self.finantare = self.rulaj = 0.0
         self.n = self.inchise = self.castigate = self.t_fin = 0
         self.info = None
+        self.net_poz = self.sig_s = self.sig_u = 0.0
+        self.t0 = 0
 
     def lista(self):
         return [getattr(self, k) for k in self.__slots__]
@@ -35,9 +38,9 @@ class Poz:
 
 
 class ContCurajos:
-    def __init__(self, piete: dict, capital=10000.0, la_umplere=None, la_tranzactie=None):
+    def __init__(self, piete: dict, capital=10000.0, la_umplere=None, la_tranzactie=None, la_pozitie=None):
         self.piete, self.capital = piete, float(capital)
-        self.la_umplere, self.la_tranzactie = la_umplere, la_tranzactie
+        self.la_umplere, self.la_tranzactie, self.la_pozitie = la_umplere, la_tranzactie, la_pozitie
         self.general = False                                 # False: tabelul de marjă european (cel mult 10×); True: tabelul general al bursei (îndrăzneala 5)
         self.nr = 0                                          # numărul umplerii, unic, nu se reia niciodată
         self.nr_tranz = 0                                    # la fel, al tranzacției
@@ -156,16 +159,24 @@ class ContCurajos:
         inch = min(cant, abs(x.cant)) if x.cant * sens < 0 else 0.0
         if cant - inch <= 1e-9 * cant:
             inch = cant if inch else 0.0
-        net, vechi = None, x.cant
+        net, vechi, info_inch = None, x.cant, x.info
         if inch:
             p = min(inch / abs(vechi), 1.0)
             net = (x.mediu - pret) * sens * inch - com * inch / cant - x.com * p + x.fin * p
             x.com -= x.com * p
             x.fin -= x.fin * p
+            x.net_poz += net
         x.cant += sens * cant
         rest = cant - inch
+        if inch and (rest > 1e-12 or abs(x.cant) * pret < 1e-6):
+            self._incheie(x, jucator, pf, -sens, t)          # a ajuns la zero; dacă a trecut pe partea cealaltă, de aici începe alta
         if rest > 1e-12:
             v = abs(vechi) if not inch else 0.0
+            if not v:
+                x.t0 = t
+            if info and info.get("siguranta_pct") is not None:
+                x.sig_s += info["siguranta_pct"] * pret * rest
+                x.sig_u += pret * rest
             x.mediu = (x.mediu * v + pret * rest) / (v + rest)
             x.t = (x.t * v + t * rest) / (v + rest)
             x.com += com * rest / cant
@@ -180,11 +191,23 @@ class ContCurajos:
         if self.la_umplere is not None:
             self.la_umplere(dict(nr=self.nr, viata=self.viata, jucator=jucator, piata=pf, t=int(t), sens=sens, cum=cum, pret=pret, cant=cant, usd=usd, comision=com, net=net, poz_dupa=x.cant, info=info))
         if inch:
-            self._uneste(x, jucator, pf, sens, "închide", pret, inch, net, t, cum, x.info)
+            self._uneste(jucator, pf, sens, "închide", pret, inch, net, t, cum, info_inch)
         if rest > 1e-12:
-            self._uneste(x, jucator, pf, sens, "deschide", pret, rest, None, t, cum, info)
+            self._uneste(jucator, pf, sens, "deschide", pret, rest, None, t, cum, info)
 
-    def _uneste(self, x, jucator, pf, sens, ce, pret, cant, net, t, cum, info):
+    def _incheie(self, x, jucator, pf, sens, t):
+        """O poziție a ajuns la zero: un singur rezultat, în câte bucăți s-ar fi închis, cu netul adunat al tuturor (comisioanele și finanțarea sunt în el). Din el ies „câte ies pe plus” și
+        verificarea siguranței."""
+        bun = x.net_poz > 0
+        self.inchideri += 1
+        self.castigatoare += bun
+        x.inchise += 1
+        x.castigate += bun
+        if self.la_pozitie is not None:
+            self.la_pozitie(dict(nr=self.nr + 1, viata=self.viata, jucator=jucator, piata=pf, sens=sens, deschisa_la=int(x.t0), inchisa_la=int(t), siguranta_pct=x.sig_s / x.sig_u if x.sig_u else None, net=x.net_poz))
+        x.net_poz = x.sig_s = x.sig_u = 0.0
+
+    def _uneste(self, jucator, pf, sens, ce, pret, cant, net, t, cum, info):
         """Mai multe umpleri la rând ale aceluiași ordin sau val sunt o singură tranzacție pe ecran."""
         k, u = (jucator, pf, sens, ce), None
         u = self._ult.get(k)
@@ -196,10 +219,6 @@ class ContCurajos:
                                     siguranta_pct=i.get("siguranta_pct"), levier=i.get("levier"), risc_pct=i.get("risc_pct"), orizont_s=i.get("orizont_s"), de_ce=i.get("de_ce") or "")
             z = self.pe_zi.setdefault(jucator, [0.0, 0])     # jucător nou azi: netul lui de la începutul zilei e zero
             z[1] += 1
-            if ce == "închide":
-                self.inchideri += 1
-                x.inchise += 1
-        inainte = (u["net"] or 0.0) > 0
         u["pret"] = (u["pret"] * u["cant"] + pret * cant) / (u["cant"] + cant)
         u["cant"] += cant
         u["usd"] += pret * cant
@@ -208,9 +227,6 @@ class ContCurajos:
             u["risc_pct"] = round(u["usd"] * info["risc_pb"] / 100 / self.valoare, 3)
         if net is not None:
             u["net"] = (u["net"] or 0.0) + net
-            d = int(u["net"] > 0) - int(inainte)
-            self.castigatoare += d
-            x.castigate += d
         if self.la_tranzactie is not None:
             self.la_tranzactie(u)
 
@@ -243,6 +259,17 @@ class ContCurajos:
             if minut - m <= 1440:
                 return v
         return [self.valoare, self.intrat, self.nr_tranz, self.rulaj_tot]
+
+    def judecata(self, pret: dict) -> tuple:
+        """(valoarea, marja de întreținere) dacă piețele din `pret` ar avea prețul dat, iar celelalte marcajul de acum. Nu schimbă nimic."""
+        v, mm = self.capital + self.bani_total, 0.0
+        for (_j, pf), x in self.poz.items():
+            if x.cant:
+                v += x.cant * (pret.get(pf) or self.piete[pf].marcaj or x.mediu)
+        for pf, n in self.net_cant.items():
+            usd = abs(n) * (pret.get(pf) or self.piete[pf].marcaj or 0.0)
+            mm += usd * self.piete[pf].marja(usd, self.general)[1]
+        return v, mm
 
     def evalueaza(self) -> float:
         v = self.capital + self.bani_total

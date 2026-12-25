@@ -487,7 +487,7 @@ class Directia(Baza):
             text = (self.eroare or "Aștept prima alegere a Contului AI") + ". Nu ține nimic."
         else:
             n_, x_ = len([u for u in D["usd"].values() if u]), round(D["soc"] / 50) * 50
-            text = (f"{n_} {'poziție' if n_ == 1 else 'poziții' if n_ % 100 < 20 and n_ else 'de poziții'} pe zile, după trend și după cele două modele. Expunere {nr(D['levier'])} × contul; oscilație calculată {nr(100 * D['risc_zi'])}% pe zi."
+            text = (f"{n_} {'poziție' if n_ == 1 else 'de poziții' if n_ % 100 >= 20 or n_ and n_ % 100 == 0 else 'poziții'} pe zile, după trend și după cele două modele. Expunere {nr(D['levier'])} × contul; oscilație calculată {nr(100 * D['risc_zi'])}% pe zi."
                     + f" O zi ca 10.10.2025 ar {'aduce' if x_ > 0 else 'lua'} acum circa {abs(x_):,.0f} USD.".replace(",", ".")
                     + (" Tăiată de plafonul contului." if D["taiat_de"] else "") + " Riscul scris la o poziție = pierderea la o mișcare contra de 2 abateri în 7 zile.")
         return {"text": text, "siguranta_verificata": self._calibrare().tabel(self.id), "putere_folosita": round(self.putere, 2), "treapta": self.treapta, "oscilatie_zi_pct": round(100 * D["risc_zi"], 2) if D else None,

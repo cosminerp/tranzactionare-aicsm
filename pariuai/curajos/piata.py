@@ -29,6 +29,7 @@ class PiataVie(Piata):
             self.pune_fisa(fisa)
         self.ora_pret = deque(maxlen=61)                     # reperul la fiecare minut, ultima oră
 
+    marcaj_ult = None                                        # marcajul din ultimul ticker, crezut sau nu
     obs_minut = None                                         # media pe minutul încheiat a diferenței marcaj / Binance (pb)
 
     def minut(self):

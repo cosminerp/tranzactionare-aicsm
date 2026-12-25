@@ -312,7 +312,7 @@ class Calibrare:
             z = x[nume].setdefault(self._treapta(p), [0.0, 0.0, 0.0, 0])
             for i, y in enumerate((1.0, p, iesit)):
                 z[i] = z[i] * u + greutate * y
-            z[3] += 1
+            z[3] += greutate                                 # câte rezultate de sine stătătoare: direcția notează aceeași poziție în fiecare zi, cu greutate mică
         for i, y in enumerate((1.0, brut, iesit)):
             x["tot"][i] = x["tot"][i] * u + greutate * y
 
@@ -339,7 +339,7 @@ class Calibrare:
                     q = s.setdefault(int(tr), [0.0, 0.0, 0.0, 0])
                     for i in range(4):
                         q[i] += z[i]
-        return [{"de_la": t, "pana_la": t + self.TREAPTA, "zis_pct": round(100 * z[1] / z[0], 1), "iesit_pct": round(100 * z[2] / z[0], 1), "n": z[3]} for t, z in sorted(s.items()) if z[0] > 0]
+        return [{"de_la": t, "pana_la": t + self.TREAPTA, "zis_pct": round(100 * z[1] / z[0], 1), "iesit_pct": round(100 * z[2] / z[0], 1), "n": max(round(z[3]), 1)} for t, z in sorted(s.items()) if z[0] > 0]
 
     def stare(self) -> dict:
         return {"versiune": 1, "jucatori": self.j}
