@@ -19,6 +19,7 @@ from .ordine import JOS, LUAT, SUS
 
 INTRA, TINE, IESE = "intră", "ține", "iese"
 REASEZARE_MS = 15000                                         # un ordin care așteaptă se mută după piață cel mult o dată la 15 s
+BANDA_TINTA = 0.02                                           # o poziție la mai puțin de 2% de țintă e socotită atinsă
 DEPARTE = 1 << 62
 
 
@@ -204,7 +205,7 @@ class Executant:
         if c.piata not in self.casa.piete:
             return self._refuz("piață necunoscută")
         v = self.tinte.get(k)
-        self.tinte[k] = {"c": c, "t": t, "oprita": False, "t_ordin": v["t_ordin"] if v else 0}
+        self.tinte[k] = {"c": c, "t": t, "oprita": False, "t_ordin": v["t_ordin"] if v else 0, "cant": None}
 
     def _la_ordin_tinta(self, t, loc, ev):
         s = self.tinte.get(loc[:2])
@@ -227,12 +228,14 @@ class Executant:
                 continue
             if are and c.stop_pb and not s["oprita"] and p.mijloc and (1 if are > 0 else -1) * (p.mijloc / x.mediu - 1) * 1e4 <= -abs(c.stop_pb):
                 s["oprita"] = True                           # stopul închide și ține închis până la ținta următoare
-            vrea = 0.0 if s["oprita"] or not C.deschide else c.usd / m      # cont oprit din comenzi: portofoliile se închid
+            if s["cant"] is None:
+                s["cant"] = c.usd / m                        # o singură dată: altfel fiecare mișcare de preț ar cere câțiva dolari în plus sau în minus
+            vrea = 0.0 if s["oprita"] or not C.deschide else s["cant"]      # cont oprit din comenzi: portofoliile se închid
             if c.piata in C.piete_oprite and abs(vrea) > abs(are):
                 vrea = are                                   # piață oprită: numai micșorări
             dif, loc = vrea - are, (c.jucator, c.piata, "țintă")
             pe_drum, viu = loc in b.pe_drum, b.viu.get(loc)
-            if abs(dif) * m < max(c.prag_usd, p.lot * m) and not (vrea == 0 and are and abs(are) >= p.lot):
+            if abs(dif) * m < max(c.prag_usd, BANDA_TINTA * abs(vrea) * m, p.lot * m) and not (vrea == 0 and are and abs(are) >= p.lot):
                 if viu is not None and not pe_drum:
                     b.anuleaza(t, loc, self.id, c.piata, viu.parte)
                 continue

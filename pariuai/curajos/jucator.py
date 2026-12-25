@@ -1,6 +1,6 @@
 """Interfața dintre gazdă (`proces.py`) și jucători. Un jucător numai citește piețele și cere; ordinele, banii, marja și limitele sunt ale gazdei.
 
-Un jucător stă în modulul lui din `pariuai/curajos/` (`vanator.py`, `directie.py`…) ca o clasă numită `Jucator` (sau `JUCATOR = ClasaMea`). Gazda îl construiește cu
+Un jucător stă în modulul lui din `pariuai/curajos/` (de exemplu `directie.py`) ca o clasă numită `Jucator` (sau `JUCATOR = ClasaMea`). Gazda îl construiește cu
 `Jucator(piete, dosar, config)`, îi dă apoi `self.gazda` și îl cheamă dintr-un singur fir. Cere în două feluri:
   * `convingere.Oportunitate`: o tranzacție cu cap și coadă. Gazda îi socotește mărimea și levierul (`convingere.hotaraste`), o deschide, urmărește stopul, ținta și orizontul, o închide
     și îi spune jucătorului rezultatul (`rezultat`);
@@ -13,7 +13,8 @@ from dataclasses import dataclass
 
 @dataclass
 class Tinta:
-    """Poziția dorită de un jucător pe o piață, în USD cu semn (+ LONG, − SHORT, 0 = închide)."""
+    """Poziția dorită de un jucător pe o piață, în USD cu semn (+ LONG, − SHORT, 0 = închide). Suma se traduce în cantitate o singură dată, la prețul din clipa în care e primită: după ce s-a atins,
+    poziția nu se mai ajustează la fiecare mișcare de preț, ci numai la ținta următoare."""
     jucator: str
     piata: str
     usd: float
@@ -22,7 +23,7 @@ class Tinta:
     valabil_ms: int = 600_000            # în așteptare: cât încercăm; ce a rămas neumplut după atât se ia imediat dacă `insista`, altfel se lasă
     insista: bool = True
     pret_max: float | None = None        # nu cumpăra peste / nu vinde sub prețul acesta
-    prag_usd: float = 10.0               # diferențele mai mici nu merită un ordin
+    prag_usd: float = 10.0               # diferențele mai mici (sau sub 2% din țintă) nu merită un ordin
     siguranta_pct: float | None = None   # se scriu la poziție, pentru ecran și pentru verificarea siguranței
     risc_pct: float | None = None
     levier: float | None = None

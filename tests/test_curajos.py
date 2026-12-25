@@ -567,6 +567,15 @@ def test_tinte():
     cere(1000.0, stop_pb=100.0)
     L.pana(3000)
     assert egal(cant(), 10.0)
+    n = b.n["imediat"]
+    for x in (99.5, 100.6, 99.4, 103.0):                     # prețul se mișcă: poziția atinsă rămâne cum e, nu se cumpără și nu se vând câțiva dolari
+        L.pret("PF_AUSD", x)
+        L.pana(3000)
+    assert egal(cant(), 10.0) and b.n["imediat"] == n and not b.viu
+    cere(1015.0, stop_pb=1000.0)                             # la mai puțin de 2% de țintă: socotită atinsă
+    L.pana(3000)
+    assert b.n["imediat"] == n
+    cere(1000.0, stop_pb=100.0)
     L.pret("PF_AUSD", 98.5)
     L.pana(4000)
     assert cant() == 0.0

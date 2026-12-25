@@ -29,18 +29,18 @@ def calibrarea(reg, casa) -> list:
 
 
 def o_zi_rea(P, n: int) -> tuple:
-    """(pierderea obișnuită, pierderea la ghinion) în USD într-o zi ca 10.10.2025, la treapta n: plasa cu tot plafonul umplut și, dacă joacă, direcția, fiecare la partea ei din cont."""
+    """(pierderea obișnuită, pierderea la ghinion) în USD într-o zi ca 10.10.2025, la treapta n: plasa cu tot plafonul umplut și, dacă joacă, direcția. Contul se împarte între ele ca în
+    `Casa.imparte`, o dată cu pierderea obișnuită a direcției și o dată cu cea rea."""
     v, m = max(P.casa.cont.valoare, 0.0), P.marimi_plasa[n]
-    C = [{"jucator": "plasa", "brut_usd": m["usd_pe_parte"], "castig_zi_usd": 0.5 * m["usd_zi_istoric"], "pierdere_soc_usd": abs(m["la_minimul_zilei"])}]
-    T = getattr(cv, "TREPTE", None)
-    if T and "directia" in P.casa.jucatori:
-        T = T[n]
-        C.append({"jucator": "directia", "brut_usd": T["levier"] * v, "castig_zi_usd": 0.66 / math.sqrt(365) * T["oscilatie"] / 100 * v, "pierdere_soc_usd": T["zi_10_10"][0] / 100 * v})
-    p = {j: x["parte"] for j, x in cv.imparte(v, C, n).items()}
-    a, b = p["plasa"] * abs(m["pierdere_zi_10_10"]), p["plasa"] * abs(m["la_minimul_zilei"])
-    if "directia" in p:
-        a, b = a + p["directia"] * T["zi_10_10"][0] / 100 * v, b + p["directia"] * T["zi_10_10"][1] / 100 * v
-    return min(a, v), min(b, v)
+    T, o = cv.TREPTE[n] if "directia" in P.casa.jucatori else None, []
+    for i, pl in enumerate((m["pierdere_zi_10_10"], m["la_minimul_zilei"])):
+        C = [{"jucator": "plasa", "brut_usd": m["usd_pe_parte"], "castig_zi_usd": 0.5 * m["usd_zi_istoric"], "pierdere_soc_usd": abs(m["la_minimul_zilei"])}]
+        soc = T["zi_10_10"][i] / 100 * v if T else 0.0
+        if T:
+            C.append({"jucator": "directia", "brut_usd": T["levier"] * v, "castig_zi_usd": 0.66 / math.sqrt(cv.AN) * T["oscilatie"] / 100 * v, "pierdere_soc_usd": soc})
+        p = {j: x["parte"] for j, x in cv.imparte(v, C, n).items()}
+        o.append(min(p["plasa"] * abs(pl) + p.get("directia", 0.0) * soc, v))
+    return tuple(o)
 
 
 def treptele(P) -> list:
@@ -49,12 +49,16 @@ def treptele(P) -> list:
     for n in range(1, 6):
         m, (a, b) = P.marimi_plasa[n], o_zi_rea(P, n)
         ordine = f"ordinele plasei sunt de {mii(m['usd_pe_ordin'])} USD"
-        ce = {1: f"Un sfert din suma potrivită; {ordine}, ca în proba prudentă", 2: f"Jumătate din suma potrivită; {ordine}",
-              3: f"Suma potrivită întreagă, la care contul crește cel mai repede dacă avantajul din studiu e adevărat; {ordine}",
-              4: f"O dată și jumătate suma potrivită; {ordine}, ca la treapta 3, fiindcă mai mari ar goli contul într-o zi foarte rea",
-              5: f"Dublul sumei potrivite: pe termen lung contul nu mai crește, oricât de bun e semnalul; {ordine}"}[n]
+        ce = {1: f"Un sfert din suma potrivită; {ordine}, ca în proba prudentă.", 2: f"Jumătate din suma potrivită; {ordine}.",
+              3: f"Suma potrivită întreagă: așa crește cel mai repede, dacă avantajul din studiu e adevărat; {ordine}.",
+              4: f"O dată și jumătate suma potrivită; {ordine}, ca la treapta 3: mai mari ar goli contul într-o zi foarte rea.",
+              5: f"Dublul sumei potrivite: pe termen lung contul nu mai crește, oricât de bun e semnalul; {ordine}."}[n]
+        if "directia" in P.casa.jucatori:
+            T = cv.TREPTE[n]
+            ce += (f" Partea de direcție mișcă contul cu circa {mii(round(T['oscilatie'] / 100 * v, -1))} USD într-o zi obișnuită și, singură, are "
+                   + (f"{T['jumatate']}% șanse" if T["jumatate"] else "șanse aproape zero") + " să-l înjumătățească într-un an.")
         o.append({"nivel": n, "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_parte": m["usd_pe_parte"], "levier_max": cv.PLAFON_BRUT[n], "usd_la_60": round(0.2 * cv.KELLY[n] * v, -1),
-                  "text": f"{ce}; o zi ca 10 octombrie 2025 ar costa circa {mii(round(a, -1))} USD, la ghinion {mii(round(b, -1))}."})
+                  "text": f"{ce} O zi ca 10 octombrie 2025 ar costa circa {mii(round(a, -1))} USD, la ghinion {mii(round(b, -1))}."})
     return o
 
 

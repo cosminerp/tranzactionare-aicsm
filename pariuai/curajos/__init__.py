@@ -1,4 +1,4 @@
-"""Contul curajos: 10.000 USD virtuali care au voie să riște și să piardă, ca să învățăm din ei. Mai mulți „jucători” (plasa mare, direcția, vânătorul) lucrează pe același cont, pe datele
+"""Contul curajos: 10.000 USD virtuali care au voie să riște și să piardă, ca să învățăm din ei. Mai mulți „jucători” (plasa mare, direcția) lucrează pe același cont, pe datele
 publice Kraken Futures și Binance, cu umpleri simulate cinstit. Nicio cheie, niciun ordin adevărat, niciun demo.
 
 Fișierul acesta e numai paznicul din motor: ține în viață un proces separat (`python -m pariuai.curajos`). Pornește numai dacă există fișierul `CONT_CURAJOS` în rădăcina aplicației și

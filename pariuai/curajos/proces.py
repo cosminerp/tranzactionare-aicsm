@@ -28,7 +28,7 @@ from .registru import Registru
 ZI = 86400000
 ACOPERIRE_ZI = 0.75                                          # o zi vie intră la alegere numai cu date bune trei sferturi din ea
 COTA_VOLUM = 0.05                                            # rulajul pe o piață: cel mult 5% din volumul ei mediu pe zi
-JUCATORI = ("vanator", "directie")                           # modulele celorlalți jucători; lipsă = nu joacă
+JUCATORI = ("directie",)                                     # modulele celorlalți jucători; lipsă = nu joacă
 COMENZI = {"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion": "automat", "viata_noua": 0}
 
 
