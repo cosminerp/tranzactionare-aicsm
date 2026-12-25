@@ -5,6 +5,7 @@ import time
 import urllib.request
 from pathlib import Path
 
+from .cont import DEPARTE
 from .instrumente import baza, cost_imediat_pb, e_actiune
 from .plan import mijloc, spread_pb
 from .protocol import PROTOCOL
@@ -28,7 +29,7 @@ def intrare(b, cot, la) -> dict:
     """Ce vede modulul din prezent: perechile deschise (cu semn: plus = LONG Kraken), spreadurile, volumele pe 24 de ore, ce se poate executa, ce stă departe"""
     r = {"deschise": {}, "oprit": bool((b or {}).get("memorie", {}).get("oprit")), "spread_kraken_pb": {}, "spread_okx_pb": {}, "volum24": {}, "executabil": {}, "pret_departat": {}, "harta": {}}
     for n, p in comune(cot).items():
-        k, o = cot[p], cot["OX_" + n]; r["harta"][n] = p; r["spread_kraken_pb"][n], r["spread_okx_pb"][n] = spread_pb(k), spread_pb(o); r["volum24"][n] = min(k.get("volum24") or 0.0, o.get("volum24") or 0.0); r["executabil"][n] = not k.get("oprita") and not o.get("oprita")
+        k, o = cot[p], cot["OX_" + n]; r["harta"][n] = p; r["spread_kraken_pb"][n], r["spread_okx_pb"][n] = spread_pb(k), spread_pb(o); r["volum24"][n] = min(k.get("volum24") or 0.0, o.get("volum24") or 0.0); r["executabil"][n] = not k.get("oprita") and not o.get("oprita") and abs(mijloc(o) / mijloc(k) - 1) <= DEPARTE      # la peste 3% distanță, contractele au alte unități sau acțiunea s-a împărțit: nu se deschide
     for n, (p, _) in (b or {}).get("perechi", {}).items():
         z = b["poz"].get(p)
         if z:
