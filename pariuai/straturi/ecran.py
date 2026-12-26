@@ -195,6 +195,30 @@ def noaptea(dosar, acum) -> dict | None:
         return None
 
 
+def geometria(dosar, acum) -> list:
+    """Creierul geometric trăiește în procesul lui (`pariuai/geometrie`); pe hartă stă lângă simțuri. Nicio legătură nu îl ascultă: părerea lui o văd Claude și elevul. Gol cât nu merge."""
+    try:
+        s = json.loads((Path(dosar).parent / "geometrie" / "stare.json").read_text(encoding="utf-8"))
+        if s.get("stare") != "merge" or not -300 <= acum - s["scris_la"] <= 3 * 3600:
+            return []
+        e, L, n = s.get("examen"), s.get("acum") or [], int(s["piete"])
+        nume = lambda p: re.sub(r"^PF_|X?USD$", "", p).replace("XBT", "BTC")  # noqa: E731
+        cea = f"{L[0]['nume']} pe {nume(L[0]['piata'])}, {L[0]['ceas']}" if L else ""
+        din = f"{int(s.get('invatat_din') or 0):,}".replace(",", ".")
+        cum = "câștigă și după costuri, dar încă poate fi noroc" if e and (e.get("net_pct") or 0) > 0 else "alege bine formele, dar câștigul se duce pe costuri"
+        note = "" if not e else (f" La examen a luat {e['nota']:.1f}: ".replace(".", ",", 1) + ("a trecut." if e["trecut"] else cum + "."))
+        return [{"id": "geometria", "nume": "Geometria", "strat": 1, "ce": "formele de pe grafic: canale, triunghiuri, steaguri, Fibonacci, armonice", "stare": "gandeste", "text": "gândește o dată pe oră", "orizonturi": [60, 240, 1440], "piete": n, "din": n, "ms": None,
+                 "sha": None, "scor": [], "vede": f"Caută 48 de forme pe {n} de piețe, pe trei ceasuri. În ultimele 24 de ore a văzut {int(s.get('forme_24h') or 0)}." + (f" Cea mai bine notată acum: {cea}." if cea else ""), "scurt": f"{int(s.get('forme_24h') or 0)} de forme azi",
+                 "eticheta": f"Creier învățat din {din} de forme.{note} Îl văd Claude și elevul lui; contul încă nu.", **({} if e and e["trecut"] else {"umbra": cum if e else "nu a dat încă examenul"})}]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, IndexError):
+        return []
+
+
+def cu_geometria(L, dosar, acum) -> list:
+    i = max((k + 1 for k, x in enumerate(L) if x["strat"] == 1), default=0)
+    return [*L[:i], *geometria(dosar, acum), *L[i:]]
+
+
 def fisa_creier(cr, scor, M, text=None) -> dict:
     """text = {"scurt", "vede"} din minutul acesta: la ce se uită creierul și ce a văzut (`texte.py`)."""
     d = {"id": cr.id, "nume": cr.nume, "strat": cr.strat, "ce": str(getattr(cr.modul, "CE", "") or ""), "stare": cr.stare, "text": STARI[cr.stare] + (f": {cr.text}" if cr.text else ""), "orizonturi": [K.ORIZONTURI[h] for h in cr.orizonturi],
@@ -239,7 +263,7 @@ def harta(p, acum) -> dict:
     for i, r in (L.get("H") or {}).items():                  # numai când hotărârea chiar joacă după legături; în umbră, linia lipsește
         if isinstance(r, dict) and r.get("mod") == "bani":
             leg += [{"din": s, "in": i, "greutate": round(float(w), 4)} for s, w in (r.get("asculta") or {}).items() if w and w == w and s in {c.id for c in vii}]
-    return {"versiune": VERSIUNE, "scris_la": int(acum), "t": p.t_ult, "simulare": True, "stare": p.stare, "text": p.text(), "straturi": STRATURI, "creiere": [{**fisa_creier(c, p.scor, p.M, (getattr(p, "texte_acum", None) or {}).get(c.id)), **({"copil": copii[c.id]} if c.id in copii else {})} for c in T.toate], "legaturi": leg,
+    return {"versiune": VERSIUNE, "scris_la": int(acum), "t": p.t_ult, "simulare": True, "stare": p.stare, "text": p.text(), "straturi": STRATURI, "creiere": cu_geometria([{**fisa_creier(c, p.scor, p.M, (getattr(p, "texte_acum", None) or {}).get(c.id)), **({"copil": copii[c.id]} if c.id in copii else {})} for c in T.toate], p.d, acum), "legaturi": leg,
             "piete": p.M, "vii": len(vii), "orizonturi": list(K.ORIZONTURI), "hrana": p.hrana(acum), "proces": p.proces(), **({"noapte": n} if (n := noaptea(p.d, acum)) else {})}
 
 

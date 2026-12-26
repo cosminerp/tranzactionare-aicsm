@@ -11,7 +11,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import activ, atelierul, hotarari as H, rezerva, rol, stare as S_, trader, urme
+from . import activ, atelierul, elev, hotarari as H, rezerva, rol, stare as S_, trader, urme
 from .baza import IMPLICIT, Baza
 from .punte import MODELE, NT, TIMP_MAX_S, Punte, nume_model
 from .unelte import ORA, ZI, ascunde, cate, citeste_json, curata, durata, inceputul_zilei, miezul_noptii, nr, ora, pare_secret, scrie_atomic, vorba
@@ -69,6 +69,7 @@ class Dirijor:
         self.F = S_.citeste(self.data)
         self.L = S_.lume(self.F, engine)
         self.lab, self.lab_la, self.atelier_la, self.refaceri_la = None, 0.0, 0.0, 0.0
+        self.elev = elev.Elev(self.baza, self.data, self.jurnal)      # rețeaua care învață din notele lui Claude
         self.tranzactii_de_scris = True                      # `tranzactii.json` se pune la zi la pornire și după fiecare răspuns
         self.de_cand, self.bine_de, self.nemerse, self.rabdare_s = {}, {}, [], RABDARE_S      # ce e pornit și nu merge: de când se vede așa; de când merge iar ce fusese spus; cele care țin de cel puțin rabdare_s
         self._plasa("rezerva", rezerva.seamana, self.baza, self.ceas())
@@ -145,6 +146,8 @@ class Dirijor:
             self._plasa("conectare", self._conectarea, S, t)
             self._plasa("apel", self._apeleaza, S, t)
         self._plasa("comenzi", self.comenzi, t)
+        if self.elev.de_scris:
+            self.tranzactii_de_scris, self.elev.de_scris = True, False
         if self.tranzactii_de_scris:
             self.tranzactii_de_scris = not self._plasa("tranzacțiile lui Claude", trader.scrie, self.baza, self.dosar, t)
         self._plasa("stare", self.publica, t)
@@ -160,6 +163,7 @@ class Dirijor:
         self._plasa("confirmarea hotărârilor", H.confirma, self.baza, self.L, t)
         self._plasa("măsurarea hotărârilor", H.masoara, self.baza, self.L, t)
         self._plasa("rezerva", self._rezerva, t)
+        self._plasa("elevul", self.elev.pas, t)
         with self.baza:                                      # anunțul și „l-am văzut” intră împreună: o eroare nu îl repetă la fiecare pas
             self._noutati(t)
         self.murdar = True
@@ -454,6 +458,9 @@ class Dirijor:
             nemerse, poate = self._despre_nemerse(t), atelierul.gata(self.data, self.rad)
             proba = poate and fel in ("gandire", "cerut") and atelierul.e_loc(self.baza, t)      # fără nimic de hotărât, să ceară o simulare nouă
             tranz = self._plasa("tabelul piețelor", trader.capitole, F, self.baza, self.engine, self.data, t) or ""      # gol cât timp jucătorul lui nu merge: atunci nici nu i se cer tranzacții
+            if tranz:                                        # elevul răspunde primul, din aceleași cifre
+                self._plasa("elevul", self.elev.intreaba, t)
+                tranz += self._plasa("elevul", self.elev.capitol, t) or ""
             q = S_.raport(F, L, self.baza, self.engine, t, fel, mesaje, idei, singur, nemerse=nemerse, pierdut=self._cadere(t) if fel == "cadere" else None, proba=proba, tranzactii=tranz)
             id_ = self.baza.pune("INSERT INTO apeluri (t, fel) VALUES (?,?)", t, fel)
             self._plasa("ultima întrebare", scrie_atomic, self.dosar / "intrebare.txt", q.encode("utf-8"))      # ce a văzut și ce a răspuns la ultima gândire: numai pe calculatorul acesta, pentru coordonator
@@ -491,6 +498,7 @@ class Dirijor:
                 with self.baza:
                     x = H.primeste(self.baza, L, {"raspuns": d.get("raspuns")}, "claude", t, id_, mesaje)
             x["note"] += self._plasa("tranzacțiile lui Claude", trader.primeste, self.baza, self.data, d, t) or []
+            x["note"] += [y for y in [self._plasa("elevul", self.elev.lectia, d.get("lectia"), t)] if y]
             self.tranzactii_de_scris = not self._plasa("tranzacțiile lui Claude", trader.scrie, self.baza, self.dosar, t)      # pe loc: peste zece minute nu mai e bună
             with self.baza:
                 atelierul.vazute(self.baza, sim)
@@ -737,7 +745,7 @@ class Dirijor:
                 "idei": lista("idei", "SELECT * FROM idei WHERE stare!='rezolvata' ORDER BY stare IN ('cont','rezerva','respinsa'), id DESC LIMIT 60",
                               lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "titlu": r["titlu"], "text": r["text"], "stare": r["stare"], "motiv": r["motiv"], "schimbat_la": _s(r["schimbat_la"]), "simulare": sim.get(r["id"])}),
                 "nu_merge": [{"id": x["id"], "nume": x["nume"], "text": f"{x['nume']} {x['ce']}.", "de_la": _s(x["de_la"])} for x in self.nemerse],
-                "rezerva": self._plasa("rezerva", rezerva.lista, B) or [], "atelier": self._plasa("atelier", atelierul.starea, B, t),
+                "elev": self._plasa("elevul", self.elev.ecran, t), "rezerva": self._plasa("rezerva", rezerva.lista, B) or [], "atelier": self._plasa("atelier", atelierul.starea, B, t),
                 "lectii": lista("lecții", "SELECT * FROM lectii ORDER BY id DESC LIMIT 40", lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "text": r["text"]})}
 
     def publica(self, t, acum=False) -> bytes:

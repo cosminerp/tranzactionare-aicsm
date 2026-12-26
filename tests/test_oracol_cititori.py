@@ -273,6 +273,41 @@ try:
     E, S = c.citeste(net, acum)
     ok(S == [("frica_lacomie", "TOATE", 1798070400.0, 28.0)] and E[0]["titlu"] == "Teamă și lăcomie: 28 din 100, teamă (ieri 10, teamă extremă)" and E[0]["tarie"] == 3, "teamă și lăcomie", E)
 
+    # ---------- comunicatele băncilor centrale și pozițiile fondurilor ----------
+    from email.utils import formatdate
+    RSS = lambda L: "\ufeff<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>FRB</title>" + "".join(f"<item><title>{t}</title><link><![CDATA[{l}]]></link><pubDate><![CDATA[{formatdate(q, usegmt=True)}]]></pubDate></item>" for t, l, q in L) + "</channel></rss>"  # noqa: E731
+    LUME["www.federalreserve.gov", "/feeds/press_monetary.xml"] = RSS([("Federal Reserve issues FOMC statement", "https://f/1", acum - 60), ("Minutes of the Board&#39;s discount rate meetings", "https://f/2", acum - 3600), ("Veche", "https://f/3", acum - 30 * 86400)])
+    LUME["www.federalreserve.gov", "/feeds/press_all.xml"] = RSS([("Federal Reserve issues FOMC statement", "https://f/1", acum - 60), ("Board issues enforcement action", "https://f/4", acum - 90)])
+    LUME["www.federalreserve.gov", "/feeds/speeches"] = RSS([("Waller, Stablecoins and payments", "https://f/5", acum - 90)])
+    LUME["www.ecb.europa.eu", "/rss/press.html"] = RSS([])
+    LUME["www.cftc.gov", "/RSS/"] = RSS([("CFTC Sues California", "https://c/1", acum - 90)])
+    c, net = cititor("banci_centrale", tine={})
+    E, S = tura(c, net, acum)
+    T_ = {e["titlu"]: e for e in E}
+    ok(len(E) == 5 and T_["Fed: Federal Reserve issues FOMC statement"]["tarie"] == 4 and T_["Fed: Federal Reserve issues FOMC statement"]["piete"] == ["BTC", "ETH"] and T_["Fed: Minutes of the Board's discount rate meetings"]["tarie"] == 3
+       and T_["Fed, discurs: Waller, Stablecoins and payments"]["piete"] == ["BTC", "ETH"] and T_["CFTC: CFTC Sues California"]["piete"] == [] and not any("Veche" in t for t in T_), "Fed, BCE, CFTC: comunicatele noi, o dată fiecare", E)
+    ok(tura(c, net, acum + 300)[0] == [], "același comunicat nu intră de două ori")
+
+    def cot(cale, _b):
+        import urllib.parse as up
+        q = dict(up.parse_qsl(up.urlsplit(cale).query))
+        assert "report_date_as_yyyy_mm_dd>" in q["$where"] and "+" not in q["$select"]
+        fin = "gpe5-46if" in cale
+        R = []
+        for z in range(30):
+            zi = time.strftime("%Y-%m-%dT00:00:00.000", time.gmtime(acum - (30 - z) * 7 * 86400))
+            if fin:
+                R.append({"cftc_contract_market_code": "133741", "report_date_as_yyyy_mm_dd": zi, "open_interest_all": "1000", "asset_mgr_positions_long": "500", "asset_mgr_positions_short": "100", "lev_money_positions_long": "100", "lev_money_positions_short": str(400 + 5 * z)})
+                R.append({"cftc_contract_market_code": "20974+", "report_date_as_yyyy_mm_dd": zi, "open_interest_all": "1000", "asset_mgr_positions_long": "300", "asset_mgr_positions_short": "100", "lev_money_positions_long": "0", "lev_money_positions_short": str(100 + 10 * (z % 3))})
+            else:
+                R.append({"cftc_contract_market_code": "088691", "report_date_as_yyyy_mm_dd": zi, "open_interest_all": "1000", "m_money_positions_long_all": "600" if z == 29 else "500", "m_money_positions_short_all": "50"})
+        return R
+    LUME["publicreporting.cftc.gov", "/resource/"] = cot
+    c, net = cititor("pozitii_cftc", tine={})
+    E, S = c.citeste(net, acum)
+    ok({(a, b): v for a, b, _t, v in S} == {("cot_fonduri", "BTC"): -4.5, ("cot_fonduri", "US100"): 8.0, ("cot_fonduri", "XAU"): 55.0} and [e["piete"] for e in E] == [["BTC"], ["XAU"]] and "mai SHORT decât oricând în ultimul an" in E[0]["titlu"]
+       and "55% LONG net, mai LONG decât oricând" in E[1]["titlu"] and c.citeste(net, acum + 3600) == ([], []), "pozițiile fondurilor la CFTC: capetele de an și salturile, o dată pe raport", (S, E))
+
     ST = [{"id": "1", "name": "Tether", "symbol": "USDT", "pegType": "peggedUSD", "price": 1.0002, "circulating": {"peggedUSD": 190e9}, "circulatingPrevDay": {"peggedUSD": 188.8e9}, "circulatingPrevWeek": {"peggedUSD": 187e9}, "chainCirculating": {}},
           {"id": "2", "name": "USD Coin", "symbol": "USDC", "pegType": "peggedUSD", "price": .991, "circulating": {"peggedUSD": 75e9}, "circulatingPrevDay": {"peggedUSD": 75.1e9}, "circulatingPrevWeek": {"peggedUSD": 75e9}},
           {"id": "50", "name": "Euro Coin", "symbol": "EURC", "pegType": "peggedEUR", "circulating": {"peggedEUR": 3e8}}] + [{"symbol": f"S{i}", "circulating": {"peggedUSD": 1e8}, "circulatingPrevDay": {"peggedUSD": 0}, "price": None} for i in range(6)]

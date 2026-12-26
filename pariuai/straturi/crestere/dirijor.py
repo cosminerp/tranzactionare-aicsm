@@ -100,7 +100,8 @@ class Dirijor:
         return n in self.cazute or self.e_gata(n)
 
     def noaptea(self) -> str:
-        return time.strftime("%Y-%m-%d", time.localtime(self.pana_la))
+        x = time.localtime(self.pana_la)
+        return time.strftime("%Y-%m-%d", x) + ("z" if x.tm_hour >= 12 else "")      # fereastra de zi are planul ei
 
     def viul(self, id_):
         """(fișierul de pe viu, amprenta, fișa lui) sau None."""

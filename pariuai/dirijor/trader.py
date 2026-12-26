@@ -27,7 +27,7 @@ CLASE = (("actiuni", "Companii"), ("indici", "Indici"), ("marfuri", "Mărfuri"),
 NUME = {"actiuni": "companii", "marfuri": "mărfuri"}
 IESIRI = {"stop": "la stop", "tinta": "la țintă", "orizont": "la termen", "cerut": "ieșită de tine", "viata": "închisă odată cu viața contului", "scoasa": "contract scos de bursă"}
 SARCINA = (f"\n\nApoi tranzacțiile tale, la orice gândire. Întâi pozițiile deschise: ieși din vreuna acum? Pe acelea le scrii în `inchide`. Pe urmă tabelul piețelor, cu companiile întâi: cel mult {LIM.ODATA} tranzacții noi în `tranzactii`, "
-           "numai unde aștepți o mișcare care aduce 20–100 USD. Dacă nu vezi nimic bun, le lași goale și spui asta în `bilant`, într-o frază.")
+           "numai unde aștepți o mișcare care aduce 20–100 USD. Dacă nu vezi nimic bun, le lași goale și spui asta în `bilant`, într-o frază. La urmă, lecția pentru elevul tău, în `lectia`: note pentru cel puțin 25 de piețe din tabel, din toate clasele.")
 
 _d = lambda x: x if isinstance(x, dict) else {}
 _l = lambda x: [y for y in x if isinstance(y, dict)] if isinstance(x, list) else []
@@ -36,10 +36,10 @@ _t = lambda x, n: neutru(ascunde(x, n))
 
 # ---------- ce hotărăște ----------
 def forma() -> dict:
-    """Cele două câmpuri din forma răspunsului; limitele le verifică `primeste`."""
+    """Câmpurile traderului din forma răspunsului: tranzacțiile, ieșirile (limitele le verifică `primeste`) și notele pentru elev (le citește `elev.py`)."""
     n, s = {"type": "number"}, {"type": "string"}
     c = {"piata": s, "sens": {"type": "string", "enum": ["LONG", "SHORT"]}, "usd": n, "stop_pct": n, "tinta_pct": n, "orizont_ore": n, "incredere": n, "motiv": s}
-    return {"tranzactii": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": list(c), "properties": c}}, "inchide": {"type": "array", "items": s}}
+    return {"tranzactii": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": list(c), "properties": c}}, "inchide": {"type": "array", "items": s}, "lectia": s}
 
 
 def tabelul(data, t) -> dict | None:
@@ -173,6 +173,13 @@ def parerile(data, t) -> dict:
     return {pf: (P[240].get(pf), P[1440].get(pf)) for pf in {*P[240], *P[1440]}}
 
 
+def formele(data, t) -> dict:
+    """{piața: „▲ canal coborâtor rupt în sus, 4 ore”}: cea mai bine notată formă proaspătă, de la creierul geometric."""
+    d = citeste_json(Path(data) / "geometrie" / "stare.json") or {}
+    la, S = nr(d.get("scris_la")), d.get("scurte")
+    return {k: _t(v, 60).replace("|", " ") for k, v in S.items() if isinstance(v, str)} if la is not None and -120 <= t - la <= 3 * ORA and isinstance(S, dict) else {}
+
+
 def stirile(engine, piete, t, ore=30) -> dict:
     """{piața: [(ora, titlul)]}, cele mai noi două, din știrile aplicației și din ce a adunat Colectorul."""
     sim, G = _simboluri(engine), {}
@@ -248,14 +255,14 @@ def _ale_lui(j, B, t) -> list[str]:
     return R + (["Încă așteaptă să se poată intra: " + ", ".join(a) + "."] if a else [])
 
 
-def _rand(pf, x, m, par) -> str:
+def _rand(pf, x, m, par, geo) -> str:
     v = nr(x.get("volum_usd"))
     dr = nr(x.get("directia_usd"))
     a, b = par.get(pf) or (None, None)
     g = lambda y, n, semn=False: "" if nr(y) is None else ro(y, n, semn)
     pret = nr(x.get("pret")) or 0
     C = [scurt(pf) + ("" if x.get("se_poate") else "*"), ro(pret, max(0, min(8, 3 - math.floor(math.log10(pret)))) if pret > 0 else 2), g(x.get("h1_pct"), 1, True), g(m[0], 1, True), g(m[1], 1, True), g(m[2], 1), "" if v is None else ro(v / 1e6, 1 if v < 1e7 else 0),
-         g(x.get("spread_pb"), 0), g(x.get("finantare_zi_pct"), 2, True), "" if not dr else f"{'L' if dr > 0 else 'S'} {ro(abs(dr), 0)}", "" if a is None and b is None else f"{g(a, 0, True)}/{g(b, 0, True)}"]
+         g(x.get("spread_pb"), 0), g(x.get("finantare_zi_pct"), 2, True), "" if not dr else f"{'L' if dr > 0 else 'S'} {ro(abs(dr), 0)}", "" if a is None and b is None else f"{g(a, 0, True)}/{g(b, 0, True)}", geo.get(pf, "")]
     return "|".join(C)
 
 
@@ -268,17 +275,17 @@ def capitole(F, B, engine, data, t) -> str:
     lipsa = [pf for pf in P if (M.get(pf) or (None,))[0] is None]
     M.update({pf: x for pf, x in din_lumanari(engine, lipsa, t).items() if any(y is not None for y in x)} if lipsa else {})
     m, par = (lambda pf: M.get(pf) or (None, None, None)), parerile(data, t)
-    ale = {x.get("piata") for x in _l(j.get("pozitii"))}
+    ale, geo = {x.get("piata") for x in _l(j.get("pozitii"))}, formele(data, t)
     tare = lambda pf: abs(m(pf)[0] if m(pf)[0] is not None else nr(P[pf].get("h1_pct")) or 0)
     G = {c: sorted((pf for pf, x in P.items() if x.get("clasa") == c), key=lambda pf: -tare(pf)) for c, _n in CLASE}
     mari = [pf for pf in ("PF_XBTUSD", "PF_ETHUSD") if pf in P]
     G["monede"] = mari + [pf for pf in G["monede"] if pf not in mari and (P[pf].get("se_poate") or pf in ale)][:MONEDE - len(mari)]
     cap = ["", "## Tranzacțiile tale, în contul curajos", *_ale_lui(j, B, t), "", "## Piețele, pentru tranzacțiile tale",
-           "piața|preț|1 h %|24 h %|7 zile %|mișcarea obișnuită pe zi %|volum pe 24 h, milioane USD|spread, pb|finanțare % pe zi (+ plătește LONG)|Direcția ține (L/S, USD)|straturile: peste 4 h / o zi, pb",
+           "piața|preț|1 h %|24 h %|7 zile %|mișcarea obișnuită pe zi %|volum pe 24 h, milioane USD|spread, pb|finanțare % pe zi (+ plătește LONG)|Direcția ține (L/S, USD)|straturile: peste 4 h / o zi, pb|forma de pe grafic (▲ spune sus, ▼ jos)",
            "Gol = nu se știe. * = acum nu se poate intra: volum prea mic, spread prea mare sau fără date bune."]
     for c, nume in CLASE:
         if G[c]:
-            cap += [f"### {nume}", *(_rand(pf, P[pf], m(pf), par) for pf in G[c])]
+            cap += [f"### {nume}", *(_rand(pf, P[pf], m(pf), par, geo) for pf in G[c])]
     text, toate = "\n".join(cap), [pf for c, _n in CLASE for pf in G[c]]
     N, S, loc = stirile(engine, set(toate), t), [], min(SEMNE_STIRI, SEMNE - len(text) - 200)
     for pf in sorted(toate, key=lambda pf: (pf not in ale, P[pf].get("clasa") == "monede", -tare(pf))):

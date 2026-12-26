@@ -460,9 +460,11 @@ class Directia(Baza):
         D = tinte(carti, tarie, self.m, zile, vol, volum, v, ind, self.putere, None, oprite)
         if self.cate:
             return self._mari(D, C, tarie, vol, volum, zile, v, loc, tinut, oprite)
+        cerut_vechi = self.detalii.get("brut_dorit")         # după ea a împărțit gazda locul de acum
         cerut = {"brut_dorit": D["brut"], "risc_dorit": D["risc_zi"], "soc_dorit": soc_10_10(D["usd"], vol)}
-        if loc is not None and loc < D["brut"]:
-            D = tinte(carti, tarie, self.m, zile, vol, volum, v, ind, self.putere, loc, oprite)
+        if loc is not None and loc < D["brut"] and (not cerut_vechi or loc < 0.999 * cerut_vechi):      # gazda a dat mai puțin decât s-a cerut: toate scad la fel. Un loc cât cererea de ora trecută nu e o tăiere
+            f = max(loc, 0.0) / D["brut"]                    # expunerea de aici e deja tăiată de volumele piețelor, ca și cererea: se compară la fel cu la fel
+            D = {**D, "usd": {p: f * u for p, u in D["usd"].items()}, "risc_zi": f * D["risc_zi"], "brut": f * D["brut"], "taiat_de": "levier"}
         for p in list(D["usd"]):                             # pe o piață cu spread mare sau volum mic nu se intră și nu se adaugă, numai se micșorează
             q, h = self.piete[p], tinut.get(p, 0.0)
             if (getattr(q, "spread_pb", None) or 0.0) > SPREAD_MAX_PB or volum.get(p, 0.0) < VOLUM_MIN_USD:

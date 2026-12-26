@@ -1,4 +1,4 @@
-"""Creșterea: în fiecare noapte, singure, creierele învață din ce au (și din zilele noi strânse pe viu), își nasc copii, iar copilul care își bate părintele pe zile pe care nu le-a văzut niciunul îi ia locul,
+"""Creșterea: în fiecare noapte și, mai încet, în fiecare zi, singure, creierele învață din ce au (și din zilele noi strânse pe viu), își nasc copii, iar copilul care își bate părintele pe zile pe care nu le-a văzut niciunul îi ia locul,
 pe viu, fără repornire. Cine pierde rămâne în arborele familiei, cu motivul. Un copil care pe viu spune prostii pleacă singur, iar părintele se întoarce.
 
   arhiva.py    scrisă de procesul viu: ce a văzut fiecare simț, din sfert în sfert de oră, și barele fiecărei zile încheiate. Nicio descărcare
@@ -7,7 +7,7 @@ pe viu, fără repornire. Cine pierde rămâne în arborele familiei, cu motivul
   lucru.py     ce face un lucrător: datele, un copil care învață, judecata, punerea pe viu
   paza.py      în procesul viu: părintele se întoarce singur dacă modelul nou o ia razna
 
-Fișierul acesta e numai paznicul din motor, cu biblioteca standard: noaptea (ora României) pornește procesul separat `python -m pariuai.straturi.crestere`, îl oprește dimineața, când se testează o instalare
+Fișierul acesta e numai paznicul din motor, cu biblioteca standard: noaptea și ziua (ora României) pornește procesul separat `python -m pariuai.straturi.crestere`, îl oprește la capătul ferestrei, când se testează o instalare
 sau când se închide aplicația. Merge odată cu straturile (steagul `STRATURI`); steagul lui, `STRATURI_NOAPTEA`, îl oprește dacă primul cuvânt din el e „0”."""
 from __future__ import annotations
 
@@ -18,8 +18,9 @@ import time
 from pathlib import Path
 
 STEAG = "STRATURI_NOAPTEA"
-DE_LA, PANA_LA = (1, 10), (6, 30)                            # ora României
-PROCESE = 6
+DE_LA, PANA_LA = (1, 10), (6, 30)                            # ora României: noaptea, cu toate procesele
+ZIUA = (7, 15), (23, 50)                                     # și ziua, mai încet: calculatorul e și al omului. Cerut de Cosmin, 26.12.2026: „să studieze continuu și să dea examene”
+PROCESE, PROCESE_ZIUA = 6, 2
 DUPA_PORNIRE_S = 300                                         # aplicația abia pornită își umple întâi barele
 PAUZE_S = (60, 300, 900, 3600)
 GATA, OCUPAT, ALT_COD, NEGATA, OPRITA = 0, 3, 4, 5, 6        # cum iese procesul: noaptea s-a făcut toată; alt proces ține dosarul; s-a schimbat codul; s-a făcut ziuă și restul se reia; oprit pe drum
@@ -32,11 +33,20 @@ def activa(radacina) -> bool:
 
 
 def noaptea(t) -> int | None:
-    """Clipa (secunde epoch) la care se termină noaptea în care cade t; None ziua."""
+    """Clipa (secunde epoch) la care se termină fereastra de învățat în care cade t, noaptea sau ziua; None în pauzele dintre ele."""
     from ...oracol.unelte import fus_ro
     s = int(t + fus_ro(t)) % 86400
-    a, b = (h * 3600 + m * 60 for h, m in (DE_LA, PANA_LA))
-    return int(t) - s + b if a <= s < b else None
+    for de_la, pana_la in ((DE_LA, PANA_LA), ZIUA):
+        a, b = (h * 3600 + m * 60 for h, m in (de_la, pana_la))
+        if a <= s < b:
+            return int(t) - s + b
+    return None
+
+
+def e_ziua(pana_la) -> bool:
+    """Fereastra care se termină atunci e cea de zi."""
+    from ...oracol.unelte import fus_ro
+    return int(pana_la + fus_ro(pana_la)) % 86400 > 43200
 
 
 def se_instaleaza(date, t=None) -> bool:
@@ -54,7 +64,7 @@ def comanda(radacina, dosar, pana_la, procese=PROCESE) -> list:
 
 def porneste(radacina, dosar, pana_la):
     from .. import porneste_copil
-    return porneste_copil(radacina, Path(dosar) / "noapte", comanda(radacina, dosar, pana_la))
+    return porneste_copil(radacina, Path(dosar) / "noapte", comanda(radacina, dosar, pana_la, PROCESE_ZIUA if e_ziua(pana_la) else PROCESE))
 
 
 def supravegheaza(radacina, dosar, oprire: threading.Event, noteaza=lambda m: None, porneste=porneste, pas_s=5.0, acum=time.time, dupa_pornire=DUPA_PORNIRE_S, pauze=PAUZE_S):

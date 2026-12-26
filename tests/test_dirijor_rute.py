@@ -145,7 +145,7 @@ def pana(conditie, s=60):
 e = pana(lambda e: e["claude"]["stare"] == "gata" and e["claude"]["model"] and e["discutie"])      # starea lui Claude și discuția se citesc una după alta: se așteaptă o poză făcută după răspuns
 CONTRACT = {"claude": {"stare", "text", "model", "apeluri_azi", "apeluri_max", "ultimul_la", "urmatorul_la", "conectare_expira"}, "tinta": {"pct_zi", "masurat_24h_pct", "masurat_7z_pct", "de_la_inceput_pct_zi", "zile", "usd_zi_necesar", "usd_zi_masurat", "explicatie"},
             "setari": {"indrazneala", "piete_favorite", "piete_oprite", "putere", "surse", "curajos_pornit", "creiere_pornit", "claude_pornit", "apeluri_max", "fixate"}}
-ok({"versiune", "scris_la", "simulare", "claude", "tinta", "setari", "discutie", "hotarari", "idei", "lectii", "rezerva", "atelier", "nu_merge"} == set(e) and all(v <= set(e[k]) for k, v in CONTRACT.items()), "GET are exact câmpurile din contract")
+ok({"versiune", "scris_la", "simulare", "claude", "tinta", "setari", "discutie", "hotarari", "idei", "lectii", "rezerva", "atelier", "nu_merge", "elev"} == set(e) and all(v <= set(e[k]) for k, v in CONTRACT.items()), "GET are exact câmpurile din contract")
 ok(e["claude"]["model"] == "Claude Opus 5.6" and "Conectarea expiră pe" in e["claude"]["text"] and e["claude"]["conectare_expira"] > time.time(), "cu puțin înainte să expire conectarea, se spune")
 t = []
 for _ in range(60):

@@ -200,7 +200,7 @@ def ecranul(P, t) -> dict:
         "versiune": 1, "scris_la": t // 1000, "simulare": True, "stare": st, "text": text, "pornit_la": (P.pornit_la or t) // 1000, "tinta_pct_zi": 0.5,
         "viata": {"nr": c.viata, "pornita_la": c.pornita_la // 1000 or (P.pornit_la or t) // 1000, "capital_start": c.capital, "pus_total": rot(c.intrat), "pauza": _pauza(k, t)},
         "cont": {"zi": P.zi_cont, "valoare": rot(c.valoare), "net_total": rot(c.valoare - c.capital), "net_total_pct": rot(100 * (c.valoare / c.capital - 1), 3), "net_toate_vietile": rot(net_tot),
-                 "net_24h": rot(net24), "net_24h_pct": rot(100 * net24 / v24, 3) if v24 else None, "net_azi": rot(netazi), "net_azi_pct": rot(100 * netazi / v0, 3) if v0 else None,
+                 "net_24h": rot(net24), "net_24h_pct": rot(100 * net24 / (v24 + c.intrat - i24), 3) if v24 + c.intrat - i24 > 0 else None, "net_azi": rot(netazi), "net_azi_pct": rot(100 * netazi / v0, 3) if v0 else None,
                  "tranzactii_azi": c.nr_tranz - c.zi0["tranzactii"], "tranzactii_total": c.nr_tranz, "tranzactii_24h": c.nr_tranz - n24, "rulaj_24h": rot(c.rulaj_tot - r24, 0),
                  "comisioane_total": rot(com), "finantare_total": rot(fin), "pozitii": e["pozitii"], "pozitii_usd": rot(e["brut"]), "pozitii_net_usd": rot(e["net"]),
                  "ordine_deschise": o["n"], "ordine_cumparare_usd": rot(o["cumparare_usd"], 0), "ordine_vanzare_usd": rot(o["vanzare_usd"], 0),

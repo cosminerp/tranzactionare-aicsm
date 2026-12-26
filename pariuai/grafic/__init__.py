@@ -40,6 +40,23 @@ def piete(citeste=_citeste) -> list:
     return _tine("piete", 3600, f)
 
 
+def formele_noi(bare, interval, de_la) -> list:
+    """Celelalte 32 de forme ale creierului geometric (canale, pene, steaguri, Fibonacci, armonice, lumânări), pe aceleași bare, cu reușita lor din studiul pe toate piețele."""
+    try:
+        from ..geometrie import forme
+        from ..geometrie.lucru import reusite
+        R, S = reusite().get({"1d": "24", "1h": "1"}[interval], {}), [[b[k] for b in bare] for k in (1, 2, 3, 4)]
+        o = []
+        for t, i, pct, nv in forme.noi(*S) if len(bare) > 40 else ():
+            if bare[i][0] >= de_la:
+                r = R.get(t)
+                o.append({"tip": t, "sens": forme.TIPURI[t][0], "ts_confirmare": bare[i][0], "puncte": [[bare[x][0], y] for x, y in pct], "nivel": nv, "nume": forme.TIPURI[t][1],
+                          **({"procent": r[0], "procent_martor": r[1], "cazuri": r[2], "medie_neta_pct": r[3], "trece": False} if r else {})})
+        return o
+    except (ImportError, OSError, KeyError, ValueError):
+        return []
+
+
 def grafic(pereche: str = "", interval: str = "1d", citeste=_citeste, acum_ms=None) -> dict:
     P = piete(citeste)
     if interval not in INTERVALE:
@@ -57,12 +74,13 @@ def grafic(pereche: str = "", interval: str = "1d", citeste=_citeste, acum_ms=No
         proc = figuri.procente().get(interval, {})
         de_la = b[-120][0] if len(b) > 120 else b[0][0]
         F = [dict(x, nume=figuri.TIPURI[x["tip"]][1], **proc.get(x["tip"], {})) for x in figuri.detecteaza(inchise) if x["ts_confirmare"] >= de_la]
+        F = sorted(F + formele_noi(inchise, interval, de_la), key=lambda x: x["ts_confirmare"])
         niv = None
         if interval == "1d":
             try:
                 niv = niveluri.niveluri(inchise)
             except ValueError as e:
                 niv = {"ok": False, "motiv": str(e)}
-        return {"as_of": acum // 1000, "pereche": m["pereche"], "moneda": m["moneda"], "interval": interval, "bare": [x[:5] for x in b[-120:]], "figuri": F[::-1][:14],
+        return {"as_of": acum // 1000, "pereche": m["pereche"], "moneda": m["moneda"], "interval": interval, "bare": [x[:5] for x in b[-120:]], "figuri": F[::-1][:18],
                 "bare_istoric": len(inchise), "istoric_scurt": len(inchise) < figuri.MIN_BARE + 120, "niveluri": niv, "tine": "5 zile" if interval == "1d" else "24 de ore"}
     return dict(_tine((m["pereche"], interval), ttl, f), piete=P)

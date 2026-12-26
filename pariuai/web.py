@@ -127,6 +127,10 @@ def create_app(engine) -> FastAPI:
     def straturi():  # Creierul în straturi: harta creierelor, starea fiecăruia și cât a avut dreptate pe viu (scrisă de pariuai/straturi)
         return _stare_scrisa(config.DATA_DIR / "straturi" / "stare.json")
 
+    @app.get("/api/geometrie")
+    def geometrie():  # Creierul geometric: formele proaspete, desenate, examenele lui și ce a ieșit pe viu (scrisă de pariuai/geometrie)
+        return _stare_scrisa(config.DATA_DIR / "geometrie" / "stare.json")
+
     @app.get("/api/straturi/minut")
     def straturi_minut(id: str = ""):  # ce spune fiecare creier în minutul acesta; cu id: intrările unui simț, ca pagina să refacă socoteala
         from .straturi.ecran import raspuns_minut as rm

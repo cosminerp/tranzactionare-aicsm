@@ -127,7 +127,7 @@ def _campion(v, S, L, B, cine, t):
     return v, "Campionul se alege singur" if v == "automat" else f"Conduce {L.vii.get(v, 'Bătrânul')}", {"campion": v}
 
 
-CAPITALURI = (10000, 25000, 50000, 100000)                   # cu câți bani virtuali poate porni o viață nouă; îi alege numai Cosmin
+CAPITALURI = (10000,)                                        # orice cont de test pleacă de la 10.000 USD virtuali, oricâte vieți ar avea (hotărârea lui Cosmin, 26.12.2026)
 
 
 def _viata_noua(v, S, L, B, cine, t):
@@ -307,7 +307,7 @@ def schema(simulari=False, tranzactii=False) -> dict:
                    "hotarari": {"type": "array", "items": {"anyOf": [obiect({"ce": {"const": k}, "valoare": v[k], "de_ce": txt, "gresit_daca": txt}, ["ce", "valoare", "de_ce", "gresit_daca"]) for k in v] + sim}},
                    "idei": {"type": "array", "items": obiect({"titlu": txt, "text": txt}, ["titlu", "text"])},
                    "idei_stare": {"type": "array", "items": obiect({"id": {"type": "integer"}, "stare": {"type": "string", "enum": ["studiu", "exercitiu", "rezerva", "rezolvata"]}, "motiv": txt, "trezire": txt}, ["id", "stare", "motiv"])},
-                   "lectii": {"type": "array", "items": txt}, **(trader.forma() if tranzactii else {})}, ["bilant", "raspuns", "hotarari", *(("tranzactii", "inchide") if tranzactii else ())])
+                   "lectii": {"type": "array", "items": txt}, **(trader.forma() if tranzactii else {})}, ["bilant", "raspuns", "hotarari", *(("lectia", "tranzactii", "inchide") if tranzactii else ())])
 
 
 # ---------- aplicarea ----------

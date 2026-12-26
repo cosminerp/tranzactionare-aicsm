@@ -175,6 +175,14 @@ Y.g.loc = {"directia": 9_000.0}; Y.j.de_facut = True; Y.minut(T0 + 2 * MIN, 0); 
 Y.g.loc, Y.g.cont.valoare = {}, 20_000.0; Y.g.cont.poz.clear(); Y.j.viata_noua(T0); Y.minut(T0 + 3 * MIN, 0); assert 1.8 < Y.brut() / L.brut() < 2.2 and all(2_990 <= abs(u) <= 10_001 for u in Y.tinut().values())
 # viață nouă cu de cinci ori mai mulți bani: cererea de la contul vechi se uită, deci prima socoteală e deja la mărimea nouă
 N = Lume(); N.alege(Z0, T0 - MIN); N.minut(T0, 0); b = N.brut(); assert N.j.cerere()["brut_usd"] > 0; N.g.cont.valoare = 50_000.0; N.g.cont.poz.clear(); N.j.viata_noua(T0); assert N.j.cerere() is None and json.dumps(N.j.ecran()); N.minut(T0 + 3 * MIN, 0); assert 3.5 < N.brut() / b < 5.6, N.brut() / b
+# 7 bis. la un cont mare volumele taie multe poziții: cererea și locul primit sunt deja tăiate, deci o cerere cât cea de acum o oră nu e o tăiere (altfel toate pozițiile coborau și urcau cu o șesime, din oră în oră)
+W = Lume(); W.g.cont.valoare = 50_000.0; mic = {p: 4e5 for p in MON[2:14]}; W.alege(Z0, T0 - MIN, volum=mic); W.minut(T0, 0); b = W.brut(); tine = W.tinut()
+assert len(W.j.detalii["lichiditate"]) >= 8, W.j.detalii["lichiditate"]
+for ora in range(1, 5):
+    W.g.loc = {"directia": W.j.cerere()["brut_usd"]}; W.alege(Z0, T0 + ora * ORA - 5 * MIN, volum={p: x * (1 + .01 * ora) for p, x in mic.items()}); W.minut(T0 + ora * ORA, 0)
+    if ora > 1: assert aprox(W.brut(), b, .03 * b) and W.j.detalii["taiat_de"] is None, (ora, W.brut(), b)      # ora 1: intră și companiile
+    b = W.brut()
+W.g.loc = {"directia": .5 * W.j.cerere()["brut_usd"]}; W.minut(T0 + 5 * ORA, 0); assert aprox(W.brut(), .5 * b, .03 * b) and W.j.detalii["taiat_de"] == "levier"      # o tăiere adevărată: toate la fel
 
 # ---------------------------------------------------------------- 14. prin gazda întreagă, pe registrul înregistrat (FET și MON, 04.11.2026)
 try:

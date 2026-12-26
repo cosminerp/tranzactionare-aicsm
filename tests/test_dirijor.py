@@ -2458,12 +2458,12 @@ def test_modulul():
     assert sus <= {"annotations", "Path"}, sus               # importul din motor nu aduce nimic
     f = next(n for n in a("__init__.py").body if isinstance(n, ast.FunctionDef) and n.name == "ruleaza")
     assert [x.arg for x in f.args.args][:2] == ["engine", "data_dir"]
-    std = set(sys.stdlib_module_names) | {"dirijor", "baza", "bucla", "hotarari", "punte", "rol", "rute", "stare", "unelte", "activ", "rezerva", "atelierul", "urme", "straturile", "trader", "oracol", "company", "atelier"}      # oracol și company: rezumatul Colectorului și locul laboratorului, numai citite
+    std = set(sys.stdlib_module_names) | {"dirijor", "baza", "bucla", "hotarari", "punte", "rol", "rute", "stare", "unelte", "activ", "rezerva", "atelierul", "urme", "straturile", "trader", "elev", "oracol", "company", "atelier"}      # oracol și company: rezumatul Colectorului și locul laboratorului, numai citite
     for g in (RAD / "pariuai/dirijor").glob("*.py"):
         t = g.read_text(encoding="utf-8")
         for n in ast.walk(ast.parse(t)):
             nume = [x.name.split(".")[0] for x in n.names] if isinstance(n, ast.Import) else [n.module.split(".")[0]] if isinstance(n, ast.ImportFrom) and n.module and not n.level else [n.module or x.name for x in n.names] if isinstance(n, ast.ImportFrom) and n.level == 1 else []
-            assert all(x in std or g.name == "rute.py" and x in ("fastapi", "starlette") for x in nume), (g.name, nume)
+            assert all(x in std or g.name == "rute.py" and x in ("fastapi", "starlette") or g.name == "elev.py" and x == "numpy" for x in nume), (g.name, nume)
         cod = "\n".join(re.sub(r"(^|\s)#.*", "", x) for x in t.split("\n"))
         assert not re.search(r"broker|exchange|ccxt|keyring|SECRETE|anthropic_key|kraken_api|engine\.s\b|\.credentials|requests|urllib|socket|shell=True|\beval\(|\bexec\(|pickle", cod.replace("KRAKEN", "")), g.name
         assert "ş" not in t.replace('"şţŞŢ"', "") and "ţ" not in t.replace('"şţŞŢ"', "")
@@ -2606,9 +2606,10 @@ def test_trader_ce_vede():
     inch = lambda i, **k: {"id": f"i{i}", "piata": mon[3 + i], "sens": "SHORT", "usd": 2000, "net": -35.0, "iesire": "stop", "deschisa_la": T0 - 9 * ORA, "inchisa_la": T0 - ORA, "motiv": "Cădea.", "martor": {"sens": "LONG", "net": 71.0}, **k}
     F = {"curajos": {"jucatori": [{"id": "claude", "pozitii": [poz], "inchise": [inch(i) for i in range(30)], "refuzuri": [{"t": T0 - 60, "piata": act[2], "sens": "LONG", "usd": 5000, "de_ce": "spreadul era de 40 pb, peste 25"}, {"t": T0 - 2 * ZI, "piata": act[3], "de_ce": "vechi"}],
                                       "socoteala": {"n": 31, "plus": 12, "usd": -140.0, "sens": {"LONG": [0, 0, 0], "SHORT": [31, 12, -140.0]}, "clase": {"actiuni": [31, 12, -140.0]}, "martor": [30, -100.0, 60.0]}, "loc": {"pozitii": 1, "usd": 3000, "usd_max": 24000, "pozitie_max_usd": 5000, "stop_max_usd": 150, "azi_min_usd": -500, "in_cont_usd": 15000, "azi_usd": 42, "oprit_azi": False}}]}}
+    U.scrie_atomic(d / "geometrie/stare.json", {"scris_la": T0 - 1800, "scurte": {act[0]: "▲ canal coborâtor rupt în sus, 4 ore", act[1]: 5}})
     x = trader.capitole(F, B, eng, d, T0)
-    rand = {r.split("|")[0]: r for r in x.split("\n") if r.count("|") == 10}
-    assert rand["A0X"] == "A0X|12,35|+0,5|+1,0|+7,2|1,0|2,0|3|+0,01|S 950|+10/+20", rand["A0X"]
+    rand = {r.split("|")[0]: r for r in x.split("\n") if r.count("|") == 11}
+    assert rand["A0X"] == "A0X|12,35|+0,5|+1,0|+7,2|1,0|2,0|3|+0,01|S 950|+10/+20|▲ canal coborâtor rupt în sus, 4 ore", rand["A0X"]
     assert rand["A1X*"].startswith("A1X*|12,35|+0,5|−7,5||||".replace("||||", "||")) and rand["A29X"].startswith("A29X|12,35|+0,5|+2,0|+14,9|2,0|")      # din tickerul aplicației, respectiv din lumânări; ce lipsește e gol
     assert sum(k.startswith("A") for k in rand) == 30 and {"US100", "XAU"} <= set(rand) and sum(k[0] == "M" or k in ("BTC", "ETH") for k in rand) == 20 and "M149" in rand and "M0" not in rand and "M7*" not in rand
     assert x.index("### Companii") < x.index("### Indici") < x.index("### Mărfuri") < x.index("### Monedele")

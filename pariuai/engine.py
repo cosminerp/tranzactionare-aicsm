@@ -2519,7 +2519,7 @@ class Engine:
                                  ("plasa", "PLASA_LIVE", "plasa-adanca"), ("curajos", "CONT_CURAJOS", "cont-curajos"),
                                  ("creiere", "CREIERE", "fabrica-creiere"), ("dirijor", "DIRIJOR", "dirijor"),
                                  ("oracol", "ORACOL", "colector-oracol"), ("atelier", "ATELIER", "atelier"),
-                                 ("straturi", "STRATURI", "straturi")):
+                                 ("straturi", "STRATURI", "straturi"), ("geometrie", "GEOMETRIE", "geometrie")):
             if not (config.ROOT / steag).exists():
                 continue
             try:

@@ -45,8 +45,9 @@ def ro(zi, ora) -> int:
 # ---------- paznicul ----------
 def test_cand_e_noapte():
     for zi in ("2026-12-27", "2026-07-10"):                  # iarna și vara
-        assert Cr.noaptea(ro(zi, "01:09")) is None and Cr.noaptea(ro(zi, "06:30")) is None and Cr.noaptea(ro(zi, "14:00")) is None
-        assert Cr.noaptea(ro(zi, "01:10")) == Cr.noaptea(ro(zi, "04:44")) == Cr.noaptea(ro(zi, "06:29")) == ro(zi, "06:30")
+        assert Cr.noaptea(ro(zi, "01:09")) is None and Cr.noaptea(ro(zi, "06:30")) is None and Cr.noaptea(ro(zi, "07:14")) is None and Cr.noaptea(ro(zi, "23:50")) is None
+        assert Cr.noaptea(ro(zi, "01:10")) == Cr.noaptea(ro(zi, "04:44")) == Cr.noaptea(ro(zi, "06:29")) == ro(zi, "06:30") and Cr.noaptea(ro(zi, "07:15")) == Cr.noaptea(ro(zi, "14:00")) == ro(zi, "23:50")
+        assert Cr.e_ziua(ro(zi, "23:50")) and not Cr.e_ziua(ro(zi, "06:30"))
 
 
 def test_steagul():
