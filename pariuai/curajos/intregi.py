@@ -14,6 +14,13 @@ def _r(x, n=2):
     return round(x, n) if x is not None and math.isfinite(x) else None
 
 
+def _din_registru(c, cont, j, pf, s, a, b) -> dict:
+    """Câți USD au intrat, din câte umpleri, de ce și cu ce levier: din registru, între orele ei (ms)."""
+    n, bani = c.execute("SELECT COUNT(*), SUM(CASE WHEN sens=? THEN usd END) FROM umpleri WHERE t BETWEEN ? AND ? AND cont=? AND jucator=? AND piata=?", (s, a, b, cont, j, pf)).fetchone()
+    q = c.execute("SELECT de_ce, levier FROM tranzactii WHERE t BETWEEN ? AND ? AND cont=? AND jucator=? AND piata=? AND ce='deschide' LIMIT 1", (a, b, cont, j, pf)).fetchone() or ("", None)
+    return {"usd": bani, "buc": max(n - 1, 0), "de_ce": q[0], "levier": q[1]}
+
+
 class Intregi:
     def __init__(self):
         self.vii: dict = {}                                  # (jucător, piață) -> poziția deschisă acum: {usd intrați, buc, de_ce, levier, siguranta_pct}
@@ -63,6 +70,9 @@ class Intregi:
             self.mari.extend(d["mari"])
             self.mici.extend(d["mici"])
             self.azi = d["azi"]
+            for r in (r for r in (*self.mari, *self.mici) if r["usd"] is None):      # deschisă înainte să existe lista: suma și motivul stau în registru
+                x = _din_registru(c, cont, r["jucator"], r["piata"], 1 if r["sens"] == "LONG" else -1, 1000 * r["deschisa_la"], 1000 * r["inchisa_la"] + 999)
+                r.update(usd=_r(x["usd"]), buc=x["buc"] + 1, levier=x["levier"], de_ce=x["de_ce"] or "")
             return
         L = c.execute("SELECT jucator, piata, sens, deschisa_la, inchisa_la, siguranta_pct, net FROM pozitii_inchise WHERE cont=? ORDER BY nr DESC LIMIT 300", (cont,)).fetchall()
         mari = 0
@@ -70,9 +80,7 @@ class Intregi:
             mari += abs(net) >= MIC_USD
             if mari > MARI:
                 break
-            n, bani = c.execute("SELECT COUNT(*), SUM(CASE WHEN sens=? THEN usd END) FROM umpleri WHERE t BETWEEN ? AND ? AND cont=? AND jucator=? AND piata=?", (s, a, b, cont, j, pf)).fetchone()
-            q = c.execute("SELECT de_ce, levier FROM tranzactii WHERE t BETWEEN ? AND ? AND cont=? AND jucator=? AND piata=? AND ce='deschide' LIMIT 1", (a, b, cont, j, pf)).fetchone() or ("", None)
-            self.vii[(j, pf, b)] = {"usd": bani, "buc": max(n - 1, 0), "de_ce": q[0], "levier": q[1]}
+            self.vii[(j, pf, b)] = _din_registru(c, cont, j, pf, s, a, b)
         for j, pf, s, a, b, sig, net in reversed(L):
             x = self.vii.pop((j, pf, b), None)
             if x is not None:

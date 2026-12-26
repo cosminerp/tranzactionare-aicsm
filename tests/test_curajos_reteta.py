@@ -1039,7 +1039,8 @@ def test_nimeni():
         K.preluat["azi"] = -500.0                            # paza o întoarce: nu vine Bătrânul, plasa stă din nou
         merge(P, C, 1)
         assert P.conduce["nimeni"] and P.conduce["hotarat_de"] == "paza" and not pl.pornit and "Plasa stă din nou: Vera a pierdut" in K.ecran(C.t)["text"], (P.conduce, K.ecran(C.t)["text"])
-        assert ecran.ecranul(P, C.t)["conduce"]["nimeni"] is True and not P.erori, list(P.erori)
+        e = ecran.ecranul(P, C.t)
+        assert e["conduce"]["nimeni"] is True and "plasa mare nu mai deschide nimic." in e["text"] and not P.erori, list(P.erori)
         P.scrie(C.t)
         P.inchide()
         for rea in ({"zile": 3}, {"zile": 7.5}, {"mod": "tot", "zile": 7}, 7):

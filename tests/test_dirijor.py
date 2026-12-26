@@ -2386,6 +2386,11 @@ def test_vecinii():
     x.curajos(3, viata={"nr": 2, "pornita_la": x.t[0], "capital_start": 10000}, conduce={"creier": None, "nume": "Bătrânul"})
     x.pas(20, 2)
     assert [m["text"] for m in x.e()["discutie"] if m["cine"] == "aplicatia"] == t + ["Bătrânul conduce acum plasa mare din contul curajos."]
+    x.t[0] += 7 * ORA                                        # „nimeni” = plasa nu mai deschide nimic: nu conduce nimeni, deci nici nu se spune așa
+    x.curajos(4, viata={"nr": 2, "pornita_la": x.t[0], "capital_start": 10000}, conduce={"creier": None, "nume": "Nimeni", "nimeni": True})
+    x.pas(20, 2)
+    z = [m["text"] for m in x.e()["discutie"] if m["cine"] == "aplicatia"]
+    assert z[-1].startswith("Plasa mare din contul curajos nu mai deschide nimic") and len(z) == len(t) + 2, z[-2:]
 
 
 def test_steagul():

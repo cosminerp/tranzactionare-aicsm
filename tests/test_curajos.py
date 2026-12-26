@@ -4145,6 +4145,12 @@ def test_claude_in_proces():
     j.ceas_pc = lambda: C.t / 1000
     j.la_bursa = {"PF_BUSD": {"volum_usd": 3e6, "categorie": "xStocks"}, "PF_CUSD": {"volum_usd": 9e4}}
     p.finantare_ora = 1e-5
+    ora = lambda: next(r[3] for r in j.tabel() if r[0] == "PF_BUSD")
+    assert ora() is None                                     # nici lumânări, nici o oră de prețuri
+    p.incalzeste({m: 100.0 for m in range(1000, 1060)}, None)
+    p.ora_pret.extend([101.0] * 3)                           # la trei minute după pornire se știe deja cât s-a mișcat într-o oră, din lumânări
+    assert ora() == 1.0
+    p.ora_pret.clear()
     p.ora_pret.extend([100.0] * 60 + [101.0])
     P.casa.minut(C.t)
     B = Baza(d / "dirijor")
@@ -4200,6 +4206,11 @@ def test_intregi():
     g = N.ecran(L.t)
     assert g["mici"]["n"] == 2 and egal(g["mici"]["net"], 0.9) and {k: v for k, v in g["mari"][0].items() if k not in ("levier", "de_ce", "usd", "buc")} == {k: v for k, v in e["mari"][0].items() if k not in ("levier", "de_ce", "usd", "buc")} and g["mari"][0]["de_ce"] == "valul"
     assert I.ecran(L.t + 86400000)["mici"] == {"umpleri": 0, "n": 0, "net": 0.0, "ale": [], "lista": []}
+    d = json.loads(json.dumps(I.stare()))                    # o poziție deschisă înainte să existe lista: la repornire, suma și motivul ei vin din registru
+    d["mari"][0].update(usd=None, levier=None, de_ce="", buc=2)
+    N = intregi.Intregi()
+    N.reia(d, L.reg.c, "curajos")
+    assert N.mari[0]["usd"] == g["mari"][0]["usd"] > 900 and (N.mari[0]["buc"], N.mari[0]["de_ce"], N.mari[0]["levier"]) == (g["mari"][0]["buc"], g["mari"][0]["de_ce"], g["mari"][0]["levier"]), (N.mari[0], g["mari"][0])
 
 
 def main():

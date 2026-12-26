@@ -91,15 +91,20 @@ def lume(F: dict, engine=None) -> Lume:
     um = {u.get("id"): nr(u.get("net_usd")) for u in _l(c.get("umbre")) if isinstance(u.get("id"), str)}
     viata = nr(_d(c.get("viata")).get("nr"))
     sef = conduce(c)
-    return Lume(piete=frozenset(x for x in piete if isinstance(x, str) and PIATA.fullmatch(x)), vii=v, creiere=toate, conduce=sef[0] if sef and sef[0] != BATRANUL else None, hotarat_de=_id(_d(c.get("conduce")).get("hotarat_de")), campion=_id(k.get("campion")) or _id(_d(F.get("vii")).get("campion")),
+    return Lume(piete=frozenset(x for x in piete if isinstance(x, str) and PIATA.fullmatch(x)), vii=v, creiere=toate, conduce=sef[0] if sef and sef[0] not in (BATRANUL, NIMENI) else None, hotarat_de=_id(_d(c.get("conduce")).get("hotarat_de")), campion=_id(k.get("campion")) or _id(_d(F.get("vii")).get("campion")),
                 specii={s["id"]: _t(s.get("nume"), 40) or s["id"] for s in _l(k.get("specii")) if _id(s.get("id"))}, preluate=frozenset(x for x in (k.get("preluate") if isinstance(k.get("preluate"), list) else []) if isinstance(x, str)),
                 creiere_la=nr(k.get("scris_la")) or 0.0, curajos_la=nr(c.get("scris_la")) or 0.0, curajos_stare=c.get("stare") if isinstance(c.get("stare"), str) else None,
                 valoare=nr(_d(c.get("cont")).get("valoare")), viata=int(viata) if viata is not None and 0 <= viata <= 1_000_000 else None, reper=um.get(BATRANUL))
 
 
+NIMENI = "nimeni"
+
+
 def conduce(c) -> tuple[str, str] | None:
-    """(id, nume) al celui care conduce plasa mare; contul scrie „creier: null” când conduce Bătrânul."""
+    """(id, nume) al celui care conduce plasa mare; contul scrie „creier: null” când conduce Bătrânul și „nimeni: true” când plasa nu mai deschide nimic."""
     d = _d(_d(c).get("conduce"))
+    if d.get("nimeni") is True:
+        return NIMENI, "Nimeni"
     i = _id(d.get("creier")) or (BATRANUL if d and d.get("creier") is None else None)
     return (i, _t(d.get("nume"), 40) or i) if i else None
 
@@ -249,7 +254,7 @@ def _curajos(c, t, f) -> list[str]:
          f"Poziții {g('pozitii', 0)}: brut {g('pozitii_usd', 0)}, net {g('pozitii_net_usd', 0, True)}; ordine {g('ordine_deschise', 0)}; levier {g('levier')}; marjă {g('marja_pct', 1)}%. Costul curajului: scădere maximă {g('scadere_max_pct', 1)}%, cea mai proastă oră {g('cea_mai_proasta_ora_usd')} USD." + (f" Dacă toate piețele urcă 1%, contul {'câștigă' if net > 0 else 'pierde'} circa {ro(abs(net) / 100, 0)} USD." if net else "")]
     if cap:
         de_la = nr(_d(c.get("conduce")).get("de_la"))
-        R.append(f"Plasa mare e condusă de {cap[1]} ({cap[0]})" + (f" de {durata(t - de_la)}." if de_la else "."))
+        R.append("Plasa mare nu mai deschide nimic, din hotărârea coordonatorului: pe viu a pierdut. Creierele ei se antrenează pe hârtie." if cap[0] == NIMENI else f"Plasa mare e condusă de {cap[1]} ({cap[0]})" + (f" de {durata(t - de_la)}." if de_la else "."))
     z = [f"{x['zi'][8:10]}.{x['zi'][5:7]} {ro(x.get('net_pct'), 2, True)}% ({ro(x.get('tranzactii'), 0)})" for x in _l(c.get("zile"))[-int(14 * f) or -1:] if isinstance(x.get("zi"), str) and len(x["zi"]) == 10]
     cal = [f"{ro(x.get('de_la'), 0)}–{ro(x.get('pana_la'), 0)}%: zis {ro(x.get('zis_pct'), 1)}, ieșit {ro(x.get('iesit_pct'), 1)} din {ro(x.get('n'), 0)}" for x in _l(c.get("calibrare"))[:10]]
     pt = _d(c.get("putere"))
@@ -438,7 +443,7 @@ def _parghii(F, B: Baza, L: Lume, t, f, retete=None) -> list[str]:
              + (f"În 7 zile, cele cu cel puțin 5 poziții încheiate: cele mai slabe {pie([x for x in X if x[2] < 0][:4])}; cele mai bune {pie([x for x in X[::-1] if x[2] > 0][:4])}." if X else "Nicio piață nu are încă 5 poziții încheiate în 7 zile: nu ai pe ce le judeca."))
     cap, h, zile = conduce(c), _d(c.get("conduce")), {b: (L.creiere.get(b) or {}).get("zile_vii", 0) for b in L.vii}
     gata = [b for b, z in zile.items() if z >= ZILE_VII_CAMPION]
-    s = f"Cine conduce plasa mare: setarea e „{S['campion']}”{tinut('campion')}" + (f", conduce {cap[1]}" if cap else "")
+    s = f"Cine conduce plasa mare: setarea e „{S['campion']}”{tinut('campion')}" + (", acum nu conduce nimeni" if cap and cap[0] == NIMENI else f", conduce {cap[1]}" if cap else "")
     if h.get("hotarat_de") == "coordonatorul":
         s += f", din hotărârea coordonatorului{': ' + _t(h.get('motiv'), 160).rstrip('.') if h.get('motiv') else ''}; alegerea ta nu trece peste ea"
     R.append(s + (f". Au cele {ZILE_VII_CAMPION} zile vii cerute: {', '.join(gata)}." if gata else f". Niciun creier nu are cele {ZILE_VII_CAMPION} zile vii cerute" + (f"; primul mai are nevoie de cel puțin {cate(ZILE_VII_CAMPION - max(zile.values()), 'o zi', 'zile')}" if zile else "") + ". Până atunci poți scrie numai „batranul” sau „automat”."))

@@ -598,6 +598,7 @@ class Directia(Baza):
     def viata_noua(self, t_ms: int):
         """Contul a renăscut: gazda a închis tot; la minutul următor se intră din nou, la mărimea contului nou."""
         self.cerute, self.in_lucru, self.ora_facuta, self.ieri, self.vot_viu, self.alese, self.la_rand = {}, {}, None, None, [], {}, {}
+        self.detalii = {}                                    # cererea veche era la mărimea contului dinainte: până la socoteala nouă nu se cere nimic, deci nici nu se taie după ea
 
     def _ziua(self, t_ms):
         """O dată pe zi: ce am câștigat ieri față de oscilația cerută (din asta se corectează puterea)."""

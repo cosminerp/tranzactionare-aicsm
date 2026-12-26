@@ -128,7 +128,7 @@ def _starea(P, bune, t) -> tuple:
         return ("incalzire" if m == "încălzire" else "asteapta_date"), f"Așteaptă date: {m}.{gata}"
     n = sum(1 for x in k.cont.poz.values() if x.cant)
     o = [j.nume for i, j in k.jucatori.items() if i not in k.opriti]
-    return "merge", f"Merge pe {bune} din {cate(len(P.piete), 'o piață', 'piețe')}: {cate(n, 'o poziție', 'poziții')}, {cate(len(k.bursa.stau()), 'un ordin care așteaptă', 'ordine care așteaptă')}. Joacă {', '.join(o)}; plasa mare e condusă de {P.conduce['nume']}{', pe jumătate din piețe, și de Bătrânul' if P.conduce.get('pe') == 'jumatate' else ''}."
+    return "merge", f"Merge pe {bune} din {cate(len(P.piete), 'o piață', 'piețe')}: {cate(n, 'o poziție', 'poziții')}, {cate(len(k.bursa.stau()), 'un ordin care așteaptă', 'ordine care așteaptă')}. Joacă {', '.join(o)}; plasa mare {'nu mai deschide nimic' if P.conduce.get('nimeni') else 'e condusă de ' + P.conduce['nume']}{', pe jumătate din piețe, și de Bătrânul' if P.conduce.get('pe') == 'jumatate' else ''}."
 
 
 def _brat(P, b, t) -> list:

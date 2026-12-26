@@ -289,12 +289,12 @@ class Claude(Jucator):
     def tabel(self) -> list:
         o, poz, oprite = [], self.gazda.cont.poz, self.gazda.piete_oprite
         for pf, p in self.piete.items():
-            b, d, L = self.la_bursa.get(pf) or {}, poz.get(("directia", pf)), [x for x in p.ora_pret if x]
+            b, d, ora = self.la_bursa.get(pf) or {}, poz.get(("directia", pf)), p.miscarea_ora()
             volum, s = b.get("volum_usd") or p.adv or None, p.spread_pb
             if not p.marcaj:
                 continue
             bun = bool(p.date_bune and s is not None and s <= LIM.SPREAD_MAX_PB and volum and min(volum, p.adv or volum) >= LIM.VOLUM_MIN and pf not in oprite)
-            o.append([pf, self.clasa(pf), float(f"{p.marcaj:.6g}"), rot(100 * (L[-1] / L[0] - 1)) if len(L) >= 55 else None, rot(volum, 0) if volum else None, rot(s, 1) if s is not None else None,
+            o.append([pf, self.clasa(pf), float(f"{p.marcaj:.6g}"), rot(ora) if ora is not None else None, rot(volum, 0) if volum else None, rot(s, 1) if s is not None else None,
                       rot(2400 * p.finantare_ora, 3) if p.finantare_ora is not None else None, rot(d.cant * p.marcaj, 0) if d is not None and d.cant else None, int(bun)])
         return o
 

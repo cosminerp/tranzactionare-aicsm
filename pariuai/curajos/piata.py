@@ -45,8 +45,20 @@ class PiataVie(Piata):
     marcaj_ult = None                                        # marcajul din ultimul ticker, crezut sau nu
     finantare_rea = False                                    # ultima rată primită nu era de crezut (s-a notat o dată)
     ult_tranz = None                                         # (ora bursei, numărul) ultimei tranzacții publice văzute
+    ora_veche: list = []                                     # închiderile minutelor dinaintea pornirii, cel mult 60
     marcaj_ant = None                                        # marcajul crezut dinaintea celui de acum
     obs_minut = None                                         # media pe minutul încheiat a diferenței marcaj / Binance (pb)
+
+    def incalzeste(self, marcaj: dict, binance: dict | None):
+        """Și prețurile ultimei ore, ca după o pornire să se știe pe loc cât s-a mișcat piața."""
+        self.ora_veche = [marcaj[m] for m in sorted(marcaj)[-60:] if marcaj[m]]
+        super().incalzeste(marcaj, binance)
+
+    def miscarea_ora(self) -> float | None:
+        """Cu câte procente s-a mișcat în ultima oră; în prima oră după o pornire, lumânările de atunci țin locul minutelor care lipsesc. None = nu se știe."""
+        L = [x for x in self.ora_pret if x]
+        L = L if len(L) >= 55 else (self.ora_veche + L)[-61:]
+        return 100 * (L[-1] / L[0] - 1) if len(L) >= 55 else None
 
     def minut(self):
         self.obs_minut = self._obs_s / self._obs_n if self._obs_n else None

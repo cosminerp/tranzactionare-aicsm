@@ -173,6 +173,8 @@ Y = Lume(10); Y.piete["PF_XBTUSD"].vol24 = 100_000; Y.piete["PF_NVDAXUSD"].vol24
 Y.g.loc = {"directia": 9_000.0}; Y.j.de_facut = True; Y.minut(T0 + 2 * MIN, 0); assert aprox(Y.brut(), 9_000, 5) and len(Y.tinut()) == 7 and all(abs(u) >= 1_200 for u in Y.tinut().values()) and Y.j.detalii["taiat_de"] == "levier" and Y.j.cerere()["brut_usd"] > 20_000, Y.tinut()
 # 13. contul mare: și pozițiile cresc odată cu el
 Y.g.loc, Y.g.cont.valoare = {}, 20_000.0; Y.g.cont.poz.clear(); Y.j.viata_noua(T0); Y.minut(T0 + 3 * MIN, 0); assert 1.8 < Y.brut() / L.brut() < 2.2 and all(2_990 <= abs(u) <= 10_001 for u in Y.tinut().values())
+# viață nouă cu de cinci ori mai mulți bani: cererea de la contul vechi se uită, deci prima socoteală e deja la mărimea nouă
+N = Lume(); N.alege(Z0, T0 - MIN); N.minut(T0, 0); b = N.brut(); assert N.j.cerere()["brut_usd"] > 0; N.g.cont.valoare = 50_000.0; N.g.cont.poz.clear(); N.j.viata_noua(T0); assert N.j.cerere() is None and json.dumps(N.j.ecran()); N.minut(T0 + 3 * MIN, 0); assert 3.5 < N.brut() / b < 5.6, N.brut() / b
 
 # ---------------------------------------------------------------- 14. prin gazda întreagă, pe registrul înregistrat (FET și MON, 04.11.2026)
 try:

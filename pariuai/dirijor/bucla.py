@@ -214,7 +214,7 @@ class Dirijor:
             if cap[0] != v.get("creier") and (v.get("creier") is None or t - n["creier_la"] > 6 * ORA):
                 n["creier"], n["creier_la"] = cap[0], t
                 if v.get("creier"):
-                    self._anunta(f"{cap[1]} conduce acum plasa mare din contul curajos.", t)
+                    self._anunta("Plasa mare din contul curajos nu mai deschide nimic: pe viu a pierdut. Creierele ei se antrenează mai departe pe hârtie." if cap[0] == S_.NIMENI else f"{cap[1]} conduce acum plasa mare din contul curajos.", t)
         if {**v, **n} != v:
             self.baza.seteaza("vazut", {**v, **n}, t=t)
 
