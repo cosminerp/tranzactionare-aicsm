@@ -241,7 +241,11 @@ class Casa:
         if motiv != "cerut":                                 # moartea a fost verificată de două ori: valoarea de acum e adevărată
             c.scadere_max = max(c.scadere_max, 1 - c.valoare / c.maxim)
         self.bursa.uita()
+        if self.intregi is not None:
+            self.intregi.taiem = motiv == "cerut"
         c.inchide_tot(t, 5)
+        if self.intregi is not None:
+            self.intregi.taiem = False
         self.executant.inchide_tot(t, "viata")
         pierderea(self, a)
         self.reg.adauga("vieti", self.id, c.viata, c.pornita_la, int(t), round(c.maxim, 2), round(c.valoare, 2), VIATA[motiv], self._lectie(a, motiv), json.dumps(a, ensure_ascii=False))

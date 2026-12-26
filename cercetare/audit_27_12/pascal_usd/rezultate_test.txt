@@ -1,0 +1,18 @@
+84 scenarii LONG și SHORT verificate cu contabilitatea Pascal la precizie mai bună de 0,000001 USD.
+O poziție de 1.500 USD la +0,15% a intrat la rezultate mici.
+Registre temporare. Trei execuții, o singură poziție, net 57,47 USD. Contul străin și viitorul au fost excluse. Fișierul a rămas identic.
+Intrări suplimentare și inversare LONG către SHORT verificate.
+Filtru verificat pentru limitele de risc, buget, țintă și date lipsă.
+EXEMPLU SINTETIC | 10.000 USD virtuali | LONG | 5 pb comision pe fiecare parte
+Fără finanțare, diferență de cotații ori alunecare în acest prim calcul.
+1.500,00 USD la 0,15 % => 0,75 USD
+400,00 USD la 1,00 % => 3,60 USD
+1.500,00 USD la 1,00 % => 13,49 USD
+3.000,00 USD la 1,00 % => 26,99 USD
+5.000,00 USD la 1,00 % => 44,98 USD
+5.000,00 USD la -1,00 % => -54,98 USD
+5.000,00 USD la 2,20 % => 104,95 USD
+Exemplu de filtru, incluzând încă 5 pb pe ciclu pentru alte costuri estimate
+1.500,00 USD | ținta 1,20% | potențial net sub prag | rezultat la țintă 15,74 USD | la stop -17,24 USD
+4.000,00 USD | ținta 1,50% | admis pentru comparație | rezultat la țintă 53,97 USD | la stop -45,98 USD
+4.000,00 USD | ținta 2,75% | admis pentru comparație | rezultat la țintă 103,95 USD | la stop -45,98 USD

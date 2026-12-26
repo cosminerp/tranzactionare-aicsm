@@ -364,7 +364,7 @@ class Executant:
     # ---------- repornire ----------
     def stare(self) -> dict:
         return {"nr": self.nr, "refuzate": self.refuzate, "tinte": [{**s, "c": asdict(s["c"])} for s in self.tinte.values()],
-                "vii": [{"nr": x.nr, "op": {k: v for k, v in asdict(x.op).items() if k not in x.op.NOI}, "op_noi": {k: getattr(x.op, k) for k in x.op.NOI}, "h": x.h, "t_cerut": x.t_cerut, **{k: getattr(x, k) for k in x.PASTRATE}} for x in self.vii.values() if x.cant]}
+                "vii": [{"nr": x.nr, "op": {k: v for k, v in asdict(x.op).items() if k not in x.op.NOI}, "op_noi": {k: getattr(x.op, k) for k in x.op.NOI}, "h": x.h, "t_cerut": x.t_cerut, "iese": x.motiv if x.stare == IESE else None, **{k: getattr(x, k) for k in x.PASTRATE}} for x in self.vii.values() if x.cant]}
 
     def reia(self, d: dict, t):
         """Ordinele nu se reiau; o tranzacție deschisă își păstrează stopul, ținta și orizontul (dacă a trecut între timp, se închide la prima secundă cu date bune)."""
@@ -381,4 +381,7 @@ class Executant:
             for k in x.PASTRATE:
                 setattr(x, k, v[k])
             self.vii[x.nr] = x
+            if v.get("iese"):                                # stopul (sau orizontul) fusese atins înainte de repornire: ieșirea se duce la capăt, chiar dacă prețul s-a întors între timp
+                x.stare, x.motiv = IESE, v["iese"]
+                continue
             self._deschisa(x, t)

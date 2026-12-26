@@ -3962,6 +3962,37 @@ def test_claude_deschide_si_inchide():
     assert not L.vii() and L.cl.inchise[-1]["iesire"] == "cerut"
 
 
+def test_claude_castigul_minim():
+    """La țintă, o poziție trebuie să aducă cel puțin 20 USD după costuri. Pragul numai refuză intrări: nu atinge ce e deschis și nu mărește nimic."""
+    L = LumeClaude(3)
+    assert not L.cere(L.hot(usd=1500, stop_pct=1.0, tinta_pct=1.2)) and L.nu() == "la țintă ar aduce numai 15 USD după costuri, sub 20", L.nu()
+    x = L.cere(L.hot(usd=1500, stop_pct=1.0, tinta_pct=1.6))["PF_AUSD"]
+    assert abs(x.usd - 1500) < 1.01 and x.op.tinta_pb == 160 and len(L.cl.refuzuri) == 1
+    assert egal(CLIM.castig_la_tinta(4000, 3, 20), 112) and egal(CLIM.castig_la_tinta(4000, 3, -5), 120)
+    x = L.cere(L.hot("PF_BUSD", "SHORT", usd=3000, stop_pct=1.0, tinta_pct=1.2))      # aceeași mișcare mică, pe o sumă mai mare, trece
+    assert "PF_BUSD" in x and not L.erori
+
+
+def test_claude_iesirea_inceputa():
+    """Stopul atins chiar înainte de o repornire se duce la capăt, chiar dacă prețul s-a întors între timp."""
+    L = LumeClaude(2)
+    L.cere(L.hot(), L.hot("PF_BUSD"))
+    L.pret("PF_AUSD", 97.9)
+    assert L.vii()["PF_AUSD"].stare == "iese" and L.vii()["PF_BUSD"].stare == "ține"
+    d = json.loads(json.dumps(L.casa.stare()))
+    assert {v["op"]["piata"]: v["iese"] for v in d["executant"]["vii"]} == {"PF_AUSD": "stop", "PF_BUSD": None}
+    for cu in (True, False):
+        N = LumeClaude(2)                                    # prețul e din nou 100
+        N.t, N.d, N.f, N.scris, N.nr = L.t, L.d, L.f, L.scris, L.nr
+        N.casa.jucatori.clear()
+        N.pune_jucatorul()
+        N.casa.reia(d if cu else {**d, "executant": {**d["executant"], "vii": [{k: x for k, x in v.items() if k != "iese"} for v in d["executant"]["vii"]]}}, N.t)
+        N.pana(5000)
+        assert set(N.vii()) == ({"PF_BUSD"} if cu else {"PF_AUSD", "PF_BUSD"}) and not N.erori      # starea scrisă de versiunea dinainte, fără câmp, se citește ca până acum
+        if cu:
+            assert N.cl.inchise[-1]["iesire"] == "stop" and N.cl.inchise[-1]["piata"] == "PF_AUSD" and abs(N.cont.poz[("claude", "PF_AUSD")].cant) < 1e-9
+
+
 def test_claude_limitele_vii():
     """Limitele care depind de piață, de cont și de ceas: suma se taie sau tranzacția se refuză, cu motivul."""
     L = LumeClaude(12)
@@ -4170,7 +4201,7 @@ def test_claude_in_proces():
     c = next(x for x in s["jucatori"] if x["id"] == "claude")
     q = c["pozitii"][0]
     assert q["piata"] == "PF_AUSD" and q["sens"] == "LONG" and 1998 <= q["usd"] <= 2000 and q["motiv"] == "urcă pe volum" and egal(q["stop"], 98.049) and egal(q["tinta"], 103.0515) and q["net"] < 0 and q["levier"] <= 10 and 1999 <= c["loc"]["usd"] <= 2001
-    assert any(x["jucator"] == "claude" and x["piata"] == "PF_AUSD" for x in s["pozitii"]) and set(s["intregi"]) == {"mari", "mici"} and not P.erori, list(P.erori)
+    assert any(x["jucator"] == "claude" and x["piata"] == "PF_AUSD" for x in s["pozitii"]) and set(s["intregi"]) == {"masura", "mari", "mici"} and not P.erori, list(P.erori)
     x = trader.capitole({"curajos": s}, B, None, d, C.t / 1000)
     assert "Loc: 1 din 8 poziții, 2.000 din 24.000 USD" in x and "- A LONG 1.999 USD, " in x and "stop la 2,0% (−40 USD), țintă la 3,0% (+60)" in x and "„urcă pe volum”" in x and "- Q: piața nu e în tabel." in x and "### Companii\nB|100,0|+1,0|" in x, x
     B.inchide()
@@ -4197,6 +4228,8 @@ def test_intregi():
     u("PF_CUSD", -1, 100.0, 2.0)                             # rămâne deschisă
     e = I.ecran(L.t)
     assert len(e["mari"]) == 1 and e["mici"]["n"] == 2 and e["mici"]["umpleri"] == 4 and egal(e["mici"]["net"], 0.9) and [x["sens"] for x in e["mici"]["lista"]] == ["LONG", "SHORT"] and e["mici"]["ale"] == ["proba"] and e["mici"]["lista"][1]["usd"] == 510.0
+    m = e["masura"]                                          # cât aduce o poziție încheiată: aici un câștig de 23 USD și două rezultate mici
+    assert m["taiate"] == 0 and len(m["ale"]) == 1 and m["ale"][0]["id"] == "proba" and (m["ale"][0]["n"], m["ale"][0]["plus"]) == (3, 3) and m["ale"][0]["praguri"] == [[20, 1, 0], [50, 0, 0], [100, 0, 0]] and m["ale"][0]["obisnuit"] < 1, m
     N = intregi.Intregi()
     N.reia(json.loads(json.dumps(I.stare())), None, "curajos")
     assert N.ecran(L.t) == e and N.vii == I.vii
@@ -4204,12 +4237,31 @@ def test_intregi():
     N = intregi.Intregi()
     N.reia(None, L.reg.c, "curajos")
     g = N.ecran(L.t)
+    assert g["masura"] == e["masura"], (g["masura"], e["masura"])
     assert g["mici"]["n"] == 2 and egal(g["mici"]["net"], 0.9) and {k: v for k, v in g["mari"][0].items() if k not in ("levier", "de_ce", "usd", "buc")} == {k: v for k, v in e["mari"][0].items() if k not in ("levier", "de_ce", "usd", "buc")} and g["mari"][0]["de_ce"] == "valul"
     assert I.ecran(L.t + 86400000)["mici"] == {"umpleri": 0, "n": 0, "net": 0.0, "ale": [], "lista": []}
     d = json.loads(json.dumps(I.stare()))                    # o poziție deschisă înainte să existe lista: la repornire, suma și motivul ei vin din registru
     d["mari"][0].update(usd=None, levier=None, de_ce="", buc=2)
     N = intregi.Intregi()
     N.reia(d, L.reg.c, "curajos")
+    v = json.loads(json.dumps(I.stare()))                    # starea scrisă de versiunea dinainte, fără măsură: se socotește din registru
+    v.pop("masura"), v.pop("taiate")
+    K = intregi.Intregi()
+    K.reia(v, L.reg.c, "curajos")
+    assert K.ecran(L.t)["masura"] == e["masura"] and len(K.mari) == 1
+    # o viață nouă cerută taie poziția rămasă: nu intră în măsură, nici pe viu, nici din registru; o golire adevărată intră
+    from pariuai.curajos.casa import VIATA
+    assert VIATA["cerut"].startswith(intregi.CERUTA) and not VIATA["golit"].startswith(intregi.CERUTA)
+    L.casa.sfarsit(L.t, "cerut")
+    assert I.ecran(L.t)["masura"] == {**e["masura"], "taiate": 1} and not I.taiem
+    u("PF_AUSD", 1, 100.0, 4.0)
+    L.casa.sfarsit(L.t, "golit")
+    s = I.ecran(L.t)["masura"]
+    assert s["taiate"] == 1 and s["ale"][0]["n"] == 4
+    L.reg.scrie()
+    K = intregi.Intregi()
+    K.reia(None, L.reg.c, "curajos")
+    assert K.ecran(L.t)["masura"] == s, (K.ecran(L.t)["masura"], s)
     assert N.mari[0]["usd"] == g["mari"][0]["usd"] > 900 and (N.mari[0]["buc"], N.mari[0]["de_ce"], N.mari[0]["levier"]) == (g["mari"][0]["buc"], g["mari"][0]["de_ce"], g["mari"][0]["levier"]), (N.mari[0], g["mari"][0])
 
 

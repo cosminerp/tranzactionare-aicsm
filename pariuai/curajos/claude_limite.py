@@ -12,6 +12,7 @@ STOP_MIN, STOP_MAX, TINTA_ORI, TINTA_MAX = 0.8, 8.0, 1.2, 50.0      # în % din 
 PIERDERE_MAX, PIERDERE_ZI = 250, 1000                        # USD: la stop, cu comisioane cu tot; într-o zi
 ORE_MIN, ORE_MAX = 2, 120
 LEVIER_MAX = 10
+CASTIG_MIN = 20                                              # USD: atât cel puțin trebuie să aducă o poziție la țintă, cu comisioanele și spreadul scăzute; sub atât nu se intră
 DIN_VOLUM, SPREAD_MAX_PB = 0.01, 25                          # partea din volumul pieței pe 24 de ore; diferența dintre cumpărare și vânzare, în sutimi de procent
 VECHI_S = 600                                                # o hotărâre mai veche nu se mai execută
 MOTIV_MAX = 160
@@ -71,6 +72,11 @@ def dupa_cont(valoare: float) -> DupaCont:
     """Limitele în USD la cât are contul acum: întregi de la 25.000 USD în sus, mai mici sub atât (la 10.000 USD: 5.000 o poziție, 24.000 la un loc, 150 la un stop, 500 pe zi)."""
     v = max(float(valoare or 0.0), 0.0)
     return DupaCont(*(int(pas * round(min(sus, parte * v) / pas)) for sus, parte, pas in ((USD_MAX, .5, 1000), (TOTAL_MAX, 2.4, 1000), (PIERDERE_MAX, .015, 50), (PIERDERE_ZI, .05, 100))))
+
+
+def castig_la_tinta(usd: float, tinta_pct: float, cost_pb: float) -> float:
+    """Cât aduce la țintă, cu costul dus-întors scăzut. E un potențial, nu o șansă."""
+    return usd * (tinta_pct / 100 - max(cost_pb, 0.0) / 1e4)
 
 
 def suma_la_stop(stop_pct: float, cost_pb: float, pierdere: float = PIERDERE_MAX) -> float:

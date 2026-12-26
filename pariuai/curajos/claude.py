@@ -194,6 +194,9 @@ class Claude(Jucator):
         cost = 2e4 * TAKER + s
         limite = ((x["usd"], None), (lim.usd_max, "cel mult jumătate din cont într-o poziție"), (LIM.suma_la_stop(x["stop_pct"], cost, lim.pierdere), f"la stop s-ar fi pierdut peste {lim.pierdere} USD"), (LIM.DIN_VOLUM * volum, "1% din volumul pieței"), (rest, f"plafonul de {usd(lim.total)} USD la un loc"))
         suma, taiat = min(limite, key=lambda q: q[0])
+        aduce = LIM.castig_la_tinta(suma, x["tinta_pct"], cost)
+        if suma >= LIM.USD_MIN and aduce < LIM.CASTIG_MIN:
+            return self._refuz(h, f"la țintă ar aduce numai {aduce:.0f} USD după costuri, sub {LIM.CASTIG_MIN}", t)
         stop, tinta = 100 * x["stop_pct"], 100 * x["tinta_pct"]
         mu, sd = din_siguranta(x["incredere"], tinta - cost, stop + cost)
         self.asteapta.pop(h["id"])

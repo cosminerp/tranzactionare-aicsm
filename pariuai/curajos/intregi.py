@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import math
 from collections import deque
+from statistics import median
 
 from .parcurs import zi_ro
 
 MIC_USD, MARI, MICI = 1.0, 40, 30                            # câte se țin pentru ecran din fiecare
+PRAGURI, MASURA = (20, 50, 100), 400                         # USD; câte încheieri se țin pentru măsură, la fiecare jucător
+CERUTA = "viață nouă cerută"                                 # așa începe motivul unei vieți oprite din comenzi (`casa.VIATA`)
 
 
 def _r(x, n=2):
@@ -26,6 +29,11 @@ class Intregi:
         self.vii: dict = {}                                  # (jucător, piață) -> poziția deschisă acum: {usd intrați, buc, de_ce, levier, siguranta_pct}
         self.mari, self.mici = deque(maxlen=MARI), deque(maxlen=MICI)
         self.azi = {"zi": None, "buc": 0, "n": 0, "net": 0.0, "ale": []}
+        self.masura: dict = {}                               # jucător -> ultimele încheieri, [net, ore]; fără cele tăiate de o viață nouă, care nu spun cât aduce o poziție lăsată până la capăt
+        self.taiate, self.taiem = 0, False
+
+    def _masoara(self, j, net, a, b):
+        self.masura.setdefault(j, deque(maxlen=MASURA)).append([net, max(b - (a or b), 0) / 3.6e6])
 
     def umplere(self, d):
         """Chemată după fiecare umplere (și după `pozitie`, dacă ea a încheiat una)."""
@@ -43,6 +51,10 @@ class Intregi:
 
     def pozitie(self, d, x=None):
         """O poziție a ajuns la zero; umplerea care a încheiat-o nu a trecut încă prin `umplere`."""
+        if x is None and self.taiem:
+            self.taiate += 1
+        elif x is None:
+            self._masoara(d["jucator"], d["net"], d["deschisa_la"], d["inchisa_la"])
         x = x or self.vii.pop((d["jucator"], d["piata"]), None) or {}
         r = {"piata": d["piata"], "sens": "LONG" if d["sens"] > 0 else "SHORT", "jucator": d["jucator"], "usd": _r(x.get("usd")), "net": _r(d["net"]), "deschisa_la": d["deschisa_la"] // 1000, "inchisa_la": d["inchisa_la"] // 1000,
              "buc": x.get("buc", 1) + 1, "levier": x.get("levier"), "siguranta_pct": _r(d["siguranta_pct"], 1), "de_ce": x.get("de_ce") or ""}
@@ -56,15 +68,29 @@ class Intregi:
         a = self.azi
         a.update(buc=a["buc"] + r["buc"], n=a["n"] + 1, net=a["net"] + d["net"], ale=a["ale"] if d["jucator"] in a["ale"] else [*a["ale"], d["jucator"]])
 
+    def _cifre(self, j, L) -> dict:
+        N = [x[0] for x in L]
+        return {"id": j, "n": len(N), "plus": sum(x > 0 for x in N), "net": _r(math.fsum(N)), "obisnuit": _r(median(map(abs, N))), "ore": _r(median(x[1] for x in L), 1),
+                "praguri": [[p, sum(x >= p for x in N), sum(x <= -p for x in N)] for p in PRAGURI]}
+
     def ecran(self, t) -> dict:
         a = self.azi if self.azi["zi"] == zi_ro(t) else {"buc": 0, "n": 0, "net": 0.0, "ale": []}
-        return {"mari": list(self.mari)[::-1], "mici": {"umpleri": a["buc"], "n": a["n"], "net": _r(a["net"]), "ale": a["ale"], "lista": [x for x in reversed(self.mici) if zi_ro(1000 * x["inchisa_la"]) == a.get("zi")]}}
+        return {"masura": {"ale": [self._cifre(j, L) for j, L in sorted(self.masura.items(), key=lambda q: -len(q[1])) if L], "taiate": self.taiate}, "mari": list(self.mari)[::-1], "mici": {"umpleri": a["buc"], "n": a["n"], "net": _r(a["net"]), "ale": a["ale"], "lista": [x for x in reversed(self.mici) if zi_ro(1000 * x["inchisa_la"]) == a.get("zi")]}}
 
     def stare(self) -> dict:
-        return {"vii": [[*k, x] for k, x in self.vii.items()], "mari": list(self.mari), "mici": list(self.mici), "azi": self.azi}
+        return {"vii": [[*k, x] for k, x in self.vii.items()], "mari": list(self.mari), "mici": list(self.mici), "azi": self.azi, "masura": {j: list(L) for j, L in self.masura.items()}, "taiate": self.taiate}
 
     def reia(self, d, c, cont):
         """Din starea scrisă; prima oară, din registru (`c` = legătura la bază): ultimele poziții încheiate, cu umplerile lor."""
+        if d and "masura" in d:
+            self.masura, self.taiate = {j: deque(L, maxlen=MASURA) for j, L in d["masura"].items()}, d["taiate"]
+        elif c is not None:
+            for j, net, a, b, cum, motiv in c.execute("SELECT p.jucator, p.net, p.deschisa_la, p.inchisa_la, u.cum, v.motiv FROM pozitii_inchise p LEFT JOIN umpleri u ON u.cont=p.cont AND u.nr=p.nr "
+                                                      "LEFT JOIN vieti v ON v.cont=p.cont AND v.nr=p.viata WHERE p.cont=? AND p.net IS NOT NULL ORDER BY p.nr", (cont,)).fetchall():
+                if cum == 5 and (motiv or "").startswith(CERUTA):
+                    self.taiate += 1
+                else:
+                    self._masoara(j, net, a, b)
         if d:
             self.vii = {(j, pf): x for j, pf, x in d["vii"]}
             self.mari.extend(d["mari"])
