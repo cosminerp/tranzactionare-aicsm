@@ -535,7 +535,7 @@ def _raport_zilnic(con, t: int) -> dict | None:
         d = (fdb.parent.parent if fdb.parent.name == "date" else fdb.parent) / "rapoarte"
         d.mkdir(exist_ok=True)
         z = time.strftime("%Y-%m-%d", time.gmtime(zi * 86400))
-        L = [f"# Raport zilnic Electric Wall TAI — {z} (generat automat)", "", "## Software (mentenanță)"]
+        L = [f"# Raport zilnic Pascal — {z} (generat automat)", "", "## Software (mentenanță)"]
         L += [f"- {time.strftime('%H:%M', time.gmtime(s['ts'] / 1000))} UTC — {s['eveniment']}" for s in soft] or ["- nicio schimbare"]
         L += ["", "## Politica firmei (învățare)"] + ([f"- {p['pol_id']} ({p['rol']}): {p['motiv'] or ''} {p['motiv_retragere'] or ''}" for p in pol] or ["- nicio schimbare"])
         L += ["", "## Lecții"] + ([f"- {x['text']}" for x in les] or ["- nicio lecție nouă (date mature insuficiente sau nicio abatere semnificativă)"])

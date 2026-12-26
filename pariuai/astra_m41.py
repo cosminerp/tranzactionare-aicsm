@@ -25,7 +25,7 @@ LEGATURA = [
     {"pas": "Simulator izolat", "ce": "poziție virtuală în registrul propriu al lui Astra, la primul preț accesibil după răspuns", "stare": "urmează"},
     {"pas": "Rezultate mature", "ce": "după 60 de minute, net după cost, pe LONG și pe SHORT", "stare": "urmează"},
     {"pas": "Lecție", "ce": "o singură greșeală repetabilă, cu exemplu și contraexemplu, pentru un singur birou", "stare": "urmează"},
-    {"pas": "11 elevi locali", "ce": "fiecare învață din altceva (E11: din cele 8 voci Wall TAI); învață de la Astra numai unde Astra a avut dreptate după cost", "stare": "urmează"},
+    {"pas": "11 elevi locali", "ce": "fiecare învață din altceva (E11: din cele 8 voci Pascal); învață de la Astra numai unde Astra a avut dreptate după cost", "stare": "urmează"},
     {"pas": "Proba fără Astra", "ce": "elevii decid singuri pe cazuri noi, cu Astra deconectată; scorul e în USD net", "stare": "urmează"},
 ]
 
@@ -469,7 +469,7 @@ def pachet_aprobare(data_dir) -> dict:
     tok = astra_adaptor.tokeni_estimati(corp); cmax = astra_baza.cost_maxim_usd(tok, astra_adaptor.MAX_TOKENI_IESIRE)
     return {"sursa": sursa, "model": astra_adaptor.MODEL, "adresa": astra_adaptor.URL, "store": False, "efort_rationament": astra_adaptor.EFORT,
             "campuri_trimise": ["instrucțiunea fixă (" + astra_evaluator.INSTRUCTIUNE_VERSIUNE + ")", "ora cohortei", "pentru fiecare caz: piața, activul de bază, "
-                                "trăsăturile M26 și prognoza modelului (fără alegerea și netul estimat local), pragul, costul estimat, semnalele celor 8 voci Wall TAI "
+                                "trăsăturile M26 și prognoza modelului (fără alegerea și netul estimat local), pragul, costul estimat, semnalele celor 8 voci Pascal "
                                 "de la ultima bară decisă înainte de ora cohortei (fără ansamblul local), lipsurile", "schema răspunsului"],
             "cazuri": len(dosar["cazuri"]), "probe": sum(len(x["dovezi"]) for x in dosar["cazuri"]), "caractere_trimise": len(json.dumps(corp, ensure_ascii=False)),
             "tokeni_intrare_estimati": tok, "max_tokeni_iesire": astra_adaptor.MAX_TOKENI_IESIRE, "tarif": astra_baza.TARIF,

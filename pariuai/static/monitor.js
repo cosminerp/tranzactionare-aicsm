@@ -189,12 +189,12 @@ function machine(p){
   txt('cores',r.nuclee?num(r.nuclee)+' nuclee logice':'Fără citire');
   const meter=(name,v,label,extra)=>'<div class="meter"><div class="line"><b>'+name+'</b><span class="muted">'+esc(extra)+'</span><b class="right">'+esc(label)+'</b></div>'+
      '<div class="track"><i style="width:'+Math.min(100,Math.max(0,Number(v)||0))+'%"></i></div></div>';
-  show('meters',meter('CPU',r.cpu,r.cpu==null?'—':num(r.cpu,1)+'%',r.proces==null?'':'TAI '+num(r.proces,1)+'%')+
-    meter('RAM',r.ram?100*r.ocupat/r.ram:0,r.ram?num(r.ocupat,1)+' / '+num(r.ram,1)+' GiB':'—',r.rss==null?'':'TAI '+num(r.rss,2)+' GiB')+
+  show('meters',meter('CPU',r.cpu,r.cpu==null?'—':num(r.cpu,1)+'%',r.proces==null?'':'Pascal '+num(r.proces,1)+'%')+
+    meter('RAM',r.ram?100*r.ocupat/r.ram:0,r.ram?num(r.ocupat,1)+' / '+num(r.ram,1)+' GiB':'—',r.rss==null?'':'Pascal '+num(r.rss,2)+' GiB')+
     meter('GPU',g.util,g.util==null?'—':num(g.util)+'%',g.temp==null?'':num(g.temp)+' °C')+
     meter('VRAM',g.vram_total_mb?100*g.vram_folosit_mb/g.vram_total_mb:0,g.vram_folosit_mb==null?'—':num(g.vram_folosit_mb)+' / '+num(g.vram_total_mb)+' MiB',''));
   show('machine',note((g.model?g.model+' · '+time(g.ts)+(p.ts-g.ts>12?' · citire veche':''):'GPU indisponibil')+' · '+num(r.disc,1)+' GiB liberi')+
-    note('TAI · proces principal · '+num(r.fire)+' fire · GPU la 3 s')+graficPlaca(g,p.ts));
+    note('Pascal · proces principal · '+num(r.fire)+' fire · GPU la 3 s')+graficPlaca(g,p.ts));
 }
 function learning(p){
   // [audit §6] ce se execută, ce așteaptă date, ultima învățare confirmată, următorul termen și motivul întârzierii

@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Electric Wall TAI · M32-E2.8 · Panou complet</title>
-<link rel="icon" type="image/png" href="/static/ewt-favicon.png">
+<title>Pascal · M32-E2.8 · Panou complet</title>
+<link rel="icon" type="image/png" href="/static/pascal-favicon.png">
 <style>
 :root{ /* TEMA-2: luminoasă; folosește NUMAI aceste variabile pentru culori noi */
   --bg:#f2f4f7; --bg2:#f8f9fb; --panel:#ffffff; --panel2:#f5f7fa; --line:#dde2ea; --line2:#c5ccd8;
@@ -367,13 +367,13 @@ html.inc #secCapital .scroll :is(td,th){padding-inline:4px}
 </head>
 <body>
 <header>
-  <div class="brand" title="Electric Wall TAI — AITrading"><img class="logo" src="/static/ewt-logo.png" alt="Electric Wall TAI"><span class="brsep"></span><strong style="font-size:13px;white-space:nowrap">M32-E2.8</strong></div>
+  <div class="brand" title="Pascal — AITrading"><img class="logo" src="/static/pascal.svg" alt=""><strong style="font-size:19px;letter-spacing:-.4px">Pascal</strong><span class="brsep"></span><strong style="font-size:13px;white-space:nowrap">M32-E2.8</strong></div>
   <span id="mod" class="pill sim">simulare</span>
   <span class="hstat"><span id="dot" class="dot"></span><span id="status">—</span></span>
   <span class="hstat" id="etapa"></span>
   <span class="sp"></span>
   <a href="/" class="icon">Monitor AI</a>
-  <button class="icon" title="Compania Electric Wall TAI: cei 200 de analiști, ce au învățat și ce urmează" onclick="document.getElementById('secAcad').scrollIntoView({behavior:'smooth'})">Compania</button>
+  <button class="icon" title="Compania Pascal: cei 200 de analiști, ce au învățat și ce urmează" onclick="document.getElementById('secAcad').scrollIntoView({behavior:'smooth'})">Compania</button>
   <button id="btnRearm" class="red" style="display:none" onclick="act('rearmeaza',true)">Rearmează</button>
   <button id="btnRun" class="go">Pornește</button>
   <button class="icon" title="Setări" onclick="openSettings()">⚙ Setări</button>
@@ -555,7 +555,7 @@ html.inc #secCapital .scroll :is(td,th){padding-inline:4px}
   </section>
 
   <section class="card" id="secAcad">
-    <h2>Electric Wall TAI <span class="mut" title="20 de birouri × 10 roluri de analiză. Fiecare analist scrie prognoza înainte de rezultat, e scorat la maturizare și examinat față de un martor simplu, pe aceleași bare. În umbră: nu trimite ordine și nu atinge contul.">(academia: 20 de birouri × 10 roluri · în umbră · numai din registre)</span> <span id="acInfo" class="mut"></span> <span id="acVer" class="acver" title="Controlul panoului: fiecare cifră de mai jos, renumărată direct din registrele acad_* pe alt drum (DB), comparată cu răspunsul API și cu ce scrie în pagină (UI), pe același as_of. Clic = detalii." onclick="acVerT()"></span></h2>
+    <h2>Pascal <span class="mut" title="20 de birouri × 10 roluri de analiză. Fiecare analist scrie prognoza înainte de rezultat, e scorat la maturizare și examinat față de un martor simplu, pe aceleași bare. În umbră: nu trimite ordine și nu atinge contul.">(academia: 20 de birouri × 10 roluri · în umbră · numai din registre)</span> <span id="acInfo" class="mut"></span> <span id="acVer" class="acver" title="Controlul panoului: fiecare cifră de mai jos, renumărată direct din registrele acad_* pe alt drum (DB), comparată cu răspunsul API și cu ce scrie în pagină (UI), pe același as_of. Clic = detalii." onclick="acVerT()"></span></h2>
     <div id="acVerD" style="display:none"></div>
     <div id="acK" class="rtk"></div>
     <h2 class="cph">Ultima decizie a biroului <span id="acDcH" class="mut"></span></h2>
@@ -589,7 +589,7 @@ html.inc #secCapital .scroll :is(td,th){padding-inline:4px}
     <div id="orVerD" class="acdc" hidden></div>
     <div id="orBox" class="acdc mut">—</div>
     <div id="orDet" class="acdc" hidden></div>
-    <h2 class="cph">Autonomie: Electric Wall TAI învață și decide singur <span id="auH" class="mut"></span></h2>
+    <h2 class="cph">Autonomie: Pascal învață și decide singur <span id="auH" class="mut"></span></h2>
     <div id="auBox" class="acdc mut">—</div>
     <div id="auDet" class="acdc" style="display:none"></div>
     <h2 class="cph">Lanțul unei decizii <span class="mut" title="Orice bară a oricărui birou: ce a spus fiecare analist și cum a ieșit votul lui, candidații coordonatorului cu netul realizat, ce a propus CIO, ce a aprobat CRO și rezultatul. Numai citire, din registrele acad_* și lab_scenarii.">(analiști → coordonator → CIO → CRO → rezultat · orice bară)</span> <span id="lnVer" class="acver" title="Controlul lanțului: decizia de control refăcută din prognozele scrise înainte de emiterea ei, cu aceeași regulă; rezultatul refăcut din etichetele lab_scenarii; cifrele din pagină citite înapoi și comparate cu API. Clic = detalii." onclick="lnVerT()"></span></h2>

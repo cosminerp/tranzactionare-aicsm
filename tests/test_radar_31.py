@@ -191,6 +191,6 @@ ok(not re.search(r"#[0-9a-fA-F]{3,6}\b(?![\w-])", nou.replace("#rtCh", "").repla
 fn = re.findall(r"\nfunction ([A-Za-z_]\w*)\(|\nasync function ([A-Za-z_]\w*)\(", H)
 nume = [a or b for a, b in fn]
 ok(len(nume) == len(set(nume)), "nicio funcție dublă în pagină")
-ok("ewt-logo.png" in H, "logo-ul Electric Wall TAI rămâne în antet")
+ok("pascal.svg" in H, "sigla Pascal e în antet")
 
 print(f"\nTOATE CELE {n_ok} VERIFICĂRI AU TRECUT (test_radar_31)")

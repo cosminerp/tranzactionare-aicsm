@@ -67,7 +67,7 @@ ok("autoSize:true" in mk.replace(" ", ""), "graficele se creează cu autoSize:tr
 # 4) regulile mari rămân: .g84 pe două coloane minmax(0,…) peste 1.100 px; antetul cu logo-ul neatins
 ok(re.search(r"\.g84\{display:grid;grid-template-columns:minmax\(0,2\.1fr\) minmax\(0,1fr\)", css) is not None,
    ".g84 peste 1.100 px: două coloane minmax(0,…) neschimbate")
-ok("ewt-logo.png" in HTML, "logo-ul Electric Wall TAI rămâne în antet")
+ok("pascal.svg" in HTML, "sigla Pascal e în antet")
 
 # 5) după o actualizare, browserul ia pagina și scripturile noi: „/” și „/static/{nume}” răspund cu Cache-Control: no-cache
 #    (pe stație, 12.12 06:40: index.html nou, dar istoric.js vechi din cache, deci fișa fără blocul „Decizia motorului la bară”)
@@ -78,7 +78,7 @@ eng = SimpleNamespace(store=SimpleNamespace(path=str(APP / "nu_exista.db")), bro
 R = {r.path: r for r in web.create_app(eng).routes if hasattr(r, "path")}
 pag = R["/"].endpoint()
 ok("no-cache" in (pag.headers.get("cache-control") or ""), "pagina „/” are Cache-Control: no-cache")
-for nume in ("istoric.js", "grafice.js", "ewt-logo.png"):
+for nume in ("istoric.js", "grafice.js", "pascal.svg"):
     r = R["/static/{nume}"].endpoint(nume)
     ok(r.status_code == 200 and "no-cache" in (r.headers.get("cache-control") or ""), f"/static/{nume}: 200 cu Cache-Control: no-cache")
 ok(R["/static/{nume}"].endpoint("../web.py").status_code == 404 and R["/static/{nume}"].endpoint("nu.js").status_code == 404,

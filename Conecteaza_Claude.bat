@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-title Conectare Claude - Electric Wall TAI
+title Conectare Claude - Pascal
 cd /d "%~dp0"
 
 rem Se foloseste numai abonamentul: cheile lasate de alte programe nu se iau in seama in fereastra asta.

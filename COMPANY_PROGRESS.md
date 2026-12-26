@@ -536,3 +536,7 @@ Pe stația Windows: blocul `s1` din `/api/statie`, citit în 390 ms. Tabelul „
   aleator cu risc egal, numerar); modelul economic cu validare cronologică și abținere.
 - Modelul economic pe 5 zile de test: Ridge −129,74 pb/intrare (74 intrări), LightGBM −47,45 pb (8.227 intrări, IC95 pe zile
   [−65,1; −26,6]) → fără avantaj confirmat; contul economic se abține, reantrenare zilnică. Detalii: MANDAT_17.md.
+
+## 26.12.2026 — proiectul se numește Pascal
+
+Decizia lui Cosmin (26.12, 22:45): **Pascal** în loc de Electric Wall TAI, cu siglă nouă (triunghiul lui Pascal ca rețea în straturi, cu un drum luminat în formă de fulger; `docs/sigla/`). Dosarul de pe calculator rămâne `D:\AITrading`, ca să nu se rupă programările și supraveghetorul. În registre rămân etichetele vechi („Wall TAI voci”), fiindcă sunt chei de date.

@@ -685,7 +685,7 @@ function exercitii(d, max = 10) {  // toate într-un singur loc; „Plasa adânc
 }
 async function copiaza() {
   const V = luat('monitor/viu') || {}, spune = t => { S.copiat = t; deseneaza(); };
-  try { await navigator.clipboard.writeText('Electric Wall TAI, rețeaua vie, ' + when(V.calculat_la) + '\n' + lista(V.probleme).map((x, i) => (i + 1) + '. ' + (x.grav === 'rosu' ? '[important] ' : '') + x.unde + ': ' + x.text).join('\n')); spune('Copiat.'); }
+  try { await navigator.clipboard.writeText('Pascal, rețeaua vie, ' + when(V.calculat_la) + '\n' + lista(V.probleme).map((x, i) => (i + 1) + '. ' + (x.grav === 'rosu' ? '[important] ' : '') + x.unde + ': ' + x.text).join('\n')); spune('Copiat.'); }
   catch { spune('Nu s-a putut copia. Selectează lista cu mouse-ul.'); }
   setTimeout(spune, 4000, '');
 }
@@ -1207,7 +1207,7 @@ function deseneaza() {
 }
 function titlul(d) {             // cifra din filă e a contului care se vede: Portofoliul și Piețele sunt ale celui prudent, Dirijorul e al celui curajos, iar restul urmează comutatorul de pe Acasă. Cu două conturi, scrie și al cui e
   const cj = viu('curajos'), care = !cj ? '' : S.ecran === 'dirijor' ? 'curajos' : ['portofoliu', 'piete'].includes(S.ecran) ? 'prudent' : contul(), al = care === 'curajos', p = al ? (cj.cont || {}).net_azi_pct : ((d || {}).cont || {}).azi_pct;
-  return (nr(p) && (al ? cj.stare === 'merge' : d && lucreaza(d)) ? semnat(p, 2, '%') + ' azi' + (care && S.ecran !== 'acasa' ? ', ' + care : '') + ' | ' : '') + (S.ecran === 'acasa' ? care ? 'Contul ' + care : 'Contul AI' : ECRANE.find(x => x[0] === S.ecran)[1]) + ' | Electric Wall TAI';
+  return (nr(p) && (al ? cj.stare === 'merge' : d && lucreaza(d)) ? semnat(p, 2, '%') + ' azi' + (care && S.ecran !== 'acasa' ? ', ' + care : '') + ' | ' : '') + (S.ecran === 'acasa' ? care ? 'Contul ' + care : 'Contul AI' : ECRANE.find(x => x[0] === S.ecran)[1]) + ' | Pascal';
 }
 let amprenta = '';
 async function versiuneaPaginii() {      // o versiune nouă a paginii se încarcă singură, fără F5: la revenirea aplicației și la 10 minute; niciodată cât scrii într-un câmp

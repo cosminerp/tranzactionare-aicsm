@@ -39,7 +39,7 @@ ELEVI = (
     ("E08_btc", "Relativ la BTC", ("rel_btc", "btc_r60", "r60", "r15", "dispersie", "piata_r60"), 5.0, 10.0, "invata"),
     ("E09_stiri", "Știri și context", ("stiri_n", "stiri_ton", "anomalii_1h", "ctx_sigma", "r15"), 5.0, 10.0, "invata"),
     ("E10_regula_r60", "Regulă fixă: urmează ora trecută", ("r60",), 0.0, 0.0, "regula_r60"),
-    ("E11_voci", "Vocile Wall TAI", tuple("voce_" + v for v in VOCI), 5.0, 10.0, "invata"),
+    ("E11_voci", "Vocile Pascal", tuple("voce_" + v for v in VOCI), 5.0, 10.0, "invata"),
 )
 
 

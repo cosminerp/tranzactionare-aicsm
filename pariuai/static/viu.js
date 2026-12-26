@@ -237,7 +237,7 @@
       k('Probleme văzute', pr.length ? num(pr.length) + ' · ' + num(pr.filter(x => x.grav === 'rosu').length) + ' grave' : 'niciuna', pr.some(x => x.grav === 'rosu') ? 'minus' : '') + '</div>';
   }
   // lista de probleme: aceleași date ca desenul, scrise ca rânduri care pot fi copiate într-o sarcină
-  function textProbleme(d) { const pr = d.probleme || []; return 'Electric Wall TAI · Rețeaua vie · ' + new Date((d.calculat_la || 0) * 1000).toLocaleString('ro-RO') + '\n' + (pr.length ? pr.map((x, i) => (i + 1) + '. [' + (x.grav === 'rosu' ? 'GRAV' : 'atenție') + '] ' + x.unde + ': ' + x.text).join('\n') : 'Nicio problemă văzută în datele de acum.'); }
+  function textProbleme(d) { const pr = d.probleme || []; return 'Pascal · Rețeaua vie · ' + new Date((d.calculat_la || 0) * 1000).toLocaleString('ro-RO') + '\n' + (pr.length ? pr.map((x, i) => (i + 1) + '. [' + (x.grav === 'rosu' ? 'GRAV' : 'atenție') + '] ' + x.unde + ': ' + x.text).join('\n') : 'Nicio problemă văzută în datele de acum.'); }
   function probleme(d) {
     const pr = d.probleme || [];
     return '<div class="viu-pb-cap"><h2 class="viu-titlu">Ce nu merge acum</h2><button type="button" id="viuCopiaza" class="viu-buton">Copiază lista</button><span id="viuCopiat" class="viu-mic" role="status"></span></div>' +

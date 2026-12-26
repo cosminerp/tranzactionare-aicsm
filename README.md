@@ -1,4 +1,8 @@
-# Electric Wall TAI
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/sigla/pascal-noapte.svg"><img src="docs/sigla/pascal.svg" alt="Pascal" width="300"></picture>
+
+# Pascal
+
+Până pe 26 decembrie 2026, aplicația s-a numit Electric Wall TAI. Documentele mai vechi păstrează numele de atunci.
 
 **Simulare cu bani virtuali, 25 decembrie 2026.** Aplicație locală (Windows, Python 3.12) care tranzacționează virtual contracte perpetue Kraken, la prețuri reale. Nu trimite ordine. În cod nu sunt chei, iar poarta spre bani reali e închisă.
 

@@ -3,20 +3,20 @@
 :root{
   color-scheme:light;
   --foaie:#fff;--pagina:#f3f6fb;--cerneala:#0e1c33;--sters:#4d5f7a;--linie:#dde5f0;--linie2:#bccadd;--atins:#eef4fc;
-  --marca:#035bc7;--marca-fond:#e6f1ff;--drum:#cfe2fb;--long:#0f93dc;--short:#4a35b0;--plus:#00744f;--minus:#b3263c;--atentie:#874706;--atentie-fond:#fff4dd;
+  --marca:#035bc7;--sg1:#16a0ee;--sg2:#1467e0;--sg3:#3b46d6;--sg4:#8dbcf2;--sg5:#b3d2f6;--marca-fond:#e6f1ff;--drum:#cfe2fb;--long:#0f93dc;--short:#4a35b0;--plus:#00744f;--minus:#b3263c;--atentie:#874706;--atentie-fond:#fff4dd;
   --erou:#0a2a66;--erou-text:#fff;--erou-sters:#b7c8e4;--erou-linie:#24427e;--erou-zero:#5c79b3;--erou-cont:#2fa4ee;--erou-btc:#cf8a35;--erou-plus:#7fe3b4;--erou-minus:#ffa3ad;
   --mic:max(14px,.9rem);--lat:clamp(16px,1.7vw,34px);
 }
 @media (prefers-color-scheme:dark){:root:not([data-tema=zi]){
   color-scheme:dark;
   --foaie:#0f1826;--pagina:#0b111c;--cerneala:#e9f0fb;--sters:#a3b4cc;--linie:#223046;--linie2:#3a4d69;--atins:#17243a;
-  --marca:#6ab9ff;--marca-fond:#173152;--drum:#1d3a5f;--long:#2f9fe6;--short:#7e62e6;--plus:#49dbac;--minus:#ff8393;--atentie:#ffca78;--atentie-fond:#33290f;
+  --marca:#6ab9ff;--sg1:#5cc4ff;--sg2:#4b97ff;--sg3:#7d86ff;--sg4:#3a6dab;--sg5:#2d5587;--marca-fond:#173152;--drum:#1d3a5f;--long:#2f9fe6;--short:#7e62e6;--plus:#49dbac;--minus:#ff8393;--atentie:#ffca78;--atentie-fond:#33290f;
   --erou:#0b2657;--erou-linie:#213f76;--erou-zero:#5673ab;
 }}
 :root[data-tema=noapte]{
   color-scheme:dark;
   --foaie:#0f1826;--pagina:#0b111c;--cerneala:#e9f0fb;--sters:#a3b4cc;--linie:#223046;--linie2:#3a4d69;--atins:#17243a;
-  --marca:#6ab9ff;--marca-fond:#173152;--drum:#1d3a5f;--long:#2f9fe6;--short:#7e62e6;--plus:#49dbac;--minus:#ff8393;--atentie:#ffca78;--atentie-fond:#33290f;
+  --marca:#6ab9ff;--sg1:#5cc4ff;--sg2:#4b97ff;--sg3:#7d86ff;--sg4:#3a6dab;--sg5:#2d5587;--marca-fond:#173152;--drum:#1d3a5f;--long:#2f9fe6;--short:#7e62e6;--plus:#49dbac;--minus:#ff8393;--atentie:#ffca78;--atentie-fond:#33290f;
   --erou:#0b2657;--erou-linie:#213f76;--erou-zero:#5673ab;
 }
 *{box-sizing:border-box}
@@ -59,9 +59,8 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 /* cadrul */
 .cadru{display:grid;grid-template-columns:auto minmax(0,1fr);min-height:100vh}
 .sina{position:sticky;top:0;height:100vh;width:clamp(214px,13.6rem,242px);display:flex;flex-direction:column;background:var(--pagina);border-right:1px solid var(--linie);padding:18px 12px 14px;z-index:5}
-.marca{display:flex;align-items:center;gap:9px;padding:0 8px;color:inherit;text-decoration:none;font-size:1.1rem;font-weight:600;letter-spacing:-.02em;line-height:1.15}
-.marca svg{width:36px;height:32px;flex:none}
-.marca b{color:var(--marca);font-weight:700}
+.marca{display:flex;align-items:center;gap:10px;padding:0 8px;color:inherit;text-decoration:none}
+.marca .semn{width:42px;height:42px;flex:none}.marca .nume{width:96px;height:auto;flex:none}
 .virtual{align-self:flex-start;margin:10px 8px 20px;font-size:var(--mic);line-height:1.4;color:var(--sters);border:1px dashed var(--linie2);border-radius:4px;padding:1px 8px;cursor:help}
 .cl{display:flex;align-items:baseline;gap:8px;margin:-9px 8px 18px;font-size:var(--mic);line-height:1.4;font-weight:600;color:inherit;text-decoration:none}
 .cl[hidden]{display:none}.cl:hover span{text-decoration:underline;text-underline-offset:3px}
@@ -1042,7 +1041,7 @@ button.buton{border:0;font-size:1rem}
 /* laptop: meniul se strânge */
 @media (max-width:1240px) and (min-width:761px){
   .sina{width:104px;padding-inline:8px;align-items:center}
-  .marca{flex-direction:column;text-align:center;font-size:14px;padding:0;gap:5px}
+  .marca{flex-direction:column;padding:0;gap:6px}.marca .nume{width:70px}
   .virtual{align-self:center;margin:10px 0 14px;padding:1px 5px;text-align:center}
   .cl:not([hidden]){display:block;margin:-4px 0 12px;text-align:center;line-height:1.3}.cl i{display:inline-block;margin-right:6px}
   #meniu{width:100%}
@@ -1056,7 +1055,7 @@ button.buton{border:0;font-size:1rem}
 @media (max-width:760px){
   .cadru{display:block}
   .sina{position:static;height:auto;width:auto;flex-direction:row;align-items:center;gap:10px;padding:9px 16px;border-right:0;border-bottom:1px solid var(--linie)}
-  .marca{padding:0;font-size:1rem}.marca svg{width:30px;height:27px}
+  .marca{padding:0;gap:8px}.marca .semn{width:32px;height:32px}.marca .nume{width:72px}
   .virtual{align-self:center;margin:0;padding:0 6px}
   .sina-jos{margin:0 0 0 auto;padding:0;display:flex;align-items:center}
   .sina{flex-wrap:wrap}.cl{order:9;flex:1 1 100%;margin:0 -16px -9px;padding:6px 16px 7px;border-top:1px solid var(--linie)}      /* semnul lui Claude: o dungă subțire sub siglă, cât lățimea */
@@ -1068,7 +1067,6 @@ button.buton{border:0;font-size:1rem}
   .nou-m{position:absolute;top:5px;right:calc(50% - 18px)}
   #main{padding-bottom:78px}
 }
-@media (max-width:374px){.marca-nume{display:none}}
 @media (max-height:1120px),(max-width:760px){.a-poz li:nth-child(n+7){display:none!important}}
 @media (prefers-reduced-motion:no-preference){#meniu a,.comut button,.tab tbody tr,.randuri li>a{transition:background-color .12s}}
 @media (forced-colors:active){.bara i,.b2 i,.put i,.b-bara i,.drum i,.sig i,.stare b i{forced-color-adjust:none}}

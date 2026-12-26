@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-INSTRUCTIUNE_VERSIUNE = "astra-instr-1"
-INSTRUCTIUNE = ("Ești analistul portofoliului virtual Electric Wall TAI. Folosește numai probele primite pentru fiecare caz. "
+INSTRUCTIUNE_VERSIUNE = "astra-instr-2"        # 2: numai numele aplicației (Pascal); nicio întrebare nu fusese trimisă până atunci
+INSTRUCTIUNE = ("Ești analistul portofoliului virtual Pascal. Folosește numai probele primite pentru fiecare caz. "
                 "Evaluează separat ipoteza de creștere, ipoteza de scădere și opțiunea de a păstra numerar. Caută semnale redundante, "
                 "expunerea comună la BTC, lipsuri de lichiditate și situații în care costurile pot consuma avantajul. Alege o acțiune permisă. "
                 "Indică probele decisive, cel mai puternic contraargument și condiția observabilă care ar invalida alegerea. "

@@ -43,7 +43,7 @@
     const rows = r.randuri.map(x => '<tr data-astra-caz="' + esc(x.id) + '" tabindex="0"><td>' + esc(x.ora) + '</td><td>' + esc(x.instrument.split('/')[0]) + '</td><td>' + esc(x.tai) +
       '</td><td>' + esc(x.astra) + '</td><td class="astra-motiv">' + esc(x.motiv || '—') + '</td><td>' + (x.dezacord ? '<b class="astra-rosu">dezacord</b>' : '—') + '</td><td>' + nr(x.pret_accesibil, 6) +
       '</td><td>' + usd(x.net_usd) + '</td><td>' + esc(x.maturitate) + '</td></tr>').join('');
-    return filtre + '<table class="astra-tab astra-click"><thead><tr><th>Ora</th><th>Instrument</th><th>TAI</th><th>Astra</th><th>Motivul principal</th><th>Diferența</th><th>Preț accesibil</th><th>Net USD</th><th>Stare</th></tr></thead><tbody>' +
+    return filtre + '<table class="astra-tab astra-click"><thead><tr><th>Ora</th><th>Instrument</th><th>Pascal</th><th>Astra</th><th>Motivul principal</th><th>Diferența</th><th>Preț accesibil</th><th>Net USD</th><th>Stare</th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="9" class="muted">Niciun caz pentru filtrele alese.</td></tr>') + '</tbody></table>' +
       '<div class="astra-pag"><button data-astra-pag="-1"' + (r.pagina <= 1 ? ' disabled' : '') + '>‹</button> pagina ' + r.pagina + ' din ' + r.pagini + ' · ' + r.total + ' cazuri <button data-astra-pag="1"' + (r.pagina >= r.pagini ? ' disabled' : '') + '>›</button></div>' +
       '<p class="muted">Net = rezultatul poziției aplicației la 1.000 USD, după cost (intrare la prima cotație după decizie + 1 s, ieșire după o oră). Clic pe un rând pentru cronologie și dovezi.</p>';

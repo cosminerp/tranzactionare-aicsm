@@ -575,7 +575,7 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
              ("Ce s-a întâmplat în lume în ultimele 6 ore (adunat din afară, numai de citit)", lume_[:max(4, int(len(lume_) * f))]),
              ("Ce poți schimba acum", _parghii(F, B, L, t, f, retete)), ("Ultimele hotărâri și ce a urmat", _hotarari(B, L, t, f)), ("Bilanțurile tale", _bilanturi(B, t, f)), ("Idei", _idei(B, t, f)), ("Atelierul", _atelier(B, t, f)),
              ("Rezerva", _rezerva(B, t, f, fel != "gandire")), ("Lecții", _lectii(B, f)), ("Discuția de până acum", _discutie(B, t, f, noi))]
-        cap = f"Starea aplicației Electric Wall TAI la {time.strftime('%d.%m.%Y %H:%M', time.localtime(t))}, ora calculatorului. Bani virtuali, sume în USD, cifre scrise românește (10.143,20).\n"
+        cap = f"Starea aplicației Pascal la {time.strftime('%d.%m.%Y %H:%M', time.localtime(t))}, ora calculatorului. Bani virtuali, sume în USD, cifre scrise românește (10.143,20).\n"
         text, coada = cap + "\n".join(f"\n## {a}\n" + "\n".join(b) for a, b in S if b), "\n\n## CE AI DE FĂCUT ACUM\n" + s
         if len(text) + len(coada) <= MAX_SEMNE:
             break

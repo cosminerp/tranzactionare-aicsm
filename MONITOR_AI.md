@@ -1,4 +1,4 @@
-# Electric Wall TAI · Monitor AI
+# Pascal · Monitor AI
 
 Panoul local se deschide la adresa obișnuită după pornirea aplicației din această ramură cu `Porneste.bat`. Interfața de monitorizare folosește doar cereri GET. Legătura **Panou complet** deschide interfața anterioară la `/clasic`, cu toate comenzile acesteia. **Pauză afișaj** suspendă actualizarea automată a datelor de pe ecran. Nu oprește motorul.
 
