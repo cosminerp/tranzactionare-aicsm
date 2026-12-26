@@ -69,13 +69,21 @@ class Executant:
         self.refuzate[de_ce] = self.refuzate.get(de_ce, 0) + 1
         if op is not None and self.casa.povesti is not None:
             self.casa.povesti("refuz", op, de_ce, h, self.casa.ceas_ms())
+        j = self.casa.jucatori.get(op.jucator) if op is not None else None
+        if j is not None:
+            self.casa.pazeste(j, j.refuzat, op, de_ce)
+
+    @staticmethod
+    def _adanc(op) -> float:
+        """Cât de departe de cel mai bun preț are voie o intrare imediată, ca fracție."""
+        return 1e-4 * (max(op.mu_pb, 0.0) * 0.5 if op.adanc_pb is None else op.adanc_pb)
 
     def _duce(self, op, p, t) -> float:
         """Câți USD duce piața acum: pe partea mai subțire a registrului, cât stă până la jumătate din câștigul așteptat față de cel mai bun preț (intrarea nu merge mai departe, iar ieșirea ar costa la fel);
         oricum cel mult 1% din volumul ei pe zi."""
         o = [DIN_VOLUM * p.adv if p.adv else math.inf]
         for sens, parte, cel in ((1, SUS, p.ask), (-1, JOS, p.bid)):
-            pana_la, usd = max(op.mu_pb, 0.0) * 0.5e-4 + 1e-9, 0.0
+            pana_la, usd = self._adanc(op) + 1e-9, 0.0
             for pret, q in p.niveluri(sens, 5000):
                 if sens * (pret / cel - 1) > pana_la:
                     break
@@ -120,9 +128,10 @@ class Executant:
             loc, plin = self._loc(op)
             if plin:
                 return self._refuz(plin, op)
-            h = convingere.hotaraste(op, C.cont, C.indrazneala, C.calibrare, impreuna=la_fel, loc_usd=loc)
+            h = convingere.cu_suma(op, C.cont, loc) if op.hotarat else convingere.hotaraste(op, C.cont, C.indrazneala, C.calibrare, impreuna=la_fel, loc_usd=loc)
         usd = float(h.get("usd") or 0.0)
-        cant = C.bursa.rotunjit(op.piata, usd / (p.mijloc or p.marcaj)) if usd > 0 else 0.0
+        pret = (p.ask if op.sens > 0 else p.bid) if op.hotarat else p.mijloc      # o sumă hotărâtă e cea plătită, nu cea de la mijloc
+        cant = C.bursa.rotunjit(op.piata, usd / (pret or p.marcaj)) if usd > 0 else 0.0
         if usd < 10 or cant <= 0:
             return self._refuz(h.get("motiv") or "nu merită după costuri" if usd < 10 else "sub treapta bursei", op, h)
         self.nr += 1
@@ -136,7 +145,7 @@ class Executant:
             x.t_expira = op.t_ms + op.valabil_ms
             C.bursa.asteapta(t, x.loc, self.id, op.piata, parte, P, cant, info=info)
         else:
-            lim = op.pret_max or (p.ask if op.sens > 0 else p.bid) * (1 + op.sens * max(op.mu_pb, 0.0) * 0.5e-4)
+            lim = op.pret_max or (p.ask if op.sens > 0 else p.bid) * (1 + op.sens * self._adanc(op))
             C.bursa.imediat(t, x.loc, self.id, op.piata, parte, cant, limita=pasi(lim, p.pas, op.sens), info=info, pana_la=op.t_ms + op.valabil_ms)
 
     # ---------- bursa răspunde ----------
@@ -213,6 +222,19 @@ class Executant:
         if x.loc in b.viu or x.loc in b.pe_drum:
             b.anuleaza(t, x.loc, self.id, x.op.piata, parte)
         b.imediat(t, x.loc + ("ieșire",), self.id, x.op.piata, parte, x.cant, inchide=True, info={"jucator": x.op.jucator})
+
+    def ale_lui(self, jucator) -> dict:
+        """Tranzacțiile vii ale unui jucător: piața → Tranzactie."""
+        return {x.op.piata: x for x in self.vii.values() if x.op.jucator == jucator}
+
+    def inchide(self, jucator, pf, t, motiv="cerut") -> bool:
+        """Jucătorul vrea să iasă acum dintr-o tranzacție a lui. False = nu are ce închide (nimic pe piața asta, sau intrarea încă nu s-a umplut)."""
+        x = self.ale_lui(jucator).get(pf)
+        if x is None or not x.cant or x.stare == INTRA:
+            return False
+        if x.stare == TINE:
+            self._iese(x, t, motiv)                          # pe o piață suspendată rămâne „iese” și se încearcă din secundă în secundă
+        return True
 
     def secunda(self, t):
         b, piete = self.casa.bursa, self.casa.piete
@@ -342,7 +364,7 @@ class Executant:
     # ---------- repornire ----------
     def stare(self) -> dict:
         return {"nr": self.nr, "refuzate": self.refuzate, "tinte": [{**s, "c": asdict(s["c"])} for s in self.tinte.values()],
-                "vii": [{"nr": x.nr, "op": asdict(x.op), "h": x.h, "t_cerut": x.t_cerut, **{k: getattr(x, k) for k in x.PASTRATE}} for x in self.vii.values() if x.cant]}
+                "vii": [{"nr": x.nr, "op": {k: v for k, v in asdict(x.op).items() if k not in x.op.NOI}, "op_noi": {k: getattr(x.op, k) for k in x.op.NOI}, "h": x.h, "t_cerut": x.t_cerut, **{k: getattr(x, k) for k in x.PASTRATE}} for x in self.vii.values() if x.cant]}
 
     def reia(self, d: dict, t):
         """Ordinele nu se reiau; o tranzacție deschisă își păstrează stopul, ținta și orizontul (dacă a trecut între timp, se închide la prima secundă cu date bune)."""
@@ -355,7 +377,7 @@ class Executant:
             poz = self.casa.cont.poz.get((v["op"]["jucator"], v["op"]["piata"]))
             if v["op"]["piata"] not in self.casa.piete or poz is None or not poz.cant:
                 continue
-            x = Tranzactie(v["nr"], convingere.Oportunitate(**v["op"]), v["h"], v["t_cerut"])
+            x = Tranzactie(v["nr"], convingere.Oportunitate(**v["op"], **(v.get("op_noi") or {})), v["h"], v["t_cerut"])
             for k in x.PASTRATE:
                 setattr(x, k, v[k])
             self.vii[x.nr] = x

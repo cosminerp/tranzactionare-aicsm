@@ -10,7 +10,10 @@ from collections import deque
 
 from ..plasa.piata_vie import Piata
 
-FARA_TABEL = [(0.0, 0.5, 0.25)]                              # contracte fără tabel de marjă european: socotim 2×, ca să nu ne păcălim
+FARA_TABEL = [(0.0, 0.5, 0.25)]                              # contracte fără niciun tabel de marjă: socotim 2×, ca să nu ne păcălim
+# Garanția în Europa, când lista bursei nu dă tabelul: 10% până la 250.000 USD pe contract, ca la clasa E; la monedele mici (nestudiate), clasa F, 20% până la 25.000 USD, iar peste, 2×
+CLASA_E = [(0.0, 0.1, 0.05), (250000.0, 0.2, 0.1), (1000000.0, 0.3, 0.15), (3000000.0, 0.5, 0.25)]
+CLASA_F = [(0.0, 0.2, 0.1), (25000.0, 0.5, 0.25)]
 
 
 def _tabel(L) -> list:
@@ -31,7 +34,7 @@ class PiataVie(Piata):
         self.clasa = sam.get("clasa") or "monede"            # monede, actiuni, marfuri, valute, indici
         self.studiata = bool(sam.get("studiata"))            # una din cele 68 din studiul plasei
         self.protectie_ms = 20                               # cât ține bursa pe loc un ordin care ia din registru („maker protection”)
-        self.tabel_ue, self.tabel_general = FARA_TABEL, FARA_TABEL
+        self.tabel_ue, self.tabel_general = CLASA_E if self.studiata else CLASA_F, FARA_TABEL
         if fisa:
             self.pune_fisa(fisa)
         self.ora_pret = deque(maxlen=61)                     # reperul la fiecare minut, ultima oră
@@ -54,7 +57,7 @@ class PiataVie(Piata):
         """Din răspunsul public `instruments`: tabelele de marjă și fereastra de protecție."""
         self.protectie_ms = int(x.get("makerProtectionMillis") or 0)
         o = (x.get("marginSchedules") or {}).get("europa") or {}
-        self.tabel_ue = _tabel(o.get("retail")) or FARA_TABEL
+        self.tabel_ue = _tabel(o.get("retail")) or (CLASA_E if self.studiata else CLASA_F)
         self.tabel_general = _tabel(x.get("marginLevels")) or FARA_TABEL
 
     @property

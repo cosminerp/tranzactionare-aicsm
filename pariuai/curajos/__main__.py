@@ -18,6 +18,22 @@ from ..plasa.__main__ import Lacat, _parinte_viu
 from .garda import Garda
 
 
+def prioritatea() -> str:
+    """Ne luăm prioritatea normală, oricum am fi fost porniți, și spunem ce a rămas: se scrie la pornire, ca să se vadă."""
+    if os.name != "nt":
+        return f"nice {os.nice(0)}"
+    try:
+        import ctypes
+        k = ctypes.WinDLL("kernel32")
+        k.GetCurrentProcess.restype = ctypes.c_void_p
+        k.SetPriorityClass.argtypes, k.GetPriorityClass.argtypes = [ctypes.c_void_p, ctypes.c_uint32], [ctypes.c_void_p]
+        k.SetPriorityClass(k.GetCurrentProcess(), 0x20)
+        x = k.GetPriorityClass(k.GetCurrentProcess())
+        return {0x20: "normală", 0x40: "numai când calculatorul e liber", 0x4000: "sub normal", 0x8000: "peste normal", 0x80: "mare"}.get(x, hex(x))
+    except Exception as e:  # noqa: BLE001 — numai de spus
+        return f"nu se știe ({type(e).__name__})"
+
+
 def main(argv=None) -> int:
     a = argparse.ArgumentParser()
     a.add_argument("--dosar", required=True)
@@ -27,7 +43,7 @@ def main(argv=None) -> int:
     a = a.parse_args(argv)
     dosar = Path(a.dosar)
     dosar.mkdir(parents=True, exist_ok=True)
-    garda, oprire = Garda(dosar), threading.Event()
+    garda, oprire, prioritate = Garda(dosar), threading.Event(), prioritatea()
     if a.parinte:
         asculta(oprire, "curajos-parinte")                   # fără citire blocantă: vezi conducta.py
         viu = _parinte_viu(a.parinte)
@@ -42,11 +58,6 @@ def main(argv=None) -> int:
         if time.monotonic() - t0 > 40 or oprire.wait(1):
             print("alt proces ține deja contul curajos; ies", flush=True)
             return 3
-    if os.name != "nt":
-        try:
-            os.nice(5)
-        except OSError:
-            pass
     garda.pas("lacătul e al meu; încarc modulele")
     from .proces import Proces
     garda.pas("module încărcate; deschid registrul")
@@ -59,7 +70,7 @@ def main(argv=None) -> int:
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "pornit, proces", os.getpid(), "reluat" if p.reluat else "de la zero", f"{len(p.piete)} piețe", flush=True)
     cod = 0
     try:
-        p.eveniment(p.ceas.ms(), "pornire", json.dumps({"pid": os.getpid(), "reluat": p.reluat, "piete": len(p.piete), "jucatori": list(p.casa.jucatori)}))
+        p.eveniment(p.ceas.ms(), "pornire", json.dumps({"pid": os.getpid(), "prioritate": prioritate, "reluat": p.reluat, "piete": len(p.piete), "jucatori": list(p.casa.jucatori)}))
         if proba:
             p.porneste(url_k=proba, url_b=proba, incalzire=False)
         else:

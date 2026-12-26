@@ -10,9 +10,9 @@ import sqlite3
 import time
 from pathlib import Path
 
-from . import atelierul, rezerva, straturile, urme
+from . import atelierul, rezerva, straturile, trader, urme
 from .baza import Baza
-from .hotarari import BATRANUL, ID, GOLIT_USD, MAX_NASTERI, MAX_PIETE, MIN_VII, PIATA, RITM_INDRAZNEALA_S, ZILE_VII_CAMPION, Lume
+from .hotarari import BATRANUL, ID, MAX_NASTERI, MAX_PIETE, MIN_VII, PIATA, RITM_INDRAZNEALA_S, ZILE_VII_CAMPION, Lume
 from .unelte import ORA, ZI, ascunde, cate, citeste_json, curata, durata, neutru, nr, ora, ro, scurt
 
 MAX_SEMNE = 25_000
@@ -448,7 +448,7 @@ def _parghii(F, B: Baza, L: Lume, t, f, retete=None) -> list[str]:
     R.append(f"Fabrica: {'pornită' if S['creiere_pornit'] else 'oprită de Cosmin'}, o naștere la {S['ritm_ore']} ore{tinut('ritm_ore')}, puterea {S['putere']}{tinut('putere')}, adică {cate(CANDIDATI[S['putere']], 'un candidat', 'candidați')} la fiecare; unul cerut de tine se încearcă singur."
              + (f" Examenul: ultimele {ro(ex.get('zile'), 0)} zile încheiate, pe plus și peste Bătrânul cu mai mult de {ro(ex.get('avantajul_socotelii_usd_zi'), 0)} USD pe zi; aceleași zile toată ziua, deci mai multe încercări azi dau aceeași probă, nu una nouă." if ex else "") + f" Acum {len(L.vii)} vii din cel mult {S['vii_max']}, la pensie pot ieși cel mult {max(0, len(L.vii) - MIN_VII)}, nu și cel care conduce; cerute și încă nenăscute: {n} din cel mult {MAX_NASTERI}."
              + (f" Ultimele {len(calc)} antrenări au ținut cu totul {ro(sum(calc), 1)} minute de calcul: loc pentru mai multe este." if len(calc) == 3 and sum(calc) < 30 else f" Ultimele {len(calc)} antrenări au ținut cu totul {ro(sum(calc), 0)} de minute de calcul." if len(calc) == 3 else "") + (f" Surse oprite de Cosmin: {', '.join(off)}." if off else ""))
-    R.append(f"Contul curajos: {'pornit' if S['curajos_pornit'] else 'oprit'}{tinut('curajos_pornit')}. Oprit = nu mai deschide nimic, iar pozițiile se încheie după regulile lor." + (" Viața de acum e golită: poți cere una nouă." if L.valoare is not None and L.valoare < GOLIT_USD else ""))
+    R.append(f"Contul curajos: {'pornit' if S['curajos_pornit'] else 'oprit'}{tinut('curajos_pornit')}. Oprit = nu mai deschide nimic, iar pozițiile se încheie după regulile lor." + (" Viața de acum e golită: poți cere una nouă." if L.valoare is not None and L.valoare < S["capital_viata"] / 10 else ""))
     return R + ["Fixate de Cosmin (nu le poți schimba): " + (", ".join(fix) or "nimic") + "."]
 
 
@@ -531,14 +531,19 @@ def _citat(text, n) -> str:
 
 SARCINI = {
     "prima": "Abia te-ai conectat la aplicație; Cosmin te așteaptă. În `raspuns` spune-i în cel mult șase fraze ce vezi acum, ce merge, ce nu merge și ce faci tu mai departe.",
-    "cerut": "Cosmin a apăsat „Gândește acum”. Uită-te la tot, hotărăște ce e de hotărât și spune-i în `raspuns`, scurt, la ce ai ajuns.",
+    "cerut": "Cosmin a apăsat „Gândește acum”. Uită-te la tot, hotărăște ce e de hotărât și spune-i în `raspuns`, scurt, la ce ai ajuns.{proba}",
     "cadere": "Te-am chemat în afara orelor obișnuite: contul curajos a pierdut {pierdut} USD de la ultima ta gândire. Uită-te întâi din ce motor vine pierderea și dacă e mersul pieței sau ceva stricat. Dacă o pârghie de-a ta o oprește cu un preț care merită, trage-o acum; dacă nu, spune de ce aștepți. În `raspuns` spune-i lui Cosmin, scurt: ce s-a întâmplat, cât a costat, ce ai făcut.",
-    "gandire": "E gândirea ta programată; Cosmin nu a întrebat nimic. Pe rând: (1) din „Motoarele”, ce a mers și ce nu de la gândirea dinainte și de ce: costul intrării, mersul pieței sau a stat pe loc; (2) iese ceva din mersul obișnuit?; (3) s-a întâmplat ce așteptai în bilanțurile tale?; (4) din „Ce poți schimba acum”, e vreo pârghie pentru care ai deja o cifră? Dacă da, trage-o; dacă nu, nu schimba nimic și scrie în `bilant` ce cifră aștepți, de la cine și până când. "
+    "gandire": "E gândirea ta programată; Cosmin nu a întrebat nimic. Pe rând: (1) din „Motoarele”, ce a mers și ce nu de la gândirea dinainte și de ce: costul intrării, mersul pieței sau a stat pe loc; (2) iese ceva din mersul obișnuit?; (3) s-a întâmplat ce așteptai în bilanțurile tale?; (4) din „Ce poți schimba acum”, e vreo pârghie pentru care ai deja o cifră? Dacă da, trage-o; dacă nu, nu schimba nimic și scrie în `bilant` ce cifră aștepți, de la cine și până când.{proba} "
                "Lasă `raspuns` gol (\"\") dacă nu e ceva ce merită să afle acum: o schimbare adevărată, un pericol, o lecție care schimbă planul. Un rezumat de rutină nu merită. Astăzi i-ai scris singur de {n} ori; peste patru pe zi numai dacă e grav."}
 
+PROBA = (" Dacă nu ai nimic de hotărât, nu te opri la „nimic de schimbat”: cere în `hotarari` o simulare nouă, una singură, alta decât cele făcute. O iei din „De încercat” (capitolul Atelierul: întâi ideile nesimulate, apoi Rezerva) sau pui una a ta; "
+         "în `de_ce` scrii cine pierde banii pe care i-ai câștiga și de ce.")
+FARA_PROBA = " La {n} nu ai hotărât nimic și nu ai cerut nicio simulare: acum cere una."
 
-def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(), scrise_azi=0, piata_acum: dict | None = None, nemerse=(), pierdut=None) -> str:
-    """Întrebarea întreagă. `noi` = numerele mesajelor la care trebuie răspuns, `idei` = ideile lui Cosmin încă necomentate, `nemerse` = ce e pornit și nu merge: [{nume, ce, de_la, spus}].
+
+def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(), scrise_azi=0, piata_acum: dict | None = None, nemerse=(), pierdut=None, proba=False, tranzactii="") -> str:
+    """Întrebarea întreagă. `proba` = dacă nu are nimic de hotărât, i se cere o simulare nouă (numai când Atelierul poate calcula și are loc). `noi` = numerele mesajelor la care trebuie răspuns, `idei` = ideile lui Cosmin încă necomentate, `nemerse` = ce e pornit și nu merge: [{nume, ce, de_la, spus}].
+    `tranzactii` = capitolele traderului (`trader.capitole`), peste mărimea obișnuită a raportului.
     Mesajele noi și ce nu merge intră întregi; restul se strânge până încape."""
     noi = list(noi)[-3:]                                     # mai multe mesaje deodată: ultimele trei întregi, celelalte rămân la vedere în discuție
     q = [f"[{r['id']}] Cosmin, {ora(r['t'], t)}:\n" + _citat(r["text"], 4000) for r in (B.rand("SELECT * FROM mesaje WHERE id=?", i) for i in noi) if r]
@@ -546,7 +551,9 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
     if q:
         s = "Cosmin așteaptă un răspuns în `raspuns` la ce e mai jos. Dacă ai citit și ceva de hotărât, hotărăște în același răspuns. La o idee: spune cinstit ce crezi, cum s-ar proba, și mut-o în „studiu” dacă merită sau în „rezerva” dacă nu merge acum, cu ce ar trebui să se schimbe.\n" + "\n".join(q)
     else:
-        s = SARCINI.get(fel, SARCINI["gandire"]).replace("{n}", str(scrise_azi)).replace("{pierdut}", ro(pierdut, 0))
+        z = int(nr(B.ia("fara_proba")) or 0)                 # de câte ori la rând i s-a cerut una și nu a venit nimic
+        cere = PROBA + (FARA_PROBA.replace("{n}", "gândirea dinainte" if z == 1 else f"ultimele {cate(z, '', 'gândiri')}") if z else "") if proba else ""
+        s = SARCINI.get(fel, SARCINI["gandire"]).replace("{n}", str(scrise_azi)).replace("{pierdut}", ro(pierdut, 0)).replace("{proba}", cere)
     if any(not x.get("spus") for x in nemerse):
         s = "Începe `raspuns` cu ce nu merge, din primul capitol al raportului: ce e, de când și ce înseamnă pentru cont, în cuvinte simple. Asta merită spus chiar dacă nu te-a întrebat nimeni. Nu ocoli problema schimbând setări; dacă nu e deja pe lista de idei, pune una cu titlul „Pentru coordonator: …” și scrie ce ar trebui verificat.\n" + s
     pia = piata_acum if piata_acum is not None else piata(engine, F, t)
@@ -568,7 +575,7 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
         if len(text) + len(coada) <= MAX_SEMNE:
             break
         incape = f * MAX_SEMNE / (len(text) + len(coada))
-    return text[:max(0, MAX_SEMNE - len(coada))] + coada
+    return text[:max(0, MAX_SEMNE - len(coada))] + (tranzactii and "\n" + tranzactii) + coada + (trader.SARCINA if tranzactii else "")
 
 
 @_sigur(lambda F, B: "necitit")

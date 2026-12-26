@@ -69,8 +69,11 @@ class Jucator:
     def la_ordin(self, t_ms: int, loc: tuple, ev: dict):
         """Numai pentru jucătorii care își pun singuri ordinele prin `gazda.bursa` (plasa mare): vezi `ordine.BursaCont`."""
 
+    def refuzat(self, op, de_ce: str):
+        """O Oportunitate pe care gazda nu a deschis-o, și de ce."""
+
     def rezultat(self, op, rez: dict):
-        """După închiderea unei Oportunitate: rez = {net_usd, net_pb, usd, durata_s, motiv, alunecare_pb, deschisa_la, inchisa_la}. motiv: „tinta”, „stop”, „orizont”, „viata”, „oprit”, „neumplut”,
+        """După închiderea unei Oportunitate: rez = {net_usd, net_pb, usd, durata_s, motiv, alunecare_pb, deschisa_la, inchisa_la}. motiv: „tinta”, „stop”, „orizont”, „viata”, „oprit”, „neumplut”, „cerut” (a vrut jucătorul să iasă),
         „scoasa” (bursa a scos contractul: s-a încheiat la ultimul preț știut)."""
 
     def piata_scoasa(self, t_ms: int, pf: str):

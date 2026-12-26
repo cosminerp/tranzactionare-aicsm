@@ -9,12 +9,12 @@ import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import atelierul, rezerva
+from . import atelierul, rezerva, trader
 from .baza import SURSE, Baza
 from .unelte import ORA, ZI, cate, curata, durata, nr, ro, scrie_atomic, scurt, vorba
 
 RITM_INDRAZNEALA_S = 6 * ORA
-MAX_PIETE, MAX_PIETE_COSMIN, MAX_NASTERI, MIN_VII, GOLIT_USD, MAX_IDEI, MAX_CERERI = 10, 60, 4, 3, 1000, 12, 50
+MAX_PIETE, MAX_PIETE_COSMIN, MAX_NASTERI, MIN_VII, MAX_IDEI, MAX_CERERI = 10, 60, 4, 3, 12, 50
 PUTERI, BATRANUL = ("mica", "medie", "mare"), "batranul"
 STARI_IDEE = ("noua", "studiu", "exercitiu", "cont", "rezerva", "respinsa", "rezolvata")
 CERERE = re.compile(r"\s*pentru coordonator\b", re.I)      # ideile prin care Claude cere o reparație; numai pe ele le poate închide el, când vede că merge
@@ -127,18 +127,23 @@ def _campion(v, S, L, B, cine, t):
     return v, "Campionul se alege singur" if v == "automat" else f"Conduce {L.vii.get(v, 'Bătrânul')}", {"campion": v}
 
 
+CAPITALURI = (10000, 25000, 50000, 100000)                   # cu câți bani virtuali poate porni o viață nouă; îi alege numai Cosmin
+
+
 def _viata_noua(v, S, L, B, cine, t):
-    if v is not True:
-        raise Respins("Se așteaptă da.")
+    """True = cu același capital ca viața de acum; o sumă din `CAPITALURI` = cu atâta."""
+    if v is not True and (cine != "cosmin" or isinstance(v, bool) or v not in CAPITALURI):
+        raise Respins("Se așteaptă da." if cine != "cosmin" else "Alege 10.000, 25.000, 50.000 sau 100.000 USD.")
     if cine != "cosmin":
         if L.valoare is None or t - L.curajos_la > 300:
             raise Respins("Nu se știe acum cât mai are contul curajos.")
-        if L.valoare >= GOLIT_USD:
+        if L.valoare >= S["capital_viata"] / 10:
             raise Respins(f"Viața de acum nu e golită: mai are {ro(L.valoare, 0)} USD.")
     u = B.rand("SELECT t, viata FROM hotarari WHERE tip='curajos.viata_noua' AND stare='asteapta' ORDER BY id DESC LIMIT 1")
     if u and t - u["t"] < 600:
         raise LaFel                                          # deja cerută; contul se închide ordonat
-    return True, "Viață nouă pentru contul curajos", {"viata_noua": S["viata_noua"] + 1}
+    k = S["capital_viata"] if v is True else int(v)
+    return True, "Viață nouă pentru contul curajos" + ("" if v is True else f", cu {ro(k, 0)} USD"), {"viata_noua": S["viata_noua"] + 1, "capital_viata": k}
 
 
 def _naste(v, S, L, B, cine, t):
@@ -259,7 +264,8 @@ def _simulare(v, S, L, B, cine, t):
         raise Respins(f"Azi s-au cerut deja {cate(atelierul.PE_ZI, 'o simulare', 'simulări')}.")
     try:
         regula, cuvinte, amprenta = atelierul.citeste_regula(v, B)
-    except atelierul.Refuz as e:
+        atelierul.destul(B, regula, t)
+    except atelierul.Refuz as e:                             # și cea fără destul istoric: refuzată pe loc, nu ocupă locul gândirii și nu ridică pragul
         raise Respins(str(e)) from None
     d = atelierul.facuta(B, amprenta, t)
     if d is not None and d["stare"] != "gata":
@@ -285,8 +291,9 @@ FIXABILE = {x[2] for x in CLAUDE.values() if x[2]}           # numai ce ar putea
 FIXAT = "Cosmin a fixat asta: o schimbă numai el sau o eliberează din pagină."
 
 
-def schema(simulari=False) -> dict:
-    """Forma răspunsului, dată programului oficial prin --json-schema. Numai ASCII și fără semne speciale pentru linia de comandă din Windows; limitele fine le verifică `aplica`. `simulari`: numai când există motorul."""
+def schema(simulari=False, tranzactii=False) -> dict:
+    """Forma răspunsului, dată programului oficial prin --json-schema. Numai ASCII și fără semne speciale pentru linia de comandă din Windows; limitele fine le verifică `aplica`. `simulari`: numai când există motorul; `tranzactii`: numai când jucătorul lui
+    Claude merge în contul curajos."""
     piete = {"type": "array", "items": {"type": "string"}}
     v = {"curajos.indrazneala": {"type": "integer", "enum": [1, 2, 3, 4, 5]}, "curajos.pornit": {"type": "boolean"}, "curajos.piete_oprite": piete, "curajos.piete_favorite": piete, "curajos.campion": {"type": "string"},
          "curajos.viata_noua": {"type": "boolean"}, "creiere.pensioneaza": {"type": "string"}, "creiere.ritm_ore": {"type": "integer"}, "creiere.putere": {"type": "string", "enum": list(PUTERI)}, "rezerva.trezeste": {"type": "integer"},
@@ -300,7 +307,7 @@ def schema(simulari=False) -> dict:
                    "hotarari": {"type": "array", "items": {"anyOf": [obiect({"ce": {"const": k}, "valoare": v[k], "de_ce": txt, "gresit_daca": txt}, ["ce", "valoare", "de_ce", "gresit_daca"]) for k in v] + sim}},
                    "idei": {"type": "array", "items": obiect({"titlu": txt, "text": txt}, ["titlu", "text"])},
                    "idei_stare": {"type": "array", "items": obiect({"id": {"type": "integer"}, "stare": {"type": "string", "enum": ["studiu", "exercitiu", "rezerva", "rezolvata"]}, "motiv": txt, "trezire": txt}, ["id", "stare", "motiv"])},
-                   "lectii": {"type": "array", "items": txt}}, ["bilant", "raspuns", "hotarari"])
+                   "lectii": {"type": "array", "items": txt}, **(trader.forma() if tranzactii else {})}, ["bilant", "raspuns", "hotarari", *(("tranzactii", "inchide") if tranzactii else ())])
 
 
 # ---------- aplicarea ----------
@@ -327,7 +334,7 @@ def aplica(B: Baza, L: Lume, lista, cine: str, t: float, apel=None, maxim=3) -> 
                     v, ce, schimb = verifica(v, S, L, B, cine, t)
                     cate_[tip == "simulare"] += 1
                     if tip == "simulare":
-                        motiv = f"Cel mult {atelierul.PE_GANDIRE} simulări odată." if cate_[True] > atelierul.PE_GANDIRE else None
+                        motiv = f"Cel mult {cate(atelierul.PE_GANDIRE, 'o simulare', 'simulări')} odată." if cate_[True] > atelierul.PE_GANDIRE else None
                     elif cate_[False] > maxim:
                         motiv = f"Cel mult {maxim} schimbări odată."
                     elif cine != "cosmin" and cheie and cheie in B.fixate():
@@ -512,7 +519,7 @@ def primeste(B: Baza, L: Lume, d: dict, cine: str, t: float, apel=None, la=(), m
             id_ = B.mesaj(cine, text, "raspuns", t, apel)
         for m in la:
             B.pune("UPDATE mesaje SET stare='raspuns', apel=? WHERE id=? AND cine='cosmin'", apel, m)
-    straine = [k for k in d if k not in ("bilant", "raspuns", "hotarari", "idei", "idei_stare", "lectii", "la", "cine", *(("rezerva",) if cine == "orchestrator" else ()))]
+    straine = [k for k in d if k not in ("bilant", "raspuns", "hotarari", "idei", "idei_stare", "lectii", "la", "cine", *(("rezerva",) if cine == "orchestrator" else ("tranzactii", "inchide")))]
     if straine:
         note.append("câmpuri neștiute, lăsate deoparte: " + curata(", ".join(map(str, straine)), 120))
     return {"hotarari": rez, "raspuns": id_, "note": note}
@@ -561,7 +568,7 @@ def comenzi(B: Baza) -> dict:
     S, cine = B.setari(), B.una("SELECT cine FROM setari WHERE cheie='campion'")
     val = lambda tip: [json.loads(r["valoare"]) for r in B.randuri("SELECT valoare FROM hotarari WHERE tip=? AND stare='asteapta' ORDER BY id", tip)]
     return {"versiune": 1, "scris_la": 0, "nr": S["nr"],
-            "curajos": {"pornit": S["curajos_pornit"], "indrazneala": S["indrazneala"], "piete_oprite": S["piete_oprite"], "piete_favorite": S["piete_favorite"], "campion": S["campion"], "campion_cine": CINE_COMANDA.get(cine, "aplicatia"), "viata_noua": S["viata_noua"]},
+            "curajos": {"pornit": S["curajos_pornit"], "indrazneala": S["indrazneala"], "piete_oprite": S["piete_oprite"], "piete_favorite": S["piete_favorite"], "campion": S["campion"], "campion_cine": CINE_COMANDA.get(cine, "aplicatia"), "viata_noua": S["viata_noua"], "capital_viata": S["capital_viata"]},
             "creiere": {"pornit": S["creiere_pornit"], "ritm_ore": S["ritm_ore"], "putere": S["putere"], "vii_max": S["vii_max"], "surse": S["surse"], "nasteri": val("creiere.naste"), "pensionari": [x for x in val("creiere.pensioneaza") if x != S["campion"]]}}
 
 

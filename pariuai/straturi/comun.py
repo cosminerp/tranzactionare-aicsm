@@ -38,6 +38,8 @@ SIMTURI = ("grafic", "ordine", "burse", "multime", "evenimente", "lume")
 SIMTURI_OM = {"grafic": "Graficul", "ordine": "Ordinele", "burse": "Celelalte burse", "multime": "Banii mulțimii", "evenimente": "Știri și evenimente", "lume": "Lumea"}
 ORIZONTURI_SIMT = {"ordine": (0, 1, 2), "lume": (2, 3, 4)}   # indicii orizonturilor despre care are voie să vorbească; ceilalți, despre toate
 LEGATURI = {"legatura_scurta": (0, 1, 2), "legatura_lunga": (3, 4)}
+STRAT2 = (*LEGATURI, "indoiala")
+PRIMITE = "primite"                                          # grupul intrărilor de rezervă ale unui simț: numai un copil cu gena `cu` le vede, și numai pe cele numite acolo
 CLASE = ("moneda", "actiune", "marfa", "indice")
 ZI = 86400
 

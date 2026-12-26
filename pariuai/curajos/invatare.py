@@ -51,7 +51,7 @@ class CreierViu:
                 x = motor.P[pf]
                 if self.k[j, s] >= 0 and motor.poate(x, parte):
                     loc[j] = min(m["usd_pe_ordin"], m["usd_pe_piata"] - abs(x.poz) * motor.F(x))
-            q = R.imparte(self.pret[:, s], self.suma[:, s], loc, min(plafon - stoc[parte], loc_brut))
+            q = R.imparte(self.pret[:, s], self.suma[:, s], loc, motor.supra * min(plafon - stoc[parte], loc_brut))
             sus = sorted((j for j in range(len(simboluri)) if q[j] > 0), key=lambda j: -self.pret[j, s])
             O[parte] = [simboluri[j] for j in sus]
             K[parte] = {pf: None for pf in simboluri} | {simboluri[j]: BRATE[int(self.k[j, s])] for j in sus}

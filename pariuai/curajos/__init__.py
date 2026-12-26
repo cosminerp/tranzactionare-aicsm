@@ -35,12 +35,13 @@ def comanda(dosar, date=None) -> list:
 
 
 def porneste_copil(radacina, dosar, cmd=None):
-    """Procesul copil: prioritate sub normal, fără fereastră, cu conducta de intrare ținută de noi (închiderea ei = oprire)."""
+    """Procesul copil: prioritate normală, fără fereastră, cu conducta de intrare ținută de noi (închiderea ei = oprire). Prioritatea se cere pe față: un copil al unui proces cu prioritate mică o moștenește, iar
+    Windows poate lăsa un proces sub normal fără procesor până la vreo 4 secunde cât altele îl țin ocupat. Pe 26.12.2026, cu testele pornite alături, contul a avut 17 pauze de câte 4–7 secunde."""
     Path(dosar).mkdir(parents=True, exist_ok=True)
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1", MKL_NUM_THREADS="1")
     steaguri = 0
     if os.name == "nt":
-        steaguri = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0x00004000)
+        steaguri = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000) | getattr(subprocess, "NORMAL_PRIORITY_CLASS", 0x00000020)
     jurnal = Path(dosar) / "proces.log"
     try:
         if jurnal.stat().st_size > 2_000_000:

@@ -61,7 +61,7 @@ class PieteVii:
         for pf in self.fise:
             x = self.tickere.get(pf) or {}
             b, a, m = (float(x.get(k) or 0.0) for k in ("bid", "ask", "markPrice"))
-            nou[pf] = {"volum_usd": float(x.get("volumeQuote") or 0.0), "finantare_ora": float(x.get("fundingRate") or 0.0) / m if m else 0.0, "spread_pb": round(2e4 * (a - b) / (a + b), 1) if 0 < b < a else None}
+            nou[pf] = {"volum_usd": float(x.get("volumeQuote") or 0.0), "finantare_ora": float(x.get("fundingRate") or 0.0) / m if m else 0.0, "spread_pb": round(2e4 * (a - b) / (a + b), 1) if 0 < b < a else None, "categorie": str(self.fise[pf].get("category") or "")}
         self.la_bursa.clear()
         self.la_bursa.update(nou)
 

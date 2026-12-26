@@ -15,7 +15,7 @@ VECHI_S, LIPSA, CEL_MULT = 600, -32768, 400_000              # după zece minute
 ORIZONT = {5: "5 minute", 15: "15 minute", 60: "o oră", 240: "4 ore", 1440: "o zi"}
 IN = {5: "în 5 minute", 15: "în 15 minute", 60: "într-o oră", 240: "în 4 ore", 1440: "într-o zi"}
 STARI = {"gandeste": "gândește", "fara_date": "fără date acum, tace", "neinvatat": "încă învață, tace", "lipseste": "lipsește", "eroare": "eroare, tace"}
-HOTARARI = {"plasa": "Plasa", "iesirea": "Ieșirea", "sageata": "Săgeata"}
+HOTARARI = {"plasa": "Plasa", "iesirea": "Ieșirea", "sageata": "Săgeata", "ceasul": "Ceasul de 4 ore"}
 
 _d = lambda x: x if isinstance(x, dict) else {}
 _l = lambda x: [y for y in x if isinstance(y, dict)] if isinstance(x, list) else []
@@ -52,8 +52,9 @@ class Minut:
                 self.creiere[i] = spus(q)
             except (KeyError, TypeError, ValueError, IndexError):
                 continue                                     # al lui lipsește; ceilalți rămân
-        q = m.get("impreuna")
+        q, self.proba = m.get("impreuna"), False
         if isinstance(q, dict):
+            self.proba = bool(q.get("proba"))                # legăturile sunt observatoare: se văd, nu le ascultă nimeni
             self.imp = spus(q)
             c = intregi(q["incredere"])
             self.incredere = {h: [c[i * H + j][0] for i in range(len(self.nume)) if c[i * H + j][0] is not None] for j, h in enumerate(self.oriz)}
@@ -90,6 +91,20 @@ def dreptatea(S) -> str:
     return f"a nimerit {_sir({x['orizont']: x['dreptate_pct'] for x in S}, 1)} în {cate(zile, 'o zi', 'zile')}: {verdict}"
 
 
+def noaptea(n, f) -> list[str]:
+    """Antrenamentul de azi-noapte: câți copii, cine a câștigat și de ce; câte încercări are fiecare linie. n = câmpul `noapte` din `stare.json`."""
+    n = _d(n)
+    if not n.get("noaptea"):
+        return []
+    linii = {i: x for i, x in _d(n.get("linii")).items() if isinstance(x, dict)}
+    copii, noi = (int(nr(n.get(k)) or 0) for k in ("copii", "schimbari"))
+    azi = "; ".join(_t(x, 260).rstrip(".") for x in (n.get("azi_noapte") or [])[:4 if f > .3 else 1] if isinstance(x, str))
+    s = f"Noaptea, creierele se antrenează singure (ultima: {_t(n['noaptea'], 10)}): {cate(copii, 'un copil judecat', 'copii judecați')}, {cate(noi, 'un părinte înlocuit', 'părinți înlocuiți') if noi else 'niciun părinte înlocuit'}"
+    s += (f". {azi}" if azi else "") + (f". Acum {_t(n.get('text'), 200)}" if n.get("merge") else "")
+    inc = ", ".join(f"{_t(x.get('nume'), 30)} {ro(x.get('incercari'), 0)}" for x in linii.values() if nr(x.get("incercari")))
+    return [s + "." + (f" Încercări de când există linia (pragul crește cu ele): {inc}." if inc and f > .6 else "")]
+
+
 def pentru_claude(stare, m: Minut | None, t, f, cont=None) -> list[str]:
     """`stare` = `stare.json` al straturilor (None = nu există încă: niciun rând); `m` = `minutul`; `cont` = starea contului curajos, unde scrie cât le ascultă plasa adevărată."""
     if not isinstance(stare, dict):
@@ -106,7 +121,7 @@ def pentru_claude(stare, m: Minut | None, t, f, cont=None) -> list[str]:
             s = f"{nume[x['id']]} ({cate(max(map(len, q.values())), 'o piață', 'piețe')}): crede că urcă {_sir({h: 100 * sum(pb > 0 for _i, pb, _m in L) / len(L) for h, L in q.items()})} din ele" + (f"; cel mai apăsat, {IN.get(h, h)}: {m.tari(q[h], 3 if f > .6 else 1)}" if f > .3 else "")
         else:
             s = f"{nume[x['id']]}: {stie(x)}" + (f" ({_t(x.get('text'), 160)})" if x.get("stare") in ("eroare", "neinvatat") and x.get("text") and f > .6 else "")
-        R.append(f"{s}; {dreptatea(x.get('scor'))}.")
+        R.append(f"{s}; {dreptatea(x.get('scor'))}{'; în probă, nu îl ascultă nimeni' if x.get('umbra') else ''}.")
     leg = {}
     for x in _l(stare.get("legaturi")):
         if nr(x.get("greutate")) is not None and x["greutate"] > 0 and isinstance(x.get("din"), str) and isinstance(x.get("in"), str):
@@ -115,7 +130,7 @@ def pentru_claude(stare, m: Minut | None, t, f, cont=None) -> list[str]:
         L = sorted(leg.get(x["id"], ()), key=lambda y: -y[1])
         tot = sum(g for _k, g in L)
         s = f"{nume[x['id']]}: {'ascultă ' + ', '.join(f'{nume.get(k, _t(k, 30))} {ro(100 * g / tot, 0)}%' for k, g in L) if L else stie(x)}"
-        R.append(f"{s}; {dreptatea(x.get('scor'))}.")
+        R.append(f"{s}; {dreptatea(x.get('scor'))}{('; în probă' + (', după o regulă fixă' if x.get('regula') else '') + ', nu o ascultă nimeni') if x.get('umbra') or x.get('regula') else ''}.")
     if m and m.imp:
         o = []
         for h in (60, 1440):
@@ -124,12 +139,13 @@ def pentru_claude(stare, m: Minut | None, t, f, cont=None) -> list[str]:
                 btc, c = next((pb for i, pb, _m in L if m.nume[i] == "BTC"), None), m.incredere.get(h) or [0]
                 o.append(f"{IN[h]}: BTC {ro(btc, 0, True)} pb, urcă {ro(100 * sum(pb > 0 for _i, pb, _m in L) / len(L), 0)}% din piețe, cel mai apăsat {m.tari(L, 5 if f > .6 else 2)}, încredere {ro(sum(c) / len(c), 2)} din 1")
         if o:
-            R.append("Ce spun toate împreună, după îndoială, " + "; ".join(o) + ".")
+            R.append(("Ce spun toate împreună, după îndoială (în probă: nu ajunge la plasă), " if m.proba else "Ce spun toate împreună, după îndoială, ") + "; ".join(o) + ".")
     for i, titlu in HOTARARI.items():
         r = _d(m.hot.get(i)) if m else {}
         if r:
             mot = sorted(((len(v), _t(k, 100)) for k, v in _d(r.get("motive")).items() if isinstance(v, list)), reverse=True)[:3]
             R.append(f"{titlu} ({'joacă în cont' if r.get('mod') == 'bani' else 'numai în umbră'}): {_t(r.get('text'), 200).rstrip('.') or 'fără text'}." + (" Stă deoparte: " + "; ".join(f"{cate(n, 'o piață', 'piețe')}: {k}" for n, k in mot) + "." if mot and f > .3 else ""))
+    R += noaptea(stare.get("noapte"), f)
     r = _d(_d(cont).get("reteta"))
     if r.get("text"):
         R.append("În contul curajos: " + _t(r["text"], 400))

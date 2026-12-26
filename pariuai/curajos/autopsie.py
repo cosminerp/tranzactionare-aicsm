@@ -55,7 +55,7 @@ def pierderea(casa, a):
     a["iesiri"] = {pf: c.pret_inchidere[pf] for _j, pf, *_ in a["pozitii"] if c.pret_inchidere.get(pf)}
     # aceleași tranzacții cu sume de două ori mai mici: jumătate din pierdere (socoteală simplă, fără efectul asupra umplerilor)
     a["la_jumatate_de_marime"] = r(c.capital + (c.valoare - c.capital) / 2)
-    a["la_jumatate_traia"] = a["la_jumatate_de_marime"] >= GOLIT_USD and c.capital + (a["valoare_inainte"] - c.capital) / 2 > a["intretinere"] / 2
+    a["la_jumatate_traia"] = a["la_jumatate_de_marime"] >= c.golit and c.capital + (a["valoare_inainte"] - c.capital) / 2 > a["intretinere"] / 2
 
 
 def cauza(a) -> str:

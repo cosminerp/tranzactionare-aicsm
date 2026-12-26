@@ -2,7 +2,8 @@
   * brațele: șase conturi cu lățime fixă, k din {1; 1,5; 2; 2,5; 3,5; 5}, pe toate piețele, ordine de 1.000 USD mutate des (ca în studiu), fără limite pe total; din ele se alege zilnic
     lățimea Bătrânului și din ele învață creierele („hrana”, un fișier pe oră);
   * Bătrânul: regula R5, pe fiecare piață lățimea cu cel mai bun scor pe 14 zile; aceeași mărime și aceleași plafoane ca plasa mare la treapta 3;
-  * câte un cont pentru fiecare creier viu, cu exact regulile Bătrânului, dar cu lățimile lui, alese în fiecare minut."""
+  * câte un cont pentru fiecare creier viu, cu exact regulile Bătrânului, dar cu lățimile lui, alese în fiecare minut;
+  * conturile cu suprascriere (`FormatorMare.supra`): singurele care au și limita de mesaje, și garanția bursei, fiindcă tocmai ele hotărăsc câte ordine pot sta."""
 from __future__ import annotations
 
 import json
@@ -11,7 +12,9 @@ from pathlib import Path
 from ..plasa.bursa import ATINS, INF, Bursa
 from ..plasa.conturi import RAR, Cont
 from ..plasa.formator import JOS, SUS, scor
+from .cont import Garantia
 from .plasa_mare import FormatorMare
+from .poarta import acum
 
 BRATE = (1.0, 1.5, 2.0, 2.5, 3.5, 5.0)
 K_BATRAN = (1.0, 2.0, 3.5)                                   # lățimile dintre care alege R5
@@ -28,6 +31,52 @@ class BursaUmbra(Bursa):
         self.luat: dict = {}                                 # preț -> cât am luat deja de la nivelul acela, cât stă piața trecută peste noi
         self.rupta = False                                   # legătura e ruptă: mesajele așteaptă, ordinele rămân la bursă (ca la cont)
         self.anulata = None                                  # după un minut de tăcere: (ora la care bursa ne-a anulat singură ordinele, până la ce oră s-a pierdut tot ce am trimis), tot ca la cont
+
+    def _umple(self, k, q, t, fel):
+        intra = getattr(self.M, "supra", 1) > 1 and self.M.P[self.pf].poz * (1 if k == JOS else -1) >= 0
+        super()._umple(k, q, t, fel)
+        if intra:
+            self.cont.strange(t)
+
+    def _trimite(self, A, t):
+        """Cu limită de mesaje: ca la cont (`ordine.BursaCont._pleaca`), un mesaj nou ia locul celui care stă încă la rând pentru același ordin."""
+        g = self.cont.poarta
+        if g is None:
+            return super()._trimite(A, t)
+        for c in A:
+            L = self.zb[c["parte"]]
+            la_rand = [y for y in L if y[1]["pleaca"] > t]
+            self.cont.poarta, n = None if la_rand else g, len(L)
+            super()._trimite([c], t)
+            self.cont.poarta = g
+            if len(L) > n:                                   # altfel era sub treapta de cantitate
+                if la_rand:
+                    L[-1][0] = la_rand[-1][1]["pleaca"] + self.lat.ms
+                c["pleaca"] = L[-1][0] - self.lat.ms
+                L[-1][0] = max(L[-1][0], L[-2][0] if n else 0)
+                for y in la_rand:
+                    y[1] = self._anulare(c["parte"], c["pleaca"])
+
+    def _anulare(self, k, pleaca):
+        return dict(piata=self.pf, parte=k, fel="anuleaza", pret=None, cant=0.0, inchide=False, pleaca=pleaca)
+
+    def la_rand(self, k, t) -> bool:
+        """Stă la rând, la limita de mesaje, o anulare pe partea k?"""
+        L = self.zb[k]
+        return bool(L) and L[-1][1]["fel"] == "anuleaza" and L[-1][1]["pleaca"] > t
+
+    def retrage(self, t, k, pe_loc, nou):
+        """Ordinul de pe partea k se anulează acum sau, dacă nu mai încape, când îi vine rândul; ce s-a hotărât înainte și nu a plecat încă nu mai are rost (ca `ordine.BursaCont.retrage`)."""
+        L = self.zb[k]
+        la_rand = [y for y in L if y[1]["pleaca"] > t]
+        ora = t if pe_loc else la_rand[-1][1]["pleaca"] if la_rand else self.cont.poarta.pleaca(t)
+        if nou:
+            la_rand.append([0, None, 0.0])
+            L.append(la_rand[-1])
+            self.cont.mesaj(t, "anuleaza")
+        sosit = max((y[0] for y in L if y not in la_rand), default=0)
+        for y in la_rand:
+            y[0], y[1] = max(ora + self.lat.ms, sosit), self._anulare(k, ora)
 
     def intrerupator(self, ora, t):
         self.anulata = (self.anulata[0] if self.anulata else ora, t)
@@ -111,6 +160,7 @@ class Umbra(Cont):
         self.titlu, self.plafon_parte = nume, plafon_parte
         self.ordinea = {JOS: [], SUS: []}
         self.pornit_la = None                                # ms: de când măsoară
+        self.garantie_usd = self.poarta_imediat = None       # numai la suprascriere: câtă garanție au voie să ceară pozițiile și ordinele lui (None = fără limită) și partea de mesaje a ordinelor imediate
 
     def condu(self, k_jos: dict, k_sus: dict, ordinea: dict, q_jos=None, q_sus=None):
         self.motor.k_parte = {JOS: k_jos, SUS: k_sus}
@@ -119,7 +169,32 @@ class Umbra(Cont):
 
     def aloca(self):
         if self.plafon_parte is not None:
-            self.motor.aloca(self.plafon_parte, self.ordinea)
+            self.motor.aloca(self.plafon_parte, self.ordinea, garantie=self.garantia())
+
+    def garantia(self) -> Garantia | None:
+        if self.garantie_usd is None:
+            return None
+        G = Garantia(self.garantie_usd, lambda pf, usd: self.piete[pf].marja(usd)[0])
+        for pf, x in self.motor.ocupate.items():
+            if x.poz:                                        # ordinul de ieșire nu cere nimic în plus
+                G.pune(pf, x.poz * (self.motor.F(x) or 0.0))
+        return G
+
+    def strange(self, t):
+        """Ca `PlasaMare.strange`: după o intrare și la fiecare secundă, ordinele care nu mai au loc se retrag pe loc, într-un lot."""
+        self.aloca()
+        M, plin = [], not all(self.motor.alocat.values())
+        for pf, a in self.motor.strange(t):
+            if a["fel"] == "anuleaza":
+                M.append((pf, a["parte"]))
+            else:
+                self.bursa[pf]._trimite([a], t)
+        noi = len(M)
+        if plin and self.poarta is not None:
+            M += [(pf, k) for pf, b in self.bursa.items() for k in (JOS, SUS) if b.zb[k] and (pf, k) not in M and b.la_rand(k, t)]
+        n = acum(t, len(M), self.poarta, self.poarta_imediat if plin else None)
+        for i, (pf, k) in enumerate(M[:max(n, noi)]):
+            self.bursa[pf].retrage(t, k, i < n, i < noi)
 
     # ---------- timpul ----------
     def minut(self, t):

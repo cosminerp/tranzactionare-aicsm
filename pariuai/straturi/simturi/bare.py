@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from .. import comun as C
+from . import listele, tot
 
 PIETE_F = Path(__file__).resolve().parents[1] / "piete.json"
 PROFIL_F = Path(__file__).with_name("profil.json")
@@ -308,6 +309,8 @@ class Ziua:
         self.d0 = int(d0)
         self.beta, self.ro, self.sig = np.zeros(M), np.zeros(M), np.full(M, np.nan)
         self.W, self.w, self.sf = np.zeros((M, M), "f4"), np.zeros(M), np.ones(G)      # sf: abaterea factorului pe o oră
+        self.ore = slice(a, max(i, a))                       # orele din care s-a socotit
+        self.z = self.e = np.full((max(i - a, 0), M), np.nan)      # mișcările lor, în abateri: întregi și fără factor; NaN = nu se știu
         if i <= a:
             return
         r, rv, nb = O["r"][a:i].astype("f8"), O["rv"][a:i].astype("f8"), O["nb"][a:i]
@@ -341,6 +344,7 @@ class Ziua:
         self.ro = np.where(are & (n >= 24), sxy / np.sqrt(np.maximum(sxx * syy, 1e-30)), 0.0)
         # suratele: piețele ale căror mișcări proprii (fără factor) au mers cel mai strâns împreună
         e = np.where(val, x - self.beta * F1, 0.0) / (sg * 12 ** .5)
+        self.z, self.e = np.where(val, z, np.nan), np.where(val, e, np.nan)
         e /= np.maximum(np.sqrt((e ** 2).mean(0)), 1e-9)
         k = np.flatnonzero(viu & (n >= 168))
         if len(k) > SURATE:
@@ -804,14 +808,14 @@ def scrie_tintele(dosar, ist: Istoric, de_la, pana_la, deschide=None, viu=False,
 
 
 def intrari_istoric(ist: Istoric, modul, de_la, pana_la, pas=C.PAS_S, deschide=None, viu=False, spune=None) -> tuple:
-    """Intrările unui simț pentru toate rândurile din [de_la, pana_la), în memorie, în forma cerută de `invatare.simt`: (propriu, factor). X în int16, cu scara `SCARA_X`."""
+    """Intrările unui simț pentru toate rândurile din [de_la, pana_la), în memorie, în forma cerută de `invatare.simt`: (propriu, factor), cu rezerva la urmă. X în int16, cu scara `SCARA_X`."""
     C.pazeste([pana_la - 1], deschide, viu)
     P, G = {"t": [], "piata": [], "X": [], "ok": []}, {"t": [], "clasa": [], "X": []}
     for i, d0 in enumerate(zile(de_la, pana_la)):
         q, r, m, _y = randuri_zi(ist, d0, de_la, pana_la, pas, False)
         if not len(r):
             continue
-        X, Xf, ok = modul.din_cadru(q)
+        X, Xf, ok = tot(modul, q)
         for k, x in (("t", q.tr[r]), ("piata", ist.index[m].astype("i2")), ("X", strange_x(X[r, m])), ("ok", ok[r, m])):
             P[k].append(x)
         rr = np.unique(r)
@@ -822,7 +826,8 @@ def intrari_istoric(ist: Istoric, modul, de_la, pana_la, pas=C.PAS_S, deschide=N
         if spune and i % 30 == 29:
             spune(f"{modul.ID}: {i + 1} zile")
     gol = {"t": np.zeros(0, np.int64), "piata": np.zeros(0, "i2"), "clasa": np.zeros(0, np.int64), "ok": np.zeros(0, bool)}
-    for D, L in ((P, modul.PROPRIU), (G, modul.FACTOR)):
+    L_ = listele(modul)
+    for D, L in ((P, L_["propriu"]), (G, L_["factor"])):
         for k in D:
             D[k] = np.concatenate(D[k]) if D[k] else gol.get(k, np.zeros((0, len(L)), "i2"))
         D.update(scara=np.full(len(L), SCARA_X, "f4"), nume=L.cod, grup=L.grup, om=L.om)

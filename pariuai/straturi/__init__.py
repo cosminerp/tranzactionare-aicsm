@@ -110,4 +110,9 @@ def ruleaza(engine, data_dir):
             engine.store.log(m, "warn" if "nu a pornit" in m or "s-a oprit" in m else "info")
         except Exception:  # noqa: BLE001
             pass
+    try:                                                     # noaptea: creierele se antrenează singure (`crestere`), cu paznicul și steagul lor
+        from . import crestere
+        threading.Thread(target=crestere.ruleaza, args=(engine, data_dir), daemon=True, name="straturi-noaptea").start()
+    except Exception as e:  # noqa: BLE001 — fără ea, straturile merg ca înainte
+        noteaza(f"straturile: paznicul nopții nu a pornit ({type(e).__name__}: {str(e)[:120]})")
     supravegheaza(ROOT, Path(data_dir) / "straturi", engine._stop, noteaza)

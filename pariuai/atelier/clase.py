@@ -9,6 +9,11 @@ FARA = set("SOXL SOXS TQQQX TQQQ KORU OPENAIX OURAX MOONSHOTX GLDX BTCDOM DEFI A
 _ACT = set("AAPL NVDA TSLA GOOGL AMZN META MSFT SPY QQQ GLD MSTR COIN HOOD CRCL SPC NFLX AMD PLTR AVGO TQQQ SLV IWM VTI TBLL OPENAI ANT".split())
 _TRAD = set("AAPL NVDA TSLA GOOGL AMZN META MSFT MSTR COIN HOOD CRCL SPCX NFLX AMD PLTR AVGO MU SNDK SKHY SAMSUNG NBIS INTC ORCL ANTX SPCXX TSM ARM ASML BABA MRVL SMCI RKLB CRWV IREN LITE HYUNDAI DRAM USO SLV".split())
 BTC, ETH, NASDAQ = "PF_XBTUSD", "PF_ETHUSD", "PF_QQQXUSD"
+# contracte listate de curând, al căror preț e dovedit același cu al unui activ mai vechi: înaintea contractului, regulile făcute numai din preț și calendar se pot proba pe activ
+DE_BAZA = {"PF_XAUUSD": "aurul (PAXG, de pe Binance)", "PF_XAGUSD": "argintul (fondul SLV)", "PF_SPYXUSD": "S&P 500 (contractul futures american)", "PF_QQQXUSD": "Nasdaq 100 (contractul futures american)"}
+SEMN_ACTIV = "*"                                             # „PF_XAUUSD*” = activul de bază care ține locul contractului PF_XAUUSD
+CU_ACTIV = ("metale", "indici")                              # numai clasele astea îl folosesc; în „toate” rămân numai contracte Kraken
+_ACELASI = {"XAUT": "XAU", "PAXG": "XAU", "US100": "QQQX", "US500": "SPYX"}
 
 
 def moneda(pf: str) -> str:
@@ -19,13 +24,19 @@ def moneda(pf: str) -> str:
     return s
 
 
+def activul(pf: str) -> str:
+    """Pe ce e contractul: XAU, XAUT, PAXG și aurul de pe Binance sunt același lucru, deci o singură poziție."""
+    b = pf.rstrip(SEMN_ACTIV)[3:-3].upper()
+    return _ACELASI.get(b, b)
+
+
 def clasa(pf: str, categorie: str = "") -> str | None:
     """monede | actiuni | metale | energie | indici, sau None = nu se studiază."""
     b, c, m = pf[3:-3].upper(), str(categorie or ""), moneda(pf)
+    if b in METALE:                                          # înaintea categoriei: Kraken ține PAXG și XAUT, contracte pe aur, la „Stablecoin”
+        return "metale"
     if b in FARA or m in FARA or c in ("Pre-IPO", "Stablecoin", "Forex") or b in VALUTE:
         return None
-    if b in METALE:
-        return "metale"
     if b in ENERGIE:
         return "energie"
     if b in INDICI or c == "Indices":

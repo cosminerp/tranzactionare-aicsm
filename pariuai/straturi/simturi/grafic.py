@@ -6,8 +6,9 @@ import sys
 
 import numpy as np
 
-from . import Lista, pe_clase, pe_viu, raport_ln
-from .bare import B_ZI, LUNA_H, istoric_simt
+from . import Lista, obiceiul, pe_clase, pe_viu, raport_ln, suma_pe
+from .bare import B_ZI, H_ZI, LUNA_H, istoric_simt
+from ..comun import PRIMITE
 
 ID = "grafic"
 CE = "forma prețului propriu, de la 5 minute la 30 de zile"
@@ -40,13 +41,26 @@ FACTOR = Lista(
     ("volum", [("f_vol_60", "volumul clasei în ultima oră, față de săptămână"), ("f_vol_1z", "volumul clasei în ultima zi, față de săptămână")]))
 INTRARI = {"propriu": PROPRIU.cod, "factor": FACTOR.cod}
 LISTE = {"propriu": PROPRIU, "factor": FACTOR}
+# rezerva: un copil le poate primi prin gena `cu`; propoziția e pentru pagină
+REZERVA = Lista((PRIMITE, [
+    ("obicei_240", "mișcarea din 4 ore × cât și-o continuă ea de obicei"), ("salt_1z", "cel mai mare salt de 5 minute din ultima zi"), ("vol_parte_1z", "cât din volumul zilei s-a făcut pe urcare, minus pe coborâre"),
+    ("varf_cand", "ce e mai proaspăt: vârful (+) sau groapa lunii (−)"), ("rotund", "cât de aproape e de un preț rotund, deasupra (+) sau dedesubt (−)"), ("ora_ei", "cât se tranzacționează de obicei în ora care vine")]))
+PROPOZITII = {
+    "obicei_240": "Își continuă mișcările sau le dă înapoi? Mișcarea din ultimele 4 ore, înmulțită cu ce a făcut ea de obicei după așa ceva, în ultimele 28 de zile.",
+    "salt_1z": "Cel mai mare salt de 5 minute din ultima zi, cu semnul lui: ca să se deosebească o mișcare făcută dintr-o dată de una făcută încet.",
+    "vol_parte_1z": "Pe ce parte a fost volumul: banii tranzacționați în ultima zi cât prețul urca, minus cei tranzacționați cât cobora.",
+    "varf_cand": "Ce e mai proaspăt, vârful sau groapa lunii: plus = vârful a fost atins mai de curând, minus = groapa.",
+    "rotund": "Mulți își pun ordinele la prețuri rotunde, ca 0,50 sau 88.000: plus = e chiar deasupra unuia, minus = chiar dedesubt, 0 = departe.",
+    "ora_ei": "E ora ei? Cât se tranzacționează de obicei în ora care vine, față de o oră oarecare a ei, în ultimele 28 de zile."}
 # cum se scrie pe ecran fiecare intrare (formele, în VIU.md)
 _OB, _LOC, _DREPT, _TREPTE = ["lin", 1, "× cât de obicei"], ["lin", 200, "(−100 = jos, 100 = sus)"], ["lin", 100, "% (100 = drept în sus)"], ["lin", 1, "× mișcarea unei zile"]
 VALORI = {"propriu": {**{c: _OB for c, g in zip(PROPRIU.cod, PROPRIU.grup) if g in ("mișcări", "cozi")}, "zb_60": ["exp", 1, "× față de zi"], "zb_1z": ["exp", 1, "× față de săptămână"], "zb_7z": ["exp", 1, "× față de lună"],
                       "zb_nivel": ["exp", 5.09, "% pe zi"], "zb_zgomot": ["exp", 100, "%"], "urcus_240": ["lin", 100, "% mai mult în sus decât în jos"], "urcus_720": ["lin", 100, "% mai mult în sus decât în jos"],
                       **{f"loc_{k}": _LOC for k in ("60", "1z", "7z", "28z")}, "sub_varf": ["lin", 1, "× mișcarea unei luni"], "platit_240": _OB, "platit_1z": _OB, **{f"drum_{k}": _DREPT for k in ("60", "1z", "7z")},
                       **{f"vol_{k}": ["exp", 1, "× cât de obicei"] for k in ("5", "60", "1z", "marime")}, "vol_nivel": ["exp", 30, "mil. USD pe zi"], "vol_misc_5": ["lin", 1, "× cât de obicei, cântărit cu volumul"], "vol_misc_60": ["lin", 1, "× cât de obicei, cântărit cu volumul"], "rez_departe": _TREPTE, "spr_departe": _TREPTE, "rez_tare": ["exp", 1, "atingeri"],
-                      "spr_tare": ["exp", 1, "atingeri"], "ceas_60": ["lin", 1, "(peste 2 = un obicei)"], "ceas_240": ["lin", 1, "(peste 2 = un obicei)"], "vechime": ["exp", 60, "zile"], "e_actiune": ["da_nu"], "e_marfa": ["da_nu"]},
+                      "spr_tare": ["exp", 1, "atingeri"], "ceas_60": ["lin", 1, "(peste 2 = un obicei)"], "ceas_240": ["lin", 1, "(peste 2 = un obicei)"], "vechime": ["exp", 60, "zile"], "e_actiune": ["da_nu"], "e_marfa": ["da_nu"],
+                      "obicei_240": _OB, "salt_1z": ["lin", 1, "× mișcarea unei ore"], "vol_parte_1z": ["lin", 100, "% mai mult pe urcare decât pe coborâre"], "varf_cand": ["lin", 28, "zile (plus = vârful e mai nou)"], "rotund": ["lin", 100, "% din cât de aproape se poate"],
+                      "ora_ei": ["exp", 1, "× o oră oarecare"]},
           "factor": {**{c: _OB for c, g in zip(FACTOR.cod, FACTOR.grup) if g == "mișcări"}, "f_zb_60": ["exp", 1, "× față de zi"], "f_zb_1z": ["exp", 1, "× față de săptămână"], "f_zb_7z": ["exp", 1, "× față de lună"], "f_zb_nivel": ["exp", 1.7, "% pe zi"],
                      **{f"f_loc_{k}": _LOC for k in ("1z", "7z", "28z")}, "f_drum_60": _DREPT, "f_drum_1z": _DREPT, "f_vol_60": ["exp", 1, "× cât de obicei"], "f_vol_1z": ["exp", 1, "× cât de obicei"],
                      "f_ceas_60": ["lin", 1, "(peste 2 = un obicei)"], "f_ceas_240": ["lin", 1, "(peste 2 = un obicei)"]}}
@@ -200,8 +214,54 @@ def _de_la_ora(q):
     return x[q.r + 1] - x[q.r + 1 - k]
 
 
+LAT_OBICEI = .025                                            # cam cât diferă piețele între ele la obiceiul acesta (martie 2025 și aprilie 2026)
+
+
+def _obicei(Z) -> np.ndarray:
+    """O dată pe zi, din orele ultimelor 28 de zile: cât își continuă fiecare piață, în următoarele 4 ore, mișcarea din 4 ore (minus = o dă înapoi), față de celelalte."""
+    if getattr(Z, "_grafic", None) is None:
+        d = suma_pe(Z.z, 4)
+        Z._grafic = obiceiul(d[:-4], d[4:])
+    return Z._grafic
+
+
+def _varf_cand(q) -> np.ndarray:
+    """[R, M]: cu câte ore e mai nou vârful lunii decât groapa ei, din 672; NaN sub o săptămână de istorie."""
+    o = []
+    for x, s in ((q.O["sus"], 1), (q.O["jos"], -1)):
+        V = q.fereastra_o(s * x, LUNA_H)
+        k = np.isfinite(V)
+        o.append(np.where(k.sum(-1) >= 168, np.where(k, V, -np.inf)[..., ::-1].argmax(-1), np.nan))      # vechimea, în ore: 0 = ultima oră încheiată
+    return ((o[1] - o[0]) / LUNA_H)[q.inv]
+
+
+def rezerva(q, X) -> np.ndarray:
+    """Intrările de rezervă [R, M, …] pentru rândurile cadrului; X = ce a dat `din_cadru`."""
+    B, D, ora = q.B, {}, q.sigma(12)
+    with np.errstate(all="ignore"):
+        D["obicei_240"] = X[..., PROPRIU.cod.index("misc_240")].astype("f8") * np.clip(_obicei(q.Z) / LAT_OBICEI, -4, 4)
+        sus, jos = q.extrem(q.r5, B_ZI), q.extrem(q.r5, B_ZI, -1)
+        D["salt_1z"] = np.where(sus >= -jos, sus, jos) / ora
+        q._pune("_vs", np.nan_to_num(B["v"].astype("f8")) * np.sign(q.r5))
+        D["vol_parte_1z"] = q.suma("_vs", B_ZI) / np.where(q.suma("v", B_ZI) > 0, q.suma("v", B_ZI), np.nan)
+        D["varf_cand"] = _varf_cand(q)
+        # prețurile rotunde: două cifre (0,50; 1,1; 88.000); la o jumătate din mișcarea unei ore de el, semnul e cel mai tare
+        c = B["c"][q.r]
+        p = np.exp(c)
+        pas = 10.0 ** (np.floor(np.log10(p)) - 1)
+        u = np.log(p / (np.rint(p / pas) * pas)) / (.5 * ora)
+        D["rotund"] = u * np.exp(1 - np.abs(u))
+        a = q.uh[:, None] + 1 - H_ZI * np.arange(1, 29)      # aceeași oră de ceas, în ultimele 28 de zile
+        V = np.where((a >= 0)[..., None], np.where(np.isfinite(q.O["rv"]), q.O["qv"], np.nan)[np.maximum(a, 0)], np.nan)
+        k = np.isfinite(V)
+        n = k.sum(1)
+        asta = np.where(n >= 7, np.where(k, V, 0).sum(1) / np.maximum(n, 1), np.nan)[q.inv]
+        D["ora_ei"] = raport_ln(asta + 1000, q.suma_o("qv", LUNA_H) / np.maximum(q.suma_o("nh", LUNA_H), 1) + 1000, 3)
+    return REZERVA.aduna(D, (q.R, q.M))
+
+
 def intrari(c) -> dict:
-    return pe_viu(din_cadru, c)
+    return pe_viu(sys.modules[__name__], c)
 
 
 def istoric(dosar, de_la, pana_la, viu=False) -> tuple:

@@ -17,6 +17,7 @@ from __future__ import annotations
 import heapq
 
 from ..plasa.conturi import MAKER, TAKER
+from .poarta import acum
 
 JOS, SUS = "B", "S"
 INF = 1 << 62
@@ -36,15 +37,20 @@ class Ordin:
 
 class Mesaj:
     """Un mesaj plecat spre bursă."""
-    __slots__ = ("fel", "loc", "jucator", "pf", "parte", "P", "cant", "umplut", "inchide", "info", "pana_la", "pierdut", "ora")
+    __slots__ = ("fel", "loc", "jucator", "pf", "parte", "P", "cant", "umplut", "inchide", "info", "pana_la", "pierdut", "pleaca", "ora")
 
     def __init__(self, fel, loc, jucator, pf, parte, P=None, cant=0.0, inchide=False, info=None):
         self.fel, self.loc, self.jucator, self.pf, self.parte, self.P, self.cant, self.inchide, self.info = fel, loc, jucator, pf, parte, P, cant, inchide, info
-        self.umplut, self.pana_la, self.pierdut, self.ora = 0.0, None, False, 0
+        self.umplut, self.pana_la, self.pierdut = 0.0, None, False
+        self.pleaca = self.ora = 0                           # când pleacă de la noi și când ajunge la bursă
 
     @property
     def rest(self) -> float:
         return max(self.cant - self.umplut, 0.0)
+
+    def inlocuit(self):
+        """Nu a plecat încă, iar pentru același loc s-a hotărât altceva: nu mai cere nimic, dar jucătorul își primește confirmarea."""
+        self.fel, self.P, self.cant = "anuleaza", None, 0.0
 
 
 class BursaCont:
@@ -68,10 +74,15 @@ class BursaCont:
 
     # ---------- plecarea ----------
     def _pleaca(self, t, m: Mesaj, imediat=False):
-        p = self.poarta_imediat if imediat else self.poarta
-        ora = p.pleaca(t) if p is not None else t
-        ora += self.lat.ms + (self.piete[m.pf].protectie_ms if imediat else 0)
-        L = self.pe_drum.setdefault(m.loc, [])
+        p, L = self.poarta_imediat if imediat else self.poarta, self.pe_drum.setdefault(m.loc, [])
+        if L and L[-1].pleaca > t and L[-1].fel != "imediat" and not imediat:
+            m.pleaca = L[-1].pleaca                          # cel dinainte stă încă la rând: pleacă acesta, în locul lui, și nu mai cere nimic de la limita de mesaje
+            for y in L:
+                if y.pleaca > t:
+                    y.inlocuit()
+        else:
+            m.pleaca = p.pleaca(t) if p is not None else t
+        ora = m.pleaca + self.lat.ms + (self.piete[m.pf].protectie_ms if imediat else 0)
         m.ora = max(ora, L[-1].ora) if L else ora            # mesajele aceluiași loc ajung în ordinea în care au plecat, și când întârzierea scade între ele
         self._nr += 1
         heapq.heappush(self.drum, (m.ora, self._nr, m))
@@ -95,6 +106,34 @@ class BursaCont:
         """Pleacă întotdeauna, chiar dacă între timp ordinul s-a umplut: jucătorul primește o confirmare pentru fiecare mesaj."""
         self.n["anuleaza"] += 1
         self._pleaca(t, Mesaj("anuleaza", loc, jucator, pf, parte))
+
+    def retrage(self, t, jucator, L, plin):
+        """Anulează ordinele unui jucător din L = [(piață, parte)] pe loc, într-un lot, înaintea oricărui mesaj care așteaptă; ce nu încape stă la rând. `plin`: o parte nu mai are voie niciun ordin; atunci se iau
+        unități și din ale ordinelor imediate, iar anulările care stăteau la rând pleacă și ele."""
+        locuri = [(jucator, *x) for x in L]
+        if plin:
+            locuri += [loc for loc, Q in self.pe_drum.items() if Q[-1].jucator == jucator and Q[-1].fel == "anuleaza" and Q[-1].pleaca > t and loc not in locuri]
+        n = acum(t, len(locuri), self.poarta, self.poarta_imediat if plin else None)
+        for i, loc in enumerate(locuri):
+            Q, nou = self.pe_drum.setdefault(loc, []), i < len(L)
+            la_rand = [y for y in Q if y.pleaca > t]
+            if i >= n and not nou:
+                break
+            ora = t if i < n else la_rand[-1].pleaca if la_rand else self.poarta.pleaca(t)      # nu mai încape acum: în locul celui care stătea la rând, dacă era vreunul
+            if nou:
+                m = Mesaj("anuleaza", loc, *loc)
+                Q.append(m)
+                la_rand.append(m)
+                self._nr += 1
+                self.drum.append((0, self._nr, m))
+                self.n["anuleaza"] += 1
+            sosit = max((y.ora for y in Q if y not in la_rand), default=0)
+            for y in la_rand:                                # ce s-a hotărât înainte pentru locul acesta și nu a plecat încă ar ajunge după anulare și ar pune ordinul la loc
+                y.inlocuit()
+                y.pleaca, y.ora = ora, max(ora + self.lat.ms, sosit)
+        self.drum = [(m.ora, nr, m) for _ora, nr, m in self.drum]
+        heapq.heapify(self.drum)
+        self.urm = self.drum[0][0] if self.drum else INF
 
     def imediat(self, t, loc, jucator, pf, parte, cant, limita=None, inchide=False, info=None, pana_la=None) -> bool:
         """Ordin care ia din registru (IoC). `limita`: cel mai prost preț acceptat, în pași; `pana_la`: dacă ajunge la bursă mai târziu, nu mai ia nimic."""

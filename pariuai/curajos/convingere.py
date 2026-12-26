@@ -48,7 +48,12 @@ class Oportunitate:
     de_ce: str = ""
     fel: str = ""                        # la Oracol: „cititor.fel”; fiecare fel își are calibrarea lui
     finantare_socotita: bool = False     # semnalul a scăzut deja finanțarea orară din câștig: are voie și pe o piață lăsată pe dinafară numai pentru finanțarea ei
+    hotarat: dict | None = None          # {usd, minim, siguranta_pct}: suma a hotărât-o cine cere (Claude), nu Kelly; sub `minim` nu se mai intră. Levierul îl alege tot codul (`cu_suma`)
+    adanc_pb: float | None = None        # cât de departe în registru are voie față de cel mai bun preț; lipsă = jumătate din câștigul așteptat
+    id: str = ""                         # numărul hotărârii din care vine
     stop_pe: str = "mijloc"              # unde se judecă stopul: „mijloc” sau „departe” (la SHORT cumpărătorii, la LONG vânzătorii trebuie să fi trecut de el): când ofertele de o parte dispar o clipă, mijlocul sare fals
+
+    NOI = ("hotarat", "adanc_pb", "id")  # se scriu separat în stare: o versiune mai veche a programului citește și ea tranzacțiile deschise
 
     @property
     def cheie(self) -> str:
@@ -123,6 +128,44 @@ def _marja_cont(cont, piata, usd, indrazneala) -> tuple:
 
 
 # ---------------------------------------------------------------- hotărârea
+def incape(op, cont, ind: int, dorit: float, loc_usd: float | None = None) -> tuple:
+    """(câți USD din `dorit` încap, cine a tăiat, levierul)."""
+    v = float(cont.valoare)
+
+    def limita(x):
+        """(cât încape, cine taie, levierul) dacă poziția ar fi de `x` USD: marja cerută de bursă crește cu mărimea, deci limita scade."""
+        im, mm = _marja_cont(cont, op.piata, x, ind)
+        lev = levier_sigur(op.stop_pb, op.sd_pb, mm, 1 / im)
+        L = [(dorit, None), (v * min(lev, PLAFON_BRUT[ind]), "levier"), (max(cont.marja_libera, 0.0) * lev, "marja")]
+        L += [(max(q, 0.0), nume) for q, nume in ((op.usd_max, "lichiditate"), (loc_usd, "levier")) if q is not None]
+        return (*min(L, key=lambda q: q[0]), lev)
+
+    cat, taiat, lev = limita(dorit)
+    usd = min(cat, dorit)
+    if usd < dorit:                                          # cea mai mare mărime care încape la treapta ei de marjă
+        jos, sus = 0.0, dorit
+        for _ in range(60):
+            mij = (jos + sus) / 2
+            jos, sus = (mij, sus) if mij <= limita(mij)[0] else (jos, mij)
+        usd, taiat, lev = jos, limita(sus)[1] or "levier", limita(jos)[2]
+    return usd, taiat, lev
+
+
+def cu_suma(op: Oportunitate, cont, loc_usd: float | None = None) -> dict:
+    """Suma a hotărât-o cine cere (`op.hotarat`). Codul alege levierul, după cât de aproape e stopul, cel mult 10× și cât dă bursa în Europa, oricare ar fi treapta de îndrăzneală, și taie suma la cât duce
+    piața, la marja liberă și la locul din cont. Sub `minim` nu se mai intră. Aceeași formă ca la `hotaraste`."""
+    q, v = op.hotarat, float(cont.valoare)
+    p = float(q["siguranta_pct"])
+    o = {"usd": 0.0, "levier": 0.0, "marja_usd": 0.0, "risc_pct": 0.0, "siguranta_pct": round(p, 1), "taiat_de": None, "siguranta_bruta_pct": p, "mu_pb": op.mu_pb, "sd_pb": op.sd_pb, "kelly_pct": 0.0, "motiv": None}
+    if v <= 0:
+        return {**o, "motiv": "contul e gol"}
+    usd, taiat, lev = incape(op, cont, TREAPTA_VIE, q["usd"], loc_usd)
+    if usd < q.get("minim", MINIM_USD) * (1 - 1e-9):
+        cat = f"{usd:,.0f}".replace(",", ".")
+        return {**o, "taiat_de": taiat, "motiv": {"lichiditate": f"registrul pieței e subțire acum: duce numai {cat} USD", "marja": f"nu mai e marjă liberă în cont: mai încap {cat} USD"}.get(taiat, f"contul întreg e aproape plin: mai încap {cat} USD")}
+    return {**o, "usd": usd, "levier": round(lev, 1), "marja_usd": usd / lev, "risc_pct": round(100 * usd * op.stop_pb / 1e4 / v, 2), "taiat_de": taiat if usd < q["usd"] * (1 - 1e-9) else None}
+
+
 def hotaraste(op: Oportunitate, cont, indrazneala: int = 3, calibrare=None, impreuna: int = 0, corelatie: float = 0.3, loc_usd: float | None = None) -> dict:
     """Suma, marja și levierul unei tranzacții. `cont` are `valoare`, `marja_libera`, `levier_max(piata)`; dacă are și `piete[piata].marja(usd, general)`, se folosesc treptele bursei.
     `impreuna` = câte tranzacții de același fel, în același sens, sunt deja deschise: ele câștigă și pierd împreună, deci fiecare ia mai puțin.
@@ -148,22 +191,7 @@ def hotaraste(op: Oportunitate, cont, indrazneala: int = 3, calibrare=None, impr
     if dorit < MINIM_USD:
         return {**o, "kelly_pct": round(100 * f, 1), "motiv": "câștigul așteptat e prea mic față de risc"}
 
-    def limita(x):
-        """(cât încape, cine taie, levierul) dacă poziția ar fi de `x` USD: marja cerută de bursă crește cu mărimea, deci limita scade."""
-        im, mm = _marja_cont(cont, op.piata, x, ind)
-        lev = levier_sigur(op.stop_pb, op.sd_pb, mm, 1 / im)
-        L = [(dorit, None), (v * min(lev, PLAFON_BRUT[ind]), "levier"), (max(cont.marja_libera, 0.0) * lev, "marja")]
-        L += [(max(q, 0.0), nume) for q, nume in ((op.usd_max, "lichiditate"), (loc_usd, "levier")) if q is not None]
-        return (*min(L, key=lambda q: q[0]), lev)
-
-    cat, taiat, lev = limita(dorit)
-    usd = min(cat, dorit)
-    if usd < dorit:                                          # cea mai mare mărime care încape la treapta ei de marjă
-        jos, sus = 0.0, dorit
-        for _ in range(60):
-            mij = (jos + sus) / 2
-            jos, sus = (mij, sus) if mij <= limita(mij)[0] else (jos, mij)
-        usd, taiat, lev = jos, limita(sus)[1] or "levier", limita(jos)[2]
+    usd, taiat, lev = incape(op, cont, ind, dorit, loc_usd)
     if usd < MINIM_USD:
         return {**o, "taiat_de": taiat, "kelly_pct": round(100 * f, 1), "motiv": {"lichiditate": "piața e prea subțire", "marja": "nu mai e marjă liberă"}.get(taiat, "prea puțin")}
     pierdere = op.stop_pb if op.stop_pb and op.stop_pb > 0 else 2 * op.sd_pb
@@ -213,6 +241,22 @@ TREPTE = {
     4: {"nume": "o dată și jumătate Kelly", "oscilatie": 4.6, "levier": 5.2, "mijloc": 26, "jumatate": 33, "golit": 0.4, "zi_10_10": (20, 45), "lichidat": 12},
     5: {"nume": "de două ori Kelly", "oscilatie": 6.0, "levier": 6.6, "mijloc": 14, "jumatate": 49, "golit": 3.7, "zi_10_10": (26, 59), "lichidat": 34},
 }
+
+# Aceleași cifre când direcția ține numai 10 poziții mari (`directie.CATE`), din cercetare/orchestrator/directia_mare/rezultat.json: aceeași expunere, dar contul se mișcă de 2,5 ori mai tare.
+# La treptele 4 și 5 cresc numai până la 5.000 USD pe poziție. Pentru alt număr de poziții se arată tot acestea.
+MARI = {
+    1: {"oscilatie": 2.0, "jumatate": 2, "zi_10_10": (6, 20)},
+    2: {"oscilatie": 4.0, "jumatate": 30, "zi_10_10": (13, 39)},
+    3: {"oscilatie": 7.9, "jumatate": 74, "zi_10_10": (25, 78)},
+    4: {"oscilatie": 11.1, "jumatate": 88, "zi_10_10": (35, 100)},
+    5: {"oscilatie": 11.1, "jumatate": 88, "zi_10_10": (35, 100)},
+}
+
+
+def treapta_directiei(n: int, cate: int = 0) -> dict:
+    """Ce înseamnă treapta n pentru direcție, cu toate semnalele (cate = 0) sau cu puține poziții mari"""
+    return {**TREPTE[n], **(MARI[n] if cate else {})}
+
 
 
 def text_treapta(indrazneala: int, valoare: float, alte_pierderi_usd: float = 0.0) -> str:

@@ -20,6 +20,7 @@ class Garda:
     def __init__(self, dosar=None, limita_s=LIMITA_S):
         self.viu, self.limita = Path(dosar) / SEMN if dosar else None, limita_s
         self.t0, self.merge, self.t_semn = time.monotonic(), False, 0.0
+        self._semnul, self._nou = "", threading.Event()
         self._armeaza()
 
     def _armeaza(self):
@@ -46,14 +47,22 @@ class Garda:
         self._armeaza()
 
     def semn(self):
-        """Din bucla vie, la câteva secunde. Primul semn încheie pornirea."""
-        self._da_semn(str(int(time.time())))
+        """Din bucla vie, la câteva secunde. Primul semn încheie pornirea. Fișierul îl scrie un fir al lui: nici discul ocupat nu ține bucla în loc, nici un registru blocat nu pare o buclă blocată."""
+        self._semnul = str(int(time.time()))
+        self._nou.set()
         if not self.merge:
             self.merge = True
             self._scrie("bucla merge")
+            threading.Thread(target=self._semnele, name="curajos-semn", daemon=True).start()
         elif time.monotonic() - self.t_semn < self.limita / 6:
             return
         self._armeaza()
+
+    def _semnele(self):
+        while True:
+            self._nou.wait()
+            self._nou.clear()
+            self._da_semn(self._semnul)
 
     def gata(self):
         faulthandler.cancel_dump_traceback_later()

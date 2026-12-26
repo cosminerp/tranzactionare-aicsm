@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import math
+from itertools import zip_longest
 from pathlib import Path
 
 from ..plasa.bursa import ATINS, cotatie_ev
@@ -21,7 +22,8 @@ ORIZONT_S, O_ZI_S = 4 * 3600, 24 * 3600                      # patru ore așteap
 
 class FormatorMare(Formator):
     """k_parte[parte][piata]: lățimea pe partea aceea (None = nu deschide); lipsă = k_piata, ca la formator. q_parte: USD pe ordin; plafon_pe: USD pe piață.
-    alocat[parte][piata]: câți USD de ordin de intrare încap acum pe partea aceea (vezi `aloca`); None = plafoanele formatorului."""
+    alocat[parte][piata]: câți USD de ordin de intrare încap acum pe partea aceea (vezi `aloca`); None = plafoanele formatorului.
+    supra: suprascrierea, ca la avioane. Ordinele de intrare ale unei părți însumează supra × (plafonul − stocul), fiindcă rareori se umplu multe deodată; stocul se oprește tot la plafon. 1 = numai cât încape."""
 
     def __init__(s, pasi, param=None, cota_usd_zi=None):
         super().__init__(pasi, param, cota_usd_zi)
@@ -29,6 +31,7 @@ class FormatorMare(Formator):
         s.q_parte = {JOS: {}, SUS: {}}
         s.plafon_pe: dict = {}
         s.alocat = None
+        s.supra = 1.0
         s.inchise: set = set()                               # piețele pe care acum numai se închide (spread obișnuit sub 5 pb, ieșite din comun, oprite din comenzi)
         s.fara_long = frozenset()                            # piețele pe care acum nu se pun ordine LONG (`paza.FaraLong`); ieșirile și ordinele SHORT rămân
         s.reteta = None                                      # `reteta.Iesirea`: cum ies pozițiile care ascultă straturile; None = toate după regula din studiu
@@ -122,17 +125,18 @@ class FormatorMare(Formator):
         return (bool(x.bid and x.ask and x.S and x.sigma and x.bin) and x.nume not in s.inchise and not (parte == JOS and x.nume in s.fara_long)
                 and x.poz * (1 if parte == JOS else -1) >= 0 and x.rulat < x.cota)
 
-    def aloca(s, plafon_parte: float, ordinea: dict, loc_brut: float | None = None, celule: tuple | None = None):
+    def aloca(s, plafon_parte: float, ordinea: dict, loc_brut: float | None = None, celule: tuple | None = None, garantie=None):
         """Dă locurile: pe fiecare parte, plafonul minus stocul ținut se împarte ordinelor de intrare, în ordinea dată ({parte: [piețe]}); cel care nu încape întreg se micșorează.
         loc_brut: cât mai încape în contul întreg (plafonul pe expunere minus tot ce se ține acum, LONG și SHORT, la toți jucătorii); ordinele unei părți nu trec nici de el.
-        celule: ({piața: celula ei}, câte sunt), când piețele sunt împărțite pentru o probă: fiecare celulă are partea ei din plafon și din loc, iar toate la un loc nu trec de ele."""
+        celule: ({piața: celula ei}, câte sunt, {celula: κ ei}, …), când piețele sunt împărțite pentru o probă: fiecare celulă are partea ei din plafon și din loc, iar toate la un loc nu trec de ele.
+        garantie: ce ține deja contul (`cont.Garantia`); ordinele de intrare iau din ce rămâne, pe rând de pe amândouă părțile, cele mai bune întâi."""
         stoc, al = s.stoc_parte(), {JOS: {}, SUS: {}}
         brut = math.inf if loc_brut is None else loc_brut
-        celula, n = celule or ({}, 1)
+        celula, n, ks = (*(celule or ({}, 1)), {})[:3]
         pe = s.stoc_celule(celula)
         for parte, L in ordinea.items():
             tot = min(plafon_parte - stoc[parte], brut)
-            liber = {z: min(plafon_parte / n - x[parte], tot, brut / n) for z, x in pe.items()} or {None: tot}
+            liber = {z: ks.get(z, s.supra) * min(plafon_parte / n - x[parte], tot, brut / n) for z, x in pe.items()} or {None: s.supra * tot}
             for pf in L:
                 z = celula.get(pf)
                 if liber.get(z, 0.0) < s.p['minim_usd']:
@@ -146,7 +150,16 @@ class FormatorMare(Formator):
                 if q >= s.p['minim_usd']:
                     al[parte][pf] = q
                     liber[z] -= q
+        if garantie is not None:
+            L = [[(parte, pf) for pf in ordinea[parte] if pf in al[parte]] for parte in ordinea]
+            for parte, pf in (x for r in zip_longest(*L) for x in r if x is not None):
+                al[parte][pf] = garantie.ia(pf, parte, al[parte][pf], s.p['minim_usd'])
         s.alocat = al
+
+    def strange(s, t) -> list:
+        """La suprascriere, după ce locurile s-au împărțit din nou: ordinele de intrare care nu mai au loc (sau au prea puțin) nu așteaptă următoarea mișcare a pieței lor. Întoarce [(piața, acțiunea)]."""
+        prea_mari = [(pf, x, k) for pf, x in s.ocupate.items() for k in (JOS, SUS) if x.cred[k] and not x.cred[k][2] and x.cred[k][1] * (s.F(x) or 0.0) > 1.1 * s.alocat[k].get(pf, 0.0)]
+        return [(pf, a) for pf, x, k in prea_mari for a in s._decide(pf, x, k, t)]
 
 
 def marimi(cale=None) -> dict:
@@ -196,6 +209,7 @@ class PlasaMare(Jucator):
         self.ordinea = {JOS: [], SUS: []}                    # cine primește loc întâi
         self.celule = None                                   # jumătățile unei probe, fiecare cu partea ei din plafon (`conducere.py`)
         self.pornit = True
+        self.fara_sef = False                                # nu conduce nimeni (`conducere.py`): nu deschide și nu cere loc în cont
         self.k_ordin: dict = {}                              # (piața, partea) -> lățimea cu care a fost pus ordinul de intrare
         self.sansa, self.rau_pb = config.get("sansa") or (lambda pf, k: None), config.get("rau_pb") or {}
         self.pune_marimea(config["marime"])
@@ -209,11 +223,12 @@ class PlasaMare(Jucator):
         """Lățimile pe parte ({piață: k | None}), ordinea la locuri și, dacă un creier vrea, mărimile (USD pe ordin); celule: vezi `FormatorMare.aloca`."""
         self.motor.k_parte = {JOS: k_jos, SUS: k_sus}
         self.motor.q_parte = {JOS: q_jos or {}, SUS: q_sus or {}}
+        self.motor.plafon_pe = (*(celule or ()), {}, {}, {}, {})[3]
         self.ordinea, self.celule = ordinea, celule
 
     def cerere(self):
-        """La treapta de acum (vezi `cererea`)."""
-        return {**cererea(self.marime), "jucator": self.id}
+        """La treapta de acum (vezi `cererea`). None = nu cere nimic."""
+        return None if self.fara_sef else {**cererea(self.marime), "jucator": self.id}
 
     @property
     def plafon_parte(self) -> float:
@@ -223,7 +238,20 @@ class PlasaMare(Jucator):
 
     def aloca(self):
         k = self.gazda
-        self.motor.aloca(self.plafon_parte if self.pornit and (k is None or k.joaca) else 0.0, self.ordinea, k.brut_liber() if k else None, self.celule)
+        self.motor.aloca(self.plafon_parte if self.pornit and (k is None or k.joaca) else 0.0, self.ordinea, k.brut_liber() if k else None, self.celule, k.garantia(self.id) if k and self.motor.supra > 1 else None)
+
+    def strange(self, t):
+        """La suprascriere, fiecare USD intrat în stoc scoate pe loc `supra` USD din ordine, de la coada listei; când stocul a ajuns la plafon, pleacă toate ordinele de intrare ale părții. La fiecare secundă, tot
+        așa se face loc și pentru ce au deschis ceilalți jucători."""
+        self.aloca()
+        plecate, plin = [], not all(self.motor.alocat.values())
+        for pf, a in self.motor.strange(t):
+            if a["fel"] == "anuleaza":
+                plecate.append((pf, a["parte"]))
+            else:
+                self._trimite(t, pf, [a])
+        if plecate or plin:
+            self.gazda.bursa.retrage(t, self.id, plecate, plin)
 
     # ---------- ce se scrie la o umplere ----------
     def motiv(self, t, pf, parte, pret, cum) -> dict:
@@ -294,7 +322,7 @@ class PlasaMare(Jucator):
         x.cred, x.zbor = {JOS: None, SUS: None}, {JOS: [], SUS: []}
 
     def la_secunda(self, t_ms):
-        self.aloca()
+        self.strange(t_ms) if self.motor.supra > 1 else self.aloca()
         return ()
 
     def la_minut(self, t_ms):
@@ -330,6 +358,8 @@ class PlasaMare(Jucator):
                 if pf in a:
                     a[pf] = max(a[pf] - ev["pret"] * ev["cant"], 0.0)
             self._hraneste(t, pf, dict(fel="umplere", piata=pf, t=t, parte=k, pret=ev["pret"], cant=ev["cant"]))
+            if intra and self.motor.supra > 1:
+                self.strange(t)
 
     # ---------- viața, repornirea ----------
     def piata_scoasa(self, t_ms, pf):
@@ -362,6 +392,10 @@ class PlasaMare(Jucator):
                 self.motor.P[pf].zi, self.motor.P[pf].rulat = zi, r
 
     def ecran(self):
-        n = sum(1 for o in self.gazda.bursa.stau() if o.jucator == self.id and not o.inchide) if self.gazda else 0
-        m = self.marime
-        return {"text": f"{'Ține ' + cate(n, 'un ordin adânc', 'ordine adânci') if n else 'Nu are niciun ordin pe piață acum; ar pune ordine'}{',' if n else ''} de cel mult {mii(m['usd_pe_ordin'])} USD fiecare și {mii(self.plafon_parte)} USD pe o parte."}
+        L = [o for o in self.gazda.bursa.stau() if o.jucator == self.id and not o.inchide] if self.gazda else []
+        n, m, k, stoc = len(L), self.marime, self.motor.supra, self.motor.stoc_parte()
+        usd = {p: sum(o.rest * (self.piete[o.pf].marcaj or 0.0) for o in L if o.parte == p) for p in (JOS, SUS)}
+        text = f"{'Ține ' + cate(n, 'un ordin adânc', 'ordine adânci') if n else 'Nu are niciun ordin pe piață acum; ar pune ordine'}{',' if n else ''} de cel mult {mii(m['usd_pe_ordin'])} USD fiecare"
+        text += f" și {mii(self.plafon_parte)} USD pe o parte." if k == 1 else \
+            f". Rar se umplu multe deodată, deci pe o parte pune de {f'{k:g}'.replace('.', ',')} ori cât mai încape până la {mii(self.plafon_parte)} USD; când ține atât, le retrage pe toate."
+        return {"text": text, "supra": k, "usd_pe_ordin": m["usd_pe_ordin"], "usd_pe_piata": m["usd_pe_piata"], "stoc_long_usd": round(stoc[JOS], 2), "stoc_short_usd": round(stoc[SUS], 2), "ordine_long_usd": round(usd[JOS], 2), "ordine_short_usd": round(usd[SUS], 2)}

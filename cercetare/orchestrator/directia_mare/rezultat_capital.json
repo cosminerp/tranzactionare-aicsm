@@ -1,0 +1,124 @@
+{
+ "10000": {
+  "tot": {
+   "pe_an_pct": 131,
+   "sharpe": 1.7,
+   "scadere_max_pct": 52,
+   "zi_rea_pct": -16.3,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 29,
+   "expunere": 3.67,
+   "pozitii": 111.6,
+   "companii": 19.6,
+   "din_companii_an_pct": 3
+  },
+  "pana_2024": {
+   "pe_an_pct": 61,
+   "sharpe": 1.1,
+   "scadere_max_pct": 52,
+   "zi_rea_pct": -16.3,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 23,
+   "expunere": 3.16,
+   "pozitii": 97.6,
+   "companii": 18.7,
+   "din_companii_an_pct": 2
+  },
+  "2025_26": {
+   "pe_an_pct": 261,
+   "sharpe": 2.48,
+   "scadere_max_pct": 33,
+   "zi_rea_pct": -13.3,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 36,
+   "expunere": 4.31,
+   "pozitii": 129.0,
+   "companii": 20.6,
+   "din_companii_an_pct": 5
+  },
+  "zi_rea": "2024-07-15",
+  "pozitie": {
+   "incheiate": 12016,
+   "pe_plus_pct": 48,
+   "castig_obisnuit": 10,
+   "pierdere_obisnuita": -9,
+   "medie": 3.4,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 15,
+   "peste_20_usd_pct": 44,
+   "peste_100_usd_pct": 14
+  },
+  "pozitie_2025_26": {
+   "incheiate": 6367,
+   "pe_plus_pct": 50,
+   "castig_obisnuit": 11,
+   "pierdere_obisnuita": -10,
+   "medie": 4.7,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 19,
+   "peste_20_usd_pct": 49,
+   "peste_100_usd_pct": 15
+  }
+ },
+ "50000": {
+  "tot": {
+   "pe_an_pct": 94,
+   "sharpe": 1.49,
+   "scadere_max_pct": 46,
+   "zi_rea_pct": -15.4,
+   "oscilatie_zi_pct": 2.8,
+   "cost_an_pct": 20,
+   "expunere": 2.89,
+   "pozitii": 115.9,
+   "companii": 19.7,
+   "din_companii_an_pct": 3
+  },
+  "pana_2024": {
+   "pe_an_pct": 50,
+   "sharpe": 1.03,
+   "scadere_max_pct": 46,
+   "zi_rea_pct": -15.4,
+   "oscilatie_zi_pct": 2.7,
+   "cost_an_pct": 15,
+   "expunere": 2.36,
+   "pozitii": 101.2,
+   "companii": 18.9,
+   "din_companii_an_pct": 1
+  },
+  "2025_26": {
+   "pe_an_pct": 167,
+   "sharpe": 2.01,
+   "scadere_max_pct": 32,
+   "zi_rea_pct": -13.6,
+   "oscilatie_zi_pct": 3.0,
+   "cost_an_pct": 25,
+   "expunere": 3.55,
+   "pozitii": 134.2,
+   "companii": 20.7,
+   "din_companii_an_pct": 4
+  },
+  "zi_rea": "2024-08-08",
+  "pozitie": {
+   "incheiate": 11954,
+   "pe_plus_pct": 48,
+   "castig_obisnuit": 31,
+   "pierdere_obisnuita": -28,
+   "medie": 13.8,
+   "zile_mijloc": 8.0,
+   "arata_deschisa": 48,
+   "peste_20_usd_pct": 67,
+   "peste_100_usd_pct": 35
+  },
+  "pozitie_2025_26": {
+   "incheiate": 6354,
+   "pe_plus_pct": 50,
+   "castig_obisnuit": 38,
+   "pierdere_obisnuita": -35,
+   "medie": 18.7,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 66,
+   "peste_20_usd_pct": 74,
+   "peste_100_usd_pct": 41
+  }
+ }
+}

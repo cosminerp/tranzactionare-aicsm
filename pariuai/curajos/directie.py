@@ -9,23 +9,38 @@ Cât pune (hotărât după studiul din 25.12.2026, s_convingere/livrare/README.m
   * mărimea totală: contul oscilează pe zi cât cere treapta de îndrăzneală (Kelly × puterea cinstită 0,66 pe an), socotit la fiecare oră din riscul pozițiilor de acum;
   * riscul scris la o poziție = cât pierde contul dacă ea merge contra cu 2 abateri în 7 zile. Nu are stop: studiul stopurilor a arătat că strică; iese când sursa se întoarce.
 
-Mută numai ce a ieșit din bandă, cu ordine care așteaptă 15 minute, apoi intră imediat. Votul orar al aplicației nu hotărăște nimic; se notează numai ce ar fi adus dacă l-am fi ascultat la intrare."""
+Mută numai ce a ieșit din bandă, cu ordine care așteaptă 15 minute, apoi intră imediat. Votul orar al aplicației nu hotărăște nimic; se notează numai ce ar fi adus dacă l-am fi ascultat la intrare.
+
+Companiile (`companii.py`, 26.12.2026): perpetuele Kraken pe acțiuni și fonduri intră în trendul săptămânal ca monedele, dar la jumătate din mărimea lor. Pe istoricul 13.07.2022–23.12.2026, la aceeași expunere:
+fără ele Sharpe 1,74 și cea mai rea zi −16,2%; întregi 1,65 și −15,8%; la jumătate 1,70 și −16,0%. Pragul scris dinainte (cel mult 0,05 mai puțin) l-au trecut numai la jumătate. Câștig nu aduc aproape deloc.
+
+Opțiune, oprită: puține și mari (cererea lui Cosmin, 26.12.2026). `directia.json` în dosarul contului, {"cate": 10}, citit în fiecare minut; lipsă sau 0 = toate semnalele. Pe același istoric, la aceeași expunere:
+    toate semnalele     +136% pe an, Sharpe 1,74, scădere maximă −52%, cea mai rea zi −16%, 11% șanse ca într-un an contul să treacă pe sub jumătate
+    cele mai sigure 10   −11% pe an, Sharpe 0,68, scădere maximă −96%, cea mai rea zi −47%, 74% șanse (numai pe monede: +97%, 1,21, −78%, −35%, 67%)
+De aceea nu e regula contului. Cum lucrează când e pornită (circa 3.000 USD pe poziție la un cont de 10.000):
+  * tăria unui semnal = siguranța lui adevărată (câștigul așteptat pe unitatea de risc), cea scrisă pe ecran; la egalitate, riscul pe care îl pun sursele pe el;
+  * o poziție rămâne cât semnalul ei e în primele 15 și nu și-a schimbat sensul; cel mult 6 din aceeași clasă (monede, companii) și cel mult 7 pe același sens;
+  * suma urmează siguranța și cât de liniștită e piața, între 1.500 și 5.000 USD (la un cont mai mare de 10.000 cresc amândouă odată cu el); cel mult 1% din volumul pe 24 de ore al pieței, altfel se sare;
+  * la o schimbare mare întâi se închide, apoi se deschide pe locul rămas liber: fiecare poziție se mută o singură dată, iar contul nu ține niciodată de două ori mai mult."""
 from __future__ import annotations
 
 import json
 import math
 import re
 import sqlite3
-from collections import deque
+from collections import Counter, deque
 from contextlib import closing
 from pathlib import Path
 
 import numpy as np
 
-from ..cont_ai import plan, ponderi
+from ..cont_ai import instrumente, plan, ponderi
 from ..cont_ai.cont import Cont
+from ..model_zilnic import univers
 from . import convingere
+from .companii import Companii
 from .jucator import Jucator as Baza, Tinta
+from .plasa_mare import cate as cate_sunt
 
 ZI_S, ORA_S = 86_400, 3_600
 BAZA = 10_000.0                                              # cărțile de exercițiu ale Contului AI au mereu 10.000 USD
@@ -40,6 +55,11 @@ SPREAD_MAX_PB, VOLUM_MIN_USD = 60.0, 50_000.0                # aceleași reguli 
 ASTEPTARE_MS = 900_000
 ORE_VOT = 6
 SOC_LONG, SOC_SHORT = 6.5, 5.0                               # o zi ca 10.10.2025, în abateri zilnice
+COMPANII = 0.5                                               # cu cât din mărimea unei monede intră o companie în trendul săptămânal (proba din 26.12.2026)
+CATE, CATE_MAX = 0, 40                                       # câte poziții mari se țin (`directia.json`); 0 = toate semnalele, regula contului
+RAMANE, PE_CLASA, PE_SENS = 1.5, 0.6, 0.7                    # la 10 poziții: rămâne în primele 15, cel mult 6 dintr-o clasă, cel mult 7 pe un sens
+MARE_MIN, MARE_MAX = 1_500.0, 5_000.0                        # USD pe poziție, la un cont de 10.000
+LOC_SCHIMB = 1.25                                            # cât poate trece expunerea peste cea dorită cât timp se schimbă pozițiile între ele
 TINTA_VOL = 0.15                                             # numai raportul dintre surse contează; mărimea totală se pune după
 
 # tarie: cât contează tăria semnalului la mărime. castig: câștigul net pe unitatea de risc în 7 zile, a + b × tăria (media 1), măsurat pe pozițiile adevărate 2018–2026 și micșorat după câți ani îl susțin; abatere: a lui.
@@ -165,6 +185,85 @@ def siguranta_pozitiei(sens: int, surse: dict, tarie: dict) -> tuple:
     return sum(max(q, key=abs) for q in f.values()), max(SURSE[s]["abatere"] for s in surse) if surse else 1.15
 
 
+# ---------------------------------------------------------------- puține și mari
+def locuri(cate: int) -> tuple:
+    """(câte poziții, până la ce loc rămâne una ținută, cel mult câte dintr-o clasă, cel mult câte pe un sens): 10 -> 10, 15, 6, 7"""
+    return (cate, *(max(int(cate * x + 0.5), 1) for x in (RAMANE, PE_CLASA, PE_SENS)))
+
+
+def clasa(p: str) -> str:
+    """„monede”, „companii” (acțiuni și fonduri) sau clasa din lista aplicației (metale, mărfuri, indici…)"""
+    m = univers.motiv(p)
+    return "companii" if instrumente.e_actiune(p) else "monede" if m in (None, "necunoscut") else m
+
+
+def semnale(surse: dict, tarie: dict, vol: dict, volum: dict, volum_24h: dict, tinut: dict, jos: float, spread: dict | None = None, oprite=()) -> tuple:
+    """Semnalele care merită singure și încap pe piața lor. surse: {piața: {sursa: parte cu semn}}; volum: USD pe zi de obicei; volum_24h: în ultimele 24 de ore; tinut: {piața: USD cu semn}; jos: cea mai mică poziție.
+    Întoarce ({piața: fișa ei pentru `alege`}, {piața: partea după convingere: Kelly, adică siguranța împărțită la cât se mișcă piața}, {piața: câți USD duce})."""
+    S, parte, duce = {}, {}, {}
+    for p, din in surse.items():
+        T, s = sum(din.values()), vol.get(p, 0.05)
+        sens = 1 if T > 0 else -1
+        g, ab = siguranta_pozitiei(sens, din, {q: tarie[q].get(p, 1.0) for q in din})
+        if not T or g <= 0:
+            continue                                         # sursele se contrazic: singură nu ar merita
+        acum, obisnuit, h = PARTE_VOLUM * volum_24h.get(p, 0.0), PARTE_VOLUM * volum.get(p, 0.0), max(tinut.get(p, 0.0) * sens, 0.0)
+        intra = acum >= jos and ((spread or {}).get(p) or 0.0) <= SPREAD_MAX_PB and volum.get(p, 0.0) >= VOLUM_MIN_USD and p not in oprite
+        q = max(acum, min(h, obisnuit)) if intra else min(h, max(acum, obisnuit))      # o poziție ținută nu se taie fiindcă e weekend și volumul zilei e mic, dacă îl are de obicei; dar nici nu crește
+        if intra or q >= jos / 2:
+            S[p], parte[p], duce[p] = {"taria": g / ab, "risc": abs(T) * s, "sens": sens, "clasa": clasa(p), "intra": intra}, g / (ab * ab * s), q
+    return S, parte, duce
+
+
+def _cel_mult(o, rest, S: dict, n: int, pe_clasa: int, pe_sens: int) -> int:
+    """La câte poziții se poate ajunge din `o` cu cele din `rest`, sub cele două limite (tăietura cea mai mică dintre sensuri și clase)"""
+    k, are = Counter(x for p in o for x in (S[p]["clasa"], S[p]["sens"])), Counter((S[p]["clasa"], S[p]["sens"]) for p in rest)
+    clase = {c for c, _s in are}
+    return min(n, len(o) + min(sum(pe_sens - k[s] for s in afara) + sum(min(pe_clasa - k[c], sum(are[c, s] for s in (1, -1) if s not in afara)) for c in clase) for afara in ((), (1,), (-1,), (1, -1))))
+
+
+def _coboara(ordine, S: dict, n: int, pe_clasa: int, pe_sens: int, luate=()) -> list:
+    """Coboară pe listă de la cel mai tare semnal și ia ce are loc, după `luate`. Un semnal se sare și când, luat, ar împiedica strângerea tuturor locurilor (de exemplu al cincilea SHORT pe monede, când
+    companiile au numai SHORT-uri)."""
+    o, rest = list(luate), [p for p in ordine if p not in luate]
+    plin = _cel_mult(o, rest, S, n, pe_clasa, pe_sens)
+    for p in list(rest):
+        rest.remove(p)
+        if len(o) < n and sum(S[x]["clasa"] == S[p]["clasa"] for x in o) < pe_clasa and sum(S[x]["sens"] == S[p]["sens"] for x in o) < pe_sens and _cel_mult([*o, p], rest, S, n, pe_clasa, pe_sens) >= plin:
+            o.append(p)
+    return o
+
+
+def alege(S: dict, tinute: dict, cate: int = 10) -> list:
+    """Pozițiile mari, de la cea mai sigură. S: {piața: {"taria", "risc", "sens": ±1, "clasa", "intra": se poate intra acum pe ea?}}; tinute: {piața: sensul} celor mari ținute acum.
+    Întâi rămân cele ținute al căror semnal e încă în primele 15 (din toate, sau din lista făcută cu aceleași limite de clasă și de sens), apoi se completează cu cele mai tari."""
+    n, ramane, pc, ps = locuri(cate)
+    ordine = sorted((p for p, x in S.items() if x["intra"] or tinute.get(p) == x["sens"]), key=lambda p: (-round(S[p]["taria"], 4), -S[p]["risc"], p))
+    primele = {*ordine[:ramane], *_coboara(ordine, S, ramane, int(RAMANE * pc), int(RAMANE * ps))}
+    raman = _coboara([p for p in ordine if p in primele and tinute.get(p) == S[p]["sens"]], S, n, pc, ps)
+    o = _coboara([p for p in ordine if S[p]["intra"]], S, n, pc, ps, raman)
+    return [p for p in ordine if p in o]
+
+
+def marimi(alese: list, parte: dict, duce: dict, total: float, jos: float, sus: float) -> dict:
+    """{piața: USD, fără semn}: `total` împărțit după `parte` (convingerea), fiecare între `jos` și `sus` și cel mult cât duce piața ei. Când totalul nu ajunge pentru toate la minim, cele mai slabe se lasă."""
+    L = list(alese)
+    while L and total < 0.8 * jos * len(L):
+        L.pop()
+    if not L:
+        return {}
+    b = {p: min(sus, duce[p]) for p in L}
+    a = {p: min(jos, total / len(L), b[p]) for p in L}
+    f = lambda k: {p: min(max(k * parte[p], a[p]), b[p]) for p in L}
+    if sum(b.values()) <= total:
+        return b
+    x, y = 0.0, max(b[p] / parte[p] for p in L)
+    for _ in range(80):
+        k = (x + y) / 2
+        x, y = (k, y) if sum(f(k).values()) < total else (x, k)
+    return f(y)
+
+
 # ---------------------------------------------------------------- citirea Contului AI (numai citire)
 def _ro(cale):
     return closing(sqlite3.connect(Path(cale).resolve().as_uri() + "?mode=ro", uri=True, timeout=0.3))
@@ -225,8 +324,29 @@ class Directia(Baza):
         self.ieri = None                                     # [ziua, netul meu, valoarea contului, oscilația cerută]
         self.vot, self.vot_t, self.vot_viu, self.vot_zile = {}, 0, [], {}
         self.t = 0
+        self.setare, self.cate = Path(dosar) / "directia.json", CATE
+        self.companii = Companii(dosar, (config or {}).get("get"))
+        self.alese: dict = {}                                # {piata: sensul} pozițiilor mari alese ultima dată
+        self.la_rand: dict = {}                              # {piata: USD}: măriri care așteaptă să se facă loc
 
     # ---------- legătura cu gazda ----------
+    def _cate_acum(self) -> int:
+        """Câte poziții mari se țin, citit pe viu. Un fișier greșit sau scris pe jumătate nu schimbă nimic."""
+        try:
+            n = json.loads(self.setare.read_text(encoding="utf-8-sig")).get("cate", CATE)
+        except FileNotFoundError:
+            return CATE
+        except (OSError, ValueError, AttributeError):
+            return self.cate
+        return n if type(n) is int and 0 <= n <= CATE_MAX else self.cate
+
+    def _volum_24h(self, p, obisnuit=0.0) -> float:
+        """USD tranzacționați pe piață în ultimele 24 de ore; lipsă: cât știe gazda din lista bursei, apoi volumul obișnuit"""
+        return getattr(self.piete[p], "vol24", None) or ((self.config or {}).get("la_bursa") or {}).get(p, {}).get("volum_usd") or obisnuit
+
+    def _motiv(self, s, p):
+        return self.cont_ai.motive.get(s, {}).get(p) or (self.companii.P.get("piete", {}).get(p, {}).get("motiv") if s == "trend_saptamanal" else None)
+
     def _calibrare(self):
         return getattr(self.gazda, "calibrare", None) or self.cal
 
@@ -258,8 +378,9 @@ class Directia(Baza):
             return None
         b, v = self.detalii["brut_dorit"], self.gazda.cont.valoare
         risc = self.detalii["risc_dorit"] * v
-        return {"jucator": self.id, "brut_usd": b, "pierdere_soc_usd": max(-self.detalii["soc_dorit"], 0.0), "castig_zi_usd": self.putere / math.sqrt(convingere.AN) * risc,
-                "castig_studiu_usd": PUTERE / math.sqrt(convingere.AN) * risc, "abatere_zi_usd": risc, "nesiguranta": NESIGURANTA / PUTERE}      # rândul acesta îl citește numai casierul
+        castig = self.detalii.get("castig_dorit", self.detalii["risc_dorit"]) * v      # pozițiile puține și mari mișcă mai tare contul, dar nu se socotește că ar câștiga mai mult decât toate semnalele la aceeași expunere
+        return {"jucator": self.id, "brut_usd": b, "pierdere_soc_usd": max(-self.detalii["soc_dorit"], 0.0), "castig_zi_usd": self.putere / math.sqrt(convingere.AN) * castig,
+                "castig_studiu_usd": PUTERE / math.sqrt(convingere.AN) * castig, "abatere_zi_usd": risc, "nesiguranta": NESIGURANTA / PUTERE}      # rândul acesta îl citește numai casierul
 
     # ---------- citirea ----------
     def _citeste(self) -> bool:
@@ -302,7 +423,7 @@ class Directia(Baza):
             C = json.loads(self.contracte.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             C = {}
-        return {p for p in {q for s in SURSE for q in self.cont_ai.umbra.get(s, {"u": {}})["u"]} if plan.e_scoasa(p, C.get(p), zi)}
+        return {p for p in {q for s in SURSE for q in self.cont_ai.umbra.get(s, {"u": {}})["u"]} | set(self.companii.semnale(zi)) if plan.e_scoasa(p, C.get(p), zi)}
 
     # ---------- socoteala ----------
     def socoteste(self, t_ms: int) -> list | None:
@@ -312,7 +433,7 @@ class Directia(Baza):
         vechi = self.alegerea is None or t_ms - self.alegerea > VECHI_S * 1000
         surse = [] if vechi else [s for s in SURSE if s in A.umbra and A.umbra[s]["u"] and A.surse.get(s, {}).get("stare") != "oprita"]
         if not surse:
-            self.detalii, self.cerute = {}, {}
+            self.detalii, self.cerute, self.alese, self.la_rand = {}, {}, {}, {}
             self.in_lucru.clear()
             return [self._cere(p, 0.0, "Se închide: direcțiile nu mai sunt proaspete.") for p in tinut]
         info = A.piete
@@ -327,13 +448,21 @@ class Directia(Baza):
             carti[s] = w
         if not self._riscuri(zi, {p for w in carti.values() for p in w}):
             return None
-        tarie = {s: tarii(s, A.motive.get(s, {}), w, vol) for s, w in carti.items()}
-        ind, loc = int(self.gazda.indrazneala), (getattr(self.gazda, "loc", None) or {}).get(self.id)
-        oprite = self._scoase(zi)
-        D = tinte(carti, tarie, self.m, self.zile, vol, volum, v, ind, self.putere, None, oprite)
+        ind, loc, zile = int(self.gazda.indrazneala), (getattr(self.gazda, "loc", None) or {}).get(self.id), self.zile
+        oprite, motive = self._scoase(zi), dict(A.motive)
+        C = {p: x for p, x in self.companii.semnale(zi).items() if p in self.piete and p not in oprite} if "trend_saptamanal" in carti else {}
+        if C:                                                # companiile vin cu trendul lor, dacă sursa trendului joacă
+            vol, volum = {**vol, **{p: x["vol"] for p, x in C.items()}}, {**volum, **{p: x["volum"] for p, x in C.items()}}
+            zile, motive["trend_saptamanal"] = {**zile, **self.companii.zile(zi)}, {**motive.get("trend_saptamanal", {}), **{p: x["motiv"] for p, x in C.items()}}
+            if not self.cate:
+                carti["trend_saptamanal"] = {**carti["trend_saptamanal"], **{p: COMPANII * x["pondere"] for p, x in C.items()}}
+        tarie = {s: tarii(s, motive.get(s, {}), w, vol) for s, w in carti.items()}
+        D = tinte(carti, tarie, self.m, zile, vol, volum, v, ind, self.putere, None, oprite)
+        if self.cate:
+            return self._mari(D, C, tarie, vol, volum, zile, v, loc, tinut, oprite)
         cerut = {"brut_dorit": D["brut"], "risc_dorit": D["risc_zi"], "soc_dorit": soc_10_10(D["usd"], vol)}
         if loc is not None and loc < D["brut"]:
-            D = tinte(carti, tarie, self.m, self.zile, vol, volum, v, ind, self.putere, loc, oprite)
+            D = tinte(carti, tarie, self.m, zile, vol, volum, v, ind, self.putere, loc, oprite)
         for p in list(D["usd"]):                             # pe o piață cu spread mare sau volum mic nu se intră și nu se adaugă, numai se micșorează
             q, h = self.piete[p], tinut.get(p, 0.0)
             if (getattr(q, "spread_pb", None) or 0.0) > SPREAD_MAX_PB or volum.get(p, 0.0) < VOLUM_MIN_USD:
@@ -342,6 +471,54 @@ class Directia(Baza):
         M = mutari(D["usd"], tinut)
         self.cerute = {p: u for p, u in self.cerute.items() if p in D["usd"] and u}
         return [self._cere(p, u) for p, u in sorted(M.items())]
+
+    def _mari(self, D0, C, tarie, vol, volum, zile, v, loc, tinut, oprite) -> list:
+        """Cele mai sigure `cate` semnale, la expunerea pe care ar avea-o toate monedele la un loc (D0); C = companiile cu direcție, aici la mărime întreagă."""
+        w = {p: x["pondere"] for p, x in C.items()}
+        w = dupa_tarie("trend_saptamanal", w, tarii("trend_saptamanal", {p: x["motiv"] for p, x in C.items()}, w, vol))      # exact ca la monede
+        surse = {**D0["surse"], **{p: {"trend_saptamanal": self.m.get("trend_saptamanal", 0.0) * x} for p, x in w.items()}}
+        scara = max(v / BAZA, 1.0)
+        jos, sus = MARE_MIN * scara, MARE_MAX * scara
+        S, parte, duce = semnale(surse, tarie, vol, volum, {p: self._volum_24h(p, volum.get(p, 0.0)) for p in surse}, tinut, jos, {p: getattr(self.piete[p], "spread_pb", None) for p in surse}, getattr(self.gazda, "piete_oprite", ()))
+        tinute = {**{p: 1 if h > 0 else -1 for p, h in tinut.items() if abs(h) >= jos / 2}, **self.alese}
+        L = alege(S, tinute, self.cate)
+        semn = lambda total: {p: S[p]["sens"] * u for p, u in marimi(L, parte, duce, total, jos, sus).items()}
+        usd = semn(D0["brut"])
+        fel = lambda usd: {"brut": sum(map(abs, usd.values())), "risc_zi": riscul({p: u / v for p, u in usd.items()}, zile, vol), "soc": soc_10_10({p: u for p, u in usd.items() if u > 0 or p not in C}, vol)}      # un SHORT pe o companie nu se socotește că ar câștiga din căderea monedelor
+        x = fel(usd)
+        cerut = {"brut_dorit": x["brut"], "risc_dorit": x["risc_zi"], "soc_dorit": x["soc"], "castig_dorit": D0["risc_zi"] * min(x["brut"] / D0["brut"], 1.0) if D0["brut"] else 0.0}
+        taiat = D0["taiat_de"]
+        if loc is not None and loc < x["brut"]:
+            usd, taiat = semn(loc), "levier"
+            x = fel(usd)
+        self.alese = {p: S[p]["sens"] for p in usd}
+        self.detalii = {**cerut, **x, "usd": usd, "taiat_de": taiat, "lichiditate": sorted(p for p in usd if duce[p] < sus and abs(usd[p]) >= 0.999 * duce[p]), "surse": surse, "tarie": tarie, "vol": vol, "oprite": sorted(oprite),
+                        "levier": x["brut"] / v if v > 0 else 0.0, "semnale": len(surse), "companii": len(C)}
+        M = mutari(usd, tinut)
+        M.update({p: 0.0 for p, u in self.cerute.items() if u and p not in usd and p not in M and p in self.piete})      # cerută și încă neumplută, dar nu mai e aleasă: ordinul ei se retrage
+        self.cerute = {p: u for p, u in self.cerute.items() if u}
+        return self._pe_rand(M, tinut)
+
+    def _creste(self, p, usd, tinut) -> float:
+        """Cu cât ar crește expunerea mutarea asta, în USD (0 = numai micșorează sau închide)"""
+        h = tinut.get(p, 0.0)
+        return max(abs(usd) - (abs(h) if h * usd > 0 else 0.0), 0.0)
+
+    def _pe_rand(self, M: dict, tinut: dict) -> list:
+        """Micșorările pleacă pe loc; măririle, în ordinea siguranței, numai pe locul liber, iar restul stau la rând până se închide ce se închide."""
+        o = [self._cere(p, u) for p, u in sorted(M.items()) if not self._creste(p, u, tinut)]
+        self.la_rand = {p: M[p] for p in self.detalii["usd"] if p in M and self._creste(p, M[p], tinut)}
+        return o + self._elibereaza(tinut)
+
+    def _elibereaza(self, tinut: dict) -> list:
+        o, liber = [], LOC_SCHIMB * self.detalii["brut"] - sum(map(abs, tinut.values())) - sum(self._creste(p, u, tinut) for p, (_t, u) in self.in_lucru.items() if p not in self.la_rand)
+        for p, u in list(self.la_rand.items()):
+            x = self._creste(p, u, tinut)
+            if x <= liber + 1.0:
+                del self.la_rand[p]
+                liber -= x
+                o.append(self._cere(p, u))
+        return o
 
     def _fisa(self, p, usd) -> dict:
         """Ce se scrie la o poziție: siguranța adevărată, riscul, levierul, de ce."""
@@ -353,7 +530,7 @@ class Directia(Baza):
         q = self.piete[p]
         im, mm = q.marja(abs(usd), int(self.gazda.indrazneala) >= 5) if hasattr(q, "marja") else (0.1, 0.05)
         tot = sum(map(abs, S.values()))
-        motive = [f"{SURSE[s]['nume']}: {self.cont_ai.motive.get(s, {}).get(p) or 'ține poziția.'}" for s, x in sorted(S.items(), key=lambda a: -abs(a[1])) if x * sens > 0 and x * sens >= 0.2 * tot]
+        motive = [f"{SURSE[s]['nume']}: {self._motiv(s, p) or 'ține poziția.'}" for s, x in sorted(S.items(), key=lambda a: -abs(a[1])) if x * sens > 0 and x * sens >= 0.2 * tot]
         contra = [SURSE[s]["nume"] for s, x in S.items() if x * sens < 0]
         if contra:
             motive.append(f"Invers spune: {', '.join(contra)}.")
@@ -386,8 +563,12 @@ class Directia(Baza):
     def _de_ce_iese(self, p) -> str:
         if p in self.detalii.get("oprite", ()):
             return "Se închide: piața e anunțată pentru scoatere."
+        if self.cate and p in self.detalii.get("surse", ()):
+            return f"Nu mai e între cele mai sigure {self.cate} semnale: locul ei merge la unul mai tare."
+        if p in self.companii.P.get("afara", {}):
+            return f"Trendul săptămânal nu o mai ține: {self.companii.P['afara'][p]}."
         for s in SURSE:
-            m = self.cont_ai.motive.get(s, {}).get(p)
+            m = self._motiv(s, p)
             if m:
                 return f"{SURSE[s]['nume']} nu o mai ține. {m}"[:300]
         return "Nicio sursă nu o mai ține."
@@ -399,9 +580,15 @@ class Directia(Baza):
         ora, minut = t_ms // 3_600_000, t_ms // 60_000 % 60
         self._voturi(t_ms)
         self._ziua(t_ms)
-        tine = self._tine(t_ms)
+        tine, cate = self._tine(t_ms), self._cate_acum()
+        if cate != self.cate:
+            self.cate, self.de_facut, self.alese, self.la_rand = cate, True, {}, {}
+        self.companii.minut(t_ms, self.piete)
+        if self.la_rand:
+            tine = tine + self._elibereaza(self._tinut())
         self.de_facut |= nou or self.treapta != int(self.gazda.indrazneala) or self.ora_facuta is None or (minut >= MINUT and self.ora_facuta != ora)
-        o = self.socoteste(t_ms) if self.de_facut else None
+        rabda = self.de_facut and (cate or any(map(instrumente.e_actiune, self._tinut()))) and not self.companii.gata(t_ms, self.piete)      # fără istoricul lor, companiile ținute s-ar închide degeaba
+        o = self.socoteste(t_ms) if self.de_facut and not rabda else None
         if o is None:
             return tine
         self.de_facut, self.ora_facuta, self.treapta = False, ora if minut >= MINUT else ora - 1, int(self.gazda.indrazneala)
@@ -410,7 +597,7 @@ class Directia(Baza):
 
     def viata_noua(self, t_ms: int):
         """Contul a renăscut: gazda a închis tot; la minutul următor se intră din nou, la mărimea contului nou."""
-        self.cerute, self.in_lucru, self.ora_facuta, self.ieri, self.vot_viu = {}, {}, None, None, []
+        self.cerute, self.in_lucru, self.ora_facuta, self.ieri, self.vot_viu, self.alese, self.la_rand = {}, {}, None, None, [], {}, {}
 
     def _ziua(self, t_ms):
         """O dată pe zi: ce am câștigat ieri față de oscilația cerută (din asta se corectează puterea)."""
@@ -489,17 +676,21 @@ class Directia(Baza):
             text = (self.eroare or "Aștept prima alegere a Contului AI") + ". Nu ține nimic."
         else:
             n_, x_ = len([u for u in D["usd"].values() if u]), round(D["soc"] / 50) * 50
-            text = (f"{n_} {'poziție' if n_ == 1 else 'de poziții' if n_ % 100 >= 20 or n_ and n_ % 100 == 0 else 'poziții'} pe zile, după trend și după cele două modele. Expunere {nr(D['levier'])} × contul; oscilație calculată {nr(100 * D['risc_zi'])}% pe zi."
+            k_, l_ = Counter(map(clasa, D["usd"])), sum(u > 0 for u in D["usd"].values())
+            una = {"monede": "monedă", "companii": "companie"}
+            fel = (f" mari, cele mai sigure din {cate_sunt(D['semnale'], 'semnal', 'semnale')}: {', '.join(f'{b} {una.get(a, a) if b == 1 else a}' for a, b in k_.most_common())}; {l_} LONG și {n_ - l_} SHORT." if self.cate else " pe zile, după trend și după cele două modele" + (f", din care {cate_sunt(k_['companii'], 'o companie', 'companii')}, la jumătate de mărime" if k_["companii"] else "") + ".")
+            text = (f"{n_} {'poziție' if n_ == 1 else 'de poziții' if n_ % 100 >= 20 or n_ and n_ % 100 == 0 else 'poziții'}{fel} Expunere {nr(D['levier'])} × contul; oscilație calculată {nr(100 * D['risc_zi'])}% pe zi."
                     + f" O zi ca 10.10.2025 ar {'aduce' if x_ > 0 else 'lua'} acum circa {abs(x_):,.0f} USD.".replace(",", ".")
                     + (" Tăiată de plafonul contului." if D["taiat_de"] else "") + " Riscul scris la o poziție = pierderea la o mișcare contra de 2 abateri în 7 zile.")
         return {"text": text, "siguranta_verificata": self._calibrare().tabel(self.id), "putere_folosita": round(self.putere, 2), "treapta": self.treapta, "oscilatie_zi_pct": round(100 * D["risc_zi"], 2) if D else None,
                 "soc_10_10_usd": round(D["soc"]) if D else None, "alegerea_la": self.alegerea, "surse": {s: round(x, 3) for s, x in self.m.items()},
+                "cate": self.cate, "la_rand": len(self.la_rand), "companii": {"cu_directie": len(self.companii.P.get("piete", ())), "fara": self.companii.P.get("afara", {}), "eroare": self.companii.eroare},
                 "votul_orar": {"zile": len(vz), "intrari": n, "amanate": sum(z[1] for z in vz.values()), "castig_pb_pe_intrare": round(sum(z[2] for z in vz.values()) / n, 1) if n else None,
                                "text": "Numai notat: ce ar fi adus dacă intrările ar fi așteptat votul orar. Intră în regulă abia după dovezi."}}
 
     def stare(self) -> dict:
         return {"versiune": 1, "cerute": self.cerute, "in_lucru": self.in_lucru, "treapta": self.treapta, "ora": self.ora_facuta, "cal": self.cal.stare(), "zise": list(self.zise), "zi_zisa": self.zi_zisa, "zile_mele": self.zile_mele, "ieri": self.ieri,
-                "vot_viu": self.vot_viu, "vot_zile": self.vot_zile}
+                "vot_viu": self.vot_viu, "vot_zile": self.vot_zile, "cate": self.cate, "alese": self.alese}
 
     def reia(self, d: dict):
         if (d or {}).get("versiune") != 1:
@@ -507,6 +698,7 @@ class Directia(Baza):
         self.cerute, self.in_lucru, self.treapta = dict(d["cerute"]), {p: list(x) for p, x in d["in_lucru"].items()}, d["treapta"]
         self.zi_zisa, self.zile_mele, self.ieri = d["zi_zisa"], list(d["zile_mele"]), d["ieri"]
         self.zise, self.vot_viu, self.vot_zile = deque(d["zise"]), list(d["vot_viu"]), dict(d["vot_zile"])
+        self.cate, self.alese = d.get("cate", 0), dict(d.get("alese") or {})      # o stare scrisă de versiunea dinainte ținea toate semnalele
         self.cal.reia(d["cal"])                              # ora nu se reia: la pornire se verifică tot, din pozițiile adevărate
 
 

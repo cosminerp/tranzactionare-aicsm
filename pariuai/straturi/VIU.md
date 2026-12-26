@@ -17,6 +17,8 @@ def intrari(c):                                     # c = Clipa: ce se știa la 
 Restul îl fac eu: `retea.incarca`, `retea.calculeaza(C, X, ok, Xf, clasa, beta, s, sf)`, scrisul, scorul, ecranul. Sub 200 ms pentru toate piețele, fără fișiere, fără rețea: tot ce trebuie e în `c`.
 Modelele pot pleca odată cu codul: cele din `straturi/modele/` și `straturi/hotarare/modele/` ajung singure în `date/straturi/modele/` la pornire; unul crescut între timp pe calculator nu e înlocuit.
 La încărcare se compară și amprenta intrărilor (nume, ordine, `VALORI`): un creier învățat din alte intrări nu se folosește; pe ecran scrie că se învață din nou. Dacă fișa modelului are `piete` (listă de simboluri), creierul vorbește numai despre ele.
+**Rezerva** (`REZERVA`, `rezerva(q, X)`, `PROPOZITII`; aceleași nume și propoziții în `simturi/rezerva.json`): câteva intrări gata scrise pe care un copil le poate primi prin gena `cu` (lista codurilor lor). Stau după cele obișnuite, în grupul `primite`;
+pe viu vin alături, în `"rezerva"` [M, …], iar trecerea le lipește după `X`. Cine vrea lista întreagă întreabă `simturi.toate(modul)`; `INTRARI` rămâne cea obișnuită, deci un model fără gena aceasta dă aceleași cifre, bit cu bit.
 Importul fișierului să fie ușor (numai numpy). O stare proprie între minute (un cache) are voie, dar rezultatul să depindă numai de `c`.
 
 ## Clipa (`c`)
@@ -59,6 +61,9 @@ def pas(modele, S, c):          # modele {id: creierul încărcat}; S = {"m": [6
     return {"legatura_scurta": {"m": .., "ls": .., "ok": .., "greutati": [6, M, 5], "X": [M, d]}, …}      # X = intrările legăturii, în ordinea din modelul ei: pagina reface din ele greutățile
 ```
 Un simț a cărui fișă are `umbra` (de ce nu și-a trecut examenul) are aici `ok` = 0: vorbește pe ecran și e judecat pe viu, dar straturile 2 și 3 nu îl aud.
+**Observatorii** (`observatori.py`): toate cele 13 rețele gândesc, iar cine nu și-a trecut examenul numai se vede. O legătură sau îndoiala cu `umbra` în fișă nu intră în `L`: ce spune stă în `E["O"]`, numai pentru ecran și pentru scorul viu.
+Hotărârile, `acum.npz` și `parere.npz` sunt aceleași cu observatori sau fără (test: `test_straturi_observatori.py`). Modelul unei legături observatoare gândește numai lângă creierele din care a învățat (`meta.asculta` = {creierul: sha256 al
+fișierului lui}); lângă altele, în locul lui e o regulă fixă: legăturile adună simplu simțurile ascultate, fiecare fără media lui; îndoiala = |Σ m| / Σ |m| pe aceleași simțuri. Regula are scorul ei (`regula:adunare:1`, `regula:contraz:1`).
 Îndoiala (`indoiala.py`) o cheamă chiar `legatura.pas`, când are model: `"indoiala": {"m", "ls", "ok", "incredere" [M, 5], "X"}` = capătul stratului 2 (media legăturilor, deja micșorată). Fără ea, capătul sunt cele două legături, cu încrederea 1.
 Dacă ea cade, legăturile se cheamă o dată și fără modelul ei.
 `c.dreptate` (simțurile, cu clasa fiecărei piețe) și `c.dreptate_legaturi` = tabelele din `legatura.tabel_dreptate`, făcute din ieșirile vii și ținute la zi din sfert în sfert de oră (None la prima pornire, apoi zi cu zi: nu se umplu înapoi din luna de probă),
@@ -87,17 +92,18 @@ Ce nu se știe lipsește din rând. Câmpurile în plus trec și ele pe pagină.
 ## Pentru pagină
 Trei adrese, toate fără memorie de pagină. Întregii sunt int16 în base64 (little-endian), pe rânduri, cu `forma` și `scara`: valoarea = întregul × scara coloanei; −32768 = nu se știe.
 - **`/api/straturi`** (la 20 s): `stare` (`pornire`, `merge`, `fara_creiere`, `oprit`, `nepornit`), `text`; `straturi` [{nr, nume, ce}]; `creiere` [{id, nume, strat, ce, stare, text, orizonturi (minute), piete (despre câte vorbește acum), din, ms, sha,
-  parametri, neuroni, grupuri, invatat {de_la, pana_la, zile (din câte zile a învățat), randuri, incercari, examen: numai ce spune fișa creierului}, nascut_la (secunde sau „AAAA-LL-ZZ”), umbra (de ce nu e ascultat; lipsește la ceilalți), copil {nume, text} (din `noapte/stare.json`, dacă noaptea lucrează în `date/straturi`), scor}]; `legaturi` [{din, in, greutate}] = cât e ascultat acum fiecare simț de fiecare legătură, în medie pe piețe (grosimea liniei dintre creiere); `hrana`, `proces`.
+  parametri, neuroni, grupuri, invatat {de_la, pana_la, zile (din câte zile a învățat), randuri, incercari, examen: numai ce spune fișa creierului}, nascut_la (secunde sau „AAAA-LL-ZZ”), umbra (de ce nu e ascultat; lipsește la ceilalți), regula (ce regulă fixă gândește în locul modelului; atunci sha = null și nu are greutăți de desenat), eticheta (cum stă, într-o propoziție cinstită),
+  vede și scurt (la ce se uită acum și ce a văzut, cu cifrele minutului: `texte.py`; aceleași și în `/minut`), copil {nume, text} (din `noapte/stare.json`, dacă noaptea lucrează în `date/straturi`), scor}]; `legaturi` [{din, in, greutate}] = cât e ascultat acum fiecare simț de fiecare legătură, în medie pe piețe (grosimea liniei dintre creiere); `hrana`, `proces`.
   `stare` a unui creier: `gandeste`, `fara_date`, `neinvatat`, `lipseste`, `eroare`; `text` spune de ce. `scor`, pe fiecare orizont judecat (cu intrare la un minut după clipa în care a vorbit: ultima tranzacție sare între
   cumpărare și vânzare, iar săritura aceea nu o poate câștiga nimeni): zile, cazuri, `dreptate_pct` (de câte ori s-a potrivit direcția; aruncatul banului = 50),
   `eroare_pct`, `sigur_pct` (la cincimea în care a fost cel mai sigur), `legatura`, `t`, `dovada` („prea devreme” sub 7 zile, „nu se vede”, „semn bun”, „bună”, „greșește”). Scorul e gol până se încheie primul orizont.
   `legaturi` are și rândurile spre hotărâri (`din` = legătura, `in` = `plasa`, `iesirea`, `sageata`), numai când hotărârea are `mod` = „bani” și ascultă legătura aceea; până atunci lipsesc.
 - **`/api/straturi/minut`** (o dată pe minut): `t`, `piete`, `nume`, `clasa`, `orizonturi`, `s` [M, 5] în pb; `creiere` {id: {`m`, `ls`}}, fiecare [M·5, 1] pe rânduri (piața, orizontul): m = mișcarea așteptată în abateri, deci în pb = m·s;
-  abaterea spusă = s·e^ls. `umbra` [simțurile pe care nu le ascultă nimeni]; `asculta` {legătura: `greutati` [M·5, 6] în ordinea `simturi`; `medii` [6 simțuri][5 orizonturi][4 clase]}; `impreuna` {m, ls, incredere}: ce spune creierul întreg.
+  abaterea spusă = s·e^ls. `umbra` [simțurile pe care nu le ascultă nimeni]; `observa` [legăturile și îndoiala care numai se văd]; `texte` {creierul: {`scurt`, `vede`}}; `asculta` {legătura: `greutati` [M·5, 6] în ordinea `simturi`; `medii` [6 simțuri][5 orizonturi][4 clase]}; `impreuna` {m, ls, incredere}: ce spune creierul întreg; cu `proba` = 1 cât legăturile sunt numai observatoare (contul nu le aude).
   `hotarari` {`plasa` | `iesirea` | `sageata`: null sau {`mod` („umbra”, „bani”), `text`, `coloane` [nume], `randuri` [[valori, în ordinea coloanelor]], `motive` {textul: [indici de piață]}}}: câmpurile din tabelul de la stratul 3. Lipsesc cât timp creierul nu există.
 - **`/api/straturi/minut?id=grafic`**: intrările unui simț în minutul acesta: `X` [M, d], `Xf` [4 clase, d_f] sau null, `clasa` [M], `beta`, `s`, `sf` [M, 5]. 404 când simțul nu are intrări acum.
   La fel pentru **`legatura_scurta`, `legatura_lunga`, `indoiala`** (`Xf` = null).
-- **`/api/straturi/retea?id=grafic`**: greutățile (`retea.pentru_ecran`), cu ETag; **coloana din `X` a fiecărei intrări e `i`**, nu locul ei în listă: un creier poate vedea numai o parte din intrări; formula întreagă e în capul lui `retea.py`. Din ele și din `X`, `Xf` pagina reface exact ce a spus creierul.
+- **`/api/straturi/retea?id=grafic`**: greutățile (`retea.pentru_ecran`), cu ETag; **coloana din `X` a fiecărei intrări e `i`**, nu locul ei în listă: un creier poate vedea numai o parte din intrări; `coloane` = câte are `X` cu totul (de acolo încep, pe pagină, intrările părții „factor”); formula întreagă e în capul lui `retea.py`. Din ele și din `X`, `Xf` pagina reface exact ce a spus creierul.
 
 **Din ieșirile unei legături, greutățile simțurilor** (`fel` = `legatura`, o singură parte, `greutati`; din `legatura.aplica`). y = media semințelor la ultimul strat; ieșirile sunt numite în `iesiri`: `grafic@5`, `grafic@15`, … (simțul @ orizontul), la urmă `ls5`, ….
 1. `c = e^y[simț@orizont]`, cu exponentul oprit între −8 și 3, pentru simțurile care au spus ceva despre piața și orizontul acela (`creiere.<simț>.m` nu e −32768); **0** pentru cele care tac și pentru cele din lista `umbra` a lui `/minut` (nu și-au trecut examenul: se măsoară, nu se ascultă);
@@ -121,11 +127,27 @@ Trei adrese, toate fără memorie de pagină. Întregii sunt int16 în base64 (l
 
 Fiecare modul (simțurile și `legatura.py`) le dă în `VALORI = {"propriu": {numele intrării: [...]}, "factor": {...}}` (la legături, partea `greutati`); exemplu gata: `simturi/ordine.py`.
 
-Probă în forma adevărată, zece minute la rând: dosarul de probă. **Datele și creierele din ea sunt inventate** (nimeni nu a învățat încă): e numai pentru desenat.
+Probă în forma adevărată, zece minute la rând: dosarul de probă al coordonatorului. **Datele și creierele din ea sunt inventate** (nimeni nu a învățat încă): e numai pentru desenat.
+
+**Noaptea** (`noapte` în `/api/straturi`; lipsește până la prima noapte): `noaptea` („AAAA-LL-ZZ”), `t`, `merge` (lucrează chiar acum), `text` (ce face), `copii` (judecați în noaptea aceea), `schimbari` (câți și-au întrecut părintele), `azi_noapte` [propoziții gata de arătat],
+`la_lucru` [{creier, nr, text, de_la}], `linii` {creierul: {nume, incercari (de când există linia), schimbari, campion (nr), nascut_la, pe_viu {stare: `ascultat`, `umbra` sau `nepus`, motiv, nr}, arbore [{nr, parinte (nr), om (ce s-a schimbat la el), stare, motiv, nascut_la}]}}.
+`stare` din arbore: `campion`, `fost` (a fost campion), `pierdut`, `cazut` (nu a putut fi crescut), `intors` (a fost pe viu și a plecat), `asteapta` (se naște în noaptea aceasta sau în următoarea).
+
+## Noaptea (`crestere/`)
+Între 1:10 și 6:30, ora României, un proces separat, pornit de paznicul din motor odată cu straturile (steagul `STRATURI_NOAPTEA`, cu „0” = oprit), cu cel mult 6 lucrători sub prioritatea normală. Tace în ferestrele P+V și cât timp prețurile Binance ajung cu peste 0,7 s întârziere la
+contul curajos (cel mult zece minute la rând); se oprește cât se testează o instalare, sub 8 GB liberi pe disc sau când memoria e puțină; se reia de unde a rămas. Nu descarcă nimic: anii de învățat vin din arhiva de bare de pe calculator (`<aplicația>_lucru/date_piata/momente`), zilele noi din ce păstrează procesul viu (`arhiva.py`).
+În fiecare noapte: doi copii la fiecare simț, unul la legături. Copilul învață din aceleași zile ca părintele și ia locul numai dacă îl bate pe 1.07–14.10.2026 cu un prag care crește cu toate încercările liniei, fără să fie mai slab pe zilele vii. 15.10–22.11 și 23.11–23.12 nu se citesc.
+- Ce câștigă se pune în `modele/<id>.npz`; procesul îl vede în minutul următor. Un simț care nu și-a trecut examenul se pune „în umbră”. Cu legături ascultate pe viu, un simț nou așteaptă legăturile învățate cu el și se pun împreună.
+- Modelele de observator sunt părinți ca oricare alții: au copii, pot fi întrecute. „Ascultat” se ajunge numai prin examen; la o legătură, și dacă bate simpla adunare: altfel cea nouă se pune tot ca observatoare. Îndoiala crește abia când amândouă
+  legăturile sunt ascultate; până atunci rămâne modelul de azi sau regula. „Ordinele” și „Știri și evenimente” nu cresc încă noaptea (`familia.STAU`): modelele lor vin cu codul.
+- Părintele se întoarce singur (`paza.py`) dacă modelul nou, o oră la rând, spune același lucru la toate piețele, nu se mai schimbă, dă erori sau are păreri de zece ori mai mari; iar noaptea, dacă după 7 zile vii e clar mai slab decât părintele pe aceleași zile (t sub −2).
+- Fișiere, în `noapte/`: `stare.json` (pentru pagină), `familia.json` (arborele și numărul încercărilor), `plan.json`, `jurnal.txt`, `pusi.json`, `intoarceri.json`, `rezerva/` (modelele înlocuite), `zile/` (zilele vii), `date/` (rândurile și țintele, vreo 8 GB, refăcute singure dacă se șterg sau dacă un simț își
+  schimbă intrările). Un fișier gol `OPRESTE` acolo o oprește curat.
 
 ## Ce se scrie (`date/straturi/`)
 - `acum.npz`, în fiecare minut: ce spune acum creierul întreg; se citește cu `straturi.citire.acum()`.
 - `parere.npz`, în fiecare minut în care ieșirea a gândit: mișcarea așteptată a fiecărei piețe, în pb (`versiune`, `t`, `scris_la`, `model`, `piete`, `mu`, `ok`); o citește contul curajos (`curajos/reteta.py`), cu vârsta ei.
-- `minut.json` și `intrari/<id>.json`: pentru ecran. `stare.json`: harta creierelor, starea fiecăruia și cât a avut dreptate.
+- `amintiri.json`: ce ține minte ecranul între minute (ultima intrare a Săgeții, ultima poziție păzită de Ieșirea). `minut.json` și `intrari/<id>.json`: pentru ecran. `stare.json`: harta creierelor, starea fiecăruia și cât a avut dreptate.
 - `kraken/AAAA-LL-ZZ.npz`: cele 89 de intrări ale contului curajos, din 5 în 5 minute (după 30 de zile, din 15 în 15): de aici învață „Ordinele” din zilele vii.
-- `iesiri/AAAA-LL-ZZ.npz`: ce a spus fiecare creier, din 5 în 5 minute, cu amprenta modelului. Din ele se socotește scorul viu: fiecare ieșire se compară cu ce a urmat, abia după ce orizontul ei s-a încheiat.
+- `iesiri/AAAA-LL-ZZ.npz`: ce a spus fiecare creier (și observatorii, și ceasul de 4 ore), din 5 în 5 minute, cu amprenta modelului sau a regulii. Din ele se socotește scorul viu: fiecare ieșire se compară cu ce a urmat, abia după ce orizontul ei s-a încheiat.
+- `paritate/AAAALLZZ_HHMM.json`, numai la cerere (`python -m pariuai.straturi.paritate --dosar date/straturi [--t1 <folderul momente>]`, vreo zece minute): intrările și părerile simțurilor dintr-un minut al stației față de același minut refăcut cu codul de învățare din barele publice; câte sunt la fel, care diferă și de unde vine diferența (din date sau din cod). Niciun preț în el.

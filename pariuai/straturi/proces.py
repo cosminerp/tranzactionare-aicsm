@@ -16,9 +16,11 @@ import numpy as np
 
 from ..oracol.proces import memorie_mb
 from ..oracol.unelte import cate, fereastra_pv, ora_ro
-from . import citire, comun as K, ecran, lumanari as Lu, scor as Sc, trecere as Tr
-from .bare_vii import BARA, CONTRACT, MIN, SPOT, Pastrare, pozitii, scara_spot
+from . import citire, comun as K, ecran, lumanari as Lu, scor as Sc, texte as Te, trecere as Tr
+from .bare_vii import BARA, CONTRACT, MIN, SPOT, Pastrare, decontari, pozitii, scara_spot
 from .viu import Clipa, OracolViu, OrdineVii, cauta_piete
+from .crestere.arhiva import Arhiva
+from .crestere.paza import Paza
 
 ASTEAPTA_S, CEL_MULT_S = 1.0, 4.5                            # minutul se socotește când au venit toate lumânările lui, dar nu mai târziu de atât. Pe stație (25.12): toate cele 182, la 1,5–4,2 s după minut
 TARZIU_S = 45.0                                              # un minut nu se mai socotește dacă au trecut atâtea secunde: vine imediat următorul
@@ -54,8 +56,10 @@ class Proces:
             self.noteaza(f"modele venite cu codul: {', '.join(puse)}")
         self.trecere = Tr.Trecere(self.d / "modele", self.M, simturi, legatura, hotarari, self.noteaza)
         self.iesiri, self.kraken = Sc.Iesiri(self.d / "iesiri", self.simboluri), Sc.IntrariKraken(self.d / "kraken", self.simboluri)
+        self.arhiva, self.paza = Arhiva(self.d, self.simboluri, self.noteaza), Paza(self.d, self.noteaza)      # pentru noapte: ce s-a văzut azi; și paznicul modelelor puse azi-noapte
         self.abateri, factor = self._functii_bare()
         self.scor, self.trecut = Sc.Scor(self.d / "scor.json"), Sc.Trecut(self._cine(), self.M, self.clasa, factor=factor)
+        self.texte, self.texte_acum = Te.Texte(self.d, self.date, self.noteaza), {}      # la ce se uită fiecare creier și ce a văzut, în cuvinte
         self.spread_obisnuit = self._spread_obisnuit()
         self.coada = queue.SimpleQueue()
         self.umple = umple
@@ -64,6 +68,7 @@ class Proces:
         self.pornit_la, self.t_ult, self.ultimul, self.t_stare, self.t_pastrat = ceas(), None, None, 0.0, ceas()
         self.urm = int(ceas() // MIN + 1) * MIN
         self.raport_t = 0                                    # până unde s-au citit pozițiile și rapoartele din oracol
+        self.din_oracol = np.zeros(self.M)                   # ora ultimei fotografii a pozițiilor venite din el, pe piață
         self.cerute: dict = {}                               # (fel, piața) -> (până la ce minut s-a cerut, în ce minut s-a cerut golul întreg)
         self.ms, self.erori, self.stare = deque(maxlen=60), 0, "pornire"
         self.nescrise: dict = {}                             # fișierul -> de câte ori la rând nu s-a putut înlocui
@@ -87,7 +92,7 @@ class Proces:
 
     def _cine(self) -> list:
         """Creierele cu ieșiri pe piețe și orizonturi, în ordinea în care se păstrează."""
-        return [*K.SIMTURI, *K.LEGATURI, "indoiala", "iesirea"]
+        return [*K.SIMTURI, *K.STRAT2, "iesirea", "ceasul"]
 
     def _spread_obisnuit(self):
         try:
@@ -120,8 +125,7 @@ class Proces:
         elif fel == "bare":
             self.cinci.pune(x[2], x[3], x[1])
         elif fel == "finantare":
-            a = np.concatenate([self.fin[x[1]], np.asarray(x[2], "f8").reshape(-1, 3)])
-            a = a[np.unique(np.rint(a[:, 0] / MIN), return_index=True)[1]]
+            a = decontari(self.fin[x[1]], x[2])
             self.fin[x[1]] = a[a[:, 0] > self.ceas() - 35 * K.ZI]
         elif fel == "ce_lipseste":
             m = int(self.ceas() // MIN)
@@ -210,6 +214,30 @@ class Proces:
                     self.cerute[fel, j] = pana, cand
                     self.umplere.cere(f, j, max(de_la, cerut), pana)
 
+    def _decontari(self, t):
+        """O decontare apare la Binance după ora ei, iar simțurile o folosesc de la cinci minute: se cere la două minute și, dacă tot n-a venit, la patru. Din 4 în 4 ore se cere tuturor (intervalul unei
+        piețe se poate scurta oricând); altfel, numai celor cărora le-a venit sorocul."""
+        if not self.umple or t % 3600 not in (120, 240):
+            return
+        ora = t // 3600 * 3600
+        tuturor = ora % 14400 == 0 and t % 3600 == 120
+        for j in [j for Q in self.jc.values() for j in Q]:
+            f = self.fin[j]
+            trecut, interval = (ora - f[-1, 0], 3600 * f[-1, 1]) if len(f) else (1e9, 0)      # secundele de la ultima decontare știută până la ora asta
+            if trecut > MIN and (tuturor or trecut > interval - MIN):
+                self.umplere.cere(self.umplere.finantare, j, 20)
+
+    def _pozitii(self, t):
+        """Colectorul citește pozițiile numai la monedele care au același nume pe ambele burse. Ale celorlalte (acțiuni, petrol, cupru: 20 de piețe) ar rămâne cum erau la pornire, deci se cer de aici, la două
+        minute după fiecare fotografie: cel mult 30 de piețe odată (60 de întrebări), întâi cele cu știrea cea mai veche."""
+        if not self.umple or t % BARA != 120 or self.umplere.lucrari:
+            return
+        J = np.array([j for Q in self.jc.values() for j in Q if t - self.din_oracol[j] > 900], int)
+        z = self.cinci.cap - self.cinci.baza
+        ok = np.minimum(self.cinci.A["oi_ok"][max(0, z - 300):z, J], self.cinci.A["_ga_ok"][max(0, z - 300):z, J])
+        for k in np.argsort(-(ok[::-1] > 0).argmax(0) - 1000 * ~(ok > 0).any(0), kind="stable")[:30]:
+            self.umplere.cere(self.umplere.rapoarte, int(J[k]), 12)
+
     def _rapoarte(self, t):
         """Pozițiile deschise și raportul conturilor, din oracol (le citește deja la 5 minute): în contracte = dolarii / prețul de la ora lor."""
         if not self.oracol.cale.is_file():
@@ -237,6 +265,7 @@ class Proces:
                 p = self.minute.A["c"][i, j] if 0 <= i < self.minute.cap - self.minute.baza else np.nan
                 x[0] = v / p if np.isfinite(p) and p > 0 else np.nan
         for (j, pas), (oi, ga) in o.items():
+            self.din_oracol[j] = max(self.din_oracol[j], pas * BARA)
             d = pozitii(np.array([oi]), np.array([ga]))
             self.cinci.pune([pas], {x: d[x] for x in (("oi", "oi_ok") if np.isfinite(oi) else ()) + (("ga", "_ga_ok") if np.isfinite(ga) else ())}, j)
 
@@ -249,6 +278,8 @@ class Proces:
         self.cinci.pana(t // BARA + 1)
         self._incheie(m - 1, acum)
         self._goluri(m)
+        self._decontari(t)
+        self._pozitii(t)
         self.cinci.din_minute(self.minute, m)
         self._scari()
         self.oracol.la_zi(t)
@@ -258,13 +289,25 @@ class Proces:
         c = Clipa(t, self.piete, self.cinci, self.minute, self.fin, self.oracol, o, self.abateri)
         c.index, c.trecut, c.trecut_legaturi = self.index, self.trecut.v(K.SIMTURI), self.trecut.v(K.LEGATURI)
         c.spread = self._spread(o)
+        c.pozitii = self._cuvinte(self.texte.pozitii, c)     # ce poziții ține plasa: Ieșirea arată ce ar face cu ele; părerea scrisă pentru cont nu atârnă de asta
         E = self.trecere.treci(c)
-        L = Tr.aduna_legaturile(E["L"], self.M)
+        L = Tr.aduna_legaturile(E["L"], self.M)              # numai cele ascultate; observatorii (`E["O"]`) nu ajung aici
         self.ultimul, self.t_ult = E, t
+        self.texte_acum = self._cuvinte(self.texte.fa, c, E, self.trecere, self.scor) or {}
         self._scrie(c, E, L, acum)
+        self.paza.vezi(t, self.trecere, E)
+        self.arhiva.pas(c, self.trecere, self.cinci, self.fin, not self.umple or self.umplere.gata_pct >= 100)
         self.ms.append(1000 * (time.perf_counter() - t0))
         self.stare = "merge" if any(cr.stare == "gandeste" for cr in self.trecere.toate) else "fara_creiere"
         return c, E
+
+    def _cuvinte(self, f, *a):
+        """Ceva numai pentru ecran: dacă nu merge, minutul merge."""
+        try:
+            return f(*a)
+        except Exception as e:  # noqa: BLE001
+            self.noteaza(f"textele creierelor: {type(e).__name__}: {str(e)[:160]}")
+            return None
 
     def _scari(self):
         """De câte ori e contractul mai mare decât spotul (1000PEPE), pentru piețele la care încă nu se știe: din ultimele prețuri."""
@@ -305,7 +348,7 @@ class Proces:
         h = E["H"].get("iesirea")
         if isinstance(h, dict) and h.get("mu_pb") is not None:
             self._pune("parere.npz", citire.scrie_parere, self.d, c.t, self.simboluri, h["mu_pb"], h["ok"], next((cr.sha for cr in self.trecere.hotarari if cr.id == "iesirea"), ""))
-        self._pune("minut.json", ecran.scrie, self.d / "minut.json", ecran.minut(c, E, self.trecere.toate, L))
+        self._pune("minut.json", ecran.scrie, self.d / "minut.json", ecran.minut(c, E, self.trecere.toate, L, self.texte_acum))
         for cr in (*self.trecere.simturi, *self.trecere.legaturi):
             b = ecran.intrari(c, cr)
             if b is not None:
@@ -318,11 +361,11 @@ class Proces:
         fise = {cr.id: cr for cr in self.trecere.toate}
         A = [(S["m"][i], S["ls"][i], S["ok"][i]) for i in range(len(K.SIMTURI))]
         for i in cine[len(K.SIMTURI):]:
-            d = E["L"].get(i) or E["H"].get(i)               # ieșirea (stratul 3) își dă părerea în aceeași formă: m, ls, ok
+            d = E["L"].get(i) or E["O"].get(i) or E["H"].get(i)      # observatorii se judecă pe viu ca toți ceilalți; ieșirea și ceasul (stratul 3) își dau părerea în aceeași formă: m, ls, ok
             d = d if isinstance(d, dict) and d.get("m") is not None else None
             A.append((np.asarray(d["m"]), np.asarray(d["ls"]), np.asarray(d["ok"]) != 0) if d else (np.full((self.M, K.H), np.nan), np.full((self.M, K.H), np.nan), np.zeros((self.M, K.H), bool)))
         m, ls, ok = (np.stack([a[k] for a in A]) for k in range(3))
-        sha = [fise[i].sha if i in fise else None for i in cine]
+        sha = [fise[i].amprenta if i in fise else None for i in cine]
         if ok.any():
             self.iesiri.scrie(c.t, list(zip(cine, sha)), np.nan_to_num(m), np.nan_to_num(ls), ok, s, c.beta, c.sf)
         if c.t % K.PAS_S == 0:
@@ -337,9 +380,6 @@ class Proces:
             J = [j for Q in self.jc.values() for j in Q]
             for j in J:
                 self.umplere.cere(self.umplere.prima, j)
-            if c.t % 3600 == 0 and c.t // 3600 % 4 == 0:     # decontările cad din 4 în 4 sau din 8 în 8 ore (rar din oră în oră)
-                for j in J:
-                    self.umplere.cere(self.umplere.finantare, j, 20)
 
     # ---------- starea ----------
     def text(self) -> str:

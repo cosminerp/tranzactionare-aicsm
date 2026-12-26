@@ -15,7 +15,7 @@ import test_curajos as T  # noqa: E402 — lumea mică a contului: piețe false,
 from flux_curajos import CeasFals, Flux, reia  # noqa: E402
 from test_curajos import B, S, T0, dosar, egal, gazda, motor, proces_mic  # noqa: E402
 
-from pariuai.curajos import conducere, reteta  # noqa: E402
+from pariuai.curajos import conducere, ecran, reteta  # noqa: E402
 from pariuai.curajos.brate import BRATE  # noqa: E402
 from pariuai.curajos.conducere import BATRANUL, hotararea, t_perechi  # noqa: E402
 from pariuai.curajos.parcurs import zi_ro  # noqa: E402
@@ -728,7 +728,7 @@ def test_vera_pe_jumatate():
         spune(P, C, dict.fromkeys(P.piete, 4.0))
         merge(P, C)
         P.casa.secunda(C.t + 1000)
-        celula, n = pl.celule
+        celula, n = pl.celule[:2]
         pe = {}
         for p, v in pl.motor.alocat[B].items():
             pe[celula[p]] = pe.get(celula[p], 0.0) + v
@@ -813,7 +813,7 @@ def test_pe_hartie():
 # ================= fișierul =================
 def test_fisierul():
     """Lipsă = ca înainte; stricat = rămâne hotărârea dinainte, iar greșeala se scrie o dată; o clipă în care lipsește (e înlocuit) nu schimbă nimic."""
-    assert hotararea({}) == conducere.FARA_HOTARARE and hotararea({"mod": "umbra", "conducator": "automat", "motiv": "  a\n b "}) == {"mod": "umbra", "reteta": "intreaga", "conducator": None, "pe": "tot", "motiv": "a b"}
+    assert hotararea({}) == conducere.FARA_HOTARARE and hotararea({"mod": "umbra", "conducator": "automat", "motiv": "  a\n b "}) == {**conducere.FARA_HOTARARE, "mod": "umbra", "motiv": "a b"}
     for rau in ([], {"mod": "pornit"}, {"pe": "sfert"}, {"reteta": "toata"}, {"conducator": "../x"}, {"conducator": 7}):
         try:
             hotararea(rau)
@@ -967,6 +967,87 @@ def test_numai_iesirea():
         merge(P, C)
         assert pl.celule is None and "Toate piețele stau mai departe la ieșire. Pe hârtie, peste Vera: azi" in K.ecran(C.t)["text"] and t(fara) == 10005 and not P.erori, list(P.erori)      # poziția de pe „fără” rămâne pe a ei
         P.inchide()
+
+
+def test_intra_singura():
+    """„apoi”: după 7 zile întregi pe plus pe hârtie, la fiecare conducător în parte, numai ieșirea mai departe intră singură în cont, o singură dată, și rămâne acolo după reporniri."""
+    P, C = lume(dosar(), 4)
+    K, H = P.conducerea, {"mod": "umbra", "reteta": "iesirea", "conducator": "batranul", "pe": "tot", "motiv": "proba", "apoi": {"mod": "tot", "zile": 7}}
+    hotaraste(P, C, **H)
+    merge(P, C, 1)
+    assert K.hot["mod"] == "umbra" and "d:batranul" in K.umbre and "intră singură în cont după 7 zile întregi pe plus; are 0" in K.ecran(C.t)["text"], K.ecran(C.t)["text"]
+
+    def zi(i, cu, fara):
+        K.zi_noua(f"2026-12-{10 + i:02d}", {**{n: (cu if n[:2] == "d:" else fara, 1) for n in K.umbre}, BATRANUL: (fara, 1)}, 1.0)
+        K.citeste(C.t)
+
+    zi(0, 9.0, 0.0)                                          # ziua hotărârii nu e întreagă
+    for i in range(1, 7):
+        zi(i, 3.0 if i % 2 else -1.0, 0.5)
+    assert len(K.zile["d:batranul"]) == 6 and K.hot["mod"] == "umbra" and not K.iesirea.pornita
+    zi(7, -20.0, 0.5)                                        # a șaptea zi strică socoteala: rămâne pe hârtie
+    assert K.hot["mod"] == "umbra"
+    n = len(evenimente(P, "hotarare"))
+    zi(8, 40.0, 0.5)                                         # opt zile la un loc pe plus: intră
+    assert K.hot["mod"] == "tot" and K.iesirea.pornita and K.hot["apoi"] == {} and len(evenimente(P, "hotarare")) == n + 1 and "intră singură" not in K.ecran(C.t)["text"]
+    zi(9, -500.0, 0.5)
+    assert K.hot["mod"] == "tot" and K._ajunsa(conducere.hotararea(H)) == K.hot      # odată ajunsă, tot așa se citește și după o repornire
+    K.zile["d:vera-1"] = [(z, 0.0, 1.0) for z, *_ in K.zile["d:batranul"]]            # la Vera nu aduce: cât conduce și ea, rămâne pe hârtie
+    assert K._ajunsa(conducere.hotararea({**H, "conducator": "vera-1", "pe": "jumatate"}))["mod"] == "umbra"
+    for rea in ({"mod": "umbra", "zile": 7}, {"mod": "tot", "zile": 1}, {"mod": "tot"}, {"mod": "tot", "zile": 7.5}, "tot"):
+        try:
+            conducere.hotararea({**H, "apoi": rea})
+            raise AssertionError(rea)
+        except ValueError:
+            pass
+    P.reg.inchide()
+
+
+def test_nimeni():
+    """„nimeni”: plasa nu mai deschide și nu mai cere loc în cont, ce ține se închide, conturile pe hârtie merg mai departe. Pornește din nou singură numai cu un creier care are pe hârtie, cu ieșirea mai departe,
+    7 zile întregi pe plus la un loc și cel puțin 5 din ele pe plus; dacă el nu mai poate conduce, iar nu deschide nimeni."""
+    with Fabrica() as F:
+        d = dosar()
+        P, C = lume_cu_vera(d, F)
+        pf, K, pl, H = list(P.piete), P.conducerea, P.casa.jucatori["plasa"], {"mod": "umbra", "reteta": "iesirea", "conducator": "nimeni", "pe": "tot", "motiv": "pe viu a pierdut", "intoarce": {"zile": 7}}
+        alocat = lambda: sum(sum(x.values()) for x in pl.motor.alocat.values())
+        umple(P, C, pf[0], 1, 1000.0)
+        assert alocat() > 0 and pl.cerere()["brut_usd"] > 0
+        hotaraste(P, C, **H)
+        merge(P, C, 2)
+        t = K.ecran(C.t)["text"]
+        assert P.conduce["nimeni"] and P.conduce["creier"] is None and P.conduce["nume"] == "Nimeni" and not pl.pornit and pl.cerere() is None and "plasa" not in P.casa.loc, P.conduce
+        assert alocat() == 0 and P.casa.cont.poz[("plasa", pf[0])].cant and {"d:vera-1", "d:batranul", "r:vera-1"} <= set(K.umbre), K.umbre.keys()
+        assert "Nu mai deschide nimic: pe viu a pierdut. Ce ține se închide după regulile lui" in t and "are 7 zile întregi pe plus la un loc, cel puțin 5 din ele pe plus." in t and "plasa mare nu mai deschide nimic" in evenimente(P, "conduce")[-1], t
+        P._aplica_comenzi(C.t)
+        assert not pl.pornit                                 # comutatorul paginii nu o pornește peste hotărâre
+
+        def zi(i, cu):
+            K.zi_noua(f"2026-12-{10 + i:02d}", {**{n: (cu if n[:2] == "d:" else 0.0, 1) for n in K.umbre}, "c:vera-1": (0.0, 1), BATRANUL: (0.0, 1)}, 1.0)
+            K.citeste(C.t)
+        zi(0, 9.0)                                           # ziua hotărârii nu e întreagă
+        for i, x in enumerate((50.0, -5.0, 9.0, -1.0, 9.0, -1.0, 9.0)):
+            zi(i + 1, x)
+        assert len(K.zile["d:vera-1"]) == 7 and K.hot["conducator"] == "nimeni" and "Vera are 7 zile, +70 USD" in K.ecran(C.t)["text"], K.ecran(C.t)["text"]      # la un loc pe plus, dar numai 4 zile din 7
+        zi(8, 4.0)
+        assert K.hot["conducator"] == "nimeni"               # 9, −5, 9…: tot 4 din 7
+        zi(9, 4.0)
+        h = K.hot
+        assert h["conducator"] == "vera-1" and h["mod"] == "tot" and h["altfel"] == "nimeni" and "a adus" in h["motiv"] and K._ajunsa(conducere.hotararea(H)) == h, h      # și după o repornire tot așa se citește
+        merge(P, C, 3)
+        assert P.conduce["creier"] == "vera-1" and not P.conduce["nimeni"] and pl.pornit and pl.cerere() and alocat() > 0
+        K.preluat["azi"] = -500.0                            # paza o întoarce: nu vine Bătrânul, plasa stă din nou
+        merge(P, C, 1)
+        assert P.conduce["nimeni"] and P.conduce["hotarat_de"] == "paza" and not pl.pornit and "Plasa stă din nou: Vera a pierdut" in K.ecran(C.t)["text"], (P.conduce, K.ecran(C.t)["text"])
+        assert ecran.ecranul(P, C.t)["conduce"]["nimeni"] is True and not P.erori, list(P.erori)
+        P.scrie(C.t)
+        P.inchide()
+        for rea in ({"zile": 3}, {"zile": 7.5}, {"mod": "tot", "zile": 7}, 7):
+            try:
+                conducere.hotararea({**H, "intoarce": rea})
+                raise AssertionError(rea)
+            except ValueError:
+                pass
 
 
 def test_binance_in_urma():

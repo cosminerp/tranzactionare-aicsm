@@ -1,6 +1,7 @@
 """Simțurile făcute din bare (pariuai/straturi/simturi: bare, grafic, burse, multime): arhiva se citește corect, viu = istoric, nimic din viitor, luna de probă închisă, țintele. Fără internet, date inventate.
 Rulare: python tests/test_straturi_simturi.py (sub un minut)."""
 import atexit
+import json
 import re
 import shutil
 import sys
@@ -12,7 +13,7 @@ RAD = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAD))
 import numpy as np  # noqa: E402
 
-from pariuai.straturi import comun as C  # noqa: E402
+from pariuai.straturi import comun as C, ecran as Ec, invatare as L_, retea as R, simturi as S, trecere as Tr  # noqa: E402
 from pariuai.straturi.simturi import bare as B, burse, grafic, multime  # noqa: E402
 
 SIMT = (grafic, burse, multime)
@@ -119,6 +120,13 @@ class Clipa:
         return o
 
 
+def _viu(s, c):
+    """Ce dă simțul pe viu, cu rezerva lipită după intrările obișnuite, ca în `simturi.tot`."""
+    d = s.intrari(c)
+    assert d["X"].shape == (len(ALESE), len(s.INTRARI["propriu"])) and d["rezerva"].shape == (len(ALESE), len(s.REZERVA))
+    return {**d, "X": np.concatenate([d["X"], d["rezerva"]], 1)}
+
+
 def _aproape(a, b, unde):
     a, b = np.asarray(a, "f8"), np.asarray(b, "f8")
     assert (np.isfinite(a) == np.isfinite(b)).all(), f"{unde}: lipsesc în locuri diferite"
@@ -172,13 +180,13 @@ def test_viu_ca_in_istoric():
     """La același t, din clipa vie ies aceleași intrări, aceleași s, beta, sf ca din istoric, la pornire rece și apoi minut după minut, peste o oră și peste miezul nopții."""
     d0 = T_A + 31 * C.ZI
     q = {d: IST.zi(d) for d in (d0 - C.ZI, d0)}
-    G = {(s.ID, d): s.din_cadru(x) for d, x in q.items() for s in SIMT}
+    G = {(s.ID, d): S.tot(s, x) for d, x in q.items() for s in SIMT}
     loc = [int(np.flatnonzero(IST.index == i)[0]) for i in ALESE]
     B._VIU.clear()
     n = 0
     for t in list(range(d0 - 7200, d0 + 9001, 300)) + [d0 + 86400 - 900, d0 + 86400]:
         c = Clipa(t)
-        a, X = dict(zip(("s", "beta", "sf"), B.abateri(c))), {s.ID: s.intrari(c) for s in SIMT}
+        a, X = dict(zip(("s", "beta", "sf"), B.abateri(c))), {s.ID: _viu(s, c) for s in SIMT}
         if t % 900:
             continue
         n += 1
@@ -191,7 +199,7 @@ def test_viu_ca_in_istoric():
             _aproape(X[s.ID]["X"], x[k][loc], f"{s.ID} la {t - d0}")
             _aproape(X[s.ID]["Xf"], xf[k], f"{s.ID}, partea clasei, la {t - d0}")
             assert (X[s.ID]["ok"] == ok[k][loc]).all()
-            assert X[s.ID]["X"].shape == (len(ALESE), len(s.INTRARI["propriu"])) and X[s.ID]["Xf"].shape == (4, len(s.INTRARI["factor"]))
+            assert X[s.ID]["X"].shape == (len(ALESE), len(S.toate(s)["propriu"])) and X[s.ID]["Xf"].shape == (4, len(s.INTRARI["factor"]))
         assert sum(x > 400 for x in c.cereri) <= (2 if n == 1 and t == d0 - 7200 else 1), c.cereri      # luna întreagă se desface numai la pornire; în rest, o singură privire: s-a schimbat ceva în ea?
     assert n > 15
     # moneda listată la mijloc, cea fără spot și cea moartă: stările lor
@@ -204,7 +212,7 @@ def test_barele_vin_mai_tarziu():
     minute de după sosire, intrările sunt exact cele din istoric."""
     d0 = T_A + 31 * C.ZI
     q = IST.zi(d0)
-    G, loc = {s.ID: s.din_cadru(q) for s in SIMT}, [int(np.flatnonzero(IST.index == i)[0]) for i in ALESE]
+    G, loc = {s.ID: S.tot(s, q) for s in SIMT}, [int(np.flatnonzero(IST.index == i)[0]) for i in ALESE]
     gol = {"c": B.LIPSA4, "oi": B.LIPSA4, "sc": B.LIPSA2, "ga": B.LIPSA2}
 
     class Umplere(Clipa):
@@ -228,7 +236,7 @@ def test_barele_vin_mai_tarziu():
         for nume, x in zip(("s", "beta", "sf"), B.abateri(c)):
             _aproape(x, getattr(q, nume)[k][loc].astype("f4"), f"{unde}: {nume}")
         for s in SIMT:
-            r = s.intrari(c)
+            r = _viu(s, c)
             _aproape(r["X"], G[s.ID][0][k][loc], f"{unde}: {s.ID}")
             _aproape(r["Xf"], G[s.ID][1][k], f"{unde}: {s.ID}, partea clasei")
 
@@ -276,7 +284,7 @@ def test_nimic_din_viitor():
     for k in ("s", "beta", "sf"):
         assert np.array_equal(getattr(A, k), getattr(E, k), equal_nan=True), k
     for s in SIMT:
-        for a, b in zip(s.din_cadru(A), s.din_cadru(E)):
+        for a, b in zip(S.tot(s, A), S.tot(s, E)):
             assert np.array_equal(a, b, equal_nan=True), s.ID
 
 
@@ -313,7 +321,7 @@ def test_tinte():
     assert np.allclose(T1["r0"][k], y["r0"][17, j] - y["e1"][17, j], rtol=2e-3, atol=2e-6) and np.allclose(T1["f"][k], y["f"][17, j] - y["fe1"][17, j], rtol=2e-3, atol=2e-6)      # cititorul comun scade primul minut
     P, G = B.intrari_istoric(IST, multime, de, la)
     assert np.array_equal(P["t"], T["t"]) and np.array_equal(P["piata"], T["piata"]) and P["X"].dtype == np.int16 and set(G["clasa"]) <= {0, 1, 3} and (np.diff(G["t"] * 8 + G["clasa"]) > 0).all()
-    assert np.nanmax(np.abs(np.where(P["X"][k] == B.LIPSA2, np.nan, P["X"][k] * B.SCARA_X) - multime.din_cadru(q)[0][17, j])) <= B.SCARA_X / 2 + 1e-6
+    assert np.nanmax(np.abs(np.where(P["X"][k] == B.LIPSA2, np.nan, P["X"][k] * B.SCARA_X) - S.tot(multime, q)[0][17, j])) <= B.SCARA_X / 2 + 1e-6
     # ce trece în luna de probă se șterge
     t = np.array([C.T_PROBA - 900 * 4])
     f = C.scrie_tinte(TMP / "margine", t, [0], *[np.full((1, 5), .01)] * 6)[0]
@@ -349,6 +357,92 @@ def test_nume():
                 assert 5 < len(om) < 80 and not re.search(r"ghic|_|\bret\b", om), om
 
 
+def test_rezerva():
+    """Intrările de rezervă: 4–7 la fiecare simț, după cele obișnuite, în grupul lor, fiecare cu nume, unitate și o propoziție pentru pagină; aceleași în `rezerva.json`."""
+    J = json.loads((RAD / "pariuai/straturi/simturi/rezerva.json").read_text(encoding="utf-8"))
+    assert list(J) == [s.ID for s in SIMT] and S.toate(type("M", (), {"INTRARI": {"propriu": ["a"]}})) == {"propriu": ["a"]}
+    q = IST.zi(T_A + 30 * C.ZI)
+    for s in SIMT:
+        r, t = s.REZERVA, S.toate(s)["propriu"]
+        assert 4 <= len(r) <= 7 and set(r.grup) == {C.PRIMITE} and C.PRIMITE not in s.PROPRIU.grup + s.FACTOR.grup and t == s.PROPRIU.cod + r.cod and len(set(t)) == len(t)
+        assert len(set(s.PROPRIU.om + r.om)) == len(t) and all(5 < len(om) < 80 and not re.search(r"ghic|_|\bret\b", om) for om in r.om), r.om
+        assert list(s.PROPOZITII) == r.cod and all(40 < len(x) < 200 and x.endswith(".") and not re.search("ghic", x) for x in s.PROPOZITII.values())
+        assert J[s.ID] == [{"cod": c, "om": om, "propozitie": s.PROPOZITII[c]} for c, om in zip(r.cod, r.om)]
+        L = S.listele(s)["propriu"]
+        assert L.cod == t and len(L.grup) == len(L.om) == len(t) and s.LISTE["propriu"] is s.PROPRIU and len(s.PROPRIU) == len(t) - len(r)      # lista obișnuită nu se atinge
+        X, Xf, ok = s.din_cadru(q)
+        Y, Yf, ok2 = S.tot(s, q)
+        assert np.array_equal(X, Y[..., :len(s.PROPRIU)], equal_nan=True) and np.array_equal(Xf, Yf, equal_nan=True) and np.array_equal(ok, ok2)
+        z = Y[ok][:, len(s.PROPRIU):]
+        spune = [n for n, k, e in zip(r.cod, np.isfinite(z).mean(0), np.nanstd(z, 0)) if k > .5 and e > 1e-3]
+        assert set(r.cod) - set(spune) <= {"arc_1z"}, (s.ID, set(r.cod) - set(spune))      # în lumea inventată fiecare spune ceva; numai liniște mai mare decât a săptămânii nu e în ea
+
+
+def test_gena_cu():
+    """Un creier vede rezerva numai prin gena `cu`, și numai intrările numite acolo; `fara` scoate grupuri ca înainte. Numele necunoscut se spune, nu se trece cu vederea."""
+    for s in SIMT:
+        L = S.listele(s)["propriu"]
+        n, r = len(s.PROPRIU), s.REZERVA.cod
+        ia = lambda g: L_.coloanele(L.cod, L.grup, g)
+        assert ia(None) == ia({}) == ia({"cu": []}) == list(range(n)) and ia({"cu": [r[2], r[0]]}) == [*range(n), n, n + 2]
+        g0 = L.grup[0]
+        assert ia({"fara": [g0], "cu": [r[1]]}) == [j for j in range(n) if L.grup[j] != g0] + [n + 1]
+        P = {"t": np.arange(3) * 900 + T_A, "piata": np.zeros(3, int), "X": np.zeros((3, len(L)), "f4"), "nume": L.cod, "grup": L.grup}
+        try:
+            L_.simt(s.ID, P, TMP / "nu", np.zeros(1, int), gene={"cu": ["nu_exista"]}, spune=None)
+        except ValueError as e:
+            assert "nu_exista" in str(e)
+        else:
+            raise AssertionError("o intrare necunoscută a trecut")
+    assert L_.coloanele(["a", "b"], ["x", "y"], {"cu": ["q"]}) == [0, 1]      # partea clasei nu are rezervă
+
+
+def _creier(id_, nume, grup, zar):
+    g = np.random.default_rng(zar)
+    d = len(nume)
+    W = [[(g.normal(size=(d, 6)), g.normal(size=6)), (g.normal(size=(6, 10)) / 10, np.zeros(10))]]
+    return R.parte(nume, grup, np.zeros(d), np.ones(d), W)
+
+
+def test_un_creier_fara_rezerva_ramane_cum_era():
+    """Același model, încărcat și hrănit cu lista întreagă: aceleași cifre, bit cu bit. Unul cu gena `cu` își ia singur coloanele primite, prin trecerea vie adevărată, iar pagina știe de unde."""
+    d0 = T_A + 31 * C.ZI
+    B._VIU.clear()
+    c = Clipa(d0 + 4500)
+    c.clasa, c.trecut, c.trecut_legaturi, c.ordine, c.oracol = C.clase(c.piete), None, None, None, None
+    c.s, c.beta, c.sf = B.abateri(c)
+    d = TMP / "modele_rezerva"
+    for s in SIMT:
+        L, F, n = S.listele(s)["propriu"], s.FACTOR, len(s.PROPRIU)
+        cu = [n, n + 2]                                      # copilul a primit prima și a treia; din cele obișnuite nu mai vede primul grup
+        loc = [j for j in range(n) if L.grup[j] != L.grup[0]] + cu
+        for fel, ix in (("vechi", list(range(n))), ("copil", loc)):
+            K = R.creier(s.ID, "simt", {"propriu": _creier(s.ID, [L.cod[j] for j in ix], [L.grup[j] for j in ix], 3), "factor": _creier(s.ID, F.cod, F.grup, 4)})
+            R.salveaza(d / fel / f"{s.ID}.npz", K)
+            x = _viu(s, c)
+            Tq = Tr.Trecere(d / fel, len(ALESE), {s.ID: s}, None, {}, lambda m: None)
+            i = C.SIMTURI.index(s.ID)
+            cr = Tq.simturi[i]
+            cr.incarca(d / fel)
+            m, ls, ok = Tq._un_simt(cr, c)
+            assert cr.stare == "gandeste", (cr.stare, cr.text)
+            K0 = R.incarca(d / fel / f"{s.ID}.npz")          # fără liste: primește exact coloanele lui
+            a, b, o = R.calculeaza(K0, x["X"][:, ix], x["ok"], x["Xf"], c.clasa, c.beta, c.s, c.sf)
+            assert np.array_equal(np.where(o, a, np.nan)[ok], m[ok]) and np.array_equal(np.where(o, b, np.nan)[ok], ls[ok]) and ok.sum() > 20, (s.ID, fel)
+            assert cr.X.shape == (len(ALESE), len(L)) and np.array_equal(cr.X, x["X"], equal_nan=True)      # ce se păstrează pentru noapte: și rezerva
+            J = R.pentru_ecran(cr.C)["parti"]
+            assert [q["i"] for q in J["propriu"]["intrari"]] == ix and J["propriu"]["coloane"] == len(L) and J["factor"]["coloane"] == len(F)
+            if fel == "copil":
+                assert [q["grup"] for q in J["propriu"]["intrari"]][-2:] == [C.PRIMITE] * 2
+            # ce primește pagina prin adresele ei: coloanele cum le dă codul, fiecare cu unitatea ei
+            dp = TMP / f"pagina_{fel}_{s.ID}"
+            shutil.copytree(d / fel, dp / "modele")
+            Ec.scrie(dp / "valori.json", Ec._json(Ec.valori(Tq)))
+            cod, corp, _ = Ec.raspuns_retea(dp, s.ID)
+            Q = json.loads(corp)["parti"]["propriu"]
+            assert cod == 200 and [q["i"] for q in Q["intrari"]] == ix and Q["coloane"] == len(L) and all(q["valoare"] == s.VALORI["propriu"][q["nume"]] for q in Q["intrari"])
+
+
 def test_noaptea():
     """`istoric`: lunile lipsă se socotesc din arhivă și rămân scrise; a doua oară se citesc; aceleași rânduri ca la învățatul de aici. Fără arhivă și fără rânduri: nimic, nu eroare."""
     import os
@@ -367,7 +461,9 @@ def test_noaptea():
         del os.environ["STRATURI_T1"]
     assert t == {f: f.stat().st_mtime_ns for f in d.rglob("*.npz")} and len(t) >= 4 and np.array_equal(P["X"], P2["X"])
     Q, F = B.intrari_istoric(IST, multime, a, b)
-    assert np.array_equal(P["t"], Q["t"]) and np.array_equal(P["piata"], Q["piata"]) and np.array_equal(P["X"], Q["X"]) and P["nume"] == Q["nume"] and np.allclose(P["scara"], B.SCARA_X)
+    assert np.array_equal(P["t"], Q["t"]) and np.array_equal(P["piata"], Q["piata"]) and P["nume"] == Q["nume"] == S.toate(multime)["propriu"] and P["grup"][-1] == C.PRIMITE and np.allclose(P["scara"], B.SCARA_X)
+    n = len(multime.PROPRIU)                                 # rezerva se uită la 28 de zile de ore: în prima lună a arhivei contează puțin și unde începe ea
+    assert np.array_equal(P["X"][:, :n], Q["X"][:, :n]) and np.abs(P["X"][:, n:].astype(int) - Q["X"][:, n:]).max() <= 12
     assert np.array_equal(G["t"], F["t"]) and np.array_equal(G["clasa"], F["clasa"]) and np.array_equal(G["X"], F["X"])
 
 
@@ -377,7 +473,7 @@ def test_cifra_pe_ecran():
     for s in SIMT:
         assert set(s.VALORI) == set(s.LISTE)
         for p, V in s.VALORI.items():
-            assert set(V) == set(s.LISTE[p].cod), (s.ID, p, set(V) ^ set(s.LISTE[p].cod))      # fiecare intrare cu unitatea ei: din ea se face amprenta
+            assert set(V) == set(S.toate(s)[p]), (s.ID, p, set(V) ^ set(S.toate(s)[p]))      # fiecare intrare cu unitatea ei: din ea se face amprenta
             assert all(len(v) == forme[v[0]] and (len(v) == 1 or (v[1] > 0 and not re.search("ghic", v[2]))) for v in V.values())
     q = IST.zi(T_A + 30 * C.ZI)
     G, U = (dict(zip(s.PROPRIU.cod, np.moveaxis(s.din_cadru(q)[0], -1, 0))) for s in (grafic, multime))

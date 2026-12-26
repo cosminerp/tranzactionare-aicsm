@@ -5,10 +5,11 @@ import numpy as np
 R = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(R), str(R / "tests")]
 import _atelier_sintetic as SI  # noqa: E402
 from pariuai import atelier as A  # noqa: E402
-from pariuai.atelier import aduce, brat, limbaj as L, panou as PN, registru  # noqa: E402
+from pariuai.atelier import acoperire, aduce, brat, limbaj as L, panou as PN, registru  # noqa: E402
 from pariuai.atelier.proces import Proces  # noqa: E402
 
 ORA = 3_600_000; T0 = PN.INCEPUT * ORA; PLUS = 20 * 24
+acoperire.MIN_CLASA = 100                                                                   # bursa inventată are numai 110 zile văzute
 S, D, Z = SI.bursa(1, ore=SI.ORE + PLUS); radacina = Path(tempfile.mkdtemp(prefix="atelier_p_"))
 
 
@@ -65,7 +66,7 @@ assert "24" in A.cere({**B, "tine_ore": 99}, "Claude", "", d, t)["refuz"]
 (d / "atelier" / "coada" / "1_stricat.json").write_text("{rupt", encoding="utf-8"); (d / "atelier" / "coada" / "2_altceva.json").write_text('{"id": 3}', encoding="utf-8"); kr = KrakenFals(ceas); kr.cade = OSError("fără rețea"); p = proces(d, ceas, kr); vazute_ = []; sim_ = p.simuleaza
 def simuleaza_(x): sim_(x); s = A.stare(d); vazute_.append({"in_coada": len(s["in_coada"])})
 p.simuleaza = simuleaza_; n = p.ruleaza(); p.inchide()
-x = A.rezultat(a["id"], d); assert n == 2 and vazute_[0]["in_coada"] == 23 and vazute_[-1]["in_coada"] == 0 and x["stare"] == "gata" and x["nr"] == 1 and x["cine"] == "Claude" and x["simulare"]["n"] > 100 and set(x["simulare"]) == {"n", "net_pb", "t", "ascuns", "trece"} and x["rezultat"]["vazut"]["pe_ani"] and "pb pe tranzacție după costuri" in x["text"] and "ascuns" not in x and not list((d / "atelier" / "coada").iterdir())
+x = A.rezultat(a["id"], d); assert n == 2 and vazute_[0]["in_coada"] == 23 and vazute_[-1]["in_coada"] == 0 and x["stare"] == "gata" and x["nr"] == 1 and x["cine"] == "Claude" and x["simulare"]["n"] > 100 and set(x["simulare"]) == {"n", "net_pb", "t", "ascuns", "trece", "pe_activ"} and x["simulare"]["pe_activ"] == 0 and x["rezultat"]["vazut"]["pe_ani"] and "pb pe tranzacție după costuri" in x["text"] and "ascuns" not in x and not list((d / "atelier" / "coada").iterdir())
 st = A.stare(d); assert st["cerute"] == 24 and st["stare"] == "gata" and st["lucreaza"] is None and st["in_coada"] == [] and st["prag_t"] == round((2 * np.log(24)) ** .5, 2) and st["ultima"]["simulare"] and len(st["serii"]) == len(L.SERII) and "nu au venit" in st["eroare_zi"] and len(A.rezultate(0, d)) == 24 and A.rezultate(t, d) == []
 with registru.Registru(d / "atelier") as r_: ascuns = json.loads(r_.una("SELECT ascuns FROM simulari WHERE id=?", a["id"])["ascuns"])["ascuns"]; assert ascuns["n"] >= 20 and sorted(y["nr"] for y in r_.toate("SELECT nr FROM simulari")) == list(range(1, 25))
 assert str(ascuns["net_pb"]) not in json.dumps(x) and str(ascuns["net_pb"]) not in json.dumps(st)                            # cifra ascunsă nu iese nicăieri
@@ -83,14 +84,34 @@ p = proces(d, ceas, kr); p.ruleaza(); p.inchide(); assert [A.rezultat(i, d)["sta
 
 vechi_ = A.rezultat(ids[0], d); registru.scrie_json(d / "atelier" / "coada" / f"{t}_{ids[0]}.json", {"id": ids[0], "regula": L.verifica({**B, "tine_ore": 20}), "cine": "altul", "de_ce": "", "ceruta_la": t + 5}); p = proces(d, ceas, kr); p.ruleaza(); p.inchide(); assert A.rezultat(ids[0], d) == vechi_        # o cerere rămasă în dosar după o cădere nu șterge rezultatul și nu ia alt număr
 
+# 3c. Fără destul istoric: refuz pe loc, cu motivul și cu ce se poate cere în loc; nu intră la rând și nu se numără. Înainte de prima numărătoare (o versiune mai veche a lăsat starea fără ea) nu se refuză nimic, dar procesul pornește singur ca să o facă.
+ACT = {**B, "nume": "Duminica, la acțiuni", "univers": {"clasa": "actiuni", "volum_min_usd": 50000, "cel_mult_piete": 40}, "cand": [{"serie": "ziua", "op": "=", "prag": 6}, {"serie": "pret_abateri_24h", "op": ">", "prag": .1}], "stop_pct": None}
+d = casa("ac"); veche_ = {"serii": list(L.SERII), "panou_la": t, "panou_incercat_la": t, "scris_la": t}; registru.scrie_json(d / "atelier" / "stare.json", veche_); assert A.de_facut(d / "atelier", t) == ["coada"]; p = proces(d, ceas, kr); p.ruleaza(); p.inchide(); st = A.stare(d)
+assert A.de_facut(d / "atelier", t) == [] and st["istoric"] == ["baza_1.npz"] and sum(st["acoperire"]["contract"]["toate"][0]["z"]) == 110 and st["piete_istoric"] == len(S) and st["cerute"] == 0
+x = A.cere(ACT, "Claude", "", d, t); assert set(x) == {"refuz", "de_la"} and x["refuz"].startswith("Prea puțin istoric: clasa „actiuni” are 110 zile de istoric văzut la 50.000 USD pe zi, dar regula poate intra numai în ") and "de pe la" in x["refuz"] and x["de_la"] > t / 1000 and not list((d / "atelier" / "coada").glob("*")) and A.stare(d)["in_coada"] == [], x
+# una care trece de verificarea de pe loc (aici: starea nu are încă numărătoarea), dar nu are cum să fie judecată: procesul spune același lucru, fără calcul și fără număr de ordine
+registru.scrie_json(d / "atelier" / "stare.json", veche_); i = A.cere(ACT, "Claude", "", d, t)["id"]; j = A.cere({**B, "tine_ore": 11}, "Claude", "", d, t + 1)["id"]; p = proces(d, ceas, kr); p.ruleaza(); x, y = A.rezultat(i, d), A.rezultat(j, d)
+assert x["stare"] == "esec" and x["nr"] is None and x["simulare"] is None and x["trece"] is None and x["text"].startswith("Nu s-a putut calcula: Prea puțin istoric: clasa „actiuni”") and x["rezultat"]["de_la"] > t / 1000 and x["urmatoarea"] == int(1000 * x["rezultat"]["de_la"]) and y["stare"] == "gata" and y["nr"] == 1, x
+# fișiere noi de istoric: cele care nu avuseseră din ce fi judecate se refac acum, nu peste trei luni, și își păstrează numărul de ordine; celelalte își așteaptă data
+RARA = {**B, "nume": "Prea rară", "tine_ore": 5, "cand": [{"serie": "pret_abateri_24h", "op": ">", "prag": 50}]}; k_ = A.cere(RARA, "Claude", "", d, t + 2)["id"]; p.ruleaza(); x = A.rezultat(k_, d); assert x["nr"] == 2 and x["simulare"]["n"] == 0 and "condițiile nu se potrivesc niciodată împreună" in x["text"] and x["urmatoarea"] == t + 90 * 86_400_000; p.inchide()
+SI.scrie(d / "atelier" / "panou", S[:3], D, {k: x[:, :3] for k, x in Z.items()}, SI.ORE, nume="baza_2.npz"); assert A.de_facut(d / "atelier", t + 60_000) == ["coada"]; t = ceas.la((t - T0) // ORA, 300); p = proces(d, ceas, kr); p.ruleaza(); x, z, w_ = A.rezultat(k_, d), A.rezultat(j, d), A.rezultat(i, d); p.inchide()
+assert w_["stare"] == "esec" and w_["gata_la"] == t and w_["nr"] is None                       # și cea refuzată se încearcă din nou; tot nu are destul
+assert x["gata_la"] == t and x["nr"] == 2 and len(x["istoric"]) == 2 and z["gata_la"] == y["gata_la"] and len(z["istoric"]) == 1 and A.stare(d)["istoric"] == ["baza_1.npz", "baza_2.npz"] and A.de_facut(d / "atelier", t) == []
+acoperire.MIN_ZILE = 5; t = ceas.la((t - T0) // ORA + 24 * 200, 400); t += 2 * ORA * A.fereastra(t / 1000); ceas.t = t; registru.scrie_json(d / "atelier" / "stare.json", {**A.stare(d), "panou_la": t, "panou_incercat_la": t}); assert A.de_facut(d / "atelier", t) == ["rezerva"]; p = proces(d, ceas, kr); p.ruleaza(); w_ = A.rezultat(i, d); p.inchide(); acoperire.MIN_ZILE = 20
+assert w_["stare"] == "gata" and w_["nr"] == 3 and w_["simulare"]["n"] > 0 and w_["urmatoarea"] == t + 90 * 86_400_000, w_                                                                         # la data ei, când are destul istoric, se calculează singură și abia atunci primește număr
+# un rezultat pe activul de bază se spune ca atare, cu cifrele lui
+with registru.Registru(d / "atelier", scrie=True) as r_:
+    v_ = json.loads(r_.una("SELECT rezultat FROM simulari WHERE id=?", j)["rezultat"]); v_.update(pe_activ={"n": 1540, "zile": 700, "net_pb": -3.2, "t": -.8, "de_la": "2022-04-01", "ce": ["PF_XAGUSD", "PF_XAUUSD"]}, pe_contract={"n": 21, "net_pb": 4.0, "t": .2}); r_.db.execute("UPDATE simulari SET rezultat=? WHERE id=?", (json.dumps(v_), j))
+x = A.rezultat(j, d); assert x["simulare"]["pe_activ"] == 1540 and "Din ele, 1.540 sunt pe activul de bază, nu pe contractul Kraken (argintul (fondul SLV), aurul (PAXG, de pe Binance)): net −3,2 pb, t −0,80; pe contract, 21, net 4,0 pb." in x["text"], x["text"]
+
 # 4. Datele noi: tot ce lipsește de la bursă, exact; pe disc la fel ca în memorie; o piață nouă intră, una scoasă iese; se reia după o întrerupere.
-d = casa("b"); kr = KrakenFals(ceas); g1 = SI.ORE + 5 * 24 + 1
+d = casa("b"); kr = KrakenFals(ceas); g1 = SI.ORE + 5 * 24 + 1; x = D["PF_QQQXUSD"]; PN.scrie(d / "atelier" / "panou" / "activ_1.npz", ["PF_QQQXUSD"], ["indici"], [False], [0], *([x[k][:SI.ORE]] for k in ("c", "h", "l")), [1 / x["c"][:SI.ORE]], [np.full(SI.ORE, np.nan)], {k: np.full((1, 1), np.nan, "f4") for k in PN.ZILNICE}, 0, {"PF_QQQXUSD": [2000]})      # cu un activ de bază în panou, aducerea zilnică merge la fel
 while A.fereastra((T0 + g1 * ORA) / 1000 + 1500) or A.fereastra((T0 + g1 * ORA) / 1000 + 3000): g1 += 1
 x = D["PF_M10USD"]; k = g1 - x["t0"]; x["gol"][k - 3:k] = True; x["vol"][k - 3:k] = 0                       # o piață vie, fără nicio tranzacție în ultimele trei ore: același preț, volum zero, până la zi
 for q in ("c", "h", "l"): x[q][k - 3:k] = x["c"][k - 4]
 t = ceas.la(g1, 1500); assert "zi" in A.de_facut(d / "atelier", t); p = proces(d, ceas, kr); p.ruleaza(); st = A.stare(d); assert st["panou_la"] == t and st["ultima_aducere"]["piete"] == len(S) - 1 and not st.get("eroare_zi") and "zi" not in A.de_facut(d / "atelier", t + ORA) and "zi" in A.de_facut(d / "atelier", t + 24 * ORA)
 for P in (p.P, PN.Panou(d / "atelier" / "panou")):
-    assert P.ora_max == g1
+    m = P.nr["PF_QQQXUSD*"]; assert P.ora_max == g1 and P.activ[m] and P.activ.sum() == 1 and not P.vii[m] and len(P.c[m]) == SI.ORE and P.schimbari[m] == [2000] and "PF_QQQXUSD*" not in SI.piete_din(d / "atelier" / "panou" / "coada.npz") and not any("QQQXUSD*" in u or "QQQXUSD%2A" in u for u in kr.cereri)
     for s in S:
         m, x = P.nr[s], D[s]; k = min(g1 - x["t0"], len(x["c"])); c = P.c[m]
         if s == "PF_M05USD": assert not P.vii[m] and len(c) == 3500; continue
@@ -102,6 +123,7 @@ p.inchide(); assert len(kr.cereri) < 400
 t = ceas.la(g1 + 24, 1500); t += 6 * ORA * A.fereastra(t / 1000); ceas.t = t; noua = dict(D["PF_M03USD"]); D["PF_NOUAUSD"] = {**{k: v[-(PLUS - 5 * 24):] for k, v in noua.items() if k != "t0"}, "t0": SI.ORE + 5 * 24}; S.append("PF_NOUAUSD"); Z = {k: np.hstack([x, x[:, [3]]]) for k, x in Z.items()}
 kr = KrakenFals(ceas, [s for s in S if s not in ("PF_M05USD", "PF_M04USD")]); p = proces(d, ceas, kr); vechi = kr.__call__; stop = p.oprire; p.net.get = lambda u: (stop.set() if len(kr.cereri) == 60 else None, vechi(u))[1]; p.ruleaza(); assert p.st["ultima_aducere"]["oprit"] and p.st["panou_la"] < t and "zi" in A.de_facut(d / "atelier", t + 60_000); facute_ = p.st["zi_inceputa"]["piete"]; assert 5 < len(facute_) < 15 and p.st["zi_inceputa"]["la"] == t; inc_ = t; p.inchide()                                            # se reia repede, nu peste două ore
 t = ceas.la((t - T0) // ORA + 3, 1500); t += 2 * ORA * A.fereastra(t / 1000); ceas.t = t; kr.cereri.clear(); p = proces(d, ceas, kr); p.ruleaza(); P = p.P; m = P.nr["PF_NOUAUSD"]; assert not [u for u in kr.cereri if any(f"/{s}/" in u for s in facute_)] and all(any(f"/{s}/" in u for u in kr.cereri) for s in kr.vii if s not in facute_)      # continuă de unde a rămas
+assert len(P.activ) == len(P.S) == P.med.shape[1] and not P.activ[m] and P.activ.sum() == 1 and p.st["piete_istoric"] == len(S)
 assert p.st["panou_la"] == inc_ and p.st["zi_inceputa"] is None and P.clase[m] == "monede" and P.t0[m] == SI.ORE + 5 * 24 and P.vii[m] and not P.vii[P.nr["PF_M04USD"]] and np.allclose(P.c[m], D["PF_NOUAUSD"]["c"][:len(P.c[m])], rtol=1e-6); p.inchide()
 kr = KrakenFals(ceas); L_ = proces(casa("pag"), ceas, kr).net.lumanari("PF_M01USD", 100, 1300); assert L_[0] == 100 and len(L_[1]) == 1200 and np.allclose(L_[1], D["PF_M01USD"]["c"][100:1300]) and len(kr.cereri) == 4                       # paginile de lumânări, puse cap la cap
 d6 = casa("d6"); g6 = next(g for g in range(g1, g1 + 9) if A.fereastra((T0 + (g + 1) * ORA) / 1000) and not A.fereastra((T0 + g * ORA) / 1000 + 3000)); ceas.la(g6, 3000); kr = KrakenFals(ceas); p = proces(d6, ceas, kr); p.net.get = lambda u, k_=kr: (k_(u), ceas.la(g6, 3500) if len(k_.cereri) == 20 else None)[0]
@@ -239,13 +261,13 @@ sv.write_text(json.dumps({"evenimente": [{"ts": int(time.time()) - 5, "msg": "Co
 ceas.t = int(acum[0] * 1000); pune("Cod nou detectat (z).", acum[0]); kr = KrakenFals(ceas); p = proces(d, ceas, kr); assert p.ruleaza() == 0 and not kr.cereri and A.stare(d)["in_coada"]; p.inchide(); sv.unlink()                       # și procesul însuși se uită
 
 # 9. Procesul adevărat, pornit ca de motor: cu conducta DESCHISĂ încarcă tot, face coada, scrie starea și iese singur cu cod 0 (pe Windows, o citire blocantă a conductei l-ar fi ținut pe loc). Într-o fereastră P+V nu atinge nimic.
-d = casa("f"); acum_ = int(time.time() * 1000); (d / "atelier" / "stare.json").write_text(json.dumps({"panou_la": acum_, "panou_incercat_la": acum_}), encoding="utf-8"); i = A.cere(B, "Claude", "", d)["id"]; la_margine = any(A.fereastra(time.time() + k) != A.fereastra() for k in (45, 120, 300)); tacere = A.fereastra(None, 30)
+d = casa("f", SI.ZILE + 20); acum_ = int(time.time() * 1000); (d / "atelier" / "stare.json").write_text(json.dumps({"panou_la": acum_, "panou_incercat_la": acum_}), encoding="utf-8"); i = A.cere(B, "Claude", "", d)["id"]; la_margine = any(A.fereastra(time.time() + k) != A.fereastra() for k in (45, 120, 300)); tacere = A.fereastra(None, 30)
 jurnal = lambda: (d / "atelier" / "proces.log").read_text(encoding="utf-8", errors="replace")  # noqa: E731
 q = A.porneste_copil(R, d / "atelier", linistit=False); capat = time.monotonic() + 600
 while time.monotonic() < capat and q.poll() is None and (A.stare(d).get("scris_la") or 0) < acum_: time.sleep(.1)
 assert not q.stdin.closed and A.stare(d)["scris_la"] >= acum_, jurnal()                                                                                                             # starea a apărut cât conducta era deschisă
 cod = q.wait(600); assert not q.stdin.closed and cod == 0, jurnal()
-if not la_margine: assert (A.rezultat(i, d)["stare"] == "asteapta") == tacere, jurnal()
+if not la_margine: assert A.rezultat(i, d)["stare"] == ("asteapta" if tacere else "gata") and (tacere or A.stare(d)["acoperire"]["niveluri"] == list(acoperire.NIVELURI)), jurnal()
 q.stdin.close()
 for k in range(6): A.cere({**B, "tine_ore": 300 + k}, "Claude", "", d)
 q = A.porneste_copil(R, d / "atelier", linistit=False); q.stdin.close(); assert q.wait(600) == 0, jurnal()                                                                          # conducta închisă: se oprește ordonat, iar ce n-a apucat rămâne la rând

@@ -8,6 +8,8 @@ import sqlite3
 import time
 from pathlib import Path
 
+from .acoperire import cate
+from .clase import DE_BAZA
 from .limbaj import in_cuvinte, nr
 
 SCHEMA = """
@@ -100,7 +102,11 @@ class Registru:
         return bool(rezerva)
 
     def esec(self, ident, motiv: str, t: int):
-        self.db.execute("UPDATE simulari SET stare='esec', gata_la=?, rezultat=? WHERE id=?", (t, json.dumps({"motiv": motiv}, ensure_ascii=False), ident))
+        self.db.execute("UPDATE simulari SET stare='esec', gata_la=?, rezultat=?, urmatoarea=NULL WHERE id=?", (t, json.dumps({"motiv": motiv}, ensure_ascii=False), ident))
+
+    def prea_putin(self, ident, motiv: str, de_la, t: int):
+        """Nu are din ce fi judecată: nu s-a calculat și nu are număr de ordine. Se încearcă din nou de la clipa `de_la` (s), când va avea destul istoric; dacă nu se știe când, peste trei luni."""
+        self.db.execute("UPDATE simulari SET stare='esec', gata_la=?, rezultat=?, urmatoarea=? WHERE id=?", (t, json.dumps({"motiv": motiv, "de_la": de_la, "istoric": True}, ensure_ascii=False), int(de_la * 1000) if de_la else t + 90 * ZI_MS, ident))
 
     # ---------- brațe ----------
     def porneste_brat(self, ident, regula: dict, rez: dict, t: int):
@@ -147,8 +153,11 @@ def text(x: dict, brat=None) -> str:
         return {"asteapta": "Așteaptă la rând.", "lucreaza": "Se calculează acum."}.get(x["stare"], "Nu s-a putut calcula: " + str(r.get("motiv", "eroare")))
     v = r["vazut"]
     if not v["n"]:
-        return "Regula nu a dat nicio tranzacție pe istoric. Se reface singură peste trei luni."
-    t = f"Pe istoricul văzut (până la {r['vazut_pana'][8:]}.{r['vazut_pana'][5:7]}.{r['vazut_pana'][:4]}): {nr(v['n'])} tranzacții pe {v['piete']} piețe, în {v['zile']} zile; net {nr(v['net_pb'], 1)} pb pe tranzacție după costuri, t {nr(v['t'], 2)} (pragul acum: {nr(r['prag_t'], 2)})."
+        return "Regula nu a dat nicio tranzacție, deși clasa are destul istoric: condițiile nu se potrivesc niciodată împreună. Se reface singură peste trei luni."
+    t = f"Pe istoricul văzut (până la {r['vazut_pana'][8:]}.{r['vazut_pana'][5:7]}.{r['vazut_pana'][:4]}): {cate(v['n'], 'o tranzacție', 'tranzacții')} pe {cate(v['piete'], 'o piață', 'piețe')}, în {cate(v['zile'], 'o zi', 'zile')}; net {nr(v['net_pb'], 1)} pb pe tranzacție după costuri, t {nr(v['t'], 2)} (pragul acum: {nr(r['prag_t'], 2)})."
+    if r.get("pe_activ"):
+        a, k = r["pe_activ"], r.get("pe_contract") or {"n": 0}
+        t += f" Din ele, {nr(a['n'])} sunt pe activul de bază, nu pe contractul Kraken ({', '.join(DE_BAZA.get(x, x) for x in a['ce'])}): net {nr(a['net_pb'], 1)} pb, t {nr(a['t'], 2)}; pe contract, {nr(k['n'])}" + (f", net {nr(k['net_pb'], 1)} pb." if k["n"] else ".")
     if v.get("la_intamplare_pb") is not None:
         t += f" Aceleași piețe, în același sens, la ore luate la întâmplare: {nr(v['la_intamplare_pb'], 1)} pb; restul e semnalul."
     t += {"trece": " Pe ultimele 90 de zile, ascunse: trece.", "nu trece": " Pe ultimele 90 de zile, ascunse: nu trece.", "prea puține": " Pe ultimele 90 de zile, ascunse: prea puține tranzacții."}[r["ascuns"]]
@@ -171,5 +180,5 @@ def curat(x: dict, R: Registru) -> dict:
         b = "asteapta"
     o = {**x, "rezerva": bool(x["rezerva"]), "in_cuvinte": in_cuvinte(x["regula"]), "text": text(x, b), "brat": b if not isinstance(b, dict) else "oprit" if b["oprit_la"] else "viu"}
     o["trece"] = bool(x["trece"]) if x["stare"] == "gata" else None
-    o["simulare"] = {"n": r["n"], "net_pb": r["net_pb"], "t": r["t"], "ascuns": r["ascuns"], "trece": r["trece"]} if x["stare"] == "gata" else None
+    o["simulare"] = {"n": r["n"], "net_pb": r["net_pb"], "t": r["t"], "ascuns": r["ascuns"], "trece": r["trece"], "pe_activ": (r.get("pe_activ") or {}).get("n", 0)} if x["stare"] == "gata" else None
     return o

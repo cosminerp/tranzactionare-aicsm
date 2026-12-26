@@ -271,7 +271,7 @@ def pentru_ecran(C) -> dict:
     parti = {}
     for n, P in C["parti"].items():
         loc = P.get("din") or range(len(P["intrari"]))       # „i” = coloana din X, cum îl dă codul
-        parti[n] = {"amprenta": (C.get("amprente") or {}).get(n), "intrari": [{"i": i, "nume": a, "om": o or a, "grup": g} for i, a, o, g in zip(loc, P["intrari"], P["om"], P["grup"])], "grupuri": list(grupuri(P)),
+        parti[n] = {"amprenta": (C.get("amprente") or {}).get(n), "coloane": P.get("cate") or len(P["intrari"]), "intrari": [{"i": i, "nume": a, "om": o or a, "grup": g} for i, a, o, g in zip(loc, P["intrari"], P["om"], P["grup"])], "grupuri": list(grupuri(P)),
                     "med": P["med"].tolist(), "ab": P["ab"].tolist(), "taie": P["taie"], "orizonturi": [ORIZONTURI[i] for i in P["h"]], "iesiri": P["iesiri"], "ls_lim": list(LS_LIM),
                     **{x: P[x].tolist() for x in CAL}, "retele": [[[_b64(W), _b64(b)] for W, b in R] for R in P["retele"]]}
     return {"versiune": VERSIUNE, "id": C["id"], "fel": C["fel"], "parti": parti, "suma": {x: np.asarray(v).tolist() for x, v in C["suma"].items()} if C.get("suma") else None,

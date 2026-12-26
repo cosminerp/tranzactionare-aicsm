@@ -86,6 +86,10 @@ SAMANTA = (
 )
 
 
+# ce nu se poate scrie ca regulă în limbajul atelierului (perechi, două burse, secunde, știri, modele): nu se propune ca simulare
+FARA_REGULA = frozenset(("vanator", "dupa_val", "gldx_xau", "us100_qqqx", "gemeni_rest", "kraken_okx", "raport_perechi", "soxl_soxs", "perechi_monede", "neutru_monede", "tonul_stirilor", "directia"))
+
+
 def _data(x) -> float | None:
     """„2027-03-31” → clipa (ora 9, după ceasul calculatorului); un număr rămâne cum e."""
     if nr(x) is not None:

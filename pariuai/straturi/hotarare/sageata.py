@@ -29,4 +29,4 @@ def pas(modele, S, L, c):
         rand.append({"piata": int(i), "parte": 1 if o["mu"][i] > 0 else -1, "fapta": "intra", "usd": usd, "levier": LEVIER, "asteptat_pb": float(mu[i]), "cost_pb": float(cost[i]), "tine_min": 240, "fara_usd": 0.0})
     i = int(np.argmax(np.where(bune, mu - MARJA * cost, -np.inf)))
     text = f"ar intra pe {len(rand)} piețe" if rand else f"stă: cea mai apropiată e {c.piete[i].get('baza') or c.piete[i]['simbol']}, unde ne așteptăm la {mu[i]:.1f} pb, iar dus-întors costă {cost[i]:.0f}".replace(".", ",")
-    return {"mod": "umbra", "text": text, "randuri": rand}
+    return {"mod": "umbra", "text": text, "randuri": rand, "aproape": {"piata": i, "asteptat_pb": float(mu[i]), "cost_pb": float(cost[i])}}      # aproape: ce pândește acum, pentru propoziția de pe ecran

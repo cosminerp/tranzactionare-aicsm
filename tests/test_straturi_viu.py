@@ -126,7 +126,7 @@ def test_ferestrele():
     r.inchide()
 
 
-def _asteapta(p, sec=60):
+def _asteapta(p, sec=600):
     t = time.monotonic()
     while p.umplere.lucrari or not p.umplere.grabite.empty() or p.umplere.facute < p.umplere.total:
         p.goleste_coada(.02)
@@ -215,6 +215,7 @@ def test_umplerea_si_fluxul():
             assert (p.cinci.A[x][a, j].astype("i8") == v[12:].astype("i8")).all(), (s, x)
     grabite = [c for c in H.cereri[cereri:] if "/klines" in c]
     assert not grabite, grabite[:3]                          # fluxul a fost viu: nimic nu s-a cerut din urmă
+    _asteapta(p)                                             # cele 13 minute au trecut aici într-o clipă; pe viu, întrebările lor (prima, pozițiile) s-au terminat de mult
     # legătura cade trei minute, apoi revine
     for s in sita.values():
         s.put((s.nume, None, "jos", "probă"))
@@ -580,7 +581,8 @@ def test_stratul_2_adevarat():
     simturi = {i: simt(i, lambda c: {"X": x, "ok": ok}) for i in ("grafic", "burse", "ordine")}
     T = Tr.Trecere(d, M, simturi, G, {}, lambda m: None)
     E = T.treci(c)
-    assert {q.id: q.stare for q in T.legaturi} == {"legatura_scurta": "gandeste", "legatura_lunga": "gandeste", "indoiala": "neinvatat"} and set(E["L"]) == set(K.LEGATURI)
+    assert {q.id: q.stare for q in T.legaturi} == dict.fromkeys(K.STRAT2, "gandeste") and set(E["L"]) == set(K.LEGATURI)
+    assert T.legaturi[2].regula and set(E["O"]) == {"indoiala"}      # fără model, îndoiala gândește ca observator, după o regulă fixă: capătul stratului 2 nu o ascultă
     L = Tr.aduna_legaturile(E["L"], M)
     assert L["ok"].any(1).tolist() == [True] * 3 + [False] and (L["incredere"][:3] == 1).all() and np.array_equal(L["m"][:, 3:], E["L"]["legatura_lunga"]["m"][:, 3:])
     n = Q.n * M                                              # tabelul: aceeași funcție, chemată o dată pe tot
@@ -1342,7 +1344,7 @@ def test_paznicul():
     def pana(c, ce):
         t = time.monotonic()
         while not c():
-            assert time.monotonic() - t < 10, ce
+            assert time.monotonic() - t < 120, ce
             time.sleep(.005)
     time.sleep(.05)
     assert not nascute

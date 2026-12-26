@@ -9,7 +9,6 @@ from __future__ import annotations
 import calendar
 import importlib
 import json
-import os
 import sqlite3
 import statistics
 import time
@@ -31,6 +30,7 @@ from .flux import MIN, FluxViu, univers
 from .garda import cu_termen
 from .gemeni import Gemenii
 from .invatare import Invatare, semnatura
+from .lipsuri import Lipsuri
 from .noi import PlasaNoi
 from .noi import regula as regula_noi
 from .oracol import PROBA_USD, Probator
@@ -44,7 +44,7 @@ ZI = 86400000
 ACOPERIRE_ZI = 0.75                                          # o zi vie intră la alegere numai cu date bune trei sferturi din ea
 TERMEN_PIETE_S = 40                                          # cât se așteaptă la pornire lista de la bursă, cu tot cu reîncercări; apoi se pornește cu cea păstrată
 COTA_VOLUM = 0.05                                            # rulajul pe o piață: cel mult 5% din volumul ei mediu pe zi
-JUCATORI = ("directie", "oracol")                                     # modulele celorlalți jucători; lipsă = nu joacă
+JUCATORI = ("directie", "oracol", "claude")                                   # modulele celorlalți jucători; lipsă = nu joacă
 CAMPURI_FISA = ("symbol", "tickSize", "contractValueTradePrecision", "tradeable", "isExpired", "suspended", "postOnly", "makerProtectionMillis", "marginSchedules", "marginLevels")
 COMENZI = {"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite": [], "campion": "automat", "campion_cine": None, "viata_noua": 0}
 
@@ -52,18 +52,6 @@ COMENZI = {"pornit": True, "indrazneala": 3, "piete_oprite": [], "piete_favorite
 def zi_text(t_ms: int) -> str:
     """Ziua UTC: pe ea merge tot ce vine din studiu (brațele, alegerea Bătrânului, volumele). Ziua contului, cea de pe ecran, e a României (`parcurs.zi_ro`)."""
     return time.strftime("%Y-%m-%d", time.gmtime(t_ms // 1000))
-
-
-def scrie_fisier(cale: Path, text: str):
-    """Fișier temporar + înlocuire, cu câteva reîncercări (pe Windows cineva îl poate citi chiar atunci)."""
-    tmp = cale.with_suffix(".tmp")
-    tmp.write_text(text, encoding="utf-8")
-    for i in range(6):
-        try:
-            os.replace(tmp, cale)
-            return
-        except PermissionError:
-            time.sleep(0.02 * (i + 1))
 
 
 class Proces:
@@ -155,6 +143,8 @@ class Proces:
         self.curba: list = []                                # [secunda epoch, valoarea], cel mult 400 de puncte: când se umple, pasul se dublează
         self.curba_pas = 60
         self.t_zbor = self.t_scris = self.t_comenzi = self.t_spread = self.t_vii = 0
+        self.disc = {"ocupat": 0}                            # de câte ori lotul dinainte nu era gata, de la pornire
+        self.lipsuri = Lipsuri(self, g.get("lipsuri"), g.get("viu_la"))
         self._cmd_semn = None
         self._cpu = (time.process_time(), time.perf_counter())
         self.cpu_pct = 0.0
@@ -346,7 +336,7 @@ class Proces:
         if not d:
             return
         u.nr, u.respinse, u.pornit_la = d["nr"], d.get("respinse", 0), d.get("pornit_la")
-        for pf, poz, t_poz, date in self.reg.c.execute("SELECT piata, poz, t_poz, date FROM stoc WHERE cont=?", (u.nume,)):
+        for pf, poz, t_poz, date in self.reg.stocul(u.nume):
             u.pune_stoc(pf, poz, t_poz, json.loads(date), (marcaje or {}).get(pf))
         r = u.motor.reteta
         if r is not None:
@@ -355,12 +345,13 @@ class Proces:
     def uita_umbra(self, u):
         """O umbră care nu mai merge: dacă se întoarce vreodată, o ia de la zero, fără pozițiile vechi (numărul umplerilor merge mai departe)."""
         try:
-            self.reg.c.execute("DELETE FROM stoc WHERE cont=?", (u.nume,))
+            self.reg.sterge("stoc", "cont=?", u.nume)
             self.reg.pune("umbra_" + u.nume, {"nr": u.nr})
         except sqlite3.Error as e:
             self.eroare("umbre", e)
 
     def porneste(self, url_k=fx.KRAKEN_WS, url_b=fx.BINANCE_WS, incalzire=True):
+        self.reg.porneste_firul()                            # de aici discul nu mai ține bucla în loc
         self.flux.porneste(url_k, url_b, incalzire)
 
     def eroare(self, unde, e):
@@ -575,7 +566,7 @@ class Proces:
     def secunda(self, t):
         self.lat.ms = int(self.lat.baza + max(0.0, self.flux.lag_k - 100.0))
         for u in self.umbre:
-            u.aloca()
+            u.strange(t) if u.motor.supra > 1 else u.aloca()
         for k in self.case:
             k.secunda(t)
         self.lista_vie.secunda(t)
@@ -592,6 +583,7 @@ class Proces:
             except Exception as e:  # noqa: BLE001
                 self.eroare("Deblocările", e)
         self.ferit("paza fără LONG", self.fara_long.secunda, t)
+        self.ferit("lipsuri", self.lipsuri.secunda, t)
         self.conducerea.parerea.citeste(t)
         if t - self.t_comenzi >= 5000:
             self.t_comenzi = t
@@ -647,16 +639,21 @@ class Proces:
         except Exception as e:  # noqa: BLE001 — în minutul acesta ține locul Bătrânul
             self.eroare(f"creierul {c.nume}" if c is not None else "conducerea", e)
             c = C.cine = None
-        nou = {"creier": c.id if c else None, "nume": c.nume if c else "Bătrânul", "hotarat_de": C.hotarat_de, "pe": "jumatate" if C.pe_jumatate else "tot", "motiv": C.de_ce()}
-        if any(self.conduce.get(k) != nou[k] for k in ("creier", "pe") if k in self.conduce) or not self.conduce.get("de_la"):
+            C.alta_supra = self.ferit("conducerea", C.pune_supra)
+        nou = {"creier": c.id if c else None, "nume": c.nume if c else "Nimeni" if C.gol else "Bătrânul", "nimeni": C.gol, "hotarat_de": C.hotarat_de, "pe": "jumatate" if C.pe_jumatate else "tot", "motiv": C.de_ce()}
+        if any(self.conduce.get(k) != nou[k] for k in ("creier", "pe", "nimeni") if k in self.conduce or k == "nimeni" and C.gol) or not self.conduce.get("de_la"):
             nou["de_la"] = t // 1000
             cum = f"{nou['nume']}{', pe jumătate din piețe' if C.pe_jumatate else ''}{': ' + nou['motiv'] if nou['motiv'] else ''}"
-            self.eveniment(t, "conduce", f"plasa mare e condusă de {cum}")
-            self.parcurs("invatat", f"plasa mare e condusă acum de {cum}")
+            self.eveniment(t, "conduce", f"plasa mare nu mai deschide nimic: {nou['motiv']}" if C.gol else f"plasa mare e condusă de {cum}")
+            self.parcurs("invatat", "plasa mare nu mai deschide nimic; creierele ei se antrenează pe hârtie" if C.gol else f"plasa mare e condusă acum de {cum}")
         self.conduce = {**self.conduce, **nou}
         k_jos, k_sus, ordinea, q_jos, q_sus = ales
         fav = [pf for pf in self.casa.piete_favorite if pf in self.piete]
-        self.casa.jucatori["plasa"].condu(k_jos, k_sus, {p: [pf for pf in fav if pf in L] + [pf for pf in L if pf not in fav] for p, L in ordinea.items()}, q_jos, q_sus, celule)
+        pl = self.casa.jucatori["plasa"]
+        pl.fara_sef, pl.pornit = C.gol, self.comenzi["pornit"] and not C.gol
+        pl.condu(k_jos, k_sus, {p: [pf for pf in fav if pf in L] + [pf for pf in L if pf not in fav] for p, L in ordinea.items()}, q_jos, q_sus, celule)
+        if C.alta_supra:
+            pl.strange(t)                                    # mai puține ordine sau mai mici: ce e în plus pleacă pe loc, nu când se mișcă piața fiecăruia
         if self.prudent:
             self.prudent.jucatori["plasa"].condu(*self.alegere)
 
@@ -674,8 +671,9 @@ class Proces:
             c.incepe_ziua()
             k.murdar = True
         self.ferit("rețeta, la miezul nopții", self.conducerea.zi_cont_noua)
+        self.lipsuri.zi_noua()
         self.eveniment(t, "zi", f"s-a încheiat ziua {ieri}, ora României")
-        self.scrie(t)                                        # de aici află și Drumul
+        self.scrie(t, pe_loc=True)                           # de aici află și Drumul
 
     def _zi_noua(self, t, zi):
         """00:00 UTC: se încheie ziua umbrelor, volumul mediu se aduce la zi, apoi Bătrânul alege din nou. Studiul lui e pe zile UTC, deci și aici."""
@@ -700,7 +698,7 @@ class Proces:
                 self.cota[pf] = COTA_VOLUM * p.adv
             p.ms_total = p.ms_fara_date = 0
         self.eveniment(t, "zi", f"s-a încheiat ziua {ieri} UTC a brațelor")
-        self.scrie(t, {"adv": {pf: round(p.adv, 1) for pf, p in self.piete.items()}})      # întâi pe disc: alegerea citește zilele din registru, iar o oprire acum nu mai încheie ziua a doua oară
+        self.scrie(t, {"adv": {pf: round(p.adv, 1) for pf, p in self.piete.items()}}, pe_loc=True)      # întâi pe disc: alegerea citește zilele din registru, iar o oprire acum nu mai încheie ziua a doua oară
         self.reg.curata(t // 1000)
         self.inv.curata()
         self.clipe.curata()
@@ -796,8 +794,13 @@ class Proces:
             cerut = int(v) > int(c["viata_noua"]) and "viata_noua" in (self.reg.ia("general", {}) or {}).get("comenzi", {})      # la prima pornire numărătorul de acum e punctul de plecare
             c["viata_noua"] = int(v)
             if cerut:
-                self.eveniment(t, "comanda", "viață nouă")
-                self.casa.sfarsit(t, "cerut")
+                k = d.get("capital_viata")
+                k = float(k) if isinstance(k, (int, float)) and not isinstance(k, bool) and 1000 <= k <= 1_000_000 else None
+                self.eveniment(t, "comanda", "viață nouă" + (f", cu {k:.0f} USD" if k else ""))
+                vechi = self.casa.cont.capital
+                self.casa.sfarsit(t, "cerut", k)
+                if self.casa.cont.capital != vechi:
+                    self.curba, self.curba_pas = [], 60      # curba vieții cu alți bani începe de la ea; cea veche rămâne în registru
         if c != self.comenzi:
             dif = {k: c[k] for k in c if c[k] != self.comenzi[k]}
             self.eveniment(t, "comanda", json.dumps(dif, ensure_ascii=False))
@@ -825,20 +828,52 @@ class Proces:
         k.cont.general = c["indrazneala"] >= 5               # numai treapta 5 folosește tabelul general de marjă al bursei; în Europa nu se poate așa
         k.piete_oprite, k.piete_favorite = frozenset(c["piete_oprite"]), tuple(c["piete_favorite"])
         j = k.jucatori["plasa"]
-        j.pornit = c["pornit"]
-        j.pune_marimea(self.marimi_plasa[c["indrazneala"]])
+        j.pornit = c["pornit"] and not j.fara_sef
+        self.conducerea.pune_supra()                         # și mărimile treptei, cu ordinele suprascrierii dacă e una
         for pf in self.fixe:
             (j.motor.inchise.add if pf in k.piete_oprite or pf in self.inchise else j.motor.inchise.discard)(pf)
 
     # ---------- scriere ----------
     def _fisier(self, nume, d):
         try:
-            scrie_fisier(self.dosar / nume, json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=numar))
+            self.reg.fisier(nume, json.dumps(d, ensure_ascii=False, separators=(",", ":"), default=numar))
         except OSError as e:
             self.eroare("fișier", e)
 
-    def scrie(self, t, extra=None):
-        S = {"general": {"zi": self.zi, "zi_cont": self.zi_cont, "pornit_la": self.pornit_la, "viu_la": t, "comenzi": self.comenzi, "conduce": self.conduce, "curba": self.curba, "curba_pas": self.curba_pas, "goluri": self.goluri, "intreruperi": self.intreruperi, "binance_in_urma": self.urme, "sanse": [[pf, k, v] for (pf, k), v in self.sanse.items()],
+    def scrie(self, t, extra=None, pe_loc=False):
+        """Pe viu scrie firul discului: bucla îi dă lotul și merge mai departe, iar dacă el nu l-a terminat pe cel dinainte, se încearcă din nou peste 5 secunde, cu tot ce s-a strâns. `pe_loc`: aici, ca înainte
+        (la miezul nopții și la oprire: ce urmează citește din registru)."""
+        r, fir = self.reg, self.reg.fir
+        if fir is not None:
+            if not (fir.gata.wait(30) if pe_loc else r.liber()):
+                self.disc["ocupat"] += 1
+                if pe_loc:
+                    raise TimeoutError("discul nu răspunde de jumătate de minut")
+                return
+            e, L = r.culege()
+            for nume, x in L:
+                self.eroare(f"fișierul {nume}", x)
+            if e is not None:
+                self._nescris()
+                self.eroare("scrierea pe disc", e)
+        if fir is None or pe_loc:
+            r.fir = None
+            try:
+                self._pe_disc(t, extra)
+                self._pentru_ecran(t)
+            finally:
+                r.fir = fir
+        else:
+            self._pentru_ecran(t)
+            self._pe_disc(t, extra)
+
+    def _nescris(self):
+        """Nu a ajuns pe disc (plin, blocat): la scrierea următoare merge tot."""
+        for x in (*self.case, *(s for u in self.umbre for s in u.stoc.values()), *([self.gemenii] if self.gemenii is not None else ()), *([self.deblocari] if self.deblocari is not None else ())):
+            x.murdar = True
+
+    def _pe_disc(self, t, extra):
+        S = {"general": {"zi": self.zi, "zi_cont": self.zi_cont, "pornit_la": self.pornit_la, "viu_la": t, "comenzi": self.comenzi, "conduce": self.conduce, "curba": self.curba, "curba_pas": self.curba_pas, "goluri": self.goluri, "intreruperi": self.intreruperi, "binance_in_urma": self.urme, "lipsuri": self.lipsuri.stare(), "sanse": [[pf, k, v] for (pf, k), v in self.sanse.items()],
                          "marcaje": {pf: p.marcaj for pf, p in self.piete.items() if p.marcaj}, "acoperire": {pf: [p.ms_total, p.ms_fara_date] for pf, p in self.piete.items()},
                          "piete_cu_pozitii": sorted({pf for k in self.case for (_j, pf), x in k.cont.poz.items() if x.cant})}, **(extra or {})}
         if self.casa.murdar and (st := self.ferit("conducerea", self.conducerea.stare)):
@@ -863,13 +898,16 @@ class Proces:
                 stoc += r
                 S["umbra_" + u.nume] = {"nr": u.nr, "respinse": u.respinse, "pornit_la": u.pornit_la, **({"reteta": u.motor.reteta.P} if u.motor.reteta is not None else {})}
         try:
-            self.reg.scrie(S, stoc)
-        except Exception:                                    # nu a ajuns pe disc (plin, blocat): la scrierea următoare merge tot
-            for x in (*self.case, *(s for u in self.umbre for s in u.stoc.values()), *([self.gemenii] if self.gemenii is not None else ())):
-                x.murdar = True
+            L = self.reg.scrie(S, stoc)
+        except Exception:
+            self._nescris()
             raise
+        for nume, x in L:
+            self.eroare(f"fișierul {nume}", x)
         if db:
-            db.murdar = False                                # numai după ce a ajuns pe disc: o scriere nereușită se reia, ca o poziție deschisă să nu se piardă
+            db.murdar = False                                # numai după ce a plecat spre disc; o scriere nereușită se reia (`_nescris`), ca o poziție deschisă să nu se piardă
+
+    def _pentru_ecran(self, t):
         c, w = time.process_time(), time.perf_counter()
         if w - self._cpu[1] > 1:
             self.cpu_pct = 100.0 * (c - self._cpu[0]) / (w - self._cpu[1])
@@ -901,5 +939,12 @@ class Proces:
             self.gemenii.murdar = True
         if self.deblocari is not None:
             self.deblocari.murdar = True
+        try:
+            e, _L = self.reg.opreste_firul()
+        except TimeoutError as x:
+            e = x
+        if e is not None:
+            self._nescris()
+            self.eroare("scrierea pe disc", e)
         self.scrie(t)
         self.reg.inchide()

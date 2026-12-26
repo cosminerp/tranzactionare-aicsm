@@ -45,6 +45,7 @@ SERII = {
     "ziua": ("0–6", "ziua săptămânii, 0 = luni"),
 }
 ZILNICE = ("prima", "pozitii_deschise_schimbare_24h", "pozitii_deschise_schimbare_7z", "raport_long", "lichidari_raport", "agresori_net")
+NUMAI_CONTRACT = ("volum_", "finantare_", "varsta_", *ZILNICE)      # începuturile seriilor care există numai pe contractul Kraken, nu și pe activul lui de bază
 NUMAI_VII = ZILNICE                                         # au istoric numai pentru contractele care există azi: rezultatul arată mai bine decât ar fi fost
 FATA_DE = {"valoare": "valoarea seriei", "z30": "abateri față de media ultimelor 30 de zile", "procent90": "locul între valorile ultimelor 90 de zile, 0–1", "loc": "locul între piețele din univers la ora aceea, 0 = cea mai mică, 1 = cea mai mare"}
 SENS = {"LONG": "cumpără", "SHORT": "vinde", "contra": "împotriva ultimei mișcări", "cu": "în sensul ultimei mișcări"}

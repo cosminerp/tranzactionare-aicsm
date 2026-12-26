@@ -5,22 +5,25 @@ from __future__ import annotations
 import json
 from collections import deque
 
-from ..plasa.conturi import Poarta
 from . import convingere
 from .autopsie import fotografia, lectia, pierderea
-from .cont import GOLIT_USD, ContCurajos
+from .cont import ContCurajos, Garantia
 from .executant import Executant
+from .intregi import Intregi
 from .jucator import Jucator
 from .ordine import BursaCont
 from .piata import stinsa
+from .poarta import Poarta
 
 UNITATI_ASTEPTARE, UNITATI_IMEDIAT = 375, 100                # cu cele 25 ale semnului de viață de la 15–20 de secunde (vezi `ordine.py`), cel mult 500 la 10 secunde, limita bursei; ordinele imediate au
 #                                                              partea lor, ca să nu stea la rând după mutările plasei
+LIBER_SUPRA = 100                                            # la suprascriere sunt multe ordine de mutat: peste atâtea unități pleacă în loturi din ce în ce mai rare, nu fiecare pe loc până la limită
+GARANTIE_MAX = 0.80                                          # la suprascriere, ordinele de intrare ale plasei nu duc garanția cerută de bursă, cu tot cu direcția, peste atâta din cont
 GRESELI_ORA = 20
 CAPITAL_USD = 10000.0
 LINISTE_PCT = 1.5                                            # viața nouă pornește când Bitcoin s-a mișcat sub atât într-o oră (aug.–dec. 2026: așa e în 94% din timp; după o oră de peste 3% se
 PAUZA_MAX_MS = 24 * 3600000                                  # așteaptă de obicei 1–2 ore, cel mult 9) și oricum după 24 de ore
-VIATA = {"golit": "contul a coborât sub 1.000 USD", "lichidat": "contul nu mai avea marja de întreținere", "cerut": "viață nouă cerută din comenzi"}
+VIATA = {"golit": "contul a coborât sub a zecea parte din banii de pornire", "lichidat": "contul nu mai avea marja de întreținere", "cerut": "viață nouă cerută din comenzi"}
 
 
 class _Paza:
@@ -54,6 +57,7 @@ class Casa:
         self._greseli: dict = {}
         self._cu_evenimente: tuple = ()
         self.ultimele: deque = deque(maxlen=60)
+        self.intregi = Intregi() if id_ == "curajos" else None      # tranzacțiile întregi, numai la contul care se vede
         self.proba_usd = None                                # la contul de probă al Oracolului: suma fixă a unei tranzacții
         self.clipe = None                                    # `clipe.Clipe`, numai la contul care se vede
         self.casier = None                                   # `casierie.Casieria`, numai la contul care se vede: în umbră sau la conducere, după `casier.json`
@@ -120,6 +124,19 @@ class Casa:
         ambele părți; cu brațele din studiu nu a tăiat aproape nimic (stocul ei adunat a fost cel mult 8.900 USD în 84 de zile)."""
         return max(convingere.PLAFON_BRUT[self.indrazneala] * self.cont.valoare - self._brut(), 0.0)
 
+    def garantia(self, jucator, pozitii=True) -> Garantia:
+        """Ce ține contul la bursă în afară de ordinele de intrare ale jucătorului, care se împart din nou; de aici își iau ele partea. pozitii=False: și fără pozițiile și ieșirile lui."""
+        c, P, ale_lui = self.cont, self.piete, {}
+        for o in self.bursa.viu.values():
+            if o.jucator == jucator and not (o.inchide and pozitii):
+                ale_lui.setdefault(o.pf, {"B": 0.0, "S": 0.0})[o.parte] += o.rest
+        G = Garantia(GARANTIE_MAX * c.valoare, lambda pf, usd: P[pf].marja(usd, c.general)[0])
+        for pf in dict.fromkeys([*c.net_cant, *c.ord]):
+            m, o, a = P[pf].marcaj or P[pf].mijloc or 0.0, c.ord.get(pf) or (0.0, 0.0), ale_lui.get(pf) or {"B": 0.0, "S": 0.0}
+            x = None if pozitii else c.poz.get((jucator, pf))
+            G.pune(pf, (c.net_cant.get(pf, 0.0) - (x.cant if x else 0.0)) * m, max(o[0] - a["B"], 0.0) * m, max(o[1] - a["S"], 0.0) * m)
+        return G
+
     def loc_liber(self, jucator) -> float:
         """Câți USD de expunere mai are voie un jucător: partea lui minus ce ține și, oricum, cât mai încape în contul întreg."""
         liber = self.brut_liber()
@@ -172,7 +189,7 @@ class Casa:
             self._porneste(t)
         c, P = self.cont, self.piete
         v = c.evalueaza()
-        if not c.net_cant and v >= GOLIT_USD or not self.preturi_proaspete(t):
+        if not c.net_cant and v >= c.golit or not self.preturi_proaspete(t):
             return
         motiv = self._mort({})
         if motiv is None:
@@ -185,7 +202,7 @@ class Casa:
     def _mort(self, pret: dict):
         """None, „golit” sau „lichidat”. `pret`: prețurile piețelor care n-au primit încă un ticker nou de la prima verificare (cele de când contul era viu); numai tickerele noi pot confirma moartea."""
         v, intretinere = self.cont.judecata(pret)
-        return "golit" if v < GOLIT_USD else "lichidat" if v <= intretinere else None
+        return "golit" if v < self.cont.golit else "lichidat" if v <= intretinere else None
 
     def preturi_proaspete(self, t) -> bool:
         """După o repornire: întâi un marcaj nou pentru fiecare poziție (cel mult 5 minute), abia apoi se judecă dacă a murit contul."""
@@ -211,10 +228,13 @@ class Casa:
         self.reg.adauga("minute", t // 60000 * 60, self.id, round(c.valoare, 2), round(c.intrat, 2), c.nr_tranz, round(c.rulaj_tot, 2), round(e["brut"], 2), round(e["net"], 2), round(c.im_total, 2))
 
     # ---------- viața ----------
-    def sfarsit(self, t, motiv):
-        """Golit, lichidat sau cerut: se scot ordinele, se închide tot pe registrul de acum, se scrie autopsia și se pregătește viața următoare, cu 10.000 USD. Cea cerută pornește pe loc; după o
+    def sfarsit(self, t, motiv, capital=None):
+        """Golit, lichidat sau cerut: se scot ordinele, se închide tot pe registrul de acum, se scrie autopsia și se pregătește viața următoare, cu același capital sau cu cel cerut. Cea cerută pornește pe loc; după o
         golire așteaptă întâi să se liniștească piața, ca să nu intre în aceeași prăbușire."""
         if self.pauza is not None and motiv == "cerut":
+            if capital:                                      # viața următoare e deja pregătită, fără poziții: i se schimbă numai banii
+                self.cont.viata -= 1
+                self.cont.viata_noua(t, capital)
             return self._porneste(t)
         c, self.dubiu = self.cont, None
         a = fotografia(self, t, motiv)
@@ -227,7 +247,7 @@ class Casa:
         self.reg.adauga("vieti", self.id, c.viata, c.pornita_la, int(t), round(c.maxim, 2), round(c.valoare, 2), VIATA[motiv], self._lectie(a, motiv), json.dumps(a, ensure_ascii=False))
         self.reg.eveniment(t, "viata", f"{self.id}: viața {c.viata} s-a încheiat cu {c.valoare:.2f} USD ({VIATA[motiv]})")
         self.pauza = None if motiv == "cerut" else {"de_la": int(t), "final": round(c.valoare, 2)}
-        c.viata_noua(t)
+        c.viata_noua(t, capital)
         if self.conducerea is not None:
             self.conducerea.viata_noua()
         for j in list(self.jucatori.values()):
@@ -265,6 +285,8 @@ class Casa:
         p = self.piete[d["piata"]]
         self.reg.adauga("umpleri", self.id, d["nr"], d["viata"], d["jucator"], d["piata"], d["t"], d["sens"], d["cum"], d["pret"], d["cant"], d["usd"], d["comision"], d["net"], d["poz_dupa"], p.marcaj, p.bid, p.ask)
         self.murdar = True
+        if self.intregi is not None:
+            self.intregi.umplere(d)
         if self.conducerea is not None and d["jucator"] == "plasa":
             self.conducerea.la_umplere(d)
         if self.povesti is not None:
@@ -284,6 +306,8 @@ class Casa:
     def _la_pozitie(self, d):
         """O poziție a ajuns la zero: un singur rând, din care se verifică siguranța arătată."""
         self.reg.adauga("pozitii_inchise", self.id, d["nr"], d["viata"], d["jucator"], d["piata"], d["sens"], d["deschisa_la"], d["inchisa_la"], d["siguranta_pct"], d["net"])
+        if self.intregi is not None:
+            self.intregi.pozitie(d)
         if self.povesti is not None:
             self.povesti("pozitie", d)
 
@@ -305,7 +329,7 @@ class Casa:
     # ---------- repornire ----------
     def stare(self) -> dict:
         return {"cont": self.cont.stare(), "executant": self.executant.stare(), "jucatori": {j.id: self.pazeste(j, j.stare) or {} for j in self.jucatori.values()}, "calibrare": self.calibrare.stare(), "pauza": self.pauza,
-                "casier": self.casier.stare() if self.casier is not None else None}
+                "casier": self.casier.stare() if self.casier is not None else None, "intregi": self.intregi.stare() if self.intregi is not None else None}
 
     def reia(self, d, t, marcaje=None):
         """Continuă din starea scrisă. Un contract pe care bursa l-a scos între timp intră în lume numai cât se încheie poziția de pe el."""
@@ -330,6 +354,8 @@ class Casa:
             if v:
                 self.pazeste(j, j.reia, v)
         self.executant.reia(d.get("executant") or {}, t)
+        if self.intregi is not None:
+            self.intregi.reia(d.get("intregi"), self.reg.c, self.id)
         for j in {k[0] for k, x in self.cont.poz.items() if x.cant} - set(self.jucatori):
             self.executant.renunta(j, t)                     # jucătorul nu mai e în aplicație: pozițiile lui nu rămân fără stăpân
         for r in self.reg.c.execute("SELECT nr, viata, t, jucator, piata, sens, ce, pret, usd, net, cum, siguranta_pct, levier, risc_pct, orizont_s, de_ce FROM tranzactii WHERE cont=? ORDER BY nr DESC LIMIT 60", (self.id,)).fetchall()[::-1]:

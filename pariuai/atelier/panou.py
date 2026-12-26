@@ -2,7 +2,10 @@
 
 Pe disc (`date/atelier/panou/`): `baza_*.npz` (istoricul, nu se mai schimbă) și `coada.npz` (ce s-a adunat de atunci, rescris o dată pe zi). Bara `g` ține de la ora g la g+1 (ore de la 22.03.2022 00:00 UTC);
 semnalul ei se dă la g+1. Zilnicele (prima, poziții deschise, conturi LONG, lichidări, agresori, finanțarea estimată) ale zilei d se folosesc de la 02:00 UTC în ziua d+1:
-până atunci le aducem și pe viu."""
+până atunci le aducem și pe viu.
+
+`activ_*.npz` (poate lipsi) are istoricul activului de bază al câtorva contracte listate de curând: aur, argint, S&P 500, Nasdaq. Fiecare e o piață separată, „PF_XAUUSD*”, numai pentru clasele metale și indici
+și numai până în prima zi în care contractul Kraken are 50.000 USD pe zi: nu se amestecă nicăieri cu barele contractului, nu are volum sau finanțare și nu se tranzacționează pe viu."""
 from __future__ import annotations
 
 import json
@@ -12,13 +15,16 @@ from pathlib import Path
 
 import numpy as np
 
-from .clase import BTC, in_clasa
+from .acoperire import fisiere
+from .clase import BTC, CU_ACTIV, SEMN_ACTIV, activul, in_clasa
+from .limbaj import NUMAI_CONTRACT
 
 INCEPUT = 457_752                                            # 22.03.2022 00:00 UTC, în ore de la 1970
 PAS_HL, PAS_V, PAS_FIN, LIPSA = 5e-5, 1 / 2000, 1e-9, -2 ** 31
 ZILNICE = ("spread", "fin_zi", "oi", "raport_long", "prima", "lichidari", "agresor")
 LUNA, MIN_ISTORIC = 720, 240                                 # ore
 MEMORIE_SERII = 250_000_000                                  # octeți
+TRECERE_USD, INCALZIRE_ZILE = 50_000, 10                     # de la atâta volum pe zi vorbește contractul, nu activul de bază; o piață intră în univers abia după 10 zile de date
 FIN_REALA_DIN = 32_793                                       # prima oră cu finanțare Kraken adevărată (17.12.2025 09:00); înainte, estimarea zilnică din Binance
 
 
@@ -91,6 +97,7 @@ class Panou:
         if not baze:
             raise FileNotFoundError("lipsește istoricul Atelierului (panou/baza_*.npz)")
         self.dosar, self.fisiere = dosar, [f for f in [*baze, dosar / "coada.npz"] if f.is_file()]
+        self.istoric = fisiere(dosar)
         B = [_citeste(f) for f in self.fisiere]
         P: dict[str, dict] = {}
         for b in B:
@@ -117,8 +124,22 @@ class Panou:
                 if q > 0 and len(j):
                     y = self.zi[k][z0:z0 + q]
                     y[:, j] = np.where(np.isfinite(x[:q]), x[:q], y[:, j])
+        self.activ, self.inloc, self.schimbari = np.zeros(len(self.S), bool), {}, {}      # care piețe sunt active de bază; {activul: contractul lui}; {activul: orele la care seria trece pe altă lună de livrare}
+        for f in sorted(dosar.glob("activ_*.npz")):
+            self._activele(_citeste(f))
+            self.fisiere.append(f)
         self._universul()
         self._memorie, self._octeti = {}, 0
+
+    def _activele(self, b):
+        """Activele de bază dintr-un fișier: `S` = contractele cărora le țin locul, volumul = 1 la orele cu tranzacții, `impartiri` = orele de trecere pe altă lună de livrare."""
+        luni = json.loads(str(b["impartiri"]))
+        for i, s in enumerate(b["S"].tolist()):
+            if s in self.nr and s + SEMN_ACTIV not in self.nr:
+                r = self.nr[s]
+                m = self.piata_noua(s + SEMN_ACTIV, self.clase[r])
+                self.vii[m], self.activ[m], self.inloc[m], self.schimbari[m] = False, True, r, sorted(luni.get(s, []))
+                self._pune(m, [self._bucata(b, i)])
 
     @staticmethod
     def _bucata(b, i):
@@ -163,7 +184,7 @@ class Panou:
         self.S.append(s)
         self.nr[s] = len(self.S) - 1
         self.clase.append(clasa_)
-        self.vii = np.r_[self.vii, True]
+        self.vii, self.activ = np.r_[self.vii, True], np.r_[self.activ, False]
         self.t0 = np.r_[self.t0, 0]
         for lista in (self.c, self.h, self.l, self.v, self.fin):
             lista.append(np.zeros(0, "f4"))
@@ -216,7 +237,7 @@ class Panou:
     def scrie_coada(self):
         """Tot ce e după istoricul fix (cu o zi suprapusă), într-un singur fișier. Când trece de 200 de zile, coada devine și ea istoric fix și se începe alta."""
         a0 = max(self.baza_pana - 24, 0)
-        M = [m for m in range(len(self.S)) if self.t0[m] + len(self.c[m]) > a0]
+        M = [m for m in range(len(self.S)) if self.t0[m] + len(self.c[m]) > a0 and not self.activ[m]]
         f = [max(a0 - int(self.t0[m]), 0) for m in M]
         z0 = a0 // 24 - 2
 
@@ -233,7 +254,7 @@ class Panou:
                   {k: x[z0:, M] for k, x in self.zi.items()}, z0, self.impartiri)
         if plina:
             (self.dosar / "coada.npz").unlink(missing_ok=True)
-            self.baza_pana = self.ora_max
+            self.baza_pana, self.istoric = self.ora_max, fisiere(self.dosar)
 
     # ---------- universul ----------
     def _universul(self):
@@ -264,6 +285,20 @@ class Panou:
         s = pd.DataFrame(s).ffill(limit=30).to_numpy("f4")
         s = np.where(np.isfinite(s), s, np.where(np.isfinite(mij[i]), mij[i], 7.8)[:, None])
         self.cost = ((6.0 + np.clip(s, 0, 400) / 2) / 1e4).astype("f8")                  # pe o latură: 5 pb comision + jumătate de spread + 1 pb alunecare
+        self.active = [activul(x) for x in self.S]
+        self.fin_long = {}
+        azi = min(self.ora_max // 24, Z - 1)
+        for m, r in self.inloc.items():                      # activul de bază: în univers cu volumul de azi al contractului, la costul și finanțarea lui obișnuite, numai înaintea contractului
+            z = np.flatnonzero(self.med[:, r] >= TRECERE_USD)
+            pana = int(z[0]) if len(z) else Z
+            self.med[:, m] = 0
+            self.med[int(self.t0[m]) // 24 + INCALZIRE_ZILE:pana, m] = self.med[azi, r]
+            x = self.zi["spread"][pana:, r]
+            x = x[np.isfinite(x)]
+            self.cost[:, m] = (6.0 + (float(np.median(x)) if len(x) else 7.8) / 2) / 1e4
+            f = self.fin[r][max(pana * 24 - int(self.t0[r]), 0):]
+            f = f[np.isfinite(f)]
+            self.fin_long[m] = float(f.mean()) if len(f) else 0.0
 
     def in_univers(self, u: dict) -> np.ndarray:
         """zile × piețe: piața e în universul regulii în ziua aceea (după zilele încheiate înaintea ei)."""
@@ -274,9 +309,15 @@ class Panou:
             k = self.clase[m]
             if k == "monede" and cl in ("toate", "mari", "mici"):
                 ok[:, m] = (self.loc[:, m] <= (20 if cl == "mari" else 100)) & (self.loc[:, m] > (20 if cl == "mici" else 0))
-            elif in_clasa(cl, k, 1):
+            elif in_clasa(cl, k, 1) and (cl in CU_ACTIV or not self.activ[m]):
                 ok[:, m] = True
         ok &= self.med >= u["volum_min_usd"]
+        if cl in CU_ACTIV:                                   # un singur contract pe același lucru în fiecare zi: cel Kraken cu volum mai mare; fără el, activul de bază
+            for a in set(self.active):
+                j = [m for m in range(N) if self.active[m] == a and ok[:, m].any()]
+                if len(j) > 1:
+                    x = np.where(ok[:, j], self.med[:, j] * np.where(self.activ[j], 1e-9, 1.0), -1.0)
+                    ok[:, j] &= np.arange(len(j)) == x.argmax(axis=1)[:, None]
         if ok.sum(1).max(initial=0) > u["cel_mult_piete"]:
             x = np.where(ok, self.med, -1.0)
             o = np.argsort(-x, axis=1, kind="stable")
@@ -361,6 +402,8 @@ class Panou:
     def _serie(self, nume, m):  # noqa: C901 — o listă, câte un rând de serie
         c, n = self.c[m], len(self.c[m])
         i = np.arange(n)
+        if self.activ[m] and nume.startswith(NUMAI_CONTRACT):
+            return np.full(n, np.nan)                        # volumul, finanțarea și vârsta sunt ale contractului, nu ale activului de bază
         with np.errstate(all="ignore"):
             if nume.startswith("pret_schimbare_"):
                 x = nume.rsplit("_", 1)[1]

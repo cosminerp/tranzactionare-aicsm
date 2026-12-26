@@ -4,6 +4,7 @@ Aceeași logică dovedită la `plasa/proces.py`: fiecare mesaj se prelucrează l
 dacă Binance rămâne în urmă, reperul trece imediat pe marcajul Kraken și revine după un minut bun; un flux rămas în urmă peste 10 s se taie și se leagă din nou.
 
 Când Kraken tace peste 3 secunde sau legătura cade, gazda află (`rupt`), iar la întoarcere primește, pe fiecare piață, tranzacțiile din pauză (`intors`): Kraken trimite la abonare ultimele lui 100.
+La fluxul nou (`flux_v2.py`, din 22 februarie 2027) cele 100 nu mai vin.
 După 60 de secunde fără nicio dată de la el, gazda află și că bursa ne-a anulat singură ordinele (`intrerupator`): cât nu avem legătură, semnul nostru de viață nu ajunge acolo.
 
 Gazda (cine folosește fluxul) primește, în ordine: `inainte(t)` înaintea oricărei schimbări, `bate(t)` la fiecare trecere a buclei, apoi `carte(p, t)`, `carte_traversata(p, t)`, `tranzactie(p, t, cumparare, P, cant, ora_bursei, fel)`,
@@ -22,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ..plasa import fluxuri as fx
+from . import flux_v2
 from .garda import cu_termen
 from .piata import PiataVie
 
@@ -158,7 +160,7 @@ class FluxViu:
                 bun = False
             if not bun:
                 self.g.eroare("ceas", "ora serverului Kraken nu s-a putut citi; o iau din flux")
-        self.kr, self.url_b = fx.Flux("K", self.coada, url_k, self._aboneaza, fx.TACERE_S), url_b
+        self.kr, self.url_b = flux_v2.FluxKraken(self.coada, url_k, self._aboneaza, self.ceas, getattr(self.g, "dosar", None)), url_b      # fluxul vechi sau cel nou, după dată
         self.kr.oprire = _Oprire()
         self.kr.start()
         if self.dupa_binance:
@@ -419,6 +421,8 @@ class FluxViu:
             self.g.perechi(it[1], t)
         elif n == "E":
             self.g.eroare("fir ajutător", it[1])
+        elif n == "J":
+            self.g.eveniment(t, "kraken", it[1])
 
     def _intarziere(self, ora_bursei, t):
         x = t - ora_bursei

@@ -40,6 +40,7 @@ from types import MappingProxyType
 
 WS_URL = "wss://futures.kraken.com/ws/v1"                    # dispare la 1 martie 2027
 WS_URL_DEMO = "wss://demo-futures.kraken.com/ws/v1"
+VECHI_PANA = 1803254400                                      # 22 februarie 2027: cu o săptămână înainte de închidere, steagul „vechi” nu mai contează
 WS_URL_NOU = "wss://uws.kraken.com/v2/public"                # docs.kraken.com/exchange/api-reference/unified-websocket
 VECHI_PANA_LA = 1_803_859_200                                # 2027-03-01 00:00 UTC
 CEAS_VIITOR_S = 5.0          # ora serverului cu mai mult de 5 s înaintea ceasului local = ceas imposibil
@@ -965,6 +966,8 @@ def flux_kraken(rest=None, jurnal=None, steag=None) -> FluxDublu:
     """Fluxul motorului. `rest` = funcție care dă (ultima citire REST, ora la care a fost cerută). `steag` = fișierul FLUX_KRAKEN din rădăcina aplicației: dacă începe cu „vechi”, se folosește numai fluxul vechi (până la
     1 martie 2027); altfel sau fără el, cel nou cu rezervă. Se citește din mers, fără repornire."""
     def alegere():
+        if time.time() >= VECHI_PANA:
+            return "nou"
         try:                                                   # oricum l-ar fi scris Windows: UTF-8 cu sau fără semn la început, UTF-16
             return "vechi" if Path(steag).read_bytes().replace(b"\0", b"").lstrip(b"\xef\xbb\xbf\xff\xfe \r\n").lower().startswith(b"vechi") else "nou"
         except (OSError, TypeError):

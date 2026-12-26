@@ -10,8 +10,9 @@ from pathlib import Path
 import numpy as np
 
 from ..oracol.unelte import cate
-from . import comun as K, retea as R
-from .trecere import STARI
+from . import comun as K, observatori as Ob, retea as R
+from .simturi import toate
+from .trecere import STARI, aduna_legaturile
 
 VERSIUNE = 1
 STRATURI = [{"nr": 1, "nume": "Simțurile", "ce": "șase creiere, fiecare cu datele și rețeaua lui; niciunul nu vede ce văd ceilalți"},
@@ -79,16 +80,19 @@ def _spus(m, ls, ok) -> dict:
     return {"m": intregi(np.where(ok, m, np.nan).reshape(-1, 1)), "ls": intregi(np.where(ok, ls, np.nan).reshape(-1, 1))}
 
 
-def minut(c, E, creiere, acum=None) -> bytes:
-    """c = Clipa; E = ce a întors `Trecere.treci`; creiere = `Trecere.toate`. „creiere”: {id: {"m", "ls"} [M × 5], pe rânduri; −32768 = nu știe}."""
-    S, L = E["S"], E["L"]
+def minut(c, E, creiere, acum=None, texte=None) -> bytes:
+    """c = Clipa; E = ce a întors `Trecere.treci`; creiere = `Trecere.toate`; texte = {creierul: {"scurt", "vede"}} (`texte.py`). „creiere”: {id: {"m", "ls"} [M × 5], pe rânduri; −32768 = nu știe}.
+    Observatorii din stratul 2 (`E["O"]`) stau lângă ceilalți, cu numele lor în „observa”. „impreuna” e capătul stratului 2; cât nu e niciunul ascultat, al observatorilor, cu „proba” = 1."""
+    S, L, O = E["S"], {**E["L"], **(E.get("O") or {})}, E.get("O") or {}
+    proba = acum is None and bool(O)
+    acum = aduna_legaturile(L, c.M) if proba else acum
     C = {cr.id: _spus(S["m"][i], S["ls"][i], S["ok"][i]) for i, cr in enumerate(c_ for c_ in creiere if c_.strat == 1) if S["ok"][i].any()}
     C.update({i: _spus(d["m"], d["ls"], np.asarray(d["ok"]) != 0) for i, d in L.items()})
     d = {"versiune": VERSIUNE, "t": c.t, "piete": [p["simbol"] for p in c.piete], "nume": [p.get("baza") or p["simbol"] for p in c.piete], "clasa": [K.CLASE[k] for k in c.clasa], "orizonturi": list(K.ORIZONTURI),
-         "s": intregi(1e4 * np.asarray(c.s)), "creiere": C, "umbra": [cr.id for cr in creiere if getattr(cr, "umbra", "")],
+         "s": intregi(1e4 * np.asarray(c.s)), "creiere": C, "umbra": [cr.id for cr in creiere if cr.strat == 1 and getattr(cr, "umbra", "")], "observa": [i for i in K.STRAT2 if i in O], "texte": texte or {},
          "asculta": {i: {"simturi": list(K.SIMTURI), "greutati": intregi(np.moveaxis(np.asarray(d["greutati"], "f4"), 0, -1).reshape(-1, len(K.SIMTURI))),
                          **({} if d.get("medii") is None else {"medii": np.round(np.asarray(d["medii"], "f8"), 7).tolist()})} for i, d in L.items() if d.get("greutati") is not None},
-         "hotarari": {i: hotarare(r) for i, r in E["H"].items()}, "impreuna": None if acum is None else {**_spus(acum["m"], acum["ls"], acum["ok"]), "incredere": intregi(np.where(acum["ok"], acum["incredere"], np.nan).reshape(-1, 1))}}
+         "hotarari": {i: hotarare(r) for i, r in E["H"].items()}, "impreuna": None if acum is None else {**_spus(acum["m"], acum["ls"], acum["ok"]), "incredere": intregi(np.where(acum["ok"], acum["incredere"], np.nan).reshape(-1, 1)), **({"proba": 1} if proba else {})}}
     b = _json(d)
     if len(b) > CEL_MULT:                                    # întâi pleacă motivele; hotărârile rămân
         for r in d["hotarari"].values():
@@ -109,7 +113,7 @@ def intrari(c, cr) -> bytes | None:
 def valori(T) -> dict:
     """Ce știe codul despre intrările fiecărui creier: {"valori": {creierul: {partea: {intrarea: cum se scrie valoarea ei}}} (din `VALORI`; formele, în VIU.md), "intrari": {creierul: {partea: [numele, în
     ordinea coloanelor lui X]}}}. Se scrie o dată, la pornire; `raspuns_retea` le pune lângă greutăți, fără să încarce simțurile în procesul aplicației."""
-    o, L = {}, {c.id: {p: list(x) for p, x in c.modul.INTRARI.items()} for c in T.toate if isinstance(getattr(c.modul, "INTRARI", None), dict)}
+    o, L = {}, {c.id: {p: list(x) for p, x in toate(c.modul).items()} for c in T.toate if isinstance(getattr(c.modul, "INTRARI", None), dict)}
     for c in T.toate:
         v = getattr(c.modul, "VALORI", None) if c.strat < 3 else None
         if isinstance(v, dict) and v:                        # `legatura.py` le dă pe ale tuturor celor trei creiere ale stratului 2: fiecare își ia partea
@@ -121,9 +125,23 @@ def _varsta(t, acum) -> int | None:
     return None if t is None else max(0, int(acum - t))
 
 
+def _examen(x):
+    """Examenul din fișă, cât încape pe ecran: la fiecare perioadă, dacă a trecut și legătura cu ce a urmat, pe orizonturi. Fișa întreagă (zeci de KB la un creier din noapte) rămâne în model."""
+    if not isinstance(x, dict) or not any(isinstance(v, dict) and isinstance(v.get("orizonturi") or (v.get("ea") or {}).get("orizonturi"), dict) for v in x.values()):
+        return x
+    o = {}
+    for p, v in x.items():
+        v = v.get("ea") if isinstance(v, dict) and isinstance(v.get("ea"), dict) else v
+        if isinstance(v, dict) and isinstance(v.get("orizonturi"), dict):
+            o[p] = {**{k: v[k] for k in ("zile", "trece") if k in v}, "orizonturi": {h: {k: z[k] for k in ("cor", "t_cor") if k in z} for h, z in v["orizonturi"].items() if isinstance(z, dict)}}
+    return o
+
+
 def _invatat(m) -> dict:
     """Din ce a învățat un creier. Unde fișa nu spune până când, se ia din mersul înainte: ultimul model a învățat numai din ce se încheiase cu o zi înaintea ferestrei pe care o judecă."""
     o = {k: m[k] for k in ("de_la", "pana_la", "zile", "randuri", "incercari", "examen") if k in m}
+    if "examen" in o:
+        o["examen"] = _examen(o["examen"])
     p = m.get("pasi")
     p = p.get("propriu") if isinstance(p, dict) else p
     p = p[-1] if isinstance(p, list) and p and isinstance(p[-1], dict) else {}
@@ -147,6 +165,13 @@ def copiii(dosar, acum) -> dict:
     creierul de pe ecran. Fără noapte: gol."""
     try:
         s, o = json.loads((Path(dosar) / "noapte" / "stare.json").read_text(encoding="utf-8")), {}
+        if s.get("versiune") == 2:                           # noaptea din aplicație (`crestere`): mai mulți copii învață deodată
+            for r in s.get("ultimele") or ():
+                if not r.get("castigat"):
+                    o[r["creier"]] = {"nume": f"copilul {int(r['nr'])}", "text": "nu a putut fi crescut" if r.get("eroare") else "judecat pe zile ascunse, nu l-a întrecut"}
+            for r in (s.get("la_lucru") or ()) if 0 <= acum - s["t"] < 1800 else ():
+                o[r["creier"]] = {"nume": f"copilul {int(r['nr'])}", "text": f"învață acum: {r['text']}"}
+            return o
         for r in s.get("ultimele") or ():
             o.pop(r["creier"], None)
             if not r.get("castigat"):
@@ -159,10 +184,29 @@ def copiii(dosar, acum) -> dict:
         return {}
 
 
-def fisa_creier(cr, scor, M) -> dict:
+def noaptea(dosar, acum) -> dict | None:
+    """Pentru pagină, din `noapte/stare.json`: {"text": ce face acum sau ce a făcut, "t", "merge", "copii", "schimbari", "azi_noapte": [propoziții], "la_lucru": [{creier, nr, text}], "linii": {creierul: {incercari,
+    schimbari, campion, arbore: [{nr, parinte, om, stare, motiv, nascut_la}]}}}. stare: campion, fost, pierdut, cazut, intors, asteapta. None dacă noaptea nu a lucrat niciodată."""
+    try:
+        s = json.loads((Path(dosar) / "noapte" / "stare.json").read_text(encoding="utf-8"))
+        return {"t": int(s["t"]), "merge": s.get("stare") == "merge" and 0 <= acum - s["t"] < 600, "noaptea": s.get("noaptea"), "text": str(s.get("text") or ""), "copii": int(s.get("copii_azi") or 0),
+                "schimbari": int(s.get("schimbari_azi") or 0), "azi_noapte": s.get("azi_noapte") or [], "la_lucru": s.get("la_lucru") or [], "linii": s.get("linii") or {}} if s.get("versiune") == 2 else None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def fisa_creier(cr, scor, M, text=None) -> dict:
+    """text = {"scurt", "vede"} din minutul acesta: la ce se uită creierul și ce a văzut (`texte.py`)."""
     d = {"id": cr.id, "nume": cr.nume, "strat": cr.strat, "ce": str(getattr(cr.modul, "CE", "") or ""), "stare": cr.stare, "text": STARI[cr.stare] + (f": {cr.text}" if cr.text else ""), "orizonturi": [K.ORIZONTURI[h] for h in cr.orizonturi],
-         "piete": cr.cate, "din": M, "ms": None if cr.ms is None else round(cr.ms, 1), "sha": cr.sha, "scor": scor.fisa(cr.id, cr.sha) if cr.sha else []}
-    if cr.C is not None:
+         "piete": cr.cate, "din": M, "ms": None if cr.ms is None else round(cr.ms, 1), "sha": None if cr.regula else cr.sha, "scor": scor.fisa(cr.id, cr.amprenta) if cr.amprenta else []}
+    if text:
+        d["vede"], d["scurt"] = str(text.get("vede") or ""), str(text.get("scurt") or "")
+    if Ob.eticheta(cr):
+        d["eticheta"] = Ob.eticheta(cr)
+    if cr.regula:
+        d["regula"] = cr.regula["text"]
+        d["text"] += f"; {cr.regula['text']}"
+    if cr.C is not None and not cr.regula:
         P = cr.C["parti"]
         d.update(parametri=R.parametri(cr.C), neuroni=int(sum(W.shape[1] for p in P.values() for Q in p["retele"] for W, _b in Q)), grupuri=list(dict.fromkeys(g for p in P.values() for g in p["grup"])),
                  invatat=_invatat(cr.C["meta"]))
@@ -183,7 +227,7 @@ def harta(p, acum) -> dict:
     """`p` = procesul. Creierele, straturile, cine pe cine ascultă (în medie, în minutul acesta) și de unde vine hrana."""
     T, L = p.trecere, p.ultimul or {}
     leg, copii = [], copiii(p.d, acum)
-    for i, d in (L.get("L") or {}).items():
+    for i, d in {**(L.get("L") or {}), **(L.get("O") or {})}.items():
         g = d.get("greutati")
         if g is not None:
             g, ok = np.asarray(g, "f8"), np.asarray(d["ok"]) != 0
@@ -195,8 +239,8 @@ def harta(p, acum) -> dict:
     for i, r in (L.get("H") or {}).items():                  # numai când hotărârea chiar joacă după legături; în umbră, linia lipsește
         if isinstance(r, dict) and r.get("mod") == "bani":
             leg += [{"din": s, "in": i, "greutate": round(float(w), 4)} for s, w in (r.get("asculta") or {}).items() if w and w == w and s in {c.id for c in vii}]
-    return {"versiune": VERSIUNE, "scris_la": int(acum), "t": p.t_ult, "simulare": True, "stare": p.stare, "text": p.text(), "straturi": STRATURI, "creiere": [{**fisa_creier(c, p.scor, p.M), **({"copil": copii[c.id]} if c.id in copii else {})} for c in T.toate], "legaturi": leg,
-            "piete": p.M, "vii": len(vii), "orizonturi": list(K.ORIZONTURI), "hrana": p.hrana(acum), "proces": p.proces()}
+    return {"versiune": VERSIUNE, "scris_la": int(acum), "t": p.t_ult, "simulare": True, "stare": p.stare, "text": p.text(), "straturi": STRATURI, "creiere": [{**fisa_creier(c, p.scor, p.M, (getattr(p, "texte_acum", None) or {}).get(c.id)), **({"copil": copii[c.id]} if c.id in copii else {})} for c in T.toate], "legaturi": leg,
+            "piete": p.M, "vii": len(vii), "orizonturi": list(K.ORIZONTURI), "hrana": p.hrana(acum), "proces": p.proces(), **({"noapte": n} if (n := noaptea(p.d, acum)) else {})}
 
 
 # ---------- citirea, pentru pagină ----------

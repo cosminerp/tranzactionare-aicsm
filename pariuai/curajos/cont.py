@@ -10,7 +10,7 @@ from collections import deque
 from ..plasa.conturi import TAKER
 
 JOS, SUS = "B", "S"
-GOLIT_USD = 1000.0
+GOLIT_USD = 1000.0                                           # la 10.000 USD; la alt capital, tot a zecea parte din el (`ContCurajos.golit`)
 UNIRE_MS = 2000                                              # umplerile aceluiași jucător, pe aceeași piață și parte, la cel mult 2 s una de alta sunt o singură tranzacție
 
 
@@ -38,6 +38,42 @@ class Poz:
         return x
 
 
+class Garantia:
+    """Garanția pe care o cere bursa în Europa, pe fiecare contract: max(|poziția + cumpărările|, |poziția − vânzările|) × rata lui. Aici se strâng pozițiile și ordinele care rămân oricum; apoi fiecare ordin de
+    intrare își ia partea, cât mai încape până la limită. Sumele în USD; rata(piață, usd) = fracția cerută."""
+
+    def __init__(self, limita, rata):
+        self.limita, self.rata, self.tot = limita, rata, 0.0
+        self.p: dict = {}                                    # piață -> [poziția netă, cumpărări, vânzări]
+
+    @staticmethod
+    def expus(x) -> float:
+        return max(abs(x[0] + x[1]), abs(x[0] - x[2]))
+
+    def _cere(self, pf, x) -> float:
+        usd = self.expus(x)
+        return usd * self.rata(pf, usd)
+
+    def pune(self, pf, net, cumparari=0.0, vanzari=0.0):
+        x = self.p.setdefault(pf, [0.0, 0.0, 0.0])
+        self.tot -= self._cere(pf, x)
+        x[0], x[1], x[2] = x[0] + net, x[1] + cumparari, x[2] + vanzari
+        self.tot += self._cere(pf, x)
+
+    def ia(self, pf, parte, usd, minim=0.0) -> float:
+        """Cât din ordinul acesta de intrare încape; 0 dacă nici minimul. Ce întoarce e luat."""
+        x, i = self.p.setdefault(pf, [0.0, 0.0, 0.0]), 1 if parte == JOS else 2
+        acum = self._cere(pf, x)
+        x[i] += usd
+        loc = self.limita - self.tot + acum - self._cere(pf, x)
+        if loc < 0:                                          # peste limită cu −loc USD de garanție: ordinul se scurtează cu cât trebuie
+            q = usd + loc / self.rata(pf, self.expus(x))
+            x[i] += (q if q >= minim else 0.0) - usd
+            usd = q if q >= minim else 0.0
+        self.tot += self._cere(pf, x) - acum
+        return usd
+
+
 class ContCurajos:
     def __init__(self, piete: dict, capital=10000.0, la_umplere=None, la_tranzactie=None, la_pozitie=None):
         self.piete, self.capital = piete, float(capital)
@@ -55,9 +91,18 @@ class ContCurajos:
         self._porneste(1, 0)
         self.incepe_ziua()
 
-    def viata_noua(self, t: int):
-        """După `inchide_tot`: ce a mai rămas se completează la capitalul de pornire."""
+    @property
+    def golit(self) -> float:
+        """Sub atâția bani viața e încheiată: a zecea parte din capitalul ei."""
+        return self.capital / 10
+
+    def viata_noua(self, t: int, capital=None):
+        """După `inchide_tot`: ce a mai rămas se completează la capitalul de pornire, același sau altul (`capital`, ales de Cosmin)."""
+        dif, self.capital = float(capital or self.capital) - self.capital, float(capital or self.capital)
         self.intrat += self.capital - self.valoare
+        if dif:                                              # cu alți bani: procentele zilei și ale celor 24 de ore se socotesc de acum din capitalul nou; netul lor rămâne același
+            self.zi0 = {**self.zi0, "valoare": self.zi0["valoare"] + dif, "intrat": self.zi0["intrat"] + dif}
+            self.minute = deque(((m, v + dif, i + dif, *r) for m, v, i, *r in self.minute), maxlen=self.minute.maxlen)
         for j in {k[0] for k in self.poz}:
             self.vechi[j] = self.vechi.get(j, 0.0) + self.net_jucator(j)
         self._porneste(self.viata + 1, t)
@@ -114,6 +159,15 @@ class ContCurajos:
             m = (jos + sus) / 2
             jos, sus = (m, sus) if self.incape(pf, parte, m) else (jos, m)
         return jos
+
+    def garantia_rea(self) -> float:
+        """Cazul rău: pozițiile și ordinele de pe amândouă părțile, adunate, ca și cum s-ar umple toate."""
+        s = 0.0
+        for pf in set(self.net_cant) | set(self.ord):
+            p, o = self.piete[pf], self.ord.get(pf) or (0.0, 0.0)
+            usd = (abs(self.net_cant.get(pf, 0.0)) + o[0] + o[1]) * (p.marcaj or p.mijloc or 0.0)
+            s += usd * p.marja(usd, self.general)[0]
+        return s
 
     @property
     def marja_libera(self) -> float:

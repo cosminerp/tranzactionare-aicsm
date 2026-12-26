@@ -97,6 +97,14 @@ def prima(ph, pl, pc) -> dict:
     return {"pr_ok": np.isfinite(pc).astype("u1"), **{n: q16(x, 1e5).astype("i2") for n, x in (("ph", ph), ("pl", pl), ("pc", pc))}}
 
 
+def decontari(stiute, noi) -> np.ndarray:
+    """Decontările [k, 3] (secunda, orele intervalului, rata) știute deja plus cele venite acum, în ordinea timpului. Aceeași decontare (același minut, aceeași rată) rămâne cum s-a aflat întâi: un răspuns
+    scurt nu știe durata primului interval. Două în același minut cu rate diferite se țin amândouă: așa vine dividendul unei acțiuni, iar arhiva o folosește pe ultima."""
+    a = np.concatenate([np.asarray(x, "f8").reshape(-1, 3) for x in (stiute, noi)])
+    a = a[np.unique(np.stack([a[:, 0] // MIN, a[:, 2]]), axis=1, return_index=True)[1]]
+    return a[np.argsort(a[:, 0], kind="stable")]
+
+
 class _Fereastra:
     """Tablouri [rânduri, M] care alunecă în timp: rândul i ține pasul `baza + i`; ultimul rând plin e `cap` (exclusiv). Feliile sunt vederi, fără copiere.
     Cu `dosar`, tablourile stau chiar în fișiere (mapate în memorie), deci o repornire nu pierde nimic; cât e bun din ele spune fișa scrisă de `Pastrare`, după ce datele au ajuns pe disc."""

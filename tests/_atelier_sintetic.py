@@ -46,3 +46,8 @@ def scrie(dosar, S, D, Z, pana=None, nume="baza_1.npz"):
 
 
 def ora(zi, h=0): return int((dt.datetime(2022, 3, 22, h, tzinfo=dt.timezone.utc) + dt.timedelta(days=zi)).timestamp() // 3600) - PN.INCEPUT
+
+
+def piete_din(cale):
+    """Piețele dintr-un pachet, cu fișierul închis la loc (pe Windows, unul rămas deschis nu se poate rescrie)."""
+    with np.load(cale) as z: return z["S"].tolist()

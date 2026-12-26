@@ -221,6 +221,8 @@ class Umplere(threading.Thread):
         if len(a) > 1:
             ore = np.rint(np.diff(a[:, 0]) / 3600)
             a[1:, 1], a[0, 1] = ore, ore[0]
+            for i in np.flatnonzero(ore == 0) + 1:           # a doua din același minut (dividendul unei acțiuni) ține de același interval
+                a[i, 1] = a[i - 1, 1]
         elif len(a):
             a[0, 1] = 8
         self.coada.put(("finantare", j, a))

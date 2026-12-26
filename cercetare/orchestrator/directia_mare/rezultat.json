@@ -1,0 +1,290 @@
+{
+ "toate": {
+  "tot": {
+   "pe_an_pct": 136,
+   "sharpe": 1.74,
+   "scadere_max_pct": 52,
+   "zi_rea_pct": -16.2,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 29,
+   "expunere": 3.6,
+   "pozitii": 92.1,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "pana_2024": {
+   "pe_an_pct": 67,
+   "sharpe": 1.16,
+   "scadere_max_pct": 52,
+   "zi_rea_pct": -16.2,
+   "oscilatie_zi_pct": 3.2,
+   "cost_an_pct": 23,
+   "expunere": 3.08,
+   "pozitii": 79.0,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "2025_26": {
+   "pe_an_pct": 263,
+   "sharpe": 2.48,
+   "scadere_max_pct": 34,
+   "zi_rea_pct": -12.9,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 36,
+   "expunere": 4.27,
+   "pozitii": 108.6,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "zi_rea": "2024-07-15",
+  "pozitie": {
+   "incheiate": 10920,
+   "pe_plus_pct": 50,
+   "castig_obisnuit": 11,
+   "pierdere_obisnuita": -11,
+   "medie": 3.9,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 20,
+   "peste_20_usd_pct": 50,
+   "peste_100_usd_pct": 17
+  },
+  "pozitie_2025_26": {
+   "incheiate": 5850,
+   "pe_plus_pct": 51,
+   "castig_obisnuit": 12,
+   "pierdere_obisnuita": -12,
+   "medie": 5.2,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 24,
+   "peste_20_usd_pct": 54,
+   "peste_100_usd_pct": 18
+  },
+  "jumatate_intr_un_an_pct": {
+   "1": 0,
+   "2": 0,
+   "3": 11,
+   "4": 26,
+   "5": 26
+  },
+  "zi_ca_10_10_pct": [
+   -9.1,
+   -32.7
+  ]
+ },
+ "monede": {
+  "tot": {
+   "pe_an_pct": 97,
+   "sharpe": 1.21,
+   "scadere_max_pct": 78,
+   "zi_rea_pct": -35.4,
+   "oscilatie_zi_pct": 7.8,
+   "cost_an_pct": 29,
+   "expunere": 3.58,
+   "pozitii": 9.6,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "pana_2024": {
+   "pe_an_pct": 8,
+   "sharpe": 0.75,
+   "scadere_max_pct": 78,
+   "zi_rea_pct": -35.2,
+   "oscilatie_zi_pct": 7.1,
+   "cost_an_pct": 26,
+   "expunere": 3.08,
+   "pozitii": 9.4,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "2025_26": {
+   "pe_an_pct": 318,
+   "sharpe": 1.7,
+   "scadere_max_pct": 75,
+   "zi_rea_pct": -35.4,
+   "oscilatie_zi_pct": 8.6,
+   "cost_an_pct": 33,
+   "expunere": 4.2,
+   "pozitii": 10.0,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "zi_rea": "2025-04-09",
+  "pozitie": {
+   "incheiate": 1307,
+   "pe_plus_pct": 47,
+   "castig_obisnuit": 226,
+   "pierdere_obisnuita": -201,
+   "medie": 58.9,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 278,
+   "peste_20_usd_pct": 94,
+   "peste_100_usd_pct": 75
+  },
+  "pozitie_2025_26": {
+   "incheiate": 593,
+   "pe_plus_pct": 51,
+   "castig_obisnuit": 287,
+   "pierdere_obisnuita": -275,
+   "medie": 95.0,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 343,
+   "peste_20_usd_pct": 96,
+   "peste_100_usd_pct": 80
+  },
+  "jumatate_intr_un_an_pct": {
+   "1": 2,
+   "2": 25,
+   "3": 67,
+   "4": 84,
+   "5": 84
+  },
+  "zi_ca_10_10_pct": [
+   -2.0,
+   -72.1
+  ]
+ },
+ "companii": {
+  "tot": {
+   "pe_an_pct": -11,
+   "sharpe": 0.68,
+   "scadere_max_pct": 96,
+   "zi_rea_pct": -47.3,
+   "oscilatie_zi_pct": 7.9,
+   "cost_an_pct": 24,
+   "expunere": 3.64,
+   "pozitii": 9.9,
+   "companii": 4.2,
+   "din_companii_an_pct": 10
+  },
+  "pana_2024": {
+   "pe_an_pct": -47,
+   "sharpe": 0.15,
+   "scadere_max_pct": 89,
+   "zi_rea_pct": -37.7,
+   "oscilatie_zi_pct": 6.7,
+   "cost_an_pct": 22,
+   "expunere": 3.11,
+   "pozitii": 9.9,
+   "companii": 4.4,
+   "din_companii_an_pct": -34
+  },
+  "2025_26": {
+   "pe_an_pct": 69,
+   "sharpe": 1.19,
+   "scadere_max_pct": 88,
+   "zi_rea_pct": -47.3,
+   "oscilatie_zi_pct": 9.1,
+   "cost_an_pct": 26,
+   "expunere": 4.29,
+   "pozitii": 10.0,
+   "companii": 4.0,
+   "din_companii_an_pct": 66
+  },
+  "zi_rea": "2025-04-09",
+  "pozitie": {
+   "incheiate": 1083,
+   "pe_plus_pct": 44,
+   "castig_obisnuit": 260,
+   "pierdere_obisnuita": -235,
+   "medie": 38.2,
+   "zile_mijloc": 8.0,
+   "arata_deschisa": 261,
+   "peste_20_usd_pct": 94,
+   "peste_100_usd_pct": 74
+  },
+  "pozitie_2025_26": {
+   "incheiate": 433,
+   "pe_plus_pct": 47,
+   "castig_obisnuit": 391,
+   "pierdere_obisnuita": -379,
+   "medie": 86.8,
+   "zile_mijloc": 9.0,
+   "arata_deschisa": 403,
+   "peste_20_usd_pct": 96,
+   "peste_100_usd_pct": 83
+  },
+  "jumatate_intr_un_an_pct": {
+   "1": 2,
+   "2": 30,
+   "3": 74,
+   "4": 88,
+   "5": 88
+  },
+  "zi_ca_10_10_pct": [
+   -25.2,
+   -78.5
+  ]
+ },
+ "companii_20": {
+  "tot": {
+   "pe_an_pct": 85,
+   "sharpe": 1.13,
+   "scadere_max_pct": 74,
+   "zi_rea_pct": -43.3,
+   "oscilatie_zi_pct": 6.5,
+   "cost_an_pct": 23,
+   "expunere": 3.65,
+   "pozitii": 19.0,
+   "companii": 8.8,
+   "din_companii_an_pct": 56
+  },
+  "pana_2024": {
+   "pe_an_pct": -4,
+   "sharpe": 0.48,
+   "scadere_max_pct": 74,
+   "zi_rea_pct": -30.1,
+   "oscilatie_zi_pct": 5.4,
+   "cost_an_pct": 20,
+   "expunere": 3.12,
+   "pozitii": 18.3,
+   "companii": 9.0,
+   "din_companii_an_pct": 8
+  },
+  "2025_26": {
+   "pe_an_pct": 318,
+   "sharpe": 1.73,
+   "scadere_max_pct": 70,
+   "zi_rea_pct": -43.3,
+   "oscilatie_zi_pct": 7.7,
+   "cost_an_pct": 26,
+   "expunere": 4.31,
+   "pozitii": 20.0,
+   "companii": 8.5,
+   "din_companii_an_pct": 115
+  },
+  "zi_rea": "2025-04-09",
+  "pozitie": {
+   "incheiate": 2277,
+   "pe_plus_pct": 46,
+   "castig_obisnuit": 109,
+   "pierdere_obisnuita": -109,
+   "medie": 24.9,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 146,
+   "peste_20_usd_pct": 89,
+   "peste_100_usd_pct": 60
+  },
+  "pozitie_2025_26": {
+   "incheiate": 979,
+   "pe_plus_pct": 49,
+   "castig_obisnuit": 141,
+   "pierdere_obisnuita": -140,
+   "medie": 51.4,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 195,
+   "peste_20_usd_pct": 93,
+   "peste_100_usd_pct": 69
+  },
+  "jumatate_intr_un_an_pct": {
+   "1": 0,
+   "2": 15,
+   "3": 56,
+   "4": 77,
+   "5": 77
+  },
+  "zi_ca_10_10_pct": [
+   -18.0,
+   -73.3
+  ]
+ }
+}

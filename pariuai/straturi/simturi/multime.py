@@ -10,8 +10,9 @@ import sys
 
 import numpy as np
 
-from . import Lista, media_clasei, pe_clase, pe_viu, raport_ln, semn_ln
+from . import Lista, media_clasei, obiceiul, pe_clase, pe_viu, raport_ln, semn_ln, suma_pe
 from .bare import B_ZI, LUNA_H, istoric_simt
+from ..comun import PRIMITE
 
 ID = "multime"
 CE = "poziții deschise, cine e LONG și cine e SHORT, finanțare, primă, lichidări"
@@ -38,15 +39,27 @@ FACTOR = Lista(
     ("finanțare și primă", [("f_fin", "finanțarea care vine, toată clasa"), ("f_fin_schimb", "finanțarea care vine față de ultima, toată clasa"), ("btc_fin", "finanțarea care vine pe BTC"), ("f_pr_60", "prima ultimei ore, toată clasa"),
                             ("f_pr_1z", "prima zilei față de săptămână, toată clasa"), ("btc_pr", "prima BTC din ultimele 15 minute")]),
     ("lichidări", [("f_lich_long", "LONG-uri închise în cădere, toată clasa"), ("f_lich_short", "SHORT-uri închise în urcare, toată clasa")]))
-INTRARI = {"propriu": PROPRIU.cod, "factor": FACTOR.cod}
+INTRARI = {"propriu": PROPRIU.cod, "factor": FACTOR.cod}      # lista aceasta o cere, neschimbată, și `hotarare/parere.py` (sigilat): ce e nou intră numai în rezervă
 LISTE = {"propriu": PROPRIU, "factor": FACTOR}
+# rezerva: un copil le poate primi prin gena `cu`; propoziția e pentru pagină
+REZERVA = Lista((PRIMITE, [
+    ("fin_cedat", "finanțarea de acum, peste obiceiul ei × cât cade ea de obicei după"), ("fin_de_cand", "de câte ore plătește aceeași parte mai mult ca de obicei"),
+    ("prinsi_1z", "prețul de acum față de cel la care au intrat pozițiile ultimei zile"), ("arc_1z", "poziții noi adunate în ultima zi, cu prețul pe loc"),
+    ("lich_varf_240", "cea mai violentă închidere forțată din 4 ore, stinsă cu timpul")]))
+PROPOZITII = {
+    "fin_cedat": "Cade ea după ce cei LONG plătesc mult? Finanțarea de acum, peste obiceiul ei, înmulțită cu cât a cedat ea în cele 8 ore de după, în ultimele 28 de zile.",
+    "fin_de_cand": "De câte ore la rând plătește aceeași parte mai mult ca de obicei: plus = cei LONG, minus = cei SHORT.",
+    "prinsi_1z": "La ce preț au intrat cei noi: prețul de acum față de prețul mediu la care s-au deschis pozițiile ultimei zile. Minus = cine a intrat LONG e pe pierdere.",
+    "arc_1z": "Arcul strâns: poziții noi care se adună cât timp prețul stă pe loc. Întrebarea e dacă pleacă apoi mai tare.",
+    "lich_varf_240": "Cea mai violentă închidere forțată din ultimele 4 ore: cât de mare a fost și de câtă vreme a trecut. Plus = LONG-uri închise în cădere, minus = SHORT-uri închise în urcare."}
 # cum se scrie pe ecran fiecare intrare (formele, în VIU.md)
 _OB, _ORA, _FIN = ["lin", 1, "× cât de obicei"], ["lin", .25, "× mișcarea unei ore"], ["semn", .01, "% pe zi"]
 _ALT, _NOU = ["lin", 1, "puncte (0 = ca la celelalte)"], ["lin", 1, "puncte (0 = neschimbată)"]      # diferențe pe scara logaritmică a finanțării și a primei
 VALORI = {"propriu": {**{c: _OB for c, g in zip(PROPRIU.cod, PROPRIU.grup) if g in ("poziții deschise", "poziții și preț", "LONG și SHORT")}, "poz_luna": ["exp", 1, "× media lunii"], "poz_volum": ["exp", 1, "zile de volum"],
                       "ls_cat": ["exp", 1, "LONG la un SHORT"], "ls_fata": ["exp", 1, "× față de celelalte"], "fin_vine": _FIN, "fin_ultima": _FIN, "fin_7z": _FIN, "fin_schimb": _NOU, "fin_fata": _ALT, "pr_fata": _ALT, "plata_vine": ["semn", .01, "%, scade cu depărtarea"], "plata_fost": ["semn", .01, "%, scade cu timpul"],
                       "fin_minute": ["exp", 60, "minute"], "fin_interval": ["exp", 8, "ore"], "pr_acum": _ORA, "pr_60": _ORA, "pr_1z": _ORA, "pr_nivel": ["semn", .01, "%"], "pr_sus": ["lin", .5, "× mișcarea unei ore"], "pr_jos": ["lin", .5, "× mișcarea unei ore"],
-                      **{c: ["ln1p", 1, "× cât se închide de obicei"] for c in PROPRIU.cod if c.startswith("lich_")}, "e_actiune": ["da_nu"], "e_marfa": ["da_nu"]},
+                      **{c: ["ln1p", 1, "× cât se închide de obicei"] for c in PROPRIU.cod if c.startswith("lich_")}, "e_actiune": ["da_nu"], "e_marfa": ["da_nu"],
+                      "fin_cedat": ["lin", 1, "puncte (plus = de obicei cade)"], "fin_de_cand": ["semn", 1, "ore"], "prinsi_1z": _OB, "arc_1z": ["lin", 1, "puncte (0 = nimic adunat)"], "lich_varf_240": ["semn", 1, "× cât se închide de obicei"]},
           "factor": {**{c: _OB for c, g in zip(FACTOR.cod, FACTOR.grup) if g in ("poziții deschise", "LONG și SHORT")}, "f_fin": _FIN, "f_fin_schimb": _NOU, "btc_fin": _FIN, "f_pr_60": _ORA, "f_pr_1z": _ORA, "btc_pr": _ORA,
                      "f_lich_long": ["ln1p", 1, "× cât se închide de obicei"], "f_lich_short": ["ln1p", 1, "× cât se închide de obicei"]}}
 
@@ -171,8 +184,62 @@ def din_cadru(q) -> tuple:
     return PROPRIU.aduna(D, (q.R, q.M)), FACTOR.aduna({k: pe_clase(y) for k, y in E.items()}, (q.R, 4)), ok
 
 
+LAT_CEDAT, PLATA_MARE, ORE_PLATA = .02, 6e-4, 168            # cam cât diferă piețele între ele la obiceiul acesta (martie 2025 și aprilie 2026); de la cât pe zi plata celor LONG e peste cea obișnuită (3 pb); cel mult câte ore se numără
+
+
+def _cedat(q) -> tuple:
+    """O dată pe zi, din orele ultimelor 28 de zile: (obiceiul finanțării fiecărei piețe, în scara lui `fin_vine`; cât cade ea, fără piață, în cele 8 ore de după o finanțare peste obicei)."""
+    Z = q.Z
+    if getattr(Z, "_multime", None) is None:
+        x = semn_ln(q.O["fz"][Z.ore].astype("f8") * 1e4)
+        k = np.isfinite(x)
+        med = np.where(k.sum(0) >= 72, np.where(k, x, 0).sum(0) / np.maximum(k.sum(0), 1), np.nan)
+        y = suma_pe(Z.e[1:], 8)
+        Z._multime = med, -obiceiul(x[:len(y)] - med, y)
+    return Z._multime
+
+
+def _de_cand(q) -> np.ndarray:
+    """[R, M]: de câte ore la rând plătește aceeași parte mai mult ca de obicei; plus = LONG, minus = SHORT, 0 = niciuna."""
+    x = q.fereastra_o(q.O["fz"].astype("f8"), ORE_PLATA)
+    s = np.where(x < 0, -1, np.where(x > PLATA_MARE, 1, 0))
+    alta = (s != s[..., -1:])[..., ::-1]                     # de la cea mai nouă oră înapoi: prima care nu mai e la fel
+    return (s[..., -1] * np.where(alta.any(-1), alta.argmax(-1), ORE_PLATA))[q.inv].astype("f8")
+
+
+def rezerva(q, X) -> np.ndarray:
+    """Intrările de rezervă [R, M, …] pentru rândurile cadrului; X = ce a dat `din_cadru`."""
+    B, D, ia = q.B, {}, lambda n: X[..., PROPRIU.cod.index(n)].astype("f8")
+    med, cedat = _cedat(q)
+    with np.errstate(all="ignore"):
+        D["fin_cedat"] = (ia("fin_vine") - med) * np.clip(cedat / LAT_CEDAT, -4, 4)
+        D["fin_de_cand"] = np.where(np.isfinite(ia("fin_ultima")), semn_ln(_de_cand(q)), np.nan)
+        # pozițiile deschise într-o bară au intrat la prețul barei dinainte: fotografia lor e făcută cu cinci minute mai devreme
+        oi, c = B["oi"].astype("f8"), B["c"]
+        nou = np.concatenate([np.zeros((1, q.M)), oi[1:] - oi[:-1]])
+        pret = np.concatenate([c[:1], c[:-1]])
+        c0 = np.nan_to_num(c[:1])
+        w = np.where(np.isfinite(pret), np.maximum(np.nan_to_num(nou), 0), 0)
+        q._pune("_intr", w)
+        q._pune("_intrp", w * np.nan_to_num(pret - c0))
+        W = q.suma("_intr", B_ZI)
+        D["prinsi_1z"] = np.where(W > 0, (c[q.r] - c0 - q.suma("_intrp", B_ZI) / np.where(W > 0, W, 1)) / q.sigma(B_ZI), np.nan)
+        D["arc_1z"] = np.maximum(ia("poz_1z"), 0) * np.clip(-.5 * raport_ln(q.v1z, q.v7), 0, 2)
+        # închiderile forțate, bară cu bară, în oscilații obișnuite; fiecare se stinge cu e la o oră, iar dintre cele rămase vorbește cea mai tare
+        n = q.suma_o("_dnoi", 168)
+        sd = np.where(n >= 24, np.sqrt(np.maximum(q.suma_o("_d2oi", 168) / np.maximum(n, 1), 1e-8) / 12), np.nan)
+        r = np.concatenate([np.zeros((1, q.M)), q.r5[:-1]])
+        sg = np.where(np.isfinite(q.Z.sig), q.Z.sig, 1.0)
+        k = np.arange(len(oi))[:, None] / 12
+        y = np.log(np.maximum(-np.nan_to_num(nou), 0)) + k
+        a, b = (np.exp(q.extrem(np.where(m, y, np.nan), 48) - k[q.r]) for m in (r < -sg, r > sg))
+        a, b = np.nan_to_num(a), np.nan_to_num(b)
+        D["lich_varf_240"] = semn_ln(np.where(a >= b, a, -b) / sd)
+    return REZERVA.aduna(D, (q.R, q.M))
+
+
 def intrari(c) -> dict:
-    return pe_viu(din_cadru, c)
+    return pe_viu(sys.modules[__name__], c)
 
 
 def istoric(dosar, de_la, pana_la, viu=False) -> tuple:

@@ -1,0 +1,88 @@
+{
+ "grafic": [
+  {
+   "cod": "obicei_240",
+   "om": "mișcarea din 4 ore × cât și-o continuă ea de obicei",
+   "propozitie": "Își continuă mișcările sau le dă înapoi? Mișcarea din ultimele 4 ore, înmulțită cu ce a făcut ea de obicei după așa ceva, în ultimele 28 de zile."
+  },
+  {
+   "cod": "salt_1z",
+   "om": "cel mai mare salt de 5 minute din ultima zi",
+   "propozitie": "Cel mai mare salt de 5 minute din ultima zi, cu semnul lui: ca să se deosebească o mișcare făcută dintr-o dată de una făcută încet."
+  },
+  {
+   "cod": "vol_parte_1z",
+   "om": "cât din volumul zilei s-a făcut pe urcare, minus pe coborâre",
+   "propozitie": "Pe ce parte a fost volumul: banii tranzacționați în ultima zi cât prețul urca, minus cei tranzacționați cât cobora."
+  },
+  {
+   "cod": "varf_cand",
+   "om": "ce e mai proaspăt: vârful (+) sau groapa lunii (−)",
+   "propozitie": "Ce e mai proaspăt, vârful sau groapa lunii: plus = vârful a fost atins mai de curând, minus = groapa."
+  },
+  {
+   "cod": "rotund",
+   "om": "cât de aproape e de un preț rotund, deasupra (+) sau dedesubt (−)",
+   "propozitie": "Mulți își pun ordinele la prețuri rotunde, ca 0,50 sau 88.000: plus = e chiar deasupra unuia, minus = chiar dedesubt, 0 = departe."
+  },
+  {
+   "cod": "ora_ei",
+   "om": "cât se tranzacționează de obicei în ora care vine",
+   "propozitie": "E ora ei? Cât se tranzacționează de obicei în ora care vine, față de o oră oarecare a ei, în ultimele 28 de zile."
+  }
+ ],
+ "burse": [
+  {
+   "cod": "intors_240",
+   "om": "depărtarea de surate din 4 ore × cât se întoarce ea de obicei",
+   "propozitie": "Unele monede se întorc după ce se depărtează de surate, altele mai puțin: depărtarea din ultimele 4 ore, înmulțită cu cât s-a întors ea de obicei în ultimele 28 de zile."
+  },
+  {
+   "cod": "urma_btc",
+   "om": "ce a făcut BTC în ultima oră × cât îl urmează ea de obicei cu o oră întârziere",
+   "propozitie": "Pornește după BTC cu o oră întârziere? Mișcarea lui din ultima oră, înmulțită cu cât l-a urmat ea de obicei în ora de după, în ultimele 28 de zile."
+  },
+  {
+   "cod": "sur_vol_60",
+   "om": "cât se tranzacționează suratele în ultima oră, față de restul pieței",
+   "propozitie": "Vine lumea la suratele ei: cât se tranzacționează ele în ultima oră, față de obiceiul lor și față de restul pieței."
+  },
+  {
+   "cod": "sur_cate_60",
+   "om": "câte surate au urcat, fără piață, în ultima oră",
+   "propozitie": "Câte dintre suratele ei au urcat în ultima oră, nu cu cât: o singură surată care sare nu înseamnă că pleacă tot grupul."
+  },
+  {
+   "cod": "gr_1m",
+   "om": "banii grăbiților din ultimul minut, cumpărat minus vândut",
+   "propozitie": "Ce se întâmplă chiar acum: banii cumpărătorilor grăbiți minus ai vânzătorilor grăbiți în ultimul minut, față de un minut obișnuit al ei."
+  }
+ ],
+ "multime": [
+  {
+   "cod": "fin_cedat",
+   "om": "finanțarea de acum, peste obiceiul ei × cât cade ea de obicei după",
+   "propozitie": "Cade ea după ce cei LONG plătesc mult? Finanțarea de acum, peste obiceiul ei, înmulțită cu cât a cedat ea în cele 8 ore de după, în ultimele 28 de zile."
+  },
+  {
+   "cod": "fin_de_cand",
+   "om": "de câte ore plătește aceeași parte mai mult ca de obicei",
+   "propozitie": "De câte ore la rând plătește aceeași parte mai mult ca de obicei: plus = cei LONG, minus = cei SHORT."
+  },
+  {
+   "cod": "prinsi_1z",
+   "om": "prețul de acum față de cel la care au intrat pozițiile ultimei zile",
+   "propozitie": "La ce preț au intrat cei noi: prețul de acum față de prețul mediu la care s-au deschis pozițiile ultimei zile. Minus = cine a intrat LONG e pe pierdere."
+  },
+  {
+   "cod": "arc_1z",
+   "om": "poziții noi adunate în ultima zi, cu prețul pe loc",
+   "propozitie": "Arcul strâns: poziții noi care se adună cât timp prețul stă pe loc. Întrebarea e dacă pleacă apoi mai tare."
+  },
+  {
+   "cod": "lich_varf_240",
+   "om": "cea mai violentă închidere forțată din 4 ore, stinsă cu timpul",
+   "propozitie": "Cea mai violentă închidere forțată din ultimele 4 ore: cât de mare a fost și de câtă vreme a trecut. Plus = LONG-uri închise în cădere, minus = SHORT-uri închise în urcare."
+  }
+ ]
+}

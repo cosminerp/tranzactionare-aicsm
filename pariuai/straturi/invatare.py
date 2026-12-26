@@ -31,7 +31,7 @@ from . import comun as C, retea as R
 NU = 4.0                                                     # cozile (Student); aceeași în `examen`
 ABATERE_NU = float(np.log((NU / (NU - 2)) ** 0.5))           # de la scara Student la abatere
 GENE = {"straturi": [16, 8], "straturi_ls": [16, 8], "perechi": 6, "seminte": 4, "treceri": 4, "treceri_ls": 3, "randuri": 2_000_000, "lot": 8192, "pas": 3e-3, "unitate": 0.03, "unitate_ls": 0.3,
-        "strange": 1.0, "pas_s": C.PAS_S, "gre_orizont": [0.5, 1.0, 2.0, 4.0, 1.0], "amintire_zile": 0, "felie": 0.12, "pasi_min": 300, "liniar": True, "fara": [], "cozi": NU}      # cozi: cât se iartă mișcările mari când se învață media (NU = mult, 20 = puțin, ca la bani)
+        "strange": 1.0, "pas_s": C.PAS_S, "gre_orizont": [0.5, 1.0, 2.0, 4.0, 1.0], "amintire_zile": 0, "felie": 0.12, "pasi_min": 300, "liniar": True, "fara": [], "cu": [], "cozi": NU}      # cozi: cât se iartă mișcările mari când se învață media (NU = mult, 20 = puțin, ca la bani)
 RESPIRA = lambda: None                                       # chemată des cât se învață: noaptea pune aici „mai e voie de lucru?” (tace în ferestrele P+V, se oprește la cerere)
 # partea dreaptă: cât de mare e semnalul, cât seamănă orizonturile vecine, cât se adună credința pe intrările care au dovedit ceva; pe câte bucăți de timp se aleg
 MARIMI, ASEMANARI, ADUNARI, BUCATI = (0.004, 0.01, 0.025, 0.06), (0.0, 0.7, 0.97), (0.0, 0.9), 10
@@ -784,9 +784,16 @@ def ferestre(prima, refa=3, invata_pana=C.T_ALEGERE, pana_la=C.T_PROBA) -> list:
     return o + ([(max(t, invata_pana), pana_la)] if pana_la > max(t, invata_pana) else [])
 
 
-def mers_inainte(X, Y, t, nume, grup, gene=None, scara=None, w=None, om=None, prima=C.t_utc("2025-01-01"), refa=3, h=None, zar=0, spune=None, invata_pana=C.T_ALEGERE, pana_la=C.T_PROBA) -> dict:
+def coloanele(nume, grup, gene=None) -> list:
+    """Coloanele pe care le vede creierul: fără grupurile lăsate afară (`fara`) și fără rezervă, în afară de intrările primite (`cu`: numele lor)."""
+    fara, cu = set((gene or {}).get("fara") or ()), set((gene or {}).get("cu") or ())
+    return [j for j, (n, g) in enumerate(zip(nume, grup)) if g not in fara and (g != C.PRIMITE or n in cu)]
+
+
+def mers_inainte(X, Y, t, nume, grup, gene=None, scara=None, w=None, om=None, prima=C.t_utc("2025-01-01"), refa=3, h=None, zar=0, spune=None, invata_pana=C.T_ALEGERE, pana_la=C.T_PROBA, si_din=None) -> dict:
     """O parte, judecată numai pe rânduri nevăzute. Rândurile în ordinea timpului. Fiecare fereastră e judecată de un model care a învățat din ținte terminate cu cel puțin 24 de ore înaintea ei
     și e calibrată din ferestrele dinainte (prima, din felia ei de timp).
+    si_din = (de la, până la): modelul care rămâne (ultima fereastră) învață și din rândurile acestea, de după ce judecă (zilele vii), cu țintele încheiate până la capătul lor.
     → {"rand0": primul rând judecat (cele de mai jos încep de la el), "m", "ls" [n − rand0, 5]: NaN unde nu s-a judecat; "invatat_pana"; "parte": modelul ultimei ferestre, calibrat; "pasi"}."""
     h = list(range(C.H)) if h is None else list(h)
     if (np.diff(t) < 0).any():
@@ -796,14 +803,17 @@ def mers_inainte(X, Y, t, nume, grup, gene=None, scara=None, w=None, om=None, pr
     br = {x: np.full((n, len(h)), np.nan, "f2") for x in (*PARTI, "l")}
     m, ls, vazut, pasi, P = np.full((n, C.H), np.nan, "f4"), np.full((n, C.H), np.nan, "f4"), np.zeros(n, np.int64), [], None
     hmax = int(C.H_S[h[-1]])
-    if (gene or {}).get("fara"):                             # grupuri de intrări lăsate afară
-        gene = {**gene, "ix": [j for j, g in enumerate(grup) if g not in gene["fara"]]}
+    if len(ix := coloanele(nume, grup, gene)) < len(nume):
+        gene = {**(gene or {}), "ix": ix}
     for i, (a, b) in enumerate(F):
         r = np.arange(np.searchsorted(t, a - PAUZA_S - hmax, "right"))
         j = np.arange(np.searchsorted(t1, a), np.searchsorted(t1, b))
         if not len(j):
             continue
         c = np.flatnonzero(np.isfinite(br["l"][:max(len(r) - r0, 0), 0]))      # rândurile judecate până acum, cu țintele încheiate
+        if si_din is not None and i == len(F) - 1:
+            u, v = max(int(si_din[0]), b + PAUZA_S + hmax), int(si_din[1]) - hmax
+            r = np.concatenate([r, np.arange(np.searchsorted(t, u), max(np.searchsorted(t, v, "right"), np.searchsorted(t, u)))])
         vechi = len(np.unique(t1[c] // C.ZI)) >= 60
         try:
             M = invata(X, Y, t, gene, scara, w, r, [zar, i], spune, h, reface=vechi and i == len(F) - 1)      # modelul care rămâne înghețat învață și din ultima felie
@@ -902,7 +912,7 @@ def _tinte_pe_randuri(dosar, t, p, clasa, r0, cu_factor, **kw):
 
 
 def simt(id_, propriu, dosar_tinte, clasa, factor=None, dosar_iesiri=None, model=None, gene=None, gene_factor=None, prima=C.t_utc("2025-01-01"), refa=3, h=None, zar=0, cost_pb=25.0, incercari=1,
-         amestec=False, spune=print, perioade=("invatat", "alegere"), invata_pana=C.T_ALEGERE, pana_la=C.T_PROBA, deschide=None, viu=False, protocol=None, **meta) -> dict:
+         amestec=False, spune=print, perioade=("invatat", "alegere"), invata_pana=C.T_ALEGERE, pana_la=C.T_PROBA, deschide=None, viu=False, protocol=None, si_din=None, **meta) -> dict:
     """Un simț întreg: învață mers înainte, calibrează, scrie ieșirile și creierul, dă examenul.
       propriu   {"t" [n], "piata" [n], "X" [n, d], "nume" [d], "grup" [d], și, dacă sunt: "scara" [d], "om" [d], "ok" [n]}: rândurile grilei, în ordinea (t, piață).
                 X mare: int16 cu scară (−32768 = lipsă). Peste vreo zece milioane de rânduri, înainte de 1.07.2026 se poate păstra numai un rând pe oră și piață, pe sferturi de oră diferite de la o
@@ -915,12 +925,15 @@ def simt(id_, propriu, dosar_tinte, clasa, factor=None, dosar_iesiri=None, model
       incercari câte variante ale simțului s-au încercat până acum (se scrie în fișă)
       perioade  ce se arată la examen: nume din comun.PERIOADE sau (nume, de la, până la)
       invata_pana, pana_la, deschide, viu: numai pentru noapte și pentru deschiderea lunii de probă
+      si_din    (de la, până la): modelul care rămâne învață și din rândurile acestea (zilele vii), iar ce a spus el pe zilele de alegere e atunci „încrucișat”: nu a văzut rândul, dar a văzut zile de după el
     După 30.06.2026 nu se mai învață: 1.07–22.11 e judecat de un singur model, înghețat. Examenul arată numai perioadele cerute: 15.10–22.11 rămâne pentru stratul 3."""
     from . import examen as E
     v = R.valori_de_acum(id_)                                # unitățile intrărilor, din codul simțului: creierul le ține minte, iar la încărcare se compară cu codul de atunci
     fara = [x for n, D in (("propriu", propriu), ("factor", factor or {"nume": []})) for x in D["nume"] if v is not None and x not in v.get(n, {})]
     if fara and spune:
         spune(f"{id_}: {len(fara)} intrări nu au unitatea scrisă în VALORI; dacă li se schimbă, nu se va vedea: {', '.join(fara[:8])}")
+    if lipsa := set((gene or {}).get("cu") or ()) - {n for n, g in zip(propriu["nume"], propriu["grup"]) if g == C.PRIMITE}:
+        raise ValueError(f"{id_}: gena „cu” cere intrări care nu sunt în rezervă: {', '.join(sorted(lipsa))}")
     t, p, h = np.asarray(propriu["t"], np.int64), np.asarray(propriu["piata"]), list(C.ORIZONTURI_SIMT.get(id_, range(C.H)) if h is None else h)
     paza = {"deschide": deschide, "viu": viu, "protocol": protocol}
     C.pazeste(t, **paza)
@@ -938,7 +951,7 @@ def simt(id_, propriu, dosar_tinte, clasa, factor=None, dosar_iesiri=None, model
         k, y0 = (np.where(a[:, None] >= 0, x[np.maximum(a, 0)], np.nan) for x in (k, y0))
         if spune:
             spune("ținte din alte zile: tot ce urmează trebuie să fie zero")
-    kw = {"prima": prima, "refa": refa, "h": h, "zar": zar, "spune": spune, "invata_pana": invata_pana, "pana_la": pana_la}
+    kw = {"prima": prima, "refa": refa, "h": h, "zar": zar, "spune": spune, "invata_pana": invata_pana, "pana_la": pana_la, "si_din": si_din}
     A = mers_inainte(propriu["X"], Y, t, propriu["nume"], propriu["grup"], gene, propriu.get("scara"), om=propriu.get("om"), **kw)
     del Y
     parti, pasi, mf, lf = {"propriu": A["parte"]}, {"propriu": A["pasi"]}, None, None
@@ -992,7 +1005,7 @@ def simt(id_, propriu, dosar_tinte, clasa, factor=None, dosar_iesiri=None, model
     creier = R.creier(id_, "simt", parti, suma, **fisa)
     if not amestec:
         if dosar_iesiri is not None:
-            C.scrie_iesiri(dosar_iesiri, id_, **O, invatat_pana=vazut, incercari=int(incercari))
+            C.scrie_iesiri(dosar_iesiri, id_, **O, invatat_pana=vazut if si_din is None else np.minimum(vazut, O["t"]), incercari=int(incercari), **({} if si_din is None else {"incrucisat": True, "si_din": [int(x) for x in si_din]}))
         if model is not None:
             R.salveaza(model, creier)
     return {"creier": creier, "iesiri": O, "examen": ex, "pasi": pasi}

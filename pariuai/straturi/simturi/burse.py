@@ -7,8 +7,9 @@ import sys
 
 import numpy as np
 
-from . import Lista, ceasul, media_clasei, pe_clase, pe_viu, raport_ln
+from . import Lista, ceasul, media_clasei, obiceiul, pe_clase, pe_viu, raport_ln, semn_ln, suma_pe
 from .bare import B_ZI, istoric_simt
+from ..comun import PRIMITE
 
 ID = "burse"
 CE = "ce fac Binance, spotul, BTC, ETH, suratele monedei și piața întreagă"
@@ -45,11 +46,23 @@ FACTOR = Lista(
     ("spot și contract", [("f_sp_prima", "contractele față de spot, toată clasa"), ("f_sp_volum", "volumul de pe spot față de contracte, toată clasa")]))
 INTRARI = {"propriu": PROPRIU.cod, "factor": FACTOR.cod}
 LISTE = {"propriu": PROPRIU, "factor": FACTOR}
+# rezerva: un copil le poate primi prin gena `cu`; propoziția e pentru pagină
+REZERVA = Lista((PRIMITE, [
+    ("intors_240", "depărtarea de surate din 4 ore × cât se întoarce ea de obicei"), ("urma_btc", "ce a făcut BTC în ultima oră × cât îl urmează ea de obicei cu o oră întârziere"),
+    ("sur_vol_60", "cât se tranzacționează suratele în ultima oră, față de restul pieței"), ("sur_cate_60", "câte surate au urcat, fără piață, în ultima oră"),
+    ("gr_1m", "banii grăbiților din ultimul minut, cumpărat minus vândut")]))
+PROPOZITII = {
+    "intors_240": "Unele monede se întorc după ce se depărtează de surate, altele mai puțin: depărtarea din ultimele 4 ore, înmulțită cu cât s-a întors ea de obicei în ultimele 28 de zile.",
+    "urma_btc": "Pornește după BTC cu o oră întârziere? Mișcarea lui din ultima oră, înmulțită cu cât l-a urmat ea de obicei în ora de după, în ultimele 28 de zile.",
+    "sur_vol_60": "Vine lumea la suratele ei: cât se tranzacționează ele în ultima oră, față de obiceiul lor și față de restul pieței.",
+    "sur_cate_60": "Câte dintre suratele ei au urcat în ultima oră, nu cu cât: o singură surată care sare nu înseamnă că pleacă tot grupul.",
+    "gr_1m": "Ce se întâmplă chiar acum: banii cumpărătorilor grăbiți minus ai vânzătorilor grăbiți în ultimul minut, față de un minut obișnuit al ei."}
 # cum se scrie pe ecran fiecare intrare (formele, în VIU.md)
 _OB, _ORA = ["lin", 1, "× cât de obicei"], ["lin", .25, "× mișcarea unei ore"]
 VALORI = {"propriu": {**{c: _OB for c, g in zip(PROPRIU.cod, PROPRIU.grup) if g in ("grăbiți pe contract", "grăbiți pe spot", "BTC", "surate", "ce rămâne")}, "sp_prima": _ORA, "sp_schimb": _ORA, "sp_schimb_240": _ORA,
                       "sp_volum": ["exp", 1, "× cât de obicei"], "sp_parte": ["exp", 100, "% din volumul contractului"], "urca_60": ["lin", 100, "% mai multe urcă decât coboară"], "beta": ["lin", 1, "× piața"], "legata": ["lin", 100, "%"], "marime": ["exp", MIJLOC / 1e6, "mil. USD pe zi"], **{f"dem_{k}": _OB for k in _MIC}, "ceas4": ["lin", 100, "%"], **{f"cm{h}_{k}": _OB for h, k in _CM},
-                      "ceas_ram_60": ["lin", 1, "(peste 2 = un obicei)"], "ceas_ram_240": ["lin", 1, "(peste 2 = un obicei)"], "are_spot": ["da_nu"], "e_actiune": ["da_nu"], "e_marfa": ["da_nu"]},
+                      "ceas_ram_60": ["lin", 1, "(peste 2 = un obicei)"], "ceas_ram_240": ["lin", 1, "(peste 2 = un obicei)"], "are_spot": ["da_nu"], "e_actiune": ["da_nu"], "e_marfa": ["da_nu"],
+                      "intors_240": _OB, "urma_btc": _OB, "sur_vol_60": ["exp", 1, "× cât restul pieței"], "sur_cate_60": ["lin", 100, "% mai multe urcă decât coboară"], "gr_1m": ["semn", 1, "minute obișnuite de volum"]},
           "factor": {**{c: _OB for c, g in zip(FACTOR.cod, FACTOR.grup) if g in ("grăbiți", "cine pornește")}, **{f"f_urca_{k}": ["lin", 100, "% mai multe urcă decât coboară"] for k in ("5", "60", "1z")}, "f_sp_prima": _ORA,
                      "f_sp_volum": ["exp", 1, "× cât de obicei"], "f_imp_60": ["exp", 1, "× cât de obicei"], "f_imp_1z": ["exp", 1, "× cât de obicei"], "f_legate": ["lin", 100, "%"]}}
 
@@ -161,8 +174,43 @@ def din_cadru(q) -> tuple:
     return PROPRIU.aduna(D, (q.R, q.M)), FACTOR.aduna({k: pe_clase(y) for k, y in E.items()}, (q.R, 4)), q.gata
 
 
+LAT_INTORS, LAT_URMA = .03, .01                              # cam cât diferă piețele între ele la obiceiurile acestea (pante pe ore, 28 de zile; martie 2025 și aprilie 2026)
+
+
+def _obiceiuri(Z, btc) -> tuple:
+    """O dată pe zi, din orele ultimelor 28 de zile: cât se întoarce fiecare piață în 4 ore după ce s-a depărtat 4 ore de surate; cât merge, fără piață, în ora de după o mișcare a BTC."""
+    if getattr(Z, "_burse", None) is None:
+        e, M = Z.e, Z.e.shape[1]
+        d = suma_pe(e - np.nan_to_num(e) @ Z.W.T, 4)
+        intors = -obiceiul(d[:-4], d[4:])
+        urma = obiceiul(np.repeat(Z.z[:-1, [btc]], M, 1), e[1:]) if btc >= 0 else np.full(M, np.nan)
+        if btc >= 0:
+            urma[btc] = 0.0
+        Z._burse = intors, urma
+    return Z._burse
+
+
+def rezerva(q, X) -> np.ndarray:
+    """Intrările de rezervă [R, M, …] pentru rândurile cadrului; X = ce a dat `din_cadru`."""
+    B, D, g, ib = q.B, {}, q.F["grup"], q.F["btc"]
+    ia = lambda n: X[..., PROPRIU.cod.index(n)].astype("f8")
+    intors, urma = _obiceiuri(q.Z, ib)
+    are = np.where(q.Z.W.sum(1) > 0, 1.0, np.nan)            # fără surate știute, nici ele nu spun nimic
+    with np.errstate(all="ignore"):
+        D["intors_240"] = ia("dep_240") * np.clip(intors / LAT_INTORS, -4, 4)
+        r = q.miscare(12) / q.sigma(12)
+        D["urma_btc"] = (r[:, [ib]] if ib >= 0 else np.full((q.R, 1), np.nan)) * np.clip(urma / LAT_URMA, -4, 4)
+        ora = q.suma_o("qv", 168) / np.maximum(q.suma_o("nh", 168), 1)      # volumul obișnuit al unei ore
+        v = raport_ln(q.suma("v", 12) + 1000, ora + 1000)
+        D["sur_vol_60"] = np.nan_to_num(v) @ q.Z.W.T * are - media_clasei(q, v)[:, g]
+        D["sur_cate_60"] = np.tanh(4 * np.nan_to_num(ia("dep_60") + np.nan_to_num(ia("sur_60")))) @ q.Z.W.T * are
+        k = q.r
+        D["gr_1m"] = semn_ln((2 * B["b1"][k] - 1) * B["v1"][k] * B["v"][k] / np.maximum(ora / 60, 1))
+    return REZERVA.aduna(D, (q.R, q.M))
+
+
 def intrari(c) -> dict:
-    return pe_viu(din_cadru, c)
+    return pe_viu(sys.modules[__name__], c)
 
 
 def istoric(dosar, de_la, pana_la, viu=False) -> tuple:

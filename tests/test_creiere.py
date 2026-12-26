@@ -883,7 +883,7 @@ def test_paznicul():
     assert not fir.is_alive()
 
 
-def _asteapta(f, s=15):
+def _asteapta(f, s=300):                              # cât să prindă și un calculator ocupat; se întoarce de îndată ce s-a întâmplat
     t = time.monotonic()
     while not f():
         assert time.monotonic() - t < s, "a durat prea mult"

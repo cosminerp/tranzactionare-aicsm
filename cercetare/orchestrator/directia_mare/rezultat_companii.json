@@ -1,0 +1,190 @@
+{
+ "a_fara_companii": {
+  "tot": {
+   "pe_an_pct": 136,
+   "sharpe": 1.74,
+   "scadere_max_pct": 52,
+   "zi_rea_pct": -16.2,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 29,
+   "expunere": 3.6,
+   "pozitii": 92.1,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "pana_2024": {
+   "pe_an_pct": 67,
+   "sharpe": 1.16,
+   "scadere_max_pct": 52,
+   "zi_rea_pct": -16.2,
+   "oscilatie_zi_pct": 3.2,
+   "cost_an_pct": 23,
+   "expunere": 3.08,
+   "pozitii": 79.0,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "2025_26": {
+   "pe_an_pct": 263,
+   "sharpe": 2.48,
+   "scadere_max_pct": 34,
+   "zi_rea_pct": -12.9,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 36,
+   "expunere": 4.27,
+   "pozitii": 108.6,
+   "companii": 0.0,
+   "din_companii_an_pct": 0
+  },
+  "zi_rea": "2024-07-15",
+  "pozitie": {
+   "incheiate": 10920,
+   "pe_plus_pct": 50,
+   "castig_obisnuit": 11,
+   "pierdere_obisnuita": -11,
+   "medie": 3.9,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 20,
+   "peste_20_usd_pct": 50,
+   "peste_100_usd_pct": 17
+  },
+  "pozitie_2025_26": {
+   "incheiate": 5850,
+   "pe_plus_pct": 51,
+   "castig_obisnuit": 12,
+   "pierdere_obisnuita": -12,
+   "medie": 5.2,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 24,
+   "peste_20_usd_pct": 54,
+   "peste_100_usd_pct": 18
+  },
+  "adusa_la_expunerea_a_ori": 1.0
+ },
+ "b_companii_intregi": {
+  "tot": {
+   "pe_an_pct": 119,
+   "sharpe": 1.65,
+   "scadere_max_pct": 50,
+   "zi_rea_pct": -15.8,
+   "oscilatie_zi_pct": 3.0,
+   "cost_an_pct": 28,
+   "expunere": 3.6,
+   "pozitii": 111.6,
+   "companii": 19.7,
+   "din_companii_an_pct": 5
+  },
+  "pana_2024": {
+   "pe_an_pct": 58,
+   "sharpe": 1.08,
+   "scadere_max_pct": 50,
+   "zi_rea_pct": -15.8,
+   "oscilatie_zi_pct": 3.0,
+   "cost_an_pct": 22,
+   "expunere": 3.12,
+   "pozitii": 97.7,
+   "companii": 18.9,
+   "din_companii_an_pct": 2
+  },
+  "2025_26": {
+   "pe_an_pct": 231,
+   "sharpe": 2.38,
+   "scadere_max_pct": 32,
+   "zi_rea_pct": -13.2,
+   "oscilatie_zi_pct": 3.0,
+   "cost_an_pct": 34,
+   "expunere": 4.21,
+   "pozitii": 128.9,
+   "companii": 20.7,
+   "din_companii_an_pct": 8
+  },
+  "zi_rea": "2024-07-15",
+  "pozitie": {
+   "incheiate": 11996,
+   "pe_plus_pct": 48,
+   "castig_obisnuit": 10,
+   "pierdere_obisnuita": -10,
+   "medie": 3.3,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 17,
+   "peste_20_usd_pct": 47,
+   "peste_100_usd_pct": 14
+  },
+  "pozitie_2025_26": {
+   "incheiate": 6347,
+   "pe_plus_pct": 50,
+   "castig_obisnuit": 11,
+   "pierdere_obisnuita": -11,
+   "medie": 4.6,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 21,
+   "peste_20_usd_pct": 51,
+   "peste_100_usd_pct": 16
+  },
+  "adusa_la_expunerea_a_ori": 0.965,
+  "trece": false
+ },
+ "c_companii_jumatate": {
+  "tot": {
+   "pe_an_pct": 128,
+   "sharpe": 1.7,
+   "scadere_max_pct": 51,
+   "zi_rea_pct": -16.0,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 28,
+   "expunere": 3.6,
+   "pozitii": 111.6,
+   "companii": 19.6,
+   "din_companii_an_pct": 3
+  },
+  "pana_2024": {
+   "pe_an_pct": 60,
+   "sharpe": 1.1,
+   "scadere_max_pct": 51,
+   "zi_rea_pct": -16.0,
+   "oscilatie_zi_pct": 3.1,
+   "cost_an_pct": 23,
+   "expunere": 3.1,
+   "pozitii": 97.6,
+   "companii": 18.7,
+   "din_companii_an_pct": 2
+  },
+  "2025_26": {
+   "pe_an_pct": 253,
+   "sharpe": 2.48,
+   "scadere_max_pct": 33,
+   "zi_rea_pct": -13.1,
+   "oscilatie_zi_pct": 3.0,
+   "cost_an_pct": 35,
+   "expunere": 4.23,
+   "pozitii": 129.0,
+   "companii": 20.6,
+   "din_companii_an_pct": 5
+  },
+  "zi_rea": "2024-07-15",
+  "pozitie": {
+   "incheiate": 12016,
+   "pe_plus_pct": 48,
+   "castig_obisnuit": 10,
+   "pierdere_obisnuita": -9,
+   "medie": 3.4,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 15,
+   "peste_20_usd_pct": 44,
+   "peste_100_usd_pct": 14
+  },
+  "pozitie_2025_26": {
+   "incheiate": 6367,
+   "pe_plus_pct": 50,
+   "castig_obisnuit": 11,
+   "pierdere_obisnuita": -10,
+   "medie": 4.7,
+   "zile_mijloc": 7.0,
+   "arata_deschisa": 19,
+   "peste_20_usd_pct": 49,
+   "peste_100_usd_pct": 15
+  },
+  "adusa_la_expunerea_a_ori": 0.981,
+  "trece": true
+ }
+}

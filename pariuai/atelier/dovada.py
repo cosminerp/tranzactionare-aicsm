@@ -1,15 +1,16 @@
-"""Dovada: istoricul se taie în „văzut” (tot până acum 90 de zile) și „ascuns” (ultimele 90 de zile). Pe văzut se dau toate cifrele; din ascuns iese numai un cuvânt."""
+"""Dovada: istoricul se taie în „văzut” (tot până acum 90 de zile) și „ascuns” (ultimele 90 de zile, numai contracte Kraken). Pe văzut se dau toate cifrele; din ascuns iese numai un cuvânt."""
 from __future__ import annotations
 
 import math
 
 import numpy as np
 
+from .acoperire import MIN_ASCUNS, MIN_VAZUT, MIN_ZILE
 from .calcul import DESCHISA, STOP, TINTA, Executie
 from .limbaj import amprenta
 from .panou import INCEPUT, Panou
 
-ASCUNS_ZILE, MIN_ASCUNS, MIN_VAZUT, MIN_ZILE, STRES = 90, 20, 30, 20, 1.5
+ASCUNS_ZILE, STRES = 90, 1.5
 
 
 def prag(n: int) -> float:
@@ -89,14 +90,23 @@ def la_intamplare(P: Panou, T: dict, r: dict, ok: np.ndarray, taie: int, cate: i
     return round(1e4 * float(np.mean(x)), 1) if len(x) >= cate // 4 else None
 
 
+def _parte(T, r, ok) -> dict:
+    """Cifrele scurte ale unei părți din istoricul văzut."""
+    x, zi = T["net"][ok], T["intrare"][ok] // 24
+    return {"n": len(x)} if not len(x) else {"n": len(x), "zile": int(len(np.unique(zi))), "net_pb": round(1e4 * float(x.mean()), 1), "t": round(t_pe_zile(x, zi, r["tine_ore"]), 2), "de_la": zi_text(int(zi.min()) * 24)}
+
+
 def judeca(P: Panou, T: dict, r: dict, nr: int) -> tuple[dict, dict]:
     """(ce se arată, ce rămâne ascuns). `nr` = câte simulări diferite s-au cerut vreodată, cu aceasta."""
     taie = P.ora_max - 24 * ASCUNS_ZILE
     inchise = T["motiv"] != DESCHISA
-    vaz, asc = inchise & (T["iesire"] < taie), inchise & (T["g"] >= taie)
+    pe_activ = P.activ[T["m"]]
+    vaz, asc = inchise & (T["iesire"] < taie), inchise & (T["g"] >= taie) & ~pe_activ                        # partea ascunsă judecă numai contractul Kraken, orice ar fi înaintea lui
     inceput = int(T["g"].min()) if len(T["g"]) else 0
     v = cifre(T, r, vaz, inceput, taie)
     a = cifre(T, r, asc, taie, P.ora_max)
+    if v["n"]:
+        v["piete"] = len({P.active[m] for m in np.unique(T["m"][vaz])})                 # aurul are trei contracte și un activ de bază: o piață
     p = prag(nr)
     if a["n"] < MIN_ASCUNS:
         ascuns = "prea puține"
@@ -104,7 +114,7 @@ def judeca(P: Panou, T: dict, r: dict, nr: int) -> tuple[dict, dict]:
         ascuns = "trece" if float(T["net"][asc].mean()) > 0 else "nu trece"
     nu = []
     if v["n"] < MIN_VAZUT or v["zile"] < MIN_ZILE:
-        nu.append(f"prea puține tranzacții pe istoricul văzut ({v['n']}; trebuie cel puțin {MIN_VAZUT}, în cel puțin {MIN_ZILE} de zile diferite)")
+        nu.append(f"prea puține tranzacții pe istoricul văzut ({v['n']}; trebuie cel puțin {MIN_VAZUT}, în cel puțin {MIN_ZILE} de zile diferite): clasa are destul istoric, dar condițiile se potrivesc prea rar împreună")
     else:
         x, zi = T["net"][vaz], T["intrare"][vaz]
         jum = np.argsort(zi, kind="stable")
@@ -113,6 +123,8 @@ def judeca(P: Panou, T: dict, r: dict, nr: int) -> tuple[dict, dict]:
         v["la_intamplare_pb"] = la_intamplare(P, T, r, vaz, taie)
         if not v["t"] > p:
             nu.append(f"t este {_v(v['t'])}, iar pragul după {nr} {'simulare' if nr == 1 else 'simulări'} este {_v(round(p, 2))}")
+        if (vaz & pe_activ).any() and v["la_intamplare_pb"] is not None and not v["net_pb"] > v["la_intamplare_pb"]:
+            nu.append("nu aduce mai mult decât aceleași piețe la ore luate la întâmplare")          # cerut numai aici: Kraken a listat aurul, argintul și indicii după ani în care au urcat, iar LONG pe ele ar părea o idee
         if not v["net_cost_15_pb"] > 0:
             nu.append("la un cost cu jumătate mai mare nu mai rămâne câștig")
         if not min(q.mean() for q in jum) > 0:
@@ -120,6 +132,9 @@ def judeca(P: Panou, T: dict, r: dict, nr: int) -> tuple[dict, dict]:
     if ascuns != "trece":
         nu.append("pe ultimele 90 de zile, ascunse, " + ("sunt prea puține tranzacții" if ascuns == "prea puține" else "nu iese pe plus"))
     rez = {"trece": not nu, "ascuns": ascuns, "t": v.get("t", 0.0) or 0.0, "prag_t": round(p, 2), "nr": nr, "n": v["n"], "net_pb": v.get("net_pb"), "de_ce_nu": nu, "vazut": v, "vazut_pana": zi_text(taie), "date_pana": zi_text(P.ora_max)}
+    if (vaz & pe_activ).any():
+        rez["pe_activ"] = {**_parte(T, r, vaz & pe_activ), "ce": sorted({P.S[P.inloc[m]] for m in np.unique(T["m"][vaz & pe_activ]).tolist()})}
+        rez["pe_contract"] = _parte(T, r, vaz & ~pe_activ)
     return rez, {"ascuns": a}
 
 

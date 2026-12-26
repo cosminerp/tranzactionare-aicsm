@@ -11,7 +11,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import activ, atelierul, hotarari as H, rezerva, rol, stare as S_, urme
+from . import activ, atelierul, hotarari as H, rezerva, rol, stare as S_, trader, urme
 from .baza import IMPLICIT, Baza
 from .punte import MODELE, NT, TIMP_MAX_S, Punte, nume_model
 from .unelte import ORA, ZI, ascunde, cate, citeste_json, curata, durata, inceputul_zilei, miezul_noptii, nr, ora, pare_secret, scrie_atomic, vorba
@@ -69,6 +69,7 @@ class Dirijor:
         self.F = S_.citeste(self.data)
         self.L = S_.lume(self.F, engine)
         self.lab, self.lab_la, self.atelier_la, self.refaceri_la = None, 0.0, 0.0, 0.0
+        self.tranzactii_de_scris = True                      # `tranzactii.json` se pune la zi la pornire și după fiecare răspuns
         self.de_cand, self.bine_de, self.nemerse, self.rabdare_s = {}, {}, [], RABDARE_S      # ce e pornit și nu merge: de când se vede așa; de când merge iar ce fusese spus; cele care țin de cel puțin rabdare_s
         self._plasa("rezerva", rezerva.seamana, self.baza, self.ceas())
         self._plasa("cereri rezolvate", H.inchide_rezolvate, self.baza, self.ceas())
@@ -144,6 +145,8 @@ class Dirijor:
             self._plasa("conectare", self._conectarea, S, t)
             self._plasa("apel", self._apeleaza, S, t)
         self._plasa("comenzi", self.comenzi, t)
+        if self.tranzactii_de_scris:
+            self.tranzactii_de_scris = not self._plasa("tranzacțiile lui Claude", trader.scrie, self.baza, self.dosar, t)
         self._plasa("stare", self.publica, t)
 
     def _vecini(self, t):
@@ -448,15 +451,16 @@ class Dirijor:
             L = S_.lume(F, self.engine)
             singur = self.baza.una("SELECT COUNT(*) FROM mesaje m JOIN apeluri a ON m.apel=a.id WHERE m.cine='claude' AND a.fel='gandire' AND m.t>=?", inceputul_zilei(t)) or 0
             sim = atelierul.noi(self.baza)
-            nemerse = self._despre_nemerse(t)
-            q = S_.raport(F, L, self.baza, self.engine, t, fel, mesaje, idei, singur, nemerse=nemerse, pierdut=self._cadere(t) if fel == "cadere" else None)
+            nemerse, poate = self._despre_nemerse(t), atelierul.gata(self.data, self.rad)
+            proba = poate and fel in ("gandire", "cerut") and atelierul.e_loc(self.baza, t)      # fără nimic de hotărât, să ceară o simulare nouă
+            tranz = self._plasa("tabelul piețelor", trader.capitole, F, self.baza, self.engine, self.data, t) or ""      # gol cât timp jucătorul lui nu merge: atunci nici nu i se cer tranzacții
+            q = S_.raport(F, L, self.baza, self.engine, t, fel, mesaje, idei, singur, nemerse=nemerse, pierdut=self._cadere(t) if fel == "cadere" else None, proba=proba, tranzactii=tranz)
             id_ = self.baza.pune("INSERT INTO apeluri (t, fel) VALUES (?,?)", t, fel)
-            poate = atelierul.gata(self.data, self.rad)
             self._plasa("ultima întrebare", scrie_atomic, self.dosar / "intrebare.txt", q.encode("utf-8"))      # ce a văzut și ce a răspuns la ultima gândire: numai pe calculatorul acesta, pentru coordonator
-            r = self.punte.intreaba(rol.scrie(self.dosar, poate), q, H.schema(poate), timp_max=TIMP_MAX_S)
+            r = self.punte.intreaba(rol.scrie(self.dosar, poate, bool(tranz)), q, H.schema(poate, bool(tranz)), timp_max=TIMP_MAX_S)
             if r["fel"] == "raspuns":                        # un apel fără răspuns nu îl șterge pe cel bun; de ce nu a mers scrie în jurnal
                 self._plasa("ultimul răspuns", scrie_atomic, self.dosar / "raspuns.json", {"apel": id_, "t": round(t), "fel": fel, "model": r["model"], "raspuns": r["date"]})
-            self.incheie(id_, fel, mesaje, idei, r, singur, sim, nemerse)
+            self.incheie(id_, fel, mesaje, idei, r, singur, sim, nemerse, proba)
         except Exception as e:  # noqa: BLE001 — o eroare aici lasă mesajele la loc și motorul neatins
             self.jurnal(f"apelul nu s-a încheiat: {type(e).__name__}: {ascunde(str(e), 200)}")
             self._pauza("eroare", None)
@@ -467,7 +471,7 @@ class Dirijor:
             self.lucreaza, self.murdar = None, True
             self.semnal.set()
 
-    def incheie(self, id_, fel, mesaje, idei, r, singur=0, sim=(), nemerse=()):
+    def incheie(self, id_, fel, mesaje, idei, r, singur=0, sim=(), nemerse=(), proba=False):
         """Răspunsul se aplică într-o singură tranzacție; un eșec lasă totul cum era și pune o pauză."""
         t = self.ceas()
         if r["fel"] == "raspuns":
@@ -486,8 +490,12 @@ class Dirijor:
                 self.jurnal(f"{fel}: numai răspunsul, restul nu s-a putut aplica ({type(e).__name__}: {ascunde(str(e), 200)})")
                 with self.baza:
                     x = H.primeste(self.baza, L, {"raspuns": d.get("raspuns")}, "claude", t, id_, mesaje)
+            x["note"] += self._plasa("tranzacțiile lui Claude", trader.primeste, self.baza, self.data, d, t) or []
+            self.tranzactii_de_scris = not self._plasa("tranzacțiile lui Claude", trader.scrie, self.baza, self.dosar, t)      # pe loc: peste zece minute nu mai e bună
             with self.baza:
                 atelierul.vazute(self.baza, sim)
+                if proba:                                    # i s-a cerut o simulare dacă nu are ce hotărî; „nimic de schimbat” și atunci se numără și i se spune data viitoare
+                    self.baza.seteaza("fara_proba", 0 if any(y["tip"] == "simulare" or y["stare"] in ("aplicata", "asteapta") for y in x["hotarari"]) else (self.baza.ia("fara_proba") or 0) + 1, t=t)
                 if any(not y["spus"] for y in nemerse) or not nemerse:      # „spus” ține o zi de la clipa în care a fost nou, nu se prelungește cu fiecare apel
                     self.baza.seteaza("nu_merge_spus", {"ce": [y["id"] for y in nemerse], "la": t}, t=t)
                 for i in idei:
@@ -569,7 +577,7 @@ class Dirijor:
             elif tip == "rezerva" and d.get("ce") == "trezeste":
                 H.aplica(self.baza, self.L, [{"ce": "rezerva.trezeste", "valoare": d.get("id")}], "cosmin", t)
             elif tip == "curajos" and d.get("ce") == "viata_noua":
-                H.aplica(self.baza, self.L, [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", t)
+                H.aplica(self.baza, self.L, [{"ce": "curajos.viata_noua", "valoare": True if d.get("capital") is None else d["capital"]}], "cosmin", t)
             else:
                 raise Refuz(400, "Comandă necunoscută.")
         except H.Respins as e:

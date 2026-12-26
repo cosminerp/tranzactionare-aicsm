@@ -2,7 +2,7 @@
 pe un istoric văzut și pe unul ascuns, și numai ce trece devine un braț mic, pe viu, cu 1.000 USD virtuali. Nicio cheie, niciun ordin, nicio comandă primită din afară: numai nume din listă și numere.
 
 Pentru ceilalți (Dirijorul, pagina), numai trei funcții; niciuna nu calculează și nu blochează:
-    cere(regula, cine, de_ce)  -> {"id": "…", "stare": "asteapta"|"gata"}  sau  {"refuz": "motivul, pe românește"}
+    cere(regula, cine, de_ce)  -> {"id": "…", "stare": "asteapta"|"gata"}  sau  {"refuz": "motivul, pe românește"}; dacă regula nu are destul istoric, și „de_la”: clipa (s) de la care va avea (sau None)
     rezultat(id)               -> dicționar (stare, text, simulare {n, net_pb, t, ascuns, trece}, rezultat, regula…) sau None
     stare()                    -> ce se vede pe pagină (fișierul stare.json)
 plus `rezultate(dupa_ms)` = ce s-a terminat de atunci încoace și `descriere()` = limbajul pe scurt, pentru rolul lui Claude.
@@ -18,7 +18,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import limbaj, registru
+from . import acoperire, limbaj, registru
 
 STEAG = "ATELIER"
 PE_ZI, IN_COADA = 24, 24                                     # simulări noi pe zi; cereri care pot aștepta deodată
@@ -55,6 +55,9 @@ def cere(regula, cine: str, de_ce: str = "", data_dir=None, acum: int | None = N
         r = limbaj.verifica(regula, st.get("serii"))
     except limbaj.Refuz as e:
         return {"refuz": str(e)}
+    lipsa = acoperire.verdict(r, st.get("acoperire"), t / 1000)
+    if lipsa:                                                # înainte de orice: nu are din ce fi judecată, deci nu intră la rând și nu se numără la prag
+        return {"refuz": lipsa["motiv"], "de_la": lipsa["de_la"]}
     ident = limbaj.amprenta(r)
     zi = t - t % 86_400_000
     q, azi = _coada(d), 0
@@ -141,7 +144,8 @@ def de_facut(d: Path, t_ms: int) -> list:
     if not are_istoric(d):
         return []
     s = registru.citeste_json(d / "stare.json", {}) or {}
-    o = ["coada"] if _coada(d) or not s or s.get("in_coada") or s.get("lucreaza") else []      # și cele trecute în registru, dar neterminate (o fereastră, testele, o oprire bruscă)
+    nou = not s.get("acoperire") or s.get("istoric") != acoperire.fisiere(d / "panou")             # o versiune mai veche sau fișiere de istoric noi: se socotește din nou ce acoperă
+    o = ["coada"] if _coada(d) or nou or s.get("in_coada") or s.get("lucreaza") else []            # și cele trecute în registru, dar neterminate (o fereastră, testele, o oprire bruscă)
     if (s.get("brate") or s.get("de_inchis")) and t_ms // ORA_MS > s.get("ora_facuta", 0) and t_ms % ORA_MS >= 5000:
         o.append("ora")
     if t_ms - s.get("panou_incercat_la", 0) >= 2 * ORA_MS and (t_ms - 80 * 60_000) // 86_400_000 > (s.get("panou_la", 0) - 80 * 60_000) // 86_400_000:

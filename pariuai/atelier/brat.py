@@ -7,7 +7,7 @@ import math
 from pathlib import Path
 
 from . import aduce, calcul, registru
-from .clase import BTC, ETH, NASDAQ
+from .clase import BTC, ETH, NASDAQ, activul
 from .limbaj import in_cuvinte
 from .panou import INCEPUT, Panou
 
@@ -136,13 +136,13 @@ def ora(R: registru.Registru, P: Panou, net: aduce.Retea, dosar, t_ms: int) -> d
             R.opreste_brat(b["id"], "a pierdut o cincime din banii lui", t_ms)
             R.db.execute("UPDATE simulari SET rezerva=1, urmatoarea=? WHERE id=?", (t_ms + 30 * 24 * ORA_MS, b["id"]))
             continue
-        deschise = {x["piata"] for x in R.toate("SELECT piata FROM brat_tranzactii WHERE brat=? AND inchisa_la IS NULL", b["id"])}
+        deschise = {activul(x["piata"]) for x in R.toate("SELECT piata FROM brat_tranzactii WHERE brat=? AND inchisa_la IS NULL", b["id"])}
         G, M, S = calcul.semnale(P, r, de_la=g)
         usd = registru.CAPITAL_BRAT / r["cel_mult_deodata"]
         for gg, m, s in zip(G.tolist(), M.tolist(), S.tolist()):
             pf = P.S[m]
             q = pret.get(pf)
-            if gg != g or len(deschise) >= r["cel_mult_deodata"] or pf in deschise or q is None or q["oprit"]:
+            if gg != g or len(deschise) >= r["cel_mult_deodata"] or activul(pf) in deschise or q is None or q["oprit"]:
                 continue
             A = acoperire(P, r, m)
             if any(a not in pret for a, _ in A):
@@ -152,7 +152,7 @@ def ora(R: registru.Registru, P: Panou, net: aduce.Retea, dosar, t_ms: int) -> d
             x = {"brat": b["id"], "piata": pf, "sens": s, "usd": usd, "deschisa_la": t_ms, "pret_in": p, "pana_la": (t_ms // ORA_MS + r["tine_ore"]) * ORA_MS + t_ms % ORA_MS, "stop": p * (1 - s * r["stop_pct"] / 100) if r["stop_pct"] else None,
                  "tinta": p * (1 + s * r["tinta_pct"] / 100) if r["tinta_pct"] else None, "acoperire": json.dumps(A), "verificat_la": (t_ms // ORA_MS) * ORA_MS}
             R.db.execute(f"INSERT INTO brat_tranzactii({','.join(x)}) VALUES ({','.join('?' * len(x))})", tuple(x.values()))
-            deschise.add(pf)
+            deschise.add(activul(pf))
             noi.append((b, x))
     scrie_semnale(R, dosar, g, noi, t_ms)
     return {"brate": len(B), "intrari": len(noi)}

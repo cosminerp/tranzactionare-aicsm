@@ -300,7 +300,7 @@ class Noapte:
                 f["de_refacut"] = True
         if gata and not f.get("de_refacut"):
             if "nascut_la" not in f:                         # făcut înainte de prima noapte: genele lui sunt scrise în el
-                f.update(gene={k: v for k, v in (R.incarca(self.d / "modele" / f"{id_}.npz", valori=None)["meta"].get("gene") or {}).items() if k in ALEGERI or k in ("fara", "pas", "treceri")}, nascut_la=int(self.ceas()))
+                f.update(gene={k: v for k, v in (R.incarca(self.d / "modele" / f"{id_}.npz", valori=None)["meta"].get("gene") or {}).items() if k in ALEGERI or k in ("fara", "cu", "pas", "treceri")}, nascut_la=int(self.ceas()))
             return False
         self.stare(f"{id_}: învață {'din nou, fiindcă s-a schimbat ce ascultă sau ce vede' if gata else 'pentru prima oară'}", id_)
         self.invata(id_, f["gene"], self.n / "copil", int(self.zar.integers(2 ** 31)))
