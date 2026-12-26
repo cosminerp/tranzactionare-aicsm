@@ -526,8 +526,15 @@ def test_ce_a_fixat_cosmin():
     H.setare(B, L, "apeluri_max", 40, T0)
     H.setare(B, L, "creiere_pornit", False, T0)
     assert una(B, "creiere.naste", NASTE)["motiv"] == "Fabrica de creiere e oprită din pagină." and B.rand("SELECT ce FROM hotarari WHERE tip='claude.apeluri_max'")["ce"] == "Claude: cel mult 40 de apeluri pe zi"
-    assert H.aplica(B, L, [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", T0)[0]["stare"] == "asteapta"            # Cosmin poate cere oricând o viață nouă
-    assert H.aplica(B, L, [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", T0 + 5)[0]["stare"] == "la_fel" and B.ia("viata_noua") == 1
+    for v, m in ((True, "nu se mai resetează"), (50000, "Se așteaptă da")):      # nici din pagină (hotărârea lui Cosmin, 27.12.2026); numai golit pornește din nou
+        try:
+            H.aplica(B, L, [{"ce": "curajos.viata_noua", "valoare": v}], "cosmin", T0)
+            raise AssertionError("contul s-a resetat")
+        except H.Respins as e:
+            assert m in str(e) and B.ia("viata_noua") == 0 and B.ia("capital_viata") == 10000, str(e)
+    gol = lume(valoare=640.0)
+    assert H.aplica(B, gol, [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", T0)[0]["stare"] == "asteapta"
+    assert H.aplica(B, gol, [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", T0 + 5)[0]["stare"] == "la_fel" and B.ia("viata_noua") == 1
 
 
 def test_nasteri_si_pensii_confirmate():
@@ -2207,7 +2214,7 @@ def test_plasele():
     H.aplica(B, x.D.L, [{"ce": "curajos.indrazneala", "valoare": 4}], "claude", x.t[0])
     H.idee(B, "O idee", "cu text", "claude", x.t[0])
     H.lectie(B, "O lecție destul de lungă.", "claude", x.t[0])
-    H.aplica(B, x.D.L, [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", x.t[0])
+    H.aplica(B, lume(valoare=640.0, curajos_la=x.t[0]), [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", x.t[0])
 
     def raspunde(text):
         n = len(x.p.q)
@@ -2330,7 +2337,8 @@ def test_repornirea():
     x.pas(1)
     x.p.r = [{"raspuns": "Gata.", "hotarari": [{"ce": "curajos.indrazneala", "valoare": 4, "de_ce": "", "gresit_daca": ""}, {"ce": "curajos.piete_oprite", "valoare": ["PF_PEPEUSD"], "de_ce": "", "gresit_daca": ""}]}]
     x.cere(tip="mesaj", text="Schimbă ceva")
-    x.pas(1)
+    x.curajos(1, cont={"valoare": 640.0, "tranzactii_total": 1})      # golit: altfel o viață nouă nu se mai poate cere
+    x.pas(20)
     x.cere(tip="curajos", ce="viata_noua")
     a, n = x.com(), len(x.e()["hotarari"])
     assert a["curajos"]["viata_noua"] == 1 and a["curajos"]["capital_viata"] == 10000 and a["nr"] == 2
@@ -2372,6 +2380,13 @@ def test_vecinii():
     """Viața nouă și campionul nou se spun în discuție; hotărârile se confirmă din fișierele celorlalte module."""
     x = Banc("vecini", "neconectat")
     x.pas(1)
+    try:
+        x.cere(tip="curajos", ce="viata_noua")
+        raise AssertionError("contul s-a resetat")
+    except Exception as e:
+        assert "nu se mai resetează" in str(e), repr(e)      # contul are bani
+    x.curajos(1, cont={"valoare": 640.0, "tranzactii_total": 1})
+    x.pas(20)
     x.cere(tip="curajos", ce="viata_noua")
     assert x.e()["hotarari"][0]["stare"] == "asteapta"
     x.t[0] += 7 * ORA

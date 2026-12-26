@@ -16,7 +16,7 @@ Contul curajos, 25–26 decembrie 2026, numai valori adunate:
 1. **Măsura, în aplicație.** Pe Acasă, „Cât aduce o poziție încheiată”: pe fiecare jucător, câte s-au încheiat, rezultatul obișnuit, câte au trecut de 20 și de 100 USD, pe plus și pe minus. Pozițiile tăiate de o viață nouă nu intră și sunt numărate separat (`pariuai/curajos/intregi.py`).
 2. **Cel puțin 20 USD la țintă, după costuri**, la orice poziție hotărâtă de Claude sau de elevul lui (`CASTIG_MIN` în `pariuai/curajos/claude_limite.py`). Pragul numai refuză intrări; nu mărește suma, nu lărgește ținta și nu atinge nicio ieșire.
 3. **Stopul la repornire.** Stopul, ținta și termenul treceau deja prin repornire. Se putea pierde un singur caz: stopul atins chiar înainte de oprire, cu prețul întors între timp. Acum ieșirea începută se duce la capăt (`pariuai/curajos/executant.py`).
-4. **Avertisment** la „viață nouă”: toate pozițiile se închid, oricât ar fi de proaspete.
+4. **Contul nu se mai resetează** (hotărârea proprietarului, 27 decembrie 2026). Butonul „viață nouă” a fost scos, iar cererea e refuzată și în lista de hotărâri, și în procesul contului. O viață nouă pornește numai singură, după ce contul s-a golit (sub 1.000 USD) sau a fost lichidat, tot cu 10.000 USD.
 
 ## Ce nu s-a făcut și de ce
 

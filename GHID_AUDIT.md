@@ -71,7 +71,7 @@ Nu le raporta ca descoperiri. Dacă ai o dovadă nouă despre ele, da.
 ## 7. Ce nu se schimbă la audit
 
 - Numai bani virtuali: fără chei, fără ordine adevărate, fără conturi demo la brokeri.
-- Orice cont de test pornește de la 10.000 USD.
+- Orice cont de test pornește de la 10.000 USD și nu se resetează. O viață nouă vine numai după ce contul s-a golit sau a fost lichidat.
 - Pragurile examenelor nu se slăbesc. Protocoalele sigilate nu se schimbă după ce s-au văzut datele: `pariuai/plan_pv.py` (verdict pe 24 martie 2027), `pariuai/directia_lenta.py` cu `cercetare/lent/protocol.json`, `pariuai/plasa/`, `pariuai/straturi/hotarare/protocol_iulie.json`, `pariuai/straturi/hotarare/protocol_ceas.json`, `pariuai/straturi/hotarare/protocol_mici.json`. Poți spune că un protocol e greșit gândit; atunci propui unul nou, pentru date viitoare.
 - Fără servicii plătite și fără instalări noi pe calculator.
 

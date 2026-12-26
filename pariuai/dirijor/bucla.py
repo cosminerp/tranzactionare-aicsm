@@ -585,7 +585,7 @@ class Dirijor:
             elif tip == "rezerva" and d.get("ce") == "trezeste":
                 H.aplica(self.baza, self.L, [{"ce": "rezerva.trezeste", "valoare": d.get("id")}], "cosmin", t)
             elif tip == "curajos" and d.get("ce") == "viata_noua":
-                H.aplica(self.baza, self.L, [{"ce": "curajos.viata_noua", "valoare": True if d.get("capital") is None else d["capital"]}], "cosmin", t)
+                H.aplica(self.baza, self.L, [{"ce": "curajos.viata_noua", "valoare": True}], "cosmin", t)
             else:
                 raise Refuz(400, "Comandă necunoscută.")
         except H.Respins as e:

@@ -16,7 +16,7 @@ Aplicație locală (Windows, Python 3.12) care tranzacționează **numai cu bani
    - creierul geometric (`pariuai/geometrie/`): 48 de forme, pe o oră, 4 ore și o zi;
    - elevul lui Claude (`pariuai/dirijor/elev.py`): o rețea care învață din notele pe care Claude le dă piețelor.
 3. **Claude** (`pariuai/dirijor/`), legat prin abonamentul proprietarului, primește de cel mult 12 ori pe zi un raport cu cifrele aplicației. Alege tranzacții și reglaje dintr-o listă închisă, cu limite verificate în cod.
-4. **Contul curajos** (`pariuai/curajos/`): 10.000 USD virtuali la fiecare viață, levier de cel mult 10×. Are voie să piardă, ca să învățăm din el.
+4. **Contul curajos** (`pariuai/curajos/`): 10.000 USD virtuali, levier de cel mult 10×. Nu se resetează; numai dacă se golește, pornește din nou. Are voie să piardă, ca să învățăm din el.
 5. **Contul prudent** (`pariuai/cont_ai/`): 10.000 USD virtuali, surse de câștig slab legate între ele. E martorul celui curajos.
 6. **Supraveghetorul** (`run.py`): rulează toate testele la fiecare versiune nouă, o urmărește 10 minute și revine singur la cea dinainte dacă ceva nu merge.
 

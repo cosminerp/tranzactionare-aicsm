@@ -1853,21 +1853,22 @@ def test_comenzi():
     scrie(indrazneala=5, piete_oprite=[], viata_noua=6)
     P.casa.cont.umplere("proba", "PF_AUSD", 1, 100.0, 10.0, C.t, 0, 0.0)
     treci()
-    assert P.casa.cont.viata == 2 and not P.casa.cont.net_cant and P.casa.cont.general and "PF_BUSD" not in pl.motor.inchise and P.prudent.cont.viata == 1
+    assert P.casa.cont.viata == 1 and P.casa.cont.net_cant["PF_AUSD"] == 10 and P.comenzi["viata_noua"] == 6, "contul nu se mai resetează: poziția rămâne, cererea se refuză o singură dată"
+    assert P.casa.cont.general and "PF_BUSD" not in pl.motor.inchise and P.prudent.cont.viata == 1
     scrie(indrazneala=5, viata_noua=6, pornit=False)
     os.utime(f, ns=(0, _nr[0] * 10**9 + (scrie.n - 2) * 1_000_000))      # aceeași oră ca la scrierea dinainte: se vede după mărime
     treci()
     assert not P.casa.deschide and not pl.pornit and ecran.ecranul(P, C.t)["stare"] == "oprit"
     P.inchide()
-    P, C2 = proces_mic(d, ora=C.t)                           # după repornire comenzile rămân, iar viața nu se repetă
-    assert P.comenzi["viata_noua"] == 6 and P.casa.cont.viata == 2 and P.casa.indrazneala == 5 and not P.casa.deschide
+    P, C2 = proces_mic(d, ora=C.t)                           # după repornire comenzile rămân, iar cererea refuzată nu se repetă
+    assert P.comenzi["viata_noua"] == 6 and P.casa.cont.viata == 1 and P.casa.indrazneala == 5 and not P.casa.deschide
     P.secunda(C2.t + 1000)
-    assert P.casa.cont.viata == 2 and not P.erori
+    assert P.casa.cont.viata == 1 and not P.erori
     P.inchide()
 
 
-def test_viata_cu_alti_bani():
-    """O viață nouă pornește cu suma aleasă de Cosmin: netul zilei și al vieților nu se schimbă, procentele se socotesc din banii noi, iar pragul de golire e a zecea parte din ei."""
+def test_contul_nu_se_reseteaza():
+    """Hotărârea lui Cosmin din 27.12.2026: nicio comandă nu mai resetează contul cât nu s-a golit, cu nicio sumă. Golit, pornește din nou singur, cu 10.000 USD."""
     d = dosar()
     f = d / "dirijor" / "comenzi.json"
     f.parent.mkdir()
@@ -1881,31 +1882,27 @@ def test_viata_cu_alti_bani():
     P, C = proces_mic(d, capital=10000.0)
     c = P.casa.cont
 
-    def treci(s=66):
+    def treci(s=6):
         for _ in range(s):
             C.t += 1000
             P.secunda(C.t)
     treci()
     c.umplere("proba", "PF_AUSD", 1, 100.0, 10.0, C.t, 0, 0.0)
-    c.umplere("proba", "PF_AUSD", -1, 90.0, 10.0, C.t, 0, 0.0)      # 100 USD pierduți în viața dintâi
-    treci()
-    pierdut = c.valoare - c.intrat
-    assert -103 < pierdut < -99 and c.golit == 1000, pierdut
-    P.curba = [[1, 9900.0]]
-    c.minute.append((C.t // 60000 - 5, 10000.0, 10000.0, 0, 0.0))
-    scrie(viata_noua=1, capital_viata=50000)
-    treci(6)
-    e = ecran.ecranul(P, C.t)
-    dupa = c.valoare - c.intrat
-    assert c.viata == 2 and c.capital == 50000 == c.valoare and c.golit == 5000 and not c.net_cant and abs(dupa - pierdut) < 2.5, (pierdut, dupa)      # închiderea lui are și ea un cost
-    assert e["viata"]["capital_start"] == 50000 and e["cont"]["net_total"] == 0 and abs(e["cont"]["net_azi"] - round(dupa, 2)) < 0.02 and abs(e["cont"]["net_azi_pct"] - 100 * dupa / 50000) < 0.002 and all(v > 40000 for _, v in e["curba"])
-    assert abs(e["cont"]["net_24h"] - round(dupa, 2)) < 0.02 and abs(e["cont"]["net_24h_pct"] + 0.2) < 0.01 and e["cont"]["net_toate_vietile"] == round(dupa, 2)
-    scrie(viata_noua=2, capital_viata=True)                  # fără o sumă cu sens: aceiași bani
-    treci(6)
-    assert c.viata == 3 and c.capital == 50000 == c.valoare and P.prudent.cont.capital == 10000
-    P.inchide()
-    P, C2 = proces_mic(d, ora=C.t)                           # după repornire suma rămâne
-    assert P.casa.cont.capital == 50000 and P.casa.cont.valoare == 50000 and P.casa.cont.viata == 3 and not P.erori, list(P.erori)
+    for k in (dict(viata_noua=1), dict(viata_noua=2, capital_viata=50000), dict(viata_noua=7, capital_viata=10000)):
+        scrie(**k)
+        treci()
+        assert c.viata == 1 and c.capital == 10000 and c.net_cant == {"PF_AUSD": 10.0} and P.comenzi["viata_noua"] == k["viata_noua"], k
+    P.reg.scrie()
+    assert P.reg.c.execute("SELECT COUNT(*) FROM evenimente WHERE text LIKE '%nu se mai resetează%'").fetchone()[0] == 3 and not P.reg.c.execute("SELECT * FROM vieti").fetchall()
+    c.umplere("proba", "PF_AUSD", -1, 100.0, 10.0, C.t, 0, 0.0)
+    c.umplere("proba", "PF_AUSD", 1, 100.0, 95.0, C.t, 0, 0.0)
+    c.umplere("proba", "PF_AUSD", -1, 1.0, 95.0, C.t, 0, 0.0)      # rămân sub 1.000 USD: contul e golit
+    assert c.evalueaza() < c.golit == 1000
+    treci(70)
+    assert P.reg.c.execute("SELECT COUNT(*) FROM vieti").fetchone()[0] <= 1
+    P.reg.scrie()
+    (m,), = P.reg.c.execute("SELECT motiv FROM vieti WHERE cont='curajos'").fetchall()
+    assert "a zecea parte" in m and c.viata == 2 and c.capital == 10000 == c.valoare and not P.erori, (m, c.viata, c.valoare, list(P.erori))
     P.inchide()
 
 

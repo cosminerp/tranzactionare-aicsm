@@ -793,14 +793,11 @@ class Proces:
                 return
             cerut = int(v) > int(c["viata_noua"]) and "viata_noua" in (self.reg.ia("general", {}) or {}).get("comenzi", {})      # la prima pornire numărătorul de acum e punctul de plecare
             c["viata_noua"] = int(v)
-            if cerut:
-                k = d.get("capital_viata")
-                k = float(k) if isinstance(k, (int, float)) and not isinstance(k, bool) and 1000 <= k <= 1_000_000 else None
-                self.eveniment(t, "comanda", "viață nouă" + (f", cu {k:.0f} USD" if k else ""))
-                vechi = self.casa.cont.capital
-                self.casa.sfarsit(t, "cerut", k)
-                if self.casa.cont.capital != vechi:
-                    self.curba, self.curba_pas = [], 60      # curba vieții cu alți bani începe de la ea; cea veche rămâne în registru
+            if cerut and self.casa.cont.valoare >= self.casa.cont.golit:
+                self.eveniment(t, "comanda", "viață nouă refuzată: contul nu se mai resetează cât nu s-a golit")      # ultima pază, oricine ar fi scris comanda
+            elif cerut:
+                self.eveniment(t, "comanda", "viață nouă")
+                self.casa.sfarsit(t, "cerut")
         if c != self.comenzi:
             dif = {k: c[k] for k in c if c[k] != self.comenzi[k]}
             self.eveniment(t, "comanda", json.dumps(dif, ensure_ascii=False))

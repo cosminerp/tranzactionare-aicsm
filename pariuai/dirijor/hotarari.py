@@ -127,23 +127,19 @@ def _campion(v, S, L, B, cine, t):
     return v, "Campionul se alege singur" if v == "automat" else f"Conduce {L.vii.get(v, 'Bătrânul')}", {"campion": v}
 
 
-CAPITALURI = (10000,)                                        # orice cont de test pleacă de la 10.000 USD virtuali, oricâte vieți ar avea (hotărârea lui Cosmin, 26.12.2026)
-
-
 def _viata_noua(v, S, L, B, cine, t):
-    """True = cu același capital ca viața de acum; o sumă din `CAPITALURI` = cu atâta."""
-    if v is not True and (cine != "cosmin" or isinstance(v, bool) or v not in CAPITALURI):
-        raise Respins("Se așteaptă da." if cine != "cosmin" else "Alege 10.000, 25.000, 50.000 sau 100.000 USD.")
-    if cine != "cosmin":
-        if L.valoare is None or t - L.curajos_la > 300:
-            raise Respins("Nu se știe acum cât mai are contul curajos.")
-        if L.valoare >= S["capital_viata"] / 10:
-            raise Respins(f"Viața de acum nu e golită: mai are {ro(L.valoare, 0)} USD.")
+    """Contul nu se mai resetează, oricine ar cere (hotărârea lui Cosmin, 27.12.2026): fiecare resetare tăia poziții de câteva ore și nu se mai vedea cât aduce una dusă până la capăt.
+    O viață nouă vine numai după ce asta s-a golit, tot cu 10.000 USD."""
+    if v is not True:
+        raise Respins("Se așteaptă da.")
+    if L.valoare is None or t - L.curajos_la > 300:
+        raise Respins("Nu se știe acum cât mai are contul curajos.")
+    if L.valoare >= S["capital_viata"] / 10:
+        raise Respins(f"Contul nu se mai resetează. Viața de acum nu e golită: mai are {ro(L.valoare, 0)} USD.")
     u = B.rand("SELECT t, viata FROM hotarari WHERE tip='curajos.viata_noua' AND stare='asteapta' ORDER BY id DESC LIMIT 1")
     if u and t - u["t"] < 600:
         raise LaFel                                          # deja cerută; contul se închide ordonat
-    k = S["capital_viata"] if v is True else int(v)
-    return True, "Viață nouă pentru contul curajos" + ("" if v is True else f", cu {ro(k, 0)} USD"), {"viata_noua": S["viata_noua"] + 1, "capital_viata": k}
+    return True, "Viață nouă pentru contul curajos", {"viata_noua": S["viata_noua"] + 1}
 
 
 def _naste(v, S, L, B, cine, t):
