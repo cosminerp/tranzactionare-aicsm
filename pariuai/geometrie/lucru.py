@@ -28,6 +28,7 @@ FEREASTRA = {1: 6, 4: 3, 24: 2}                              # câte bare rămâ
 TRIMESTRE, COPII, T_TRECE, MINIM = 12, 2, 2.0, (20_000, 500)   # câte examene, unul pe trimestru; copii pe noapte; cazuri: cel puțin atâtea de învățat, de judecat
 RETETA = {"straturi": [96, 32], "treceri": 20, "pas": 4e-3, "strange": 1e-3, "amintire": 0}
 GENE = {"straturi": [[24, 12], [48, 16], [96, 32], [128, 48]], "treceri": [10, 15, 20], "pas": [2e-3, 4e-3, 8e-3], "strange": [1e-4, 1e-3, 3e-3], "amintire": [0, 730, 1460]}      # amintire: în câte zile se înjumătățește greutatea unui caz; 0 = nu uită
+DEPARTE, VII_MIN = 30, 200                                   # zile între două examene care se numără; forme alese și încheiate pe viu, de la primul dintre ele
 INCERCATE = 12                                               # rețetele încercate la studiu, pe aceleași trimestre: și ele ridică pragul copiilor
 SCHEMA = """CREATE TABLE IF NOT EXISTS forme (id INTEGER PRIMARY KEY, g INTEGER NOT NULL, tf INTEGER NOT NULL, piata TEXT NOT NULL, tip TEXT NOT NULL, sens INTEGER NOT NULL, pret REAL NOT NULL, atr REAL NOT NULL, vol REAL NOT NULL,
   nivel REAL NOT NULL, puncte TEXT NOT NULL, scor REAL, ales INTEGER NOT NULL DEFAULT 0, r REAL, net REAL, cum TEXT, UNIQUE (g, tf, piata, tip));
@@ -57,14 +58,19 @@ def pastreaza(f, M, meta):
     t.replace(f)
 
 
-def la_rand(L) -> int:
-    """Câte examene trecute la rând, la capătul listei."""
-    n = 0
-    for x in reversed(L or []):
-        if not x["trecut"]:
-            break
-        n += 1
-    return n
+def sirul(s, trecut, ora) -> dict:
+    """Examenele care se numără: primul trecut, apoi câte unul la cel puțin DEPARTE zile de cel dinainte. În nopți vecine examenul vede aproape aceleași forme: trei la rând ar dovedi cât unul singur.
+    Un examen picat o ia de la capăt."""
+    if not trecut:
+        return {"n": 0}
+    if not (s or {}).get("n"):
+        return {"n": 1, "prima": int(ora), "ultima": int(ora)}
+    return {**s, "n": s["n"] + 1, "ultima": int(ora)} if ora - s["ultima"] >= 24 * DEPARTE - 12 else s
+
+
+def primeste(s, vii) -> bool:
+    """Bani de probă numai cu trei examene numărate și cu formele alese pe viu, de la primul examen încoace, pe plus după costuri."""
+    return bool((s or {}).get("n", 0) >= 3 and vii["n"] >= VII_MIN and (vii["net_pct"] or 0) > 0)
 
 
 class Geometru:
@@ -255,7 +261,7 @@ class Geometru:
               "trimestre": [{"de_la": secunda(a), "n": n, "net_pct": round(q, 2)} for a, n, q in T], "cazuri": int(len(g)), "castigat": castigat}
         V = self.face(X, y, w0, g, np.ones(len(g), bool), ales)
         pastreaza(self.d / "model.npz", V, {"reteta": ales, "prag": float(np.quantile(I.spune(V, X[g >= ora - 180 * 24]), .9)), "medie": float(y.mean()), "cazuri": int(len(g)), "pana_la": int(g.max()), "zi": zi})
-        self.stare.update(noaptea=zi, examene=[*ist, ex], incercari=inc, trecute_la_rand=la_rand(ist) + 1 if trecut else 0)
+        self.stare.update(noaptea=zi, examene=[*ist, ex], incercari=inc, sir=sirul({} if castigat else self.stare.get("sir"), trecut, ora))      # altă rețetă o ia de la capăt
         self.pe_ecran()
         spune(f"examenul din {zi}: nota {ex['nota']}; {plus} din {len(T)} trimestre pe plus; {ex['n']} forme alese, net {ex['net_pct']:+.3f}% (t {ex['t']:+.1f}), toate {ex['toate_pct']:+.3f}%")
 
@@ -297,15 +303,16 @@ class Geometru:
         viu = lambda unde: (lambda n, plus, net: {"n": n, "plus": plus or 0, "net_pct": round(net, 3) if net is not None else None})(*self.c.execute("SELECT COUNT(*), SUM(r>0), AVG(net) FROM forme WHERE r IS NOT NULL AND " + coapte + unde).fetchone())  # noqa: E731
         ale = viu(" AND ales=1")
         ale["usd"] = round((self.c.execute(f"SELECT SUM(net) FROM forme WHERE r IS NOT NULL AND ales=1 AND {coapte}").fetchone()[0] or 0) * USD / 100, 2)
+        vii = viu(f" AND ales=1 AND g>{int((self.stare.get('sir') or {}).get('prima') or ora)}")
         total, ex = sum(dese.values()), (self.stare.get("examene") or [None])[-1]
         self.stare.update(versiune=VERSIUNE, scris_la=int(self.ceas()), simulare=True, stare="merge", piete=piete, forme_24h=total, pe_ceas={I.NUME_TF[tf]: sum(n for _t, u, n in zi if u == tf) for tf in I.TF}, dese=dese.most_common(6),
                           text=f"Caută {len(G.TIPURI)} de forme pe {piete} de piețe, pe trei ceasuri: o oră, 4 ore, o zi. În ultimele 24 de ore a văzut {total}.", acum=L, semne={k: round(math.tanh(v), 3) for k, v in semne.items() if v}, scurte=scurte,
-                          viu=viu(""), alese=ale, examen=ex, invatat_din=int((M or {}).get("meta", {}).get("cazuri") or 0), bani=int(self.stare.get("trecute_la_rand") or 0) >= 3)
+                          viu=viu(""), alese=ale, examen=ex, invatat_din=int((M or {}).get("meta", {}).get("cazuri") or 0), bani=primeste(self.stare.get("sir"), vii))
         scrie_atomic(self.d / "stare.json", json.dumps(self.stare, ensure_ascii=False, allow_nan=False).encode("utf-8"))
         self.semnale(ora)
 
     def semnale(self, ora):
-        """Pentru Oracolul contului curajos: gol până când a trecut trei examene la rând."""
+        """Pentru Oracolul contului curajos: gol până când primește bani de probă (`primeste`)."""
         S = []
         if self.stare.get("bani"):
             for id_, g, tf, s, t, sens, pret, a, sc in self.c.execute("SELECT id, g, tf, piata, tip, sens, pret, atr, scor FROM forme WHERE ales=1 AND g>=? AND vol>=1000000 ORDER BY scor DESC LIMIT 3", (ora,)):

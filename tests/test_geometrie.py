@@ -161,7 +161,14 @@ def test_o_ora_si_o_noapte():
     finally:
         U.MINIM, U.TRIMESTRE = vechi
         U.fereastra = fer
-    assert U.la_rand([]) == 0 and U.la_rand([{"trecut": True}, {"trecut": False}]) == 0 and U.la_rand([{"trecut": False}, {"trecut": True}, {"trecut": True}]) == 2
+    # examenele din nopți vecine nu se adună; de la al treilea numărat încolo hotărăsc și formele alese pe viu
+    s = {}
+    for zi in range(62):
+        s = U.sirul(s, True, 24 * zi)
+        assert s["n"] == 1 + zi // 30, (zi, s)
+    assert s["prima"] == 0 and U.sirul(s, False, 24 * 62)["n"] == 0 and U.sirul({"n": 0}, True, 5)["n"] == 1
+    assert U.primeste(s, {"n": 200, "net_pct": .01}) and not U.primeste(s, {"n": 199, "net_pct": .5}) and not U.primeste(s, {"n": 900, "net_pct": -.01}) and not U.primeste(s, {"n": 0, "net_pct": None})
+    assert not U.primeste({"n": 2}, {"n": 900, "net_pct": .5}) and not U.primeste(None, {"n": 900, "net_pct": .5})
     assert I.NUME[24:28] == ("tf_1", "tf_4", "tf_24", "sens") and I.NUME[44:49] == ("c_monede", "c_actiuni", "c_marfuri", "c_valute", "rang7") and len(I.NUME) == 63
 
 

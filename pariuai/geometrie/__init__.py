@@ -1,5 +1,5 @@
 """Creierul geometric: după fiecare oră caută 48 de forme pe toate piețele Kraken Futures, pe trei ceasuri (o oră, 4 ore, o zi), le notează cu o rețea care a învățat din jumătate de milion de forme trecute, urmărește ce
-iese din fiecare, iar noaptea învață din nou și dă examen pe zile nevăzute. Simulare: nu atinge niciun cont. Numai după trei examene trecute la rând părerile lui ajung, ca probă mică, la Oracolul contului curajos.
+iese din fiecare, iar noaptea învață din nou și dă examen pe zile nevăzute. Simulare: nu atinge niciun cont. Numai după trei examene trecute la câte 30 de zile unul de altul, cu formele alese pe viu pe plus, părerile lui ajung, ca probă mică, la Oracolul contului curajos.
 
   forme.py     cum arată fiecare formă (fără privit în viitor)
   invata.py    cifrele unui caz, ce a adus după costuri, rețeaua

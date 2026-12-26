@@ -1,4 +1,4 @@
-"""Formele pe care le vede creierul geometric: cele 16 figuri de până acum (`grafic/figuri.py`, neschimbate) și încă 28: canal, pană, dreptunghi, steag, minim triplu, cupă cu toartă, retragere la Fibonacci, AB = CD,
+"""Formele pe care le vede creierul geometric: cele 16 figuri de până acum (`grafic/figuri.py`, neschimbate) și încă 32: canal, pană, dreptunghi, steag, minim triplu, cupă cu toartă, retragere la Fibonacci, AB = CD,
 Gartley, Liliacul, Fluturele, Crabul, înghițire, steaua dimineții, trei soldați, bară interioară, fiecare în sus și în jos (cele de sus sunt aceleași reguli pe graficul întors).
 
 Nimic nu privește în viitor: un pivot contează după K bare, iar forma apare la închiderea barei care o confirmă. Pragurile sunt în ATR (mișcarea obișnuită a unei bare) și au fost scrise înainte de orice rezultat.

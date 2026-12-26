@@ -1,4 +1,4 @@
-"""Cititorul creierului geometric (`pariuai/geometrie`): el scrie semnale în `date/geometrie/semnale.json` numai după trei examene trecute la rând; până atunci lista e goală. Aici numai se citește. Fiecare fel de semnal joacă
+"""Cititorul creierului geometric (`pariuai/geometrie`): el scrie semnale în `date/geometrie/semnale.json` numai după trei examene trecute la câte 30 de zile unul de altul, cu formele alese pe viu pe plus; până atunci lista e goală. Aici numai se citește. Fiecare fel de semnal joacă
 întâi tranzacțiile mici de probă ale Oracolului."""
 from __future__ import annotations
 
