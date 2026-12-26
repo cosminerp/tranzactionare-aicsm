@@ -44,7 +44,7 @@ class Casa:
         self.id, self.nume, self.piete, self.reg, self.ceas_ms, self.eroare = id_, nume, piete, reg, ceas_ms, eroare
         self.cont = ContCurajos(piete, capital, self._la_umplere, self._la_tranzactie, self._la_pozitie)
         self.poarta, self.poarta_imediat = Poarta(UNITATI_ASTEPTARE), Poarta(UNITATI_IMEDIAT)
-        self.bursa = BursaCont(piete, latenta, self.cont, self.poarta, self.poarta_imediat)
+        self.bursa = self.cont.bursa = BursaCont(piete, latenta, self.cont, self.poarta, self.poarta_imediat)
         self.jucatori: dict = {}
         self.executant = Executant(self)
         self.executant.la_inchis = self._la_inchis
@@ -110,10 +110,11 @@ class Casa:
         Plasa cere loc pentru o singură parte (atât se umple într-o cădere); dacă ține și pe cealaltă, ceilalți îi cedează loc, fiindcă nimeni nu primește peste ce lasă liber ceilalți acum."""
         C = [c for c in (self.pazeste(j, j.cerere) for j in self.jucatori.values()) if c]
         liber = self.brut_liber()
-        P = convingere.imparte(self.cont.valoare, C, self.indrazneala) if C else {}
+        P = convingere.imparte(self.cont.valoare, C, self.indrazneala, golit=self.cont.golit) if C else {}
         if self.casier is not None:
             P = self.casier.minut(C, P)                      # în umbră o întoarce neschimbată
-        self.loc = {i: min(x["brut_usd"], liber + self._brut(i)) for i, x in P.items()}
+        cerut = self.executant.rezervat()
+        self.loc = {i: min(x["brut_usd"], liber + self._brut(i) + cerut.get(i, 0.0)) for i, x in P.items()}
 
     def _brut(self, jucator=None) -> float:
         """Expunerea adunată (LONG plus SHORT), la un jucător sau la toți."""
@@ -121,8 +122,14 @@ class Casa:
 
     def brut_liber(self) -> float:
         """Cât mai încape în contul întreg: plafonul treptei (5 × valoarea la treptele 1–3) minus tot ce se ține acum. Plasa își taie ordinele după el, deci plafonul se ține și când e plină pe
-        ambele părți; cu brațele din studiu nu a tăiat aproape nimic (stocul ei adunat a fost cel mult 8.900 USD în 84 de zile)."""
-        return max(convingere.PLAFON_BRUT[self.indrazneala] * self.cont.valoare - self._brut(), 0.0)
+        ambele părți; cu brațele din studiu nu a tăiat aproape nimic (stocul ei adunat a fost cel mult 8.900 USD în 84 de zile). Ce au cerut ceilalți și nu s-a umplut încă ocupă și el loc."""
+        return max(convingere.PLAFON_BRUT[self.indrazneala] * self.cont.valoare - self._brut() - sum(self.executant.rezervat().values()), 0.0)
+
+    def loc_marire(self, loc) -> float:
+        """Câți USD mai poate adăuga acum ordinul unei ținte: ce e liber în contul întreg, cu ordinul ei pus deoparte și cu ordinele de intrare ale plasei socotite umplute."""
+        P = self.piete
+        plasa = sum(o.rest * (P[o.pf].marcaj or o.P * P[o.pf].pas) for o in self.bursa.viu.values() if o.jucator != self.executant.id and not o.inchide)
+        return max(self.brut_liber() + self.executant._de_marit(loc) - plasa, 0.0)
 
     def garantia(self, jucator, pozitii=True) -> Garantia:
         """Ce ține contul la bursă în afară de ordinele de intrare ale jucătorului, care se împart din nou; de aici își iau ele partea. pozitii=False: și fără pozițiile și ieșirile lui."""
@@ -140,7 +147,7 @@ class Casa:
     def loc_liber(self, jucator) -> float:
         """Câți USD de expunere mai are voie un jucător: partea lui minus ce ține și, oricum, cât mai încape în contul întreg."""
         liber = self.brut_liber()
-        return max(liber if jucator not in self.loc else min(liber, self.loc[jucator] - self._brut(jucator)), 0.0)
+        return max(liber if jucator not in self.loc else min(liber, self.loc[jucator] - self._brut(jucator) - self.executant.rezervat().get(jucator, 0.0)), 0.0)
 
     # ---------- piața ----------
     def carte(self, pf, t):
@@ -349,6 +356,8 @@ class Casa:
 
     def _reia(self, d, t):
         self.cont.reia(d["cont"])
+        for pf in self.cont.net_cant:
+            self.piete[pf].rata_de_aflat = True              # finanțarea de cât am lipsit se plătește la prima rată venită, nu la zero
         self.calibrare.reia(d.get("calibrare"))
         self.pauza = d.get("pauza")
         if self.casier is not None:

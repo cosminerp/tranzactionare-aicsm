@@ -13,6 +13,7 @@ from . import forme as G
 
 TF, TINE, NUME_TF = (1, 4, 24), {1: 24, 4: 96, 24: 240}, {1: "1 oră", 4: "4 ore", 24: "o zi"}      # ore pe bară; câte ore se ține intrarea
 STOP, TINTA, VOL_MIN, COMISION = 1.5, 2.25, 250_000, .10     # în ATR; USD pe 24 de ore; % dus-întors
+VECHIME = 24 * 60                                            # o formă se ia numai pe o piață care avea atunci cel puțin 60 de zile, și la învățat, și pe viu
 SPREAD = ((1e8, .02), (1e7, .05), (1e6, .12), (0, .30))      # %, după volumul pe 24 de ore
 CLASE = ("monede", "actiuni", "marfuri", "valute")
 NUME = (*("f_" + f for f in G.FELURI), *("tf_%d" % t for t in TF), "sens", "marime", "durata", "rupere", "bara", "volum", "trend20", "trend60", "trend120", "loc", "zbucium", "atr", "bani", "btc1", "btc7", "potriviri", "zi20", *("c_" + c for c in CLASE),
@@ -103,7 +104,7 @@ def cazuri(P, m, tf, B, de_la=0, cere=None, lume=None):
     pr, t0_ = A / c, int(P.t0[m])
     L, X = [], []
     for j, (t, i, p, nv) in enumerate(T):
-        if i < k0 or i < 21 or vz[i] < VOL_MIN:
+        if i < k0 or i < 21 or vz[i] < VOL_MIN or int(g[i]) - t0_ < VECHIME:      # vechimea de la ora formei: cât a trăit piața după aceea nu are voie să schimbe ce s-a văzut atunci
             continue
         s, a = sens[j], A[i]
         y = [w for _, w in p]
@@ -135,8 +136,23 @@ def cazuri(P, m, tf, B, de_la=0, cere=None, lume=None):
     return L, np.array(X, "f4").reshape(-1, len(NUME)), q
 
 
+def finantarea(P, m, g, ore, sens) -> float:
+    """Cât plătește (+) sau primește (−) poziția în finanțare, % din ea, de la ora g, atâtea ore: rata fiecărei zile; pentru o zi fără rată, ultima știută dinaintea ei."""
+    F = P.zi.get("fin_zi") if getattr(P, "zi", None) else None
+    if F is None or not len(F) or m >= F.shape[1]:
+        return 0.0
+    s = 0.0
+    for d in range(g // 24, (g + ore - 1) // 24 + 1):
+        x = F[max(0, min(d, len(F) - 1) - 7):min(d, len(F) - 1) + 1, m]
+        x = x[np.isfinite(x)]
+        if len(x):
+            s += float(x[-1]) * (min(g + ore, 24 * (d + 1)) - max(g, 24 * d)) / 24
+    return 100 * sens * s
+
+
 def rezultat(P, m, g, sens, a, vol, tf):
-    """Ce aduce intrarea la ora g, la prețul de închidere, după costuri: (%, în stopuri, cum s-a ieșit). None cât nu s-a încheiat. Dacă o oră atinge și stopul, și ținta, se socotește stopul."""
+    """Ce aduce intrarea la ora g, la prețul de închidere, după comision, spread și finanțare: (%, în stopuri, cum s-a ieșit). None cât nu s-a încheiat. Dacă o oră atinge și stopul, și ținta, se socotește stopul.
+    Când prețul sare peste stop (toată ora e dincolo de el), la stop nu s-a tranzacționat nimic: se iese la prețul cel mai prost al orei aceleia."""
     k = g - int(P.t0[m])                                     # prima oră de după
     c = P.c[m]
     if k < 1 or k >= len(c):
@@ -148,8 +164,8 @@ def rezultat(P, m, g, sens, a, vol, tf):
     ks, kt = (int(x.argmax()) if x.any() else H + 1 for x in (s, t))
     if min(ks, kt) > H and len(h) < H:
         return None
-    ies, cum = (st, "stop") if ks <= kt and ks <= H else (ti, "tinta") if kt <= H else (sens * float(c[min(k + H, len(c)) - 1]), "termen")
-    net = 100 * (ies - sens * e) / e - COMISION - spread(vol)
+    ies, cum = (st if h[ks] >= st else float(l[ks]), "stop") if ks <= kt and ks <= H else (ti, "tinta") if kt <= H else (sens * float(c[min(k + H, len(c)) - 1]), "termen")
+    net = 100 * (ies - sens * e) / e - COMISION - spread(vol) - finantarea(P, m, g, (min(ks, kt) if min(ks, kt) <= H else H - 1) + 1, sens)
     return net, net / (100 * STOP * a / e), cum
 
 
@@ -205,7 +221,7 @@ def spune(M, X):
 
 
 def pe_zile(y, zi):
-    """Media și t-ul ei, cu zilele drept observații (cazurile aceleiași zile merg împreună)."""
+    """Media și t-ul ei, cu zilele (sau bucățile de mai multe zile) drept observații: cazurile aceleiași bucăți merg împreună, din toate piețele."""
     if not len(y):
         return 0.0, 0.0
     z, inv = np.unique(zi, return_inverse=True)

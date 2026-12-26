@@ -379,8 +379,17 @@ class Directia(Baza):
         b, v = self.detalii["brut_dorit"], self.gazda.cont.valoare
         risc = self.detalii["risc_dorit"] * v
         castig = self.detalii.get("castig_dorit", self.detalii["risc_dorit"]) * v      # pozițiile puține și mari mișcă mai tare contul, dar nu se socotește că ar câștiga mai mult decât toate semnalele la aceeași expunere
-        return {"jucator": self.id, "brut_usd": b, "pierdere_soc_usd": max(-self.detalii["soc_dorit"], 0.0), "castig_zi_usd": self.putere / math.sqrt(convingere.AN) * castig,
+        return {"jucator": self.id, "brut_usd": b, "pierdere_soc_usd": max(-self.detalii["soc_dorit"], 0.0), "intretinere_soc_usd": self.detalii.get("intretinere_dorita", 0.0), "castig_zi_usd": self.putere / math.sqrt(convingere.AN) * castig,
                 "castig_studiu_usd": PUTERE / math.sqrt(convingere.AN) * castig, "abatere_zi_usd": risc, "nesiguranta": NESIGURANTA / PUTERE}      # rândul acesta îl citește numai casierul
+
+    def _intretinere_soc(self, usd: dict, vol: dict) -> float:
+        """Marja de întreținere a pozițiilor la prețurile din clipa cea mai rea a unei zile ca 10.10.2025, cu comisionul de închidere: exact tabelul după care contul ar fi lichidat (la monedele mici, de două până
+        la cinci ori mai mult decât la cele mari)."""
+        s, general = 0.0, int(self.gazda.indrazneala) >= 5
+        for p, u in usd.items():
+            x, q = abs(u) * (1 - min((SOC_LONG if u > 0 else SOC_SHORT) * vol.get(p, 0.05), 0.8)), self.piete.get(p)
+            s += x * ((q.marja(x, general)[1] if hasattr(q, "marja") else 0.05) + 5e-4)
+        return s
 
     # ---------- citirea ----------
     def _citeste(self) -> bool:
@@ -433,9 +442,10 @@ class Directia(Baza):
         vechi = self.alegerea is None or t_ms - self.alegerea > VECHI_S * 1000
         surse = [] if vechi else [s for s in SURSE if s in A.umbra and A.umbra[s]["u"] and A.surse.get(s, {}).get("stare") != "oprita"]
         if not surse:
+            cerute = [p for p, u in self.cerute.items() if u and p in self.piete and p not in tinut]
             self.detalii, self.cerute, self.alese, self.la_rand = {}, {}, {}, {}
             self.in_lucru.clear()
-            return [self._cere(p, 0.0, "Se închide: direcțiile nu mai sunt proaspete.") for p in tinut]
+            return [self._cere(p, 0.0, "Se închide: direcțiile nu mai sunt proaspete.") for p in [*tinut, *cerute]]
         info = A.piete
         vol, volum = {p: (x.get("vol") or 0.05) for p, x in info.items()}, {p: (x.get("volum") or 0.0) for p, x in info.items()}
         carti = {}
@@ -461,7 +471,7 @@ class Directia(Baza):
         if self.cate:
             return self._mari(D, C, tarie, vol, volum, zile, v, loc, tinut, oprite)
         cerut_vechi = self.detalii.get("brut_dorit")         # după ea a împărțit gazda locul de acum
-        cerut = {"brut_dorit": D["brut"], "risc_dorit": D["risc_zi"], "soc_dorit": soc_10_10(D["usd"], vol)}
+        cerut = {"brut_dorit": D["brut"], "risc_dorit": D["risc_zi"], "soc_dorit": soc_10_10(D["usd"], vol), "intretinere_dorita": self._intretinere_soc(D["usd"], vol)}
         if loc is not None and loc < D["brut"] and (not cerut_vechi or loc < 0.999 * cerut_vechi):      # gazda a dat mai puțin decât s-a cerut: toate scad la fel. Un loc cât cererea de ora trecută nu e o tăiere
             f = max(loc, 0.0) / D["brut"]                    # expunerea de aici e deja tăiată de volumele piețelor, ca și cererea: se compară la fel cu la fel
             D = {**D, "usd": {p: f * u for p, u in D["usd"].items()}, "risc_zi": f * D["risc_zi"], "brut": f * D["brut"], "taiat_de": "levier"}
@@ -471,6 +481,11 @@ class Directia(Baza):
                 D["usd"][p] = 0.0 if D["usd"][p] * h <= 0 else math.copysign(min(abs(D["usd"][p]), abs(h)), h)
         self.detalii = {**D, **cerut, "tarie": tarie, "vol": vol, "oprite": sorted(oprite), "soc": soc_10_10(D["usd"], vol), "levier": sum(map(abs, D["usd"].values())) / v if v > 0 else 0.0}
         M = mutari(D["usd"], tinut)
+        M.update({p: 0.0 for p, u in self.cerute.items() if u and not D["usd"].get(p) and p not in M and p in self.piete})      # cerută și încă necumpărată, dar semnalul a dispărut: cererea se retrage
+        for p, (_t, u) in self.in_lucru.items():             # se lucrează încă la o mărime care nu mai e cea dorită: rămâne cea nouă
+            d = D["usd"].get(p, 0.0)
+            if d and p not in M and abs(u - d) > max(BANDA * abs(d), PRAG_USD):
+                M[p] = d
         self.cerute = {p: u for p, u in self.cerute.items() if p in D["usd"] and u}
         return [self._cere(p, u) for p, u in sorted(M.items())]
 
@@ -488,7 +503,7 @@ class Directia(Baza):
         usd = semn(D0["brut"])
         fel = lambda usd: {"brut": sum(map(abs, usd.values())), "risc_zi": riscul({p: u / v for p, u in usd.items()}, zile, vol), "soc": soc_10_10({p: u for p, u in usd.items() if u > 0 or p not in C}, vol)}      # un SHORT pe o companie nu se socotește că ar câștiga din căderea monedelor
         x = fel(usd)
-        cerut = {"brut_dorit": x["brut"], "risc_dorit": x["risc_zi"], "soc_dorit": x["soc"], "castig_dorit": D0["risc_zi"] * min(x["brut"] / D0["brut"], 1.0) if D0["brut"] else 0.0}
+        cerut = {"brut_dorit": x["brut"], "risc_dorit": x["risc_zi"], "soc_dorit": x["soc"], "intretinere_dorita": self._intretinere_soc(usd, vol), "castig_dorit": D0["risc_zi"] * min(x["brut"] / D0["brut"], 1.0) if D0["brut"] else 0.0}
         taiat = D0["taiat_de"]
         if loc is not None and loc < x["brut"]:
             usd, taiat = semn(loc), "levier"
@@ -599,14 +614,14 @@ class Directia(Baza):
 
     def viata_noua(self, t_ms: int):
         """Contul a renăscut: gazda a închis tot; la minutul următor se intră din nou, la mărimea contului nou."""
-        self.cerute, self.in_lucru, self.ora_facuta, self.ieri, self.vot_viu, self.alese, self.la_rand = {}, {}, None, None, [], {}, {}
+        self.cerute, self.in_lucru, self.ora_facuta, self.vot_viu, self.alese, self.la_rand = {}, {}, None, [], {}, {}      # reperul de ieri rămâne: pierderea vieții încheiate e și ea un rezultat
         self.detalii = {}                                    # cererea veche era la mărimea contului dinainte: până la socoteala nouă nu se cere nimic, deci nici nu se taie după ea
 
     def _ziua(self, t_ms):
         """O dată pe zi: ce am câștigat ieri față de oscilația cerută (din asta se corectează puterea)."""
         zi, C = t_ms // 1000 // ZI_S, self.gazda.cont
         if self.ieri is None or self.ieri[0] != zi:
-            net = C.net_jucator(self.id)
+            net = C.net_total(self.id)                       # peste toate viețile: altfel pierderea care a golit contul ar lipsi tocmai din seria care reglează riscul
             if self.ieri is not None and zi - self.ieri[0] == 1 and self.ieri[2] > 0 and self.ieri[3] > 0:
                 self.zile_mele = (self.zile_mele + [(net - self.ieri[1]) / self.ieri[2] / self.ieri[3]])[-730:]
             self.ieri = [zi, net, C.valoare, self.detalii.get("risc_zi", 0.0)]
@@ -676,7 +691,8 @@ class Directia(Baza):
         D, n, vz = self.detalii, sum(z[0] for z in self.vot_zile.values()), self.vot_zile
         nr = lambda x, z=1: f"{x:.{z}f}".replace(".", ",")
         if self.eroare or not D:
-            text = (self.eroare or "Aștept prima alegere a Contului AI") + ". Nu ține nimic."
+            inca = len(self._tinut())
+            text = (self.eroare or "Aștept prima alegere a Contului AI") + (". Nu ține nimic." if not inca else ". Ține încă o poziție." if inca == 1 else f". Ține încă {inca} {'de poziții' if inca % 100 >= 20 or inca % 100 == 0 else 'poziții'}.")
         else:
             n_, x_ = len([u for u in D["usd"].values() if u]), round(D["soc"] / 50) * 50
             k_, l_ = Counter(map(clasa, D["usd"])), sum(u > 0 for u in D["usd"].values())
@@ -692,7 +708,7 @@ class Directia(Baza):
                                "text": "Numai notat: ce ar fi adus dacă intrările ar fi așteptat votul orar. Intră în regulă abia după dovezi."}}
 
     def stare(self) -> dict:
-        return {"versiune": 1, "cerute": self.cerute, "in_lucru": self.in_lucru, "treapta": self.treapta, "ora": self.ora_facuta, "cal": self.cal.stare(), "zise": list(self.zise), "zi_zisa": self.zi_zisa, "zile_mele": self.zile_mele, "ieri": self.ieri,
+        return {"versiune": 1, "cerute": self.cerute, "in_lucru": self.in_lucru, "treapta": self.treapta, "ora": self.ora_facuta, "cal": self.cal.stare(), "zise": list(self.zise), "zi_zisa": self.zi_zisa, "zile_mele": self.zile_mele, "ieri": self.ieri, "ieri_total": True,
                 "vot_viu": self.vot_viu, "vot_zile": self.vot_zile, "cate": self.cate, "alese": self.alese}
 
     def reia(self, d: dict):
@@ -700,6 +716,8 @@ class Directia(Baza):
             return
         self.cerute, self.in_lucru, self.treapta = dict(d["cerute"]), {p: list(x) for p, x in d["in_lucru"].items()}, d["treapta"]
         self.zi_zisa, self.zile_mele, self.ieri = d["zi_zisa"], list(d["zile_mele"]), d["ieri"]
+        if self.ieri is not None and not d.get("ieri_total"):
+            self.ieri = [self.ieri[0], self.ieri[1] + self.gazda.cont.vechi.get(self.id, 0.0), *self.ieri[2:]]      # scris de versiunea dinainte, numai cu viața de acum
         self.zise, self.vot_viu, self.vot_zile = deque(d["zise"]), list(d["vot_viu"]), dict(d["vot_zile"])
         self.cate, self.alese = d.get("cate", 0), dict(d.get("alese") or {})      # o stare scrisă de versiunea dinainte ținea toate semnalele
         self.cal.reia(d["cal"])                              # ora nu se reia: la pornire se verifică tot, din pozițiile adevărate

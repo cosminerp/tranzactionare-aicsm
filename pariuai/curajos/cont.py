@@ -79,6 +79,7 @@ class ContCurajos:
         self.piete, self.capital = piete, float(capital)
         self.la_umplere, self.la_tranzactie, self.la_pozitie = la_umplere, la_tranzactie, la_pozitie
         self.general = False                                 # False: tabelul de marjă european (cel mult 10×); True: tabelul general al bursei (îndrăzneala 5)
+        self.bursa = None                                    # `ordine.BursaCont`, pusă de casă: ce am luat deja dintr-un nivel nu se mai poate lua o dată la închiderea forțată
         self.nr = 0                                          # numărul umplerii, unic, nu se reia niciodată
         self.nr_tranz = 0                                    # la fel, al tranzacției
         self.intrat = self.capital                           # câți bani virtuali s-au pus în total; netul peste toate viețile = valoarea − intrat
@@ -186,9 +187,12 @@ class ContCurajos:
         return s
 
     # ---------- bani ----------
-    def finanteaza(self, x: Poz, pf, t):
-        """Finanțarea curge proporțional cu timpul, la rata orară publicată; pozitivă = plătește cine e LONG."""
+    def finanteaza(self, x: Poz, pf, t, oricum=False):
+        """Finanțarea curge proporțional cu timpul, la rata orară publicată; pozitivă = plătește cine e LONG. După o repornire, până vine prima rată, timpul trecut rămâne de plătit; numai o umplere (`oricum`)
+        îl plătește pe loc, la ultima rată știută dinainte."""
         p = self.piete[pf]
+        if p.rata_de_aflat and x.cant and x.t_fin and not oricum:
+            return
         if x.cant and x.t_fin and p.marcaj:
             f = x.cant * p.marcaj * p.finantare_ora * (t - x.t_fin) / 3600000.0
             f = f if math.isfinite(f) else 0.0               # un NaN intrat aici ar strica banii pentru totdeauna
@@ -204,7 +208,7 @@ class ContCurajos:
         x = self.poz.get(k)
         if x is None:
             x = self.poz[k] = Poz()
-        self.finanteaza(x, pf, t)
+        self.finanteaza(x, pf, t, oricum=True)
         usd, com = pret * cant, pret * cant * rata
         x.bani -= sens * usd + com
         self.bani_total -= sens * usd + com
@@ -382,10 +386,12 @@ class ContCurajos:
         p, n, pret = self.piete[pf], self.net_cant.get(pf, 0.0), None
         if n and p.carte.buna and not p.inghetata:
             sens = -1 if n > 0 else 1
-            niv = p.niveluri(sens, 5000)
+            niv, B, parte = p.niveluri(sens, 5000), self.bursa, JOS if n > 0 else SUS
             rest, bani = abs(n), 0.0
             for pr, q in niv:
-                x = min(q, rest)
+                x = min(q if B is None else B.disponibil(pf, parte, round(pr / p.pas), q, t), rest)
+                if B is not None and x > 0:
+                    B._consuma(pf, parte, round(pr / p.pas), x, t)
                 bani += x * pr
                 rest -= x
                 if rest <= 1e-12:

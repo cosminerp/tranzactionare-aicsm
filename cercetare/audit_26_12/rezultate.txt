@@ -1,0 +1,111 @@
+
+== bani_directie.py ==
+at 250: 250
+trade at t+100 seen at 300, amount filled {'PF_AUSD': 1.0} maker fee 0.02
+suspendata True
+after quote {'PF_AUSD': 1.0}
+first 30000.0 9969.9925 19849.9625
+second 60000.0 9978.995500000005 6.012629227059976 5x 0.0 {'PF_AUSD': 300.0, 'PF_BUSD': 300.0}
+imparte cls F {'proba': {'parte': 1.0, 'brut_usd': 20000.0, 'marja_usd': 2000.0, 'castig_pe_loc': 0.0012012012012012011}}
+stress cls F (1006.0, 1101.0) lichidat
+before stop [('ține', None)]
+stop [('iese', 'stop')]
+restart rebound [('ține', None)] {'PF_AUSD': 10.0} []
+no restart -10.0
+restart w/o first ticker 0.0 0.0
+bid consumed 0.0
+forced exit {'PF_AUSD': 99.95}
+first requested [('PF_AUSD', 30000.0)]
+first filled 30000.0 10009.003 20045.015 {'directia': 30000.0}
+second requested [('PF_AUSD', 0.0), ('PF_BUSD', 30027.009000000002)]
+after second filled 60000.0 10018.006000000001 5.989215817998112 5x 0.0 {'PF_AUSD': 300.0, 'PF_BUSD': 300.0}
+stress -8990.0
+first requested [('PF_AUSD', 30000.0)]
+during suspension, demand by player [] held by executor [('PF_AUSD', 30000.0)]
+no signal, stale order triggered after 30 mins {'PF_AUSD': 300.0} 120.05
+stale status Aștept prima alegere a Contului AI. Nu ține nimic.
+first requested [('PF_AUSD', 30000.0)]
+pre-drop [20816, 0, 10000.0, 0.03454597889095411] [] 0.66
+mort lichidat
+at drop -9016.4895 2 None [] 0.66
+next day -9016.4895 2 [20817, 0, 10000.0, 0.0] [] 0.66
+
+== prudent.py ==
+Randament 1 ianuarie 0 Randamente nenule decembrie Empty DataFrame
+Columns: [zi, net]
+Index: []
+Randament 1 ianuarie 0.1 Randamente nenule decembrie            zi  net
+6  2024-12-26  0.1
+7  2024-12-27  0.1
+8  2024-12-28  0.1
+9  2024-12-29  0.1
+10 2024-12-30  0.1
+11 2024-12-31  0.1
+Future 10 Dec31 10.0 11.0 True
+Future 100 Dec31 100.0 56.0 False
+trend_saptamanal 2018-05-17 00:00:00 2026-12-23 00:00:00 3143
+trend_btc_eth 2018-02-15 00:00:00 2026-12-23 00:00:00 3234
+model2 2020-01-02 00:00:00 2026-12-23 00:00:00 2548
+2025-01-01 722 18.20846145912021 1.7280478875511016 0.05761273222320226 [0.14517922 0.12869406 0.47797721] 2025    0.185665
+2026    0.174514
+dtype: float64 [1.]
+2022-07-13 903 4.013830454697691 0.4348384733500982 0.13167330060693852 [0.1261507  0.11493221 0.37359408] 2022   -0.096194
+2023    0.027516
+2024    0.167980
+dtype: float64 [0.5  0.75 1.  ]
+2025-01-01   -0.211
+2025-01-02   -0.001
+2025-01-03    0.049
+Freq: D, dtype: float64 [1. 0. 1.] ['2025-01-02']
+Pauza, cantitate, moment, eveniment 1 0.01 101000 [('umplere', {'id': 1, 'pret': 110.0055, 'comision': 0.27501375, 'comision_pb': 5.0, 'cost_pb': 1006.6502, 'imediat_pb': 6, 'secunde': 1, 'mutari': 0, 'fel': 'trecut_pe_imediat'})]
+Pauza, cantitate, moment, eveniment 1 100 101000 [('umplere', {'id': 1, 'pret': 110.0055, 'comision': 0.27501375, 'comision_pb': 5.0, 'cost_pb': 1006.6502, 'imediat_pb': 6, 'secunde': 1, 'mutari': 0, 'fel': 'trecut_pe_imediat'})]
+Pauza, cantitate, moment, eveniment 7 0.01 107000 [('umplere', {'id': 1, 'pret': 100.005, 'comision': 0.2500125, 'comision_pb': 5.0, 'cost_pb': 6.5002, 'imediat_pb': 6, 'secunde': 1, 'mutari': 0, 'fel': 'trecut_pe_imediat'})]
+Pauza, cantitate, moment, eveniment 7 100 107000 [('umplere', {'id': 1, 'pret': 100.005, 'comision': 0.2500125, 'comision_pb': 5.0, 'cost_pb': 6.5002, 'imediat_pb': 6, 'secunde': 1, 'mutari': 0, 'fel': 'trecut_pe_imediat'})]
+
+== geo.py ==
+one-tail, 12 ind, crit 0.02275013194817921 0.24130460932328124 2.8652602385321333
+seed 0 forms absent at 25: [('interioara_sus', 21)] cases at 25: [] cases at 39: [] cases at 40: [('interioara_sus', 22), ('fib_jos', 28), ('triunghi_sus', 36), ('rupere_trend_coborator', 39)]
+gap (-1.7200000000000002, -1.1466666666666667, 'stop')
+gap other rate (-1.7200000000000002, -1.1466666666666667, 'stop')
+folds [(39816, 70, 0.21928572372666427)]
+examenul din 2000-01-01: nota 10; 1 din 1 trimestre pe plus; 70 forme alese, net +0.219% (t +6.5), toate +0.275%
+trecut True sir {'n': 1, 'prima': 42000, 'ultima': 42000}
+
+== geo2.py ==
+(0.2, 2.1908902300206643) (0.2, 0.692820323027551) 1.1949895397031725
+N=12 pragma 2.2293078072747154 P(FP entry if all independent) 0.1442416165057573
+
+== geo3.py ==
+1439 553 43
+1440 933 86
+
+== geo6.py ==
+live [[ True  True  True  True]] poz_60 10.004044 [12. 12. 12. 12. 12. 12.]
+live [[ True  True  True  True]] poz_60 10.004044 [12.    12.    12.    12.    12.    12.001]
+live [[ True  True  True  True]] poz_60 0.09168593 [12.    11.9   12.    12.    12.    12.001]
+train [[ True  True  True  True]] poz_60 0.09168593
+
+== geo7.py ==
+{'n': 199, 'plus': 199, 'net_pct': 2.0, 'usd': 5970.0} False
+{'n': 258, 'plus': 218, 'net_pct': 1.436, 'usd': 5556.92} True
+(59,)
+
+== probe_control.py ==
+24h {'n': 150, 'la_fel': 0.72, 'leg': 0.44} {'n': 150, 'pct': 50.0, 'medie_pct': 0.0} 3
+39 perechi + martor deschis {'n': 40, 'plus': 20, 'net': 24.0, 'martor': 13.5, 'zile': 9.1, 't': 0.16367044351647367} 4
+40 perechi {'n': 40, 'plus': 20, 'net': 24.0, 'martor': 36.0, 'zile': 9.1, 't': 0.16367044351647367} 3
+cost pb 10 p treapta 4 0.25620508602600633
+cost pb 15 p treapta 4 0.25620508602600633
+cost pb 20 p treapta 4 0.1858692322274318
+Doar NPZ schimbat, aceeași amprentă True
+Restaurare mixtă v=1 b'v2'
+2026-12-26 23:35:28  [supraveghetor] Pornit. Versiunea de acum: c1ebf7a6e4f6. Aplicația: http://127.0.0.1:8765
+2026-12-26 23:35:28  [supraveghetor] Actualizare respinsă: aplicația s-a oprit în primele 10 minute pe codul nou. Revin la versiunea bună 20261226-233528-c1ebf7a6e4f6.
+După repornire în probă și cădere v=2 20261226-233528-c1ebf7a6e4f6
+Stare citită după refuz de scriere {'scris_la': 12} erori []
+Citire JSON incomplet None
+
+== probe_ecran.js ==
+<b class="atent"><i></i>Nu mai scrie</b><span>date de la 1798509480000</span>
+<b class="bun"><i></i>Lucrează</b><span>date de la 1798510200000</span>
+<b class="bun"><i></i>Lucrează</b>

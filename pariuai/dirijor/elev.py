@@ -31,7 +31,7 @@ NUME = ("ultima oră", "24 de ore", "7 zile", "Bitcoin în 24 de ore", "Bitcoin 
 TREPTE = ("Ascultă", "Răspunde la tablă", "Lucrează pe hârtie", "Primește bani", "Lucrează singur")
 LECTII_MIN, NOTE_MIN = 5, 150                                # treapta 1 → 2
 EXAMEN_NOTE, EXAMEN_MIN, LA_FEL, LEGATURA = 300, 60, .60, .35      # 2 → 3: din ultimele 300 de note, cel puțin 60 cu părere; de câte ori aceeași parte; cât merg împreună notele
-HARTIE_N, HARTIE_ZILE, HARTIE_DIN = 40, 7, 60 * ZI           # 3 → 4: tranzacții pe hârtie încheiate, din câte zile, din ce trecut
+HARTIE_N, HARTIE_ZILE, HARTIE_DIN, HARTIE_T = 40, 7, 60 * ZI, 1.3      # 3 → 4: tranzacții pe hârtie încheiate, și ale lui, și ale martorului; din câte zile; din ce trecut; cât de sigur bate martorul (fără nicio pricepere, trece cam unul din zece)
 SINGUR_N, SINGUR_ZILE, SINGUR_T = 100, 30, 2.0               # 4 → 5
 SIGUR, DESCHISE, DESCHISE_BANI, ACEEASI_S, INTRE_S = 1.5, 6, 2, 12 * ORA, ORA      # nota de la care intră; câte deodată, pe hârtie și cu bani; pauza pe aceeași piață; pauza între intrări
 STOP_ORI, TINTA_ORI, ORIZONT = .8, 1.5, 24 * ORA             # stopul față de mișcarea obișnuită pe zi; ținta față de stop
@@ -144,6 +144,8 @@ class Elev:
         self.B, self.data, self.jurnal, self.lacat = B, Path(data), jurnal, threading.RLock()
         with B.lacat:
             B.c.executescript(SCHEMA)
+            if "fin_pct" not in [r[1] for r in B.c.execute("PRAGMA table_info(elev_hartie)")]:
+                B.c.execute("ALTER TABLE elev_hartie ADD COLUMN fin_pct REAL")      # finanțarea pe 24 de ore, % (+ = plătește LONG); gol la cele dinainte, unde era în cost
         self.retele, self.banca, self.acum, self.pas_la, self.spus_la, self.pe_ecran, self.de_scris = None, None, {}, 0.0, 0.0, None, False
 
     # ---------- lecția ----------
@@ -189,11 +191,12 @@ class Elev:
 
     # ---------- treptele ----------
     def hartia(self, t, zile=HARTIE_DIN) -> dict:
-        L = self.B.randuri("SELECT * FROM elev_hartie WHERE net IS NOT NULL AND inchis>=? ORDER BY inchis", t - zile)
+        L = self.B.randuri("SELECT * FROM elev_hartie WHERE net IS NOT NULL AND martor_net IS NOT NULL AND inchis>=? ORDER BY MAX(inchis, martor_inchis)", t - zile)      # o tranzacție al cărei martor e încă deschis nu se numără
         v = [r["net"] for r in L]
+        cat = lambda v: (lambda med, ab: med / ab * math.sqrt(len(v)) if ab > 0 else 0.0)(sum(v) / len(v), math.sqrt(sum((x - sum(v) / len(v)) ** 2 for x in v) / (len(v) - 1))) if len(v) > 1 else 0.0
         med = sum(v) / len(v) if v else 0.0
         ab = math.sqrt(sum((x - med) ** 2 for x in v) / (len(v) - 1)) if len(v) > 1 else 0.0
-        return {"n": len(L), "plus": sum(x > 0 for x in v), "net": round(sum(v), 2), "martor": round(sum(r["martor_net"] or 0 for r in L), 2), "zile": round((L[-1]["inchis"] - L[0]["t"]) / ZI, 1) if L else 0.0, "t": med / ab * math.sqrt(len(v)) if ab > 0 else 0.0}
+        return {"n": len(L), "plus": sum(x > 0 for x in v), "net": round(sum(v), 2), "t_martor": round(cat([r["net"] - r["martor_net"] for r in L]), 2), "martor": round(sum(r["martor_net"] or 0 for r in L), 2), "zile": round((L[-1]["inchis"] - L[0]["t"]) / ZI, 1) if L else 0.0, "t": med / ab * math.sqrt(len(v)) if ab > 0 else 0.0}
 
     def treapta(self, t) -> tuple[int, str]:
         """(treapta 1–5, ce mai lipsește până la următoarea)."""
@@ -205,7 +208,7 @@ class Elev:
         if e["n"] < EXAMEN_MIN or e["la_fel"] < LA_FEL or (e["leg"] or 0) < LEGATURA:
             return 2, (f"Trece mai sus când răspunde la fel ca Claude la cel puțin {round(100 * LA_FEL)} din 100" + (f"; acum e la {round(100 * e['la_fel'])}." if e["la_fel"] is not None else "."))
         h = self.hartia(t)
-        if h["n"] < HARTIE_N or h["zile"] < HARTIE_ZILE or h["net"] <= 0 or h["net"] <= h["martor"]:
+        if h["n"] < HARTIE_N or h["zile"] < HARTIE_ZILE or h["net"] <= 0 or h["net"] <= h["martor"] or h["t_martor"] < HARTIE_T:
             return 3, f"Primește bani după {HARTIE_N} de tranzacții pe hârtie, din cel puțin {HARTIE_ZILE} zile, cu câștig și mai bune decât la noroc; are {h['n']}."
         if h["n"] < SINGUR_N or h["zile"] < SINGUR_ZILE or h["t"] < SINGUR_T:
             return 4, f"Lucrează singur după {SINGUR_N} de tranzacții și {SINGUR_ZILE} de zile cu un câștig care nu mai poate fi noroc; are {h['n']}."
@@ -261,7 +264,8 @@ class Elev:
                 m = 100 * sens * (p / r["pret"] - 1) if p else 0.0
                 ce = "stop" if m <= -r["stop_pct"] else "tinta" if m >= r["tinta_pct"] else "orizont" if t >= r["pana"] else None
                 if ce:
-                    net = round(r["usd"] * (m - r["cost_pct"]) / 100, 2)
+                    fin = sens * r["fin_pct"] * min(max(t - r["t"], 0), ORIZONT) / (24 * ORA) if r["fin_pct"] is not None else 0.0      # cât a ținut fiecare, pe sensul lui: poate și primi
+                    net = round(r["usd"] * (m - r["cost_pct"] - fin) / 100, 2)
                     self.B.pune(f"UPDATE elev_hartie SET {col}inchis=?, {col}net=?" + ("" if col else ", iesire='" + ce + "'") + " WHERE id=?", t, net, r["id"])
                     n += 1
         return n
@@ -280,9 +284,9 @@ class Elev:
         tinta, usd = round(TINTA_ORI * stop, 2), float(LIM.USD_MIN)
         bani = tr >= 4 and (self.B.una("SELECT COUNT(*) FROM elev_hartie WHERE net IS NULL AND bani=1") or 0) < DESCHISE_BANI
         martor = 1 if hashlib.sha256(f"{pf}{int(t)}".encode()).digest()[0] & 1 else -1
-        cost = COST_PCT + v["spread"] / 100 + max(0.0, sens * v["finantare"])
+        cost = COST_PCT + v["spread"] / 100
         with self.B:
-            id_ = self.B.pune("INSERT INTO elev_hartie (t, piata, sens, usd, pret, stop_pct, tinta_pct, pana, cost_pct, nota, martor, bani) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", t, pf, sens, usd, v["pret"], stop, tinta, t + ORIZONT, round(cost, 4), v["nota"], martor, int(bani))
+            id_ = self.B.pune("INSERT INTO elev_hartie (fin_pct, t, piata, sens, usd, pret, stop_pct, tinta_pct, pana, cost_pct, nota, martor, bani) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", v["finantare"], t, pf, sens, usd, v["pret"], stop, tinta, t + ORIZONT, round(cost, 4), v["nota"], martor, int(bani))
             if bani:
                 S = self.B.ia("tranzactii")
                 S = S if isinstance(S, dict) else {}

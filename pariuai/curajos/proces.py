@@ -156,6 +156,13 @@ class Proces:
         self.clipe = self.casa.clipe = Clipe(self)           # ce era în jur la fiecare umplere, pentru creiere
         self.reg.scrie()                                     # pozițiile încheiate chiar la reluare (contracte scoase de bursă): poveștile le citesc de acolo
         self.parcurs = self.casa.povesti = Parcurs(self)     # drumul de la informație la învățătură, pentru ecranul Creier
+        self.casa.captura = None
+        try:
+            if (self.date / "lectii" / "activ").is_file():
+                from ..lectii.captura import Captura
+                self.casa.captura = self.casa.povesti = Captura(self.date / "lectii", self.parcurs)
+        except Exception as e:
+            self.eroare("captura lecțiilor", e)
         pas("creierele sunt încărcate; pornesc legăturile")
 
     # ---------- pornire ----------
@@ -290,6 +297,9 @@ class Proces:
         self.goluri.update(g.get("goluri") or {})
         self.intreruperi.update(g.get("intreruperi") or {})
         self.urme = g.get("binance_in_urma") or 0
+        for pf, v in (g.get("finantari") or {}).items():
+            if pf in self.piete:
+                self.piete[pf].finantare_ora = float(v)      # ultima știută; prima venită îi ia locul
         marcaje = g.get("marcaje") or {}
         for pf, v in marcaje.items():
             if pf in self.piete and v:
@@ -620,6 +630,8 @@ class Proces:
         for k in self.case:
             k.minut(t)
         self.parcurs("minut", t)
+        if self.casa.captura is not None:
+            self.ferit("captura lecțiilor", self.casa.captura.minut, t, self.piete, self.casa.cont.poz)
         s = t // 1000
         if not self.curba or s - self.curba[-1][0] >= self.curba_pas:
             self.curba.append([s, round(self.casa.cont.valoare, 2)])
@@ -871,7 +883,7 @@ class Proces:
 
     def _pe_disc(self, t, extra):
         S = {"general": {"zi": self.zi, "zi_cont": self.zi_cont, "pornit_la": self.pornit_la, "viu_la": t, "comenzi": self.comenzi, "conduce": self.conduce, "curba": self.curba, "curba_pas": self.curba_pas, "goluri": self.goluri, "intreruperi": self.intreruperi, "binance_in_urma": self.urme, "lipsuri": self.lipsuri.stare(), "sanse": [[pf, k, v] for (pf, k), v in self.sanse.items()],
-                         "marcaje": {pf: p.marcaj for pf, p in self.piete.items() if p.marcaj}, "acoperire": {pf: [p.ms_total, p.ms_fara_date] for pf, p in self.piete.items()},
+                         "marcaje": {pf: p.marcaj for pf, p in self.piete.items() if p.marcaj}, "finantari": {pf: p.finantare_ora for pf, p in self.piete.items() if p.finantare_ora}, "acoperire": {pf: [p.ms_total, p.ms_fara_date] for pf, p in self.piete.items()},
                          "piete_cu_pozitii": sorted({pf for k in self.case for (_j, pf), x in k.cont.poz.items() if x.cant})}, **(extra or {})}
         if self.casa.murdar and (st := self.ferit("conducerea", self.conducerea.stare)):
             S["conducerea"] = st                             # în aceeași scriere cu contul: etichetele și socotelile ei sunt ale pozițiilor lui
@@ -924,6 +936,8 @@ class Proces:
     def inchide(self):
         t = self.ceas.ms()
         self.flux.opreste()
+        if self.casa.captura is not None:
+            self.ferit("captura lecțiilor", self.casa.captura.inchide)
         if "oracol" in self.casa.jucatori:
             self.casa.jucatori["oracol"].opreste()
         self.inv.inchide(t)

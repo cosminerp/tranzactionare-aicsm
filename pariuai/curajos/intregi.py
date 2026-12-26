@@ -70,12 +70,14 @@ class Intregi:
 
     def _cifre(self, j, L) -> dict:
         N = [x[0] for x in L]
-        return {"id": j, "n": len(N), "plus": sum(x > 0 for x in N), "net": _r(math.fsum(N)), "obisnuit": _r(median(map(abs, N))), "ore": _r(median(x[1] for x in L), 1),
+        jum = lambda v: _r(median(v)) if v else None  # noqa: E731
+        return {"id": j, "sub_1": sum(abs(x) < 1 for x in N), "castig": jum([x for x in N if x > 0]), "pierdere": jum([x for x in N if x < 0]),  "n": len(N), "plus": sum(x > 0 for x in N), "net": _r(math.fsum(N)), "obisnuit": _r(median(map(abs, N))), "ore": _r(median(x[1] for x in L), 1),
                 "praguri": [[p, sum(x >= p for x in N), sum(x <= -p for x in N)] for p in PRAGURI]}
 
     def ecran(self, t) -> dict:
         a = self.azi if self.azi["zi"] == zi_ro(t) else {"buc": 0, "n": 0, "net": 0.0, "ale": []}
-        return {"masura": {"ale": [self._cifre(j, L) for j, L in sorted(self.masura.items(), key=lambda q: -len(q[1])) if L], "taiate": self.taiate}, "mari": list(self.mari)[::-1], "mici": {"umpleri": a["buc"], "n": a["n"], "net": _r(a["net"]), "ale": a["ale"], "lista": [x for x in reversed(self.mici) if zi_ro(1000 * x["inchisa_la"]) == a.get("zi")]}}
+        return {"masura": {"ale": [self._cifre(j, L) for j, L in sorted(self.masura.items(), key=lambda q: -len(q[1])) if L], "taiate": self.taiate,
+                           "toate": self._cifre("toate", [x for L in self.masura.values() for x in L]) if any(self.masura.values()) else None}, "mari": list(self.mari)[::-1], "mici": {"umpleri": a["buc"], "n": a["n"], "net": _r(a["net"]), "ale": a["ale"], "lista": [x for x in reversed(self.mici) if zi_ro(1000 * x["inchisa_la"]) == a.get("zi")]}}
 
     def stare(self) -> dict:
         return {"vii": [[*k, x] for k, x in self.vii.items()], "mari": list(self.mari), "mici": list(self.mici), "azi": self.azi, "masura": {j: list(L) for j, L in self.masura.items()}, "taiate": self.taiate}

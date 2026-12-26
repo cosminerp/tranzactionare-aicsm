@@ -692,10 +692,12 @@ def _semnaturi(b, finantare, ore) -> dict:
     ora = -(-t // ORA_S) * ORA_S
     a = np.flatnonzero(np.r_[True, ora[1:] != ora[:-1]])
     M = b["c"].shape[1]
-    piata = np.arange(1, M + 1, dtype=np.int64)              # ca o schimbare la o piață să nu fie acoperită de una egală la alta
-    with np.errstate(over="ignore"):
-        s = {k: np.asarray(b[k]) @ piata if k in ("c", "ok") else np.asarray(b[k]).sum(1, dtype=np.int64) for k in _SEMNE}
-        o = sum(np.add.reduceat(s[k] * g, a) for k, g in _SEMNE.items())
+    piata = np.random.default_rng(1).integers(1, 1 << 62, M, dtype=np.int64) | 1      # fiecare piață și fiecare bară cu numărul ei mare, impar: o schimbare nu mai poate fi acoperită de una opusă, la altă piață sau
+    with np.errstate(over="ignore"):                                                    # în altă bară a aceleiași ore (numerele se adună rotund, modulo 2^64)
+        bara = (t // BARA_S).astype(np.uint64) * np.uint64(0x9E3779B97F4A7C15)
+        bara = ((bara ^ (bara >> np.uint64(29))) | np.uint64(1)).astype(np.int64)
+        s = {k: np.asarray(b[k]).astype(np.int64) @ piata for k in _SEMNE}
+        o = sum(np.add.reduceat(s[k] * bara * g, a) for k, g in _SEMNE.items())
         o[1:] += 53 * s["c"][a[1:] - 1]
         T = np.sort(np.concatenate([np.asarray(f[0], "f8") for f in finantare if len(f)] or [np.zeros(0)]))
         h = ora[a]

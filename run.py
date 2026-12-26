@@ -72,7 +72,7 @@ def _e_date(rel: Path) -> bool:
     p = rel.parts
     if len(p) < 2 or rel.suffix == ".py":
         return False
-    return (p[0] == "pariuai" and p[1] != "static" and rel.suffix in (".json", ".sha256")) or (p[0] == "tests" and p[1].startswith("date_"))
+    return (p[0] == "pariuai" and p[1] != "static" and rel.suffix in (".json", ".sha256", ".npz")) or (p[0] == "tests" and p[1].startswith("date_"))
 
 
 def _files():
@@ -141,7 +141,8 @@ class Supervisor:
             shutil.copy2(f, t)
         keep = sorted(p for p in VERS.iterdir() if p.is_dir())
         for old in keep[:-5]:
-            shutil.rmtree(old, ignore_errors=True)
+            if old.name != self.state.get("versiune_buna"):  # la ea se revine: nu se șterge, oricât de veche ar fi
+                shutil.rmtree(old, ignore_errors=True)
 
     def restore(self, tag: str):
         src = VERS / tag
@@ -339,10 +340,16 @@ class Supervisor:
         h = code_hash()
         self.state["cod"] = h
         self.state.setdefault("cerinte", req_hash())
+        buna = self.state.get("versiune_buna")
+        in_proba = bool(self.state.get("proba_pana_la") and buna and not buna.endswith(h) and (VERS / buna).is_dir())
         self.backup(f"{time.strftime('%Y%m%d-%H%M%S')}-{h}")
-        self.state["versiune_buna"] = sorted(p.name for p in VERS.iterdir() if p.is_dir() and p.name.endswith(h))[-1]
+        if in_proba:                                         # [27.12.2026] calculatorul s-a oprit în proba de 10 minute: codul de acum nu e încă dovedit, deci la nevoie se revine tot la cel dinainte
+            self.state.update(proba_pana_la=time.time() + 600, versiune_noua=h)
+        else:
+            self.state.pop("proba_pana_la", None)
+            self.state["versiune_buna"] = sorted(p.name for p in VERS.iterdir() if p.is_dir() and p.name.endswith(h))[-1]
         self._save()
-        self.log(f"Pornit. Versiunea de acum: {h}. Aplicația: http://127.0.0.1:{self.port}")
+        self.log(f"Pornit. Versiunea de acum: {h}. Aplicația: http://127.0.0.1:{self.port}" + (f". Proba întreruptă o ia de la capăt; versiunea bună rămâne {buna}." if in_proba else ""))
         self.start_child(self.browser)
         restarts = []
         integritate = None

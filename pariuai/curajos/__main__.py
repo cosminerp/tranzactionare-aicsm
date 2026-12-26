@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -16,6 +17,41 @@ from pathlib import Path
 from ..conducta import asculta
 from ..plasa.__main__ import Lacat, _parinte_viu
 from .garda import Garda
+
+
+def porneste_lectii(p):
+    """Un proces de cercetare separat. Nu reține conducta de viață a contului."""
+    try:
+        if not (p.date / "lectii" / "activ").is_file():
+            return None
+        date = str(p.date.resolve())
+        optiuni = subprocess.BELOW_NORMAL_PRIORITY_CLASS | subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
+        return subprocess.Popen(
+            [sys.executable, "-m", "pariuai.lectii", "--date", date, "--parinte", str(os.getpid())],
+            cwd=Path(__file__).resolve().parents[2],
+            env=dict(os.environ, PARIUAI_DATA=date, EWT_SIMULARE="1"),
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            creationflags=optiuni)
+    except Exception as e:
+        p.eroare("pornirea lecțiilor", e)
+        return None
+
+
+def tine_lectiile(p, oprire, pauza=600.0):
+    """Pe firul lui: dacă procesul lecțiilor moare, îl pornește din nou, cel mult o dată la zece minute. Contul nu așteaptă niciodată după el."""
+    def bucla():
+        while not oprire.is_set():
+            lectii = porneste_lectii(p)
+            if lectii is None:
+                return
+            while lectii.poll() is None:
+                if oprire.wait(min(5.0, pauza)):
+                    return
+            print(time.strftime("%Y-%m-%d %H:%M:%S"), f"procesul lecțiilor a ieșit cu codul {lectii.returncode}; îl pornesc din nou peste {pauza / 60:.0f} minute", flush=True)
+            oprire.wait(pauza)
+    fir = threading.Thread(target=bucla, daemon=True, name="curajos-lectii")
+    fir.start()
+    return fir
 
 
 def prioritatea() -> str:
@@ -77,6 +113,7 @@ def main(argv=None) -> int:
             p.porneste()
         garda.pas("legăturile au pornit")
         p.garda = garda
+        tine_lectiile(p, oprire)
         p.ruleaza(oprire, a.durata)
     except Exception:  # noqa: BLE001
         traceback.print_exc()

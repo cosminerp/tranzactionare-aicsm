@@ -84,7 +84,8 @@ class Piata:
 
 class Cont:
     def __init__(s, piete): s.piete, s.poz, s.valoare = piete, {}, 10_000.0
-    def net_jucator(s, j): return 0.0
+    vechi = {}
+    def net_total(s, j): return 0.0
 
 
 class Lume:

@@ -856,7 +856,7 @@ def test_legatura_rupta():
         f.mesaj(("K", None, "sus", ""), C.t)
     trimite(feed="trade", **tr(100, 0, "buy", 100.05, 1.0))
     ordin(9980)
-    trimite(feed="trade_snapshot", trades=[tr(105, 900, "sell", 90.0, 99.0, "block"), tr(104, 800, "buy", 99.8, 500.0), tr(103, 700, "sell", 99.8, 55.0), tr(100, 0, "buy", 100.05, 1.0), tr(99, -5, "sell", 99.0, 500.0)])
+    trimite(feed="trade_snapshot", trades=[tr(105, 2900, "sell", 90.0, 99.0, "block"), tr(104, 2800, "buy", 99.8, 500.0), tr(103, 2700, "sell", 99.8, 55.0), tr(100, 0, "buy", 100.05, 1.0), tr(99, -5, "sell", 99.0, 500.0)])
     assert loc in b.viu and not j.ord                        # fără registrul nou nu se hotărăște nimic
     registru(100.0)
     assert loc not in b.viu and loc not in b.pe_drum and [x[2]["fel"] for x in j.ord] == ["umplere", "confirmare"] and egal(j.ord[0][2]["cant"], 5.0) and not b.rupte      # 50 stăteau în față, 5 rămân pentru noi
@@ -3369,7 +3369,7 @@ def test_parcurs():
         c2.umplere("plasa", pf, -1, pret, 5000.0, C.t, 1, MAKER)
     P2.scrie(C.t)
     D3 = verifica(citeste(P2))
-    assert D3["drumuri"][0]["invata"]["text"] == D3["acum"]["invata"] and re.fullmatch(r"la siguranță 60–65%: \d+ din 100 pe plus, din \d+", D3["acum"]["invata"]) and D3["acum"]["iese"] == "FET: −50,39 USD după 40 de minute" and D3["azi"]["invatate"] >= 1
+    assert D3["drumuri"][0]["invata"]["text"] == D3["acum"]["invata"] and re.fullmatch(r"la siguranță 60–65%: \d+ din 100 pe plus, din \d+", D3["acum"]["invata"]) and D3["acum"]["iese"] == "FET: −50,40 USD după 40 de minute" and D3["azi"]["invatate"] >= 1
     # la „nu” se scrie motivul adevărat; aceeași poveste nu se adună
     k, pl = P2.casa, P2.casa.jucatori["plasa"]
     p = P2.piete[pf]
@@ -4226,7 +4226,7 @@ def test_intregi():
     e = I.ecran(L.t)
     assert len(e["mari"]) == 1 and e["mici"]["n"] == 2 and e["mici"]["umpleri"] == 4 and egal(e["mici"]["net"], 0.9) and [x["sens"] for x in e["mici"]["lista"]] == ["LONG", "SHORT"] and e["mici"]["ale"] == ["proba"] and e["mici"]["lista"][1]["usd"] == 510.0
     m = e["masura"]                                          # cât aduce o poziție încheiată: aici un câștig de 23 USD și două rezultate mici
-    assert m["taiate"] == 0 and len(m["ale"]) == 1 and m["ale"][0]["id"] == "proba" and (m["ale"][0]["n"], m["ale"][0]["plus"]) == (3, 3) and m["ale"][0]["praguri"] == [[20, 1, 0], [50, 0, 0], [100, 0, 0]] and m["ale"][0]["obisnuit"] < 1, m
+    assert m["taiate"] == 0 and len(m["ale"]) == 1 and m["ale"][0]["id"] == "proba" and (m["ale"][0]["n"], m["ale"][0]["plus"]) == (3, 3) and m["ale"][0]["praguri"] == [[20, 1, 0], [50, 0, 0], [100, 0, 0]] and m["ale"][0]["obisnuit"] < 1 and m["toate"]["n"] == 3 and m["toate"]["sub_1"] == 2 and m["toate"]["castig"] > 0 and m["toate"]["pierdere"] is None, m
     N = intregi.Intregi()
     N.reia(json.loads(json.dumps(I.stare())), None, "curajos")
     assert N.ecran(L.t) == e and N.vii == I.vii

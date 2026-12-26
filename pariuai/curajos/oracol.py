@@ -1,7 +1,7 @@
 """Jucătorul „oracol”: strânge semnalele mai multor cititori (`cititori/`: anunțuri, știri, momente) și le dă contului, care le socotește suma și levierul (`convingere.hotaraste`).
 
 Fiecare fel de semnal se verifică separat: ce siguranță a zis, câte au ieșit, câte au fost. Un fel nou joacă întâi într-un cont de probă, câte 200 USD; intră în contul mare după cel puțin 30 de tranzacții
-de probă ieșite pe plus la un loc și, dacă nu vine cu un studiu în spate, numai cu destulă dovadă (t peste 1). Acolo suma o dă `hotaraste`, dar toate tranzacțiile felului țin la un loc cel mult 1× contul
+de probă ieșite pe plus la un loc și, dacă nu vine cu un studiu în spate, numai cu destulă dovadă (t peste 1; un cititor poate cere mai mult: `cere`, `dovedit`). Acolo suma o dă `hotaraste`, dar toate tranzacțiile felului țin la un loc cel mult 1× contul
 la primele 30, cel mult 2× de la 30 la 100 și abia apoi cât spune regula obișnuită; un fel care la un loc e pe minus în contul mare rămâne la 1×, oricâte tranzacții ar avea. Toate felurile cu un astfel de
 plafon țin împreună cel mult 2× contul, oricâte ar fi. Dacă în contul mare ultimele 30 ies pe minus, felul se întoarce la probă și o ia de la capăt.
 Fără cititori jucătorul nu există."""
@@ -73,6 +73,12 @@ class Oracol(Jucator):
         return self._aduna(t_ms, "la_secunda")
 
     # ---------- probă sau contul mare ----------
+    def _cere(self, fel) -> tuple:
+        """(câte tranzacții de probă, peste ce t, dovada proprie a cititorului) ca un fel de semnal să intre în contul mare."""
+        c = next((c for c in self.cititori if fel.startswith(c.id + ".")), None)
+        n, t = getattr(c, "cere", None) or (PROBE, 1.0)
+        return n, t, getattr(c, "dovedit", None) or (lambda _fel: True)
+
     def _fel(self, fel) -> dict:
         return self.feluri.setdefault(fel, {**FEL, "proba": [], "cont": []})
 
@@ -88,7 +94,7 @@ class Oracol(Jucator):
             if self.proba is not None:
                 self.proba.executant.primeste([copy.copy(op)], t)
             if self.gazda.povesti is not None:
-                self.gazda.povesti("refuz", op, f"semnal de fel nou: se verifică întâi pe sume mici ({min(len(f['proba']), PROBE)} din {PROBE})", None, t)
+                self.gazda.povesti("refuz", op, f"semnal de fel nou: se verifică întâi pe sume mici ({min(len(f['proba']), self._cere(op.fel)[0])} din {self._cere(op.fel)[0]})", None, t)
             return None
         if not op.n_dovezi:                                  # fără studiu în spate: dovada lui e proba
             op.n_dovezi, op.t_sursa = len(f["proba"]), _t(f["proba"])
@@ -109,7 +115,9 @@ class Oracol(Jucator):
         f["iesit"] += net > 0
         f["net_pb"] += net
         f[unde].append(round(net, 2))
-        if unde == "proba" and f["unde"] == "proba" and len(f["proba"]) >= PROBE and sum(f["proba"]) > 0 and (op.n_dovezi or _t(f["proba"]) > 1):
+        f["proba"] = f["proba"][-500:]
+        cate_, t_, dovedit = self._cere(op.fel)
+        if unde == "proba" and f["unde"] == "proba" and len(f["proba"]) >= cate_ and sum(f["proba"]) > 0 and (op.n_dovezi or _t(f["proba"]) > t_) and dovedit(op.fel):
             f.update(unde="cont", cont=[], n_cont=0, net_cont=0.0)
             self._spune(f"{op.fel}: a trecut proba, intră în contul mare")
         elif unde == "cont":
@@ -145,7 +153,7 @@ class Oracol(Jucator):
 
     def ecran(self):
         L = [{"fel": k, "unde": "contul mare" if f["unde"] == "cont" else "probă", "zis_pct": round(f["zis"] / f["n"], 1) if f["n"] else None, "iesit_pct": round(100 * f["iesit"] / f["n"], 1) if f["n"] else None, "n": f["n"],
-              "net_pb": round(f["net_pb"] / f["n"], 1) if f["n"] else None, "proba": f"{min(len(f['proba']), PROBE)} din {PROBE}", "cel_mult_ori_contul": self.plafon_fel(k) if f["unde"] == "cont" else None} for k, f in sorted(self.feluri.items())]
+              "net_pb": round(f["net_pb"] / f["n"], 1) if f["n"] else None, "proba": f"{min(len(f['proba']), self._cere(k)[0])} din {self._cere(k)[0]}", "cel_mult_ori_contul": self.plafon_fel(k) if f["unde"] == "cont" else None} for k, f in sorted(self.feluri.items())]
         mari = sum(f["unde"] == "cont" for f in self.feluri.values())
         cum = f"{cate(mari, 'Un fel de semnal joacă', 'feluri de semnale joacă')} în contul mare, {cate(len(L) - mari, 'unul se verifică', 'se verifică')} pe sume mici." if L else "Încă niciun semnal."
         return {"text": f"Citește {cate(len(self.cititori), 'o sursă', 'surse')}: {', '.join(c.nume for c in self.cititori)}. {cum}", "semnale": L, "cititori_opriti": self.opriti}

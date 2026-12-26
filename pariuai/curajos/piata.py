@@ -44,6 +44,7 @@ class PiataVie(Piata):
     t_redeschisa = 0                                         # ora bursei la care s-a încheiat ultima suspendare
     marcaj_ult = None                                        # marcajul din ultimul ticker, crezut sau nu
     finantare_rea = False                                    # ultima rată primită nu era de crezut (s-a notat o dată)
+    rata_de_aflat = False                                    # după o repornire, până la primul ticker: `finantare_ora` e ultima știută, nu cea de acum
     ult_tranz = None                                         # (ora bursei, numărul) ultimei tranzacții publice văzute
     ora_veche: list = []                                     # închiderile minutelor dinaintea pornirii, cel mult 60
     marcaj_ant = None                                        # marcajul crezut dinaintea celui de acum

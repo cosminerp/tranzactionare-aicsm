@@ -291,21 +291,24 @@ def putere_masurata(randamente_zi: list, minim: int = 20) -> dict:
 
 
 # ---------------------------------------------------------------- cum împart jucătorii banii
-def imparte(valoare: float, cereri: list, indrazneala: int = 3, rezerva: float = 0.10) -> dict:
+def imparte(valoare: float, cereri: list, indrazneala: int = 3, rezerva: float = 0.10, golit: float | None = None) -> dict:
     """Împarte contul între jucători. `cereri`, câte una de jucător, la mărimea lui Kelly: {"jucator", "brut_usd" (expunerea), "castig_zi_usd" (câștigul așteptat pe zi), "marja_usd" (lipsă: 10% din expunere),
-    "pierdere_soc_usd" (cât ar pierde la clipa cea mai rea a unei zile ca 10.10.2025; lipsă: 0)}.
+    "pierdere_soc_usd" (cât ar pierde la clipa cea mai rea a unei zile ca 10.10.2025; lipsă: 0), "intretinere_soc_usd" (marja de întreținere a pozițiilor lui la prețurile de atunci, după tabelul
+    contului; lipsă sau mai mică: 5% din expunere)}.
     Locul e întreit: expunerea stă sub PLAFON_BRUT × valoare; marja sub 90% din valoare; iar la treptele 1–3 contul trebuie să supraviețuiască unei zile ca 10.10.2025: ce rămâne după pierderile tuturor
-    acoperă marja de întreținere (5% din expunere). Cât timp încap toți, fiecare ia tot ce a cerut. Când un loc nu ajunge, primește un preț λ, iar partea fiecăruia = 1 − λ × cât ocupă / cât câștigă:
+    acoperă marja de întreținere, iar cu `golit` (suma sub care viața contului se încheie, în USD) rămâne și peste ea. Cât timp încap toți, fiecare ia tot ce a cerut. Când un loc nu ajunge, primește un preț λ, iar partea fiecăruia = 1 − λ × cât ocupă / cât câștigă:
     cine aduce mai mult pe locul pe care îl ocupă e tăiat cel mai puțin și ultimul. Un jucător nou cu câștig mare pe loc îi strânge singur pe ceilalți. (Când fiecare cere la Kelly, aceasta e
     împărțirea cu creșterea cea mai mare.) Întoarce {jucator: {"parte": 0–1, "brut_usd", "marja_usd", "castig_pe_loc"}}. Fără câștig așteptat, partea e 0."""
     v, ind = max(valoare, 0.0), min(max(int(indrazneala), 1), 5)
+    viu = max(1 - golit / v, 0.05) if golit and v > 0 else math.inf      # partea din valoare care se poate pierde fără ca viața să se încheie
     C = []                                                   # (jucător, expunere, marjă, câștig pe zi, cât ocupă din fiecare loc)
     for c in cereri:
         b, g = max(float(c["brut_usd"]), 0.0), float(c["castig_zi_usd"])
         m = max(float(c["marja_usd"]), 0.0) if c.get("marja_usd") is not None else b / LEVIER_EUROPA
         loc = [b / PLAFON_BRUT[ind], m / (1 - rezerva)]
         if ind <= TREAPTA_VIE:
-            loc.append(max(float(c.get("pierdere_soc_usd") or 0.0), 0.0) + 0.5 / LEVIER_EUROPA * b)
+            soc = max(float(c.get("pierdere_soc_usd") or 0.0), 0.0)
+            loc.append(max(soc + max(float(c.get("intretinere_soc_usd") or 0.0), 0.5 / LEVIER_EUROPA * b), (soc + 1e-3 * b) / viu))
         C.append((c["jucator"], b, m, g, [x / v if v > 0 else 0.0 for x in loc]))
 
     def parte(b, g, loc, lam):

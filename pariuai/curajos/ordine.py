@@ -349,12 +349,12 @@ class BursaCont:
         L = self.asezate[pf][parte]
         if not L or pf in self.anulate and (ora is None or ora > self.anulate[pf]):
             return
-        luat = 0.0
+        luat, cand = 0.0, t if ora is None else min(t, ora)      # mesajul poate veni după ce s-a trezit ordinul, deși tranzacția s-a făcut înainte
         for o in list(L):
             strict = o.P > P if parte == JOS else o.P < P
             if not strict and o.P != P:
                 break
-            if t <= o.t_viu:
+            if cand <= o.t_viu:
                 continue
             q = cant - luat
             if not strict:
@@ -368,7 +368,7 @@ class BursaCont:
         c = self.piete[pf].carte
         if not c.buna or pf in self.anulate:
             return
-        A = self.asezate[pf]
+        A, cand = self.asezate[pf], min(t, c.ts or t)        # ora la care era așa registrul, după ceasul bursei
         for parte, cel, reg, parte_reg in ((JOS, c.ba, c.a, SUS), (SUS, c.bb, c.b, JOS)):
             L = A[parte]
             if not L or (cel > L[0].P if parte == JOS else cel < L[0].P):
@@ -376,7 +376,7 @@ class BursaCont:
             for o in list(L):
                 if cel > o.P if parte == JOS else cel < o.P:
                     break
-                if t <= o.t_viu:
+                if cand <= o.t_viu:
                     continue
                 rest = o.rest
                 for P in sorted((x for x in reg if (x <= o.P if parte == JOS else x >= o.P)), reverse=parte == SUS):

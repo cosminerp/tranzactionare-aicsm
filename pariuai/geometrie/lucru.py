@@ -1,8 +1,9 @@
 """Ora creierului geometric: aduce barele încheiate, caută formele, le notează, urmărește ce a ieșit din cele dinainte și scrie ce se vede. O dată pe noapte învață din nou și dă examen.
 
 Examenul nopții sunt douăsprezece, câte unul pe fiecare din ultimele 12 trimestre: de fiecare dată rețeaua învață numai din ce a fost înainte, alege formele cele mai bune (prima zecime) și se vede ce au adus, după
-costuri. Un singur trimestru bun poate fi noroc: la studiu, prima rețetă aducea în ultimul trimestru din 2026 +0,6% de formă, dar pe toate la un loc ieșea pe zero. Trece cu un t de cel puțin 2 pe toate la un loc și cu două
-treimi din trimestre pe plus."""
+costuri. Un singur trimestru bun poate fi noroc: la studiu, prima rețetă aducea în ultimul trimestru din 2026 +0,6% de formă, dar pe toate la un loc ieșea pe zero. Trece cu două treimi din trimestre pe plus și cu un t
+peste un prag care crește cu numărul rețetelor încercate (din multe, una iese bine și din noroc). T-ul se socotește pe bucăți de zece zile, cât ține cea mai lungă formă: zilele vecine văd aceleași mișcări. Dacă lipsește
+un trimestru, examenul e incomplet și nu se numără."""
 from __future__ import annotations
 
 import json
@@ -28,7 +29,8 @@ FEREASTRA = {1: 6, 4: 3, 24: 2}                              # câte bare rămâ
 TRIMESTRE, COPII, T_TRECE, MINIM = 12, 2, 2.0, (20_000, 500)   # câte examene, unul pe trimestru; copii pe noapte; cazuri: cel puțin atâtea de învățat, de judecat
 RETETA = {"straturi": [96, 32], "treceri": 20, "pas": 4e-3, "strange": 1e-3, "amintire": 0}
 GENE = {"straturi": [[24, 12], [48, 16], [96, 32], [128, 48]], "treceri": [10, 15, 20], "pas": [2e-3, 4e-3, 8e-3], "strange": [1e-4, 1e-3, 3e-3], "amintire": [0, 730, 1460]}      # amintire: în câte zile se înjumătățește greutatea unui caz; 0 = nu uită
-DEPARTE, VII_MIN = 30, 200                                   # zile între două examene care se numără; forme alese și încheiate pe viu, de la primul dintre ele
+DEPARTE, VII_MIN = 30, 200                                   # zile între două examene care se numără; forme trimise la timp și încheiate pe viu, de la primul dintre ele
+BUCATA, PE_ORA = 240, 3                                      # ore într-o bucată de timp socotită o singură observație; câte forme s-ar trimite spre bani la fiecare oră
 INCERCATE = 12                                               # rețetele încercate la studiu, pe aceleași trimestre: și ele ridică pragul copiilor
 SCHEMA = """CREATE TABLE IF NOT EXISTS forme (id INTEGER PRIMARY KEY, g INTEGER NOT NULL, tf INTEGER NOT NULL, piata TEXT NOT NULL, tip TEXT NOT NULL, sens INTEGER NOT NULL, pret REAL NOT NULL, atr REAL NOT NULL, vol REAL NOT NULL,
   nivel REAL NOT NULL, puncte TEXT NOT NULL, scor REAL, ales INTEGER NOT NULL DEFAULT 0, r REAL, net REAL, cum TEXT, UNIQUE (g, tf, piata, tip));
@@ -69,7 +71,8 @@ def sirul(s, trecut, ora) -> dict:
 
 
 def primeste(s, vii) -> bool:
-    """Bani de probă numai cu trei examene numărate și cu formele alese pe viu, de la primul examen încoace, pe plus după costuri."""
+    """Bani de probă numai cu trei examene numărate și cu formele alese pe viu, de la primul examen încoace, pe plus după costuri. `vii` numără numai formele trimise la ora lor; cele recuperate după o pauză nu sunt alegeri
+    făcute înaintea rezultatului."""
     return bool((s or {}).get("n", 0) >= 3 and vii["n"] >= VII_MIN and (vii["net_pct"] or 0) > 0)
 
 
@@ -82,6 +85,8 @@ class Geometru:
         self.d.mkdir(parents=True, exist_ok=True)
         self.c = sqlite3.connect(self.d / "geometrie.db", timeout=20)
         self.c.executescript("PRAGMA journal_mode=WAL;" + SCHEMA)
+        if "trimis" not in [x[1] for x in self.c.execute("PRAGMA table_info(forme)")]:
+            self.c.execute("ALTER TABLE forme ADD COLUMN trimis INTEGER NOT NULL DEFAULT 0")      # 1 = aleasă la ora ei, între primele trei pe piețe lichide: exact ce ar fi primit bani
         self.stare = citeste_json(self.d / "stare.json", {}) or {}
         self.pe_ecran = lambda: None
 
@@ -168,6 +173,8 @@ class Geometru:
                 self.c.execute("UPDATE forme SET net=?, r=?, cum=? WHERE id=?", (round(r[0], 4), round(r[1], 4), r[2], id_))
             elif ora - g > 24 * 40:
                 self.c.execute("DELETE FROM forme WHERE id=?", (id_,))      # contract scos: nu se mai află niciodată
+        if self.ceas() - secunda(ora) <= 900:                # cât mai e valabil un semnal; ce s-a văzut mai târziu e numai recuperare
+            self.c.execute(f"UPDATE forme SET trimis=1 WHERE id IN (SELECT id FROM forme WHERE ales=1 AND g=? AND vol>=1000000 AND r IS NULL ORDER BY scor DESC LIMIT {PE_ORA})", (ora,))
         self.c.commit()
         self.stare.update(privit_pana=ora, ora_facuta=ora + INCEPUT, piete=len(vii), au_raspuns=n)
         self.scrie(P, ora, len(vii), M)
@@ -183,7 +190,7 @@ class Geometru:
         """Toate cazurile încheiate, de la începutul istoricului."""
         B, X, A, lume = I.btc(P), [], [], I.lumea(P)
         for m in range(len(P.S)):
-            if P.activ[m] or len(P.c[m]) < 24 * 60:
+            if P.activ[m]:
                 continue
             self.voie()
             for tf in I.TF:
@@ -253,15 +260,15 @@ class Geometru:
         """Nota nopții și rețeaua de mâine, cu rețeta dată, învățată din toate cazurile."""
         g, (k, T) = A[:, 0], E_
         net = A[k, 2]
-        m, t = I.pe_zile(net, g[k] // 24)
-        plus = sum(x[2] > 0 for x in T)
-        trecut = bool(m > 0 and t >= T_TRECE and plus >= 2 * len(T) / 3)
+        m, t = I.pe_zile(net, g[k] // BUCATA)
+        plus, prag, intreg = sum(x[2] > 0 for x in T), max(T_TRECE, NormalDist().inv_cdf(1 - .025 / max(inc, 1))), len(T) == TRIMESTRE
+        trecut = bool(intreg and m > 0 and t >= prag and plus >= 2 * len(T) / 3)
         ist = [x for x in self.stare.get("examene") or [] if x["zi"] != zi][-59:]
-        ex = {"zi": zi, "la": int(self.ceas()), "nota": round(min(10, max(1, 5 + 2.5 * t)), 1), "trecut": trecut, "n": int(len(net)), "net_pct": round(float(m), 3), "toate_pct": round(float(A[g >= T[0][0], 2].mean()), 3), "t": round(float(t), 2), "plus": plus,
+        ex = {"zi": zi, "la": int(self.ceas()), "nota": min(10.0 if trecut else 9.9, round(min(10, max(1, 5 + 5 * t / prag)), 1)), "trecut": trecut, "prag_t": round(prag, 2), "intreg": intreg, "n": int(len(net)), "net_pct": round(float(m), 3), "toate_pct": round(float(A[g >= T[0][0], 2].mean()), 3), "t": round(float(t), 2), "plus": plus,
               "trimestre": [{"de_la": secunda(a), "n": n, "net_pct": round(q, 2)} for a, n, q in T], "cazuri": int(len(g)), "castigat": castigat}
         V = self.face(X, y, w0, g, np.ones(len(g), bool), ales)
         pastreaza(self.d / "model.npz", V, {"reteta": ales, "prag": float(np.quantile(I.spune(V, X[g >= ora - 180 * 24]), .9)), "medie": float(y.mean()), "cazuri": int(len(g)), "pana_la": int(g.max()), "zi": zi})
-        self.stare.update(noaptea=zi, examene=[*ist, ex], incercari=inc, sir=sirul({} if castigat else self.stare.get("sir"), trecut, ora))      # altă rețetă o ia de la capăt
+        self.stare.update(noaptea=zi, examene=[*ist, ex], incercari=inc, sir=sirul({} if castigat else self.stare.get("sir"), trecut, ora) if intreg or castigat else self.stare.get("sir") or {"n": 0})      # altă rețetă o ia de la capăt; un examen incomplet nu schimbă nimic
         self.pe_ecran()
         spune(f"examenul din {zi}: nota {ex['nota']}; {plus} din {len(T)} trimestre pe plus; {ex['n']} forme alese, net {ex['net_pct']:+.3f}% (t {ex['t']:+.1f}), toate {ex['toate_pct']:+.3f}%")
 
@@ -303,7 +310,7 @@ class Geometru:
         viu = lambda unde: (lambda n, plus, net: {"n": n, "plus": plus or 0, "net_pct": round(net, 3) if net is not None else None})(*self.c.execute("SELECT COUNT(*), SUM(r>0), AVG(net) FROM forme WHERE r IS NOT NULL AND " + coapte + unde).fetchone())  # noqa: E731
         ale = viu(" AND ales=1")
         ale["usd"] = round((self.c.execute(f"SELECT SUM(net) FROM forme WHERE r IS NOT NULL AND ales=1 AND {coapte}").fetchone()[0] or 0) * USD / 100, 2)
-        vii = viu(f" AND ales=1 AND g>{int((self.stare.get('sir') or {}).get('prima') or ora)}")
+        vii = viu(f" AND trimis=1 AND g>{int((self.stare.get('sir') or {}).get('prima') or ora)}")
         total, ex = sum(dese.values()), (self.stare.get("examene") or [None])[-1]
         self.stare.update(versiune=VERSIUNE, scris_la=int(self.ceas()), simulare=True, stare="merge", piete=piete, forme_24h=total, pe_ceas={I.NUME_TF[tf]: sum(n for _t, u, n in zi if u == tf) for tf in I.TF}, dese=dese.most_common(6),
                           text=f"Caută {len(G.TIPURI)} de forme pe {piete} de piețe, pe trei ceasuri: o oră, 4 ore, o zi. În ultimele 24 de ore a văzut {total}.", acum=L, semne={k: round(math.tanh(v), 3) for k, v in semne.items() if v}, scurte=scurte,

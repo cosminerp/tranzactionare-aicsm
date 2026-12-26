@@ -187,12 +187,12 @@ def imparte(valoare: float, cereri: list, indrazneala: int = 3, pareri: dict | N
     C = []                                                   # ce ar lua fiecare, cu câștigul rămas după prima de prăbușire: plafoanele taie întâi pe cine aduce mai puțin pe locul ocupat
     for c, x, a, s, t in zip(cereri, m, A, S, T):
         g = x * (a - y * s) * v
-        C.append({"jucator": c["jucator"], "brut_usd": x * float(c["brut_usd"]), "castig_zi_usd": max(g, 1e-12) if x > 0 else 0.0, "marja_usd": x * float(c["marja_usd"]) if c.get("marja_usd") is not None else None, "pierdere_soc_usd": x * t})
+        C.append({"jucator": c["jucator"], "brut_usd": x * float(c["brut_usd"]), "castig_zi_usd": max(g, 1e-12) if x > 0 else 0.0, "marja_usd": x * float(c["marja_usd"]) if c.get("marja_usd") is not None else None, "intretinere_soc_usd": x * float(c.get("intretinere_soc_usd") or 0.0), "pierdere_soc_usd": x * t})
     o = {}
     for (j, r), c, p, x, a, b, t, u in zip(convingere.imparte(v, C, lim).items(), cereri, P, m, A, B, T, sus):
         parte = x * r["parte"]
         soc = parte * t
-        o[j] = {**r, "parte": parte, "capital_usd": min(max(r["marja_usd"], soc + 0.5 / convingere.LEVIER_EUROPA * r["brut_usd"]), v), "risc_zi_usd": parte * b * v, "pierdere_soc_usd": soc, "castig_zi_usd": parte * a * v,
+        o[j] = {**r, "parte": parte, "capital_usd": min(max(r["marja_usd"], soc + max(parte * float(c.get("intretinere_soc_usd") or 0.0), 0.5 / convingere.LEVIER_EUROPA * r["brut_usd"])), v), "risc_zi_usd": parte * b * v, "pierdere_soc_usd": soc, "castig_zi_usd": parte * a * v,
                 "castig": p["castig"], "abatere": p["abatere"], "prabusire": p["prabusire"], "stare": "nou" if not p["zile"] and ieri is not None and j not in trecut and x > 0 else "urca" if 0 < u < 1 and x > u - 1e-6 else "rezerva" if parte < REZERVA else "joaca", "taiat": r["parte"] < 0.98 and x > 0}
     return o
 

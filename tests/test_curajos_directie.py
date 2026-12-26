@@ -59,7 +59,8 @@ class Piata:
 class Cont:
     def __init__(s, piete): s.piete, s.poz, s.baza, s.bani = piete, {}, 10_000.0, 0.0
     def net_jucator(s, j): return s.bani + sum(x.cant * s.piete[p].marcaj for (q, p), x in s.poz.items() if q == j)
-    valoare = property(lambda s: s.baza + s.net_jucator("directia"))
+    valoare, vechi = property(lambda s: s.baza + s.net_jucator("directia")), {}
+    def net_total(s, j): return s.vechi.get(j, 0.0) + s.net_jucator(j)
 
 
 class Gazda:

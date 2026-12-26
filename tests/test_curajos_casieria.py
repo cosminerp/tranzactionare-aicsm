@@ -794,7 +794,7 @@ def test_ecranul():
     o, texte = J(), []
     e = k.ecran(o)
     p = next(r["text"] for r in o if r["id"] == "plasa")
-    assert re.fullmatch(r"Textul lui\. Casierul i-ar da plasei mari 3\.000 USD; azi are 12\.800: căderile i-ar lua circa 12,6 USD din cei 15,9 pe care îi așteptăm pe zi, iar costul lor nu e încă măsurat\.", p), p
+    assert re.fullmatch(r"Textul lui\. Casierul i-ar da plasei mari 3\.000 USD; azi are 12\.700: căderile i-ar lua circa 12,6 USD din cei 15,9 pe care îi așteptăm pe zi, iar costul lor nu e încă măsurat\.", p), p
     assert e["stare"] == "umbra" and "Prima zi se socotește după miezul nopții." == e["martor"]["text"] and [x["id"] for x in e["motoare"]] == ["directia", "plasa"] and e["motoare"][1]["azi_usd"] == round(L.casa.loc["plasa"])
     texte += [r["text"] for r in o] + [e["text"]]
     for i in range(3):

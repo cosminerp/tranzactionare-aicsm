@@ -1,0 +1,14 @@
+{
+  "ce": "Drumul de la Lecții la contul curajos. Regula e scrisă pe 27 decembrie 2026, înaintea primului semnal și a primului rezultat; se schimbă numai cu o versiune nouă, care o ia de la zero.",
+  "versiune": 1,
+  "ipoteza": "Alegerile lecțiilor, la termenele dovedite pe viu, aduc după costuri mai mult decât zero.",
+  "universul": "piețele urmărite de contul curajos, cu preț, cantitate și finanțare observate în minutul alegerii",
+  "termen_dovedit": "prognozele făcute la timp bat datul cu banul (Brier) în cel puțin 5 bucăți de timp care nu se suprapun (o zi, sau cât ține termenul), cu t de cel puțin 2, pe ultimele 30 de zile",
+  "semnal": "alegerea cu cel mai mare net estimat la un termen dovedit, numai dacă e peste zero; cel mult una pe piață cât ține, 6 deodată, una la 15 minute, valabilă 75 de secunde",
+  "proba": "200 USD virtuali pe tranzacție, în contul de probă al Oracolului: același simulator ca al contului mare (registru, 250 ms întârziere, comisioane, finanțare), stop la 2,5 abateri pe termen, ieșire la termen",
+  "intra_in_cont": "cel puțin 60 de tranzacții de probă, câștig total peste zero, t peste 2 pe tranzacții și t de cel puțin 2,5 pe zile; se judecă numai la 10, 20, 40 și 60 de zile",
+  "in_cont": "suma o dă regula obișnuită a contului; toate tranzacțiile felului țin la un loc cel mult 1 × contul la primele 30 și cel mult 2 × până la 100",
+  "se_retrage": "dacă ultimele 30 din cont ies la un loc pe minus: înapoi la probă, de la capăt",
+  "incercari": "două feluri de semnale: sub 8 ore și de la 8 ore la o zi",
+  "ce_stim_la_scriere": "pe 74 de zile vechi (iulie–octombrie 2026), aceeași regulă ar fi făcut 733 de tranzacții, cu −2,54 USD în medie la 1.500 USD, adică exact costurile: deocamdată nu are de ce să treacă"
+}

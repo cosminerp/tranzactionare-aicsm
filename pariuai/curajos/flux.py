@@ -494,10 +494,13 @@ class FluxViu:
             return
         p.marcaj_ant = p.marcaj if p.t_marcaj else None      # marcajul reluat din registru la pornire nu e un ticker
         p.marcaj, p.t_marcaj = float(mk), t
+        p.t_marcaj_sursa = d.get("time", t)                  # V2 poate repeta ultimul ticker, cu ora inițială
         r = d.get("relative_funding_rate")
+        p.rata_observata = r is not None or d.get("funding_rate") is not None  # doar pentru lecții, unde lipsa nu înseamnă zero
         if r is None:
             f = d.get("funding_rate")
             r = f / mk if f else 0.0
+        p.rata_de_aflat = False
         if abs(r) <= FINANTARE_MAX:                          # fals și la NaN: rămâne rata dinainte
             p.finantare_ora, p.finantare_rea = float(r), False
         elif not p.finantare_rea:

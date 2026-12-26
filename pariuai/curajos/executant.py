@@ -23,6 +23,7 @@ from .ordine import ANULAT, JOS, LUAT, SUS
 INTRA, TINE, IESE = "intră", "ține", "iese"
 REASEZARE_MS = 15000                                         # un ordin care așteaptă se mută după piață cel mult o dată la 15 s
 BANDA_TINTA = 0.02                                           # o poziție la mai puțin de 2% de țintă e socotită atinsă
+PESTE_CERUT = 1.02                                           # cât poate depăși o mărire banii ceruți, dacă prețul s-a mișcat între cerere și cumpărare
 DEPARTE = 1 << 62
 DIN_VOLUM = 0.01                                             # o tranzacție ia cel mult 1% din volumul pe zi al pieței
 
@@ -91,10 +92,27 @@ class Executant:
             o.append(usd)
         return min(o)
 
+    def rezervat(self) -> dict:
+        """{jucător: USD} de expunere nouă cerută și încă neumplută: intrările tranzacțiilor și măririle țintelor. Ocupă loc din plafon până se umplu sau se anulează; altfel două poziții ar folosi aceiași bani
+        cât una se vinde și cealaltă se cumpără."""
+        o: dict = {}
+        for x in self.vii.values():
+            if x.stare == INTRA:
+                o[x.op.jucator] = o.get(x.op.jucator, 0.0) + max(x.h["usd"] - x.usd, 0.0)
+        for j, pf in self.tinte:
+            o[j] = o.get(j, 0.0) + self._de_marit((j, pf, "țintă"))
+        return o
+
+    def _de_marit(self, loc) -> float:
+        """Cât ar mai mări poziția ordinul unei ținte, stând la bursă sau pe drum, în USD."""
+        b, p, o = self.casa.bursa, self.casa.piete[loc[1]], self.casa.bursa.viu.get(loc)
+        L = [m.cant - m.umplut for m in b.pe_drum.get(loc, ()) if m.fel != "anuleaza" and not m.inchide]
+        return max([*L, o.rest if o is not None and not o.inchide else 0.0, 0.0]) * (p.marcaj or p.mijloc or 0.0)
+
     def _loc(self, op) -> tuple:
         """(câți USD mai încap pentru ea, de ce nu mai e loc). Ce s-a cerut deja și e pe drum ocupă loc: mai multe semnale vin des în aceeași secundă."""
         C = self.casa
-        liber = max(C.loc_liber(op.jucator) - sum(max(x.h["usd"] - x.usd, 0.0) for x in self.vii.values() if x.stare == INTRA), 0.0)
+        liber = C.loc_liber(op.jucator)
         j = C.jucatori.get(op.jucator)
         ori = j.plafon_fel(op.fel) if op.fel and j is not None else None
         if ori is None:
@@ -140,6 +158,8 @@ class Executant:
                 "stop_pb": op.stop_pb, "taiat_de": h.get("taiat_de"), "fel": op.fel}
         parte, c = JOS if op.sens > 0 else SUS, p.carte
         self.vii[x.nr] = x
+        if getattr(C, "captura", None) is not None:
+            C.captura.noteaza(t, op.piata, op.sens, "cerere", op.jucator)
         if op.intrare == "asteptare":
             P = pasi(op.pret_max, p.pas, op.sens) if op.pret_max else (c.bb if op.sens > 0 else c.ba)
             x.t_expira = op.t_ms + op.valabil_ms
@@ -273,6 +293,8 @@ class Executant:
         if self.vii.pop(x.nr, None) is None:
             return
         x.motiv = motiv
+        if x.t_deschis is None and getattr(self.casa, "captura", None) is not None:
+            self.casa.captura.noteaza(t, x.op.piata, x.op.sens, "neexecutat", x.op.jucator, motiv)
         poz = self.casa.cont.poz.get((x.op.jucator, x.op.piata))
         net = x.bani + (poz.finantare - x.fin0 if poz is not None else 0.0) if x.t_deschis is not None else 0.0
         rez = {"net_usd": net, "net_pb": 1e4 * net / x.usd if x.usd else 0.0, "usd": x.usd, "durata_s": (t - x.t_deschis) / 1000 if x.t_deschis else 0.0, "motiv": motiv, "alunecare_pb": x.alunecare,
@@ -289,6 +311,8 @@ class Executant:
         if c.piata not in self.casa.piete:
             return self._refuz("piață necunoscută")
         v = self.tinte.get(k)
+        if getattr(self.casa, "captura", None) is not None:
+            self.casa.captura.tinta(t, c, self.casa, BANDA_TINTA)
         self.tinte[k] = {"c": c, "t": t, "oprita": False, "t_ordin": v["t_ordin"] if v else 0, "cant": None}
 
     def _la_ordin_tinta(self, t, loc, ev):
@@ -313,9 +337,13 @@ class Executant:
         for k, s in list(self.tinte.items()):
             c, p = s["c"], C.piete[k[1]]
             x = C.cont.poz.get(k)
-            are, m = (x.cant if x else 0.0), p.marcaj
-            if not are and not c.usd and not any((*k, "țintă") in o for o in (b.viu, b.pe_drum)):
-                del self.tinte[k]                            # închisă și nimic pe drum
+            are, m, loc = (x.cant if x else 0.0), p.marcaj, (c.jucator, c.piata, "țintă")
+            pe_drum, viu = loc in b.pe_drum, b.viu.get(loc)
+            if not are and not c.usd:
+                if viu is None and not pe_drum:
+                    del self.tinte[k]                        # închisă și nimic pe drum
+                elif viu is not None and not pe_drum:
+                    b.anuleaza(t, loc, self.id, c.piata, viu.parte)      # o cerere retrasă se anulează și cât piața e oprită: la redeschidere nu mai are ce cumpăra
                 continue
             if not m or not p.date_bune:
                 continue
@@ -326,8 +354,9 @@ class Executant:
             vrea = 0.0 if s["oprita"] or not C.joaca else s["cant"]      # cont oprit din comenzi: portofoliile se închid
             if c.piata in C.piete_oprite and abs(vrea) > abs(are):
                 vrea = are                                   # piață oprită: numai micșorări
-            dif, loc = vrea - are, (c.jucator, c.piata, "țintă")
-            pe_drum, viu = loc in b.pe_drum, b.viu.get(loc)
+            if vrea * are >= 0 and abs(vrea) > abs(are) and abs(vrea) * m > abs(c.usd) * PESTE_CERUT:
+                vrea = math.copysign(max(abs(are), abs(c.usd) / m), vrea)      # prețul a sărit cât s-a așteptat (piață redeschisă): nu se cumpără mai mulți bani decât s-au cerut
+            dif = vrea - are
             if abs(dif) * m < max(c.prag_usd, BANDA_TINTA * abs(vrea) * m, p.lot * m) and not (vrea == 0 and are and abs(are) >= p.lot):
                 if viu is not None and not pe_drum:
                     b.anuleaza(t, loc, self.id, c.piata, viu.parte)
@@ -338,6 +367,14 @@ class Executant:
             parte, inch = JOS if sens > 0 else SUS, are * dif < 0
             if inch:
                 dif = sens * min(abs(dif), abs(are))         # întâi se închide ce e în sens opus, apoi se deschide
+            else:
+                incape = C.loc_marire(loc) / m               # cât e loc acum în contul întreg; restul așteaptă să se vândă ce iese
+                if abs(dif) > incape:
+                    dif = sens * incape
+                    if incape * m < max(10.0, p.lot * m):
+                        if viu is not None and not viu.inchide:
+                            b.anuleaza(t, loc, self.id, c.piata, viu.parte)
+                        continue
             info = {"jucator": c.jucator, "siguranta_pct": c.siguranta_pct, "levier": c.levier, "risc_pct": c.risc_pct, "orizont_s": c.orizont_s, "stop_pb": c.stop_pb, "de_ce": c.de_ce}
             varsta = t - s["t"]
             if c.intrare == "asteptare" and not s["oprita"] and (varsta < c.valabil_ms or not c.insista):
@@ -349,7 +386,8 @@ class Executant:
                 if c.pret_max:
                     lim = pasi(c.pret_max, p.pas, sens)
                     P = min(P, lim) if sens > 0 else max(P, lim)
-                if viu is None or viu.parte != parte or (viu.P != P and t - s["t_ordin"] >= REASEZARE_MS):
+                alta = viu is not None and abs(viu.rest - abs(dif)) > max(BANDA_TINTA * abs(dif), p.lot)      # s-a făcut loc pentru mai mult; sau a rămas pentru mai puțin, și atunci se scurtează pe loc
+                if viu is None or viu.parte != parte or alta and viu.rest > abs(dif) or ((viu.P != P or alta) and t - s["t_ordin"] >= REASEZARE_MS):
                     s["t_ordin"] = t
                     b.asteapta(t, loc, self.id, c.piata, parte, P, abs(dif), inchide=inch, info=info)
                 continue

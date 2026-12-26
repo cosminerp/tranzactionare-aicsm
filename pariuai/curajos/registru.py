@@ -56,16 +56,17 @@ def numar(x):
     raise TypeError(f"{type(x).__name__} nu se poate scrie")
 
 
-def scrie_fisier(cale: Path, text: str):
-    """Fișier temporar + înlocuire, cu câteva reîncercări (pe Windows cineva îl poate citi chiar atunci)."""
+def scrie_fisier(cale: Path, text: str) -> bool:
+    """Fișier temporar + înlocuire, cu câteva reîncercări (pe Windows cineva îl poate citi chiar atunci). False: pe disc a rămas cel vechi."""
     tmp = cale.with_suffix(".tmp")
     tmp.write_text(text, encoding="utf-8")
     for i in range(6):
         try:
             os.replace(tmp, cale)
-            return
+            return True
         except PermissionError:
             time.sleep(0.02 * (i + 1))
+    return False
 
 
 class Lot:
@@ -132,6 +133,7 @@ class Registru:
         self.puse: dict = {}                                 # cheie -> starea (text) dată cu `pune`, nescrisă încă
         self.sterse: list = []                               # [(SQL, argumente)]: ștergerile, înaintea rândurilor din același lot
         self.fisiere: dict = {}                              # nume -> text, tot pentru lotul următor
+        self.neinlocuite: dict = {}                          # nume -> de câte ori la rând nu s-a putut înlocui fișierul
         self.fir: Disc | None = None
         self.istorie = 0                                     # de câte ori s-au scris zile sau vieți: ecranul le citește din nou
 
@@ -228,7 +230,12 @@ class Registru:
     def _fisierele(self, L: dict, greseli: list):
         for nume, text in L.items():
             try:
-                scrie_fisier(self.cale.with_name(nume), text)
+                if scrie_fisier(self.cale.with_name(nume), text):
+                    self.neinlocuite.pop(nume, None)
+                    continue
+                n = self.neinlocuite[nume] = self.neinlocuite.get(nume, 0) + 1
+                if n >= 2:                                   # o dată se poate întâmpla (cineva îl citea); de la a doua oară la rând, ce se vede pe ecran e vechi
+                    greseli.append((nume, PermissionError(f"nu s-a putut înlocui de {n} ori la rând; pe disc a rămas cel vechi")))
             except OSError as e:
                 greseli.append((nume, e))
 

@@ -131,6 +131,18 @@ def create_app(engine) -> FastAPI:
     def geometrie():  # Creierul geometric: formele proaspete, desenate, examenele lui și ce a ieșit pe viu (scrisă de pariuai/geometrie)
         return _stare_scrisa(config.DATA_DIR / "geometrie" / "stare.json")
 
+    @app.get("/api/lectii")
+    def lectii():  # Lecțiile de fiecare minut: ce a prezis, ce a ieșit și cât a învățat (scrisă de pariuai/lectii)
+        return _stare_scrisa(config.DATA_DIR / "lectii" / "stare.json")
+
+    @app.get("/lectii")
+    def lectii_pagina():  # pagina întreagă a lecțiilor, așa cum o scrie procesul lor
+        try:
+            corp = (config.DATA_DIR / "lectii" / "Cum_invata_Pascal.html").read_bytes()
+        except OSError:
+            corp = '<!doctype html><html lang="ro"><meta charset="utf-8"><title>Lecțiile | Pascal</title><body style="font:16px system-ui;margin:40px">Lecțiile nu au început încă. <a href="/#creier">Înapoi la Creier</a></body></html>'.encode("utf-8")
+        return Response(corp, media_type="text/html; charset=utf-8", headers=FARA_CACHE)
+
     @app.get("/api/straturi/minut")
     def straturi_minut(id: str = ""):  # ce spune fiecare creier în minutul acesta; cu id: intrările unui simț, ca pagina să refacă socoteala
         from .straturi.ecran import raspuns_minut as rm

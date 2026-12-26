@@ -151,9 +151,11 @@ class Claude(Jucator):
 
     # ---------- deschiderea ----------
     def _refuz(self, h, de_ce, t):
-        self.asteapta.pop(h.get("id"), None)
+        astepta = self.asteapta.pop(h.get("id"), None)
         x = {"t": t // 1000, "id": h.get("id"), "piata": str(h.get("piata") or "?")[:30], "sens": h.get("sens") if h.get("sens") in ("LONG", "SHORT") else None, "usd": rot(h.get("cerut_usd", h.get("usd")), 0), "de_ce": de_ce}
         self.refuzuri = [*self.refuzuri, x][-REFUZURI:]
+        if astepta is not None and x["sens"] and getattr(self.gazda, "captura", None) is not None:
+            self.gazda.captura.noteaza(t, x["piata"], 1 if x["sens"] == "LONG" else -1, "refuz", self.id, de_ce)
 
     def _mai_tarziu(self, h, de_ce):
         h["nu_inca"] = de_ce

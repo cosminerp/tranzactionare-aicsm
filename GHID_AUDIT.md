@@ -8,7 +8,7 @@ Pascal rulează pe un singur calculator cu Windows. Citește prețuri și știri
 
 ## 2. Ce versiune citești
 
-`main` și `lab30h` sunt la fel, la 26 decembrie 2026. Pe calculator rulează instalarea 23. Instalarea 24 (creierul geometric, sursele oficiale) e în teste. Instalarea 25 (numele Pascal, sigla, regula mai strictă pentru banii geometriei) intră pe 27 decembrie.
+Primul audit a citit revizia `cbd641a`, rămasă în `main`. Răspunsul la cele 20 de constatări, cu ce s-a reparat și ce nu, e în `cercetare/audit_26_12/RASPUNS.md`; codul reparat e pe `lab30h`. Pe calculator rulează instalarea 24; 25 (Pascal, reparațiile auditului, lecțiile de fiecare minut) intră pe 27 decembrie.
 
 Documentele din rădăcină (`MANDAT_*`, `AUDIT_*`, `JURNAL_*`, `COMPANY_*`, `M31.md`) sunt istorie. Nu descriu aplicația de azi. Jurnalul la zi e `laborator30h/STARE.md`.
 
@@ -21,6 +21,7 @@ Documentele din rădăcină (`MANDAT_*`, `AUDIT_*`, `JURNAL_*`, `COMPANY_*`, `M3
 | Creierul în straturi gândește în fiecare minut | `pariuai/straturi/viu.py` (ce se știe la clipa t), `pariuai/straturi/trecere.py`, `pariuai/straturi/VIU.md` |
 | Creierul geometric caută forme în fiecare oră | `pariuai/geometrie/forme.py`, `pariuai/geometrie/invata.py`, `pariuai/geometrie/lucru.py` |
 | Claude primește raportul și hotărăște | `pariuai/dirijor/stare.py`, `pariuai/dirijor/rol.py`, `pariuai/dirijor/trader.py`, `pariuai/dirijor/hotarari.py` |
+| Lecțiile de fiecare minut: prezic, așteaptă, își dau notă, învață; drumul lor spre tranzacții de probă | `pariuai/lectii/`, `pariuai/curajos/cititori/lectii.py`, `cercetare/lectii/README.md`, `cercetare/lectii/protocol.json` |
 | Elevul răspunde înaintea lui Claude, apoi învață din notele lui | `pariuai/dirijor/elev.py`, `pariuai/dirijor/bucla.py` |
 | Jucătorii cer tranzacții | `pariuai/curajos/directie.py`, `pariuai/curajos/oracol.py`, `pariuai/curajos/claude.py` |
 | Cât se pune și cu ce levier | `pariuai/curajos/convingere.py`, `pariuai/curajos/casier.py`, `pariuai/curajos/claude_limite.py` |
@@ -34,22 +35,22 @@ Documentele din rădăcină (`MANDAT_*`, `AUDIT_*`, `JURNAL_*`, `COMPANY_*`, `M3
 | Nr. | Afirmația | Codul | Testul sau dovada |
 |---|---|---|---|
 | A1 | Niciun drum pornit implicit nu trimite ordine adevărate. | `pariuai/config.py`, `pariuai/broker.py`, `pariuai/curajos/ordine.py` | caută orice cerere semnată sau cu cheie |
-| A2 | Contul curajos plătește tot: 2 puncte de bază la ordinul care așteaptă, 5 la cel imediat, finanțarea pe oră, adâncimea registrului și 250 ms întârziere. | `pariuai/curajos/ordine.py`, `pariuai/curajos/cont.py` | `tests/test_curajos.py` |
-| A3 | Formele geometrice nu folosesc nimic din viitor. | `pariuai/geometrie/forme.py`, `pariuai/geometrie/invata.py` | `tests/test_geometrie.py`: aceleași forme când istoricul se taie la întâmplare |
+| A2 | Contul curajos plătește tot: 2 puncte de bază la ordinul care așteaptă, 5 la cel imediat, finanțarea pe oră, adâncimea registrului și 250 ms întârziere. | `pariuai/curajos/ordine.py`, `pariuai/curajos/cont.py` | `tests/test_curajos.py`, `tests/test_audit_bani.py` |
+| A3 | Formele geometrice nu folosesc nimic din viitor. | `pariuai/geometrie/forme.py`, `pariuai/geometrie/invata.py` | `tests/test_geometrie.py`: aceleași forme când istoricul se taie la întâmplare; `tests/test_audit_examene.py`: aceleași cazuri când seria se lungește |
 | A4 | Examenul geometriei e curat: 12 trimestre la rând, rețeaua învață numai din ce a fost înainte, cu un gol de 10 zile, cât ține cea mai lungă intrare. | `pariuai/geometrie/lucru.py` (`mers`, `invata`, `incheie`) | `cercetare/geometrie/` |
 | A5 | Elevul își spune părerea înainte să vadă nota lui Claude. | `pariuai/dirijor/bucla.py`, `pariuai/dirijor/elev.py` | `tests/test_dirijor_elev.py` |
 | A6 | Creierele în straturi primesc pe viu aceleași intrări ca la învățat, cu abaterile scrise în `pariuai/straturi/VIU.md`. | `pariuai/straturi/viu.py`, `pariuai/straturi/paritate.py` | `tests/test_straturi_paritate.py` |
 | A7 | La treptele 1–3 de îndrăzneală, contul nu ține în total peste 5 ori valoarea lui, iar o zi ca 10 octombrie 2025 nu îl lichidează. | `pariuai/curajos/convingere.py`, `pariuai/curajos/casier.py` | `tests/test_curajos_convingere.py`, `tests/test_curajos_casier.py` |
 | A8 | Claude nu poate face nimic în afara listei închise de hotărâri, orice ar scrie într-o știre. | `pariuai/dirijor/punte.py` (pornit fără unelte și fără conectori), `pariuai/dirijor/hotarari.py`, `pariuai/curajos/claude_limite.py` | `tests/test_dirijor.py` |
 | A9 | O pagină străină deschisă în același browser nu poate comanda aplicația. | `pariuai/paza_web.py`, `pariuai/web.py` | `tests/test_paza_web.py` |
-| A10 | O versiune proastă nu rămâne instalată. | `run.py` | `tests/test_supraveghetor_teste.py`, `tests/test_supraveghetor_date.py` |
+| A10 | O versiune proastă nu rămâne instalată, nici dacă supraveghetorul repornește în proba de 10 minute. | `run.py` | `tests/test_supraveghetor_teste.py`, `tests/test_supraveghetor_date.py`, `tests/test_audit_examene.py` |
 | A11 | Contul prudent: +15,9% pe an după costuri în 2025–2026, pe o perioadă deschisă o singură dată. | `pariuai/cont_ai/` | `cercetare/orchestrator/cont_ai/README.md`, `cercetare/orchestrator/judecator/cont_ai/README.md` |
 
 ## 5. Unde bănuim noi greșeli: începe de aici
 
 1. **Câștig din noroc.** În proiect s-au încercat sute de reguli. Corecția pentru numărul de încercări se face în fiecare studiu, nu pe tot proiectul. Pragul de t 2, cu 12 rețete încercate înainte, ajunge? Vezi `pariuai/geometrie/lucru.py` și `pariuai/atelier/`.
 2. **Cazuri care nu sunt independente.** Contractele cripto se mișcă împreună, iar o formă se ține până la 10 zile, deci rezultatele vecine se suprapun. Am măsurat-o la geometrie: pe bucăți de 10 zile, t scade numai de la 0,81 la 0,70. În schimb, aceeași rețetă aduce +0,18% de formă (t 1,6) pe 12 bucăți de 91 de zile și +0,08% (t 0,8) pe trimestre calendaristice: rezultatul depinde de locul în care se taie timpul (`cercetare/geometrie/README.md`). Aceeași probă lipsește la celelalte studii.
-3. **Simulatorul prea darnic.** Plasa a arătat bine în simulator și a pierdut pe viu, fiindcă simulatorul știa prețul prea devreme. Mai e undeva o greșeală de același fel? Uită-te la coada ordinelor, la stopuri, la golurile de preț de la deschiderea bursei americane și la contractele pe acțiuni în weekend: `pariuai/curajos/ordine.py`, `pariuai/curajos/executant.py`.
+3. **Simulatorul prea darnic.** Primul audit a găsit cinci locuri (execuții de dinainte de activare, saltul peste stop, închiderea forțată, finanțarea la repornire, cererea fără semnal); sunt reparate și probate. Au mai rămas altele? Plasa a arătat bine în simulator și a pierdut pe viu, fiindcă simulatorul știa prețul prea devreme. Mai e undeva o greșeală de același fel? Uită-te la coada ordinelor, la stopuri, la golurile de preț de la deschiderea bursei americane și la contractele pe acțiuni în weekend: `pariuai/curajos/ordine.py`, `pariuai/curajos/executant.py`.
 4. **Mărimea.** Kelly pornește de la un câștig așteptat pe care îl estimăm noi. Direcția ține zeci de poziții care se mișcă împreună. E riscul total prea mare pentru un semnal nedovedit? Vezi `pariuai/curajos/convingere.py` și `pariuai/curajos/directie.py`.
 5. **Examenele elevului.** Treapta 2 cere aceeași parte cu Claude în 60% din cazuri și o legătură de 0,35. S-ar putea trece numai copiind mișcarea din ultimele 24 de ore? Treapta 3 cere 40 de tranzacții pe hârtie și un martor tras la sorți. Poate un elev fără nicio pricepere să treacă din noroc, și cât de des?
 6. **Direcția, +136% pe an.** Cifra cuprinde și anii pe care s-au ales regulile. Cât rămâne numai pe 2025–2026 și ce presupune despre umplerea ordinelor? Vezi `cercetare/orchestrator/directia_mare/` și `cercetare/orchestrator/convingere/README.md`.
@@ -63,7 +64,9 @@ Nu le raporta ca descoperiri. Dacă ai o dovadă nouă despre ele, da.
 - Ținta de 0,5–1% pe zi nu e dovedită de nimic din ce avem.
 - Cifrele plasei pe iulie–septembrie 2026 sunt prea mari. Plasa e oprită.
 - Cele mai multe creiere în straturi nu și-au trecut examenul și nu le ascultă nimeni.
-- Geometria nu e dovedită și nu primește bani. Regula ei de până pe 26 decembrie, „trei examene la rând”, era slabă: în nopți vecine examenul vede aproape aceleași date. Acum cere trei examene la câte 30 de zile și cel puțin 200 de forme alese pe viu, pe plus.
+- Geometria nu e dovedită și nu primește bani. Regula ei de până pe 26 decembrie, „trei examene la rând”, era slabă: în nopți vecine examenul vede aproape aceleași date. Acum cere trei examene la câte 30 de zile și cel puțin 200 de forme trimise la ora lor, pe plus, iar pragul examenului crește cu numărul rețetelor încercate.
+- Contul prudent execută uneori la o cotație veche (constatarea 7 a primului audit). Regula lui e sigilată până la verdict, deci se repară în versiunea următoare.
+- Lecțiile de fiecare minut bat datul cu banul, dar cu de vreo zece ori mai puțin decât costă o tranzacție: pe trecut, regula lor ar fi pierdut exact costurile. Nu au bani și nu îi primesc fără probă.
 - Contul curajos are numai câteva zile. Rezultatul lui de până acum nu dovedește nimic, nici în bine, nici în rău.
 - Toate testele durează 47–71 de minute pe calculator.
 - `engine.py` și multe module din rădăcina `pariuai/` sunt vechi și numai analizează.
