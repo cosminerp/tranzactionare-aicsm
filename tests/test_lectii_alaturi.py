@@ -36,7 +36,7 @@ def ruleaza(rad, cu):
 
 
 def main():
-    with tempfile.TemporaryDirectory(prefix="lectii_alaturi_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="lectii_alaturi_", ignore_cleanup_errors=True) as tmp:
         A, va, ta, _ = ruleaza(Path(tmp), False)
         B, vb, tb, d = ruleaza(Path(tmp), True)
         assert len(A) > 20 and A == B and va == vb, (len(A), len(B), va, vb)

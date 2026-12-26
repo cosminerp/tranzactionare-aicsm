@@ -25,7 +25,7 @@ def main():
     node = shutil.which("node")
     if not node:
         return print("node lipsește: desenul lecțiilor nu s-a verificat aici")
-    with tempfile.TemporaryDirectory(prefix="lectii_pagina_") as tmp:
+    with tempfile.TemporaryDirectory(prefix="lectii_pagina_", ignore_cleanup_errors=True) as tmp:
         a = Motor(Path(tmp) / "a.db", pornire=samanta())
         for i in range(70):
             t = 1_800_000_000_000 + i * M

@@ -20,7 +20,7 @@ def ora(i):
 
 class Istoric(unittest.TestCase):
     def setUp(self):
-        d = tempfile.TemporaryDirectory()
+        d = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(d.cleanup)
         self.date = Path(d.name)
 

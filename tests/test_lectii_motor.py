@@ -32,7 +32,7 @@ def impinge(a,usd):
 
 class Probe(unittest.TestCase):
     def setUp(self):
-        d=tempfile.TemporaryDirectory()
+        d=tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(d.cleanup)
         self.rad=Path(d.name)
         loc=patch('pariuai.lectii.serviciu.REZERVA',0)          # proba nu depinde de cât loc are discul pe care rulează

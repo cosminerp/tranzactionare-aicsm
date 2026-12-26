@@ -36,7 +36,7 @@ class TestCaptura(unittest.TestCase):
         cls.flux = Flux()
 
     def setUp(self):
-        temp = tempfile.TemporaryDirectory()
+        temp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
         self.addCleanup(temp.cleanup)
         self.rad = Path(temp.name)
         self.d = self.rad / "lectii"
@@ -187,7 +187,7 @@ class TestCaptura(unittest.TestCase):
         from pariuai.straturi.comun import ORIZONTURI, SIMTURI
         from pariuai.straturi.ecran import intregi
         self.assertEqual((tuple(ORIZONTURI[1:4]), tuple(SIMTURI)), ((15, 60, 240), captura.SIMTURI))
-        with tempfile.TemporaryDirectory() as td:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
             d = Path(td)
             (d / "straturi").mkdir()
             (d / "geometrie").mkdir()
