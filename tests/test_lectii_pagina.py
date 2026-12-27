@@ -1,5 +1,5 @@
 """Lecțiile pe ecranul Creier: pagina se desenează cu ele, fără ele și cu date lipsă. Rulat în node, cu un raport adevărat al motorului; fără node se sare, spus pe față."""
-import json
+import json, re
 import shutil
 import subprocess
 import sys
@@ -43,6 +43,8 @@ def main():
     assert "A pornit cu ce a învățat din 106 zile reale" in O["viu"] and "Pe 106 zile reale" in O["gol"][4]
     assert "În ultima oră a învățat din" in O["viu"] and "Nu a mai învățat" not in O["viu"] + O["plin"], O["viu"]
     assert "Nu a mai învățat de la" in O["vechi"] and "Așteaptă primul minut" in O["nou"] and len(G["luna"]) == len(H)
+    css = (RAD / "pariuai" / "static" / "ai" / "ai.css").read_text("utf-8")
+    assert re.search(r"\.lectii\b[^{}]*\{[^}]*padding:[^;}]*var\(--lat\)", css), "secțiunea are aceleași margini ca vecinele ei; fără ele, textul se lipește de marginea ferestrei"
     print("Lecțiile pe ecranul Creier: trec")
 
 
