@@ -140,9 +140,8 @@ class Supervisor:
             t.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(f, t)
         keep = sorted(p for p in VERS.iterdir() if p.is_dir())
-        for old in keep[:-5]:
-            if old.name != self.state.get("versiune_buna"):  # la ea se revine: nu se șterge, oricât de veche ar fi
-                shutil.rmtree(old, ignore_errors=True)
+        for old in [p for p in keep if p.name != self.state.get("versiune_buna")][:max(len(keep) - 5, 0)]:      # rămân cinci; cea la care se revine nu se șterge, oricât de veche ar fi
+            shutil.rmtree(old, ignore_errors=True)
 
     def restore(self, tag: str):
         src = VERS / tag

@@ -177,7 +177,7 @@ def test_17_se_revine_la_versiunea_dovedita():
         for i in range(8):                                   # copiile vechi se șterg, dar niciodată cea la care se revine
             sv.state["versiune_buna"] = "20260101-000000-buna"
             sv.backup(f"20270101-00000{i}-x")
-        assert (d / ".versiuni" / "20260101-000000-buna").is_dir() and len(list((d / ".versiuni").iterdir())) <= 6
+        assert (d / ".versiuni" / "20260101-000000-buna").is_dir() and len(list((d / ".versiuni").iterdir())) == 5
 
 
 # ---------- 18: elevul ----------
