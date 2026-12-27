@@ -16,14 +16,15 @@ from pathlib import Path
 from . import inghetat
 from .regula import DOSAR, ORA, P, ZI, e_ora_de_lucru, limite, numar
 
-VERSIUNE, STEAG, SUBDOSAR, FISIER_DB, FISIER_JSON, FISIER_RATE = "cont-ai-2", "CONT_AI", "cont_ai", "cont_ai.db", "stare.json", "rate.json"
-INGHETATE = ("protocol.py", "istoric_surse.json", "instrumente.py", "evenimente.py", "alaturi.py", "burse.py", "perechi/neutru_actiuni.py", "perechi/doua_burse_modul.py", "regula.py", "ponderi.py", "plan.py", "cont.py", "registru.py", "executie.py", "cotatii.py", "date.py", "calcul.py", "m2.py", "siguranta.py",
+VERSIUNE, STEAG, SUBDOSAR, FISIER_DB, FISIER_JSON, FISIER_RATE = "cont-ai-3", "CONT_AI", "cont_ai", "cont_ai.db", "stare.json", "rate.json"
+INGHETATE = ("protocol.py", "../minim.py", "istoric_surse.json", "instrumente.py", "evenimente.py", "alaturi.py", "burse.py", "perechi/neutru_actiuni.py", "perechi/doua_burse_modul.py", "regula.py", "ponderi.py", "plan.py", "cont.py", "registru.py", "executie.py", "cotatii.py", "date.py", "calcul.py", "m2.py", "siguranta.py",
              "surse/__init__.py", "surse/trend.py", "surse/finantare.py", "surse/finantare_f7.py", "surse/model_a.py", "surse/model2.py", "surse/model2_semnal.py", "surse/model2_date.py", "surse/model2_parametri.json")
 PERIOADA_COT, PERIOADA_ORDINE, FARA_COTATIE_S = 300.0, 7.0, 1_800
 FISIER_INGHETATE = "inghetate.json"                    # acțiunile al căror preț a sărit, de când și de la ce preț
 SPREAD_GOL_PB = 500.0                                  # o carte de ordine cu spread peste 5% e goală: piața se socotește fără cotație (rămâne prețul de dinainte, nu se tranzacționează)
 REPORNESTE = "reporneste"                              # fișierul pe care îl pune numai Cosmin, după o oprire a contului
 NOTA_PORNIRE = "Contul a pornit la circa jumătate din mărimea din protocol, dintr-un defect al primului calcul: ziua dintre istoricul înghețat și pornire era o joi fără date, iar multiplicatorii au fost luați de la zero. Mărimea crește singură, numai joia, câte jumătate din drumul rămas. Defectul e reparat pentru conturile noi; mărimea acestui cont nu a fost atinsă."
+NOTA_3 = "De la 27 decembrie 2026 contul nu mai deschide poziții sub 200 USD și lucrează cu mărimi de 1,7 ori mai mari: ai cerut-o tu, fiindcă o poziție de câțiva dolari nu poate aduce nimic. Pe istoria din iulie 2022 până azi, aceleași semnale ținute în poziții mai puține și mai mari au ieșit mai bine decât în o sută de poziții mici. Pozițiile mici de dinainte rămân până nu le mai vrea sursa lor. Istoricul contului merge mai departe neatins."
 PROBA_FARA_S, PROBA_MAX_S = 900, 3_600                 # cât așteaptă o regulă nouă: fără starea supraveghetorului (proba lui are 10 minute) și cel mult
 MESAJ_PROBA = "Versiunea nouă a aplicației e în proba de 10 minute. Contul își păstrează pozițiile și continuă îndată după ea."
 
@@ -105,7 +106,8 @@ class Serviciu:
             self.reg.copie(self.dosar / f"cont_ai_inainte_{self.cont.amprenta[:8]}.db")
             prima = next((d for _, _, tip, d in self.reg.citeste() if tip == "decizie"), None); start = self.cont.versiuni[0][1] if self.cont.versiuni else self.cont.amprenta
             jumatate = prima and start in inghetat.PORNIRE_LA_JUMATATE and not any(x["cheie"] == "pornire_la_jumatate" for x in self.cont.note)
-            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})] + ([("nota", {"cheie": "pornire_la_jumatate", "zi": prima["zi"], "m": {k: x for k, x in prima["m"].items() if x}, "text": NOTA_PORNIRE})] if jumatate else []))
+            trei = self.cont.amprenta in inghetat.INAINTE_DE_3 and not any(x["cheie"] == "regula_3" for x in self.cont.note)
+            self._scrie(int(ceas() * 1000), [("versiune", {"amprenta": self.semn})] + ([("nota", {"cheie": "regula_3", "text": NOTA_3})] if trei else []) + ([("nota", {"cheie": "pornire_la_jumatate", "zi": prima["zi"], "m": {k: x for k, x in prima["m"].items() if x}, "text": NOTA_PORNIRE})] if jumatate else []))
         self.cot, self.decalaj, self.urm_cot, self.rate, self.executori, self.copil, self.rez, self.contracte = {}, 0.0, 0.0, {}, {}, None, None, {}; self.antrenor, self.urm_antrenare = None, 0.0; self.fara, self.urm_calcul, self.alarma, self.eroare_calcul, self.refa = {}, 0.0, None, "", bool(self.cont.ordine) or self.cont.alegere_fara_ordine
         self.cotatii_alaturi = cotatii_alaturi or (self._cere_alaturi if cotatii is None else lambda: {}); self.cot_alaturi, self.urm_alaturi, self.vecin, self.rez_vecin, self.urm_vecin, self.urm_lista = {}, 0.0, None, None, 0.0, 0.0
         try:
@@ -256,13 +258,21 @@ class Serviciu:
     def _trimite(self, la, inchide_tot=False):
         """Ordinele către ținta surselor, socotite din poziția de acum; chemate din nou nu dublează nimic."""
         from .plan import ordine
-        O, X, refuz = ordine(self.cont, self.cot, self.contracte, limite(self.setari()), int(la // ZI), inchide_tot or bool(self.cont.oprit) or self.cont.pauza == int(la // ZI), {k: x["nume"] for k, x in self._fise().items()})
+        O, X, refuz = ordine(self.cont, self.cot, self.contracte, limite(self.setari()), int(la // ZI), inchide_tot or bool(self.cont.oprit) or self.cont.pauza == int(la // ZI), {k: x["nume"] for k, x in self._fise().items()}, self._analistul(int(la // ZI)))
         ev = ([("ordin", {"ordine": O, "refuzuri": refuz})] if O or refuz else []) + [("incrucisare", x) for x in X]
         if ev:
             self._scrie(int(la * 1000), self._finantare(la) + ev)
         for o in O:
             self._executor(o)
         self.refa = False; self._ordine_vii(la)
+
+    def _analistul(self, zi) -> dict:
+        """Ce crede analistul despre fiecare piață; gol cât timp nu și-a trecut examenul. O greșeală a lui nu oprește ordinele."""
+        try:
+            from ..analist.serviciu import scoruri
+            return scoruri(self.dosar.parent, zi)
+        except Exception as ex:  # noqa: BLE001
+            self.jurnal(f"analistul: {type(ex).__name__}: {ex}"); return {}
 
     def _executor(self, o):
         from .executie import ExecutorPasiv, Politica
@@ -566,7 +576,7 @@ class Serviciu:
                 mem["acoperire"] *= self._mij("PF_XBTUSD") / mem["pret"]
             carti[k] = {"gol": not b["u"], "ponderi": {s: u * (self._mij(s) if s in self.cot else c.pret[s]) / B for s, u in b["u"].items()}, "memorie": mem}
         return {"zi": zi, "amprenta": self.semn, "db": str(self.dosar / "piete.db"), "pana_la": (la // ORA) * ORA + P["minut_stop"] * 60, "carti": carti, "spreaduri": {s: round(spread_pb(self.cot[s]), 3) for s in kr if not self.cot[s]["oprita"]}, "preturi": {s: self._mij(s) for s in kr}, "m": {k: c.m.get(k, 0.0) for k in F},
-                "familii": {k: x["familie"] for k, x in F.items()}, "parti": {k: x["parte"] if x["stare"] == "in_cont" else 0.0 for k, x in F.items()}, "direct": c.ultima is None, "reia": la % ZI < P["reia_model2_s"] or c.ultima is None and la - c.start / 1000 < P["reia_model2_s"], "joi": zi % 7 == 0, "tinta_vol": P["tinta_vol"], "levier": limite(self.setari())["levier"],
+                "familii": {k: x["familie"] for k, x in F.items()}, "parti": {k: x["parte"] if x["stare"] == "in_cont" else 0.0 for k, x in F.items()}, "direct": c.ultima is None or any(q > c.ultima and x in inghetat.INAINTE_DE_3 for q, x in c.versiuni), "reia": la % ZI < P["reia_model2_s"] or c.ultima is None and la - c.start / 1000 < P["reia_model2_s"], "joi": zi % 7 == 0, "tinta_vol": P["tinta_vol"], "levier": limite(self.setari())["levier"],
                 "exercitiu": {k: c.randamente(k) for k in c.umbra}, "expunere": {k: b["exp"] for k, b in c.umbra.items()}}
 
     def _decide(self, la, r):

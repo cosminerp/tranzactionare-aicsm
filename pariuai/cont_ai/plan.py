@@ -4,6 +4,7 @@ import math
 from . import executie
 from .cont import ALATURATE
 from .regula import P, ZI, frana
+from ..minim import factori, se_muta, tinte
 
 
 def e_scoasa(sim, contract, zi) -> bool:
@@ -71,17 +72,17 @@ def umbra_noua(b, r, cot, zi, vii=None) -> dict:
 
 def scara(cont, m, lim, valoare, joi) -> tuple:
     """(cât din unitățile cărții-umbră intră în cont, pentru fiecare sursă; capitalul de referință). Capitalul de referință se mută joia, ca să nu se tranzacționeze zilnic pentru câțiva dolari.
-    `reducere` = cât din mărimea socotită ia sursa în cont; restul riscului nu se dă altcuiva, contul stă mai puțin investit."""
+    `reducere` = cât din mărimea socotită ia sursa în cont; restul riscului nu se dă altcuiva, contul stă mai puțin investit. `marire` = de câte ori e tot contul față de versiunea 2 (hotărârea proprietarului, 27.12.2026)."""
     ref = valoare if joi or cont.ultima is None else cont.cap_ref; f = 0.0 if cont.oprit else frana(cont.scadere(valoare), lim)
-    return {k: m.get(k, 0.0) * x["reducere"] * f * ref / P["baza"] if x["stare"] == "in_cont" else 0.0 for k, x in cont.surse.items() if k not in ALATURATE}, ref
+    return {k: m.get(k, 0.0) * x["reducere"] * P["marire"] * f * ref / P["baza"] if x["stare"] == "in_cont" else 0.0 for k, x in cont.surse.items() if k not in ALATURATE}, ref
 
 
 def _rotunjeste(x, pas): return math.copysign(math.floor(abs(x) / pas + 1e-9) * pas, x) if x else 0.0
 
 
-def ordine(cont, cot, contracte, lim, zi, inchide_tot=False, nume=None) -> tuple:
+def ordine(cont, cot, contracte, lim, zi, inchide_tot=False, nume=None, scor=None) -> tuple:
     """(ordine, încrucișări, motive de neintrare). Din poziția de acum către ținta netă a surselor; la oprire sau pauză totul merge la zero, imediat."""
-    E = max(cont.valoare({s: mijloc(q) for s, q in cot.items() if s in cont.poz}), 0.0); T, brut, k_sim, refuz = {}, {}, {}, {}
+    E = max(cont.valoare({s: mijloc(q) for s, q in cot.items() if s in cont.poz}), 0.0); T, brut, k_sim, refuz, inauntru, minim = {}, {}, {}, {}, {}, P["pozitie_min_usd"]
     for k, a in cont.scala.items():
         for s, u in cont.umbra[k]["u"].items():
             brut.setdefault(s, {})[k] = 0.0 if inchide_tot else a * u
@@ -90,7 +91,7 @@ def ordine(cont, cot, contracte, lim, zi, inchide_tot=False, nume=None) -> tuple
         q = cot.get(s)
         if q is None:
             refuz[s] = "fără cotație"; continue
-        t = sum(brut.get(s, {}).values()); T[s] = t; p = mijloc(q); x = cont.piete.get(s, {}); lim_poz = E * lim["risc_piata"] / (2 * max(x.get("vol") or .05, .005)) / p
+        t = sum(brut.get(s, {}).values()); T[s] = t; p = mijloc(q); x = cont.piete.get(s, {}); lim_poz = min(E * lim["risc_piata"] / (2 * max(x.get("vol") or .05, .005)), P["parte_volum"] * (x.get("volum") or 0.0) if minim else math.inf) / p
         if abs(t) > lim_poz:
             T[s] = math.copysign(lim_poz, t)
         H = cont.poz.get(s, {}).get("u", 0.0); motiv = None
@@ -108,6 +109,15 @@ def ordine(cont, cot, contracte, lim, zi, inchide_tot=False, nume=None) -> tuple
             T[s] = 0.0 if T[s] * H <= 0 else math.copysign(min(abs(T[s]), abs(H)), H)
             if t and abs(T[s]) < abs(t):
                 refuz[s] = motiv
+        else:
+            inauntru[s] = lim_poz * p
+    if minim and not inchide_tot:                              # nicio poziție de câțiva dolari: suma fiecărei părți stă în mai puține poziții, de cel puțin `minim` USD; cele mici de dinainte se închid când nu le mai vrea sursa lor
+        pr = {s: mijloc(cot[s]) for s in inauntru}; D = {s: T[s] * p for s, p in pr.items()}; F = factori(D, scor) if scor else {}      # părerea analistului, numai după ce și-a trecut examenul
+        W = tinte({s: u * F.get(s, 1.0) for s, u in D.items()}, {s: cont.poz[s]["u"] * p for s, p in pr.items() if s in cont.poz}, inauntru, minim)
+        for s, p in pr.items():
+            if T[s] and s not in W and s not in cont.poz:
+                refuz[s] = f"partea ei ar fi sub {minim:.0f} USD"
+            T[s] = W.get(s, 0.0) / p
     g = sum(abs(t) * mijloc(cot[s]) for s, t in T.items())
     if g > lim["levier"] * E > 0:
         T = {s: t * lim["levier"] * E / g for s, t in T.items()}
@@ -117,7 +127,7 @@ def ordine(cont, cot, contracte, lim, zi, inchide_tot=False, nume=None) -> tuple
         if q.get("oprita") and H:
             refuz.setdefault(s, "piață suspendată"); continue
         du = -H if t == 0 else _rotunjeste(t - H, pas); d = {k: b.get(k, 0.0) * f - a.get(s, 0.0) for k, a in cont.aloc.items()}; d = {k: x for k, x in d.items() if abs(x) > 1e-15}
-        if abs(du) * p < P["ordin_min_usd"] and not (t == 0 and H):
+        if abs(du) * p < P["ordin_min_usd"] and not (t == 0 and H) or minim and t * H > 0 and not se_muta(t * p, H * p, minim):
             du = 0.0
         if not d or (du == 0 and sum(abs(x) for x in d.values()) * p / 2 < P["ordin_min_usd"]):
             continue

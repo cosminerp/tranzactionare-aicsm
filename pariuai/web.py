@@ -135,6 +135,10 @@ def create_app(engine) -> FastAPI:
     def lectii():  # Lecțiile de fiecare minut: ce a prezis, ce a ieșit și cât a învățat (scrisă de pariuai/lectii)
         return _stare_scrisa(config.DATA_DIR / "lectii" / "stare.json")
 
+    @app.get("/api/analist")
+    def analist():  # ce a învățat din toate tranzacțiile posibile, lansate sau nu (scrisă de pariuai/analist)
+        return _stare_scrisa(config.DATA_DIR / "analist" / "stare.json")
+
     @app.get("/lectii")
     def lectii_pagina():  # pagina întreagă a lecțiilor, așa cum o scrie procesul lor
         try:

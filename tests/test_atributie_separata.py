@@ -27,7 +27,8 @@ def main():
     t = time.time(); assert A.pas_separat(n, acum) is nou                    # aceeași stare: fără recalcul
     lab = laborator.Laborator.__new__(laborator.Laborator); lab.store, lab._erori, lab._p4 = n, set(), {}
     lab._paza_validari = threading.Lock(); lab._p4_cerut, lab._p4_activ = None, False; A._CACHE.clear()
-    t = time.time(); lab._planifica_atributia(acum - 2 * laborator.H); lab._planifica_atributia(acum - laborator.H); durata = time.time() - t
+    poarta = threading.Event(); lab._atributia = lambda: (poarta.wait(60), laborator.Laborator._atributia(lab))      # [27.12.2026] calculul pornește numai după ce au venit amândouă barele. Pe un calculator încărcat, firul o lua uneori pe prima singură, iar proba respingea o actualizare bună
+    t = time.time(); lab._planifica_atributia(acum - 2 * laborator.H); lab._planifica_atributia(acum - laborator.H); durata = time.time() - t; poarta.set()
     assert durata < .2, durata
     for _ in range(1200):
         if not lab._p4_activ: break

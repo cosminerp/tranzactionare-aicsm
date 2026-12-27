@@ -14,6 +14,7 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, replace
 
+from .. import minim
 from ..plasa.conturi import MAKER, TAKER
 from . import convingere
 from .flux import INCALZIRE, LIMITE_FLUX
@@ -150,8 +151,9 @@ class Executant:
         usd = float(h.get("usd") or 0.0)
         pret = (p.ask if op.sens > 0 else p.bid) if op.hotarat else p.mijloc      # o sumă hotărâtă e cea plătită, nu cea de la mijloc
         cant = C.bursa.rotunjit(op.piata, usd / (pret or p.marcaj)) if usd > 0 else 0.0
-        if usd < 10 or cant <= 0:
-            return self._refuz(h.get("motiv") or "nu merită după costuri" if usd < 10 else "sub treapta bursei", op, h)
+        jos = 10.0 if C.proba_usd else minim.MINIM           # la probă se joacă dinadins cu sume mici; contul nu deschide poziții de câțiva dolari
+        if usd < jos or cant <= 0:
+            return self._refuz("sub treapta bursei" if usd >= jos else h.get("motiv") or ("nu merită după costuri" if usd < 10 else f"ar fi o poziție de {usd:.0f} USD, sub cei {minim.MINIM:.0f} de la care deschide contul"), op, h)
         self.nr += 1
         x = Tranzactie(self.nr, op, h, t)
         info = {"jucator": op.jucator, "siguranta_pct": h.get("siguranta_pct"), "levier": h.get("levier"), "risc_pct": h.get("risc_pct"), "orizont_s": op.orizont_s, "de_ce": op.de_ce,

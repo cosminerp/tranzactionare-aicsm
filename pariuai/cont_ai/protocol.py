@@ -1,17 +1,18 @@
-"""Regula înghețată a Contului AI, versiunea 2. Stă în .py, ca supraveghetorul să o salveze și să o dea înapoi odată cu codul; protocol.json e versiunea 1, neatinsă, pentru drumul înapoi."""
+"""Regula înghețată a Contului AI, versiunea 3. Stă în .py, ca supraveghetorul să o salveze și să o dea înapoi odată cu codul; protocol.json e versiunea 1, neatinsă, pentru drumul înapoi."""
 import json
 
 PROTOCOL = json.loads(r"""
 {
- "versiune": "cont-ai-2",
+ "versiune": "cont-ai-3",
  "stare": "scris la 24.12.2026, înainte de prima zi. Versiunea 2 (25.12.2026) numai adaugă: oprirea contului la 26 și la 52 de săptămâni, verificările scrise în registru, actualizarea fără blocaj. Mărimile, pragurile și sursele versiunii 1 sunt neschimbate; protocol.json, cu ele, rămâne pentru drumul înapoi. Amprenta (inghetat.py) acoperă regula, sursele, contabilitatea și execuția",
+ "versiunea_3": "27.12.2026, hotărârea proprietarului: nicio poziție de câțiva dolari și un cont mai îndrăzneț. Se schimbă numai contul: (a) nu se mai deschide nicio poziție sub 200 USD; suma fiecărei părți, LONG și SHORT, rămâne cea calculată, dar stă în mai puține poziții, cele mai mari; (b) mărimea întregului cont e de 1,7 ori cea din versiunea 2; (c) o piață primește cel mult 1% din volumul ei zilnic; (d) o poziție se ajustează numai cu cel puțin 100 USD și un sfert din ea; (e) multiplicatorii se iau o dată de pe istoric, ca la pornire, deci dispare jumătatea lipsă de la prima zi. (f) analistul (pariuai/analist) poate împărți altfel aceiași bani între piețele unei părți, cel mult dublu la una, dar numai după ce trece examenul scris în motor.EXAMEN; până atunci se socotește numai pe hârtie. Pozițiile mici de dinainte rămân până nu le mai vrea sursa lor. Sursele, exercițiile lor, frâna, oprirea și judecata lor sunt neschimbate, deci dovada fiecărei surse merge mai departe. Pragul de 200 USD l-a dat proprietarul; mărimea s-a ales după o regulă scrisă înainte de cifre: cea mai mare la care șansa de a atinge oprirea de la -20% într-un an rămâne sub 10% dacă viitorul aduce jumătate din câștigul din trecut. Proba, 13.07.2022-23.12.2026: Sharpe 1,45 față de 1,18, cost 4,9% pe an la o expunere de 0,85; cercetare/pozitii_mici",
  "ce_e": "un singur cont virtual de 10.000 USD pe perpetuele Kraken, care adună surse de profit slab legate între ele; numai date publice, niciun ordin, nicio cheie",
  "configuratia": "hotărâtă de coordonator la 24.12.2026, înainte de deschiderea seifului contului comun: două familii la risc egal. TREND = trend_btc_eth și trend_saptamanal pe Kraken, egale între ele. MODEL = model2. Judecătorul a dat model2 verdictul „real, dar fragil” (25.12.2026), deci partea lui se înjumătățește, iar restul riscului nu se redistribuie: contul stă mai puțin investit. Modelul A, finanțarea și formatorul rămân în exercițiu. Prima hotărâre punea și modelul A în cont, pornind de la o cifră a altei reguli (Sharpe 1,06; regula înghețată are 0,46 pe DEV); a fost schimbată înainte de seif. Partea familiilor nu se mai reglează după rezultate",
  "decizie": "o dată pe zi, după 00:16 UTC, în proces separat, numai din bare zilnice închise, ca ordinele să plece în prima oră a zilei; fereastră de 6 ore; o zi nescrisă rămâne ratată. Cereri multe și calcul numai în minutele 16-57 ale orei, ca să nu atingă ferestrele planului P+V (minutele 0-15)",
  "modelul2": "regula agentului MODEL2, neschimbată (surse/model2_semnal.py, surse/model2_date.py); antrenat o dată pe lună, pe calculator, noaptea, în proces separat cu prioritatea cea mai mică; un model care ordonează piețele altfel decât cel de dinainte (corelație sub 0,5) nu se folosește. Până la prima antrenare lucrează modelul lunii 12.2026 din studiu",
  "surse": "fiecare sursă are o carte-umbră proprie (exercițiu) de 10.000 USD, la expunerea ei naturală, cu costul estimat și finanțarea reală; ea dă volatilitatea, siguranța și verdictul. Numai sursele in_cont pun bani din cont",
  "marimea": "risc egal pe familii (o familie poate avea o parte mai mică), apoi risc egal în familie; volatilitate pe 60 de zile, podea 0,7 din cea lungă; țintă 15% pe an; o familie poartă cel mult 60% din țintă; se mută joia, numai la diferențe de peste 20%, jumătate din drum. Finanțarea se socotește la o volatilitate de cel puțin 13% pe an (verdictul judecătorului, 24.12.2026). La pornire multiplicatorii sunt cei pe care regula i-ar fi avut pe istoricul înghețat",
- "compensare": "pe piață se ține suma unităților surselor; numai diferența se tranzacționează, minimum 10 USD; costul, comisionul și finanțarea se împart surselor după partea lor, la cent",
+ "compensare": "pe piață se ține suma unităților surselor; numai diferența se tranzacționează (vezi versiunea 3 pentru sumele minime); costul, comisionul și finanțarea se împart surselor după partea lor, la cent",
  "executie": "ordin care așteaptă la cel mai bun preț cel mult 15 minute, apoi intră imediat (ExecutorPasiv); comision 2 pb, respectiv 5 pb",
  "finantare": "rata reală Kraken, pe oră, pentru timpul ținut; orele cu aplicația oprită se iau din istoricul public",
  "limite": "se aplică mereu valoarea mai strictă dintre setările aplicației și protocol. Frâna: mărimea x0,75 la -8% față de vârf, x0,5 la -13%, oprire la -20%; repornește numai Cosmin. Pe piață: cel mult 1% din cont pierdut la o mișcare de 2 abateri zilnice",
@@ -89,6 +90,9 @@ PROTOCOL = json.loads(r"""
   "banda": 0.2,
   "pas": 0.5,
   "ordin_min_usd": 10.0,
+  "pozitie_min_usd": 200.0,
+  "marire": 1.7,
+  "parte_volum": 0.01,
   "spread_max_pb": 60.0,
   "volum_min_usd": 50000.0,
   "cotatie_veche_s": 120,

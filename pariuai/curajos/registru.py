@@ -282,10 +282,11 @@ class Registru:
         return r
 
     def curata(self, acum_s: int):
-        """O dată pe zi: umplerile și minutele mai vechi de 60 de zile nu mai folosesc la nimic (zilele, viețile și tranzacțiile rămân)."""
+        """O dată pe zi, numai amănuntele mai vechi de 60 de zile: umplerile una câte una și minutele dintre ore. Istoricul rămâne pentru totdeauna: zilele, viețile, tranzacțiile întregi, ce s-a întâmplat și valoarea contului la fiecare oră."""
         lim = acum_s - PASTREAZA_ZILE * 86400
-        for tabel, unitate in (("umpleri_umbre", 1000), ("umpleri", 1000), ("reteta_umpleri", 1000), ("evenimente", 1000), ("minute", 1), ("casier_minute", 1)):
+        for tabel, unitate in (("umpleri_umbre", 1000), ("umpleri", 1000), ("reteta_umpleri", 1000), ("casier_minute", 1)):
             self.sterge(tabel, "t<?", lim * unitate)
+        self.sterge("minute", "t<? AND t%3600!=0", lim)
 
     def inchide(self):
         self.opreste_firul()

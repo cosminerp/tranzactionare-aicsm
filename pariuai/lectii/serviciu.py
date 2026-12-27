@@ -79,6 +79,32 @@ def consuma(a, rad, acum_ms):
         cont+=int(nou)
     return cont,probleme
 
+class Vecin:
+    """Analistul tranzacțiilor (pariuai/analist) lucrează în același proces, câteva secunde pe zi. O greșeală a lui nu atinge lecțiile: se scrie lângă datele lui și se reia peste un sfert de oră."""
+    def __init__(self,date):
+        self.date,self.a,self.urm=date,None,0.
+
+    def minut(self,acum):
+        if acum<self.urm:return
+        self.urm=acum+60
+        try:
+            if self.a is None:
+                from ..analist.serviciu import Analist
+                self.a=Analist(self.date)
+            self.a.minut(acum)
+        except Exception:
+            self.inchide()
+            self.urm=acum+900
+            (self.date/"analist").mkdir(parents=True,exist_ok=True)
+            scrie(self.date/"analist"/"ultima_eroare.txt",traceback.format_exc())
+
+    def inchide(self):
+        a,self.a=self.a,None
+        if a is not None:
+            try:a.inchide()
+            except Exception:pass
+
+
 class Resurse:
     def __init__(self):
         self.t,self.cpu=time.monotonic(),time.process_time()
@@ -153,7 +179,7 @@ def executa(date,o_data=False,parinte=None,redus=False):
     activ=rad/"activ"
     viu=_parinte_viu(parinte) if parinte else (lambda:True)
     lacat=Lacat(rad/"proces.lock")
-    a=None
+    a=vecin=None
     try:
         for _ in range(10 if parinte else 1):
             if lacat.incuie():break
@@ -162,6 +188,7 @@ def executa(date,o_data=False,parinte=None,redus=False):
         res=Resurse()
         a=Motor(rad/"invatare.sqlite",sursa,samanta() if sursa=="captura" else None)
         ist=citeste(rad/"istoric.json")
+        vecin=Vecin(date)
         oper=None
         ultima=0
         precedent=None
@@ -200,6 +227,7 @@ def executa(date,o_data=False,parinte=None,redus=False):
                         d=stare(a,int(time.time()),ist,res.citire(),alerte)
                         publica(rad,d)
                         ultima,precedent=acum,alerte
+                    vecin.minut(acum)
                     if o_data:return 0
                 except Exception:
                     scrie(rad/"ultima_eroare.txt",traceback.format_exc())
@@ -207,6 +235,7 @@ def executa(date,o_data=False,parinte=None,redus=False):
                     time.sleep(2)
                 time.sleep(2)
     finally:
+        if vecin:vecin.inchide()
         if a:a.inchide()
         lacat.f.close()
     return 0

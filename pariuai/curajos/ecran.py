@@ -5,7 +5,7 @@ import math
 import os
 
 from . import convingere as cv
-from .casa import GARANTIE_MAX, LINISTE_PCT, PAUZA_MAX_MS
+from .casa import CAPITAL_USD as BAZA, GARANTIE_MAX, LINISTE_PCT, PAUZA_MAX_MS
 from .conducere import marimea, varianta
 from .ordine import JOS, SUS
 from .plasa_mare import cate, mii
@@ -80,6 +80,16 @@ def treptele(P) -> list:
     return o
 
 
+def _de_la_inceput(c) -> list:
+    """Drumul contului din prima zi, peste toate viețile: suma de pornire plus tot ce a câștigat sau a pierdut. O viață nouă pune bani noi, dar nu șterge ce a fost. Cel mult 400 de puncte."""
+    a, b = c.execute("SELECT MIN(t), MAX(t) FROM minute WHERE cont='curajos'").fetchone()
+    if a is None:
+        return []
+    pas = max(60, -(-(b - a) // 24000) * 60)
+    pas = pas if pas <= 3600 else -(-pas // 3600) * 3600     # după 60 de zile rămân numai orele întregi
+    return [[t, round(BAZA + n, 2)] for t, n in c.execute("SELECT t, valoare - intrat FROM minute WHERE cont='curajos' AND (t % ? = 0 OR t = ?) ORDER BY t", (pas, a))]
+
+
 def _istorie(P):
     """Zilele încheiate, viețile și verificarea siguranței se citesc din registru numai când se schimbă."""
     cheie = (P.zi_cont, P.casa.cont.viata, P.ceas.ms() // 3600000, P.reg.istorie)      # zilele și viețile ajung în registru după câteva secunde
@@ -88,7 +98,7 @@ def _istorie(P):
         zile = [{"zi": z, "net_usd": rot(n), "net_pct": rot(p, 3), "tranzactii": k} for z, n, p, k in c.execute("SELECT zi, net, net_pct, tranzactii FROM zile WHERE cont='curajos' AND jucator='*' ORDER BY zi DESC LIMIT 60")][::-1]
         vieti = [{"nr": n, "de_la": a // 1000, "pana_la": b // 1000, "maxim": m, "final": f, "motiv": mo, "lectie": l}
                  for n, a, b, m, f, mo, l in c.execute("SELECT nr, de_la, pana_la, maxim, final, motiv, lectie FROM vieti WHERE cont='curajos' ORDER BY nr DESC LIMIT 20")]
-        P._istorie = (cheie, zile, vieti, calibrarea(P.reg, P.casa), {j: n for j, n in c.execute("SELECT jucator, SUM(tranzactii) FROM zile WHERE cont='curajos' GROUP BY jucator")})
+        P._istorie = (cheie, zile, vieti, calibrarea(P.reg, P.casa), {j: n for j, n in c.execute("SELECT jucator, SUM(tranzactii) FROM zile WHERE cont='curajos' GROUP BY jucator")}, _de_la_inceput(c))
     return P._istorie[1:]
 
 
@@ -142,7 +152,7 @@ def _brat(P, b, t) -> list:
 
 def ecranul(P, t) -> dict:
     k, c, minut = P.casa, P.casa.cont, t // 60000
-    zile, vieti, calibrare, tranz_vechi = _istorie(P)
+    zile, vieti, calibrare, tranz_vechi, toata = _istorie(P)
     e, o = c.expunere(), k.bursa.suma_ordine()
     net_tot = c.valoare - c.intrat                           # peste toate viețile
     v24, i24, n24, r24 = c.acum_24h(minut)
@@ -211,7 +221,7 @@ def ecranul(P, t) -> dict:
                         "trepte": trepte, "text": f"Într-o zi ca 10 octombrie 2025 ar pierde circa {mii(rea['zi_rea_usd'])} USD din {mii(c.valoare)}, iar la ghinion {mii(rea['zi_rea_ghinion_usd'])}."
                                 + (" Treapta 5 folosește marja generală a bursei; în Europa nu se poate așa." if P.comenzi["indrazneala"] >= 5 else "")},
         "invatare": P.inv.ecran(),
-        "curba": P.curba + [[t // 1000, rot(c.valoare)]], "zile": zile + [{"zi": P.zi_cont, "net_usd": rot(netazi), "net_pct": rot(100 * netazi / v0, 3) if v0 else None, "tranzactii": c.nr_tranz - c.zi0["tranzactii"]}],
+        "curba": P.curba + [[t // 1000, rot(c.valoare)]], "curba_toata": toata + [[s, rot(v - c.intrat + BAZA)] for s, v in P.curba if s > max(toata[-1][0] if toata else 0, c.pornita_la // 1000)] + [[t // 1000, rot(c.valoare - c.intrat + BAZA)]], "zile": zile + [{"zi": P.zi_cont, "net_usd": rot(netazi), "net_pct": rot(100 * netazi / v0, 3) if v0 else None, "tranzactii": c.nr_tranz - c.zi0["tranzactii"]}],
         "piete": L[:80], "ultimele": [_tranzactie(u) for u in reversed(k.ultimele)], "intregi": k.intregi.ecran(t), "pozitii": poz[:80], "jucatori": juc, "vieti": vieti,
         "umbre": [_umbra(u, t) for u in P.umbre] + ([{"id": "prudent", "nume": P.prudent.nume, "net_usd": rot(P.prudent.cont.valoare - P.prudent.cont.intrat), "umpleri": P.prudent.cont.nr, "usd_zi": None}] if P.prudent else []) + _brat(P, P.gemenii, t) + _brat(P, P.noi, t) + _brat(P, P.deblocari, t),
         "calibrare": calibrare, "putere": cv.putere_masurata([z["net_pct"] / 100 for z in zile if z["net_pct"] is not None]),

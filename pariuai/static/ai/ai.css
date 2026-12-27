@@ -440,7 +440,8 @@ h1 .et{font-weight:500;letter-spacing:0;vertical-align:5px;margin-left:6px}
 .t-vorba :is(th,td):last-child{color:var(--sters)}
 .registru.r-viu{grid-template-columns:repeat(2,minmax(0,1fr))}
 .registru.r-viu3{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--linie)}
-.r-viu>section{container:viu/inline-size}
+.r-viu>section,.r-viu>div>section{container:viu/inline-size}
+.r-viu>div{min-width:0;border-left:1px solid var(--linie)}.r-viu>div>section{padding:18px var(--lat) 24px}.r-viu>div>section+section{border-top:1px solid var(--linie)}
 .r-viu>section+section,.r-viu3>section+section{border-left:1px solid var(--linie)}
 .r-viu h2{margin-bottom:4px}
 .t-viu,.t-viu thead,.t-viu tbody{display:block;width:100%}
@@ -928,7 +929,7 @@ button.buton{border:0;font-size:1rem}
   .fisa-c{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;border:solid var(--marca);border-width:2px 0;padding:12px 0 16px;margin-bottom:6px}
   .r-dir{grid-template:"chat chat" auto "maner maner" auto "idei hot" auto "atel atel" auto "rez rez" auto "piete surse" auto/minmax(0,1.15fr) minmax(0,1fr)}
   .d-maner{border-left:0;border-top:1px solid var(--linie)}.d-chat{min-height:520px}
-  .r-viu>section+section,.r-viu3>section+section{border-left:0;border-top:1px solid var(--linie)}
+  .r-viu>section+section,.r-viu3>section+section,.r-viu>div{border-left:0;border-top:1px solid var(--linie)}
   .registru.r-viu3{grid-template-columns:repeat(2,minmax(0,1fr))}.r-viu3>.v-zile{grid-column:1/-1}.r-viu3>.v-vieti{border-left:1px solid var(--linie)}
   .r-acasa{grid-template:"poz surse" auto "poz piata" 1fr "sigur sigur" auto/minmax(0,1.15fr) minmax(0,1fr)}
   .a-sigur{border-left:0;border-top:1px solid var(--linie)}
@@ -1107,3 +1108,8 @@ button.buton{border:0;font-size:1rem}
 .gf-trim{display:flex;gap:4px;height:96px;position:relative}.gf-trim::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--linie2)}.gf-trim i{flex:1;position:relative}.gf-trim u{position:absolute;left:0;right:0;border-radius:2px}.gf-trim .sus{bottom:50%;background:var(--plus)}.gf-trim .jos{top:50%;background:var(--minus)}
 @media (max-width:1100px){.gf-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){.gf-lista,.gf-ex{grid-template-columns:minmax(0,1fr)}}
+
+/* Portofoliul contului curajos: o singură coloană, cu toate pozițiile */
+.r-port.r-curaj{display:block}
+.capat .c-cont{margin:0}
+.lectii h3{margin:16px 0 0}.lectii>p{margin-top:8px}

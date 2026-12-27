@@ -119,7 +119,7 @@ try:
     sys.path.insert(0, str(APP))
     for modul in ("pariuai.cont_ai", "pariuai.model_zilnic"):
         M = import_module(modul)
-        lipsa = [f for f in M.INGHETATE if (M.DOSAR / f).relative_to(APP).as_posix() not in L]
+        lipsa = [f for f in M.INGHETATE if (M.DOSAR / f).resolve().relative_to(APP.resolve()).as_posix() not in L]
         ok(not lipsa and (M.DOSAR / "amprenta.json").relative_to(APP).as_posix() in L, f"{modul}: tot ce intră în amprenta înghețată e în copie, împreună cu amprenta", lipsa)
     print(f"TOATE CELE {n} VERIFICĂRI AU TRECUT")
 finally:

@@ -189,7 +189,7 @@ def construieste(c, cot, F, lim, la, executori, calculeaza, eroare, dosar) -> di
             "inchise": [{"piata": eticheta(x["sim"]), "sens": "LONG" if x["sens"] > 0 else "SHORT", "castig_usd": _r(x["castig"]), "cost_usd": _r(x["cost"]), "finantare_usd": _r(x["fin"]), "deschis": x["de_la"], "inchis": x["la"], "motiv": x.get("motiv") or "Sursele nu o mai țin."} for x in reversed(c.inchise[-60:])], "jurnal": _jurnal(c, F), "surse": surse, "piete": piete, "regim": _regim(c.regim, ms),
             "executie": {"tranzactii": n, "asteptare_pct": _r(100 * e["asteptate"] / n, 1) if n else None, "cost_mediu_pb": _r(1e4 * e["cost"] / vb) if vb else None, "comisioane_usd": _r(e["comisioane"]), "spread_usd": _r(e["cost"] - e["comisioane"]), "finantare_usd": _r(e["finantare"]), "economisit_usd": _r(e["economisit"]), "ore_finantare_lipsa": _r(c.ore_lipsa, 1), "asteptare": _asteptare(c)},
             "decizia": _decizia(c), "urmatoarea": {"la": urm * 1000, "ce": "Calculează acum toate piețele." if calculeaza else "Recalculează toate piețele și mută doar ce merită."}, "invatare": _invatare(dosar, la),
-            "judecator": _judecator(c, ms, zc), "burse": _burse(c, pr), "inghetate": _inghetate(dosar), "note": [{"la": x["la"], "text": x["text"]} for x in c.note]}
+            "judecator": _judecator(c, ms, zc), "burse": _burse(c, pr), "inghetate": _inghetate(dosar), "note": [{"la": x["la"], "text": x["text"]} for x in c.note if x["cheie"] != "pornire_la_jumatate" or not any(y["cheie"] == "regula_3" for y in c.note)]}
 
 
 LIVRAT = json.loads((Path(__file__).with_name("surse") / "model2_parametri.json").read_text(encoding="utf-8"))["luna"][:7]
@@ -238,7 +238,7 @@ def _risc_intreg(F) -> float:
     for x in F.values():
         if x["stare"] == "in_cont":
             G.setdefault(x["familie"], []).append(x["parte"] * x["reducere"])
-    return _r(100 * P["tinta_vol"] * min(1.0, sum((P["cap_familie"] * sum(v) / len(v)) ** 2 for v in G.values()) ** .5), 1)
+    return _r(100 * P["marire"] * P["tinta_vol"] * min(1.0, sum((P["cap_familie"] * sum(v) / len(v)) ** 2 for v in G.values()) ** .5), 1)
 
 
 P_DOVADA = FISE["cont"]

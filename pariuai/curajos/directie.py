@@ -34,6 +34,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import minim
+from ..analist.serviciu import scoruri
 from ..cont_ai import instrumente, plan, ponderi
 from ..cont_ai.cont import Cont
 from ..model_zilnic import univers
@@ -47,7 +49,7 @@ BAZA = 10_000.0                                              # cărțile de exer
 PUTERE, NESIGURANTA, PUTERE_MAX = 0.66, 0.28, 1.0            # puterea cinstită a direcției pe an (judecătorul, 25.12.2026) și nesiguranța ei; rezultatele vii o mută încet, cel mult până la 1
 ORIZONT_ZILE = 7
 ZILE_RISC = 60
-BANDA, BANDA_BRUT, PRAG_USD = 0.30, 0.10, 25.0               # o poziție se mută numai dacă e la peste 30% de țintă și diferența e de cel puțin 25 USD; expunerea întreagă, la peste 10%
+BANDA, BANDA_BRUT, PRAG_USD = 0.30, 0.10, minim.MINIM / 2     # o poziție se mută numai dacă e la peste 30% de țintă și diferența e de cel puțin 100 USD; expunerea întreagă, la peste 10%
 MINUT = 20                                                   # verificarea orară, după minutele aglomerate ale aplicației
 VECHI_S = 3 * ZI_S
 PARTE_VOLUM = 0.01                                           # o poziție: cel mult 1% din volumul zilnic al pieței
@@ -150,9 +152,10 @@ def tinte(carti: dict, tarie: dict, m: dict, zile: dict, vol: dict, volum: dict,
     return {"usd": usd, "risc_zi": riscul({p: u / valoare for p, u in usd.items()}, zile, vol), "brut": sum(map(abs, usd.values())), "taiat_de": taiat, "lichiditate": sorted(subtiri), "surse": din}
 
 
-def mutari(dorit: dict, tinut: dict, banda: float = BANDA, prag: float = PRAG_USD) -> dict:
+def mutari(dorit: dict, tinut: dict, banda: float = BANDA, prag: float | None = None) -> dict:
     """{piata: poziția nouă}: numai ce a ieșit din bandă, ce s-a întors și ce nu mai e dorit. Când se mută, merge până la țintă.
     Dacă expunerea întreagă e la peste 10% de cea dorită (contul a scăzut sau a crescut repede), banda se strânge la 10%: levierul nu are voie să fugă în sus după o pierdere."""
+    prag = PRAG_USD if prag is None else prag
     a, b = sum(map(abs, dorit.values())), sum(map(abs, tinut.values()))
     if b and abs(a / b - 1) > BANDA_BRUT:
         banda = min(banda, BANDA_BRUT)
@@ -475,10 +478,22 @@ class Directia(Baza):
         if loc is not None and loc < D["brut"] and (not cerut_vechi or loc < 0.999 * cerut_vechi):      # gazda a dat mai puțin decât s-a cerut: toate scad la fel. Un loc cât cererea de ora trecută nu e o tăiere
             f = max(loc, 0.0) / D["brut"]                    # expunerea de aici e deja tăiată de volumele piețelor, ca și cererea: se compară la fel cu la fel
             D = {**D, "usd": {p: f * u for p, u in D["usd"].items()}, "risc_zi": f * D["risc_zi"], "brut": f * D["brut"], "taiat_de": "levier"}
+        try:
+            sc = scoruri(self.registru.parent.parent, zi)    # părerea analistului: goală cât timp nu și-a trecut examenul
+        except Exception:  # noqa: BLE001 — fără ea se lucrează ca până acum
+            sc = {}
+        if sc:
+            F = minim.factori(D["usd"], sc)
+            D = {**D, "usd": {p: u * F.get(p, 1.0) for p, u in D["usd"].items()}}
+        limita = {}
         for p in list(D["usd"]):                             # pe o piață cu spread mare sau volum mic nu se intră și nu se adaugă, numai se micșorează
             q, h = self.piete[p], tinut.get(p, 0.0)
+            limita[p] = PARTE_VOLUM * volum.get(p, 0.0)
             if (getattr(q, "spread_pb", None) or 0.0) > SPREAD_MAX_PB or volum.get(p, 0.0) < VOLUM_MIN_USD:
-                D["usd"][p] = 0.0 if D["usd"][p] * h <= 0 else math.copysign(min(abs(D["usd"][p]), abs(h)), h)
+                D["usd"][p], limita[p] = 0.0 if D["usd"][p] * h <= 0 else math.copysign(min(abs(D["usd"][p]), abs(h)), h), abs(h)
+        toate = {p for p, u in D["usd"].items() if u}
+        usd = minim.tinte(D["usd"], tinut, limita, minim.MINIM, lambda p: p in C)      # nicio poziție de câțiva dolari: suma fiecărei părți stă în mai puține poziții, de cel puțin 200 USD; companiile, între ele
+        D = {**D, "usd": usd, "brut": sum(map(abs, usd.values())), "risc_zi": riscul({p: u / v for p, u in usd.items()}, zile, vol) if v > 0 else 0.0, "mici": sorted(toate - set(usd))}
         self.detalii = {**D, **cerut, "tarie": tarie, "vol": vol, "oprite": sorted(oprite), "soc": soc_10_10(D["usd"], vol), "levier": sum(map(abs, D["usd"].values())) / v if v > 0 else 0.0}
         M = mutari(D["usd"], tinut)
         M.update({p: 0.0 for p, u in self.cerute.items() if u and not D["usd"].get(p) and p not in M and p in self.piete})      # cerută și încă necumpărată, dar semnalul a dispărut: cererea se retrage
@@ -580,6 +595,8 @@ class Directia(Baza):
     def _de_ce_iese(self, p) -> str:
         if p in self.detalii.get("oprite", ()):
             return "Se închide: piața e anunțată pentru scoatere."
+        if p in self.detalii.get("mici", ()):
+            return f"Semnalul ei e prea slab pentru o poziție de {minim.MINIM:.0f} USD: banii merg la semnalele mai puternice."
         if self.cate and p in self.detalii.get("surse", ()):
             return f"Nu mai e între cele mai sigure {self.cate} semnale: locul ei merge la unul mai tare."
         if p in self.companii.P.get("afara", {}):
@@ -697,7 +714,7 @@ class Directia(Baza):
             n_, x_ = len([u for u in D["usd"].values() if u]), round(D["soc"] / 50) * 50
             k_, l_ = Counter(map(clasa, D["usd"])), sum(u > 0 for u in D["usd"].values())
             una = {"monede": "monedă", "companii": "companie"}
-            fel = (f" mari, cele mai sigure din {cate_sunt(D['semnale'], 'semnal', 'semnale')}: {', '.join(f'{b} {una.get(a, a) if b == 1 else a}' for a, b in k_.most_common())}; {l_} LONG și {n_ - l_} SHORT." if self.cate else " pe zile, după trend și după cele două modele" + (f", din care {cate_sunt(k_['companii'], 'o companie', 'companii')}, la jumătate de mărime" if k_["companii"] else "") + ".")
+            fel = (f" mari, cele mai sigure din {cate_sunt(D['semnale'], 'semnal', 'semnale')}: {', '.join(f'{b} {una.get(a, a) if b == 1 else a}' for a, b in k_.most_common())}; {l_} LONG și {n_ - l_} SHORT." if self.cate else " pe zile, după trend și după cele două modele" + (f", din care {cate_sunt(k_['companii'], 'o companie', 'companii')}" if k_["companii"] else "") + f". Nu mai deschide nimic sub {minim.MINIM:.0f} USD.")
             text = (f"{n_} {'poziție' if n_ == 1 else 'de poziții' if n_ % 100 >= 20 or n_ and n_ % 100 == 0 else 'poziții'}{fel} Expunere {nr(D['levier'])} × contul; oscilație calculată {nr(100 * D['risc_zi'])}% pe zi."
                     + f" O zi ca 10.10.2025 ar {'aduce' if x_ > 0 else 'lua'} acum circa {abs(x_):,.0f} USD.".replace(",", ".")
                     + (" Tăiată de plafonul contului." if D["taiat_de"] else "") + " Riscul scris la o poziție = pierderea la o mișcare contra de 2 abateri în 7 zile.")

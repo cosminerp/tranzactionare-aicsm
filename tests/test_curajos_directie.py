@@ -18,6 +18,9 @@ from pariuai.cont_ai import date as DA  # noqa: E402
 from pariuai.cont_ai.registru import Registru  # noqa: E402
 from pariuai.curajos import convingere as C, directie as D  # noqa: E402
 
+PRAGURI = D.minim.MINIM, D.PRAG_USD
+D.minim.MINIM, D.PRAG_USD = 1.0, 25.0      # aici se verifică semnalele, unul câte unul; pragul de 200 USD are proba lui, la capătul fișierului
+
 aprox = lambda a, b, e=1e-6: abs(a - b) <= e
 ZI, ORA, MIN = 86_400_000, 3_600_000, 60_000
 Z0 = 20_830; T0 = Z0 * ZI + 30 * MIN
@@ -152,4 +155,21 @@ A, B = lume_vot(True), lume_vot(False); qa, qb = A.pas(T0 + 2 * MIN), B.pas(T0 +
 # BTC urcă 2% cât SHORT-ul lui ar fi așteptat; un LONG intrat pe loc scade 3%, dar nu e meritul votului, care era de acord cu el
 A.piete["PF_XBTUSD"].marcaj *= 1.02; A.piete[next(c.piata for c in qa if c.usd > 0)].marcaj *= .97; vot(A, T0 + ORA, +1); A.pas(T0 + ORA + 4 * MIN); assert A.j.ecran()["votul_orar"]["intrari"] == 12 - sh and len(A.j.vot_viu) == sh; vot(A, T0 + 2 * ORA, -1); A.pas(T0 + 2 * ORA + 4 * MIN); e = A.j.ecran()["votul_orar"]
 assert e["intrari"] == 12 and e["amanate"] == sh and e["zile"] == 1 and aprox(e["castig_pb_pe_intrare"], 200 / 12, .06) and len((A.d / "curajos" / "directie_votul.jsonl").read_text(encoding="utf-8").splitlines()) == 12, e      # SHORT pe BTC amânat două ore: vindea cu 2% mai sus
+# nicio poziție de câțiva dolari (hotărârea proprietarului, 27.12.2026): cu pragul adevărat, suma fiecărei părți rămâne, dar stă în poziții de cel puțin 200 USD
+D.minim.MINIM, D.PRAG_USD = PRAGURI; assert PRAGURI == (200.0, 100.0)
+from pariuai import minim as MI  # noqa: E402
+U = {f"L{i}": 90.0 + i for i in range(20)} | {f"S{i}": -100.0 - i for i in range(10)} | {"C1": 60.0, "C2": 70.0, "C3": 75.0, "mare": 3000.0}; W = MI.concentreaza(U, {}, grupa=lambda p: p[0] == "C")
+lg, sh, co = [[u for p, u in W.items() if p[0] in q] for q in ("Lm", "S", "C")]; assert all(abs(u) >= 200 for u in W.values()) and abs(sum(lg) - sum(u for p, u in U.items() if p[0] in "Lm")) < 1 and abs(sum(sh) + 1045) < 1 and len(co) == 1 and abs(sum(co) - 205) < 1, W      # companiile își țin banii lor: 205 USD într-una singură, nu risipiți între monede
+assert MI.concentreaza({"a": 50.0, "b": 20.0}, {}) == {} and MI.concentreaza({"a": 60.0}, {}) == {} and MI.concentreaza({}, {"a": 500.0}) == {}, "din sume prea mici nu se face o poziție: nici 60 USD nu se întind până la 200"
+T0_ = {"a": 5.0, "b": 900.0, "c": -4.0, "d": 80.0}; H_ = {"a": 12.0, "c": 7.0, "d": 260.0, "e": 9.0}; W = MI.concentreaza(T0_, H_); assert W["a"] == 12.0 and "c" not in W and "e" not in W and "d" not in W and abs(W["b"] - 985) < 1e-6, W      # cea de 12 USD stă; ce s-a întors sau nu mai e dorit se închide; cea mare rămasă fără semnal destul de tare își dă banii
+assert MI.concentreaza({"a": 140.0, "b": 150.0}, {"a": 200.0})["a"] == 290.0 and set(MI.concentreaza({"a": 140.0, "b": 150.0}, {})) == {"b"}, "o poziție ținută are întâietate la semnale aproape la fel"
+assert MI.tinte({"a": 400.0, "b": 390.0}, {}, {"a": 1000.0, "b": 30.0}) == {"a": 430.0} and MI.tinte({"a": -400.0}, {}, {"a": 250.0}) == {"a": -250.0} and MI.tinte({"a": 400.0}, {"a": 20.0}, {"a": 50.0}) == {"a": 20.0}, "cât încape pe piață"
+assert not MI.se_muta(300, 250) and MI.se_muta(400, 250) and MI.se_muta(0, 5) and MI.se_muta(-200, 200) and not MI.se_muta(0, 0) and not MI.se_muta(1200, 1000) and MI.se_muta(1251, 1000)
+# părerea analistului: goală cât timp nu și-a trecut examenul; după aceea aceiași bani pe fiecare parte, altfel împărțiți
+def cu_scor(scor=None):
+    A = Lume(); A.alege(Z0, T0 + MIN)
+    if scor: (A.d / "analist").mkdir(); (A.d / "analist" / "scoruri.json").write_text(json.dumps(scor), encoding="utf-8")
+    return {c.piata: c.usd for c in A.pas(T0 + 2 * MIN) if c.usd}
+ZA = (T0 + 2 * MIN) // 86_400_000; sc = {p: [i, -i] for i, p in enumerate(P)}; x, y, z = cu_scor(), cu_scor({"zi": ZA, "dovedit": False, "scor": sc}), cu_scor({"zi": ZA, "dovedit": True, "scor": sc})
+suma = lambda q, s: sum(u for u in q.values() if u * s > 0); assert x == y != z and all(abs(u) >= 200 for u in (*x.values(), *z.values())) and all(abs(suma(x, s) - suma(z, s)) < .02 * abs(suma(x, s)) for s in (1, -1)), (x, z)
 print("OK contul curajos: direcția")

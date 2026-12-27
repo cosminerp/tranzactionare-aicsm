@@ -8,30 +8,14 @@ FISE = json.loads(r"""
   "sharpe": 1.06,
   "ani": 4.45,
   "asteptari": {
-   "de_unde": "judecătorul, 25.12.2026: 20.000 de drumuri simulate din fluxul contului, cu frâna și cu oprirea la -20%",
-   "an_pct": 7.0,
-   "sharpe": 0.66,
+   "de_unde": "proba din 27.12.2026: 20.000 de drumuri simulate din contul cu poziții de cel puțin 200 USD, cu jumătate din câștigul din trecut, cu frâna și cu oprirea la -20%; 8 din 100 ajung la oprire într-un an",
+   "an_pct": 12.5,
+   "sharpe": 0.73,
    "sapt": {
-    "4": {
-     "minus_pct": 44,
-     "de_la_pct": -2.4,
-     "pana_la_pct": 4.0
-    },
-    "13": {
-     "minus_pct": 36,
-     "de_la_pct": -3.9,
-     "pana_la_pct": 8.0
-    },
-    "26": {
-     "minus_pct": 30,
-     "de_la_pct": -4.9,
-     "pana_la_pct": 12.5
-    },
-    "52": {
-     "minus_pct": 24,
-     "de_la_pct": -5.4,
-     "pana_la_pct": 19.9
-    }
+    "4": {"minus_pct": 42, "de_la_pct": -4.7, "pana_la_pct": 7.6},
+    "13": {"minus_pct": 36, "de_la_pct": -7.8, "pana_la_pct": 15.1},
+    "26": {"minus_pct": 32, "de_la_pct": -9.1, "pana_la_pct": 22.9},
+    "52": {"minus_pct": 26, "de_la_pct": -9.9, "pana_la_pct": 36.2}
    }
   }
  },

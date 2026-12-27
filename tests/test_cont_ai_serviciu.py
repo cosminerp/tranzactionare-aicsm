@@ -6,6 +6,7 @@ from pariuai import cont_ai as M  # noqa: E402
 from pariuai.cont_ai import regula, stare, surse  # noqa: E402,F401
 from pariuai.cont_ai.cont import Cont  # noqa: E402
 
+regula.P.update(pozitie_min_usd=0.0, marire=1.0)          # aici se verifică serviciul, pe cifrele versiunii 2; mărimile versiunii 3 se verifică la capătul fișierului și în test_cont_ai_bani.py
 ZI, ORA = 86_400, 3_600; aprox = lambda a, b, e=1e-6: abs(a - b) <= e; NUME = ["PF_XBTUSD", "PF_ETHUSD"] + [f"PF_S{i}USD" for i in range(12)]; Z0 = 20_815 // 7 * 7 + 1         # vineri
 fise = {s: {"tickSize": .01, "contractValueTradePrecision": 4, "tradeable": True} for s in NUME}
 
@@ -184,8 +185,8 @@ L8.t += 1; L8.pret["PF_XBTUSD"] = x * 1.05; L8.mergi(D1 + 9 * ORA); assert aprox
 # 14d. datele fixate la pornire: la 4 săptămâni se scrie o singură dată ce a adus așteptarea ordinelor; la 13 numai cum stă contul
 def sari(l, z, sec=600): l.t = z * ZI + sec; l.porneste(); return l.s.cont          # aplicația a stat oprită până în ziua aceea
 L9 = Lume(tempfile.mkdtemp()); L9.m, L9.raspuns = L.m, lambda a: {"trend_btc_eth": tinta(XBT=.4, ETH=.4)}; L9.mergi(D1 + ORA); L9.raspuns = None; x = L9.stare(); z0 = L9.s.cont.start // 1000 // ZI; J_ = lambda l: {q["saptamani"]: q for q in l.stare()["judecator"]}
-assert [(q["saptamani"], q["sansa_minus_pct"], q["interval_pct"], q["prag_pct"], q["total_pct"], q["trece"], q["rezultat"]) for q in x["judecator"]] == [(4, 44, [-2.4, 4.0], None, None, None, None), (13, 36, [-3.9, 8.0], None, None, None, None), (26, 30, [-4.9, 12.5], -5.0, None, None, None), (52, 24, [-5.4, 19.9], 0.0, None, None, None)]
-assert x["versiune"] == "c2" and x["cont"]["asteptat_an_pct"] == 7 and x["cont"]["regula_oprire"] == "Contul închide tot și se oprește la −20% față de vârf, la 26 de săptămâni dacă e sub −5% și la 52 de săptămâni dacă e sub zero. Repornește numai Cosmin." and x["executie"]["asteptare"]["propunere"] is None and x["executie"]["asteptare"]["verificare_la"] == x["judecator"][0]["data"] and "se vede dacă așteptarea" in x["executie"]["asteptare"]["text"]
+assert [(q["saptamani"], q["sansa_minus_pct"], q["interval_pct"], q["prag_pct"], q["total_pct"], q["trece"], q["rezultat"]) for q in x["judecator"]] == [(4, 42, [-4.7, 7.6], None, None, None, None), (13, 36, [-7.8, 15.1], None, None, None, None), (26, 32, [-9.1, 22.9], -5.0, None, None, None), (52, 26, [-9.9, 36.2], 0.0, None, None, None)]
+assert x["versiune"] == "c2" and x["cont"]["asteptat_an_pct"] == 12.5 and x["cont"]["regula_oprire"] == "Contul închide tot și se oprește la −20% față de vârf, la 26 de săptămâni dacă e sub −5% și la 52 de săptămâni dacă e sub zero. Repornește numai Cosmin." and x["executie"]["asteptare"]["propunere"] is None and x["executie"]["asteptare"]["verificare_la"] == x["judecator"][0]["data"] and "se vede dacă așteptarea" in x["executie"]["asteptare"]["text"]
 c = sari(L9, z0 + 28); L9.mergi((z0 + 28) * ZI + 15 * 60 + 50); assert not c.verificari; e_ = dict(c.exec); L9.mergi((z0 + 28) * ZI + 2 * ORA); w = c.verificari[4]; assert set(c.verificari) == {4} and w["trece"] and w["tranzactii"] == e_["tranzactii"] == 2 and aprox(w["economisit_usd"], e_["economisit"], .006) and aprox(w["total_pct"], 100 * (w["valoare"] / 1e4 - 1), .006)
 a_ = L9.stare()["executie"]["asteptare"]; assert e_["economisit"] < 0 and a_["propunere"] == "imediat" and a_["economisit_usd"] == w["economisit_usd"] and "a pierdut" in a_["text"] and "Propunere: ordinele să intre imediat." in a_["text"] and J_(L9)[4]["total_pct"] == w["total_pct"] and "de la pornire" in J_(L9)[4]["rezultat"] and felurile(L9).count("verificare") == 1
 c.verificari[4] = {**w, "economisit_usd": 3.1, "economisit_t": .4}; from pariuai.cont_ai.stare import _asteptare  # noqa: E402
@@ -217,4 +218,9 @@ fa, stop, S0, d = Fals(), threading.Event(), M.Serviciu, Path(tempfile.mkdtemp()
 def cade(*a, **k_): stop.set(); raise RuntimeError("amprenta nu se potrivește")
 M.Serviciu = cade; M.ruleaza(fa, d, stop); M.Serviciu = S0; E.config.ROOT = rad; assert len(fa.j) == 1 and "amprenta" in fa.j[0] and M.raspuns(d)["stare"] == "oprit" and "amprenta" in M.raspuns(d)["mesaj"] and not list((d / "cont_ai").glob("*.tmp"))
 s = "".join(p.read_text(encoding="utf-8") for p in M.DOSAR.rglob("*.py")); assert not any(x in s for x in ("AddOrder", "sendorder", "api_key", "api_secret", "ghic"))
+# mărimile versiunii 3, cap la cap: prima alegere după trecerea de la o regulă veche își ia mărimea întreagă, iar contul nu deschide nimic sub 200 USD; istoricul rămâne
+regula.P.update(pozitie_min_usd=200.0, marire=1.7); V = M.inghetat.INAINTE_DE_3[0]; d3 = tempfile.mkdtemp()
+L3 = Lume(d3); L3.raspuns = lambda a: {"trend_btc_eth": tinta(XBT=.5, ETH=.5)}; L3.mergi(L3.t + 3 * ORA); assert L3.s.cont.ultima and not L3.s._intrare(L3.t, int(L3.t // ZI))["direct"], "la o versiune la fel, mărimea se mută numai joia"
+L3.s.cont.versiuni.append([int(L3.t * 1000) + 1, V]); assert L3.s._intrare(L3.t, int(L3.t // ZI))["direct"], "prima alegere după versiunea 2 ia mărimea de pe istoric"
+L3.s.cont.versiuni[-1][0] = L3.s.cont.ultima - 1; assert not L3.s._intrare(L3.t, int(L3.t // ZI))["direct"] and all(abs(o["du"]) * o["mij"] >= 199 for o in L3.s.cont.ordine.values())
 print("OK contul AI: serviciul")
