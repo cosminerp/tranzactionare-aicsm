@@ -15,6 +15,7 @@ import shutil
 import sys
 import tempfile
 import time
+import types
 from pathlib import Path
 
 TMP = tempfile.mkdtemp(prefix="pariuai_radar04_")
@@ -147,19 +148,20 @@ def test_istoric(st):
 
 
 def test_api_ui(st):
-    from pariuai import panou, radar_familii
+    from pariuai import panou, radar_familii, radar_piata as rp
 
     class Eng:
         pass
     eng = Eng()
     eng.store = st
-    vechi_piata, vechi_fam = panou.piata, radar_familii.familii
+    vechi_piata, vechi_fam, vechi_ceas = panou.piata, radar_familii.familii, rp.time
+    rp.time = types.SimpleNamespace(time=lambda: NOW / 1000)      # [27.12.2026] ora probei, nu a calculatorului: datele ei sunt din 5 decembrie, iar pagina privește 21 de zile în urmă, deci de azi le-ar fi socotit prea vechi
     panou.piata = lambda e, s: {"simbol": s, "radar": None, "precizie": []}
     radar_familii.familii = lambda e: {}
     try:
         P = radar_familii.piata_completa(eng, "A")
     finally:
-        panou.piata, radar_familii.familii = vechi_piata, vechi_fam
+        panou.piata, radar_familii.familii, rp.time = vechi_piata, vechi_fam, vechi_ceas
     assert P["precizie"] == [] and P["istoric"]["voci"] and P["istoric"]["bare"] and len(P["grafic"]) == 3, P.keys()
     from pariuai.web import clean
     json.dumps(clean(P), allow_nan=False)
