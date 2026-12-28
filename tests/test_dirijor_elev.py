@@ -178,7 +178,9 @@ def test_fara_tabel():
 
 def test_forma():
     s = H.schema(False, True)
-    assert "lectia" in s["required"] and s["properties"]["lectia"] == {"type": "string"} and "lectia" not in H.schema()["properties"] and "`lectia`" in rol.TRADER and "`lectia`" in trader.SARCINA and len(EL.NUME) == 22
+    assert "lectia" in s["required"] and s["properties"]["lectia"] == {"type": "string"} and "lectia" not in H.schema()["properties"] and "`lectia`" in rol.ELEV and "`lectia`" in trader.SARCINA_LECTIEI and len(EL.NUME) == 22
+    f = H.schema(False, True, lectie=False)                  # în ziua în care filtrul a refuzat lecția, restul se cere la fel
+    assert "lectia" not in f["properties"] and "lectia" not in f["required"] and "tranzactii" in f["required"] and "`lectia`" not in rol.TRADER + trader.SARCINA
 
 
 if __name__ == "__main__":

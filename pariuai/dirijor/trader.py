@@ -26,8 +26,9 @@ MONEDE, INCHISE = 20, 15
 CLASE = (("actiuni", "Companii"), ("indici", "Indici"), ("marfuri", "Mărfuri"), ("monede", "Monedele cele mai mișcate"))
 NUME = {"actiuni": "companii", "marfuri": "mărfuri"}
 IESIRI = {"stop": "la stop", "tinta": "la țintă", "orizont": "la termen", "cerut": "ieșită de tine", "viata": "închisă odată cu viața contului", "scoasa": "contract scos de bursă"}
-SARCINA = (f"\n\nApoi tranzacțiile tale, la orice gândire. Întâi pozițiile deschise: ieși din vreuna acum? Pe acelea le scrii în `inchide`. Pe urmă tabelul piețelor, cu companiile întâi: cel mult {LIM.ODATA} tranzacții noi în `tranzactii`, "
-           "numai unde aștepți o mișcare care aduce 20–100 USD. Dacă nu vezi nimic bun, le lași goale și spui asta în `bilant`, într-o frază. La urmă, lecția pentru elevul tău, în `lectia`: note pentru cel puțin 25 de piețe din tabel, din toate clasele.")
+SARCINA = (f"\n\nApoi tranzacțiile tale, la orice verificare. Întâi pozițiile deschise: ieși din vreuna acum? Pe acelea le scrii în `inchide`. Pe urmă tabelul piețelor, cu companiile întâi: cel mult {LIM.ODATA} tranzacții noi în `tranzactii`, "
+           "numai unde aștepți o mișcare care aduce 20–100 USD. Dacă nu vezi nimic bun, le lași goale și spui asta în `bilant`, într-o frază.")
+SARCINA_LECTIEI = " La urmă, lecția pentru elevul tău, în `lectia`: note pentru cel puțin 25 de piețe din tabel, din toate clasele."
 
 _d = lambda x: x if isinstance(x, dict) else {}
 _l = lambda x: [y for y in x if isinstance(y, dict)] if isinstance(x, list) else []
@@ -35,11 +36,11 @@ _t = lambda x, n: neutru(ascunde(x, n))
 
 
 # ---------- ce hotărăște ----------
-def forma() -> dict:
+def forma(lectie=True) -> dict:
     """Câmpurile traderului din forma răspunsului: tranzacțiile, ieșirile (limitele le verifică `primeste`) și notele pentru elev (le citește `elev.py`)."""
     n, s = {"type": "number"}, {"type": "string"}
     c = {"piata": s, "sens": {"type": "string", "enum": ["LONG", "SHORT"]}, "usd": n, "stop_pct": n, "tinta_pct": n, "orizont_ore": n, "incredere": n, "motiv": s}
-    return {"tranzactii": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": list(c), "properties": c}}, "inchide": {"type": "array", "items": s}, "lectia": s}
+    return {"tranzactii": {"type": "array", "items": {"type": "object", "additionalProperties": False, "required": list(c), "properties": c}}, "inchide": {"type": "array", "items": s}, **({"lectia": s} if lectie else {})}
 
 
 def tabelul(data, t) -> dict | None:

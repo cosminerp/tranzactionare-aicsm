@@ -814,6 +814,16 @@ def test_inregistrare():
         elif e[0] in "AQ":
             q[e[2]] = (e[3], e[4])
     assert tr == astept and q == ult
+    # legătura cu Binance cade între ultimul preț primit și scrierea lui: nu e nimic de scris și procesul merge mai departe (pe 27 și 28.12.2026 cădea aici de patru ori)
+    y = Banc("rupt_binance", rec=True)
+    y.leaga()
+    y.bin("PF_T0USD", 100.02)
+    y.p.mesaj(("B", None, "jos", "probă"), y.c.t)
+    assert y.p.repere and y.p.piete["PF_T0USD"].pb is None and not y.p.piete["PF_T0USD"].cu_binance
+    y.gata()
+    assert not y.p.repere
+    y.trece(1500)
+    y.p.inchide()
     # fișier rupt la mijloc (proces oprit brusc): se citește până unde e întreg
     d = f[0].read_bytes()
     r = TMP / "rupt.txt.gz"

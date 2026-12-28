@@ -490,7 +490,7 @@ class Proces:
         """La sfârșitul fiecărui lot de mesaje: motorul află ultimele stări."""
         if self.repere:
             for p in self.repere:
-                if self.rec is not None:
+                if self.rec is not None and p.pb is not None:      # legătura s-a rupt între mesaj și scriere: prețul de dinainte nu mai e reper, deci nu e nimic de scris. Până pe 28.12.2026 aici cădea procesul
                     self.rec.binance(t, p.simbol, p.pb)
                 if p.cu_binance:
                     self._reper(p, t)

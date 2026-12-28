@@ -356,6 +356,10 @@ def test_opus_5_6():
     for text, k, fel in (("You've hit your 5-hour limit · resets 2:18pm", {"api_error": "usage_limit_reached"}, "limita"), ("Not logged in · Please run /login", {}, "neconectat"), ("Unable to connect to API (ENOTFOUND)", {}, "fara_internet")):
         p, x, t, r = proba("alt " + fel, nu(text, **k))
         assert r["fel"] == fel and cerute(p) == ["claude-opus-5-6"] and x.de_ce_nu() is None, (fel, r)
+    # filtrul de siguranță a refuzat cererea: nu se trece pe alt model și nu se ține minte ca o lipsă a lui
+    refuz = nu("API Error: claude-opus-5-6 can't help with this. Start a new session to continue. Learn more: https://example.invalid/x Details: `[reasoning_extraction]` Request ID: req_1", api_error_status=400)
+    p, x, t, r = proba("refuz", refuz, cu("claude-opus-5-6"), apeluri=2)
+    assert r["fel"] == "raspuns" and cerute(p) == ["claude-opus-5-6"] * 2 and x.de_ce_nu() is None and any("apel: refuz" in m for m in x.jur) and not any("reiau pe" in m for m in x.jur), (cerute(p), x.jur)
     # pe ecran: numele celui care a răspuns și, dacă nu e cel cerut, de ce
     b = Banc("ecranul modelului")
     b.p.model = "Claude Opus 5.5"
@@ -780,7 +784,7 @@ def test_motoarele():
     c = St(t, 15.5, -50.0, linie(30, lambda n: n * 1.0 if n < 30 else 33.0), pozitii=poz)
     B.pune("INSERT INTO apeluri (t, fel, rezultat) VALUES (?,'gandire','raspuns')", t - 1800)
     q = S._randurile(S._motoare(B, c, d, t), 1)
-    assert q[0].startswith("De la gândirea ta dinainte (30 de minute): contul −19,75 USD, plasa +0,75, directia −20,50; Bătrânul, pe umbra lui, +4,00."), q[0]
+    assert q[0].startswith("De la verificarea ta dinainte (30 de minute): contul −19,75 USD, plasa +0,75, directia −20,50; Bătrânul, pe umbra lui, +4,00."), q[0]
     assert q[1] == ("Plasa mare (plasa), loc de 15.000 USD: Ține 30 de ordine.\n  În ultima oră: +1,00 USD; o intrare de 400 USD, nicio poziție încheiată. Costul: comision 0,08, preț mai bun decât cel corect cu 2,31; fără el, −1,23 din mersul pieței."
                     "\n  În ultimele 24 de ore: +12,50 USD; o intrare de 400 USD, o poziție încheiată, 1 pe plus, net +1,25 (cel mai bine PEPE +1,25). Costul: comision 0,08, preț mai bun decât cel corect cu 2,31; fără el, +10,27 din mersul pieței."
                     "\n  De la început: +15,50 USD, 7 tranzacții.\n  Ține acum: LONG 1 de 400 USD, net +2,00.\n  De ce nu a intrat, la ultimele momente văzute: 2 × așteaptă un preț mai bun; 1 × nu mai e loc: banii stau pe piețe care aduc mai mult."), q[1]
@@ -1522,7 +1526,7 @@ def test_acoperirea_si_de_incercat():
             B_.pune("UPDATE simulari SET stare='respinsa' WHERE stare IN ('de_trimis','asteapta')")
             x.cere(tip="claude", ce="gandeste_acum")
             x.pas(1)
-        assert len(x.p.q) == n_ + 3 and "La gândirea dinainte nu ai hotărât nimic și nu ai cerut nicio simulare: acum cere una." in x.p.q[n_ + 1] and "La ultimele 2 gândiri nu ai hotărât nimic" in x.p.q[n_ + 2] and B_.ia("fara_proba") == 3 and "nu ai cerut nicio simulare" not in x.p.q[n_], [q[-700:] for q in x.p.q[n_:]]
+        assert len(x.p.q) == n_ + 3 and "La verificarea dinainte nu ai hotărât nimic și nu ai cerut nicio simulare: acum cere una." in x.p.q[n_ + 1] and "La ultimele 2 verificări nu ai hotărât nimic" in x.p.q[n_ + 2] and B_.ia("fara_proba") == 3 and "nu ai cerut nicio simulare" not in x.p.q[n_], [q[-700:] for q in x.p.q[n_:]]
         # una refuzată e totuși cerută: nu i se spune că a tăcut; iar după cele 20 de azi nu i se mai cere
         U.scrie_atomic(x.d / "date/atelier/stare.json", stare_)
         x.p.r = [{"raspuns": "Încerc.", "bilant": "", "hotarari": [ceruta({**actiuni, "tine_ore": 19})]}]
@@ -1538,7 +1542,7 @@ def test_acoperirea_si_de_incercat():
         x.pas(1)
         assert B_.ia("fara_proba") == 0 and x.e()["hotarari"][0]["ce"] == "Simulare: Sâmbăta, la metale" and any("indici 616 zile, 2 piețe" in y for y in x.e()["atelier"]["acoperire"])
         rolul = (x.d / "date/dirijor/rol.md").read_text(encoding="utf-8")
-        assert "Istoric văzut, la 500.000 USD pe zi" in rolul and "Cel mult una la o gândire, 20 pe zi." in rolul and "o simulare nouă, alta decât cele făcute" in rolul and "un răspuns bun" not in rolul
+        assert "Istoric văzut, la 500.000 USD pe zi" in rolul and "Cel mult una la o verificare, 20 pe zi." in rolul and "o simulare nouă, alta decât cele făcute" in rolul and "un răspuns bun" not in rolul
 
 
 def _respins(f, *a):
@@ -1887,6 +1891,44 @@ def test_caderile():
     assert len(x.p.q) == n + 3 and [(m["cine"], m["stare"]) for m in x.e()["discutie"][-2:]] == [("cosmin", "eroare"), ("aplicatia", "raspuns")]
 
 
+def test_refuzul_filtrului():
+    """Anthropic: la un refuz se schimbă cererea, nu modelul. Deci: o dată mai puțin (fără lecția elevului), apoi se așteaptă o oră; lecția revine abia a doua zi."""
+    x = Banc("refuzul")
+    x.pas(1)
+    R = [["PF_SOXLUSD", "actiuni", 30.0, 1.0, 5e6, 3.0, 0.0, None, 1], ["PF_XBTUSD", "monede", 9e4, 1.0, 5e8, 1.0, 0.0, None, 1]]
+    bun_ = {"bilant": "Bine.", "raspuns": "Da.", "hotarari": [], "tranzactii": [], "inchide": []}
+    def intreaba(*r):
+        tabel_piete(x.d / "date", x.t[0], R)
+        x.p.r, n = list(r), len(x.p.q)
+        x.cere(tip="mesaj", text=f"Ce faci? {n}")
+        x.pas(1)
+        return x.p.q[n:], x.p.s[len(x.p.s) - (len(x.p.q) - n):]
+    rolul = lambda: (x.d / "date/dirijor/rol.md").read_text(encoding="utf-8")
+    q, s = intreaba(("refuz",), bun_)
+    assert len(q) == 2 and "`lectia`" in q[0] and "lectia" in s[0]["properties"] and "`lectia`" not in q[1] and "Elevul tău" not in q[1] and "lectia" not in s[1]["properties"] and "tranzactii" in s[1]["required"], (len(q), s)
+    assert x.e()["claude"]["stare"] == "gata" and x.e()["discutie"][-1]["text"] == "Da." and "Ai și un elev" not in rolul() and "Ești și traderul" in rolul()
+    assert "Azi nu mai are lecție: la " in x.e()["elev"]["text"]
+    q, s = intreaba(bun_)                                    # în aceeași zi nu se mai cere
+    assert len(q) == 1 and "lectia" not in s[0]["properties"]
+    q, s = intreaba(("refuz",))                              # refuzată și fără lecție: nu insistă, așteaptă o oră
+    assert len(q) == 1 and x.e()["claude"]["stare"] == "eroare" and "Filtrul de siguranță" in x.e()["claude"]["text"] and "alt model" in x.e()["claude"]["text"] and x.D.necaz["pana_la"] - x.D.necaz["la"] == ORA
+    n = len(x.p.q)
+    x.pas(60, 5)
+    assert len(x.p.q) == n
+    x.D.necaz, x.D.caderi, x.t[0] = None, 0, U.miezul_noptii(x.t[0]) + 10 * ORA      # a doua zi: lecția se cere din nou
+    x.D.baza.pune("DELETE FROM mesaje")
+    q, s = intreaba({**bun_, "lectia": "BTC +1"})
+    assert len(q) == 1 and "lectia" in s[0]["required"] and "Azi nu mai are lecție" not in x.e()["elev"]["text"] and "Ai și un elev" in rolul()
+
+
+def test_nu_cere_rationamentul():
+    """Ce primește Claude nu îi cere drumul gândului scris pe larg (documentația Anthropic, „reasoning extraction”): numai rezultate, concluzii și motivul scurt."""
+    text = (rol.TEXT + rol.TRADER + rol.ELEV + trader.SARCINA + trader.SARCINA_LECTIEI + " ".join(S.SARCINI.values()) + S.PROBA + S.FARA_PROBA).lower()
+    assert not [c for c in ("cum gândești", "gândirea", "gândire", "raționament", "pas cu pas", "memoria ta", "pentru tine)") if c in text]
+    campuri = json.dumps(H.schema(True, True)).lower()
+    assert not [c for c in ("thinking", "reasoning", "trace", "scratchpad", "gand") if c in campuri]
+
+
 def test_conectarea_se_schimba():
     x = Banc("schimba")
     x.p.expira, x.p.plan = T0 + 60 * ZI, "pro"
@@ -1951,7 +1993,7 @@ def test_gandirea_programata():
     x.t[0] += 1200
     x.curajos(6)
     x.pas(1)
-    assert q() == 2 and "gândirea ta programată" in x.p.q[-1]
+    assert q() == 2 and "verificarea ta programată" in x.p.q[-1]
     x.p.r = [{"raspuns": "", "bilant": "Nimic.", "hotarari": []}] * 200
     x.t[0] += 2 * ORA
     x.curajos(6, scris_la=x.t[0])
@@ -2099,7 +2141,7 @@ def test_cand_e_devreme_si_cand_e_grav():
     x.p.r = [{"raspuns": "", "bilant": "Pierderea vine din direcție.", "hotarari": []}] + [{"raspuns": "", "bilant": "", "hotarari": []}] * 99
     merge(600, 9400.0)
     e = x.e()
-    assert q() == n + 1 and "Te-am chemat în afara orelor obișnuite: contul curajos a pierdut 600 USD de la ultima ta gândire." in x.p.q[-1] and e["discutie"][-1]["text"] == "Pierderea vine din direcție.", e["discutie"][-1]      # la o cădere îi spune mereu lui Cosmin
+    assert q() == n + 1 and "Te-am chemat în afara orelor obișnuite: contul curajos a pierdut 600 USD de la ultima ta verificare." in x.p.q[-1] and e["discutie"][-1]["text"] == "Pierderea vine din direcție.", e["discutie"][-1]      # la o cădere îi spune mereu lui Cosmin
     assert x.D.baza.una("SELECT fel FROM apeluri ORDER BY id DESC LIMIT 1") == "cadere"
     merge(2 * ORA, 9100.0)
     assert q() == n + 1
@@ -2642,7 +2684,7 @@ def test_trader_ce_vede():
     x = trader.capitole(F, B, eng, d, T0)
     assert 9000 < len(x) <= trader.SEMNE + 1 and "| A0X, acum" in x
     q = S.raport(F, lume(), B, eng, T0, "gandire", tranzactii=x)
-    assert len(q) <= S.MAX_SEMNE + len(x) + 900 and x in q and q.index("## CE AI DE FĂCUT ACUM") > q.index("### Companii") and q.endswith(trader.SARCINA) and trader.SARCINA not in S.raport(F, lume(), B, eng, T0, "gandire")
+    assert len(q) <= S.MAX_SEMNE + len(x) + 900 and x in q and q.index("## CE AI DE FĂCUT ACUM") > q.index("### Companii") and q.endswith(trader.SARCINA + trader.SARCINA_LECTIEI) and trader.SARCINA not in S.raport(F, lume(), B, eng, T0, "gandire")
     # Colectorul: știrile lui se adaugă; o eroare a lui nu strică nimic
     with ModulFals("oracol", NS(), citire=NS(evenimente=lambda a, b: [{"piete": ["A15"], "t_aflat": T0, "titlu": "A15 lansează un cip"}])):
         assert trader.stirile(eng, set(tot), T0)["PF_A15XUSD"][0] == (T0, "A15 lansează un cip")
@@ -2670,7 +2712,7 @@ def test_trader_in_aplicatie():
     x.p.r = [{"bilant": "Două idei.", "raspuns": "Am intrat pe SOXL.", "hotarari": [], "tranzactii": [tranz(), tranz("BTC", stop_pct=9, tinta_pct=20)], "inchide": ["BTC"]}]
     x.cere(tip="mesaj", text="Ce faci cu cipurile?")
     x.pas(1)
-    assert x.p.s[-1]["required"][-2:] == ["tranzactii", "inchide"] and "## Piețele, pentru tranzacțiile tale" in x.p.q[-1] and x.p.q[-1].endswith(trader.SARCINA) and "Ești și traderul" in (x.d / "date/dirijor/rol.md").read_text(encoding="utf-8")
+    assert x.p.s[-1]["required"][-2:] == ["tranzactii", "inchide"] and "## Piețele, pentru tranzacțiile tale" in x.p.q[-1] and x.p.q[-1].endswith(trader.SARCINA + trader.SARCINA_LECTIEI) and "Ești și traderul" in (x.d / "date/dirijor/rol.md").read_text(encoding="utf-8")
     d = json.loads(f.read_text(encoding="utf-8"))
     assert [h["piata"] for h in d["deschide"]] == ["PF_SOXLUSD"] and d["inchide"][0]["piata"] == "PF_XBTUSD" and T0 <= d["deschide"][0]["t"] <= x.t[0]
     j = (x.d / "date/dirijor/jurnal.log").read_text(encoding="utf-8")

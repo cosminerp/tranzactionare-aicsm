@@ -38,6 +38,7 @@ TEXTE = {
     "fara_internet": "Nu am ajuns la Claude; pare o problemă de internet. Reîncerc {cand}.",
     "server": "Serverele Claude sunt aglomerate. Reîncerc {cand}.",
     "timp": "Claude nu a răspuns în 4 minute. Reîncerc {cand}.",
+    "refuz": "Filtrul de siguranță al lui Claude nu a primit cererea de acum. Nu o trec pe alt model; încerc din nou {cand}, cu datele de atunci.",
     "raspuns_gresit": "Răspunsul lui Claude nu s-a putut citi, așa că nu am schimbat nimic. Reîncerc {cand}.",
     "vechi": "Programul Claude de pe calculator e prea vechi pentru legătura asta; îl aduce la zi coordonatorul.",
     "eroare": "Programul Claude s-a oprit cu o eroare. Reîncerc {cand}."}
@@ -458,13 +459,22 @@ class Dirijor:
             nemerse, poate = self._despre_nemerse(t), atelierul.gata(self.data, self.rad)
             proba = poate and fel in ("gandire", "cerut") and atelierul.e_loc(self.baza, t)      # fără nimic de hotărât, să ceară o simulare nouă
             tranz = self._plasa("tabelul piețelor", trader.capitole, F, self.baza, self.engine, self.data, t) or ""      # gol cât timp jucătorul lui nu merge: atunci nici nu i se cer tranzacții
-            if tranz:                                        # elevul răspunde primul, din aceleași cifre
+            lectie = bool(tranz) and (nr((self.baza.ia("lectie_refuzata") or {}).get("la")) or 0) < inceputul_zilei(t)
+            capitol = ""
+            if lectie:                                       # elevul răspunde primul, din aceleași cifre
                 self._plasa("elevul", self.elev.intreaba, t)
-                tranz += self._plasa("elevul", self.elev.capitol, t) or ""
-            q = S_.raport(F, L, self.baza, self.engine, t, fel, mesaje, idei, singur, nemerse=nemerse, pierdut=self._cadere(t) if fel == "cadere" else None, proba=proba, tranzactii=tranz)
+                capitol = self._plasa("elevul", self.elev.capitol, t) or ""
+            intreb = lambda cu: S_.raport(F, L, self.baza, self.engine, t, fel, mesaje, idei, singur, nemerse=nemerse, pierdut=self._cadere(t) if fel == "cadere" else None, proba=proba, tranzactii=tranz + (capitol if cu else ""), lectie=cu)
             id_ = self.baza.pune("INSERT INTO apeluri (t, fel) VALUES (?,?)", t, fel)
-            self._plasa("ultima întrebare", scrie_atomic, self.dosar / "intrebare.txt", q.encode("utf-8"))      # ce a văzut și ce a răspuns la ultima gândire: numai pe calculatorul acesta, pentru coordonator
-            r = self.punte.intreaba(rol.scrie(self.dosar, poate, bool(tranz)), q, H.schema(poate, bool(tranz)), timp_max=TIMP_MAX_S)
+            for cu in (True, False) if lectie else (False,):
+                q = intreb(cu)
+                self._plasa("ultima întrebare", scrie_atomic, self.dosar / "intrebare.txt", q.encode("utf-8"))      # ce a văzut și ce a răspuns la ultima gândire: numai pe calculatorul acesta, pentru coordonator
+                r = self.punte.intreaba(rol.scrie(self.dosar, poate, bool(tranz), cu), q, H.schema(poate, bool(tranz), cu), timp_max=TIMP_MAX_S)
+                if r["fel"] != "refuz" or not cu:
+                    break
+                self.elev.pe_ecran = None
+                self.baza.seteaza("lectie_refuzata", {"la": t}, t=t)      # la un refuz se cere mai puțin, nu altui model: lecția se lasă deoparte până mâine
+                self.jurnal("cererea a fost refuzată de filtru; cer din nou fără lecția elevului, iar lecția o las pentru mâine")
             if r["fel"] == "raspuns":                        # un apel fără răspuns nu îl șterge pe cel bun; de ce nu a mers scrie în jurnal
                 self._plasa("ultimul răspuns", scrie_atomic, self.dosar / "raspuns.json", {"apel": id_, "t": round(t), "fel": fel, "model": r["model"], "raspuns": r["date"]})
             self.incheie(id_, fel, mesaje, idei, r, singur, sim, nemerse, proba)
@@ -518,7 +528,7 @@ class Dirijor:
             self.necaz, self.caderi = None, 0
             self.jurnal(f"{fel}: " + self._pe_scurt(x))
             return
-        if r["fel"] not in ("raspuns_gresit", "timp", "eroare"):
+        if r["fel"] not in ("raspuns_gresit", "timp", "eroare", "refuz"):
             self._nu_e_vina(mesaje)
         self.baza.pune("UPDATE apeluri SET rezultat=?, consumat=?, model=?, durata_s=?, cost_estimat_usd=?, intrare=?, iesire=?, nota=? WHERE id=?", r["fel"], int(r["consumat"]), r["model"], r["durata_s"], r["cost"], r["intrare"],
                        r["iesire"], r["detaliu"][:400], id_)
@@ -531,7 +541,7 @@ class Dirijor:
                 return
             r = {**r, "fel": "respins"}                      # programul se știe conectat, dar Claude nu îi mai primește conectarea (parola schimbată, cont închis)
         self._pauza(r["fel"], r["reia_la"])
-        if r["fel"] in ("raspuns_gresit", "timp", "eroare"):
+        if r["fel"] in ("raspuns_gresit", "timp", "eroare", "refuz"):
             self._renunta(idei, t)
 
     def _nu_e_vina(self, mesaje):
@@ -552,7 +562,7 @@ class Dirijor:
         t = self.ceas()
         self.caderi += 1
         p = PAUZE_S[min(self.caderi, len(PAUZE_S)) - 1]
-        revine = t + {"limita": max(1800, p), "credit": 6 * ORA, "fara_acces": 6 * ORA, "vechi": 6 * ORA, "respins": ORA}.get(fel, p)
+        revine = t + {"limita": max(1800, p), "credit": 6 * ORA, "fara_acces": 6 * ORA, "vechi": 6 * ORA, "respins": ORA, "refuz": ORA}.get(fel, p)
         if fel in ("limita", "credit") and reia_la and t < reia_la < t + (9 if fel == "limita" else 40) * ZI:
             revine = reia_la + 90
         self.necaz = {"fel": fel, "la": t, "revine_la": revine, "pana_la": min(revine, t + 6 * ORA)}      # la o limită lungă se încearcă și mai devreme: abonamentul se poate schimba, iar o încercare refuzată nu consumă nimic

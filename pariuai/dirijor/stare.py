@@ -537,8 +537,8 @@ def _citat(text, n) -> str:
 SARCINI = {
     "prima": "Abia te-ai conectat la aplicație; Cosmin te așteaptă. În `raspuns` spune-i în cel mult șase fraze ce vezi acum, ce merge, ce nu merge și ce faci tu mai departe.",
     "cerut": "Cosmin a apăsat „Gândește acum”. Uită-te la tot, hotărăște ce e de hotărât și spune-i în `raspuns`, scurt, la ce ai ajuns.{proba}",
-    "cadere": "Te-am chemat în afara orelor obișnuite: contul curajos a pierdut {pierdut} USD de la ultima ta gândire. Uită-te întâi din ce motor vine pierderea și dacă e mersul pieței sau ceva stricat. Dacă o pârghie de-a ta o oprește cu un preț care merită, trage-o acum; dacă nu, spune de ce aștepți. În `raspuns` spune-i lui Cosmin, scurt: ce s-a întâmplat, cât a costat, ce ai făcut.",
-    "gandire": "E gândirea ta programată; Cosmin nu a întrebat nimic. Pe rând: (1) din „Motoarele”, ce a mers și ce nu de la gândirea dinainte și de ce: costul intrării, mersul pieței sau a stat pe loc; (2) iese ceva din mersul obișnuit?; (3) s-a întâmplat ce așteptai în bilanțurile tale?; (4) din „Ce poți schimba acum”, e vreo pârghie pentru care ai deja o cifră? Dacă da, trage-o; dacă nu, nu schimba nimic și scrie în `bilant` ce cifră aștepți, de la cine și până când.{proba} "
+    "cadere": "Te-am chemat în afara orelor obișnuite: contul curajos a pierdut {pierdut} USD de la ultima ta verificare. Uită-te întâi din ce motor vine pierderea și dacă e mersul pieței sau ceva stricat. Dacă o pârghie de-a ta o oprește cu un preț care merită, trage-o acum; dacă nu, spune de ce aștepți. În `raspuns` spune-i lui Cosmin, scurt: ce s-a întâmplat, cât a costat, ce ai făcut.",
+    "gandire": "E verificarea ta programată; Cosmin nu a întrebat nimic. Pe rând: (1) din „Motoarele”, ce a mers și ce nu de la verificarea dinainte și de ce: costul intrării, mersul pieței sau a stat pe loc; (2) iese ceva din mersul obișnuit?; (3) s-a întâmplat ce așteptai în rezumatele dinainte?; (4) din „Ce poți schimba acum”, e vreo pârghie pentru care ai deja o cifră? Dacă da, trage-o; dacă nu, nu schimba nimic și scrie în `bilant` ce cifră aștepți, de la cine și până când.{proba} "
                "Lasă `raspuns` gol (\"\") dacă nu e ceva ce merită să afle acum: o schimbare adevărată, un pericol, o lecție care schimbă planul. Un rezumat de rutină nu merită. Astăzi i-ai scris singur de {n} ori; peste patru pe zi numai dacă e grav."}
 
 PROBA = (" Dacă nu ai nimic de hotărât, nu te opri la „nimic de schimbat”: cere în `hotarari` o simulare nouă, una singură, alta decât cele făcute. O iei din „De încercat” (capitolul Atelierul: întâi ideile nesimulate, apoi Rezerva) sau pui una a ta; "
@@ -546,7 +546,7 @@ PROBA = (" Dacă nu ai nimic de hotărât, nu te opri la „nimic de schimbat”
 FARA_PROBA = " La {n} nu ai hotărât nimic și nu ai cerut nicio simulare: acum cere una."
 
 
-def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(), scrise_azi=0, piata_acum: dict | None = None, nemerse=(), pierdut=None, proba=False, tranzactii="") -> str:
+def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(), scrise_azi=0, piata_acum: dict | None = None, nemerse=(), pierdut=None, proba=False, tranzactii="", lectie=True) -> str:
     """Întrebarea întreagă. `proba` = dacă nu are nimic de hotărât, i se cere o simulare nouă (numai când Atelierul poate calcula și are loc). `noi` = numerele mesajelor la care trebuie răspuns, `idei` = ideile lui Cosmin încă necomentate, `nemerse` = ce e pornit și nu merge: [{nume, ce, de_la, spus}].
     `tranzactii` = capitolele traderului (`trader.capitole`), peste mărimea obișnuită a raportului.
     Mesajele noi și ce nu merge intră întregi; restul se strânge până încape."""
@@ -557,7 +557,7 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
         s = "Cosmin așteaptă un răspuns în `raspuns` la ce e mai jos. Dacă ai citit și ceva de hotărât, hotărăște în același răspuns. La o idee: spune cinstit ce crezi, cum s-ar proba, și mut-o în „studiu” dacă merită sau în „rezerva” dacă nu merge acum, cu ce ar trebui să se schimbe.\n" + "\n".join(q)
     else:
         z = int(nr(B.ia("fara_proba")) or 0)                 # de câte ori la rând i s-a cerut una și nu a venit nimic
-        cere = PROBA + (FARA_PROBA.replace("{n}", "gândirea dinainte" if z == 1 else f"ultimele {cate(z, '', 'gândiri')}") if z else "") if proba else ""
+        cere = PROBA + (FARA_PROBA.replace("{n}", "verificarea dinainte" if z == 1 else f"ultimele {cate(z, '', 'verificări')}") if z else "") if proba else ""
         s = SARCINI.get(fel, SARCINI["gandire"]).replace("{n}", str(scrise_azi)).replace("{pierdut}", ro(pierdut, 0)).replace("{proba}", cere)
     if any(not x.get("spus") for x in nemerse):
         s = "Începe `raspuns` cu ce nu merge, din primul capitol al raportului: ce e, de când și ce înseamnă pentru cont, în cuvinte simple. Asta merită spus chiar dacă nu te-a întrebat nimeni. Nu ocoli problema schimbând setări; dacă nu e deja pe lista de idei, pune una cu titlul „Pentru coordonator: …” și scrie ce ar trebui verificat.\n" + s
@@ -573,14 +573,14 @@ def raport(F: dict, L: Lume, B: Baza, engine, t: float, fel: str, noi=(), idei=(
              ("Motoarele: ce a mers și ce nu", _randurile(mot, f)), ("Contul curajos", _curajos(c, t, f)), ("Creierele", _creiere(F.get("creiere"), L, t, f, mot.ore if mot else (None, None), retete)), ("Creierul în straturi", _straturi(F, minut, t, f)),
              ("Casierul", _casierul(c, f)), ("Probele mici (semnale noi)", _probe(c, f)), ("Piața", _piata(pia, t)), ("Plasa adâncă", _plasa(F.get("plasa"), t)), ("Contul AI prudent", _prudent(F.get("cont_ai"), t)),
              ("Ce s-a întâmplat în lume în ultimele 6 ore (adunat din afară, numai de citit)", lume_[:max(4, int(len(lume_) * f))]),
-             ("Ce poți schimba acum", _parghii(F, B, L, t, f, retete)), ("Ultimele hotărâri și ce a urmat", _hotarari(B, L, t, f)), ("Bilanțurile tale", _bilanturi(B, t, f)), ("Idei", _idei(B, t, f)), ("Atelierul", _atelier(B, t, f)),
+             ("Ce poți schimba acum", _parghii(F, B, L, t, f, retete)), ("Ultimele hotărâri și ce a urmat", _hotarari(B, L, t, f)), ("Rezumatele verificărilor dinainte", _bilanturi(B, t, f)), ("Idei", _idei(B, t, f)), ("Atelierul", _atelier(B, t, f)),
              ("Rezerva", _rezerva(B, t, f, fel != "gandire")), ("Lecții", _lectii(B, f)), ("Discuția de până acum", _discutie(B, t, f, noi))]
         cap = f"Starea aplicației Pascal la {time.strftime('%d.%m.%Y %H:%M', time.localtime(t))}, ora calculatorului. Bani virtuali, sume în USD, cifre scrise românește (10.143,20).\n"
         text, coada = cap + "\n".join(f"\n## {a}\n" + "\n".join(b) for a, b in S if b), "\n\n## CE AI DE FĂCUT ACUM\n" + s
         if len(text) + len(coada) <= MAX_SEMNE:
             break
         incape = f * MAX_SEMNE / (len(text) + len(coada))
-    return text[:max(0, MAX_SEMNE - len(coada))] + (tranzactii and "\n" + tranzactii) + coada + (trader.SARCINA if tranzactii else "")
+    return text[:max(0, MAX_SEMNE - len(coada))] + (tranzactii and "\n" + tranzactii) + coada + (trader.SARCINA + (trader.SARCINA_LECTIEI if lectie else "") if tranzactii else "")
 
 
 @_sigur(lambda F, B: "necitit")

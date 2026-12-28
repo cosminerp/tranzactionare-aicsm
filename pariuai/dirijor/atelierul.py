@@ -523,10 +523,10 @@ def rolul(date=None) -> str:
     unu = lambda v: "; ".join(str(y) for y in v[::-1]) if isinstance(v, (tuple, list)) else str(v)
     return f"""
 # Atelierul: ideile se probează înainte să se creadă
-Poți cere simulări: descrii o regulă în limbajul de mai jos, aplicația o calculează singură pe istoricul nostru, cu costurile adevărate, și primești rezultatul la o gândire următoare. O ceri ca hotărâre: `ce` = "simulare", `valoare` = regula, `de_ce` = mecanismul, `idee` = numărul ideii din care vine (sau null: atunci se face una).
+Poți cere simulări: descrii o regulă în limbajul de mai jos, aplicația o calculează singură pe istoricul nostru, cu costurile adevărate, și primești rezultatul la o verificare următoare. O ceri ca hotărâre: `ce` = "simulare", `valoare` = regula, `de_ce` = mecanismul, `idee` = numărul ideii din care vine (sau null: atunci se face una).
 - Întâi mecanismul, apoi simularea: cine pierde bani în partea cealaltă și de ce trebuie să o facă. Dacă nu poți spune asta într-o frază, alegi altă idee.
-- Când nu ai nimic de hotărât în cont, gândirea tot lasă ceva: o simulare nouă, alta decât cele făcute. „De încercat”, din raport, îți dă ideile nesimulate, ce din Rezervă nu a fost judecat și numele celor făcute.
-- O idee, nu o plasă de idei. Fiecare simulare cerută ridică pragul pentru toate următoarele; zece variante ale aceleiași reguli fac ca și cea bună să nu mai poată trece. Cel mult {cate(PE_GANDIRE, "una", "simulări")} la o gândire, {PE_ZI} pe zi.
+- Când nu ai nimic de hotărât în cont, verificarea tot lasă ceva: o simulare nouă, alta decât cele făcute. „De încercat”, din raport, îți dă ideile nesimulate, ce din Rezervă nu a fost judecat și numele celor făcute.
+- O idee, nu o plasă de idei. Fiecare simulare cerută ridică pragul pentru toate următoarele; zece variante ale aceleiași reguli fac ca și cea bună să nu mai poată trece. Cel mult {cate(PE_GANDIRE, "una", "simulări")} la o verificare, {PE_ZI} pe zi.
 - Alegi pragurile din mecanism, nu din rezultat. Dacă prima încercare nu trece, schimbi mecanismul, nu a treia zecimală.
 - Pe istoricul văzut primești toate cifrele. Uită-te întâi la „la ore luate la întâmplare”: atât aduce mersul pieței, fără semnal; numai restul e ideea ta. Pe ultimele 90 de zile, ascunse, primești numai „trece”, „nu trece” sau „prea puține”. Nu încerca să le afli din întrebări puse altfel: tocmai ele te apără de tine.
 - Ce trece pornește singur, cu un braț mic de bani virtuali. Ce nu trece intră în Rezervă și se reface la dată. Verdictul îl dă socoteala, nu tu.

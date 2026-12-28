@@ -201,7 +201,7 @@ class Motoare:
             return []
         R, w = [], self.ultima
         if w is not None:
-            R.append(f"De la gândirea ta dinainte ({durata(w.s)}): contul {ro(w.cont, 2, True)} USD" + "".join(f", {k} {ro(v[0], 2, True)}" for k, v in w.j.items() if v[0] or v[1]) + (f"; Bătrânul, pe umbra lui, {ro(w.u[BATRANUL][0], 2, True)}" if BATRANUL in w.u else "") + "." + (" Între timp s-a schimbat viața contului." if w.alta_viata else ""))
+            R.append(f"De la verificarea ta dinainte ({durata(w.s)}): contul {ro(w.cont, 2, True)} USD" + "".join(f", {k} {ro(v[0], 2, True)}" for k, v in w.j.items() if v[0] or v[1]) + (f"; Bătrânul, pe umbra lui, {ro(w.u[BATRANUL][0], 2, True)}" if BATRANUL in w.u else "") + "." + (" Între timp s-a schimbat viața contului." if w.alta_viata else ""))
         if self.ora is None:
             R.append("Pe ore nu se poate socoti încă: contul merge de prea puțin timp.")
         for x in self.J:

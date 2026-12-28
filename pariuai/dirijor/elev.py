@@ -16,7 +16,7 @@ from pathlib import Path
 
 from ..curajos import claude_limite as LIM
 from . import trader
-from .unelte import ORA, ZI, cate, citeste_json, durata, nr, ro, scurt
+from .unelte import ORA, ZI, cate, citeste_json, durata, inceputul_zilei, nr, ora, ro, scurt
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS elev_note (t REAL NOT NULL, piata TEXT NOT NULL, nota REAL, spus REAL, x TEXT NOT NULL, pret REAL NOT NULL, misca REAL NOT NULL, dupa_4h REAL, dupa_24h REAL, stare INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (t, piata));
@@ -329,7 +329,8 @@ class Elev:
                 "net": round(r["usd"] * (100 * r["sens"] * (pret[r["piata"]] / r["pret"] - 1) - r["cost_pct"]) / 100, 2) if r["piata"] in pret else None} for r in B.randuri("SELECT * FROM elev_hartie WHERE net IS NULL ORDER BY t DESC")]
         inch = [{"piata": r["piata"], "sens": "LONG" if r["sens"] > 0 else "SHORT", "usd": r["usd"], "net": r["net"], "iesire": r["iesire"], "inchisa_la": int(r["inchis"]), "martor": r["martor_net"], "bani": bool(r["bani"])}
                 for r in B.randuri("SELECT * FROM elev_hartie WHERE net IS NOT NULL ORDER BY inchis DESC LIMIT 12")]
-        d = {"treapta": tr[0], "trepte": list(TREPTE), "text": tr[1], "lectii": q["l"], "note": q["n"], "istoric": lectii,
+        z = nr((B.ia("lectie_refuzata") or {}).get("la")) or 0
+        d = {"treapta": tr[0], "trepte": list(TREPTE), "text": tr[1] + (f" Azi nu mai are lecție: la {ora(z, t)} filtrul lui Claude nu a primit cererea. Mâine o cere din nou." if z >= inceputul_zilei(t) else ""), "lectii": q["l"], "note": q["n"], "istoric": lectii,
              "ultima": {"t": int(T[0]), "randuri": [{"piata": r["piata"], "claude": r["nota"], "elev": r["spus"], "dupa_24h": r["dupa_24h"]} for r in ult[:12]], "cate": len(ult)} if T else None,
              "dreptate": {"claude": dreptate(D, "nota"), "elev": dreptate(D, "spus")}, "acum": [{"piata": pf, "nota": v["nota"]} for pf, v in top], "spus_la": int(self.spus_la) or None,
              "hartie": {**{k: h[k] for k in ("n", "plus", "net", "martor", "zile")}, "deschise": des, "inchise": inch}}

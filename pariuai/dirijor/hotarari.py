@@ -287,7 +287,7 @@ FIXABILE = {x[2] for x in CLAUDE.values() if x[2]}           # numai ce ar putea
 FIXAT = "Cosmin a fixat asta: o schimbă numai el sau o eliberează din pagină."
 
 
-def schema(simulari=False, tranzactii=False) -> dict:
+def schema(simulari=False, tranzactii=False, lectie=True) -> dict:
     """Forma răspunsului, dată programului oficial prin --json-schema. Numai ASCII și fără semne speciale pentru linia de comandă din Windows; limitele fine le verifică `aplica`. `simulari`: numai când există motorul; `tranzactii`: numai când jucătorul lui
     Claude merge în contul curajos."""
     piete = {"type": "array", "items": {"type": "string"}}
@@ -303,7 +303,7 @@ def schema(simulari=False, tranzactii=False) -> dict:
                    "hotarari": {"type": "array", "items": {"anyOf": [obiect({"ce": {"const": k}, "valoare": v[k], "de_ce": txt, "gresit_daca": txt}, ["ce", "valoare", "de_ce", "gresit_daca"]) for k in v] + sim}},
                    "idei": {"type": "array", "items": obiect({"titlu": txt, "text": txt}, ["titlu", "text"])},
                    "idei_stare": {"type": "array", "items": obiect({"id": {"type": "integer"}, "stare": {"type": "string", "enum": ["studiu", "exercitiu", "rezerva", "rezolvata"]}, "motiv": txt, "trezire": txt}, ["id", "stare", "motiv"])},
-                   "lectii": {"type": "array", "items": txt}, **(trader.forma() if tranzactii else {})}, ["bilant", "raspuns", "hotarari", *(("lectia", "tranzactii", "inchide") if tranzactii else ())])
+                   "lectii": {"type": "array", "items": txt}, **(trader.forma(lectie) if tranzactii else {})}, ["bilant", "raspuns", "hotarari", *((*(("lectia",) if lectie else ()), "tranzactii", "inchide") if tranzactii else ())])
 
 
 # ---------- aplicarea ----------

@@ -119,7 +119,9 @@ def cand_revine(text: str, acum: float) -> float | None:
 # întâi codul dat de program, apoi textul lui; la text, prima potrivire hotărăște
 _CODURI = {"usage_limit_reached": "limita", "model_not_found": "model", "no_credential": "neconectat", "authentication_failed": "neconectat", "oauth_org_not_allowed": "fara_acces", "account_on_hold": "fara_acces", "billing_error": "credit", "claude_code_version_too_old": "vechi",
            "connection_failed": "fara_internet", "overloaded": "server", "rate_limit": "server", "server_error": "server"}
-_SEMNE = (("credit", r"spend limit|shared budget|credit balance is too low|usage is paused|out of usage credits|usage credits ran out"),
+# „refuz” = filtrul de siguranță al lui Claude nu a primit cererea. Nu se reia pe alt model: Anthropic spune că atunci se schimbă cererea, nu modelul (platform.claude.com, refusals-and-fallback/reference/categories)
+_SEMNE = (("refuz", r"can.t help with this|safeguards? flagged|\[reasoning_extraction\]"),
+          ("credit", r"spend limit|shared budget|credit balance is too low|usage is paused|out of usage credits|usage credits ran out"),
           ("limita", r"hit your .{0,40}limit|usage limit reached|limit reached"),
           ("model", r"not available with the claude|requires? usage credits|usage credits required|uses usage credits|issue with the selected model|restricts model selection|invalid model name"),      # înaintea lui „/login”, pe care îl pomenește și textul acesta
           ("fara_acces", r"does not have access to claude|organization has been disabled|disabled organization|disabled claude subscription access|oauth_org_not_allowed|supported countr"),
@@ -149,7 +151,7 @@ def intelege(cod, out, err, acum: float) -> dict:
         if j.get("is_error") or str(j.get("subtype", "")).startswith("error"):
             t = " ".join([text] + [str(j.get(k)) for k in ("api_error", "api_error_type") if j.get(k)])
             c, dupa_text = nr(j.get("api_error_status")) or 0, next((f for f, p in _SEMNE if re.search(p, t, re.I)), None)
-            r["fel"] = ("raspuns_gresit" if "structured_output" in f"{j.get('subtype')} {j.get('terminal_reason')}" else "credit" if dupa_text == "credit" else _CODURI.get(str(j.get("api_error"))) or dupa_text
+            r["fel"] = ("refuz" if dupa_text == "refuz" else "raspuns_gresit" if "structured_output" in f"{j.get('subtype')} {j.get('terminal_reason')}" else "credit" if dupa_text == "credit" else _CODURI.get(str(j.get("api_error"))) or dupa_text
                         or ("neconectat" if c == 401 else "fara_acces" if c == 403 else "server" if c == 429 or c >= 500 else "eroare"))
             r["detaliu"] = ascunde(t, 300)
         else:
