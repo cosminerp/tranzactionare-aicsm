@@ -175,6 +175,8 @@ def ecranul(P, t) -> dict:
         brut_net = abs(c.net_cant.get(pf, 0.0)) * m
         lich = 1e4 * (c.valoare - intretinere) / brut_net if brut_net else None
         risc = 100 * abs(usd) * i["risc_pb"] / 1e4 / c.valoare if i.get("risc_pb") and c.valoare > 0 else i.get("risc_pct")
+        acum = getattr(k.jucatori.get(j), "risc_acum", None)
+        risc = (acum(pf, usd) if acum else None) or risc
         poz.append({"piata": pf, "sens": "LONG" if usd > 0 else "SHORT", "usd": rot(abs(usd)), "levier": i.get("levier"), "siguranta_pct": i.get("siguranta_pct"), "risc_pct": rot(risc, 3), "jucator": j,
                     "deschisa_la": int(x.t // 1000), "net": rot(x.cant * (m - x.mediu) - x.com + x.fin), "stop_pb": i.get("stop_pb"), "lichidare_pb": rot(lich, 0) if lich is not None and lich < 10000 else None,
                     "orizont_s": i.get("orizont_s"), "de_ce": i.get("de_ce") or ""})

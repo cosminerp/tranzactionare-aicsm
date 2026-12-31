@@ -12,7 +12,7 @@
 | plafon 2% și stop −1% | 1,22 | 1,54 | 37% | −15,8% | nu |
 | plafon 2% și stop −2% | 1,53 | 2,04 | 35% | −13,1% | nu |
 
-S-a instalat plafonul de 3%. Un stop pe poziție strică: închide exact mișcările care se întorc. Lista companiilor e cea de azi, deci partea lor e privită din viitor.
+S-a instalat plafonul de 3%. La început aștepta banda obișnuită (o poziție se mută numai dacă diferența trece de 30% și de 100 USD), deci una ținută putea rămâne puțin peste. Regula scrisă înainte: tăierea fără bandă intră dacă Sharpe-ul nu scade cu peste 0,03 și scăderea maximă nu crește. Cu Strategul alături: 1,83 → 1,82 pe tot, 2,85 → 2,83 în 2025–2026, scădere maximă 41% → 40%, o tăiere în plus la două săptămâni. Intră: de cum trece cu o zecime peste plafon, se taie. Un stop pe poziție strică: închide exact mișcările care se întorc. Lista companiilor e cea de azi, deci partea lor e privită din viitor.
 
 **2. Ce urmează după o zi mare (`dupa_o_zi.py`, `dupa_o_zi.json`).** Numai descriere. Mișcarea zilei se măsoară în oscilații obișnuite (30 de zile dinainte); se arată din 100 de cazuri câte au mers mai departe a doua zi.
 

@@ -55,7 +55,7 @@ BANDA, BANDA_BRUT, PRAG_USD = 0.30, 0.10, minim.MINIM / 2     # o poziție se mu
 MINUT = 20                                                   # verificarea orară, după minutele aglomerate ale aplicației
 VECHI_S = 3 * ZI_S
 PARTE_VOLUM = 0.01                                           # o poziție: cel mult 1% din volumul zilnic al pieței
-RISC_POZITIE = 0.03                                          # vezi `cu_plafon`
+RISC_POZITIE, PESTE_PLAFON = 0.03, 1.1                       # vezi `cu_plafon`; o poziție ținută se taie când a ajuns la o zecime peste plafon
 SPREAD_MAX_PB, VOLUM_MIN_USD = 60.0, 50_000.0                # aceleași reguli de intrare ca la Contul AI
 ASTEPTARE_MS = 900_000
 ORE_VOT = 6
@@ -197,13 +197,18 @@ def alatura(D: dict, w: dict, risc_zi: float, valoare: float, volum: dict, zile:
     return {**D, "usd": usd, "risc_zi": riscul({p: u / valoare for p, u in usd.items()}, zile, vol) if valoare > 0 else 0.0, "brut": sum(map(abs, usd.values())), "taiat_de": taiat, "lichiditate": sorted(subtiri), "surse": din}
 
 
+def plafon_usd(p: str, vol: dict, valoare: float) -> float:
+    """Câți USD într-o piață înseamnă RISC_POZITIE din cont, la o mișcare contra de 2 abateri în 7 zile"""
+    return RISC_POZITIE * valoare / (2 * (vol.get(p) or 0.05) * math.sqrt(ORIZONT_ZILE))
+
+
 def cu_plafon(usd: dict, tinut: dict, vol: dict, valoare: float) -> dict:
     """Nicio poziție nu riscă singură peste RISC_POZITIE din cont, la o mișcare contra de 2 abateri în 7 zile. Ce se taie nu se mută pe altele. Ce rămâne sub 200 USD nu se deschide; ce e deja ținut se micșorează.
     De ce: în ultimele zile din 2026 o singură poziție SHORT a ajuns să riște 5,6% din cont. Probat pe 13.07.2022–23.12.2026 cu regula de hotărâre scrisă înainte (cercetare/orchestrator/risc_pozitie): scăderea maximă 40% în loc de 55%, cea mai rea zi −14% în loc
     de −17%, Sharpe 1,71 în loc de 1,68. Un stop pe poziție a stricat (1,29 la 1% din cont, 1,57 la 2%), de aceea nu e niciunul."""
     o = {}
     for p, u in usd.items():
-        x = math.copysign(min(abs(u), RISC_POZITIE * valoare / (2 * (vol.get(p) or 0.05) * math.sqrt(7))), u)
+        x = math.copysign(min(abs(u), plafon_usd(p, vol, valoare)), u)
         if abs(x) >= minim.MINIM or tinut.get(p):
             o[p] = x
     return o
@@ -543,6 +548,7 @@ class Directia(Baza):
         D = {**D, "usd": usd, "brut": sum(map(abs, usd.values())), "risc_zi": riscul({p: u / v for p, u in usd.items()}, zile, vol) if v > 0 else 0.0, "mici": sorted(toate - set(usd))}
         self.detalii = {**D, **cerut, "tarie": tarie, "vol": vol, "oprite": sorted(oprite), "soc": soc_10_10(D["usd"], vol), "levier": sum(map(abs, D["usd"].values())) / v if v > 0 else 0.0}
         M = mutari(D["usd"], tinut)
+        M.update({p: D["usd"][p] for p, h in tinut.items() if p in D["usd"] and p not in M and abs(h) > PESTE_PLAFON * plafon_usd(p, vol, v)})      # peste plafon se taie oricât de puțin ar fi de tăiat, fără bandă și fără prag
         M.update({p: 0.0 for p, u in self.cerute.items() if u and not D["usd"].get(p) and p not in M and p in self.piete})      # cerută și încă necumpărată, dar semnalul a dispărut: cererea se retrage
         for p, (_t, u) in self.in_lucru.items():             # se lucrează încă la o mărime care nu mai e cea dorită: rămâne cea nouă
             d = D["usd"].get(p, 0.0)
@@ -617,6 +623,11 @@ class Directia(Baza):
             motive.append("Singură nu ar merita: ține echilibrul dintre LONG și SHORT.")
         return {"siguranta_pct": round(100 * self._calibrare().siguranta(self.id, brut), 1), "siguranta_bruta_pct": 100 * brut, "mu_pb": g * s7, "sd_pb": ab * s7,
                 "risc_pct": round(100 * abs(usd) * 2 * s7 / 1e4 / v, 2) if v > 0 else None, "levier": round(convingere.levier_sigur(None, s7, mm, 1 / im), 1), "de_ce": " ".join(motive)[:400]}
+
+    def risc_acum(self, p, usd) -> float | None:
+        """Riscul scris la o poziție, la mărimea și la oscilația de acum: după o tăiere, cel de la cerere ar fi vechi"""
+        s, v = self.detalii.get("vol", {}).get(p), self.gazda.cont.valoare
+        return 100 * abs(usd) * 2 * s * math.sqrt(ORIZONT_ZILE) / v if s and v > 0 else None
 
     def _cere(self, p, usd, de_ce=None) -> Tinta:
         f = self._fisa(p, usd) if usd else {"siguranta_pct": None, "risc_pct": None, "levier": None, "de_ce": de_ce or self._de_ce_iese(p)}
@@ -760,7 +771,7 @@ class Directia(Baza):
         P, S = self.strateg.P, {p: x["strateg"] for p, x in (self.detalii.get("surse") or {}).items() if "strateg" in x}
         ind, v = min(max(int(self.treapta or 1), 1), 5), self.gazda.cont.valoare if self.gazda is not None else 0.0
         zile, scara = [x for _z, x in P.get("zile") or ()], STRATEG_ORI * convingere.oscilatie_zi(self.putere, ind) * max(v, 0.0)
-        top = sorted(S, key=lambda p: -abs(S[p]) * self.detalii["vol"].get(p, 0.05))[:6]
+        top = sorted(S, key=lambda p: -abs(S[p]))[:6]
         return {"lucreaza": bool(S), "ziua": P.get("zi"), "piete": len(S), "usd": round(sum(map(abs, S.values()))), "net_usd": round(sum(S.values())), "primele": [{"piata": p, "sens": "LONG" if S[p] > 0 else "SHORT", "usd": round(abs(S[p]))} for p in top],
                 "hartie": {"zile": len(zile), "usd": round(scara * sum(zile), 2)}, "eroare": self.strateg.eroare}
 
