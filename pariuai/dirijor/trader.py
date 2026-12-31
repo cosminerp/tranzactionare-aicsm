@@ -229,10 +229,16 @@ def _ale_lui(j, B, t) -> list[str]:
     z = lambda x, n=0, semn=False: ro(x, n, semn)
     R.append(f"Loc: {z(loc.get('pozitii'))} din {LIM.MAX_DESCHISE} poziții, {z(loc.get('usd'))} din {z(loc.get('usd_max') or LIM.TOTAL_MAX)} USD; o poziție, cel mult {z(loc.get('pozitie_max_usd') or LIM.USD_MAX)} USD și cel mult {z(loc.get('stop_max_usd') or LIM.PIERDERE_MAX)} USD pierduți la stop; în contul întreg mai încap {z(loc.get('in_cont_usd'))} USD. Azi: {z(loc.get('azi_usd'), 0, True)} USD"
              + (f"; ai ajuns la {z(loc.get('azi_min_usd') or -LIM.PIERDERE_ZI)}, deci până mâine nu mai deschizi nimic." if loc.get("oprit_azi") else f" (la {z(loc.get('azi_min_usd') or -LIM.PIERDERE_ZI)} nu mai deschizi până mâine)."))
+    H = _d(j.get("hartie"))
+    if H:
+        c = _d(H.get("cu_bani"))
+        R.append(f"Lucrezi PE HÂRTIE, fără bani din cont, de {durata(t - (nr(H.get('de_la')) or t))}: cu bani ai încheiat {cate(int(nr(c.get('n')) or 0), 'o tranzacție', 'tranzacții')}, {z(c.get('plus'))} pe plus, {z(c.get('usd'), 0, True)} USD, mai slab decât aceleași tranzacții cu sensul tras la sorți. "
+                 f"Limitele, prețurile și costurile sunt aceleași ca la bani; Cosmin vede fiecare tranzacție. Banii se întorc după {LIM.HARTIE_N} de perechi pe hârtie, din cel puțin {LIM.HARTIE_ZILE} zile, cu câștig, peste martor și cu siguranța diferenței cel puțin {ro(LIM.HARTIE_T, 1)}. "
+                 + (f"Ai {cate(int(nr(H.get('n')) or 0), 'o pereche', 'perechi')}, din {z(H.get('zile'), 1)} zile: {z(H.get('plus'))} pe plus, {z(H.get('net'), 0, True)} USD, martorul {z(H.get('martor'), 0, True)} USD, siguranța {z(H.get('t'), 1, True)}." if H.get("n") else "Încă nicio pereche încheiată."))
     P = _l(j.get("pozitii"))
     R.append("Deschise acum:" if P else "Nu ai nicio poziție deschisă.")
     for x in P:
-        R.append(f"- {scurt(x.get('piata'))} {x.get('sens')} {z(x.get('usd'))} USD, {z(x.get('levier'), 1)}×: acum {z(x.get('net'), 0, True)} USD ({z(x.get('net_pct'), 1, True)}%); stop la {z(x.get('stop_pct'), 1)}% ({z(x.get('stop_usd'))} USD), țintă la {z(x.get('tinta_pct'), 1)}% "
+        R.append(f"- {scurt(x.get('piata'))} {x.get('sens')} {z(x.get('usd'))} USD, {'pe hârtie' if x.get('hartie') else z(x.get('levier'), 1) + '×' + (', cu bani, de dinainte' if H else '')}: acum {z(x.get('net'), 0, True)} USD ({z(x.get('net_pct'), 1, True)}%); stop la {z(x.get('stop_pct'), 1)}% ({z(x.get('stop_usd'))} USD), țintă la {z(x.get('tinta_pct'), 1)}% "
                  f"({z(x.get('tinta_usd'), 0, True)}); de {durata(t - (nr(x.get('deschisa_la')) or t))}, mai are {durata((nr(x.get('pana_la')) or t) - t)}. „{_t(x.get('motiv'), 160)}”" + (f" Ai cerut {z(x.get('cerut_usd'))}; tăiat: {_t(x['taiat'], 60)}." if x.get("taiat") else "") + (" Se închide acum." if x.get("se_inchide") else ""))
     I = _l(j.get("inchise"))[:INCHISE]
     if I:
@@ -240,12 +246,12 @@ def _ale_lui(j, B, t) -> list[str]:
         for x in I:
             m = _d(x.get("martor"))
             mr = "fără martor" if not m else f"martorul {m.get('sens')} {z(m.get('net'), 0, True)}" if nr(m.get("net")) is not None else f"martorul {m.get('sens')}, încă deschis"
-            R.append(f"- {scurt(x.get('piata'))} {x.get('sens')} {z(x.get('usd'))}: {z(x.get('net'), 0, True)} USD, {IESIRI.get(x.get('iesire'), 'închisă')}, după {durata((nr(x.get('inchisa_la')) or 0) - (nr(x.get('deschisa_la')) or 0))} | {mr}. „{_t(x.get('motiv'), 90)}”")
+            R.append(f"- {scurt(x.get('piata'))} {x.get('sens')} {z(x.get('usd'))}{' pe hârtie' if x.get('hartie') else ''}: {z(x.get('net'), 0, True)} USD, {IESIRI.get(x.get('iesire'), 'închisă')}, după {durata((nr(x.get('inchisa_la')) or 0) - (nr(x.get('deschisa_la')) or 0))} | {mr}. „{_t(x.get('motiv'), 90)}”")
     n = int(nr(S.get("n")) or 0)
     if n:
         parte = lambda q: f"{int(nr(q[0]) or 0)} ({int(nr(q[1]) or 0)} pe plus), {z(q[2], 0, True)} USD"
         m = S.get("martor") if isinstance(S.get("martor"), list) and len(S["martor"]) == 3 else [0, 0, 0]
-        R.append(f"Socoteala ta de la început: {cate(n, 'o tranzacție închisă', 'tranzacții închise')}, {int(nr(S.get('plus')) or 0)} pe plus, {z(S.get('usd'), 0, True)} USD. " + "; ".join(f"{NUME.get(k, k)}: {parte(v)}" for k, v in {**_d(S.get("sens")), **_d(S.get("clase"))}.items() if isinstance(v, list) and len(v) == 3 and v[0]) + ".")
+        R.append(f"Socoteala ta{' cu bani,' if H else ''} de la început: {cate(n, 'o tranzacție închisă', 'tranzacții închise')}, {int(nr(S.get('plus')) or 0)} pe plus, {z(S.get('usd'), 0, True)} USD. " + "; ".join(f"{NUME.get(k, k)}: {parte(v)}" for k, v in {**_d(S.get("sens")), **_d(S.get("clase"))}.items() if isinstance(v, list) and len(v) == 3 and v[0]) + ".")
         R.append(f"Față de martor, pe {cate(int(m[0]), 'o pereche încheiată', 'perechi încheiate')}: tu {z(m[1], 0, True)} USD, martorul {z(m[2], 0, True)} USD." if m[0] else "Față de martor: nicio pereche încheiată încă.")
     de_la = min(nr(B.una("SELECT MAX(t) FROM apeluri WHERE rezultat='raspuns'")) or t - ZI, t - ORA) - 60      # de la gândirea dinainte, dar cel puțin ultima oră
     nu = sorted([x for x in _l(j.get("refuzuri")) + _l(_d(B.ia("tranzactii")).get("refuzuri")) if (nr(x.get("t")) or 0) >= de_la], key=lambda x: x["t"])[-8:]

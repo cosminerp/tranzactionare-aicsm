@@ -39,8 +39,10 @@ def run_app(a):
             fire = 4
         os.environ["OPENBLAS_NUM_THREADS"] = str(min(4, max(1, fire), os.cpu_count() or 1))
     from pariuai.engine import Engine
+    from pariuai.paza_proces import Paznic
     from pariuai.web import create_app
     import uvicorn
+    Paznic("aplicatia", memorie_mb=16000).start()            # de obicei ține 2–4 GB; peste 16 iese și o pornește la loc supraveghetorul
 
     if a.sintetic:
         from pariuai.exchange import SyntheticExchange

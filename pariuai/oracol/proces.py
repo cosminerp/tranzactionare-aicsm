@@ -80,6 +80,7 @@ class Proces:
             except Exception as e:  # noqa: BLE001 — o memorie stricată nu îl oprește: începe fără ea
                 r.c.tine, r.eroare = {}, f"{type(e).__name__}: {str(e)[:200]}"
         self.coada, self.fire, self.grabit = queue.Queue(), {}, threading.Event()
+        self.paznic = None                                   # paza_proces.Paznic, pus de __main__
         self.retea_buna = self.t_urma = ceas()               # ultima citire reușită din rețea, a oricui; ultima privire la ceas
         self.pornit_la, self.zi = ceas(), zi_ro(ceas())
         self.azi = self.baza.zile(self.zi)                   # sursa -> [citiri, erori, evenimente, cifre]
@@ -239,6 +240,8 @@ class Proces:
     def ruleaza(self, oprire, durata=None):
         t0 = time.monotonic()
         while not oprire.wait(1.0):
+            if self.paznic is not None:
+                self.paznic.bate()
             try:
                 self.pas()
             except Exception as e:  # noqa: BLE001 — o stare nescrisă nu oprește cititul

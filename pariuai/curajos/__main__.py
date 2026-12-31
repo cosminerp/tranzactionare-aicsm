@@ -15,6 +15,7 @@ import traceback
 from pathlib import Path
 
 from ..conducta import asculta
+from ..paza_proces import Paznic
 from ..plasa.__main__ import Lacat, _parinte_viu
 from .garda import Garda
 
@@ -103,6 +104,8 @@ def main(argv=None) -> int:
     def fara_rest(url, timeout=0):
         raise OSError("fără REST în probă")
     p = Proces(dosar, a.date, get=fara_rest if proba else None, pas=garda.pas)
+    p.paznic = Paznic("curajos", oprire, tacere_s=900, memorie_mb=4000)
+    p.paznic.start()
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "pornit, proces", os.getpid(), "reluat" if p.reluat else "de la zero", f"{len(p.piete)} piețe", flush=True)
     cod = 0
     try:

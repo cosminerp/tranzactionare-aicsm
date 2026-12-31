@@ -16,6 +16,7 @@ import socket
 import threading
 import time
 import urllib.request
+from collections import deque
 from datetime import datetime
 
 KRAKEN_WS = "wss://futures.kraken.com/ws/v1"
@@ -27,6 +28,8 @@ PERMISE = (KRAKEN_REST, KRAKEN_GRAFIC, BINANCE_REST)
 TACERE_S = 6.0                 # Kraken trimite puls și ticker în fiecare secundă: 6 s fără niciun mesaj = legătură moartă
 TACERE_BINANCE_S = 15.0
 PING_S = 25.0
+TREZIRE_S = 1.0                # pe o legătură tăcută, firul se uită atât de des dacă are ceva de trimis
+LINISTE = ("WebSocketTimeoutException", "TimeoutError", "timeout")
 
 
 class Ceas:
@@ -126,6 +129,7 @@ class Flux(threading.Thread):
         self.nume, self.coada, self.url, self.la_deschidere, self.tacere_s = nume, coada, url, la_deschidere, tacere_s
         self.creeaza = creeaza
         self.oprire = threading.Event()
+        self.de_trimis = deque()                             # cererile de pe alte fire: le trimite firul legăturii, între două mesaje
         self.ws = None
         self.sus = False
         self.reconectari = 0
@@ -134,9 +138,13 @@ class Flux(threading.Thread):
         self.ultima_eroare = ""
 
     def trimite(self, d: dict) -> bool:
+        """True dacă cererea a plecat sau pleacă îndată. Scrie numai firul legăturii: același canal TLS nu se citește și nu se scrie din două fire deodată (pe 29.12.2026 bucla a rămas agățată aici două zile)."""
         ws = self.ws
         if ws is None or not self.sus:
             return False
+        if threading.current_thread() is not self and self.is_alive():
+            self.de_trimis.append(d)
+            return True
         try:
             ws.send(json.dumps(d))
             return True
@@ -173,7 +181,8 @@ class Flux(threading.Thread):
             t0, motiv = time.monotonic(), "închis"
             try:
                 self.ws = ws = self._deschide()
-                ws.settimeout(self.tacere_s)
+                ws.settimeout(min(self.tacere_s, TREZIRE_S))
+                self.de_trimis.clear()                       # ce s-a cerut pe legătura veche nu mai are rost: la deschidere se cere totul din nou
                 self.sus = True
                 if not prima:
                     self.reconectari += 1
@@ -181,18 +190,29 @@ class Flux(threading.Thread):
                 self.coada.put((self.nume, None, "sus", ""))
                 if self.la_deschidere:
                     self.la_deschidere(self)
-                ping = time.monotonic()
+                ping = auzit = time.monotonic()
                 pune, primeste = self.coada.put, ws.recv
                 while not self.oprire.is_set():
-                    m = primeste()
-                    if not m:
+                    try:
+                        m = primeste()
+                    except Exception as e:  # noqa: BLE001 — liniștea dintre mesaje; un mesaj venit pe jumătate rămâne în bibliotecă și se continuă
+                        if type(e).__name__ not in LINISTE or time.monotonic() - auzit > self.tacere_s:
+                            raise
+                        m = None
+                    if m:
+                        self.mesaje += 1
+                        self.octeti += len(m)
+                        pune((self.nume, m))
+                    elif m is not None:
                         raise ConnectionError("legătura s-a închis")
-                    self.mesaje += 1
-                    self.octeti += len(m)
-                    pune((self.nume, m))
-                    if time.monotonic() - ping > PING_S:
+                    while self.de_trimis:
+                        ws.send(json.dumps(self.de_trimis.popleft()))
+                    acum = time.monotonic()
+                    if m:
+                        auzit = acum
+                    if acum - ping > PING_S:
                         ws.ping()
-                        ping = time.monotonic()
+                        ping = acum
             except Exception as e:  # noqa: BLE001
                 motiv = f"{type(e).__name__}: {e}"[:200]
                 self.ultima_eroare = motiv

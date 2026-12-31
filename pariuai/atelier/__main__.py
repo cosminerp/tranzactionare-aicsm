@@ -9,6 +9,7 @@ import traceback
 from pathlib import Path
 
 from ..conducta import asculta
+from ..paza_proces import Paznic
 from ..plasa.__main__ import Lacat, _parinte_viu
 
 
@@ -33,6 +34,7 @@ def main(argv=None) -> int:
     if not lacat.incuie():
         print("alt proces ține deja atelierul; ies", flush=True)
         return 0
+    Paznic("atelier", oprire, memorie_mb=12000, dupa_oprire_s=300).start()      # fără numărătoarea trecerilor: un examen sau o învățare țin mult
     if os.name != "nt":
         try:
             os.nice(15)

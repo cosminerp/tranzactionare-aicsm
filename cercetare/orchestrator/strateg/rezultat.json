@@ -1,0 +1,45 @@
+{
+ "seif_2025_2026_kraken": {
+  "sharpe": 1.98,
+  "t": 2.8,
+  "2025": 2.74,
+  "2026": 1.38,
+  "relativ": 2.17,
+  "liber": 0.43
+ },
+ "dev": {
+  "binance_2020_2024": 1.91,
+  "kraken_072022_2024": 1.15
+ },
+ "martori_100": {
+  "2025_2026": {
+   "media": -0.34,
+   "cel_mai_bun": 1.42
+  },
+  "072022_2026": {
+   "media": -0.37,
+   "cel_mai_bun": 0.75,
+   "agentul": 1.55
+  }
+ },
+ "stricat": {
+  "o_zi_intarziere": 1.32,
+  "doua_zile": 1.21,
+  "cost_x1_5": 1.2,
+  "fara_cele_mai_bune_10_zile_2025_2026": 1.14
+ },
+ "in_cont": {
+  "fara": {
+   "tot": 1.74,
+   "pana_2024": 1.08,
+   "2025_2026": 2.46,
+   "scadere_max_pct": 41
+  },
+  "cu_un_sfert": {
+   "tot": 1.83,
+   "pana_2024": 0.91,
+   "2025_2026": 2.85,
+   "scadere_max_pct": 41
+  }
+ }
+}

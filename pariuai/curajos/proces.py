@@ -68,6 +68,7 @@ class Proces:
         self._get, self.cu_fise = get, True                  # cu_fise: bursa a răspuns la pornire
         g = self.reg.ia("general", {}) or {}
         self.garda = None                                    # pusă de `__main__`: află din buclă că procesul trăiește
+        self.paznic = None                                   # paza_proces.Paznic, tot de acolo: scoate singur un proces agățat sau unul care strânge memorie
         self._raspuns, self.noi_regula = (None, None), regula_noi()
         self._fise: dict = {}                                # fișa și tickerul fiecărei piețe de acum, pentru `fise.json`
         self._fise_noi = False

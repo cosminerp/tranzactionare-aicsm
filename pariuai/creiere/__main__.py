@@ -14,6 +14,7 @@ from pathlib import Path
 
 from ..conducta import asculta
 from ..curajos.garda import Garda
+from ..paza_proces import Paznic
 from ..plasa.__main__ import Lacat, _parinte_viu
 
 TACERE_S = 1200.0                                            # după pornire: o naștere poate ține minute bune fără niciun semn
@@ -64,6 +65,7 @@ def main(argv=None) -> int:
     garda.pas("module încărcate; citesc sămânța și registrul")
     f = Fabrica(dosar, a.date, noteaza=lambda m: print(m, flush=True), procese=True)
     garda.limita, f.semn = TACERE_S, garda.semn
+    Paznic("creiere", oprire, memorie_mb=12000, dupa_oprire_s=300).start()      # fără numărătoarea trecerilor: un examen sau o învățare țin mult
     f.noteaza(f"pornit, proces {os.getpid()}, {len(f.vii())} vii, sămânță: {', '.join(f.hrana.parti) or 'nu este'}")
     cod = 0
     try:

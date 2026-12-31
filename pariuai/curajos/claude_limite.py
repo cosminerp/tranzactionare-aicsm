@@ -17,6 +17,9 @@ DIN_VOLUM, SPREAD_MAX_PB = 0.01, 25                          # partea din volumu
 VECHI_S = 600                                                # o hotărâre mai veche nu se mai execută
 MOTIV_MAX = 160
 VOLUM_MIN = USD_MIN / DIN_VOLUM                              # sub atâta volum pe zi nu încape nici cea mai mică poziție
+# Banii se câștigă. Scris pe 31.12.2026, după 27 de tranzacții cu bani, cele mai multe pierdute, și înainte de prima pe hârtie; pragurile de întoarcere sunt cele ale elevului (dirijor/elev.py)
+PIERDE_N = 20                                                # cu bani: după atâtea încheiate, dacă e pe minus și sub martor, trece pe hârtie
+HARTIE_N, HARTIE_ZILE, HARTIE_T = 40, 7, 1.3                 # pe hârtie: atâtea perechi, din cel puțin atâtea zile, pe plus, peste martor și cu atâta siguranță → din nou cu bani
 
 
 def _nr(x) -> float | None:
@@ -72,6 +75,22 @@ def dupa_cont(valoare: float) -> DupaCont:
     """Limitele în USD la cât are contul acum: întregi de la 25.000 USD în sus, mai mici sub atât (la 10.000 USD: 5.000 o poziție, 24.000 la un loc, 150 la un stop, 500 pe zi)."""
     v = max(float(valoare or 0.0), 0.0)
     return DupaCont(*(int(pas * round(min(sus, parte * v) / pas)) for sus, parte, pas in ((USD_MAX, .5, 1000), (TOTAL_MAX, 2.4, 1000), (PIERDERE_MAX, .015, 50), (PIERDERE_ZI, .05, 100))))
+
+
+def pierde(n: int, net: float, claude: float, martor: float) -> bool:
+    """Cu bani: destule tranzacții ca să se vadă, pe minus, și mai slab decât aceeași tranzacție cu sensul tras la sorți."""
+    return n >= PIERDE_N and net < 0 and claude < martor
+
+
+def dovada(perechi, de_la: float, acum: float) -> dict:
+    """Pe hârtie: perechile [ora, Claude, martorul] de când a trecut pe hârtie → câte, din câte zile, cu cât, cât de sigur, și dacă a câștigat dreptul la bani."""
+    v = [(float(a), float(b)) for t, a, b in perechi if t >= de_la]
+    n, net, martor = len(v), sum(a for a, _b in v), sum(b for _a, b in v)
+    d = [a - b for a, b in v]
+    med = sum(d) / n if n else 0.0
+    ab = math.sqrt(sum((x - med) ** 2 for x in d) / (n - 1)) if n > 1 else 0.0
+    zile, t = max(acum - de_la, 0.0) / 86400, med / ab * math.sqrt(n) if ab > 0 else 0.0
+    return {"n": n, "zile": round(zile, 1), "plus": sum(a > 0 for a, _b in v), "net": round(net, 2), "martor": round(martor, 2), "t": round(t, 2), "trece": n >= HARTIE_N and zile >= HARTIE_ZILE and net > 0 and net > martor and t >= HARTIE_T}
 
 
 def castig_la_tinta(usd: float, tinta_pct: float, cost_pb: float) -> float:

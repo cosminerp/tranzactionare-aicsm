@@ -13,6 +13,8 @@ import time
 import traceback
 from pathlib import Path
 
+from ..paza_proces import Paznic
+
 
 class Lacat:
     """Fișier încuiat de sistemul de operare; se descuie singur dacă procesul moare."""
@@ -55,6 +57,7 @@ def main(argv=None) -> int:
     dosar = Path(a.dosar)
     dosar.mkdir(parents=True, exist_ok=True)
     oprire = threading.Event()
+    paznic = Paznic("plasa", oprire, tacere_s=600, memorie_mb=3000)
     if a.parinte:
         def conducta():
             try:
@@ -87,7 +90,8 @@ def main(argv=None) -> int:
     prot = incarca()                                         # refuză să pornească dacă protocolul scris înainte a fost schimbat
     p = Proces(dosar, seminte(), prot, inregistreaza=not a.fara_inregistrare, cu_verdict=not a.durata)
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "pornit, proces", os.getpid(), "reluat" if p.reluat else "de la zero", flush=True)
-    cod = 0
+    cod, p.paznic = 0, paznic
+    paznic.start()                                           # după lacăt: de aici procesul e cel care lucrează
     try:
         p.reg.eveniment(p.ceas.ms(), "pornire", json.dumps({"pid": os.getpid(), "reluat": p.reluat, "protocol": prot["amprenta"]}))
         proba = os.environ.get("PLASA_PROBA_URL", "")        # numai pentru teste: un server de pe acest calculator, fără citiri REST

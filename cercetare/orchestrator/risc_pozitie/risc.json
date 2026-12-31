@@ -1,0 +1,198 @@
+{
+ "baza": {
+  "tot": {
+   "sharpe": 1.68,
+   "pe_an_pct": 133,
+   "scadere_max_pct": 55,
+   "zi_rea_pct": -17.0,
+   "oscilatie_zi_pct": 3.2,
+   "cost_an_pct": 33,
+   "expunere": 3.52,
+   "pozitii": 65.4
+  },
+  "2025_26": {
+   "sharpe": 2.34,
+   "pe_an_pct": 259,
+   "scadere_max_pct": 34,
+   "zi_rea_pct": -13.0,
+   "oscilatie_zi_pct": 3.3,
+   "cost_an_pct": 39,
+   "expunere": 4.19,
+   "pozitii": 81.9
+  },
+  "cea_mai_rea_pozitie": -2045,
+  "sub_minus_200": 135,
+  "n": 8442,
+  "risc_max_obisnuit": 6.7,
+  "stopuri": 0,
+  "trece": true
+ },
+ "R3": {
+  "tot": {
+   "sharpe": 1.71,
+   "pe_an_pct": 106,
+   "scadere_max_pct": 40,
+   "zi_rea_pct": -14.2,
+   "oscilatie_zi_pct": 2.6,
+   "cost_an_pct": 29,
+   "expunere": 3.06,
+   "pozitii": 65.0
+  },
+  "2025_26": {
+   "sharpe": 2.38,
+   "pe_an_pct": 207,
+   "scadere_max_pct": 30,
+   "zi_rea_pct": -10.6,
+   "oscilatie_zi_pct": 2.8,
+   "cost_an_pct": 36,
+   "expunere": 3.78,
+   "pozitii": 81.4
+  },
+  "cea_mai_rea_pozitie": -1162,
+  "sub_minus_200": 114,
+  "n": 8420,
+  "risc_max_obisnuit": 3.1,
+  "stopuri": 0,
+  "trece": true
+ },
+ "R2": {
+  "tot": {
+   "sharpe": 1.69,
+   "pe_an_pct": 88,
+   "scadere_max_pct": 32,
+   "zi_rea_pct": -12.6,
+   "oscilatie_zi_pct": 2.2,
+   "cost_an_pct": 26,
+   "expunere": 2.75,
+   "pozitii": 64.8
+  },
+  "2025_26": {
+   "sharpe": 2.27,
+   "pe_an_pct": 155,
+   "scadere_max_pct": 26,
+   "zi_rea_pct": -8.3,
+   "oscilatie_zi_pct": 2.4,
+   "cost_an_pct": 33,
+   "expunere": 3.41,
+   "pozitii": 81.2
+  },
+  "cea_mai_rea_pozitie": -851,
+  "sub_minus_200": 90,
+  "n": 8417,
+  "risc_max_obisnuit": 2.2,
+  "stopuri": 0,
+  "trece": false
+ },
+ "S1": {
+  "tot": {
+   "sharpe": 1.29,
+   "pe_an_pct": 85,
+   "scadere_max_pct": 51,
+   "zi_rea_pct": -21.7,
+   "oscilatie_zi_pct": 3.3,
+   "cost_an_pct": 34,
+   "expunere": 3.28,
+   "pozitii": 62.5
+  },
+  "2025_26": {
+   "sharpe": 1.74,
+   "pe_an_pct": 155,
+   "scadere_max_pct": 41,
+   "zi_rea_pct": -21.7,
+   "oscilatie_zi_pct": 3.5,
+   "cost_an_pct": 40,
+   "expunere": 3.95,
+   "pozitii": 78.3
+  },
+  "cea_mai_rea_pozitie": -1101,
+  "sub_minus_200": 79,
+  "n": 8941,
+  "risc_max_obisnuit": 6.3,
+  "stopuri": 884,
+  "trece": false
+ },
+ "S2": {
+  "tot": {
+   "sharpe": 1.57,
+   "pe_an_pct": 118,
+   "scadere_max_pct": 50,
+   "zi_rea_pct": -17.8,
+   "oscilatie_zi_pct": 3.2,
+   "cost_an_pct": 33,
+   "expunere": 3.42,
+   "pozitii": 64.6
+  },
+  "2025_26": {
+   "sharpe": 2.27,
+   "pe_an_pct": 250,
+   "scadere_max_pct": 35,
+   "zi_rea_pct": -13.5,
+   "oscilatie_zi_pct": 3.4,
+   "cost_an_pct": 40,
+   "expunere": 4.09,
+   "pozitii": 80.9
+  },
+  "cea_mai_rea_pozitie": -1026,
+  "sub_minus_200": 262,
+  "n": 8630,
+  "risc_max_obisnuit": 6.4,
+  "stopuri": 262,
+  "trece": false
+ },
+ "R2+S1": {
+  "tot": {
+   "sharpe": 1.22,
+   "pe_an_pct": 58,
+   "scadere_max_pct": 37,
+   "zi_rea_pct": -15.8,
+   "oscilatie_zi_pct": 2.4,
+   "cost_an_pct": 27,
+   "expunere": 2.63,
+   "pozitii": 62.5
+  },
+  "2025_26": {
+   "sharpe": 1.54,
+   "pe_an_pct": 91,
+   "scadere_max_pct": 37,
+   "zi_rea_pct": -15.3,
+   "oscilatie_zi_pct": 2.6,
+   "cost_an_pct": 34,
+   "expunere": 3.27,
+   "pozitii": 78.0
+  },
+  "cea_mai_rea_pozitie": -423,
+  "sub_minus_200": 35,
+  "n": 8757,
+  "risc_max_obisnuit": 2.1,
+  "stopuri": 709,
+  "trece": false
+ },
+ "R2+S2": {
+  "tot": {
+   "sharpe": 1.53,
+   "pe_an_pct": 78,
+   "scadere_max_pct": 35,
+   "zi_rea_pct": -13.1,
+   "oscilatie_zi_pct": 2.3,
+   "cost_an_pct": 27,
+   "expunere": 2.72,
+   "pozitii": 64.2
+  },
+  "2025_26": {
+   "sharpe": 2.04,
+   "pe_an_pct": 133,
+   "scadere_max_pct": 29,
+   "zi_rea_pct": -8.3,
+   "oscilatie_zi_pct": 2.4,
+   "cost_an_pct": 33,
+   "expunere": 3.38,
+   "pozitii": 80.4
+  },
+  "cea_mai_rea_pozitie": -462,
+  "sub_minus_200": 164,
+  "n": 8514,
+  "risc_max_obisnuit": 2.2,
+  "stopuri": 163,
+  "trece": false
+ }
+}

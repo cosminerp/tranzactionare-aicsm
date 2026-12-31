@@ -1,0 +1,188 @@
+{
+ "monede": {
+  "o zi oarecare": {
+   "n": 308673,
+   "urca_pct": 47.6,
+   "medie_pb": -6
+  },
+  "0,5–1|în sus|cu ultimele 7 zile": {
+   "n": 15484,
+   "zile": 1361,
+   "mai_departe_pct": 45.9,
+   "medie_pb": -9,
+   "t": -2.3
+  },
+  "0,5–1|în sus|împotriva lor": {
+   "n": 19910,
+   "zile": 1326,
+   "mai_departe_pct": 45.4,
+   "medie_pb": -22,
+   "t": -2.9
+  },
+  "0,5–1|în jos|cu ultimele 7 zile": {
+   "n": 21550,
+   "zile": 1256,
+   "mai_departe_pct": 47.8,
+   "medie_pb": -18,
+   "t": -1.8
+  },
+  "0,5–1|în jos|împotriva lor": {
+   "n": 20234,
+   "zile": 1395,
+   "mai_departe_pct": 51.5,
+   "medie_pb": 6,
+   "t": -1.7
+  },
+  "1–2|în sus|cu ultimele 7 zile": {
+   "n": 12095,
+   "zile": 1298,
+   "mai_departe_pct": 47.2,
+   "medie_pb": 27,
+   "t": -2.3
+  },
+  "1–2|în sus|împotriva lor": {
+   "n": 13654,
+   "zile": 1194,
+   "mai_departe_pct": 44.3,
+   "medie_pb": -27,
+   "t": -3.7
+  },
+  "1–2|în jos|cu ultimele 7 zile": {
+   "n": 14641,
+   "zile": 969,
+   "mai_departe_pct": 46.0,
+   "medie_pb": -40,
+   "t": -2.6
+  },
+  "1–2|în jos|împotriva lor": {
+   "n": 14971,
+   "zile": 1177,
+   "mai_departe_pct": 51.1,
+   "medie_pb": 5,
+   "t": -2.1
+  },
+  "peste 2|în sus|cu ultimele 7 zile": {
+   "n": 5396,
+   "zile": 1006,
+   "mai_departe_pct": 42.2,
+   "medie_pb": 11,
+   "t": -1.7
+  },
+  "peste 2|în sus|împotriva lor": {
+   "n": 4889,
+   "zile": 846,
+   "mai_departe_pct": 42.9,
+   "medie_pb": 6,
+   "t": -0.6
+  },
+  "peste 2|în jos|cu ultimele 7 zile": {
+   "n": 4776,
+   "zile": 448,
+   "mai_departe_pct": 40.8,
+   "medie_pb": -116,
+   "t": -1.4
+  },
+  "peste 2|în jos|împotriva lor": {
+   "n": 3282,
+   "zile": 539,
+   "mai_departe_pct": 52.0,
+   "medie_pb": 24,
+   "t": -1.2
+  }
+ },
+ "companii": {
+  "o zi oarecare": {
+   "n": 34009,
+   "urca_pct": 51.1,
+   "medie_pb": 12
+  },
+  "0,5–1|în sus|cu ultimele 7 zile": {
+   "n": 2587,
+   "zile": 998,
+   "mai_departe_pct": 49.4,
+   "medie_pb": -5,
+   "t": -0.1
+  },
+  "0,5–1|în sus|împotriva lor": {
+   "n": 2267,
+   "zile": 914,
+   "mai_departe_pct": 51.3,
+   "medie_pb": 13,
+   "t": 1.4
+  },
+  "0,5–1|în jos|cu ultimele 7 zile": {
+   "n": 2093,
+   "zile": 906,
+   "mai_departe_pct": 48.2,
+   "medie_pb": -23,
+   "t": -1.7
+  },
+  "0,5–1|în jos|împotriva lor": {
+   "n": 2561,
+   "zile": 983,
+   "mai_departe_pct": 48.1,
+   "medie_pb": -23,
+   "t": -1.9
+  },
+  "1–2|în sus|cu ultimele 7 zile": {
+   "n": 2106,
+   "zile": 853,
+   "mai_departe_pct": 51.9,
+   "medie_pb": 13,
+   "t": -0.4
+  },
+  "1–2|în sus|împotriva lor": {
+   "n": 1959,
+   "zile": 763,
+   "mai_departe_pct": 52.0,
+   "medie_pb": 9,
+   "t": 1.0
+  },
+  "1–2|în jos|cu ultimele 7 zile": {
+   "n": 1766,
+   "zile": 676,
+   "mai_departe_pct": 48.4,
+   "medie_pb": -22,
+   "t": -0.8
+  },
+  "1–2|în jos|împotriva lor": {
+   "n": 1816,
+   "zile": 750,
+   "mai_departe_pct": 49.4,
+   "medie_pb": -4,
+   "t": -0.6
+  },
+  "peste 2|în sus|cu ultimele 7 zile": {
+   "n": 617,
+   "zile": 397,
+   "mai_departe_pct": 54.9,
+   "medie_pb": 34,
+   "t": 0.5
+  },
+  "peste 2|în sus|împotriva lor": {
+   "n": 554,
+   "zile": 286,
+   "mai_departe_pct": 50.9,
+   "medie_pb": -40,
+   "t": 0.0
+  },
+  "peste 2|în jos|cu ultimele 7 zile": {
+   "n": 566,
+   "zile": 277,
+   "mai_departe_pct": 50.0,
+   "medie_pb": 4,
+   "t": 1.8
+  },
+  "peste 2|în jos|împotriva lor": {
+   "n": 463,
+   "zile": 272,
+   "mai_departe_pct": 43.6,
+   "medie_pb": -52,
+   "t": -1.9
+  }
+ },
+ "cazuri": [
+  273592,
+  33186
+ ]
+}

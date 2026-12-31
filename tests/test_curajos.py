@@ -4161,6 +4161,96 @@ def test_claude_repornirea():
     assert not N.erori and egal(N.cont.net_total("claude"), L.cont.net_total("claude"), 1e-6)
 
 
+def test_claude_pe_hartie():
+    """După 20 de tranzacții cu bani pe minus și sub martor, cele noi merg pe hârtie: aceleași limite, prețuri și ieșiri, contul nu se mișcă. Banii se întorc numai cu dovada scrisă dinainte."""
+    assert (CLIM.PIERDE_N, CLIM.HARTIE_N, CLIM.HARTIE_ZILE, CLIM.HARTIE_T) == (20, 40, 7, 1.3)
+    from pariuai.dirijor import elev
+    assert (elev.HARTIE_N, elev.HARTIE_ZILE, elev.HARTIE_T) == (40, 7, 1.3)      # același drum ca al elevului
+    assert CLIM.pierde(20, -1, -5, 3) and not CLIM.pierde(19, -900, -500, 3) and not CLIM.pierde(40, 5, -5, 3) and not CLIM.pierde(40, -5, -5, -9)
+    Z = 86400
+    P = lambda n, a, b: [[1000 + i, a + (i % 3 - 1), b + (i % 2)] for i in range(n)]
+    d = CLIM.dovada(P(40, 6, 0), 1000, 1000 + 7 * Z)
+    assert d["trece"] and d["n"] == 40 and d["zile"] == 7 and d["t"] > 1.3 and d["net"] > d["martor"]
+    assert not CLIM.dovada(P(39, 6, 0), 1000, 1000 + 9 * Z)["trece"] and not CLIM.dovada(P(40, 6, 0), 1000, 1000 + 6.9 * Z)["trece"] and not CLIM.dovada(P(40, -1, -5), 1000, 1000 + 9 * Z)["trece"]
+    assert not CLIM.dovada(P(40, 3, 5), 1000, 1000 + 9 * Z)["trece"] and not CLIM.dovada([[1000 + i, 40 * (-1) ** i + 1, 0] for i in range(40)], 1000, 1000 + 9 * Z)["trece"] and CLIM.dovada([], 1000, 1000) == {"n": 0, "zile": 0.0, "plus": 0, "net": 0, "martor": 0, "t": 0.0, "trece": False}
+    assert CLIM.dovada(P(40, 6, 0), 1020, 1020 + 9 * Z)["n"] == 20      # ce a fost înainte de trecerea pe hârtie nu se numără
+
+    L = LumeClaude(4)
+    L.cere(L.hot("PF_DUSD"))                                 # cu bani, dinainte
+    spuse = []
+    L.casa.reg.eveniment = lambda t, fel, text: spuse.append((fel, text))
+    L.cl.soc.update(n=26, plus=6, usd=-800.0, martor=[10, -400.0, -9.0])
+    L.casa.minut(L.t)
+    assert L.cl.fara_bani == {"de_la": L.cl.fara_bani["de_la"], "n": 26, "plus": 6, "usd": -800.0} and spuse == [("claude", "Claude lucrează de acum pe hârtie. Cu bani a încheiat 26 de tranzacții, 6 pe plus, −800 USD, mai slab decât aceleași tranzacții cu sensul tras la sorți.")]
+    x0, comis = L.vii()["PF_DUSD"], L.cont.net_total("claude")
+    L.cere(L.hot(), L.hot("PF_BUSD", "SHORT"))
+    assert set(L.vii()) == {"PF_DUSD"} and {v["piata"]: v["sens"] for v in L.cl.hartii.values()} == {"PF_AUSD": 1, "PF_BUSD": -1} and L.vii()["PF_DUSD"] is x0 and abs(L.cont.net_total("claude") - comis) < 0.05 and not L.cl.trimise.get("h2")
+    h = next(v for v in L.cl.hartii.values() if v["piata"] == "PF_AUSD")
+    assert egal(h["pret"], 100.05) and h["usd"] == 3000 and L.cl.martori["h2"]["pret"] in (100.05, 99.95)      # la prețul de cumpărare, ca o intrare adevărată
+    E = L.cl.ecran()
+    assert E["hartie"]["n"] == 0 and E["hartie"]["trebuie"] == 40 and E["hartie"]["cu_bani"] == {"n": 26, "plus": 6, "usd": -800.0} and E["text"].startswith("Lucrează pe hârtie, fără bani din cont.") and "cu bani mai sunt 3.000 USD, o poziție de dinainte" in E["text"].replace("2.999", "3.000"), E["text"]
+    assert [bool(p.get("hartie")) for p in sorted(E["pozitii"], key=lambda p: p["piata"])] == [True, True, False] and E["loc"]["pozitii"] == 3 and 8990 < E["loc"]["usd"] < 9010 and 2990 < E["loc"]["cu_bani_usd"] < 3010
+    q = next(p for p in E["pozitii"] if p["piata"] == "PF_AUSD")
+    assert -6.1 < q["net"] < -5.9 and q["stop"] == 98.049 and q["tinta"] == 104.052 and q["levier"] is None      # intrarea, ieșirea și spreadul se plătesc și pe hârtie
+    # aceleași refuzuri: a doua poziție pe aceeași piață, plafonul de poziții, suma
+    L.cere(L.hot(sens="SHORT"))
+    assert L.nu() == "ai deja o poziție pe piața asta"
+    # stopul, ținta la SHORT, ieșirea cerută
+    n0, usd0 = L.cl.soc["n"], L.cl.soc["usd"]
+    L.pret("PF_AUSD", 97.9)
+    L.pana(2000)
+    r = L.cl.inchise[-1]
+    assert r["hartie"] and r["iesire"] == "stop" and r["piata"] == "PF_AUSD" and -72 < r["net"] < -66 and "h2" not in L.cl.hartii
+    L.pret("PF_BUSD", 95.9)
+    L.pana(2000)
+    r = L.cl.inchise[-1]
+    assert r["hartie"] and r["iesire"] == "tinta" and r["sens"] == "SHORT" and 116 < r["net"] < 119 and L.cl.soc["n"] == n0 and L.cl.soc["usd"] == usd0 and egal(L.cl.net_hartie, sum(x["net"] for x in L.cl.inchise if x.get("hartie")), 0.02)
+    L.cere(L.hot("PF_CUSD"))
+    L.cere(inchide=["PF_CUSD"])
+    r = L.cl.inchise[-1]
+    assert r["hartie"] and r["iesire"] == "cerut" and r["piata"] == "PF_CUSD" and not L.cl.hartii and egal(r["net"], L.cl._net_martor({"usd": 3000, "sens": 1, "pret": 100.05, "fin": 0}, 99.95, TAKER), 0.02)
+    # poziția veche, cu bani, se închide după regulile ei și se numără la bani
+    L.cere(inchide=["PF_DUSD"])
+    assert not L.vii() and L.cl.soc["n"] == n0 + 1 and not L.cl.inchise[-1].get("hartie")
+    # elevul rămâne cu bani și se ține aparte
+    L.cere({**L.hot("PF_CUSD", usd=1500), "id": "elev-7"})
+    assert set(L.vii()) == {"PF_CUSD"} and not L.cl.hartii and "elev-7" not in L.cl.martori
+    n1 = L.cl.soc["n"]
+    L.cere(inchide=["PF_CUSD"])
+    assert L.cl.soc["n"] == n1 and L.cl.al_elevului[0] == 1 and L.cl.al_elevului[2] < 0 and L.cl.ecran()["socoteala"]["elev"][0] == 1
+    # pierderea maximă pe zi e și pe hârtie, dar nu îl oprește pe elev
+    L.cl.net_hartie -= 700
+    L.pana(1000)
+    L.cere(L.hot("PF_CUSD"))
+    assert L.nu() == "azi ai ajuns la −500 USD; deschizi din nou mâine" and L.cl.ecran()["loc"]["oprit_azi"] and L.cl.ecran()["loc"]["azi_usd"] < -600
+    L.cere({**L.hot("PF_CUSD", usd=1500), "id": "elev-8"})
+    assert set(L.vii()) == {"PF_CUSD"}
+    # repornirea și o viață nouă nu pierd nimic de pe hârtie
+    L.cl.zi["oprit_hartie"] = False
+    L.cl.zi["hartie0"] = L.cl.net_hartie
+    L.cere(L.hot("PF_BUSD"))
+    s = json.loads(json.dumps(L.casa.stare()))
+    N = LumeClaude(4)
+    N.t, N.d, N.f, N.scris, N.nr = L.t, L.d, L.f, L.scris, L.nr
+    N.casa.jucatori.clear()
+    N.pune_jucatorul()
+    N.casa.reia(s, N.t)
+    N.pret("PF_BUSD", 95.9)                                  # prețul de dinaintea opririi
+    N.pana(3000)
+    assert N.cl.fara_bani == L.cl.fara_bani and set(N.cl.hartii) == set(L.cl.hartii) != set() and N.cl.net_hartie == L.cl.net_hartie and N.cl.al_elevului == L.cl.al_elevului and not N.erori
+    N.cl.viata_noua(N.t)
+    assert set(N.cl.hartii) == set(L.cl.hartii) and set(N.cl.martori) >= set(N.cl.hartii)
+    # dovada: 40 de perechi, 7 zile, pe plus, peste martor → tranzacțiile noi au din nou bani, iar judecata pornește de la zero
+    t0 = L.cl.fara_bani["de_la"] = L.t // 1000 - 8 * 86400
+    L.cl.perechi = [[t0 + i, 6 + i % 3, i % 2] for i in range(40)]
+    L.casa.minut(L.t)
+    assert L.cl.fara_bani is None and L.cl.soc_bani["n"] == L.cl.soc["n"] and "dreptul la bani" in spuse[-1][1] and L.cl.ecran()["hartie"] is None
+    L.cere(L.hot("PF_AUSD"))
+    assert "PF_AUSD" in L.vii() and not L.erori
+    L.casa.minut(L.t)
+    assert L.cl.fara_bani is None                            # pierderile vechi nu îl trimit înapoi
+
+
 def test_claude_in_proces():
     """Drumul întreg, cu amândouă capetele adevărate: contul scrie tabelul, Dirijorul trece hotărârea în fișier, contul o deschide, iar Claude o vede în raport."""
     from pariuai.dirijor import trader

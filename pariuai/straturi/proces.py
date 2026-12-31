@@ -62,6 +62,7 @@ class Proces:
         self.texte, self.texte_acum = Te.Texte(self.d, self.date, self.noteaza), {}      # la ce se uită fiecare creier și ce a văzut, în cuvinte
         self.spread_obisnuit = self._spread_obisnuit()
         self.coada = queue.SimpleQueue()
+        self.paznic = None                                   # paza_proces.Paznic, pus de __main__
         self.umple = umple
         self.fluxuri = Lu.fluxuri(self.coada, sorted(self.jc), sorted(self.js), *(urls or (Lu.CONTRACTE_WS, Lu.SPOT_WS)))
         self.umplere = Lu.Umplere(self.coada, self.piete, net, self.oprire, ceas, t1)
@@ -447,6 +448,8 @@ class Proces:
     def ruleaza(self, oprire, durata=None):
         t0 = time.monotonic()
         while not oprire.is_set() and not (durata and time.monotonic() - t0 >= durata):
+            if self.paznic is not None:
+                self.paznic.bate()
             try:
                 self.bataie()
             except Exception as e:  # noqa: BLE001

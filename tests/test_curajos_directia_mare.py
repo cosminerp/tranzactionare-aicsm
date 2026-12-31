@@ -10,7 +10,7 @@ from pariuai.cont_ai import date as DA  # noqa: E402
 from pariuai.cont_ai.registru import Registru  # noqa: E402
 from pariuai.curajos import companii as K, directie as D  # noqa: E402
 
-D.minim.MINIM, D.PRAG_USD = 1.0, 25.0      # aici se verifică semnalele, unul câte unul; pragul de 200 USD se verifică în test_curajos_directie.py
+D.minim.MINIM, D.PRAG_USD, D.RISC_POZITIE = 1.0, 25.0, 99.0      # aici se verifică semnalele, unul câte unul; pragul de 200 USD și plafonul de 3% risc pe poziție se verifică în test_curajos_directie.py
 
 ZI, ORA, MIN = 86_400_000, 3_600_000, 60_000
 Z0 = 20_832; T0 = Z0 * ZI + 30 * MIN                                    # o joi

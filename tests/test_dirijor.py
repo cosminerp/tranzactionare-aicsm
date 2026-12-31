@@ -2675,6 +2675,16 @@ def test_trader_ce_vede():
         assert y in x, y
     st = x[x.index("## Știri"):]
     assert "A0 raises guidance" in st and "a treia" not in st and "Veche" not in st and "Despre toate" not in st and "viitor" not in st and "vechi" not in x and "@" not in x and "<" not in x and "secret" not in x and all(r.startswith("| ") for r in st.split("\n")[1:] if r)
+    # pe hârtie: de ce, cât mai are până la bani, ce e pe hârtie și ce a rămas cu bani
+    j = json.loads(json.dumps(F["curajos"]["jucatori"][0]))
+    j["hartie"] = {"de_la": T0 - 3 * ORA, "cu_bani": {"n": 27, "plus": 6, "usd": -812.4}, "n": 0, "zile": 0.1, "plus": 0, "net": 0, "martor": 0, "t": 0.0, "trebuie": 40, "zile_trebuie": 7, "text": "…"}
+    j["pozitii"].append({**poz, "id": "2", "piata": act[4], "hartie": True, "levier": None, "taiat": None})
+    j["inchise"][0]["hartie"] = True
+    y = trader.capitole({"curajos": {"jucatori": [j]}}, B, eng, d, T0)
+    assert "Lucrezi PE HÂRTIE, fără bani din cont, de 3 ore: cu bani ai încheiat 27 de tranzacții, 6 pe plus, −812 USD, mai slab decât aceleași tranzacții cu sensul tras la sorți." in y and "după 40 de perechi pe hârtie, din cel puțin 7 zile, cu câștig, peste martor și cu siguranța diferenței cel puțin 1,3. Încă nicio pereche încheiată." in y, y[:1800]
+    assert "- A0X LONG 3.000 USD, 5,5×, cu bani, de dinainte: acum" in y and "- A4X LONG 3.000 USD, pe hârtie: acum" in y and "- M1 SHORT 2.000 pe hârtie: −35 USD, la stop" in y and "- M2 SHORT 2.000: −35 USD, la stop" in y and "Socoteala ta cu bani, de la început: 31 de tranzacții închise" in y, y[:2600]
+    j["hartie"].update(n=5, zile=1.4, plus=2, net=34.2, martor=-12.0, t=.42)
+    assert "Ai 5 perechi, din 1,4 zile: 2 pe plus, +34 USD, martorul −12 USD, siguranța +0,4." in trader.capitole({"curajos": {"jucatori": [j]}}, B, eng, d, T0) and "HÂRTIE" not in x
     # pline ochi: tot sub plafon, iar întrebarea întreagă, sub plafonul ei plus al traderului
     F["curajos"]["jucatori"][0]["pozitii"] = [{**poz, "motiv": "m" * 160}] * 8
     c = sqlite3.connect(db)

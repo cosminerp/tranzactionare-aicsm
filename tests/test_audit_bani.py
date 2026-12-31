@@ -7,7 +7,7 @@ from pathlib import Path
 
 os.environ.setdefault("EWT_SIMULARE", "1")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from pariuai.curajos import convingere  # noqa: E402
+from pariuai.curajos import convingere, directie as DIR  # noqa: E402
 from pariuai.curajos.casa import Casa  # noqa: E402
 from pariuai.curajos.convingere import Oportunitate, imparte  # noqa: E402
 from pariuai.curajos.directie import Directia  # noqa: E402
@@ -40,6 +40,7 @@ def casa(studiata=True, directie=False):
     k.erori = erori
     k.adauga(Proba(P, ".", {}))
     if directie:
+        DIR.RISC_POZITIE = 99.0                              # aici o singură poziție ține tot contul, ca să se vadă trecerea dintr-una în alta; plafonul de 3% pe poziție are proba lui (test_curajos_directie)
         k.d = d = Directia(P, dosar(), {})
         k.adauga(d)
         d.alegerea, d.zi_risc, d.m = T, T // 86400000, {"model2": 1}

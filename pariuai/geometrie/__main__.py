@@ -12,6 +12,7 @@ for _v in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS"):
     os.environ.setdefault(_v, "1")
 
 from ..conducta import asculta  # noqa: E402
+from ..paza_proces import Paznic  # noqa: E402
 from ..plasa.__main__ import Lacat, _parinte_viu  # noqa: E402
 
 
@@ -34,6 +35,7 @@ def main(argv=None) -> int:
     lacat = Lacat(d / "lacat")
     if not lacat.incuie():
         return 0
+    Paznic("geometrie", oprire, memorie_mb=12000, dupa_oprire_s=300).start()      # fără numărătoarea trecerilor: un examen sau o învățare țin mult
     try:
         from ..atelier.aduce import Oprit, Retea
         from .lucru import Geometru

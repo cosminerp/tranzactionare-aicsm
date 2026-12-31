@@ -13,6 +13,7 @@ import traceback
 from pathlib import Path
 
 from ..conducta import asculta
+from ..paza_proces import Paznic
 from ..plasa.__main__ import Lacat, _parinte_viu
 
 
@@ -48,6 +49,8 @@ def main(argv=None) -> int:
     from .proces import Proces
     proba = os.environ.get("ORACOL_PROBA_URL", "")           # numai pentru teste: un server de pe acest calculator în locul internetului
     p = Proces(dosar, a.date, proba=proba if proba.startswith("http://127.0.0.1:") else None)
+    p.paznic = Paznic("oracol", oprire, tacere_s=1800, memorie_mb=4000)
+    p.paznic.start()
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "pornit, proces", os.getpid(), f"{len(p.randuri)} cititori", *(f"| nu se încarcă {n}: {e}" for n, e in p.rele), flush=True)
     cod = 0
     try:

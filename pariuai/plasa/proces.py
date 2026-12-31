@@ -66,6 +66,7 @@ class Proces:
         self.k_ales = {x.nume: dict(x.motor.k_piata) for x in self.conturi}
         self.rec = Inregistrare(self.dosar / "flux", self.piete, L["inregistrare_zile"], int(L["inregistrare_gb"] * 1024 ** 3)) if inregistreaza else None
         self.coada = fx.coada_noua()
+        self.paznic = None                                   # paza_proces.Paznic, pus de __main__
         self.kr = self.bi = None
         self.k_sus = self.b_sus = False
         self.lag_k = self.lag_b = 0.0
@@ -884,6 +885,8 @@ class Proces:
             t = ms()
             self.goleste_schimbarile(t)
             self.bate(t)
+            if self.paznic is not None:
+                self.paznic.bate()
             if k >= 400:
                 self.n["coada_max"] = max(self.n["coada_max"], q.qsize())
 

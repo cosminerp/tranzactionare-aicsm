@@ -20,6 +20,7 @@ from pariuai.curajos import convingere as C, directie as D  # noqa: E402
 
 PRAGURI = D.minim.MINIM, D.PRAG_USD
 D.minim.MINIM, D.PRAG_USD = 1.0, 25.0      # aici se verifică semnalele, unul câte unul; pragul de 200 USD are proba lui, la capătul fișierului
+PLAFON, D.RISC_POZITIE = D.RISC_POZITIE, 1.0      # la fel plafonul de risc pe poziție
 
 aprox = lambda a, b, e=1e-6: abs(a - b) <= e
 ZI, ORA, MIN = 86_400_000, 3_600_000, 60_000
@@ -172,4 +173,27 @@ def cu_scor(scor=None):
     return {c.piata: c.usd for c in A.pas(T0 + 2 * MIN) if c.usd}
 ZA = (T0 + 2 * MIN) // 86_400_000; sc = {p: [i, -i] for i, p in enumerate(P)}; x, y, z = cu_scor(), cu_scor({"zi": ZA, "dovedit": False, "scor": sc}), cu_scor({"zi": ZA, "dovedit": True, "scor": sc})
 suma = lambda q, s: sum(u for u in q.values() if u * s > 0); assert x == y != z and all(abs(u) >= 200 for u in (*x.values(), *z.values())) and all(abs(suma(x, s) - suma(z, s)) < .02 * abs(suma(x, s)) for s in (1, -1)), (x, z)
+# nicio poziție nu riscă singură peste 3% din cont (31.12.2026)
+assert PLAFON == 0.03
+K = D.cu_plafon({"a": -3000.0, "b": 900.0, "c": 5000.0, "d": 260.0, "e": 12.0}, {"d": 500.0, "e": 12.0}, {"a": .064, "b": .02, "c": .3, "d": .5}, 10_000.0) if not setattr(D, "RISC_POZITIE", PLAFON) else None
+r7 = 2 * 7 ** .5; assert aprox(K["a"], -300 / (r7 * .064), 1e-6) and K["b"] == 900 and "c" not in K and aprox(K["d"], 300 / (r7 * .5), 1e-6) and K["e"] == 12, K      # tăiată, neatinsă, sub 200 și neținută: nu se deschide; ținută: se micșorează; cea veche, mică, stă
+def cu_risc(plafon):
+    D.RISC_POZITIE = plafon; A = Lume(); A.alege(Z0, T0 + MIN); q = [c for c in A.pas(T0 + 2 * MIN) if c.usd]; return {c.piata: c.usd for c in q}, max(c.risc_pct for c in q), A.j.ecran()["text"]
+f, rf, _t = cu_risc(1.0); g, rg, tx = cu_risc(PLAFON); assert rf > 3.05 >= rg > 2.5 and set(g) <= set(f) and all(abs(g[p]) <= abs(f[p]) + 1 and g[p] * f[p] > 0 for p in g) and sum(map(abs, g.values())) < sum(map(abs, f.values())), (rf, rg)      # riscul scris pe ecran e chiar cel plafonat; banii tăiați nu trec la altele
+assert "Nicio poziție nu riscă singură peste 3% din cont" in tx, tx
+# Strategul: ele la 0,896 din mărimea lor, el la mărimea lui, o singură poziție pe piață; fără părerea lui de azi, totul e ca înainte
+from pariuai import strateg as ST  # noqa: E402
+D.RISC_POZITIE, D.minim.MINIM, D.PRAG_USD = 99.0, 1.0, 1.0
+def cu_strategul(w, zi=None):
+    A = Lume(); A.alege(Z0, T0 + MIN)
+    if w: (A.d / "curajos" / "strateg.json").write_text(json.dumps({"versiune": 1, "zi": Z0 if zi is None else zi, "cate": 100, "piete": {p: {"w": x, "relativ": x, "liber": 0.0, "loc": i + 1, "vol": .05, "volum": 5e8} for i, (p, x) in enumerate({**{f"PF_ALTA{i}USD": .01 for i in range(40)}, **w}.items())}}), encoding="utf-8"); A.j.strateg.P = A.j.strateg._citeste(); assert A.j.strateg.P
+    q = {c.piata: c for c in A.pas(T0 + 2 * MIN) if c.usd}; return A, q
+wS = {p: (-1) ** i * (12 + 2 * i) for i, p in enumerate(P[:9])}; A0, q0 = cu_strategul(None); A1, q1 = cu_strategul(wS); v = A1.j.gazda.cont.valoare; ro = C.oscilatie_zi(A1.j.putere, int(A1.j.gazda.indrazneala)); asteptat = {p: ST.DIRECTIA_ORI * A0.j.detalii["usd"].get(p, 0.0) + ST.STRATEG_ORI * ro * v * wS.get(p, 0.0) for p in set(A0.j.detalii["usd"]) | set(wS)}; D1 = A1.j.detalii
+assert set(D1["usd"]) == {p for p, u in asteptat.items() if abs(u) >= 1} and all(aprox(D1["usd"][p], asteptat[p], .02) for p in D1["usd"]), (D1["usd"], asteptat); assert not any("ALTA" in p for p in D1["usd"]) and aprox(D1["brut"], sum(map(abs, D1["usd"].values())), 1e-6) and D1["risc_zi"] > 0
+p1 = next(p for p in P[:9] if A0.j.detalii["usd"].get(p) and wS[p] * D1["usd"][p] > 0 and abs(D1["surse"][p]["strateg"]) > .3 * sum(map(abs, D1["surse"][p].values()))); assert "Strategul: Locul" in q1[p1].de_ce and "după cât ar ține rețeaua" in q1[p1].de_ce and 40 <= q1[p1].siguranta_pct <= 60, q1[p1].de_ce
+e0, e1 = A0.j.ecran(), A1.j.ecran(); assert "cele două modele și după Strateg" in e1["text"] and {k: e1["strateg"][k] for k in ("lucreaza", "ziua", "piete", "eroare", "hartie")} == {"lucreaza": True, "ziua": Z0, "piete": 9, "eroare": None, "hartie": {"zile": 0, "usd": 0}} and len(e1["strateg"]["primele"]) == 6 and all(x["usd"] > 0 and (x["sens"] == "LONG") == (wS[x["piata"]] > 0) for x in e1["strateg"]["primele"]) and aprox(e1["strateg"]["usd"], sum(ST.STRATEG_ORI * ro * v * abs(x) for x in wS.values()), 2) and "Strateg" not in e0["text"] and e0["strateg"]["lucreaza"] is False and json.dumps(e1, allow_nan=False)
+A2, q2 = cu_strategul(wS, Z0 - 3); assert {p: c.usd for p, c in q2.items()} == {p: c.usd for p, c in q0.items()} and A2.j.ecran()["strateg"]["lucreaza"] is False      # o părere de acum trei zile nu mai contează: Direcția lucrează întreagă
+x = D.alatura({"usd": {"a": 100.0, "b": -50.0}, "risc_zi": .01, "brut": 150.0, "taiat_de": None, "lichiditate": ["b"], "surse": {"a": {"model": .02, "model2": -.01}, "b": {"model": -.01}}}, {"a": 1.0, "c": 2.0}, .02, 10_000.0, {"a": 1e6, "b": 1e6, "c": 2_000.0}, {}, {}); assert aprox(x["usd"]["a"], ST.DIRECTIA_ORI * 100 + ST.STRATEG_ORI * 200, 1e-9) and aprox(x["usd"]["b"], -ST.DIRECTIA_ORI * 50, 1e-9) and x["usd"]["c"] == 20.0 and x["lichiditate"] == ["b", "c"] and aprox(sum(x["surse"]["a"].values()), x["usd"]["a"], 1e-9) and x["surse"]["a"]["model"] > 0 > x["surse"]["a"]["model2"], x
+x = D.alatura({"usd": {"a": 100.0}, "risc_zi": .01, "brut": 100.0, "taiat_de": None, "lichiditate": [], "surse": {"a": {"model": .02}}}, {"a": 900.0}, .02, 10_000.0, {"a": 1e9}, {}, {}, 5.0); assert aprox(x["brut"], 50_000.0, 1e-6) and x["taiat_de"] == "levier"      # plafonul contului rămâne
+D.minim.MINIM, D.PRAG_USD = PRAGURI; D.RISC_POZITIE = PLAFON
 print("OK contul curajos: direcția")

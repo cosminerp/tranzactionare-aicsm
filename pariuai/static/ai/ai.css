@@ -1075,8 +1075,8 @@ button.buton{border:0;font-size:1rem}
 @media print{#salut,.sina,.comut,#tema{display:none}.cadru{display:block}}
 
 /* elevul lui Claude și catalogul examenelor */
-.elev,.catalog,.lectii{padding:18px var(--lat) 20px;border-bottom:1px solid var(--linie)}
-.ct-elev{font-size:var(--mic);margin:-4px 0 10px}
+.strateg,.elev,.catalog,.lectii{padding:18px var(--lat) 20px;border-bottom:1px solid var(--linie)}
+.ct-elev{font-size:var(--mic);margin:-4px 0 10px}.st-trei{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:16px 30px}.st-trei h3{font-size:1rem;margin-bottom:6px}.st-trei p+p{margin-top:8px}.st-top{list-style:none;padding:0;margin:0}.st-top li{display:flex;gap:10px;align-items:baseline;padding:4px 0;border-bottom:1px solid var(--linie)}.st-top li:last-child{border:0}.st-top li>span:first-child{flex:1;min-width:0}.ct-hartie{margin:0 0 12px;font-size:var(--mic);line-height:1.45;max-width:78ch}.ct-pas{height:4px;border-radius:2px;margin:7px 0 5px;max-width:340px;background:var(--linie);overflow:hidden}.ct-pas i{display:block;height:100%;background:var(--marca)}
 .el-trepte{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0 8px}
 .el-trepte li{display:flex;gap:8px;align-items:center;border-top:4px solid var(--linie2);padding:7px 2px 0;font-size:var(--mic);color:var(--sters);line-height:1.25;min-width:0}
 .el-trepte i{font-style:normal;font-weight:700}.el-trepte .gata{border-color:var(--plus);color:inherit}.el-trepte .aici{border-color:var(--marca);color:var(--marca);font-weight:650}

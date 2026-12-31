@@ -24,6 +24,8 @@ def main():
         from .demonstratie import ruleaza
         ruleaza(a.demo)
         return 0
+    from ..paza_proces import Paznic
+    Paznic("lectii", memorie_mb=4000).start()
     from .serviciu import executa
     return executa(a.date.resolve(), a.o_data, a.parinte, a.marcaje)
 

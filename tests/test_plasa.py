@@ -991,6 +991,52 @@ class Server:
             c.close()
 
 
+
+def test_trimite_numai_firul_legaturii():
+    """Pe 29.12.2026 bucla plasei a rămas agățată două zile într-o trimitere, cât firul legăturii citea din același canal. De atunci cererile de pe alte fire le scrie firul legăturii."""
+    import websocket
+    venite, scris_de = [], []
+    k = Server(lambda c, m: venite.append(m))
+
+    class Leg(websocket.WebSocket):
+        def send(self, *a, **b):
+            scris_de.append(threading.current_thread())
+            return super().send(*a, **b)
+
+    def leaga(url):
+        w = Leg(enable_multithread=True)
+        w.connect(k.url, timeout=5)
+        return w
+    q = fx.coada_noua()
+    f = fx.Flux("X", q, k.url, la_deschidere=lambda f: f.trimite({"n": 0}), tacere_s=6, creeaza=leaga)
+    assert not f.trimite({"n": -1})                          # fără legătură nu pleacă nimic și se știe
+    f.start()
+    def pana(g, s=40):
+        t = time.time()
+        while not g() and time.time() - t < s:
+            time.sleep(.01)
+        return g()
+    assert pana(lambda: f.sus and venite == [{"n": 0}])
+    t = time.time()
+    assert f.trimite({"n": 1}) and f.trimite({"n": 2}) and time.time() - t < .5       # cine cere nu așteaptă rețeaua
+    assert pana(lambda: len(venite) == 3) and venite == [{"n": 0}, {"n": 1}, {"n": 2}] and f.reconectari == 0      # nu venea niciun mesaj de la bursă
+    assert set(scris_de) == {f}
+    # un mesaj spart în două, cu o pauză mai lungă decât trezirea, ajunge întreg
+    b = json.dumps({"feed": "ticker", "x": "y" * 40}).encode()
+    b = b"\x81" + bytes([len(b)]) + b
+    k.leg[-1].sendall(b[:20])
+    time.sleep(1.4)
+    k.leg[-1].sendall(b[20:])
+    ia = []
+    assert pana(lambda: (not q.empty() and ia.append(q.get())) or any(x[1] for x in ia)) and json.loads(next(x[1] for x in ia if x[1]))["x"] == "y" * 40 and f.reconectari == 0
+    assert pana(lambda: f.reconectari == 1)                  # tăcere peste prag: legătura se reface singură
+    assert pana(lambda: venite[-1] == {"n": 0})
+    f.opreste()
+    f.join(5)
+    assert not f.is_alive()
+    k.inchide()
+
+
 def test_retea():
     """Calea adevărată prin websocket-client: abonare, instantaneu, ordine; legătura cade → ordinele se retrag → se leagă și se abonează singură din nou."""
     sam, abon = samanta(2), []

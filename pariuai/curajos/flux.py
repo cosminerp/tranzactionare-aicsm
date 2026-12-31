@@ -741,7 +741,7 @@ class FluxViu:
     # ---------- bucla ----------
     def ruleaza(self, oprire=None, durata_s=None):
         oprire = oprire or self._oprire
-        q, ms, rau = self.coada, self.ceas.ms, 0
+        q, ms, rau, bate = self.coada, self.ceas.ms, 0, getattr(getattr(self.g, "paznic", None), "bate", None)      # semnul către paza_proces, dacă procesul are paznic
         sf = time.monotonic() + durata_s if durata_s else None
         while not oprire.is_set() and (sf is None or time.monotonic() < sf):
             try:
@@ -764,6 +764,8 @@ class FluxViu:
                 except queue.Empty:
                     it = None
             t = ms()
+            if bate is not None:
+                bate()
             try:
                 self.goleste_schimbarile(t)
                 self.bate(t)

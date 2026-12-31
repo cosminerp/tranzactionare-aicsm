@@ -39,10 +39,12 @@ from ..analist.serviciu import scoruri
 from ..cont_ai import instrumente, plan, ponderi
 from ..cont_ai.cont import Cont
 from ..model_zilnic import univers
+from ..strateg import DIRECTIA_ORI, STRATEG_ORI
 from . import convingere
 from .companii import Companii
 from .jucator import Jucator as Baza, Tinta
 from .plasa_mare import cate as cate_sunt
+from .strateg import Strateg
 
 ZI_S, ORA_S = 86_400, 3_600
 BAZA = 10_000.0                                              # cărțile de exercițiu ale Contului AI au mereu 10.000 USD
@@ -53,6 +55,7 @@ BANDA, BANDA_BRUT, PRAG_USD = 0.30, 0.10, minim.MINIM / 2     # o poziție se mu
 MINUT = 20                                                   # verificarea orară, după minutele aglomerate ale aplicației
 VECHI_S = 3 * ZI_S
 PARTE_VOLUM = 0.01                                           # o poziție: cel mult 1% din volumul zilnic al pieței
+RISC_POZITIE = 0.03                                          # vezi `cu_plafon`
 SPREAD_MAX_PB, VOLUM_MIN_USD = 60.0, 50_000.0                # aceleași reguli de intrare ca la Contul AI
 ASTEPTARE_MS = 900_000
 ORE_VOT = 6
@@ -70,6 +73,7 @@ SURSE = {
     "trend_saptamanal": {"nume": "Trend săptămânal", "familie": "trend", "tarie": 0.0, "castig": (0.06, 0.0), "abatere": 1.14},
     "model2": {"nume": "Modelul zilnic 2", "familie": "model", "tarie": 1.0, "castig": (-0.01, 0.015), "abatere": 1.15},
     "model": {"nume": "Modelul zilnic A", "familie": "model", "tarie": 0.5, "castig": (0.02, 0.0), "abatere": 1.13},
+    "strateg": {"nume": "Strategul", "familie": "strateg", "tarie": 1.0, "castig": (-0.01, 0.018), "abatere": 1.08},      # nu trece prin multiplicatori: vezi `alatura`
 }
 
 
@@ -168,6 +172,40 @@ def mutari(dorit: dict, tinut: dict, banda: float = BANDA, prag: float | None = 
             d = 0.0
         if d == 0 or h == 0 or abs(d - h) >= max(banda * abs(d), prag):
             o[p] = d
+    return o
+
+
+def alatura(D: dict, w: dict, risc_zi: float, valoare: float, volum: dict, zile: dict, vol: dict, plafon: float = math.inf) -> dict:
+    """Strategul lângă celelalte surse: ele la DIRECTIA_ORI din mărimea lor, el la mărimea lui, iar pe o piață rămâne o singură poziție, suma lor. w: {piața: partea din cont la un risc de 1 pe zi}; risc_zi: oscilația cerută pe zi.
+    El nu e adus mereu la același risc, fiindcă tocmai asta știe: să țină mai puțin când e mai puțin sigur (cu mărimea readusă, câștigul din probă dispărea). Limita de 1% din volumul pieței și plafonul contului rămân."""
+    usd, din, subtiri = {}, {}, set(D["lichiditate"])
+    for p, u in D["usd"].items():
+        T, usd[p] = sum(D["surse"][p].values()), DIRECTIA_ORI * u
+        din[p] = {s: usd[p] * x / T for s, x in D["surse"][p].items()} if T else {}
+    for p, x in w.items():
+        a = STRATEG_ORI * risc_zi * valoare * x
+        usd[p] = usd.get(p, 0.0) + a
+        din.setdefault(p, {})["strateg"] = a
+    for p, u in usd.items():
+        lim = PARTE_VOLUM * volum.get(p, 0.0)
+        if abs(u) > lim:
+            usd[p] = math.copysign(lim, u)
+            subtiri.add(p)
+    brut, taiat = sum(map(abs, usd.values())), D["taiat_de"]
+    if brut > plafon * valoare > 0:
+        usd, taiat = {p: u * plafon * valoare / brut for p, u in usd.items()}, "levier"
+    return {**D, "usd": usd, "risc_zi": riscul({p: u / valoare for p, u in usd.items()}, zile, vol) if valoare > 0 else 0.0, "brut": sum(map(abs, usd.values())), "taiat_de": taiat, "lichiditate": sorted(subtiri), "surse": din}
+
+
+def cu_plafon(usd: dict, tinut: dict, vol: dict, valoare: float) -> dict:
+    """Nicio poziție nu riscă singură peste RISC_POZITIE din cont, la o mișcare contra de 2 abateri în 7 zile. Ce se taie nu se mută pe altele. Ce rămâne sub 200 USD nu se deschide; ce e deja ținut se micșorează.
+    De ce: în ultimele zile din 2026 o singură poziție SHORT a ajuns să riște 5,6% din cont. Probat pe 13.07.2022–23.12.2026 cu regula de hotărâre scrisă înainte (cercetare/orchestrator/risc_pozitie): scăderea maximă 40% în loc de 55%, cea mai rea zi −14% în loc
+    de −17%, Sharpe 1,71 în loc de 1,68. Un stop pe poziție a stricat (1,29 la 1% din cont, 1,57 la 2%), de aceea nu e niciunul."""
+    o = {}
+    for p, u in usd.items():
+        x = math.copysign(min(abs(u), RISC_POZITIE * valoare / (2 * (vol.get(p) or 0.05) * math.sqrt(7))), u)
+        if abs(x) >= minim.MINIM or tinut.get(p):
+            o[p] = x
     return o
 
 
@@ -329,6 +367,7 @@ class Directia(Baza):
         self.t = 0
         self.setare, self.cate = Path(dosar) / "directia.json", CATE
         self.companii = Companii(dosar, (config or {}).get("get"))
+        self.strateg = Strateg(dosar, d)
         self.alese: dict = {}                                # {piata: sensul} pozițiilor mari alese ultima dată
         self.la_rand: dict = {}                              # {piata: USD}: măriri care așteaptă să se facă loc
 
@@ -348,7 +387,7 @@ class Directia(Baza):
         return getattr(self.piete[p], "vol24", None) or ((self.config or {}).get("la_bursa") or {}).get(p, {}).get("volum_usd") or obisnuit
 
     def _motiv(self, s, p):
-        return self.cont_ai.motive.get(s, {}).get(p) or (self.companii.P.get("piete", {}).get(p, {}).get("motiv") if s == "trend_saptamanal" else None)
+        return self.cont_ai.motive.get(s, {}).get(p) or (self.companii.P.get("piete", {}).get(p, {}).get("motiv") if s == "trend_saptamanal" else self.strateg.motiv(p) if s == "strateg" else None)
 
     def _calibrare(self):
         return getattr(self.gazda, "calibrare", None) or self.cal
@@ -435,7 +474,7 @@ class Directia(Baza):
             C = json.loads(self.contracte.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             C = {}
-        return {p for p in {q for s in SURSE for q in self.cont_ai.umbra.get(s, {"u": {}})["u"]} | set(self.companii.semnale(zi)) if plan.e_scoasa(p, C.get(p), zi)}
+        return {p for p in {q for s in SURSE for q in self.cont_ai.umbra.get(s, {"u": {}})["u"]} | set(self.companii.semnale(zi)) | set(self.strateg.pozitii(zi)) if plan.e_scoasa(p, C.get(p), zi)}
 
     # ---------- socoteala ----------
     def socoteste(self, t_ms: int) -> list | None:
@@ -459,8 +498,10 @@ class Directia(Baza):
                 if pret and u and p in self.piete:
                     w[p] = u * pret / BAZA
             carti[s] = w
-        if not self._riscuri(zi, {p for w in carti.values() for p in w}):
+        X = {} if self.cate else {p: x for p, x in self.strateg.pozitii(zi).items() if p in self.piete and (self._pret(p) or A.pret.get(p))}
+        if not self._riscuri(zi, {p for w in carti.values() for p in w} | set(X)):
             return None
+        vol, volum = {**{p: x["vol"] for p, x in X.items()}, **vol}, {**{p: x["volum"] for p, x in X.items()}, **volum}
         ind, loc, zile = int(self.gazda.indrazneala), (getattr(self.gazda, "loc", None) or {}).get(self.id), self.zile
         oprite, motive = self._scoase(zi), dict(A.motive)
         C = {p: x for p, x in self.companii.semnale(zi).items() if p in self.piete and p not in oprite} if "trend_saptamanal" in carti else {}
@@ -473,6 +514,11 @@ class Directia(Baza):
         D = tinte(carti, tarie, self.m, zile, vol, volum, v, ind, self.putere, None, oprite)
         if self.cate:
             return self._mari(D, C, tarie, vol, volum, zile, v, loc, tinut, oprite)
+        X = {p: x["w"] for p, x in X.items() if p not in oprite}
+        if X:
+            D = alatura(D, X, convingere.oscilatie_zi(self.putere, min(max(ind, 1), 5)) if self.putere > 0 else 0.0, v, volum, zile, vol, convingere.PLAFON_BRUT[min(max(ind, 1), 5)])
+            med = sum(abs(x) * vol[p] for p, x in X.items()) / len(X) or 1.0
+            tarie["strateg"] = {p: abs(x) * vol[p] / med for p, x in X.items()}
         cerut_vechi = self.detalii.get("brut_dorit")         # după ea a împărțit gazda locul de acum
         cerut = {"brut_dorit": D["brut"], "risc_dorit": D["risc_zi"], "soc_dorit": soc_10_10(D["usd"], vol), "intretinere_dorita": self._intretinere_soc(D["usd"], vol)}
         if loc is not None and loc < D["brut"] and (not cerut_vechi or loc < 0.999 * cerut_vechi):      # gazda a dat mai puțin decât s-a cerut: toate scad la fel. Un loc cât cererea de ora trecută nu e o tăiere
@@ -493,6 +539,7 @@ class Directia(Baza):
                 D["usd"][p], limita[p] = 0.0 if D["usd"][p] * h <= 0 else math.copysign(min(abs(D["usd"][p]), abs(h)), h), abs(h)
         toate = {p for p, u in D["usd"].items() if u}
         usd = minim.tinte(D["usd"], tinut, limita, minim.MINIM, lambda p: p in C)      # nicio poziție de câțiva dolari: suma fiecărei părți stă în mai puține poziții, de cel puțin 200 USD; companiile, între ele
+        usd = cu_plafon(usd, tinut, vol, v)
         D = {**D, "usd": usd, "brut": sum(map(abs, usd.values())), "risc_zi": riscul({p: u / v for p, u in usd.items()}, zile, vol) if v > 0 else 0.0, "mici": sorted(toate - set(usd))}
         self.detalii = {**D, **cerut, "tarie": tarie, "vol": vol, "oprite": sorted(oprite), "soc": soc_10_10(D["usd"], vol), "levier": sum(map(abs, D["usd"].values())) / v if v > 0 else 0.0}
         M = mutari(D["usd"], tinut)
@@ -618,6 +665,7 @@ class Directia(Baza):
         if cate != self.cate:
             self.cate, self.de_facut, self.alese, self.la_rand = cate, True, {}, {}
         self.companii.minut(t_ms, self.piete)
+        nou |= self.strateg.minut(t_ms, self.alegerea)
         if self.la_rand:
             tine = tine + self._elibereaza(self._tinut())
         self.de_facut |= nou or self.treapta != int(self.gazda.indrazneala) or self.ora_facuta is None or (minut >= MINUT and self.ora_facuta != ora)
@@ -704,6 +752,18 @@ class Directia(Baza):
         self.vot_viu = ramase
 
     # ---------- ecran și repornire ----------
+    def _cu_strategul(self) -> bool:
+        return any("strateg" in s for s in self.detalii.get("surse", {}).values())
+
+    def _strategul(self) -> dict:
+        """Ce arată pagina despre Strateg: dacă lucrează, cât ține, cele mai mari poziții ale lui și socoteala lui singur, pe hârtie, la mărimea de azi"""
+        P, S = self.strateg.P, {p: x["strateg"] for p, x in (self.detalii.get("surse") or {}).items() if "strateg" in x}
+        ind, v = min(max(int(self.treapta or 1), 1), 5), self.gazda.cont.valoare if self.gazda is not None else 0.0
+        zile, scara = [x for _z, x in P.get("zile") or ()], STRATEG_ORI * convingere.oscilatie_zi(self.putere, ind) * max(v, 0.0)
+        top = sorted(S, key=lambda p: -abs(S[p]) * self.detalii["vol"].get(p, 0.05))[:6]
+        return {"lucreaza": bool(S), "ziua": P.get("zi"), "piete": len(S), "usd": round(sum(map(abs, S.values()))), "net_usd": round(sum(S.values())), "primele": [{"piata": p, "sens": "LONG" if S[p] > 0 else "SHORT", "usd": round(abs(S[p]))} for p in top],
+                "hartie": {"zile": len(zile), "usd": round(scara * sum(zile), 2)}, "eroare": self.strateg.eroare}
+
     def ecran(self) -> dict:
         D, n, vz = self.detalii, sum(z[0] for z in self.vot_zile.values()), self.vot_zile
         nr = lambda x, z=1: f"{x:.{z}f}".replace(".", ",")
@@ -714,13 +774,14 @@ class Directia(Baza):
             n_, x_ = len([u for u in D["usd"].values() if u]), round(D["soc"] / 50) * 50
             k_, l_ = Counter(map(clasa, D["usd"])), sum(u > 0 for u in D["usd"].values())
             una = {"monede": "monedă", "companii": "companie"}
-            fel = (f" mari, cele mai sigure din {cate_sunt(D['semnale'], 'semnal', 'semnale')}: {', '.join(f'{b} {una.get(a, a) if b == 1 else a}' for a, b in k_.most_common())}; {l_} LONG și {n_ - l_} SHORT." if self.cate else " pe zile, după trend și după cele două modele" + (f", din care {cate_sunt(k_['companii'], 'o companie', 'companii')}" if k_["companii"] else "") + f". Nu mai deschide nimic sub {minim.MINIM:.0f} USD.")
+            fel = (f" mari, cele mai sigure din {cate_sunt(D['semnale'], 'semnal', 'semnale')}: {', '.join(f'{b} {una.get(a, a) if b == 1 else a}' for a, b in k_.most_common())}; {l_} LONG și {n_ - l_} SHORT." if self.cate else (" pe zile, după trend, după cele două modele și după Strateg" if self._cu_strategul() else " pe zile, după trend și după cele două modele") + (f", din care {cate_sunt(k_['companii'], 'o companie', 'companii')}" if k_["companii"] else "") + f". Nu mai deschide nimic sub {minim.MINIM:.0f} USD.")
             text = (f"{n_} {'poziție' if n_ == 1 else 'de poziții' if n_ % 100 >= 20 or n_ and n_ % 100 == 0 else 'poziții'}{fel} Expunere {nr(D['levier'])} × contul; oscilație calculată {nr(100 * D['risc_zi'])}% pe zi."
                     + f" O zi ca 10.10.2025 ar {'aduce' if x_ > 0 else 'lua'} acum circa {abs(x_):,.0f} USD.".replace(",", ".")
-                    + (" Tăiată de plafonul contului." if D["taiat_de"] else "") + " Riscul scris la o poziție = pierderea la o mișcare contra de 2 abateri în 7 zile.")
+                    + (" Tăiată de plafonul contului." if D["taiat_de"] else "") + f" Nicio poziție nu riscă singură peste {100 * RISC_POZITIE:.0f}% din cont, la o mișcare contra de 2 abateri în 7 zile.")
         return {"text": text, "siguranta_verificata": self._calibrare().tabel(self.id), "putere_folosita": round(self.putere, 2), "treapta": self.treapta, "oscilatie_zi_pct": round(100 * D["risc_zi"], 2) if D else None,
                 "soc_10_10_usd": round(D["soc"]) if D else None, "alegerea_la": self.alegerea, "surse": {s: round(x, 3) for s, x in self.m.items()},
                 "cate": self.cate, "la_rand": len(self.la_rand), "companii": {"cu_directie": len(self.companii.P.get("piete", ())), "fara": self.companii.P.get("afara", {}), "eroare": self.companii.eroare},
+                "strateg": self._strategul(),
                 "votul_orar": {"zile": len(vz), "intrari": n, "amanate": sum(z[1] for z in vz.values()), "castig_pb_pe_intrare": round(sum(z[2] for z in vz.values()) / n, 1) if n else None,
                                "text": "Numai notat: ce ar fi adus dacă intrările ar fi așteptat votul orar. Intră în regulă abia după dovezi."}}
 

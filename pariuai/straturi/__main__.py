@@ -16,6 +16,7 @@ for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
     os.environ.setdefault(_v, "1")                           # înainte de numpy: un singur fir de calcul
 
 from ..conducta import asculta  # noqa: E402
+from ..paza_proces import Paznic  # noqa: E402
 from ..plasa.__main__ import Lacat, _parinte_viu  # noqa: E402
 
 
@@ -57,6 +58,8 @@ def main(argv=None) -> int:
         ws, http = proba.split()
         urls, net = (ws + "/contracte", ws + "/spot"), Net(GAZDE, oprire, proba=http)
     p = Proces(dosar, a.date, net=net, urls=urls, t1=a.t1)
+    p.paznic = Paznic("straturi", oprire, tacere_s=1800, memorie_mb=8000)
+    p.paznic.start()
     if urls:
         p.umplere.pv = lambda t: False                       # testele nu depind de ora la care sunt rulate
     print(time.strftime("%Y-%m-%d %H:%M:%S"), "pornit, proces", os.getpid(), f"{p.M} piețe, {len(p.jc)} contracte și {len(p.js)} perechi spot pe Binance; simțuri:",
