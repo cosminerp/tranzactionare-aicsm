@@ -22,6 +22,8 @@
 
 **Ce urmează.** Rețeaua singură a ținut și pe anii nevăzuți, dar am aflat asta uitându-ne la ei, deci nu se pune la socoteală. Își dă examenul din nou pe singurele zile cu adevărat nevăzute, cele care vin: contul „Bursa”, pe hârtie, cu reguli fixe (`PROTOCOL.md`, „Exercițiul pe viu”), control la 1.07.2027 și verdict la 4.01.2028.
 
+**Mai multă antrenare?** Rețele antrenate cu un an mai mult nu merg mai bine (0,68 față de 0,71 pe șapte ani, `proaspat.py`). Mai multe rețele la un loc da, dar puțin: una singură 0,37, opt 0,47, 32 circa 0,49.
+
 **Companiile pe o bursă de contracte perpetue.** Trendul săptămânal pe 714 companii, 2006–2022, cu finanțarea măsurată acolo (LONG plătește circa 15% pe an, SHORT primește 13%): −0,65 după costuri, 0,15 fără ele (`trend_comp.py`).
 
 Fișiere: `tot.py` (trăsături, arbori), `retea.py` (rețeaua), `masoara.py`, `masoara_n.py` (alegerea), `regula.py` (contul, cu codul din `pariuai/bursa`), `verdict.py`, `viu.py` (rețelele contului viu), `par_bursa.py` (codul din aplicație dă exact cifrele studiului).
