@@ -9,6 +9,7 @@ import sqlite3
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from ..antrenare import CAND, e_voie
 from . import atelierul, rezerva, trader
 from .baza import SURSE, Baza
 from .unelte import ORA, ZI, cate, curata, durata, nr, ro, scrie_atomic, scurt, vorba
@@ -219,6 +220,16 @@ def _creiere_pornit(v, S, L, B, cine, t):
     return v, "Antrenarea pe calculator: " + ("pornită" if v else "oprită"), {"creiere_pornit": v}
 
 
+def _cand(v, S, L, B, cine, t):
+    """Trei feluri, cu două setări: voia lui Cosmin (`creiere_pornit`) și dacă se așteaptă să închidă pagina (`antrenare_cand`)."""
+    if v not in CAND:
+        raise Respins("Antrenarea poate fi: acum nu, cât e pagina închisă sau mereu.")
+    n = {"creiere_pornit": v != "nu", "antrenare_cand": S["antrenare_cand"] if v == "nu" else v}
+    if all(S[k] == x for k, x in n.items()):
+        raise LaFel
+    return v, "Antrenarea pe calculator: " + {"nu": "oprită", "inchisa": "numai cât e pagina închisă", "mereu": "mereu"}[v], n
+
+
 NUME_SURSE = {"valuri": "valurile", "binance": "Binance", "btc_eth": "Bitcoin și Ethereum", "ora": "ora din zi", "finantare": "finanțarea", "trecut": "trecutul pieței", "clasa": "felul pieței"}
 
 
@@ -280,7 +291,7 @@ CLAUDE = {"curajos.indrazneala": (_indrazneala, "Îndrăzneala", "indrazneala", 
           "creiere.naste": (_naste, "Un creier nou", None, "asteapta"), "creiere.pensioneaza": (_pensioneaza, "La pensie", None, "asteapta"),
           "creiere.ritm_ore": (_ritm, "Ritmul nașterilor", "ritm_ore", "aplicata"), "creiere.putere": (_putere, "Puterea de antrenare", "putere", "aplicata"),
           "rezerva.trezeste": (_trezeste, "Trezirea din rezervă", None, "aplicata"), "simulare": (_simulare, "Simulare", None, "asteapta")}
-COSMIN = {**CLAUDE, "creiere.pornit": (_creiere_pornit, "Fabrica de creiere", "creiere_pornit", "aplicata"), "creiere.surse": (_surse, "Sursele creierelor", "surse", "aplicata"),
+COSMIN = {**CLAUDE, "creiere.pornit": (_creiere_pornit, "Fabrica de creiere", "creiere_pornit", "aplicata"), "creiere.cand": (_cand, "Când se antrenează", "antrenare_cand", "aplicata"), "creiere.surse": (_surse, "Sursele creierelor", "surse", "aplicata"),
           "claude.pornit": (_claude_pornit, "Claude", "claude_pornit", "aplicata"), "claude.apeluri_max": (_apeluri, "Apeluri pe zi", "apeluri_max", "aplicata")}
 TIP_SETARE = {x[2]: k for k, x in COSMIN.items() if x[2]}
 FIXABILE = {x[2] for x in CLAUDE.values() if x[2]}           # numai ce ar putea schimba și Claude; restul e oricum numai al lui Cosmin, deci nu are ce fixa sau elibera
@@ -558,19 +569,20 @@ def masoara(B: Baza, L: Lume, t: float):
 CINE_COMANDA = {"orchestrator": "coordonator", "cosmin": "cosmin", "claude": "claude"}
 
 
-def comenzi(B: Baza) -> dict:
-    """Exact forma din contract; `scris_la` îl pune scrierea. `campion_cine` = cine a ales campionul („cosmin”, „claude”, „coordonator”; „aplicatia” cât nu l-a ales nimeni): contul curajos pune alegerea lui Cosmin
+def comenzi(B: Baza, t: float | None = None) -> dict:
+    """Exact forma din contract; `creiere.pornit` = e voie acum (hotărârea lui Cosmin și, dacă așa a ales, pagina închisă), iar `creiere.asteapta_pagina` = numai pagina deschisă îl ține pe loc; `scris_la` îl pune scrierea. `campion_cine` = cine a ales campionul („cosmin”, „claude”, „coordonator”; „aplicatia” cât nu l-a ales nimeni): contul curajos pune alegerea lui Cosmin
     peste hotărârea coordonatorului, iar pe a lui Claude, sub ea."""
     S, cine = B.setari(), B.una("SELECT cine FROM setari WHERE cheie='campion'")
+    voie = e_voie(S["creiere_pornit"], S["antrenare_cand"], t)
     val = lambda tip: [json.loads(r["valoare"]) for r in B.randuri("SELECT valoare FROM hotarari WHERE tip=? AND stare='asteapta' ORDER BY id", tip)]
     return {"versiune": 1, "scris_la": 0, "nr": S["nr"],
             "curajos": {"pornit": S["curajos_pornit"], "indrazneala": S["indrazneala"], "piete_oprite": S["piete_oprite"], "piete_favorite": S["piete_favorite"], "campion": S["campion"], "campion_cine": CINE_COMANDA.get(cine, "aplicatia"), "viata_noua": S["viata_noua"], "capital_viata": S["capital_viata"]},
-            "creiere": {"pornit": S["creiere_pornit"], "ritm_ore": S["ritm_ore"], "putere": S["putere"], "vii_max": S["vii_max"], "surse": S["surse"], "nasteri": val("creiere.naste"), "pensionari": [x for x in val("creiere.pensioneaza") if x != S["campion"]]}}
+            "creiere": {"pornit": voie, "asteapta_pagina": bool(S["creiere_pornit"]) and not voie, "ritm_ore": S["ritm_ore"], "putere": S["putere"], "vii_max": S["vii_max"], "surse": S["surse"], "nasteri": val("creiere.naste"), "pensionari": [x for x in val("creiere.pensioneaza") if x != S["campion"]]}}
 
 
 def scrie_comenzi(B: Baza, dosar, t: float, vechi: dict | None) -> bool:
     """Scrie numai dacă s-a schimbat ceva față de ce e pe disc. False = fișierul e ținut de altcineva, se reia la pasul următor."""
-    c = comenzi(B)
+    c = comenzi(B, t)
     if vechi and {**vechi, "scris_la": 0} == c:
         return True
     return scrie_atomic(Path(dosar) / "comenzi.json", {**c, "scris_la": round(t, 1)})

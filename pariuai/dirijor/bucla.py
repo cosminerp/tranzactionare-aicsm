@@ -11,6 +11,7 @@ import threading
 import time
 from pathlib import Path
 
+from ..antrenare import e_voie
 from . import activ, atelierul, elev, hotarari as H, rezerva, rol, stare as S_, trader, urme
 from .baza import IMPLICIT, Baza
 from .punte import MODELE, NT, TIMP_MAX_S, Punte, nume_model
@@ -677,9 +678,10 @@ class Dirijor:
 
     # ---------- ce se scrie și ce se arată ----------
     def comenzi(self, t):
-        """La fiecare schimbare, iar altfel o verificare la 30 de secunde: fișierul lipsă sau rămas în urmă se scrie din nou."""
+        """La fiecare schimbare (și când pagina se deschide sau se închide, dacă antrenarea depinde de ea), iar altfel o verificare la 30 de secunde: fișierul lipsă sau rămas în urmă se scrie din nou."""
         with self.lacat:
-            n = self.baza.ia("nr")
+            S = self.baza.setari()
+            n = (S["nr"], e_voie(S["creiere_pornit"], S["antrenare_cand"], t))
             if n == self._nr_scris and 0 <= t - self.comenzi_la < 30:
                 return
             if H.scrie_comenzi(self.baza, self.dosar, t, citeste_json(self.dosar / "comenzi.json")):
@@ -748,7 +750,8 @@ class Dirijor:
         sim = self._plasa("atelier", atelierul.ale_ideilor, B) or {}
         cl = self._plasa("starea lui Claude", self.claude, S, t) or {"stare": "eroare", "text": TEXTE["eroare_stare"], "model": None, "apeluri_azi": None, "apeluri_max": S["apeluri_max"], "raspunsuri_azi": None, "ultimul_la": None, "urmatorul_la": None, "conectare_expira": None}
         return {"versiune": 1, "scris_la": _s(t), "simulare": True, "claude": cl, "tinta": S_.tinta(self.F.get("curajos"), t),
-                "setari": {**{k: S[k] for k in ("indrazneala", "piete_favorite", "piete_oprite", "putere", "surse", "curajos_pornit", "creiere_pornit", "claude_pornit", "apeluri_max", "campion", "ritm_ore")}, "fixate": B.fixate()},
+                "setari": {**{k: S[k] for k in ("indrazneala", "piete_favorite", "piete_oprite", "putere", "surse", "curajos_pornit", "creiere_pornit", "claude_pornit", "apeluri_max", "campion", "ritm_ore")}, "antrenare_cand": S["antrenare_cand"] if S["creiere_pornit"] else "nu", "fixate": B.fixate()},
+                "antrenarea": {"voie": e_voie(S["creiere_pornit"], S["antrenare_cand"], t)},
                 "discutie": lista("discuție", "SELECT * FROM mesaje ORDER BY id DESC LIMIT 60", lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "text": r["text"], "stare": r["stare"]})[::-1],
                 "hotarari": lista("hotărâri", "SELECT * FROM hotarari ORDER BY id DESC LIMIT 60",
                                   lambda r: {"id": r["id"], "t": _s(r["t"]), "cine": r["cine"], "ce": r["ce"], "de_ce": r["de_ce"], "stare": r["stare"], "motiv": r["motiv"], "gresit_daca": r["gresit_daca"], "efect": self._plasa("efectul hotărârilor", efect, r)}),

@@ -165,7 +165,7 @@ def test_urmeaza():
     d = dosar("urmeaza")
     azi = 1_798_800_000                                      # 1 ianuarie 2027, 12:40 în România
     fixe = Sc.urmeaza(d, azi)
-    assert [x["data"] for x in fixe] == ["2027-01-22", "2027-03-24", "2027-04-01", "2027-07-01"] and Sc.urmeaza(d, azi + 400 * 86400) == []
+    assert [x["data"] for x in fixe] == ["2027-01-22", "2027-03-24", "2027-04-01", "2027-07-01", "2027-07-01"] and Sc.urmeaza(d, azi + 400 * 86400) == []
     assert [x["data"] for x in Sc.urmeaza(d, azi + 21 * 86400)][0] == "2027-01-22" and [x["data"] for x in Sc.urmeaza(d, azi + 22 * 86400)][0] == "2027-03-24", "ziua examenului se vede până la miezul nopții"
     for n in ("dirijor", "curajos"):
         (d / n).mkdir()
@@ -187,8 +187,8 @@ const fs=require('fs'),vm=require('vm'),[A,F]=process.argv.slice(-2);const el=()
 const doc={...el(),documentElement:el(),createElement:()=>({...el(),content:el()}),getElementById:()=>null,querySelectorAll:()=>[],hidden:false};
 const w={document:doc,addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),setInterval(){},setTimeout(){},localStorage:{getItem(){},setItem(){}},location:{hash:''},Intl,Date,Math,Number,String,Object,Array,Set,Map,JSON,console,isNaN};w.window=w;vm.createContext(w);
 vm.runInContext(fs.readFileSync(A,'utf8'),w);const c=w.contAI,G=JSON.parse(fs.readFileSync(F,'utf8')),d={stare:'ruleaza',surse:[],cont:{}},O={};c.S.d=d;
-const cu=(x,b)=>{if(x)c.LUAT.scoala={t:Date.now(),d:x};else delete c.LUAT.scoala;c.MOD.dirijor=b==null?{}:{d:{claude:{},setari:{creiere_pornit:b}},la:Date.now()};return c.FA.scoala(d)};
-O.gol=cu(null,null);O.pornit=cu(G,true);O.oprit=cu(G,false);O.rau=cu({carnet:[{data:'2027-01-01',agent:'<img src=x>',nota:'<b>',verdict:'altfel',spune:null}],urmeaza:[{data:'x',cine:'a',ce:'b'}]},true);O.creier=c.FA.creier(d);const t=Math.floor(Date.now()/1000),x={piata:'PF_STRKUSD',sens:'SHORT',ce:'închide',jucator:'directia',siguranta_pct:46.6,levier:1,risc_pct:6.11,de_ce:'x'};
+const cu=(x,b)=>{if(x)c.LUAT.scoala={t:Date.now(),d:x};else delete c.LUAT.scoala;c.MOD.dirijor=b==null?{}:{d:{claude:{},setari:{creiere_pornit:b,antrenare_cand:b===true?'mereu':b||'nu'}},la:Date.now()};return c.FA.scoala(d)};
+O.gol=cu(null,null);O.pornit=cu(G,true);O.oprit=cu(G,false);O.inchisa=cu(G,'inchisa');O.rau=cu({carnet:[{data:'2027-01-01',agent:'<img src=x>',nota:'<b>',verdict:'altfel',spune:null}],urmeaza:[{data:'x',cine:'a',ce:'b'}]},true);O.creier=c.FA.creier(d);const t=Math.floor(Date.now()/1000),x={piata:'PF_STRKUSD',sens:'SHORT',ce:'închide',jucator:'directia',siguranta_pct:46.6,levier:1,risc_pct:6.11,de_ce:'x'};
 c.MOD.curajos={d:{stare:'merge',scris_la:t,cont:{},pozitii:[],calibrare:[],jucatori:[],ultimele:[{...x,t:t-60,pret:.082,usd:31.58,net:-5.62},{...x,t:t-9e4,pret:.0756,usd:301.79,net:-30.88},{...x,t:t-120,siguranta_pct:51,pret:.08,usd:250,net:4}]},la:Date.now()};O.bucati=c.FA.creier(d);console.log(JSON.stringify(O));"""
 
 
@@ -203,9 +203,11 @@ def test_ecranul():
     O = json.loads(r.stdout)
     assert not any(k in x for x in O.values() for k in ("undefined", "NaN", "[object", "Infinity", "Invalid")), "niciun câmp stricat pe ecran"
     assert "<h1>Școala</h1>" in O["gol"] and "Se citește carnetul" in O["gol"] and "s-carnet" not in O["gol"] and "comuta" not in O["gol"]
-    for k in ("pornit", "oprit"):
-        assert "Carnetul de note" in O[k] and re.search(r"(unul a|[0-9]+ (de )?au) trecut, (unul a|[0-9]+ (de )?au) picat", O[k]) and "Ce examene urmează" in O[k] and "22 ianuarie" in O[k] and 'data-v="creiere_pornit"' in O[k], k
-    assert 'aria-checked="true"' in O["pornit"] and "Creierele se antrenează" in O["pornit"] and 'aria-checked="false"' in O["oprit"] and "Procesorul și placa video sunt ale tale" in O["oprit"]
+    for k in ("pornit", "oprit", "inchisa"):
+        assert "Carnetul de note" in O[k] and re.search(r"(unul a|[0-9]+ (de )?au) trecut, (unul a|[0-9]+ (de )?au) picat", O[k]) and "Ce examene urmează" in O[k] and "22 ianuarie" in O[k] and all(f'data-v="antrenare_cand={v}"' in O[k] for v in ("nu", "inchisa", "mereu")), k
+    ales = lambda h: re.findall(r'data-v="antrenare_cand=(\w+)"[^>]*aria-pressed="true"|aria-pressed="true"[^>]*data-v="antrenare_cand=(\w+)"', h)
+    assert [["".join(x) for x in ales(O[k])] for k in ("pornit", "oprit", "inchisa")] == [["mereu"], ["nu"], ["inchisa"]], "se vede ce e ales"
+    assert "Procesorul și placa video sunt ale tale" in O["oprit"] and "Pornește singură la trei minute după ce închizi" in O["inchisa"] and "și cât te uiți la pagină" in O["pornit"]
     assert "<img" not in O["rau"] and "&lt;img" in O["rau"], "textele din fișier nu ajung cod în pagină"
     assert all(x not in O["creier"] for x in ("s-catalog", "s-elev", "s-lectii", "s-analist")), "învățarea s-a mutat la Școală"
     # o poziție închisă pe bucăți e o singură poveste, cu toată suma și tot rezultatul ei; alta, pe aceeași piață, rămâne a ei

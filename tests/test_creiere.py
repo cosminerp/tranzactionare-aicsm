@@ -446,6 +446,10 @@ def test_fabrica_asculta_comenzile():
     f.pas()
     s = json.loads((d / "creiere/stare.json").read_text("utf-8"))
     assert s["stare"] == "oprit" and f.nr == 0
+    _comenzi(d, pornit=False, asteapta_pagina=True)          # „cât e pagina închisă”, iar pagina e deschisă: așteaptă, deci Dirijorul nu o socotește defectă
+    f.pas()
+    s = json.loads((d / "creiere/stare.json").read_text("utf-8"))
+    assert s["stare"] == "asteapta" and "Așteaptă să fie închisă pagina" in s["text"] and f.nr == 0
     cer = {"id": "c-1", "specie": "pescar", "nume": "Ștefan", "parinte": None, "grupuri": ["valuri", "ora"], "ascuns": [12, 6], "zile": 30, "rata": .004, "seminte": 2, "cerut_de": "cosmin", "de_ce": "încercare"}
     _comenzi(d, pornit=True, putere="mica", vii_max=5, surse={"binance": False}, nasteri=[cer])
     f.pas()

@@ -172,6 +172,10 @@ def create_app(engine) -> FastAPI:
         from .scoala import stare as starea_scolii
         return JSONResponse(starea_scolii(config.DATA_DIR), headers=FARA_CACHE)
 
+    @app.get("/api/bursa")
+    def bursa():  # contul „Bursa”, pe hârtie: fonduri din toate clasele, o hotărâre pe zi (pariuai/bursa)
+        return _stare_scrisa(config.DATA_DIR / "bursa" / "stare.json")
+
     @app.get("/api/atelier")
     def atelier():  # Atelierul: simulările cerute de Claude și calculate aici (pariuai/atelier)
         return _stare_scrisa(config.DATA_DIR / "atelier" / "stare.json")

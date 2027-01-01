@@ -265,7 +265,7 @@ def comenzi_bune(d) -> dict:
     surse = [g for g in SURSE if s.get(g, True) is not False]
     j = d.get("curajos") if isinstance(d, dict) else None
     ales = j.get("campion") if isinstance(j, dict) else None
-    return {"ales": ales if isinstance(ales, str) and ales not in ("automat", BATRANUL) else None, "pornit": c.get("pornit") is not False, "ritm_ore": nr(c.get("ritm_ore"), 1, 24, 6), "putere": c.get("putere") if c.get("putere") in FIRE else "medie", "vii_max": nr(c.get("vii_max"), MIN_VII, 20, 12),
+    return {"ales": ales if isinstance(ales, str) and ales not in ("automat", BATRANUL) else None, "pornit": c.get("pornit") is not False, "asteapta_pagina": c.get("asteapta_pagina") is True, "ritm_ore": nr(c.get("ritm_ore"), 1, 24, 6), "putere": c.get("putere") if c.get("putere") in FIRE else "medie", "vii_max": nr(c.get("vii_max"), MIN_VII, 20, 12),
             "surse": surse or list(SURSE), "nasteri": [x for x in c.get("nasteri") or [] if isinstance(x, dict) and isinstance(x.get("id"), str)][:20], "pensionari": [x for x in c.get("pensionari") or [] if isinstance(x, str)][:40]}
 
 
@@ -713,7 +713,10 @@ class Fabrica:
         s |= self.pensioneaza_cerute()
         vii = cate(len(self.vii()), "creier viu", "creiere vii")
         if not self.com["pornit"]:
-            self._spune("oprit", f"Oprită din Dirijor; {vii} pe umbrele lor.")
+            if self.com["asteapta_pagina"]:                  # Cosmin a ales „cât e pagina închisă”: nu e oprită, deci nici defectă
+                self._spune("asteapta", f"Așteaptă să fie închisă pagina; {vii} pe umbrele lor.")
+            else:
+                self._spune("oprit", f"Oprită din Dirijor; {vii} pe umbrele lor.")
         elif self.primeste_intemeietori():
             s = True
             self._spune("asteapta", f"{cate(len(self.vii()), 'creier viu', 'creiere vii')}; a venit unul nou.")

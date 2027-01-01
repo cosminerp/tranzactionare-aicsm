@@ -21,12 +21,14 @@ import urllib.request
 from starlette.requests import Request
 from starlette.responses import Response
 
+from .antrenare import pagina_citeste
+
 TTL_MIN = 15.0
 PAUZA_START = 5.0
 MAX_VARSTA = 600.0          # peste 10 minute fără recalculare reușită: se calculează din nou, pe loc
 ACTIV_S = 900.0             # o adresă se ține caldă cât a fost cerută în ultimele 15 minute
 NU_PASTRA = ("/api/repornire", "/api/monitor/", "/api/cont-ai", "/api/plasa", "/api/laborator",
-             "/api/curajos", "/api/creiere", "/api/dirijor", "/api/parcurs", "/api/oracol", "/api/atelier", "/api/straturi", "/api/scoala")   # cont-ai, plasa, laborator, curajos, creiere, dirijor, parcurs, oracol, atelier, straturi: fișiere mici, citite pe loc; memoria le-ar face doar mai vechi
+             "/api/curajos", "/api/creiere", "/api/dirijor", "/api/parcurs", "/api/oracol", "/api/atelier", "/api/straturi", "/api/scoala", "/api/bursa")   # cont-ai, plasa, laborator, curajos, creiere, dirijor, parcurs, oracol, atelier, straturi: fișiere mici, citite pe loc; memoria le-ar face doar mai vechi
 ANTET = "x-incalzire"
 CALDE_LA_PORNIRE = ("/api/stare", "/api/m15", "/api/capital", "/api/pnl", "/api/astazi", "/api/executie",
                     "/api/tranzactii", "/api/pozitii", "/api/radar", "/api/statie")
@@ -127,6 +129,8 @@ def instaleaza(app, port_implicit: int | None = 8765) -> Cache:
     @app.middleware("http")
     async def _cache_api(request: Request, call_next):
         cale = request.url.path
+        if request.headers.get("x-om") == "1":
+            pagina_citeste()                # un om e în fața paginii: antrenarea care așteaptă să fie închisă îi lasă calculatorul
         if request.method != "GET":
             resp = await call_next(request)
             if cale.startswith("/api/"):

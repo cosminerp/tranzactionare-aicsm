@@ -1,0 +1,7 @@
+import numpy as np, pandas as pd, warnings; warnings.filterwarnings('ignore')
+z=np.load('date/companii/pret.npz',allow_pickle=True); T=pd.to_datetime(z['zile']); a=z['a'].astype(float); m=pd.DataFrame(a).rolling(5,center=True,min_periods=3).median().to_numpy(); a[np.abs(a/m-1)>.25]=np.nan; A=pd.DataFrame(a,index=T).ffill(limit=5); dv=pd.DataFrame(z['c'].astype(float)*z['v'].astype(float),index=T).rolling(63,min_periods=30).median()
+W=A.resample('W-WED').last(); R=W.pct_change(); v=R.rolling(26,min_periods=20).std(); S=sum(np.sign(W/W.shift(k)-1) for k in (2,4,8,16))/4; ok=(W.shift(26).notna())&(dv.resample('W-WED').last()>1e7); w=(S/v).where(ok); n=ok.sum(axis=1)
+def masoara(w,an0,an1,cost=.0010,fin=.15,da=.13):
+    w=w.div(ok.sum(axis=1).clip(lower=1),axis=0).fillna(0); pl=(w.shift(1)*R).sum(axis=1)-w.diff().abs().shift(1).sum(axis=1)*cost-w.shift(1).clip(lower=0).sum(axis=1)*fin/52-w.shift(1).clip(upper=0).sum(axis=1)*da/52; x=pl[(pl.index>=f'{an0}-01-01')&(pl.index<=f'{an1}-12-31')]; return round(float(x.mean()/x.std()*52**.5),2)
+print('companii pe săptămână',int(n['2006'].median()),int(n['2022'].median()))
+for e,q in (('trend întreg',w),('numai LONG din trend',w.clip(lower=0)),('numai SHORT din trend',w.clip(upper=0)),('mereu LONG',(1/v).where(ok)),('mereu SHORT',(-1/v).where(ok))): print(f'{e:24s}', '2006–2022 net', masoara(q,2006,2022), '| fără costuri', masoara(q,2006,2022,0,0,0), '| pe bucăți', [masoara(q,a0,a1) for a0,a1 in ((2006,2010),(2011,2014),(2015,2018),(2019,2022))])

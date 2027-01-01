@@ -451,10 +451,10 @@ def test_fiecare_hotarare_din_lista():
     r = una(B, "creiere.naste", {**NASTE, "parinte": "ada-1", "nume": "Ada V", "seminte": 2})
     assert r["stare"] == "asteapta" and r["ce"] == "Un creier nou: Ada V, copilul lui Ada I"
     assert una(B, "creiere.pensioneaza", "luca-1")["stare"] == "asteapta" and una(B, "curajos.viata_noua", True, L=lume(valoare=640.0))["stare"] == "asteapta"
-    c = H.comenzi(B)
+    c = H.comenzi(B, T0)
     n = c["creiere"].pop("nasteri")
     assert c == {"versiune": 1, "scris_la": 0, "nr": 10, "curajos": {"pornit": False, "indrazneala": 4, "piete_oprite": ["PF_PEPEUSD"], "piete_favorite": ["PF_SOXLUSD", "PF_XBTUSD"], "campion": "ada-3", "campion_cine": "claude", "viata_noua": 1, "capital_viata": 10000},
-                 "creiere": {"pornit": True, "ritm_ore": 4, "putere": "mare", "vii_max": 12, "surse": IMPLICIT["surse"], "pensionari": ["luca-1"]}}, c
+                 "creiere": {"pornit": True, "asteapta_pagina": False, "ritm_ore": 4, "putere": "mare", "vii_max": 12, "surse": IMPLICIT["surse"], "pensionari": ["luca-1"]}}, c
     assert n == [{"id": "c-8-1", "specie": "pescar", "nume": "Ada V", "parinte": "ada-1", "grupuri": ["valuri", "binance"], "ascuns": [24, 12], "zile": 30, "rata": 0.001, "seminte": 2, "cerut_de": "claude", "de_ce": "motiv"}], n
     assert all(r["cont_la"] == (10143.2 if r["tip"].startswith("curajos.") and r["tip"] != "curajos.viata_noua" else 640.0 if r["tip"] == "curajos.viata_noua" else None) for r in B.randuri("SELECT * FROM hotarari"))
 
@@ -870,7 +870,7 @@ def test_parghiile():
     assert "Îndrăzneala: 3; acum o poți pune pe 2 sau 4. Într-o zi rea ar pierde 4.810 USD.\n  Treapta 2, dacă ai schimba: Treapta a 2-a, 2.050 USD la o zi rea.\n  Treapta 4, dacă ai schimba: Treapta a 4-a" in q and "Treapta 3, dacă" not in q
     assert "Piețe oprite: niciuna; favorite: niciuna; cel mult 10 în fiecare listă." in q and "Nicio piață nu are încă 5 poziții încheiate în 7 zile: nu ai pe ce le judeca." in q and q.endswith("Fixate de Cosmin (nu le poți schimba): nimic.")
     assert "setarea e „automat”, conduce Bătrânul. Niciun creier nu are cele 7 zile vii cerute; primul mai are nevoie de cel puțin 4 zile. Până atunci poți scrie numai „batranul” sau „automat”." in q
-    assert "Fabrica: pornită, o naștere la 6 ore, puterea medie, adică 3 candidați la fiecare; unul cerut de tine se încearcă singur. Examenul: ultimele 7 zile încheiate, pe plus și peste Bătrânul cu mai mult de 10 USD pe zi;" in q and " Acum 5 vii din cel mult 12, la pensie pot ieși cel mult 2, nu și cel care conduce; cerute și încă nenăscute: 0 din cel mult 4." in q and "antrenări" not in q
+    assert "Fabrica: pornită numai cât e pagina închisă, o naștere la 6 ore, puterea medie, adică 3 candidați la fiecare; unul cerut de tine se încearcă singur. Examenul: ultimele 7 zile încheiate, pe plus și peste Bătrânul cu mai mult de 10 USD pe zi;" in q and " Acum 5 vii din cel mult 12, la pensie pot ieși cel mult 2, nu și cel care conduce; cerute și încă nenăscute: 0 din cel mult 4." in q and "antrenări" not in q
     from pariuai.creiere import fabrica
     assert S.CANDIDATI == fabrica.FIRE and H.ZILE_VII_CAMPION == U.citeste_json(S.PROTOCOL)["campion"]["zile_vii_intregi"]      # ce îi spunem e chiar ce face fabrica
     una(B, "curajos.indrazneala", 4, t)
