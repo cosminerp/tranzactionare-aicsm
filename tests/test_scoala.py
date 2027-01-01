@@ -188,7 +188,8 @@ const doc={...el(),documentElement:el(),createElement:()=>({...el(),content:el()
 const w={document:doc,addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),setInterval(){},setTimeout(){},localStorage:{getItem(){},setItem(){}},location:{hash:''},Intl,Date,Math,Number,String,Object,Array,Set,Map,JSON,console,isNaN};w.window=w;vm.createContext(w);
 vm.runInContext(fs.readFileSync(A,'utf8'),w);const c=w.contAI,G=JSON.parse(fs.readFileSync(F,'utf8')),d={stare:'ruleaza',surse:[],cont:{}},O={};c.S.d=d;
 const cu=(x,b)=>{if(x)c.LUAT.scoala={t:Date.now(),d:x};else delete c.LUAT.scoala;c.MOD.dirijor=b==null?{}:{d:{claude:{},setari:{creiere_pornit:b}},la:Date.now()};return c.FA.scoala(d)};
-O.gol=cu(null,null);O.pornit=cu(G,true);O.oprit=cu(G,false);O.rau=cu({carnet:[{data:'2027-01-01',agent:'<img src=x>',nota:'<b>',verdict:'altfel',spune:null}],urmeaza:[{data:'x',cine:'a',ce:'b'}]},true);O.creier=c.FA.creier(d);console.log(JSON.stringify(O));"""
+O.gol=cu(null,null);O.pornit=cu(G,true);O.oprit=cu(G,false);O.rau=cu({carnet:[{data:'2027-01-01',agent:'<img src=x>',nota:'<b>',verdict:'altfel',spune:null}],urmeaza:[{data:'x',cine:'a',ce:'b'}]},true);O.creier=c.FA.creier(d);const t=Math.floor(Date.now()/1000),x={piata:'PF_STRKUSD',sens:'SHORT',ce:'închide',jucator:'directia',siguranta_pct:46.6,levier:1,risc_pct:6.11,de_ce:'x'};
+c.MOD.curajos={d:{stare:'merge',scris_la:t,cont:{},pozitii:[],calibrare:[],jucatori:[],ultimele:[{...x,t:t-60,pret:.082,usd:31.58,net:-5.62},{...x,t:t-9e4,pret:.0756,usd:301.79,net:-30.88},{...x,t:t-120,siguranta_pct:51,pret:.08,usd:250,net:4}]},la:Date.now()};O.bucati=c.FA.creier(d);console.log(JSON.stringify(O));"""
 
 
 def test_ecranul():
@@ -207,6 +208,8 @@ def test_ecranul():
     assert 'aria-checked="true"' in O["pornit"] and "Creierele se antrenează" in O["pornit"] and 'aria-checked="false"' in O["oprit"] and "Procesorul și placa video sunt ale tale" in O["oprit"]
     assert "<img" not in O["rau"] and "&lt;img" in O["rau"], "textele din fișier nu ajung cod în pagină"
     assert all(x not in O["creier"] for x in ("s-catalog", "s-elev", "s-lectii", "s-analist")), "învățarea s-a mutat la Școală"
+    # o poziție închisă pe bucăți e o singură poveste, cu toată suma și tot rezultatul ei; alta, pe aceeași piață, rămâne a ei
+    assert "333" in O["bucati"] and "−36,50" in O["bucati"] and "nchisă din 2 bucăți, ultima la" in O["bucati"] and "<b>32" not in O["bucati"] and "<b>250" in O["bucati"], "pozițiile închise pe bucăți"
 
 
 if __name__ == "__main__":
