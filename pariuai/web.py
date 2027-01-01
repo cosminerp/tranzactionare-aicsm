@@ -167,6 +167,11 @@ def create_app(engine) -> FastAPI:
     def oracol():  # Colectorul: toate informațiile publice, într-un singur loc, cu ora la care le-am aflat (pariuai/oracol)
         return _stare_scrisa(config.DATA_DIR / "oracol" / "stare.json")
 
+    @app.get("/api/scoala")
+    def scoala():  # Școala: carnetul de note al agenților încercați și examenele care urmează (pariuai/scoala)
+        from .scoala import stare as starea_scolii
+        return JSONResponse(starea_scolii(config.DATA_DIR), headers=FARA_CACHE)
+
     @app.get("/api/atelier")
     def atelier():  # Atelierul: simulările cerute de Claude și calculate aici (pariuai/atelier)
         return _stare_scrisa(config.DATA_DIR / "atelier" / "stare.json")

@@ -1,0 +1,18 @@
+{"carnet": [
+ {"data": "2027-01-01", "agent": "Agentul pe companii", "pe": "2023–2026", "nota": "+0,7% pe an peste media celor 300 de companii; trebuia cel puțin 3%", "verdict": "picat", "spune": "A învățat din prețurile a 714 companii americane, din 2005 încoace. Pe 2013–2022 alegea bine, cu 7,9% pe an peste medie. Pe anii pe care nu îi văzuse, avantajul a dispărut. Pe cele 17 companii de la Kraken, costurile mâncau tot."},
+ {"data": "2027-01-01", "agent": "Arborii pe monede", "pe": "2025–2026", "nota": "în contul curajos, câștigul față de risc scade de la 2,81 la 2,63", "verdict": "picat", "spune": "Singuri câștigă și după costuri, dar semnalul lor se stinge în câteva ore. Lângă Strategul nu aduc nimic în plus."},
+ {"data": "2027-01-01", "agent": "Strategul pe șiruri de zile", "pe": "2020–2024", "nota": "câștig față de risc 1,2; Strategul de azi are 2,1", "verdict": "neterminat", "spune": "Antrenarea s-a oprit ca să rămână liberă placa video. După primele rețele nu dădea semne că l-ar bate pe cel de azi."},
+ {"data": "2026-12-31", "agent": "Strategul", "pe": "2025–2026", "nota": "câștig față de risc 1,98; trebuia cel puțin 0,7", "verdict": "promovat", "spune": "Alege în fiecare zi, din primele 100 de monede, ce cumpără și ce vinde. Amândoi anii au ieșit pe plus. Primește un sfert din riscul contului curajos."},
+ {"data": "2026-12-31", "agent": "Agentul pe ore", "pe": "", "nota": "la o oră după semnal îi mai rămânea 0,014% pe tranzacție", "verdict": "picat", "spune": "Aproape tot câștigul lui era diferența dintre prețul de cumpărare și cel de vânzare, pe care contul nu o poate încasa."},
+ {"data": "2026-12-27", "agent": "Kronos, un model din afară", "pe": "", "nota": "nicio legătură între ce spunea și ce a urmat", "verdict": "picat", "spune": "Un model mare, antrenat de alții pe prețuri. Rămâne o voce ascultată, fără bani."},
+ {"data": "2026-12-26", "agent": "Plasa adâncă, pe viu", "pe": "", "nota": "pe minus, oricât de departe își punea ordinele", "verdict": "picat", "spune": "Pe trecut câștiga peste 30 USD pe zi, pe viu a pierdut. Nu mai deschide nimic până nu trece proba pe viu."},
+ {"data": "2026-12-25", "agent": "Vera, creierul plasei", "pe": "15 iulie – 30 septembrie 2026", "nota": "38,6 USD pe zi; regula fixă, 31,8", "verdict": "jumatate", "spune": "Mai bună decât regula fixă, dar diferența putea fi și noroc."},
+ {"data": "2026-12-25", "agent": "Cititorul de știri", "pe": "", "nota": "prețul plecase deja când apărea știrea", "verdict": "picat", "spune": "Nici cumpărarea după o știre bună, nici ocolirea pieței după una rea nu aduceau bani."},
+ {"data": "2026-12-25", "agent": "Weekendul la bursă", "pe": "", "nota": "prețul se întoarce cu un sfert din drum, mai puțin decât costul", "verdict": "picat", "spune": "Aurul, indicii și MSTR se mișcă pe Kraken și când bursa e închisă. Lunea revin prea puțin ca să plătească tranzacția."}
+],
+"urmeaza": [
+ {"data": "2027-01-22", "cine": "Contul prudent", "ce": "Bilanțul primelor patru săptămâni."},
+ {"data": "2027-03-24", "cine": "Regula P+V", "ce": "Se deschide rezultatul, ținut ascuns până atunci."},
+ {"data": "2027-04-01", "cine": "Strategul", "ce": "Prima judecată pe viu. Iese din cont dacă a pierdut mult."},
+ {"data": "2027-07-01", "cine": "Strategul", "ce": "A doua judecată pe viu. Iese din cont dacă e pe minus."}
+]}

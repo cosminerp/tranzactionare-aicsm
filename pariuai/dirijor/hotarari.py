@@ -216,7 +216,7 @@ def _putere(v, S, L, B, cine, t):
 def _creiere_pornit(v, S, L, B, cine, t):
     if _logic(v) == S["creiere_pornit"]:
         raise LaFel
-    return v, "Fabrica de creiere: " + ("pornită" if v else "oprită"), {"creiere_pornit": v}
+    return v, "Antrenarea pe calculator: " + ("pornită" if v else "oprită"), {"creiere_pornit": v}
 
 
 NUME_SURSE = {"valuri": "valurile", "binance": "Binance", "btc_eth": "Bitcoin și Ethereum", "ora": "ora din zi", "finantare": "finanțarea", "trecut": "trecutul pieței", "clasa": "felul pieței"}

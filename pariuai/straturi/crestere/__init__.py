@@ -8,7 +8,8 @@ pe viu, fără repornire. Cine pierde rămâne în arborele familiei, cu motivul
   paza.py      în procesul viu: părintele se întoarce singur dacă modelul nou o ia razna
 
 Fișierul acesta e numai paznicul din motor, cu biblioteca standard: noaptea și ziua (ora României) pornește procesul separat `python -m pariuai.straturi.crestere`, îl oprește la capătul ferestrei, când se testează o instalare
-sau când se închide aplicația. Merge odată cu straturile (steagul `STRATURI`); steagul lui, `STRATURI_NOAPTEA`, îl oprește dacă primul cuvânt din el e „0”."""
+sau când se închide aplicația. Merge odată cu straturile (steagul `STRATURI`); steagul lui, `STRATURI_NOAPTEA`, îl oprește dacă primul cuvânt din el e „0”.
+La fel butonul „Creierele se antrenează” pus pe „nu” (`antrenare.pornita`)."""
 from __future__ import annotations
 
 import os
@@ -70,6 +71,7 @@ def porneste(radacina, dosar, pana_la):
 def supravegheaza(radacina, dosar, oprire: threading.Event, noteaza=lambda m: None, porneste=porneste, pas_s=5.0, acum=time.time, dupa_pornire=DUPA_PORNIRE_S, pauze=PAUZE_S):
     """Bucla firului din motor. O noapte făcută până la capăt nu se mai pornește; una întreruptă (instalare, repornire, cădere) se reia, cât mai e noapte."""
     from .. import opreste_copil
+    from ...antrenare import pornita
     p, caderi, dupa, facuta, dosar = None, 0, acum() + dupa_pornire, None, Path(dosar)
     try:
         while not oprire.is_set():
@@ -83,7 +85,7 @@ def supravegheaza(radacina, dosar, oprire: threading.Event, noteaza=lambda m: No
                     pauza = pauze[min(caderi, len(pauze) - 1)]
                     caderi, dupa = caderi + 1, t + pauza
                     noteaza(f"noaptea straturilor s-a oprit (cod {cod}); o reiau peste {pauza // 60} minute" if cod not in (OCUPAT, ALT_COD) else f"noaptea straturilor așteaptă {pauza // 60} minute: " + ("alt proces ține dosarul ei" if cod == OCUPAT else "s-a schimbat codul"))
-            voie = capat is not None and activa(radacina) and not se_instaleaza(dosar.parent, t)
+            voie = capat is not None and activa(radacina) and pornita(dosar.parent) and not se_instaleaza(dosar.parent, t)      # butonul „Creierele se antrenează” le oprește și pe ele
             if p is not None and not voie:
                 opreste_copil(p, 40)                         # tot ce e gata e scris; ce era pe jumătate se face din nou
                 p = None

@@ -17,6 +17,7 @@ from statistics import NormalDist
 
 import numpy as np
 
+from ..antrenare import pornita
 from ..atelier import fereastra
 from ..atelier.aduce import Oprit
 from ..atelier.panou import INCEPUT, Panou
@@ -180,7 +181,7 @@ class Geometru:
         self.scrie(P, ora, len(vii), M)
         t = self.ceas()
         zi = time.strftime("%Y-%m-%d", time.gmtime(t + self.fus(t)))
-        if self.stare.get("noaptea") != zi and time.gmtime(t + self.fus(t)).tm_hour >= 1:
+        if self.stare.get("noaptea") != zi and time.gmtime(t + self.fus(t)).tm_hour >= 1 and pornita(self.d.parent):      # cu antrenarea oprită, ora se face ca de obicei, numai lecția așteaptă
             self.pe_ecran = lambda: self.scrie(P, ora, len(vii), self.model())
             self.invata(P, ora, zi)
             self.scrie(P, ora, len(vii), self.model())

@@ -12,6 +12,8 @@ Paralel (lucrari-2, 11.12 05:20, cerut de Cosmin: „și în paralel, și MiniLM
 „resursa” (implicit "cpu"; de ex. "text", "gpu", "llm", "instalare"); rulează cel mult O lucrare pe resursă și cel mult
 MAX_PARALEL lucrări în total. „dupa”: [id-uri] = lucrarea așteaptă ca acelea să fie gata cu cod 0; dacă una a eșuat sau a fost
 respinsă, e respinsă și ea (fără lanțuri care rulează pe medii lipsă).
+Antrenări (lucrari-4, 1.01.2027): o lucrare cu „antrenament”: true merge numai cât butonul „Creierele se antrenează” e pe „da”. Pus pe „nu”, lucrarea pornită e
+oprită în cel mult un minut și se întoarce în coadă; repornit butonul, o ia de la început sau de unde știe scriptul ei să continue.
 Reguli: prioritate scăzută; procesul pornește
 DETAȘAT, deci o repornire a aplicației nu-l oprește și nu-l dublează (starea e în fișiere, nu în memorie); nu pornește nimic dacă
 discul D are sub 20 GB liberi; o lucrare care depășește timpul e oprită și marcată. Nu atinge date\\, contul, cheile sau setările:
@@ -27,7 +29,7 @@ import threading
 import time
 from pathlib import Path
 
-VERSIUNE = "lucrari-3"
+VERSIUNE = "lucrari-4"
 REZERVA_GB = 20.0
 MAX_PARALEL = 8                                              # 12 fire de procesor; descărcările stau mai mult în rețea
 _lock = threading.Lock()
@@ -108,6 +110,26 @@ def _ruleaza(pid) -> bool:
         return False
 
 
+def _opreste(pid):
+    """Procesul, cu tot ce a pornit el."""
+    try:
+        if WIN:
+            subprocess.run(["taskkill", "/PID", str(int(pid)), "/T", "/F"], capture_output=True, timeout=30, creationflags=0x08000000)
+        else:
+            os.kill(int(pid), 9)
+    except Exception:                                   # noqa: BLE001
+        pass
+
+
+def _se_antreneaza() -> bool:
+    """Butonul din Dirijor și din Școala; dacă nu se poate citi, pornit."""
+    try:
+        from ..antrenare import pornita
+        return pornita(Path(__file__).resolve().parents[2] / "date")
+    except Exception:                                   # noqa: BLE001
+        return True
+
+
 def _porneste(rad: Path, job: dict, cmd: list) -> int:
     """Proces detașat, cu prioritate scăzută; ieșirea în jurnal; codul de ieșire într-un fișier .cod scris de învelitoare."""
     jurnal = _d(rad, "jurnal") / f"{job['id']}.log"
@@ -140,11 +162,12 @@ def _resursa(j: dict) -> str:
     return r if r.replace("_", "").isalnum() else "cpu"
 
 
-def pas(rad: Path | None = None, acum: float | None = None) -> dict:
+def pas(rad: Path | None = None, acum: float | None = None, antreneaza: bool | None = None) -> dict:
     """Un pas: închide lucrările terminate (sau expirate), apoi pornește din coadă tot ce are resursa liberă și dependențele
     gata — cel mult una pe resursă, cel mult MAX_PARALEL în total. Idempotent; sigur la repornire (starea e în fișiere)."""
     rad = rad or radacina()
     acum = time.time() if acum is None else acum
+    antreneaza = _se_antreneaza() if antreneaza is None else antreneaza
     with _lock:
         inl = _d(rad, "in_lucru")
         ocupate = {}
@@ -153,6 +176,12 @@ def pas(rad: Path | None = None, acum: float | None = None) -> dict:
             codf = f.with_suffix(".cod")
             terminat = codf.exists()
             expirat = acum - float(j.get("pornit_la", acum)) > 60 * float(j.get("timeout_min", 120))
+            if not antreneaza and j.get("antrenament") and not terminat and _ruleaza(j.get("pid")):
+                _opreste(j["pid"])                       # se întoarce în coadă, cu tot ce avea când a fost pusă
+                _scrie(_d(rad, "coada") / f.name, {k: v for k, v in j.items() if k not in ("pornit_la", "pid", "comanda")})
+                f.unlink(missing_ok=True)
+                codf.unlink(missing_ok=True)
+                continue
             if not terminat and not expirat and _ruleaza(j.get("pid")):
                 ocupate[_resursa(j)] = j.get("id")
                 continue
@@ -169,14 +198,7 @@ def pas(rad: Path | None = None, acum: float | None = None) -> dict:
                     j["cod"] = -1
             else:
                 j["cod"], j["motiv"] = None, f"oprită: a depășit {j.get('timeout_min')} min"
-                try:
-                    if WIN:
-                        subprocess.run(["taskkill", "/PID", str(int(j["pid"])), "/T", "/F"], capture_output=True, timeout=30,
-                                       creationflags=0x08000000)
-                    else:
-                        os.kill(int(j["pid"]), 9)
-                except Exception:                       # noqa: BLE001
-                    pass
+                _opreste(j.get("pid"))
             j["terminat_la"] = acum
             j["durata_min"] = round((acum - float(j.get("pornit_la", acum))) / 60, 1)
             try:
@@ -194,6 +216,8 @@ def pas(rad: Path | None = None, acum: float | None = None) -> dict:
             j["id"] = f.stem
             if (inl / f.name).exists():
                 continue                                # aceeași lucrare rulează deja: nu o pornim a doua oară
+            if j.get("antrenament") and not antreneaza:
+                continue                                # așteaptă butonul; nu blochează restul cozii
             if (_d(rad, "gata") / f.name).exists():
                 j["motiv"] = "există deja o lucrare terminată cu același id (fără dubluri)"
                 _scrie(_d(rad, "respinse") / f.name, j)

@@ -82,7 +82,7 @@ if node:
 const doc={...el(),documentElement:el(),createElement:()=>({...el(),content:el()}),getElementById:()=>null,querySelectorAll:()=>[],hidden:false};
 const w={document:doc,addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),setInterval(){},setTimeout(){},localStorage:{getItem(){},setItem(){}},location:{hash:''},Intl,Date,Math,Number,String,Object,Array,Set,Map,JSON,console,isNaN};w.window=w;vm.createContext(w);
 vm.runInContext(fs.readFileSync(A,'utf8'),w);const c=w.contAI,G=JSON.parse(fs.readFileSync(F,'utf8')),d={stare:'ruleaza',surse:[],cont:{}};
-const cu=x=>{if(x)c.LUAT.analist={t:Date.now(),d:x};else delete c.LUAT.analist;c.S.d=d;const h=c.FA.creier(d);return h.includes('id="s-analist"')?h.split('id="s-analist"')[1].split('</section>')[0].replace(/<[^>]*>/g,' ').replace(/\s+/g,' '):''};
+const cu=x=>{if(x)c.LUAT.analist={t:Date.now(),d:x};else delete c.LUAT.analist;c.S.d=d;const h=c.FA.scoala(d);return h.includes('id="s-analist"')?h.split('id="s-analist"')[1].split('</section>')[0].replace(/<[^>]*>/g,' ').replace(/\s+/g,' '):''};
 console.log(JSON.stringify([cu(G),cu(null),cu({concluzii:G.concluzii}),cu({...G,examen:{...G.examen,viu:{dovedit:true}}}),cu({concluzii:[]})]));"""
     o = subprocess.run([node, "-", str(RAD / "pariuai" / "static" / "ai" / "ai.js"), str(d / "analist" / "stare.json")], input=JS, capture_output=True, text=True, encoding="utf-8"); assert o.returncode == 0, o.stderr[-900:]
     A, B, G2, E, G3 = json.loads(o.stdout); assert "Piețele mai agitate decât celelalte rămân mai des în urmă" in A and "Încă nu mută bani" in A and B == G3 == "" and "A trecut examenul" in E, A[:900]

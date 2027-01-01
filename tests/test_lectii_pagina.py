@@ -1,4 +1,4 @@
-"""Lecțiile pe ecranul Creier: pagina se desenează cu ele, fără ele și cu date lipsă. Rulat în node, cu un raport adevărat al motorului; fără node se sare, spus pe față."""
+"""Lecțiile pe ecranul Școala: pagina se desenează cu ele, fără ele și cu date lipsă. Rulat în node, cu un raport adevărat al motorului; fără node se sare, spus pe față."""
 import json, re
 import shutil
 import subprocess
@@ -16,7 +16,7 @@ const fs=require('fs'),vm=require('vm'),[A,F]=process.argv.slice(-2);const el=()
 const doc={...el(),documentElement:el(),createElement:()=>({...el(),content:el()}),getElementById:()=>null,querySelectorAll:()=>[],hidden:false};
 const w={document:doc,addEventListener(){},matchMedia:()=>({matches:false,addEventListener(){}}),setInterval(){},setTimeout(){},localStorage:{getItem(){},setItem(){}},location:{hash:''},Intl,Date,Math,Number,String,Object,Array,Set,Map,JSON,console,isNaN};w.window=w;vm.createContext(w);
 vm.runInContext(fs.readFileSync(A,'utf8'),w);const c=w.contAI,fara=h=>h.replace(/<[^>]*>/g,' ').replace(/\s+/g,' '),G=JSON.parse(fs.readFileSync(F,'utf8')),d={stare:'ruleaza',surse:[],cont:{}},O={};
-const cu=x=>{if(x)c.LUAT.lectii={t:Date.now(),d:x};else delete c.LUAT.lectii;c.S.d=d;const h=c.FA.creier(d);return h.includes('id="s-lectii"')?fara(h.split('id="s-lectii"')[1].split('</section>')[0]):''};
+const cu=x=>{if(x)c.LUAT.lectii={t:Date.now(),d:x};else delete c.LUAT.lectii;c.S.d=d;const h=c.FA.scoala(d);return h.includes('id="s-lectii"')?fara(h.split('id="s-lectii"')[1].split('</section>')[0]):''};
 O.fara=cu(null);O.plin=cu(G);const s=Math.floor(Date.now()/1000),v={...G,t:s-20,acum:s};v.luna=G.luna.map((x,i)=>({...x,n:9000,brier:i<9?.2496:.2503,nimerite:51.2,dovedit:i<5?3.1:null}));O.viu=cu(v);O.vechi=cu({...v,t:s-900});O.nou=cu({acum:s,t:null,sursa:'captura'});
 O.gol=['ferestre','luna','valide','creiere','samanta'].map(k=>cu({...v,[k]:null}));console.log(JSON.stringify(O));"""
 
@@ -45,7 +45,7 @@ def main():
     assert "Nu a mai învățat de la" in O["vechi"] and "Așteaptă primul minut" in O["nou"] and len(G["luna"]) == len(H)
     css = (RAD / "pariuai" / "static" / "ai" / "ai.css").read_text("utf-8")
     assert re.search(r"\.lectii\b[^{}]*\{[^}]*padding:[^;}]*var\(--lat\)", css), "secțiunea are aceleași margini ca vecinele ei; fără ele, textul se lipește de marginea ferestrei"
-    print("Lecțiile pe ecranul Creier: trec")
+    print("Lecțiile pe ecranul Școala: trec")
 
 
 if __name__ == "__main__":
