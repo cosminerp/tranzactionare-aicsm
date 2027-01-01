@@ -91,20 +91,47 @@ def test_dirijorul_scrie_imediat_cand_pagina_se_inchide():
 
 
 def test_numai_un_om_in_fata_paginii_o_tine_deschisa():
-    """O pagină ascunsă nu cere nimic; una lăsată deschisă, dar neatinsă, cere fără semnul omului; verificările făcute de programe nu îl au nici ele."""
+    """O pagină ascunsă nu cere nimic; una lăsată deschisă, dar neatinsă, cere fără semnul omului; verificările făcute de programe nu îl au nici ele.
+    Pe un server adevărat: stația nu are httpx, deci nici TestClient."""
+    import socket
+    import urllib.request
+    import uvicorn
     from fastapi import FastAPI
-    from fastapi.testclient import TestClient
     from pariuai import web_cache
     app = FastAPI()
     web_cache.instaleaza(app, None)
 
-    @app.get("/api/ceva")
+    @app.get("/api/ceva")                                    # din memoria paginii, după prima cerere
     def ceva():
         return {"a": 1}
-    k = TestClient(app)
-    for antete, da in (({}, False), ({"X-Panou": "monitor"}, False), ({"X-Panou": "monitor", "X-Om": "0"}, False), ({"X-Panou": "monitor", "X-Om": "1"}, True)):
-        A.pagina_citeste(0)
-        assert k.get("/api/ceva", headers=antete).status_code == 200 and A.pagina_deschisa(time.time()) is da, antete
+
+    @app.get("/api/bursa")                                   # calculat de fiecare dată
+    def bursa():
+        return {"a": 1}
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    srv = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="error"))
+    threading.Thread(target=srv.run, daemon=True).start()
+    for _ in range(600):
+        if srv.started:
+            break
+        time.sleep(.05)
+
+    def cere(cale, antete):
+        for i in range(5):                                   # o legătură tăiată de sistem nu e un răspuns
+            try:
+                with urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}{cale}", headers=antete), timeout=60) as r:
+                    return r.status
+            except OSError:
+                if i == 4:
+                    raise
+                time.sleep(.5)
+    for cale in ("/api/ceva", "/api/bursa", "/api/ceva"):
+        for antete, da in (({}, False), ({"X-Panou": "monitor"}, False), ({"X-Panou": "monitor", "X-Om": "0"}, False), ({"X-Panou": "monitor", "X-Om": "1"}, True)):
+            A.pagina_citeste(0)
+            assert cere(cale, antete) == 200 and A.pagina_deschisa(time.time()) is da, (cale, antete)
+    srv.should_exit = True
 
 
 if __name__ == "__main__":
