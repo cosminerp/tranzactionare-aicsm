@@ -1116,10 +1116,11 @@ button.buton{border:0;font-size:1rem}
 
 /* Școala: butonul antrenării și calendarul, unul lângă altul; carnetul folosește tabelul catalogului */
 .sc-sus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px clamp(24px,3.4vw,64px);padding:4px var(--lat) 20px;border-bottom:1px solid var(--linie)}
-.sc-salt{padding:0 var(--lat) 16px;margin:0}.sc-sus .d-randuri{margin-top:6px}.sc-buton .d-rand{flex-wrap:nowrap}.sc-buton .d-rand>span:first-child{flex:1 1 0;min-width:0}.sc-buton>p{margin-top:8px;font-size:var(--mic)}
+.sc-salt{padding:0 var(--lat) 16px;margin:0}.sc-sus .d-randuri{margin-top:6px}.sc-buton .d-rand>span:first-child{flex:1 1 auto}.sc-buton>p{margin-top:8px;font-size:var(--mic)}
 .sc-cal li{display:grid;grid-template-columns:7.2em minmax(0,1fr);gap:0 14px;padding:7px 0;border-bottom:1px solid var(--linie)}.sc-cal li:last-child{border-bottom:0}.sc-cal li>b{font-weight:500;color:var(--sters)}.sc-cal p{font-size:var(--mic);color:var(--sters)}
 .car-tab th:first-child{width:24%}.car-tab thead th:nth-child(2){width:11%}.car-tab thead th:nth-child(3){width:auto}.car-tab td p+p{margin-top:2px;color:var(--sters)}.car-tab td p{max-width:96ch}.cat-v.ne{color:var(--sters)}
 @media (max-width:900px){.sc-sus{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1000px){.car-tab thead th:nth-child(2){width:16%}}
 @media (max-width:700px){.sc-cal li{grid-template-columns:minmax(0,1fr)}.car-tab td[data-e="Ce a ieșit"]{display:block}.car-tab td::before{display:none!important}}
 
 /* ---- Contul Bursa ---- */

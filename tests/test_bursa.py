@@ -407,7 +407,8 @@ def test_ecranul():
     assert not any(k in x for x in O.values() for k in ("undefined", "NaN", "[object", "Infinity", "Invalid")), [k for k, x in O.items() for q in ("undefined", "NaN", "[object") if q in x]
     assert "contul Bursa" in O["plin"] and "Ce clase aduc bani" in O["plin"] and all(c["nume"] in O["plin"] for c in e["clase"]) and O["plin"].count('<td class="c-nume">') == len(e["pozitii"]) and "b-curba" in O["plin"]
     assert "<h1>Contul Bursa " in O["acasa"] and "în exercițiu" in O["acasa"] and "Ce clase aduc bani" not in O["prudent"] and 'data-v="bursa"' in O["prudent"], "se trece dintr-un cont în altul"
-    assert "Primele poziții intră la următoarea deschidere" in O["gol"] and "b-curba" not in O["gol"] and "Nicio schimbare la următoarea deschidere" in O["gol"]
+    assert "b-curba" not in O["gol"] and "Nicio schimbare la următoarea deschidere" in O["gol"]
+    assert not any(k in O["gol"] for k in ("Ce clase aduc bani", "Ce ține", "Ultimele schimbări")) and all(k in O["plin"] for k in ("Ce ține", "Ultimele schimbări", "De ce nu e pe Kraken"))   # înainte de prima deschidere: fără rânduri goale
     assert "Răspund 8 rețele din 32, învățate până la 31 decembrie. Cât antrenarea e oprită, rămân acestea." in O["scoala"] and "Răspund 32 de rețele din 32, învățate până la 1 februarie. Azi a învățat 3 noi din 4." in O["echipa"]
     assert "Cum hotărăște" in O["regula"] and "<b>unu</b> &lt;b&gt;" in O["regula"] and "De ce nu e pe Kraken" in O["gol"]
     assert "<img" not in O["rau"] and "&lt;img" in O["rau"] and "Fără istoric" in O["rau"]
